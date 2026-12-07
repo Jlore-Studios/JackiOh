@@ -1,16 +1,15 @@
 //! The bot pool (SPEC §9.12, R1454): active ladder bot count, identities, decks and trios.
 //!
 //! The pool holds `clamp(BOT_POOL_MIN, BOT_POOL_PER_WEEKLY_ACTIVE × weekly active people, BOT_POOL_MAX)`
-//! active bots, sized at boot and every refresh. An excess retires the youngest, which finish their
-//! match; a shortfall reinstates the latest retired first, so the ladder meets the same faces.
-//! New bots draw strength (R610), persona (R645), schedule, and username (`bots::names`).
-//! Bo1 decks draw from human decklists and random decks (R750000, R1453), each kept only when legal
-//! and dealt again on a new catalog or deck size (R1705001), then the Conquest trio (R641000, R253).
-//! The random decks lean on the win-rate snapshot the refresh takes of the cached card stats
-//! (R3049002).
-//! Refreshes draw cosmetics (R1834005), kept on the `bots` row and never in the ledger, and manage
-//! top-bot grinding (R1555000). The queue's sweeper runs `release_stale_starts` whatever
-//! `LADDER_BOTS` says, as R1450's open-row sweep would hold a bot too long.
+//! active bots, sized at boot and every refresh. An excess retires the youngest, which finish their match;
+//! a shortfall reinstates the latest retired first, so the ladder meets the same faces. New bots draw
+//! strength (R610), persona (R645), schedule and username (`bots::names`). Bo1 decks draw from human
+//! decklists and random decks (R750000, R1453), kept only when legal and dealt again on a new catalog or
+//! deck size (R1705001), then the Conquest trio (R641000, R253). The random decks lean on the win-rate
+//! snapshot the refresh takes of the cached card stats (R3049002). Refreshes draw cosmetics (R1834005),
+//! kept on the `bots` row and never in the ledger, and manage top-bot grinding (R1555000). The queue's
+//! sweeper runs `release_stale_starts` whatever `LADDER_BOTS` says (R1450's sweep holds a
+//! bot too long).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -34,9 +33,6 @@ use crate::db::store::{
 };
 use crate::ranked::ladder::Ladder;
 use crate::username::{matches_lists, normalize_username, username_key};
-
-// The store's rows as the pure decisions read them (`jackioh_shared::bots`): a Roblox DataStore script
-// would implement the same traits, or hand over `BotFacts`.
 
 impl From<QueueMode> for BotMode {
     fn from(mode: QueueMode) -> Self {
@@ -74,32 +70,26 @@ impl RatedGameRecord for RatedGameRow {
     }
 }
 
-/// R1454: a drawn name as the account will hold it, when it is one a person could hold (R1432) that the
-/// bots' own list (`never.txt`) lets by; else none, and the draw tries again.
+/// R1454: a drawn name as the account will hold it, when a person could hold it (R1432) and the bots' own
+/// list (`never.txt`) lets it by; else none, and the draw tries again.
 pub fn bot_name_filter(name: &str) -> Option<String> {
     let base = normalize_username(name).ok()?;
     let (anywhere, token) = never_lists();
     (!matches_lists(&base, &anywhere, &token)).then_some(base)
 }
 
-/// What one refresh did, for its log line and the tests.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PoolRefresh {
     pub target: usize,
     pub retired: usize,
     pub reinstated: usize,
     pub created: usize,
-    /// Bots dealt decks (new, stale catalog, or invalid size, R1705001).
     pub dealt: usize,
-    /// R641000: bots whose Conquest trio was dealt (R1705001).
     pub trios: usize,
-    /// R1555000: bots that grind after it.
     pub grinding: usize,
-    /// R1834005: bots whose cosmetics were drawn (new, redealt, or aged).
     pub dressed: usize,
 }
 
-/// R1454: claims `name` for a new bot via username route rules; falls back to `Player#n` on failure.
 async fn claim_name(app: &App, profile_id: &str, name: &str, now: i64) -> Result<(), StoreError> {
     let Ok(base) = normalize_username(name) else {
         return Ok(());
@@ -124,7 +114,7 @@ async fn claim_name(app: &App, profile_id: &str, name: &str, now: i64) -> Result
 }
 
 /// R1454: releases bots and matched players whose start timed out after `BOT_STALE_START_SECONDS`,
-/// reconciling the seat ledger immediately (R1523000).
+/// reconciling the seat ledger at once (R1523000).
 pub async fn release_stale_starts(app: &App, now: i64) -> Result<usize, StoreError> {
     let mut tx = app.db.begin(None).await?;
     let released = tx
@@ -135,15 +125,13 @@ pub async fn release_stale_starts(app: &App, now: i64) -> Result<usize, StoreErr
         tracing::warn!(event = "bots.start.released", botId = %bot_id);
     }
     if !released.is_empty() {
-        // R1523000: the bots and players let go here leave the seat ledger too, which a restart
-        // filled from their flags.
         crate::seats::reconcile(app).await;
     }
     Ok(released.len())
 }
 
-/// R1454: adjusts bot pool size for active players, deals decks (R1705001) and trios (R641000) to
-/// active bots needing them, draws eligible cosmetics (R1834005), and updates grinding bots (R1555000).
+/// R1454: sizes the bot pool, deals decks (R1705001) and trios (R641000), draws cosmetics (R1834005) and
+/// updates grinding bots (R1555000).
 pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh, StoreError> {
     let mut tx = app.db.begin(None).await?;
     let bots = tx.bots_list().await?;
@@ -179,12 +167,11 @@ pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh
     let mut tx = app.db.begin(None).await?;
     let bots = tx.bots_list().await?;
     let snapshot = app.catalog.snapshot();
-    // The deals read the registered catalog (R388).
+    // R388: the deals read the registered catalog.
     jackioh_cards::register_all();
     let stale: Vec<BotRow> = bots
         .into_iter()
         .filter(|bot| bot.retired_at.is_none())
-        // R1705001: a bot dealt decks of another size than `DECK_SIZE` is dealt again.
         .filter(|bot| !holds_decks(bot, &app.catalog.version))
         .collect();
     let lists = if stale.is_empty() {
@@ -193,7 +180,6 @@ pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh
         tx.stats_decklists(&app.catalog.version).await?
     };
     tx.commit().await?;
-    // R3049002: every deal of this refresh leans on one snapshot of the cached card stats.
     let win_rates = crate::api::stats::win_rate_snapshot(app).await;
     for bot in &stale {
         let decks = draw_decks(
@@ -209,7 +195,6 @@ pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh
         tx.commit().await?;
     }
 
-    // R641000: after the decks, since a trio starts from them.
     let mut tx = app.db.begin(None).await?;
     let bots = tx.bots_list().await?;
     tx.commit().await?;
@@ -235,7 +220,6 @@ pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh
         trios += 1;
     }
 
-    // R1834005: after the decks and the trio, since a deck's slots and a card's picks follow them.
     let mut tx = app.db.begin(None).await?;
     let bots = tx.bots_list().await?;
     let owners = tx.economy_cosmetic_owners().await?;
@@ -274,12 +258,11 @@ pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh
         dressed += 1;
     }
 
-    // R1555000: after the pool is sized, so a retired bot stops and a new one may start.
     let mut tx = app.db.begin(None).await?;
     let bots = tx.bots_list().await?;
     let season_id = build_season_id(&SeasonDeps::current());
     let mut grinders: Vec<String> = Vec::new();
-    // R2778000: each ladder's grind planned on its own people and ratings; a bot either names grinds.
+    // R2778000: each ladder's grind planned on its own people and ratings.
     for ladder in Ladder::ALL {
         let standings = tx.ranked_standings(&season_id, ladder).await?;
         let people: Vec<f64> = standings
@@ -316,8 +299,8 @@ pub async fn refresh_pool(app: &App, seed: &str, now: i64) -> Result<PoolRefresh
     })
 }
 
-/// R1454: refreshes the pool at boot and every `BOT_POOL_REFRESH_INTERVAL_SECONDS`; a failed one is
-/// logged and the next tries again. `app.rs` spawns it only when `LADDER_BOTS=on`.
+/// R1454: refreshes the pool at boot and every `BOT_POOL_REFRESH_INTERVAL_SECONDS`; a failed one is logged
+/// and the next retries. `app.rs` spawns it only when `LADDER_BOTS=on`.
 pub async fn run_bot_pool(app: Arc<App>) {
     loop {
         match refresh_pool(&app, &new_seed(), now_ms()).await {

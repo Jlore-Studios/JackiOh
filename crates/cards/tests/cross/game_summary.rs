@@ -2064,9 +2064,10 @@ mod r4672000_whose_choice {
         no_modes_recorded(&reader);
     }
 
-    /// On v0.4.0's kept script (R767000) Pickle asks at once: still no part of the variant.
+    /// On v0.4.0's kept script (R767000) p2's answers, drawn in the play (R5710000), are no part of the variant.
     #[test]
-    fn r4672000_pickle_s_questions_its_opponent_answers_while_it_resolves_are_no_part_of_its_variant() {
+    fn r4672000_r5710000_pickle_s_questions_its_opponent_answers_while_it_resolves_are_no_part_of_its_variant()
+     {
         register_all();
         let shipped = jackioh_cards::shipped_catalog("v0.4.0").expect("v0.4.0 is carried");
         jackioh_engine::with_shipped(Some(shipped), || {
@@ -2079,16 +2080,13 @@ mod r4672000_whose_choice {
                 s.play(PICKLE, json!({}));
             });
             assert_eq!(s.state().active, P1);
-            for answer in ["draw", "draw", "draw"] {
-                assert_eq!(
-                    s.state().pending.as_ref().map(|pending| pending.player_id),
-                    Some(P2)
-                );
-                step(&mut reader, &mut s, |s| {
-                    s.answer(json!(answer));
-                });
-            }
             assert!(s.state().pending.is_none());
+            assert!(
+                s.last_events()
+                    .iter()
+                    .any(|event| matches!(event, GameEvent::PromptAnswered { player: P2, .. })),
+                "p2's questions were drawn in the play"
+            );
             assert_eq!(reader.seat(P1, Vec::new()).played, [PICKLE]);
             no_modes_recorded(&reader);
         });

@@ -687,7 +687,9 @@ mod auto_answers_the_answerers_best {
             "options": options,
             "by": "enemy",
         })));
-        let state = waiting(&asked(seed, effect, json!({}), AI));
+        // In play the engine draws a prompt held off turn at random (R5710000); held here, so the reply's search
+        // meets it as it meets a prompt the reply's own seat holds on its turn.
+        let state = holding_off_turn(|| waiting(&asked(seed, effect, json!({}), AI)));
         assert_eq!(state.active, AI);
         assert_eq!(
             state.pending.as_ref().map(|pending| pending.player_id),

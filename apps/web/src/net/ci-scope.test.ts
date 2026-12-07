@@ -570,6 +570,12 @@ describe("scripts/ci-scope.sh", () => {
     expect(onFor("scripts/ci-shards.toml")).toContain("rust_tools_wasm");
   });
 
+  it("#5723 runs the tools' tests for the comment scanners `comments diff` runs", () => {
+    expect(onFor("scripts/comments-go.go")).toEqual(["full", "rust_tools_wasm"]);
+    expect(onFor("scripts/comments-ts.mjs")).toContain("rust_tools_wasm");
+    expect(onFor("scripts/comments-ts.mjs")).toContain("web");
+  });
+
   it("#4371 leaves e2e off for a dashboard-only diff but on for the dashboard's test ids", () => {
     expect(onFor("apps/admin/src/Dashboard.tsx")).toEqual(["full", "web"]);
     expect(onFor("apps/admin/src/testids.ts")).toEqual(["full", "web", "e2e"]);

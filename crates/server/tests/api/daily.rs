@@ -1,10 +1,10 @@
 //! Daily games (SPEC §9.13, #3727): a game played a move at a time over plain HTTPS, with nothing in
-//! memory between moves, lost on time (R3727000), holding no seat (R3727004), pinned to the catalog it
-//! started on (R3727005), its open challenges cancelled by a block (R3727007), holding its accounts
-//! from deletion while it runs (R3727008), and "your move" sent by email and Web Push, to a browser's
-//! push service only. A finished game whose moves the retention purge took opens as its stored result
-//! and refuses every move (R3934000). A finished game stays for the other player when one of its
-//! players deletes their account, naming that opponent by nobody (R4621000).
+//! memory between moves, lost on time (R3727000), holding no seat (R3727004), pinned to its catalog
+//! (R3727005), its open challenges cancelled by a block (R3727007), holding its accounts from deletion
+//! (R3727008), and "your move" sent by email and Web Push, to a browser's push service only. A finished
+//! game whose moves the retention purge took opens as its stored result and refuses every move
+//! (R3934000). It stays for the other player when one deletes their account, naming that opponent by
+//! nobody (R4621000).
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
@@ -44,8 +44,6 @@ use crate::support::store::{
     Account, account, befriend, fail_on, fake, fake_lock, record_calls, stop_failing,
 };
 
-// Helpers
-
 async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
     let (status, _headers, body) = call(app, method, path, Some(token), body).await;
     (status, body)
@@ -55,7 +53,6 @@ fn code_of(body: &Value) -> &str {
     body["error"]["code"].as_str().unwrap_or_default()
 }
 
-/// The test app over an empty store, or over `db` as a restart finds it, with `options`' channels.
 async fn app_with(db: Option<jackioh_server::db::store::Db>, options: TestAppOptions) -> Arc<App> {
     jackioh_cards::register_all();
     test_app_with(TestAppOptions {
@@ -66,8 +63,7 @@ async fn app_with(db: Option<jackioh_server::db::store::Db>, options: TestAppOpt
     .await
 }
 
-/// A new process over `app`'s store: no actor, no cache, nothing in memory carried over, and the
-/// accounts signed in again (the fixture auth provider is the process's own).
+/// A new process over `app`'s store: nothing in memory carried over, the accounts signed in again.
 async fn restart(app: &Arc<App>, people: &mut [&mut Account]) -> Arc<App> {
     let restarted = app_with(Some(app.db.clone()), TestAppOptions::default()).await;
     for person in people.iter_mut() {
@@ -76,8 +72,6 @@ async fn restart(app: &Arc<App>, people: &mut [&mut Account]) -> Arc<App> {
     restarted
 }
 
-/// `person`'s user (`account`'s `user-<n>`, its profile id `uuid(n)`), signed in to `app`'s auth
-/// provider again.
 fn sign_in_again(app: &App, person: &Account) -> String {
     let n: u64 = person
         .id
@@ -93,15 +87,13 @@ fn sign_in_again(app: &App, person: &Account) -> String {
     add_user(app, &format!("user-{n}"), &email, true)
 }
 
-/// The account with no email address below.
 const NO_EMAIL: u64 = 4;
 
-/// `account`.
 async fn person(app: &Arc<App>, n: u32, base: &str) -> Account {
     account(app, n, base).await
 }
 
-/// `account` with no email address: no email is ever sent to it, as for a Roblox sign-up (R3147000).
+/// No email address, so none is ever sent to it, as for a Roblox sign-up (R3147000).
 async fn person_without_email(app: &Arc<App>, n: u32, base: &str) -> Account {
     let id = crate::support::store::uuid(n);
     let user_id = format!("user-{n}");
@@ -123,7 +115,6 @@ async fn person_without_email(app: &Arc<App>, n: u32, base: &str) -> Account {
     }
 }
 
-/// Two friends on a fresh app.
 async fn two_friends() -> (Arc<App>, Account, Account) {
     let app = app_with(None, TestAppOptions::default()).await;
     let ada = person(&app, 1, "Ada").await;
@@ -132,12 +123,10 @@ async fn two_friends() -> (Arc<App>, Account, Account) {
     (app, ada, bo)
 }
 
-/// An All Random daily challenge at `days` per move.
 fn random_challenge(friend: &Account, days: i64) -> Value {
     json!({ "friendId": friend.id, "mode": "random", "perMoveDays": days })
 }
 
-/// `from` challenges `to` to an All Random daily game and `to` accepts: its match id.
 async fn daily_game(app: &Arc<App>, from: &Account, to: &Account, days: i64) -> String {
     let (status, body) = api(
         app,
@@ -161,7 +150,6 @@ async fn daily_game(app: &Arc<App>, from: &Account, to: &Account, days: i64) -> 
     body["matchId"].as_str().expect("a match id").to_string()
 }
 
-/// `GET /api/daily/games/:id` for `who`, 200.
 async fn read(app: &Arc<App>, who: &Account, match_id: &str) -> Value {
     let (status, body) = api(
         app,
@@ -175,7 +163,6 @@ async fn read(app: &Arc<App>, who: &Account, match_id: &str) -> Value {
     body
 }
 
-/// `POST …/actions` `{after, nonce, action}`.
 async fn send(
     app: &Arc<App>,
     who: &Account,
@@ -194,9 +181,8 @@ async fn send(
     .await
 }
 
-/// Whether `GET /api/daily` lists `match_id` for `who` as holding the move. The list marks
-/// nothing, unlike opening the board (R4233000), so tests read it to see a move pass without
-/// dealing with what it is about.
+/// Whether `GET /api/daily` lists `match_id` for `who` as holding the move. The list marks nothing,
+/// unlike opening the board (R4233000).
 async fn list_has_move(app: &Arc<App>, who: &Account, match_id: &str) -> bool {
     let (status, list) = api(app, "GET", "/api/daily", &who.token, Value::Null).await;
     assert_eq!(status, 200, "{list}");
@@ -215,7 +201,6 @@ fn legal_has(game: &Value, kind: &str) -> bool {
         .is_some_and(|legal| legal.iter().any(|action| action["type"] == kind))
 }
 
-/// The `(attackerId, targetId)` of each attack `game`'s seat may declare, in `legal`'s order.
 fn legal_attack_ids(game: &Value) -> Vec<(String, String)> {
     game["legal"]
         .as_array()
@@ -226,7 +211,7 @@ fn legal_attack_ids(game: &Value) -> Vec<(String, String)> {
         .collect()
 }
 
-/// The `(attackerId, targetId)` of each entry of `game`'s forecast, in its order (R3855000).
+/// Each entry of `game`'s forecast as `(attackerId, targetId)` (R3855000).
 fn forecast_ids(game: &Value) -> Vec<(String, String)> {
     game["forecast"]["attacks"]
         .as_array()
@@ -236,8 +221,8 @@ fn forecast_ids(game: &Value) -> Vec<(String, String)> {
         .collect()
 }
 
-/// The attacks of `ids` the forecast has an entry for: every one but those whose target a Mayor draws
-/// (R1200), which carry the sentinel target and are not forecast (R4188001).
+/// The attacks of `ids` with a forecast entry: not those whose target a Mayor draws (R1200), which
+/// carry the sentinel target (R4188001).
 fn forecast_of_attacks(ids: Vec<(String, String)>) -> Vec<(String, String)> {
     ids.into_iter()
         .filter(|(_, target_id)| target_id != RANDOM_ATTACK_TARGET)
@@ -249,8 +234,7 @@ fn ids_of(entry: &Value) -> (String, String) {
     (id("attackerId"), id("targetId"))
 }
 
-/// The move `game`'s seat makes: keep its whole hand at the mulligan, else end its turn, else the
-/// first answer to its prompt.
+/// Keeps the whole hand at the mulligan, else ends the turn, else gives the first answer to a prompt.
 fn next_move(game: &Value) -> Value {
     if legal_has(game, "mulligan") {
         let keep: Vec<Value> = game["view"]["you"]["hand"]
@@ -269,7 +253,6 @@ fn next_move(game: &Value) -> Value {
         .unwrap_or_else(|| panic!("no move to make: {game}"))
 }
 
-/// One move by whichever of `players` holds it (the first in seat order at the mulligan): who moved.
 async fn one_move(app: &Arc<App>, players: [&Account; 2], match_id: &str, n: usize) -> usize {
     for (i, who) in players.iter().enumerate() {
         let game = read(app, who, match_id).await;
@@ -285,7 +268,6 @@ async fn one_move(app: &Arc<App>, players: [&Account; 2], match_id: &str, n: usi
     panic!("nobody holds the move")
 }
 
-/// Both mulligans answered.
 async fn past_the_mulligan(app: &Arc<App>, players: [&Account; 2], match_id: &str) {
     for n in 0..2 {
         let game = read(app, players[0], match_id).await;
@@ -299,7 +281,6 @@ async fn past_the_mulligan(app: &Arc<App>, players: [&Account; 2], match_id: &st
     }
 }
 
-/// The account holding the move now (after the mulligan, one only).
 async fn holder<'a>(app: &Arc<App>, players: [&'a Account; 2], match_id: &str) -> (&'a Account, &'a Account) {
     let first = read(app, players[0], match_id).await;
     if first["hasMove"] == true {
@@ -309,8 +290,8 @@ async fn holder<'a>(app: &Arc<App>, players: [&'a Account; 2], match_id: &str) -
     }
 }
 
-/// A fake HTTP service recording every request's path and body, answering `status` for a path ending
-/// in `/gone` and 200 for the rest.
+/// A fake HTTP service recording each request's path and body: `status` for a path ending in `/gone`,
+/// 200 for the rest.
 async fn fake_service(status: StatusCode) -> (String, Arc<StdMutex<Vec<(String, HeaderMap, Vec<u8>)>>>) {
     type Seen = Arc<StdMutex<Vec<(String, HeaderMap, Vec<u8>)>>>;
     async fn take(
@@ -340,12 +321,10 @@ async fn fake_service(status: StatusCode) -> (String, Arc<StdMutex<Vec<(String, 
     (format!("http://{address}"), seen)
 }
 
-/// What a fake service saw: each request's path, headers and body.
 type Requests = Arc<StdMutex<Vec<(String, HeaderMap, Vec<u8>)>>>;
 
-/// A fake HTTP service that records every request, then holds it until the returned gate is opened
-/// (`add_permits(1)`: each request gives the permit back, so one opens it for good), and answers
-/// `status` on every path.
+/// A fake service that records every request, holds it until the returned gate opens (`add_permits(1)`:
+/// each request gives the permit back, so one opens it for good), and answers `status`.
 async fn held_service(status: StatusCode) -> (String, Requests, Arc<Semaphore>) {
     type Held = (Requests, StatusCode, Arc<Semaphore>);
     async fn take(
@@ -373,18 +352,17 @@ async fn held_service(status: StatusCode) -> (String, Requests, Arc<Semaphore>) 
     (format!("http://{address}"), seen, gate)
 }
 
-/// How long a move may take to answer while a mail or push service holds its answer: under the 10 s a
-/// send waits (`PLAYER_EMAIL_TIMEOUT_MS`, `PUSH_TIMEOUT_MS`), so a move that waited on a send fails it.
+/// How long a move may take to answer while a service holds its answer: under the 10 s a send waits
+/// (`PLAYER_EMAIL_TIMEOUT_MS`, `PUSH_TIMEOUT_MS`).
 const ANSWERS_WITHIN: Duration = Duration::from_secs(5);
 
-/// `future` (a request), failing the test when it waits on a held service instead of answering.
 async fn answers_at_once<T>(what: &str, future: impl std::future::Future<Output = T>) -> T {
     tokio::time::timeout(ANSWERS_WITHIN, future)
         .await
         .unwrap_or_else(|_| panic!("{what} waited on the held service"))
 }
 
-/// Polls `done` until it holds, which the notifier's task makes happen after a move has answered.
+/// Polls `done`, which the notifier's task makes hold after a move has answered.
 async fn eventually(what: &str, mut done: impl FnMut() -> bool) {
     for _ in 0..1000 {
         if done() {
@@ -395,7 +373,6 @@ async fn eventually(what: &str, mut done: impl FnMut() -> bool) {
     panic!("never: {what}");
 }
 
-/// Waits for the notifier's task to decide for every profile a move queued (§9.13).
 async fn notifier_idle(app: &Arc<App>) {
     tokio::time::timeout(Duration::from_secs(20), app.daily.notifier.idle())
         .await
@@ -415,7 +392,6 @@ async fn a_daily_game_is_played_to_its_end_across_a_restart() {
         app = restart(&app, &mut [&mut ada, &mut bo]).await;
         movers.push(one_move(&app, [&ada, &bo], &match_id, n).await);
     }
-    // Both players moved, the move passing between them.
     assert!(movers.contains(&0) && movers.contains(&1), "{movers:?}");
 
     app = restart(&app, &mut [&mut ada, &mut bo]).await;
@@ -463,7 +439,6 @@ async fn a_daily_game_never_builds_a_live_actor() {
     let (app, ada, bo) = two_friends().await;
     let match_id = daily_game(&app, &ada, &bo, 1).await;
     assert!(app.matches.actor_for(&app, &match_id).await.is_err());
-    // §9.13: and its rematch is a new daily challenge, never a live one.
     let (status, body) = api(
         &app,
         "POST",
@@ -511,17 +486,15 @@ async fn a_stale_action_is_refused() {
         body["game"]["seq"], seq,
         "the refusal carries the game as it stands: {body}"
     );
-    // And the player who does not hold the move is offered none.
     let (_, waiting) = holder(&app, [&ada, &bo], &match_id).await;
     let theirs = read(&app, waiting, &match_id).await;
     assert_eq!(theirs["hasMove"], false);
     assert!(!legal_has(&theirs, "endTurn"), "{theirs}");
 }
 
-/// §9.13: only the player holding the move sends anything but a concede. The engine takes
-/// `setAutoEndTurn` from either seat at any time; a daily game that took it from the other player
-/// would let them append row after row, each making the holder's next move stale until it lost on
-/// time.
+/// §9.13: only the holder sends anything but a concede. The engine takes `setAutoEndTurn` from either seat
+/// at any time; a daily game taking it from the other player would let them append rows, each making the
+/// holder's next move stale until it lost on time.
 #[tokio::test]
 async fn a_player_not_holding_the_move_may_only_concede() {
     let (app, ada, bo) = two_friends().await;
@@ -547,7 +520,6 @@ async fn a_player_not_holding_the_move_may_only_concede() {
     let offered: Vec<&Value> = theirs["legal"].as_array().expect("legal").iter().collect();
     assert_eq!(offered, vec![&json!({ "type": "concede" })], "{theirs}");
 
-    // The holder's move, sent after the seq it read, still applies.
     let (status, body) = send(
         &app,
         on_move,
@@ -562,15 +534,13 @@ async fn a_player_not_holding_the_move_may_only_concede() {
 }
 
 /// R3855000: a daily game's read, and every answer to an action, carries the engine's forecast of the
-/// seat's attacks (R3477000): one entry per attack its `legal` lists, in its order, and none while the
-/// other seat holds the move. The game is dealt from a random seed, so the test plays a card whenever
-/// one is legal and ends its turn when none is, until a seat has an attack to forecast. A Mayor dealt
-/// onto the field there draws every attack's target (R1200), and such an attack has no entry (R4188001).
-/// A deal can end its game before either seat has an attack (Olivian Expanse's KYS Last Exam on turn
-/// 2), and then the test deals another.
+/// seat's attacks (R3477000): one entry per attack its `legal` lists, in order, none while the other seat
+/// holds the move. The game is dealt from a random seed, so the test plays a card when one is legal and
+/// ends its turn otherwise, until a seat has an attack. A Mayor on the field draws every attack's target
+/// (R1200), and such an attack has no entry (R4188001). A deal can end before either seat has an attack
+/// (Olivian Expanse's KYS Last Exam on turn 2); the test then deals another.
 #[tokio::test]
 async fn r3855000_a_daily_read_carries_the_forecast_of_its_seats_legal_attacks() {
-    /// More than enough turns for a unit to be played and to be old enough to attack.
     const MOVES_TO_AN_ATTACK: usize = 60;
     /// More deals than random decks ever end early in a row.
     const DEALS: usize = 5;
@@ -608,13 +578,11 @@ async fn r3855000_a_daily_read_carries_the_forecast_of_its_seats_legal_attacks()
     }
     let (on_move, waiting, game) = found.expect("a seat with a legal attack");
 
-    // The holder: the forecast's entries are its legal attacks, in order.
     let attacks = legal_attack_ids(&game);
     assert!(!attacks.is_empty(), "{game}");
     assert_eq!(forecast_ids(&game), forecast_of_attacks(attacks), "{game}");
     assert!(game["forecast"]["lethal"].is_boolean(), "{game}");
 
-    // The other seat: no attack, and no lethal; a refusal's `game` says so too.
     let none = json!({ "attacks": [], "lethal": false });
     let theirs = read(&app, waiting, &match_id).await;
     assert_eq!(theirs["forecast"], none, "{theirs}");
@@ -631,7 +599,6 @@ async fn r3855000_a_daily_read_carries_the_forecast_of_its_seats_legal_attacks()
     assert_eq!((status, code_of(&body)), (422, "not_your_move"), "{body}");
     assert_eq!(body["game"]["forecast"], none, "{body}");
 
-    // An action's answer carries the forecast as the new read of the holder's seat.
     let attack = game["legal"]
         .as_array()
         .and_then(|legal| legal.iter().find(|action| action["type"] == "attack"))
@@ -647,10 +614,10 @@ async fn r3855000_a_daily_read_carries_the_forecast_of_its_seats_legal_attacks()
     );
 }
 
-/// Two requests under one nonce with different actions, both read at one seq: the store takes the
-/// second append as a retry of the first, so the second's clock must not be written over the first's
-/// logged move. Here the first (`setAutoEndTurn`, which keeps the move with its holder) commits after
-/// the second (`endTurn`) read the game and before it writes, as a race on Postgres would have it.
+/// Two requests under one nonce with different actions, both read at one seq: the store takes the second
+/// append as a retry of the first, so the second's clock must not overwrite the first's logged move. The
+/// first (`setAutoEndTurn`) commits after the second (`endTurn`) read the game and before it writes, as a
+/// race on Postgres would.
 #[tokio::test]
 async fn one_nonce_sent_twice_at_once_with_two_actions_keeps_the_logged_one_s_clock() {
     use jackioh_engine::{Action, ActionBody, PlayerId};
@@ -670,9 +637,8 @@ async fn one_nonce_sent_twice_at_once_with_two_actions_keeps_the_logged_one_s_cl
     let fired = Arc::new(AtomicBool::new(false));
     let (id, once) = (match_id.clone(), Arc::clone(&fired));
     fake(&app).lock().await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
-        // The last read of the second request's load, whose transaction commits what this writes.
+        // The second request's last load read; its transaction commits what this writes.
         if method == "matches.checkpoint" && !once.swap(true, Ordering::SeqCst) {
-            // The first request's transaction: its row, and its clock's seq.
             tables.match_actions.push(MatchActionRow {
                 match_id: id.clone(),
                 seq: seq + 1,
@@ -696,12 +662,11 @@ async fn one_nonce_sent_twice_at_once_with_two_actions_keeps_the_logged_one_s_cl
     .await;
     fake(&app).lock().await.before_call = None;
     assert!(fired.load(Ordering::SeqCst), "the race ran");
-    // Answered as a retry: the game as it stands, the first request's move logged.
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["seq"], seq + 1, "{body}");
 
-    // The clock is the logged move's: the holder still holds the move, with the same deadline, and the
-    // other player is offered nothing but a concede, so nobody loses on time for a move never logged.
+    // The holder keeps the move with the same deadline, and the other player is offered only a concede:
+    // nobody loses on time for a move never logged.
     let mine = read(&app, on_move, &match_id).await;
     assert_eq!(mine["hasMove"], true, "{mine}");
     assert_eq!(mine["holds"][0]["deadline"], deadline, "{mine}");
@@ -722,7 +687,6 @@ async fn r3727000_a_move_after_its_deadline_is_refused_and_lost_on_time() {
         let game = read(&app, late, &match_id).await;
         let seq = game["seq"].as_i64().expect("a seq");
 
-        // A minute short of the deadline the move is still theirs.
         app.daily.set_offset(MS_PER_DAY - 60_000);
         assert_eq!(read(&app, waiting, &match_id).await["over"], false);
         app.daily.set_offset(MS_PER_DAY);
@@ -762,7 +726,6 @@ async fn r3727000_a_move_after_its_deadline_is_refused_and_lost_on_time() {
 #[tokio::test]
 async fn r4390000_the_sweep_deletes_lapsed_invites_and_the_game_an_accept_started_plays_on() {
     let (app, ada, bo) = two_friends().await;
-    // 14 days a move: its deadline outlasts the invites' week.
     let match_id = daily_game(&app, &ada, &bo, 14).await;
     let (status, cancelled) = api(
         &app,
@@ -794,7 +757,6 @@ async fn r4390000_the_sweep_deletes_lapsed_invites_and_the_game_an_accept_starte
     )
     .await;
     assert_eq!(status, 201, "{seek}");
-    // The accepted challenge, the cancelled one and the open seek.
     assert_eq!(fake_lock(&app).await.tables.daily.invites.len(), 3);
 
     let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
@@ -811,7 +773,6 @@ async fn r4390000_the_sweep_deletes_lapsed_invites_and_the_game_an_accept_starte
     assert_eq!(swept["settled"], 0, "the game's clock has days left: {swept}");
     assert!(fake_lock(&app).await.tables.daily.invites.is_empty());
 
-    // The game the accepted challenge started opens, plays and ends.
     past_the_mulligan(&app, [&ada, &bo], &match_id).await;
     let (on_move, other) = holder(&app, [&ada, &bo], &match_id).await;
     let game = read(&app, on_move, &match_id).await;
@@ -832,9 +793,8 @@ async fn r4390000_the_sweep_deletes_lapsed_invites_and_the_game_an_accept_starte
 
 // R3934000: a finished game whose moves the retention purge took
 
-/// Dates the end of `match_id` past the retention window and runs the purge: how many log rows it took.
-/// `finished_at` moves, not the clock, because the purge reads the wall clock, which the daily offset
-/// leaves alone.
+/// Dates the end of `match_id` past the retention window and runs the purge: the log rows it took.
+/// `finished_at` moves, not the clock: the purge reads the wall clock, which the offset leaves alone.
 async fn purge_its_log(app: &Arc<App>, match_id: &str) -> i64 {
     {
         let mut data = fake_lock(app).await;
@@ -849,7 +809,6 @@ async fn purge_its_log(app: &Arc<App>, match_id: &str) -> i64 {
     purge_expired(app).await.expect("the purge runs").match_actions
 }
 
-/// How many log rows `match_id` has in the store.
 async fn log_rows(app: &Arc<App>, match_id: &str) -> usize {
     fake_lock(app)
         .await
@@ -880,7 +839,6 @@ async fn r3934000_a_finished_game_whose_moves_were_purged_opens_as_its_result_an
     assert_eq!(body["over"], true, "{body}");
     assert_eq!(match_status(&app, &match_id).await, MatchStatus::Finished);
 
-    // Inside the window the game reads and plays from its log, as before.
     let inside = read(&app, &bo, &match_id).await;
     assert_eq!(inside["over"], true, "{inside}");
     assert!(inside["view"].is_object(), "{inside}");
@@ -892,7 +850,6 @@ async fn r3934000_a_finished_game_whose_moves_were_purged_opens_as_its_result_an
     assert!(purge_its_log(&app, &match_id).await > 0, "the purge took the log");
     assert_eq!(log_rows(&app, &match_id).await, 0);
 
-    // Each player's read is the result: over, expired, no board.
     for (who, outcome) in [(&ada, "loss"), (&bo, "win")] {
         let game = read(&app, who, &match_id).await;
         assert_eq!(game["over"], true, "{game}");
@@ -903,7 +860,6 @@ async fn r3934000_a_finished_game_whose_moves_were_purged_opens_as_its_result_an
             assert!(game.get(hidden).is_none(), "{hidden} in {game}");
         }
     }
-    // It is the list's row, from the stored board.
     let game = read(&app, &bo, &match_id).await;
     for key in [
         "matchId",
@@ -931,7 +887,6 @@ async fn r3934000_a_finished_game_whose_moves_were_purged_opens_as_its_result_an
     }
     assert_eq!(log_rows(&app, &match_id).await, 0);
 
-    // It says nothing to an account that does not play it.
     let (status, body) = api(
         &app,
         "GET",
@@ -942,7 +897,6 @@ async fn r3934000_a_finished_game_whose_moves_were_purged_opens_as_its_result_an
     .await;
     assert_eq!(status, 404, "{body}");
 
-    // The list still shows it with its result.
     let (status, list) = api(&app, "GET", "/api/daily", &ada.token, Value::Null).await;
     assert_eq!(status, 200, "{list}");
     assert_eq!(list["games"][0]["over"], true, "{list}");
@@ -1012,7 +966,6 @@ async fn r3727004_a_player_at_the_daily_cap_still_plays_a_live_game_and_is_refus
     .await;
     assert_eq!((status, code_of(&body)), (409, "daily_full"), "{body}");
 
-    // Queued for a live game while twenty daily games run.
     let (status, body) = api(
         &app,
         "POST",
@@ -1022,7 +975,6 @@ async fn r3727004_a_player_at_the_daily_cap_still_plays_a_live_game_and_is_refus
     )
     .await;
     assert_eq!(status, 200, "{body}");
-    // A daily game's ending leaves the live ticket alone.
     let game = read(&app, &ada, &games[0]).await;
     let seq = game["seq"].as_i64().expect("a seq");
     let (status, body) = send(
@@ -1056,15 +1008,13 @@ async fn r3727004_a_player_at_the_daily_cap_still_plays_a_live_game_and_is_refus
         .to_string();
     assert!(!games.contains(&live));
     assert!(app.matches.actor_for(&app, &live).await.is_ok());
-    // The daily games go on beside it.
     assert_eq!(read(&app, &ada, &games[1]).await["over"], false);
 }
 
-/// R3727004, #3842: a rival send taking the account's last place between the early count and the
-/// write (here, written as the write's transaction takes the account's daily lock) leaves the
-/// challenge, the accept, the waiting seek and the pairing seek refused `daily_full`, the account at
-/// the cap. An accept refused so leaves its challenge open, and a pairing seek refused so puts the
-/// seek it claimed back.
+/// R3727004, #3842: a rival send taking the account's last place between the early count and the write
+/// (as the write's transaction takes the account's daily lock) leaves the challenge, the accept, the
+/// waiting seek and the pairing seek refused `daily_full`. A refused accept leaves its challenge open, and
+/// a refused pairing seek puts back the seek it claimed.
 #[tokio::test]
 async fn r3727004_a_challenge_an_accept_or_a_seek_whose_rival_took_the_last_place_is_refused() {
     use jackioh_server::db::fake::{CallOutcome, FakeTables};
@@ -1176,10 +1126,9 @@ async fn r3727004_a_challenge_an_accept_or_a_seek_whose_rival_took_the_last_plac
     }
 }
 
-/// R3727004: a game already lost on time counts no more toward the cap. At 20 games with one past
-/// its deadline, and no sweep and no read of it, a challenge, an accept, a waiting seek and a
-/// pairing seek each settle it first (R3727000) and go through, leaving it over, lost on time, with
-/// its opponent holding the `dailyEnded` notice the sweep would have written.
+/// R3727004: a game already lost on time counts no more toward the cap. At 20 games with one past its
+/// deadline and no sweep or read of it, a challenge, an accept, a waiting seek and a pairing seek each
+/// settle it first (R3727000) and go through; its opponent holds the `dailyEnded` notice.
 #[tokio::test]
 async fn r3727004_a_game_lost_on_time_no_longer_counts_toward_the_daily_cap() {
     use crate::support::store::feed;
@@ -1210,7 +1159,6 @@ async fn r3727004_a_game_lost_on_time_no_longer_counts_toward_the_daily_cap() {
             let (status, body) = api(&app, "POST", "/api/daily/seeks", &cy.token, seek.clone()).await;
             assert_eq!(status, 201, "{case}: {body}");
         }
-        // Past the overdue game's move deadline, with no sweep and no read of it.
         app.daily.set_offset(MS_PER_DAY);
         let (status, body) = match case {
             "challenge" => {
@@ -1267,7 +1215,6 @@ async fn r3727004_a_game_lost_on_time_no_longer_counts_toward_the_daily_cap() {
 async fn a_daily_challenge_to_an_offline_friend_opens_and_to_a_stranger_is_refused() {
     let (app, ada, bo) = two_friends().await;
     let cy = person(&app, 3, "Cy").await;
-    // Bo has sent no heartbeat: offline, which a live challenge refuses.
     let (status, body) = api(
         &app,
         "POST",
@@ -1379,7 +1326,6 @@ async fn r4019000_a_banned_challengers_challenge_cannot_be_accepted() {
         tx.commit().await.expect("commit");
     }
 
-    // The accept answers 404 as to a non-friend and writes no daily game ...
     let (status, body) = api(
         &app,
         "POST",
@@ -1388,6 +1334,7 @@ async fn r4019000_a_banned_challengers_challenge_cannot_be_accepted() {
         json!({ "mode": "random" }),
     )
     .await;
+    // 404, as to a non-friend.
     assert_eq!((status, code_of(&body)), (404, "not_found"), "{body}");
     let (_, list) = api(&app, "GET", "/api/daily", &bo.token, Value::Null).await;
     assert_eq!(list["games"], json!([]), "{list}");
@@ -1397,7 +1344,6 @@ async fn r4019000_a_banned_challengers_challenge_cannot_be_accepted() {
         "{list}"
     );
 
-    // ... and the challenge accepts again once the ban is lifted.
     {
         let mut tx = app.db.begin(Some(&ada.id)).await.expect("a transaction");
         tx.profiles_set_status(&ada.id, ProfileStatus::Active)
@@ -1428,7 +1374,6 @@ async fn r4019000_a_seek_never_pairs_with_a_banned_seek() {
     let cy = person(&app, 3, "Cy").await;
     let seek = json!({ "mode": "random", "perMoveDays": 3 });
 
-    // Ada's seek waits; banning her leaves it open but unpairable.
     let (status, body) = api(&app, "POST", "/api/daily/seeks", &ada.token, seek.clone()).await;
     assert_eq!(status, 201, "{body}");
     assert!(body["seekId"].is_string(), "{body}");
@@ -1440,17 +1385,14 @@ async fn r4019000_a_seek_never_pairs_with_a_banned_seek() {
         tx.commit().await.expect("commit");
     }
 
-    // Bo's matching seek waits beside it instead of pairing with Ada's.
     let (status, body) = api(&app, "POST", "/api/daily/seeks", &bo.token, seek.clone()).await;
     assert_eq!(status, 201, "{body}");
     assert!(body["seekId"].is_string(), "no banned pairing: {body}");
 
-    // Cy pairs with Bo's seek, never Ada's.
     let (status, body) = api(&app, "POST", "/api/daily/seeks", &cy.token, seek.clone()).await;
     assert_eq!(status, 201, "{body}");
     assert!(body["matchId"].is_string(), "{body}");
 
-    // Unbanned, Ada's still-open seek pairs with the next matching seek.
     {
         let mut tx = app.db.begin(Some(&ada.id)).await.expect("a transaction");
         tx.profiles_set_status(&ada.id, ProfileStatus::Active)
@@ -1472,7 +1414,6 @@ async fn r3727008_an_account_playing_a_daily_game_is_deleted_only_once_the_game_
         let (app, ada, bo) = two_friends().await;
         let match_id = daily_game(&app, &ada, &bo, 1).await;
 
-        // While the game runs, neither player's account goes, and the game is left as it was.
         for who in [&ada, &bo] {
             let (status, body) = api(&app, "DELETE", "/api/account", &who.token, Value::Null).await;
             assert_eq!((status, code_of(&body)), (409, "conflict"), "{body}");
@@ -1537,7 +1478,6 @@ async fn r4621000_a_finished_daily_game_stays_for_the_other_player_when_one_dele
             assert!(purge_its_log(&app, &match_id).await > 0, "the purge took the log");
         }
 
-        // Bo's list still holds the game, its opponent named by nobody.
         let (status, list) = api(&app, "GET", "/api/daily", &bo.token, Value::Null).await;
         assert_eq!(status, 200, "purged {purged}: {list}");
         let row = &list["games"][0];
@@ -1546,7 +1486,6 @@ async fn r4621000_a_finished_daily_game_stays_for_the_other_player_when_one_dele
         assert_eq!(row["result"]["outcome"], "win", "purged {purged}: {list}");
         assert_eq!(row["opponent"], gone, "purged {purged}: {list}");
 
-        // Its board opens with the result, as before.
         let game = read(&app, &bo, &match_id).await;
         assert_eq!(game["opponent"], gone, "purged {purged}: {game}");
         assert_eq!(game["over"], true, "purged {purged}: {game}");
@@ -1559,7 +1498,6 @@ async fn r4621000_a_finished_daily_game_stays_for_the_other_player_when_one_dele
             assert!(game.get("expired").is_none(), "{game}");
         }
 
-        // A move is refused as over, the game it answers naming nobody either.
         let (status, body) = send(
             &app,
             &bo,
@@ -1585,7 +1523,6 @@ async fn r4621000_a_finished_daily_game_stays_for_the_other_player_when_one_dele
             assert_eq!(status, 200, "{replay}");
         }
 
-        // No rematch against an account that is gone: it is nobody's friend now.
         let (status, body) = api(
             &app,
             "POST",
@@ -1598,10 +1535,8 @@ async fn r4621000_a_finished_daily_game_stays_for_the_other_player_when_one_dele
     }
 }
 
-// One sweep at a time
-
-/// §9.13: a sweep while another runs (the Worker's cron landing beside the awake server's own loop)
-/// does nothing, so no notice goes twice, and the next sweep does the work.
+/// §9.13: a sweep while another runs (the Worker's cron beside the server's own loop) does nothing, so
+/// no notice goes twice; the next sweep does the work.
 #[tokio::test]
 async fn a_sweep_while_another_runs_does_nothing() {
     let (app, ada, bo) = two_friends().await;
@@ -1618,11 +1553,8 @@ async fn a_sweep_while_another_runs_does_nothing() {
     assert_eq!(match_status(&app, &match_id).await, MatchStatus::Finished);
 }
 
-// A game that fails to start
-
-/// §9.13: an accept and its game are written in one transaction, so an accept whose game fails to
-/// start leaves the challenge open to accept again; and a seek that a failed start claimed goes back
-/// to the queue, so the other player's seek is never lost without a word.
+/// §9.13: an accept and its game are written in one transaction, so an accept whose game fails to start
+/// leaves the challenge open; a seek a failed start claimed goes back to the queue.
 #[tokio::test]
 async fn a_daily_game_that_fails_to_start_leaves_its_challenge_or_seek_open() {
     let (app, ada, bo) = two_friends().await;
@@ -1651,7 +1583,6 @@ async fn a_daily_game_that_fails_to_start_leaves_its_challenge_or_seek_open() {
     let (status, body) = api(&app, "POST", &accept, &bo.token, json!({ "mode": "random" })).await;
     assert_eq!(status, 201, "{body}");
 
-    // The queue: Ada's seek waits, Bo's claims it and fails to start, and Ada's goes back.
     let seek = json!({ "mode": "random", "perMoveDays": 3 });
     let (status, body) = api(&app, "POST", "/api/daily/seeks", &ada.token, seek.clone()).await;
     assert_eq!(status, 201, "{body}");
@@ -1671,9 +1602,6 @@ async fn a_daily_game_that_fails_to_start_leaves_its_challenge_or_seek_open() {
     assert!(body["matchId"].is_string(), "it pairs with Ada's seek: {body}");
 }
 
-// A result whose write failed
-
-/// The match row's status now.
 async fn match_status(app: &Arc<App>, match_id: &str) -> MatchStatus {
     let mut tx = app.db.begin(None).await.expect("a transaction");
     let row = tx
@@ -1685,8 +1613,8 @@ async fn match_status(app: &Arc<App>, match_id: &str) -> MatchStatus {
     row.status
 }
 
-/// §9.13: a game over whose result's write failed is written by the next sweep, so its match is
-/// never left `live` with no result, which nothing else would read again.
+/// §9.13: a game over whose result's write failed is written by the next sweep, so its match is never
+/// left `live` with no result.
 #[tokio::test]
 async fn a_daily_result_whose_write_failed_is_written_by_the_next_sweep() {
     let (app, ada, bo) = two_friends().await;
@@ -1715,17 +1643,14 @@ async fn a_daily_result_whose_write_failed_is_written_by_the_next_sweep() {
     assert_eq!(again["settled"], 0, "nothing is left to write: {again}");
 }
 
-// R679: a game a Glitch voids never happened
-
-/// R679: a daily game a Glitch voids is forgotten as a live one is: no result, no match row, log or
-/// daily game left, out of both lists, and neither account held from deletion by it.
+/// R679: a daily game a Glitch voids is forgotten as a live one is: no result, match row, log or daily
+/// game left, out of both lists, and neither account held from deletion by it.
 #[tokio::test]
 async fn r679_a_daily_game_a_glitch_voids_is_forgotten_and_holds_neither_account() {
     install_test_cards();
     let (app, ada, bo) = two_friends().await;
     let match_id = daily_game(&app, &ada, &bo, 1).await;
-    // Before anyone moves, both decks become ones the void opens in (Quickdraw), so whichever seat
-    // takes the first turn holds it; every request folds the game from its row.
+    // Both decks become ones the void opens in (Quickdraw), so whichever seat takes the first turn holds it.
     {
         let mut data = fake_lock(&app).await;
         let row = data
@@ -1801,13 +1726,12 @@ async fn r679_a_daily_game_a_glitch_voids_is_forgotten_and_holds_neither_account
 
 // R3727005: a game keeps the catalog it started on
 
-/// The catalog the game below started on, which the next build carries.
 const PLAYED_ON: &str = "v-daily-pinned";
 
 #[tokio::test]
 async fn r3727005_a_daily_game_plays_on_its_catalog_after_a_patch_ships_and_its_replay_hashes() {
-    // As `actor/pinned.rs` deploys: the cards as they shipped, then the next build's, every card
-    // priced past any mana (an All Random game deals from the whole catalog).
+    // As `actor/pinned.rs` deploys: the cards as shipped, then the next build's, every card priced past
+    // any mana.
     jackioh_cards::register_all();
     let shipped: CardDefs = jackioh_engine::catalog::registered_catalog().clone();
     register_shipped(vec![ShippedCatalog::new(
@@ -1839,7 +1763,6 @@ async fn r3727005_a_daily_game_plays_on_its_catalog_after_a_patch_ships_and_its_
     befriend(&first, &ada, &bo).await;
     let match_id = daily_game(&first, &ada, &bo, 1).await;
 
-    // The patch ships: the next build, over the same store.
     let app = test_app_with(TestAppOptions {
         skip_fixtures: true,
         db: Some(first.db.clone()),
@@ -1851,8 +1774,7 @@ async fn r3727005_a_daily_game_plays_on_its_catalog_after_a_patch_ships_and_its_
     }
     assert_ne!(app.catalog.version, PLAYED_ON);
     past_the_mulligan(&app, [&ada, &bo], &match_id).await;
-    // A card is played at its old price, which the new build would refuse: turns end until a seat
-    // can pay for one.
+    // A card is played at its old price, which the new build would refuse: turns end until a seat can pay.
     let mut found = None;
     for n in 0..12 {
         let (on_move, _) = holder(&app, [&ada, &bo], &match_id).await;
@@ -1884,7 +1806,6 @@ async fn r3727005_a_daily_game_plays_on_its_catalog_after_a_patch_ships_and_its_
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["over"], true, "{body}");
 
-    // R768: its replay folds under the started-on catalog to the hash its result recorded.
     let (status, replay) = api(
         &app,
         "GET",
@@ -1901,7 +1822,6 @@ async fn r3727005_a_daily_game_plays_on_its_catalog_after_a_patch_ships_and_its_
 
 #[tokio::test]
 async fn the_sweep_emails_once_per_account_and_none_when_off_or_without_email() {
-    // The games start on a server with no mail key, so only the sweep below can email.
     let (quiet, ada, bo) = two_friends().await;
     let cy = person(&quiet, 3, "Cy").await;
     fake(&quiet).lock().await.seed_profile(json!({
@@ -1922,7 +1842,6 @@ async fn the_sweep_emails_once_per_account_and_none_when_off_or_without_email() 
     daily_game(&quiet, &ada, &bo, 1).await;
     daily_game(&quiet, &ada, &bo, 3).await;
     daily_game(&quiet, &cy, &dee, 1).await;
-    // Bo turns the emails off.
     let (status, body) = api(
         &quiet,
         "PUT",
@@ -1973,7 +1892,6 @@ async fn the_sweep_emails_once_per_account_and_none_when_off_or_without_email() 
         .find(|(_, mail)| mail["to"][0] == format!("{}@example.test", ada.id).as_str())
         .expect("Ada's mail");
     assert_eq!(headers["authorization"], "Bearer re_test_player_mail");
-    // One email lists every game waiting, each with its link.
     assert_eq!(
         to_ada["subject"], "Your move in 2 JackiOh daily games",
         "{to_ada}"
@@ -2018,7 +1936,6 @@ async fn the_sweep_emails_once_per_account_and_none_when_off_or_without_email() 
     let (_, settings) = api(&app, "GET", "/api/daily/settings", &ada_token, Value::Null).await;
     assert_eq!(settings["emailOn"], true, "{settings}");
 
-    // RFC 8058's one-click unsubscribe, form-encoded, turns Ada's off.
     let mut one_click = json_request(
         "POST",
         &format!("/api/daily/unsubscribe?token={token}"),
@@ -2060,11 +1977,10 @@ async fn the_sweep_emails_once_per_account_and_none_when_off_or_without_email() 
     assert_eq!(settings["emailOn"], false, "{settings}");
 }
 
-/// #4016 (item 17 of #3897: template injection): the daily mail sends no HTML part, and the
-/// unsubscribe page's body is one of its fixed strings whatever `token` it is sent, `<script>`
-/// included. The mail's game lines carry the opponent's username and the match id as plain text
-/// (§9.4, R1432), so there is nothing to escape; the unsubscribe handler UUID-parses the token
-/// before it reaches the page, so a hostile token never reaches it either.
+/// #4016 (item 17 of #3897: template injection): the daily mail sends no HTML part, and the unsubscribe
+/// page's body is one of its fixed strings whatever `token` it is sent, `<script>` included. The game
+/// lines are plain text (§9.4, R1432), so nothing needs escaping; the handler UUID-parses the token
+/// before it reaches the page.
 #[tokio::test]
 async fn daily_email_has_no_html_part_and_unsubscribe_page_reflects_no_token() {
     let (quiet, ada, bo) = two_friends().await;
@@ -2089,9 +2005,8 @@ async fn daily_email_has_no_html_part_and_unsubscribe_page_reflects_no_token() {
         .iter()
         .map(|(_, _, body)| serde_json::from_slice(body).expect("a JSON mail"))
         .collect();
-    // No HTML part is ever sent: the mail is plain text only. If an `html` part is ever added,
-    // this test must grow escaping asserts for the opponent username and the match id instead of
-    // dropping this assert.
+    // No HTML part is ever sent. If one is added, this test must grow escaping asserts for the opponent
+    // username and the match id.
     for mail in &mails {
         assert!(mail.get("html").is_none(), "{mail}");
     }
@@ -2110,7 +2025,6 @@ async fn daily_email_has_no_html_part_and_unsubscribe_page_reflects_no_token() {
     let not_ours = page_of(
         "<p>That link is not one of ours any more. You can turn daily game emails off from the Daily screen.</p>",
     );
-    // An empty, a garbage and a markup token all get exactly the fixed not-ours page.
     for token in [
         String::new(),
         "not-a-uuid".to_string(),
@@ -2131,7 +2045,6 @@ async fn daily_email_has_no_html_part_and_unsubscribe_page_reflects_no_token() {
         assert!(!body.contains("<script>"), "{body}");
     }
 
-    // A well-formed but unknown token is echoed only inside the form's action URL.
     let token = uuid::Uuid::new_v4().to_string();
     let (status, _headers, body) = call(
         &app,
@@ -2153,7 +2066,6 @@ async fn daily_email_has_no_html_part_and_unsubscribe_page_reflects_no_token() {
         "{body}"
     );
 
-    // Posting a hostile token's link unsubscribes nobody: exactly the not-ours page.
     let (status, _headers, body) = call(
         &app,
         "POST",
@@ -2165,7 +2077,7 @@ async fn daily_email_has_no_html_part_and_unsubscribe_page_reflects_no_token() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(body.as_str().expect("an HTML page"), not_ours, "{body}");
 
-    // #4838: Posting a URN UUID token unsubscribes nobody and answers not-ours page (200, not 500).
+    // #4838: a URN UUID token gets the not-ours page (200, not 500).
     let (status, _headers, body) = call(
         &app,
         "POST",
@@ -2192,7 +2104,6 @@ fn vapid_pair() -> (String, String) {
     )
 }
 
-/// A browser's subscription keys: its P-256 public key and its 16-byte auth secret.
 fn browser_keys() -> (String, String) {
     let rng = SystemRandom::new();
     let private = agreement::EphemeralPrivateKey::generate(&agreement::ECDH_P256, &rng).expect("a key");
@@ -2205,8 +2116,8 @@ fn browser_keys() -> (String, String) {
     )
 }
 
-/// A device whose push service answers `status`, and one that answers 201, are pushed ("your move").
-/// Returns the service's base URL and the endpoints left, oldest first.
+/// A device whose push service answers `status`, and one answering 201, are pushed. Returns the service's
+/// base URL and the endpoints left.
 async fn push_answered(status: StatusCode) -> (String, Vec<String>) {
     let (push_api, seen) = fake_service(status).await;
     let app = app_with(
@@ -2239,7 +2150,6 @@ async fn push_answered(status: StatusCode) -> (String, Vec<String>) {
         tx.commit().await.expect("commit");
     }
 
-    // The game starts waiting on Ada: both devices are pushed.
     daily_game(&app, &bo, &ada, 1).await;
     notifier_idle(&app).await;
     let pushed: Vec<(String, HeaderMap)> = seen
@@ -2261,22 +2171,20 @@ async fn push_answered(status: StatusCode) -> (String, Vec<String>) {
     (push_api, left)
 }
 
-/// §9.13: a subscription its push service answers 410 is gone, and its row is deleted.
 #[tokio::test]
 async fn a_push_subscription_answered_410_is_deleted() {
     let (push_api, left) = push_answered(StatusCode::GONE).await;
     assert_eq!(left, vec![format!("{push_api}/push/2/live")]);
 }
 
-/// §9.13, #3844: a subscription its push service answers 403, as it does after the VAPID keys
-/// change, is deleted too, not retried every sweep.
+/// §9.13, #3844: a subscription its push service answers 403, as after the VAPID keys change, is
+/// deleted too, not retried every sweep.
 #[tokio::test]
 async fn a_push_subscription_answered_403_is_deleted() {
     let (push_api, left) = push_answered(StatusCode::FORBIDDEN).await;
     assert_eq!(left, vec![format!("{push_api}/push/2/live")]);
 }
 
-/// §9.13: a subscription its push service answers 404 is gone, and its row is deleted.
 #[tokio::test]
 async fn a_push_subscription_answered_404_is_deleted() {
     let (push_api, left) = push_answered(StatusCode::NOT_FOUND).await;
@@ -2297,7 +2205,6 @@ async fn a_push_subscription_answered_429_is_kept() {
     );
 }
 
-/// The endpoints `who` holds push subscriptions for, oldest first.
 async fn push_endpoints(app: &Arc<App>, who: &Account) -> Vec<String> {
     let mut tx = app.db.begin(None).await.expect("a transaction");
     let held = tx.push_subs_of(&who.id).await.expect("a read");
@@ -2305,8 +2212,8 @@ async fn push_endpoints(app: &Arc<App>, who: &Account) -> Vec<String> {
     held.into_iter().map(|row| row.endpoint).collect()
 }
 
-/// §9.8: `POST /api/daily/push` keeps an endpoint only at a browser's push service, so a player
-/// cannot aim the server's pushes at an address, a local host or a name of their own.
+/// §9.8: `POST /api/daily/push` keeps an endpoint only at a browser's push service, so a player cannot
+/// aim the server's pushes at an address, a local host or a name of their own.
 #[tokio::test]
 async fn a_push_endpoint_not_at_a_browsers_push_service_is_refused() {
     let app = app_with(None, TestAppOptions::default()).await;
@@ -2401,8 +2308,8 @@ async fn a_push_follows_no_redirect() {
     .expect("a subscription");
     tx.commit().await.expect("commit");
 
-    // The game starts waiting on Ada: her device is pushed, and the redirect it is answered is not
-    // followed. A redirect is no 404 or 410, so the subscription stays.
+    // Her device is pushed, and the redirect it is answered is not followed. A redirect is no 404 or
+    // 410, so the subscription stays.
     daily_game(&app, &bo, &ada, 1).await;
     notifier_idle(&app).await;
     assert_eq!(hops.load(Ordering::SeqCst), 1, "the push service is asked");
@@ -2410,7 +2317,6 @@ async fn a_push_follows_no_redirect() {
     assert_eq!(push_endpoints(&app, &ada).await, vec![hop]);
 }
 
-/// Adds a push subscription of `who`'s at `endpoint`.
 async fn subscribe(app: &Arc<App>, who: &Account, n: i64, endpoint: String) {
     let (p256dh, auth) = browser_keys();
     let mut tx = app.db.begin(None).await.expect("a transaction");
@@ -2427,7 +2333,6 @@ async fn subscribe(app: &Arc<App>, who: &Account, n: i64, endpoint: String) {
     tx.commit().await.expect("commit");
 }
 
-/// `who`'s notification settings and when each channel last went.
 async fn notify_row(app: &Arc<App>, who: &Account) -> DailyNotifyRow {
     let mut tx = app.db.begin(None).await.expect("a transaction");
     let row = tx.daily_notify_get(&who.id).await.expect("a read");
@@ -2435,7 +2340,6 @@ async fn notify_row(app: &Arc<App>, who: &Account) -> DailyNotifyRow {
     row
 }
 
-/// §9.13: a move is answered before its email goes, and the email still arrives.
 #[tokio::test]
 async fn a_move_is_answered_before_its_email_goes_and_the_email_still_arrives() {
     let (mail_api, seen, gate) = held_service(StatusCode::OK).await;
@@ -2451,14 +2355,11 @@ async fn a_move_is_answered_before_its_email_goes_and_the_email_still_arrives() 
     let bo = person(&app, 2, "Bo").await;
     befriend(&app, &ada, &bo).await;
 
-    // The accept answers with the first mail held; both players owe a mulligan, so both are mailed.
     let match_id = answers_at_once("the accept", daily_game(&app, &ada, &bo, 1)).await;
     eventually("the first mail reached the service", || {
         seen.lock().expect("the requests").len() == 1
     })
     .await;
-    // The mulligans and the turn's end each answer while that mail is still held, and the one task
-    // sends one mail at a time.
     answers_at_once("the moves", async {
         past_the_mulligan(&app, [&ada, &bo], &match_id).await;
         one_move(&app, [&ada, &bo], &match_id, 1).await;
@@ -2468,9 +2369,8 @@ async fn a_move_is_answered_before_its_email_goes_and_the_email_still_arrives() 
 
     gate.add_permits(1);
     notifier_idle(&app).await;
-    // Bo's mail, held since the mulligan when both owed a move, and the mail of whoever holds the move
-    // now: the task reaches Ada only after the turn has passed, so it decides for the state it finds,
-    // and she is mailed only when the move passed to her. The 6 hour gap holds back any repeat.
+    // Bo's mail, held since the mulligan, and the mail of whoever holds the move now: the task reaches Ada
+    // only after the turn has passed, so she is mailed only when the move passed to her.
     let (holding, _) = holder(&app, [&ada, &bo], &match_id).await;
     let mailed = [&bo, holding];
     let mut expected: Vec<String> = mailed
@@ -2495,8 +2395,8 @@ async fn a_move_is_answered_before_its_email_goes_and_the_email_still_arrives() 
     }
 }
 
-/// §9.13: with the push service failing, the player a game waits on is not held up by it on any
-/// action: each used to push inline, since a failed push is never marked.
+/// §9.13: with the push service failing, the player a game waits on is not held up on any action: a failed
+/// push is never marked.
 #[tokio::test]
 async fn a_failing_push_service_never_holds_the_actions_of_the_player_it_waits_on() {
     let (push_api, seen, gate) = held_service(StatusCode::INTERNAL_SERVER_ERROR).await;
@@ -2513,7 +2413,6 @@ async fn a_failing_push_service_never_holds_the_actions_of_the_player_it_waits_o
     befriend(&app, &ada, &bo).await;
     subscribe(&app, &ada, 1, format!("{push_api}/push/1/ada")).await;
 
-    // The first game starts waiting on Ada, and her push is held. Each start answers at once.
     answers_at_once("the first accept", daily_game(&app, &bo, &ada, 1)).await;
     eventually("Ada's push reached the service", || {
         seen.lock().expect("the requests").len() == 1
@@ -2521,13 +2420,11 @@ async fn a_failing_push_service_never_holds_the_actions_of_the_player_it_waits_o
     .await;
     let second = answers_at_once("the second accept", daily_game(&app, &bo, &ada, 3)).await;
     let third = answers_at_once("the third accept", daily_game(&app, &bo, &ada, 7)).await;
-    // The first game still waits on Ada, so her push stays due at each action in the others.
     answers_at_once("Ada's first action", one_move(&app, [&ada, &bo], &second, 1)).await;
     answers_at_once("Ada's second action", one_move(&app, [&ada, &bo], &third, 2)).await;
 
     gate.add_permits(1);
     notifier_idle(&app).await;
-    // A push the service refused is not marked, so the sweep sends it.
     assert_eq!(notify_row(&app, &ada).await.last_push_at, None);
 }
 
@@ -2549,26 +2446,21 @@ async fn a_profile_queued_twice_before_the_task_reaches_it_is_notified_once() {
     befriend(&app, &ada, &bo).await;
     subscribe(&app, &ada, 1, format!("{push_api}/push/1/ada")).await;
 
-    // The accept queues Ada and Bo; the task takes Ada, whose push is held, and Bo waits.
     let first = answers_at_once("the first accept", daily_game(&app, &bo, &ada, 1)).await;
     eventually("Ada's push reached the service", || {
         seen.lock().expect("the requests").len() == 1
     })
     .await;
-    // Bo's move queues Ada again (the task has taken her off) and not Bo, who still waits; the
-    // second game's start and its move queue neither.
     answers_at_once("Bo's move", one_move(&app, [&bo, &ada], &first, 1)).await;
     let second = answers_at_once("the second accept", daily_game(&app, &bo, &ada, 3)).await;
     answers_at_once("Bo's second move", one_move(&app, [&bo, &ada], &second, 2)).await;
 
     gate.add_permits(1);
     notifier_idle(&app).await;
-    // The push that was held and one decision for Ada, which still has games waiting on her; each of
-    // the four moves queueing her afresh would have made four.
     assert_eq!(seen.lock().expect("the requests").len(), 2);
 }
 
-/// Takes `n` of the player emails of the UTC day starting at `day`, as that many sends would (#3843).
+/// Takes `n` of the UTC day's player emails, as that many sends would (#3843).
 async fn spend_emails(app: &Arc<App>, day: i64, n: i32) {
     let mut tx = app.db.begin(None).await.expect("a transaction");
     for k in 1..=n {
@@ -2582,7 +2474,6 @@ async fn spend_emails(app: &Arc<App>, day: i64, n: i32) {
     tx.commit().await.expect("commit");
 }
 
-/// How many of `seen`'s requests went to `path`.
 fn requests_to(seen: &Requests, path: &str) -> usize {
     seen.lock()
         .expect("the requests")
@@ -2591,13 +2482,12 @@ fn requests_to(seen: &Requests, path: &str) -> usize {
         .count()
 }
 
-/// §9.13, #3843: once the UTC day's `DAILY_PLAYER_EMAILS_PER_DAY` are spent, a restarted server's
-/// sweep sends no email and still pushes, logs the cap once and not once a player, and marks no email
-/// sent, so the next day's sweep sends both.
+/// §9.13, #3843: once the UTC day's `DAILY_PLAYER_EMAILS_PER_DAY` are spent, a restarted server's sweep
+/// sends no email and still pushes, logs the cap once, and marks no email sent, so the next day's sweep
+/// sends both.
 #[tokio::test]
 async fn past_the_days_player_email_cap_the_sweep_still_pushes_and_the_next_day_emails() {
     let (quiet, ada, bo) = two_friends().await;
-    // Both owe the mulligan, so the game waits on both.
     daily_game(&quiet, &ada, &bo, 3).await;
     notifier_idle(&quiet).await;
     let (service, seen) = fake_service(StatusCode::OK).await;
@@ -2607,7 +2497,7 @@ async fn past_the_days_player_email_cap_the_sweep_still_pushes_and_the_next_day_
     let today = utc_day_bounds(now).0;
     spend_emails(&quiet, today, DAILY_PLAYER_EMAILS_PER_DAY).await;
 
-    // A restart over the spent count: the cap is the store's, not the process's.
+    // A restart: the cap is the store's, not the process's.
     let app = app_with(
         Some(quiet.db.clone()),
         TestAppOptions {
@@ -2627,7 +2517,6 @@ async fn past_the_days_player_email_cap_the_sweep_still_pushes_and_the_next_day_
         assert_eq!((row.last_email_at, row.last_push_at), (None, Some(now)));
     }
 
-    // The next UTC day has its own count: the emails held back go, and the pushes, sent, wait.
     let tomorrow = now + MS_PER_DAY;
     let swept = sweep(&app, tomorrow).await.expect("a sweep");
     assert_eq!((swept.emailed, swept.pushed), (2, 0));
@@ -2638,8 +2527,8 @@ async fn past_the_days_player_email_cap_the_sweep_still_pushes_and_the_next_day_
     assert_eq!(logs.named("daily.email.capped").len(), 1);
 }
 
-/// §9.13, #3843: the after-move task and the sweep take from one count: with one email of the day
-/// left, a start that waits on both players emails one, and the sweep after it emails nobody.
+/// §9.13, #3843: the after-move task and the sweep take from one count: with one email of the day left, a
+/// start that waits on both players emails one, and the sweep after it emails nobody.
 #[tokio::test]
 async fn the_after_move_queue_and_the_sweep_share_the_days_player_email_cap() {
     let (service, seen) = fake_service(StatusCode::OK).await;
@@ -2665,7 +2554,6 @@ async fn the_after_move_queue_and_the_sweep_share_the_days_player_email_cap() {
     )
     .await;
 
-    // Both owe the mulligan, so the start queues both, and only one email of the day is left.
     daily_game(&app, &ada, &bo, 3).await;
     notifier_idle(&app).await;
     assert_eq!(seen.lock().expect("the requests").len(), 1);
@@ -2675,7 +2563,6 @@ async fn the_after_move_queue_and_the_sweep_share_the_days_player_email_cap() {
     }
     assert_eq!(emailed, 1);
 
-    // The one the queue held back is not emailed by the sweep either.
     let swept = sweep(&app, app.daily.now()).await.expect("a sweep");
     assert_eq!(swept.emailed, 0);
     assert_eq!(seen.lock().expect("the requests").len(), 1);
@@ -2702,7 +2589,6 @@ async fn an_email_the_mail_service_refused_spends_none_of_the_days_cap() {
     assert_eq!(swept.emailed, 0);
     assert_eq!(requests_to(&seen, "/emails/gone"), 2);
 
-    // Every one of the day's emails is still free, and none past them.
     let today = utc_day_bounds(now).0;
     spend_emails(&app, today, DAILY_PLAYER_EMAILS_PER_DAY).await;
     let mut tx = app.db.begin(None).await.expect("a transaction");
@@ -2714,9 +2600,9 @@ async fn an_email_the_mail_service_refused_spends_none_of_the_days_cap() {
     tx.commit().await.expect("commit");
 }
 
-/// §9.13: the after-move task and the sweep deciding for one profile at once send one email and
-/// one push, not one each. The task's send holds the profile's lock across decide, send and
-/// mark-sent; the sweep waits on it, then re-reads fresh state and finds nothing due.
+/// §9.13: the after-move task and the sweep deciding for one profile at once send one email and one push.
+/// The task's send holds the profile's lock across decide, send and mark-sent; the sweep waits on it, then
+/// re-reads fresh state and finds nothing due.
 #[tokio::test]
 async fn the_after_move_task_and_the_sweep_send_one_profile_one_email_and_push() {
     let (mail_api, mail_seen, mail_gate) = held_service(StatusCode::OK).await;
@@ -2736,23 +2622,20 @@ async fn the_after_move_task_and_the_sweep_send_one_profile_one_email_and_push()
     subscribe(&app, &ada, 1, format!("{push_api}/push/1/ada")).await;
     subscribe(&app, &bo, 2, format!("{push_api}/push/2/bo")).await;
 
-    // Ada challenges, Bo accepts: both owe the mulligan, so both are due. The accept answers
-    // before any send (enqueue-and-return), and the task takes the acceptor first.
     answers_at_once("the accept", daily_game(&app, &ada, &bo, 1)).await;
     eventually("Bo's mail reached the service", || {
         mail_seen.lock().expect("the requests").len() == 1
     })
     .await;
 
-    // The sweep starts while that send is still held: it collides with the task on Bo.
+    // The sweep starts while that send is held: it collides with the task on Bo.
     let sweep = tokio::spawn({
         let app = Arc::clone(&app);
         async move { sweep(&app, app.daily.now()).await }
     });
     tokio::time::sleep(Duration::from_secs(1)).await;
-    // The sweep cannot finish while the gate is closed: its sends stall, or it waits on the
-    // acceptor's lock without sending. Which holder it reaches first is the seats' coin toss, so
-    // the challenger's mail may or may not have gone too.
+    // The sweep cannot finish while the gate is closed: its sends stall, or it waits on the acceptor's
+    // lock. Which holder it reaches first is the seats' coin toss, so the challenger's mail may have gone.
     assert!(!sweep.is_finished(), "the sweep collides instead of finishing");
     assert!(
         (1..=2).contains(&mail_seen.lock().expect("the requests").len()),
@@ -2764,8 +2647,8 @@ async fn the_after_move_task_and_the_sweep_send_one_profile_one_email_and_push()
     let swept = sweep.await.expect("the sweep").expect("a sweep");
     notifier_idle(&app).await;
 
-    // Exactly one email per recipient and one push per device, however the two collided: the
-    // sweep sent the challenger's notices, or waited on the queue's locks and sent none.
+    // One email per recipient and one push per device, however the two collided: the sweep sent the
+    // challenger's notices, or waited on the queue's locks and sent none.
     assert_eq!(mail_seen.lock().expect("the requests").len(), 2);
     let mut to: Vec<String> = mail_seen
         .lock()
@@ -2810,9 +2693,9 @@ async fn the_after_move_task_and_the_sweep_send_one_profile_one_email_and_push()
     );
 }
 
-/// R5548000 (§9.13): a sweep that started before the move passed to the player marks the push it
-/// sends with the moment its message covered, so a sweep at the present sends none. The game
-/// starts before Ada subscribes and she has no address, so the move's own task sends nothing.
+/// R5548000 (§9.13): a sweep that started before the move passed to the player marks the push it sends
+/// with the moment its message covered, so a sweep at the present sends none. The game starts before Ada
+/// subscribes and she has no address, so the move's own task sends nothing.
 #[tokio::test]
 async fn r5548000_a_sweep_started_before_the_move_marks_the_push_it_sends() {
     let (push_api, seen) = fake_service(StatusCode::OK).await;
@@ -2840,23 +2723,20 @@ async fn r5548000_a_sweep_started_before_the_move_marks_the_push_it_sends() {
     assert_eq!(swept.pushed, 1, "{}", swept.pushed);
     assert_eq!(seen.lock().expect("the requests").len(), 1);
 
-    // The first sweep listed the game, so it counts as announced: no second push.
     let swept = sweep(&app, app.daily.now()).await.expect("a sweep");
     assert_eq!(swept.pushed, 0, "{}", swept.pushed);
     assert_eq!(seen.lock().expect("the requests").len(), 1);
 }
 
-/// R5548000 (§9.13): once an email has listed a game, a sweep past the email gap sends no second
-/// email while that game is the only one waiting; a game that starts waiting after it still does.
+/// R5548000 (§9.13): once an email has listed a game, a sweep past the email gap sends no second email
+/// while that game is the only one waiting; a game that starts waiting after it still does.
 #[tokio::test]
 async fn r5548000_an_email_lists_a_game_once_until_a_new_game_waits() {
-    // No mailer, so the move's task sends and marks nothing.
     let (quiet, mut ada, mut bo) = two_friends().await;
     let stale = quiet.daily.now() - 1;
     daily_game(&quiet, &ada, &bo, 3).await;
     notifier_idle(&quiet).await;
 
-    // A restart over the same store with the mailer: the sweep below is the first look.
     let (service, seen) = fake_service(StatusCode::OK).await;
     let app = app_with(
         Some(quiet.db.clone()),
@@ -2872,21 +2752,18 @@ async fn r5548000_an_email_lists_a_game_once_until_a_new_game_waits() {
     assert_eq!(swept.emailed, 2, "{}", swept.emailed);
     assert_eq!(requests_to(&seen, "/emails"), 2);
 
-    // Past the gap the game still waits, but it was already listed: no second email.
     app.daily
         .set_offset(DAILY_EMAIL_MIN_GAP_HOURS * MS_PER_HOUR + MS_PER_HOUR);
     let swept = sweep(&app, app.daily.now()).await.expect("a sweep");
     assert_eq!(swept.emailed, 0, "{}", swept.emailed);
     assert_eq!(requests_to(&seen, "/emails"), 2);
 
-    // A game that starts waiting after the first email still gets one, via the after-move task.
     daily_game(&app, &ada, &bo, 3).await;
     notifier_idle(&app).await;
     assert_eq!(requests_to(&seen, "/emails"), 4);
 }
 
 /// §9.13: the exclusion is per profile: a stalled send for one account never delays another's.
-/// Ada's push is held; Bo's goes while it is still held, and Ada is pushed exactly once total.
 #[tokio::test]
 async fn a_stalled_send_for_one_account_never_delays_another() {
     let (held_api, held_seen, held_gate) = held_service(StatusCode::CREATED).await;
@@ -2906,8 +2783,6 @@ async fn a_stalled_send_for_one_account_never_delays_another() {
     befriend(&app, &bo, &dan).await;
     befriend(&app, &cy, &ada).await;
 
-    // Bo and Dan's game, created first, is past the mulligan with Bo holding the move. Nothing is
-    // sent for any of it: no devices yet, and no mailer at all.
     let first = daily_game(&app, &bo, &dan, 7).await;
     past_the_mulligan(&app, [&bo, &dan], &first).await;
     for n in 0..8 {
@@ -2924,16 +2799,13 @@ async fn a_stalled_send_for_one_account_never_delays_another() {
     subscribe(&app, &ada, 1, format!("{held_api}/push/ada")).await;
     subscribe(&app, &bo, 2, format!("{quick_api}/push/bo")).await;
 
-    // Cy challenges, Ada accepts: both owe the mulligan, so Ada is due. The accept answers before
-    // any send, and the task takes Ada first and stalls in her push's send.
     answers_at_once("the accept", daily_game(&app, &cy, &ada, 7)).await;
     eventually("Ada's push reached the service", || {
         held_seen.lock().expect("the requests").len() == 1
     })
     .await;
 
-    // The sweep starts while Ada's send is still held. Bo's game was created first, so the sweep
-    // reaches him without touching Ada's lock.
+    // Bo's game was created first, so the sweep reaches him without touching Ada's lock.
     let sweep = tokio::spawn({
         let app = Arc::clone(&app);
         async move { sweep(&app, app.daily.now()).await }
@@ -2955,7 +2827,6 @@ async fn a_stalled_send_for_one_account_never_delays_another() {
     let swept = sweep.await.expect("the sweep").expect("a sweep");
     notifier_idle(&app).await;
 
-    // Ada's push went exactly once, from the queue's task; the sweep sent Bo's alone.
     assert_eq!(held_seen.lock().expect("the requests").len(), 1);
     assert_eq!((swept.emailed, swept.pushed), (0, 1));
     assert!(notify_row(&app, &bo).await.last_push_at.is_some());
@@ -2974,15 +2845,13 @@ async fn the_social_read_counts_the_daily_games_waiting_on_you() {
         (mine["dailyWaiting"].clone(), theirs["dailyWaiting"].clone()),
         (json!(1), json!(0))
     );
-    // Past its deadline the move is lost, so it waits on nobody, sweep or no sweep.
     app.daily.set_offset(MS_PER_DAY);
     let (_, mine) = api(&app, "GET", "/api/social", &on_move.token, Value::Null).await;
     assert_eq!(mine["dailyWaiting"], 0);
 }
 
 /// Ada on a fresh app, with one daily game per entry of `days` (days per move), each against a new
-/// friend: the match ids in order. Every game is at its mulligan, which both seats owe, so Ada has
-/// a move in each.
+/// friend, at its mulligan: the match ids in order.
 async fn ada_with_games(days: &[i64]) -> (Arc<App>, Account, Vec<String>) {
     let app = app_with(None, TestAppOptions::default()).await;
     let ada = person(&app, 1, "Ada").await;
@@ -2996,7 +2865,6 @@ async fn ada_with_games(days: &[i64]) -> (Arc<App>, Account, Vec<String>) {
     (app, ada, ids)
 }
 
-/// Ada's mulligan in `match_id`: the answer, which carries `nextGame`.
 async fn mulligan(app: &Arc<App>, ada: &Account, match_id: &str) -> Value {
     let game = read(app, ada, match_id).await;
     let seq = game["seq"].as_i64().expect("a seq");
@@ -3016,7 +2884,6 @@ async fn mulligan(app: &Arc<App>, ada: &Account, match_id: &str) -> Value {
 // R3727000: a move past its deadline is lost and waits on nobody, so Next game skips it.
 #[tokio::test]
 async fn r3727000_next_game_skips_a_game_already_lost_on_time() {
-    // A lapsed game is skipped for the least time left still on the player's move.
     let (app, ada, ids) = ada_with_games(&[3, 1, 3]).await;
     app.daily.set_offset(MS_PER_DAY);
     let answer = mulligan(&app, &ada, &ids[0]).await;
@@ -3040,7 +2907,6 @@ mod r4039000_daily_feed {
     use super::*;
     use crate::support::store::{feed, feed_kinds};
 
-    /// `who`'s unread feed rows.
     async fn unread(app: &Arc<App>, who: &Account) -> Vec<Value> {
         feed(app, who).await["notifications"]
             .as_array()
@@ -3051,13 +2917,11 @@ mod r4039000_daily_feed {
             .collect()
     }
 
-    /// Marks every row of `who`'s feed read.
     async fn read_all(app: &Arc<App>, who: &Account) {
         let (status, body) = api(app, "POST", "/api/notifications/read", &who.token, json!({})).await;
         assert_eq!((status, body), (200, json!({ "unread": 0 })));
     }
 
-    /// `who`'s rows of `kind`, newest first.
     async fn of_kind(app: &Arc<App>, who: &Account, kind: &str) -> Vec<Value> {
         feed(app, who).await["notifications"]
             .as_array()
@@ -3068,7 +2932,6 @@ mod r4039000_daily_feed {
             .collect()
     }
 
-    /// The move `who`, holding it, makes in `match_id`: the game as the move left it.
     async fn move_now(app: &Arc<App>, who: &Account, match_id: &str, nonce: &str) -> Value {
         let game = read(app, who, match_id).await;
         assert_eq!(game["hasMove"], true, "{game}");
@@ -3085,7 +2948,6 @@ mod r4039000_daily_feed {
         body
     }
 
-    /// A game `ada` challenged `bo` to, past its mulligan, both feeds read: its match id.
     async fn begun(app: &Arc<App>, ada: &Account, bo: &Account) -> String {
         let match_id = daily_game(app, ada, bo, 1).await;
         past_the_mulligan(app, [ada, bo], &match_id).await;
@@ -3094,13 +2956,10 @@ mod r4039000_daily_feed {
         match_id
     }
 
-    /// A hand-over's game is All Random, dealt from a random seed, and a card can end the turn of the seat
-    /// the move passes to as that turn starts, before that seat holds the move, so the move comes straight
-    /// back: Classic+ #26 Tommy Tempo casts itself when drawn and ends the turn, and Meditative+ #18
-    /// Cognitive Offloading has the AI play the rest of it. A test of hand-overs deals again, up to this
-    /// many times, until every move it makes hands over. Whether a move passed is read off the
-    /// list, which marks nothing (R4233000): opening the recipient's board would deal with the
-    /// very row the feed is checked for.
+    /// A hand-over's game is All Random, dealt from a random seed, and a card can end the turn of the
+    /// seat the move passes to before it holds it, so the move comes straight back (Classic+ #26 Tommy
+    /// Tempo, Meditative+ #18 Cognitive Offloading). A hand-over test deals again, up to this many times,
+    /// until every move hands over. A pass is read off the list, which marks nothing (R4233000).
     const DEALS: usize = 8;
 
     #[tokio::test]
@@ -3110,8 +2969,8 @@ mod r4039000_daily_feed {
             let match_id = begun(&app, &ada, &bo).await;
             let (on_move, other) = holder(&app, [&ada, &bo], &match_id).await;
             move_now(&app, on_move, &match_id, "hand-over").await;
-            // R4233000: whether the move passed is read off the list, which marks nothing, so the
-            // recipient's row is still unread when the feed is checked.
+            // R4233000: the pass is read off the list, which marks nothing, so the recipient's row stays
+            // unread when the feed is checked.
             if !list_has_move(&app, other, &match_id).await {
                 continue;
             }
@@ -3144,12 +3003,8 @@ mod r4039000_daily_feed {
             let (app, ada, bo) = two_friends().await;
             let match_id = begun(&app, &ada, &bo).await;
             let (first, second) = holder(&app, [&ada, &bo], &match_id).await;
-            // The mulligan's own rows stay listed, read: the moves below add to them.
             let base_first = of_kind(&app, first, "dailyMove").await.len();
             let base_second = of_kind(&app, second, "dailyMove").await.len();
-            // First hands over, Second hands back, First hands over again. Each move is made
-            // from the mover's own board and the pass read off the list, which marks nothing,
-            // so only the mover's own rows are marked along the way.
             move_now(&app, first, &match_id, "one").await;
             if !list_has_move(&app, second, &match_id).await {
                 continue;
@@ -3165,22 +3020,17 @@ mod r4039000_daily_feed {
             if !list_has_move(&app, second, &match_id).await {
                 continue;
             }
-            // R4233000: Second opened its board (and acted) between the two moves to it, marking
-            // the first row read, so the newer move stands beside it instead of replacing it. The
-            // store still replaces an unread row (the contract proves it), and the read flags tell
-            // the two apart.
+            // R4233000: Second opened its board between the two moves to it, marking the first row read, so
+            // the newer move stands beside it instead of replacing it (the store replaces an unread row).
             let again = of_kind(&app, second, "dailyMove").await;
             assert_eq!(again.len(), base_second + 2, "{again:?}");
             assert_eq!(again[0]["read"], json!(false), "{again:?}");
             assert!(again[1..].iter().all(|row| row["read"] == true), "{again:?}");
             assert!(again[0]["id"].as_i64() > told[0]["id"].as_i64(), "{again:?}");
-            // R4233000: First opened its board to send "three", marking its own row read; First
-            // was told once more, and none of its rows is unread.
             let firsts = of_kind(&app, first, "dailyMove").await;
             assert_eq!(firsts.len(), base_first + 1, "First was told once: {firsts:?}");
             assert!(firsts.iter().all(|row| row["read"] == true), "{firsts:?}");
 
-            // Once read, the next move is a row of its own.
             read_all(&app, second).await;
             move_now(&app, second, &match_id, "four").await;
             if !list_has_move(&app, first, &match_id).await {
@@ -3214,8 +3064,7 @@ mod r4039000_daily_feed {
         )
         .await;
         assert_eq!(status, 200, "{body}");
-        // R4233000: the conceder's own row is written already read; both rows are still listed,
-        // and the other player's stays unread until they open the board.
+        // R4233000: the conceder's own row is written already read; the other player's stays unread.
         for (who, other, outcome, read) in [(&ada, &bo, "loss", true), (&bo, &ada, "win", false)] {
             let rows = of_kind(&app, who, "dailyEnded").await;
             assert_eq!(rows.len(), 1, "{}: {rows:?}", who.name);
@@ -3241,7 +3090,6 @@ mod r4039000_daily_feed {
             if through_the_sweep {
                 let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
                 assert_eq!((status, swept["settled"].clone()), (200, json!(1)), "{swept}");
-                // Nobody opened a board: both rows are unread.
                 for (who, outcome) in [(late, "loss"), (waiting, "win")] {
                     let rows = unread(&app, who).await;
                     assert_eq!(
@@ -3258,8 +3106,8 @@ mod r4039000_daily_feed {
                 }
             } else {
                 assert_eq!(read(&app, waiting, &match_id).await["lostOnTime"], true);
-                // R4233000: a loss on time is the server's act, so both rows are written unread,
-                // and the read that settled the game marked the reader's own row read.
+                // R4233000: a loss on time is the server's act, so both rows are written unread, and the read
+                // that settled the game marked the reader's own.
                 let rows = unread(&app, late).await;
                 assert_eq!(
                     rows.iter()
@@ -3281,7 +3129,6 @@ mod r4039000_daily_feed {
                 );
                 assert_eq!(rows[0]["read"], json!(true), "{rows:?}");
             }
-            // Read again, the game writes nothing more.
             read(&app, late, &match_id).await;
             assert_eq!(of_kind(&app, waiting, "dailyEnded").await.len(), 1);
         }
@@ -3339,15 +3186,12 @@ mod r4039000_daily_feed {
                 .collect::<Vec<_>>(),
             vec![(json!("dailyAnswered"), json!(id), json!({ "answer": "declined" }))]
         );
-        // R4233000: answering the challenge marked the decliner's row read; it stays listed, and
-        // the decliner is told nothing new.
         let rows = of_kind(&app, &bo, "dailyChallenge").await;
         assert_eq!(rows.len(), 1, "{rows:?}");
         assert_eq!(rows[0]["subject"], json!(id), "{rows:?}");
         assert_eq!(rows[0]["read"], json!(true), "{rows:?}");
         assert_eq!(unread(&app, &bo).await, Vec::<Value>::new());
 
-        // A cancel tells nobody.
         read_all(&app, &ada).await;
         read_all(&app, &bo).await;
         let (_, body) = api(
@@ -3372,7 +3216,6 @@ mod r4039000_daily_feed {
         assert_eq!(unread(&app, &ada).await, Vec::<Value>::new());
         assert_eq!(unread(&app, &bo).await, Vec::<Value>::new());
 
-        // An accept tells the challenger, linking the board, and no "your move" beside it.
         let (_, body) = api(
             &app,
             "POST",
@@ -3510,13 +3353,12 @@ mod r4039000_daily_feed {
 }
 
 mod r4233000_read_on_open {
-    //! R4233000 (#4233): a notification counts as seen once its owner opens or answers what it is
-    //! about. Reading a daily board (or sending an action there) marks that game's rows read, and
-    //! the game-ending row told to the player whose own act ended it is written already read.
+    //! R4233000 (#4233): a notification counts as seen once its owner opens or answers what it is about:
+    //! reading a daily board (or sending an action there) marks that game's rows read, and the row told to
+    //! the player whose own act ended the game is written already read.
     use super::*;
     use crate::support::store::{feed, feed_kinds};
 
-    /// `who`'s unread feed rows.
     async fn unread(app: &Arc<App>, who: &Account) -> Vec<Value> {
         feed(app, who).await["notifications"]
             .as_array()
@@ -3527,13 +3369,11 @@ mod r4233000_read_on_open {
             .collect()
     }
 
-    /// Marks every row of `who`'s feed read.
     async fn read_all(app: &Arc<App>, who: &Account) {
         let (status, body) = api(app, "POST", "/api/notifications/read", &who.token, json!({})).await;
         assert_eq!((status, body), (200, json!({ "unread": 0 })));
     }
 
-    /// `who`'s rows of `kind`, newest first.
     async fn of_kind(app: &Arc<App>, who: &Account, kind: &str) -> Vec<Value> {
         feed(app, who).await["notifications"]
             .as_array()
@@ -3544,7 +3384,6 @@ mod r4233000_read_on_open {
             .collect()
     }
 
-    /// The move `who`, holding it, makes in `match_id`: the game as the move left it.
     async fn move_now(app: &Arc<App>, who: &Account, match_id: &str, nonce: &str) -> Value {
         let game = read(app, who, match_id).await;
         assert_eq!(game["hasMove"], true, "{game}");
@@ -3561,7 +3400,6 @@ mod r4233000_read_on_open {
         body
     }
 
-    /// A game `ada` challenged `bo` to, past its mulligan, both feeds read: its match id.
     async fn begun(app: &Arc<App>, ada: &Account, bo: &Account) -> String {
         let match_id = daily_game(app, ada, bo, 1).await;
         past_the_mulligan(app, [ada, bo], &match_id).await;
@@ -3570,15 +3408,13 @@ mod r4233000_read_on_open {
         match_id
     }
 
-    /// `who`'s `notificationsUnread` in the social read.
     async fn social_unread(app: &Arc<App>, who: &Account) -> Value {
         let (status, social) = api(app, "GET", "/api/social", &who.token, Value::Null).await;
         assert_eq!(status, 200, "{social}");
         social["notificationsUnread"].clone()
     }
 
-    /// A hand-over's game deals again until every move it makes hands over (as
-    /// `r4039000_daily_feed`'s `DEALS`).
+    /// As `r4039000_daily_feed`'s `DEALS`.
     const DEALS: usize = 8;
 
     #[tokio::test]
@@ -3591,12 +3427,9 @@ mod r4233000_read_on_open {
             if !list_has_move(&app, other, &match_id).await {
                 continue;
             }
-            // One unread row, and the social read counts it.
             assert_eq!(unread(&app, other).await.len(), 1);
             assert_eq!(social_unread(&app, other).await, json!(1));
 
-            // Opening the board marks it read: the social read drops by one, the row stays
-            // listed, and reading again changes nothing.
             read(&app, other, &match_id).await;
             assert_eq!(unread(&app, other).await, Vec::<Value>::new());
             assert_eq!(social_unread(&app, other).await, json!(0));
@@ -3624,8 +3457,6 @@ mod r4233000_read_on_open {
                 continue;
             }
             assert_eq!(unread(&app, other).await.len(), 1);
-            // The Daily-screen turn: open the board, send the move. Nothing waits on the
-            // player after it, and the bell clears.
             let answered = move_now(&app, other, &match_id, "answer").await;
             assert_eq!(unread(&app, other).await, Vec::<Value>::new(), "after the action");
             assert_eq!(social_unread(&app, other).await, json!(0));
@@ -3653,8 +3484,6 @@ mod r4233000_read_on_open {
         )
         .await;
         assert_eq!(status, 200, "{body}");
-        // The conceder's own row is listed but already read, so their social read counts
-        // nothing; the other player's row stays unread until they open the board.
         let rows = of_kind(&app, &bo, "dailyEnded").await;
         assert_eq!(rows.len(), 1, "{rows:?}");
         assert_eq!(rows[0]["subject"], json!(match_id), "{rows:?}");
@@ -3696,15 +3525,12 @@ mod r4233000_read_on_open {
         )
         .await;
         assert_eq!(status, 204, "{body}");
-        // Declining marked that challenge's row; nothing else changed.
         let rows = of_kind(&app, &bo, "dailyChallenge").await;
         assert_eq!(rows.len(), 1, "{rows:?}");
         assert_eq!(rows[0]["subject"], json!(first), "{rows:?}");
         assert_eq!(rows[0]["read"], json!(true), "{rows:?}");
         assert_eq!(unread(&app, &bo).await, Vec::<Value>::new());
 
-        // A second challenge's row is untouched until it is answered, and answering it leaves
-        // the first alone.
         let (status, body) = api(
             &app,
             "POST",
@@ -3737,10 +3563,10 @@ mod r4233000_read_on_open {
         assert_eq!(unread(&app, &bo).await, Vec::<Value>::new());
     }
 
-    /// #4291 (F12), R5638000: the accept's `dailyAnswered` row links the board, and reading the
-    /// board marks it read with the game's move and ended rows, so the challenger's bell drops its
-    /// dot for a game they are already in. The row's subject stays the challenge's id; a declined
-    /// answer has no board to open and is still marked only by the inbox.
+    /// #4291 (F12), R5638000: the accept's `dailyAnswered` row links the board, and reading the board marks
+    /// it read with the game's move and ended rows, so the challenger's bell drops its dot for a game they
+    /// are already in. The row's subject stays the challenge's id; a declined answer has no board and is
+    /// marked only by the inbox.
     #[tokio::test]
     async fn r5638000_opening_the_board_marks_the_accept_that_started_it() {
         let (app, ada, bo) = two_friends().await;
@@ -3771,8 +3597,6 @@ mod r4233000_read_on_open {
         assert_eq!(answered[0]["payload"]["matchId"], json!(match_id), "{answered:?}");
         assert_eq!(answered[0]["read"], json!(false), "{answered:?}");
 
-        // Reading the board marks the accept read: the subject stays the challenge's id and the
-        // social read drops to 0.
         let game = read(&app, &ada, &match_id).await;
         assert_eq!(game["matchId"], json!(match_id), "{game}");
         let answered = of_kind(&app, &ada, "dailyAnswered").await;
@@ -3780,8 +3604,6 @@ mod r4233000_read_on_open {
         assert_eq!(answered[0]["read"], json!(true), "{answered:?}");
         assert_eq!(social_unread(&app, &ada).await, json!(0));
 
-        // Acting on the board goes through the same mark: Ada concedes (legal without the move)
-        // and the answer stays read with nothing unread.
         let (status, body) = send(
             &app,
             &ada,
@@ -3797,8 +3619,6 @@ mod r4233000_read_on_open {
         assert_eq!(answered[0]["read"], json!(true), "{answered:?}");
         assert_eq!(social_unread(&app, &ada).await, json!(0));
 
-        // The purged-log read marks it too: once the purge takes the log, the board opens as its
-        // result with `expired` and the answer still read.
         assert!(purge_its_log(&app, &match_id).await > 0, "the purge took the log");
         let game = read(&app, &ada, &match_id).await;
         assert_eq!(game["expired"], json!(true), "{game}");
@@ -3807,9 +3627,8 @@ mod r4233000_read_on_open {
         assert_eq!(social_unread(&app, &ada).await, json!(0));
     }
 
-    /// #4291 (F13), R5535000: a challenge its sender cancels, one an unfriending closes (R3727007)
-    /// and one that lapses unanswered each stop counting, though their rows stay listed unread (no
-    /// act of the friend's marks them).
+    /// #4291 (F13), R5535000: a challenge its sender cancels, one an unfriending closes (R3727007) and one
+    /// that lapses unanswered each stop counting, though their rows stay listed unread.
     #[tokio::test]
     async fn r5535000_a_challenge_cancelled_unfriended_or_lapsed_stops_counting_and_stays_listed() {
         let (app, ada, bo) = two_friends().await;
@@ -3825,7 +3644,6 @@ mod r4233000_read_on_open {
                 body["id"].as_str().expect("a challenge id").to_string()
             }
         };
-        // Its challenger cancels it.
         let cancelled = challenge(3).await;
         assert_eq!(social_unread(&app, &bo).await, json!(1));
         let (status, body) = api(
@@ -3839,7 +3657,6 @@ mod r4233000_read_on_open {
         assert_eq!(status, 204, "{body}");
         assert_eq!(social_unread(&app, &bo).await, json!(0));
 
-        // An unfriending closes it, and befriending again does not bring it back.
         let unfriended = challenge(3).await;
         assert_eq!(social_unread(&app, &bo).await, json!(1));
         let (status, body) = api(
@@ -3855,7 +3672,6 @@ mod r4233000_read_on_open {
         befriend(&app, &ada, &bo).await;
         assert_eq!(social_unread(&app, &bo).await, json!(0));
 
-        // It lapses unanswered.
         let lapsed = challenge(7).await;
         assert_eq!(social_unread(&app, &bo).await, json!(1));
         app.daily
@@ -3974,14 +3790,12 @@ async fn list_reads_every_games_portraits_in_one_match_read() {
 
 // R4691000: when a sweep next has something to do, which the Worker asks as the server goes to sleep
 
-/// `GET /daily-next`'s time, or `None`.
 async fn next_due_at(app: &Arc<App>) -> Option<i64> {
     let (status, _headers, body) = call(app, "GET", "/daily-next", None, Value::Null).await;
     assert_eq!(status, 200, "{body}");
     body["nextDueAt"].as_i64()
 }
 
-/// The earliest deadline of `match_id` as the store holds it.
 async fn deadline_of(app: &Arc<App>, match_id: &str) -> i64 {
     fake_lock(app)
         .await
@@ -3994,7 +3808,6 @@ async fn deadline_of(app: &Arc<App>, match_id: &str) -> i64 {
         .expect("a running game's deadline")
 }
 
-/// Asserts `due` is the daily clock's now, read around the call that answered it.
 fn due_now(due: Option<i64>, before: i64, after: i64) {
     let due = due.expect("something due");
     assert!(before <= due && due <= after, "{before} <= {due} <= {after}");
@@ -4006,13 +3819,12 @@ async fn r4691000_next_due_is_the_first_deadline_lapse_or_purge_a_sweep_has() {
     assert_eq!(next_due_at(&empty).await, None, "nothing stored, nothing due");
     let (app, ada, bo) = two_friends().await;
 
-    // No mail key and no device: the game's deadline comes before the accepted challenge's lapse
-    // (a week) and the feed's oldest row's keep.
+    // No mail key and no device: the game's deadline comes before the accepted challenge's lapse (a
+    // week) and the feed's oldest row's keep.
     let match_id = daily_game(&app, &ada, &bo, 1).await;
     let deadline = deadline_of(&app, &match_id).await;
     assert_eq!(next_due_at(&app).await, Some(deadline));
 
-    // Past it, due at once; settled, the invite's lapse is next.
     app.daily.set_offset(2 * MS_PER_DAY);
     let before = app.daily.now();
     let due = next_due_at(&app).await;
@@ -4030,7 +3842,6 @@ async fn r4691000_next_due_is_the_first_deadline_lapse_or_purge_a_sweep_has() {
     assert!(lapse.is_some(), "the accepted challenge is kept to its lapse");
     assert_eq!(next_due_at(&app).await, lapse);
 
-    // Purged, the feed's oldest row is next, a millisecond past its keep.
     app.daily
         .set_offset(jackioh_server::config::DAILY_CHALLENGE_TTL_DAYS * MS_PER_DAY + 1);
     let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
@@ -4052,7 +3863,6 @@ async fn r4691000_next_due_is_the_first_deadline_lapse_or_purge_a_sweep_has() {
 
 #[tokio::test]
 async fn r4691000_next_due_counts_a_waiting_accounts_next_email() {
-    // The game starts on a server with no mail key, so nobody has been emailed of it.
     let (quiet, ada, bo) = two_friends().await;
     let match_id = daily_game(&quiet, &ada, &bo, 3).await;
     let (mail_api, _seen) = fake_service(StatusCode::OK).await;
@@ -4068,7 +3878,6 @@ async fn r4691000_next_due_counts_a_waiting_accounts_next_email() {
     let due = next_due_at(&app).await;
     due_now(due, before, app.daily.now());
 
-    // Emailed: the next is the game's reminder, before its deadline.
     let (status, _headers, swept) = call(&app, "POST", "/daily-sweep", None, Value::Null).await;
     assert_eq!((status, swept["emailed"].as_i64()), (200, Some(2)), "{swept}");
     let deadline = deadline_of(&app, &match_id).await;
@@ -4087,7 +3896,6 @@ mod r5440000_a_pairing_seek_claims_with_its_game {
     use std::sync::mpsc;
     use tokio::task::JoinHandle;
 
-    /// How long a held call waits for the test before it lets go on its own.
     const STUCK: Duration = Duration::from_secs(20);
 
     /// Long enough for a task waiting on the fake's lock to be queued before the lock frees.
@@ -4097,19 +3905,17 @@ mod r5440000_a_pairing_seek_claims_with_its_game {
         json!({ "mode": "random", "perMoveDays": 3 })
     }
 
-    /// Ada's seek, posted: its id.
     async fn waiting_seek(app: &Arc<App>, ada: &Account) -> String {
         let (status, body) = api(app, "POST", "/api/daily/seeks", &ada.token, seek_body()).await;
         assert_eq!(status, 201, "{body}");
         body["seekId"].as_str().expect("a seek id").to_string()
     }
 
-    /// A pairing seek held in its prepare: the card statistics' first load (what a freshly woken
-    /// server waits on) blocks, holding the fake's lock as a transaction does.
+    /// A pairing seek held in its prepare: the card statistics' first load blocks, holding the fake's lock
+    /// as a transaction does.
     struct Held {
         request: JoinHandle<(u16, Value)>,
         release: mpsc::Sender<()>,
-        /// Ada's seek, as the tables held it at the hold: its state and id.
         seen: Arc<StdMutex<Option<(DailyInviteState, String)>>>,
     }
 
@@ -4163,8 +3969,8 @@ mod r5440000_a_pairing_seek_claims_with_its_game {
         let seek_id = waiting_seek(&app, &ada).await;
         let held = hold_pairing(&app, &bo).await;
 
-        // A task queued on the fake's lock takes it the moment the held transaction ends, so the
-        // request's next store call has to wait: it yields there, and the abort lands.
+        // A task queued on the fake's lock takes it the moment the held transaction ends, so the request's
+        // next store call waits: it yields there, and the abort lands.
         let (task_app, (free_tx, free)) = (Arc::clone(&app), tokio::sync::oneshot::channel::<()>());
         let queued = tokio::spawn(async move {
             let guard = fake_lock(&task_app).await;
@@ -4172,7 +3978,7 @@ mod r5440000_a_pairing_seek_claims_with_its_game {
             drop(guard);
         });
         tokio::time::sleep(QUEUED).await;
-        // The request is cut off, as a client's timeout or a proxy closing the connection does.
+        // Cut off, as a client's timeout or a closing proxy does.
         held.request.abort();
         held.release.send(()).expect("the pairing waits on the test");
         assert!(held.request.await.is_err(), "the request was not cut off");
@@ -4290,7 +4096,6 @@ mod r5440000_a_pairing_seek_claims_with_its_game {
                 "{case}: Bo opened their own seek: {body}"
             );
             assert!(fired.load(Ordering::SeqCst) >= 1, "{case}: the claim ran");
-            // A banned Ada cannot read her list: the tables say no game was written.
             let (games, invites) = {
                 let data = fake_lock(&app).await;
                 (data.tables.daily.games.len(), data.tables.daily.invites.clone())
@@ -4307,7 +4112,6 @@ mod r5440000_a_pairing_seek_claims_with_its_game {
         let (app, ada, bo) = two_friends().await;
         let dee = person(&app, 4, "Dee").await;
         let ada_seek = waiting_seek(&app, &ada).await;
-        // Dee's seek, written beside Ada's (a posted one would pair with it), a second younger.
         {
             let mut tx = app.db.begin(Some(&dee.id)).await.expect("a transaction");
             let older = tx

@@ -13,15 +13,11 @@ use jackioh_server::db::store::{ChatMessageRow, StoreError};
 use crate::support::deps::{call, empty_test_app};
 use crate::support::store::{Account, account, advance, befriend, fake};
 
-/// Unit conversions, not configuration.
 const MINUTE_MS: u64 = 60_000;
 const DAY_MS: u64 = 86_400_000;
-/// The gap the paged tests leave between two messages, so no two share a `createdAt`.
 const BETWEEN_MESSAGES_MS: u64 = 10;
-/// How many messages past one page the paging test sends.
 const PAST_THE_PAGE: usize = 5;
 
-/// How many times `settle` yields: enough for a spawned loop's first pass over the fake store.
 const SETTLE_YIELDS: usize = 256;
 
 fn count<T>(value: T) -> usize
@@ -38,7 +34,6 @@ async fn settle() {
     }
 }
 
-/// A query value, percent-encoded.
 fn encode_query(raw: &str) -> String {
     raw.bytes()
         .map(|byte| match byte {
@@ -75,14 +70,12 @@ async fn send(app: &Arc<App>, from: &Account, to: &Account, body: &str) -> (u16,
     .await
 }
 
-/// Sends and answers the stored message.
 async fn sent(app: &Arc<App>, from: &Account, to: &Account, body: &str) -> Value {
     let (status, answer) = send(app, from, to, body).await;
     assert_eq!(status, 201, "{answer}");
     answer["message"].clone()
 }
 
-/// `GET /api/chat/:friendId` for `who`, optionally before a cursor: the whole answer.
 async fn read(app: &Arc<App>, who: &Account, friend: &Account, before: Option<&str>) -> Value {
     let path = match before {
         Some(cursor) => format!("/api/chat/{}?before={}", friend.id, encode_query(cursor)),
@@ -93,7 +86,6 @@ async fn read(app: &Arc<App>, who: &Account, friend: &Account, before: Option<&s
     body
 }
 
-/// `read`'s messages.
 async fn page(app: &Arc<App>, who: &Account, friend: &Account, before: Option<&str>) -> Vec<Value> {
     read(app, who, friend, before).await["messages"]
         .as_array()
@@ -101,7 +93,6 @@ async fn page(app: &Arc<App>, who: &Account, friend: &Account, before: Option<&s
         .clone()
 }
 
-/// An answer's message ids, in the order it holds them.
 fn ids_in(answer: &Value) -> Vec<String> {
     answer["messages"]
         .as_array()
@@ -118,7 +109,6 @@ fn bodies(messages: &[Value]) -> Vec<String> {
         .collect()
 }
 
-/// `GET /api/chat/unread` for `who`: the count from `friend`, 0 when absent.
 async fn unread_from(app: &Arc<App>, who: &Account, friend: &Account) -> i64 {
     let (status, body) = api(app, "GET", "/api/chat/unread", &who.token, Value::Null).await;
     assert_eq!(status, 200, "{body}");
@@ -126,7 +116,6 @@ async fn unread_from(app: &Arc<App>, who: &Account, friend: &Account) -> i64 {
     body["unread"][friend.id.as_str()].as_i64().unwrap_or(0)
 }
 
-/// Two friends.
 async fn friends() -> (Arc<App>, Account, Account) {
     let app = empty_test_app().await;
     let ada = account(&app, 1, "Ada").await;
@@ -233,7 +222,6 @@ mod b53_sending {
             "only the blocked word is masked: {text}"
         );
         assert_eq!(clean["body"], "well played");
-        // What the friend reads is what was stored.
         let read = page(&app, &bea, &ada, None).await;
         assert_eq!(bodies(&read), vec![text.to_string(), "well played".to_string()]);
     }
@@ -281,7 +269,6 @@ mod b53_reading {
         assert_eq!(read[0]["from"], json!(ada.id));
         assert_eq!(read[1]["from"], json!(bea.id));
         assert_eq!(unread_from(&app, &bea, &ada).await, 0);
-        // The sender sees the messages Bea read as read.
         let theirs = page(&app, &ada, &bea, None).await;
         for message in theirs.iter().filter(|message| message["from"] == ada.id.as_str()) {
             assert_eq!(message["read"], json!(true), "{message}");

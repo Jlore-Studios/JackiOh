@@ -2020,6 +2020,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:felinors-vs-humans-balance-changes-iii",
         efficiency_dividend_before_5691,
     ),
+    // #5744 (R5744000): Fortify Flesh's roll took one plain draw at a net below 0.
+    (
+        crate::scripts::stinkyscape::c145_fortify_flesh::ID,
+        "fragment:a-nerfed-fortify-flesh-s-unlucky-rolls-its-armor-twice-and",
+        crate::scripts::stinkyscape::c145_fortify_flesh::script_kept_5744,
+    ),
 ];
 
 /// R767000, R5691000: S+ #8 before #5691, built here to keep its code level (R5558000).

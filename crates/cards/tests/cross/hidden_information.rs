@@ -1564,7 +1564,7 @@ mod r224_r97_a_card_the_mulligan_returned_while_setup_waits {
     use super::*;
 
     #[test]
-    fn r224_r97_p2s_returned_opening_card_stays_unread_by_p1_while_p2s_replacements_clause_asks() {
+    fn r224_r97_r5710000_p2s_returned_opening_card_stays_unread_by_p1_while_p2s_replacements_clause_asks() {
         jackioh_cards::register_all();
         // p1's opening draw hits an asking card, so p2's opening deal happens inside p1's answer: its `drawn` events are in p1's view, redacted (R97).
         let mut begun: Option<GameState> = None;

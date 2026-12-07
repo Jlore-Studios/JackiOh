@@ -173,7 +173,7 @@ mod r44_r152_my_pawn_s_ai_plays_the_rest_of_the_turn {
     use super::*;
 
     #[test]
-    fn r44_r152_the_ai_turn_goes_on_after_the_other_player_answers_a_prompt_one_of_its_actions_opened_10_3_8_96()
+    fn r44_r152_r5710000_the_ai_turn_goes_on_after_the_other_player_answers_a_prompt_one_of_its_actions_opened_10_3_8_96()
      {
         let mut s = scenario(json!({
             "p1": { "field": [TEMPO_TIMMY], "hand": [VANILLA, VANILLA, VANILLA], "mana": 4 },
@@ -205,7 +205,6 @@ mod r44_r152_my_pawn_s_ai_plays_the_rest_of_the_turn {
         let turn = s.state().turn;
 
         s.attack(TEMPO_TIMMY, "hero");
-        assert!(s.state().players.p1.ai_turn);
         assert!(s.last_events().iter().any(|event| matches!(
             event,
             GameEvent::CardPlayed {
@@ -213,12 +212,16 @@ mod r44_r152_my_pawn_s_ai_plays_the_rest_of_the_turn {
                 ..
             }
         )));
-        assert_eq!(
-            s.state().pending.as_ref().map(|pending| pending.prompt.clone()),
-            Some("edge-r6: asked".to_string())
+        assert!(
+            s.last_events().iter().any(|event| matches!(
+                event,
+                GameEvent::PromptAnswered {
+                    player: PlayerId::P2,
+                    ..
+                }
+            )),
+            "p2's trap asked, and its answer was drawn inside the attack (R5710000)"
         );
-
-        s.answer(json!("ok"));
 
         // §10.3: the trap resolves to completion, then the AI turn (§8 #96) goes on until p1's turn ends (R152).
         assert!(s.state().turn > turn);
@@ -264,7 +267,10 @@ mod r44_r152_a_locked_out_player_is_never_handed_back_the_turn_my_pawn_gave_the_
         );
         place_fixture(&mut s, "edge-r6-asking-death", PlayerId::P2, Row::Units, 3);
 
-        s.attack("4-mana 7/7", "hero");
+        // Held open, as a backstop's answer meets it (R5710000).
+        holding_off_turn(|| {
+            s.attack("4-mana 7/7", "hero");
+        });
         assert!(s.state().players.p1.ai_turn);
         assert_eq!(
             s.state().pending.as_ref().map(|pending| pending.player_id),

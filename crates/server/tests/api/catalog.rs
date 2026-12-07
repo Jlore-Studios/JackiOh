@@ -26,8 +26,7 @@ use crate::support::test_app::API_RATE_WINDOW_MS;
 
 // Harness
 
-/// `E2E=1` (the fake store, the fixture auth and R144's fixtures) at the compiled-in catalog version,
-/// built by the same two calls `main.rs` makes.
+/// `E2E=1` (the fake store, the fixture auth and R144's fixtures) at the compiled-in catalog version.
 fn test_env() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
     for (name, value) in [("E2E", "1"), ("NODE_ENV", "test"), ("TRUSTED_PROXY_HOPS", "1")] {
@@ -49,7 +48,6 @@ async fn test_app() -> Arc<App> {
     app_from(&test_env()).await
 }
 
-/// The same server, holding `catalog` instead of the one it built.
 async fn app_holding(catalog: Catalog) -> Arc<App> {
     let built = Arc::try_unwrap(test_app().await)
         .ok()
@@ -57,7 +55,6 @@ async fn app_holding(catalog: Catalog) -> Arc<App> {
     Arc::new(App { catalog, ..built })
 }
 
-/// One response, read whole: the status, the headers and the body's bytes as text.
 struct Reply {
     status: u16,
     headers: HeaderMap,
@@ -70,7 +67,6 @@ impl Reply {
     }
 }
 
-/// A GET through the whole router (CORS included).
 async fn get(app: &Arc<App>, path: &str, token: Option<&str>) -> Reply {
     let mut builder = Request::builder()
         .method("GET")
@@ -97,14 +93,12 @@ async fn get(app: &Arc<App>, path: &str, token: Option<&str>) -> Reply {
     }
 }
 
-/// The catalog file the server loads, as raw defs, so the tests count it and not a transcription.
 /// R1420: whether an entry's set ships: the server serves, seeds and counts only those.
 fn ships(def: &Value) -> bool {
     serde_json::from_value::<jackioh_engine::SetName>(def["set"].clone())
         .map_or(true, jackioh_engine::set_ships)
 }
 
-/// `catalog.json`'s entries of the sets that ship (R1420), as the server loads and serves them.
 fn catalog_file() -> Value {
     let file: serde_json::Map<String, Value> =
         serde_json::from_str(jackioh_cards::catalog_json()).expect("catalog.json is JSON");
@@ -120,10 +114,8 @@ fn sorted_keys(object: &Value) -> Vec<String> {
     keys
 }
 
-/// §9.4 L2's `DECK_SIZE`, as a slice length.
 const DECK: usize = jackioh_engine::config::DECK_SIZE as usize;
 
-/// The first `count` ids of the catalog that are not tokens, in catalog order.
 fn legal(catalog: &Catalog, count: usize) -> Vec<String> {
     catalog
         .card_ids
@@ -134,13 +126,12 @@ fn legal(catalog: &Catalog, count: usize) -> Vec<String> {
         .collect()
 }
 
-/// One copy of each, as the validator's collection.
 fn one_of_each(ids: &[String]) -> Value {
     Value::Object(ids.iter().map(|id| (id.clone(), json!(1))).collect())
 }
 
-/// What a handler hands the shared validator for this catalog handle: its version, every definition,
-/// and the ids the handle bans. Bannedness is read through the handle and nowhere else (R164).
+/// What a handler hands the shared validator: the version, every definition, and the ids the handle bans
+/// (read through the handle and nowhere else, R164).
 fn snapshot(catalog: &Catalog) -> Value {
     let banned: Vec<String> = catalog
         .card_ids
@@ -151,7 +142,6 @@ fn snapshot(catalog: &Catalog) -> Value {
     json!({ "version": catalog.version, "cards": catalog_file(), "banned": banned })
 }
 
-/// The validator's verdict: empty for `{ ok: true }`, else its errors.
 fn issues(result: impl Serialize) -> Vec<Value> {
     let value = serde_json::to_value(&result).expect("a verdict serializes");
     if value.get("ok") == Some(&json!(true)) || value.get("Ok").is_some() {
@@ -165,7 +155,6 @@ fn issues(result: impl Serialize) -> Vec<Value> {
         .expect("a refusal carries its errors")
 }
 
-/// `scope: "trio"` (the default): L1–L6 over `decks` (R253).
 fn validate_trio(decks: Value, catalog: &Catalog, owned: Value) -> Vec<Value> {
     issues(validator::validate_loadout(&from_json(json!({
         "decks": decks,
@@ -183,7 +172,6 @@ fn validate_one(deck: Value, catalog: &Catalog, owned: Value) -> Vec<Value> {
     }))))
 }
 
-/// Unnamed decks from their card lists.
 fn decks(lists: &[Vec<String>]) -> Value {
     Value::Array(lists.iter().map(|cards| json!({ "cards": cards })).collect())
 }
@@ -195,7 +183,6 @@ fn rules(found: &[Value]) -> Vec<String> {
         .collect()
 }
 
-/// A complete environment, so `load_env` is asked only about the one variable a test changes.
 fn valid_env() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
     for (name, value) in [
@@ -229,7 +216,7 @@ mod loaded_catalog {
     #[tokio::test]
     async fn loads_crates_cards_catalog_json_compiled_in() {
         let app = test_app().await;
-        // §8, §7 and patch v0.2.0 (B2.1): every entry the shipped file holds, across its sets.
+        // §8, §7 and patch v0.2.0 (B2.1): every entry the shipped file holds.
         let mut ids = app.catalog.card_ids.clone();
         ids.sort();
         assert_eq!(ids, sorted_keys(&catalog_file()));
@@ -256,8 +243,8 @@ mod loaded_catalog {
         assert_ne!(catalog_api::version_of("{}"), catalog_api::version_of("{ }"));
     }
 
-    /// The server serves the compiled-in version whatever `CATALOG_VERSION` says: a stale or missing
-    /// value boots on it, so a card patch ships without a hand edit on the host.
+    /// The server serves the compiled-in version whatever `CATALOG_VERSION` says, so a card patch ships
+    /// without a hand edit on the host.
     #[tokio::test]
     async fn serves_the_compiled_in_version_whatever_the_environment_says_section_9_4_both_halves_must_agree()
     {
@@ -325,7 +312,6 @@ mod loadout_validator_binding_section_9_4_one_module_shared {
         );
         assert_eq!(found, Vec::<Value>::new());
 
-        // One deck short of DECK_SIZE: the shared module names the rule, the deck and the card.
         let short = validate_trio(
             decks(&[
                 legal[..DECK - 1].to_vec(),
@@ -345,7 +331,7 @@ mod loadout_validator_binding_section_9_4_one_module_shared {
         let legal = legal(&app.catalog, DECK);
         let owned = one_of_each(&legal);
 
-        // One legal deck: as a trio it fails L1 (one deck, not three); as a deck it passes.
+        // One legal deck: as a trio it fails L1; as a deck it passes.
         assert_eq!(
             rules(&validate_trio(
                 decks(std::slice::from_ref(&legal)),
@@ -359,7 +345,6 @@ mod loadout_validator_binding_section_9_4_one_module_shared {
             Vec::<Value>::new()
         );
 
-        // One card short: L2, naming the deck by the name the player gave it.
         let short = validate_one(
             json!({ "name": "Midrange", "cards": legal[..DECK - 1] }),
             &app.catalog,
@@ -450,14 +435,11 @@ mod loadout_validator_binding_section_9_4_one_module_shared {
         in_two.extend_from_slice(&legal[DECK + 1..2 * DECK]);
 
         let ways = [
-            // A second copy of a card: L3 (MAX_COPIES) is broken before L5 can be.
             ("a repeated card", with_first(short_one_and(legal[0].as_str()))),
-            // The same card in two decks: L4.
             (
                 "a card in two decks",
                 decks(&[legal[..DECK].to_vec(), in_two, legal[2 * DECK..].to_vec()]),
             ),
-            // A Token, and an id the catalog does not have: L3 and L6.
             ("a token", with_first(short_one_and(token.as_str()))),
             ("an unknown id", with_first(short_one_and("core-does-not-exist"))),
         ];
@@ -468,7 +450,8 @@ mod loadout_validator_binding_section_9_4_one_module_shared {
 
             assert_ne!(found, Vec::<String>::new(), "{name} should be refused");
             // The ruling itself: whenever L5 fires against an R111 collection, the rule that made it
-            // reachable fired too.
+            // reachable
+            // fired too.
             if found.contains(&"L5".to_string()) {
                 saw_l5 = true;
                 assert!(
@@ -491,7 +474,6 @@ mod r163_the_catalog_endpoint_section_9_1_section_9_4_r105 {
     async fn r163_serves_the_whole_unprojected_catalog_to_a_caller_with_no_account_at_all() {
         let app = test_app().await;
 
-        // PREMISE: §9.4's gate is on: a guarded route (`GET /api/collection`) refuses no token.
         let gated = get(&app, "/api/collection", None).await;
         assert_eq!(gated.status, 401);
 
@@ -503,12 +485,11 @@ mod r163_the_catalog_endpoint_section_9_1_section_9_4_r105 {
         assert_eq!(body["version"], json!(app.catalog.version));
         assert_eq!(body["version"], json!(jackioh_cards::catalog_version()));
 
-        // Whole: every entry the catalog holds, every one of them.
         let file = catalog_file();
         assert_eq!(body["defs"], file);
 
-        // Unprojected: not one field is trimmed off a card, or the deckbuilder's verdict would stop
-        // being the verdict the save runs.
+        // Unprojected: not one field is trimmed off a card, or the deckbuilder's verdict would differ from
+        // the save's.
         for card_id in sorted_keys(&file) {
             assert_eq!(
                 sorted_keys(&body["defs"][card_id.as_str()]),
@@ -529,15 +510,14 @@ mod r163_the_catalog_endpoint_section_9_1_section_9_4_r105 {
             routes.iter().map(|(route, _)| route.as_str()).collect::<Vec<_>>(),
             vec!["GET /api/catalog", "GET /api/catalog/:version"]
         );
-        // "The same bytes for everybody, naming no profile": §9.4's gate is about collection, loadout,
-        // queue and match, and card data is none of those.
+        // "The same bytes for everybody, naming no profile": §9.4's gate covers collection, loadout, queue
+        // and match.
         assert!(routes.iter().all(|(_, open)| *open));
     }
 
     #[tokio::test]
     async fn r163_hands_a_pending_account_and_an_anonymous_caller_the_identical_bytes() {
         let app = test_app().await;
-        // R144's pending fixture: verified email, `profiles.status = 'pending'`.
         let token = "e2e-token-pending";
 
         let anonymous = get(&app, "/api/catalog", None).await;
@@ -545,7 +525,6 @@ mod r163_the_catalog_endpoint_section_9_1_section_9_4_r105 {
 
         assert_eq!(anonymous.status, 200);
         assert_eq!(pending.status, 200);
-        // It names no profile, so it cannot differ by one.
         assert_eq!(pending.text, anonymous.text);
     }
 }
@@ -620,7 +599,6 @@ mod r388_get_api_catalog_version_serves_the_catalog_as_each_patch_left_it_b4_2 {
             get(&app, "/api/catalog", None).await.headers["cache-control"],
             "no-store"
         );
-        // A version with no snapshot is answered no-store, never kept.
         let unknown = get(&app, "/api/catalog/v9.9.9", None).await;
         assert_eq!(unknown.status, 404);
         assert_ne!(
@@ -687,7 +665,6 @@ mod r388_get_api_catalog_version_serves_the_catalog_as_each_patch_left_it_b4_2 {
         assert_eq!(defs_010.len(), 109, "v0.1.0 has 109 card defs");
         assert_eq!(defs_020.len(), 317, "v0.2.0 has 317 card defs");
 
-        // core-016 (Hit Job) cost 2 in v0.1.0 and 3 in v0.2.0
         assert_eq!(defs_010["core-016"]["cost"], json!(2));
         assert_eq!(defs_020["core-016"]["cost"], json!(3));
     }
@@ -718,7 +695,6 @@ mod r388_get_api_catalog_version_serves_the_catalog_as_each_patch_left_it_b4_2 {
 
 // R164 — "Where L6's ban list lives"
 
-/// A ban held as server state: the catalog data is untouched, only the handle answers differently.
 fn with_ban(catalog: &Catalog, banned_id: &str) -> Catalog {
     Catalog {
         banned: [banned_id.to_string()].into_iter().collect(),
@@ -742,7 +718,6 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
             playable[2 * DECK..].to_vec(),
         ]);
 
-        // PREMISE: the loadout is legal today, so the L6 below comes from the ban and nothing else.
         assert_eq!(
             validate_trio(loadout.clone(), catalog, owned.clone()),
             Vec::<Value>::new()
@@ -751,7 +726,6 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
         let banned = with_ban(catalog, &victim);
         let found = validate_trio(loadout, &banned, owned);
 
-        // L6: "every card exists in the current catalog version and is not banned".
         assert!(rules(&found).contains(&"L6".to_string()));
         let l6 = found
             .iter()
@@ -772,7 +746,6 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
         assert_eq!(banned.card_ids, app.catalog.card_ids);
         let served = get(&app_holding(banned).await, "/api/catalog", None).await.json();
         assert_eq!(served["defs"], catalog_file());
-        // A card definition carries no ban flag for anything to have been written to.
         let file = catalog_file();
         for card_id in sorted_keys(&file) {
             let flagged: Vec<String> = sorted_keys(&file[card_id.as_str()])
@@ -803,7 +776,6 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
     #[tokio::test]
     async fn r164_bans_nothing_in_section_8_at_launch_and_holds_the_hook_open_for_when_something_is() {
         let app = test_app().await;
-        // "Nothing in §8 is banned at launch" — every card, not just a sample.
         let banned: Vec<&String> = app
             .catalog
             .card_ids
@@ -811,7 +783,6 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
             .filter(|id| app.catalog.is_banned(id))
             .collect();
         assert!(banned.is_empty(), "{banned:?}");
-        // The single hook, which reads the db agent's `cards` table once there is something to ban.
         assert!(!catalog_api::catalog_from(CardDefs::default(), "v0").is_banned("core-001"));
     }
 
@@ -819,8 +790,9 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
     async fn r163_reports_the_deployed_commit_in_a_header_when_one_is_known_and_leaves_the_body_alone() {
         let commit = "0123456789abcdef0123456789abcdef01234567";
         let mut deployed = test_env();
-        // `env.rs` reads `DEPLOYED_COMMIT`, which the Worker hands the container, into the deployed
-        // commit `app::build` hands the catalog route.
+        // `env.rs` reads `DEPLOYED_COMMIT`, which the Worker hands the container, into the commit
+        // `app::build`
+        // hands the catalog route.
         deployed.insert("DEPLOYED_COMMIT".to_string(), commit.to_string());
 
         let known = get(&app_from(&deployed).await, "/api/catalog", None).await;
@@ -835,9 +807,7 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
                 .and_then(|value| value.to_str().ok()),
             Some(commit)
         );
-        // No commit (a local server, any the Worker did not start): no header, rather than an empty one.
         assert!(unknown.headers.get(DEPLOYED_COMMIT_HEADER).is_none());
-        // The header is not the body: the bytes stay the same for everybody.
         assert_eq!(known.text, unknown.text);
     }
 

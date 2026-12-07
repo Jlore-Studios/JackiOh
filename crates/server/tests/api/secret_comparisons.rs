@@ -1,13 +1,12 @@
-//! #4014 (#3897, part 14): the server never compares a secret a caller sent with `==` or `!=`, which stop
-//! at the first wrong byte, so response times would leak the secret byte by byte. In code a secret is
-//! compared with `api::crypto::constant_time_eq`; otherwise the store looks it up in SQL by its keyed
-//! hash or its UUID. README.md's Conventions holds the rule and its "Comparing secrets" table lists each
-//! comparison the audit checked. This test reads `src/` for an equality operator beside the name of a
-//! hash, a token, a pepper or a password, so a new one fails here.
+//! The server never compares a secret a caller sent with `==` or `!=`, which stop at the first wrong
+//! byte, so response times would leak the secret byte by byte. In code a secret is compared with
+//! `api::crypto::constant_time_eq`; otherwise the store looks it up in SQL by its keyed hash or its UUID.
+//! README.md's Conventions holds the rule and its "Comparing secrets" table lists each comparison the
+//! audit checked. This test reads `src/` for an equality operator beside the name of a hash, a token, a
+//! pepper or a password, so a new one fails here.
 
 use std::path::{Path, PathBuf};
 
-/// Names of values that are, or hold a keyed hash of, a secret.
 const SECRET_NAMES: &[&str] = &[
     "body_hash",
     "code_hash",
@@ -20,7 +19,7 @@ const SECRET_NAMES: &[&str] = &[
     "refresh_token",
 ];
 
-/// Files not read: the in-memory store, which only the tests run (the issue leaves it).
+/// Files not read: the in-memory store, which only the tests run.
 const SKIPPED: &[&str] = &["db/fake.rs"];
 
 /// A file's suffix and a substring of a line it may hold: a comparison of a name that holds no secret.
@@ -32,7 +31,6 @@ const ALLOWED: &[(&str, &str)] = &[
     ),
 ];
 
-/// Whether `line` holds `name` beside `==` or `!=`, on either side of it.
 fn compares(line: &str, name: &str) -> bool {
     line.match_indices(name).any(|(at, _)| {
         let is_equality = |text: &str| text.starts_with("==") || text.starts_with("!=");
@@ -43,7 +41,6 @@ fn compares(line: &str, name: &str) -> bool {
     })
 }
 
-/// Every `.rs` file under `dir`, sorted.
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     for entry in std::fs::read_dir(dir).expect("a source directory") {
         let path = entry.expect("a directory entry").path();
