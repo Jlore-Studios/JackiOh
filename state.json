@@ -8276,6 +8276,13 @@
     "5749": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-07T07:40:13Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: a one-function client label in apps/web, one zh-CN entry and tests, about 3 files, with no engine, AI, cross-crate, migration or size change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
