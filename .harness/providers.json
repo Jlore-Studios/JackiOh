@@ -180,8 +180,8 @@
       "quiet_check": false
     },
     "gpt": {
-      "note": "ChatGPT through the Codex CLI, logged in on the machine as agent-gpt (`codex login`). GPT-5.6 Sol, its top tier, since 2026-10-20, and medium again with it: weak from 2026-10-11 to 2026-10-20, on Terra, when it built easy items only (#682).",
-      "enabled": true,
+      "note": "ChatGPT through the Codex CLI, logged in on the machine as agent-gpt (`codex login`). GPT-5.6 Sol, its top tier, since 2026-10-20, and medium again with it: weak from 2026-10-11 to 2026-10-20, on Terra, when it built easy items only (#682). Turned off by the owner on 2026-12-07 (`enabled: false`): it takes no work, and Muse fills its lane on the night box (`fill_in`). Everything else stays in place (its login, runner, tier and place in `priority`), so to turn it back on, set `enabled` to true.",
+      "enabled": false,
       "cli": "codex",
       "family": "gpt",
       "model": "gpt-5.6-sol",
