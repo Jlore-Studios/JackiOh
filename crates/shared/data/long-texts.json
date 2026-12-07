@@ -189,6 +189,118 @@
       "radiant": {
         "en": "Armor X, the same X as its X/X stats: it is summoned as an X/X, its X set by the card that summons it."
       }
+    },
+    "classic-003": {
+      "base": {
+        "en": "Heal any Unit or hero, on either side, by {heal}. A Unit can't go above its maximum health."
+      }
+    },
+    "classic-016": {
+      "base": {
+        "en": "Trample.\nDeal {damage} damage to any Unit or hero. If it hits a Unit, the damage beyond its health goes to that Unit's hero."
+      }
+    },
+    "classic-019": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero. Then your largest pile, counting your own deck, graveyard and exile as this resolves, adds its effect: Deck, draw {draw}; Graveyard, gain {mana} mana this turn; Exile, the hit deals {extraDamage} more damage. Ties go to the pile listed first."
+      },
+      "radiant": {
+        "en": "Deal {damage} damage to any Unit or hero. Then your two largest piles, counting your own deck, graveyard and exile as this resolves, add their effects: Deck, draw {draw}; Graveyard, gain {mana} mana this turn; Exile, the hit deals {extraDamage} more damage. Ties go to the pile listed first."
+      }
+    },
+    "classic-020": {
+      "base": {
+        "en": "Activate, once per turn: Choose one: deal {damage} damage to any Unit or hero, ignoring its Armor; your opponent discards {discards|random card|random cards}; or choose a Unit on either side, which is destroyed at the start of your next turn if it has stayed on the field until then."
+      },
+      "radiant": {
+        "en": "Activate, once per turn: Choose one: deal {damage} damage to any Unit or hero, ignoring its Armor; your opponent discards {discards|random card|random cards}; or every enemy Unit on the field at the start of your next turn is destroyed then."
+      }
+    },
+    "classic-021": {
+      "base": {
+        "en": "Activate, once per turn: Tribute another Unit of yours. Then this deals damage equal to {multiplier}× that Unit's Attack to any Unit or hero. With 0 Attack, nothing is hit."
+      }
+    },
+    "classic-024": {
+      "base": {
+        "en": "Draw between {least} and {most} cards: the number is rolled at random as this resolves."
+      }
+    },
+    "classic-036": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero. Then, if you have {threshold} or more mana left after paying for this, draw {draw}."
+      },
+      "radiant": {
+        "en": "Deal {damage} damage to any Unit or hero. Then, if your maximum mana is {threshold} or more, draw {draw}."
+      }
+    },
+    "classic-055": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero.\nAt the end of each of your turns while this is in your hand, it becomes a random other Book, which keeps changing the same way at the end of each of your turns."
+      },
+      "radiant": {
+        "en": "Deal {damage} damage to any Unit or hero.\nAt the end of each of your turns while this is in your hand, it becomes a random other Radiant Book, which keeps changing the same way at the end of each of your turns."
+      }
+    },
+    "classic-058": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, draw {cards|card|cards} from the bottom of your opponent's deck. They become yours. With your opponent's deck empty, nothing happens."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, and again at the end of each of your turns, draw {cards|card|cards} from the bottom of your opponent's deck. They become yours. With your opponent's deck empty, nothing happens."
+      }
+    },
+    "classic-059": {
+      "base": {
+        "en": "Cry: Place {tokens|Plague Counter|Plague Counters} on this. Then deal damage to any Unit or hero equal to the number of Plague Counters on the field, on both sides, counted after placing them."
+      }
+    },
+    "classic-061": {
+      "base": {
+        "en": "Tribute 1, Rush, Trample.\nCry: Place {tokens|Plague Counter|Plague Counters} on one permanent you choose, on either side, face-down cards included. Then draw {draw}."
+      }
+    },
+    "classic-063": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, this Trap reveals: place {tokens|Plague Counter|Plague Counters} on each permanent on both sides, face-down cards included, then draw {draw}."
+      }
+    },
+    "classic-065": {
+      "base": {
+        "en": "At the end of each of your turns, flip a coin. On heads, this Trap reveals: Recruit {recruits|card|cards}. On tails, nothing happens and it stays set."
+      },
+      "radiant": {
+        "en": "Revealed.\nAt the end of each of your turns, flip a coin. On tails, Recruit a card, and this stays set to flip again at the end of your next turn. On heads, this Trap reveals: Recruit {recruits|card|cards}."
+      }
+    },
+    "classic-070": {
+      "base": {
+        "en": "Choose one: place {tokens|Plague Counter|Plague Counters} on one permanent you choose, on either side, face-down cards included; or add {cards|random Plague card|random Plague cards} to your hand."
+      },
+      "radiant": {
+        "en": "Choose one: place {tokens|Plague Counter|Plague Counters} on one permanent you choose, on either side, face-down cards included; or add {cards|random Radiant Plague card|random Radiant Plague cards} to your hand."
+      }
+    },
+    "classic-076": {
+      "base": {
+        "en": "Rush.\nCry: Place {tokens|Plague Counter|Plague Counters} on one permanent you choose, on either side, face-down cards included. Then draw {draw}."
+      }
+    },
+    "classic-087": {
+      "base": {
+        "en": "X is the mana you pay for this, at least 1. This enters with X Plague Counters on it.\nAura: Counter every card either player plays whose cost paid equals the number of Plague Counters on this."
+      },
+      "radiant": {
+        "en": "X is the mana you pay for this, at least 1. This enters with X Plague Counters on it.\nAura: Counter every card your opponent plays whose cost paid equals the number of Plague Counters on this."
+      }
+    },
+    "classic-088": {
+      "base": {
+        "en": "At the start of each of your turns, this reveals. Its Aura works only once it is revealed or face-up.\nAura: Enemy Units have −X Attack, not below 0, where X is {multiplier}× the number of Units your opponent controls.\nWhen your opponent controls no Units, Tribute this."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, this reveals. Its Aura works only once it is revealed or face-up.\nAura: Enemy Units have 0 Attack.\nWhen your opponent controls no Units, Tribute this."
+      }
     }
   }
 }
