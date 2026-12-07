@@ -8259,18 +8259,9 @@
     "what": "plan #5745 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-07T06:45:10Z",
+    "at": "2026-12-07T06:58:05Z",
     "notes": [
-      "#5728 is held for `claude-3` until 00:50 (it refused a call)",
-      "delivered plan #5745 on claude-6 (run 47765242685): planned",
-      "delivered plan #5744 on claude-4 (run 47763773576): planned",
-      "delivered review #5739 on claude-6 (run 47763653479): approved",
-      "started build #5744 on claude-4 (run 47766833257)",
-      "started build #5728 on claude-3 (run 47766971510)",
-      "started plan #5745 on claude-6 (run 47767084857)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
+      "delivered review #5739 on claude-6 (run 47765128674): approved"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -8976,7 +8967,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T06:45:10Z",
+  "loop_tick": "2026-12-07T06:58:05Z",
   "machine_disk": {
     "issue": null,
     "reading": {
