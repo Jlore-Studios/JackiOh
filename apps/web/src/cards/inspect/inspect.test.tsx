@@ -315,11 +315,12 @@ describe("hover preview (B22)", () => {
   });
 
   it("R5558000 the hover preview prints a Simple card's and a Complicated card's level", () => {
-    // core-006, not core-008: a vanilla card with no text, keywords or flavour in view renders no side
+    // core-019, not core-008: a vanilla card with no text, keywords or flavour in view renders no side
     // panel, so the hover preview shows no LocLine for it at all (the sheet and the detail still do).
+    // Nor core-006: its only glossary line was Start of turn, which has none since R5722000.
     render(
       <Scene>
-        <Trigger id="a" subject={subjectOf("lvl-a", "core-006")} />
+        <Trigger id="a" subject={subjectOf("lvl-a", "core-019")} />
         <Trigger id="b" subject={subjectOf("lvl-b", "meditative-053")} />
       </Scene>,
     );
