@@ -8700,6 +8700,13 @@
     "5759": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-07T10:41:25Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Client stylesheets and tests only: no engine, AI, cross-crate contract or migration, about 16 files, under the 40-file line."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
