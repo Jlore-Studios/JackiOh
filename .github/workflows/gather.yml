@@ -4,8 +4,15 @@
 # batch rewrites most of a version's card totals however few its games (R5274000), so the files were
 # filed into JackiOh-Staging's as they were played until 2026-11-30 (a batch a file, then 2,862 of
 # them in three weeks) and into JackiOh-Production's a run at a time from 2026-11-28 (R5335000). Both
-# sites' figures have fresh development games of the version that is live (a day behind at most,
-# R1933001, docs/deploy-cloudflare.md section 8).
+# sites' figures have fresh development games of the version that is live (R1933001,
+# docs/deploy-cloudflare.md section 8): a game waits for its day to end and the day's last run to finish,
+# about 33 hours at most, plus the server's cache (R5664000).
+#
+# R5664000: as each run ends, `file` starts gather-production.yml for a day that has just closed (it is
+# over and every run that started on it has finished), so a day is filed within the hour whatever
+# GitHub's scheduler does with the filing's own schedule, which stays as a fallback. A day still not
+# filed GATHER_FILING_LATE_HOURS after it closed, and a part that fails (`alert`), each open an issue
+# for a person through training/gather-alert.sh, or add to the one open.
 #
 # Since #3740 it runs all the time, on five of the organization's 60 hosted jobs since 2026-11-26 (two
 # before); CI and the bots take the rest. A run is five parts side by side, each playing GATHER_HOURS
@@ -63,6 +70,14 @@ env:
   GATHER_RETENTION_DAYS: "30"
   # A run that took less than this broke early: it starts no next run, and the schedule tries again.
   GATHER_NEXT_MIN_MINUTES: "60"
+  # Hours after a day closed that it may still be unfiled before a person hears of it (R5664000).
+  GATHER_FILING_LATE_HOURS: "6"
+  # Days of gather and filing runs `file` reads: the days that can close as a run ends, with room for a
+  # chain that stopped for a day.
+  GATHER_DUE_LOOKBACK_DAYS: "3"
+  # The issues a failure opens, each found again by its exact title (training/gather-alert.sh).
+  GATHER_FAILED_TITLE: "Gather: a gather run failed"
+  GATHER_UNFILED_TITLE: "Gather: a day of gather games was not filed"
 
 # One run at a time: a run started while one plays waits for it.
 concurrency:
@@ -175,3 +190,93 @@ jobs:
           fi
           gh workflow run gather.yml -R "$REPO" --ref main
           echo "started the next run" >> "$GITHUB_STEP_SUMMARY"
+
+  # R5664000: start the filing of a day that has just closed, and tell a person of one that is late.
+  # It runs as every run ends, a part that failed or a lane that is off included, so a closed day is
+  # filed even when the chain is stopping.
+  file:
+    name: file a day that has closed
+    needs: gather
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: training
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          SERVER: ${{ github.server_url }}
+        run: |
+          set -euo pipefail
+          since=$(date -u -d "$GATHER_DUE_LOOKBACK_DAYS days ago" +%Y-%m-%d)
+          gh api -X GET "repos/$REPO/actions/workflows/gather.yml/runs" -f created=">=$since" -f per_page=100 \
+            --jq .workflow_runs > "$RUNNER_TEMP/runs.json"
+          gh api -X GET "repos/$REPO/actions/workflows/gather-production.yml/runs" -f created=">=$since" -f per_page=100 \
+            --jq .workflow_runs > "$RUNNER_TEMP/filings.json"
+          due=$(sh training/gather-due.sh "$RUNNER_TEMP/runs.json" "$RUNNER_TEMP/filings.json" "$(date -u +%s)" "$RUN_ID" \
+            "$(( GATHER_FILING_LATE_HOURS * 3600 ))")
+          echo "${due:-no day is due}" >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '^due ' <<< "$due"; then
+            # The filing waits for this run to finish, so it counts this run's day as closed.
+            gh workflow run gather-production.yml -R "$REPO" --ref main -f after="$RUN_ID"
+            echo "started the filing" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          late=$(grep '^overdue ' <<< "$due" || true)
+          if [ -n "$late" ]; then
+            {
+              echo "These finished gather days have no successful filing $GATHER_FILING_LATE_HOURS hours or more after they closed (R5664000):"
+              echo
+              while read -r _ day hours; do echo "- $day, closed $hours hours ago"; done <<< "$late"
+              echo
+              echo "Seen by gather run [$GITHUB_RUN_NUMBER]($SERVER/$REPO/actions/runs/$RUN_ID). The [filing runs]($SERVER/$REPO/actions/workflows/gather-production.yml) say why; dispatch \`gather-production.yml\` once the cause is fixed, then close this issue."
+            } > "$RUNNER_TEMP/late.md"
+            sh training/gather-alert.sh "$GATHER_UNFILED_TITLE" "$RUNNER_TEMP/late.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # R5664000: a part that failed opens an issue for a person, with the run's errors and warnings.
+  alert:
+    name: tell a person a part failed
+    needs: gather
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: training
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          SERVER: ${{ github.server_url }}
+        run: |
+          set -euo pipefail
+          {
+            echo "Gather run [$GITHUB_RUN_NUMBER]($SERVER/$REPO/actions/runs/$RUN_ID) has a part that failed. Its files are kept as the run's artifacts either way, and gather-production.yml files what was written."
+            echo
+            echo "What the failed parts reported:"
+            echo
+            # A job's id is its check run's, whose annotations are its ::error:: and ::warning:: lines.
+            # shellcheck disable=SC2016 # the backticks are Markdown, not a command.
+            for job in $(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure") | .id'); do
+              gh api "repos/$REPO/check-runs/$job/annotations?per_page=100" \
+                --jq '.[] | "- `\(.annotation_level)`: \(.message | gsub("\n"; " "))"' || echo "- (job $job's annotations could not be read)"
+            done
+          } > "$RUNNER_TEMP/failed.md"
+          sh training/gather-alert.sh "$GATHER_FAILED_TITLE" "$RUNNER_TEMP/failed.md" >> "$GITHUB_STEP_SUMMARY"

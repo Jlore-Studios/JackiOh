@@ -1385,6 +1385,20 @@ pub fn router(app: Arc<App>) -> Router {
         .route(actor::ws_server::SOCIAL_PATH, axum::routing::any(social_socket))
         .route(actor::ws_server::WS_DUOS_PATH, axum::routing::any(duos_socket))
         .fallback(fallback)
+        .layer(axum::middleware::map_response(with_security_headers))
+}
+
+/// #2629 §3: every answer the server gives says `X-Content-Type-Options: nosniff`, as the site's own
+/// files do (`apps/web/public/_headers`), so a browser never reads an API body as a script or a page,
+/// and names no `Server` software. The site Worker passes the server's answers on as they are.
+pub async fn with_security_headers(mut response: Response) -> Response {
+    let headers = response.headers_mut();
+    headers.insert(
+        axum::http::header::X_CONTENT_TYPE_OPTIONS,
+        axum::http::HeaderValue::from_static("nosniff"),
+    );
+    headers.remove(axum::http::header::SERVER);
+    response
 }
 
 /// JSON lines on stdout for a log drain; `RUST_LOG` narrows it (default `info`). `alerts` also tells
