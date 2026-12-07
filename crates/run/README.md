@@ -16,6 +16,7 @@ constant in `src/config.rs` (rule 9), named by the plan's section.
 | --- | --- |
 | `run_seed(source)`, `run_daily_seed(date, n)` | a seed of 6 capital letters: from any text (a number the client rolled), or the day's nth run, the same for everyone (DR2) |
 | `run_check_setup(&RunSetup, &RunUnlocks, &RunContent)` | why a starting deck and its artifacts are refused, or `Ok` (DR3) |
+| `run_slot_fill(&[String], level, &RunContent)` | R5737000: how many of the deck's cards fill each slot, from Common to Anything, as `run_check_setup` places them; a row over the level's count means the deck is refused for its slots |
 | `run_create(&RunSetup, &RunUnlocks, &RunContent) -> Result<RunState, _>` | a run at its start: the setup checked, the map dealt from the seed |
 | `run_reduce(&RunState, &RunContent, &RunAction) -> Result<RunState, _>` | the run after one action, or why it is refused, the state unchanged |
 | `run_fold(&RunFile, &RunContent)` | a run file replayed from its start: how a Campaign run is checked before it pays (DR1) |

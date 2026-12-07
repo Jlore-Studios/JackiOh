@@ -106,7 +106,7 @@ The deck is `RUN_STARTER_SIZE` distinct pool cards at every level: the content's
 
 Slots are Common, Rare, Epic, Legendary, Mythic and Anything. A slot takes its rarity ([[§5]]) or lower; Anything takes any card; a boss card ([[§15.6]]) fits only Anything.
 
-The level, from 1, is a row of `RUN_SLOT_LADDER`: each slot's count, summing to `RUN_STARTER_SIZE`. A level past the ladder is refused. A deck is refused when more of its cards need some rank or better than the level has slots of that rank or better.
+The level, from 1, is a row of `RUN_SLOT_LADDER`: each slot's count, summing to `RUN_STARTER_SIZE`. A level past the ladder is refused. A deck is refused when more of its cards need some rank or better than the level has slots of that rank or better. The start screen's meter shows the slot each card fills, as `run_slot_fill` places them, so a row reads over its count exactly when the deck is refused for its slots ([[R5737000]]).
 
 Embers buy the next level at `RUN_LEVEL_EMBERS`, up to the ladder's top.
 
