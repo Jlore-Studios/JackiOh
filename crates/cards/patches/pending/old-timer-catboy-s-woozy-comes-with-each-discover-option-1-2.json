@@ -1,0 +1,25 @@
+{
+  "title": "Patch: Old-Timer Catboy's Woozy comes with each Discover option, 1, 2 and 3, not a roll after the pick",
+  "sources": "#5719",
+  "notes": "FvH #81 Old-Timer Catboy's three Discover options (Radiant: pairs) now come with 1, 2 and 3 Woozy, dealt by the match rng and shown on each option; the pick raises the Woozy counter by its amount, with no roll after the pick (R5719000).",
+  "player": {
+    "title": "Old-Timer Catboy shows its Woozy",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Old-Timer Catboy's three options now come with 1, 2 and 3 Woozy, shown on each option, instead of a roll after the pick.",
+      "The amounts are dealt at random, so a keyword does not always cost the same Woozy.",
+      "Its Radiant face does the same with its pairs of keywords."
+    ],
+    "text": [
+      "Old-Timer Catboy's text now says its options add 1, 2 and 3 to your Woozy counter."
+    ],
+    "fixes": []
+  },
+  "cards": [
+    "felinorsvshumans-081"
+  ],
+  "plays": [
+    "felinorsvshumans-081"
+  ]
+}

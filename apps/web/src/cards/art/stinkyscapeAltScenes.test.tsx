@@ -8,7 +8,7 @@
 // Alt picture changes (`ALT_PICTURE_CHANGE_MIN`) are e2e/cypress/component/stinkyscape-alt-scenes.cy.tsx's, which jsdom
 // cannot paint.
 
-import { cleanup, render } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
@@ -17,14 +17,6 @@ import type { CardDef, Rarity } from "@jackioh/shared";
 import { __resetSettingsForTests } from "../../settings/store.ts";
 import { facePicture, wholePicture } from "../../test/artPicture.ts";
 import { legacyText } from "../../test/faceData.ts";
-import { CardFace } from "../CardFace.tsx";
-import {
-  RADIANT_GOLD_HUE_MAX_DEG,
-  RADIANT_GOLD_HUE_MIN_DEG,
-  RADIANT_GOLD_LIGHTNESS_MAX,
-  RADIANT_GOLD_LIGHTNESS_MIN,
-  RADIANT_GOLD_SATURATION_MIN,
-} from "../constants.ts";
 import { resetCosmeticsForTests, writeCardLevel } from "../cosmetics.ts";
 import { faceModel } from "../model.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../settings.ts";
@@ -42,8 +34,10 @@ import { STARSHIP_PIECES, stinkyscapeSvg } from "./stinkyscape.ts";
 import { STINKYSCAPE_RECIPES } from "./stinkyscapeRecipes.ts";
 import { stinkyscapeArtUri } from "./svg.ts";
 import { compositionFor, themeFor } from "./themes.ts";
+import { inRadiantGold } from "../../test/color.ts";
+import { anchorOf, faceIn, partsOf, svgOf } from "../../test/artScene.tsx";
+import { def } from "../../test/catalog.ts";
 
-const SVG_PREFIX = "data:image/svg+xml,";
 /** The Dormant Starship: a Stinkyscape token, so one of the later cards by number, which #3394's table restages. */
 const DORMANT = "stinkyscape-t-dormant-starship";
 /** #3394's table: every card the pass restages, by id, sorted. */
@@ -148,20 +142,10 @@ const EMBLEM_BAND = { left: 10, right: 90, top: 22, bottom: 84, size: 8 } as con
 /** The first Stinkyscape number #3403 and #3406 call late: every card from it on, and every Stinkyscape token (`t-`). */
 const LATE_FROM = 91;
 
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`no ${id}`);
-  return found;
-}
-
 function alt(id: string): SceneRecipe {
   const found = STINKYSCAPE_ALT_RECIPES[id];
   if (found === undefined) throw new Error(`no alt recipe for ${id}`);
   return found;
-}
-
-function svgOf(uri: string): string {
-  return decodeURIComponent(uri.slice(SVG_PREFIX.length));
 }
 
 /** Whether `card` is one of Stinkyscape's later cards: number 91 or later (a token of one among them), or a `t-` token. */
@@ -186,53 +170,9 @@ function altSpecOf(card: CardDef, radiant: boolean): ArtSpec {
   return artSpec(artSeedOf(card.id, "alt"), themeFor(card.tags, card.type), compositionFor(card.type), radiant, null);
 }
 
-/** A hex colour's hue in degrees and saturation and lightness from 0 to 1 (classicPlusScenes.test.ts's). */
-function hsl(hex: string): { h: number; s: number; l: number } {
-  const digits = hex.replace("#", "");
-  const [r, g, b] = [0, 2, 4].map((at) => parseInt(digits.slice(at, at + 2), 16) / 255) as [number, number, number];
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  const d = max - min;
-  if (d === 0) return { h: 0, s: 0, l };
-  const s = d / (1 - Math.abs(2 * l - 1));
-  const sector = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return { h: sector * 60, s, l };
-}
-
-function inRadiantGold(hex: string): boolean {
-  const { h, s, l } = hsl(hex);
-  return (
-    h >= RADIANT_GOLD_HUE_MIN_DEG &&
-    h <= RADIANT_GOLD_HUE_MAX_DEG &&
-    s >= RADIANT_GOLD_SATURATION_MIN &&
-    l >= RADIANT_GOLD_LIGHTNESS_MIN &&
-    l <= RADIANT_GOLD_LIGHTNESS_MAX
-  );
-}
-
-/** Where a picture's subject stands and how big: its figure, else its subject layer's first placement. */
-function anchorOf(scene: SceneRecipe): { x: number; y: number; scale: number } | null {
-  if (scene.figure !== undefined) return { x: scene.figure.x, y: scene.figure.y, scale: scene.figure.scale };
-  const first = scene.layers.subject?.[0];
-  return first === undefined ? null : { x: first.x, y: first.y, scale: first.scale ?? 1 };
-}
-
-/** Every part a recipe places, in any layer. */
-function partsOf(scene: SceneRecipe): Set<string> {
-  return new Set(SCENE_LAYERS.flatMap((layer) => (scene.layers[layer] ?? []).map((placed) => placed.part)));
-}
-
 /** The parts a recipe's subject layer places. */
 function subjectOf(scene: SceneRecipe): Set<string> {
   return new Set((scene.layers.subject ?? []).map((placed) => placed.part));
-}
-
-function faceIn(id: string, radiant: boolean): HTMLElement {
-  const { container } = render(<CardFace face={faceModel({ defId: id, def: def(id), radiant })} layout="full" worn />);
-  const cf = container.querySelector<HTMLElement>(".cf");
-  if (cf === null) throw new Error(`no face for ${id}`);
-  return cf;
 }
 
 beforeEach(() => {

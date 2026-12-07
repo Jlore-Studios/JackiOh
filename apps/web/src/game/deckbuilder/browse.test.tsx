@@ -81,6 +81,7 @@ import {
   filterTypeId,
   addPoolId,
 } from "./testids.ts";
+import { rulePairs } from "../../test/cssSheet.ts";
 
 // The inline catalog (the same shape as filters.test.ts's, restated so each file stands alone)
 
@@ -199,26 +200,6 @@ const SORTED: Record<SortKey, { asc: string[]; desc: string[] }> = {
     desc: ["x-01", "x-02", "x-06", "x-09", "x-07", "x-08", "x-11", "x-10", "x-03", "x-04", "x-05"],
   },
 };
-
-/**
- * A sheet's `selector { body }` pairs (#4009: `/([^{}]+)\{([^{}]*)\}/g` scans super-linearly on a
- * long brace-free run).
- */
-function rulePairs(css: string): [string, string][] {
-  const out: [string, string][] = [];
-  const chunks = css.split("}");
-  if (!css.endsWith("}")) chunks.pop();
-  for (const chunk of chunks) {
-    const open = chunk.lastIndexOf("{");
-    if (open === -1) continue;
-    const before = chunk.slice(0, open);
-    const selector = before.slice(before.lastIndexOf("{") + 1);
-    const body = chunk.slice(open + 1);
-    if (selector === "" || body.includes("{")) continue;
-    out.push([selector, body]);
-  }
-  return out;
-}
 
 function owned(ids: readonly string[]): string[] {
   return ids.filter((id) => id !== UNOWNED);

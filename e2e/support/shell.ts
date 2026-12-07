@@ -33,3 +33,20 @@ export function expectShellNav(signedIn: boolean): void {
     }
   });
 }
+
+/** Answers `/api/auth/me` as a signed-in account still pending its invite code, `owes` over the rest. */
+export function asPending(owes: Record<string, boolean> = {}): void {
+  cy.intercept("GET", "**/api/auth/me", (req) => {
+    req.continue((res) => {
+      const body = res.body as Record<string, unknown> & { profile: Record<string, unknown> };
+      res.body = {
+        ...body,
+        profile: { ...body.profile, status: "pending" },
+        needsInviteCode: true,
+        currentMatchId: null,
+        currentSeriesId: null,
+        ...owes,
+      };
+    });
+  });
+}

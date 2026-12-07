@@ -10,6 +10,7 @@ import type { MeResponse } from "./api.ts";
 import { MATCH_FOUND_STATUS, readQueued, rememberQueued, useQueueFollow } from "./liveGame.ts";
 import { guardLeaving, leaveFirst, navigate, paths, useLeaveGuard, usePathname } from "./navigate.ts";
 import { at, signIn } from "../test/stubServer.ts";
+import { traverse } from "../test/flush.ts";
 
 function me(currentMatchId: string | null): MeResponse {
   return {
@@ -47,16 +48,6 @@ function guard(): (() => void)[] {
     }),
   );
   return held;
-}
-
-async function traverse(step: () => void): Promise<void> {
-  await act(async () => {
-    const popped = new Promise((resolve) => {
-      window.addEventListener("popstate", resolve, { once: true });
-    });
-    step();
-    await popped;
-  });
 }
 
 beforeEach(() => {

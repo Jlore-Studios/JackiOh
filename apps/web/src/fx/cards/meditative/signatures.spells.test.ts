@@ -17,8 +17,8 @@ import { frac } from "../../build.ts";
 import { planCardFx } from "../../cardFx.ts";
 import { FX_CENTER, FX_CHAOS_DICE_PANEL_MS, FX_CHAOS_DICE_REEL_MS } from "../../constants.ts";
 import { figureTint } from "../../figures.ts";
-import { paletteLook, type FlavorLook } from "../../flavors.ts";
 import { galleryEntry } from "../../motifs/gallery.ts";
+import { lookOf } from "../../../test/fxPlan.ts";
 
 const SUMMIT = "meditative-008";
 const CRAFT = "meditative-017";
@@ -42,13 +42,6 @@ const UNCLAIMED = { cues: [], row: undefined };
 const drawn = (player: "p1" | "p2", instanceId = "fx-drawn", defId = "core-002"): GameEvent => ({ type: "drawn", player, instanceId, defId });
 
 const foeOf = (view = fullBoardView()): string => view.opponent.units.find((unit) => unit !== null)?.instanceId ?? "";
-
-/** The look a recipe draws in, by its palette. */
-function lookOf(palette: string): FlavorLook {
-  const look = paletteLook(palette);
-  if (look === undefined) throw new Error(`no look ${palette}`);
-  return look;
-}
 
 describe("R3405001 Meditative's Spell signatures", () => {
   it("R3405001 Reach the Summit: after its hold her ledge flares under the hero in mist; each Ascent plays in ink, a back climbing per draw, the Radiant cards' glint the caster's alone, and the tenth's win lights a star", () => {

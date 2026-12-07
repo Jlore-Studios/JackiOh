@@ -295,20 +295,25 @@ async fn send_email(
     }
 }
 
-async fn send_pushes(app: &App, subscriptions: &[PushSubRow], plan: &NotifyPlan, now: i64) -> bool {
-    let Some(keys) = &app.daily.push else {
-        return false;
-    };
+/// The Web Push message for `plan`: `title`, `body` and `url`, nothing secret (R5725000).
+pub fn push_payload(plan: &NotifyPlan) -> Value {
     let first = plan
         .games
         .first()
         .map(|game| game.match_id.as_str())
         .unwrap_or_default();
-    let payload = json!({
+    json!({
         "title": subject_of(plan),
         "body": "Open JackiOh to play your move.",
         "url": if plan.games.len() == 1 { format!("/daily/{first}") } else { "/daily".to_string() },
-    });
+    })
+}
+
+async fn send_pushes(app: &App, subscriptions: &[PushSubRow], plan: &NotifyPlan, now: i64) -> bool {
+    let Some(keys) = &app.daily.push else {
+        return false;
+    };
+    let payload = push_payload(plan);
     let mut any = false;
     for row in subscriptions {
         let subscription = Subscription {
