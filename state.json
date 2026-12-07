@@ -10655,7 +10655,8 @@
     "5861": {
       "owner": "muse-4",
       "owner_since": "2026-12-07T22:10:48Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -35209,6 +35210,13 @@
         "at": "2026-12-07T21:58:18Z",
         "number": 5858,
         "title": "Patch: the Hard AI casts Dark Skies for its hand-scaled damage and Combo draw",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T22:10:56Z",
+        "number": 5861,
+        "title": "Patch: a spec next command prints an issue's lowest free ruling number",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
