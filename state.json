@@ -10471,9 +10471,14 @@
     "what": "plan #5818 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-07T20:44:34Z",
+    "at": "2026-12-07T20:52:35Z",
     "notes": [
-      "runner gate: started 1 of 16 waiting run(s) (run 47909662555 on main); 15 wait for a slot"
+      "delivered build #5817 on muse-2 (run 47913391418): part",
+      "delivered review #5838 on claude-4 (run 47912970184): approved",
+      "started plan #5818 on muse-1 (run 47917161236)",
+      "nothing more to start: nothing is queued",
+      "pruned 3 plan file(s) older than 7 days",
+      "runner gate: started 0 of 15 waiting run(s); 15 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11179,7 +11184,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T20:44:34Z",
+  "loop_tick": "2026-12-07T20:52:35Z",
   "machine_disk": {
     "issue": null,
     "reading": {
