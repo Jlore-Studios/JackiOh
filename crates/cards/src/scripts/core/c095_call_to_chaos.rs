@@ -7,36 +7,29 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-095";
 
-fn base() -> Script {
-    Script {
-        cry: Some(hook(|_ctx| {
+/// §8, R423: one of the ten; Radiant, three different ones in list order.
+fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
+    let face = |radiant: bool| Script {
+        cry: Some(hook(move |_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(false),
-                table: None,
+                radiant: Some(radiant),
+                table: Some(table),
             })]
         })),
         ..Script::default()
-    }
-}
-
-/// §8, R423: three different random effects of the ten, resolved in the order listed.
-fn radiant() -> Script {
-    Script {
-        cry: Some(hook(|_ctx| {
-            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(true),
-                table: None,
-            })]
-        })),
-        ..Script::default()
+    };
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
     }
 }
 
 pub fn script() -> CardScripts {
-    CardScripts {
-        base: base(),
-        radiant: radiant(),
-    }
+    rolling(subsystems::CHAOS_EFFECTS)
+}
+
+pub fn script_before_5700() -> CardScripts {
+    rolling(subsystems::CHAOS_EFFECTS_BEFORE_5700)
 }
 
 // #95 and #95.1 — SPEC §8.4, §7, §5.1, §10.5, §10.8, §5.2, §9.3, §10.7, R4, R11, R28, R60, R64, R70,
@@ -64,6 +57,7 @@ mod tests {
     const FAUCI: &str = "core-091";
     const SAINTESS: &str = "core-081";
     const TRUE_STRIKE: &str = "core-044";
+    const STAND_IN: &str = "stand-in (1) 4/4 R12/12";
 
     const SEED: &str = "chaos-card";
 
@@ -391,34 +385,49 @@ mod tests {
         }
 
         #[test]
-        fn s8_4_2_10_heals_your_hero_30_and_only_yours_past_30_s6_3_heal_has_no_hero_cap() {
+        fn r5700053_s8_4_2_10_heals_your_hero_50_and_only_yours_past_30_s6_3_heal_has_no_hero_cap() {
             crate::register_all();
             let mut hurt = chaos(
                 Some("heal"),
                 ChaosOpts { p1: Some(side(json!({ "health": 12 }))), p2: Some(json!({ "health": 12 })), ..ChaosOpts::default() },
             );
-            hurt.expect_health(P1, 42);
+            hurt.expect_health(P1, 62);
             hurt.expect_health(P2, 12);
             assert_eq!(events_of(&hurt, "healed").len(), 1);
 
             let mut full = chaos(Some("heal"), ChaosOpts::default());
-            full.expect_health(P1, 60);
+            full.expect_health(P1, 80);
+        }
+
+        /// R5700053, R387: the deck the draw entry leaves.
+        fn assert_a_new_core_deck(s: &Scenario) {
+            let deck = s.pile(P1, "library");
+            assert_eq!(deck.len(), jackioh_engine::config::DECK_SIZE as usize);
+            for card in &deck {
+                let def = crate::card_def(&card.def_id);
+                assert!(js(&def.set) == json!("Core") && !def.token && card.def_id != CHAOS, "{}", card.def_id);
+                assert!(!card.radiant);
+            }
+            assert!(events_of(s, "drawn").iter().all(|event| s.hand(P1).iter().any(|card| card.id == id_of(event))));
         }
 
         #[test]
-        fn s8_4_3_10_draws_your_whole_library_and_gains_4_mana_r58() {
+        fn r5700053_s8_4_3_10_draws_your_whole_library_gains_4_mana_then_shuffles_in_25_random_core_cards_r58() {
             crate::register_all();
             let mut s = chaos(
                 Some("draw"),
                 ChaosOpts { p1: Some(side(json!({ "library": [RENO, JAMMED, MENACE] }))), ..ChaosOpts::default() },
             );
-            assert!(s.pile(P1, "library").is_empty());
             assert_eq!(
                 sorted(def_ids(&s.hand(P1))),
                 sorted(vec![MENACE.to_string(), RENO.to_string(), JAMMED.to_string(), MENACE.to_string()]),
             );
             s.expect_mana(P1, 8); // 8 − 4 paid + 4 gained
             assert_eq!(events_of(&s, "drawn").len(), 3);
+            assert_a_new_core_deck(&s);
+            let label = subsystems::CHAOS_EFFECTS[2].label;
+            let tail = format!("then shuffle {} random Core cards into your deck", jackioh_engine::config::DECK_SIZE);
+            assert!(label.ends_with(&tail));
         }
 
         #[test]
@@ -429,6 +438,26 @@ mod tests {
             s.expect_health(P1, 30);
             assert_eq!(s.state().players.p1.fatigue_count, 0);
             s.expect_mana(P1, 8);
+            assert_a_new_core_deck(&s);
+        }
+
+        #[test]
+        fn r767000_r5700053_the_script_kept_from_before_issue_5700_rolls_the_old_heal_draw_and_tokens() {
+            crate::under_kept(CHAOS, script_before_5700(), || {
+                let s = chaos(
+                    Some("draw"),
+                    ChaosOpts { p1: Some(side(json!({ "library": [RENO] }))), ..ChaosOpts::default() },
+                );
+                assert!(s.pile(P1, "library").is_empty());
+                let mut s = chaos(Some("heal"), ChaosOpts::default());
+                s.expect_health(P1, 60);
+                let s = chaos(Some("tokens"), ChaosOpts::default());
+                assert_eq!(units_of(&s, P1).len(), 5);
+                assert_eq!(
+                    events_of(&s, "chaosRolled")[0]["effects"],
+                    json!(["Summon 5 Radiant Rush Tokens"])
+                );
+            });
         }
 
         #[test]
@@ -473,13 +502,13 @@ mod tests {
         }
 
         #[test]
-        fn s8_4_6_10_summons_five_radiant_rush_tokens_s7_s_6_6_not_a_bespoke_5_5() {
+        fn r5700053_s8_4_6_10_summons_three_radiant_rush_tokens_s7_s_6_6_not_a_bespoke_5_5() {
             crate::register_all();
             let mut s = chaos(Some("tokens"), ChaosOpts::default());
             let tokens = units_of(&s, P1);
             assert_eq!(
                 tokens.iter().map(|unit| unit.def_id.clone()).collect::<Vec<_>>(),
-                vec![RUSH_TOKEN.to_string(); 5],
+                vec![RUSH_TOKEN.to_string(); 3],
             );
             let token_def = js(&crate::card_def(RUSH_TOKEN));
             assert_eq!(token_def["base"]["attack"], 3);
@@ -559,14 +588,14 @@ mod tests {
         }
 
         #[test]
-        fn s8_4_8_10_summons_a_chaos_golem_s7_s_10_10_token_of_index_95_1() {
+        fn s8_4_8_10_summons_a_chaos_golem_s7_s_8_8_token_of_index_95_1() {
             crate::register_all();
             let mut s = chaos(Some("golem"), ChaosOpts::default());
             assert_eq!(
                 units_of(&s, P1).into_iter().map(|unit| unit.def_id).collect::<Vec<_>>(),
                 vec![GOLEM.to_string()],
             );
-            s.expect_stats(GOLEM, json!({ "attack": 10, "health": 10, "maxHealth": 10 }));
+            s.expect_stats(GOLEM, json!({ "attack": 8, "health": 8, "maxHealth": 8 }));
         }
 
         #[test]
@@ -836,8 +865,8 @@ mod tests {
                 ChaosOpts { chain: Some(CALL_TO_CHAOS_CHAIN_CAP - 1), ..ChaosOpts::default() },
             );
             assert_eq!(chaos_plays(&s).len(), 1);
-            s.expect_health(P1, 60);
-            assert_eq!(announced(&s), vec![vec!["Heal your hero 30".to_string()]]);
+            s.expect_health(P1, 80);
+            assert_eq!(announced(&s), vec![vec!["Heal your hero 50".to_string()]]);
         }
     }
 
@@ -916,7 +945,7 @@ mod tests {
             // No prompt open, so the roll cannot have paused (R113).
             assert!(s.state().pending.is_none());
             assert_eq!(events_of(&s, "chaosRolled").len(), 1);
-            assert!(s.pile(P1, "library").is_empty());
+            assert_eq!(s.pile(P1, "library").len(), jackioh_engine::config::DECK_SIZE as usize);
             assert_eq!(s.hand(P1).iter().filter(|card| card.def_id == RENO).count(), 2);
             s.expect_in_zone("core-021", "graveyard");
             let menace = s.hand(P1).iter().any(|card| card.def_id == MENACE);
@@ -932,13 +961,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r275_the_radiant_face_is_a_20_20_with_charge_in_rush_s_place() {
+        fn r275_the_radiant_face_is_a_16_16_with_charge_in_rush_s_place() {
             let mut s = scenario(json!({
                 "p1": { "hand": [MENACE] },
                 "p2": { "field": [{ "def": GOLEM, "radiant": true }] },
             }));
             let golem = must(s.unit(P2, 1), "p2's Radiant Chaos Golem");
-            s.expect_stats(&golem, json!({ "attack": 20, "health": 20, "maxHealth": 20 }));
+            s.expect_stats(&golem, json!({ "attack": 16, "health": 16, "maxHealth": 16 }));
             assert_eq!(
                 sorted(keywords_of(&s, &golem)),
                 vec!["Charge".to_string(), "Divine Shield".to_string(), "First Strike".to_string(), "Lifesteal".to_string()],
@@ -953,7 +982,7 @@ mod tests {
         }
 
         #[test]
-        fn r275_a_chaos_golem_made_radiant_the_turn_it_arrives_is_a_20_20_that_may_charge_the_hero() {
+        fn r275_a_chaos_golem_made_radiant_the_turn_it_arrives_is_a_16_16_that_may_charge_the_hero() {
             crate::register_all();
             // R22: Saintess Death makes the Golem Radiant.
             let mut s = chaos(
@@ -976,17 +1005,17 @@ mod tests {
             s.play(TRUE_STRIKE, json!({ "targets": [{ "pick": "instance", "instanceId": saintess.id }] }));
 
             assert!(s.card(&golem).radiant);
-            s.expect_stats(&golem, json!({ "attack": 20, "health": 20, "maxHealth": 20 }));
+            s.expect_stats(&golem, json!({ "attack": 16, "health": 16, "maxHealth": 16 }));
             let now = s.card(&golem).clone();
             assert!(keywords_of(&s, &now).contains(&"Charge".to_string()));
             assert!(!keywords_of(&s, &now).contains(&"Rush".to_string()));
 
             s.attack(&golem, "hero");
-            s.expect_health(P2, 10);
+            s.expect_health(P2, 14);
         }
 
         #[test]
-        fn r275_the_radiant_golem_s_lifesteal_heals_what_its_20_dealt() {
+        fn r275_the_radiant_golem_s_lifesteal_heals_what_its_16_dealt() {
             let mut s = scenario(json!({
                 "p1": { "field": [{ "def": GOLEM, "radiant": true }], "hand": [MENACE], "health": 5 },
                 "p2": { "health": 30 },
@@ -994,8 +1023,8 @@ mod tests {
             let golem = must(s.unit(P1, 1), "the Radiant Golem");
 
             s.attack(&golem, "hero");
-            s.expect_health(P2, 10); // 30 − 20
-            s.expect_health(P1, 25); // 5 + the 20 dealt
+            s.expect_health(P2, 14); // 30 − 16
+            s.expect_health(P1, 21); // 5 + the 16 dealt
         }
 
         #[test]
@@ -1003,24 +1032,24 @@ mod tests {
             crate::register_all();
             let mut s = chaos(
                 Some("golem"),
-                ChaosOpts { p2: Some(json!({ "field": [MENACE] })), ..ChaosOpts::default() },
+                ChaosOpts { p2: Some(json!({ "field": [STAND_IN] })), ..ChaosOpts::default() },
             );
             let golem = must(s.unit(P1, 1), "the summoned Chaos Golem");
             assert_eq!(golem.def_id, GOLEM);
 
             s.expect_refused(|s| s.attack(&golem, "hero"));
-            let victim = must(s.unit(P2, 1), "the enemy #19");
+            let victim = must(s.unit(P2, 1), "the enemy 4/4");
             s.attack(&golem, &victim);
             // §4.3: First Strike kills it before it strikes back.
             s.expect_in_zone(&victim, "graveyard");
             assert!(s.card(&golem).divine_shield_spent.is_none());
-            s.expect_stats(&golem, json!({ "health": 10 }));
+            s.expect_stats(&golem, json!({ "health": 8 }));
         }
 
         #[test]
         fn s4_4_step_1_divine_shield_negates_the_whole_first_hit_and_is_spent() {
             crate::register_all();
-            // Radiant #91 is 2/12: it survives 10-atk First Strike and strikes back into shield.
+            // Radiant #91 is 2/12: it survives 8-atk First Strike and strikes back into shield.
             let mut s = scenario(json!({
                 "p1": { "field": [GOLEM], "hand": [MENACE], "health": 15 },
                 "p2": { "field": [{ "def": FAUCI, "radiant": true }] },
@@ -1029,8 +1058,8 @@ mod tests {
             let fauci = must(s.unit(P2, 1), "the radiant #91");
 
             s.attack(&golem, &fauci);
-            s.expect_stats(&fauci, json!({ "health": 2 })); // 12 − 10
-            s.expect_stats(&golem, json!({ "health": 10 })); // the 2 back was negated whole
+            s.expect_stats(&fauci, json!({ "health": 4 })); // 12 − 8
+            s.expect_stats(&golem, json!({ "health": 8 })); // the 2 back was negated whole
             assert_eq!(s.card(&golem).divine_shield_spent, Some(true));
             let now = s.card(&golem).clone();
             assert!(!keywords_of(&s, &now).contains(&"Divine Shield".to_string()));
@@ -1046,8 +1075,8 @@ mod tests {
             let golem = must(s.unit(P1, 1), "the Golem");
 
             s.attack(&golem, "hero");
-            s.expect_health(P2, 20); // 30 − 10
-            s.expect_health(P1, 25); // 15 + the 10 dealt
+            s.expect_health(P2, 22); // 30 − 8
+            s.expect_health(P1, 23); // 15 + the 8 dealt
             assert_eq!(events_of(&s, "healed").len(), 1);
         }
 

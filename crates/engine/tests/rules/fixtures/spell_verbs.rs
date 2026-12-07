@@ -90,7 +90,7 @@ pub static ping: LazyLock<CardDef> = LazyLock::new(|| spell(18483, "ping", json!
 
 /// S #99 No-No Words' shape: "(X) Deal X damage to the enemy hero."
 pub static nono: LazyLock<CardDef> = LazyLock::new(|| spell(18484, "nono", json!("X"), json!([]), json!([])));
-/// S #102 Book of Nono-Words: "Add 4 copies of No-No Words to your hand, prices set at 1, 2, 3, 4."
+/// S #102 Book of No-No Words: "Add 4 copies of No-No Words to your hand, prices set at 1, 2, 3, 4."
 pub static nono_book: LazyLock<CardDef> =
     LazyLock::new(|| spell(18485, "nono-book", json!(1), json!([]), json!([])));
 /// "Add a Ping to your hand, its X set at 2": a card with no X.

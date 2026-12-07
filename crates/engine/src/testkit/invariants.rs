@@ -622,7 +622,7 @@ const SLUMBER_KEPT: [&str; 20] = [
 /// I19: board sweeps, each with the ruling letting it exile a Dormant card (R3539002, R3554002); its `exiled`
 /// looks like a random pick's (R4322000), so only the running card tells. Fusions sweep too (R43, R102); a
 /// kept version (`<id>@v<version>`, R767000) only where its script did.
-const BOARD_SWEEPS: [(&str, &str); 6] = [
+const BOARD_SWEEPS: [(&str, &str); 7] = [
     // S+ #4 through v0.6.5b: every card named with M, O, U, S or E (`exile_named`).
     ("stinkyscapeplus-004@v0.6.5b", "R3567000"),
     // S+ #78: the slashed lane.
@@ -635,7 +635,12 @@ const BOARD_SWEEPS: [(&str, &str); 6] = [
     ("stinkyscapeplus-081", "R3539002"),
     // FvH #82: its caster's hand and board (`exile_board`).
     ("felinorsvshumans-082", "R3539002"),
+    // S #151: the Drone Battleship's mode exiles its caster's board first.
+    ("stinkyscape-151", "R5700058"),
 ];
+
+/// I19: lasting GIGA that grows a field card in place, bouncing what it then covers as a Fuse's growth does.
+const GIGA_GROWTHS: [(&str, &str); 1] = [("felinorsvshumans-100", "R5700060")];
 
 /// I19, I21: whether `def_id` is in `table` or a fusion holding one, which carries its text (R43, R102).
 fn listed_or_fused(state: &GameState, table: &[(&str, &str)], def_id: &str) -> bool {
@@ -1260,6 +1265,7 @@ fn slumber_reach_findings(
             window,
             Some(BoardMove::Carry | BoardMove::Restore | BoardMove::Grow)
         );
+        let growing = source.is_some_and(|card| runs_listed(after, &GIGA_GROWTHS, card));
         let sweeping = source.is_some_and(|card| {
             runs_listed(after, &BOARD_SWEEPS, card)
                 || card
@@ -1297,7 +1303,7 @@ fn slumber_reach_findings(
                 GameEvent::ControlChanged { .. } if carries => {
                     carried.insert(id);
                 }
-                GameEvent::Bounced { .. } if carries => {
+                GameEvent::Bounced { .. } if carries || growing => {
                     released.insert(id);
                 }
                 // R4454002: Bogos Binted's Radiant face rebuilds its side Radiant.

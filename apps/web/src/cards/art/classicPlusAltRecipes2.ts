@@ -688,7 +688,7 @@ const BOOK_OF_NERF_ALT: SceneRecipe = {
   },
 };
 
-/** Call to Chaos (Classic+ Edition) (Classic+ #73, Legendary), Alt art: the gambler pulling the lever at a carnival on a windy coastal pier at noon, fruit and books raining onto the boardwalk; red and white awnings, wide. */
+/** Call to Chaos (Classic Edition) (Classic+ #73, Legendary), Alt art: the gambler pulling the lever at a carnival on a windy coastal pier at noon, fruit and books raining onto the boardwalk; red and white awnings, wide. */
 const CALL_TO_CHAOS_ALT: SceneRecipe = {
   family: "classic",
   sky: ["sky-400", "slate-100"],

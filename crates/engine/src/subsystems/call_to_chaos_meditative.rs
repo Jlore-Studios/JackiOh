@@ -7,9 +7,10 @@
 use serde_json::{Value, json};
 
 use crate::config::{
-    CALL_TO_CHAOS_ETERNAL_CAP, CHAOS_MED_ACCLAIMED, CHAOS_MED_CN_CARDS, CHAOS_MED_COST,
-    CHAOS_MED_COST_V0_6_7K, CHAOS_MED_FUSE_COPIES, CHAOS_MED_HEAL, CHAOS_MED_HEAL_V0_6_6H,
-    CHAOS_MED_HEAL_V0_6_7K, CHAOS_MED_HERO_ARMOR, CHAOS_MED_HERO_ARMOR_V0_6_6H, CHAOS_MED_HERO_ARMOR_V0_6_7K,
+    CALL_TO_CHAOS_ETERNAL_CAP, CHAOS_MED_ACCLAIMED, CHAOS_MED_CN_CARDS, CHAOS_MED_CN_COST,
+    CHAOS_MED_CN_COST_BEFORE_5700, CHAOS_MED_COST, CHAOS_MED_COST_V0_6_7K, CHAOS_MED_FUSE_COPIES,
+    CHAOS_MED_HEAL_BEFORE_5700, CHAOS_MED_HEAL_V0_6_6H, CHAOS_MED_HEAL_V0_6_7K, CHAOS_MED_HERO_ARMOR,
+    CHAOS_MED_HERO_ARMOR_BEFORE_5700, CHAOS_MED_HERO_ARMOR_V0_6_6H, CHAOS_MED_HERO_ARMOR_V0_6_7K,
     CHAOS_MED_NERFS, CHAOS_MED_PRIME_CARDS,
 };
 use crate::effects::add_to_hand::AddToHandArgs;
@@ -61,8 +62,8 @@ fn entry(
     })
 }
 
-/// Entries 2 and 3 (R60, R4285005); a full hand burns (§2.4).
-fn add_priced(name: &'static str, pool: Value, count: i32, cost: i32) -> Effect {
+/// Entries 2 and 3 (R60, R4285005), at `cost` or, `None`, the printed one (R5700054); a full hand burns (§2.4).
+fn add_priced(name: &'static str, pool: Value, count: i32, cost: Option<i32>) -> Effect {
     entry(name, move |_ctx| {
         vec![crate::effects::add_to_hand::add_random_from_catalog(json_as(
             json!({
@@ -176,7 +177,16 @@ fn build_cn() -> Effect {
         "cn",
         json!({ "tags": ["CN"] }),
         CHAOS_MED_CN_CARDS,
-        CHAOS_MED_COST,
+        Some(CHAOS_MED_CN_COST),
+    )
+}
+
+fn build_cn_before_5700() -> Effect {
+    add_priced(
+        "cn",
+        json!({ "tags": ["CN"] }),
+        CHAOS_MED_CN_CARDS,
+        Some(CHAOS_MED_CN_COST_BEFORE_5700),
     )
 }
 
@@ -186,17 +196,21 @@ fn build_cn_v0_6_7k() -> Effect {
         "cn",
         json!({ "tags": ["CN"] }),
         CHAOS_MED_CN_CARDS,
-        CHAOS_MED_COST_V0_6_7K,
+        Some(CHAOS_MED_COST_V0_6_7K),
     )
 }
 
 /// 3. Prime holds its tokens (R1421); R4285005.
 fn build_prime() -> Effect {
+    add_priced("prime", json!({ "tags": ["Prime"] }), CHAOS_MED_PRIME_CARDS, None)
+}
+
+fn build_prime_before_5700() -> Effect {
     add_priced(
         "prime",
         json!({ "tags": ["Prime"] }),
         CHAOS_MED_PRIME_CARDS,
-        CHAOS_MED_COST,
+        Some(CHAOS_MED_COST),
     )
 }
 
@@ -206,35 +220,43 @@ fn build_prime_v0_6_7k() -> Effect {
         "prime",
         json!({ "tags": ["Prime"] }),
         CHAOS_MED_PRIME_CARDS,
-        CHAOS_MED_COST_V0_6_7K,
+        Some(CHAOS_MED_COST_V0_6_7K),
     )
 }
 
-/// 4. §6.1's Armor for the game (C+ #46's, R124), then an uncapped heal (§6.3): R4285005, R4154305, R3135001.
-fn armor_entry(armor: i32, heal: i32) -> Effect {
+/// 4. §6.1's Armor for the game (C+ #46's, R124), then an uncapped heal (§6.3), none since #5700 (R5700054):
+///    R4285005, R4154305, R3135001.
+fn armor_entry(armor: i32, heal: Option<i32>) -> Effect {
     entry("armor", move |_ctx| {
-        vec![
-            crate::effects::perks::gain_hero_armor(json_as(json!({ "amount": armor }))),
+        let mut effects = vec![crate::effects::perks::gain_hero_armor(json_as(
+            json!({ "amount": armor }),
+        ))];
+        effects.extend(heal.map(|heal| {
             crate::effects::heal(json_as(json!({
                 "target": { "of": "selfHero" },
                 "amount": heal
-            }))),
-        ]
+            })))
+        }));
+        effects
     })
 }
 
 fn build_armor() -> Effect {
-    armor_entry(CHAOS_MED_HERO_ARMOR, CHAOS_MED_HEAL)
+    armor_entry(CHAOS_MED_HERO_ARMOR, None)
+}
+
+fn build_armor_before_5700() -> Effect {
+    armor_entry(CHAOS_MED_HERO_ARMOR_BEFORE_5700, Some(CHAOS_MED_HEAL_BEFORE_5700))
 }
 
 /// R4285005, R767000: entry 4 through v0.6.7k.
 fn build_armor_v0_6_7k() -> Effect {
-    armor_entry(CHAOS_MED_HERO_ARMOR_V0_6_7K, CHAOS_MED_HEAL_V0_6_7K)
+    armor_entry(CHAOS_MED_HERO_ARMOR_V0_6_7K, Some(CHAOS_MED_HEAL_V0_6_7K))
 }
 
 /// R4154305, R767000: entry 4 through v0.6.6h.
 fn build_armor_v0_6_6h() -> Effect {
-    armor_entry(CHAOS_MED_HERO_ARMOR_V0_6_6H, CHAOS_MED_HEAL_V0_6_6H)
+    armor_entry(CHAOS_MED_HERO_ARMOR_V0_6_6H, Some(CHAOS_MED_HEAL_V0_6_6H))
 }
 
 /// 5. Jade Beauty (#39.5); the Jade Counter is untouched.
@@ -311,7 +333,7 @@ fn build_eternal() -> Effect {
 }
 
 /// §8.8 row 95's entries in print order; `chaosRolled` names each `label` to both players (R432, R373, R436).
-/// Cut by #4154 (R4154305) and #4285 (R4285005).
+/// Cut by #4154 (R4154305), #4285 (R4285005) and #5700 (R5700054).
 pub const CHAOS_MED_EFFECTS: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "fuse",
@@ -320,18 +342,73 @@ pub const CHAOS_MED_EFFECTS: &[ChaosEffectDef] = &[
     },
     ChaosEffectDef {
         name: "cn",
-        label: "Add 2 random CN cards to your hand, which cost (1)",
+        label: "Add 2 random CN cards to your hand, which cost (0)",
         build: build_cn,
     },
     ChaosEffectDef {
         name: "prime",
-        label: "Add 2 random Prime cards to your hand, which cost (1)",
+        label: "Add 2 random Prime cards to your hand",
         build: build_prime,
     },
     ChaosEffectDef {
         name: "armor",
-        label: "Your hero gains 3 Armor and you heal it 3",
+        label: "Your hero gains 10 Armor",
         build: build_armor,
+    },
+    ChaosEffectDef {
+        name: "jade",
+        label: "Summon a Jade Beauty",
+        build: build_jade,
+    },
+    ChaosEffectDef {
+        name: "acclaimed",
+        label: "Summon 2 random Acclaimed cards",
+        build: build_acclaimed,
+    },
+    ChaosEffectDef {
+        name: "bounce",
+        label: "Bounce every enemy permanent, then Nerf each card bounced",
+        build: build_bounce,
+    },
+    ChaosEffectDef {
+        name: "golem",
+        label: "Summon a CN Golem",
+        build: build_golem,
+    },
+    ChaosEffectDef {
+        name: "eternal",
+        label: "For the rest of the game, at the start of each of your turns, cast a random Call to Chaos",
+        build: build_eternal,
+    },
+    // 10. Core's recursion over every edition's casts (R28, R87, R1240).
+    ChaosEffectDef {
+        name: "recast",
+        label: "Cast a random Call to Chaos",
+        build: cast_random_call_to_chaos,
+    },
+];
+
+/// R767000, R5700054: the entries before issue #5700, for `script_before_5700`'s replays.
+pub const CHAOS_MED_EFFECTS_BEFORE_5700: &[ChaosEffectDef] = &[
+    ChaosEffectDef {
+        name: "fuse",
+        label: "Fuse your hand into one card and add 1 copy of it to your hand, both of which cost (1)",
+        build: build_fuse,
+    },
+    ChaosEffectDef {
+        name: "cn",
+        label: "Add 2 random CN cards to your hand, which cost (1)",
+        build: build_cn_before_5700,
+    },
+    ChaosEffectDef {
+        name: "prime",
+        label: "Add 2 random Prime cards to your hand, which cost (1)",
+        build: build_prime_before_5700,
+    },
+    ChaosEffectDef {
+        name: "armor",
+        label: "Your hero gains 3 Armor and you heal it 3",
+        build: build_armor_before_5700,
     },
     ChaosEffectDef {
         name: "jade",

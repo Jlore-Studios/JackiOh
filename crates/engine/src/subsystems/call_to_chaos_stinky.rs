@@ -1,6 +1,7 @@
 //! Stinkyscape #150 Call to Chaos (SPEC §8.10 row 150, R28, R87, R423, R436, R1882001–R1882004): its ten
 //! effects, which Core #95's `call_to_chaos.rs` rolls and resolves. Entry 8 is the engine's own rest-of-game
 //! rule (R1882004), so the table never leans on a card file; its per-turn cap ends it (R2176001).
+//! `_BEFORE_5700`: before R5700057.
 
 use serde_json::json;
 
@@ -8,7 +9,7 @@ use crate::catalog::{def_id_by_index, query, query_cost};
 use crate::combat::{SwitchPositionOptions, switch_position};
 use crate::config::{
     CHAOS_STINKY_DEATH_WATCH_CAP, CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN, CHAOS_STINKY_FIELD_SPELLS,
-    CHAOS_STINKYSCAPE_COST,
+    CHAOS_STINKY_HUMANS, CHAOS_STINKY_SIVAS, CHAOS_STINKYSCAPE_COST,
 };
 use crate::effects::add_to_hand::AddToHandArgs;
 use crate::effects::delay::delayed_resume;
@@ -26,15 +27,21 @@ const VANGUARD_INDEX: &str = "95";
 /// Entry 2.
 const DANDY_LAD_INDEX: &str = "113";
 const ARCTIC_CITADEL_INDEX: &str = "114";
+/// Entry 8: Siva 1 (R5700057).
+const SIVA_INDEX: &str = "87";
 /// Entry 9.
 const GOLEM_INDEX: &str = "150.1";
 
 /// R1882004: entry 8's hook; `work::script_step_for` answers it with `death_watch_step`.
 pub const CHAOS_DEATH_WATCH_HOOK: &str = "@chaosDeathWatch";
 const CHAOS_DEATH_WATCH_STEP: &str = "chaosDeathWatch";
-/// R169: entry 8's badge.
+/// R169: entry 8's badge (R5700057).
 pub const CHAOS_DEATH_WATCH_LABEL: &str =
+    "For the rest of the game, whenever an Acclaimed card you control dies, cast a random Call to Chaos";
+pub const CHAOS_DEATH_WATCH_LABEL_BEFORE_5700: &str =
     "For the rest of the game, whenever an Acclaimed card dies, its controller casts a random Call to Chaos";
+/// R5700057: a watcher holding it answers only its holder's cards.
+pub const CHAOS_DEATH_WATCH_OWN_KEY: &str = "own";
 
 /// A kind is a `&'static str`.
 fn entry_kind(name: &str) -> &'static str {
@@ -88,8 +95,27 @@ fn build_ethics() -> Effect {
     })
 }
 
-/// 2. At (0) (`costOverride`, R65).
+/// Base faces, per R64.
+fn summon_at(index: &str, count: i32) -> Vec<Effect> {
+    let Some(def_id) = def_id_at(index) else {
+        return vec![];
+    };
+    (0..count)
+        .map(|_| crate::effects::summon::summon(json_as(json!({ "defId": def_id }))))
+        .collect()
+}
+
+/// 2. R5700057: the Lad summoned, the Citadel added at its printed cost.
 fn build_dandy() -> Effect {
+    entry("dandy", |_ctx| {
+        let mut effects = summon_at(DANDY_LAD_INDEX, 1);
+        effects.extend(add_card(ARCTIC_CITADEL_INDEX, false, None));
+        effects
+    })
+}
+
+/// Both at (0) (`costOverride`, R65).
+fn build_dandy_before_5700() -> Effect {
     entry("dandy", |_ctx| {
         [DANDY_LAD_INDEX, ARCTIC_CITADEL_INDEX]
             .into_iter()
@@ -182,8 +208,21 @@ fn build_freeze() -> Effect {
     })
 }
 
-/// 6. R1080: each empty unit zone of the caster's gets a Human Unit.
+/// 6. R5700057: independent picks (R60), each summoned per R64, drawn only into an open zone (R129).
 fn build_humans() -> Effect {
+    entry("humans", |_ctx| {
+        (0..CHAOS_STINKY_HUMANS)
+            .map(|_| {
+                crate::effects::summon_random(json_as(json!({
+                    "query": { "type": "Unit", "tags": [Tag::Human], "set": SET }
+                })))
+            })
+            .collect()
+    })
+}
+
+/// R1080: each empty unit zone of the caster's gets a Human Unit.
+fn build_humans_before_5700() -> Effect {
     entry("humans", |_ctx| {
         vec![crate::effects::fill_board_random(json_as(json!({
             "query": { "tags": [Tag::Human], "set": SET }
@@ -238,35 +277,48 @@ pub fn death_watch_step() -> Hook {
     })
 }
 
-/// 8. R1882004: answers either player's Acclaimed deaths, stacking to `CHAOS_STINKY_DEATH_WATCH_CAP`; at the
-///    cap, nothing.
-fn build_death_watch() -> Effect {
-    entry("deathWatch", |ctx| {
+/// 8. R1882004: a watcher of Acclaimed deaths, stacking to `CHAOS_STINKY_DEATH_WATCH_CAP`; at the cap,
+///    none. R5700057: two Siva 1s first, the watcher `own`.
+fn death_watch(own: bool) -> Effect {
+    entry("deathWatch", move |ctx| {
+        let mut effects = if own {
+            summon_at(SIVA_INDEX, CHAOS_STINKY_SIVAS)
+        } else {
+            vec![]
+        };
         if death_watches_held(ctx.state, ctx.controller) >= CHAOS_STINKY_DEATH_WATCH_CAP {
-            return vec![];
+            return effects;
         }
-        vec![Effect::new("callToChaosStinky:watchDeaths", |ctx| {
-            let mut resume = delayed_resume(
-                ctx,
-                CHAOS_DEATH_WATCH_STEP,
-                Default::default(),
-                CHAOS_DEATH_WATCH_HOOK,
-            );
+        effects.push(Effect::new("callToChaosStinky:watchDeaths", move |ctx| {
+            let mut data = indexmap::IndexMap::new();
+            if own {
+                data.insert(CHAOS_DEATH_WATCH_OWN_KEY.to_string(), json!(true));
+            }
+            let mut resume = delayed_resume(ctx, CHAOS_DEATH_WATCH_STEP, data, CHAOS_DEATH_WATCH_HOOK);
             resume.instance_id = None;
             let player = ctx.controller;
-            crate::modifiers::add_death_watch(ctx, player, Tag::Acclaimed, resume, CHAOS_DEATH_WATCH_LABEL);
-        })]
+            let label = if own {
+                CHAOS_DEATH_WATCH_LABEL
+            } else {
+                CHAOS_DEATH_WATCH_LABEL_BEFORE_5700
+            };
+            crate::modifiers::add_death_watch(ctx, player, Tag::Acclaimed, resume, label);
+        }));
+        effects
     })
 }
 
-/// 9. Per R64.
+fn build_death_watch() -> Effect {
+    death_watch(true)
+}
+
+fn build_death_watch_before_5700() -> Effect {
+    death_watch(false)
+}
+
+/// 9.
 fn build_golem() -> Effect {
-    entry("golem", |_ctx| match def_id_at(GOLEM_INDEX) {
-        None => vec![],
-        Some(def_id) => vec![crate::effects::summon::summon(json_as(
-            json!({ "defId": def_id }),
-        ))],
-    })
+    entry("golem", |_ctx| summon_at(GOLEM_INDEX, 1))
 }
 
 /// §8.10 row 150's entries; each `label` is the printed clause (R436).
@@ -278,7 +330,7 @@ pub const CHAOS_STINKY_EFFECTS: &[ChaosEffectDef] = &[
     },
     ChaosEffectDef {
         name: "dandy",
-        label: "Add A Very Dandy Lad and an Arctic Citadel to your hand, which cost (0)",
+        label: "Summon A Very Dandy Lad and add an Arctic Citadel to your hand",
         build: build_dandy,
     },
     ChaosEffectDef {
@@ -298,7 +350,7 @@ pub const CHAOS_STINKY_EFFECTS: &[ChaosEffectDef] = &[
     },
     ChaosEffectDef {
         name: "humans",
-        label: "Fill your board with random Human Stinkyscape Units",
+        label: "Summon 5 random Human Stinkyscape Units",
         build: build_humans,
     },
     ChaosEffectDef {
@@ -308,7 +360,7 @@ pub const CHAOS_STINKY_EFFECTS: &[ChaosEffectDef] = &[
     },
     ChaosEffectDef {
         name: "deathWatch",
-        label: CHAOS_DEATH_WATCH_LABEL,
+        label: "Summon two Siva 1; for the rest of the game, whenever an Acclaimed card you control dies, cast a random Call to Chaos",
         build: build_death_watch,
     },
     ChaosEffectDef {
@@ -317,6 +369,60 @@ pub const CHAOS_STINKY_EFFECTS: &[ChaosEffectDef] = &[
         build: build_golem,
     },
     // 10. Core's recursion over every edition's casts (R28, R87, R452).
+    ChaosEffectDef {
+        name: "recast",
+        label: "Cast a random Call to Chaos",
+        build: cast_random_call_to_chaos,
+    },
+];
+
+/// R5700057, R767000: the entries before #5700.
+pub const CHAOS_STINKY_EFFECTS_BEFORE_5700: &[ChaosEffectDef] = &[
+    ChaosEffectDef {
+        name: "ethics",
+        label: "Add a Radiant Faction: ETHICS and a Radiant Faction: Vanguard Coalition to your hand",
+        build: build_ethics,
+    },
+    ChaosEffectDef {
+        name: "dandy",
+        label: "Add A Very Dandy Lad and an Arctic Citadel to your hand, which cost (0)",
+        build: build_dandy_before_5700,
+    },
+    ChaosEffectDef {
+        name: "quests",
+        label: "Summon 3 random Quest or Wincon Field Spells into your backrow",
+        build: build_quests,
+    },
+    ChaosEffectDef {
+        name: "acclaimed",
+        label: "Add a random Acclaimed Stinkyscape Unit to your hand and replenish as much mana as it costs",
+        build: build_acclaimed,
+    },
+    ChaosEffectDef {
+        name: "freeze",
+        label: "Switch every enemy Unit to Attack Position and Freeze them",
+        build: build_freeze,
+    },
+    ChaosEffectDef {
+        name: "humans",
+        label: "Fill your board with random Human Stinkyscape Units",
+        build: build_humans_before_5700,
+    },
+    ChaosEffectDef {
+        name: "allure",
+        label: "Allure every enemy Unit",
+        build: build_allure,
+    },
+    ChaosEffectDef {
+        name: "deathWatch",
+        label: CHAOS_DEATH_WATCH_LABEL_BEFORE_5700,
+        build: build_death_watch_before_5700,
+    },
+    ChaosEffectDef {
+        name: "golem",
+        label: "Summon a Stinkyscape Golem",
+        build: build_golem,
+    },
     ChaosEffectDef {
         name: "recast",
         label: "Cast a random Call to Chaos",

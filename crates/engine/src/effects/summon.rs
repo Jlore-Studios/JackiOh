@@ -475,7 +475,7 @@ pub(crate) fn summon_fresh(
 }
 
 /// R1879001: a fresh Unit standing in backrow zone `at.lane` (R1081000), open and unreserved, else nothing;
-/// the caller vets it.
+/// the caller vets it. R5700058: with `stack`, an occupied zone too, topping its card (R447).
 pub(crate) fn summon_fresh_standing(
     ctx: &mut EffectContext<'_>,
     def_id: &str,
@@ -491,7 +491,7 @@ pub(crate) fn summon_fresh_standing(
         row: Row::Backrow,
         lane,
     };
-    if is_reserved(ctx.state, slot) || !is_empty(ctx.state, slot) {
+    if is_reserved(ctx.state, slot) || (!is_empty(ctx.state, slot) && at.stack != Some(true)) {
         return None;
     }
     summon_fresh_into(ctx, def_id, player, &slot, at, true, false)

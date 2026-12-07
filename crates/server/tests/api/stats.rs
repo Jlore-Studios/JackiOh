@@ -5617,7 +5617,7 @@ mod r4707001_rolled {
     use super::*;
 
     const CHAOS: &str = "core-095"; // Call to Chaos (Core Edition): one random effect of ten.
-    const CLASSIC_CHAOS: &str = "classicplus-073"; // Call to Chaos (Classic+ Edition), a Recursion's cast.
+    const CLASSIC_CHAOS: &str = "classicplus-073"; // Call to Chaos (Classic Edition), a Recursion's cast.
     const DOOM: &str = "stinkyscape-154"; // Dice of Doom: a d100, which does something on a 67.
     const PLAIN: &str = "core-001";
 
@@ -5734,7 +5734,7 @@ mod r4707001_rolled {
         let chain = &rows[2];
         assert_eq!(
             chain["label"],
-            json!("Call to Chaos (Classic+ Edition): Gain 5 mana")
+            json!("Call to Chaos (Classic Edition): Gain 5 mana")
         );
         assert_eq!(chain["share"], json!(1.0));
         assert_eq!(chain["adjustedWinRate"], Value::Null);

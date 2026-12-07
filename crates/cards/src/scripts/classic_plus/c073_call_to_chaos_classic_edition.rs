@@ -1,4 +1,4 @@
-//! C+ #73 Call to Chaos (Classic+ Edition) (SPEC §8.7 row 73, B7, R28, R87, R423, R436).
+//! C+ #73 Call to Chaos (Classic Edition) (SPEC §8.7 row 73, B7, R28, R87, R423, R436).
 //! Core #95's subsystem with this edition's table (`CHAOS_PLUS_EFFECTS`): the roll, the announcement both
 //! players read (R436), the chain cap counting casts of either edition (R28) and the order the Radiant's
 //! three resolve in (R423) are the one rule both editions share.
@@ -7,29 +7,29 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-073";
 
+/// R423: one of the ten; Radiant, three different ones in list order.
+fn rolling(table: &'static [subsystems::ChaosEffectDef]) -> CardScripts {
+    let face = |radiant: bool| Script {
+        cry: Some(hook(move |_ctx| {
+            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
+                radiant: Some(radiant),
+                table: Some(table),
+            })]
+        })),
+        ..Script::default()
+    };
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
+}
+
 pub fn script() -> CardScripts {
-    let base = Script {
-        cry: Some(hook(|_ctx| {
-            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(false),
-                table: Some(subsystems::CHAOS_PLUS_EFFECTS),
-            })]
-        })),
-        ..Script::default()
-    };
+    rolling(subsystems::CHAOS_PLUS_EFFECTS)
+}
 
-    // R423: three different random effects of the ten, resolved in the order listed.
-    let radiant = Script {
-        cry: Some(hook(|_ctx| {
-            vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
-                radiant: Some(true),
-                table: Some(subsystems::CHAOS_PLUS_EFFECTS),
-            })]
-        })),
-        ..Script::default()
-    };
-
-    CardScripts { base, radiant }
+pub fn script_before_5700() -> CardScripts {
+    rolling(subsystems::CHAOS_PLUS_EFFECTS_BEFORE_5700)
 }
 
 // R382, R386, R23, R387, R97, R177, R311, R179.
@@ -211,17 +211,28 @@ mod tests {
         }
 
         #[test]
-        fn r380_2_10_adds_3_random_non_token_books_that_cost_0() {
+        fn r380_r5700052_2_10_fills_your_hand_with_random_non_token_books_that_cost_0() {
             crate::register_all();
             let s = chaos(Some("books"), Opts::default());
             let added = added_to(&s);
-            assert_eq!(added.len(), 3);
+            assert_eq!(added.len(), HAND_CAP as usize - 1, "the spare Vanilla stays");
+            assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
+            assert!(events_of(&s, "burned").is_empty());
             for card in &added {
                 let def = crate::card_def(&card.def_id);
                 assert!(def.tags.contains(&Tag::Book));
                 assert!(!def.token);
                 assert_eq!(card.cost_override, Some(0));
             }
+        }
+
+        #[test]
+        fn r767000_r5700052_the_script_kept_from_before_issue_5700_adds_3_books() {
+            crate::under_kept(CHAOS, script_before_5700(), || {
+                let s = chaos(Some("books"), Opts::default());
+                assert_eq!(added_to(&s).len(), 3);
+                assert_eq!(events_of(&s, "chaosRolled")[0]["effects"], json!(["Add 3 random Books to your hand, which cost (0)"]));
+            });
         }
 
         #[test]
@@ -427,7 +438,7 @@ mod tests {
             );
             assert_eq!(s.unit(P1, 2).map(|unit| unit.def_id), Some(GOLEM.to_string()));
             let golem = s.unit(P1, 2).map(|unit| unit.id).unwrap_or_default();
-            s.expect_stats(golem.as_str(), json!({ "attack": 10, "health": 10 }));
+            s.expect_stats(golem.as_str(), json!({ "attack": 8, "health": 8 }));
         }
 
         #[test]
@@ -579,6 +590,17 @@ mod tests {
             assert!(index_of(&types, "summoned") < index_of(&types, "transformed"));
             assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(GOLEM.to_string()));
             assert!(s.pile(P1, "library").iter().all(|card| EDITIONS.contains(&card.def_id.as_str())));
+        }
+
+        #[test]
+        fn r5700052_its_books_entry_fills_the_hand_with_books_that_cost_0() {
+            crate::register_all();
+            let cursor = radiant_cursor_where(|names| names.join(",") == ["books", "destroy", "golem"].join(","));
+            let s = chaos(None, Opts { radiant_cursor: Some(cursor), ..Opts::default() });
+            assert_eq!(events_of(&s, "chaosRolled")[0]["effects"][0], json!("Fill your hand with random Books, which cost (0)"));
+            let added = added_to(&s);
+            assert_eq!(added.len(), HAND_CAP as usize - 1);
+            assert!(added.iter().all(|card| crate::card_def(&card.def_id).tags.contains(&Tag::Book) && card.cost_override == Some(0)));
         }
 
         #[test]

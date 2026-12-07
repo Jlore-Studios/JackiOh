@@ -797,10 +797,10 @@ const NO_NO_WORDS: SceneRecipe = {
   },
 };
 
-/** The pupils of Book of Nono-Words' classroom, each a look of their own. */
+/** The pupils of Book of No-No Words' classroom, each a look of their own. */
 const PUPIL = { head: "head-human", hair: "hair-spiky", outfit: "outfit-jacket", item: null, skin: "orange-400", cloth: "blue-600" } as const;
 
-/** Book of Nono-Words (Stinkyscape #102, Epic): in front, a small padlocked pocket book snaps open on a teacher's desk in a colony-ship classroom, four purple sparks of rising size escaping its blank pages; in the middle its pages riffle; behind, wide-eyed pupils and a violet nebula window. */
+/** Book of No-No Words (Stinkyscape #102, Epic): in front, a small padlocked pocket book snaps open on a teacher's desk in a colony-ship classroom, four purple sparks of rising size escaping its blank pages; in the middle its pages riffle; behind, wide-eyed pupils and a violet nebula window. */
 const BOOK_OF_NONO_WORDS: SceneRecipe = {
   family: "stinkyscape",
   sky: ["black", "violet-700"],

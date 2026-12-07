@@ -3,16 +3,21 @@
 //! (CLAUDE.md rule 9).
 //!
 //! Pools: every set's non-token cards, held sets too (`CATALOG_SETS`, as R3570000's); each summon its own
-//! draw (R60), fewer with fewer zones (R129), no Cry (R1).
+//! draw (R60), fewer with fewer zones (R129), no Cry (R1). `_before_5700`: before R5700060.
 
 use serde_json::{Value, json};
 
 use crate::catalog::{HookFilter, def_id_by_index};
+use crate::config::{BACKROW_ZONES, UNIT_ZONES};
+use crate::effects::summon::{SummonPlacement, summon_fresh};
+use crate::modifiers::add_modifier;
 use crate::params::param;
 use crate::prelude::json_as;
 use crate::script::{Effect, EffectContext, EffectPart};
+use crate::state::{ModifierExpiry, ModifierKind, find_instance_mut};
 use crate::subsystems::call_to_chaos::{ChaosEffectDef, cast_random_other_call_to_chaos};
-use crate::wire::{CATALOG_SETS, Keyword, KeywordKind, SetName, Tag};
+use crate::wire::{CATALOG_SETS, Keyword, KeywordKind, Row, SetName, Tag};
+use crate::zones::{ZoneSlot, card_at};
 
 /// §8.14's set (B2.2).
 const SET: SetName = SetName::FelinorsVsHumans;
@@ -26,6 +31,7 @@ const HUMAN_GOLEM_INDEX: &str = "100.2";
 const FELINORS_KEY: &str = "felinors";
 const HUMANS_KEY: &str = "humans";
 const PLAGIARIZED_KEY: &str = "plagiarized";
+const DURABILITY_KEY: &str = "durability";
 
 /// `callToChaosFvh:<name>`, a part kind.
 fn entry_kind(name: &str) -> &'static str {
@@ -152,9 +158,39 @@ fn build_radiant_humans() -> Effect {
     entry("radiantHumans", |_ctx| fill_both_boards(Tag::Human, Tag::Felinor))
 }
 
-/// 7. R5262000, R3546002: enemy Unit and Field Spell cards in hand, deck and graveyard become GIGA; not the
-///    field's.
+/// 7. R5700060: the enemy's `GigaUnitsAndFieldSpells`; a top grows in place, lane order, units first (R5359000).
 fn build_giga() -> Effect {
+    entry("giga", |_ctx| {
+        vec![Effect::new("callToChaosFvh:lastingGiga", |ctx| {
+            let enemy = ctx.controller.opponent();
+            let kind = ModifierKind::GigaUnitsAndFieldSpells;
+            if !ctx.sink.state.players[enemy]
+                .mods
+                .iter()
+                .any(|held| held.kind == kind)
+            {
+                add_modifier(&mut ctx.sink, enemy, ModifierExpiry::Never, kind);
+            }
+            let slots = [(Row::Units, UNIT_ZONES), (Row::Backrow, BACKROW_ZONES)]
+                .into_iter()
+                .flat_map(|(row, zones)| {
+                    (1..=zones).map(move |lane| ZoneSlot {
+                        player: enemy,
+                        row,
+                        lane,
+                    })
+                });
+            for slot in slots {
+                if let Some(id) = card_at(ctx.sink.state, slot).map(|card| card.id.clone()) {
+                    crate::subsystems::fuse::grow_kept_giga(&mut ctx.sink, &id);
+                }
+            }
+        })]
+    })
+}
+
+/// R5262000, R3546002: enemy Unit and Field Spell cards off the field become GIGA.
+fn build_giga_before_5700() -> Effect {
     entry("giga", |_ctx| {
         vec![crate::effects::grant_keyword_cards(json_as(json!({
             "scope": {
@@ -167,8 +203,33 @@ fn build_giga() -> Effect {
     })
 }
 
-/// 8. R5262000: a Radiant FvH #115 into the caster's backrow (R64), if room.
+/// 8. R5262000: a Radiant FvH #115 into the caster's backrow (R64), if room; R5700060: `durability` left.
 fn build_vending_machine() -> Effect {
+    entry("vendingMachine", |_ctx| {
+        vec![Effect::new("callToChaosFvh:vendingMachine", |ctx| {
+            let Some(def_id) = def_id_by_index(SET, VENDING_MACHINE_INDEX) else {
+                return;
+            };
+            let durability = param(&*ctx, DURABILITY_KEY);
+            let at = SummonPlacement {
+                radiant: Some(true),
+                ..SummonPlacement::default()
+            };
+            let player = ctx.controller;
+            let Some(made) = summon_fresh(ctx, &def_id, player, &at) else {
+                return;
+            };
+            let left = crate::subsystems::activate::durability_left(ctx.sink.state, &made).unwrap_or(0);
+            if left > durability
+                && let Some(live) = find_instance_mut(ctx.sink.state, &made.id)
+            {
+                live.durability_spent = Some(left - durability);
+            }
+        })]
+    })
+}
+
+fn build_vending_machine_before_5700() -> Effect {
     entry("vendingMachine", |_ctx| {
         match def_id_by_index(SET, VENDING_MACHINE_INDEX) {
             None => vec![],
@@ -231,13 +292,66 @@ pub const CHAOS_FVH_EFFECTS: &[ChaosEffectDef] = &[
     },
     ChaosEffectDef {
         name: "giga",
-        label: "Make enemy Units and Field Spells in their hand, deck and graveyard GIGA",
+        label: "For the rest of the game, enemy Units and Field Spells on the field, in their hand, deck and graveyard are GIGA",
         build: build_giga,
     },
     ChaosEffectDef {
         name: "vendingMachine",
-        label: "Summon a Radiant Call to Chaos Vending Machine",
+        label: "Summon a Radiant Chaos Vending Machine with Durability 2",
         build: build_vending_machine,
+    },
+    ChaosEffectDef {
+        name: "golems",
+        label: "Summon a Felinor Golem and a Human Golem",
+        build: build_golems,
+    },
+    ChaosEffectDef {
+        name: "recast",
+        label: "Cast a random Call to Chaos",
+        build: build_recast,
+    },
+];
+
+pub const CHAOS_FVH_EFFECTS_BEFORE_5700: &[ChaosEffectDef] = &[
+    ChaosEffectDef {
+        name: "felinors",
+        label: "Summon 5 random Felinors with Death or Reborn",
+        build: build_felinors,
+    },
+    ChaosEffectDef {
+        name: "humans",
+        label: "Summon 5 random Humans with an Aura",
+        build: build_humans,
+    },
+    ChaosEffectDef {
+        name: "fragile",
+        label: "Give enemy Units on the field, in their hand and in their deck Fragile",
+        build: build_fragile,
+    },
+    ChaosEffectDef {
+        name: "plagiarized",
+        label: "Cast 5 random Plagiarized cards",
+        build: build_plagiarized,
+    },
+    ChaosEffectDef {
+        name: "radiantFelinors",
+        label: "Fill your board with random Radiant Felinors and your opponent's with random Humans",
+        build: build_radiant_felinors,
+    },
+    ChaosEffectDef {
+        name: "radiantHumans",
+        label: "Fill your board with random Radiant Humans and your opponent's with random Felinors",
+        build: build_radiant_humans,
+    },
+    ChaosEffectDef {
+        name: "giga",
+        label: "Make enemy Units and Field Spells in their hand, deck and graveyard GIGA",
+        build: build_giga_before_5700,
+    },
+    ChaosEffectDef {
+        name: "vendingMachine",
+        label: "Summon a Radiant Call to Chaos Vending Machine",
+        build: build_vending_machine_before_5700,
     },
     ChaosEffectDef {
         name: "golems",

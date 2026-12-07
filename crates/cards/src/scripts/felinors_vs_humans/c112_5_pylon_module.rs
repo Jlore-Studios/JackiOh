@@ -71,8 +71,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s10_4_your_other_units_have_plus_1_plus_1() {
-            powers(false, 1, (2, 2));
+        fn r5700001_s10_4_your_other_units_have_plus_1_plus_1_it_is_1_1() {
+            powers(false, 1, (1, 1));
         }
 
         #[test]
@@ -87,8 +87,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s10_4_your_other_units_have_plus_2_plus_2() {
-            powers(true, 2, (4, 4));
+        fn r5700001_s10_4_your_other_units_have_plus_2_plus_2_it_is_2_2() {
+            powers(true, 2, (2, 2));
         }
     }
 }

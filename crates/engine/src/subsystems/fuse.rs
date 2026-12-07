@@ -2223,7 +2223,7 @@ fn as_it_stands(state: &GameState, card: &CardInstance) -> CardInstance {
 /// lane or the left one (`giga::grown_anchor`); the other cards in its four zones are Bounced (§6.3) in
 /// R3546000's order, top first (R3546003), then it steps to a left anchor (no arrival, R638), all else as R77
 /// kept it. No change if already GIGA, without room or topping no zone.
-fn grow_kept_giga(sink: &mut EngineSink<'_>, id: &str) {
+pub(crate) fn grow_kept_giga(sink: &mut EngineSink<'_>, id: &str) {
     let Some(card) = find_instance(sink.state, id).cloned() else {
         return;
     };

@@ -12,10 +12,12 @@ use crate::config::{
     CHAOS_PLUS_UPGRADES,
 };
 use crate::prelude::json_as;
+use crate::query::room_in;
 use crate::script::{Effect, EffectContext, EffectPart};
 use crate::state::CardInstance;
 use crate::subsystems::call_to_chaos::{CHAOS_TAG, ChaosEffectDef, cast_random_call_to_chaos};
 use crate::wire::{CardDef, SetName};
+use crate::zones::OffFieldZone;
 
 /// §7: by its index (B2.2).
 const GOLEM_SET: SetName = SetName::ClassicPlus;
@@ -111,8 +113,21 @@ fn build_fruits() -> Effect {
     add_free("fruits", json!({ "tags": ["Fruit"] }), CHAOS_PLUS_FRUITS)
 }
 
-/// 2. Books of every set (R380).
+/// 2. Books of every set (R380) to a full hand (S #88's fill, R5700052).
 fn build_books() -> Effect {
+    entry("books", |ctx| {
+        let room = room_in(ctx.state, ctx.controller, OffFieldZone::Hand);
+        vec![crate::effects::add_to_hand::add_random_from_catalog(json_as(
+            json!({
+                "query": { "tags": ["Book"] },
+                "count": room,
+                "costOverride": CHAOS_PLUS_COST,
+            }),
+        ))]
+    })
+}
+
+fn build_books_before_5700() -> Effect {
     add_free("books", json!({ "tags": ["Book"] }), CHAOS_PLUS_BOOKS)
 }
 
@@ -182,7 +197,7 @@ pub const CHAOS_PLUS_EFFECTS: &[ChaosEffectDef] = &[
     },
     ChaosEffectDef {
         name: "books",
-        label: "Add 3 random Books to your hand, which cost (0)",
+        label: "Fill your hand with random Books, which cost (0)",
         build: build_books,
     },
     ChaosEffectDef {
@@ -221,6 +236,60 @@ pub const CHAOS_PLUS_EFFECTS: &[ChaosEffectDef] = &[
         build: replace_deck_with_call_to_chaos,
     },
     // 10. Core's recursion over either edition's casts (R28, R87).
+    ChaosEffectDef {
+        name: "recast",
+        label: "Cast a random Call to Chaos",
+        build: cast_random_call_to_chaos,
+    },
+];
+
+/// R767000, R5700052: the entries before issue #5700, for `script_before_5700`'s replays.
+pub const CHAOS_PLUS_EFFECTS_BEFORE_5700: &[ChaosEffectDef] = &[
+    ChaosEffectDef {
+        name: "fruits",
+        label: "Add 5 random Fruits to your hand, which cost (0)",
+        build: build_fruits,
+    },
+    ChaosEffectDef {
+        name: "books",
+        label: "Add 3 random Books to your hand, which cost (0)",
+        build: build_books_before_5700,
+    },
+    ChaosEffectDef {
+        name: "destroy",
+        label: "Destroy all enemy permanents",
+        build: build_destroy,
+    },
+    ChaosEffectDef {
+        name: "classic",
+        label: "Add 3 random Classic cards to your hand, which cost (0)",
+        build: build_classic,
+    },
+    ChaosEffectDef {
+        name: "upgrade",
+        label: "Buff every card in your hand and deck twice",
+        build: build_upgrade,
+    },
+    ChaosEffectDef {
+        name: "fuse",
+        label: "Fuse a random card into each card in your deck, each keeping its cost",
+        build: build_fuse,
+    },
+    ChaosEffectDef {
+        name: "degrade",
+        label: "Nerf every card on your opponent's field and in their hand three times",
+        build: build_degrade,
+    },
+    ChaosEffectDef {
+        name: "golem",
+        label: "Summon a Classic Golem",
+        build: build_golem,
+    },
+    ChaosEffectDef {
+        name: "replace",
+        label: "Replace your deck with random Call to Chaos cards, which cost (0)",
+        build: replace_deck_with_call_to_chaos,
+    },
     ChaosEffectDef {
         name: "recast",
         label: "Cast a random Call to Chaos",
