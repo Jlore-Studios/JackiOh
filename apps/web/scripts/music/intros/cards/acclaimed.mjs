@@ -5,6 +5,6 @@ export const CARDS = [
   // ---- Classic ----
   {
     card: "classic-080", family: "acclaimed", name: "BOOM! Big Max", set: "Classic", type: "Unit", tags: ["Acclaimed"], rarity: "Legendary",
-    tune: { tonic: "D", mode: "harmonic", bpm: 120 },
+    tune: { tonic: "D", mode: "major", bpm: 120 },
   },
 ];
