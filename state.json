@@ -770,7 +770,7 @@
       "provider": "claude-8",
       "queued_at": "2026-11-28T16:33:27Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "pending:be882e8a-1796635446",
+      "run_id": "47789698600",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-07T09:24:49Z",
       "stop_requested": false,
