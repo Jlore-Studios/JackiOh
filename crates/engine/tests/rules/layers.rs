@@ -11,7 +11,7 @@ use crate::rules::fixtures::combat::{
 };
 use crate::rules::fixtures::harness::{both, live, new_game, put_at, slot};
 
-// Local defs for the three §10.4 cards ./fixtures/combat lacks, indexed above 1200 to collide with none.
+// Local defs for the three §10.4 cards, indexed above 1200 to collide with none.
 
 fn def(index: u32, overrides: Value) -> CardDef {
     let mut card = json!({
@@ -162,8 +162,8 @@ fn units_aura(stat_mod: Value, side: Side) -> AuraHook {
 }
 
 /// §10.4 layer 2, R39: printed stats plus the layer-4 stats of its controller's OTHER Felinors, R13's
-/// dormant ones too, never below printed. R131: never itself, and it reads `face_of` plus `buffs`, never
-/// `unit_view`, so it cannot recurse. As a layer-5 aura it equals the set-stat for an additive sum, though
+/// dormant ones too, never below printed. R131: never itself; it reads `face_of` plus `buffs`, not
+/// `unit_view`, so cannot recurse. As a layer-5 aura it equals the set-stat for an additive sum, though
 /// §10.4 orders it before layer 4.
 fn felinor_set_stat() -> AuraHook {
     aura_hook(|args| {
@@ -318,7 +318,6 @@ fn board(seed: &str) -> GameState {
     state
 }
 
-/// `put`, made Radiant first.
 fn put_radiant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
     let mut card = state::new_instance(state, def_id, at.player, Zone::Hand { player: at.player });
     card.radiant = true;
@@ -425,7 +424,7 @@ mod s10_4_stat_layers {
         let v = view(&state, &fiender.id);
         assert_eq!((v.attack, v.max_health), (8, 11));
 
-        // R13: a card under a Stack is off the field for all else, but counts here.
+        // R13: a card under a Stack is off the field for all else but counts here.
         let dormant_one = put_at(&mut state, &felinor().id, p1(Row::Units, 3));
         stack_on(&mut state, &stacker.id, p1(Row::Units, 3));
         assert!(!units(&state, P1).contains(&dormant_one.id));
@@ -503,7 +502,7 @@ mod s10_4_stat_layers {
         // Defense Position's Armor +1 plus Big D-fender's +2 (§4.1, §8 #1).
         assert_eq!(view(&state, &ally.id).armor, 3);
 
-        // §3.2: only a pile's top is on the field, so only it projects its aura.
+        // §3.2: only a pile's top is on the field, so only it projects an aura.
         stack_on(&mut state, &stacker.id, p1(Row::Units, 1));
         assert_eq!(view(&state, &ally.id).armor, 1);
     }
@@ -753,7 +752,7 @@ mod s10_4_keyword_set {
         assert_eq!(view(&state, &unit.id).armor, 1);
         assert_eq!(live(&state, &unit.id).granted_keywords, vec![Keyword::Taunt]);
 
-        // A Vanilla clears the printed Indestructible, and the Taunt is back.
+        // A Vanilla clears the printed Indestructible: the Taunt is back.
         edit(&mut state, &unit.id, |c| c.vanilla = true);
         assert!(!has(&state, &unit.id, KeywordKind::Indestructible));
         assert!(has(&state, &unit.id, KeywordKind::Taunt));
@@ -812,7 +811,7 @@ mod s10_4_keyword_set {
         // R347: while Indestructible it has no Taunt at all.
         assert!(!has(&state, &unit.id, KeywordKind::Taunt));
 
-        // R46: a would-destroy on an Indestructible unit switches it to Attack and stamps the turn.
+        // R46: a would-destroy on an Indestructible unit switches it to Attack, stamping the turn.
         edit(&mut state, &unit.id, |c| c.marked_destroyed = Some(true));
         run_state_check(&mut state);
         assert_eq!(live(&state, &unit.id).taunt_suppressed_turn, Some(4));

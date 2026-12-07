@@ -14,8 +14,6 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::combat::{plain, stacker};
 use crate::rules::fixtures::harness::{act_result, both, hand_ids, in_hand, new_game, put_at, slot, spread};
 
-// Fixtures
-
 fn def(name: &str, type_: &str, index: i32, extra: Value) -> CardDef {
     let mut card = json!({
         "id": format!("pc-{name}"),
@@ -201,8 +199,6 @@ fn scripts() -> IndexMap<String, CardScripts> {
     );
     out
 }
-
-// Harness
 
 /// Past the mulligans, p1's main phase, this file's fixtures, 4 mana.
 fn playing(seed: &str) -> GameState {

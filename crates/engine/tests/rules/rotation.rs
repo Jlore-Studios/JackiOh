@@ -7,8 +7,6 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{events_json, ids, live, live_mut, new_game, put_at, slot};
 
-// Fixture cards.
-
 fn unit_def_of(name: &str, index: u32, attack: i32, health: i32, keywords: Value) -> CardDef {
     json_as(json!({
         "id": format!("rot-{name}"),

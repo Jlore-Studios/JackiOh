@@ -24,8 +24,6 @@ const DISCARDS: i32 = 1;
 const PLAGUE_TIMES: i32 = 2;
 const REVEAL_ECHO: i32 = 1;
 
-// Fixtures.
-
 fn def(name: &str, index: u32) -> CardDef {
     json_as(json!({
         "id": format!("fd-{name}"),
@@ -164,8 +162,6 @@ fn scripts() -> Vec<(String, CardScripts)> {
         ),
     ]
 }
-
-// Harness.
 
 fn game(seed: &str) -> GameState {
     let mut state = new_game(&format!("face-down-text-{seed}"), None);

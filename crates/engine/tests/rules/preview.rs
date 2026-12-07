@@ -17,8 +17,6 @@ use crate::rules::fixtures::harness::{
     in_hand, live, live_mut, new_game, put_at, set_library, sink_for, slot, spread,
 };
 
-// Fixtures
-
 /// Which hook answered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum HookId {

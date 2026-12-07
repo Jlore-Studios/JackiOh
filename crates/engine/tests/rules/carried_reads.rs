@@ -22,8 +22,6 @@ const REVEAL_ECHO: i32 = 1;
 const PLAGUE: i32 = 2;
 const MANA: i32 = 10;
 
-// Fixtures.
-
 /// A Field Spell carrying a Unit (R446).
 fn carrier() -> CardDef {
     json_as(json!({
@@ -149,8 +147,6 @@ fn scripts() -> Vec<(String, CardScripts)> {
         ),
     ]
 }
-
-// Harness.
 
 fn board(seed: &str) -> GameState {
     let mut state = playing(&format!("carried-reads-{seed}"));

@@ -19,8 +19,6 @@ fn controlled_by(player: PlayerId) -> HookOptions {
     }
 }
 
-// Fixtures.
-
 fn def(name: &str, index: u32, type_: &str, extra: Value) -> CardDef {
     let mut literal = json!({
         "id": format!("tg-{name}"),
@@ -277,8 +275,6 @@ fn scripts() -> Vec<(String, CardScripts)> {
         ),
     ]
 }
-
-// Harness.
 
 /// A fresh game with this file's fixtures registered.
 fn game(seed: &str) -> GameState {

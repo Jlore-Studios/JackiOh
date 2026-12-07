@@ -11,8 +11,6 @@ use crate::rules::fixtures::harness::{
     Bench, act, act_result, both, events_of_type, hand_ids, new_game, put_at, round_trip, slot,
 };
 
-// Fixtures.
-
 fn def(name: &str, index: u32, type_: &str) -> CardDef {
     json_as(json!({
         "id": format!("tw-{name}"),
@@ -192,8 +190,6 @@ fn scripts() -> Vec<(String, CardScripts)> {
         ),
     ]
 }
-
-// Harness.
 
 fn game(seed: &str) -> GameState {
     let state = new_game(seed, None);

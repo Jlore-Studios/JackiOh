@@ -9,8 +9,6 @@ use jackioh_engine::testkit::*;
 use super::fixtures::field::flush;
 use super::fixtures::harness::{act, act_result, events_of_type, in_hand, put_at, slot};
 
-// Fixture cards.
-
 fn def_of_kind(name: &str, index: i32, overrides: Value) -> CardDef {
     let mut def = json!({
         "id": format!("eq-{name}"),

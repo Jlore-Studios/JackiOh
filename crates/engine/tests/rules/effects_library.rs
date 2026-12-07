@@ -9,8 +9,6 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{events_of_type, ids, in_hand, live, new_game, set_library};
 
-// Fixture cards.
-
 fn make_def(name: &str, index: u32, overrides: Value) -> CardDef {
     let mut def = json!({
         "id": format!("lib-{name}"),

@@ -11,8 +11,6 @@ use super::fixtures::harness::{
     both, events_of_type, ids_of, in_hand, json_of, live, new_game, put_at, set_library, slot, spread,
 };
 
-// Fixture cards.
-
 fn def_of_kind(name: &str, index: i32, type_: &str, overrides: Value) -> CardDef {
     let mut def = json!({
         "id": format!("sm-{name}"),

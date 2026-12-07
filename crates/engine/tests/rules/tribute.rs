@@ -1,4 +1,4 @@
-//! Tribute, an additional cost of playing a card (SPEC §6.3's Tribute row, §3.2, §10.5 steps 1-2, R81, R41).
+//! Tribute, an additional cost of a play (SPEC §6.3's Tribute row, §3.2, §10.5 steps 1-2, R81, R41).
 //!
 //! §6.3: Tribute X sacrifices X of your units; a card whose own text tributes (Carnivorous Cube) takes what
 //! it names, any other permanent of yours, backrow too (R41). The validator owns the cost; the choice rides
@@ -14,8 +14,6 @@ use crate::rules::fixtures::harness::{
     act, act_result, both, events_of_type, ids, in_hand, live, matches_object, new_game, put_at, sink_for,
     slot, spread,
 };
-
-// Fixtures.
 
 fn def(name: &str, type_: &str, index: i32, extra: Value) -> CardDef {
     json_as(spread(
@@ -51,8 +49,7 @@ fn unit(name: &str, attack: i32, health: i32, index: i32, extra: Value) -> CardD
     )
 }
 
-/// §7's Sheep Token: "worth 2 Tributes while on the field" (§3.2) by `tributeWorth`; gone off the field
-/// (R11).
+/// §7's Sheep Token: "worth 2 Tributes while on the field" (§3.2) by `tributeWorth`; gone off it (R11).
 fn sheep() -> CardDef {
     unit(
         "sheep",
@@ -261,9 +258,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-// Harness.
-
-/// Past the mulligans, p1's main phase, fixtures registered, 4 mana.
+/// p1's main phase, fixtures registered, 4 mana.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     let keep = ids(&state.players.p1.hand);
@@ -393,7 +388,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
             &refused(&state, &card, 3, &[&one.id, &two.id, &three.id], None),
             "tributes 2, no more"
         ));
-        // Not the chooser's unit, not theirs to tribute.
+        // Not the chooser's unit.
         let theirs = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         assert!(says(
             &refused(&state, &card, 3, &[&one.id, &theirs.id], None),
@@ -441,7 +436,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
 
         let card = hand_card(&mut state, &tribute_two().id, P1);
 
-        // One Sheep pays; Sheep plus body overpays; a plain body underpays.
+        // One Sheep pays; Sheep plus body overpays; a body alone underpays.
         assert_eq!(refused(&state, &card, 3, &[&woolly.id], None), None);
         assert!(says(
             &refused(&state, &card, 3, &[&ordinary.id], None),
@@ -592,7 +587,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
         let backrow = put_at(&mut state, &field_card().id, slot(P1, Row::Backrow, 1));
         let card = hand_card(&mut state, &cube().id, P1);
 
-        // #22 has no Tribute cost: its text names its sacrifice, so the play takes a target, not `tributes`.
+        // #22 has no Tribute cost: the play takes a target, not `tributes`.
         assert_eq!(tribute_cost_of(&state, &card), 0);
         assert!(says(
             &refused(
@@ -645,7 +640,7 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
         );
         assert_eq!(eaten.error, None);
         assert_eq!(eaten.state.counters.destroyed, on_sheep.counters.destroyed + 1);
-        // R11: the unit token ceases to exist, no graveyard; the other unit stays.
+        // R11: the token ceases to exist, no graveyard; the other unit stays.
         assert!(
             !eaten
                 .state
@@ -737,7 +732,7 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
         assert_eq!(golem.map(|unit| unit.controller), Some(P2));
         assert_eq!(golem.map(|unit| unit.owner), Some(P1));
         assert!(after.players.p1.units[2].is_none());
-        // p1's play (p2's Sheepish answers it), landing on p2's side.
+        // p1's play (p2's Sheepish answers it) lands on p2's side.
         assert!(matches_object(
             &of_type(&result.events, GameEventType::CardPlayed),
             &json!([{ "player": "p1", "instanceId": card.id }])
@@ -877,7 +872,7 @@ mod r360_a_tribute_that_takes_an_opposing_unit_summons_55s_base_face_for_the_opp
 mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
     use super::*;
 
-    /// A lender in p1's zone 1, two plain p1 Units by it (the Tribute's picks), #55's base face in hand.
+    /// A lender in p1's zone 1, two plain p1 Units (the Tribute's picks), #55's base face in hand.
     fn lending(seed: &str) -> (GameState, CardInstance, [CardInstance; 2], CardInstance) {
         let mut state = playing(seed);
         let host = put_at(&mut state, &lender().id, slot(P1, Row::Units, 1));
@@ -887,7 +882,7 @@ mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
         (state, host, [mine2, mine3], card)
     }
 
-    /// p1's Equip play of `card` onto the zone-1 lender, paid with `tributes`.
+    /// p1's Equip play onto the zone-1 lender.
     fn equip_play(card: &CardInstance, tributes: &[&str]) -> Value {
         json!({
             "type": "play",
@@ -928,7 +923,7 @@ mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
             &of_type(&result.events, GameEventType::Summoned),
             &json!([{ "player": "p2", "instanceId": card.id, "lane": 1 }])
         ));
-        // Unchanged, the lender still takes a plain Unit's Equip play (R1869000).
+        // The lender still takes a plain Unit's Equip play (R1869000).
         let mut next = after.clone();
         let another = hand_card(&mut next, &plain.id, P1);
         assert_eq!(
@@ -940,7 +935,7 @@ mod r4834000_an_equip_play_whose_card_is_handed_to_the_opponent_fuses_nothing {
     #[test]
     fn r4834000_with_no_open_zone_on_the_opponents_side_it_lands_on_its_host_as_the_play_named_and_fuses() {
         let (mut state, host, [mine2, mine3], card) = lending("equip-hand-over-full");
-        // p2's row is full; their tributed unit returns by Reborn to its zone.
+        // p2's row is full; their tributed unit is Reborn.
         let phoenix = put_at(&mut state, &reborn_body().id, slot(P2, Row::Units, 1));
         for lane in [2, 3, 4, 5] {
             put_at(&mut state, &plain.id, slot(P2, Row::Units, lane));

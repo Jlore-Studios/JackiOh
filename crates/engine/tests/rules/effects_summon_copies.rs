@@ -6,8 +6,6 @@ use jackioh_engine::testkit::*;
 
 use super::fixtures::harness::{both, events_of_type, live, live_mut, new_game, put_at, slot, spread};
 
-// Fixture cards.
-
 fn def_of_kind(name: &str, index: i32, type_: &str, overrides: Value) -> CardDef {
     let mut def = json!({
         "id": format!("cp-{name}"),

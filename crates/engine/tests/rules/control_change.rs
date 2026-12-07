@@ -14,8 +14,6 @@ use crate::rules::fixtures::catalog::{spell_def, token_def};
 use crate::rules::fixtures::combat::{charger, plain, rusher, stacker};
 use crate::rules::fixtures::harness::{act, events_of_type, live, new_game, put_at, run_effect, slot};
 
-// Fixtures
-
 /// A face-down backrow card: the board swap moves the backrow too (R73).
 fn trap() -> CardDef {
     spell_def(

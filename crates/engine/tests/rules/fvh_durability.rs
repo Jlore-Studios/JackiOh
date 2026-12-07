@@ -72,8 +72,6 @@ const SAMPLES: u32 = 60;
 /// Nerfs in a row the floor test applies.
 const NERFS_IN_A_ROW: usize = 40;
 
-// Fixtures
-
 fn card(index: u32, id: &str, type_: &str, printed: Value, durability: Option<i32>) -> CardDef {
     let is_unit = type_ == "Unit";
     let face = |scale: i32| {

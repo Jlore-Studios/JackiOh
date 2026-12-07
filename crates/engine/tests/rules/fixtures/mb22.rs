@@ -429,8 +429,6 @@ pub static MB22_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new
     ])
 });
 
-// Harness
-
 pub fn register() {
     let mut defs: CardDefs = registered_catalog().clone();
     for card in MB22_DEFS.iter() {

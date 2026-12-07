@@ -17,8 +17,6 @@ use crate::rules::fixtures::harness::{
     act, act_result, both, events_of_type, ids, json_of, new_game, put_at, round_trip, slot,
 };
 
-// Fixtures.
-
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let face = if type_ == "Unit" {
         json!({ "attack": 1, "health": 1, "keywords": [], "text": name })
@@ -229,7 +227,6 @@ fn scripts() -> Vec<(String, CardScripts)> {
     ]
 }
 
-// Harness.
 fn game(seed: &str) -> GameState {
     let state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();

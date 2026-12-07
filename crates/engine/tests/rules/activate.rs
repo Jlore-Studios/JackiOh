@@ -25,8 +25,6 @@ use crate::rules::fixtures::harness::{
     new_game, put, put_at, round_trip, set_library, setup_catalog, slot,
 };
 
-// Harness
-
 fn register() {
     register_catalog(activate_catalog(registered_catalog().clone()));
     let mut scripts = registered_scripts().clone();

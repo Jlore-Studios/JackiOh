@@ -833,8 +833,6 @@ pub fn register_pipeline_b() {
     register_scripts(all_scripts);
 }
 
-// Harness
-
 pub fn pb_playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     let keep: Vec<String> = state.players.p1.hand.iter().map(|card| card.id.clone()).collect();

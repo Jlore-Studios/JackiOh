@@ -1,8 +1,7 @@
 //! Heroic Power (SPEC §8 #98; R43, R103, R752–R758; BUILD M3-T7).
 //!
 //! R752: it costs (0); each of its thirteen powers is a once-a-turn "Activate: Spend (X)" ability (R384), and
-//! the card has only the one it rolled. Here are the catalog-free powers; `c098_heroic_power.rs` has the
-//! pool-drawing ones.
+//! the card has only the one it rolled. The catalog-free powers; `c098_heroic_power.rs` has the rest.
 //!
 //! `hp-heroic` is #98's stand-in: its Cry Discovers its power, its arrival clause rolls one only on the field
 //! (R3134002), its entry declares Steady Shot's `shot` (R754). The M1/M3 fixture
@@ -32,7 +31,7 @@ use crate::rules::fixtures::harness::{
 };
 use crate::rules::fixtures::scripts::{HERO_POWERS as FIXTURE_POWER_NAMES, heroic_power};
 
-// Fixtures: the #98 stand-in and the three tokens it summons by index.
+// The #98 stand-in and the three tokens it summons by index.
 
 fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     json_as(spread(
@@ -180,7 +179,6 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Sets one memory key; the card as it now stands.
 fn set_memory(state: &mut GameState, id: &str, key: &str, value: Value) -> CardInstance {
     let card = find_instance_mut(state, id).unwrap_or_else(|| panic!("no card {id}"));
     card.memory.insert(key.to_string(), value);
@@ -245,7 +243,7 @@ fn play_heroic(state: &GameState, card: &CardInstance) -> ReduceResult {
     )
 }
 
-/// A power's stored name (R103) as its JSON string, from any Rust type.
+/// A power's stored name (R103) as its JSON string.
 fn name_of<T: Serialize>(name: T) -> String {
     json_of(name).as_str().unwrap_or_default().to_string()
 }
@@ -1055,7 +1053,7 @@ mod heroic_power_cry_discovers_its_power_r3134002 {
 mod heroic_power_rolling_the_power_r43_r78 {
     use super::*;
 
-    /// A Heroic Power an effect summons onto p1's field, as it now stands.
+    /// A Heroic Power an effect summons onto p1's field.
     fn summoned(state: &mut GameState, radiant: bool) -> CardInstance {
         let mut sink = sink_for(state);
         {

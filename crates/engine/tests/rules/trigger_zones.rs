@@ -6,15 +6,13 @@
 //!   * library, exile, resolving zone, dormant under a Stack: nothing (R13).
 //!
 //! Else a hand or graveyard card would change the board silently (#58 Rush Token Farm summoning from hand,
-//! #64 Gifted Program making plays Radiant), so tests assert the board, and the same card fires on the
-//! field. `tz-` fixtures above index 2500 (BUILD §0).
+//! #64 Gifted Program making plays Radiant), so tests assert the board and that the card fires on the field.
+//! `tz-` fixtures above index 2500 (BUILD §0).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{act, both, hand_ids, in_hand, live_mut, new_game, put_at, slot};
-
-// Fixtures.
 
 fn def(name: &str, index: u32, type_: &str, extra: Value) -> CardDef {
     let mut literal = json!({
@@ -230,9 +228,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
     ]
 }
 
-// Harness.
-
-/// A fresh game, its catalog and script registry carrying this file's fixtures.
+/// A fresh game with this file's fixtures registered.
 fn game(seed: &str) -> GameState {
     let state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -248,7 +244,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Past the mulligans, p1's main phase, the note log in p1's backrow lane 5.
+/// p1's main phase, the note log in p1's backrow lane 5.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&game(seed)).state;
     state = act(
@@ -322,7 +318,7 @@ mod r153_a_card_registers_only_the_triggers_its_zone_allows_s10_3_s6_2_r13_r68 {
 
     #[test]
     fn r153_a_start_of_turn_hook_in_a_hand_does_nothing_and_the_same_card_in_the_backrow_fires() {
-        // The hand half: #58's shape sits in p1's hand a whole turn cycle and never acts.
+        // The hand half: #58's shape sits in p1's hand a turn cycle and never acts.
         let mut held = playing("tz-start-hand");
         let card = only(in_hand(&mut held, &farm().id, P1, 1));
         assert!(trigger_holders_with_hook(&held, HookName::StartOfTurn, Some(P1)).is_empty());

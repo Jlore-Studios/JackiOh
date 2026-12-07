@@ -1,6 +1,6 @@
 //! SPEC §4.5's state check (BUILD M2-T5): collect the dying, check heroes, fire Deaths in R68 order, return
-//! Reborn units to reserved zones, repeat until stable. Fixtures live here, over the shared catalog
-//! (CLAUDE.md, BUILD §0).
+//! Reborn units to reserved zones, repeat until stable. Fixtures over the shared catalog (CLAUDE.md,
+//! BUILD §0).
 
 use jackioh_engine::effects::health::set_stats_all;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -23,8 +23,6 @@ fn instance_ids(events: &[GameEvent], kind: GameEventType) -> Vec<String> {
         .collect()
 }
 
-// Fixture effects.
-
 /// One effect hitting every unit: the Big Felinor / Jlockeed Shredder case (R59).
 fn smite_every_unit(amount: i32) -> Effect {
     Effect::new("statecheck:smiteEveryUnit", move |ctx| {
@@ -46,7 +44,7 @@ fn smite_every_unit(amount: i32) -> Effect {
     })
 }
 
-/// Summon per R64 into the leftmost empty, unlocked, unreserved unit zone, if any.
+/// Summon per R64 into the leftmost empty, unlocked, unreserved unit zone.
 fn summon_first_free(def_id: String) -> Effect {
     Effect::new("statecheck:summonFirstFree", move |ctx| {
         let controller = ctx.controller;
@@ -89,8 +87,6 @@ fn lock_own_first_lane() -> Effect {
         });
     })
 }
-
-// Fixture cards.
 
 fn unit_def_of(name: &str, index: u32, attack: i32, health: i32, keywords: Value) -> CardDef {
     json_as(json!({
@@ -314,7 +310,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
     ]
 }
 
-/// A fresh game whose catalog and registry hold this file's fixtures.
+/// A fresh game with this file's fixtures.
 fn game(seed: &str) -> GameState {
     let state = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -330,7 +326,7 @@ fn game(seed: &str) -> GameState {
     state
 }
 
-/// Damage to put a unit at 0 health, read through the layers (§10.4).
+/// Damage putting a unit at 0 health, read through the layers (§10.4).
 fn lethal_damage(state: &mut GameState, id: &str) {
     let unit = find_instance(state, id).unwrap_or_else(|| panic!("no instance {id}"));
     let max_health = unit_view(state, unit).max_health;
@@ -419,7 +415,7 @@ mod the_state_check_m2_t5 {
             card_at(&state, slot(P1, Row::Units, 2)).map(|c| c.def_id.clone()),
             Some(spawn().id)
         );
-        // And the unit returned to its zone at 1 health, without Reborn.
+        // The unit returned to its zone at 1 health, without Reborn.
         assert_eq!(
             card_at(&state, slot(P1, Row::Units, 1)).map(|c| c.id.clone()),
             Some(reborner.id.clone())
@@ -634,7 +630,7 @@ mod the_state_check_m2_t5 {
         // Both hits of the effect land before any collection.
         assert_eq!(hits.len(), 2);
         assert!(first_destroyed > hits.iter().copied().max().unwrap_or(i64::MIN));
-        // And both Deaths fire after the collection, not between hits.
+        // Both Deaths fire after the collection, not between hits.
         let pings: Vec<i64> = result
             .events
             .iter()

@@ -20,8 +20,6 @@ use crate::rules::fixtures::harness::{
     in_hand, json_of, live, matches_object, new_game, put_at, slot, spread,
 };
 
-// Fixtures
-
 fn def(name: &str, type_: &str, index: i32, extra: Value) -> CardDef {
     let mut literal = json!({
         "id": format!("ca-{name}"),

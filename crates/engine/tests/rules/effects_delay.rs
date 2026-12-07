@@ -1,7 +1,7 @@
 //! The modifier verbs `delay` and `addPlayerModifier` (SPEC §2.2, §2.3, §6.3 Cost/Mana, §10.1, §10.6; R30,
 //! R48, R62, R68, R76, R86, R126; BUILD M3-T1/M3-T5): a card's record lands as the subsystem expects and
-//! comes back at the turn boundary running its own script. A known gap is a `#[should_panic]` test.
-//! Fixtures over the shared catalog (BUILD §0).
+//! returns at the turn boundary running its script. A known gap is a `#[should_panic]` test. Fixtures over
+//! the shared catalog (BUILD §0).
 
 use jackioh_engine::effects::delay::DELAYED_DISCARD_HAND_HOOK;
 use jackioh_engine::effects::{
@@ -30,7 +30,7 @@ fn put_radiant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstanc
     find_instance(state, &id).cloned().expect("the placed card")
 }
 
-// Fixture cards, indexed above 1500, clear of other files' locals.
+// Fixture cards, indexed above 1500.
 
 fn unit_def_of(name: &str, index: u32) -> CardDef {
     json_as(json!({
@@ -109,8 +109,6 @@ fn dl_scripts() -> IndexMap<String, CardScripts> {
     .collect()
 }
 
-// Harness.
-
 fn end_turns(state: &GameState, count: usize) -> GameState {
     let mut next = state.clone();
     for _ in 0..count {
@@ -120,7 +118,7 @@ fn end_turns(state: &GameState, count: usize) -> GameState {
     next
 }
 
-/// Past the mulligans, p1's main phase of turn 1, local defs folded in.
+/// p1's main phase of turn 1, local defs folded in.
 fn playing(seed: &str) -> GameState {
     let fresh = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -196,8 +194,6 @@ fn as_scribe(scribe: &CardInstance) -> RunOptions {
     }
 }
 
-// discardHandAtTurnEnd
-
 /// R3134000 (Classic #37 Last Hurrah): the delayed hand discard's optional count; none: all of it (R458).
 mod discard_hand_at_turn_end_r458_r3134000 {
     use super::*;
@@ -211,7 +207,6 @@ mod discard_hand_at_turn_end_r458_r3134000 {
             .collect()
     }
 
-    /// p1 holds `held` cards and schedules a delayed discard with `args`, as itself.
     fn scheduled(seed: &str, held: i32, args: Value) -> GameState {
         let mut state = playing(seed);
         state.players.p1.hand.clear();
@@ -347,8 +342,6 @@ mod discard_hand_at_turn_end_r458_r3134000 {
         assert_eq!(kept("discard-seeded").len(), 5);
     }
 }
-
-// delay
 
 mod delay_scheduling_s10_1_s10_6_r62_r68 {
     use super::*;
@@ -789,8 +782,6 @@ mod delay_the_remaining_gap_in_effects_delay_ts_not_part_of_this_work {
     }
 }
 
-// addPlayerModifier
-
 /// The five shapes the Core cards pass, each named by its card.
 fn five_real_shapes(turn: i32) -> Vec<Effect> {
     vec![
@@ -888,7 +879,7 @@ mod add_player_modifier_s2_2_s2_3_s6_3_cost_r30_r48_r65 {
                 "echoNextSpell"
             ]
         );
-        // R48: all live now but Curvature's, which covers the controller's NEXT turn.
+        // R48: all live but Curvature's, which covers the controller's NEXT turn.
         let live: Vec<bool> = mods.iter().map(|m| modifier_is_live(&state, m)).collect();
         assert_eq!(live, vec![true, false, true, true, true]);
     }

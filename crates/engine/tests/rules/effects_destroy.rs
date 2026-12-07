@@ -12,8 +12,6 @@ use crate::rules::fixtures::harness::{
     Bench, both, events_of_type, ids, live, live_mut, new_game, put_at, slot,
 };
 
-// Fixture cards.
-
 fn unit_def_of(name: &str, index: u32, overrides: Value) -> CardDef {
     let mut def = json!({
         "id": format!("ds-{name}"),

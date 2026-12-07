@@ -86,8 +86,6 @@ const ROLL_LOW: i32 = 1;
 const ROLL_HIGH: i32 = 2;
 const ROLL_WEIGHT: i32 = 1;
 
-// Fixtures
-
 fn card(index: u32, id: &str, type_: &str, stats: (i32, i32), printed: Value, more: Vec<Keyword>) -> CardDef {
     let (attack, health) = stats;
     let is_unit = type_ == "Unit";

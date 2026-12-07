@@ -19,8 +19,6 @@ use jackioh_engine::zones::{PlaceOnFieldOptions, card_at, place_on_field};
 use super::fixtures::catalog::token_def;
 use super::fixtures::harness::{both, events_json, ids, in_hand, live, live_mut, new_game, put_at, slot};
 
-// Fixture cards.
-
 fn unit_def_of(name: &str, index: i32) -> CardDef {
     json_as(json!({
         "id": format!("mv-{name}"),
