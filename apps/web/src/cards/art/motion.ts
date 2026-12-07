@@ -502,6 +502,10 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["felinorsvshumans-192", "unit", "ember"], // Plagiarized: Loopback, Who Returns
   ["felinorsvshumans-194", "unit", "ember"], // Plagiarized: Model Collapse
   ["felinorsvshumans-196", "unit", "ember"], // Plagiarized: Singularity
+  // #5691: Stinkyscape+'s Jayaad, raised to Legendary, and Horizon Breaker, raised to Mythic, after every earlier entry so
+  // none of theirs moves: a Human's notes, a starship's bubbles, as the set's other Units have them.
+  ["stinkyscapeplus-061", "unit", "note"], // Jayaad
+  ["stinkyscapeplus-156", "unit", "bubble"], // Horizon Breaker
 ];
 
 const RARE_ART_MOTION: Readonly<Record<string, ArtMotion>> = Object.fromEntries(

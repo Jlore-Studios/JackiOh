@@ -540,13 +540,14 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         // R1178000: a potion #16 crafts is made in play (R882), no catalog entry.
         assert_eq!(rows_tagged("Potion"), tagged("Potion"));
         assert_eq!(tagged("Potion"), meditative_plus(3) + felinors_vs_humans(2));
-        // R1837000: Training Grounds' Jelly Beans are Legacy cards (R2195003).
+        // R1837000: Training Grounds' Jelly Beans are Legacy cards (R2195003); Stinkyscape+ #69.1 lost the
+        // tag (R5691005).
         for (tag, count, stinky, grounds, stinky_plus, fvh) in [
             ("Terminus", 1, 6, 0, 9, 1),
             ("Quest", 1, 2, 0, 0, 0),
             ("Otherworldly", 1, 3, 0, 0, 2),
             ("Other-Origins", 3, 9, 0, 0, 9),
-            ("Jelly Bean", 4, 0, 2, 2, 0),
+            ("Jelly Bean", 4, 0, 2, 1, 0),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
