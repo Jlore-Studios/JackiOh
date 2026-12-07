@@ -9236,15 +9236,8 @@
       "taken_asks": []
     },
     "5770": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47824528647",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-07T12:59:54Z",
-        "until": "2026-12-07T13:29:54Z"
-      },
       "difficulty_by": {
         "at": "2026-12-07T12:59:44Z",
         "difficulty": "medium",
@@ -9263,25 +9256,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"endTurnState|turnState|data-side|\\\"over\\\"\", \"path\": \"apps/web/src/game/Board.tsx\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"data-turn-state\", \"glob\": \"!node_modules\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Bash: {\"command\": \"ls spec/rulings | grep -E '^R57|^R5770' | head; ls spec/pending | head -20; cat spec/rulings/R4734000.md\"}\n- Bash: {\"command\": \"ls spec/rulings | grep -E '^R577'; cat spec/pending/5745.md | head -20; sed -n 1,60p apps/web/src/game/Board.test.tsx; sed -n 85,200p apps/web/src/game/Board.test.tsx; sed -n 650,670p ap\u2026\n- Grep: {\"pattern\": \"Enemy turn|End turn|turn-state\", \"path\": \"e2e\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Grep: {\"pattern\": \"R4734000\", \"glob\": \"!{node_modules,target}/**\", \"output_mode\": \"files_with_matches\"}\n- Bash: {\"command\": \"grep -n \\\"R4734000\\\" -B2 -A6 docs/implicit-states.md | head -40; grep -n 'turn-plate' apps/web/src/game/*.css | head -20; sed -n 555,600p apps/web/src/game/Board.tsx; grep -rn \\\"Enemy tu\u2026\n- Bash: {\"command\": \"grep -n \\\"Enemy turn\\\" apps/web/src/daily/DailyBoard.test.tsx; grep -n -i \\\"adding a ruling\\\" -A30 spec/README.md | head -60; grep -rn \\\"mulligan\\\" apps/web/src/game/Game.test.tsx apps/w\u2026\n- Bash: {\"command\": \"sed -n 805,822p apps/web/src/daily/DailyBoard.test.tsx; sed -n 494,503p apps/web/src/game/Game.test.tsx; grep -n \\\"sideOf\\\" apps/web/src/game/Board.tsx | head -3; grep -n \\\"phase\\\" apps/\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5770/.bot-plan.md\", \"content\": \"Draft: plan for #5770. Files: Board.tsx (endTurnState, turnState type, label, plate data-side), buttons.css + board.cs\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Web client only (Board.tsx, two CSS selectors, a test) plus a ruling note; no engine, AI, migration or cross-crate design and about six files.\"} --> ## Goal During the mulligan (`view.phase === \"mulligan\"`, no result), End turn gets its own `mulligan` stat\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-07T12:52:15Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-07T13:04:36Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` 5-hour usage is 47%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-07T16:10:00Z; it can start again only in 3h 05m, more than the 120 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2026-12-07T12:59:47Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-1",
+      "provider": "claude-6",
       "queued_at": "2026-12-07T12:50:30Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "47824528647",
+      "run_id": "pending:489e1175-1796648641",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-07T12:52:15Z",
+      "started_at": "2026-12-07T13:04:36Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -9289,9 +9281,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T13:03:45Z",
+    "at": "2026-12-07T13:04:36Z",
     "url": "",
-    "what": "plan #5762 on claude-7"
+    "what": "build #5770 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-07T12:49:20Z",
