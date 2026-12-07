@@ -9590,7 +9590,9 @@
     },
     "47797899286": {
       "at": "2026-12-07T10:21:51Z",
+      "done": true,
       "ref": "8aaeb1ac-1796638346",
+      "status": "interrupted",
       "tries": 1
     }
   },
