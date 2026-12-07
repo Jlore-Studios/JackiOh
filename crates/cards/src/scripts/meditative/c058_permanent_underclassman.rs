@@ -411,6 +411,17 @@ mod tests {
         }
 
         #[test]
+        fn r5653000_an_immutable_summon_takes_no_book_death() {
+            let seed = seed_where("underclassman-immutable", |seed| {
+                let (s, unit) = summoned(seed);
+                is_immutable(s.state(), &unit)
+            });
+            let (s, unit) = summoned(&seed);
+            assert!(granted_lines(&s, 2).is_empty(), "{}", unit.def_id);
+            assert_eq!(s.card(&unit.id).grants, None, "{}", unit.def_id);
+        }
+
+        #[test]
         fn the_radiant_face_is_6_6() {
             let mut s = casting("underclassman-stats", true);
             s.play(UNDERCLASSMAN, json!({ "zone": 1 }));
