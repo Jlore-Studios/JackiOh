@@ -769,6 +769,43 @@
       "radiant": {
         "en": "Lucky 2.\nCry: Draw 1 or 2 cards, the number rolled at random. Then add a random amount from 1 to 4 to your Jade Counter. Lucky favors the higher result in both rolls."
       }
+    },
+    "meditativeplus-004": {
+      "base": {
+        "en": "Choose one. It happens at the start of your turn {turns|turn|turns} from now, counting only your own turns, before you draw:\nDeal {damage} damage to every enemy Unit and then to the enemy hero, each hit with Pierce and Lifesteal.\nOr add {cards|random Radiant Jlockeed card|random Radiant Jlockeed cards} to your hand, and each costs ({suppliesCost}).\nEmbiggened (+2): It happens {embiggenedTurns|turn|turns} from now instead, and deals {embiggenedDamage} damage or adds {embiggenedCards} such cards."
+      },
+      "radiant": {
+        "en": "Choose one. It happens at the start of your turn {turns|turn|turns} from now, counting only your own turns, before you draw:\nDeal {damage} damage to every enemy Unit and then to the enemy hero, each hit with Pierce and Lifesteal.\nOr add {cards|random Radiant Jlockeed card|random Radiant Jlockeed cards} to your hand, and each costs ({suppliesCost}).\nEmbiggened (+2): It happens {embiggenedTurns|turn|turns} from now instead, and deals {embiggenedDamage} damage or fills your hand with such cards, each costing ({suppliesCost})."
+      }
+    },
+    "meditativeplus-016": {
+      "base": {
+        "en": "Cry: Craft a custom Potion, a Spell with no stats whose effects you build from the ones you are offered, and add it to your hand. It costs (1).\nDeath: Shuffle a Jazakus Prime into your deck."
+      },
+      "radiant": {
+        "en": "Cry: Craft a custom Radiant Potion, a Spell with no stats whose effects you build from the ones you are offered, with every number doubled, and add it to your hand. It costs (1).\nDeath: Shuffle a Radiant Jazakus Prime into your deck."
+      }
+    },
+    "meditativeplus-016-1": {
+      "base": {
+        "en": "Cry: Craft a HUGE custom Potion, a Spell with five times a normal Potion's budget whose effects you build from the ones you are offered, and add it to your hand. It costs (3)."
+      },
+      "radiant": {
+        "en": "Cry: Craft a HUGE custom Radiant Potion, a Spell with five times a normal Potion's budget whose effects you build from the ones you are offered, and add it to your hand. It costs (3)."
+      }
+    },
+    "meditativeplus-019": {
+      "base": {
+        "en": "Steal the top {cards|card|cards} of your opponent's deck: they go into your hand and become yours; with a full hand, the rest burn.\nEmbiggened (+1): Instead, steal {cards|random card|random cards} from your opponent's hand into yours."
+      },
+      "radiant": {
+        "en": "Steal the top {cards|card|cards} of your opponent's deck: they go into your hand, become yours and cost ({setCost}); with a full hand, the rest burn.\nEmbiggened (+1): Instead, steal {cards|random card|random cards} from your opponent's hand into yours, and they cost ({setCost})."
+      }
+    },
+    "meditativeplus-020-1": {
+      "base": {
+        "en": "X is the number this was summoned with; a copy of it has none. Its keywords read X, not its stats, and add up: with X at least 4, it has Rush; at least 8, also Divine Shield; at least 12, First Strike; at least 16, Cleave; at least 20, Lifesteal; at least 30, Indestructible."
+      }
     }
   }
 }
