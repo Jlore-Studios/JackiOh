@@ -33759,16 +33759,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5856": {
-        "at": "2026-12-07T21:56:53Z",
-        "why": "The claim holds on main: #5769 (9329c6ad1a) moved only filters.ts, stats.tsx, history.ts and sandbox.ts onto foldForSearch, while matchesQuery (apps/web/src/routes/commandEntries.ts:95-100), groupFriends (apps/web/src/together/friendGroups.ts:26-28) and browseTiles (apps/web/src/collection/cosmeticsBrowse.ts:42-47) still only lower-case; the catalog spells Jlockeed\u2019s Forever War, Yeah I\u2019m a War He"
-      },
-      "5857": {
-        "at": "2026-12-07T21:56:57Z",
-        "why": "The claim holds on main: refreshInbox keeps null for a read that never answered and records no failure (apps/web/src/inbox/store.ts:83-105), InboxBell turns those nulls into no rows (InboxBell.tsx:67-76) while its badge still adds the social read's dailyWaiting (:78), and InboxPanel.tsx:425-426 then shows 'Nothing is waiting for you.', unlike RecentSection's loaded/error handling (RecentSection.ts"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
@@ -33783,7 +33774,9 @@
       "2026-12-07T12:50:12Z",
       "2026-12-07T12:50:12Z",
       "2026-12-07T19:03:36Z",
-      "2026-12-07T19:15:52Z"
+      "2026-12-07T19:15:52Z",
+      "2026-12-07T21:57:00Z",
+      "2026-12-07T21:57:00Z"
     ],
     "decided": [
       {
