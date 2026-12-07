@@ -433,6 +433,32 @@ mod tests {
         }
 
         #[test]
+        fn r5700061_entry_giga_grows_no_top_it_cannot_reach_nor_one_that_would_bounce_such_a_unit() {
+            const IMMUNE: &str = "stand-in (1) 2/3 Immune to Spells";
+            let s = chaos(
+                "giga",
+                side(false),
+                json!({ "field": [
+                    { "def": IMMUNE, "lane": 1 },
+                    { "def": BODY, "lane": 2 },
+                    { "def": VANILLA, "lane": 3 },
+                ] }),
+            );
+            let immune = s.unit_at(P2, 1);
+            assert!(immune.def_id == IMMUNE && immune.giga != Some(true), "an immune top stays its size");
+            assert!(s.unit_at(P2, 2).giga == Some(true), "a top clear of it still grows (R5700060)");
+            assert!(s.hand(P2).iter().any(|card| card.def_id == VANILLA), "and Bounces what it covers");
+            let s = chaos(
+                "giga",
+                side(false),
+                json!({ "field": [{ "def": BODY, "lane": 2 }, { "def": IMMUNE, "lane": 3 }] }),
+            );
+            assert!(s.unit_at(P2, 2).giga != Some(true), "its growth would Bounce the immune Unit");
+            assert_eq!(s.unit_at(P2, 3).def_id, IMMUNE, "which stays where it stands");
+            assert!(s.hand(P2).iter().all(|card| card.def_id != IMMUNE));
+        }
+
+        #[test]
         fn r767000_r5700060_the_kept_script_grants_giga_off_the_field_and_a_vending_machine_of_durability_3() {
             crate::under_kept(ID, script_before_5700(), || {
                 let s = chaos(

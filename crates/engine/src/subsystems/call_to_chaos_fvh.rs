@@ -13,9 +13,11 @@ use crate::effects::summon::{SummonPlacement, summon_fresh};
 use crate::modifiers::add_modifier;
 use crate::params::param;
 use crate::prelude::json_as;
+use crate::restrictions::spell_cannot_reach;
 use crate::script::{Effect, EffectContext, EffectPart};
-use crate::state::{ModifierExpiry, ModifierKind, find_instance_mut};
+use crate::state::{CardInstance, ModifierExpiry, ModifierKind, find_instance, find_instance_mut};
 use crate::subsystems::call_to_chaos::{ChaosEffectDef, ChaosGroup, cast_random_other_call_to_chaos};
+use crate::subsystems::fuse::{grow_kept_giga, kept_giga_growth};
 use crate::wire::{CATALOG_SETS, Keyword, KeywordKind, Row, SetName, Tag};
 use crate::zones::{ZoneSlot, card_at};
 
@@ -158,7 +160,8 @@ fn build_radiant_humans() -> Effect {
     entry("radiantHumans", |_ctx| fill_both_boards(Tag::Human, Tag::Felinor))
 }
 
-/// 7. R5700060: the enemy's `GigaUnitsAndFieldSpells`; a top grows in place, lane order, units first (R5359000).
+/// 7. R5700060: the enemy's `GigaUnitsAndFieldSpells`; a top grows in place, lane order, units first (R5359000),
+///    unless it or what it would cover is a Unit this Spell cannot reach (R5700061).
 fn build_giga() -> Effect {
     entry("giga", |_ctx| {
         vec![Effect::new("callToChaosFvh:lastingGiga", |ctx| {
@@ -180,9 +183,18 @@ fn build_giga() -> Effect {
                         lane,
                     })
                 });
+            let source = ctx.self_.clone();
             for slot in slots {
-                if let Some(id) = card_at(ctx.sink.state, slot).map(|card| card.id.clone()) {
-                    crate::subsystems::fuse::grow_kept_giga(&mut ctx.sink, &id);
+                let Some(id) = card_at(ctx.sink.state, slot).map(|card| card.id.clone()) else {
+                    continue;
+                };
+                // R5700061: a top this Spell cannot reach, or whose growth would Bounce one, stays its size.
+                let state = &*ctx.sink.state;
+                let passed = |card: &CardInstance| spell_cannot_reach(state, source.as_ref(), card);
+                let blocked = find_instance(state, &id).is_some_and(passed)
+                    || kept_giga_growth(state, &id).is_some_and(|(_, covers)| covers.iter().any(passed));
+                if !blocked {
+                    grow_kept_giga(&mut ctx.sink, &id);
                 }
             }
         })]
