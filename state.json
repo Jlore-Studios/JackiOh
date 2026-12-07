@@ -8105,9 +8105,11 @@
     "what": "revise #5739 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-07T04:53:37Z",
+    "at": "2026-12-07T05:00:06Z",
     "notes": [
-      "runner gate: started 0 of 4 waiting run(s); 4 wait for a slot"
+      "#5740: typed it Task",
+      "#5740: the production countdown, so `tracking`",
+      "runner gate: started 1 of 6 waiting run(s) (run 47750950800 on main); 5 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -8811,7 +8813,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T04:53:37Z",
+  "loop_tick": "2026-12-07T05:00:06Z",
   "machine_disk": {
     "issue": null,
     "reading": {
