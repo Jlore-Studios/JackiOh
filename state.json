@@ -9225,6 +9225,13 @@
     "5770": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-07T12:59:44Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Web client only (Board.tsx, two CSS selectors, a test) plus a ruling note; no engine, AI, migration or cross-crate design and about six files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
