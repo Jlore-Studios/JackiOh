@@ -2520,6 +2520,9 @@
     "meditativeplus-001-5": { // Star Chart
       cast: { voice: "robot", effect: "jetZoom" },
     },
+    "meditativeplus-001-6": { // Stasis Field
+      cast: { voice: "robot", effect: ["frostRelease", "healRelease"] },
+    },
     "meditativeplus-002": { // NA Tech
       cast: { voice: "robot", effect: ["twistWind", "shuffleRelease", "ringTail"] },
     },

@@ -4779,8 +4779,8 @@ meditativeplus-001: # Bob's Plan
       - Trust the plan.
   zh:
     name: 鲍勃的计划
-    base: 将一张随机胜利条件牌置入你的手牌，并附上它的计划：登顶附上大本营；奥特兰疆域附上星际航图；无尽之海一瞥附上无限储备；美学化游戏则发现一张水疗日、车库大甩卖或练腿日。
-    radiant: 将一张随机光辉胜利条件牌置入你的手牌，并附上它的光辉计划：登顶附上光辉大本营；奥特兰疆域附上光辉星际航图；无尽之海一瞥附上光辉无限储备；美学化游戏则发现一张光辉水疗日、光辉车库大甩卖或光辉练腿日。
+    base: 发现一张胜利条件牌。将其同伴牌置入你的手牌。
+    radiant: 发现一张光辉胜利条件牌。将其光辉同伴牌置入你的手牌。
 meditativeplus-001-1: # Base Camp
   flavour: Warm tents, thin air, and two coins for the vending machine at the top.
   voice:
@@ -4821,6 +4821,14 @@ meditativeplus-001-5: # Star Chart
     name: 星际航图
     base: 沿你的星图航行{nodes}个节点，并获得每个节点的奖励。
     radiant: 沿你的星图航行{nodes}个节点，并获得每个节点的奖励。
+meditativeplus-001-6: # Stasis Field
+  flavour: Bob's plan for the singularity is simple. Nobody moves until it is finished.
+  voice:
+    cast: Hold still. Almost done.
+  zh:
+    name: 静滞力场
+    base: 冻结每个敌方单位。为你的每个单位恢复{heal}点生命值。
+    radiant: 冻结每个敌方单位。为你的每个单位恢复{heal}点生命值。
 meditativeplus-002: # NA Tech
   flavour: The best and the worst of the meta, stapled together and sold as a bundle.
   voice:
