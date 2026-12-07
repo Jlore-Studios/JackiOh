@@ -2666,6 +2666,25 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
 mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
     use super::*;
 
+    /// A `play` result read at its pause.
+    struct Paused {
+        state: GameState,
+    }
+
+    /// p1's play driven through the pipeline in a sink and settled, as the reducer applies it. The reducer's
+    /// action would end by drawing p2's prompt at random, p2 not being on turn (R5710000), so this reads the
+    /// pause that the drawn answer then resumes.
+    fn paused_play(state: &GameState, fields: Value) -> Paused {
+        let mut paused = state.clone();
+        let refused = refusal(with_sink(&mut paused, |sink| {
+            let ran = play_steps::run_play_steps(sink, P1, &play_action(fields));
+            settle(sink, SettleOptions::default());
+            ran
+        }));
+        assert_eq!(refused, None);
+        Paused { state: paused }
+    }
+
     fn answer(state: &GameState) -> ActionBody {
         ActionBody::Answer {
             choice_id: state
@@ -2701,12 +2720,10 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
             in_hand(&mut state, CRIER, P1, 1).into_iter().next(),
             "a Cry unit in hand",
         );
-        let paused = act_result_as(
+        let paused = paused_play(
             &state,
-            P1,
-            play_body(json!({ "instanceId": card.id, "zone": { "row": "units", "lane": 1 } })),
+            json!({ "instanceId": card.id, "zone": { "row": "units", "lane": 1 } }),
         );
-        assert!(paused.error.is_none());
         assert_eq!(
             paused.state.pending.as_ref().map(|pending| pending.player_id),
             Some(P2)
@@ -2758,12 +2775,10 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
             "a Cry unit in hand",
         );
 
-        let paused = act_result_as(
+        let paused = paused_play(
             &state,
-            P1,
-            play_body(json!({ "instanceId": card.id, "zone": { "row": "units", "lane": 1 } })),
+            json!({ "instanceId": card.id, "zone": { "row": "units", "lane": 1 } }),
         );
-        assert!(paused.error.is_none());
         // The trap holds the play between step 4's `summoned` and step 5's Cry (§10.3, R17).
         assert_eq!(
             paused.state.pending.as_ref().map(|pending| pending.player_id),
@@ -2780,6 +2795,16 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
             Some(CRIER.to_string())
         );
         assert!(act_result_as(&answered, P1, ActionBody::EndTurn).error.is_none());
+
+        // Through the reducer, p2's answer is drawn at random inside p1's play (R5710000): the same one Cry.
+        let reduced = act_result_as(
+            &state,
+            P1,
+            play_body(json!({ "instanceId": card.id, "zone": { "row": "units", "lane": 1 } })),
+        );
+        assert!(reduced.error.is_none());
+        assert!(reduced.state.pending.is_none());
+        assert_eq!(notes(&reduced.state), vec!["answered", "cry"]);
 
         // R17's "the Cry is lost" is only this case: the card left the field.
         let mut eaten = playing("r118-cry-lost");
@@ -2816,9 +2841,14 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
         );
 
         // p2's trap prompts on p1's Spell's `cardPlayed`: the play stops after step 4, its rest owed (R117).
-        let paused = act_result_as(&state, P1, play_body(json!({ "instanceId": spell.id })));
-        assert!(paused.error.is_none());
-        let mut held = paused.state;
+        // Played in a sink: the reducer's action would draw p2's answer at its end (R5710000).
+        let mut held = state.clone();
+        let refused = refusal(with_sink(&mut held, |sink| {
+            let ran = play_steps::run_play_steps(sink, P1, &play_action(json!({ "instanceId": spell.id })));
+            settle(sink, SettleOptions::default());
+            ran
+        }));
+        assert_eq!(refused, None);
         assert_eq!(held.pending.as_ref().map(|pending| pending.player_id), Some(P2));
         assert!(notes(&held).is_empty());
         assert!(!held.work.is_empty());

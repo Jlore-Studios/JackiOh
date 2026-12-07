@@ -476,7 +476,7 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
     }
 
     #[test]
-    fn r113_a_death_hook_asking_inside_a_rounds_check_pauses_the_storm_the_pause_survives_json_and_nothing_more_hits_after_the_answer()
+    fn r113_r5710000_a_death_hook_asking_inside_a_rounds_check_pauses_the_storm_and_nothing_more_hits_after_the_answer()
      {
         let (wall, played) = stormed(
             "pcv-ask",
@@ -491,31 +491,20 @@ mod r59_damage_rounds_until_death_each_round_checks_state_and_the_storm_stops_af
             },
             StormOptions::default(),
         );
-        let state = played.state;
+        // p2 is not on turn, so its Death's question is drawn at random inside the play (R5710000).
+        assert!(played.state.pending.is_none());
+        assert!(played.events.iter().any(|event| matches!(
+            event,
+            GameEvent::PromptAnswered {
+                player: PlayerId::P2,
+                ..
+            }
+        )));
         assert_eq!(
-            state.pending.as_ref().map(|pending| pending.kind),
-            Some(PromptKind::Mode)
+            rounds_run(&played.events, &wall),
+            1,
+            "the storm stopped after the round"
         );
-        assert_eq!(rounds_run(&played.events, &wall), 1);
-        let thawed = thaw(&state);
-        assert_eq!(thawed, state);
-        let pending = thawed.pending.clone().expect("a prompt");
-        let answer = |s: &GameState| {
-            act_ok(
-                s,
-                json!({
-                    "type": "answer",
-                    "choiceId": pending.id,
-                    "selection": [{ "pick": "mode", "option": "left" }],
-                    "playerId": pending.player_id,
-                }),
-            )
-        };
-        let live = answer(&state);
-        let again = answer(&thawed);
-        assert_eq!(hash_state(&again.state), hash_state(&live.state));
-        assert!(live.state.pending.is_none());
-        assert_eq!(rounds_run(&live.events, &wall), 0);
     }
 
     #[test]

@@ -4,8 +4,8 @@
 //! chosen target is not one). The Spell is countered into Wormhole's controller's hand, its owner becoming
 //! them (`counter_play`, R448), and cast by them (R70) with `friendsOnly`: every target pick, also those
 //! its text asks for, is its caster's own hero or a card they control, a declaration with none passed
-//! (R90). Radiant: `set_radiant` before the cast. Fused into a card in a unit zone that is no trap there,
-//! its text never fires (R2226000).
+//! (R90); its caster is not on turn, so each pick is drawn at random (R5710000). Radiant: `set_radiant`
+//! before the cast. Fused into a card in a unit zone that is no trap there, its text never fires (R2226000).
 
 use jackioh_engine::effects::{cast, counter_play, set_radiant};
 use jackioh_engine::prelude::*;
@@ -86,6 +86,14 @@ mod tests {
         s.last_events().iter().any(|event| event.event_type() == GameEventType::TrapFired)
     }
 
+    /// R5710000: how many of `ids` gained `buff` Attack since `before`: the one the random pick buffed.
+    fn buffed(s: &Scenario, ids: &[String], before: &[i32], buff: i32) -> usize {
+        ids.iter()
+            .zip(before)
+            .filter(|(id, attack)| s.stats(id.as_str()).attack == **attack + buff)
+            .count()
+    }
+
     fn book_in_graveyard_of(s: &Scenario, player: PlayerId) -> Option<CardInstance> {
         s.pile(player, "graveyard").into_iter().find(|card| card.def_id == BOOK)
     }
@@ -94,23 +102,18 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1875007_an_enemy_spell_on_its_own_unit_is_countered_and_cast_by_its_controller_who_picks() {
+        fn r1875007_r5710000_an_enemy_spell_on_its_own_unit_is_countered_and_cast_by_its_controller_at_random_on_its_own()
+         {
             let mut s = trapped(false);
             let mine = s.unit_at(P1, 1);
+            let theirs = [s.unit_at(P2, 1).id, s.unit_at(P2, 2).id];
+            let attack_before: Vec<i32> = theirs.iter().map(|id| s.stats(id.as_str()).attack).collect();
             s.play(BOOK, json!({ "targets": pick::instance(&mine) }));
             assert!(fired(&s));
-            let pending = s.state().pending.clone().expect("the cast's target prompt");
-            assert_eq!(pending.player_id, P2);
-            let greaser = s.unit_at(P2, 2);
-            let offered: Vec<Selection> = pending.options.iter().map(|option| option.selection.clone()).collect();
-            assert_eq!(
-                offered,
-                [s.unit_at(P2, 1).id, greaser.id.clone()]
-                    .map(|instance_id| Selection::Instance { instance_id })
-                    .to_vec()
-            );
-            s.answer(pick::instance(&greaser));
-            s.expect_stats(&greaser, json!({ "attack": 7 + BUFF, "health": 7 + BUFF }));
+            // R5710000: p2 is not on turn, so the cast's target pick is not put to it: it is drawn at random,
+            // and `friendsOnly` keeps it on p2's own Units.
+            assert!(s.state().pending.is_none(), "p2 is not asked on p1's turn");
+            assert_eq!(buffed(&s, &theirs, &attack_before, BUFF), 1);
             s.expect_stats(&mine, json!({ "attack": 4, "health": 4 }));
             let book = book_in_graveyard_of(&s, P2).expect("the Book lands in p2's graveyard");
             assert_eq!((book.owner, book.radiant), (P2, false));
@@ -198,11 +201,12 @@ mod tests {
         fn r1875007_it_resolves_radiant_and_lands_radiant() {
             let mut s = trapped(true);
             let mine = s.unit_at(P1, 1);
+            let theirs = [s.unit_at(P2, 1).id, s.unit_at(P2, 2).id];
+            let attack_before: Vec<i32> = theirs.iter().map(|id| s.stats(id.as_str()).attack).collect();
             s.play(BOOK, json!({ "targets": pick::instance(&mine) }));
             assert!(fired(&s));
-            let greaser = s.unit_at(P2, 2);
-            s.answer(pick::instance(&greaser));
-            s.expect_stats(&greaser, json!({ "attack": 7 + RADIANT_BUFF, "health": 7 + RADIANT_BUFF }));
+            assert!(s.state().pending.is_none(), "R5710000: p2 is not asked on p1's turn");
+            assert_eq!(buffed(&s, &theirs, &attack_before, RADIANT_BUFF), 1);
             let book = book_in_graveyard_of(&s, P2).expect("the Book lands in p2's graveyard");
             assert!(book.radiant);
         }

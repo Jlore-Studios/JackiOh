@@ -1,6 +1,7 @@
 //! An attack hook ending on a prompt parks nothing: the sequence owes only the check after it
 //! (`ListStatus::Asked` in `combat.rs`). One card's five hooks each do so and run once; the attack goes on,
-//! through a JSON round trip and a replay.
+//! through a JSON round trip and a replay. The defender's are p2's, not on turn, so they are drawn at random
+//! inside the attack (R5710000).
 
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -70,7 +71,7 @@ fn an_attackers_hooks_that_each_end_on_a_question_run_once_and_the_attack_lands_
 }
 
 #[test]
-fn a_defenders_hooks_that_each_end_on_a_question_run_once_and_the_combat_follows() {
+fn r5710000_a_defenders_hooks_that_each_end_on_a_question_run_once_and_the_combat_follows() {
     let mut state = playing("ask-last-defender");
     let attacker = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), Default::default());
     let asker = put(
@@ -83,11 +84,9 @@ fn a_defenders_hooks_that_each_end_on_a_question_run_once_and_the_combat_follows
     game.play(input(json!({
         "type": "attack", "attackerId": attacker.id, "targetId": asker.id, "playerId": "p1"
     })));
-    let paused = game.state().clone();
-    assert_eq!(notes(&paused), vec!["ally-attacked:ask"]);
-    assert_eq!(paused.pending.as_ref().map(|pending| pending.player_id), Some(P2));
-    let (asked, done) = answer_all(paused);
-    assert_eq!(asked, 2);
+    // p2 is not on turn, so both of its questions are drawn at random inside the attack (R5710000).
+    let done = game.state().clone();
+    assert_eq!(done.pending, None);
     assert_eq!(
         notes(&done),
         vec![
@@ -99,5 +98,5 @@ fn a_defenders_hooks_that_each_end_on_a_question_run_once_and_the_combat_follows
     );
     assert!(in_pile(&done, P1, "graveyard", &attacker.id));
     assert!(done.work.is_empty());
-    answer_live(&mut game);
+    assert!(replays_to(&game.start, &game.log, game.state()));
 }

@@ -297,6 +297,27 @@ fn clamp(value: i32, low: i32, high: i32) -> i32 {
     low.max(high.min(value))
 }
 
+/// R5710000, R656: a prompt for the player not on turn is answered at random once its action settles
+/// (`reduce::answer_off_turn`), in its holder's favor: an aimed pick keeps the holder's side when it helps and
+/// the enemy side when it harms, as "target enemies when possible" does, when that side has enough.
+fn off_turn_aimed(state: &GameState, args: &OpenPromptArgs, options: Vec<PromptOption>) -> Vec<PromptOption> {
+    if args.player == state.active {
+        return options;
+    }
+    let max = clamp(args.max.unwrap_or(1), 0, options.len() as i32);
+    let required = clamp(args.min.unwrap_or(1), 0, max);
+    let selection_of = |option: &PromptOption| option.selection.clone();
+    match args.aim {
+        Some(TargetAim::Help) => {
+            crate::random_cast::prefer_friends(state, args.player, &options, selection_of, required)
+        }
+        Some(TargetAim::Harm) => {
+            crate::random_cast::prefer_enemies(state, args.player, &options, selection_of, required)
+        }
+        None => options,
+    }
+}
+
 /// Open §10.1's one prompt; `None` with no options (it fizzles, §6.3) or one open (never overwritten).
 pub fn open_prompt(sink: &mut EngineSink<'_>, args: OpenPromptArgs) -> Option<PendingChoice> {
     if sink.state.pending.is_some() {
@@ -312,6 +333,7 @@ pub fn open_prompt(sink: &mut EngineSink<'_>, args: OpenPromptArgs) -> Option<Pe
     if options.is_empty() {
         return None;
     }
+    let options = off_turn_aimed(sink.state, &args, options);
 
     let max = clamp(args.max.unwrap_or(1), 0, options.len() as i32);
     let owned = args.owner.is_some_and(|owner| owner != args.player);

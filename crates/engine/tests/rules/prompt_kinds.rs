@@ -10,7 +10,8 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    act, act_logged, by, events_of_type, ids, in_hand, input, json_of, matches_object, put, set_library, slot,
+    act, act_logged, act_result, by, events_of_type, ids, in_hand, input, json_of, matches_object, put,
+    set_library, slot,
 };
 use crate::rules::fixtures::prompt_harness::{
     answer_keys, board, cast_now, expect_replays, hand_card, open_as, replayable, round_trip,
@@ -237,7 +238,7 @@ mod e18_a_mode_prompt_the_other_player_holds_classic_8 {
     }
 
     #[test]
-    fn r79_e18_the_other_players_timeout_answers_their_prompt_with_the_ai_policy_and_nothing_more() {
+    fn r79_r5710000_e18_the_other_players_timeout_answers_their_prompt_and_the_rest_are_drawn_at_random() {
         let mut state = board("pickle-timeout");
         let plain_id = plain.id.clone();
         in_hand(&mut state, &plain_id, P2, 1);
@@ -247,54 +248,34 @@ mod e18_a_mode_prompt_the_other_player_holds_classic_8 {
             &[plain_id.as_str(), plain_id.as_str(), plain_id.as_str()],
         );
         set_library(&mut state, P2, &[plain_id.as_str(), plain_id.as_str()]);
+        // Cast in a sink: Pickle's first choice is left open for p2, as no action has ended yet.
         cast_now(&mut state, &pickle().id, P1, false);
-        let before = state.pending.as_ref().expect("Pickle's first choice").id.clone();
-        state = act(&state, input(json!({ "type": "timeout", "playerId": "p2" })));
-        assert_ne!(
-            state.pending.as_ref().map(|pending| pending.id.clone()),
-            Some(before)
-        );
-        assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(P2));
-        assert_eq!(state.active, P1);
-        // The active player's clock cannot answer the other's prompt.
-        let held = state.pending.as_ref().expect("the second choice").id.clone();
-        state = act(&state, input(json!({ "type": "timeout", "playerId": "p1" })));
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.id.clone()),
-            Some(held)
-        );
+        open_as(&state, PromptKind::Mode, P2);
+        let result = act_result(&state, input(json!({ "type": "timeout", "playerId": "p2" })));
+        assert_eq!(result.error, None);
+        // p2 is not on turn: once its timeout answers, the questions after it are drawn at random.
+        let answered = events_of_type(&result.events, GameEventType::PromptAnswered).len();
+        assert!(answered >= PICKLE_OPTIONS.len(), "{answered} answers");
+        assert_eq!(result.state.pending, None);
+        assert_eq!(result.state.active, P1);
     }
 
     #[test]
-    fn e18_a_pickle_game_replays_from_its_log() {
+    fn r5710000_e18_a_pickle_game_replays_from_its_log() {
         let qd = quickdraw_of(&pickle()).id;
         let game = replayable("pickle-replay", std::slice::from_ref(&qd), &[]);
         let decks = game.decks;
         let mut log = game.log;
         let mut state = game.state;
         let played = hand_card(&state, P1, &qd).id.clone();
-        state = act_logged(
+        let result = act_logged(
             &state,
             input(json!({ "type": "play", "playerId": "p1", "instanceId": played })),
             &mut log,
-        )
-        .state;
-        for option in ["draw", "exile", "discard"] {
-            let pending = open_as(&state, PromptKind::Mode, P2);
-            state = act_logged(
-                &state,
-                input(json!({
-                    "type": "answer", "playerId": "p2", "choiceId": pending.id,
-                    "selection": [{ "pick": "mode", "option": option }],
-                })),
-                &mut log,
-            )
-            .state;
-        }
-        let discard = open_as(&state, PromptKind::Hand, P2);
-        state = act_logged(&state, input(
-                json!({ "type": "answer", "playerId": "p2", "choiceId": discard.id, "selection": [at0(&discard)] }),
-            ), &mut log).state;
+        );
+        // p2's questions, asked at once on p1's turn, were drawn at random inside the play.
+        assert!(!events_of_type(&result.events, GameEventType::PromptAnswered).is_empty());
+        state = result.state;
         assert!(state.pending.is_none());
         expect_replays("pickle-replay", &decks, &log, &state);
     }
@@ -680,10 +661,10 @@ mod e18_the_reward_kind_classic_90 {
         assert!(healed != hit);
     }
 
-    /// R79 (#3514): the active clock stops once its turn passes, so In Too Deep's reward, asked by p2's
-    /// start-of-turn draw, stays open on its own clock.
+    /// R79 (#3514): the active clock stops once its turn passes; In Too Deep's reward, asked by p2's
+    /// start-of-turn draw, is p1's and p1 is not on turn, so it is drawn at random (R5710000).
     #[test]
-    fn r79_e18_the_turn_clock_stops_once_its_turn_has_passed_leaving_the_next_turns_prompt_open() {
+    fn r79_r5710000_e18_the_turn_clock_stops_once_its_turn_has_passed_and_the_next_turns_reward_is_drawn() {
         let mut state = board("quest-clock");
         let plain_id = plain.id.clone();
         put(&mut state, &quest().id, slot(P1, Row::Backrow, 1), json!({}));
@@ -694,15 +675,15 @@ mod e18_the_reward_kind_classic_90 {
         state = act(&state, input(json!({ "type": "timeout", "playerId": "p1" })));
         assert_eq!(state.turn, turn + 1);
         assert_eq!(state.active, P2);
-        // p2's start-of-turn draw asked it: p2's turn waits in Start (§2.2).
-        assert_eq!(state.phase, Phase::Start);
-        open_as(&state, PromptKind::Reward, P1);
-        assert_eq!(state.players.p1.hero.health, HERO_HEALTH);
-        assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
+        assert_eq!(state.phase, Phase::Main);
+        assert!(state.pending.is_none());
+        let healed = state.players.p1.hero.health == HERO_HEALTH + 6;
+        let hit = state.players.p2.hero.health == HERO_HEALTH - 3;
+        assert!(healed != hit, "one reward taken");
     }
 
     #[test]
-    fn e18_a_quest_game_its_reward_asked_on_the_other_players_turn_replays_from_its_log() {
+    fn r5710000_e18_a_quest_game_its_reward_asked_on_the_other_players_turn_replays_from_its_log() {
         let qd = quickdraw_of(&quest()).id;
         let game = replayable("quest-replay", std::slice::from_ref(&qd), &[]);
         let decks = game.decks;
@@ -726,19 +707,12 @@ mod e18_the_reward_kind_classic_90 {
             )
             .state;
         }
-        // p2's start-of-turn draw completed the quest: p1's prompt on p2's turn.
-        let pending = open_as(&state, PromptKind::Reward, P1);
+        // p2's start-of-turn draw completed the quest: p1's reward, on p2's turn, drawn at random.
         assert_eq!(state.active, P2);
-        state = act_logged(
-            &state,
-            input(json!({
-                "type": "answer", "playerId": "p1", "choiceId": pending.id,
-                "selection": [{ "pick": "mode", "option": "B" }],
-            })),
-            &mut log,
-        )
-        .state;
-        assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 3);
+        assert!(state.pending.is_none());
+        let healed = state.players.p1.hero.health == HERO_HEALTH + 6;
+        let hit = state.players.p2.hero.health == HERO_HEALTH - 3;
+        assert!(healed != hit, "one reward taken");
         expect_replays("quest-replay", &decks, &log, &state);
     }
 }

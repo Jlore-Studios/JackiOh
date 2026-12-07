@@ -1418,22 +1418,29 @@ mod r113_a_question_mid_attack_summon_owes_the_rest {
         state
     }
 
-    /// R1202, R113: the substitute's combat kills a Unit whose Death asks; the bounce waits for it.
+    /// R1202, R113: the substitute's combat kills a Unit whose Death asks; the bounce waits for it, drawn at
+    /// random inside the attack since p2 is not on turn (R5710000).
     #[test]
-    fn r1202_r113_a_question_in_the_substitutes_combat_owes_its_bounce() {
+    fn r1202_r113_r5710000_a_question_in_the_substitutes_combat_owes_its_bounce() {
         let mut state = noting("mb22-bounce-owed");
         let windfast = put(&mut state, &fx::windfast.id, slot(P1, Row::Units, 1), json!({}));
         clear_hands(&mut state);
         let offered = in_hand(&mut state, &fx::ally.id, P1, 1).remove(0);
         let doomed = put(&mut state, &death_asker.id, slot(P2, Row::Units, 1), json!({}));
-        let paused = act_result(&state, attack_action(P1, &windfast.id, &doomed.id));
-        assert!(paused.error.is_none(), "{:?}", paused.error);
-        assert!(paused.state.pending.is_some(), "the Death asks");
+        let result = act_result(&state, attack_action(P1, &windfast.id, &doomed.id));
+        assert!(result.error.is_none(), "{:?}", result.error);
+        let order: Vec<&str> = result
+            .events
+            .iter()
+            .map(|event| event.event_type().as_str())
+            .collect();
+        let answered = order.iter().position(|kind| *kind == "promptAnswered");
+        let bounced = order.iter().rposition(|kind| *kind == "bounced");
         assert!(
-            on_field(&paused.state, &offered.id),
-            "the bounce waits for the answer"
+            answered.is_some() && answered < bounced,
+            "the bounce waits for the answer: {order:?}"
         );
-        let resumed = dc::answer(&paused.state).state;
+        let resumed = result.state;
         assert!(resumed.pending.is_none());
         assert!(
             resumed.players[P1].hand.iter().any(|card| card.id == offered.id),

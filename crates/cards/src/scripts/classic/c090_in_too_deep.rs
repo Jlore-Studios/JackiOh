@@ -1,5 +1,6 @@
 //! C #90 In Too Deep (SPEC §8.6 row 90; §2.1, §6.3, §8, §10.1, §10.6, R79, R404, R543, R3042000, R767000).
-//! Base offers a reward prompt, to a non-active player too (R79); reward G's discard prompt waits for the
+//! Base offers a reward prompt; a non-active player's is drawn at random in its action (R79, R5710000); reward
+//! G's discard prompt waits for the
 //! opponent's next turn start while they are not active, its quest behind it (R1279000, R174); Radiant
 //! gives every reward and opens all paths (R543). Leaving the field resets the quest line (R78). Rewards
 //! cite R60, §2.4, R471, R689, R16, R540, §10.4 layer 5, R347, R46; quests R541, R542.
@@ -620,6 +621,20 @@ mod tests {
         assert_eq!(pending.kind, PromptKind::Reward);
         assert_eq!(pending.player_id, player);
         pending.options.iter().map(|option| option.key.clone()).collect()
+    }
+
+    /// R5710000: a reward prompt opened for `player` off turn was answered at random inside the action.
+    fn reward_drawn_at_random(s: &Scenario, player: PlayerId) {
+        assert!(s.state().pending.is_none(), "R5710000: nothing is left asking the player not on turn");
+        assert!(s.last_events().iter().any(|event| matches!(
+            event,
+            GameEvent::PromptOpened { player: holder, kind: Some(PromptKind::Reward), .. } if *holder == player
+        )));
+        assert!(
+            s.last_events()
+                .iter()
+                .any(|event| matches!(event, GameEvent::PromptAnswered { player: holder, .. } if *holder == player))
+        );
     }
 
     fn pending_kind(s: &Scenario) -> Option<PromptKind> {
@@ -1267,7 +1282,7 @@ mod tests {
             }
 
             #[test]
-            fn r1279000_r767000_a_game_on_v0_3_15_folds_under_the_kept_script_reward_g_asking_at_once_with_its_quest() {
+            fn r1279000_r5710000_r767000_a_game_on_v0_3_15_folds_under_the_kept_script_reward_g_s_discard_drawn_at_once() {
                 crate::register_all();
                 let shipped = crate::shipped_catalog("v0.4.0").expect("v0.4.0 is carried");
                 jackioh_engine::with_shipped(Some(shipped), || {
@@ -1278,16 +1293,15 @@ mod tests {
                     on_quest(&mut s, "4", 1, json!({}));
                     any_action(&mut s);
                     s.answer(json!("G"));
-                    let pending = must(s.state().pending.clone(), "the discard prompt");
-                    assert_eq!(pending.kind, PromptKind::Hand);
-                    assert_eq!(pending.player_id, P2);
-                    assert_eq!([pending.min, pending.max], [2, 2]);
-                    let hand = s.hand(P2);
-                    let first = must(hand.first().cloned(), "a card");
-                    let second = must(hand.get(1).cloned(), "a card");
-                    s.answer(json!([first.id, second.id]));
+                    // The kept script asks p2 at once on p1's turn, so p2's two discards are drawn at random.
+                    assert!(s.state().pending.is_none(), "R5710000: p2 is not asked on p1's turn");
+                    assert!(s.last_events().iter().any(|event| matches!(
+                        event,
+                        GameEvent::PromptOpened { player: P2, kind: Some(PromptKind::Hand), .. }
+                    )));
                     let left = def_ids(&s.hand(P2));
-                    assert_eq!(left, vec![MENACE]);
+                    assert_eq!(left.len(), 1, "two of three discarded: {left:?}");
+                    assert!([VANILLA, TIMMY, MENACE].contains(&left[0].as_str()));
                     expect_line_matches(&s, json!({ "active": ["8"], "done": ["4"] }));
                 });
             }
@@ -1316,27 +1330,45 @@ mod tests {
                 expect_line_matches(&s, json!({ "active": ["8"], "done": ["5"] }));
             }
 
+            /// R5710000: p1 is not on turn when its quest completes in p2's attack, so its reward is drawn at
+            /// random as the attack settles; on a cursor that draws G, G's discard asks p2, who is on turn, at
+            /// once (R1279000).
             #[test]
-            fn r1279000_reward_g_asks_at_once_when_the_quest_completes_on_the_opponent_s_turn() {
-                let mut s = scenario(json!({
-                    "active": "p2",
-                    "p1": {
-                        "backrow": [ITD],
-                        "field": [{ "def": VANILLA, "lane": 1 }],
-                        "hand": SPARE_HAND,
-                        "library": SPARE_LIBRARY,
-                    },
-                    "p2": {
-                        "field": [{ "def": TIMMY, "lane": 1 }],
-                        "hand": SPARE_HAND,
-                        "library": SPARE_LIBRARY,
-                    },
-                }));
-                on_quest(&mut s, "5", QUESTS.damage - 1, json!({}));
-                let timmy = must(s.unit(P2, 1), "Timmy").clone();
-                let vanilla = must(s.unit(P1, 1), "Vanilla").clone();
-                s.attack(&timmy, &vanilla);
-                s.answer(json!("G"));
+            fn r1279000_r5710000_reward_g_drawn_off_turn_asks_its_discard_at_once_when_the_quest_completes_on_the_opponent_s_turn()
+             {
+                const CURSORS_TRIED: u32 = 64;
+                let attacked = |offset: u32| {
+                    let mut s = scenario(json!({
+                        "active": "p2",
+                        "p1": {
+                            "backrow": [ITD],
+                            "field": [{ "def": VANILLA, "lane": 1 }],
+                            "hand": SPARE_HAND,
+                            "library": SPARE_LIBRARY,
+                        },
+                        "p2": {
+                            "field": [{ "def": TIMMY, "lane": 1 }],
+                            "hand": SPARE_HAND,
+                            "library": SPARE_LIBRARY,
+                        },
+                    }));
+                    on_quest(&mut s, "5", QUESTS.damage - 1, json!({}));
+                    s.state_mut().rng_cursor += offset;
+                    let timmy = must(s.unit(P2, 1), "Timmy").clone();
+                    let vanilla = must(s.unit(P1, 1), "Vanilla").clone();
+                    s.attack(&timmy, &vanilla);
+                    assert!(
+                        s.state().pending.as_ref().is_none_or(|pending| pending.player_id == P2),
+                        "p1 is not asked on p2's turn"
+                    );
+                    s
+                };
+                let mut s = must(
+                    (0..CURSORS_TRIED)
+                        .map(attacked)
+                        .find(|s| s.state().pending.as_ref().is_some_and(|pending| pending.kind == PromptKind::Hand)),
+                    "a cursor whose draw is reward G",
+                );
                 let pending = must(s.state().pending.clone(), "the discard prompt");
                 assert_eq!(pending.kind, PromptKind::Hand);
                 assert_eq!(pending.player_id, P2);
@@ -1748,7 +1780,7 @@ mod tests {
             }
 
             #[test]
-            fn r102_a_lockdown_fused_onto_it_unlicensed_experimentation_leaves_its_quest_line_and_its_tree_quest_2_counts_on_and_asks() {
+            fn r102_r5710000_a_lockdown_fused_onto_it_unlicensed_experimentation_leaves_its_quest_line_quest_2_counts_on() {
                 let mut s = scenario(json!({
                     "active": "p2",
                     "p1": spare(json!({ "backrow": [ITD, { "def": EXPERIMENT, "faceUp": false }] })),
@@ -1776,7 +1808,7 @@ mod tests {
                 let vanilla = must(s.unit(P2, 1), "Vanilla");
                 s.play(HIT_JOB, json!({ "targets": [instance_pick(&vanilla.id)] }));
                 assert_eq!(completed_in(s.last_events()), vec!["2"]);
-                assert_eq!(reward_keys(&s, P1), vec!["mode:C", "mode:D"]);
+                reward_drawn_at_random(&s, P1);
             }
 
             #[test]
@@ -1824,7 +1856,7 @@ mod tests {
             }
 
             #[test]
-            fn r79_a_quest_completed_on_the_opponents_turn_is_noticed_then_and_the_reward_prompt_is_yours() {
+            fn r79_r5710000_a_quest_completed_on_the_opponents_turn_is_noticed_then_and_its_reward_drawn_at_random() {
                 let mut s = scenario(json!({
                     "active": "p2",
                     "p1": spare(json!({ "backrow": [ITD] })),
@@ -1834,9 +1866,13 @@ mod tests {
                 let vanilla = must(s.unit(P2, 1), "Vanilla");
                 s.play(HIT_JOB, json!({ "targets": [instance_pick(&vanilla.id)] }));
                 assert_eq!(s.state().active, P2);
-                assert_eq!(reward_keys(&s, P1), vec!["mode:C", "mode:D"]);
-                // R2739000: the quest is public, so the other seat is shown how many rewards, never which.
-                assert_eq!(json!(s.view(P2).pending), json!({ "forYou": false, "pendingFor": "p1", "optionCount": 2 }));
+                reward_drawn_at_random(&s, P1);
+                let done = line_json(&must(line(&s), "the quest line"));
+                assert!(
+                    matches_object(&done, &json!({ "active": ["4"], "done": ["2"] }))
+                        || matches_object(&done, &json!({ "active": ["5"], "done": ["2"] })),
+                    "reward C or D taken: {done}"
+                );
                 let reports: Vec<String> = s
                     .view(P2)
                     .events

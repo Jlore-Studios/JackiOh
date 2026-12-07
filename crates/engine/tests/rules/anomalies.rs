@@ -465,23 +465,18 @@ mod r1855001_a_replaced_boards_laid_units_fire_their_cries_at_random {
     }
 
     #[test]
-    fn r1855001_a_cry_the_other_player_pauses_keeps_its_casters_choices_random_when_it_resumes() {
+    fn r1855001_r5710000_a_cry_asking_the_other_player_draws_their_answer_then_its_casters_choices_at_random()
+    {
         let mut s = board("r1855001-parley", json!({ "hand": [parley.id] }), json!({}));
         let health = s.state().players[P2].hero.health;
         s.play(parley.id.as_str(), json!({}));
-        assert_eq!(
-            s.state().pending.as_ref().map(|pending| pending.player_id),
-            Some(P2),
-            "the other player's question is theirs"
+        // p2 is not on turn, so its question is drawn at random as the play settles (R5710000).
+        assert!(
+            s.last_events()
+                .iter()
+                .any(|event| matches!(event, GameEvent::PromptAnswered { player: P2, .. })),
+            "the other player's question was put and answered"
         );
-        assert!(s.unit(P1, 2).is_some(), "the whole preset is laid first");
-        // §9.3: the paused Cry is data; no trace of the random mode stays.
-        let round: GameState =
-            serde_json::from_str(&serde_json::to_string(s.state()).expect("serializes")).expect("parses");
-        assert_eq!(&round, s.state());
-        assert!(s.state().casts_resolving.is_none());
-
-        s.answer(json!("heads"));
         assert!(
             s.state().pending.is_none(),
             "the rest of the Cry draws its caster's question at random"

@@ -178,6 +178,9 @@ pub const TRADE_COST: i32 = 0;
 /// §2.5, R79: prompts one `timeout` answers at most, so it returns despite a card that keeps asking; the turn
 /// runs on to the next expiry.
 pub const TIMEOUT_ANSWER_CAP: usize = 500;
+/// R5710000: prompts for the player not on turn one action answers at random at most, so it returns despite a
+/// card that keeps asking.
+pub const OFF_TURN_ANSWER_CAP: usize = 500;
 
 /// R28
 pub const CALL_TO_CHAOS_CHAIN_CAP: i32 = 20;

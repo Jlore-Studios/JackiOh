@@ -865,61 +865,22 @@ mod cancel_attack_s6_3_cancel_an_attack_s4_2_step_4_r44_c96 {
     }
 
     #[test]
-    fn r113_r117_a_trap_that_prompts_parks_the_combat_and_the_answer_finishes_the_window_first() {
+    fn r113_r117_r5710000_a_trap_that_prompts_parks_the_combat_and_the_answer_finishes_the_window_first() {
         // R68 within a side is lane order: the asker is offered first; the canceller is still owed it when
         // the prompt stops the window.
         let (state, attacker, defender, backrow) = swing("window-pause", &[asker().id, canceller().id]);
         let canceling = backrow[1].clone();
 
-        let paused = reduce(&state, &attack_action(&attacker.id, &defender.id, "n1"));
-        assert_eq!(paused.error, None);
-
-        // The window stopped: declaration open, combat owed (§9.3, R113).
-        let pending = paused.state.pending.clone();
-        assert_eq!(pending.as_ref().map(|p| p.player_id), Some(P1));
-        let declared = paused
-            .state
-            .declared_attack
-            .clone()
-            .expect("the declaration is still open");
-        assert_eq!(declared.attacker_id, attacker.id);
-        assert_eq!(declared.target_id, defender.id);
-        assert!(!declared.cancelled);
-        // R220: whose attack, and the stays it was declared on.
-        assert_eq!(declared.by, Some(attacker.controller));
-        assert!(declared.exits_from.is_some());
-        // R113, §10.3: the asking trap's end (consumed, then checked), then the traps still owed, then
-        // combat.
-        let hooks: Vec<String> = paused
-            .state
-            .work
-            .iter()
-            .map(|item| item.resume.hook.clone())
-            .collect();
-        assert_eq!(hooks, vec!["@trapFiring", "@trapWindow", "@attackWindow"]);
-        assert!(events_of_type(&paused.events, GameEventType::Damage).is_empty());
-
-        // §10.1: all owed is plain JSON, surviving a clone round trip.
-        assert_eq!(paused.state.clone().declared_attack, paused.state.declared_attack);
-        assert_eq!(paused.state.clone().work, paused.state.work);
-        let through_json: GameState =
-            serde_json::from_value(json_of(&paused.state)).expect("a paused state is plain JSON");
-        assert_eq!(through_json.declared_attack, paused.state.declared_attack);
-        assert_eq!(through_json.work, paused.state.work);
-
-        let answered = reduce(
-            &paused.state,
-            &json_as(json!({
-                "type": "answer",
-                "choiceId": pending.as_ref().map(|p| p.id.clone()).unwrap_or_default(),
-                "selection": [{ "pick": "mode", "option": "a" }],
-                "playerId": "p1",
-                "nonce": "n2",
-            })),
-        );
+        // p1 is not on turn, so the asker's question is drawn at random inside the attack (R5710000).
+        let answered = reduce(&state, &attack_action(&attacker.id, &defender.id, "n1"));
         assert_eq!(answered.error, None);
+        assert_eq!(answered.state.pending, None);
+        let order = type_names(&answered.events);
+        let answer_at = index_of(&order, "promptAnswered");
+        assert!(answer_at > index_of(&order, "attackDeclared"));
 
-        // The owed traps ran first, so the second trap's cancel lands: no damage.
+        // The owed traps ran first, after the answer, so the second trap's cancel lands: no damage.
+        assert!(index_of(&order, "attackCancelled") > answer_at);
         assert_eq!(
             field_of(&answered.events, GameEventType::AttackCancelled, "byInstanceId"),
             vec![json!(canceling.id)]

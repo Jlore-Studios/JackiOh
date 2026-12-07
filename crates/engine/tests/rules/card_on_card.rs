@@ -3,7 +3,6 @@
 //! on reaching N keywords. Copying a Unit's text (R1850000): `unit_text.rs`; Crater on a Field Spell
 //! (R1850006): `crater.rs`.
 
-use jackioh_engine::reduce::{legal_actions, reduce};
 use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::view_for;
 use jackioh_engine::wire::PlayerId::{P1, P2};
@@ -14,7 +13,7 @@ use super::fixtures::card_on_card::{
 };
 use super::fixtures::card_on_card::{apply, at, destroy, instance, on_field, pass, play, playing, top};
 use super::fixtures::combat::stacker;
-use super::fixtures::harness::{act_ok, events_of_type, in_hand, json_of, put, sink_for, slot};
+use super::fixtures::harness::{events_of_type, in_hand, json_of, put, sink_for, slot};
 
 /// A state check with nothing applied, as after any effect.
 fn check(state: &mut GameState) -> Vec<GameEvent> {
@@ -1042,7 +1041,7 @@ mod r1850004_cast_for_yourself {
     }
 
     #[test]
-    fn r1850004_countered_and_cast_by_the_traps_owner_on_their_side() {
+    fn r1850004_r5710000_countered_and_cast_by_the_traps_owner_on_their_side_drawn_at_random() {
         let mut state = guarded("cast", false);
         let mine = put(&mut state, &cheap().id, slot(P1, Row::Units, 1), json!({}));
         let first = put(&mut state, &dear().id, slot(P2, Row::Units, 1), json!({}));
@@ -1050,63 +1049,21 @@ mod r1850004_cast_for_yourself {
         let played = boost_on(&state, &mine.id);
         assert_eq!(events_of_type(&played.events, GameEventType::TrapFired).len(), 1);
         assert_eq!(events_of_type(&played.events, GameEventType::Countered).len(), 1);
-        // The caster is the Trap's owner, offered only its own side.
-        let pending = played.state.pending.clone().expect("the cast's target prompt");
-        assert_eq!(pending.player_id, P2);
-        let offered: Vec<Selection> = pending
-            .options
-            .iter()
-            .map(|option| option.selection.clone())
-            .collect();
-        let theirs = vec![
-            Selection::Instance {
-                instance_id: first.id.clone(),
-            },
-            Selection::Instance {
-                instance_id: second.id.clone(),
-            },
-        ];
-        assert_eq!(offered, theirs);
-        // `legalActions` lists exactly those answers; the reducer refuses another.
-        let answers: Vec<Vec<Selection>> = legal_actions(&played.state, P2)
+        // The caster is the Trap's owner, not on turn: its pick is drawn at random from its own side
+        // (R5710000), inside p1's play.
+        let state = played.state;
+        assert_eq!(state.pending, None);
+        let boosted: Vec<&String> = [&first.id, &second.id]
             .into_iter()
-            .filter_map(|action| match action {
-                ActionBody::Answer { selection, .. } => Some(selection),
-                _ => None,
+            .filter(|id| {
+                find_instance(&state, id).expect("p2's Unit").buffs
+                    == AttackHealth {
+                        attack: BOOST,
+                        health: BOOST,
+                    }
             })
             .collect();
-        assert_eq!(
-            answers,
-            theirs.iter().map(|pick| vec![pick.clone()]).collect::<Vec<_>>()
-        );
-        let refused = reduce(
-            &played.state,
-            &json_as(json!({
-                "type": "answer",
-                "choiceId": pending.id,
-                "selection": [{ "pick": "instance", "instanceId": mine.id }],
-                "playerId": "p2",
-                "nonce": "coc-refused",
-            })),
-        );
-        assert!(refused.error.is_some());
-        let answered = act_ok(
-            &played.state,
-            json!({
-                "type": "answer",
-                "choiceId": pending.id,
-                "selection": [{ "pick": "instance", "instanceId": first.id }],
-                "playerId": "p2",
-            }),
-        );
-        let state = answered.state;
-        assert_eq!(
-            find_instance(&state, &first.id).expect("p2's Unit").buffs,
-            AttackHealth {
-                attack: BOOST,
-                health: BOOST
-            }
-        );
+        assert_eq!(boosted.len(), 1, "one of p2's own Units");
         assert_eq!(
             find_instance(&state, &mine.id).expect("p1's Unit").buffs.attack,
             0
@@ -1136,21 +1093,13 @@ mod r1850004_cast_for_yourself {
     }
 
     #[test]
-    fn r1850004_the_radiant_face_casts_it_radiant() {
+    fn r1850004_r5710000_the_radiant_face_casts_it_radiant() {
         let mut state = guarded("radiant", true);
         let mine = put(&mut state, &cheap().id, slot(P1, Row::Units, 1), json!({}));
         let theirs = put(&mut state, &dear().id, slot(P2, Row::Units, 1), json!({}));
-        let played = boost_on(&state, &mine.id);
-        let pending = played.state.pending.clone().expect("the cast's target prompt");
-        let answered = act_ok(
-            &played.state,
-            json!({
-                "type": "answer",
-                "choiceId": pending.id,
-                "selection": [{ "pick": "instance", "instanceId": theirs.id }],
-                "playerId": "p2",
-            }),
-        );
+        // p2's one Unit is its only pick, drawn inside p1's play (R5710000).
+        let answered = boost_on(&state, &mine.id);
+        assert_eq!(answered.state.pending, None);
         assert_eq!(
             find_instance(&answered.state, &theirs.id)
                 .expect("p2's Unit")

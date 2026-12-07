@@ -44,6 +44,10 @@ const HEAL_FRIEND: &str = "pbc-heal-friend";
 const CRY_ANY: &str = "pbc-cry-any";
 // R452, R656, R4353002: a Spell whose Cry opens a target prompt for a unit.
 const ASK_UNIT_TARGET: &str = "pbc-ask-unit-target";
+// R5710000, R656: Spells whose Cry asks the other player, off turn, to pick a hero for 1 damage, aimed to help
+// or to harm.
+const OFF_TURN_HELP: &str = "pbc-off-turn-help";
+const OFF_TURN_HARM: &str = "pbc-off-turn-harm";
 
 fn inline_defs() -> Vec<CardDef> {
     vec![
@@ -54,6 +58,8 @@ fn inline_defs() -> Vec<CardDef> {
         spell("casts-discover", 4605),
         spell("heal-friend", 4606),
         spell("ask-unit-target", 4607),
+        spell("off-turn-help", 4608),
+        spell("off-turn-harm", 4609),
         json_as(json!({
             "id": CRY_ANY, "index": "4690", "name": "cry-any (casts)", "set": "Core", "type": "Unit",
             "tags": [], "rarity": "Common", "token": false, "cost": 1,
@@ -168,7 +174,53 @@ fn inline_scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
+    for (id, aim) in [(OFF_TURN_HELP, TargetAim::Help), (OFF_TURN_HARM, TargetAim::Harm)] {
+        scripts.insert(
+            id.to_string(),
+            both(Script {
+                cry: Some(hook(move |_ctx| vec![ask_the_other_player_for_a_hero(aim)])),
+                resume: IndexMap::from([(
+                    "hero",
+                    hook(|_ctx| vec![damage(json_as(json!({ "to": { "of": "chosen" }, "amount": 1 })))]),
+                )]),
+                ..Script::default()
+            }),
+        );
+    }
     scripts
+}
+
+/// R5710000: a target prompt for the player who is not the caster, over both heroes, aimed by `aim` (R656).
+fn ask_the_other_player_for_a_hero(aim: TargetAim) -> Effect {
+    Effect::new("pbc:askTheOtherPlayerForAHero", move |ctx| {
+        let options = [PlayerId::P1, PlayerId::P2]
+            .into_iter()
+            .map(|player| PromptOption {
+                key: format!("hero:{player}"),
+                label: player.as_str().to_string(),
+                selection: Selection::Hero { player },
+                cost: None,
+                radiant: None,
+            })
+            .collect();
+        let resume = resume_self(ctx, "hero", IndexMap::new());
+        let player = opponent_of(ctx.controller);
+        let _ = open_prompt(
+            ctx,
+            OpenPromptArgs {
+                player,
+                kind: PromptKind::Target,
+                aim: Some(aim),
+                prompt: "Pick a hero".into(),
+                options,
+                min: None,
+                max: None,
+                budget: None,
+                owner: None,
+                resume,
+            },
+        );
+    })
 }
 
 fn playing(seed: &str) -> GameState {
@@ -754,14 +806,10 @@ mod e12_random_casts_r452 {
 
         let round = round_trip(&state);
         let answer = only(answers(&state, PlayerId::P2));
-        let next = act(&state, body_of(&answer, PlayerId::P2));
-        let next_round = act(&round, body_of(&answer, PlayerId::P2));
-        assert_eq!(hash_state(&next_round), hash_state(&next));
-        assert_eq!(
-            next.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P2)
-        );
-        let last = act(&next, body_of(&only(answers(&next, PlayerId::P2)), PlayerId::P2));
+        let last = act(&state, body_of(&answer, PlayerId::P2));
+        let last_round = act(&round, body_of(&answer, PlayerId::P2));
+        assert_eq!(hash_state(&last_round), hash_state(&last));
+        // R5710000: the second cast's question for p2, off turn, is answered at random as that answer settles.
         assert!(last.pending.is_none());
         // Each cast hurt its answerer (1) and its tail the enemy hero (1): p2 twice.
         assert_eq!(last.players[PlayerId::P2].hero.health, before - 4);
@@ -769,6 +817,35 @@ mod e12_random_casts_r452 {
             last.players[PlayerId::P1].hero.health,
             state.players[PlayerId::P1].hero.health
         );
+    }
+
+    /// R5710000, R656: p1's Spell asks p2 to pick a hero on p1's turn. p2 is not asked: the pick is drawn at
+    /// random as the play settles, from the side its aim favors for p2, its own hero when it helps and p1's
+    /// when it harms, on every seed.
+    #[test]
+    fn r5710000_an_off_turn_pick_aimed_to_help_lands_on_its_holders_side_and_one_aimed_to_harm_on_the_enemys()
+    {
+        for seed in [
+            "r5710000-aim-1",
+            "r5710000-aim-2",
+            "r5710000-aim-3",
+            "r5710000-aim-4",
+        ] {
+            for (def_id, hit) in [(OFF_TURN_HELP, "hero-p2"), (OFF_TURN_HARM, "hero-p1")] {
+                let mut state = playing(seed);
+                let card = only(in_hand(&mut state, def_id, PlayerId::P1, 1));
+                let result = act_result(
+                    &state,
+                    json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
+                );
+                assert_eq!(result.error, None);
+                assert!(
+                    result.state.pending.is_none(),
+                    "{def_id}: p2 is not asked on p1's turn"
+                );
+                assert_eq!(damage_targets(&result.events), [hit], "{def_id} on {seed}");
+            }
+        }
     }
 
     #[test]

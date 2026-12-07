@@ -110,7 +110,8 @@ mod r1844000_the_autopilot_aura {
     }
 
     #[test]
-    fn r1844000_a_question_its_last_action_puts_to_the_opponent_hands_the_turn_back_once_answered() {
+    fn r1844000_r5710000_a_question_its_last_action_puts_to_the_opponent_is_drawn_at_random_and_hands_the_turn_back()
+     {
         let mut s = piloted(
             "aw-ask-enemy",
             &HALFCYCLER.id,
@@ -118,26 +119,24 @@ mod r1844000_the_autopilot_aura {
             json!(vec![ASK_ENEMY.id.clone(); 6]),
         );
         s.end_turn().end_turn();
-        for asked in 1..=HALF_ACTIONS {
-            let pending = s.state().pending.clone().expect("p2's question is open");
-            assert_eq!(pending.player_id, P2, "question {asked}");
-            assert!(
-                s.state().players[P1].autopilot.is_some(),
-                "the turn waits, still piloted"
-            );
-            s.answer(json!("left"));
-        }
         assert_eq!(
             plays_by(s.events(), P1),
             HALF_ACTIONS as usize,
             "the count, and no more"
         );
+        // p2 is not on turn, so each question is drawn at random as its play settles.
+        let answered = s
+            .events()
+            .iter()
+            .filter(|event| matches!(event, GameEvent::PromptAnswered { player: P2, .. }))
+            .count();
+        assert_eq!(answered, HALF_ACTIONS as usize);
         assert_eq!(s.state().active, P1);
         assert!(s.state().pending.is_none());
         assert_eq!(
             s.state().players[P1].autopilot,
             None,
-            "p2's answer to the last counted action handed the turn back"
+            "the answer to the last counted action handed the turn back"
         );
         in_hand(s.state_mut(), &ASK.id, P1, 1);
         s.play(ASK.id.as_str(), json!({}));

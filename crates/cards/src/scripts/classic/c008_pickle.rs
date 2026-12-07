@@ -375,54 +375,82 @@ mod tests {
                 assert_eq!(def_ids(&s.pile(P1, "hand")), vec![FILLER, MY_DECK[0]]);
             }
 
+            /// Discards, exiles and draws the three answers made: one card leaves p2's hand, its deck or p1's
+            /// deck for each.
+            fn answers_landed(s: &Scenario) -> [usize; 3] {
+                [
+                    s.pile(P2, "graveyard").len(),
+                    s.pile(P2, "exile").len(),
+                    s.pile(P1, "hand").len().saturating_sub(1),
+                ]
+            }
+
+            fn asked_and_answered_by_p2(s: &Scenario) -> [usize; 2] {
+                let opened = s
+                    .last_events()
+                    .iter()
+                    .filter(|event| {
+                        matches!(event, GameEvent::PromptOpened { player: P2, kind: Some(PromptKind::Mode), .. })
+                    })
+                    .count();
+                let answered =
+                    s.last_events().iter().filter(|event| matches!(event, GameEvent::PromptAnswered { player: P2, .. })).count();
+                [opened, answered]
+            }
+
             #[test]
-            fn r1279000_r767000_a_game_on_v0_3_15_folds_under_the_kept_script_the_first_question_opening_during_your_turn() {
+            fn r5710000_r767000_a_game_on_v0_3_15_folds_under_the_kept_script_its_questions_answered_at_random_on_your_turn() {
                 crate::register_all();
                 let shipped = crate::shipped_catalog("v0.4.0").expect("v0.4.0 is carried");
                 jackioh_engine::with_shipped(Some(shipped), || {
                     let mut s = pickle(false, Piles::default());
                     s.play(PICKLE, json!({}));
-                    let pending = open(&s);
                     assert_eq!(s.state().active, P1);
-                    assert_eq!(pending.player_id, P2);
-                    assert_eq!(pending.kind, PromptKind::Mode);
-                    assert_modes(&s, &["discard", "exile", "draw"]);
+                    assert!(s.state().pending.is_none(), "R5710000: p2 is not asked on p1's turn");
+                    assert_eq!(asked_and_answered_by_p2(&s), [3, 3]);
                 });
             }
 
             #[test]
-            fn r767000_a_game_on_v0_3_15_answers_through_the_kept_chosen_step_you_draw_and_the_second_question_opens() {
+            fn r5710000_r767000_a_game_on_v0_3_15_answers_through_the_kept_chosen_step_one_card_moving_per_answer() {
                 crate::register_all();
                 let shipped = crate::shipped_catalog("v0.4.0").expect("v0.4.0 is carried");
                 jackioh_engine::with_shipped(Some(shipped), || {
                     let mut s = pickle(false, Piles::default());
                     s.play(PICKLE, json!({}));
-                    s.answer(json!("draw"));
-                    assert_eq!(def_ids(&s.pile(P1, "hand")), vec![FILLER, MY_DECK[0]]);
-                    let second = open(&s);
-                    assert_eq!(second.player_id, P2);
-                    assert_eq!(second.prompt, "Pickle: your choice (2 of 3)");
-                    assert_modes(&s, &["discard", "exile", "draw"]);
+                    assert_eq!(answers_landed(&s).iter().sum::<usize>(), 3);
+                    let drawn = answers_landed(&s)[2];
+                    let mut expected = vec![FILLER];
+                    expected.extend_from_slice(&MY_DECK[..drawn]);
+                    assert_eq!(def_ids(&s.pile(P1, "hand")), expected);
                 });
             }
 
             #[test]
-            fn r800_r767000_a_game_on_v0_3_15_filters_discard_for_a_guarded_hand_answering_off_turn() {
+            fn r800_r5710000_r767000_a_game_on_v0_3_15_filters_discard_for_a_guarded_hand_answered_at_random_off_turn() {
+                const CURSORS_TRIED: u32 = 16;
                 crate::register_all();
                 let shipped = crate::shipped_catalog("v0.4.0").expect("v0.4.0 is carried");
                 jackioh_engine::with_shipped(Some(shipped), || {
-                    // The old script asked on your turn, where R800's guard is awake.
-                    let mut s = scenario(json!({
-                        "p1": { "hand": [PICKLE, FILLER], "library": MY_DECK.to_vec() },
-                        "p2": {
-                            "hand": THEIR_HAND.to_vec(),
-                            "library": THEIR_DECK.to_vec(),
-                            "backrow": [{ "def": "meditative-001", "faceUp": true, "lane": 1 }],
-                        },
-                    }));
-                    s.play(PICKLE, json!({}));
-                    assert_eq!(s.state().active, P1);
-                    assert_modes(&s, &["exile", "draw"]);
+                    // The old script asked on your turn, where R800's guard is awake: no draw ever discards.
+                    for offset in 0..CURSORS_TRIED {
+                        let mut s = scenario(json!({
+                            "p1": { "hand": [PICKLE, FILLER], "library": MY_DECK.to_vec() },
+                            "p2": {
+                                "hand": THEIR_HAND.to_vec(),
+                                "library": THEIR_DECK.to_vec(),
+                                "backrow": [{ "def": "meditative-001", "faceUp": true, "lane": 1 }],
+                            },
+                        }));
+                        s.state_mut().rng_cursor += offset;
+                        s.play(PICKLE, json!({}));
+                        assert_eq!(s.state().active, P1);
+                        assert!(s.state().pending.is_none());
+                        let [discarded, exiled, drawn] = answers_landed(&s);
+                        assert_eq!(discarded, 0, "cursor {offset}: a guarded hand is never offered as discard");
+                        assert_eq!(exiled + drawn, 3);
+                        assert_eq!(def_ids(&s.pile(P2, "hand")), THEIR_HAND.to_vec());
+                    }
                 });
             }
 

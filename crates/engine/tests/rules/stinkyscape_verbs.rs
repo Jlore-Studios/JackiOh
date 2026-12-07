@@ -793,7 +793,7 @@ mod r1849008_ally_attacked {
     }
 
     #[test]
-    fn r1849008_a_hook_that_asks_pauses_the_combat_until_answered() {
+    fn r1849008_r5710000_a_hook_that_asks_pauses_the_combat_until_its_random_answer() {
         for (seed, asker_def, buffed_before) in [
             ("r1849008-ask-first", ASKER, false),
             ("r1849008-ask-last", ASKER_LAST, true),
@@ -801,16 +801,15 @@ mod r1849008_ally_attacked {
             let mut s = board(seed, json!({ "field": [GRUNT] }), json!({ "field": [asker_def] }));
             let (grunt, asker) = (id_at(&s, P1, 1), id_at(&s, P2, 1));
             s.attack(grunt.as_str(), asker.as_str());
-            let pending = s.state().pending.clone().expect("the hook asks its controller");
-            assert_eq!(pending.player_id, P2, "{seed}");
-            assert!(
-                !types_of(s.last_events()).contains(&GameEventType::Damage),
-                "{seed}: no combat before the answer"
-            );
-            let attack = if buffed_before { 1 + ASKER_ATTACK } else { 1 };
-            s.expect_stats(asker.as_str(), json!({ "attack": attack }));
+            // p2 is not on turn, so the hook's question is drawn at random inside the attack (R5710000).
+            let order = types_of(s.last_events());
+            let at = |kind: GameEventType| order.iter().position(|seen| *seen == kind);
+            let answered = at(GameEventType::PromptAnswered).expect("the hook asked its controller");
+            let first_hit = at(GameEventType::Damage).expect("the combat");
+            assert!(answered < first_hit, "{seed}: no combat before the answer");
+            let buffed = at(GameEventType::Buffed).expect("the buff");
+            assert_eq!(buffed < answered, buffed_before, "{seed}");
 
-            s.answer(json!("left"));
             assert!(s.state().pending.is_none(), "{seed}");
             assert!(s.state().work.is_empty(), "{seed}: nothing is left owed");
             // Buffed, its 4 strike back kills the 3/3; it takes 3 of its 5.
@@ -992,29 +991,32 @@ mod r1884001_a_would_die_replacement_is_not_asked_inside_its_own_follow_up {
     }
 
     #[test]
-    fn r1884001_a_follow_up_that_waits_on_a_pick_resumes_and_still_answers_once() {
-        for pick in [0, 1] {
-            let mut s = board(
-                "r1884001-asking",
-                json!({ "field": [{ "def": GRUNT, "lane": 2 }] }),
-                json!({ "field": [{ "def": GRUNT, "lane": 2 }], "backrow": [ASKING_REPRIEVE] }),
-            );
-            let grunt = id_at(&s, P2, 2);
-            let attacker = id_at(&s, P1, 2);
-            s.attack(attacker.as_str(), grunt.as_str());
-            // The follow-up's bolt waits on a pick; the next reduce resumes it.
-            let pending = s.state().pending.clone().expect("the bolt's pick");
-            assert_eq!((pending.kind, pending.player_id), (PromptKind::Target, P2));
-            s.answer(json!(pending.options[pick].key));
-            let bolts = s
-                .events()
-                .iter()
-                .filter(|event| matches!(event, GameEvent::CardAnnounced { def_id, .. } if def_id == BOLT))
-                .count();
-            assert_eq!(bolts, 1, "pick {pick}: the replacement answered once");
-            assert!(s.state().pending.is_none(), "pick {pick}: nothing asks again");
-            s.expect_in_zone(grunt.as_str(), "graveyard");
-        }
+    fn r1884001_r5710000_a_follow_up_that_waits_on_a_pick_resumes_and_still_answers_once() {
+        let mut s = board(
+            "r1884001-asking",
+            json!({ "field": [{ "def": GRUNT, "lane": 2 }] }),
+            json!({ "field": [{ "def": GRUNT, "lane": 2 }], "backrow": [ASKING_REPRIEVE] }),
+        );
+        let grunt = id_at(&s, P2, 2);
+        let attacker = id_at(&s, P1, 2);
+        s.attack(attacker.as_str(), grunt.as_str());
+        // The follow-up's bolt waits on p2's pick, drawn at random inside the attack (R5710000).
+        assert!(s.last_events().iter().any(|event| matches!(
+            event,
+            GameEvent::PromptOpened {
+                player: P2,
+                kind: Some(PromptKind::Target),
+                ..
+            }
+        )));
+        let bolts = s
+            .events()
+            .iter()
+            .filter(|event| matches!(event, GameEvent::CardAnnounced { def_id, .. } if def_id == BOLT))
+            .count();
+        assert_eq!(bolts, 1, "the replacement answered once");
+        assert!(s.state().pending.is_none(), "nothing asks again");
+        s.expect_in_zone(grunt.as_str(), "graveyard");
     }
 }
 

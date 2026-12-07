@@ -239,7 +239,7 @@ mod script_after_attack {
     }
 
     #[test]
-    fn r113_a_deaths_question_in_the_check_before_it_owes_the_hook_behind_the_death() {
+    fn r113_r5710000_a_deaths_question_in_the_check_before_it_owes_the_hook_behind_the_death() {
         let mut state = playing("dc-after-death-asks");
         let striker = put(
             &mut state,
@@ -257,10 +257,9 @@ mod script_after_attack {
         game.play(input(json!({
             "type": "attack", "attackerId": striker.id, "targetId": doomed.id, "playerId": "p1"
         })));
-        let paused = game.state().clone();
-        assert_eq!(notes(&paused), vec!["death:ask"]);
-        assert_eq!(owed_work(&paused, Some(AFTER_ATTACK_WORK)).len(), 1);
-        let resumed = answer(&round_trip(&paused)).state;
+        // R5710000: p2 is not on turn, so its Death's question is drawn at random inside the attack.
+        let resumed = game.state().clone();
+        assert_eq!(resumed.pending, None);
         // The Death finishes, then the hook, with the check's kill and its attacker alive.
         assert_eq!(
             notes(&resumed),

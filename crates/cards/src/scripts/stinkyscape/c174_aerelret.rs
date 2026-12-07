@@ -2,7 +2,8 @@
 //! S #22 Gatinsir's chance to reveal (`revealChance`, R1849009) on an attack an enemy Unit declares, never a
 //! forced one (R121, R1875002): a hit fires in §4.2 step 4's trap window, before combat. It summons S #23
 //! Warp Disruptor into its open backrow zone, then `paragons` S #72 Paragon mk1s into open unit zones (R64),
-//! as many as fit, no Cry (R1); the attack then goes on as declared (ST9 AMBUSH). Radiant: all Radiant.
+//! as many as fit, no Cry (R1); the attack then goes on as declared (ST9 AMBUSH). Radiant: all Radiant. It asks
+//! its controller nothing on the attacker's turn (R5710000).
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
@@ -152,6 +153,26 @@ mod tests {
             assert_eq!(paragons(&s), vec![false; PARAGONS]);
             // R1875002: the attack goes on to its declared target, with the Disruptor's +2.
             s.expect_health(P2, HERO_HEALTH - (4 + DISRUPTOR_ATTACK));
+        }
+
+        /// R5710000: p2 never acts on p1's turn. Aerelret asks nothing as it fires: Paragon mk1 prints no Cry and
+        /// the Warp Disruptor draws its own attacker, so p1's attack leaves no question open for p2, either face.
+        #[test]
+        fn r5710000_its_reveal_on_the_enemys_turn_asks_its_controller_nothing() {
+            for radiant in [false, true] {
+                let mut s = trapped("aerelret-asks-nothing", radiant, json!([]));
+                roll_next(&mut s, CHANCE, true);
+                let attacker = s.unit_at(P1, 1);
+                s.attack(&attacker, "hero");
+                assert!(fired(&s));
+                assert!(s.state().pending.is_none(), "radiant {radiant}: nothing open");
+                assert!(
+                    !s.last_events()
+                        .iter()
+                        .any(|event| matches!(event, GameEvent::PromptOpened { player: P2, .. })),
+                    "radiant {radiant}: p2 was asked nothing"
+                );
+            }
         }
 
         #[test]

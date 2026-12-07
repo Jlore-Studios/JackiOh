@@ -977,8 +977,9 @@ mod r1062_animated_on_your_turn_at_start_of_turn_after_an_earlier_entry {
 mod r113_r383_b3_1_a_pause_inside_an_animated_traps_firing {
     use super::*;
 
-    /// p2's asking trap (backrow lane 1) fires at p1's play into unit lane 2 and asks: state and id.
-    fn paused(seed: &str) -> (GameState, String) {
+    /// p2's asking trap (backrow lane 1) fires at p1's play into unit lane 2 and asks p2, who is not on turn,
+    /// so the question is drawn at random inside the play (R5710000): the play and the trap's id.
+    fn fired(seed: &str, round_trip: bool) -> (Played, String) {
         let mut start = playing(seed);
         let trap = put(
             &mut start,
@@ -986,84 +987,59 @@ mod r113_r383_b3_1_a_pause_inside_an_animated_traps_firing {
             slot(P2, Row::Backrow, 1),
             Default::default(),
         );
-        let played = play_plain(&mut start, 2);
-        (played.state, trap.id)
+        if round_trip {
+            start = json_round_trip(&start);
+        }
+        (play_plain(&mut start, 2), trap.id)
     }
 
-    fn answer_hero_p1(state: &GameState) -> GameState {
-        let choice_id = state
-            .pending
-            .as_ref()
-            .map(|pending| pending.id.clone())
-            .unwrap_or_default();
-        act(
-            state,
-            input(json!({
-                "type": "answer", "choiceId": choice_id, "selection": [{ "pick": "hero", "player": "p1" }],
-                "playerId": "p2"
-            })),
-        )
+    fn position(events: &[GameEvent], wanted: impl Fn(&GameEvent) -> bool) -> usize {
+        events.iter().position(wanted).expect("the event")
     }
 
     #[test]
-    fn r383_a_trap_whose_list_asks_animates_only_once_the_answer_has_run_the_rest_of_it() {
-        let (state, trap) = paused("animated-pause");
-        assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(P2));
-        assert_eq!(id_at(&state, slot(P2, Row::Backrow, 1)), Some(trap.clone()));
-        assert!(!state.work.is_empty());
-        let next = answer_hero_p1(&state);
-        assert_eq!(notes_of(find_instance(&next, &trap)), vec!["answered", "tail"]);
-        assert_eq!(id_at(&next, slot(P2, Row::Units, 1)), Some(trap.clone()));
+    fn r383_r5710000_a_trap_whose_list_asks_animates_only_once_the_answer_has_run_the_rest_of_it() {
+        let (played, trap) = fired("animated-pause", false);
+        let next = &played.state;
+        assert_eq!(next.pending, None);
+        let answered = position(&played.events, |event| {
+            matches!(event, GameEvent::PromptAnswered { player: P2, .. })
+        });
+        let animated = position(&played.events, |event| {
+            matches!(event, GameEvent::Animated { .. })
+        });
+        assert!(answered < animated, "the answer runs before the animation");
+        assert_eq!(notes_of(find_instance(next, &trap)), vec!["answered", "tail"]);
+        assert_eq!(id_at(next, slot(P2, Row::Units, 1)), Some(trap.clone()));
         assert!(next.work.is_empty());
     }
 
     #[test]
-    fn r383_the_paused_firing_survives_a_json_round_trip_and_a_replay_to_the_same_state() {
-        let run = |seed: &str, round_trip: bool| -> (String, String) {
-            let (state, _) = paused(seed);
-            let paused_hash = hash_state(&state);
-            let from = if round_trip {
-                json_round_trip(&state)
-            } else {
-                state
-            };
-            assert_eq!(hash_state(&from), paused_hash);
-            let next = answer_hero_p1(&from);
-            (paused_hash, hash_state(&next))
-        };
-        let live = run("animated-pause-replay", false);
-        let revived = run("animated-pause-replay", true);
-        let replayed = run("animated-pause-replay", false);
-        assert_eq!(revived, live);
-        assert_eq!(replayed, live);
+    fn r383_r5710000_the_firing_and_its_random_answer_are_the_same_from_a_json_round_trip_and_a_replay() {
+        let run = |round_trip: bool| hash_state(&fired("animated-pause-replay", round_trip).0.state);
+        let live = run(false);
+        assert_eq!(run(true), live);
+        assert_eq!(run(false), live);
     }
 
     #[test]
-    fn r383_r2734000_hidden_information_the_opponent_reads_the_fired_trap_in_its_zone_then_the_animated_card_in_full_the_prompt_is_its_controllers_alone()
+    fn r383_r2734000_r5710000_hidden_information_both_read_the_fired_trap_in_its_zone_then_the_animated_card_in_full()
      {
-        let (state, trap) = paused("animated-pause-view");
-        let opponent_view = view_for(&state, P1);
-        let fired = json_of(events_of_type(&opponent_view.events, GameEventType::TrapFired));
-        let last = fired
-            .as_array()
-            .and_then(|list| list.last())
-            .cloned()
-            .unwrap_or(Value::Null);
-        // Paused mid-firing (R113), the trap is face-up (R33) and public: `trapFired` names it to both
-        // (R2734000).
-        expect_match(
-            &last,
-            json!({ "instanceId": trap, "defId": asker.id, "row": "backrow", "lane": 1 }),
-        );
-        assert_eq!(
-            json_of(&opponent_view.pending),
-            json!({ "forYou": false, "pendingFor": "p2" })
-        );
-        expect_match(&view_for(&state, P2).pending, json!({ "forYou": true }));
-
-        let next = answer_hero_p1(&state);
+        let (played, trap) = fired("animated-pause-view", false);
+        let next = &played.state;
         for viewer in [P1, P2] {
-            let view = view_for(&next, viewer);
+            let view = view_for(next, viewer);
+            let fired = json_of(events_of_type(&view.events, GameEventType::TrapFired));
+            let last = fired
+                .as_array()
+                .and_then(|list| list.last())
+                .cloned()
+                .unwrap_or(Value::Null);
+            // The trap is face-up (R33) and public: `trapFired` names it to both (R2734000).
+            expect_match(
+                &last,
+                json!({ "instanceId": trap, "defId": asker.id, "row": "backrow", "lane": 1 }),
+            );
             assert_eq!(
                 json_of(events_of_type(&view.events, GameEventType::Animated)),
                 json!([{
@@ -1076,6 +1052,7 @@ mod r113_r383_b3_1_a_pause_inside_an_animated_traps_firing {
                 &side.units[0],
                 json!({ "instanceId": trap, "defId": asker.id, "animated": {} }),
             );
+            assert_eq!(json_of(&view.pending), Value::Null, "nothing is left asking");
         }
     }
 }
