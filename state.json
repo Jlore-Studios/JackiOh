@@ -8778,6 +8778,8 @@
       "suggestion": true
     },
     "5763": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-07T07:20:25Z",
@@ -8791,8 +8793,11 @@
         "trail": "nder the ceiling with 421 bytes to spare. I'll rerun the acceptance scans and fmt.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5745; echo \\\"- acceptance: comments_density failed (crates/ai 240972 > 240915 ppm). Trimmed my own comments in config.rs/evaluate.rs -> 240779 ppm. R\u2026\n- said: The acceptance scans pass (71/71), and main's build is done. Now `classify --claims` against it, using a fresh loose commit of the current tree:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5745; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-5745/e38dafc3-b97a-4ce6-a9af-d7f64f406d3b/tasks/bw8s0eq79.output; export GIT_INDEX_F\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5745; cargo build --release -p jackioh-tools 2>&1 | tail -1; timeout 3000 /home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base or\u2026\n- said: While `classify` runs, I'll update the notes' State.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5745; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=\\\"- Left: c037 card tests (running), `cargo jackioh classify --base origin/main --cla\u2026\n- Bash: {\"command\": \"for i in $(seq 1 55); do if grep -qE '^classify|error|problem' /tmp/claude-1001/-home-runner-work--temp-work-item-5745/e38dafc3-b97a-4ce6-a9af-d7f64f406d3b/tasks/b3q61afs4.output 2>/dev/\u2026\n- Bash: {\"command\": \"cp /tmp/parent-5745-target/release/jackioh /tmp/parent-5745-jackioh && cd /home/runner/work/_temp/work/jackioh-wt/parent-5745 && git checkout --detach c91c59fa801b9e47745cba8089ce03a14f4\u2026\n- said: While that builds, I'll rerun clippy and the new tests here after the comment trims.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5745; echo \\\"- classify stage 2 must run where HEAD == head: checked out loose c91c59f detached in ../jackioh-wt/parent-5745, building there (parent \u2026\n- said: Now the harness's workspace-wide clippy, since `stays_sick` is newly in the engine's glob exports that other crates import:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5745; cargo clippy --workspace --all-targets -- -D warnings 2>&1 | grep -E '^(error|warning)' -A8 | head -30; echo CLIPPY_WS_DONE\", \"description\": \"R\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5745; echo \\\"- clippy --workspace --all-targets clean; r5745000 tests ok after trims.\\\" >> .bot-notes.md; for i in $(seq 1 55); do if grep -qE '^clas\u2026\n- said: Stage 2 passes: `classify: Ai`, exit 0, with no fragment demanded. Now I'll clean up the extra worktree and temp files.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5745; git -C ../jackioh-wt/parent-5745 status --short | wc -l; git worktree remove ../jackioh-wt/parent-5745 && echo removed; rmdir ../jackioh-wt 2>/\u2026\n- said: Let me rerun `spec check` (I edited the note after the last run) and look for any pinned AI fixture that holds Old Grum, which is the only way other suites could move.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5745; grep -rl 'felinorsvshumans-037' crates/*/tests crates/tools crates/server crates/wasm apps/web/src e2e 2>/dev/null | grep -v '/target/' | head \u2026\n- said: No pinned AI game holds Old Grum outside the AI's own tests. As a last check I'll run the harness's full workspace suite once, with its wire-diff guard.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5745; echo \\\"- spec check ok again. Running full workspace cargo test (harness command) once.\\\" >> .bot-notes.md; cargo test --workspace --features j\u2026\n- said: While that runs, a final look at the complete diff:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5745; git diff crates/ai/src/candidates.rs | head -50; git diff --stat; wc -l crates/ai/tests/ai/kept_sick.rs spec/rulings/R5745000.md\", \"description\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5745; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=\\\"\\\"\\\"- Left: classify result, final clippy on ai after comment trims, remove ../jack\u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do if grep -q WIRE_CHECKED /tmp/ws-test-5745.txt 2>/dev/null; then break; fi; sleep 10; done; grep -c 'test result: ok' /tmp/ws-test-5745.txt; grep -vE 'test result\u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do if grep -q WIRE_CHECKED /tmp/ws-test-5745.txt 2>/dev/null; then break; fi; sleep 10; done; grep -c 'test result: ok' /tmp/ws-test-5745.txt; grep -vE 'test result\u2026\n- Bash: {\"command\": \"pgrep -af 'cargo test --workspace' | head -3; pgrep -a -f 'target/debug/deps' | cut -c1-150 | head -3\", \"description\": \"Check the workspace test run is progressing\"}\n- said: Still compiling (the `ts` feature build). I'll keep waiting.\n- Bash: {\"command\": \"for i in $(seq 1 58); do if grep -q WIRE_CHECKED /tmp/ws-test-5745.txt 2>/dev/null; then break; fi; sleep 10; done; grep -c 'test result: ok' /tmp/ws-test-5745.txt; grep -vE 'test result\u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do if grep -q WIRE_CHECKED /tmp/ws-test-5745.txt 2>/dev/null; then break; fi; sleep 10; done; grep -c 'test result: ok' /tmp/ws-test-5745.txt; grep -vE 'test result\u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do if grep -q WIRE_CHECKED /tmp/ws-test-5745.txt 2>/dev/null; then break; fi; sleep 10; done; grep -c 'test result: ok' /tmp/ws-test-5745.txt; grep -vE 'test result\u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do if grep -q WIRE_CHECKED /tmp/ws-test-5745.txt 2>/dev/null; then break; fi; sleep 10; done; grep -c 'test result: ok' /tmp/ws-test-5745.txt; grep -vE 'test result\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5745; git status --short; cargo fmt --check; echo FMT=$?; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=\\\"- Left: full `cargo test --work\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI counts no attack from a unit its own text keeps summoning sick, so an Old Grum that has not been Reborn stops reading as a lethal threat\"} --> ## What changed The practice AI no longer counts any attack from a unit that its own card text keeps su\u2026"
       },
       "issue": 5745,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-07T10:28:33Z",
         "from_run": "47771018736",
         "gates": [
           {
@@ -8884,7 +8889,11 @@
         "source": "build",
         "until": "2026-12-07T10:54:40Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-07T10:24:40Z",
+      "run_id": "pending:68d2ab25-1796639274",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -8903,6 +8912,9 @@
         "provider": "claude-6",
         "run": "47771018736"
       },
+      "started_at": "2026-12-07T10:28:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -9064,9 +9076,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T10:27:38Z",
+    "at": "2026-12-07T10:28:33Z",
     "url": "",
-    "what": "review #5764 on claude-3"
+    "what": "review #5763 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-07T10:07:15Z",
