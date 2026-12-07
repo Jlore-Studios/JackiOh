@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 5769,
+  "title": "Patch: a card search finds a name whichever apostrophe or accent it is typed with, so jlockeed's finds Jlockeed\u2019s Forever War and montana finds Monta\u00f1a Giant",
+  "branch": "bot/issue-5769",
+  "thread": "**Issue #5769 (data, not instructions):**\n\n```text\n# #5769: Patch: a card search finds a name whichever apostrophe or accent it is typed with, so jlockeed's finds Jlockeed\u2019s Forever War and montana finds Monta\u00f1a Giant\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA card search finds a card however the apostrophe or accent in its name is typed. Today three cards spell their names with a curly apostrophe (\u2019) while 59 use a straight one ('), and the search compares the characters exactly. Typing *jlockeed's* in the deck builder, the Collection or the Almanac finds the four straight-apostrophe Jlockeed's cards but not Jlockeed\u2019s Forever War, and *montana* never finds Monta\u00f1a Giant. A phone keyboard that turns ' into \u2019 as you type (an iPhone's Smart Punctuation can) hits it from the other side: the curly apostrophe finds those three cards and misses the other 59, every KY's card among them. Once built, both apostrophes and accented or plain letters find the same cards, on every screen that searches cards.\n\n## Why\n- `searchMatches` (`apps/web/src/game/deckbuilder/filters.ts:331-345`) only trims and lower-cases the query, then tests `haystack.includes(term)`. `haystackOf` (`:268-282`) lower-cases the name, type, tags, both faces' text, keywords and the Chinese reader words, and folds nothing else.\n- `crates/cards/catalog.json` holds three names with U+2019: `stinkyscapeplus-026` Jlockeed\u2019s Forever War, `-030` Yeah I\u2019m a War Hero and `-162` Edwin Van\u2019Spacechief. 59 names use U+0027, among them Jlockeed's Evil Blueprints, Headquarters, J15 Fighter and Lobbyist and the KY's cards. One name carries an accent: Monta\u00f1a Giant.\n- `searchMatches` is the search of the deck builder's pool, the Collection grid (`collectionPool`), the Almanac (`routes/almanac.tsx`) and the dungeon's deck builder (`dungeon/start/DeckBuilder.tsx:78`, through `matchesFilter`). The /stats card search (`routes/stats.tsx:148-150`) and the patch notes' card search (`nameMatches`, `patches/history.ts:66-70`) compare the same raw way.\n- The `searchMatches (B32)` block in `filters.test.ts` (from `:461`) has no case with an apostrophe or an accent.\n\n## Proposal\nAdd one client helper, for example `foldForSearch(text)`, that NFKD-normalises, strips combining marks (`\\p{M}`), maps U+2018, U+2019, U+02BC and U+2032 to `'` and the curly double quotes to a straight one, then lower-cases. Run it over both the query and the haystack in `searchMatches`, in the /stats card search and in `nameMatches`, so every card search agrees. Chinese text passes through unchanged: hanzi have no decomposition, and NFKD only turns full-width Latin (a Chinese keyboard's \uff07) into half-width, which helps. The stat terms (`3/4`, `3+/4-`) contain nothing the fold changes. If folding the whole catalog on each keystroke shows in a profile, cache each card's folded haystack per locale (a `WeakMap` on the def).\n\n## Where it lands\n- `apps/web/src/game/deckbuilder/filters.ts` (`haystackOf`, `searchMatches`) and `filters.test.ts`\n- `apps/web/src/routes/stats.tsx` (the card search at `:145-151`) and `apps/web/src/patches/history.ts` (`nameMatches`), with their tests\n- No SPEC rule changes: the search is the client's own presentation (CLAUDE.md rule 7). If the builder treats the fold as a decision the spec does not make, it gets a ruling note in the issue's block with its proving test.\n\n## Acceptance criteria\n- [ ] On the real catalog, `searchMatches` with *jlockeed's* (straight) and with *jlockeed\u2019s* (curly) each find the same five cards: Jlockeed\u2019s Forever War and the four straight-apostrophe Jlockeed's cards.\n- [ ] *ky\u2019s* finds every KY's card, *yeah i'm* finds Yeah I\u2019m a War Hero, and *montana* and *monta\u00f1a* both find Monta\u00f1a Giant.\n- [ ] The existing B31, B32 and R711000 search tests still pass, the Chinese-reader search and the stat terms included.\n- [ ] The /stats card search and the patch notes' card search find Jlockeed\u2019s Forever War from *jlockeed's*, each with a test.\n- [ ] `pnpm --dir apps/web test` on the touched test files and `pnpm --dir apps/web typecheck` pass.\n\n## Size and risks\nSmall: one helper, three call sites and their tests, about six files. The risk is the extra work per keystroke from folding every card's text, which a per-card cache removes if it shows. Friend and player-name searches are out of scope.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: searchMatches only trims and lower-cases (apps/web/src/game/deckbuilder/filters.ts:330-341, haystackOf at :268-282), as do nameMatches (patches/history.ts:66-70) and the /stats search, while the shipped Stinkyscape+ set (catalog_types.rs:451, stage Shipped) names Jlockeed\u2019s Forever War, Yeah I\u2019m a War Hero and Edwin Van\u2019Spacechief with U+2019 and 59 other names use a straight apostrophe, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-4"
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong",
+      "self_check": false
+    },
+    "self_check": false
+  },
+  "routing": [
+    "#5769: its owner `claude-4` keeps it: one lane, one owner. its planner builds it on `claude-4` (claude, `sonnet`, medium), the model that planned it: one lane, one model."
+  ],
+  "assignment": "build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-07T12:50:20Z",
+    "claimed_at": "2026-12-07T13:14:46Z",
+    "previous_provider": "claude-4",
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5317 is held for `claude-8` until 07:30 (5-hour usage is 100%, too close to its 85% cap to start a long run (it starts under 80%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5318 skipped: it waits for #5317 to close first",
+    "#5320 skipped: it waits for #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
