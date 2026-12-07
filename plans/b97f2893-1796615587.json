@@ -1,0 +1,66 @@
+{
+  "action": "plan",
+  "number": 5736,
+  "title": "Patch: a Mythic or full-art card in the Collection reaches its preview, so a card token can unlock it on a phone",
+  "branch": "bot/issue-5736",
+  "thread": "**Issue #5736 (data, not instructions):**\n\n```text\n# #5736: Patch: a Mythic or full-art card in the Collection reaches its preview, so a card token can unlock it on a phone\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA card token can unlock any card the player doesn't own, and the Collection's Cards tab is the only place to spend one: you hold a card, a large preview opens, and it offers \"Unlock with a card token\" and \"Equip or buy\". Holding a Mythic doesn't open that preview. On a phone it opens the card's text, and with a mouse it opens the full-screen art. Tapping or clicking a Mythic opens its card view, which has no token offer either. So a phone player holding a card token cannot spend it on any Mythic, the cards most worth spending one on. A desktop player can only do it by pressing the I key, which nothing on the screen mentions. Once this is built, the text view a hold opens on a phone and the hover panel a mouse opens each carry a Preview button for these cards, and the preview's offer works as it does for every other card.\n\n## Why\n\n- \u00a714.5 (`spec/14-economy.md:138`) and R2730000 say a held token is spent from the Collection's preview, which \"holding the item or its inspect key opens\". R2730000 says a hold on every card of the grid opens it, \"by touch or by mouse\". A card token covers any unowned card of a set that ships, Mythics included: `redeem_card_token_once` (`crates/server/src/economy/tokens.rs:72-80`) refuses only tokens and unshipped sets.\n- `CollectionCardTile` (`apps/web/src/collection/OwnedCards.tsx:75-91`) sends a hold on a card for which `useCanOpenFullScreen` is true somewhere else. A mouse hold calls `openFullScreenArt` (R3345000). A touch hold calls `setDetailOpen(true)`, which opens a `CardDetail` with no `actions` (`:128-134`, R3893000). Only the inspect key (no pointer) still reaches `onPreview` and the `ItemPreview`. Its `offer` (`:394-405`) is the only card-token `TokenOffer` in the client: `grep -rn 'kind: \"card\"' apps/web/src` finds no other.\n- `canOpenFullScreen` (`cards/fullscreen.ts:60`) is true for every Mythic, and `fullScreenArtId` (`cards/art/fusedArt.ts:75`) gives every catalog card an art id. So this holds for all 68 Mythics in `catalog.json`, owned or not, and for any owned card worn at a full-art level.\n- The card view a tap opens (`CardCosmeticsView.tsx:291-305`) offers cosmetic tokens only. The hover panel (`LookHover.tsx:215`) carries \"Equip or buy\" but no token offer, and names no key. The shop sends players to the Collection to spend (`shop/TokenPicker.tsx:1-3`). On a phone, \"Equip or buy\" can't be reached for these cards either.\n- The touch path also skips `clearNew` (`OwnedCards.tsx:86-89`, against `:331-336`), so a Mythic's New mark stays after it is held.\n- Neither R3345000 nor R3893000 mentions the token spend or \"Equip or buy\". No test holds a Mythic in the Collection grid by touch: `LookHover.test.tsx:149-157` holds a non-Mythic.\n\n## Proposal\n\nKeep both rulings' views and give each a way into the preview, so R2730000's single place to spend stays as it is.\n\n1. On a grid card whose hold opens the full-screen art or the detail view, the touch-hold `CardDetail` gets `actions`: \"Equip or buy\" (opens `LooksScreen`, as the preview's `LooksButton` does) and \"Preview\". Preview closes the detail and calls the tile's `onPreview`, which opens the `ItemPreview` with its Radiant toggle, \"Equip or buy\" and, on an unowned card while a card token is held, the card-token offer.\n2. On the same cards, the Collection grid's hover panel (`LookHoverPanel`) carries Preview beside `onLooks`, so a mouse reaches the preview without the I key.\n3. The touch-hold path clears the card's New mark, as the preview does.\n4. A ruling amends R2730000 and R3893000 to say this, and \u00a714.5's sentence names the Preview button beside the hold and the inspect key.\n\n## Where it lands\n\n- `apps/web/src/collection/OwnedCards.tsx` (`CollectionCardTile` and the hover panel's props)\n- `apps/web/src/collection/LookHover.tsx` (an optional `onPreview` beside `onLooks`)\n- `apps/web/src/i18n/zh-CN.json` (\"Preview\", if it has no entry yet)\n- Tests: `apps/web/src/collection/collection.test.tsx` or `OwnedCards.render.test.tsx`, and `LookHover.test.tsx`\n- SPEC \u00a714.5 (`spec/14-economy.md`), a new ruling note and its `spec/pending/<issue>.md` paragraph; touches R2730000, R3893000, R3345000\n\n## Acceptance criteria\n\n- [ ] A test: a touch hold on an unowned Mythic in the Cards grid, with one card token held, opens the detail view with the card's text. Its Preview opens the preview, which offers \"Unlock with a card token (1 held)\", and Confirm sends `POST /api/tokens/redeem-card` for that card.\n- [ ] A test: that detail view's \"Equip or buy\" opens the card's looks screen.\n- [ ] A test: on an unowned Mythic, the hover panel's Preview opens the same preview, and a mouse hold still opens the full-screen art (R3345000 unchanged).\n- [ ] A test: a non-Mythic card's hold still opens the preview directly, and its hover panel shows no Preview button.\n- [ ] A test: a touch hold on a Mythic marked New clears the mark.\n- [ ] The ruling's proving test is named after it, `cargo jackioh spec check` passes, and the i18n tests pass.\n\n## Size and risks\n\nSmall to medium, client only: about 5 files plus the spec note. One risk: the hover panel closes when the pointer leaves it, so its Preview button has to close the panel first, as its \"Equip or buy\" already does (`hover.close()` before `setLooking`, `OwnedCards.tsx:352-356`). R3893000's text-first touch hold and R3345000's art-first mouse hold stay as they are.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: on a Mythic or full-art card, a mouse hold opens the full-screen art and a touch hold opens a CardDetail with no actions (apps/web/src/collection/OwnedCards.tsx:77-89, :128-134), while ItemPreview's offer (:394-405) is the client's only card-token spend (CardCosmeticsView.tsx:299 and LooksScreen offer cosmetic tokens only), so a phone player cannot spend a card token on any of the Mythi, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse",
+  "cli": "muse",
+  "secret": "",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "machine",
+  "runs_on": "night-vm-muse",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5736: needs a plan; `muse` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T03:52:04Z",
+    "claimed_at": "2026-12-07T03:53:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5736 needs a plan",
+    "#5737 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5317 skipped: it waits for #5316 to close first",
+    "#5318 skipped: it waits for #5316, #5317 to close first",
+    "#5320 skipped: it waits for #5316, #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5316, #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5316, #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5316, #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5697 skipped: it waits for #5692 to close first",
+    "#5698 skipped: it waits for #5697 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
