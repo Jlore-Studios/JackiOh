@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 5754,
+  "title": "Patch: a hand the opponent can read, through Ground Truth or once the game ends, shows the gold waiting-pair mark to its owner alone",
+  "branch": "bot/issue-5754",
+  "thread": "**Issue #5754 (data, not instructions):**\n\n```text\n# #5754: Patch: a hand the opponent can read, through Ground Truth or once the game ends, shows the gold waiting-pair mark to its owner alone\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nDoomed Ship puts a pair of cards at the two ends of its caster's hand. When the two come to sit side by side, both turn Radiant. While they wait, the owner's hand shows a gold mark on both, and the rules say only the owner sees it. But the mark also shows whenever the opponent can read that hand: Ground Truth shows its controller the opponent's hand, and every hand is shown once the game ends. So the opponent learns which two cards are the waiting pair, for instance which of two Shockwave447s came from Doomed Ship. After this change the opponent still sees the revealed cards, but not the mark. The stakes are small and the fix is one condition.\n\n## Why\n- `crates/engine/src/view_for.rs:559-565`: `hand_card_view` adds the `meet` mark whenever `hand_order::meets_partner` finds a partner. It never checks who is looking, even though its comment says \"owner only\".\n- `view_for.rs:1482-1488`: the opponent's hand goes through the same `hand_card_view` once the game is over, or while `revealed_hand::hand_revealed_to` holds. FvH #147 and IA #191 Ground Truth turn that on (`reveals_opponents_hand`, R4592003).\n- R3558002 (`spec/rulings/R3558002.md:10`) says: \"The waiting pair wears the `meet` mark (gold) in its owner's hand view alone.\" `crates/engine/src/hand_order.rs:9` says: \"Only the owner's view marks a waiting card (R97).\" CLAUDE.md rule 7 says the client never sees hidden information.\n- The test that proves it, `r3558002_leaving_the_hand_ends_the_meeting_and_only_the_owner_sees_the_mark` (`crates/engine/tests/rules/hand_deck_fuse.rs:172`), checks only the hidden hand's count (`opponent.hand_marked == None`). No test reads a revealed hand, so nothing caught the mark once Ground Truth sent the opponent's hand through the owner's card view.\n\n## Proposal\nIn `hand_card_view`, add the `meet` mark only when the viewer holds the hand the card is in, that is, when the player `query::hand_index(state, &card.id)` returns is `viewer`. A revealed hand and a finished game's hands then show the cards without it. Add the test below. No new ruling is needed; R3558002 already says this.\n\n## Where it lands\n- `crates/engine/src/view_for.rs`: one condition.\n- `crates/engine/tests/rules/hand_deck_fuse.rs`: one test.\n- SPEC \u00a710.8 and R3558002 are unchanged.\n\n## Acceptance criteria\n- [ ] A new test `r3558002_\u2026` in `hand_deck_fuse.rs`: P1 casts Doomed Ship while P2 controls an active Ground Truth. P2's view lists P1's hand with no `meet` mark on either waiting card, and P1's view still marks both gold.\n- [ ] Once the game has ended, the same test finds no `meet` mark in either seat's view of the other's hand.\n- [ ] The engine's rules tests filtered by r3558002, the Ground Truth and Doomed Ship card tests, and `cargo jackioh spec check` all pass.\n\n## Size and risks\nSmall: one condition and one test, no ruling and no client change, since the client draws whatever marks the view sends. No risk to play: the opponent loses only a mark the rules never gave them.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fairness` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: hand_card_view adds the gold meet mark whenever meets_partner finds a pair (crates/engine/src/view_for.rs:559-565), with no check of the viewer, and the opponent's hand goes through that same function once the game ends or while Ground Truth reveals it (view_for.rs:1482-1488); R3558002 says the mark shows in its owner's hand view alone, the owner-only fields in card_view already check t, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5754: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T08:46:25Z",
+    "claimed_at": "2026-12-07T08:49:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5318 skipped: it waits for #5317 to close first",
+    "#5320 skipped: it waits for #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
