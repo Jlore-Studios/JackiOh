@@ -303,8 +303,8 @@ jobs:
 
       # Before anything writes to the checkout, as deploy-staging.yml's step of the same name; the
       # script is this workflow's commit's, since production's own may predate it.
-      - uses: docker/setup-buildx-action@v3
-      - uses: crazy-max/ghaction-github-runtime@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3
       - name: the server's image
         id: image
         env:
