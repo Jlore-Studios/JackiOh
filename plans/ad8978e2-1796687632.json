@@ -1,0 +1,120 @@
+{
+  "action": "build",
+  "number": 5825,
+  "title": "Patch: card intros with a distinct idiom per theme instead of one shared fanfare",
+  "branch": "bot/issue-5825",
+  "thread": "**Issue #5825 (data, not instructions):**\n\n```text\n# #5825: Patch: card intros with a distinct idiom per theme instead of one shared fanfare\nOpened by @MaxGoetzmann.\n\n## What it does\n\nThe owner wants the card intros, the music that plays when a Legendary or Mythic enters, redone so that **cards with different themes sound different**. Taken one at a time the intros are fine, but heard across a few games they all sound alike. At this scale **each theme having its own sound matters more than the intros all hanging together**: an AI card should sound nothing like a Felinor, and a Quickdraw nothing like a Terminus.\n\n## Why they all sound alike today\n\nThere are about 335 intros (`apps/web/scripts/music/tracks.mjs`, `INTRO_CARDS`, rendered by `pnpm --filter @jackioh/web gen:music`). Every one is built on the same skeleton, and the skeleton is what you hear:\n\n- **The same tune.** R1352 makes every intro \"the JackiOh motif, varied\": `MOTIF_CELL`'s rising 5\u20136\u20138 and its fall by step, bent by one of five `INTRO_CONTOURS`, one of a few `INTRO_CELLS` rhythms and one of the `INTRO_ANSWERS`. That makes two bars of 4/4 or three of 3/4 that always cadence on the tonic. Even the 65 hand-tuned ones mostly start with `...MOTIF_CELL`.\n- **The same wrapper.** R2722000 puts every intro inside one orchestral fanfare: a timpani roll and a cymbal roll rising into the downbeat over tremolo strings, brass doubling the tune, an orchestra hit with a crash and a timpani stroke on the downbeat, a trombone on the bass, and an ending where everything strikes the tonic over a dying timpani roll. A synth AI card and a fiddle Tavern card both arrive through that same orchestra, and this is most of the sameness.\n- **The same fallback.** About 113 of the cards carry no tag with a family (`INTRO_TAG_FAMILIES`), so they fall back to the type families (`unit`, `spell`, `field-spell`, `trap`, `field-trap`), and `unit` and `spell` are both a trumpet or horn fanfare or a celesta sparkle. Some tags that clearly have a theme get no family at all, such as `Plagiarized`, which 9 intros carry.\n- **The same frame.** Every intro runs about 3 to 5 s of tune between the same riser and the same ending. Only the key, the tempo and the instruments change, and on their own those don't make cards sound different.\n\n## What to do\n\n1. **Give each theme its own sound, not just its own instruments.** Each family (`INTRO_PALETTES`, and any new ones) gets its own way of starting and its own way of ending. Its rhythm, meter, harmony and texture change too, and so can the genre. These are starting points, not a spec:\n   - **AI / Infinite Assault:** chiptune or arpeggiator, a glitchy stutter, a bitcrushed stop instead of a held chord\n   - **Felinor:** pizzicato that sneaks along, a pounce, a cheeky little resolution\n   - **Call to Chaos:** a calliope circus out of tune, an odd meter, a ending that falls apart\n   - **Quickdraw:** a western sound: twangy guitar, a whistle, a whip crack or ricochet, a showdown chord\n   - **Pancake:** a diner jingle or a big band\n   - **Fruit:** steel drum or marimba calypso\n   - **KY:** chimes and bells, music-box gentle\n   - **CN:** Chinese-themed. A real Chinese idiom (pentatonic modes, erhu-style slides, guzheng and pipa, opera percussion), not a generic \"oriental\" clich\u00e9\n   - **Book:** baroque harpsichord counterpoint\n   - **Jlockeed / War Doctrine:** a military snare cadence, a bugle call\n   - **Terminus:** an organ drone, a cluster chord, silence as the hit\n   - **Starship:** synthwave with gated toms\n   - **Mindustrial:** industrial percussion, anvils, a machine rhythm\n   - **Drone Core:** a buzzing saw, a pulse that whines\n   - **Weapon:** a heavy trailer hit\n   - **Human / Acclaimed:** this is where the heroic orchestral fanfare belongs, and only here\n   - **Plagiarized:** a family of its own, maybe a quotation or collage idiom that borrows another family's sound on purpose\n   - **Trap and Field Trap:** a horror stab or a suspense sting\n   - **Field Spell:** an ambient swell\n   - **The stations** (tavern, edm, lofi, epic): their own genres, as they already are in-game\n2. **Retire the shared skeleton.** Drop R1352's requirement that every intro quote the JackiOh motif, and R2722000's single orchestral wrapper (riser, tutti, orchestra hit, timpani ending) as something every intro must have. A family may still use the motif, or an orchestra, when that fits its theme; none has to. Each family's form decides its own length, inside the caps below.\n3. **Give the untagged cards a theme.** None of the ~113 cards that fall back to their type should end up as a generic fanfare. Give each one a family by hand, or a `tune` of its own, chosen from what the card is: its name, its art, its text. For example, a spell that steals should sound like a heist, and one that heals like a hymn. Write the choice in the card's row, as the `tune` comments already do.\n4. **Mythic above Legendary, in the family's own sound.** A Mythic still runs longer and hits harder than every Legendary (R2722000's lengths stay), but it gets there in its family's idiom. An AI Mythic is a bigger AI cue, not a bigger orchestra.\n5. **Keep the set glint in some form**, or drop it where it blurs the families together. Decide which and write it in the ruling.\n6. **Render everything again** with `gen:music`, and commit the files and `music-manifest.json` rows.\n\n## What stays\n\n- One intro per Legendary and Mythic, tokens printed so included, with no two cards sharing one: R1352's totality and uniqueness, and `music-assets.test.ts`.\n- A Legendary's file is at most `MUSIC_INTRO_LEGENDARY_MAX_S` and a Mythic's runs from `INTRO_MYTHIC_MIN_S` to `MUSIC_INTRO_MAX_S`. Every Mythic outlasts every Legendary.\n- The same encoding, loudness normalization and fade-out. Deterministic renders, with `gen:music --check` green.\n- How the client plays them: R1350, R1351, R3332002's play sting, the bed duck and `MUSIC_INTRO_GAIN`. This issue changes what the files sound like, not when or how they play.\n- FluidR3 stays the default. A new SoundFont or sample set is allowed where a family needs a sound GM can't give (a real steel drum, an anvil, an 8-bit voice), if it is open-licensed, has its row in `assets/music/LICENSES.md`, and stays within `MUSIC_BUDGET_BYTES` (raise it with a named reason if needed).\n\n## Spec\n\nWrite a ruling in this issue's block that amends R1352 and R2722000 (and R631's line about the toolkit, if it says every track quotes the motif). It should list each family with its idiom: forces, form, how it starts and how it ends. Put its \u00a711 paragraph in `spec/pending/<N>.md`. Update the comment block above `INTRO_CARDS` in `tracks.mjs` to match.\n\n## Done when\n\n- [ ] Every intro has a family whose idiom the ruling describes. None falls back to a generic type palette without a hand-picked theme, and `Plagiarized` and every other themed tag in `INTRO_CARDS` has a family or a reason written down for why it doesn't.\n- [ ] **A check that fails if the intros become alike again** (CLAUDE.md rule 15). It is a test over the scores, not over the audio. It fails if two families share the same opening gesture, ending gesture and accompaniment style. It also fails if more than a small named share of all intros (a named constant, about 1/4) use the orchestral wrapper or quote `MOTIF_CELL`, or if a family other than the orchestral ones opens with the timpani-and-cymbal riser. The ruling's proving test is named after it.\n- [ ] Every intro is rendered again, `gen:music --check` passes, `music-assets.test.ts` passes (lengths, totality, uniqueness, budget), and `apps/web/src/audio/` tests pass.\n- [ ] The pull request description lists each family with a short description of how it sounds and two or three example card ids, so the owner can audition by family. A Legendary and a Mythic from each family are linked as rendered files on the branch.\n\n## How it's built: fullsend, nine parts\n\nThis issue is a fullsend parent: its sub-issues are its parts, built on one integration branch and reconciled here.\n\n1. **#5827, the foundation** (hard). It moves the intros into `apps/web/scripts/music/intros/`, with one module per family and one card file per family, and changes no sound. It also writes the base ruling, the score test and the sameness check.\n2. **Eight family parts** (medium), each `Blocked by #5827` and then built at the same time. Each one owns only its own families' files, which is why they can run in parallel. Builders that can't see each other's work should also drift apart, which is the point here.\n   - #5828: AI (44 intros)\n   - #5829: Mindustrial and Drone Core (23)\n   - #5830: Starship and Terminus (25)\n   - #5831: Human, Acclaimed, Jlockeed, War Doctrine and Weapon (46). The only place the orchestral fanfare stays.\n   - #5832: Quickdraw, Felinor, Pancake, Fruit and Call to Chaos (44)\n   - #5833: KY, CN, Plagiarized and Book (34)\n   - #5834: the Units with no family (about 60), each given a theme by hand\n   - #5835: the Spells, Field Spells and Traps with no family (about 65), each given a theme by hand\n3. **The reconcile, here.** It makes the sameness check green without loosening it. It renders every intro once with `pnpm --filter @jackioh/web gen:music` and commits the files and `music-manifest.json` (no part commits audio, so the manifest can't conflict). It raises `MUSIC_BUDGET_BYTES` with a reason if needed, folds the parts' rulings into a consistent set, and writes the pull request's audition list (the last \"Done when\" item).\n\nThe owner's direction, in their words: *\"while the current motifs are alright, in aggregate, it all gets very samey. I want stingers that feel different for differently themed cards. A unique theme is much preferable to consistency at this scale.\"*\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "mode": "fullsend",
+  "children": "**The sub-issues #5825 has already (data, not instructions):**\n\n```text\n- #5827 [closed] Patch: card intros moved to one module per family, with a check against sameness\n- #5828 [closed] Patch: card intros for the AI family in a style of their own\n- #5829 [closed] Patch: card intros for the Mindustrial and Drone Core families in styles of their own\n- #5830 [closed] Patch: card intros for the Starship and Terminus families in styles of their own\n- #5831 [closed] Patch: card intros for the Human, Acclaimed, Jlockeed, War Doctrine and Weapon families in styles of their own\n- #5832 [closed] Patch: card intros for the Quickdraw, Felinor, Pancake, Fruit and Call to Chaos families in styles of their own\n- #5833 [closed] Patch: card intros for the KY, CN, Plagiarized and Book families in styles of their own\n- #5834 [closed] Patch: card intros with a theme of their own for the Units no family claims\n- #5835 [closed] Patch: card intros with a theme of their own for the Spells, Field Spells and Traps no family claims\n```",
+  "builders": "me",
+  "parked": [],
+  "send_backs": [
+    {
+      "part": 5827,
+      "title": "Patch: card intros moved to one module per family, with a check against sameness",
+      "built_by": "muse-2",
+      "sent_backs": 0
+    },
+    {
+      "part": 5828,
+      "title": "Patch: card intros for the AI family in a style of their own",
+      "built_by": "claude-7",
+      "sent_backs": 0
+    },
+    {
+      "part": 5829,
+      "title": "Patch: card intros for the Mindustrial and Drone Core families in styles of their own",
+      "built_by": "claude-8",
+      "sent_backs": 0
+    },
+    {
+      "part": 5830,
+      "title": "Patch: card intros for the Starship and Terminus families in styles of their own",
+      "built_by": "claude-1",
+      "sent_backs": 0
+    },
+    {
+      "part": 5831,
+      "title": "Patch: card intros for the Human, Acclaimed, Jlockeed, War Doctrine and Weapon families in styles of their own",
+      "built_by": "muse-4",
+      "sent_backs": 0
+    },
+    {
+      "part": 5832,
+      "title": "Patch: card intros for the Quickdraw, Felinor, Pancake, Fruit and Call to Chaos families in styles of their own",
+      "built_by": "muse-1",
+      "sent_backs": 0
+    },
+    {
+      "part": 5833,
+      "title": "Patch: card intros for the KY, CN, Plagiarized and Book families in styles of their own",
+      "built_by": "muse-2",
+      "sent_backs": 0
+    },
+    {
+      "part": 5834,
+      "title": "Patch: card intros with a theme of their own for the Units no family claims",
+      "built_by": "claude-3",
+      "sent_backs": 0
+    },
+    {
+      "part": 5835,
+      "title": "Patch: card intros with a theme of their own for the Spells, Field Spells and Traps no family claims",
+      "built_by": "claude-7",
+      "sent_backs": 0
+    }
+  ],
+  "send_back_cap": 1,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-1",
+      "model": "claude-opus-5-5",
+      "effort": "xhigh",
+      "tier": "strong",
+      "self_check": false
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "claude-opus-5-5",
+      "effort": "xhigh",
+      "tier": "strong",
+      "self_check": false
+    },
+    "self_check": false
+  },
+  "routing": [],
+  "assignment": "build on `claude-1` (claude, `claude-opus-5-5`, strong); review on `claude-1` (claude, `claude-opus-5-5`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-07T23:49:45Z",
+    "claimed_at": "2026-12-07T23:54:24Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#5820 skipped: it waits for #5819 to close first",
+    "#5821 skipped: it waits for #5819, #5820 to close first"
+  ]
+}
