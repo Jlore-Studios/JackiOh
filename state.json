@@ -8249,6 +8249,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5748": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -32567,6 +32570,13 @@
         "at": "2026-12-07T06:34:31Z",
         "number": 5745,
         "title": "Patch: the AI counts no attack from a unit its own text keeps summoning sick, so an Old Grum that has not been Reborn stops reading as a lethal threat",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-07T07:29:03Z",
+        "number": 5748,
+        "title": "Patch: tapping a card, player or patch search on a phone no longer zooms the page in",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
