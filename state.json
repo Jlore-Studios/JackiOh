@@ -9727,7 +9727,16 @@
       "feedback_since": "2026-12-07T13:14:04Z",
       "issue": 5762,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "d73e14a884764b35e20f7de4b07d668995fff59f",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
