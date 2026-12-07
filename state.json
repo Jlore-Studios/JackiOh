@@ -10186,16 +10186,27 @@
       "taken_asks": []
     },
     "5818": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
       "onto": "bot/issue-5816",
+      "owner": "muse-1",
+      "owner_since": "2026-12-07T20:56:29Z",
+      "owner_why": "it plans it",
       "part_of": 5816,
       "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-07T20:10:26Z",
       "requested_by": "jgoetzmann-bot",
-      "stop_requested": false
+      "run_id": "pending:81fb6516-1796676935",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-07T20:56:29Z",
+      "stop_requested": false,
+      "taken_asks": []
     },
     "5819": {
       "failures": 0,
@@ -10455,9 +10466,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T20:36:36Z",
+    "at": "2026-12-07T20:56:29Z",
     "url": "",
-    "what": "build #5817 on muse-2"
+    "what": "plan #5818 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-07T20:44:34Z",
