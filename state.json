@@ -8283,6 +8283,13 @@
     "5745": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-07T06:46:07Z",
+        "difficulty": "hard",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Rule 2: changes the AI's evaluation (`can_swing`, `face_threat_from` in crates/ai/src/), which feeds its search decisions, and it makes one engine function public."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
