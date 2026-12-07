@@ -1,5 +1,4 @@
-// The dashboard from canned answers: each section shows what the server sent, and each button sends
-// its request as typed; the status line shows the answer, or the server's refusal word for word.
+// From canned answers: sections show what the server sent, buttons send as typed, refusals show verbatim.
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -529,7 +528,7 @@ describe("Audit", () => {
     await waitFor(() => {
       expect(fake.sent("GET", "/api/admin/audit?before_id=6")).toHaveLength(1);
     });
-    // Older continues the shown, unfiltered list: no page pairs the old cursor with the new filter.
+    // No page pairs the old cursor with the new filter.
     expect(
       fake.calls.filter((call) => call.url.includes("before_id") && call.url.includes("profile_id")),
     ).toHaveLength(0);
@@ -569,7 +568,7 @@ describe("Audit", () => {
     await act(async () => {
       resolveOlder({ body: { actions: [stale], nextBeforeId: 5 } });
     });
-    // The overtaken Older answer changes nothing: the filtered row stands alone, with no Older.
+    // The overtaken Older answer changes nothing.
     expect(screen.getAllByTestId(testids.auditRow).map((row) => row.dataset["actionId"])).toEqual(["9"]);
     expect(screen.queryByTestId(testids.auditOlder)).toBeNull();
   });

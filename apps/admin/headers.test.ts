@@ -1,6 +1,5 @@
 // @vitest-environment node
-// public/_headers, as each build fills it: a strict CSP whose only outside host is the build's own
-// Supabase project, no framing, no referrer and no indexing.
+// Each build's _headers: a CSP whose only outside host is its Supabase project; no framing, referrer or indexing.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -91,8 +90,7 @@ describe.each([
   });
 
   it("#4297 holds the dashboard Worker's 404 headers to the game site's _headers file", () => {
-    // The Worker's project has no Node types, so its test cannot read the file; this one can, and
-    // the Worker's literals are read as text (as config.test.ts reads sources elsewhere).
+    // The Worker's project has no Node types, so its literals are read as text here.
     const source = readFileSync(join(ADMIN, "worker/index.ts"), "utf8");
     const game = readFileSync(join(ADMIN, "../web/public/_headers"), "utf8");
     for (const name of [

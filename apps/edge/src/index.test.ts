@@ -1,5 +1,4 @@
-// Holds how long a request waits for a sleeping server, with the container library replaced: its
-// real class needs Cloudflare's runtime.
+// The container library is replaced: its real class needs Cloudflare's runtime.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -63,11 +62,11 @@ vi.mock("@cloudflare/containers", () => ({
 
 const COMMIT = "abc123";
 const LISTENING = new Response("from the server");
-/** The context a request gets, for a test that is not about what it leaves running. */
+/** For a test not about what a request leaves running. */
 const REQUEST_CTX = { waitUntil: vi.fn(), passThroughOnException: vi.fn() } as unknown as ExecutionContext;
-/** The context a cron run gets, for a test that is not about what the run tells people. */
+/** For a test not about what a cron run tells people. */
 const CRON_CTX = { waitUntil: vi.fn() } as unknown as ExecutionContext;
-/** #4118: the settings of most tests: the commit and nothing else. */
+/** #4118: the commit and nothing else. */
 const SETTINGS = { DEPLOYED_COMMIT: COMMIT };
 /** #4118: the settings after a secret changed. */
 const CHANGED = { DEPLOYED_COMMIT: COMMIT, DEV_PROFILE_IDS: "profile-1" };
@@ -75,10 +74,7 @@ const CHANGED = { DEPLOYED_COMMIT: COMMIT, DEV_PROFILE_IDS: "profile-1" };
 const SECRET = "postgresql://postgres:hunter2@db.example.com/postgres";
 const FINGERPRINT = await settingsFingerprint(SETTINGS);
 
-/**
- * #4118: an object's storage over a Map, which two objects can share (a restart), holding `SETTINGS`'
- * fingerprint unless given another Map.
- */
+/** #4118: storage over a Map two objects can share (a restart); holds `SETTINGS`' fingerprint by default. */
 function memoryStorage(entries = new Map<string, unknown>([[SETTINGS_FINGERPRINT_KEY, FINGERPRINT]])) {
   return {
     entries,
@@ -104,7 +100,7 @@ function serverWith(running: boolean, storage = memoryStorage()): Server {
   );
 }
 
-/** A server whose `ctx` and `env` the test sets by hand; with no `storage` of its own it gets one holding `SETTINGS`' fingerprint. */
+/** `ctx` and `env` set by hand; storage defaults to holding `SETTINGS`' fingerprint. */
 function serverWithCtx(ctx: unknown, env: unknown): Server {
   return new Server(
     { storage: memoryStorage(), ...(ctx as Record<string, unknown>) } as unknown as ConstructorParameters<typeof Server>[0],
@@ -431,7 +427,7 @@ describe("the image check on the first request", () => {
         vi.advanceTimersByTime(IMAGE_CHECK_RETRY_MS * 3);
         await server.fetch(request());
 
-        // Nothing was running to be on an older image, and what the first request started is the deployed one.
+        // Nothing was running, and the first request started the deployed image.
         expect(library.startAndWaitForPorts).toHaveBeenCalledOnce();
         expect(library.containerFetch).not.toHaveBeenCalled();
       } finally {
@@ -454,7 +450,7 @@ describe("the image check on the first request", () => {
       const second = server.fetch(request());
       await new Promise((resolve) => setTimeout(resolve, 0));
 
-      // Neither reaches the server while the check is out, and the second starts no check of its own.
+      // Neither reaches the server mid-check, and the second starts no check.
       expect(library.containerFetch).toHaveBeenCalledOnce();
       expect(library.fetch).not.toHaveBeenCalled();
       answer(new Response(null, { headers: { "x-deployed-commit": COMMIT } }));
@@ -474,7 +470,7 @@ describe("the image check on the first request", () => {
           container.running = false;
           return Promise.resolve();
         });
-        // The request then starts the deployed image's server, so a second check would find one to ask.
+        // A second check would now find a server to ask.
         library.startAndWaitForPorts.mockImplementation(() => {
           container.running = true;
           return Promise.resolve();
@@ -497,7 +493,7 @@ describe("the image check on the first request", () => {
 
 /** #4118: a redeploy that names the same commit but other settings restarts a running server. */
 describe("#4118 the settings check on the first request", () => {
-  /** A running container whose `stop` takes it down and whose start brings it back, as the library's would. */
+  /** `stop` takes it down and start brings it back, as the library's would. */
   function runningContainer(running = true) {
     const container = { running };
     library.stop.mockImplementation(() => {
@@ -536,13 +532,13 @@ describe("#4118 the settings check on the first request", () => {
   });
 
   it("waits RETIRE_WAIT_MS for it, then destroys it", async () => {
-    // `setImmediate` stays real: the fingerprint's digest settles on the event loop, which a fake clock does not drive.
+    // `setImmediate` stays real: the digest settles on the event loop, which a fake clock does not drive.
     vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
     try {
       resetLibrary();
       vi.spyOn(console, "warn").mockImplementation(() => undefined);
       const storage = memoryStorage();
-      // Waits for the stop itself, not a count of event-loop turns: on a busy runner the digest can take more.
+      // Waits for the stop, not a count of turns: on a busy runner the digest can take more.
       const stopped = new Promise<void>((resolve) => {
         library.stop.mockImplementation(() => {
           resolve();
@@ -587,7 +583,7 @@ describe("#4118 the settings check on the first request", () => {
     expect(storage.entries.get(SETTINGS_FINGERPRINT_KEY)).toBe(FINGERPRINT);
     expect(library.containerFetch).not.toHaveBeenCalled();
 
-    // A restart of the object: the same storage and settings, and the server the first one started.
+    // A restart of the object: same storage, settings and server.
     expect(await serverWithCtx({ container, storage }, SETTINGS).fetch(request())).toBe(LISTENING);
 
     expect(library.containerFetch).toHaveBeenCalledOnce();
@@ -617,7 +613,7 @@ describe("#4118 the settings check on the first request", () => {
     expect(library.stop).toHaveBeenCalledOnce();
     expect(storage.entries.get(SETTINGS_FINGERPRINT_KEY)).toBe(FINGERPRINT);
 
-    // The server the request started is on the deployed commit: a new object on this storage leaves it.
+    // The started server is on the deployed commit: a new object leaves it.
     library.containerFetch.mockResolvedValue(new Response(null, { headers: { "x-deployed-commit": COMMIT } }));
     await serverWithCtx({ container, storage }, SETTINGS).fetch(request());
 
@@ -939,7 +935,7 @@ describe("R4691000 the hourly sweep wakes a sleeping server only once one is due
   const NOW = 1_800_000_000_000;
   const HOUR_MS = 3_600_000;
 
-  /** A storage holding `SETTINGS`' fingerprint and, when given, the time the server last said a sweep is due. */
+  /** `SETTINGS`' fingerprint and, when given, the kept due time. */
   function keeping(at?: number | null) {
     const storage = memoryStorage();
     if (at !== undefined) storage.entries.set(DAILY_NEXT_DUE_KEY, { at });
@@ -1068,7 +1064,7 @@ describe("R4691000 the hourly sweep wakes a sleeping server only once one is due
   });
 });
 
-/** What a request or a cron run tells people (#3618), with the alert's two services faked (network.fake.ts). */
+/** #3618, with the alert's services faked (network.fake.ts). */
 describe("#3618 server.unreachable", () => {
   const T0 = Date.parse("2026-11-15T03:00:00Z");
   const TITLE = "Patch: alert server.unreachable on jackioh.com";
@@ -1082,7 +1078,7 @@ describe("#3618 server.unreachable", () => {
 
   let network: FakeNetwork;
 
-  /** A Server over a Map-backed storage, which several can share (a restart), and the promises it gave `waitUntil`. */
+  /** Map-backed storage several can share (a restart), and the promises given `waitUntil`. */
   function alerting(env: Record<string, string> = ENV, storage = new Map<string, unknown>()) {
     const waiting: Promise<unknown>[] = [];
     const ctx = {
@@ -1323,7 +1319,7 @@ describe("#3618 server.unreachable", () => {
       const env = {
         SERVER: {
           idFromName: vi.fn((name: string) => name),
-          // R4691000: the hourly sweep goes through the object's `sweepDaily`, which answers the sweep's status.
+          // R4691000: the hourly sweep goes through `sweepDaily`.
           get: vi.fn((_id: string) => ({ fetch, tellUnreachable, sweepDaily: async () => (await fetch()).status })),
         },
       } as unknown as Env;
@@ -1388,7 +1384,7 @@ describe("#3618 server.unreachable", () => {
     });
 
     it("tells people through the object the request path uses, so the two share one window", async () => {
-      // The stub the cron holds is the Durable Object: its `tellUnreachable` is the method a request calls.
+      // The cron's stub is the Durable Object itself.
       const handle = alerting();
       const { env, waitUntil, ctx } = cronEnv(() => Promise.resolve(new Response("no", { status: 500 })));
       (env.SERVER.get as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
@@ -1411,7 +1407,7 @@ describe("#3183 the engine's compressed module", () => {
   it("is served from the web build's files with its Content-Encoding, and never wakes the server", async () => {
     const assets = { fetch: vi.fn(() => Promise.resolve(new Response("stored brotli bytes"))) };
     const env = { ASSETS: assets, SERVER: { idFromName: vi.fn(), get: vi.fn() } };
-    // An incoming request carries Cloudflare's `cf` facts, which a test's own Request has none of.
+    // A real request carries Cloudflare's `cf`; a test's has none.
     const path = new Request("https://jackioh.com/assets/jackioh_wasm_bg.wasm-BIXTgzSO.br") as Parameters<typeof worker.fetch>[0];
     const served = await worker.fetch(path, env as unknown as Env, REQUEST_CTX);
     expect(assets.fetch).toHaveBeenCalledWith(path);

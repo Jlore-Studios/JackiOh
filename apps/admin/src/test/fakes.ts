@@ -6,13 +6,12 @@ export type Call = { method: string; url: string; headers: Record<string, string
 
 export type Reply = { status?: number; body?: unknown };
 
-/** A route's answer, fixed or worked out from the call; `"never"` leaves the request hanging. */
+/** `"never"` leaves the request hanging. */
 export type Route = Reply | ((call: Call) => Reply | Promise<Reply>) | "never";
 
 export type FakeFetch = {
   calls: Call[];
   routes: Record<string, Route>;
-  /** The calls made to `method url`. */
   sent: (method: string, url: string) => Call[];
 };
 
@@ -61,7 +60,6 @@ export function jwt(claims: Record<string, unknown>): string {
   return `${part({ alg: "HS256", typ: "JWT" })}.${part(claims)}.signature`;
 }
 
-/** A provider token answer. */
 export function tokens(accessToken: string, refreshToken: string, expiresIn = 3600): Reply {
   return { body: { access_token: accessToken, refresh_token: refreshToken, expires_in: expiresIn, token_type: "bearer" } };
 }

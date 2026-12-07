@@ -1,6 +1,5 @@
-// apps/admin/.env.production and .env.staging ship to every browser that loads the dashboard, so each
-// holds only the two public Supabase settings, and the same project as the web's build of its
-// environment: the server checks every token against that project (wrangler.jsonc's SUPABASE_URL).
+// .env.production and .env.staging ship to every browser, so each holds only the two public Supabase
+// settings, and the web's project: the server checks every token against it (wrangler.jsonc's SUPABASE_URL).
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -13,7 +12,7 @@ const WEB = join(ADMIN, "../web");
 
 const KEYS = ["VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY"];
 
-/** What a secret looks like: Supabase's secret key, a service role, a database URL, a key file, Google's client secret. */
+/** Supabase secret key, service role, database URL, key file, Google client secret. */
 const SECRET = /sb_secret_|service_role|postgres(ql)?:\/\/|-----BEGIN|GOCSPX-/u;
 
 function entries(file: string): [string, string][] {
