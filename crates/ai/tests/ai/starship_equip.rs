@@ -345,24 +345,42 @@ fn r5156000_a_grown_shipyard_keeps_its_prices_after_one_more_fuse() {
     let again = s.state().clone();
     let twice = fused_yard(&again);
     assert!(twice.def_id != once.def_id, "a second piece fused in");
+    // Read through its hull, the twice-fused yard reads what the same entries keyed by its new name give.
+    let mut exact = prices.clone();
+    for entry in &mut exact.turn_hooks {
+        if entry.def_id == once.def_id {
+            entry.def_id.clone_from(&twice.def_id);
+        }
+    }
+    for entry in &mut exact.activations {
+        if entry.def_id == once.def_id {
+            entry.def_id.clone_from(&twice.def_id);
+        }
+    }
     let gained = priced_gain(&again, &prices);
+    assert!(gained > 0.0, "it keeps its prices: {gained}");
     assert!(
-        (gained - (AI_EVAL.turn_hook * fuse + AI_EVAL.activation * launch)).abs() < 1e-9,
-        "{gained} against {fuse} and {launch}"
+        (gained - priced_gain(&again, &exact)).abs() < 1e-9,
+        "{gained} against {}",
+        priced_gain(&again, &exact)
     );
 }
 
 #[test]
 fn r5156000_the_ai_plays_a_shipyard_on_a_quiet_turn() {
-    // 4 mana, a quiet board, and beside the shipyard only a (1) 1/1: once its fuse and launch survive the
-    // reply's turn start, the shipyard is the better use of the turn.
+    // 4 mana, a quiet board, and beside the shipyard only a (2) 2/2. The AI's four Vanillas leave one lane
+    // open, so each play is one first action and both reach the reply (`shortlist_lines`), where the
+    // shipyard has fused a piece in: with its fuse and launch still read, it is the better use of the turn.
     register_cards();
+    let field: Vec<Value> = (1..=4)
+        .map(|lane| json!({ "def": VANILLA, "lane": lane }))
+        .collect();
     let s = scenario(json!({
         "seed": "ai-r5156000-decide",
         "active": AI,
         "turn": 9,
-        "p1": { "hand": [SHIPYARD, "stand-in (1) 1/1"], "mana": 4, "library": LIBRARY },
-        "p2": { "hand": [VANILLA], "library": LIBRARY },
+        "p1": { "hand": [SHIPYARD, "stand-in (2) 2/2"], "mana": 4, "library": LIBRARY, "field": field },
+        "p2": { "hand": [VANILLA], "library": LIBRARY, "field": [VANILLA] },
     }));
     let yard = s.card(SHIPYARD).id.clone();
     for budget in [AI_GATE_BUDGET, AI_BUDGET] {
