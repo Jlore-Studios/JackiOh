@@ -76,7 +76,8 @@ describe("R3734000 the Cosmetics tab's browse", () => {
 });
 
 describe("R3734000 the Cosmetics search folds case, accents and apostrophes (#5856)", () => {
-  const ARTS = accountTiles("fullArt", () => false);
+  /** The full arts as tiles: their names carry the straight apostrophe a phone never types. */
+  const ARTS = COSMETICS.filter((cosmetic) => cosmetic.kind === "fullArt").map((cosmetic) => ({ cosmetic, owned: false }));
   const PAPAYA = "full-art-kys-papaya";
   const found = (search: string): string[] =>
     browseTiles(ARTS, { ...DEFAULT_COSMETICS_BROWSE, search }).map((tile) => tile.cosmetic.id);
