@@ -546,54 +546,6 @@
   "halt": {},
   "halted": false,
   "handled": {
-    "c:7236655415": {
-      "at": "2026-11-28T08:33:18Z",
-      "lines": [
-        "/harness build --force"
-      ]
-    },
-    "c:7242161831": {
-      "at": "2026-11-28T16:20:51Z",
-      "lines": [
-        "Approve"
-      ]
-    },
-    "c:7242169153": {
-      "at": "2026-11-28T16:20:56Z",
-      "lines": [
-        "Approve"
-      ]
-    },
-    "c:7242178579": {
-      "at": "2026-11-28T16:21:49Z",
-      "lines": [
-        "Approve"
-      ]
-    },
-    "c:7242207739": {
-      "at": "2026-11-28T16:23:50Z",
-      "lines": [
-        "Approve"
-      ]
-    },
-    "c:7246390563": {
-      "at": "2026-11-28T21:57:34Z",
-      "lines": [
-        "approve"
-      ]
-    },
-    "c:7259893499": {
-      "at": "2026-11-29T17:42:08Z",
-      "lines": [
-        "Approve"
-      ]
-    },
-    "c:7290883167": {
-      "at": "2026-11-30T20:25:25Z",
-      "lines": [
-        "/harness build The plan is fully built on bot/issue-5189 (run 4's notes: every suite green after the c090 pin fix). Both runs since died when the hosted runner lost communication (memory or CPU starvation), so: merge main, verify with the targeted subsets one at a time in the foreground, run clippy and the workspace suite at most once each and never side by side or in the background, then open the pull request. The handoff above has the list."
-      ]
-    },
     "c:7354690234": {
       "at": "2026-12-02T18:30:35Z",
       "lines": [
@@ -604,6 +556,12 @@
       "at": "2026-12-03T06:15:06Z",
       "lines": [
         "(named the bot)"
+      ]
+    },
+    "c:7470489516": {
+      "at": "2026-12-07T03:08:46Z",
+      "lines": [
+        "/harness handoff human"
       ]
     }
   },
