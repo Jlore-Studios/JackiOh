@@ -3,12 +3,23 @@ package providers
 // The private stand-ins for Python's behaviour, against answers taken from Python 3.13.
 
 import (
+	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 	_ "time/tzdata"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 )
+
+// TestMain reads zones from the tzdata this Go toolchain ships, not the host's: the answers here
+// are Python's under the tzdata of their day, and a host's newer copy moves a zone whose rules
+// changed since (America/Havana on ubuntu-26.04's 20261129 runner image).
+func TestMain(m *testing.M) {
+	os.Setenv("ZONEINFO", filepath.Join(runtime.GOROOT(), "lib", "time", "zoneinfo.zip"))
+	os.Exit(m.Run())
+}
 
 func TestLocalTimeIsFoldZero(t *testing.T) {
 	// datetime(y, m, d, h, mi, tzinfo=ZoneInfo(zone)).astimezone(timezone.utc). Go's time.Date

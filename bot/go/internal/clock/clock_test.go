@@ -3,12 +3,22 @@ package clock
 import (
 	"fmt"
 	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 	_ "time/tzdata"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
+
+// TestMain reads zones from the tzdata this Go toolchain ships, not the host's: the answers here
+// are Python's under the tzdata of their day, and a host's newer copy moves a zone whose rules
+// changed since (America/Havana on ubuntu-26.04's 20261129 runner image).
+func TestMain(m *testing.M) {
+	os.Setenv("ZONEINFO", filepath.Join(runtime.GOROOT(), "lib", "time", "zoneinfo.zip"))
+	os.Exit(m.Run())
+}
 
 // testdata.json holds what Python 3.13 answered for each case (bot/harness/clock.py).
 func load(t *testing.T) *pyjson.Object {

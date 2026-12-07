@@ -136,7 +136,10 @@ so the root is the first directory, from the working directory up, that holds
 `.harness/config.json`; the workflows keep `working-directory: bot`. The prompts in `bot/prompts/`
 are read from disk at run time as before, rather than embedded: `go:embed` cannot reach above
 the module, and reading them keeps a prompt change a text change with no rebuild. Time zones load
-from the embedded `time/tzdata`, so a runner without a zone database behaves the same.
+from the embedded `time/tzdata`, so a runner without a zone database behaves the same. The tests
+held to Python's answers (`clock`'s, and `providers`' stand-ins) read the Go toolchain's own copy,
+`lib/time/zoneinfo.zip`, through `ZONEINFO` in their `TestMain`: a host's newer tzdata moved
+America/Havana under them (ubuntu-26.04's 20261129 image).
 
 ### One binary per commit, cached, for every runner
 
