@@ -4,7 +4,9 @@
 //! `tests/store/migrations_pinned.rs` proves each is in [`MIGRATIONS`] and unchanged.
 
 use anyhow::{anyhow, bail};
-use sqlx::{Connection, PgConnection, Postgres, Transaction};
+use sqlx::{AssertSqlSafe, Connection, PgConnection, Postgres, Transaction};
+
+use crate::seal::{self, EngineKeys, KeyId, sealed_key_id};
 
 /// Every migration, `(filename, contents)`, sorted. A new one also adds its checksum to
 /// `tests/store/migrations_pinned.rs`.
@@ -434,6 +436,14 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0107_card_rollups.sql",
         include_str!("../../migrations/0107_card_rollups.sql"),
     ),
+    (
+        "0108_sealed_engine_secrets.sql",
+        include_str!("../../migrations/0108_sealed_engine_secrets.sql"),
+    ),
+    (
+        "0109_drop_plain_engine_secrets.sql",
+        include_str!("../../migrations/0109_drop_plain_engine_secrets.sql"),
+    ),
 ];
 
 /// The runner's advisory lock, so two deploys cannot interleave. Taken per transaction, never per session:
@@ -525,14 +535,166 @@ async fn locked(client: &mut PgConnection) -> anyhow::Result<Transaction<'_, Pos
     Ok(tx)
 }
 
-/// Applies every pending migration; answers the files applied, in order.
-pub async fn migrate(connection_string: &str) -> anyhow::Result<Vec<String>> {
+// #5717: a game's seed and checkpoints, sealed at rest (`seal.rs`)
+
+/// R5717002: in this file's transaction and before its statements, the runner seals every plain value into
+/// 0108's columns (`seal_plain_rows`); the file then drops the plain columns.
+pub const SEAL_BEFORE: &str = "0109_drop_plain_engine_secrets.sql";
+
+/// A sealed column: its table, the column holding the match id, the column, and the associated data
+/// `seal.rs` seals it for.
+struct Sealed {
+    table: &'static str,
+    id: &'static str,
+    column: &'static str,
+    aad: &'static str,
+}
+
+/// Every sealed column, as named once 0109 has run.
+const SEALED: [Sealed; 4] = [
+    Sealed {
+        table: "public.matches",
+        id: "id",
+        column: "seed",
+        aad: seal::MATCH_SEED,
+    },
+    Sealed {
+        table: "public.duos_matches",
+        id: "id",
+        column: "seed",
+        aad: seal::DUOS_MATCH_SEED,
+    },
+    Sealed {
+        table: "public.match_checkpoints",
+        id: "match_id",
+        column: "body",
+        aad: seal::MATCH_CHECKPOINT,
+    },
+    Sealed {
+        table: "public.duos_match_checkpoints",
+        id: "match_id",
+        column: "body",
+        aad: seal::DUOS_MATCH_CHECKPOINT,
+    },
+];
+
+async fn sql_rows(
+    tx: &mut Transaction<'_, Postgres>,
+    sql: String,
+    key: Option<&[u8]>,
+) -> anyhow::Result<Vec<(String, Vec<u8>)>> {
+    sqlx::query_as(AssertSqlSafe(sql))
+        .bind(key)
+        .fetch_all(&mut **tx)
+        .await
+        .map_err(|e| anyhow!(error_message(&e)))
+}
+
+/// R5717002: 0108's empty columns filled with each row's plain value sealed under the current key. Needs the
+/// key only when a row is there to seal, so a new database migrates without it.
+pub async fn seal_plain_rows(tx: &mut Transaction<'_, Postgres>, keys: &EngineKeys) -> anyhow::Result<()> {
+    for place in &SEALED {
+        let (table, id, plain) = (place.table, place.id, place.column);
+        let rows: Vec<(String, String)> = sqlx::query_as(AssertSqlSafe(format!(
+            "select {id}::text, {plain} from {table} where {plain}_sealed is null"
+        )))
+        .fetch_all(&mut **tx)
+        .await
+        .map_err(|e| anyhow!(error_message(&e)))?;
+        let mut ids = Vec::with_capacity(rows.len());
+        let mut sealed = Vec::with_capacity(rows.len());
+        for (match_id, value) in rows {
+            sealed.push(
+                keys.seal_text(place.aad, &match_id, &value)
+                    .map_err(|e| anyhow!("{SEAL_BEFORE}: {e}"))?,
+            );
+            ids.push(match_id);
+        }
+        write_sealed(tx, place, &format!("{plain}_sealed"), &ids, &sealed).await?;
+    }
+    Ok(())
+}
+
+async fn write_sealed(
+    tx: &mut Transaction<'_, Postgres>,
+    place: &Sealed,
+    column: &str,
+    ids: &[String],
+    sealed: &[Vec<u8>],
+) -> anyhow::Result<()> {
+    let (table, id) = (place.table, place.id);
+    sqlx::query(AssertSqlSafe(format!(
+        "update {table} t set {column} = u.sealed
+           from unnest($1::uuid[], $2::bytea[]) as u(id, sealed)
+          where t.{id} = u.id"
+    )))
+    .bind(ids)
+    .bind(sealed)
+    .execute(&mut **tx)
+    .await
+    .map_err(|e| anyhow!(error_message(&e)))?;
+    Ok(())
+}
+
+fn hex(id: &[u8]) -> String {
+    id.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// R5717001, on every boot once every file has run: refuses while a stored value names a key this server
+/// does not hold, then re-seals under the current key each value an old key sealed, so the old key can be
+/// dropped from `ENGINE_SECRET_KEYS_OLD` once a boot has done it.
+pub async fn check_sealing_keys(tx: &mut Transaction<'_, Postgres>, keys: &EngineKeys) -> anyhow::Result<()> {
+    let current = keys.current_id();
+    for place in &SEALED {
+        let (table, id, column) = (place.table, place.id, place.column);
+        let named: Vec<Vec<u8>> = sqlx::query_scalar(AssertSqlSafe(format!(
+            "select distinct substring({column} from 1 for {width}) from {table} where length({column}) > 0",
+            width = crate::config::SEALED_KEY_ID_BYTES
+        )))
+        .fetch_all(&mut **tx)
+        .await
+        .map_err(|e| anyhow!(error_message(&e)))?;
+        let named: Vec<KeyId> = named.iter().filter_map(|prefix| sealed_key_id(prefix)).collect();
+        if let Some(missing) = named.iter().find(|named| !keys.holds(named)) {
+            bail!(
+                "{table}.{column} holds values sealed under key {}, which neither ENGINE_SECRET_KEY nor ENGINE_SECRET_KEYS_OLD holds: put that key back (in ENGINE_SECRET_KEYS_OLD once it is not the current one) before this server starts (#5717)",
+                hex(missing)
+            );
+        }
+        if named.iter().all(|named| Some(*named) == current) {
+            continue;
+        }
+        let stale = sql_rows(
+            tx,
+            format!(
+                "select {id}::text, {column} from {table}
+                  where length({column}) > 0 and substring({column} from 1 for {width}) <> $1",
+                width = crate::config::SEALED_KEY_ID_BYTES
+            ),
+            current.as_ref().map(|id| &id[..]),
+        )
+        .await?;
+        let mut ids = Vec::with_capacity(stale.len());
+        let mut sealed = Vec::with_capacity(stale.len());
+        for (match_id, value) in stale {
+            let plain = keys.open(place.aad, &match_id, &value).map_err(|e| anyhow!(e))?;
+            sealed.push(keys.seal(place.aad, &match_id, &plain).map_err(|e| anyhow!(e))?);
+            ids.push(match_id);
+        }
+        write_sealed(tx, place, column, &ids, &sealed).await?;
+    }
+    Ok(())
+}
+
+/// Applies every pending migration, sealing what 0109 needs sealed (R5717002), then checks and rotates the
+/// sealing keys (`check_sealing_keys`); answers the files applied, in order.
+pub async fn migrate(connection_string: &str, keys: &EngineKeys) -> anyhow::Result<Vec<String>> {
     let mut client = PgConnection::connect(connection_string)
         .await
         .map_err(|e| anyhow!(error_message(&e)))?;
     let mut applied: Vec<String> = Vec::new();
 
-    let result = run_migrations(&mut client, &mut applied).await;
+    let result = run_migrations(&mut client, keys, &mut applied).await;
     // Closes whether or not a file failed.
     let _ = client.close().await;
     result?;
@@ -541,26 +703,31 @@ pub async fn migrate(connection_string: &str) -> anyhow::Result<Vec<String>> {
 }
 
 /// The ledger read in one locked transaction, then one per pending or edited file.
-async fn run_migrations(client: &mut PgConnection, applied: &mut Vec<String>) -> anyhow::Result<()> {
+async fn run_migrations(
+    client: &mut PgConnection,
+    keys: &EngineKeys,
+    applied: &mut Vec<String>,
+) -> anyhow::Result<()> {
     // Fast path: a boot with nothing new reads the ledger once. Under the lock no runner is mid-file, and
     // a file's row is inserted with its SQL, so a file in this read has landed; a pending or edited one
     // falls to the loop, the only path that applies. Read inside the transaction: a lone statement over
     // sqlx's prepared protocol commits twice, and a wake's cost is round trips.
-    let ledger: Vec<(String, String)> = {
+    {
         let mut tx = locked(client).await?;
         sqlx::raw_sql(LEDGER)
             .execute(&mut *tx)
             .await
             .map_err(|e| anyhow!(error_message(&e)))?;
-        let ledger = sqlx::query_as("select filename, checksum from app.migrations")
+        let ledger: Vec<(String, String)> = sqlx::query_as("select filename, checksum from app.migrations")
             .fetch_all(&mut *tx)
             .await
             .map_err(|e| anyhow!(error_message(&e)))?;
+        if fully_applied(&ledger) {
+            check_sealing_keys(&mut tx, keys).await?;
+            tx.commit().await.map_err(|e| anyhow!(error_message(&e)))?;
+            return Ok(());
+        }
         tx.commit().await.map_err(|e| anyhow!(error_message(&e)))?;
-        ledger
-    };
-    if fully_applied(&ledger) {
-        return Ok(());
     }
 
     for (filename, sql) in list_migrations() {
@@ -585,6 +752,9 @@ async fn run_migrations(client: &mut PgConnection, applied: &mut Vec<String>) ->
             tx.commit().await.map_err(|e| anyhow!(error_message(&e)))?;
             continue;
         }
+        if filename == SEAL_BEFORE {
+            seal_plain_rows(&mut tx, keys).await?;
+        }
         if let Err(error) = sqlx::raw_sql(sql).execute(&mut *tx).await {
             bail!("{filename} failed: {}", error_message(&error));
         }
@@ -598,10 +768,14 @@ async fn run_migrations(client: &mut PgConnection, applied: &mut Vec<String>) ->
 
         applied.push(filename.to_string());
     }
+    let mut tx = locked(client).await?;
+    check_sealing_keys(&mut tx, keys).await?;
+    tx.commit().await.map_err(|e| anyhow!(error_message(&e)))?;
     Ok(())
 }
 
-/// `jackioh-server migrate`, and the first step of `release`. The arguments are unused.
+/// `jackioh-server migrate`, and the first step of `release`, with `ENGINE_SECRET_KEY` and
+/// `ENGINE_SECRET_KEYS_OLD` (#5717). The arguments are unused.
 pub async fn run(_args: Vec<String>) -> anyhow::Result<()> {
     let connection_string = std::env::var("DATABASE_URL").unwrap_or_default();
     if connection_string.is_empty() {
@@ -611,7 +785,7 @@ pub async fn run(_args: Vec<String>) -> anyhow::Result<()> {
         );
     }
 
-    let applied = migrate(&connection_string).await?;
+    let applied = migrate(&connection_string, &*crate::cli::engine_keys()?).await?;
     if applied.is_empty() {
         println!("migrate: nothing to do, the database is up to date");
         return Ok(());

@@ -62,7 +62,7 @@ pub async fn start_season(
     Ok(opened)
 }
 
-async fn connect(connection_string: &str) -> anyhow::Result<Db> {
+async fn connect(connection_string: &str, keys: crate::seal::EngineKeys) -> anyhow::Result<Db> {
     assert_postgres_url(connection_string)?;
     let pool = sqlx::postgres::PgPoolOptions::new()
         .max_connections(10)
@@ -70,14 +70,14 @@ async fn connect(connection_string: &str) -> anyhow::Result<Db> {
         .acquire_timeout(Duration::from_secs(10))
         .connect(connection_string)
         .await?;
-    Ok(Db::Pg(pool))
+    Ok(Db::Pg(pool, std::sync::Arc::new(keys)))
 }
 
 pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
     let options = parse_season_start_args(&args)?;
     let source: IndexMap<String, String> = std::env::vars().collect();
     let env = crate::env::load_env(&source).map_err(|e| anyhow!("{e}"))?;
-    let store = connect(&env.database_url).await?;
+    let store = connect(&env.database_url, env.engine_keys.clone()).await?;
 
     // The newest patch's version is compiled into the binary (docs/v0.3.0/SURFACE.md §11.3).
     let deps = SeasonDeps {
@@ -85,7 +85,7 @@ pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
     };
     let result = start_season(&store, &deps, options).await;
 
-    if let Db::Pg(pool) = &store {
+    if let Db::Pg(pool, _) = &store {
         pool.close().await;
     }
     let opened = result?;

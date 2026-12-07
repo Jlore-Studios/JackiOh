@@ -168,7 +168,7 @@ async fn grants_for(db: &Db, profile_id: &str) -> Vec<Value> {
             .iter()
             .map(to_json)
             .collect(),
-        Db::Pg(_) => panic!("the API tests run on the fake store"),
+        Db::Pg(..) => panic!("the API tests run on the fake store"),
     }
 }
 
@@ -1050,7 +1050,7 @@ mod r143_the_optional_seed {
                 .iter()
                 .map(|row| row.seed.clone())
                 .collect(),
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
     }
 

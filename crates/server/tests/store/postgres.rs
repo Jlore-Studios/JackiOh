@@ -174,7 +174,7 @@ async fn setup() -> Option<Ctx> {
         .connect(&url)
         .await
         .expect("the store's pool");
-    let db = Db::Pg(pool.clone());
+    let db = Db::Pg(pool.clone(), super::test_only_engine_keys());
     Some(Ctx { url, admin, pool, db })
 }
 
@@ -698,7 +698,7 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
         let Some(ctx) = setup().await else { return };
         let profile_id = ctx.active_profile().await;
         let racing_pool = ctx.racing(6).await;
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         upsert(&racing, deck(&profile_id, json!({})), 3)
             .await
             .expect("the first create");
@@ -732,7 +732,7 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
         let Some(ctx) = setup().await else { return };
         let profile_id = ctx.active_profile().await;
         let racing_pool = ctx.racing(2).await;
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let draft = deck(&profile_id, json!({}));
         let (first, second) = tokio::join!(
             upsert(&racing, draft.clone(), 10),
@@ -1246,7 +1246,7 @@ mod concurrency {
             racing_pool.acquire().await.expect("a second racing connection"),
         );
         drop(warm);
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let outcomes = join_all(vec![
             replace(&racing, &profile_id, held[0], now),
             replace(&racing, &profile_id, held[1], now),
@@ -1293,7 +1293,7 @@ mod concurrency {
             racing_pool.acquire().await.expect("a second racing connection"),
         );
         drop(warm);
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let held = join_all(vec![
             top_up(&racing, &profile_id, now),
             top_up(&racing, &profile_id, now),
@@ -1333,7 +1333,7 @@ mod concurrency {
 
         // Two connections, so the two claims really overlap.
         let racing_pool = ctx.racing(2).await;
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let results = join_all(vec![
             claim_room(&racing, "ABC234", &a, uuid(), now),
             claim_room(&racing, "ABC234", &b, uuid(), now),
@@ -1370,7 +1370,7 @@ mod concurrency {
         let (ta, tb) = (must(ids.first(), "ticket a"), must(ids.get(1), "ticket b"));
 
         let racing_pool = ctx.racing(2).await;
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let won = join_all(vec![
             claim_pair(&racing, ta, tb, uuid()),
             claim_pair(&racing, ta, tb, uuid()),
@@ -1392,7 +1392,7 @@ mod concurrency {
         let code_id = code["id"].as_str().unwrap_or_default().to_string();
 
         let racing_pool = ctx.racing(2).await;
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let claims = join_all(vec![claim_code(&racing, &code_id), claim_code(&racing, &code_id)]).await;
         racing_pool.close().await;
         assert_eq!(claims.iter().filter(|claimed| **claimed).count(), 1);
@@ -1441,7 +1441,7 @@ mod concurrency {
         let (me, you) = (ctx.active_profile().await, ctx.active_profile().await);
 
         let racing_pool = ctx.racing(2).await;
-        let racing = Db::Pg(racing_pool.clone());
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let mut first = racing
             .begin(Some(me.as_str()))
             .await
@@ -1702,7 +1702,12 @@ mod migrate_on_a_wake {
 
         let mut every_file: Vec<String> = MIGRATIONS.iter().map(|(name, _)| name.to_string()).collect();
         every_file.sort();
-        assert_eq!(migrate(&probe_url).await.expect("a first migrate"), every_file);
+        assert_eq!(
+            migrate(&probe_url, &jackioh_server::seal::EngineKeys::default())
+                .await
+                .expect("a first migrate"),
+            every_file
+        );
 
         // A connection's own cost, then a second run with nothing pending: at most two more.
         let before = commits(&admin).await;
@@ -1715,7 +1720,9 @@ mod migrate_on_a_wake {
         let after_connection = commits(&admin).await;
         let opening = after_connection - before;
         assert_eq!(
-            migrate(&probe_url).await.expect("a second migrate"),
+            migrate(&probe_url, &jackioh_server::seal::EngineKeys::default())
+                .await
+                .expect("a second migrate"),
             Vec::<String>::new(),
             "nothing is pending"
         );
@@ -1733,7 +1740,7 @@ mod migrate_on_a_wake {
             .expect("the probe connection");
         set_checksum(&mut probe, REWRITTEN_FILE, rewritten(REWRITTEN_FILE)[0]).await;
         assert_eq!(
-            migrate(&probe_url)
+            migrate(&probe_url, &jackioh_server::seal::EngineKeys::default())
                 .await
                 .expect("a migrate over a rewritten file"),
             Vec::<String>::new()
@@ -1753,7 +1760,8 @@ mod migrate_on_a_wake {
             .execute(&mut *lock)
             .await
             .expect("the holder takes the lock");
-        let mut waiting = Box::pin(migrate(&probe_url));
+        let no_key = jackioh_server::seal::EngineKeys::default();
+        let mut waiting = Box::pin(migrate(&probe_url, &no_key));
         assert!(
             tokio::time::timeout(Duration::from_millis(500), &mut waiting)
                 .await
@@ -1776,7 +1784,9 @@ mod migrate_on_a_wake {
                 .expect("the edited file is a migration")
                 .1,
         );
-        let refused = migrate(&probe_url).await.expect_err("an edited file is refused");
+        let refused = migrate(&probe_url, &jackioh_server::seal::EngineKeys::default())
+            .await
+            .expect_err("an edited file is refused");
         assert_eq!(
             refused.to_string(),
             format!(

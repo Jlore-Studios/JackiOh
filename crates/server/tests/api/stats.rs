@@ -1420,7 +1420,7 @@ mod r2491000_kept_card_history {
                     Ok(())
                 }));
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
         loads
     }
@@ -1943,7 +1943,7 @@ mod r1044000_condensed_card_stats {
                     row.recorded_at -= (GAME_RECORD_RAW_RETENTION_DAYS + 1) * DAY_MS;
                 }
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
         let purged = purge_expired(&app).await.expect("purgeExpired");
         assert_eq!(purged.game_records, 24);
@@ -4794,7 +4794,7 @@ mod r4681001_hall_of_fame {
                     Ok(())
                 }));
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
         loads
     }
@@ -5902,7 +5902,7 @@ mod r5186000_load_progress {
                     Ok(())
                 }));
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
 
         let reader = Arc::clone(&app);
@@ -5969,7 +5969,7 @@ mod r5186000_load_progress {
                     Ok(())
                 }));
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
         Held {
             entered,
@@ -6113,7 +6113,7 @@ mod r5245000_kept_while_they_refresh {
                     Ok(())
                 }));
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
         loads
     }
@@ -6183,7 +6183,7 @@ mod r5245000_kept_while_they_refresh {
                     Ok(())
                 }));
             }
-            Db::Pg(_) => panic!("the API tests run on the fake store"),
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
 
         insert_records(&app, vec![live_game("failed-2")]).await;

@@ -13,6 +13,7 @@
 //!    `KNOWN DIVERGENCES` at the bottom lists where they cannot agree.
 
 use std::ops::{Deref, DerefMut};
+use std::sync::Arc;
 use std::time::Duration;
 
 use futures_util::TryStreamExt;
@@ -64,6 +65,7 @@ use crate::loadout::{DeckSlots, Loadout};
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::{Ladder, SeasonRank};
 use crate::ranked::season::{ResetChange, ResetPlayer};
+use crate::seal::{self, EngineKeys};
 use crate::username::{render_username, username_key};
 
 /// One open transaction and the subject its last session statement stamped (`""` nobody, `None` before
@@ -74,6 +76,8 @@ use crate::username::{render_username, username_key};
 pub struct PgTx<'a> {
     tx: Transaction<'a, Postgres>,
     stamped: Option<String>,
+    /// #5717: what a game's seed and checkpoint are sealed under and opened with (`seal.rs`).
+    pub(crate) keys: Arc<EngineKeys>,
 }
 
 impl Deref for PgTx<'_> {
@@ -408,7 +412,11 @@ fn json_col<T: DeserializeOwned>(row: &PgRow, column: &str) -> Result<T, StoreEr
 /// `Db::begin`'s Postgres half. Every statement until `commit` lands on the transaction's one connection,
 /// so SPEC §9.4's redemption and R263's result, series record and rating move are each one transaction. A
 /// failed statement aborts it, so a caller that catches a store error and goes on begins a fresh `Tx`.
-pub async fn begin(pool: &PgPool, claim_sub: Option<&str>) -> Result<PgTx<'static>, StoreError> {
+pub async fn begin(
+    pool: &PgPool,
+    keys: &Arc<EngineKeys>,
+    claim_sub: Option<&str>,
+) -> Result<PgTx<'static>, StoreError> {
     let subject = claim_sub.unwrap_or("");
     if let Some(statement) = begin_statement(subject) {
         let tx = pool
@@ -418,10 +426,15 @@ pub async fn begin(pool: &PgPool, claim_sub: Option<&str>) -> Result<PgTx<'stati
         return Ok(PgTx {
             tx,
             stamped: Some(subject.to_string()),
+            keys: keys.clone(),
         });
     }
     let tx = pool.begin().await.map_err(db_error)?;
-    let mut t = PgTx { tx, stamped: None };
+    let mut t = PgTx {
+        tx,
+        stamped: None,
+        keys: keys.clone(),
+    };
     run_as(&mut t, claim_sub).await?;
     Ok(t)
 }
@@ -565,7 +578,8 @@ fn to_profile(row: ProfileRow) -> Result<Profile, StoreError> {
 struct MatchDbRow {
     id: String,
     status: String,
-    seed: String,
+    /// Sealed (#5717, R5717000); empty while the match is an open room.
+    seed: Vec<u8>,
     /// Null only for a seat whose account was deleted since (migration 0012).
     p1_profile_id: Option<String>,
     p2_profile_id: Option<String>,
@@ -667,7 +681,10 @@ fn portraits_of(p1: Option<&str>, p2: Option<&str>) -> Option<(PortraitId, Portr
     }
 }
 
-fn to_match(row: MatchDbRow) -> Result<MatchRow, StoreError> {
+fn to_match(keys: &EngineKeys, row: MatchDbRow) -> Result<MatchRow, StoreError> {
+    let seed = keys
+        .open_text(seal::MATCH_SEED, &row.id, &row.seed)
+        .map_err(StoreError::from)?;
     let status = from_literal(if row.status == "over" { "finished" } else { "live" })?;
     let boards = (
         last_board_of(&row.p1_last_board)?,
@@ -681,7 +698,7 @@ fn to_match(row: MatchDbRow) -> Result<MatchRow, StoreError> {
     let portraits = portraits_of(row.p1_portrait.as_deref(), row.p2_portrait.as_deref());
     Ok(MatchRow {
         id: row.id,
-        seed: row.seed,
+        seed,
         // KNOWN DIVERGENCES (deleted accounts): a deleted seat, either one, reads back as an empty id.
         players: (
             row.p1_profile_id.unwrap_or_default(),
@@ -2824,7 +2841,7 @@ macro_rules! match_values {
     () => {
         concat!(
             "
-          $2::text, $3::text, $4::uuid, $5::uuid, $6::jsonb, $7::jsonb, $8::text,
+          $2::text, $3::bytea, $4::uuid, $5::uuid, $6::jsonb, $7::jsonb, $8::text,
           ",
             nullable_ts!("$9"),
             ", ",
@@ -2882,7 +2899,7 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
     } else {
         concat!(
             "update public.matches set
-             status = $2::text, seed = $3::text, p1_profile_id = $4::uuid, p2_profile_id = $5::uuid,
+             status = $2::text, seed = $3::bytea, p1_profile_id = $4::uuid, p2_profile_id = $5::uuid,
              p1_deck = $6::jsonb, p2_deck = $7::jsonb, catalog_version = $8::text,
              turn_deadline_at = ",
             nullable_ts!("$9"),
@@ -2916,6 +2933,11 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
     };
 
     let no_board: Vec<LastBoardEntry> = Vec::new();
+    // R5717000: sealed under the current key on every write, which re-seals a value an old key sealed.
+    let seed = t
+        .keys
+        .seal_text(seal::MATCH_SEED, &m.id, &m.seed)
+        .map_err(StoreError::from)?;
     let status_text = if literal(&m.status)? == "finished" {
         "over"
     } else {
@@ -2924,7 +2946,7 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
     sqlx::query(statement)
         .bind(m.id.as_str())
         .bind(status_text)
-        .bind(m.seed.as_str())
+        .bind(seed)
         .bind(m.players.0.as_str())
         .bind(m.players.1.as_str())
         .bind(json(&m.decks.0)?)
@@ -3024,7 +3046,7 @@ pub async fn matches_get(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<Matc
     .fetch_optional(&mut **t)
     .await
     .map_err(db_error)?;
-    row.map(|row| MatchDbRow::read(&row).and_then(to_match))
+    row.map(|row| MatchDbRow::read(&row).and_then(|row| to_match(&t.keys, row)))
         .transpose()
 }
 
@@ -3137,10 +3159,14 @@ pub async fn matches_has_actions(t: &mut PgTx<'_>, match_id: &str) -> Result<boo
 /// share`): a put racing an uncommitted `matches_finish` waits, sees it finished and stores nothing.
 pub async fn matches_put_checkpoint(t: &mut PgTx<'_>, row: &MatchCheckpointRow) -> Result<bool, StoreError> {
     run_as(t, None).await?;
+    let body = t
+        .keys
+        .seal_text(seal::MATCH_CHECKPOINT, &row.match_id, &row.body)
+        .map_err(StoreError::from)?;
     let done = sqlx::query(concat!(
         "insert into public.match_checkpoints
            (match_id, seq, nonce, catalog_version, rules, checkpoint_version, body, body_hash, at)
-         select $1::uuid, $2::bigint, $3::text, $4::text, $5::text, $6::integer, $7::text, $8::text, ",
+         select $1::uuid, $2::bigint, $3::text, $4::text, $5::text, $6::integer, $7::bytea, $8::text, ",
         ts!("$9"),
         "
           where exists (select 1 from public.matches m where m.id = $1::uuid and m.status = 'live' for share)
@@ -3158,7 +3184,7 @@ pub async fn matches_put_checkpoint(t: &mut PgTx<'_>, row: &MatchCheckpointRow) 
     .bind(row.catalog_version.as_str())
     .bind(row.rules.as_str())
     .bind(row.checkpoint_version)
-    .bind(row.body.as_str())
+    .bind(body)
     .bind(row.body_hash.as_str())
     .bind(row.at)
     .execute(&mut **t)
@@ -3188,7 +3214,10 @@ pub async fn matches_checkpoint(
             catalog_version: get(&row, "catalog_version")?,
             rules: get(&row, "rules")?,
             checkpoint_version: get(&row, "checkpoint_version")?,
-            body: get(&row, "body")?,
+            body: t
+                .keys
+                .open_text(seal::MATCH_CHECKPOINT, match_id, &get::<Vec<u8>>(&row, "body")?)
+                .map_err(StoreError::from)?,
             body_hash: get(&row, "body_hash")?,
             at: ms_of(get(&row, "at")?),
         })
@@ -3285,7 +3314,7 @@ pub async fn matches_live(t: &mut PgTx<'_>) -> Result<Vec<MatchRow>, StoreError>
     for row in &rows {
         let row = MatchDbRow::read(row)?;
         if row.p2_profile_id.is_some() {
-            live.push(to_match(row)?);
+            live.push(to_match(&t.keys, row)?);
         }
     }
     Ok(live)
@@ -3309,7 +3338,9 @@ pub async fn matches_past_ceiling(t: &mut PgTx<'_>, now: i64) -> Result<Vec<Matc
     .fetch_all(&mut **t)
     .await
     .map_err(db_error)?;
-    rows.iter().map(|row| to_match(MatchDbRow::read(row)?)).collect()
+    rows.iter()
+        .map(|row| to_match(&t.keys, MatchDbRow::read(row)?))
+        .collect()
 }
 
 /// R376: a Conquest game is its series' (`series_with_game`). Else a room's match is its row (`room_code`
@@ -3469,7 +3500,7 @@ async fn replay_row(t: &mut PgTx<'_>, match_id: &str, actions: i64) -> Result<Op
         return Ok(None);
     };
     let row = MatchDbRow::read(&row)?;
-    let row = to_match(row)?;
+    let row = to_match(&t.keys, row)?;
     let Some(result) = results_get_by_match(t, match_id).await? else {
         return Ok(None);
     };

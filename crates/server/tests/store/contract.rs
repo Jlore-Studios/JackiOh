@@ -181,7 +181,7 @@ impl StoreHarness {
         });
         let data = match &db {
             Db::Fake(data) => Arc::clone(data),
-            Db::Pg(_) => panic!("create_e2e_store answers the in-memory store"),
+            Db::Pg(..) => panic!("create_e2e_store answers the in-memory store"),
         };
         StoreHarness {
             name: "fake store (in memory, db/fake.rs)",
@@ -213,7 +213,7 @@ impl StoreHarness {
             .expect("connect the store to DATABASE_URL");
         Some(StoreHarness {
             name: "postgres store (db/pg.rs)",
-            db: Db::Pg(pool),
+            db: Db::Pg(pool, super::test_only_engine_keys()),
             playable_ids: playable_ids(),
             token_ids: token_ids(),
             catalog_version: CATALOG_VERSION.to_string(),
@@ -426,7 +426,7 @@ impl StoreHarness {
     }
 
     pub async fn close(self) {
-        if let Db::Pg(pool) = &self.db {
+        if let Db::Pg(pool, _) = &self.db {
             pool.close().await;
         }
         if let Ends::Postgres { admin } = &self.ends {
@@ -6103,7 +6103,7 @@ mod game_records {
     /// every read gives the engine's fold and `stats` is gone. One transaction, rolled back; the fake
     /// has no migration.
     async fn r5366000_the_back_fill_moves_every_total_the_records_folded_before_it(harness: &StoreHarness) {
-        let Db::Pg(_) = &harness.db else {
+        let Db::Pg(..) = &harness.db else {
             return;
         };
         let records = tallies_records();

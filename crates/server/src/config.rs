@@ -1416,3 +1416,12 @@ pub const PUSH_SERVICE_HOSTS: [&str; 5] = [
     "push.apple.com",
     "notify.windows.com",
 ];
+
+// #5717: a live game's seed and checkpoints, sealed at rest (`seal.rs`, R5717000)
+
+/// `ENGINE_SECRET_KEY` and each of `ENGINE_SECRET_KEYS_OLD`: an AES-256 key, so 32 bytes (base64 in the
+/// environment).
+pub const ENGINE_KEY_BYTES: usize = 32;
+/// A sealed value's first bytes: the id of the key it was sealed under (`seal::key_id`), so a rotation
+/// opens it with that key. 4 bytes tell a few keys apart by chance one in four billion, which a boot refuses.
+pub const SEALED_KEY_ID_BYTES: usize = 4;
