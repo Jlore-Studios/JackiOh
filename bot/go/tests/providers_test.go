@@ -4,6 +4,7 @@ package tests
 // one takes which item.
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -32,8 +33,10 @@ var providersAll = strings.Join(providers.SecretNames, " ")
 
 const providersZone = "America/Chicago"
 
+// providersRaw is the committed providers.json with the tests' Muse on the machine
+// (ts.WithMachineMuse); the committed file's own tests read it whole (providers.Load).
 func providersRaw() *pyjson.Object {
-	return providersLoad(filepath.Join(ts.Root, providers.ProvidersPath))
+	return ts.WithMachineMuse(providersLoad(filepath.Join(ts.Root, providers.ProvidersPath)))
 }
 
 func providersLoad(path string) *pyjson.Object {
@@ -63,6 +66,17 @@ func providersPoolWith(name string, fields *pyjson.Object) *providers.Pool {
 // with caps, so they turn it on first; TestProviders_TheCommittedFile holds it off.
 func providersGptOn(fields ...any) *providers.Pool {
 	return providersPoolWith("gpt", pyjson.New(append([]any{"enabled", true}, fields...)...))
+}
+
+// providersMachineOn is the committed pool with gpt and agy both switched back on: both are off in
+// the committed file since 2026-12-07 (#5734, #5777), and a test of whom the machine logins offer
+// work to turns them on first; TestProviders_TheCommittedFile holds them off.
+func providersMachineOn() *providers.Pool {
+	raw := providersRaw()
+	for _, name := range []string{"gpt", "agy"} {
+		providersOf(raw, name).Set("enabled", true)
+	}
+	return providers.Parse(raw)
 }
 
 func providersSecrets(names ...string) map[string]string {
@@ -158,7 +172,7 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 	// claude-5, the medium models (Muse first, #317 part 9), then claude-2, kept for planning and
 	// review. (The AI's training lanes run outside the harness.)
 	assertEqual(t, pool.Priority, []string{"claude-3", "claude-7", "claude-8", "claude-1",
-		"claude-4", "claude-6", "claude-5", "muse", "agy", "gpt", "claude-2"})
+		"claude-4", "claude-6", "claude-5", "muse-1", "muse-2", "muse-3", "muse-4", "agy", "gpt", "claude-2"})
 	assertEqual(t, []any{pool.MaxParallel, pool.MachineParallel}, []any{16, 6})
 	assertTrue(t, pool.Balance) // the load balancer (`plan.balance`)
 	clis := map[string]bool{}
@@ -173,9 +187,28 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 	assertEqual(t, claude, 8)
 	first := pool.Get("claude-1")
 	assertEqual(t, first.Secret, "CLAUDE_CODE_OAUTH_TOKEN")
-	// gpt (ChatGPT through Codex) is switched off since 2026-12-07 and nothing else of it changed, so
-	// setting `enabled` back to true is all it takes to turn it on again.
+	// gpt (ChatGPT through Codex) and agy (Gemini through Antigravity) are switched off since
+	// 2026-12-07 (#5734, #5777) and nothing else of them changed, so setting `enabled` back to true
+	// turns either on again, once a machine with its runner exists: the AWS boxes are gone (#5779).
 	assertFalse(t, pool.Get("gpt").Enabled)
+	assertFalse(t, pool.Get("agy").Enabled)
+	assertEqual(t, []any{pool.Get("agy").Login, pool.Get("agy").RunsOn, pool.Get("agy").Tier},
+		[]any{"machine", "night-vm-agy", "medium"})
+	// #5779: Muse runs on GitHub's runners as four subscriptions of one Meta account, each with a login
+	// and a lane of its own, so two runs never refresh one login at once; nothing enabled waits for a
+	// machine.
+	for n := 1; n <= 4; n++ {
+		id := fmt.Sprintf("muse-%d", n)
+		muse := pool.Get(id)
+		assertEqual(t, []any{muse.Enabled, muse.CLI, muse.Model, muse.Login, muse.Secret, muse.RunsOn, muse.Lanes},
+			[]any{true, "muse", "muse-spark-1.3-contributor", "secret", fmt.Sprintf("MUSE_%d", n), "ubuntu-latest", 1}, id)
+		assertTrue(t, muse.FillIn == nil, id)
+	}
+	for _, p := range pool.Ordered() {
+		if p.Enabled {
+			assertTrue(t, providers.Hosted(p.RunsOn), p.ID+" waits for a machine that is gone")
+		}
+	}
 	for _, p := range pool.Ordered() {
 		assertFalse(t, p.QuietCheck, p.ID)
 	}
@@ -194,7 +227,10 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 		"claude-3": both(), "claude-1": both(), "claude-4": both(), "claude-5": both(),
 		"claude-6": both(), "claude-7": both(), "claude-8": both(),
 		"agy":      {[]any{"gemini-3.8-flash-high", "medium", false}},
-		"muse":     {[]any{"muse-spark-1.3-contributor", "medium", false}},
+		"muse-1":   {[]any{"muse-spark-1.3-contributor", "medium", false}},
+		"muse-2":   {[]any{"muse-spark-1.3-contributor", "medium", false}},
+		"muse-3":   {[]any{"muse-spark-1.3-contributor", "medium", false}},
+		"muse-4":   {[]any{"muse-spark-1.3-contributor", "medium", false}},
 		"gpt":      {[]any{"gpt-5.6-sol", "medium", false}},
 		"claude-2": both(),
 	}
@@ -286,16 +322,16 @@ func TestProviders_TierMistakesAreErrors(t *testing.T) {
 func TestProviders_LoginsAndRunners(t *testing.T) {
 	pool := providers.Load(ts.Root)
 	for _, provider := range pool.Ordered() {
-		// The Claude accounts run on the hosted runners; every other subscription has a runner of its own
-		// on the machine (bot/machine/README.md).
-		claude := provider.CLI == "claude"
+		// The Claude accounts and Muse (#5779) run on the hosted runners; gpt and agy, both off, keep a
+		// runner of their own on the machine (bot/machine/README.md).
+		hosted := provider.CLI == "claude" || provider.CLI == "muse"
 		runsOn, login := "night-vm-"+provider.ID, "machine"
-		if claude {
+		if hosted {
 			runsOn, login = "ubuntu-latest", "secret"
 		}
-		assertEqual(t, provider.RunsOn, runsOn)
-		assertEqual(t, provider.Login, login)
-		assertEqual(t, pool.OnMachine(provider.ID), !claude)
+		assertEqual(t, provider.RunsOn, runsOn, provider.ID)
+		assertEqual(t, provider.Login, login, provider.ID)
+		assertEqual(t, pool.OnMachine(provider.ID), !hosted, provider.ID)
 	}
 	assertEqual(t, pool.Get("gpt").Secret, "")
 
@@ -344,7 +380,7 @@ func providersWhy(providerID string, opts ...providersWhyArgs) string {
 	}
 	pool := o.Pool
 	if pool == nil {
-		pool = providers.Load(ts.Root)
+		pool = providers.Parse(providersRaw())
 	}
 	st := o.State
 	if !pyjson.Truthy(st) {
@@ -370,8 +406,10 @@ func TestProviders_AReadingFromBeforeAPlanChangeHoldsNothing(t *testing.T) {
 			"seven_day", pyjson.New("resets_at", "2026-10-12T00:00:00Z", "utilization", 1.0))
 	}
 	tonight := time.Date(2026, 10, 11, 22, 0, 0, 0, time.UTC)
-	assertEqual(t, providers.Load(ts.Root).Get("muse").UsageSince.Format("2006-01-02 15:04:05-07:00"),
-		"2026-10-11 00:00:00+00:00")
+	for _, id := range []string{"muse-1", "muse-2", "muse-3", "muse-4"} {
+		assertEqual(t, providers.Load(ts.Root).Get(id).UsageSince.Format("2006-01-02 15:04:05-07:00"),
+			"2026-10-11 00:00:00+00:00", id)
+	}
 	assertIsNone(t, providersWhy("muse", providersWhyArgs{
 		State: providersState("muse", pyjson.New("usage", old())), At: tonight}))
 	unchanged := providersPoolWith("muse", pyjson.New("usage_since", nil))
@@ -406,6 +444,8 @@ func TestProviders_HoursSecretsAndTheSwitch(t *testing.T) {
 	off := providersGptOn("enabled", false)
 	assertIn(t, "switched off", providersWhy("gpt", providersWhyArgs{Pool: off}))
 	assertIn(t, "switched off", providersWhy("gpt", providersWhyArgs{At: ts.Day})) // the committed file
+	assertIn(t, "switched off", providersWhy("agy", providersWhyArgs{At: ts.Day})) // the same, #5777
+	assertIsNone(t, providersWhy("agy", providersWhyArgs{At: ts.Day, Pool: providersMachineOn()}))
 	assertIsNone(t, providers.Availability(on.Get("gpt"), pyjson.New(), ts.Day,
 		providersZone, providers.SecretsOf(map[string]string{}), false, false))
 }
@@ -770,10 +810,13 @@ func TestProviders_Claude5WorksAnyHourUnder40PercentOfItsSessionAnd60OfItsWeek(t
 func TestProviders_TheMediumModelsMaySpendTheirWholeWeek(t *testing.T) {
 	pool := providers.Load(ts.Root)
 	got := pyjson.New()
-	for _, pid := range []string{"gpt", "agy", "muse"} {
+	ids := []string{"gpt", "agy", "muse-1", "muse-2", "muse-3", "muse-4"}
+	want := pyjson.New()
+	for _, pid := range ids {
 		got.Set(pid, pool.Get(pid).Limits.Stops().Get("seven_day"))
+		want.Set(pid, 1.0)
 	}
-	assertEqual(t, got, pyjson.New("gpt", 1.0, "agy", 1.0, "muse", 1.0))
+	assertEqual(t, got, want)
 }
 
 // #682: a subscription's own `start_headroom` replaces the pool's, window by window. Muse's and
@@ -781,7 +824,9 @@ func TestProviders_TheMediumModelsMaySpendTheirWholeWeek(t *testing.T) {
 // keeps the pool's 5 points.
 func TestProviders_MuseAndSquishyMayStartRightUpToTheirWeeklyCaps(t *testing.T) {
 	pool := providers.Load(ts.Root)
-	assertEqual(t, pool.Get("muse").Limits.Headroom, pyjson.New("five_hour", 0.05, "seven_day", 0.0))
+	for _, id := range []string{"muse-1", "muse-2", "muse-3", "muse-4"} {
+		assertEqual(t, pool.Get(id).Limits.Headroom, pyjson.New("five_hour", 0.05, "seven_day", 0.0), id)
+	}
 	for _, pid := range []string{"agy", "gpt", "claude-2", "claude-5"} {
 		assertEqual(t, pool.Get(pid).Limits.Headroom, pyjson.New("five_hour", 0.05, "seven_day", 0.05), pid)
 	}
@@ -791,7 +836,7 @@ func TestProviders_MuseAndSquishyMayStartRightUpToTheirWeeklyCaps(t *testing.T) 
 	assertEqual(t, providers.StartUnder(squishy, "seven_day", 1.0), 1.0)
 	assertAlmostEqual(t, providers.StartUnder(squishy, "five_hour", 0.95), 0.9)
 
-	muse := *pool.Get("muse")
+	muse := *pool.Get("muse-1")
 	muse.UsageSince = time.Time{}
 	later := clock.ISO(ts.Day.Add(24 * time.Hour))
 
@@ -1277,12 +1322,16 @@ func TestProviders_WhenAQueuedItemRuns(t *testing.T) {
 	onlyClaude := providers.SecretsOf(providersSecrets("CLAUDE_CODE_OAUTH_TOKEN"))
 	text := providers.WhenFree(ts.TestPool(), pyjson.New(), ts.Day, providersZone, onlyClaude)
 	assertIn(t, "when `claude-1` opens (21:00–07:00", text)
-	text = providers.WhenFree(providersGptOn(), pyjson.New(), ts.Day, providersZone, onlyClaude)
+	text = providers.WhenFree(providersMachineOn(), pyjson.New(), ts.Day, providersZone, onlyClaude)
 	assertIn(t, "`muse`, `agy`, `gpt` can take it now)", text)
-	// gpt is switched off in the committed file since 2026-12-07, so it is not offered.
-	text = providers.WhenFree(providers.Load(ts.Root), pyjson.New(), ts.Day, providersZone, onlyClaude)
-	assertIn(t, "`muse`, `agy` can take it now)", text)
+	// gpt and agy are switched off in the committed file (#5734, #5777), so neither is offered, and
+	// Muse (#5779) is offered once its four secrets are set.
+	withMuse := providers.SecretsOf(providersSecrets("CLAUDE_CODE_OAUTH_TOKEN", "MUSE_1", "MUSE_2",
+		"MUSE_3", "MUSE_4"))
+	text = providers.WhenFree(providers.Load(ts.Root), pyjson.New(), ts.Day, providersZone, withMuse)
+	assertIn(t, "`muse-1`, `muse-2`, `muse-3`, `muse-4` can take it now)", text)
 	assertNotIn(t, "`gpt`", text)
+	assertNotIn(t, "`agy`", text)
 }
 
 // #1455: the bots share one pool of the hosted runners, first come first served; each counts the

@@ -13,6 +13,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sync"
 	"time"
@@ -41,17 +42,77 @@ var TestEnv = map[string]string{"GITHUB_RUN_ID": "777", "GITHUB_REPOSITORY": "jg
 	"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN"}
 
 func RawConfig() *pyjson.Object {
-	return loadObject(filepath.Join(Root, config.ConfigPath))
+	raw := loadObject(filepath.Join(Root, config.ConfigPath))
+	// The committed `hold_exempt` names the four Muse subscriptions; the tests' Muse is one (MachineMuse).
+	if exempt, ok := raw.Get("hold_exempt").([]any); ok {
+		mapped := []any{}
+		for _, id := range exempt {
+			if museSecret.MatchString(py.Str(id)) {
+				id = "muse"
+			}
+			if !slices.ContainsFunc(mapped, func(x any) bool { return x == id }) {
+				mapped = append(mapped, id)
+			}
+		}
+		raw.Set("hold_exempt", mapped)
+	}
+	return raw
 }
+
+// museSecret is a committed Muse subscription on GitHub's runners (`muse-1` to `muse-4`, #5779).
+var museSecret = regexp.MustCompile(`\Amuse-\d+\z`)
+
+// MachineMuse is the tests' Muse: one subscription on the machine with four lanes, filling gpt's and
+// agy's lanes there (`fill_in`), as the committed one was until #5779 moved Muse to GitHub's runners
+// as `muse-1` to `muse-4`. The harness still runs machine logins and fill-ins, so the tests keep a
+// subscription that has both; the committed file's own tests (providers_test.go) hold what it says.
+var MachineMuse = pyjson.New(
+	"note", "The tests' Muse: on the machine, four lanes, filling gpt's and agy's (testsupport).",
+	"enabled", true, "cli", "muse", "family", "muse", "model", "muse-spark-1.3-contributor",
+	"effort", "xhigh", "tier", "medium", "login", "machine", "runs_on", "night-vm-muse", "lanes", 4,
+	"fill_in", pyjson.New("runs_on", "night-vm-muse-fill", "for", []any{"gpt", "agy"}),
+	"usage_since", "2026-10-11T00:00:00Z", "schedule", pyjson.New("mode", "always"),
+	"limits", pyjson.New("mode", "caps", "five_hour", 1.0, "seven_day", 1.0),
+	"start_headroom", pyjson.New("seven_day", 0), "quiet_check", false)
 
 // RawProviders is the committed providers.json, with claude-3 uncapped: the tests' one Claude
 // account with no caps, which the committed one is not while the owner caps it for a few days
-// (.github/workflows/claude-3-cap.yml reverts that commit, and this with it, at its deadline).
+// (.github/workflows/claude-3-cap.yml reverts that commit, and this with it, at its deadline), and
+// with the tests' Muse on the machine (WithMachineMuse).
 func RawProviders() *pyjson.Object {
-	raw := loadObject(filepath.Join(Root, providers.ProvidersPath))
+	raw := WithMachineMuse(loadObject(filepath.Join(Root, providers.ProvidersPath)))
 	if claude3, ok := pyjson.Obj(item(raw, "providers")).Get("claude-3").(*pyjson.Object); ok {
 		claude3.Set("limits", pyjson.New("mode", "none"))
 	}
+	return raw
+}
+
+// WithMachineMuse is `raw` (providers.json's JSON) with its Muse subscriptions on GitHub's runners
+// (`muse-1` to `muse-4`) taken together as the tests' one Muse on the machine (MachineMuse), in the
+// first one's place in the usage order.
+func WithMachineMuse(raw *pyjson.Object) *pyjson.Object {
+	kept := pyjson.New()
+	pyjson.Obj(item(raw, "providers")).Items(func(id string, p any) bool {
+		if museSecret.MatchString(id) {
+			if !kept.Has("muse") {
+				kept.Set("muse", pyjson.DeepCopy(MachineMuse))
+			}
+		} else {
+			kept.Set(id, p)
+		}
+		return true
+	})
+	raw.Set("providers", kept)
+	priority := []any{}
+	for _, id := range pyjson.List(item(raw, "priority")) {
+		if museSecret.MatchString(py.Str(id)) {
+			id = "muse"
+		}
+		if !slices.ContainsFunc(priority, func(x any) bool { return x == id }) {
+			priority = append(priority, id)
+		}
+	}
+	raw.Set("priority", priority)
 	return raw
 }
 
