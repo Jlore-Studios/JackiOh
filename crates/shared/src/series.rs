@@ -1122,6 +1122,7 @@ pub enum SeriesCall {
         #[cfg_attr(feature = "ts", ts(optional))]
         rating_move: Option<RatingMove>,
     },
+    /// [`game_seats`].
     GameSeats { series: SeriesRow },
     AlreadyPicked {
         series: SeriesRow,
@@ -1137,6 +1138,7 @@ pub enum SeriesCall {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
+    /// [`series_score`].
     SeriesScore { series: SeriesRow },
 }
 

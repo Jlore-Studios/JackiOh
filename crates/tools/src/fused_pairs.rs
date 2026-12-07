@@ -1,9 +1,8 @@
 //! `cargo jackioh fused-pairs [--pair <body>+<text>] [--day N] [--pairs N]` (#2381): each card whose text
 //! has a Death, a trigger, a start- or end-of-turn hook, an aura or a fused hook (Field Spells and Traps
 //! too) fused onto each fusable Unit, and played until the board settles. A random game meets a given
-//! pair by luck, and such pairs were some of a month's worst bugs: an endless turn (#1562, R1121000), a
-//! 288-card fusion (#998), games that never ended (#2243, R1884003), boards that never settled
-//! (R1884004; #2356, R2197005) and a fused copier's targeting cost that panicked (R1850000).
+//! pair by luck, and such pairs were some of a month's worst bugs (#1562, R1121000; #998; R1884003;
+//! R1884004; R2197005; R1850000).
 //!
 //! The body (a `FUSABLE_UNITS` card: no token, no Immutable card, R23, R4353000) takes the text as R77 has it
 //! (`fused_into`, R179), plays a fixed script then `PAIR_TURNS` random-policy turns under the invariant
@@ -11,13 +10,12 @@
 //! among them, R3925000), a breach, runaway growth, an unanswerable prompt or `PAIR_STEP_BOUND` actions.
 //! The daily run plays `daily_pair_count` pairs, `DAILY_PAIR_CYCLE_DAYS` days to the whole walk, drawn
 //! from the day's number; a pull request a stride sample of `PR_PAIRS`, the pinned pairs and a planted
-//! looping text that must fail. The clock only
-//! picks the day's pairs: a pair's game comes from its ids alone, so `--pair` plays a failure again on
-//! any day.
+//! looping text that must fail. The clock only picks the day's pairs: a pair's game comes from its ids
+//! alone, so `--pair` plays a failure again on any day.
 //!
-//! The pairs grow as texts times bodies, so a sample of fixed size covers a shrinking share of them. A
-//! pull request's `fuzz` gate therefore also plays every pair with a card it changed as its body or its
-//! text (`play_changed`, #3113), and the daily sample is a fixed share of the pairs (`daily_pair_count`).
+//! The pairs grow as texts times bodies, so a fixed-size sample covers a shrinking share. A pull
+//! request's `fuzz` gate therefore also plays every pair with a card it changed as its body or its text
+//! (`play_changed`, #3113), and the daily sample is a fixed share of the pairs (`daily_pair_count`).
 //!
 //! ```text
 //! cargo jackioh fused-pairs                                    # today's sample
@@ -53,34 +51,32 @@ use crate::fuzz::{FUSABLE_UNITS, acting_card, growth_breach, is_immutable, weigh
 /// The random-policy turns a pair plays after its fixed script.
 const PAIR_TURNS: i32 = 6;
 
-/// The actions one pair may take: `PAIR_TURNS` turns of the AI's playout cap each, so it fires only on
-/// a turn that never ends, like R1884003's loop.
+/// The actions one pair may take: `PAIR_TURNS` turns of the AI's playout cap each, so it fires only on a
+/// turn that never ends, like R1884003's loop.
 const PAIR_STEP_BOUND: usize = PAIR_TURNS as usize * AI_PLAYOUT_STEP_CAP;
 
-/// Days the daily samples take to cover every pair once, in expectation (#3113): 55,476 pairs were
-/// 28 days of the 2,000 a day #2381 played. The pairs grow as texts times bodies, so the day's sample
-/// is this share of them, not a count.
+/// Days the daily samples take to cover every pair once, in expectation (#3113). The pairs grow as texts
+/// times bodies, so the day's sample is this share of them, not a count.
 const DAILY_PAIR_CYCLE_DAYS: usize = 28;
 
-/// Pairs a day's sample plays out of `total` (#2381, #3113): a fixed share, so a card joining the
-/// walk does not lengthen the days between one pair's turns.
+/// Pairs a day's sample plays out of `total` (#2381, #3113): a fixed share, so a card joining the walk
+/// does not lengthen the days between one pair's turns.
 fn daily_pair_count(total: usize) -> usize {
     total.div_ceil(DAILY_PAIR_CYCLE_DAYS)
 }
 
-/// The most pairs a pull request plays for the cards it changed (#3113), about 20 seconds on the
-/// gate's runner: one changed card has 200-odd pairs and plays them all, and a change of more than a few
-/// plays a stride sample of its pairs.
+/// The most pairs a pull request plays for the cards it changed (#3113), about 20 seconds on the gate's
+/// runner: one changed card has 200-odd pairs and plays them all; a larger change plays a stride sample.
 const CHANGED_PAIRS_MAX: usize = 600;
 
-/// The seconds in a day, which `today` counts the clock in.
+/// The seconds in a day, in which `today` counts the clock.
 const SECONDS_PER_DAY: u64 = 86_400;
 
 /// What a body printed at 0 health stands with, as an X Unit is summoned with one: without it Classic+
 /// #69 Buff Billy and the Dormant Starship die in the setup, before anything is fused onto them.
 const STANDING_STATS: AttackHealth = AttackHealth { attack: 1, health: 1 };
 
-/// Seat 1's Spell in the fixed script: Stockpile, which takes no target.
+/// Seat 1's Spell in the fixed script: Stockpile, no target.
 const P1_SPELL: &str = "core-005";
 
 /// Seat 2's Spell in the fixed script: Hit Job, "Destroy a Unit", cast at the fused Unit.
@@ -92,24 +88,22 @@ const VANILLA: &str = "core-008";
 /// What both libraries hold, so a draw has a card to take.
 const LIBRARY: [&str; 4] = ["core-008", "core-011", "core-019", "core-005"];
 
-/// A pair the sweep knows fails, and the open issue that owns its fix. The fix removes the entry, so
-/// the list only shrinks, as the fuzz's `POOL_EXCLUSIONS` does; the pair leaves `all_pairs`.
+/// A pair the sweep knows fails, and the open issue that owns its fix. The fix removes the entry, so the
+/// list only shrinks, as the fuzz's `POOL_EXCLUSIONS` does; the pair leaves `all_pairs`.
 pub struct KnownOpen {
     /// The Unit the text is fused onto.
     pub body: &'static str,
     /// The card whose text is fused.
     pub text: &'static str,
-    /// The open issue that owns the fix.
     pub issue: u32,
-    /// What the pair does.
     pub why: &'static str,
 }
 
 /// Every pair known to fail, each with its open issue.
 pub const KNOWN_OPEN: &[KnownOpen] = &[];
 
-/// Whether `script` has a text that a fusion carries onto a Unit: a Death, a trigger, a start- or
-/// end-of-turn hook, an aura or a fused hook.
+/// Whether `script` has a text a fusion carries onto a Unit: a Death, a trigger, a start- or end-of-turn
+/// hook, an aura or a fused hook.
 fn has_fused_text(script: &Script) -> bool {
     script.death.is_some()
         || script.start_of_turn.is_some()
@@ -119,8 +113,8 @@ fn has_fused_text(script: &Script) -> bool {
         || !script.triggers.is_empty()
 }
 
-/// The cards whose text a pair fuses: every card with a fused text on either face, a Spell, a Trap, a
-/// Field Spell or a token included, and no Immutable one (R23). Sorted by catalog id.
+/// The cards whose text a pair fuses: every card with a fused text on either face (a Spell, Trap, Field
+/// Spell or token included), no Immutable one (R23). Sorted by catalog id.
 pub static FUSED_TEXTS: LazyLock<Vec<String>> = LazyLock::new(|| {
     register_all();
     let mut texts: Vec<String> = CATALOG
@@ -149,8 +143,8 @@ fn all_pairs() -> Vec<(String, String)> {
         .collect()
 }
 
-/// Every pair with a card of `changed` as its body or its text, a token as its own family and any
-/// other card as itself (R1365000), in `all_pairs`' order (#3113).
+/// Every pair with a card of `changed` as its body or its text, a token as its own family and any other
+/// card as itself (R1365000), in `all_pairs`' order (#3113).
 fn pairs_holding(changed: &[String]) -> Vec<(String, String)> {
     let families: BTreeSet<String> = changed.iter().map(|id| family(id)).collect();
     all_pairs()
@@ -159,7 +153,7 @@ fn pairs_holding(changed: &[String]) -> Vec<(String, String)> {
         .collect()
 }
 
-/// `pairs` as they are, or every `k`th of them when more than `max`, the fewest `k` that leaves at most `max`.
+/// `pairs` as they are, or every `k`th when more than `max`, the fewest `k` that leaves at most `max`.
 fn at_most(pairs: Vec<(String, String)>, max: usize) -> Vec<(String, String)> {
     if pairs.len() <= max {
         return pairs;
@@ -177,7 +171,7 @@ fn changed_pairs(changed: &[String], max: usize) -> (Vec<(String, String)>, usiz
 }
 
 /// Plays the fused pairs of the cards a pull request changed (#3113), up to `CHANGED_PAIRS_MAX`: prints
-/// how many it played (or that there were none) and, when a pair failed, its report, and fails.
+/// how many it played and, when a pair failed, its report, and fails.
 pub(crate) fn play_changed(changed: &[String]) -> anyhow::Result<()> {
     register_all();
     let (sample, total) = changed_pairs(changed, CHANGED_PAIRS_MAX);
@@ -208,8 +202,7 @@ fn daily_sample(day: u64, size: usize) -> Vec<(String, String)> {
     rng.shuffle(&all_pairs()).into_iter().take(size).collect()
 }
 
-/// Today's number: the days since the epoch. The one reading of the clock, which only picks the
-/// pairs a day plays.
+/// Today's number: the days since the epoch. The one reading of the clock, which only picks the pairs.
 fn today() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -249,8 +242,8 @@ impl PairFailure {
     }
 }
 
-/// R77: `text` fused onto the card `body_id` on the field, which keeps its instance, and its
-/// `fused_into` runs. The fused card's id, or `None` when the fusion is refused.
+/// R77: `text` fused onto the card `body_id` on the field, which keeps its instance, and its `fused_into`
+/// runs. The fused card's id, or `None` when the fusion is refused.
 fn fuse_card_onto(state: &mut GameState, body_id: &str, text: &str) -> Option<String> {
     let body = find_instance(state, body_id)?.clone();
     let mut events: Vec<GameEvent> = Vec::new();
@@ -278,8 +271,7 @@ fn fuse_card_onto(state: &mut GameState, body_id: &str, text: &str) -> Option<St
     made.map(|card| card.id)
 }
 
-/// One pair's game in progress: its state, the invariant monitor beside it, the policy's stream and the
-/// actions taken.
+/// One pair's game in progress: its state, the invariant monitor, the policy's stream and the actions taken.
 struct PairRun {
     state: GameState,
     monitor: InvariantMonitor,
@@ -288,8 +280,8 @@ struct PairRun {
 }
 
 impl PairRun {
-    /// Takes `body` as `seat`, under every check: the step bound, the monitor before and after, the
-    /// engine's own refusal, the loop cap (R3925000) and the growth bounds.
+    /// Takes `body` as `seat` under every check: step bound, monitor before and after, the engine's own
+    /// refusal, the loop cap (R3925000) and the growth bounds.
     fn step(&mut self, seat: PlayerId, body: ActionBody) -> Result<(), Broke> {
         if self.actions >= PAIR_STEP_BOUND {
             return Err((
@@ -312,8 +304,8 @@ impl PairRun {
         }
         self.state = result.state;
         self.actions += 1;
-        // R3925000: a loop no longer panics; it stops at the loop cap, and this sweep is how a pair's loop
-        // is found, so the cap is a failure here as the panic was.
+        // R3925000: a loop stops at the loop cap instead of panicking; this sweep finds a pair's loop, so
+        // the cap is a failure here.
         if let Some(GameEvent::LoopCapped { player }) = result
             .events
             .iter()
@@ -340,7 +332,6 @@ impl PairRun {
         }
     }
 
-    /// The seat the game waits on.
     fn seat(&self) -> PlayerId {
         seat_to_act(&self.state).unwrap_or(self.state.active)
     }
@@ -360,7 +351,6 @@ impl PairRun {
         }
     }
 
-    /// Answers every open prompt with the policy's choice.
     fn settle_prompts(&mut self) -> Result<(), Broke> {
         while self.state.result.is_none() && self.state.pending.is_some() {
             let (seat, body) = self.chosen()?;
@@ -370,7 +360,7 @@ impl PairRun {
     }
 
     /// `seat` casts `spell` at nothing, or at the fused Unit `fused_id`: the first play the engine lists
-    /// that does; nothing when it lists none (the Spell is not in hand, or its text reaches no such target).
+    /// that does; nothing when it lists none.
     fn cast(&mut self, seat: PlayerId, spell: &str, fused_id: &str) -> Result<(), Broke> {
         let chosen = legal_actions(&self.state, seat).into_iter().find(|action| match action {
             ActionBody::Play { instance_id, targets, .. } => {
@@ -389,7 +379,7 @@ impl PairRun {
 }
 
 /// Plays `text` fused onto `body`: its fixed script, then `PAIR_TURNS` random-policy turns. `prepare`
-/// changes the state before the fusion (a test plants a card there). The actions taken.
+/// changes the state before the fusion. The actions taken.
 fn play_pair_with(body: &str, text: &str, prepare: fn(&mut GameState)) -> Result<usize, PairFailure> {
     register_all();
     // R1420: the fuzz pool holds the sets that have not shipped, so this thread previews every set.
@@ -418,8 +408,8 @@ fn play_pair_with(body: &str, text: &str, prepare: fn(&mut GameState)) -> Result
         let fused_id = fuse_card_onto(s.state_mut(), &body_id, text)
             .ok_or(("fuse", "subsystems.fuse refused the pair".to_string()))?;
 
-        // The monitor starts with nothing entered, so the cards the setup placed are entered here, the
-        // way crates/cards/tests/cross/invariants.rs seeds it.
+        // The monitor starts empty, so the setup's cards are entered here, as
+        // crates/cards/tests/cross/invariants.rs does.
         let mut state = s.state().clone();
         let turn = state.turn;
         let mut on_field: Vec<String> = Vec::new();
@@ -477,12 +467,12 @@ fn play_pair_with(body: &str, text: &str, prepare: fn(&mut GameState)) -> Result
     }
 }
 
-/// Plays `text` fused onto `body` as the sweep does: the actions taken, or why the pair failed.
+/// Plays `text` fused onto `body` as the sweep does.
 fn play_pair(body: &str, text: &str) -> Result<usize, PairFailure> {
     play_pair_with(body, text, |_| {})
 }
 
-/// Plays every pair, across the cores: the failures in the order of `pairs` and the actions taken.
+/// Plays every pair, across the cores: the failures in `pairs`' order and the actions taken.
 fn play_pairs(pairs: &[(String, String)]) -> (Vec<PairFailure>, usize) {
     register_all();
     let played: Vec<Result<usize, PairFailure>> = pairs
@@ -580,11 +570,9 @@ mod tests {
 
     use super::*;
 
-    /// The pairs a pull request plays: a stride of the whole walk, which a card joining a text or a body
-    /// moves, and which takes about 2.5 s on one thread.
+    /// The pairs a pull request plays: a stride of the whole walk, about 2.5 s on one thread.
     const PR_PAIRS: usize = 32;
 
-    /// Every `stride`th pair of `all_pairs`, `PR_PAIRS` of them.
     fn pr_sample() -> Vec<(String, String)> {
         let pairs = all_pairs();
         let stride = (pairs.len() / PR_PAIRS).max(1);
@@ -623,7 +611,7 @@ mod tests {
         }
     }
 
-    /// The planted text's Unit def, as `cross::fixture` makes one, a 1/1.
+    /// The planted text's Unit def: a 1/1, as `cross::fixture` makes one.
     fn planted_def() -> CardDef {
         let face = json!({ "attack": 1, "health": 1, "keywords": [], "text": LOOPING });
         json_as(json!({
@@ -641,7 +629,7 @@ mod tests {
         }))
     }
 
-    /// `LOOPING`'s def in the state, as the setup of the planted pair.
+    /// `LOOPING`'s def in the state, as the planted pair's setup.
     fn plant(state: &mut GameState) {
         state.transient_defs.insert(LOOPING.to_string(), planted_def());
     }
@@ -649,8 +637,7 @@ mod tests {
     #[test]
     fn a_planted_text_that_loops_on_its_own_death_fails_naming_both_ids_and_the_seed() {
         register_all();
-        // The fixture's script goes in the testkit's thread-local registry, so this test stays on its
-        // own thread: no rayon.
+        // The fixture's script goes in the testkit's thread-local registry: no rayon.
         let script = Script {
             death: Some(hook(|ctx| {
                 let Some(me) = ctx.self_.clone() else {
@@ -682,7 +669,6 @@ mod tests {
 
         let failure =
             play_pair_with(VANILLA, LOOPING, plant).expect_err("a text that loops on its own death settled");
-        // R3925000: the loop stops at the loop cap, where it used to panic.
         assert_eq!(
             failure.stage,
             "loop cap",
@@ -782,7 +768,6 @@ mod tests {
                 .all(|(body, text)| body == "stinkyscape-112" || text == "stinkyscape-112"),
             "a pair without the changed card: {all:?}"
         );
-        // A body is changed as much as a text: every pair it is in.
         let (body, _) = changed_pairs(&ids(&["traininggrounds-030"]), usize::MAX);
         assert!(body.len() >= FUSED_TEXTS.len(), "{}", body.len());
         assert!(body.iter().any(|(b, _)| b == "traininggrounds-030"));
@@ -794,7 +779,6 @@ mod tests {
         );
         assert!(changed_pairs(&[], usize::MAX).0.is_empty());
         assert!(changed_pairs(&ids(&["no-such-card"]), usize::MAX).0.is_empty());
-        // The cap holds when every body is changed.
         let (sample, _) = changed_pairs(&FUSABLE_UNITS, CHANGED_PAIRS_MAX);
         assert!(
             (1..=CHANGED_PAIRS_MAX).contains(&sample.len()),

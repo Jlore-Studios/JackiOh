@@ -4,7 +4,6 @@ import type { CardStamp } from "./CardStamp";
 import type { PlayerId } from "./PlayerId";
 
 /**
- * R1834003: one seat's cards, as the `cardLoadouts` frame and a replay page carry them. R3013002: with
- * the stamps of those cards that wear one, left out when none does.
+ * R1834003: one seat's cards, as the `cardLoadouts` frame and a replay page carry them (R3013002).
  */
 export type SeatCards = { seat: PlayerId, cards: Array<CardPicks>, stamps?: Array<CardStamp>, };

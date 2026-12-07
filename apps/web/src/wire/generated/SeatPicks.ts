@@ -5,9 +5,7 @@ import type { CardStamp } from "./CardStamp";
 import type { OwnedCosmetics } from "./OwnedCosmetics";
 
 /**
- * R1834002: what one seat's loadout is frozen from, read as its match starts. A ladder bot's are
- * its wardrobe and the picks it drew (R1834005), read off its row, so a bot's seat freezes through
- * the same function a person's does. R3013002: and the stamps the account's cards wear, which a bot
- * has none of (R1454).
+ * R1834002: what one seat's loadout is frozen from, read as its match starts. A ladder bot's are its
+ * wardrobe and the picks it drew (R1834005); it has no stamps (R1454, R3013002).
  */
 export type SeatPicks = { owned: OwnedCosmetics, account: AccountPicks, cards: Array<CardPicks>, stamps: Array<CardStamp>, };

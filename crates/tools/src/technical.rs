@@ -1,13 +1,13 @@
-//! `cargo jackioh patches log <base>..<head> [--bodies <path>]` (#1369, R1369000): the technical log.
-//! A change that ships no card data never bumps the catalog version (R105); it is logged instead on the
-//! patch that was live when it reached players, the newest shipped X: the last `patches.json` entry whose
-//! tier is a patch or a major (one that records no tier, before #1366, gets it from its changes).
+//! `cargo jackioh patches log <base>..<head> [--bodies <path>]` (#1369, R1369000): the technical log. A
+//! change that ships no card data never bumps the catalog version (R105); it is logged on the patch live
+//! when it reached players, the newest shipped X: the last `patches.json` entry whose tier is a patch or
+//! a major (no recorded tier, before #1366, is read from its changes).
 //!
 //! Each first-parent commit of the range is classified by stage 1 of `classify` (R1365000) against its
-//! first parent. A Cards commit adds nothing, its patch records it already. An App, AI or Internal commit
-//! appends one entry to `crates/cards/patches/technical.json`; a commit already there, under any version,
-//! adds nothing, so running a range twice is running it once. The production promotion runs it over the
-//! commits it promotes (#1370). Entries are in the order they were logged:
+//! first parent. A Cards commit adds nothing. An App, AI or Internal commit appends one entry to
+//! `crates/cards/patches/technical.json`; a commit already there, under any version, adds nothing, so
+//! running a range twice is running it once. The production promotion runs it over the commits it
+//! promotes (#1370). Entries are in the order logged:
 //!
 //! ```text
 //! { "version": "v0.3.15", "commit": "<sha>", "pr": 1394, "title": "<what it does>",
@@ -15,10 +15,10 @@
 //! ```
 //!
 //! `commit`, the full sha, is the key; `pr` is the number the subject ends with (`… (#1394)`), absent
-//! when it has none; `title` is the subject without it and without its convention prefix. `player`, if
-//! any, comes from the pull request's body (`--bodies`, which `gh` fills in CI), else the commit
-//! message; a line that breaks the note rules (R724001) is left out and named on stderr. The Patch notes
-//! page shows the App and AI entries that have one. Nothing parses a version (R105).
+//! when none; `title` is the subject without it and its convention prefix. `player`, if any, comes from
+//! the pull request's body (`--bodies`, which `gh` fills in CI), else the commit message; a line that
+//! breaks the note rules (R724001) is left out and named on stderr. The Patch notes page shows the App
+//! and AI entries that have one. Nothing parses a version (R105).
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs;
@@ -37,14 +37,12 @@ use crate::patches::patches_io::{PlayerNote, player_note_problems};
 const PATCHES_PATH: &str = "crates/cards/patches/patches.json";
 const TECHNICAL_PATH: &str = "crates/cards/patches/technical.json";
 
-/// The title prefixes of `docs/issues-and-patches.md`, Titles, that an entry's title drops. A title
-/// starting `v` and a digit (`v0.6.0: …`) drops its prefix too.
+/// The title prefixes of `docs/issues-and-patches.md`, Titles, that an entry's title drops (a `v` and
+/// digit too).
 const TITLE_PREFIXES: &[&str] = &["Patch", "Architecture", "CI", "Night bot"];
 
-/// The heading or label a pull request's body names its player line with.
 const PLAYER_NOTE: &str = "Player note";
 
-/// One line of the technical log.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub(crate) struct Entry {
     pub version: String,
@@ -57,7 +55,7 @@ pub(crate) struct Entry {
     pub player: Option<String>,
 }
 
-/// R1369000: a shipped entry's tier, recorded or, before #1366, read from its changes.
+/// R1369000: a shipped entry's tier, recorded or read from its changes (before #1366).
 fn tiers(patches: &[Value]) -> Vec<Tier> {
     let mut sets_seen = BTreeSet::new();
     patches
@@ -101,7 +99,6 @@ fn tiers(patches: &[Value]) -> Vec<Tier> {
         .collect()
 }
 
-/// R1369000: the newest shipped X's version.
 pub(crate) fn newest_x(patches: &[Value]) -> Result<String> {
     let tiers = tiers(patches);
     let at = tiers
@@ -114,7 +111,6 @@ pub(crate) fn newest_x(patches: &[Value]) -> Result<String> {
         .context("a patches.json entry has no version")
 }
 
-/// A subject's pull request number and its title with neither that number nor its prefix.
 fn split_subject(subject: &str) -> (Option<u64>, String) {
     let subject = subject.trim();
     let (rest, pr) = match subject.rsplit_once(" (#") {
@@ -135,7 +131,6 @@ fn split_subject(subject: &str) -> (Option<u64>, String) {
     (pr, title.trim().to_string())
 }
 
-/// The text with its HTML comments taken out.
 fn without_comments(body: &str) -> String {
     let mut out = String::new();
     let mut rest = body;
@@ -149,8 +144,7 @@ fn without_comments(body: &str) -> String {
     out
 }
 
-/// R1369000: the player line a body gives, under a "Player note" heading (its first line that is not
-/// blank, a list marker dropped) or after `Player note:` on one line.
+/// R1369000: the player line a body gives, under a "Player note" heading or after `Player note:`.
 pub(crate) fn player_line(body: &str) -> Option<String> {
     let body = without_comments(body);
     let mut lines = body.lines().map(str::trim);
@@ -178,7 +172,6 @@ pub(crate) fn player_line(body: &str) -> Option<String> {
     None
 }
 
-/// Why a player line breaks the note rules (R724001), or [] when it keeps them.
 fn line_problems(line: &str) -> Vec<String> {
     let note = PlayerNote {
         title: PLAYER_NOTE.to_string(),
@@ -198,9 +191,8 @@ fn read_technical(path: &Path) -> Result<Vec<Entry>> {
 }
 
 /// R1369000: every way the technical log breaks the shape `patches log` writes, each naming the entry's
-/// commit, or [] when it keeps it: a commit logged twice, a version `versions` (patches.json's) does not
-/// hold, a `cards` entry, a pull request numbered 0, or a player line that breaks the note rules
-/// (R724001). Pure: `patches check` reads the files and prints what this returns.
+/// commit: a commit logged twice, a version `versions` lacks, a `cards` entry, a pull request numbered 0,
+/// or a player line breaking the note rules (R724001). Pure: `patches check` reads the files.
 pub(crate) fn check_technical(entries: &[Entry], versions: &[String]) -> Vec<String> {
     let mut problems = Vec::new();
     let mut seen = HashSet::new();
@@ -238,8 +230,8 @@ pub(crate) fn check_technical(entries: &[Entry], versions: &[String]) -> Vec<Str
     problems
 }
 
-/// R1369000: `check_technical` over `root`'s technical log. A log that is not there holds no entry;
-/// one that does not parse, an unknown `kind` among them, is an error.
+/// R1369000: `check_technical` over `root`'s log. No log holds no entry; one that does not parse is an
+/// error.
 pub(crate) fn technical_problems(root: &Path, versions: &[String]) -> Result<Vec<String>> {
     Ok(check_technical(
         &read_technical(&root.join(TECHNICAL_PATH))?,
@@ -247,18 +239,15 @@ pub(crate) fn technical_problems(root: &Path, versions: &[String]) -> Result<Vec
     ))
 }
 
-/// What one run logged.
 #[derive(Debug, Default, PartialEq)]
 pub(crate) struct Logged {
     pub added: Vec<Entry>,
-    /// Card commits, which add nothing.
     pub cards: usize,
-    /// Commits the log holds already.
     pub known: usize,
 }
 
-/// R1369000: logs `range`'s first-parent commits into `root`'s technical log. `bodies` maps a pull
-/// request number to its body.
+/// R1369000: logs `range`'s first-parent commits into `root`'s log; `bodies` maps a pull request
+/// number to its body.
 pub(crate) fn log(root: &Path, range: &str, bodies: &BTreeMap<String, String>) -> Result<Logged> {
     let Some((base, head)) = range.split_once("..") else {
         bail!("log takes a range, <base>..<head>");
@@ -347,7 +336,6 @@ pub(crate) fn log(root: &Path, range: &str, bodies: &BTreeMap<String, String>) -
     Ok(logged)
 }
 
-/// `patches log <base>..<head> [--bodies <path>]`.
 pub(crate) fn main(root: &Path, argv: &[String]) -> Result<()> {
     let usage = "usage: patches log <base>..<head> [--bodies <path>]";
     let (mut range, mut bodies_path) = (None, None::<PathBuf>);
@@ -394,7 +382,6 @@ mod tests {
 
     use super::*;
 
-    /// A git repository under the system temp dir, removed when dropped.
     struct Repo(PathBuf);
 
     impl Drop for Repo {
@@ -482,7 +469,6 @@ mod tests {
             .to_string()
     }
 
-    /// A log entry that keeps its shape, logged on v1.
     fn entry(commit: &str) -> Entry {
         Entry {
             version: "v1".to_string(),
@@ -498,7 +484,6 @@ mod tests {
         vec!["v1".to_string(), "v2".to_string()]
     }
 
-    /// A range of an App, an AI, an Internal and a Card commit, and the base it starts from.
     fn four_commits(repo: &Repo) -> (String, [String; 4]) {
         let base = repo.git(&["rev-parse", "HEAD"]);
         repo.write("apps/web/src/menu.ts", "export const A = 1;\n");
@@ -573,7 +558,6 @@ mod tests {
         let again = log(&repo.0, &range, &BTreeMap::new()).unwrap();
         assert_eq!((again.added.len(), again.known), (0, 3));
         assert_eq!(fs::read_to_string(repo.0.join(TECHNICAL_PATH)).unwrap(), once);
-        // A wider range logs only what is new.
         let wider = log(&repo.0, &format!("{base}^..HEAD"), &BTreeMap::new()).unwrap();
         assert_eq!(wider.added.len(), 1);
         assert!(log(&repo.0, "HEAD", &BTreeMap::new()).is_err());
@@ -623,7 +607,7 @@ mod tests {
             [Tier::Major, Tier::Patch, Tier::Micro, Tier::Micro]
         );
         assert_eq!(newest_x(&patches).unwrap(), "b");
-        // A card of a set no earlier entry held makes a major; another of a set already held does not.
+        // A card of a set no earlier entry held makes a major.
         patches.push(entry(
             "e",
             &[
@@ -634,7 +618,6 @@ mod tests {
         patches.push(entry("f", &[change("classic-002", "added", &[])]));
         assert_eq!(tiers(&patches)[4..], [Tier::Major, Tier::Micro]);
         assert_eq!(newest_x(&patches).unwrap(), "e");
-        // A recorded tier wins over the fallback.
         patches.push(json!({ "version": "g", "tier": "patch", "changes": [] }));
         patches.push(json!({ "version": "h", "tier": "micro", "changes": bar }));
         assert_eq!(newest_x(&patches).unwrap(), "g");

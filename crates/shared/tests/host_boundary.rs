@@ -1,6 +1,6 @@
 //! The match host's JSON boundary (`src/host/boundary.rs`'s `HostCall` and `HostAnswer`, README.md's host
 //! contract): a host holds the `DuelHost` as JSON, hands it back on every call and carries out the outputs.
-//! Each call is made here as the browser and Roblox make it, as JSON, and held to the function it names.
+//! Each call is held to the function it names.
 
 use jackioh_ai::{AiDeckOptions, build_ai_deck};
 use jackioh_engine::{DECK_SIZE, PerPlayer, PlayerId, Rng};
@@ -43,7 +43,6 @@ fn setup() -> DuelSetup {
     }
 }
 
-/// A call as a host sends it and the answer as it reads it: both are JSON, nothing else crosses.
 fn call(request: Value) -> Value {
     let request: HostCall = serde_json::from_value(request).expect("a HostCall");
     serde_json::to_value(apply(request)).expect("a HostAnswer")
@@ -53,7 +52,6 @@ fn call(request: Value) -> Value {
 fn a_host_is_made_stepped_and_handed_back_as_json() {
     let made = call(json!({ "call": "newDuel", "setup": setup(), "now": NOW }));
     assert_eq!(made["answer"], "stepped");
-    // The ceiling and the mulligan clock are armed at once, as data.
     let timers: Vec<&Value> = made["outputs"]
         .as_array()
         .expect("outputs")
@@ -73,8 +71,6 @@ fn a_host_is_made_stepped_and_handed_back_as_json() {
         "{timers:?}"
     );
 
-    // The host it answered is the next call's argument: the mulligan clock runs out, and each seat is
-    // timed out under a server nonce the host appends.
     let timer = timers
         .iter()
         .find(|output| output["command"]["key"]["kind"] == "mulligan")
@@ -100,7 +96,6 @@ fn a_host_is_made_stepped_and_handed_back_as_json() {
     );
     assert_eq!(appended[0]["action"]["nonce"], "srv-mulligan-1");
     assert_eq!(appended[0]["seq"], 1);
-    // The row is written and fed back: the answer is the ack, and the second seat's timeout follows.
     let logged = call(json!({
         "call": "stepDuel", "host": stepped["host"],
         "event": { "event": "logged", "outcome": "written" },
@@ -272,7 +267,6 @@ fn a_duos_host_is_made_stepped_and_handed_back_as_json() {
             "{kind}: {timers:?}"
         );
     }
-    // The mulligan clock runs out: the people's hands are kept, by the AI, after its pause.
     let viewed =
         call(json!({ "call": "duosSeatView", "host": armed["host"], "seat": "a1", "now": NOW + 1000 }));
     assert_eq!(viewed["answer"], "duosView");

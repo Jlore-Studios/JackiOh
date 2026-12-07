@@ -112,9 +112,13 @@ pub enum FaceCall {
 )]
 #[serde(tag = "answer", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum FaceAnswer {
+    /// `card` and `live`, and `named` for a card it names.
     Face { face: Box<FaceModel> },
+    /// `named` for the sentinel, which names no card: the caller draws a back.
     NoFace,
+    /// `view`.
     Faces { faces: IndexMap<String, FaceModel> },
+    /// `text`.
     Rich { text: RichText },
     Diff {
         added: Vec<Utf16Range>,

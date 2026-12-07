@@ -14,13 +14,9 @@ import type { SeriesRow } from "./SeriesRow";
 import type { TicketFacts } from "./TicketFacts";
 import type { WinRateTable } from "./WinRateTable";
 
-/**
- * One call of the ladder bots' decisions.
- */
 export type BotCall = { "call": "poolTarget", weekly: number, } | { "call": "planPool", bots: Array<BotFacts>, target: number, } | { "call": "planGrind", bots: Array<BotFacts>, people: Array<number>, ladder: BotLadder, } | { "call": "newBot", seed: string, profileId: string, now: number, } | { "call": "botTargetStrength", strength: number, } | { "call": "drawDecks", seed: string, lists: unknown, catalog: CatalogSnapshot, strength: number, 
 /**
- * R3049002: the win-rate table the random decks lean on, as the server hands its snapshot of
- * its cached card stats; omitted, they lean on nothing.
+ * R3049002: the win-rate table the random decks lean on; omitted, they lean on nothing.
  */
 winRates?: WinRateTable, } | { "call": "drawTrio", seed: string, own: Array<BotDeck>, catalog: CatalogSnapshot, strength: number, 
 /**

@@ -3,20 +3,8 @@ import type { QuestPaid } from "./QuestPaid";
 import type { TrackGain } from "./TrackGain";
 
 /**
- * What [`pay_game_rewards`] paid one game (#1657): its own Jlore and XP, whether the daily cap
- * held some of that Jlore back ([[R1483000]]), each set track it moved and each quest it
- * completed. All zero and empty for a bot's side.
+ * What [`pay_game_rewards`] paid one game (#1657): its own Jlore and XP, whether the daily cap held some
+ * Jlore back ([[R1483000]]), each set track it moved and each quest it completed. All zero and empty for a
+ * bot's side.
  */
-export type GameEconomy = { 
-/**
- * The Jlore written: the game's rate, or what was left under the daily cap.
- */
-jlore: number, xp: number, 
-/**
- * Whether the daily cap held part or all of the game's Jlore back.
- */
-jloreCapped: boolean, 
-/**
- * One per track the payout moved, in catalog order, as `GET /api/tracks` lists them.
- */
-tracks: Array<TrackGain>, quests: Array<QuestPaid>, };
+export type GameEconomy = { jlore: number, xp: number, jloreCapped: boolean, tracks: Array<TrackGain>, quests: Array<QuestPaid>, };

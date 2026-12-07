@@ -3,7 +3,7 @@ import type { BotDeck } from "./BotDeck";
 import type { PersonaName } from "./PersonaName";
 
 /**
- * R1454: a bot `bots_create` writes: its profile id, its `bots` row and the rating its
- * `bot_ratings` row starts at (R610), with a new player's deviation and volatility.
+ * R1454: a bot `bots_create` writes: its profile id, its `bots` row and the rating its `bot_ratings` row
+ * starts at (R610).
  */
 export type NewBot = { profileId: string, strength: number, speed: number, persona: PersonaName, activeFromHour: number, activeHours: number, decks: Array<BotDeck>, decksCatalogVersion: string | null, createdAt: number, seedRating: number, };

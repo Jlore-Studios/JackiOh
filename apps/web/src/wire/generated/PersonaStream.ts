@@ -2,8 +2,7 @@
 import type { EmotePersona } from "./EmotePersona";
 
 /**
- * R5269000: a persona and the stream it rolls on, as a host with no machine of its own holds them
- * between calls (the practice page, through `BotCall`'s persona calls): each roll draws from
- * `Rng::new(seed, cursor)` and moves `cursor` on, as the match host's `{seed}:bot-persona:{home}` does.
+ * R5269000: a persona and the stream it rolls on, as a host with no machine of its own holds them (the
+ * practice page): each roll draws from `Rng::new(seed, cursor)` and moves `cursor` on.
  */
 export type PersonaStream = { persona: EmotePersona, seed: string, cursor: number, };

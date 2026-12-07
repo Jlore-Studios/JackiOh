@@ -1,6 +1,6 @@
-//! `perf` on the built `jackioh` (#3429): once per pull request, so the harness keeps working and
-//! the work budget, which needs no clock, is held (#4196), and daily with every median held to
-//! the test profile's budgets.
+//! `perf` on the built `jackioh` (#3429): once per pull request, so the harness keeps working and the work
+//! budget, which needs no clock, is held (#4196), and daily with every median held to the test profile's
+//! budgets.
 
 use std::fs;
 use std::io::Write as _;
@@ -11,10 +11,9 @@ use serde_json::Value;
 use jackioh_engine::testkit::golden::HOTSEAT;
 
 const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
-/// The pinned games' records (#4924), `perf.rs`'s `PERF_CORPUS_DIR`.
+/// The pinned games' records (#4924).
 const PERF_CORPUS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/perf-corpus");
 
-/// The report's measures, in its order.
 const MEASURES: [&str; 12] = [
     "reduce",
     "view_for",
@@ -42,7 +41,6 @@ fn stderr(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
-/// The corpus's records by file name, sorted, and each parsed: the live ones, then the retired ones.
 fn pinned_records() -> (Vec<(String, Value)>, Vec<String>) {
     let mut names: Vec<String> = fs::read_dir(PERF_CORPUS)
         .expect("perf-corpus/ reads")
@@ -114,8 +112,7 @@ fn perf_smoke_times_the_corpus_once() {
     assert!(report["fold"]["actions"].as_u64() >= Some(1), "{report:#}");
     assert!(report["duosFold"]["actions"].as_u64() >= Some(1), "{report:#}");
 
-    // #4924: the games played are the pinned records, every live one and no retired one; each replayed
-    // with no refused action, which would have failed the run above.
+    // #4924: the games played are the pinned records, every live one and no retired one.
     let (live, retired) = pinned_records();
     let live_names: Vec<String> = live.iter().map(|(name, _)| name.clone()).collect();
     assert_eq!(names(&corpus["games"]), live_names, "{report:#}");
@@ -148,7 +145,6 @@ fn perf_smoke_times_the_corpus_once() {
         assert!(number("budget") > 0.0, "{row}");
     }
 
-    // The work budget, the one `--smoke` judges (#4196), read by its row's name.
     let row = rows
         .iter()
         .find(|row| row["measure"] == "view_for bytes")
@@ -159,7 +155,7 @@ fn perf_smoke_times_the_corpus_once() {
         "view_for bytes is over its budget: {row}"
     );
 
-    // The fold is timed per folded action, so a longer game does not use up its time budget.
+    // The fold is timed per folded action, so a longer game does not use up its budget.
     let row = rows
         .iter()
         .find(|row| row["measure"] == "fold")
@@ -177,7 +173,7 @@ fn perf_smoke_times_the_corpus_once() {
 #[ignore = "daily: ten timed passes over the corpus held to the test profile's budgets; perf_smoke_times_the_corpus_once holds the work budget on every pull request"]
 fn perf_holds_every_budget() {
     let output = jackioh(&["perf"]);
-    // libtest captures `print!` and `eprint!` alone, so the table reaches the daily log this way.
+    // libtest captures `print!` and `eprint!` alone.
     let _ = writeln!(std::io::stderr().lock(), "{}", stdout(&output));
     assert!(output.status.success(), "{}{}", stdout(&output), stderr(&output));
 }

@@ -118,6 +118,7 @@ pub struct Holdings {
 )]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SlotGrant {
+    /// A new card: a copy of it.
     Card,
     /// A duplicate: a per-card cosmetic of the rarity it rolled, or an account cosmetic of the global roll,
     /// on no card (R1661001). R3015003: `below`, the levels an out-of-order pull grants with its level,

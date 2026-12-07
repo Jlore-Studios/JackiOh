@@ -95,6 +95,7 @@ pub enum BotCall {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         weekly: i64,
     },
+    /// R1454: what brings the pool's active bots to `target`.
     PlanPool { bots: Vec<BotFacts>, target: u32 },
     PlanGrind {
         bots: Vec<BotFacts>,
@@ -109,6 +110,7 @@ pub enum BotCall {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
+    /// R750000: how far the strength at index `strength` leans its decks on winning cards.
     BotTargetStrength { strength: u32 },
     DrawDecks {
         seed: String,
@@ -131,6 +133,7 @@ pub enum BotCall {
         #[cfg_attr(feature = "ts", ts(optional))]
         win_rates: Option<WinRateTable>,
     },
+    /// R1453: the ticket's fallback time under the host's secret `key`.
     FallbackSeconds { key: String, ticket_id: String },
     /// R1453, R641000: whether the ticket may pair with a bot at `now`; `hidden` off: always.
     FallbackDue {
@@ -159,6 +162,7 @@ pub enum BotCall {
         hour: i32,
         catalog_version: String,
     },
+    /// R1555000: the matches two or more bots are in, from each bot's match id.
     BotMatches { in_match: Vec<Option<String>> },
     BotMatchGapPassed {
         games: Vec<GameFacts>,

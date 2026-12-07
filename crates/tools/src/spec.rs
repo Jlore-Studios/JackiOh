@@ -279,6 +279,7 @@ fn unfilled_fields(note: &RulingNote) -> Vec<String> {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum CardsRef {
+    /// `R113`.
     Ruling(u64),
     /// `§10.3`, or `§8` for a top-level section.
     Section(String),

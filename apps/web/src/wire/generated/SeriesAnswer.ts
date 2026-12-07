@@ -5,7 +5,7 @@ import type { SeriesRow } from "./SeriesRow";
 import type { SeriesView } from "./SeriesView";
 
 /**
- * What a [`SeriesCall`] answers, as one JSON object with one key: the host writes a `row` back over
- * the one it sent (R263), or tells the player the `refused` sentence, and the rest are reads.
+ * A [`SeriesCall`]'s answer, one JSON object with one key: a `row` to write back (R263), the `refused`
+ * sentence, or a read.
  */
 export type SeriesAnswer = { "row": SeriesRow } | { "refused": SeriesRefusal } | { "seats": GameSeats } | { "picked": boolean } | { "view": SeriesView | null } | { "score": number | null };

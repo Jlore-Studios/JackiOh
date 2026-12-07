@@ -3,6 +3,6 @@ import type { ClockExpiry } from "./ClockExpiry";
 import type { PlayerId } from "./PlayerId";
 
 /**
- * Who an applied action is for, so the right thing follows its answer.
+ * Who an applied action is for.
  */
 export type Origin = { "origin": "seat" } | { "origin": "clock", expiry: ClockExpiry, player: PlayerId, } | { "origin": "bot", home: PlayerId, stale: boolean, previousTurn: number | null, base: string, retried: boolean, aimed: boolean, };

@@ -6,31 +6,23 @@ import type { PlayerId } from "./PlayerId";
 import type { PracticeResult } from "./PracticeResult";
 
 /**
- * What the store must record when the game ends (SPEC §9.5): the result for the human, and what the
- * claim and the economy read off the log. The host knows who the account is.
+ * What the store must record when the game ends (SPEC §9.5): the human's result, and what the claim and
+ * economy read off the log.
  */
-export type PracticeRecord = { outcome: GameResult, 
-/**
- * The seat the human ended in (R677).
- */
-humanSeat: PlayerId, 
+export type PracticeRecord = { outcome: GameResult, humanSeat: PlayerId, 
 /**
  * The result for the human, from that seat (R1843004: the AI's `fled` is the human's draw).
  */
 result: PracticeResult, turns: number, at: number, 
 /**
- * The human's accepted actions in order (`h<n>`), which the economy counts (R1302004, §14.9).
+ * The human's accepted actions in order (`h<n>`), counted by the economy (R1302004, §14.9).
  */
-humanActions: Array<ActionBody>, 
+humanActions: Array<ActionBody>, aiMoves: number, 
 /**
- * How many of the log's actions were the AI's (`a<n>`).
- */
-aiMoves: number, 
-/**
- * R508: the board the human takes from the game, from the seat they ended in.
+ * R508: the board the human takes, from the seat they ended in.
  */
 lastBoard: Array<LastBoardEntry>, 
 /**
- * R768: the final state's hash, which the game's replay is held to.
+ * R768: the final state's hash, which the replay is held to.
  */
 finalHash: string, };

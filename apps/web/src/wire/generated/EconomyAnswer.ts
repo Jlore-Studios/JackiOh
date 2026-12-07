@@ -9,7 +9,6 @@ import type { PackOpening } from "./PackOpening";
 import type { QuestTopUp } from "./QuestTopUp";
 
 /**
- * What an [`EconomyCall`] answers, as one JSON object with one key: an opening to write, a refusal to tell the
- * player, or a read.
+ * What an [`EconomyCall`] answers, as one JSON object with one key.
  */
 export type EconomyAnswer = { "opened": PackOpening } | { "cosmeticOpened": CosmeticPackOpening } | { "filled": BarFill } | { "reward": LevelReward } | { "paid": GamePayout } | { "granted": Array<LedgerGrant> } | { "toppedUp": QuestTopUp } | { "refused": EconomyRefusal };

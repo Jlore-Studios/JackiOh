@@ -31,6 +31,7 @@ pub enum ActionBy {
     /// The account that began the match in `home`: its seat is read when the action runs (R677), so a
     /// swap queued ahead has already moved it.
     Home { home: PlayerId },
+    /// The engine seat itself (the host's own submit).
     Seat { seat: PlayerId },
 }
 
@@ -49,6 +50,7 @@ pub enum ActionAnswer {
     },
     /// §9.3: the reducer refused the action; `reason` is its message, verbatim.
     Illegal { reason: String },
+    /// The match already has a result; no further action will be applied.
     MatchOver,
     /// R1253000: `reduce` panicked on the action, now and on every resend of its nonce.
     Panicked,
@@ -136,6 +138,7 @@ pub enum GreetingPart {
 )]
 #[serde(tag = "note", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum HostNote {
+    /// A clock ran out and the host acts for the seat.
     ClockExpired { kind: String, player: PlayerId },
     /// A clock's action could not be logged: the clock runs out again in `in_ms`.
     ClockRetrying {
@@ -150,6 +153,7 @@ pub enum HostNote {
         action_type: String,
         reason: String,
     },
+    /// A bot's move was refused or could not be written.
     BotMoveRefused { player: PlayerId, answer: ActionAnswer },
 }
 
@@ -236,8 +240,11 @@ pub enum DuelEvent {
     Connected { home: PlayerId },
     /// Its greeting: the fresh full view, never a log replay (§9.5); its disconnect grace ends.
     Attached { home: PlayerId },
+    /// A hello from a socket already attached: the fresh full view again.
     Hello { home: PlayerId },
+    /// The account's socket is gone: its aim and choice hover end with it.
     Left { home: PlayerId },
+    /// Its grace begins (§9.5), and the opponent is told.
     Disconnected { home: PlayerId },
     Action {
         by: ActionBy,
@@ -249,9 +256,13 @@ pub enum DuelEvent {
         home: PlayerId,
         emote: jackioh_engine::EmoteId,
     },
+    /// The log took (or refused) the row [`DuelOutput::Append`] asked for.
     Logged { outcome: LogOutcome },
+    /// A timer the machine armed came due.
     TimerFired { key: TimerKey, id: u32 },
+    /// R738: the account's aim, or its end.
     Aim { home: PlayerId, aim: Option<Aim> },
+    /// R2739001: the account's choice hover, or its end.
     Hover { home: PlayerId, index: Option<i32> },
     Decided {
         home: PlayerId,
@@ -263,10 +274,13 @@ pub enum DuelEvent {
     /// R1351000: the two accounts block each other, or one does: no persona answers a person's emote (the
     /// host relays none), though a card that hears emotes still does.
     EmotesMuted,
+    /// The result [`DuelOutput::Record`] asked for has been written.
     ResultRecorded,
     /// A rematch offer from the account at `from` reached the host (R639000: a bot may meet it).
     RematchOffered { from: PlayerId, stakes: RematchStakes },
+    /// A rematch offer the bot at `home` was asked to make has been sent.
     RematchSent { home: PlayerId },
+    /// The host is going away: its clocks and relays stop.
     Stop,
 }
 
@@ -292,7 +306,9 @@ pub enum LogOutcome {
 )]
 #[serde(tag = "output", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum DuelOutput {
+    /// A message for the account that began in `home`.
     Send { home: PlayerId, message: SeatMessage },
+    /// Set or take back a timer.
     Timer { command: TimerCommand },
     /// §9.5: the clocks changed; the store keeps them so both clients show them after a restart.
     PersistClocks { clocks: MatchClocks },
@@ -304,7 +320,9 @@ pub enum DuelOutput {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         at: i64,
     },
+    /// The answer to an action the machine took, by its nonce.
     Answer { nonce: String, answer: ActionAnswer },
+    /// A seat's greeting is at this part: the host adds its own messages here.
     Greeting { home: PlayerId, part: GreetingPart },
     /// A reducer refusal for the account at `home`, which an abuse guard counts (R835000).
     Refused { home: PlayerId },
@@ -343,7 +361,9 @@ pub enum DuelOutput {
         #[cfg_attr(feature = "ts", ts(skip))]
         views: PerPlayer<Option<Box<PlayerView>>>,
     },
+    /// Decide a move for a seat the host plays.
     Decide { request: DecideRequest },
+    /// The game is over: record it. Feed [`DuelEvent::ResultRecorded`] once written.
     Record { request: RecordRequest },
     /// R679: a Glitch voided the match: no result, ratings or records. The host closes its sockets and
     /// forgets the match.
@@ -371,7 +391,9 @@ pub enum DuelOutput {
     /// R3213000: who is here (R672) changed with no socket arriving or leaving (a bot's linger ended): the
     /// host tells each seat its rematch status again.
     PresenceChanged,
+    /// Let the match go: forget it and stop.
     LetGo { reason: LetGo },
+    /// A line for the host's log.
     Note { note: HostNote },
 }
 

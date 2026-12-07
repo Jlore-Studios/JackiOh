@@ -296,9 +296,9 @@ pub struct LiveFacts {
     pub in_hand: Option<bool>,
 }
 
-/// The face in play of a card the view lists (R243), each fact read off the view: R280 preview, R383 Animated,
-/// R437 marks, R849000 attack reason, R923 tags, R980 element, R1107 grants, R1174000 and R1848000 Frozen,
-/// R2247000 label, R2321000 tallies.
+/// The face in play of a card the view lists (R243), each fact read off the view: R280 preview, R383
+/// Animated, R437 marks, R849000 attack reason, R923 tags, R980 element, R1107 grants, R1174000 and
+/// R1848000 Frozen, R2247000 label, R2321000 tallies.
 pub fn live_source(
     card: &LiveCard,
     def: Option<CardDef>,

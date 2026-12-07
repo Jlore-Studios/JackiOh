@@ -62,6 +62,7 @@ pub enum EconomyCall {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
+    /// [`fill_bar`]: a dev account's fill of one token bar.
     FillBar { bar: BarKind, counters: AccountCounters },
     LevelReward {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
@@ -80,6 +81,7 @@ pub enum EconomyCall {
         cause: Cause,
         reference: String,
     },
+    /// [`starting_rewards`]: a new account's first-level reward.
     StartingRewards { tracks: Vec<SetTrack> },
     TopUpQuests {
         quests: QuestBook,

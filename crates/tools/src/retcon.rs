@@ -17,8 +17,8 @@
 //! record holds it; `aliases.json` keeps scheme 1's names, mapped to today's, and gains `marked`.
 //!
 //! R3631001: the same `--from` run over a tree of scheme 3 is the v0.5.13 retcon (#3631), which names
-//! the micros R3471000 had put on the v0.5.13 line by R3631000's letters (v0.5.13 is v0.5.12aa). Each
-//! older marked scheme's names are carried on to today's, and scheme 3's renames join them.
+//! the micros R3471000 put on the v0.5.13 line by R3631000's letters (v0.5.13 is v0.5.12aa). Each older
+//! marked scheme's names are carried on to today's, and scheme 3's renames join them.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -44,8 +44,8 @@ use crate::patches::{git, sets_of};
 /// R1371000: the first shipped version's new name, the first major.
 pub const FIRST_VERSION: &str = "v0.1.0";
 
-/// R1371000: the scheme a marked file's versions are named by. A file without the marker names
-/// them the old way and is read through `aliases.json`.
+/// R1371000: the scheme a marked file's versions are named by; a file without the marker is read
+/// through `aliases.json`.
 pub use jackioh_engine::config::VERSIONS_SCHEME;
 
 const PATCHES_REL: &str = "crates/cards/patches";
@@ -58,12 +58,11 @@ pub struct Renamed {
     pub old: String,
     pub new: String,
     pub tier: Tier,
-    /// The families that play differently in it, sorted.
     pub plays: Vec<String>,
 }
 
-/// The stage-1 diff of one patch's own commits' card scripts: each commit against its first
-/// parent, from the Rust scripts on. Empty where the history lacks a commit or the scripts.
+/// The stage-1 diff of one patch's own commits' card scripts (each against its first parent), from the
+/// Rust scripts on. Empty where the history lacks a commit or the scripts.
 fn script_changes(repo_root: &Path, commits: &[String]) -> anyhow::Result<Vec<FileChange>> {
     let mut files = Vec::new();
     for commit in commits {
@@ -96,8 +95,7 @@ fn script_changes(repo_root: &Path, commits: &[String]) -> anyhow::Result<Vec<Fi
 }
 
 /// R1371000: one patch's tier and the families that play differently, from the snapshot before it
-/// (`None` for the first), its own, and its commits' script changes, which count only beside a
-/// catalog change.
+/// (`None` for the first), its own, and its commits' script changes (counted only beside a catalog change).
 pub fn tier_of(
     previous: Option<&Catalog>,
     snapshot: &Catalog,
@@ -116,8 +114,8 @@ pub fn tier_of(
     (classification.tier.unwrap_or(Tier::Micro), classification.cards)
 }
 
-/// R1371000: the map, in `patches.json`'s order, from the snapshots under `dir` and, where
-/// `repo_root` holds the history, the patches' own commits.
+/// R1371000: the map, in `patches.json`'s order, from the snapshots under `dir` and, where `repo_root`
+/// holds the history, the patches' own commits.
 pub fn compute_map(repo_root: &Path, dir: &Path) -> anyhow::Result<Vec<Renamed>> {
     let patches = read_patches(&dir.join("patches.json"))?;
     let mut previous: Option<Catalog> = None;
@@ -149,7 +147,6 @@ pub fn compute_map(repo_root: &Path, dir: &Path) -> anyhow::Result<Vec<Renamed>>
     Ok(map)
 }
 
-/// The map as the dry run prints it: one row per version, old, new, tier and families.
 pub fn map_table(map: &[Renamed]) -> String {
     let mut out = String::from("| Old | New | Tier | Families |\n|---|---|---|---:|\n");
     for renamed in map {
@@ -164,7 +161,7 @@ pub fn map_table(map: &[Renamed]) -> String {
     out
 }
 
-/// `aliases.json`: the map, old name to new, with the scheme the new names belong to.
+/// `aliases.json`: the map, old name to new, and the scheme the new names belong to.
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
 pub struct Aliases {
     pub versions: u32,
@@ -175,8 +172,8 @@ pub struct Aliases {
 }
 
 impl Aliases {
-    /// R2532000: what a file of `scheme` renames to reach today's names: scheme 1's map, an older
-    /// marked scheme's renames, or nothing.
+    /// R2532000: what a file of `scheme` renames to reach today's names: scheme 1's map, an older marked
+    /// scheme's renames, or nothing.
     pub fn renames_from(&self, scheme: u32) -> IndexMap<String, String> {
         if scheme <= 1 {
             return self.aliases.clone();
@@ -277,10 +274,10 @@ pub fn scoped_tier(
     (classification.tier.unwrap_or(Tier::Micro), classification.cards)
 }
 
-/// R2532000: the map file after a scoped run: scheme 1's names mapped on to today's, and the
-/// renames of the scheme `held` names, under its number. R3631001: each older marked scheme's names
-/// are mapped on to today's too, so a file of any scheme is read through one map, once. A scheme's
-/// map holds only the names a retcon took from it, since a file of it names no version shipped after.
+/// R2532000: the map file after a scoped run: scheme 1's names mapped on to today's, and the renames of
+/// the scheme `held` names, under its number. R3631001: each older marked scheme's names are mapped on
+/// too, so a file of any scheme is read through one map, once. A scheme's map holds only the names a
+/// retcon took from it, since a file of it names no version shipped after.
 pub fn scoped_aliases(held: &Aliases, map: &[Renamed]) -> anyhow::Result<Aliases> {
     if held.versions >= VERSIONS_SCHEME {
         bail!(
@@ -331,7 +328,6 @@ pub struct Written {
     pub migration: PathBuf,
 }
 
-/// R1371000: renames stored versions through map, computing all changes before writing.
 pub fn write_retcon(repo_root: &Path, map: &[Renamed]) -> anyhow::Result<Written> {
     write_with(repo_root, map, &aliases_of(map), &FIRST_RETCON)
 }
@@ -392,7 +388,7 @@ fn write_with(
                 rename_versions(&text, &names),
             ));
         }
-        // R2173000: and its BUSTED and complicated lists, which name cards, never versions.
+        // R2173000: and its BUSTED and complicated lists (cards, never versions).
         let kept = snapshot_path(&patch.version, &lists_dir)?;
         if let Ok(text) = fs::read_to_string(&kept) {
             lists.push((kept, snapshot_path(&renamed.new, &lists_dir)?, text));
@@ -511,7 +507,6 @@ fn write_with(
     for (path, text) in &registered {
         fs::write(path, text).with_context(|| format!("{} cannot be written", path.display()))?;
     }
-    // A literal the rewrite lengthened can push a line past rustfmt's width.
     if tree
         .iter()
         .any(|file| file.text.is_some() && file.to.ends_with(".rs"))
@@ -636,7 +631,6 @@ pub fn run(repo_root: &Path, argv: &[String]) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// `aliases.json`, which a retconned tree holds.
 pub fn read_aliases(repo_root: &Path) -> anyhow::Result<Aliases> {
     let path = aliases_path(repo_root);
     let text = fs::read_to_string(&path)
@@ -647,8 +641,7 @@ pub fn read_aliases(repo_root: &Path) -> anyhow::Result<Aliases> {
 /* the tree */
 
 /// Paths the tree rewrite leaves alone: the patch history (rewritten field by field), the applied
-/// migrations (history the database already ran), the docs and the spec (which keep their old
-/// names), and what no agent may change.
+/// migrations, the docs and the spec (which keep their old names), and what no agent may change.
 const SKIP_PREFIXES: &[&str] = &[
     ".github/",
     ".harness/",
@@ -661,8 +654,8 @@ const SKIP_PREFIXES: &[&str] = &[
     "crates/server/migrations/",
 ];
 
-/// Files whose versions are not the shipped ones: fixtures that name made-up versions, and the old
-/// retcons' tests, which re-run their migrations over their own names (R743, R2532000, R3631001).
+/// Files whose versions are not the shipped ones: fixtures with made-up versions, and the old retcons'
+/// tests, which re-run their migrations over their own names (R743, R2532000, R3631001).
 const SKIP_FILES: &[&str] = &[
     "crates/cards/src/versions.rs",
     "apps/web/src/replay/retcon.test.ts",
@@ -699,12 +692,10 @@ fn syntax_of(path: &str) -> Option<Syntax> {
     })
 }
 
-/// `text` with every old version that stands alone renamed, each once (`jackioh_cards::versions`).
 pub fn rename_versions(text: &str, map: &IndexMap<String, String>) -> String {
     rename_versions_with(text, |old| map.get(old).map(String::as_str))
 }
 
-/// The byte spans of a code file's string literals, its comments skipped.
 fn string_spans(text: &str, syntax: Syntax) -> Vec<(usize, usize)> {
     let bytes = text.as_bytes();
     let mut spans = Vec::new();
@@ -739,7 +730,6 @@ fn string_spans(text: &str, syntax: Syntax) -> Vec<(usize, usize)> {
             }
             continue;
         }
-        // Rust's raw strings: r"…", r#"…"#, br"…".
         if syntax == Syntax::Rust
             && (rest.starts_with(b"r\"") || rest.starts_with(b"r#") || rest.starts_with(b"br"))
             && (at == 0 || !(bytes[at - 1].is_ascii_alphanumeric() || bytes[at - 1] == b'_'))
@@ -804,7 +794,6 @@ fn rust_char_literal(rest: &[u8]) -> bool {
     rest.get(1 + width) == Some(&b'\'')
 }
 
-/// A file's text with its old versions renamed, by its syntax.
 pub fn rewrite_text(text: &str, syntax: Syntax, map: &IndexMap<String, String>) -> String {
     if syntax == Syntax::Data {
         return rename_versions(text, map);
@@ -820,14 +809,12 @@ pub fn rewrite_text(text: &str, syntax: Syntax, map: &IndexMap<String, String>) 
     out
 }
 
-/// One file the tree rewrite changes: its path before and after, and its new text.
 pub struct Rewritten {
     pub from: String,
     pub to: String,
     pub text: Option<String>,
 }
 
-/// Every tracked file outside the skipped paths that spells an old version, in its text or its name.
 pub fn rewrite_tree(repo_root: &Path, map: &IndexMap<String, String>) -> anyhow::Result<Vec<Rewritten>> {
     let files = git(repo_root, &["ls-files", "-z"], &[])?;
     let mut out = Vec::new();
@@ -870,12 +857,12 @@ const MIGRATIONS_REL: &str = "crates/server/migrations";
 /// R5366000: the migration that made `card_tallies` (0106), which a retcon after it renames.
 const CARD_TALLIES_MIGRATION: u32 = 106;
 
-/// R5368000: the migration that made `card_rollups` and `card_thin_tallies` (0107), which a retcon after it
+/// R5368000: the migration that made `card_rollups` and `card_thin_tallies` (0107), which a later retcon
 /// renames.
 const CARD_ROLLUPS_MIGRATION: u32 = 107;
 
-/// Which retcon a migration is: the issue its temporary table and function are named after, its
-/// heading, the scheme marker a game record takes, and its file's suffix.
+/// Which retcon a migration is: its issue (the temporary table and function are named after it), heading,
+/// the scheme marker a game record takes, and file suffix.
 pub struct RetconSql {
     pub issue: u32,
     pub title: &'static str,
@@ -891,8 +878,8 @@ pub const FIRST_RETCON: RetconSql = RetconSql {
     suffix: "_version_retcon.sql",
 };
 
-/// R2532000: the v0.5 retcon's, migration 0068, its records marked 3 (R3631001: the scheme it left,
-/// pinned, since 0068 already ran).
+/// R2532000: the v0.5 retcon's, migration 0068, its records marked 3 (R3631001: pinned, since 0068
+/// already ran).
 pub const V05_RETCON: RetconSql = RetconSql {
     issue: 2532,
     title: "the v0.5 retcon (issue #2532, R2532000)",
@@ -908,8 +895,8 @@ pub const V0513_RETCON: RetconSql = RetconSql {
     suffix: "_v0_5_13_retcon.sql",
 };
 
-/// R3631001: the retcon a scoped run over a tree of `scheme` writes: the v0.5 retcon over scheme 2,
-/// the v0.5.13 retcon over scheme 3. A later one names its own.
+/// R3631001: the retcon a scoped run over a tree of `scheme` writes: the v0.5 retcon over scheme 2, the
+/// v0.5.13 retcon over scheme 3.
 fn scoped_retcon(scheme: u32) -> anyhow::Result<&'static RetconSql> {
     match scheme {
         2 => Ok(&V05_RETCON),
@@ -932,9 +919,8 @@ fn season_of(version: &str) -> Option<String> {
 
 /// R1371000: the migration that renames every catalog version the database holds, once: one statement
 /// per column joined to the map, so a name the map reuses is renamed from its old value only, and a key
-/// column goes through a `~` name first, so no row meets a name another still holds. R2532000:
-/// `retcon` names the run, the first (`FIRST_RETCON`), the v0.5 retcon (`V05_RETCON`) or the v0.5.13
-/// retcon (`V0513_RETCON`, R3631001).
+/// column goes through a `~` name first, so no row meets a name another still holds. R2532000: `retcon`
+/// names the run (`FIRST_RETCON`, `V05_RETCON` or `V0513_RETCON`, R3631001).
 pub fn migration_sql_for(number: u32, map: &[Renamed], retcon: &RetconSql) -> String {
     let RetconSql {
         issue, title, marker, ..
@@ -944,8 +930,8 @@ pub fn migration_sql_for(number: u32, map: &[Renamed], retcon: &RetconSql) -> St
         .iter()
         .map(|renamed| format!("  ('{}', '{}')", renamed.old, renamed.new))
         .collect();
-    // R2532000: the renaming function holds the map as two constant arrays, so a call never queries,
-    // the longest names first, so a name another holds (v0.5.1 in v0.5.10) is looked for after it.
+    // R2532000: the renaming function holds the map as two constant arrays (no query per call), the
+    // longest names first, so a name another holds (v0.5.1 in v0.5.10) is looked for after it.
     let mut renamed = renamed;
     renamed.sort_by(|a, b| b.old.len().cmp(&a.old.len()).then_with(|| a.old.cmp(&b.old)));
     let quoted = |names: Vec<&str>| {
@@ -987,8 +973,8 @@ end $$;
         ),
         _ => String::new(),
     };
-    // R5366000: a retcon after migration 0106 renames the card totals' tallies too. 0068 and 0087, which the
-    // generator must still write as they ran, came before the table.
+    // R5366000: a retcon after migration 0106 renames the card totals' tallies too; 0068 and 0087 came
+    // before the table and are written as they ran.
     let tallies_sql = if number > CARD_TALLIES_MIGRATION {
         format!(
             "
@@ -1001,8 +987,8 @@ update public.card_tallies set patch = substr(patch, 2) where starts_with(patch,
         String::new()
     };
     // R5368000: and after 0107 the rolled-up totals. A rolled row is filed under its play version's first
-    // version but holds the record ids of every version the play version spans, so each row's co-played map
-    // that names a version is renamed, whatever its patch.
+    // version but holds the record ids of every version it spans, so each row's co-played map that names
+    // a version is renamed, whatever its patch.
     let rollups_sql = if number > CARD_ROLLUPS_MIGRATION {
         format!(
             "
@@ -1188,7 +1174,6 @@ update app.settings s set value = to_jsonb(m.new)
 const MIGRATE_REL: &str = "crates/server/src/db/migrate.rs";
 const PINNED_REL: &str = "crates/server/tests/store/migrations_pinned.rs";
 
-/// `text` with `entry` put before the `\n];` that closes the list opening at `list`.
 fn insert_in_list(text: &str, list: &str, entry: &str) -> anyhow::Result<String> {
     let start = text.find(list).with_context(|| format!("no `{list}`"))?;
     let close = start
@@ -1199,14 +1184,13 @@ fn insert_in_list(text: &str, list: &str, entry: &str) -> anyhow::Result<String>
 }
 
 /// The server's two lists of migrations with the retcon's added: the runner's embedded files and the
-/// pinned checksums (`tests/store/migrations_pinned.rs`), each `(path, text)`.
+/// pinned checksums, each `(path, text)`.
 fn registered_migration(
     repo_root: &Path,
     tree: &[Rewritten],
     name: &str,
     sql: &str,
 ) -> anyhow::Result<Vec<(PathBuf, String)>> {
-    // A file the tree rewrite changes is read as it will be written.
     let read = |rel: &str| {
         let path = repo_root.join(rel);
         match tree
@@ -1238,7 +1222,6 @@ fn registered_migration(
     Ok(out)
 }
 
-/// The migration's path: the one this retcon wrote (`suffix`), else the next number after the newest.
 fn migration_path(repo_root: &Path, suffix: &str) -> anyhow::Result<(u32, PathBuf)> {
     let dir = repo_root.join(MIGRATIONS_REL);
     let mut newest = 0;
@@ -1263,15 +1246,11 @@ fn migration_path(repo_root: &Path, suffix: &str) -> anyhow::Result<(u32, PathBu
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct RecordsReport {
-    /// Files whose objects took the marker, their versions renamed.
     pub marked: usize,
-    /// Files whose name named an old version.
     pub renamed: usize,
-    /// Files already marked, or holding no object a marker fits.
     pub skipped: usize,
 }
 
-/// A value with every version in its strings and keys renamed.
 fn rename_json(value: &Json, map: &IndexMap<String, String>) -> Json {
     match value {
         Json::String(text) => Json::String(rename_versions(text, map)),
@@ -1286,9 +1265,9 @@ fn rename_json(value: &Json, map: &IndexMap<String, String>) -> Json {
     }
 }
 
-/// R1371000: one record object marked: `None` when it carries today's marker already (or is no
-/// object), else its versions renamed from the scheme it names (R2532000: 1 unmarked, else its
-/// `versions`) and `versions: VERSIONS_SCHEME` set.
+/// R1371000: one record object marked: `None` when it carries today's marker already (or is no object),
+/// else its versions renamed from the scheme it names (R2532000: 1 unmarked, else its `versions`) and
+/// `versions: VERSIONS_SCHEME` set.
 pub fn mark_record(value: &Json, aliases: &Aliases) -> Option<Json> {
     let object = value.as_object()?;
     let scheme = match object.get("versions") {
@@ -1340,12 +1319,11 @@ fn marked_text(text: &str, lines: bool, aliases: &Aliases) -> anyhow::Result<Opt
     Ok(any.then_some(out))
 }
 
-/// R1371000: the file `--records` leaves in a directory it rewrote, `.jackioh-versions-<scheme>`. A
-/// name carries no marker of its own, so a directory holding today's is never renamed again, and one
-/// holding an older one (R2532000) has its names read as that scheme's.
+/// R1371000: the file `--records` leaves in a directory it rewrote, `.jackioh-versions-<scheme>`. A name
+/// carries no marker of its own, so a directory holding today's is never renamed again, and one holding
+/// an older one (R2532000) has its names read as that scheme's.
 pub const RECORDS_MARKER_PREFIX: &str = ".jackioh-versions-";
 
-/// The scheme a directory's file names are in: the newest `RECORDS_MARKER_PREFIX` file it holds, else 1.
 fn records_scheme(dir: &Path) -> u32 {
     (2..=VERSIONS_SCHEME)
         .rev()
@@ -1353,10 +1331,10 @@ fn records_scheme(dir: &Path) -> u32 {
         .unwrap_or(1)
 }
 
-/// R1371000: `--records <dir>`: every `.json` and `.jsonl` file under `dir` (record files, self-play
-/// and positions files, weights) marked and its versions renamed, and every file whose name names an
-/// old version renamed. A marked file's text is left as it is, and a directory holding
-/// today's `RECORDS_MARKER_PREFIX` file is left whole, so a second run changes nothing.
+/// R1371000: `--records <dir>`: every `.json` and `.jsonl` file under `dir` (record files, self-play and
+/// positions files, weights) marked and its versions renamed, and every file whose name names an old
+/// version renamed. A marked file's text is left as it is, and a directory holding today's
+/// `RECORDS_MARKER_PREFIX` file is left whole, so a second run changes nothing.
 pub fn rewrite_records(dir: &Path, aliases: &Aliases, dry_run: bool) -> anyhow::Result<RecordsReport> {
     let mut report = RecordsReport::default();
     let scheme = records_scheme(dir);
@@ -1444,7 +1422,6 @@ mod tests {
     use super::*;
     use crate::patches::repo_root;
 
-    /// A directory under the system temp dir, removed when dropped.
     struct TempDir(PathBuf);
 
     impl TempDir {
@@ -1480,7 +1457,6 @@ mod tests {
         json!({ "version": version, "date": "2026-10-01", "title": version, "source": "#1", "notes": "n", "changes": [] })
     }
 
-    /// A repository of four shipped versions: Core, a wording change, a Classic release, a cost.
     fn fixture() -> TempDir {
         let dir = TempDir::new();
         let root = &dir.0;
@@ -1517,7 +1493,7 @@ mod tests {
             serde_json::to_string_pretty(&list).expect("JSON"),
         )
         .expect("a list");
-        // R5268000: the history keeps deltas; the fixture's snapshot files become them.
+        // R5268000: the history keeps deltas; the fixture's snapshots become them.
         crate::patches::patches_io::encode_history(&patches).expect("the fixture's deltas");
         let shipped: Vec<_> = snapshots
             .iter()
@@ -1696,9 +1672,8 @@ mod tests {
         assert_eq!(snapshot(root), before, "a second run changes nothing");
     }
 
-    // R5289000: a retcon leaves patches.json and index.json a record per line, never two-space; a
-    // table folder's versions.json is a flat map of strings, whose two-space form is already its
-    // layout, so no writer of it can leave it misformatted.
+    // R5289000: a retcon leaves patches.json and index.json a record per line, never two-space; a table
+    // folder's versions.json is a flat map whose two-space form is already its layout.
     #[test]
     fn r5289000_a_retcon_writes_its_history_a_record_per_line() {
         let dir = fixture();
@@ -1751,7 +1726,6 @@ mod tests {
         )
         .expect("a record file");
         fs::write(out.join("cursor-v0.3.4"), "7\n").expect("a cursor");
-        // A file already marked is counted as skipped and left as it is.
         let weights = format!("{{\"versions\":{VERSIONS_SCHEME}}}\n");
         fs::write(out.join("weights.json"), &weights).expect("a marked file");
         let aliases = Aliases {
@@ -1794,8 +1768,8 @@ mod tests {
         );
     }
 
-    /// A tree the first retcon left (scheme 2): v0.5.0 a major, v0.5.1 a patch by a rule alone (one
-    /// family), and v0.5.1b a micro, each with its tier and plays recorded.
+    /// A tree the first retcon left (scheme 2): v0.5.0 a major, v0.5.1 a patch by a rule alone, and
+    /// v0.5.1b a micro, each with its tier and plays recorded.
     fn scheme_two() -> TempDir {
         let dir = TempDir::new();
         let root = &dir.0;
@@ -1848,8 +1822,8 @@ mod tests {
         dir
     }
 
-    // R2532000: the scoped run keeps every version before `--from` and names the rest by today's
-    // tiers: a patch by a rule alone is a micro unless `--rule` names it.
+    // R2532000: the scoped run keeps every version before `--from` and names the rest by today's tiers:
+    // a patch by a rule alone is a micro unless `--rule` names it.
     #[test]
     fn r2532000_the_scoped_map_keeps_what_comes_before_and_retiers_the_rest() {
         let dir = scheme_two();
@@ -1884,8 +1858,8 @@ mod tests {
         assert!(compute_scoped_map(&patches, "v9.9.9", &[]).is_err());
     }
 
-    // R2532000: scheme 1's names are mapped on to today's, and the older marked scheme's renames
-    // are kept under its number; the records of either are read through them, once.
+    // R2532000: scheme 1's names are mapped on to today's, the older marked scheme's renames kept under
+    // its number; records of either are read through them, once.
     #[test]
     fn r2532000_the_map_file_chains_its_schemes_and_records_are_read_once() {
         let held = Aliases {
@@ -1939,7 +1913,7 @@ mod tests {
         assert!(sql.contains("'versions', 3"));
         assert!(sql.contains("update public.game_totals t set patch = '~' || m.new"));
         assert!(!sql.contains("public.seasons (id"), "v0.5 stays v0.5");
-        // R5366000: a retcon after 0106 renames the card totals' tallies, one before it has none to rename.
+        // R5366000: a retcon after 0106 renames the card totals' tallies; one before it has none.
         assert!(!sql.contains("public.card_tallies"));
         let later = migration_sql_for(CARD_TALLIES_MIGRATION + 1, &map, &V05_RETCON);
         assert!(
@@ -1950,8 +1924,8 @@ mod tests {
         ));
     }
 
-    // R5368000: a retcon after migration 0107 renames the rolled-up card totals and their thin rows too, and
-    // every rolled row's co-played record ids, whatever its patch; one before it has neither table.
+    // R5368000: a retcon after 0107 renames the rolled-up card totals, their thin rows and every rolled
+    // row's co-played record ids, whatever its patch; one before it has neither table.
     #[test]
     fn r5368000_a_retcon_after_0107_renames_the_rolled_up_and_thin_totals() {
         let renamed = |old: &str, new: &str| Renamed {
@@ -1975,15 +1949,14 @@ mod tests {
         ] {
             assert!(later.contains(statement), "{statement}");
         }
-        // After the functions they call, and before the live version, last.
         let at = |text: &str| later.find(text).unwrap_or_else(|| panic!("{text}"));
         assert!(at("create function pg_temp.retcon_3631") < at("update public.card_rollups set co"));
         assert!(at("update public.card_thin_tallies set patch") < at("update app.settings s"));
     }
 
-    // R3631001: a third run carries each older marked scheme's names on to today's, and adds the
-    // renames of the scheme it was run over under that scheme's number; its migration is the
-    // v0.5.13 retcon's, and a tree of any other scheme names none.
+    // R3631001: a third run carries each older marked scheme's names on to today's and adds the renames
+    // of the scheme it was run over under that number; its migration is the v0.5.13 retcon's, and a tree
+    // of any other scheme names none.
     #[test]
     fn r3631001_a_third_run_composes_every_older_scheme() {
         let pairs = |rows: &[(&str, &str)]| -> IndexMap<String, String> {
@@ -2031,10 +2004,10 @@ mod tests {
         assert_eq!((V05_RETCON.marker, V0513_RETCON.marker), (3, VERSIONS_SCHEME));
     }
 
-    // R2532000: migration 0068 is what the generator writes from the map its own header lists, so a
-    // fix to the generator reaches the file (this run rewrites it when they differ: commit it). It
-    // renames a text in one pass per name, and only a renamed version's rows: a call per version ran
-    // for minutes over a season of totals and timed Render's release out.
+    // R2532000: migration 0068 is what the generator writes from the map its own header lists, so a fix
+    // to the generator reaches the file (this run rewrites it when they differ: commit it). It renames a
+    // text in one pass per name, and only a renamed version's rows: a call per version ran for minutes
+    // over a season of totals and timed Render's release out.
     #[test]
     fn r2532000_migration_0068_is_what_the_generator_writes() {
         let path = repo_root().join(MIGRATIONS_REL).join("0068_v0_5_retcon.sql");
@@ -2072,10 +2045,10 @@ mod tests {
         );
     }
 
-    // R3631001: migration 0087 is what the generator writes from the map its own header lists, as
-    // 0068 is (this run rewrites it when they differ: commit it). It renames the v0.5.13 line's eight
-    // micros by R3631000's letters, longest name first, so v0.5.13 is never read inside v0.5.13b, and
-    // its records take scheme 4; v0.5 stays v0.5, so no season moves.
+    // R3631001: migration 0087 is what the generator writes from the map its own header lists, as 0068
+    // is (this run rewrites it when they differ: commit it). It renames the v0.5.13 line's eight micros
+    // by R3631000's letters, longest name first, so v0.5.13 is never read inside v0.5.13b, and its
+    // records take scheme 4; v0.5 stays v0.5, so no season moves.
     #[test]
     fn r3631001_migration_0087_is_what_the_generator_writes() {
         let path = repo_root().join(MIGRATIONS_REL).join("0087_v0_5_13_retcon.sql");
@@ -2127,7 +2100,7 @@ mod tests {
     }
 
     // R3631001: the tree as the v0.5.13 retcon left it: the map file names scheme 4, scheme 3's eight
-    // renames, and every older scheme's names carried on, none of them to a name it took away.
+    // renames, and every older scheme's names carried on, none to a name it took away.
     #[test]
     fn r3631001_the_map_file_holds_the_v0_5_13_line_under_scheme_3() {
         let aliases = read_aliases(&repo_root()).expect("the map file");
@@ -2148,8 +2121,6 @@ mod tests {
             );
         }
     }
-
-    // The repository itself, retconned.
 
     #[test]
     fn r1371000_a_marked_replay_under_v0_4_0_and_an_unmarked_one_under_v0_3_15_fold_under_meditative_plus() {
@@ -2206,8 +2177,8 @@ mod tests {
         );
     }
 
-    // R2532000: the old v0.5.7 is Training Grounds' release and the new v0.5.7 is the old v0.5.11,
-    // so a replay marked 2 at v0.5.7 folds under the carried new v0.5.5.
+    // R2532000: the old v0.5.7 is Training Grounds' release and the new v0.5.7 is the old v0.5.11, so a
+    // replay marked 2 at v0.5.7 folds under the carried new v0.5.5.
     #[test]
     fn r2532000_a_replay_marked_2_folds_under_its_v0_5_name_now() {
         jackioh_cards::register_all();

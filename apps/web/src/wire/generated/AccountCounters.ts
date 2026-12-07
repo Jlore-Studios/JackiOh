@@ -2,8 +2,7 @@
 import type { PityCounters } from "./PityCounters";
 
 /**
- * What an account's counters hold as an opening begins (§14.4–§14.6), the store's read of its account-wide
- * rows: the pity counters (R1298000), each token bar's points (§14.5), the cosmetic cycle's steps paid
- * (R2728000) and the Chase Shard bar's cosmetic packs opened (§14.6). A counter never written is 0.
+ * What an account's counters hold as an opening begins (§14.4–§14.6): pity (R1298000), token bars (§14.5),
+ * the cosmetic cycle (R2728000) and the Chase Shard bar (§14.6). A counter never written is 0.
  */
 export type AccountCounters = { pity: PityCounters, cardBar: number, cosmeticBar: number, cosmeticCycle: number, chaseShard: number, };

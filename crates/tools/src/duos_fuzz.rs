@@ -1,5 +1,5 @@
-//! `cargo jackioh fuzz --duos [--seeds N] [--from S]` (#936 S5, B25): random-policy Duos games, each
-//! held to the gate's assertions as a Duos game can meet them:
+//! `cargo jackioh fuzz --duos [--seeds N] [--from S]` (#936 S5, B25): random-policy Duos games, each held
+//! to the gate's assertions as a Duos game can meet them:
 //!
 //!   1. NO THROW: nothing raises, and `duos_reduce` accepts every action `duos_legal_actions` offered.
 //!   2. TERMINATION: the game ends (a pool emptied, a duel's own ending, or R2's turn cap) inside a
@@ -10,17 +10,17 @@
 //!      malformed prompt answer (#1574) and a body the wrapper refuses (#1695). A seat's own nonces are
 //!      the server's to dedupe (§9.3, §13.9), so no probe reuses one.
 //!
-//! A seed fixes the game: its setup rotates as a co-op match is made (§13.7, #1573), some seats on a
-//! dealt deck (R433), the four decks one seeded shuffle of `FUZZ_POOL` at each seat's size (R184), and
-//! the policy's draws come from streams outside the state. On `ENDINGS_SHARE` of seeds a game also
-//! takes the endings channel (#1572, `duos_endings_action`).
+//! A seed fixes the game: its setup rotates as a co-op match is made (§13.7, #1573), some seats on a dealt
+//! deck (R433), the four decks one seeded shuffle of `FUZZ_POOL` at each seat's size (R184), the policy's
+//! draws from streams outside the state. On `ENDINGS_SHARE` of seeds a game also takes the endings channel
+//! (#1572, `duos_endings_action`).
 //!
 //! # Forced cards (#4369)
 //!
-//! `--cards` deals the named cards into all four seats' decks of every seed, through `golden.rs` as
-//! the 1v1 waves force (`Forcing::deal_duos`); a wave without `--cards` deals exactly the decks it
-//! always dealt. The pull request's gate plays a bounded changed-Duos rotation after the 1v1
-//! changed-cards wave, with its own summary and coverage lines.
+//! `--cards` deals the named cards into all four seats' decks of every seed, through `golden.rs` as the 1v1
+//! waves force (`Forcing::deal_duos`); a wave without it deals the decks it always dealt. The pull
+//! request's gate plays a bounded changed-Duos rotation after the 1v1 changed-cards wave, with its own
+//! summary and coverage lines.
 
 use std::panic::{self, AssertUnwindSafe};
 use std::time::Instant;
@@ -54,11 +54,11 @@ use crate::fuzz::{
 /// B25: the seeds `cargo jackioh fuzz --duos` plays when `--seeds` is not given.
 pub const DUOS_WAVE_SEEDS: u32 = 200;
 
-/// The seeds the tools crate's own test plays: the same games, fewer of them.
+/// The seeds this crate's own test plays.
 pub const DUOS_SWEEP_SEEDS: u32 = 3;
 
-/// The endings a random-policy Duos game can reach (the policy never concedes, R84), a Glitch that
-/// voids the game (R679) among them, as the 1v1 wave's TERMINAL_REASONS has it.
+/// The endings a random-policy Duos game can reach (the policy never concedes, R84), a Glitch that voids
+/// the game (R679) among them.
 const DUOS_TERMINAL_REASONS: &[&str] = &[
     DUOS_REASON_POOL_EMPTIED,
     DUOS_REASON_DUEL_RESULT,
@@ -70,12 +70,10 @@ const DUOS_TERMINAL_REASONS: &[&str] = &[
 /// ceiling (R79).
 const DUOS_ENDINGS_REASONS: &[&str] = &[DUOS_REASON_CONCEDE, DUOS_REASON_CEILING];
 
-/// Per step, in a game that takes the endings channel: the chance a seat concedes in the policy's
-/// place (B11).
+/// Per step, in a game that takes the endings channel: the chance a seat concedes (B11).
 pub const DUOS_ENDINGS_CONCEDE_CHANCE: f64 = 0.004;
 
-/// Per step, in a game that takes the endings channel: the chance the server's ceiling ends the game
-/// in the policy's place (R79).
+/// Per step, in a game that takes the endings channel: the chance the server's ceiling ends it (R79).
 pub const DUOS_ENDINGS_CEILING_CHANCE: f64 = 0.0015;
 
 /// Plays the Duos wave from seed `from` and prints its numbers; fails (exit 1) when a seed failed.
@@ -120,10 +118,10 @@ pub fn duos_decks_for_seed(seed: u32) -> DuosDecks {
     duos_decks_for_handicaps(seed, &DuosHandicaps::default())
 }
 
-/// Who plays team B in a seed's game: the AI team at a tier, as a co-op match sets it up (§13.7), its
-/// rules `duos_ai_team(tier)` and each of its seats' handicap `AI_DIFFICULTY[tier]` (Easy is the
-/// humans' rules and resources); or (R3731002) a 2v2's two people, on `DUOS_HUMAN_TEAM` with no
-/// handicap. The fuzz plays every seat by the random policy either way.
+/// Who plays team B in a seed's game: the AI team at a tier, as a co-op match sets it up (§13.7), its rules
+/// `duos_ai_team(tier)` and each seat's handicap `AI_DIFFICULTY[tier]` (Easy is the humans' rules and
+/// resources); or (R3731002) a 2v2's two people, on `DUOS_HUMAN_TEAM` with no handicap. The fuzz plays
+/// every seat by the random policy either way.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DuosTeamBSetup {
     Ai(Difficulty),
@@ -138,9 +136,9 @@ const DUOS_FUZZ_TEAM_B: [DuosTeamBSetup; 4] = [
     DuosTeamBSetup::People,
 ];
 
-/// The seats whose deck a seed deals rather than builds (R433), rotating (#1573): none; A1's alone,
-/// so duel 1 deals none; A2's and B1's, a seat of each duel and of each team, so `create_duel` maps a
-/// team B seat to its duel's `p2`; both human seats', as a match of two All Random players has it.
+/// The seats whose deck a seed deals rather than builds (R433), rotating (#1573): none; A1's; A2's and
+/// B1's (a seat of each duel and team, so `create_duel` maps a team B seat to its duel's `p2`); both human
+/// seats', as a match of two All Random players has it.
 const DUOS_DEALT_SEATS: [&[DuosSeat]; 4] = [
     &[],
     &[DuosSeat::A1],
@@ -148,8 +146,8 @@ const DUOS_DEALT_SEATS: [&[DuosSeat]; 4] = [
     &[DuosSeat::A1, DuosSeat::A2],
 ];
 
-/// One seed's setup beyond its decks (#1573): who plays team B and the seats dealt their deck.
-/// Team A always plays `DUOS_HUMAN_TEAM` with no handicap, as a co-op match's people do (§13.7).
+/// One seed's setup beyond its decks (#1573): who plays team B and the seats dealt their deck. Team A
+/// always plays `DUOS_HUMAN_TEAM` with no handicap (§13.7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct DuosSetup {
     team_b: DuosTeamBSetup,
@@ -157,8 +155,8 @@ struct DuosSetup {
 }
 
 impl DuosSetup {
-    /// Each seat's handicap: the AI team's `AI_DIFFICULTY[tier]`, none at Easy, whose resources are a
-    /// person's (a co-op match stores none for it either); team A's none, and a 2v2's people's none.
+    /// Each seat's handicap: the AI team's `AI_DIFFICULTY[tier]`, none at Easy (a co-op match stores none
+    /// either), none for team A and a 2v2's people.
     fn handicaps(self) -> DuosHandicaps {
         let ai = match self.team_b {
             DuosTeamBSetup::Ai(tier) => {
@@ -198,9 +196,8 @@ impl DuosSetup {
     }
 }
 
-/// The seed's setup (#1573), rotating as `handicap_for_seed` does: team B by the seed modulo its
-/// setups, the dealt seats by the quotient, so every 16 consecutive seeds play each pairing once. The
-/// seed alone fixes it, so `--from <seed> --seeds 1` plays the same game.
+/// The seed's setup (#1573), rotating as `handicap_for_seed` does: team B by the seed modulo its setups,
+/// the dealt seats by the quotient, so every 16 consecutive seeds play each pairing once.
 fn duos_setup_for_seed(seed: u32) -> DuosSetup {
     let at = usize::try_from(seed).unwrap_or(0);
     let setups = DUOS_FUZZ_TEAM_B.len();
@@ -210,15 +207,14 @@ fn duos_setup_for_seed(seed: u32) -> DuosSetup {
     }
 }
 
-/// `duos_decks_for_seed` dealt from `pool` instead of `FUZZ_POOL`: `perf`'s corpus deals the sets that
-/// ship (`SHIPPED_FUZZ_POOL`, R1420), as its 1v1 games do, so a held set's cards never reach a game it
-/// creates unpreviewed (R4577000).
+/// `duos_decks_for_seed` dealt from `pool` instead of `FUZZ_POOL`: `perf`'s corpus deals the shipped sets
+/// (`SHIPPED_FUZZ_POOL`, R1420), so a held set's cards never reach a game it creates unpreviewed (R4577000).
 pub fn duos_decks_for_seed_from(seed: u32, pool: &[String]) -> DuosDecks {
     duos_decks_from(seed, &DuosHandicaps::default(), pool)
 }
 
-/// One seeded shuffle of the pool dealt in seat order (A1, A2, B1, B2), each seat its handicap's
-/// deck size (R184) or DECK_SIZE, so no card is in two decks.
+/// One seeded shuffle of the pool dealt in seat order (A1, A2, B1, B2), each seat its handicap's deck
+/// size (R184) or DECK_SIZE, so no card is in two decks.
 fn duos_decks_for_handicaps(seed: u32, handicaps: &DuosHandicaps) -> DuosDecks {
     duos_decks_from(seed, handicaps, FUZZ_POOL.as_slice())
 }
@@ -241,16 +237,15 @@ fn duos_decks_from(seed: u32, handicaps: &DuosHandicaps, pool: &[String]) -> Duo
     }
 }
 
-/// What seed `seed`'s game is created, folded and checkpointed with (#1573): its stream, its setup's
-/// team rules, handicaps and dealt seats, and decks sized to the handicaps. Tests play through this;
-/// the waves go through `duos_options_for_seed_forced`, which deals the same decks unforced.
+/// What seed `seed`'s game is created, folded and checkpointed with (#1573): its stream, setup's team
+/// rules, handicaps and dealt seats, and decks sized to the handicaps. Tests use this; the waves use
+/// `duos_options_for_seed_forced`.
 #[cfg(test)]
 fn duos_options_for_seed(seed: u32) -> DuosCreateOptions {
     duos_options_for_seed_forced(seed, &Forcing::default())
 }
 
-/// `duos_options_for_seed` with `forcing`'s cards for the seed in all four seats' decks (#4369):
-/// untouched decks when it forces nothing, so the games are the ones the seed always dealt.
+/// `duos_options_for_seed` with `forcing`'s cards in all four seats' decks (#4369).
 fn duos_options_for_seed_forced(seed: u32, forcing: &Forcing) -> DuosCreateOptions {
     let setup = duos_setup_for_seed(seed);
     let handicaps = setup.handicaps();
@@ -264,14 +259,13 @@ fn duos_options_for_seed_forced(seed: u32, forcing: &Forcing) -> DuosCreateOptio
     }
 }
 
-/// Actions one Duos game may take before it is declared non-terminating: the 1v1 gate's bound for
-/// each duel (R2's cap times a turn's playout cap), so it only ever fires on a genuine loop.
+/// Actions one Duos game may take before it is non-terminating: the 1v1 gate's bound for each duel (R2's
+/// cap times a turn's playout cap), so it fires only on a genuine loop.
 fn max_duos_actions() -> usize {
     usize::try_from(TURN_CAP_PLAYER_TURNS).unwrap_or(0) * AI_PLAYOUT_STEP_CAP * DUOS_DUELS
 }
 
-/// Adds to `played` the def id of every card `events` show played, set, fired or announced
-/// (#4369): the Duos form of the 1v1 wave's `note_played` (#2426).
+/// Adds to `played` the def id of every card `events` show played, set, fired or announced (#4369, #2426).
 fn note_duos_played(played: &mut IndexSet<String>, events: &[DuosEvent]) {
     for event in events {
         if let DuosEvent::Duel { event, .. } = event
@@ -291,19 +285,18 @@ struct DuosRun {
     heaviest: Heaviest,
     /// The def ids either duel played, set, fired or announced (#4369, #2426), setup's included.
     played: IndexSet<String>,
-    /// The prefix lengths whose end state held paused work in some duel (#1387): step 0 is the
-    /// setup state, otherwise the state after that many actions.
+    /// The prefix lengths whose end state held paused work in some duel (#1387); step 0 is the setup.
     paused: Vec<usize>,
     /// Whether the game took the endings channel (#1572), which lets it end by `DUOS_ENDINGS_REASONS`.
     endings: bool,
 }
 
-/// Whether some duel holds paused work (SPEC §10.1): the Duos form of the gate's `state_paused`.
+/// Whether some duel holds paused work (SPEC §10.1).
 fn duos_paused(state: &DuosState) -> bool {
     state.duels.iter().any(state_paused)
 }
 
-/// A `DuosActionBody`'s wire name: a `Duel` action's inner `ActionType`, or the pass/concede itself.
+/// A `DuosActionBody`'s wire name: a duel action's `ActionType`, or the pass/concede itself.
 fn duos_action_name(body: &DuosActionBody) -> String {
     match body {
         DuosActionBody::Duel { body } => body.action_type().as_str().to_string(),
@@ -312,8 +305,8 @@ fn duos_action_name(body: &DuosActionBody) -> String {
     }
 }
 
-/// §10.7's policy over one seat's Duos actions: never a concede or an emote; End turn when nothing
-/// else is on offer or with AI_END_TURN_PROBABILITY; otherwise one of the rest, uniformly.
+/// §10.7's policy over one seat's Duos actions: never a concede or an emote; End turn when nothing else is
+/// on offer or with AI_END_TURN_PROBABILITY; otherwise one of the rest, uniformly.
 fn choose(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> Option<DuosActionBody> {
     let is_end = |action: &DuosActionBody| {
         matches!(
@@ -342,16 +335,15 @@ fn choose(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> Option<DuosAction
     rng.pick(&others).cloned()
 }
 
-/// Whether the game for `seed` takes the endings channel (#1572): `ENDINGS_SHARE` of seeds, drawn
-/// from a stream of the seed's own.
+/// Whether the game for `seed` takes the endings channel (#1572): `ENDINGS_SHARE` of seeds.
 fn duos_takes_endings(seed: u32) -> bool {
     Rng::new(&format!("jackioh-duos-fuzz-endings-{seed}"), 0).chance(ENDINGS_SHARE)
 }
 
-/// What the endings channel sends at `state` in the policy's place, and from which seat, or `None`
-/// when the policy acts (#1572). Duos refuses draws, timeouts, expired disconnects and the R82 setting
-/// (B9, B10, B37, B38), so it sends only the server's ceiling, a seat's concede, and, while a seat the
-/// game waits on has its duel list an emote, that emote (R1127, #1695).
+/// What the endings channel sends at `state` in the policy's place, and from which seat, or `None` when the
+/// policy acts (#1572). Duos refuses draws, timeouts, expired disconnects and the R82 setting (B9, B10,
+/// B37, B38), so it sends only the server's ceiling, a seat's concede and, while a seat the game waits on
+/// has its duel list an emote, that emote (R1127, #1695).
 fn duos_endings_action(
     state: &DuosState,
     seats: &[DuosSeat],
@@ -366,8 +358,8 @@ fn duos_endings_action(
             },
         ));
     }
-    // B11: a seat whose teammate's concede offer stands may end the game by conceding too; an offer
-    // the round's end reaches unanswered lapses.
+    // B11: a seat whose teammate's concede offer stands may concede too; an unanswered offer lapses at
+    // round end.
     if let Some(&seat) = DUOS_SEATS
         .iter()
         .find(|seat| state.concede_offer[seat.team()] == Some(seat.teammate()))
@@ -375,8 +367,8 @@ fn duos_endings_action(
     {
         return Some((seat, DuosActionBody::Concede));
     }
-    // R1127: a seat emotes only while its duel lists an emote, and the stream is drawn only then, so
-    // a game no card hears plays as before.
+    // R1127: a seat emotes only while its duel lists an emote, the stream drawn only then, so a game no
+    // card hears plays as before.
     let emotes: Vec<(DuosSeat, DuosActionBody)> = seats
         .iter()
         .flat_map(|&seat| {
@@ -406,8 +398,8 @@ fn duos_endings_action(
     rng.pick(&conceding).map(|seat| (*seat, DuosActionBody::Concede))
 }
 
-/// What a probe's forged action, or a checkpoint's continuation (#3712), goes through: `duos_reduce`,
-/// or in a test a broken (#1386) or slow one.
+/// What a probe's forged action or a checkpoint's continuation (#3712) goes through: `duos_reduce`, or a
+/// test's broken (#1386) or slow one.
 type DuosReducer = fn(&DuosState, &DuosAction) -> DuosReduceResult;
 
 /// What a probe's `result` did wrong: it owed a refusal with no events and `state` exactly.
@@ -432,9 +424,9 @@ fn judge_duos_refusal(state: &DuosState, result: &DuosReduceResult) -> Option<St
 /// A probe failure's name: a duel body the Duos wrapper refuses whoever sends it (#1695).
 const WRAPPER_REFUSED_PROBE: &str = "wrapper-refused";
 
-/// The duel bodies Duos refuses before any duel sees them (`why_duel_refused`; B9, B10, B11, B37,
-/// B38), as `seat` would send them: the duel's own concede, a draw offer, a draw answer, R82's
-/// setting turned on, a timeout and an expired disconnect.
+/// The duel bodies Duos refuses before any duel sees them (`why_duel_refused`; B9, B10, B11, B37, B38), as
+/// `seat` would send them: a concede, a draw offer, a draw answer, R82's setting on, a timeout and an
+/// expired disconnect.
 fn wrapper_refused_bodies(seat: DuosSeat) -> Vec<ActionBody> {
     vec![
         ActionBody::Concede,
@@ -448,16 +440,15 @@ fn wrapper_refused_bodies(seat: DuosSeat) -> Vec<ActionBody> {
     ]
 }
 
-/// The wrapper-refused body the probe after step `step` sends: `wrapper_refused_bodies` in turn,
-/// one per probe, as the wrong-seat probe rotates its seat.
+/// The wrapper-refused body the probe after step `step` sends: `wrapper_refused_bodies` in turn.
 fn wrapper_refused_body(seat: DuosSeat, step: usize) -> ActionBody {
     let bodies = wrapper_refused_bodies(seat);
     bodies[(step / probe_stride()) % bodies.len()].clone()
 }
 
-/// The probes on one Duos state (#1386), never logged, each owed a refusal: `action` under a round
-/// nonce a duel applied (§13.3); its body from a seat not in `seats`; a prompt answer made malformed
-/// (#1574); and a duel body the wrapper refuses whoever sends it, from the seat that acted (#1695).
+/// The probes on one Duos state (#1386), never logged, each owed a refusal: `action` under a round nonce a
+/// duel applied (§13.3); its body from a seat not in `seats`; a malformed prompt answer (#1574); a duel
+/// body the wrapper refuses, from the seat that acted (#1695).
 fn probe_duos_state(
     state: &DuosState,
     action: &DuosAction,
@@ -501,8 +492,7 @@ fn probe_duos_state(
             ));
         }
     }
-    // #1574: the policy's answer to its duel's open prompt, made malformed, each variant from its seat
-    // in that duel.
+    // #1574: the policy's prompt answer made malformed, each variant from its seat.
     if let DuosActionBody::Duel { body } = &action.body {
         let duel = action.seat.duel();
         for (variant, player, malformed) in malformed_answers(&state.duels[duel], body) {
@@ -519,7 +509,7 @@ fn probe_duos_state(
             }
         }
     }
-    // #1695: a duel body the wrapper refuses whoever sends it, from the seat that acted.
+    // #1695: a wrapper-refused duel body, from the seat that acted.
     let body = wrapper_refused_body(action.seat, step);
     let forged = DuosAction {
         seat: action.seat,
@@ -571,7 +561,7 @@ where
     register_all();
     let begun = duos_begin(&duos_create(&options));
     let mut state = begun.state;
-    // #4369: the cards the game played, from setup's events on, as the 1v1 wave gathers them.
+    // #4369: the cards the game played, from setup's events on.
     let mut played: IndexSet<String> = IndexSet::new();
     note_duos_played(&mut played, &begun.events);
     let mut monitor = create_duos_invariant_monitor(&state);
@@ -582,7 +572,7 @@ where
     if let Some(first) = setup.first() {
         return Err(format!("at step 0: {first}"));
     }
-    // #1387: the checkpoint prefers a state with paused work; step 0 is the setup state.
+    // #1387: the checkpoint prefers a state with paused work.
     let mut paused_steps: Vec<usize> = Vec::new();
     if duos_paused(&state) {
         paused_steps.push(0);
@@ -590,7 +580,7 @@ where
 
     let mut policy = Rng::new(&format!("jackioh-duos-fuzz-policy-{seed}"), 0);
     let mut order = Rng::new(&format!("jackioh-duos-fuzz-order-{seed}"), 0);
-    // #1572: the endings channel's own stream, in a game that takes it.
+    // #1572: the endings channel's own stream.
     let takes_endings = duos_takes_endings(seed);
     let mut endings = takes_endings.then(|| Rng::new(&format!("jackioh-duos-fuzz-endings-steps-{seed}"), 0));
     let mut log: Vec<DuosAction> = Vec::new();
@@ -611,7 +601,7 @@ where
                 state.round
             ));
         };
-        // #1572: in a game that takes the endings channel, the channel may send this step's action.
+        // #1572: in an endings game the channel may send this step's action.
         let sent = endings
             .as_mut()
             .and_then(|rng| duos_endings_action(&state, &seats, rng));
@@ -640,8 +630,8 @@ where
             return Err(format!("at step {}: {first}", log.len()));
         }
 
-        // #1386: forged actions against this state, never logged. A channel action is skipped: a
-        // seat the game is not waiting on may send a concede or the ceiling too.
+        // #1386: forged actions against this state, never logged; a channel action is skipped (a seat the
+        // game is not waiting on may send a concede or the ceiling too).
         if !from_channel
             && log.len().is_multiple_of(probe_stride)
             && let Some(message) = probe_duos_state(&state, &action, &seats, log.len(), probe)
@@ -714,7 +704,7 @@ fn check_duos_run(run: &DuosRun) -> Result<String, String> {
     let Some(result) = &run.state.result else {
         return Err("the game loop exited with no result".to_string());
     };
-    // #1572: a game that took the endings channel may also end by one of its endings.
+    // #1572: an endings game may also end by one of its endings.
     let channel = run.endings && DUOS_ENDINGS_REASONS.contains(&result.reason.as_str());
     if !DUOS_TERMINAL_REASONS.contains(&result.reason.as_str()) && !channel {
         return Err(format!(
@@ -756,8 +746,7 @@ fn check_duos_run(run: &DuosRun) -> Result<String, String> {
     if replayed.state.result != run.state.result {
         return Err("the fold reached a different ending".to_string());
     }
-    // `duos_hash` already covers the whole state, so this is a consistency guard: the fold must
-    // reach the live state whole, not only its hash (§9.3).
+    // `duos_hash` covers the whole state: a guard that the fold reaches the live state whole (§9.3).
     if replayed.state != run.state {
         return Err(format!(
             "the fold reached a different state: {}",
@@ -770,9 +759,9 @@ fn check_duos_run(run: &DuosRun) -> Result<String, String> {
 // The serialization checkpoint (#1387)
 
 /// The Duos game survives a serialized restart: fold to the seed-drawn checkpoint step (paused work
-/// preferred), round-trip that state through JSON for the identical hash, apply the rest of the log
-/// and require the live hash and ending. Failures carry the `checkpoint:` prefix. Returns the step,
-/// whether it held paused work, and its round trip's cost in milliseconds (#3712).
+/// preferred), round-trip that state through JSON for the identical hash, apply the rest of the log and
+/// require the live hash and ending. Failures carry the `checkpoint:` prefix. Returns the step, whether it
+/// held paused work, and the round trip's cost in ms (#3712).
 fn check_duos_serial_restart(
     options: &DuosCreateOptions,
     log: &[DuosAction],
@@ -783,8 +772,8 @@ fn check_duos_serial_restart(
     check_duos_serial_restart_with(options, log, live, stream, paused, duos_reduce)
 }
 
-/// `check_duos_serial_restart`, the rest of the log applied through `continue_with` (`duos_reduce`; a
-/// test plants a slow one, #3712).
+/// `check_duos_serial_restart`, the rest of the log applied through `continue_with` (a test's slow one,
+/// #3712).
 fn check_duos_serial_restart_with(
     options: &DuosCreateOptions,
     log: &[DuosAction],
@@ -808,7 +797,7 @@ fn check_duos_serial_restart_with(
     let started_at = Instant::now();
     let mut state = verify_round_trip(&prefix.state, duos_hash, round_trip)
         .map_err(|error| format!("checkpoint: {error}"))?;
-    // #3712: the restart's cost ends here; the continuation is the game's own, checked but not timed.
+    // #3712: the restart's cost ends here; the continuation is checked but not timed.
     let ms = started_at.elapsed().as_millis();
     for action in &log[step..] {
         let result = continue_with(&state, action);
@@ -832,7 +821,7 @@ fn check_duos_serial_restart_with(
     if state.result != live.result {
         return Err("checkpoint: the restored game reached a different ending".to_string());
     }
-    // As above, `duos_hash` covers the whole state: the continued game must equal the live one.
+    // `duos_hash` covers the whole state: the continued game must equal the live one.
     if state != *live {
         return Err(format!(
             "checkpoint: the restored game reached a different state: {}",
@@ -852,13 +841,13 @@ pub(crate) struct DuosSeedOutcome {
     seed: u32,
     reason: Option<String>,
     error: Option<String>,
-    /// The passing game's heaviest action by each measure (#1364); a failed seed keeps none.
+    /// The passing game's heaviest action by each measure (#1364); none for a failed seed.
     heaviest: Heaviest,
-    /// Whether the game's checkpoint restarted from paused work (#1387); false when it failed.
+    /// Whether the checkpoint restarted from paused work (#1387); false when it failed.
     checkpoint_paused: bool,
-    /// What the game's checkpoint round trip cost, in milliseconds (#1387, #3712); zero when it failed.
+    /// The checkpoint round trip's cost in ms (#1387, #3712); zero when it failed.
     checkpoint_ms: u128,
-    /// The def ids the passing game played, set, fired or announced (#4369, #2426); empty when it failed.
+    /// The def ids the passing game played, set, fired or announced (#4369, #2426); empty on failure.
     played: IndexSet<String>,
 }
 
@@ -871,8 +860,7 @@ struct DuosPassed {
     played: IndexSet<String>,
 }
 
-/// The outcome `catch_unwind`'s result carries for `seed`: the passing game's report, a named
-/// failure, or the panic's message.
+/// The outcome `catch_unwind`'s result carries for `seed`: a pass, a named failure, or the panic.
 fn outcome_of(
     seed: u32,
     caught: Result<Result<DuosPassed, String>, Box<dyn std::any::Any + Send>>,
@@ -908,8 +896,7 @@ fn outcome_of(
     }
 }
 
-/// The checkpoint a seed crossed, after its run passed: the step is unused here, only whether it
-/// held paused work and what it cost.
+/// The checkpoint a seed crossed, after its run passed: whether it held paused work and its cost.
 fn check_seed_checkpoint(seed: u32, run: &DuosRun) -> Result<(bool, u128), String> {
     check_duos_serial_restart(
         &run.options,
@@ -928,7 +915,7 @@ fn fuzz_duos_seed(seed: u32) -> DuosSeedOutcome {
 
 /// `fuzz_duos_seed` with `forcing`'s cards for the seed in all four seats' decks (#4369).
 fn fuzz_duos_seed_forced(seed: u32, forcing: &Forcing) -> DuosSeedOutcome {
-    // R1420: the pool is the whole catalog, so this worker thread previews every set for the game.
+    // R1420: the pool is the whole catalog, so this thread previews every set.
     let _preview = preview_every_set();
     outcome_of(
         seed,
@@ -955,8 +942,7 @@ where
     fuzz_duos_seed_with_forced(seed, &Forcing::default(), probe, tamper)
 }
 
-/// `fuzz_duos_seed_with` with `forcing`'s cards for the seed in all four seats' decks (#4369): a
-/// test plants a failure in a forced game and reads its report.
+/// `fuzz_duos_seed_with` with `forcing`'s cards (#4369): a test plants a failure in a forced game.
 #[cfg(test)]
 fn fuzz_duos_seed_with_forced<F>(
     seed: u32,
@@ -990,8 +976,7 @@ where
     )
 }
 
-/// Seeds `from..from + ran`, in parallel, read back in seed order, watched for a stalled seed (#3158,
-/// `seed_watch.rs`).
+/// Seeds `from..from + ran`, in parallel, read back in seed order, watched for a stalled seed (#3158).
 pub(crate) fn play_duos_wave(from: u32, ran: u32, forcing: &Forcing) -> Vec<DuosSeedOutcome> {
     register_all();
     crate::seed_watch::watched(
@@ -1003,8 +988,8 @@ pub(crate) fn play_duos_wave(from: u32, ran: u32, forcing: &Forcing) -> Vec<Duos
     )
 }
 
-/// The command that plays Duos seed `seed` alone, with the wave's forced cards for it (#4369), as a
-/// stalled seed's report gives it and a failure's `reproduce:` line names it.
+/// The command that plays Duos seed `seed` alone, with the wave's forced cards (#4369), as a stalled seed's
+/// report and a failure's `reproduce:` line give it.
 fn duos_reproduce_command(seed: u32, forcing: &Forcing) -> String {
     let forced = forcing.for_seed(seed);
     format!(
@@ -1029,10 +1014,8 @@ pub(crate) fn failure_lines(outcomes: &[DuosSeedOutcome], forcing: &Forcing) -> 
         .collect()
 }
 
-/// One failed seed's report (#1573): `seed N: <error>`, then what its game was created with, the
-/// setup, the options a fold takes besides the seed and decks, and each seat's deck, as the 1v1
-/// report prints its two. A forced seed also names its forced cards and the `reproduce:` line that
-/// replays it (#4369).
+/// One failed seed's report (#1573): `seed N: <error>`, then its game's creation (setup, the fold's other
+/// options, each seat's deck). A forced seed also names its forced cards and the `reproduce:` line (#4369).
 fn failure_report(seed: u32, error: &str, forcing: &Forcing) -> String {
     let options = duos_options_for_seed_forced(seed, forcing);
     let mut lines = vec![
@@ -1054,8 +1037,7 @@ fn failure_report(seed: u32, error: &str, forcing: &Forcing) -> String {
     lines.join("\n")
 }
 
-/// The options a seed's game was created with besides its seed and decks (#1573): the teams'
-/// rules, the seats' handicaps and the dealt seats, as one JSON object.
+/// The options a seed's game was created with besides its seed and decks (#1573), as one JSON object.
 fn setup_options_json(options: &DuosCreateOptions) -> serde_json::Value {
     serde_json::json!({
         "teams": options.teams,
@@ -1064,8 +1046,7 @@ fn setup_options_json(options: &DuosCreateOptions) -> serde_json::Value {
     })
 }
 
-/// The heaviest actions of the games that passed, one per game (#1364): a failed seed adds
-/// nothing, as the gate's wave does.
+/// The heaviest actions of the games that passed, one per game (#1364); a failed seed adds nothing.
 fn passed_heaviest(outcomes: &[DuosSeedOutcome]) -> Heaviest {
     let mut heaviest = Heaviest::default();
     for outcome in outcomes.iter().filter(|outcome| outcome.error.is_none()) {
@@ -1074,7 +1055,7 @@ fn passed_heaviest(outcomes: &[DuosSeedOutcome]) -> Heaviest {
     heaviest
 }
 
-/// How many of `outcomes`' seeds, passed or failed, took the endings channel (#1572).
+/// How many of `outcomes`' seeds took the endings channel (#1572).
 fn channel_seeds(outcomes: &[DuosSeedOutcome]) -> usize {
     outcomes
         .iter()
@@ -1105,7 +1086,7 @@ pub(crate) fn summary(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing
         channel_seeds(outcomes),
         duos_heaviest_lines(&passed_heaviest(outcomes)),
     );
-    // A wave without `--cards` prints the summary it always printed.
+    // Without `--cards` the summary is as it always was.
     if let Some(line) = forcing.summary_line_duos() {
         text.push_str(&line);
         text.push_str(&duos_coverage_line(outcomes, forcing));
@@ -1113,15 +1094,13 @@ pub(crate) fn summary(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing
     text
 }
 
-/// The summary's pool-coverage line (#4369, #2426): over the games that passed, the dealt ids no
-/// `CardPlayed`, `TrapFired` or `CardAnnounced` event named, first `COVERAGE_SHOWN` of them. It
-/// never fails a seed, and played is not every hook run.
+/// The summary's pool-coverage line (#4369, #2426): over the passing games, the dealt ids no `CardPlayed`,
+/// `TrapFired` or `CardAnnounced` event named, first `COVERAGE_SHOWN`. It never fails a seed.
 pub(crate) fn duos_coverage_line(outcomes: &[DuosSeedOutcome], forcing: &Forcing) -> String {
     let mut dealt: IndexSet<String> = IndexSet::new();
     let mut played: IndexSet<String> = IndexSet::new();
     for outcome in outcomes.iter().filter(|outcome| outcome.error.is_none()) {
-        // The decks are recomputed from the seed alone: the options are deterministic, so no game
-        // needs to store them.
+        // The decks are recomputed from the seed alone (the options are deterministic).
         let options = duos_options_for_seed_forced(outcome.seed, forcing);
         for seat in DUOS_SEATS {
             dealt.extend(options.decks.of(seat).iter().cloned());
@@ -1152,9 +1131,9 @@ pub(crate) fn duos_coverage_line(outcomes: &[DuosSeedOutcome], forcing: &Forcing
     )
 }
 
-/// `--duos --json`: the wave's failures, each measure's heaviest actions and the growth bounds
-/// (#1364). Failures carry the seed, the message and the seed's whole create options (#1573):
-/// Duos has no stage taxonomy, so the `growth:` prefix in the message is the stage name.
+/// `--duos --json`: the wave's failures, each measure's heaviest actions and the growth bounds (#1364).
+/// Failures carry the seed, the message and the create options (#1573); the message's `growth:` prefix is
+/// the stage name, as Duos has no stage taxonomy.
 fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcing) -> serde_json::Value {
     let passed: Vec<&DuosSeedOutcome> = outcomes
         .iter()
@@ -1267,7 +1246,7 @@ mod tests {
             let setup = duos_setup_for_seed(seed);
             assert_eq!(setup.team_b, DuosTeamBSetup::People, "{seed}");
             assert!(setup.label().starts_with("team B people"), "{}", setup.label());
-            // Both teams on the humans' rules, with no handicap: decks of DECK_SIZE each.
+            // Both teams on the humans' rules, no handicap: decks of DECK_SIZE each.
             let options = duos_options_for_seed(seed);
             assert_eq!(
                 options.teams,
@@ -1287,7 +1266,7 @@ mod tests {
                 .filter(|seed| seed % 4 != 3)
                 .all(|seed| { matches!(duos_setup_for_seed(seed).team_b, DuosTeamBSetup::Ai(_)) })
         );
-        // And a people seed's game plays to an end the fold reaches again, as every seed's must.
+        // A people seed's game plays to an end the fold reaches again.
         let _preview = preview_every_set();
         let run = play_duos_game(3).unwrap_or_else(|failure| panic!("seed 3: {failure}"));
         assert!(run.state.result.is_some(), "seed 3 ended with no result");
@@ -1410,8 +1389,8 @@ mod tests {
         assert_eq!(failure_lines(&outcomes, &forcing), Vec::<String>::new());
     }
 
-    /// #4369: a forced card goes first into all four seats' decks, each keeping its size and the
-    /// rest of its own cards; default forcing deals exactly today's decks.
+    /// #4369: a forced card goes first into all four decks, each keeping its size and its other cards;
+    /// default forcing deals today's decks.
     #[test]
     fn forced_cards_go_into_all_four_seats_decks_and_default_forcing_deals_todays() {
         register_all();
@@ -1436,8 +1415,8 @@ mod tests {
         );
     }
 
-    /// #4369: a forced seed's failure names the seed, the teams' setup and a `reproduce:` line that
-    /// replays it, and the wave's JSON carries the forced ids.
+    /// #4369: a forced seed's failure names the seed, the setup and a `reproduce:` line; the wave's JSON
+    /// carries the forced ids.
     #[test]
     fn a_forced_failure_names_its_cards_and_its_reproduce_line_replays_it() {
         use jackioh_engine::PlayerId;
@@ -1448,8 +1427,8 @@ mod tests {
         let forcing = Forcing::from_cards(&["core-090".to_string()]).expect("--cards core-090 forces");
         let outcome = fuzz_duos_seed_with_forced(7, &forcing, duos_reduce, |step, state, _, _| {
             if step == 0 {
-                // Library, never hand: legal actions and monitors are undisturbed, but every
-                // weighed action afterwards sees the planted number.
+                // Library, never hand: legal actions and monitors are undisturbed, but every weighed action
+                // afterwards sees the planted number.
                 state.duels[0].players[PlayerId::P1].library[0].buffs.attack =
                     i32::try_from(DUOS_GROWTH_NUMBER_BOUND + 1).unwrap_or(i32::MAX);
             }
@@ -1532,8 +1511,8 @@ mod tests {
     #[test]
     #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
     fn a_duos_channel_game_concedes_as_a_team_and_one_reaches_the_ceiling_and_each_folds_back() {
-        // #1572: each seed's game is folded and checkpointed by `fuzz_duos_seed`, so an empty
-        // failure list means a concede and a ceiling ending both fold back to the live hash.
+        // #1572: `fuzz_duos_seed` folds and checkpoints each game, so an empty failure list means both
+        // endings fold back to the live hash.
         let mut seen: Vec<String> = Vec::new();
         let mut first: Option<u32> = None;
         for seed in (1..=200).filter(|seed| duos_takes_endings(*seed)) {
@@ -1569,8 +1548,8 @@ mod tests {
         use jackioh_engine::{Phase, PlayerId, Row, Zone};
         let outcome = fuzz_duos_seed_with(7, duos_reduce, |step, state, action, monitor| {
             if state.round >= 1 && state.duels[0].phase == Phase::Main && step == 4 {
-                // Moved, not copied: a copy left in hand shares the id, and both the monitor and
-                // the reducer would find that copy (whatever the seed's deck put there) first.
+                // Moved, not copied: a copy left in hand shares the id, and the monitor and reducer would
+                // find that copy first.
                 let mut card = state.duels[0].players[PlayerId::P1].hand.remove(0);
                 card.def_id = "core-001".to_string();
                 card.granted_keywords.clear();
@@ -1618,8 +1597,8 @@ mod tests {
             let seen_in = Rc::clone(&seen);
             let outcome = fuzz_duos_seed_with(1, duos_reduce, move |step, state, action, _monitor| {
                 if step == 0 {
-                    // Library, never hand: legal actions and monitors are undisturbed, but every
-                    // weighed action afterwards sees the planted number.
+                    // Library, never hand: legal actions and monitors are undisturbed, but every weighed
+                    // action afterwards sees the planted number.
                     state.duels[0].players[PlayerId::P1].library[0].buffs.attack =
                         i32::try_from(DUOS_GROWTH_NUMBER_BOUND + 1).unwrap_or(i32::MAX);
                     *seen_in.borrow_mut() = Some(duos_action_name(&action.body));
@@ -1686,8 +1665,8 @@ mod tests {
 
         const STREAM: &str = "jackioh-duos-fuzz-checkpoint-1";
 
-        /// How long the planted continuation sleeps before its first action: far over seed 1's round
-        /// trip, so a clock that still counted the continuation would report at least this much.
+        /// How long the planted continuation sleeps first: far over seed 1's round trip, so a clock that
+        /// counted it would report at least this much.
         const PLANTED_CONTINUATION_MS: u64 = 300;
 
         thread_local! {
@@ -1695,8 +1674,7 @@ mod tests {
             static PLANTED_SLEPT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
         }
 
-        /// `duos_reduce`, after sleeping `PLANTED_CONTINUATION_MS` before the first action on this
-        /// thread.
+        /// `duos_reduce`, after sleeping `PLANTED_CONTINUATION_MS` before the first action on this thread.
         fn slow_continuation(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
             if !PLANTED_SLEPT.with(|slept| slept.replace(true)) {
                 std::thread::sleep(std::time::Duration::from_millis(PLANTED_CONTINUATION_MS));
@@ -1721,16 +1699,15 @@ mod tests {
             assert!(step <= run.log.len(), "step {step}");
             assert_eq!(paused, !run.paused.is_empty());
             assert!(ms <= CHECKPOINT_TIME_BOUND_MS);
-            // The wave records the same checkpoint for the seed.
+            // The wave records the same checkpoint.
             let outcome = fuzz_duos_seed(1);
             assert_eq!(outcome.error, None);
             assert_eq!(outcome.checkpoint_paused, paused);
             assert!(outcome.checkpoint_ms <= CHECKPOINT_TIME_BOUND_MS);
         }
 
-        /// #3712: the bound times the restart, the round trip and its hashes, never the continuation's
-        /// own `duos_reduce`: one planted slow still passes, and the result carries the round trip's
-        /// cost.
+        /// #3712: the bound times the restart and its hashes, never the continuation's own `duos_reduce`: a
+        /// planted slow one still passes, and the result carries the round trip's cost.
         #[test]
         fn the_checkpoint_clock_times_the_round_trip_and_not_the_continuation() {
             let _preview = preview_every_set();
@@ -1876,7 +1853,7 @@ mod tests {
             assert_caught(unguarded, REUSED_NONCE_PROBE);
         }
 
-        /// A reducer that takes any answer from the prompt's holder as the prompt's first listed answer.
+        /// A reducer that takes any answer from the prompt's holder as the first listed answer.
         fn lenient(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
             if let DuosActionBody::Duel {
                 body: ActionBody::Answer { .. },
@@ -1896,7 +1873,7 @@ mod tests {
             duos_reduce(state, action)
         }
 
-        /// A reducer that takes the bodies the wrapper refuses, changing nothing and refusing nothing.
+        /// A reducer that takes the bodies the wrapper refuses, changing and refusing nothing.
         fn wrapperless(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
             if let DuosActionBody::Duel { body } = &action.body
                 && wrapper_refused_bodies(action.seat).contains(body)
@@ -1913,8 +1890,8 @@ mod tests {
         /// The seeds `assert_caught_in_some_seed` searches: a prompt opens in some game among them.
         const PROMPT_SEEDS: u32 = 12;
 
-        /// `probe` fails the first seed of 1..=PROMPT_SEEDS that fails at all, naming the probe called
-        /// `name`, the seed and a step: a prompt has to open for the probe to have an answer to forge.
+        /// `probe` fails the first seed of 1..=PROMPT_SEEDS that fails at all, naming the probe `name`, the
+        /// seed and a step: a prompt has to open for the probe to forge an answer.
         fn assert_caught_in_some_seed(probe: DuosReducer, name: &str) {
             for seed in 1..=PROMPT_SEEDS {
                 let lines = failure_lines(
@@ -1993,8 +1970,8 @@ mod tests {
         fn a_planted_listener_s_opponent_emotes_through_the_duos_channel_and_all_four_views_hold() {
             install_listener();
             let _preview = preview_every_set();
-            // The overrides are this thread's, so the seeds run here and not under rayon. Under
-            // `cargo test` the monitor's stride is 1: I6 already held on every state of each run.
+            // The overrides are this thread's, so the seeds run here, not under rayon. Under `cargo test` the
+            // monitor's stride is 1: I6 already held on every state.
             let emoted = (1..=EMOTE_SEEDS)
                 .filter(|seed| duos_takes_endings(*seed))
                 .find(|&seed| {

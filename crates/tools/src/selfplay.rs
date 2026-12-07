@@ -1,15 +1,14 @@
 //! `cargo jackioh selfplay`: self-play game logs (#1006), which `classify` plays on two builds and
 //! compares (R1365000). The AI plays itself at `AI_GATE_BUDGET`, the browser's budget, on a development
-//! run's deals (R258: All Random decks, nothing banned), through `arena::play_game`, each seat seeing
-//! only `redact` (R185). Game `n`'s seed is `<base>:<n>`, and a log replays exactly from its seed.
+//! run's deals (R258), through `arena::play_game`, each seat seeing only `redact` (R185). Game `n`'s seed
+//! is `<base>:<n>`, and a log replays exactly from its seed.
 //!
-//! Each game is one JSON line (`SelfplayGame`) in game order, so the file is byte-identical for the
-//! same base and games whatever `RAYON_NUM_THREADS` says (R1006001). A turn over
-//! `SELFPLAY_TURN_ACTIONS` actions ends its game without a result (R1006005), and so does a search that
-//! runs a board to a settle cap (§10.3, R1006007). A game with a refused action, a fallback or a caught
-//! panic is marked with `faults` (R1489000). A base naming a training gate's hold-out deals
-//! (`arena::is_gate_seed_base`, R850001) or the improve lane's dev set is refused, so a self-play game
-//! never repeats a deal a gate or a screen played (R1006002).
+//! Each game is one JSON line (`SelfplayGame`) in game order, so the file is byte-identical for the same
+//! base and games whatever `RAYON_NUM_THREADS` says (R1006001). A turn over `SELFPLAY_TURN_ACTIONS`
+//! actions ends its game without a result (R1006005), as does a search that runs a board to a settle cap
+//! (§10.3, R1006007). A game with a refused action, a fallback or a caught panic is marked with `faults`
+//! (R1489000). A base naming a training gate's hold-out deals (`arena::is_gate_seed_base`, R850001) or
+//! the improve lane's dev set is refused, so no game repeats a gate's or screen's deal (R1006002).
 
 use std::io::{BufWriter, Write};
 use std::path::PathBuf;
@@ -40,44 +39,36 @@ pub struct Args {
     pub out: PathBuf,
 }
 
-/// One self-play game: its seed, decks and log, which replay it, and what checks it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SelfplayGame {
     pub seed: String,
     pub decks: (Vec<String>, Vec<String>),
     pub log: Vec<Action>,
-    /// `hash_state` of the final state.
     pub hash: String,
-    /// `None` when the game ended without a result (the action ceiling, or a controller that threw).
     pub result: Option<GameResult>,
     pub turns: i32,
-    /// The catalog version the game was played on (R767000), under which its log replays.
+    /// The catalog version played on (R767000), under which the log replays.
     pub catalog: String,
-    /// The commit the binary was built from, or `"unknown"`.
     pub commit: String,
-    /// R1367000: the AI generation (`crates/ai/generation.json`) the binary holds, which played both
-    /// seats. Absent from a game written before it.
+    /// R1367000: the AI generation (`crates/ai/generation.json`) that played both seats; absent before it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ai_generation: Option<i32>,
-    /// R1371000: the scheme `catalog` is named by (`VERSIONS_SCHEME`); a game written before the
-    /// version retcon has none, and one of an older scheme (R2532000) is read through
-    /// `patches/aliases.json` too.
+    /// R1371000: the scheme `catalog` is named by (`VERSIONS_SCHEME`); absent before the version retcon;
+    /// an older one (R2532000) is read through `patches/aliases.json`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub versions: Option<u32>,
-    /// R1489000: the game's faults (`ArenaOutcome::faults`); absent from a clean game and from one
-    /// written before it.
+    /// R1489000: the game's faults (`ArenaOutcome::faults`); absent from a clean or older game.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub faults: Vec<String>,
 }
 
-/// R1006005: the most actions one turn of a self-play game may take. A whole game takes about 60, so
-/// only an endless combo reaches it (game 474 of `learned-dev`, #1006), which would otherwise run to
-/// `ARENA_MAX_ACTIONS` at a second a decision. Such a game ends without a result.
+/// R1006005: the most actions one turn may take. A whole game takes about 60, so only an endless combo
+/// reaches it (#1006), which would run to `ARENA_MAX_ACTIONS`. Such a game ends without a result.
 pub(crate) const SELFPLAY_TURN_ACTIONS: usize = 100;
 
-/// R1006002: whether a base names deals a screen or a gate plays: a training gate's hold-out deals
-/// (`arena::is_gate_seed_base`) or the improve lane's dev set (`--set improve-dev`).
+/// R1006002: whether a base names deals a screen or gate plays: a gate's hold-out deals or the improve
+/// lane's dev set (`--set improve-dev`).
 pub(crate) fn refused_base(base: &str) -> Option<String> {
     if crate::arena::is_gate_seed_base(base) {
         return Some(format!(
@@ -96,8 +87,6 @@ pub(crate) fn refused_base(base: &str) -> Option<String> {
     None
 }
 
-/// The arena games `games` from `from` on `base`: the dev run's deals (R258), both seats this build's
-/// AI at full skill.
 fn setups(base: &str, from: i32, games: i32) -> Vec<ArenaGame> {
     (from..from + games)
         .map(|n| {
@@ -119,16 +108,14 @@ fn setups(base: &str, from: i32, games: i32) -> Vec<ArenaGame> {
         .collect()
 }
 
-/// The commit a log names when its binary was built without git (`commit`).
 pub(crate) const UNKNOWN_COMMIT: &str = "unknown";
 
-/// The commit this checkout is on, for the logs' provenance; `"unknown"` without git.
 fn commit() -> String {
     build_commit().unwrap_or_else(|| UNKNOWN_COMMIT.to_string())
 }
 
-/// R1367000: the commit this tool was built from, which the games it plays file as their build:
-/// `$GITHUB_SHA` on CI, else this checkout's `HEAD`; `None` without git. Read once per run.
+/// R1367000: the commit this tool was built from, filed as the games' build: `$GITHUB_SHA` on CI, else
+/// `HEAD`; `None` without git. Read once per run.
 pub(crate) fn build_commit() -> Option<String> {
     static COMMIT: OnceLock<Option<String>> = OnceLock::new();
     COMMIT
@@ -168,7 +155,6 @@ fn game_of(outcome: ArenaOutcome, catalog: &str, commit: &str) -> SelfplayGame {
     }
 }
 
-/// The export's file name: `selfplay-<base>-<first>-<last>.jsonl`, the base's `:` and `/` as `_`.
 pub(crate) fn file_name(base: &str, from: i32, games: i32) -> String {
     let safe: String = base
         .chars()
@@ -177,15 +163,10 @@ pub(crate) fn file_name(base: &str, from: i32, games: i32) -> String {
     format!("selfplay-{safe}-{from}-{}.jsonl", from + games - 1)
 }
 
-/// Games played and written at a time: a chunk's lines are on disk before the next chunk starts, in
-/// game order, so a long export keeps what it has played and its file is the same whatever the chunk.
 const CHUNK_GAMES: i32 = 64;
 
-/// A game slower than this, in seconds of wall time, is named on stderr as it finishes.
 const SLOW_GAME_SECONDS: f64 = 60.0;
 
-/// Plays games `from..from + games` in chunks of `CHUNK_GAMES`, handing each chunk's lines, in game
-/// order, to `sink` before the next chunk starts. Progress and slow games go to stderr.
 pub(crate) fn play_chunks(
     base: &str,
     from: i32,
@@ -196,7 +177,6 @@ pub(crate) fn play_chunks(
     play_chunks_at(base, from, games, commit, AI_GATE_BUDGET, sink)
 }
 
-/// `play_chunks` with both seats deciding at `budget`, which only a test lowers.
 fn play_chunks_at(
     base: &str,
     from: i32,
@@ -245,9 +225,6 @@ fn play_chunks_at(
     Ok(())
 }
 
-/// Plays the games and returns their lines, in game order, both seats deciding at `budget` (the
-/// tests' way in; `run` streams). A test that proves how a game files, not how well it is played,
-/// passes `TEST_BUDGET`.
 #[cfg(test)]
 pub(crate) fn play_at(
     base: &str,
@@ -335,8 +312,6 @@ mod tests {
         }
     }
 
-    /// R1006005: a turn that passes the ceiling ends its game without a result; the export's own
-    /// ceiling is far above any real turn's.
     #[test]
     fn r1006005_a_turn_past_the_ceiling_ends_the_game_without_a_result() {
         jackioh_cards::register_all();
@@ -356,8 +331,8 @@ mod tests {
         assert_eq!(line.result, None);
     }
 
-    /// R1006007: watched work gives its value, past any panic it catches that is not a settle cap's,
-    /// and its watcher stops waiting at a cap's first panic, caught, while the work would run on.
+    /// R1006007: watched work gives its value past any panic that is not a settle cap's, and its watcher
+    /// stops waiting at a cap's first panic.
     #[test]
     fn r1006007_the_watcher_stops_waiting_at_a_settle_caps_first_panic() {
         use crate::arena::watch_unsettled;
@@ -371,7 +346,6 @@ mod tests {
         let (release, wait) = std::sync::mpsc::channel::<()>();
         let watched = watch_unsettled(move || {
             let _ = catch_unwind(|| panic!("the resolution loop did not settle in 3 passes (§10.3)"));
-            // The search would go on and reach the loop again; this work waits for the test instead.
             let _ = wait.recv();
             7
         });
@@ -379,7 +353,6 @@ mod tests {
         drop(release);
     }
 
-    /// R1006007: each of the engine's settle caps panics with the words the hook listens for.
     #[test]
     fn r1006007_every_settle_cap_panics_with_the_counted_words() {
         let sources = [
@@ -403,7 +376,6 @@ mod tests {
         assert_eq!(file_name("export:a", 101, 50), "selfplay-export_a-101-150.jsonl");
     }
 
-    /// R1006001: the same base and count give the same lines whatever the thread count.
     #[test]
     #[ignore = "daily: off per-PR CI by owner decision (#4093), no per-PR stand-in"]
     fn r1006001_the_same_base_and_count_give_byte_identical_lines_on_one_or_four_threads() {

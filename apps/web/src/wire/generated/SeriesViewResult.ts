@@ -2,7 +2,4 @@
 import type { SeriesEnd } from "./SeriesEnd";
 import type { SeriesOutcome } from "./SeriesOutcome";
 
-/**
- * `SeriesView.result`.
- */
 export type SeriesViewResult = { outcome: SeriesOutcome, endReason: SeriesEnd, ranked: boolean, };

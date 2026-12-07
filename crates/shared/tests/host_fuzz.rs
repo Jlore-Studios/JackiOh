@@ -2222,7 +2222,7 @@ fn r5710000_the_silent_probe_meets_a_board_that_once_asked_the_seat_not_on_turn_
         .iter()
         .flatten()
         .flatten()
-            // Its Weapons fuse into it (R77).
+        // Its Weapons fuse into it (R77).
         .filter(|card| card.def_id.contains("stinkyscape-082"))
         .count();
     assert_eq!(

@@ -1,15 +1,13 @@
-//! `cargo jackioh trace <matchup> <n> [gate|full] [--series name]` (SURFACE §12): a tuning aid.
-//!
-//! Replays game n of a matchup, set up as the gate sets it up but from the tuning series
-//! (AI_TUNING_SERIES; `--series <name>`, or `SERIES=<name>`, picks another), and prints
-//! it turn by turn. Writes no file.
+//! `cargo jackioh trace <matchup> <n> [gate|full] [--series name]` (SURFACE §12): a tuning aid. Replays game
+//! n of a matchup, set up as the gate sets it up but from the tuning series (AI_TUNING_SERIES; `--series
+//! <name>`, or `SERIES=<name>`, picks another), and prints it turn by turn. Writes no file.
 //!
 //! ```text
 //! cargo jackioh trace ai-vs-greedy 3 [gate|full]
 //! ```
 //!
-//! The AI's config and shadow-ban list are constants (SURFACE §3: no mutable statics), so a tuning
-//! run changes them in `crates/ai/src/config.rs` or `shadow_ban.rs` and rebuilds.
+//! The AI's config and shadow-ban list are constants (SURFACE §3), so a tuning run edits
+//! `crates/ai/src/config.rs` or `shadow_ban.rs` and rebuilds.
 
 use anyhow::Result;
 
@@ -39,7 +37,6 @@ pub struct Args {
     pub series: Option<String>,
 }
 
-/// `cargo jackioh trace`.
 pub fn run(args: Args) -> Result<()> {
     jackioh_cards::register_all();
     let matchup = parse_matchup(&args.matchup)?;

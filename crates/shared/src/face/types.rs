@@ -71,6 +71,7 @@ pub struct GlossaryEntry {
 )]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Span {
+    /// Plain words.
     Text { text: String },
     /// A glossary term, printed in bold, with its entry (R2098000); it may hold a moved number ("Armor 3").
     Keyword {

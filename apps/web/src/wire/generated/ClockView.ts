@@ -11,18 +11,17 @@ export type ClockView = { turn: number, active: PlayerId,
  */
 pendingFor: PlayerId | null, 
 /**
- * R4848000: the open prompt's id, or null: each prompt the non-active player holds gets its own prompt
- * clock. Host bookkeeping; no client is sent it.
+ * R4848000: the open prompt's id, or null: each prompt the non-active player holds gets its own
+ * prompt clock. Host bookkeeping; no client is sent it.
  */
 promptId?: string, 
 /**
- * R265: the seats that still owe their mulligan while both are open, in seat order; empty
- * outside that window. Non-empty with no `pending_for` is the window the mulligan clock runs
- * over (R268).
+ * R265: the seats that still owe their mulligan while both are open, in seat order; empty outside
+ * that window. Non-empty with no `pending_for` is the window the mulligan clock runs over (R268).
  */
 mulliganOwed: Array<PlayerId>, over: boolean, 
 /**
  * R1563006: the question of a sequence open now (Meditative+ #20 KY's Competition), the sequence
- * clock's whole input; `None` with none open. Public: who holds it, its streak and its prompt id.
+ * clock's whole input, `None` with none open. Public: its holder, streak and prompt id.
  */
 sequence?: SequenceClockView, };

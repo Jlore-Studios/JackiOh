@@ -2,7 +2,4 @@
 import type { GameOverReason } from "./GameOverReason";
 import type { SeriesEnd } from "./SeriesEnd";
 
-/**
- * How a rated game ended: the match's reason, or the series' (R334), whose literals are disjoint.
- */
 export type RatedReason = GameOverReason | SeriesEnd;

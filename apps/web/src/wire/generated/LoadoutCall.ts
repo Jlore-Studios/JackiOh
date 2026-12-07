@@ -9,9 +9,8 @@ import type { PlayerView } from "./PlayerView";
 import type { SeatPicks } from "./SeatPicks";
 
 /**
- * One call of this module as a host makes it through `jackioh-wasm-core`'s `loadout` body: the function
- * and its arguments as one JSON object, `{ "call": "shownDefs", "view": …, "dealt": … }`. The host holds
- * what is long-lived (the `dealt` map of a match, each receiver's `sent` set, the frozen loadouts) and
- * hands it back on every call (README.md, the host contract). The server calls the functions themselves.
+ * One call of this module as a host makes it through `jackioh-wasm-core`'s `loadout` body: one JSON
+ * object, `{ "call": "shownDefs", "view": …, "dealt": … }`. The host holds what is long-lived and hands it
+ * back on every call (README.md, the host contract).
  */
 export type LoadoutCall = { "call": "dealtCards", state: GameState, } | { "call": "shownDefs", view: PlayerView, dealt: { [instanceId: string]: [PlayerId, string] }, } | { "call": "cardsDue", shown: Array<[PlayerId, string]>, loadouts: [Loadout, Loadout], sent: Array<[PlayerId, string]>, } | { "call": "freezeSeat", picks: SeatPicks, deck: DeckSlots | null, deckCards: Array<string>, } | { "call": "defaultLoadout" } | { "call": "accountPicks", settings: AccountSettings | null, } | { "call": "wornStamps", rows: Array<CardProficiency>, };

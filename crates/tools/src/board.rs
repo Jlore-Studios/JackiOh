@@ -1,6 +1,4 @@
-//! The position printers `trace` and `think` share: a card's name, one seat's side of the board on one
-//! line, a seat's hand and an action in words. One module, so that the two commands print a board the
-//! same way.
+//! The position printers `trace` and `think` share, so the two commands print a board the same way.
 
 use jackioh_ai::HIDDEN_DEF_ID;
 use jackioh_engine::layers::unit_view;
@@ -8,14 +6,13 @@ use jackioh_engine::state::find_instance;
 use jackioh_engine::zones::active_units_of;
 use jackioh_engine::{ActionBody, GameState, PlayerId, Position};
 
-/// The evaluation prints with this many decimals.
 pub(crate) const EVAL_DECIMALS: usize = 1;
 
 /// What a card a seat cannot see (`redact`'s placeholder, R185) is called.
 pub(crate) const HIDDEN_LABEL: &str = "hidden";
 
-/// A card's name, by its def (a transient one first, as `findDef` reads it), else its id; a redacted
-/// card's placeholder is `HIDDEN_LABEL`.
+/// A card's name, by its def (a transient one first, as `findDef` reads it), else its id; a redacted card
+/// is `HIDDEN_LABEL`.
 pub(crate) fn name_of(state: &GameState, def_id: &str) -> String {
     if def_id == HIDDEN_DEF_ID {
         return HIDDEN_LABEL.to_string();
@@ -27,8 +24,7 @@ pub(crate) fn name_of(state: &GameState, def_id: &str) -> String {
         .map_or_else(|| def_id.to_string(), |def| def.name.clone())
 }
 
-/// One seat's side of the board on one line: hero, mana, hand and library sizes, its units with
-/// their stats and keyword initials, and its backrow.
+/// One seat's side of the board on one line.
 pub(crate) fn board(state: &GameState, p: PlayerId) -> String {
     let units: Vec<String> = active_units_of(state, p)
         .iter()
@@ -77,7 +73,6 @@ pub(crate) fn board(state: &GameState, p: PlayerId) -> String {
     )
 }
 
-/// The names of the cards in one seat's hand, in hand order.
 pub(crate) fn hand_names(state: &GameState, p: PlayerId) -> Vec<String> {
     state.players[p]
         .hand
@@ -86,7 +81,6 @@ pub(crate) fn hand_names(state: &GameState, p: PlayerId) -> Vec<String> {
         .collect()
 }
 
-/// An action in words: what is played, what attacks what, what switches; anything else as its JSON.
 pub(crate) fn describe(state: &GameState, _seat: PlayerId, action: &ActionBody) -> String {
     match action {
         ActionBody::Play {
@@ -149,7 +143,6 @@ mod tests {
         assert!(!mine.is_empty());
         assert!(mine.iter().all(|name| name != HIDDEN_LABEL), "{mine:?}");
         assert_eq!(mine, hand_names(&state, PlayerId::P1));
-        // The true hand is named; the redacted one never is.
         assert!(
             hand_names(&state, PlayerId::P2)
                 .iter()

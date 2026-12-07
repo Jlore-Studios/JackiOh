@@ -10,7 +10,4 @@ import type { PoolCard } from "./PoolCard";
 import type { QuestBook } from "./QuestBook";
 import type { SetTrack } from "./SetTrack";
 
-/**
- * One call of the economy's decisions, as one JSON object tagged by `call`.
- */
 export type EconomyCall = { "call": "openCardPack", records: PackRecords, pack: string, pool?: Array<PoolCard>, registry?: Array<Cosmetic>, catalog?: string, seed: string, now: number, } | { "call": "openCosmeticPack", records: PackRecords, pool?: Array<PoolCard>, registry?: Array<Cosmetic>, catalog?: string, seed: string, now: number, } | { "call": "fillBar", bar: BarKind, counters: AccountCounters, } | { "call": "levelReward", level: number, } | { "call": "payGame", records: GameRecords, summary: EconomyGameSummary, seed: string, } | { "call": "payXp", tracks: Array<SetTrack>, xp: number, cause: Cause, reference: string, } | { "call": "startingRewards", tracks: Array<SetTrack>, } | { "call": "topUpQuests", quests: QuestBook, seed: string, now: number, } | { "call": "replaceQuest", quests: QuestBook, removedToday: number, questId: string, seed: string, now: number, } | { "call": "giveQuest", quests: QuestBook, seed: string, now: number, } | { "call": "completeQuest", quests: QuestBook, tracks: Array<SetTrack>, questId: string, cause: Cause, reference?: string, now: number, };

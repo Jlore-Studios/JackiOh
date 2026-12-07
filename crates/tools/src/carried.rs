@@ -242,7 +242,7 @@ struct EraRun {
 }
 
 impl EraRun {
-/// Takes `body` as `seat`: refused past `ERA_STEP_BOUND` or by the engine; then both views read.
+    /// Takes `body` as `seat`: refused past `ERA_STEP_BOUND` or by the engine; then both views read.
     fn step(&mut self, seat: PlayerId, body: ActionBody) -> Result<(), String> {
         if self.log.len() >= ERA_STEP_BOUND {
             return Err(format!(
@@ -293,7 +293,7 @@ impl EraRun {
         Ok(())
     }
 
-/// One scripted step: `seat` takes the first listed action `pick` accepts. Whether it took one.
+    /// One scripted step: `seat` takes the first listed action `pick` accepts. Whether it took one.
     fn scripted(
         &mut self,
         seat: PlayerId,

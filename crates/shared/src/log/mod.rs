@@ -81,6 +81,7 @@ pub enum LogCall {
 pub enum LogAnswer {
     /// `view`: one entry per window event, `null` for an event with no line.
     Lines { lines: Vec<Option<LogLine>> },
+    /// `gap`.
     Line { line: LogLine },
 }
 

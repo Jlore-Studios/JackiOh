@@ -8,7 +8,7 @@ import type { NamedCard } from "./NamedCard";
 import type { PlayerView } from "./PlayerView";
 
 /**
- * One call of the face model: a tagged union in (`FaceCall`), one out (`FaceAnswer`), so a host has two
- * types to read for the whole body (README.md, host contract 2).
+ * One call of the face model: a tagged union in (`FaceCall`), one out (`FaceAnswer`) (README.md, host
+ * contract 2).
  */
 export type FaceCall = { "call": "card", source: FaceSource, locale: Locale, defs?: { [key in string]: CardDef }, } | { "call": "live", card: LiveCard, def?: CardDef, name?: string, facts: LiveFacts, locale: Locale, defs?: { [key in string]: CardDef }, } | { "call": "view", view: PlayerView, locale: Locale, } | { "call": "named", view: PlayerView, named: NamedCard, locale: Locale, } | { "call": "text", text: string, locale: Locale, } | { "call": "wordDiff", before: string, after: string, };

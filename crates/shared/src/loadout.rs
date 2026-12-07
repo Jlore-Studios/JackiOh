@@ -651,6 +651,7 @@ pub fn cards_due(
 )]
 #[serde(tag = "call", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum LoadoutCall {
+    /// [`dealt_cards`]: read once, off the state a match begins from.
     DealtCards { state: Box<GameState> },
     ShownDefs {
         view: Box<PlayerView>,
@@ -669,11 +670,13 @@ pub enum LoadoutCall {
         deck: Option<DeckSlots>,
         deck_cards: Vec<String>,
     },
+    /// [`Loadout::defaults`]: what a seat wears when nothing is frozen for it.
     DefaultLoadout,
     AccountPicks {
         #[serde(default)]
         settings: Option<AccountSettings>,
     },
+    /// [`worn_stamps`]: the stamps an account's proficiency rows wear.
     WornStamps { rows: Vec<CardProficiency> },
 }
 

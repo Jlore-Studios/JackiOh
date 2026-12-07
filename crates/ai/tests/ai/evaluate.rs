@@ -1512,7 +1512,7 @@ mod banked_modifiers_1722 {
     use jackioh_engine::testkit::{AltWinCondition, ModifierExpiry, ModifierKind, PlayerModifier};
 
     const CONTRACT: &str = "classicplus-052"; // (2) Spell: rest of the game, a Jlockeed card each start of your turn
-    const HURRAH: &str = "classic-037"; // Last Hurrah: through v0.6.6h its Radiant face discarded at your next turn end
+    const HURRAH: &str = "classic-037"; // Last Hurrah (to v0.6.6h: Radiant discarded at your next turn end)
     const VANILLA: &str = "core-008";
     const FILLER: &str = "core-005";
 

@@ -5,6 +5,6 @@ import type { PlayerId } from "./PlayerId";
 
 /**
  * A clock expiry and what is left of its server actions: R268's mulligan clock times out every seat
- * still owing, in seat order, one after the other.
+ * still owing, in seat order.
  */
 export type ExpiryRun = { expiry: ClockExpiry, queue: Array<[PlayerId, ActionBody]>, };

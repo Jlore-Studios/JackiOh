@@ -66,7 +66,6 @@ fn hero_id(seat: PlayerId) -> String {
     format!("hero-{seat}")
 }
 
-
 /// R645: the weighted deal, one draw. A tutorial bot is always Silent instead.
 pub fn pick_persona(rng: &mut dyn FnMut() -> f64) -> PersonaName {
     deal_by(rng, &AI_PERSONAS.map(|(_, spec)| spec.weight))
@@ -194,7 +193,6 @@ pub fn roll_for_reply_within(
         key,
     ))
 }
-
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(

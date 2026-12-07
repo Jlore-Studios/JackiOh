@@ -1,24 +1,20 @@
-//! Writes `apps/web/src/game/cardModes.json`: every card's declared Choose one (#2646), the options
-//! of each `mode` declaration on its base and Radiant faces, its Activates' included. The client's
-//! `modeText.test.ts` reads it to hold `MODE_TEXT` to every short Choose one a card offers, since the
-//! words a choice card shows come from there and the options themselves live only in the scripts. The
-//! export fails when the file differed from what the scripts make, having rewritten it: commit the
-//! result. Its `"//"` key says where it comes from; its reader skips it.
+//! Writes `apps/web/src/game/cardModes.json`: every card's declared Choose one (#2646), the options of each
+//! `mode` declaration on its base and Radiant faces, its Activates' included. The client's `modeText.test.ts`
+//! reads it to hold `MODE_TEXT` to every short Choose one a card offers. The export fails when the file
+//! differed from what the scripts make, having rewritten it: commit the result. Its `"//"` key says where
+//! it comes from.
 
 use indexmap::IndexMap;
 use jackioh_engine::{PromptKind, Script};
 use serde::Serialize;
 
-/// The file the client's coverage test reads, relative to this crate.
 const OUTPUT: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../apps/web/src/game/cardModes.json"
 );
 
-/// The file's `"//"` entry.
 const HEADER: &str = "Generated from the card scripts by crates/tools/tests/export_card_modes.rs (#2646). Do not edit: run cargo test -p jackioh-tools --test export_card_modes.";
 
-/// One card's declared Choose ones, each the list of its options, by face.
 #[derive(Serialize)]
 struct Faces {
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -35,7 +31,6 @@ struct CardModes {
     cards: IndexMap<String, Faces>,
 }
 
-/// The options of each `mode` declaration on one face: the card's own, then each Activate's.
 fn declared(script: &Script) -> Vec<Vec<String>> {
     script
         .modes

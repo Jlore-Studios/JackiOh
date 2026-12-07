@@ -3,7 +3,7 @@ import type { Action } from "./Action";
 import type { PracticeResult } from "./PracticeResult";
 
 /**
- * R1303000: a finished game on a server seed, as the server checks it; the human's result is read from
- * the seat it ended in (R677).
+ * R1303000: a finished game on a server seed, as the server checks it (the human's result from the seat
+ * it ended in, R677).
  */
 export type PracticeClaim = { seed: string, result: PracticeResult, log: Array<Action>, };

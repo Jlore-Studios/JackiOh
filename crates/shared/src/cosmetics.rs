@@ -2336,7 +2336,7 @@ mod tests {
                 cosmetic.id
             );
             assert!(!offered(cosmetic, None) && !offered(cosmetic, Some("core-999")));
-            // Later versions imply nothing a retired full art held; their offers have their own rulings' tests.
+            // Later versions imply nothing a retired full art held; their offers have their rulings' tests.
             if !R2725000_NEW.iter().any(|(id, _, _)| *id == cosmetic.id) {
                 continue;
             }

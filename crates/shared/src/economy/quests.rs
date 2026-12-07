@@ -37,14 +37,23 @@ pub const QUESTS_JSON: &str = include_str!("../../quests.json");
 )]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum QuestGoal {
+    /// Games won.
     WinGames,
+    /// Games finished, won, lost or drawn.
     PlayGames,
+    /// Cards played from the hand.
     PlayCards,
+    /// Units played.
     PlayUnits,
+    /// Spells and Field Spells played.
     PlaySpells,
+    /// Traps and Field Traps played.
     PlayTraps,
+    /// The seat's Traps that fired, whoever's effect fired them.
     FireTraps,
+    /// Cards played on their Radiant face.
     PlayRadiant,
+    /// Attacks declared.
     AttackWithUnits,
     /// Position switches by Units the seat controlled, as its record counts them (R1256000, R2253000).
     PositionSwitches,

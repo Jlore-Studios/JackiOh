@@ -3,8 +3,8 @@ import type { LevelReached } from "./LevelReached";
 import type { TrackPoint } from "./TrackPoint";
 
 /**
- * How far one game's payout moved one set track, the XP of every quest it completed included:
- * where the track stood before and after, and each level it paid, in order. A track the payout
- * unlocked stood on its first level with no XP before, as `GET /api/tracks` reads a locked one.
+ * How far one game's payout moved one set track, quest XP included: where it stood before and after, and
+ * each level paid, in order. A track the payout unlocked stood on its first level with no XP before, as
+ * `GET /api/tracks` reads a locked one.
  */
 export type TrackGain = { setId: string, before: TrackPoint, after: TrackPoint, levels: Array<LevelReached>, };

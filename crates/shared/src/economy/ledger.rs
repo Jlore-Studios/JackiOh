@@ -127,6 +127,7 @@ pub enum LedgerGrant {
         #[cfg_attr(feature = "ts", ts(optional))]
         reference: Option<String>,
     },
+    /// Cards the opening unlocked, to the collection: the quantities and their ledger's deltas.
     Cards { cards: Vec<CardCopies> },
     /// A cosmetic owned from now on, per card with `card_id` else on the account; a store refuses a repeat.
     Cosmetic {

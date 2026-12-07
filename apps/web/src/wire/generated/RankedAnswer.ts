@@ -5,7 +5,4 @@ import type { SeasonPlan } from "./SeasonPlan";
 import type { SoftReset } from "./SoftReset";
 import type { VisibleRank } from "./VisibleRank";
 
-/**
- * What a [`RankedCall`] answers, as one JSON object with one key.
- */
 export type RankedAnswer = { "game": RatedDecision } | { "season": SeasonPlan } | { "reset": SoftReset } | { "rank": VisibleRank } | { "badge": PeakBadge | null } | { "jlorious": Array<string> };

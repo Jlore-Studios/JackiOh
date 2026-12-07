@@ -2,7 +2,7 @@
 
 /**
  * The account's own picks as its settings hold them (R633): one text per kind in the `cosmetics` group, by
- * its key there ([`setting_key`]), any of them absent, and the Full-art cards switch, on unless it is off.
- * A ladder bot keeps its own the same way (R1834005).
+ * its key ([`setting_key`]), and the Full-art cards switch, on unless it is off. A ladder bot keeps its own
+ * the same way (R1834005).
  */
 export type AccountPicks = { picks: { [key in string]: string }, fullArt: boolean, };

@@ -1,15 +1,14 @@
-//! `cargo jackioh stats calibrate <file>… [--rows <file>]` (R4552000, SPEC §9.11): fits the win
-//! probability Decisiveness is read through, `P = σ(β₀ + β₁·eval + β₂·turn + β₃·first)`, over the turn
-//! rows of development records (`SeatSummary.swing_turns`), and prints the four weights as the
-//! `pub const` lines to paste into `crates/engine/src/config.rs`, the AI generation the records' builds
-//! hold (a change to the AI's evaluation moves the raw scale, so a refit names it in
+//! `cargo jackioh stats calibrate <file>… [--rows <file>]` (R4552000, SPEC §9.11): fits the win probability
+//! Decisiveness is read through, `P = σ(β₀ + β₁·eval + β₂·turn + β₃·first)`, over the turn rows of
+//! development records (`SeatSummary.swing_turns`). Prints the four weights as the `pub const` lines to paste
+//! into `crates/engine/src/config.rs`, the records' AI generation (a refit names it in
 //! `WIN_PROBABILITY_AI_GENERATION`), the Brier score beside the turn-and-first-player model's, and the
-//! reliability table: per tenth of P the rows' mean P and the share of them their seat won.
+//! reliability table (per tenth of P: mean P and the share the seat won).
 //!
-//! A row's outcome is its seat's result: a win 1, a draw ½, a loss 0. The fit is Newton's method on the
-//! log-likelihood, solved by Gaussian elimination in a fixed order, so the same rows give the same
-//! weights. `--rows` also writes the rows, one `eval turn first result` line each, as
-//! `tests/fixtures/win_probability.txt` holds the fixture the calibration test reads.
+//! A row's outcome is its seat's result: win 1, draw ½, loss 0. The fit is Newton's method on the
+//! log-likelihood, solved by Gaussian elimination in a fixed order, so the same rows give the same weights.
+//! `--rows` also writes the rows, one `eval turn first result` line each, as
+//! `tests/fixtures/win_probability.txt`.
 
 use std::fmt::Write as _;
 use std::path::PathBuf;
@@ -31,16 +30,11 @@ pub struct Args {
     pub rows: Option<PathBuf>,
 }
 
-/// Newton steps at most; the fit stops sooner once a step moves no weight by `FIT_TOLERANCE`.
 const FIT_ITERATIONS: usize = 50;
 const FIT_TOLERANCE: f64 = 1e-12;
-/// Added to the Hessian's diagonal, so a feature every row holds alike leaves it solvable.
 const FIT_RIDGE: f64 = 1e-9;
-/// The reliability table's buckets: tenths of P.
 pub const RELIABILITY_BUCKETS: usize = 10;
 
-/// One turn row read for the fit: the evaluation difference in the AI's units, the turn counter,
-/// whether the seat went first, and its result.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CalibrationRow {
     pub eval: f64,
@@ -50,18 +44,15 @@ pub struct CalibrationRow {
 }
 
 impl CalibrationRow {
-    /// The full model's features: an intercept, the evaluation, the turn, going first.
     pub fn features(&self) -> Vec<f64> {
         vec![1.0, self.eval, self.turn, self.first]
     }
 
-    /// The baseline model's: an intercept, the turn, going first.
     pub fn baseline_features(&self) -> Vec<f64> {
         vec![1.0, self.turn, self.first]
     }
 }
 
-/// R4552000: every turn row of a record, each with its seat's result.
 pub fn calibration_rows(record: &GameRecord) -> Vec<CalibrationRow> {
     let mut rows = Vec::new();
     for seat in PLAYER_IDS {
@@ -87,7 +78,6 @@ fn dot(a: &[f64], b: &[f64]) -> f64 {
     a.iter().zip(b).map(|(x, y)| x * y).sum()
 }
 
-/// `a·x = b` by Gaussian elimination with partial pivoting; a singular column gives 0.
 fn solve(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Vec<f64> {
     let n = b.len();
     for column in 0..n {
@@ -121,7 +111,6 @@ fn solve(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Vec<f64> {
     x
 }
 
-/// R4552000: the logistic regression of the results on the features, by Newton's method from 0.
 pub fn fit_logistic(rows: &[(Vec<f64>, f64)]) -> Vec<f64> {
     let k = rows.first().map_or(0, |(features, _)| features.len());
     let mut weights = vec![0.0; k];
@@ -152,7 +141,6 @@ pub fn fit_logistic(rows: &[(Vec<f64>, f64)]) -> Vec<f64> {
     weights
 }
 
-/// The full model's weights over some rows.
 pub fn fit_rows(rows: &[CalibrationRow]) -> Vec<f64> {
     fit_logistic(
         &rows
@@ -162,7 +150,6 @@ pub fn fit_rows(rows: &[CalibrationRow]) -> Vec<f64> {
     )
 }
 
-/// The baseline model's weights over some rows.
 pub fn fit_baseline(rows: &[CalibrationRow]) -> Vec<f64> {
     fit_logistic(
         &rows
@@ -172,7 +159,6 @@ pub fn fit_baseline(rows: &[CalibrationRow]) -> Vec<f64> {
     )
 }
 
-/// The mean squared distance of each row's P from its result.
 pub fn brier(rows: &[CalibrationRow], p: impl Fn(&CalibrationRow) -> f64) -> f64 {
     if rows.is_empty() {
         return 0.0;
@@ -180,7 +166,6 @@ pub fn brier(rows: &[CalibrationRow], p: impl Fn(&CalibrationRow) -> f64) -> f64
     rows.iter().map(|row| (p(row) - row.result).powi(2)).sum::<f64>() / rows.len() as f64
 }
 
-/// One tenth of P: its rows' mean P, the mean of their results, and how many there are.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ReliabilityBucket {
     pub mean_p: f64,
@@ -188,7 +173,6 @@ pub struct ReliabilityBucket {
     pub rows: usize,
 }
 
-/// R4552000: the reliability table, a bucket per `1 / buckets` of P, empty buckets left out.
 pub fn reliability(
     rows: &[CalibrationRow],
     p: impl Fn(&CalibrationRow) -> f64,
@@ -212,12 +196,10 @@ pub fn reliability(
         .collect()
 }
 
-/// The full model's P of a row under `weights`.
 pub fn model_p(weights: &[f64], row: &CalibrationRow) -> f64 {
     sigmoid(dot(weights, &row.features()))
 }
 
-/// Reads the rows `--rows` writes (the calibration test's fixture).
 #[cfg(test)]
 fn parse_rows(text: &str) -> Result<Vec<CalibrationRow>> {
     let mut rows = Vec::new();
@@ -244,7 +226,6 @@ fn parse_rows(text: &str) -> Result<Vec<CalibrationRow>> {
     Ok(rows)
 }
 
-/// The rows as `--rows` writes them.
 pub fn format_rows(rows: &[CalibrationRow]) -> String {
     let mut out =
         String::from("# eval turn first result (R4552000; `cargo jackioh stats calibrate --rows`)\n");
@@ -254,8 +235,6 @@ pub fn format_rows(rows: &[CalibrationRow]) -> String {
     out
 }
 
-/// The one AI generation every record was built under, if they share one (R4552000): the generation a
-/// fit of them names in `WIN_PROBABILITY_AI_GENERATION`.
 fn generation_of(generations: &[Option<i32>]) -> Option<i32> {
     match generations {
         [only] => *only,
@@ -263,7 +242,6 @@ fn generation_of(generations: &[Option<i32>]) -> Option<i32> {
     }
 }
 
-/// The fit as `calibrate` prints it.
 pub fn format_fit(rows: &[CalibrationRow], games: usize, generations: &[Option<i32>]) -> String {
     let weights = fit_rows(rows);
     let baseline = fit_baseline(rows);
@@ -314,7 +292,6 @@ pub fn format_fit(rows: &[CalibrationRow], games: usize, generations: &[Option<i
     out
 }
 
-/// `cargo jackioh stats calibrate`.
 pub fn run(args: &Args) -> Result<()> {
     let records = read_records(&args.files)?;
     let carrying: Vec<&GameRecord> = records
@@ -347,9 +324,6 @@ pub fn run(args: &Args) -> Result<()> {
     Ok(())
 }
 
-// R4552000: the weights in `config.rs` are the fixture's fit, and the fixture's rows read through them
-// are calibrated: the fixture is 120 development games' rows (`stats --games 120 --series calibration`,
-// then `stats calibrate --rows`).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -360,16 +334,13 @@ mod tests {
 
     const FIXTURE: &str = include_str!("../tests/fixtures/win_probability.txt");
 
-    /// A bucket of P counts toward the check once it holds this many rows.
     const RELIABILITY_MIN_ROWS: usize = 100;
-    /// How far a bucket's observed win rate may stand from its mean P.
     const RELIABILITY_TOLERANCE: f64 = 0.10;
 
     fn fixture() -> Vec<CalibrationRow> {
         parse_rows(FIXTURE).expect("the fixture parses")
     }
 
-    /// The engine's P of a fixture row, the row's evaluation back in a record's thousandths.
     fn engine_p(row: &CalibrationRow) -> f64 {
         win_probability(
             (row.eval * SWING_EVAL_SCALE).round() as i64,
@@ -450,7 +421,6 @@ mod tests {
 
     #[test]
     fn r4552000_a_fit_recovers_known_weights_and_rows_round_trip() {
-        // Rows whose results are their P's expected share, so the fit's optimum is the weights.
         let truth = [-0.4, 0.05, 0.02, 0.3];
         let mut rows = Vec::new();
         for eval in -20..=20 {

@@ -5,36 +5,8 @@ import type { OpeningLog } from "./OpeningLog";
 import type { PityCounters } from "./PityCounters";
 import type { Slot } from "./Slot";
 
-/**
- * A card pack opened: everything to write and to answer.
- */
-export type PackOpening = { 
-/**
- * The pack's name, as a request gives it.
- */
-pack: string, 
-/**
- * Each slot's rarity, card and grant, in order.
- */
-slots: Array<Slot>, 
-/**
- * The pity counters after the opening (R1298000).
- */
-pity: PityCounters, 
-/**
- * What the opening did to both token bars.
- */
-bars: BarsSettled, 
-/**
- * Every write, in the order to make it: the pack spent, the cards, the cosmetics, the pity counters,
- * then both bars (R1305000).
- */
-grants: Array<LedgerGrant>, 
+export type PackOpening = { pack: string, slots: Array<Slot>, pity: PityCounters, bars: BarsSettled, grants: Array<LedgerGrant>, 
 /**
  * Every row's `ref` (R1301003): the roll's inputs and result, which replays it.
  */
-log: OpeningLog, 
-/**
- * The stamp every row shares.
- */
-at: number, };
+log: OpeningLog, at: number, };

@@ -67,6 +67,7 @@ pub enum PracticeEvent {
     /// DR14, R2706000: a finished fight as the run reads it. Refused before the end and for a game that
     /// is no fight; only the run's action crosses, never the log.
     RunReport,
+    /// Dev builds only: the raw game, for the e2e replay check.
     Debug,
 }
 
@@ -78,10 +79,12 @@ pub enum PracticeEvent {
 )]
 #[serde(tag = "output", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum PracticeOutput {
+    /// The game is on (made, or resumed): the seat the AI plays; it began there.
     Began { ai_seat: PlayerId },
     /// R668: write this save, or clear it (`None`). R3476000: a run fight's goes in its own slot, filed by
     /// the driver, never touching the free game's.
     Save { save: Option<Box<PracticeSave>> },
+    /// R768: append this game to the ones kept and keep only the newest `keep`.
     Keep { replay: Box<PracticeReplay>, keep: u32 },
     /// The game is over: record it (SPEC §9.5).
     Finished { record: Box<PracticeRecord> },
@@ -93,14 +96,20 @@ pub enum PracticeOutput {
     /// R1563006: set or take back a timer; its firing returns as `timerFired` with the same key and id.
     /// Only the human's question sequence has one (practice keeps no turn clock, SPEC §9.9).
     Timer { command: TimerCommand },
+    /// What the page is told (rule 7).
     Snapshot { snapshot: Box<PracticeSnapshot> },
     /// R2102000: ask the lethal check for `seat` under a clock; on yes the snapshot says `lethal`. A host
     /// with no such check leaves it out.
     Lethal { ask: LethalAsk },
+    /// The AI owes a move: decide it under the clock, and feed `Decided`.
     Decide { ask: AiAsk },
+    /// R1303000: the finished game's claim.
     Claim { claim: Box<PracticeClaim> },
+    /// DR14: the fight as the run reads it.
     RunReport { report: Box<RunReport> },
+    /// Dev builds only.
     Debug { debug: Box<PracticeDebug> },
+    /// The event was refused and nothing changed: the page is told this reason.
     Failed { message: String },
 }
 

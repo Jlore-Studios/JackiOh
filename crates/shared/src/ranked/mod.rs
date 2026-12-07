@@ -34,6 +34,7 @@ use self::season::{ResetPlayer, Season, SeasonPlan, SoftReset, plan_season, soft
 )]
 #[serde(tag = "call", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum RankedCall {
+    /// [`decide`]: one rated game.
     RateGame { game: Box<RateGameInput> },
     PlanSeason {
         patch_version: String,
@@ -41,6 +42,7 @@ pub enum RankedCall {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now_ms: i64,
     },
+    /// [`soft_reset`]: the reset of one ladder's rated players.
     SoftReset { players: Vec<ResetPlayer> },
     VisibleRank {
         #[serde(default)]
@@ -50,6 +52,7 @@ pub enum RankedCall {
         #[cfg_attr(feature = "ts", ts(optional))]
         jlorious_position: Option<i32>,
     },
+    /// [`peak_badge`]: a season's best, as the profile's badge shows it.
     PeakBadge { rank: Box<SeasonRank> },
     /// [`jlorious_order`]: Jlorious ids, #1 first.
     JloriousOrder { standings: Vec<Standing> },

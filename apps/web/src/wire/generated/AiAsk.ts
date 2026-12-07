@@ -2,18 +2,10 @@
 import type { PlayerId } from "./PlayerId";
 
 /**
- * The AI's decision, asked of the host (one separate step, bounded by `clock_ms`): decide a move for
- * `seat` on the machine's game and answer it as [`super::PracticeEvent::Decided`].
+ * The AI's decision, asked of the host (one step, bounded by `clock_ms`): decide a move for `seat` and
+ * answer [`super::PracticeEvent::Decided`].
  */
-export type AiAsk = { 
-/**
- * The engine seat the AI plays now (R677).
- */
-seat: PlayerId, 
-/**
- * The AI's own stream, `"{seed}:ai"`, and where it stands.
- */
-rngSeed: string, rngCursor: number, 
+export type AiAsk = { seat: PlayerId, rngSeed: string, rngCursor: number, 
 /**
  * The wall-clock cap for the search (`PRACTICE_AI_CLOCK_MS`), for a host with a clock.
  */

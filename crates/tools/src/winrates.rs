@@ -1,19 +1,17 @@
-//! `cargo jackioh winrates --refresh <report.json>` (R3882000): the win rates of record, refreshed
-//! from production's windowed card figures once per patch, so the tier pools (R3538001) and KPIs
-//! (R3538007) read this patch's figures and not a placeholder.
+//! `cargo jackioh winrates --refresh <report.json>` (R3882000): the win rates of record, refreshed from
+//! production's windowed card figures once per patch, so the tier pools (R3538001) and KPIs (R3538007) read
+//! this patch's figures.
 //!
-//! Its input is the report `jackioh-server stats-cards --window --json` prints off production's
-//! totals (R1367000), the figures `/api/stats/cards` shows and each match's snapshot reads
-//! (R3049000). A refresh is due when the report is at the newest shipped version, no pending fragment
-//! carries win rates of record, no version of the report's patch window (the X a major or a patch
+//! Its input is the report `jackioh-server stats-cards --window --json` prints off production's totals
+//! (R1367000, R3049000). A refresh is due when the report is at the newest shipped version, no pending
+//! fragment carries win rates of record, no version of the report's patch window (the X a major or a patch
 //! opens, R1365000) shipped any, and at least one card has `WIN_RATE_RECORD_MIN_GAMES` games. It then
-//! writes a pending fragment carrying the table (`records`), each card's in-deck wins and games over
-//! its own window, rows under that floor left out since they are never a record, and claiming
-//! through `plays` every card whose script reads the record (`code_lines::reads_win_rate_record`).
-//! It claims no catalog card, so `patches ship` names it a micro, which stays inside the X, and the
-//! refresh is not due again until a major or a patch opens the next. When it is not due it says why
-//! and writes nothing. `.github/workflows/winrates-refresh.yml` runs it daily and opens the pull
-//! request. M #50 CN Tech and M+ #2 NA Tech still read each game's snapshot, never this table.
+//! writes a pending fragment carrying the table (`records`: each card's in-deck wins and games over its own
+//! window, rows under that floor left out, R3538000), and claims through `plays` every card whose script
+//! reads the record. It claims no catalog card, so `patches ship` names it a micro, which stays inside the
+//! X; it is not due again until a major or a patch opens the next. When not due it says why and writes
+//! nothing. `.github/workflows/winrates-refresh.yml` runs it daily and opens the pull request. M #50 CN Tech
+//! and M+ #2 NA Tech still read each game's snapshot, never this table.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -29,10 +27,6 @@ use crate::patches::patches_io::{
 };
 use crate::patches::{patch_paths, read_catalog, repo_root};
 
-/// The refresh's title at version `at`, the fragment's file name with it. Each names the version it
-/// reads, since a refresh is due only at the newest shipped version and shipping it moves that on: no
-/// refresh takes a stem a shipped version names (R4779000), as every one after v0.6.14m's did under
-/// one fixed title.
 fn title(at: &str) -> String {
     format!("Patch: the tier cards and KPIs read the win rates at {at}")
 }
@@ -45,7 +39,6 @@ pub struct Args {
     pub refresh: PathBuf,
 }
 
-/// What a refresh did: the fragment it wrote, or why none was due.
 #[derive(Debug, PartialEq)]
 pub enum Refresh {
     Written {
@@ -76,7 +69,6 @@ pub fn run(args: Args) -> Result<()> {
     Ok(())
 }
 
-/// R3882000: the refresh over `report` in the tree at `repo_root`.
 pub fn refresh(repo_root: &Path, report: &WindowedReport) -> Result<Refresh> {
     let paths = patch_paths(repo_root);
     let patches = read_patches(&paths.patches_json)?;
@@ -168,7 +160,6 @@ pub fn refresh(repo_root: &Path, report: &WindowedReport) -> Result<Refresh> {
     })
 }
 
-/// `a`, `a and b`, `a, b and c`.
 fn listed(names: &[String]) -> String {
     match names {
         [] => "No card".to_string(),
@@ -214,12 +205,9 @@ mod tests {
         fs::write(path, text).expect("written");
     }
 
-    /// A script whose code reads the record through a query's `tier`, and one that only names `tier`
-    /// in its tests.
     const READER: &str = "pub const ID: &str = \"core-001\";\n\nfn pool() -> Value {\n    json!({ \"tier\": \"S\" })\n}\n\n#[cfg(test)]\nmod tests {}\n";
     const OTHER: &str = "pub const ID: &str = \"core-002\";\n\nfn pool() -> Value {\n    json!({ \"cost\": 1 })\n}\n\n#[cfg(test)]\nmod tests {\n    const POOL: &str = \"\\\"tier\\\"\";\n}\n";
 
-    /// A tree that shipped v0.1.1, with one card reading the record.
     fn tree() -> TempDir {
         let temp = TempDir::new();
         let root = &temp.0;
@@ -232,7 +220,7 @@ mod tests {
             "player": { "title": "t", "changes": ["A card changed."] },
         }]);
         write(root, "crates/cards/patches/patches.json", &patches.to_string());
-        // R5268000: the history keeps v0.1.1 as its delta, every card set.
+        // R5268000: the history keeps v0.1.1 as its delta.
         write(
             root,
             "crates/cards/patches/deltas/v0.1.1.json",
@@ -261,7 +249,6 @@ mod tests {
         })
     }
 
-    /// A windowed report at `at` over `versions`, each row `(id, wins, games)` in deck.
     fn report(at: &str, versions: &[&str], rows: &[(&str, i32, i32)]) -> WindowedReport {
         let tally = |games: i32, wins: i32| json!({ "games": games, "wins": wins, "draws": 0 });
         let cards: Vec<Value> = rows
@@ -317,7 +304,6 @@ mod tests {
             .iter()
             .map(|row| (row.id.as_str(), row.wins, row.games))
             .collect();
-        // A thin row is never a record (R3538000), so the refresh leaves it out.
         assert_eq!(rows, [("core-001", 30, 40), ("stinkyscapeplus-001", 12, 20)]);
         assert_eq!(table.patch, "v0.1.1");
         assert!(written.cards.is_empty(), "no catalog card: a micro");
@@ -349,16 +335,13 @@ mod tests {
             Refresh::Written { fragment, .. } => fragment,
             Refresh::NotDue(why) => panic!("a refresh is due, not: {why}"),
         };
-        // A report at an older version, or with no card at the floor, writes nothing.
         assert!(not_due(&report("v0.1.0", &["v0.1.0"], &rows)));
         assert!(not_due(&report("v0.1.1", &["v0.1.1"], &[("core-001", 1, 2)])));
         assert!(!pending.exists());
-        // A refresh pending is the patch's refresh.
         let due = report("v0.1.1", &["v0.1.1"], &rows);
         let first = written(&due);
         assert!(not_due(&due));
-        // It ships as the micro v0.1.2, which stays inside the X and records the fragment it shipped
-        // from (R4779000), so every version of the window holds it and the X is refreshed.
+        // It ships as the micro v0.1.2, which records the fragment it shipped from (R4779000).
         fs::remove_dir_all(&pending).unwrap();
         let mut shipped = json!([
             { "version": "v0.1.1", "date": "2026-11-01", "title": "t", "source": "s", "notes": "n" },
@@ -368,8 +351,7 @@ mod tests {
         write(root, "crates/cards/patches/patches.json", &shipped.to_string());
         write(root, "crates/cards/patches/records/v0.1.2.json", "{}");
         assert!(not_due(&report("v0.1.2", &["v0.1.1", "v0.1.2"], &rows)));
-        // A version past the window (a patch opened the next X) is due again, and its fragment passes
-        // `patches check`'s R4779000 check, which every refresh after v0.6.14m's failed under one title.
+        // A version past the window is due again, and passes `patches check`'s R4779000 check.
         shipped.as_array_mut().unwrap().push(
             json!({ "version": "v0.1.3", "date": "2026-11-03", "title": "t", "source": "s", "notes": "n" }),
         );
