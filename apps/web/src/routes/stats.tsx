@@ -351,7 +351,7 @@ function askedFace(face: StatsFace): StatsFace | undefined {
   return face === DEFAULT_FACE ? undefined : face;
 }
 
-/** The Cards tab's read for these filters; an empty filter asks for nothing, as `fetchCardStats` always did. */
+/** The Cards tab's read for these filters; an empty filter asks for nothing, as the Cards tab always did. */
 function cardStatsOptionsOf(
   patch: string,
   set: string,
@@ -920,17 +920,26 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
 
   // R2125000: a revisit starts on the table these filters last read and reads it again behind it, kept under the
   // account that read it (R4677000).
-  const [cardStatsKept] = useState(() =>
-    cachedRead<PublicStatsCardsResponse>(
-      statsToken(),
-      cardStatsPath(cardStatsOptionsOf(patch, setFilter, rarityFilter, costFilter, mode, face)),
-    ),
-  );
-  const [cardStatsLoading, setCardStatsLoading] = useState(cardStatsKept === undefined);
-  const [cardStatsError, setCardStatsError] = useState(false);
-  const [cardStatsData, setCardStatsData] = useState<PublicStatsCardsResponse | null>(cardStatsKept ?? null);
   // Bumped by Retry: the effect asks again, so its cleanup cancels a retry like any other request.
   const [cardStatsAttempt, setCardStatsAttempt] = useState(0);
+  const cardStatsOptions = useMemo(
+    () => cardStatsOptionsOf(patch, setFilter, rarityFilter, costFilter, mode, face),
+    [patch, setFilter, rarityFilter, costFilter, mode, face],
+  );
+  const cardStatsKey = `${cardStatsPath(cardStatsOptions)}:${String(cardStatsAttempt)}`;
+  // R2125000: a table kept for these filters draws at once; only a first visit to them waits behind a skeleton.
+  const cardStatsKept = useMemo(
+    () => cachedRead<PublicStatsCardsResponse>(statsToken(), cardStatsPath(cardStatsOptions)),
+    [cardStatsOptions],
+  );
+  // The last table read, and the request whose read settled (failed or not): until then a request with no kept
+  // table is loading, and one with a kept table shows it while the read goes on behind it.
+  const [cardStatsRead, setCardStatsRead] = useState<PublicStatsCardsResponse | null>(cardStatsKept ?? null);
+  const [cardStatsSettled, setCardStatsSettled] = useState<{ key: string; failed: boolean } | null>(null);
+  const cardStatsAnswered = cardStatsSettled?.key === cardStatsKey;
+  const cardStatsLoading = !cardStatsAnswered && cardStatsKept === undefined;
+  const cardStatsError = cardStatsAnswered && cardStatsSettled.failed;
+  const cardStatsData = cardStatsAnswered ? cardStatsRead : (cardStatsKept ?? cardStatsRead);
   // R5219000: the read's wait as the progress bar drew it, kept while the bar is mounted again (the Cards tab
   // left and opened again) and cleared once the read stops waiting.
   const cardLoadCarry = useRef<LoadCarry | null>(null);
@@ -1056,27 +1065,19 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     updateUrl();
   }, [updateUrl]);
 
-  const fetchCardStats = useCallback(
+  useEffect(
     () => {
-      const options = cardStatsOptionsOf(patch, setFilter, rarityFilter, costFilter, mode, face);
+      const key = cardStatsKey;
+      const kept = cardStatsKept;
       const token = statsToken();
-      // R2125000: a table kept for these filters draws at once; only a first visit to them waits behind a skeleton.
-      const kept = cachedRead<PublicStatsCardsResponse>(token, cardStatsPath(options));
-      if (kept === undefined) {
-        setCardStatsLoading(true);
-      } else {
-        setCardStatsData(kept);
-        setCardStatsLoading(false);
-        cardLoadCarry.current = null;
-      }
-      setCardStatsError(false);
+      if (kept !== undefined) cardLoadCarry.current = null;
       const controller = new AbortController();
 
-      getCardStats({ ...options, token, signal: controller.signal })
+      getCardStats({ ...cardStatsOptions, token, signal: controller.signal })
         .then((res) => {
           if (controller.signal.aborted) return;
-          setCardStatsData(res);
-          setCardStatsLoading(false);
+          setCardStatsRead(res);
+          setCardStatsSettled({ key, failed: false });
           cardLoadCarry.current = null;
         })
         .catch((cause: unknown) => {
@@ -1097,20 +1098,15 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
               setCardStatsAttempt((n) => n + 1);
               return;
             }
-            setCardStatsError(true);
-            setCardStatsLoading(false);
+            setCardStatsSettled({ key, failed: true });
             cardLoadCarry.current = null;
           });
         });
 
       return () => controller.abort();
     },
-    [patch, setFilter, rarityFilter, costFilter, mode, face],
+    [cardStatsOptions, cardStatsKey, cardStatsKept],
   );
-
-  useEffect(() => {
-    return fetchCardStats();
-  }, [fetchCardStats, cardStatsAttempt]);
 
 
   // One request per pause in the typing, not one per keystroke.
