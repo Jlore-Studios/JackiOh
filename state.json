@@ -10383,16 +10383,27 @@
       "taken_asks": []
     },
     "5830": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
       "onto": "bot/issue-5825",
+      "owner": "claude-8",
+      "owner_since": "2026-12-07T22:02:36Z",
+      "owner_why": "it plans it",
       "part_of": 5825,
       "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-07T21:18:52Z",
       "requested_by": "jgoetzmann",
-      "stop_requested": false
+      "run_id": "pending:d5ab01fd-1796680923",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-07T22:02:36Z",
+      "stop_requested": false,
+      "taken_asks": []
     },
     "5831": {
       "action": "plan",
@@ -10644,9 +10655,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T22:01:49Z",
+    "at": "2026-12-07T22:02:36Z",
     "url": "",
-    "what": "plan #5831 on claude-7"
+    "what": "plan #5830 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-07T21:45:21Z",
