@@ -38,8 +38,8 @@
 //! 9. no note is over `NOTE_MAX_BYTES`, what one read of a file returns, but the generated index: the
 //!    catalog reached 819 KB and §11's history a megabyte before either was split;
 //! 10. every ruling note's body is on the template (`TEMPLATE_LABELS`) and at most
-//!    `RULING_BODY_MAX_BYTES`, but the notes `UNREWRITTEN_PATH` lists, a list that only shrinks: it
-//!    holds at most `UNREWRITTEN_MAX` notes, and naming one that already passes fails (R5324000).
+//!     `RULING_BODY_MAX_BYTES`, but the notes `UNREWRITTEN_PATH` lists, a list that only shrinks: it
+//!     holds at most `UNREWRITTEN_MAX` notes, and naming one that already passes fails (R5324000).
 //!
 //! It reads ids, file names, headings, test names and `cards`' references, never the wording but rule
 //! 7's and rule 8's markers (#133). `index` rewrites `spec/INDEX.md` from the notes and `spec/CARDS.md`
@@ -182,7 +182,7 @@ const UNREWRITTEN_PATH: &str = "crates/tools/ruling-notes-unrewritten.txt";
 
 /// The most notes `UNREWRITTEN_PATH` may list, so the list only shrinks (rule 15): a batch lowers it to
 /// what it leaves, and a new note is written on the template from the start.
-const UNREWRITTEN_MAX: usize = 3061;
+const UNREWRITTEN_MAX: usize = 2865;
 
 /* notes */
 
@@ -1930,7 +1930,11 @@ fn off_template(path: &str, body: &str) -> Vec<String> {
 /// text: each ruling note it does not list that is off the template, each name it lists that is no
 /// note or is already on the template (stale: take it out), and a list longer than `UNREWRITTEN_MAX`.
 fn template_problems(texts: &[(String, String)], unrewritten: &str) -> Vec<String> {
-    let listed: Vec<&str> = unrewritten.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
+    let listed: Vec<&str> = unrewritten
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect();
     let mut found = Vec::new();
     if listed.len() > UNREWRITTEN_MAX {
         found.push(format!(
@@ -2555,24 +2559,42 @@ mod tests {
         let path = "spec/rulings/R0003.md";
         let good = "**Decision.** Nth empty draw deals N damage.\n**Why.** Hearthstone's Fatigue.\n**Covers.**\n- **C #7 Vanilla** (a list item's bold is no label): the same.\n**Leaves alone.** Overdraw.\n";
         assert_eq!(off_template(path, good), Vec::<String>::new());
-        assert_eq!(off_template(path, "**Decision.** Only the rule.\n"), Vec::<String>::new());
+        assert_eq!(
+            off_template(path, "**Decision.** Only the rule.\n"),
+            Vec::<String>::new()
+        );
 
         // No `Decision` first, a label not on the template, one out of order, one repeated.
         assert_eq!(off_template(path, "Nth empty draw deals N damage.\n").len(), 1);
         let unknown = off_template(path, "**Decision.** X.\n**How it plays.** Y.\n");
         assert_eq!(unknown.len(), 1, "{unknown:?}");
-        assert!(unknown[0].contains("`**How it plays.**` is not a template label"), "{unknown:?}");
+        assert!(
+            unknown[0].contains("`**How it plays.**` is not a template label"),
+            "{unknown:?}"
+        );
         let order = off_template(path, "**Decision.** X.\n**Covers.** Y.\n**Why.** Z.\n");
         assert_eq!(order.len(), 1, "{order:?}");
-        assert!(order[0].contains("body line 3: `**Why.**` repeats a label or comes out"), "{order:?}");
-        assert_eq!(off_template(path, "**Decision.** X.\n**Decision.** Y.\n").len(), 1);
+        assert!(
+            order[0].contains("body line 3: `**Why.**` repeats a label or comes out"),
+            "{order:?}"
+        );
+        assert_eq!(
+            off_template(path, "**Decision.** X.\n**Decision.** Y.\n").len(),
+            1
+        );
 
         // The cap counts the body's bytes.
-        let at_cap = format!("**Decision.** {}", "x".repeat(RULING_BODY_MAX_BYTES - "**Decision.** ".len()));
+        let at_cap = format!(
+            "**Decision.** {}",
+            "x".repeat(RULING_BODY_MAX_BYTES - "**Decision.** ".len())
+        );
         assert_eq!(off_template(path, &at_cap), Vec::<String>::new());
         let over = off_template(path, &format!("{at_cap}x"));
         assert_eq!(over.len(), 1, "{over:?}");
-        assert!(over[0].contains(&format!("{} bytes", RULING_BODY_MAX_BYTES + 1)), "{over:?}");
+        assert!(
+            over[0].contains(&format!("{} bytes", RULING_BODY_MAX_BYTES + 1)),
+            "{over:?}"
+        );
 
         // The list leaves an old note alone, and fails a stale name, a missing one and growth.
         let note = |body: &str| (path.to_string(), format!("---\nid: R3\n---\n{body}"));
@@ -2583,24 +2605,30 @@ mod tests {
         assert_eq!(template_problems(&new, ""), Vec::<String>::new());
         assert_eq!(
             template_problems(&new, "R0003.md\n"),
-            vec![format!("{UNREWRITTEN_PATH}: R0003.md is on the template now: take it off the list (R5324000)")]
+            vec![format!(
+                "{UNREWRITTEN_PATH}: R0003.md is on the template now: take it off the list (R5324000)"
+            )]
         );
         assert_eq!(
             template_problems(&new, "R0004.md\n"),
-            vec![format!("{UNREWRITTEN_PATH}: R0004.md is no note in spec/rulings/")]
+            vec![format!(
+                "{UNREWRITTEN_PATH}: R0004.md is no note in spec/rulings/"
+            )]
         );
         let grown: String = (0..=UNREWRITTEN_MAX).map(|n| format!("R{n:04}.md\n")).collect();
         assert!(
             template_problems(&old, &grown)[0].contains("it only shrinks"),
             "{:?}",
-            &template_problems(&old, &grown)[0]
+            template_problems(&old, &grown)[0]
         );
 
         // `check` reads the list from the repository root.
         let root = passing_tree(&format!("jackioh-spec-template-{}", std::process::id()));
         assert_eq!(problems(&root).unwrap().0, Vec::<String>::new());
         let rulings = root.join("spec").join("rulings").join("R0003.md");
-        let text = fs::read_to_string(&rulings).unwrap().replace("**Decision.** ", "");
+        let text = fs::read_to_string(&rulings)
+            .unwrap()
+            .replace("**Decision.** ", "");
         fs::write(&rulings, text).unwrap();
         assert_eq!(problems(&root).unwrap().0.len(), 1);
         fs::create_dir_all(root.join("crates").join("tools")).unwrap();
