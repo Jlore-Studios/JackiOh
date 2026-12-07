@@ -49,15 +49,7 @@ fn damage_on(state: &GameState, id: &str) -> i32 {
 
 /// The `Damage` events' amounts to `id`, in order.
 fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                target_id, amount, ..
-            } if target_id == id => Some(*amount),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Damage { target_id, amount, .. } if target_id == id => *amount)
 }
 
 /// Where a card sits, as "p2 units 5".

@@ -84,8 +84,7 @@ fn kinds_of(s: &Scenario, id: &str) -> Vec<KeywordKind> {
 fn tune(s: &mut Scenario, id: &str, direction: TuneDirection) {
     let card = s.card(id).clone();
     let state = s.state_mut();
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(&mut sink, None, HookOptions::default());
@@ -213,13 +212,10 @@ mod r3543000_flexible {
             effects::summon(json_as(json!({ "defId": FLEXER }))),
             P1,
         );
-        let placed: Vec<(Row, i32)> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { row, lane, .. } => Some((*row, *lane)),
-                _ => None,
-            })
-            .collect();
+        let placed: Vec<(Row, i32)> = collect_events!(
+            events,
+            GameEvent::Summoned { row, lane, .. } => (*row, *lane),
+        );
         assert_eq!(placed, vec![(Row::Backrow, 1)]);
         let flexer = s.backrow(P1, 1).expect("no card in backrow lane 1");
         assert_eq!(flexer.def_id, FLEXER);

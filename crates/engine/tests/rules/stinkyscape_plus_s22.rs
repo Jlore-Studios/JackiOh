@@ -267,22 +267,16 @@ mod r3908000_the_swept_board_is_judged {
 
     /// For one card, the sweep's `radiantSet` on the field and what followed it.
     fn told(events: &[GameEvent], id: &str) -> Vec<&'static str> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::RadiantSet {
-                    instance_id,
-                    zone: Zone::Field { .. },
-                    ..
-                } if instance_id == id => Some("radiantSet"),
-                GameEvent::PositionSwitched {
-                    instance_id,
-                    position: Position::Atk,
-                } if instance_id == id => Some("positionSwitched"),
-                GameEvent::Destroyed { instance_id, .. } if instance_id == id => Some("destroyed"),
-                _ => None,
-            })
-            .collect()
+        collect_events!(
+            events,
+            GameEvent::RadiantSet { instance_id, zone: Zone::Field { .. }, .. } if instance_id == id => {
+                "radiantSet"
+            },
+            GameEvent::PositionSwitched { instance_id, position: Position::Atk } if instance_id == id => {
+                "positionSwitched"
+            },
+            GameEvent::Destroyed { instance_id, .. } if instance_id == id => "destroyed",
+        )
     }
 
     #[test]
@@ -329,14 +323,10 @@ mod r3569001_card_scope_piles {
             .collect();
         assert_eq!(reached.len(), 3);
         s.play(UPGRADE_PILES, json!({}));
-        let upgraded: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let upgraded: Vec<String> = collect_events!(
+            s.events(),
+            GameEvent::Upgraded { instance_id, .. } => instance_id.clone(),
+        );
         // The spell reaches the graveyard only once resolved. R3888000: a graveyard card no play may take
         // from there takes only Flashback, which would let one; an exiled card has no live change, so it is
         // left alone, no draw (R129).

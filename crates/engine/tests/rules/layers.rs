@@ -364,8 +364,7 @@ fn kinds_of(id: &str, state: &GameState) -> Vec<String> {
 
 /// The state check, its rng at the state's cursor, not written back.
 fn run_state_check(state: &mut GameState) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     state_check::state_check(&mut sink);
     events

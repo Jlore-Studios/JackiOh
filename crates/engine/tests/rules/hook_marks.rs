@@ -486,19 +486,12 @@ fn play_unit(state: &GameState, id: &str, lane: i32) -> ReduceResult {
 
 /// The markers as `(sourceId, defId, controller, hook)`.
 fn markers(events: &[GameEvent]) -> Vec<(String, String, PlayerId, HookKind)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::HookResolving {
-                source_id,
-                def_id,
-                controller,
-                hook,
-                ..
-            } => Some((source_id.clone(), def_id.clone(), *controller, *hook)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::HookResolving { source_id, def_id, controller, hook, .. } => {
+            (source_id.clone(), def_id.clone(), *controller, *hook)
+        },
+    )
 }
 
 /// Index of `source_id`'s marker in `events`.

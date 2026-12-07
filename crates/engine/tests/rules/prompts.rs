@@ -516,8 +516,7 @@ fn run(state: &mut GameState, effect: Effect, controller: PlayerId) {
 
 /// A sink whose rng starts at the state's cursor, as reduce's; nothing writes it back.
 fn with_sink<R>(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>) -> R) -> R {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     f(&mut sink)
 }

@@ -145,8 +145,7 @@ fn locked_count(state: &GameState) -> usize {
 /// One Buff or Nerf on `id`, drawn at the cursor.
 fn tune(state: &mut GameState, id: &str, direction: TuneDirection) {
     let card = live(state, id);
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(&mut sink, None, HookOptions::default());

@@ -58,8 +58,7 @@ fn credits(state: &mut GameState, player: PlayerId, amount: i32) -> Vec<GameEven
 /// work runs.
 fn start_turn_of(state: &mut GameState, player: PlayerId) {
     state.active = player;
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         jackioh_engine::turn::start_turn(&mut sink, player);

@@ -30,28 +30,12 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
 
 /// The last step's `summoned` events, as (definition, row, lane).
 fn summoned(events: &[GameEvent]) -> Vec<(String, Row, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned {
-                def_id, row, lane, ..
-            } => Some((def_id.clone(), *row, *lane)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Summoned { def_id, row, lane, .. } => (def_id.clone(), *row, *lane))
 }
 
 /// The last step's `damage` events, as (source, amount).
 fn damage_dealt(events: &[GameEvent]) -> Vec<(Option<String>, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                source_id, amount, ..
-            } => Some((source_id.clone(), *amount)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Damage { source_id, amount, .. } => (source_id.clone(), *amount))
 }
 
 /// The index of the first `kind` event.
@@ -546,13 +530,10 @@ mod r1855003_an_anomaly_scan_finds_at_5_and_20_percent_and_each_miss_adds_1_and_
 
     /// The definitions the last step added to P1's hand.
     fn added(events: &[GameEvent]) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AddedToHand { player, def_id, .. } if *player == P1 => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(
+            events,
+            GameEvent::AddedToHand { player, def_id, .. } if *player == P1 => def_id.clone(),
+        )
     }
 
     fn finds(s: &Scenario) -> Vec<CardInstance> {
