@@ -9718,10 +9718,9 @@
     "what": "build #5317 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-07T16:59:33Z",
+    "at": "2026-12-07T17:04:18Z",
     "notes": [
-      "#5317 is held for `claude-6` until 11:30 (5-hour usage is 100%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "#5776: approved and green, so its strikes are cleared"
+      "#5317 is held for `claude-6` until 11:30 (5-hour usage is 100%, too close to its 70% cap to start a long run (it starts under 65%))"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10427,7 +10426,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T16:59:33Z",
+  "loop_tick": "2026-12-07T17:04:18Z",
   "machine_disk": {
     "issue": null,
     "reading": {
