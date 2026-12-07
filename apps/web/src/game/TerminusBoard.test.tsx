@@ -8,7 +8,6 @@ import type { GameEvent, PlayerView } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { FX_CARD_TABLE } from "../fx/cards/tables.ts";
 import { galleryCardEvents } from "../fx/motifs/gallery.ts";
 import { SET_PIECES, type SetPieceKey } from "../fx/setPieces.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
@@ -19,6 +18,7 @@ import { SET_PIECE_SHORT_HOLD_MS } from "./animations.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import Game from "./Game.tsx";
 import { readRootVar } from "./rootVars.ts";
+import { cardOf } from "../test/fxPlan.ts";
 
 const lookup = lookupFromDefs(CATALOG);
 const START: GameEvent[] = [{ type: "turnStarted", player: "p1", turn: 5 }];
@@ -41,12 +41,6 @@ afterEach(() => {
   resetFxSettingsForTests();
   document.body.innerHTML = "";
 });
-
-function cardOf(key: SetPieceKey): string {
-  const found = [...FX_CARD_TABLE].find(([, entry]) => entry.kind === "setPiece" && entry.key === key);
-  if (found === undefined) throw new Error(`no card names ${key}`);
-  return found[0];
-}
 
 /** The board before `key`'s card plays, then after its play arrives, run on until its set piece holds (or `until` says stop). */
 function playOn(key: SetPieceKey, until: (game: HTMLElement) => boolean = (game) => game.getAttribute("data-set-piece") === key): HTMLElement {

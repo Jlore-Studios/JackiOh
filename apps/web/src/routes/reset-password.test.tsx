@@ -14,6 +14,7 @@ import { AUTH_MESSAGES } from "../net/auth.ts";
 import { paths } from "../net/navigate.ts";
 import { SESSION_STORAGE_KEY, pendingReset, readSession, rememberPendingReset } from "../net/session.ts";
 import ResetPasswordRoute from "./reset-password.tsx";
+import { flushMicrotasks } from "../test/flush.ts";
 
 const URL_ = "https://project.supabase.co";
 const KEY = "sb_publishable_test";
@@ -69,12 +70,6 @@ function setField(testId: string, value: string): void {
 
 function submit(): void {
   fireEvent.submit(screen.getByTestId(resetTestid.form));
-}
-
-async function flushMicrotasks(): Promise<void> {
-  await act(async () => {
-    for (let tick = 0; tick < 50; tick += 1) await Promise.resolve();
-  });
 }
 
 beforeEach(() => {

@@ -22,10 +22,11 @@ import {
 import { planCardFx } from "../../cardFx.ts";
 import { planFx } from "../../cues.ts";
 import { motifScale, timesOf } from "../../motifs/build.ts";
-import type { FxAnchor, FxCue, FxPlanEnv } from "../../types.ts";
+import type { FxCue, FxPlanEnv } from "../../types.ts";
 import { CARD_RECIPES } from "../bespoke.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
 import { STINKYSCAPE_SIGNATURE_BOARDS } from "./signatureFixtures.ts";
+import { played, resolved, tid } from "../../../test/fxPlan.ts";
 
 const MAGI = "stinkyscape-018";
 const WARP = "stinkyscape-036";
@@ -40,10 +41,6 @@ function planAll(events: readonly GameEvent[], view: PlayerView, env: FxPlanEnv 
   });
 }
 
-const tid = (value: string, at?: { x: number; y: number }): FxAnchor => (at === undefined ? { kind: "testid", testid: value } : { kind: "testid", testid: value, at });
-
-const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
-const resolved = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardResolved", player, instanceId, defId, permanent: false, costPaid: 1 });
 const summoned = (player: PlayerId, instanceId: string, defId: string, row: "units" | "backrow", lane: number): GameEvent => ({ type: "summoned", player, instanceId, defId, row, lane });
 
 /** Each recipe's card and a play of it, as the engine streams one: the events it keys on and those it leaves. */

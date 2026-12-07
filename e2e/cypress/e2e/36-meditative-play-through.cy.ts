@@ -9,7 +9,7 @@
 // played (`englishProblems`; a card shown in Chinese is named in Chinese, R1301), and the card's hover preview prints no
 // id or unfilled value (`noteProblems`). Each prompt a card opens is answered through the board, under the kind the view
 // gives it (`data-prompt-kind`). A card counts as played once those checks pass, so a game's retry deals a card that
-// failed them again (#5001).
+// failed them again (#5001): a retry restores `remaining` as the game began, so it replays the same game (#5556).
 
 import {
   castOnDraw,
@@ -53,6 +53,8 @@ let cards: CatalogRow[] = [];
 let filler: CatalogRow | undefined;
 let source: CatalogRow | undefined;
 const remaining = new Set<string>();
+/** `remaining` as each game began, by game index: a retry restores it and so replays the same game (#5556). */
+const begun = new Map<number, Set<string>>();
 
 /** The dearest price a card can ask, an Embiggen card's bigger one included. */
 function ceiling(def: CatalogRow): number {
@@ -204,6 +206,7 @@ describe("36 — every Meditative card plays once on /dev/hotseat with the set p
       filler = deckableOf(catalog, FILLER_SET)[0];
       source = cards.find(radiantSource);
       remaining.clear();
+      begun.clear();
       for (const def of cards) remaining.add(def.id);
     });
   });
@@ -215,6 +218,13 @@ describe("36 — every Meditative card plays once on /dev/hotseat with the set p
 
   for (let index = 1; index <= MAX_GAMES; index += 1) {
     it(`game ${String(index)}: the cards still to play are played, each settling, logged in English and inspected`, () => {
+      // A retry deals the game its first attempt dealt, so a fault that depends on the deal fails both (#5556).
+      const atStart = begun.get(index);
+      if (atStart === undefined) begun.set(index, new Set(remaining));
+      else {
+        remaining.clear();
+        for (const id of atStart) remaining.add(id);
+      }
       if (remaining.size === 0 || filler === undefined) return;
       const [a, b] = nextGame(
         cards.filter((def) => remaining.has(def.id)),

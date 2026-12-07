@@ -2,11 +2,10 @@
 // engine's side (which cards carry it, and for whom) is crates/engine/tests/rules/preview.rs's and
 // crates/cards/tests/cross/preview.rs's.
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CATALOG } from "@jackioh/cards";
-import type { CardDef, PlayerView } from "@jackioh/shared";
+import type { PlayerView } from "@jackioh/shared";
 
 import { resetFxSettingsForTests } from "../fx/settings.ts";
 import Board from "../game/Board.tsx";
@@ -16,10 +15,11 @@ import { withCatalog } from "../test/board.tsx";
 import { baseView, card, emptySide, faceUpBackrow, fusedDef, unit } from "../test/fixtures.ts";
 import { CardFace } from "./CardFace.tsx";
 import { CardDetail } from "./inspect/CardDetail.tsx";
-import { HOVER_DELAY_MS } from "./inspect/constants.ts";
 import { closeInspect } from "./inspect/store.ts";
-import { INSPECT_FACE_BASE, INSPECT_FACE_RADIANT, INSPECT_HOVER } from "./inspect/testids.ts";
+import { INSPECT_FACE_BASE, INSPECT_FACE_RADIANT } from "./inspect/testids.ts";
 import { faceModel } from "./model.ts";
+import { def } from "../test/catalog.ts";
+import { hover } from "../test/ui.ts";
 
 afterEach(() => {
   act(() => closeInspect());
@@ -28,20 +28,6 @@ afterEach(() => {
   resetFxSettingsForTests();
   __resetSettingsForTests();
 });
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`no ${id}`);
-  return found;
-}
-
-function hover(element: HTMLElement): HTMLElement {
-  fireEvent.pointerEnter(element, { pointerType: "mouse" });
-  act(() => {
-    vi.advanceTimersByTime(HOVER_DELAY_MS * 2);
-  });
-  return screen.getByTestId(INSPECT_HOVER);
-}
 
 function values(root: Element): string[] {
   return [...root.querySelectorAll(".cf-value")].map((value) => value.textContent ?? "");
