@@ -91,7 +91,6 @@ fn force(state: &mut GameState, attacker: &str, target: &str) -> Vec<GameEvent> 
     run(state, |sink| force_attack(sink, &attacker, &target)).1
 }
 
-/// The `Damage` events' amounts to `id`, in order.
 fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
     collect_events!(events, GameEvent::Damage { target_id, amount, .. } if target_id == id => *amount)
 }

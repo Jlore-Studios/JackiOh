@@ -34,7 +34,6 @@ fn end_turn(player: PlayerId) -> Value {
     json!({ "type": "endTurn", "playerId": player })
 }
 
-/// Every `attackDeclared`, as (attacker, target, forced, instead_of).
 fn declared_attacks(events: &[GameEvent]) -> Vec<(String, String, bool, Option<String>)> {
     collect_events!(
         events,

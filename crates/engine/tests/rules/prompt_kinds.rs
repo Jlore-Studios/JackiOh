@@ -44,7 +44,6 @@ fn sorted(mut values: Vec<String>) -> Vec<String> {
     values
 }
 
-/// An `answer` action's selection.
 fn selection_of(action: &ActionBody) -> Vec<Selection> {
     match action {
         ActionBody::Answer { selection, .. } => selection.clone(),
@@ -335,7 +334,6 @@ mod e18_the_number_kind {
     }
 }
 
-/// The first four answer letters.
 fn four_letters() -> Vec<String> {
     ANSWER_OPTION_IDS[..4].iter().map(|id| id.to_string()).collect()
 }

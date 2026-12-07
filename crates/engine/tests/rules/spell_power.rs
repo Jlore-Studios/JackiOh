@@ -65,7 +65,6 @@ fn hand_card(s: &Scenario, player: PlayerId, def_id: &str) -> CardInstance {
         .expect("the card is in hand")
 }
 
-/// Each hit's amount, in order, on `target_id`'s target.
 fn hits_on(s: &Scenario, target_id: &str) -> Vec<i32> {
     collect_events!(
         s.events(),

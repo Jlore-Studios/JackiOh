@@ -44,7 +44,6 @@ fn refusal(check: Result<(), EngineError>) -> Option<String> {
     check.err().map(|error| error.message)
 }
 
-/// Each `damage` event as `(sourceId, targetId, amount, combat)`.
 fn hits(events: &[GameEvent]) -> Vec<(Option<String>, String, i32, bool)> {
     collect_events!(
         events,

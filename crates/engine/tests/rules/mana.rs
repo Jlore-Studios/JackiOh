@@ -16,7 +16,7 @@ fn cost(state: &GameState, id: &str) -> i32 {
     mana::effective_cost(state, &live(state, id), CostOptions::default())
 }
 
-/// The sink's rng starts at the state's cursor, and nothing writes the cursor back.
+/// Nothing writes the sink's rng cursor back.
 fn add_mod(state: &mut GameState, player: PlayerId, kind: Value, expiry: Value) {
     let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);

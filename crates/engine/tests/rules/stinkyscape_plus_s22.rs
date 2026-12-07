@@ -48,14 +48,12 @@ fn card(index: u32, id: &str, type_: &str, stats: Option<(i32, i32)>, keywords: 
     }))
 }
 
-/// `FRAIL`'s card.
 fn frail() -> CardDef {
     let mut def = card(356909, FRAIL, "Unit", Some((2, 5)), json!([]));
     def.radiant.health = Some(1);
     def
 }
 
-/// `STALWART`'s card.
 fn stalwart() -> CardDef {
     let mut def = card(356910, STALWART, "Unit", Some((1, 1)), json!([]));
     def.radiant.attack = Some(2);

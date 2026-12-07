@@ -38,7 +38,6 @@ fn play_zones(s: &Scenario, id: &str) -> Vec<ZoneChoice> {
         .collect()
 }
 
-/// Whether `legal_actions` offers `player`'s `attacker` an attack on `target_id`.
 fn offers(s: &Scenario, player: PlayerId, attacker: &str, target_id: &str) -> bool {
     legal_actions(s.state(), player).iter().any(|action| {
         matches!(

@@ -35,7 +35,6 @@ fn backrow_card(def: &str, lane: i32) -> Value {
     json!({ "def": def, "lane": lane, "row": "backrow" })
 }
 
-/// The unit's id at `player`'s lane.
 fn id_at(s: &Scenario, player: PlayerId, lane: i32) -> String {
     s.unit(player, lane)
         .unwrap_or_else(|| panic!("no unit at {player:?}'s lane {lane}"))
@@ -47,7 +46,6 @@ fn damage_on(state: &GameState, id: &str) -> i32 {
     find_instance(state, id).map_or(0, |card| card.damage)
 }
 
-/// The `Damage` events' amounts to `id`, in order.
 fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
     collect_events!(events, GameEvent::Damage { target_id, amount, .. } if target_id == id => *amount)
 }

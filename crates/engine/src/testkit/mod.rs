@@ -42,9 +42,7 @@ pub use crate::prelude::json_as;
 pub use indexmap::{IndexMap, IndexSet};
 pub use serde_json::{self, Value, json};
 
-/// The events of one shape, mapped, as a `Vec`: `collect_events!(events, GameEvent::Damage { amount, .. } =>
-/// *amount)` is `events.iter().filter_map(|event| match event { … => Some(*amount), _ => None }).collect()`.
-/// An arm may take a guard (`… if target_id == id => …`); several arms match in order (#5320).
+/// `events`' matches of the arms' patterns (and guards), mapped, as a `Vec` (#5320).
 #[macro_export]
 macro_rules! collect_events {
     ($events:expr, $($pattern:pat $(if $guard:expr)? => $value:expr),+ $(,)?) => {
@@ -58,8 +56,7 @@ macro_rules! collect_events {
     };
 }
 
-/// A fresh event list and the state's rng at its cursor, as reduce's: `let (mut events, mut rng) =
-/// events_and_rng(&state);`, then `EngineSink::new(&mut state, &mut events, &mut rng)` (#5320).
+/// A new event list and the state's rng at its cursor, as reduce's: a sink's parts (#5320).
 pub fn events_and_rng(state: &GameState) -> (Vec<GameEvent>, Rng) {
     (Vec::new(), Rng::new(&state.seed, state.rng_cursor))
 }

@@ -75,14 +75,12 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// A fresh `def_id` in `player`'s hand.
 fn in_hand(state: &mut GameState, def_id: &str, player: PlayerId) -> CardInstance {
     let card = new_instance(state, def_id, player, Zone::Hand { player });
     state.players[player].hand.push(card.clone());
     card
 }
 
-/// Its offered face-down plays, as JSON.
 fn face_down_offered(state: &GameState, instance_id: &str, player: PlayerId) -> Vec<Value> {
     plays_in(state, player, instance_id)
         .iter()

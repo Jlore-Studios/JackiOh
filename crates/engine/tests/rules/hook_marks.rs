@@ -484,7 +484,6 @@ fn play_unit(state: &GameState, id: &str, lane: i32) -> ReduceResult {
     )
 }
 
-/// The markers as `(sourceId, defId, controller, hook)`.
 fn markers(events: &[GameEvent]) -> Vec<(String, String, PlayerId, HookKind)> {
     collect_events!(
         events,
@@ -494,7 +493,6 @@ fn markers(events: &[GameEvent]) -> Vec<(String, String, PlayerId, HookKind)> {
     )
 }
 
-/// Index of `source_id`'s marker in `events`.
 fn marker_at(events: &[GameEvent], source_id: &str) -> usize {
     events
         .iter()

@@ -28,17 +28,14 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     scenario(json!({ "seed": seed, "p1": p1, "p2": p2 }))
 }
 
-/// The last step's `summoned` events, as (definition, row, lane).
 fn summoned(events: &[GameEvent]) -> Vec<(String, Row, i32)> {
     collect_events!(events, GameEvent::Summoned { def_id, row, lane, .. } => (def_id.clone(), *row, *lane))
 }
 
-/// The last step's `damage` events, as (source, amount).
 fn damage_dealt(events: &[GameEvent]) -> Vec<(Option<String>, i32)> {
     collect_events!(events, GameEvent::Damage { source_id, amount, .. } => (source_id.clone(), *amount))
 }
 
-/// The index of the first `kind` event.
 fn first_of(events: &[GameEvent], kind: GameEventType) -> Option<usize> {
     events.iter().position(|event| event.event_type() == kind)
 }
@@ -47,7 +44,6 @@ fn in_exile(s: &Scenario, id: &str) -> bool {
     s.card(id).zone.z() == ZoneName::Exile
 }
 
-/// The top Unit of `player`'s unit zone `lane`.
 fn unit_id(s: &Scenario, player: PlayerId, lane: i32) -> String {
     s.unit(player, lane).expect("a unit in that zone").id
 }
@@ -528,7 +524,6 @@ mod r1855003_an_anomaly_scan_finds_at_5_and_20_percent_and_each_miss_adds_1_and_
         s
     }
 
-    /// The definitions the last step added to P1's hand.
     fn added(events: &[GameEvent]) -> Vec<String> {
         collect_events!(
             events,

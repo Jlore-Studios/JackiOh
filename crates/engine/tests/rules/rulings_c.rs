@@ -1091,7 +1091,6 @@ impl Hit {
     }
 }
 
-/// A combat's damage instances as (source, target, amount), in landing order.
 fn hits(events: &[GameEvent]) -> Vec<Hit> {
     collect_events!(
         events,

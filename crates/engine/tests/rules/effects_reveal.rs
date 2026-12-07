@@ -15,7 +15,7 @@ use super::fixtures::field::{doom, listener, playing};
 use super::fixtures::harness::{put, slot};
 use crate::rules::fixtures::harness::{live, matches_object};
 
-/// `reveal()` as `card`, rng at the state's cursor, not written back.
+/// `reveal()` as `card`, its rng not written back.
 fn reveal_as(state: &mut GameState, card: &CardInstance) {
     let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
@@ -23,7 +23,6 @@ fn reveal_as(state: &mut GameState, card: &CardInstance) {
     (reveal(Default::default()).apply)(&mut ctx);
 }
 
-/// `viewer`'s view of the opposing backrow `lane`, as JSON.
 fn backrow_seen_by(state: &GameState, viewer: PlayerId, lane: usize) -> Value {
     let view = serde_json::to_value(view_for(state, viewer)).expect("a view serializes");
     view["opponent"]["backrow"][lane].clone()

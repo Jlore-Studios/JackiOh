@@ -767,7 +767,6 @@ fn in_range(price: ResourcePrice, credits: i32) -> bool {
     (price.sell_min..=price.sell_max).contains(&credits)
 }
 
-/// `player`'s hand ids, in order.
 fn hand_ids_of(state: &GameState, player: PlayerId) -> Vec<String> {
     state.players[player]
         .hand

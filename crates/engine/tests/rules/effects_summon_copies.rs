@@ -100,7 +100,7 @@ struct RunOptions {
     targets: Option<Vec<Selection>>,
 }
 
-/// Applies effects as one hook's list: one context, one rng from the state's cursor.
+/// Applies effects as one hook's list: one context, one rng.
 fn run_all(state: &mut GameState, effects: &[Effect], options: RunOptions) -> Vec<GameEvent> {
     let (mut events, mut rng) = events_and_rng(state);
     {

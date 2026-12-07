@@ -1193,7 +1193,6 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
         assert!(summon_flier(&mut full, json!({})).is_empty());
     }
 
-    /// Each `Summoned` event's row and lane, in order.
     fn placed(events: &[GameEvent]) -> Vec<(Row, i32)> {
         collect_events!(events, GameEvent::Summoned { row, lane, .. } => (*row, *lane))
     }

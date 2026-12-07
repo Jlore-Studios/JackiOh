@@ -8,7 +8,7 @@ use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::field::{banner, cover, golem, playing, springer, tower, wisp};
 use crate::rules::fixtures::harness::{events_of_type, live, put, slot};
 
-/// A sink whose rng starts at the state's cursor, as reduce does; returns the events `f` emits.
+/// The events `f` emits on a sink.
 fn sink_run(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>)) -> Vec<GameEvent> {
     let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);

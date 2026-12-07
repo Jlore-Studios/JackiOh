@@ -31,7 +31,6 @@ fn game() -> GameState {
     state
 }
 
-/// One effect's events, rng at the state's cursor.
 fn run(state: &mut GameState, effect: Effect, options: HookOptions) -> Vec<GameEvent> {
     let (mut events, mut rng) = events_and_rng(state);
     {

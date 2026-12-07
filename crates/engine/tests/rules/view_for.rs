@@ -974,7 +974,6 @@ mod view_for_10_8_m3_t6 {
         );
     }
 
-    /// `player`'s `drawn` in `viewer`'s events, as JSON.
     fn drawn_for(state: &GameState, viewer: PlayerId, player: PlayerId) -> Value {
         let events = view_for(state, viewer).events;
         // Redacted, not dropped: both viewers see both draws.

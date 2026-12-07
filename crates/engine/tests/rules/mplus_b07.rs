@@ -36,7 +36,6 @@ fn stats_of(s: &Scenario, id: &str) -> (i32, i32, i32) {
     (view.attack, view.max_health, view.health)
 }
 
-/// The last step's `numberChanged` events, as (instance, key, value).
 fn numbers_changed(events: &[GameEvent]) -> Vec<(String, String, i32)> {
     collect_events!(
         events,

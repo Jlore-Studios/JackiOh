@@ -51,7 +51,6 @@ fn face_up(def: &str) -> Value {
     json!([{ "def": def, "faceUp": true }])
 }
 
-/// The forced attackers in `events`, in order.
 fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
     collect_events!(
         events,

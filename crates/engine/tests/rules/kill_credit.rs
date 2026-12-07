@@ -37,7 +37,6 @@ fn player_input(player: PlayerId, body: ActionBody) -> ActionInput {
     }
 }
 
-/// Every `destroyed` event as `(instanceId, killerId)`.
 fn destroyed(events: &[GameEvent]) -> Vec<(String, Option<String>)> {
     collect_events!(
         events,
@@ -204,7 +203,6 @@ mod r58_is_cast_on_draw {
         let mut state = game("kc-cast");
         let library = set_library(&mut state, PlayerId::P1, &[tempo.id.clone(), grunt.id.clone()]);
         let drawn = library.first().expect("no card").clone();
-        // An rng at the state's cursor, not written back.
         let (mut events, mut rng) = events_and_rng(&state);
         let outcome = {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);

@@ -62,7 +62,6 @@ fn steal_of(id: &str) -> Effect {
     steal(json_as(json!({ "instanceId": id })))
 }
 
-/// The `destroyed` events' ids, in order.
 fn destroyed(events: &[GameEvent]) -> Vec<String> {
     collect_events!(events, GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
 }

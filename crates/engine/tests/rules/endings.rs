@@ -54,7 +54,6 @@ fn run(state: &mut GameState, runs: &[(Option<CardInstance>, PlayerId, Vec<Effec
     events
 }
 
-/// `voteCast` events against `player`: (def, tally after, removing tally).
 fn cast(events: &[GameEvent], player: PlayerId) -> Vec<(String, i32, i32)> {
     collect_events!(
         events,

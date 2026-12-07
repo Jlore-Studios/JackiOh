@@ -16,7 +16,6 @@ fn text(value: &Value, key: &str) -> String {
     value[key].as_str().unwrap_or_default().to_string()
 }
 
-/// A state check on `state`; its events.
 fn snake_dies(state: &mut GameState) -> Vec<GameEvent> {
     let (mut events, mut rng) = events_and_rng(state);
     {

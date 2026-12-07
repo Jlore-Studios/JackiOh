@@ -135,7 +135,6 @@ fn game() -> GameState {
     state
 }
 
-/// One effect's events, rng from the state's cursor as in reduce.
 fn run(state: &mut GameState, effect: Effect, options: HookOptions) -> Vec<GameEvent> {
     let (mut events, mut rng) = events_and_rng(state);
     {

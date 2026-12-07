@@ -38,7 +38,6 @@ fn grave_card(state: &mut GameState, player: PlayerId, def_id: &str) -> CardInst
     card
 }
 
-/// A sink, rng at the state's cursor.
 fn with_sink<R>(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>) -> R) -> R {
     let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);

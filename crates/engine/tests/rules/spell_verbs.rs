@@ -37,7 +37,6 @@ fn hero_health(s: &Scenario, player: PlayerId) -> i32 {
     s.state().players[player].hero.health
 }
 
-/// Last step's `damage` events as `(target, amount)`, in order.
 fn hits(s: &Scenario) -> Vec<(String, i32)> {
     collect_events!(
         s.last_events(),
@@ -733,7 +732,6 @@ mod r1848005_the_melee_makes_forced_attacks_between_random_pairs_until_one_unit_
     use super::*;
     use crate::rules::fixtures::spell_verbs::{asker, flyer, untouchable, wild_system};
 
-    /// The forced attacks of `events`, as `(attacker, target)`.
     fn forced(events: &[GameEvent]) -> Vec<(String, String)> {
         collect_events!(
             events,

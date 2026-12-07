@@ -46,7 +46,7 @@ fn game() -> GameState {
     state
 }
 
-/// One engine call on a sink over the state, rng from its cursor; its events.
+/// One engine call on a sink over the state; its events.
 fn on_sink(state: &mut GameState, call: impl FnOnce(&mut EngineSink<'_>)) -> Vec<GameEvent> {
     let (mut events, mut rng) = events_and_rng(state);
     {

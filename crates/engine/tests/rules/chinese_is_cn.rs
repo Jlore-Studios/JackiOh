@@ -19,7 +19,6 @@ use crate::rules::fixtures::scripts::super_virus;
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// Translates the card, as `translate` does.
 fn translate_card(state: &mut GameState, id: &str) {
     run(
         state,

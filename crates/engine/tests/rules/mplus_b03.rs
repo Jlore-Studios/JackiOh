@@ -34,7 +34,6 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     board_on(seed, P1, p1, p2)
 }
 
-/// The delayed effect's hits, as (target, amount).
 fn hits(events: &[GameEvent]) -> Vec<(String, i32)> {
     collect_events!(events, GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
 }

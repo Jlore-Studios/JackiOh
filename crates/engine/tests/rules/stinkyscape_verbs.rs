@@ -50,7 +50,6 @@ fn has_flying(s: &Scenario, id: &str) -> bool {
     unit_has(s.state(), s.card(id), KeywordKind::Flying)
 }
 
-/// From `events`, in order.
 fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
     collect_events!(
         events,
@@ -58,7 +57,6 @@ fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
     )
 }
 
-/// The targets the attack actions offer `attacker`.
 fn attack_targets_offered(s: &Scenario, attacker: &str) -> Vec<String> {
     let player = s.card(attacker).controller;
     legal_actions(s.state(), player)
@@ -379,7 +377,6 @@ mod r1849003_reflected_damage {
 mod r1849004_own_turn_redirect {
     use super::*;
 
-    /// `(from, to, by)` per redirect in `events`.
     fn redirects(events: &[GameEvent]) -> Vec<(String, String, Option<String>)> {
         collect_events!(
             events,

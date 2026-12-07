@@ -226,7 +226,6 @@ fn assault(mut state: GameState) -> GameState {
     state
 }
 
-/// A Unit into `state`'s hand.
 fn hold(state: &mut GameState, player: PlayerId, def_id: &str) -> CardInstance {
     in_hand(state, def_id, player, 1)
         .into_iter()

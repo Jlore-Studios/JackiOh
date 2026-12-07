@@ -344,7 +344,6 @@ fn options(seed: &str, decks: (Vec<String>, Vec<String>), handicaps: Handicaps) 
     }
 }
 
-/// A handicap as JSON with one field replaced.
 fn with_field(handicap: &Handicap, field: &str, value: Value) -> Value {
     let mut json = serde_json::to_value(handicap).expect("a handicap serializes");
     json[field] = value;
@@ -359,7 +358,6 @@ fn handicap_refused(value: Value, label: &str) -> bool {
     }
 }
 
-/// Each of `pieces` is in `text`, in order.
 fn in_order(text: &str, pieces: &[&str]) -> bool {
     let mut rest = text;
     for piece in pieces {

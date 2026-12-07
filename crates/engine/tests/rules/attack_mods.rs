@@ -32,7 +32,6 @@ fn on_unit(state: &GameState, id: &str) -> AttackTarget {
     }
 }
 
-/// Each `damage` event as `(sourceId, targetId, amount)`.
 fn hits(events: &[GameEvent]) -> Vec<(Option<String>, String, i32)> {
     collect_events!(
         events,

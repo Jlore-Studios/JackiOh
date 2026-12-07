@@ -355,7 +355,6 @@ fn has_fragile(state: &GameState, card: &str) -> bool {
         .contains(&Keyword::Fragile)
 }
 
-/// The Unit's shown Fragile count (`unit_view`).
 fn fragile_count(state: &GameState, card: &str) -> usize {
     unit_view(state, &live(state, card))
         .keywords

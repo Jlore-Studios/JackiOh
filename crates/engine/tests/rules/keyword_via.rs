@@ -34,7 +34,6 @@ fn attack(state: &mut GameState, attacker_id: &str, target: Option<&str>) -> Vec
     events
 }
 
-/// Each `damage` as `(sourceId, targetId, via)`.
 fn hits(events: &[GameEvent]) -> Vec<(Option<String>, String, Option<KeywordKind>)> {
     collect_events!(
         events,
@@ -42,12 +41,10 @@ fn hits(events: &[GameEvent]) -> Vec<(Option<String>, String, Option<KeywordKind
     )
 }
 
-/// Each `destroyed` as `(instanceId, via)`.
 fn deaths(events: &[GameEvent]) -> Vec<(String, Option<KeywordKind>)> {
     collect_events!(events, GameEvent::Destroyed { instance_id, via, .. } => (instance_id.clone(), *via))
 }
 
-/// Each `healed` as `(targetId, via)`.
 fn heals(events: &[GameEvent]) -> Vec<(String, Option<KeywordKind>)> {
     collect_events!(events, GameEvent::Healed { target_id, via, .. } => (target_id.clone(), *via))
 }

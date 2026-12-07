@@ -50,7 +50,6 @@ fn toxic(s: &Scenario, id: &str) -> i32 {
     query::toxic_on(s.card(id))
 }
 
-/// A step's damage events as (target, amount, via), in order.
 fn hits(events: &[GameEvent]) -> Vec<(String, i32, Option<KeywordKind>)> {
     collect_events!(
         events,
