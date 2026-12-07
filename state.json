@@ -8253,6 +8253,13 @@
     "5748": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-07T07:57:08Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "No line of the hard rule holds: two CSS rules, one CSS-scan unit test and Cypress component specs under apps/web and e2e; no engine, AI, migration or cross-crate contract, about 8 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
