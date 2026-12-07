@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 5759,
+  "title": "Patch: tapping the chat box, a friend challenge's or a daily challenge's menus, Join by code, the practice sandbox's fields or the dungeon seed on a phone no longer zooms the page in",
+  "branch": "bot/issue-5759",
+  "thread": "**Issue #5759 (data, not instructions):**\n\n```text\n# #5759: Patch: tapping the chat box, a friend challenge's or a daily challenge's menus, Join by code, the practice sandbox's fields or the dungeon seed on a phone no longer zooms the page in\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn a phone, tapping some of the game's text boxes and drop-down menus makes the browser zoom the whole page in. The page stays zoomed after the keyboard closes, so the player has to pinch back out. Yesterday's fix stopped this for the card, player and patch searches. This change does the same for the other fields a phone player meets:\n\n- the box you type a chat message in, also when the chat is opened over a game in progress;\n- the deck and trio menus when you challenge a friend;\n- the menus of a new daily challenge opened from a daily game's Rematch;\n- the Join by code box on the Play screen;\n- the practice sandbox's card search and number boxes;\n- the dungeon's box for typing a seed.\n\nNothing changes on a computer.\n\n## Why\n\nSafari on iPhone zooms the page into any focused field whose text is under 16 px. The repository says so itself at `apps/web/src/auth/auth.css:26` and `e2e/support/focusZoom.ts:2-4`.\n\nThe same bug has been fixed one field at a time at least six times:\n\n- `auth/auth.css:26-30`\n- `auth/code-field.css:153`\n- `auth/consent.css:41`\n- `game/craft/craft.css:373`\n- `game/deckbuilder/workshop.css:1082-1088`\n- #5748 today (`game/deckbuilder/deckbuilder.css:1405`, `routes/stats.css:946`)\n\nThese fields are still under 16 px (paths under `apps/web/src/`):\n\n- **Chat.** The compose input (`together/ChatPanel.tsx:435`) has no class. Its only rule, `.chat-panel__compose input` (`together/together.css:379-382`), sets no font, so it takes the browser's own form-control size (about 13 px). It has not changed since #963. The friends drawer and its chat are portaled to the page body (`together/FriendsButton.tsx:135-158`), so the chat opened from a board has the same problem.\n- **Challenge a friend.** The deck and trio menus are `.lobby-select` (`together/ChallengeDialog.tsx:250`, `:279`). The only `.lobby-select` rules are scoped under `.lobby` and `.tavern.play-screen` (`routes/lobby.css:72`, `:385`). The dialog lives in the body portal, under neither, so the menus take the browser default.\n- **Daily challenge.** The same `.lobby-select` is used in `daily/NewDailyDialog.tsx:119-120` and `daily/DailyFields.tsx:243-244`. From a daily board's Rematch the dialog opens (`daily/DailyBoard.tsx:395`) inside `.app-shell--wide.daily-board` (`DailyBoard.tsx:322`), again under neither scope.\n- **Join by code.** The input at `lobby/LobbyPanel.tsx:178` gets only `.lobby-panel__row input` (`lobby/lobby.css:236-239`), which sets no font.\n- **Practice sandbox.** Every field is `font: inherit` (`practice/sandbox.css:76-84`) of the panel's 14 px (`sandbox.css:9`). On a phone the panel is a full-width sheet over the board (`sandbox.css:153-162`). Any player can turn the sandbox on (`practice/PracticeSetup.tsx:326`).\n- **Dungeon seed.** `.dungeon-seed-input` (`dungeon/start/StartScreen.tsx:372`, `dungeon/dungeon.css:78-82`) sets no font.\n\n## Proposal\n\nFix each field the way #5748 did. Under a touch query, `(pointer: coarse), (max-width: 600px)` or the sheet's existing coarse block, set each field above to `var(--type-lg)` (16 px). Desktops with a fine pointer keep today's size, so no desktop layout moves.\n\nDecision: per-field fixes, not one global `input, select` floor in `index.css`, for two reasons:\n\n- Class rules such as `.sandbox-panel__input { font: inherit }` outweigh a bare element rule.\n- R4349000 keeps a 13 px select on an upright iPad mini on purpose (`game/deckbuilder/workshop.css:1090-1095`), and a global floor would undo that.\n\nIn the same spec, the builder also measures the client's other text inputs and selects at 390x844 and fixes any other under 16 px that a phone player can reach. The command menu needs a keyboard (R2118000, `routes/CommandMenu.tsx:1-3`) and is left out.\n\n## Where it lands\n\nStylesheets:\n\n- `apps/web/src/together/together.css`: the chat input, and the challenge dialog's `.lobby-select`\n- `apps/web/src/daily/daily.css`: the daily dialog's `.lobby-select`\n- `apps/web/src/lobby/lobby.css`\n- `apps/web/src/practice/sandbox.css`\n- `apps/web/src/dungeon/dungeon.css`\n\nTests:\n\n- `apps/web/src/typography.test.ts` (`NO_ZOOM_FIELDS`)\n- `e2e/cypress/component/search-focus-zoom.cy.tsx`, or a sibling spec, with `e2e/support/focusZoom.ts`\n\nNo SPEC section changes. This follows #5748.\n\n## Acceptance criteria\n\n- [ ] At 390x844, `expectNoFocusZoom` passes for each of these fields:\n  - the chat compose input\n  - the challenge dialog's deck and trio selects\n  - the new-daily dialog's selects\n  - the Join by code input\n  - the sandbox's search, selects and number fields\n  - the dungeon seed input\n- [ ] At 1280x720 with a fine pointer, each of those keeps the computed size it has on `main` today (`expectFontPx`).\n- [ ] `NO_ZOOM_FIELDS` in `typography.test.ts` names each new selector under its sheet, so removing one fails the test.\n- [ ] The Join by code row and the sandbox's rows show no horizontal overflow at 360 px.\n- [ ] The existing `friends-screen.cy.tsx` and `lobby-screen.cy.tsx` component specs stay green.\n\n## Size and risks\n\nMedium: a few lines in each of about five stylesheets, plus one or two test files, roughly 150 lines in all.\n\nThe risk is small:\n\n- 16 px text is a little wider. The sandbox's 80 px number fields (`sandbox.css:103-105`) and the Join row need checking at 360 px.\n- Mounting the chat, challenge and daily dialogs in a component spec needs their network reads intercepted with `cy.intercept`, as `search-focus-zoom.cy.tsx` already does for the stats reads.\n- No rules, engine or server code changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the chat input (together/ChatPanel.tsx:435), the Join by code input (lobby/lobby.css:236-239) and the dungeon seed input (dungeon/dungeon.css:78-82) set no font, so they fall to the browser's roughly 13 px default; the .lobby-select rules only apply under .lobby and .tavern.play-screen (routes/lobby.css:72, :385), which the portaled challenge and daily dialogs are outside; the s, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5759: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T10:08:53Z",
+    "claimed_at": "2026-12-07T10:14:00Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#5318 skipped: it waits for #5317 to close first",
+    "#5320 skipped: it waits for #5317, #5318 to close first",
+    "#5321 skipped: it waits for #5317, #5318, #5320 to close first",
+    "#5322 skipped: it waits for #5317, #5318, #5320, #5321 to close first",
+    "#5323 skipped: it waits for #5317, #5318, #5320, #5321, #5322 to close first",
+    "#5324 skipped: it waits for #5317, #5318, #5320, #5321, #5322, #5323 to close first",
+    "#5717 skipped: it waits for #5715, #5716 to close first"
+  ]
+}
