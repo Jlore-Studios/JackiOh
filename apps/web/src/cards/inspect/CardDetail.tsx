@@ -123,7 +123,10 @@ function DetailLong({ base, radiant }: { base: FaceModel; radiant: FaceModel }):
   const radiantLine = radiant.long !== undefined && radiant.long.full !== baseLine?.full ? radiant.long : undefined;
   if (baseLine === undefined && radiantLine === undefined) return null;
   return (
-    <div className="inspect-long" data-testid={INSPECT_LONG}>
+    <section className="inspect-long" data-testid={INSPECT_LONG} aria-labelledby={`${INSPECT_LONG}-title`}>
+      <h3 className="inspect-long-title" id={`${INSPECT_LONG}-title`}>
+        {t("The rules in full")}
+      </h3>
       {baseLine === undefined ? null : (
         <p className="inspect-long-line">
           <span className="inspect-rules-label">{t("Base")}</span>
@@ -140,7 +143,7 @@ function DetailLong({ base, radiant }: { base: FaceModel; radiant: FaceModel }):
           </span>
         </p>
       )}
-    </div>
+    </section>
   );
 }
 

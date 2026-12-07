@@ -501,6 +501,16 @@
   white-space: pre-line;
 }
 
+/* Says the second panel is the same rules in whole sentences, not a repeat of the first. */
+.inspect-long-title {
+  margin: 0;
+  color: var(--text-dim, var(--pal-slate-400));
+  font-size: var(--type-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .inspect-rules-line,
 .inspect-long-line {
   margin: 0;

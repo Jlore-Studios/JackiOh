@@ -375,6 +375,7 @@ describe("Long descriptions (R5693000)", () => {
     const def = defOf("core-024");
     render(<CardDetail def={def} onClose={() => undefined} />);
     const long = screen.getByTestId(INSPECT_LONG);
+    expect(screen.getByRole("region", { name: "The rules in full" }), "a named panel").toBe(long);
     expect(precedes(screen.getByTestId(INSPECT_FACE_RADIANT), long), "under the faces").toBe(true);
     expect(precedes(long, screen.getByTestId(INSPECT_GLOSSARY)), "above the glossary").toBe(true);
 
