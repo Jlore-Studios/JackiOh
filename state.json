@@ -9853,6 +9853,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "5804": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -34274,6 +34277,13 @@
         "title": "Patch: a card's complexity level counts only the script it plays now, not the old scripts kept for replays, so Tmack Trav reads Simple and the Logic Bombs leave the Busted level",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-07T19:15:56Z",
+        "number": 5804,
+        "title": "Patch: a Duos round closed by a card that ends a turn applies the other duel's turn end before the game is judged, so both pools emptied in that close is a draw",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
