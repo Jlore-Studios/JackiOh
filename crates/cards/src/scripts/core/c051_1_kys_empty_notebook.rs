@@ -1,6 +1,6 @@
 //! #51.1 KY's Empty Notebook (SPEC §8.3, §7, §5.1, §6.3 Shuffle into; R11, R50, R60, R80, R1828002).
-//! Its only generator is #51 KY's Private Tutor's "No match at all".
-//! One `shuffleRandomFromCatalog` (R1828002): `cards` independent picks (repeats allowed, R60) from the KY
+//! §7's row names the cards that make it.
+//! One `shuffleRandomFromCatalog` (R1828002): `cards` picks, unique until the pool runs out (R60, R3563000), from the KY
 //! cards, Radiant on the Radiant face, R80's cap turning the rest away. Being a token is data (§7) and the
 //! text names no token, so §5.1 keeps the KY tokens out of the pool.
 //! R11: a SPELL token goes to the GY like any spell (§3.2), so Discover can find it (R50, #72 Reminisce).

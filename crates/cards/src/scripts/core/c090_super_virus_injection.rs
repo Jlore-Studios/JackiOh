@@ -1,4 +1,4 @@
-//! #90 Super-Virus Injection (SPEC §8.5, §8, §7, R11, R12, R57, R58, R80).
+//! #90 Super-Virus Injection (SPEC §8.4, §8, §7, R11, R12, R57, R58, R80).
 //! OWNERSHIP IS THE WHOLE POINT. `shuffleInto` with `player: "enemy"` makes the opponent the OWNER of the
 //! virus, and off the field ownership decides everything (R12): it feeds their draws and damages their
 //! hero. A steal-style control change would do neither, hence `player`, not a target. The position is

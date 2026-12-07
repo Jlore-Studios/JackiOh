@@ -1,4 +1,4 @@
-//! #89 Corpse Eater (SPEC §8.5, §6.2, §10.3, §10.4, R11, R38, R68, R78, R89, R3139004, R4423000, R4423001).
+//! #89 Corpse Eater (SPEC §8.4, §6.2, §10.3, §10.4, R11, R38, R68, R78, R89, R3139004, R4423000, R4423001).
 //! Both keyword lists are printed in `catalog.json` (§10.4 layer 1, §8), so no script grants them; only
 //! the gain doubles.
 //! "Attack again" is an `after_attack` hook, Tmack Trav's (R3139004, R2285001, R2521002): it runs only for

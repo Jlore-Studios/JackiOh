@@ -186,7 +186,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r831004_the_first_discover_offers_3_different_sets_of_the_four_that_ship_and_seeds_reach_each() {
+        fn r831004_the_first_discover_offers_3_different_sets_of_those_that_ship_and_seeds_reach_each() {
             crate::register_all();
             let mut seen: IndexSet<String> = IndexSet::new();
             // 3 of 9 sets per seed: 40 seeds leave a set unseen about one time in 900,000.

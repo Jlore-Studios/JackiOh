@@ -2,7 +2,7 @@
 //! Destroys 3 different Units, uniform without replacement (R60), or all when fewer stand. The hook lists
 //! the scope with `cards_in_scope_aimed` and draws each pick with `ctx.rng` as the Cry resolves (R3139003),
 //! one `destroy` per pick, marks collected in one state check (§10.3, R59; §6.3, §4.5).
-//! Dormant under Stack spared (R13); Indestructible spares (R46, R69; R11, R82, §5), but a pick of it
+//! Dormant under Stack spared (R13); Indestructible spares (R46), but a pick of it
 //! still counts as one of the three. Through v0.5.11r (`script_v0_5_11o`, kept, R767000) the Cry was a
 //! `destroy_all` of the scope.
 
