@@ -241,6 +241,41 @@ async fn r3730002_a_co_op_lobby_starts_with_the_host_as_a1() {
 }
 
 #[tokio::test]
+async fn r3730002_a_co_op_start_refused_for_a_busy_guest_calls_them_the_teammate() {
+    let t = three().await;
+    let code = coop(&t.app, &t.host).await;
+    ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
+    for who in [&t.host, &t.guest] {
+        ok_act(&t.app, who, &code, "pick", json!({ "random": true })).await;
+        ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
+    }
+    let elsewhere = Seat::Match("match-elsewhere".to_string());
+    t.app
+        .seats
+        .reserve(&[&t.guest.id], elsewhere.clone())
+        .expect("the guest's seat is free")
+        .commit();
+    let (status, body) = act(&t.app, &t.host, &code, "start", Value::Null).await;
+    assert_eq!(status, 409, "{body}");
+    assert!(refused_for(&body, "busy"), "{body}");
+    assert_eq!(
+        body["error"]["message"], "Your teammate is playing another game right now.",
+        "{body}"
+    );
+    let seen = view(&t.app, &t.host, &code).await;
+    assert!(
+        seen["startedAt"].is_null(),
+        "a refused Start is taken back: {seen}"
+    );
+    assert_eq!(states(&seen), ["ready", "ready"]);
+    assert_eq!(t.app.seats.of(&t.host.id), None);
+
+    t.app.seats.release(&t.guest.id, &elsewhere);
+    let (status, body) = act(&t.app, &t.host, &code, "start", Value::Null).await;
+    assert_eq!(status, 200, "{body}");
+}
+
+#[tokio::test]
 async fn r3730002_start_is_refused_while_a_seat_is_empty_or_unready() {
     let t = three().await;
     let code = duel(&t.app, &t.host, "random").await;
@@ -516,6 +551,10 @@ async fn r3730000_a_member_holds_no_seat_and_start_re_checks_both() {
     let (status, body) = act(&t.app, &t.host, &code, "start", Value::Null).await;
     assert_eq!(status, 409, "{body}");
     assert!(refused_for(&body, "busy"), "{body}");
+    assert_eq!(
+        body["error"]["message"], "Your opponent is playing another game right now.",
+        "{body}"
+    );
     let seen = view(&t.app, &t.host, &code).await;
     assert!(
         seen["startedAt"].is_null(),
@@ -981,6 +1020,33 @@ async fn r3731003_a_two_v_two_offers_no_play_again() {
         api(&t.app, "GET", &path, &t.fifth.token, Value::Null).await.0,
         404
     );
+}
+
+#[tokio::test]
+async fn r3731000_a_two_v_two_start_refused_for_a_busy_player_says_a_player() {
+    let t = five().await;
+    let code = full_two_v_two(&t).await;
+    let elsewhere = Seat::Match("match-elsewhere".to_string());
+    t.app
+        .seats
+        .reserve(&[&t.fourth.id], elsewhere.clone())
+        .expect("the fourth player's seat is free")
+        .commit();
+    let (status, body) = act(&t.app, &t.host, &code, "start", Value::Null).await;
+    assert_eq!(status, 409, "{body}");
+    assert!(refused_for(&body, "busy"), "{body}");
+    assert_eq!(
+        body["error"]["message"], "A player is playing another game right now.",
+        "{body}"
+    );
+    let seen = view(&t.app, &t.host, &code).await;
+    assert!(
+        seen["startedAt"].is_null(),
+        "a refused Start is taken back: {seen}"
+    );
+    assert_eq!(states(&seen), ["ready"; 4]);
+    assert_eq!(t.app.seats.of(&t.host.id), None);
+    t.app.seats.release(&t.fourth.id, &elsewhere);
 }
 
 // R4039000: a lobby invite in the notification feed
