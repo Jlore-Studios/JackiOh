@@ -5,7 +5,7 @@
 // answers a press too, legal or not, with a ripple in its half's playmat family, that family's
 // sound and, on touch, a short haptic: it never stops or changes what the press does in the game.
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from "react";
 
 import type { SfxId } from "../audio/types.ts";
 import { getAudioEngine } from "../audio/engine.ts";
@@ -208,9 +208,11 @@ export default function SandSurface({ field, disabled, table, theirTable }: Sand
   const tileTimers = useRef(new Set<number>());
   const lastTap = useRef<number | null>(null);
   const build = useRef(0);
-  disabledRef.current = disabled;
-  tableRef.current = table;
-  theirTableRef.current = theirTable;
+  useLayoutEffect(() => {
+    disabledRef.current = disabled;
+    tableRef.current = table;
+    theirTableRef.current = theirTable;
+  }, [disabled, table, theirTable]);
 
   useEffect(() => {
     const timers = tileTimers.current;

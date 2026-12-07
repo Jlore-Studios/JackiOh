@@ -6,7 +6,7 @@
 // second hit test exists. Tracking is ungated by `emit`: hotseat and practice send no aim but still
 // preview. A non-target spot sets null, and the effect cleanup clears it when aiming ends.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
@@ -35,7 +35,9 @@ export function useHoveredAimTarget(
   const targets = useMemo(() => aimTargets(view, legal, interaction), [view, legal, interaction]);
   const [hovered, setHovered] = useState<HoveredAimTarget | null>(null);
   const latestTargets = useRef(targets);
-  latestTargets.current = targets;
+  useLayoutEffect(() => {
+    latestTargets.current = targets;
+  }, [targets]);
 
   const aiming = targets.size > 0;
   useEffect(() => {

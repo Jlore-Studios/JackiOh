@@ -170,7 +170,9 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
   const counter = useRef(0);
   const cardRef = useRef<HTMLSpanElement | null>(null);
   const viewRef = useRef<PlayerView>(view);
-  viewRef.current = view;
+  useLayoutEffect(() => {
+    viewRef.current = view;
+  }, [view]);
 
   const show = useCallback((next: Showing | null) => {
     current.current = next;

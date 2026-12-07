@@ -75,7 +75,9 @@ export function useLogWindow(
   const [heights, setHeights] = useState<ReadonlyMap<string, number>>(() => new Map());
   const heightsRef = useRef(heights);
   const live = useRef({ keys, heldKey });
-  live.current = { keys, heldKey };
+  useLayoutEffect(() => {
+    live.current = { keys, heldKey };
+  }, [keys, heldKey]);
 
   // A read touches only refs, so the listeners below keep one measure for the log's life.
   const measure = useCallback(

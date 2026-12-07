@@ -200,7 +200,7 @@ function PoolItem({ cardId, def, deck, fresh, area, onInspect }: PoolItemProps):
   const place = deck?.place ?? null;
   const badge = placeWords(place);
 
-  const face = useMemo(() => faceModel({ defId: cardId, def, radiant: false }), [cardId, def, locale]);
+  const face = useMemo(() => faceModel({ defId: cardId, def, radiant: false }, locale), [cardId, def, locale]);
   // R1313000: a full art the viewer does not own prints its words, and opens a preview as they do.
   const fullArtOn = useFullArt(cardId);
   // R3838001: below an `AlwaysFullText` (the Almanac) every card with words opens the preview, its text beside it.

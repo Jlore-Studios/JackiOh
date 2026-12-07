@@ -111,7 +111,7 @@ function DeckTile({ deckName, cardId, def, owned, conflict, issue, onRemove, onI
   const worn = useOwnCopy() && owned;
   const name = def === undefined ? cardId : readerName(def);
   const face = useMemo(
-    () => (def === undefined ? null : faceModel({ defId: cardId, def, radiant: false })),
+    () => (def === undefined ? null : faceModel({ defId: cardId, def, radiant: false }, locale)),
     [cardId, def, locale],
   );
   const inspect = useInspectTrigger(face === null ? null : { key: deckCardId(cardId), face }, {
@@ -181,7 +181,7 @@ export default function DeckSidebar(props: DeckSidebarProps): ReactElement {
   const locale = useLocale();
   const { deckName, cards, catalog, collection, conflicts, issues, head, onRemove, onInspect, children } = props;
   const [listOpen, setListOpen] = useState(false);
-  const ordered = useMemo(() => deckListOrder(cards, catalog), [cards, catalog, locale]);
+  const ordered = useMemo(() => deckListOrder(cards, catalog, locale), [cards, catalog, locale]);
   const full = cards.length >= DECK_SIZE;
   const list = useRef<HTMLUListElement>(null);
   useScrollEdges(list, cards.length);

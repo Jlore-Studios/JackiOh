@@ -92,7 +92,8 @@ import {
 import { CraftEditor } from "./craft/CraftEditor.tsx";
 import { useSequenceSecondsLeft } from "./sequenceClock.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
-import { liveFace } from "./faces.ts";
+import { liveFace, sameFaceInfo } from "./faces.ts";
+import { useKept } from "./useKept.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, sideOf, testid } from "./contract.ts";
 import { abilityLabel, usesWords } from "./ActivateControl.tsx";
 import { ChoiceCard, choiceSeed, type ChoiceArt } from "./ChoiceCard.tsx";
@@ -943,31 +944,37 @@ function CardOption(props: {
   // #4511: the face (with its embiggen price) memoized on exactly the inputs it takes, as
   // `useLiveFace` does: a board re-render that leaves the options unchanged builds no face.
   const { defId, card, price } = props.item;
-  const { def: infoDef, name: infoName } = info;
+  // `info` is a fresh object per render; it keeps one identity while its `def`/`name` do not change,
+  // so an unchanged option never crosses again.
+  const kept = useKept(info, sameFaceInfo);
   const face = useMemo(() => {
     const drawn =
       defId === undefined
         ? null
         : card !== undefined
-          ? liveFace(info, card, {
-              ...(fieldPower === undefined ? {} : { fieldPower }),
-              ...(copied === undefined ? {} : { copied }),
-            })
-          : faceModel({
-              defId,
-              def: infoDef,
-              name: infoName,
-              radiant,
-              chinese: flagged,
-              ...(cost === undefined ? {} : { liveCost: cost }),
-              inPlay: {},
-            });
-    return drawn === null || price === undefined ? drawn : pricedFace(drawn, price, card, infoDef);
-    // `info` is a fresh object per render; the deps key on its stable contents (`infoDef`/
-    // `infoName`) instead, so an unchanged option never crosses again. The callback still reads
-    // through `info` for `liveFace`, which is sound because a dep change always recomputes with the
-    // latest render's values, and unchanged deps mean unchanged contents.
-  }, [infoDef, infoName, card, fieldPower, copied, radiant, cost, flagged, price, defId, locale]);
+          ? liveFace(
+              kept,
+              card,
+              {
+                ...(fieldPower === undefined ? {} : { fieldPower }),
+                ...(copied === undefined ? {} : { copied }),
+              },
+              locale,
+            )
+          : faceModel(
+              {
+                defId,
+                def: kept.def,
+                name: kept.name,
+                radiant,
+                chinese: flagged,
+                ...(cost === undefined ? {} : { liveCost: cost }),
+                inPlay: {},
+              },
+              locale,
+            );
+    return drawn === null || price === undefined ? drawn : pricedFace(drawn, price, card, kept.def);
+  }, [kept, card, fieldPower, copied, radiant, cost, flagged, price, defId, locale]);
   const caption = face === null ? undefined : props.item.caption;
   const pays = face === null || props.item.price === undefined ? undefined : priceLine(face);
   // R247: a number names no card here, so it is drawn on a card back and nothing opens it.
@@ -1393,7 +1400,9 @@ function PromptModal(props: {
   const pressed = (key: string): boolean => selected.includes(key);
 
   const live = useRef({ pick, keys: picker.boardKeys, lanes: picker.lanes, boardOnly: picker.boardOnly === true });
-  live.current = { pick, keys: picker.boardKeys, lanes: picker.lanes, boardOnly: picker.boardOnly === true };
+  useLayoutEffect(() => {
+    live.current = { pick, keys: picker.boardKeys, lanes: picker.lanes, boardOnly: picker.boardOnly === true };
+  });
   useEffect(() => {
     if (readOnly || !FOCUS_ON_OPEN.has(picker.chrome)) return;
     // #3864: a board-only cell prompt has no list to focus: its first lit zone takes the focus, and Tab walks the rest.
