@@ -218,6 +218,14 @@
   outline-offset: 0;
 }
 
+/* iOS Safari zooms into a focused field under 16 px and stays zoomed (#5759): the picker is 15 px above, a pixel short, so a
+   touch screen reads --type-lg. */
+@media (pointer: coarse), (max-width: 600px) {
+  .settings-select {
+    font-size: var(--type-lg);
+  }
+}
+
 /* R435: the effects speed slider. The label and the value share the top line; the track runs the
    row's full width under them, with its own 44px touch height, and the part left of the thumb is
    filled so the setting reads at a glance. */
