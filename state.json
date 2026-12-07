@@ -31395,16 +31395,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5745": {
-        "at": "2026-12-07T06:34:26Z",
-        "why": "Confirmed on main: the engine keeps Old Grum summoning sick until it is Reborn (combat.rs:278-297, c037_old_grum.rs:14, R5237004), but the AI's can_swing (evaluate.rs:191-195) reads only Can't attack, cannot_attack and Frozen, and face_threat_from reads sickness only when the attacks come this turn (refused_now, evaluate.rs:2115). Every line the search scores ends with NextSwing::Enemy (search.rs:"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
-      "2026-12-07T06:23:28Z"
+      "2026-12-07T06:23:28Z",
+      "2026-12-07T06:34:28Z"
     ],
     "decided": [
       {
