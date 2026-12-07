@@ -8450,9 +8450,10 @@
     "what": "review #5739 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-07T04:16:10Z",
+    "at": "2026-12-07T04:23:30Z",
     "notes": [
-      "delivered revise #5661 on claude-1 (run 47740273027): approved",
+      "delivered review #5739 on claude-6 (run 47747265317): approved",
+      "delivered revise #5658 on claude-4 (run 47740198994): approved",
       "runner gate: started 0 of 5 waiting run(s); 5 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -9157,7 +9158,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T04:16:10Z",
+  "loop_tick": "2026-12-07T04:23:30Z",
   "machine_disk": {
     "issue": null,
     "reading": {
