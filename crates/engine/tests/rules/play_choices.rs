@@ -790,8 +790,7 @@ mod r703_a_pick_the_play_needs {
         let mut state = playing("r657-cast");
         let card = hand_card(&mut state, &needed_pick().id, PlayerId::P1);
         // The rng from the state's cursor; nothing writes it back.
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             resolve::cast_card(&mut sink, &card, CastOptions::default());

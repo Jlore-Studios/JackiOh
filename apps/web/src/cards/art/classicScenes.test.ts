@@ -18,7 +18,6 @@ import { hashId } from "./hash.ts";
 import { motifFor } from "./motifs.ts";
 import { ART_ROLES, FULL_ART_CARD_MOTION, FULL_ART_MOTION } from "./motion.ts";
 import { artSeedOf } from "./pictures.ts";
-import { artSpec, type ArtSpec } from "./procedural.ts";
 import { ART_DETAIL_MAX_BYTES, ART_DETAIL_MIN, ART_DETAIL_SHORT, artElements } from "./richness.ts";
 import { composeScene, SCENE_LAYERS, sceneRecipeOf, sceneUse, type SceneLayer, type SceneRecipe } from "./scene.ts";
 import { SCENE_KIT } from "./sceneKit.ts";
@@ -29,8 +28,8 @@ import { CLASSIC_RECIPES_2 } from "./sceneRecipesClassic2.ts";
 import { CLASSIC_RECIPES_3 } from "./sceneRecipesClassic3.ts";
 import { proceduralArtUri } from "./svg.ts";
 import { compositionOf, themeFor } from "./themes.ts";
+import { median, recipe, specOf, svgOf } from "../../test/artScene.tsx";
 
-const SVG_PREFIX = "data:image/svg+xml,";
 /** Corpse Plantation, #3331's proof card, whose scene that issue owns. */
 const PROOF = "classic-074";
 /** The rarities whose scene has a foreground, a middle and a background. */
@@ -78,30 +77,8 @@ const CLASSIC: readonly CardDef[] = Object.values(CATALOG).filter((card) => card
 /** The entries a face's window shows a picture for: all but the Glitch, whose window draws none (glitch.css). */
 const MEASURED: readonly CardDef[] = CLASSIC.filter((card) => card.id !== GLITCH_DEF_ID);
 
-function svgOf(uri: string): string {
-  return decodeURIComponent(uri.slice(SVG_PREFIX.length));
-}
-
-function recipe(id: string): SceneRecipe {
-  const found = sceneRecipeOf(id);
-  if (found === null) throw new Error(`no recipe for ${id}`);
-  return found;
-}
-
-/** A card's spec as the procedural painter draws it, in its own composition (scene.test.ts's). */
-function specOf(card: CardDef, radiant: boolean): ArtSpec {
-  const theme = themeFor(card.tags, card.type);
-  return artSpec(card.id, theme, compositionOf(card.id, card.type), radiant, motifFor(card.name, theme));
-}
-
 function lookParts(look: FigureLook): string[] {
   return [look.head, look.hair, look.outfit, look.item].filter((part): part is NonNullable<typeof part> => part !== null);
-}
-
-function median(values: readonly number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? (sorted[mid] ?? 0) : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
 }
 
 describe("R3352000 Classic's scenes", () => {

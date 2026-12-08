@@ -1091,35 +1091,18 @@ impl Hit {
     }
 }
 
-/// A combat's damage instances as (source, target, amount), in landing order.
 fn hits(events: &[GameEvent]) -> Vec<Hit> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                source_id,
-                target_id,
-                amount,
-                ..
-            } => Some(Hit {
-                from: source_id.clone().unwrap_or_default(),
-                to: target_id.clone(),
-                amount: *amount,
-            }),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Damage { source_id, target_id, amount, .. } => {
+            Hit { from: source_id.clone().unwrap_or_default(), to: target_id.clone(), amount: *amount }
+        },
+    )
 }
 
 /// R1361: the hit each `damageAbsorbed` reports the Armor took whole, in order.
 fn absorbed_whole(events: &[GameEvent]) -> Vec<i32> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::DamageAbsorbed { absorbed, .. } => Some(*absorbed),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::DamageAbsorbed { absorbed, .. } => *absorbed)
 }
 
 fn count_of(events: &[GameEvent], kind: GameEventType) -> usize {
@@ -1127,23 +1110,11 @@ fn count_of(events: &[GameEvent], kind: GameEventType) -> usize {
 }
 
 fn trap_fired_ids(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::TrapFired { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::TrapFired { instance_id, .. } => instance_id.clone())
 }
 
 fn attackers_declared(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::AttackDeclared { attacker_id, .. } => Some(attacker_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::AttackDeclared { attacker_id, .. } => attacker_id.clone())
 }
 
 fn unit_ids(state: &GameState, player: PlayerId) -> Vec<String> {
@@ -2567,16 +2538,10 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 5);
 
         // Lifesteal heals once, off the hero instance only: 5 in all, as in the control.
-        let healed: Vec<(String, i32)> = events
-            .events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed {
-                    target_id, amount, ..
-                } => Some((target_id.clone(), *amount)),
-                _ => None,
-            })
-            .collect();
+        let healed: Vec<(String, i32)> = collect_events!(
+            events.events,
+            GameEvent::Healed { target_id, amount, .. } => (target_id.clone(), *amount),
+        );
         assert_eq!(healed, vec![("hero-p1".to_string(), 5)]);
         assert_eq!(state.players.p1.hero.health - before, 5);
     }
@@ -3667,14 +3632,10 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
 
         assert!(state.players.p1.hand.is_empty());
         assert_eq!(state.counters.exiled - before, 3);
-        let exiled: Vec<String> = sink
-            .events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Exiled { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let exiled: Vec<String> = collect_events!(
+            sink.events,
+            GameEvent::Exiled { instance_id, .. } => instance_id.clone(),
+        );
         assert_eq!(exiled, ids(&hand));
 
         // The ordering half (library, hand, graveyard, the draw clause first so the play never exiles a card
@@ -3707,14 +3668,10 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
             .map(|card| card.def_id.clone())
             .collect();
         assert_eq!(kept, vec![TRIBUTE_TWO, FUSE_PRICEY, FUSE_DEAR]);
-        let exiled: Vec<String> = sink
-            .events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Exiled { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let exiled: Vec<String> = collect_events!(
+            sink.events,
+            GameEvent::Exiled { instance_id, .. } => instance_id.clone(),
+        );
         assert_eq!(exiled, vec![library[0].id.clone(), library[3].id.clone()]);
     }
 

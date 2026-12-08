@@ -1,12 +1,10 @@
 //! The match actor's speed (#3429): matches played at once through the actor on the in-memory store,
 //! both seats on the random policy (§10.7), on `SERVER_PERF_WORKER_THREADS` workers.
 //!
-//! The latency is `submit`'s round trip: the actor answers an action only after carrying out every
-//! output of the change, both seats' views among them (`jackioh_shared::host::duel`'s
-//! `after_change`), so the answer marks the broadcast. The daily test holds its median to
-//! `SERVER_PERF_BROADCAST_MS_BUDGET` and matches finished per second to
-//! `SERVER_PERF_MATCHES_PER_SECOND_FLOOR`; the smoke test plays `SERVER_PERF_SMOKE_MATCHES` per pull
-//! request with no budget, so the harness keeps working.
+//! Latency is `submit`'s round trip: the actor answers only after every output of the change, both views
+//! included (`jackioh_shared::host::duel`'s `after_change`), so the answer marks the broadcast. The daily
+//! test holds the median to `SERVER_PERF_BROADCAST_MS_BUDGET` and throughput to
+//! `SERVER_PERF_MATCHES_PER_SECOND_FLOOR`; the smoke test plays `SERVER_PERF_SMOKE_MATCHES` with no budget.
 
 use std::fmt::Write as _;
 use std::io::Write as _;
@@ -48,10 +46,7 @@ async fn drive_match(seed: String, actor: MatchActor, one: FakeSocket, two: Fake
             break;
         }
         let n = latencies.len();
-        assert!(
-            n < SERVER_PERF_ACTION_CAP,
-            "{seed}: no end after {SERVER_PERF_ACTION_CAP} actions"
-        );
+        assert!(n < SERVER_PERF_ACTION_CAP, "{seed}: no end after {SERVER_PERF_ACTION_CAP} actions");
         let seat: PlayerId = seat_to_act(&state).unwrap_or(state.active);
         let body = choose_action(&state, seat, &mut policy)
             .unwrap_or_else(|| panic!("{seed} step {n}: no legal action for {seat} while the game is live"));
@@ -131,11 +126,7 @@ async fn play_matches(count: usize) -> Measured {
     for handle in handles {
         latencies_ms.extend(handle.await.expect("a match's driver panicked"));
     }
-    Measured {
-        latencies_ms,
-        matches: count,
-        wall_seconds: clock.elapsed().as_secs_f64(),
-    }
+    Measured { latencies_ms, matches: count, wall_seconds: clock.elapsed().as_secs_f64() }
 }
 
 fn play_on_workers(count: usize) -> Measured {
@@ -234,11 +225,7 @@ fn server_table(measured: &Measured, rows: &[ServerRow]) -> String {
         measured.latencies_ms.len(),
         measured.wall_seconds
     );
-    let _ = writeln!(
-        out,
-        "{:<20} {:<5} {:>12} {:>12} {:>12}",
-        "measure", "unit", "median", "p95", "budget"
-    );
+    let _ = writeln!(out, "{:<20} {:<5} {:>12} {:>12} {:>12}", "measure", "unit", "median", "p95", "budget");
     for row in rows {
         let _ = writeln!(
             out,
@@ -269,20 +256,8 @@ fn perf_server_a_slow_broadcast_and_a_slow_server_each_fail() {
     let failures = judge_server(&rows_of(slow, slow, SERVER_PERF_MATCHES_PER_SECOND_FLOOR / 2.0));
     assert_eq!(failures.len(), 2, "{failures:#?}");
     for (message, needed) in failures.iter().zip([
-        [
-            "action to broadcast:",
-            "median",
-            "p95",
-            "over its budget",
-            "SERVER_PERF_BROADCAST_MS_BUDGET",
-        ],
-        [
-            "matches per second:",
-            "median",
-            "p95",
-            "under its floor",
-            "SERVER_PERF_MATCHES_PER_SECOND_FLOOR",
-        ],
+        ["action to broadcast:", "median", "p95", "over its budget", "SERVER_PERF_BROADCAST_MS_BUDGET"],
+        ["matches per second:", "median", "p95", "under its floor", "SERVER_PERF_MATCHES_PER_SECOND_FLOOR"],
     ]) {
         for word in needed {
             assert!(message.contains(word), "{message:?} lacks {word:?}");

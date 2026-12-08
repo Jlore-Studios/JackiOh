@@ -1,4 +1,4 @@
-//! #90.1 Super-Virus (SPEC §8.5, §7, §4.4, §8, R57, R58, R70, R80, R316, R350).
+//! #90.1 Super-Virus (SPEC §8.4, §7, §4.4, §8, R57, R58, R70, R80, R316, R350).
 //! A spell token (§7, R11) whose draw casts it free as a card played (R70) and caps the chain (R58). It
 //! hits the drawer's own hero (R12) as damage, not "lose health" (R18): §4.4's pipeline, Pierce skipping
 //! Armor; a hit reduced to 0 triggers nothing (R63) but the copies are owed. The copies wait for the end

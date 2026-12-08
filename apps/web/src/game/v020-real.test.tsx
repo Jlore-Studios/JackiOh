@@ -4,7 +4,7 @@
 // production. Every action a control sends must be one the engine accepts (CLAUDE.md rule 7).
 
 import { CATALOG } from "@jackioh/cards";
-import { DECK_SIZE, MAX_MANA } from "@jackioh/engine/config";
+import { MAX_MANA } from "@jackioh/engine/config";
 import type { Action, ActionBody, PlayerId, PlayerView } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +15,7 @@ import { __resetSettingsForTests } from "../settings/index.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { testid } from "./contract.ts";
 import Game from "./Game.tsx";
+import { fillerDeck } from "../test/lookups.ts";
 
 const lookup = lookupFromDefs(CATALOG);
 const el = (id: string): HTMLElement => screen.getByTestId(id);
@@ -91,15 +92,6 @@ function defOf(defId: string): { type: string; name: string } {
   const def = registeredCatalog()[defId];
   if (def === undefined) throw new Error(`no catalog card "${defId}"`);
   return def;
-}
-
-/** The first DECK_SIZE non-token Core cards in §5 index order; both libraries are emptied straight after. */
-function fillerDeck(): string[] {
-  return Object.values(registeredCatalog())
-    .filter((def) => def.set === "Core" && !def.token && !def.tags.includes("Token"))
-    .sort((a, b) => Number(a.index) - Number(b.index))
-    .slice(0, DECK_SIZE)
-    .map((def) => def.id);
 }
 
 /** §3.2: a Unit goes in the unit zones, a Field Spell, Trap or Field Trap in the backrow. */

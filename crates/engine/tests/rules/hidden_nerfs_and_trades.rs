@@ -70,33 +70,19 @@ fn sorted(mut ids: Vec<String>) -> Vec<String> {
 }
 
 fn stolen(events: &[GameEvent]) -> Vec<(String, PlayerId, PlayerId)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Stolen {
-                instance_id,
-                from,
-                to,
-                ..
-            } => Some((instance_id.clone(), *from, *to)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Stolen { instance_id, from, to, .. } => (instance_id.clone(), *from, *to),
+    )
 }
 
 fn degraded(events: &[GameEvent], id: &str) -> Vec<(TuningChange, Option<Vec<PlayerId>>)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Degraded {
-                instance_id,
-                change,
-                hidden_from,
-                ..
-            } if instance_id == id => Some((change.clone(), hidden_from.clone())),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Degraded { instance_id, change, hidden_from, .. } if instance_id == id => {
+            (change.clone(), hidden_from.clone())
+        },
+    )
 }
 
 fn hidden_nerfs(s: &Scenario, id: &str) -> Option<i32> {

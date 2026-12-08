@@ -39,21 +39,10 @@ use crate::db::store::{
 use crate::loadout::{DeckSlots, DeckSlotsExt};
 use crate::seats::{Seat, Taken};
 
-/// A deck or trio id is a UUID (R256: the client mints it). Checked before any store call, as Postgres
-/// would answer a malformed one with a 500. Lower-cased, as Postgres prints a `uuid`, so both stores hold
-/// the same string.
-fn is_uuid_shape(raw: &str) -> bool {
-    let bytes = raw.as_bytes();
-    bytes.len() == 36
-        && bytes.iter().enumerate().all(|(index, byte)| match index {
-            8 | 13 | 18 | 23 => *byte == b'-',
-            _ => byte.is_ascii_hexdigit(),
-        })
-}
-
+/// R256: a client-minted UUID, checked before any store call (Postgres would 500) and lower-cased as Postgres prints it.
 fn saved_id_of(raw: Option<&Value>) -> Option<String> {
     let text = raw?.as_str()?;
-    if is_uuid_shape(text) {
+    if crate::auth::is_uuid(text) {
         Some(text.to_ascii_lowercase())
     } else {
         None
@@ -61,7 +50,7 @@ fn saved_id_of(raw: Option<&Value>) -> Option<String> {
 }
 
 fn path_id_of(raw: Option<&String>, what: &str) -> Result<String, ApiError> {
-    match raw.filter(|text| is_uuid_shape(text)) {
+    match raw.filter(|text| crate::auth::is_uuid(text)) {
         Some(text) => Ok(text.to_ascii_lowercase()),
         None => Err(bad_request(format!("that is not a {what} id"))),
     }

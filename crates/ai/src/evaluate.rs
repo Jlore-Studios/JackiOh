@@ -68,11 +68,11 @@ use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
     AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH,
     AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES,
-    AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_TAXED_PLAYS, AI_TRIGGER_PROBE_DAMAGE,
-    AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES,
-    EvalWeights,
+    AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_TAXED_PLAYS, AI_TRADED_UNFREED,
+    AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT,
+    AI_TURN_HOOK_PROBE_NODES, EvalWeights,
 };
-use crate::reply::{Known, hidden_card_ids, visible_activation};
+use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{create_sub_counter, events_surcharge, note_sim_panic, simulate};
 use crate::types::NodeCounter;
 
@@ -1292,9 +1292,10 @@ fn next_turn_crystals(side: &PlayerState) -> i32 {
 /// turn's crystals nor its next refresh's (`next_turn_crystals`) pay for. A Trade swaps it for a card drawn
 /// and puts it back in the deck, under the top (R2657003), so the move order tries that Trade before the
 /// plays (`candidates.rs`) and `material` holds it at `dead_tradable_discount` off. R4812000: that refresh
-/// grows only while the count under the cap does.
+/// grows only while the count under the cap does. R5888008: so is an unfreed `AI_TRADED_UNFREED` card.
 pub fn dead_in_hand(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
-    own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
+    (own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
+        || (AI_TRADED_UNFREED.contains(&card.def_id.as_str()) && !crate::candidates::frees_held(state, seat)))
         && is_tradable(state, card)
 }
 
@@ -2967,9 +2968,9 @@ fn sandbox_step(
 
 /// R2424000, R2687000: what `unit`'s Death leaves its controller on `before`, a sandbox (R923000),
 /// `unit` a unit or a backrow card: the controller's evaluation after the destroy, which runs its Death,
-/// less after its remove, which does not (R923003), less the body a Reborn brings back. `None` when the
-/// counter is spent; `Some(None)` when the destroy spares the card, or either leaves a prompt open or
-/// ends the game (`sandbox_step`).
+/// less after its remove, which does not (R923003), less the body a Reborn brings back; R5678001: plus
+/// `launch_text_price`'s share for a piece that answers its launch. `None` when the counter is spent;
+/// `Some(None)` when the destroy spares the card, or either leaves a prompt open or ends the game.
 fn death_probe(
     before: &GameState,
     seat: PlayerId,
@@ -3006,11 +3007,48 @@ fn death_probe(
         0.0
     };
     let owner = unit.controller;
+    let launch = if answers_launch(before, unit) {
+        let Some(with) = launch_text_price(&destroyed, owner, counter)? else {
+            return Some(None);
+        };
+        let Some(without) = launch_text_price(&removed, owner, counter)? else {
+            return Some(None);
+        };
+        AI_EVAL.slumber_waiting_share * AI_EVAL.awaken * (with - without)
+    } else {
+        0.0
+    };
     Some(Some(
         evaluate(&destroyed, owner, NextSwing::Enemy, &AI_EVAL)
             - evaluate(&removed, owner, NextSwing::Enemy, &AI_EVAL)
-            - reborn,
+            - reborn
+            + launch,
     ))
+}
+
+/// R5678001: whether `card` is a `launch_death_def_ids` piece whose face has a "When launched"
+/// (`starshipLaunched`, R1852003).
+fn answers_launch(state: &GameState, card: &CardInstance) -> bool {
+    AI_SEARCH.launch_death_def_ids.contains(&card.def_id.as_str())
+        && script_of(state, card)
+            .triggers
+            .iter()
+            .any(|trigger| trigger.on.contains(&GameEventType::StarshipLaunched))
+}
+
+/// R5678001: what launching `owner`'s Dormant Starships gives through their text, each against its hookless
+/// twin (`awaken_probe`, two nodes a Starship). `None` when the counter is spent.
+fn launch_text_price(state: &GameState, owner: PlayerId, counter: &dyn NodeCounter) -> Option<Option<f64>> {
+    let mut total = 0.0;
+    for starship in units_on_field_of(state, owner)
+        .into_iter()
+        .filter(|card| is_dormant_starship(card))
+    {
+        if let Some(price) = awaken_probe(state, starship, counter)? {
+            total += price;
+        }
+    }
+    Some(Some(total))
 }
 
 /// `card` of `seat`'s hand as it would stand once played: a Unit on its field (`spawn_hand_unit`), a
@@ -3757,7 +3795,8 @@ fn use_price(turn: &GameState, after: &GameState, unit: &CardInstance) -> Option
 /// R2564000, R2603000: prices into `priced` the best use of each of `controller`'s cards with an Activate
 /// on `turn`, the start of its turn (`activate_sources`), tried as the opponent's reply tries them
 /// (`visible_activation`: only a card acting face-up that is none of `hidden`) and priced by `use_price`,
-/// each card once (`ActivationPrice::is_for`). `false` when the counter is spent.
+/// each card once (`ActivationPrice::is_for`), a use's own Discover at its best answer (R5678000).
+/// `false` when the counter is spent.
 fn price_uses(
     turn: &GameState,
     controller: PlayerId,
@@ -3783,7 +3822,7 @@ fn price_uses(
         if uses.is_empty() {
             continue;
         }
-        match visible_activation(turn, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
+        match answered_activation(turn, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
             Known::Cut => return false,
             Known::Nothing => {}
             Known::Played(after) => {

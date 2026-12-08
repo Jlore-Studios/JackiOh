@@ -51,19 +51,11 @@ fn face_up(def: &str) -> Value {
     json!([{ "def": def, "faceUp": true }])
 }
 
-/// The forced attackers in `events`, in order.
 fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::AttackDeclared {
-                attacker_id,
-                forced: true,
-                ..
-            } => Some(attacker_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::AttackDeclared { attacker_id, forced: true, .. } => attacker_id.clone(),
+    )
 }
 
 /// The target ids offered to one attacker.
@@ -359,8 +351,7 @@ mod r5045000_a_pools_soak_is_reported {
     use jackioh_engine::testkit::golden::events_text;
 
     fn with_sink<R>(state: &mut GameState, run: impl FnOnce(&mut EngineSink) -> R) -> R {
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(state);
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         run(&mut sink)
     }
@@ -512,16 +503,10 @@ mod r5045000_a_pools_soak_is_reported {
         let plain = id_at(&s, P1, 1);
         with_sink(s.state_mut(), |sink| {
             assert_eq!(hit(sink, None, None, POOL_SIZE + 2), 0);
-            let soaks: Vec<(String, i32)> = sink
-                .events
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::DamageNullified {
-                        instance_id, amount, ..
-                    } => Some((instance_id.clone(), *amount)),
-                    _ => None,
-                })
-                .collect();
+            let soaks: Vec<(String, i32)> = collect_events!(
+                sink.events,
+                GameEvent::DamageNullified { instance_id, amount, .. } => (instance_id.clone(), *amount),
+            );
             // R68's order: the first pool soaks what it has, the next the rest.
             assert_eq!(
                 soaks.iter().map(|(_, amount)| *amount).collect::<Vec<_>>(),
