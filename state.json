@@ -6404,6 +6404,7 @@
           }
         ],
         "head": "c788485224572dfc63e83b6a78c0d73b4cb81179",
+        "interruptions": 0,
         "kind": "revise",
         "model": "claude-opus-5-5",
         "provider": "claude-4",
