@@ -103,6 +103,18 @@ async function moduleResponse(url: URL, priority: RequestPriority): Promise<Resp
 let loaded = false;
 let loading: Promise<void> | null = null;
 const onLoad: (() => void)[] = [];
+/** #6128: the module `loadWasm` compiled, kept for the practice worker (`compiledWasm`). */
+let compiled: WebAssembly.Module | null = null;
+
+/**
+ * #6128: the module compiled from its download as it arrives (`compileStreaming`, which the module's own `init` used
+ * to call as `instantiateStreaming`), so the page holds the compiled module the practice worker is handed. A browser
+ * without streaming compilation compiles the whole download, as the module's `init` did.
+ */
+function compileFrom(response: Promise<Response>): Promise<WebAssembly.Module> {
+  if (typeof WebAssembly.compileStreaming === "function") return WebAssembly.compileStreaming(response);
+  return response.then((answer) => answer.arrayBuffer()).then((bytes) => WebAssembly.compile(bytes));
+}
 
 function ready(): void {
   if (loaded) return;
@@ -138,8 +150,10 @@ export function loadWasm(priority: RequestPriority = "auto"): Promise<void> {
   if (loading === null) {
     // The literal `new URL(…, import.meta.url)` is what Vite recognizes and emits as an asset, in
     // the page's bundle and in the practice worker's alike: the .br, and no .wasm (#3183).
-    loading = initWasm({ module_or_path: moduleResponse(new URL("./pkg/jackioh_wasm_bg.wasm.br", import.meta.url), priority) })
-      .then(() => {
+    loading = compileFrom(moduleResponse(new URL("./pkg/jackioh_wasm_bg.wasm.br", import.meta.url), priority))
+      .then(async (module) => {
+        await initWasm({ module_or_path: module });
+        compiled = module;
         ready();
       })
       .catch((cause: unknown) => {
@@ -158,6 +172,31 @@ export function loadWasm(priority: RequestPriority = "auto"): Promise<void> {
  */
 export function startWasmLoad(): void {
   void loadWasm(BOOT_MODULE_FETCH_PRIORITY).catch(() => undefined);
+}
+
+/**
+ * #6128: the practice worker's load (`practice.worker.ts`): the page's compiled module (`compiledWasm`, structured-cloned
+ * across), instantiated here, so the worker neither downloads nor compiles the module a second time. With none (the
+ * page's is not in), or one that fails to instantiate, it is `loadWasm()`'s download, as before.
+ */
+export function loadWasmFrom(module: WebAssembly.Module | null): Promise<void> {
+  if (loaded) return Promise.resolve();
+  if (module === null || loading !== null) return loadWasm();
+  loading = initWasm({ module_or_path: module })
+    .then(() => {
+      compiled = module;
+      ready();
+    })
+    .catch(() => {
+      loading = null;
+      return loadWasm();
+    });
+  return loading;
+}
+
+/** #6128: the module `loadWasm` or `loadWasmFrom` instantiated, for the practice worker; null before (or from bytes). */
+export function compiledWasm(): WebAssembly.Module | null {
+  return compiled;
 }
 
 /** Instantiate the module from its bytes (jsdom tests, `test/setup.ts`). Idempotent. */

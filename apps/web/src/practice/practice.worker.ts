@@ -5,14 +5,14 @@
 // `self` is typed with a local minimal interface rather than the `WebWorker` lib, which would clash
 // with the `DOM` lib the rest of `apps/web` compiles against.
 
-import { loadWasm } from "../wasm/index.ts";
+import { loadWasmFrom } from "../wasm/index.ts";
 import { createPracticeDriver } from "./driver.ts";
 import { defaultSaveStore } from "./saveStore.ts";
-import type { PracticeRequest, PracticeResponse } from "./protocol.ts";
+import { isEngineHandoff, type PracticeEngineHandoff, type PracticeRequest, type PracticeResponse } from "./protocol.ts";
 import { messageOf } from "../net/errors.ts";
 
 type PracticeWorkerScope = {
-  onmessage: ((event: MessageEvent<PracticeRequest>) => void) | null;
+  onmessage: ((event: MessageEvent<PracticeRequest | PracticeEngineHandoff>) => void) | null;
   postMessage(message: PracticeResponse): void;
 };
 
@@ -26,8 +26,17 @@ const core = createPracticeDriver({
   saves,
 });
 
-/** A load that fails is answered on every request as a failure: there is no game without the engine. */
-const engine: Promise<string | null> = loadWasm().then(
+/** #6128: the page's first message, its compiled module or null (`host.ts`'s `handEngine`). */
+let handed: (module: WebAssembly.Module | null) => void = () => undefined;
+const handoff = new Promise<WebAssembly.Module | null>((resolve) => {
+  handed = resolve;
+});
+
+/**
+ * A load that fails is answered on every request as a failure: there is no game without the engine. #6128: the page's
+ * compiled module, instantiated, or with none this worker's own download (`loadWasmFrom`).
+ */
+const engine: Promise<string | null> = handoff.then(loadWasmFrom).then(
   () => null,
   (cause: unknown) => `the practice engine could not be loaded: ${messageOf(cause)}`,
 );
@@ -39,7 +48,12 @@ const booted = Promise.all([engine, saves.ready]);
 let chain: Promise<unknown> = booted;
 
 scope.onmessage = (event) => {
-  const request = event.data;
+  const message = event.data;
+  if (isEngineHandoff(message)) {
+    handed(message.module);
+    return;
+  }
+  const request = message;
   chain = chain.then(async () => {
     const [failure] = await booted;
     if (failure !== null) {

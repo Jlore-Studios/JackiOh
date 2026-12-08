@@ -101,21 +101,37 @@ describe("B37 with a Worker constructor, the host is a module worker", () => {
     const first = host.request({ type: "start", config: CONFIG });
     const second = host.request({ type: "debug" });
     await flush();
-    expect(worker.posted[0]).toEqual({ id: expect.any(Number), type: "start", config: CONFIG });
-    const a = worker.posted[0] as PracticeRequest;
+    // #6128: the engine's handoff goes first, then the requests.
+    const requests = (): unknown[] => worker.posted.slice(1);
+    expect(requests()[0]).toEqual({ id: expect.any(Number), type: "start", config: CONFIG });
+    const a = requests()[0] as PracticeRequest;
 
     const failed: PracticeResponse = { id: a.id, type: "failed", message: "deck 2 holds 3 cards" };
     worker.emit(failed);
     await expect(first).resolves.toEqual(failed);
 
     await flush();
-    expect(worker.posted).toHaveLength(2);
-    expect(worker.posted[1]).toEqual({ id: expect.any(Number), type: "debug" });
-    const b = worker.posted[1] as PracticeRequest;
+    expect(requests()).toHaveLength(2);
+    expect(requests()[1]).toEqual({ id: expect.any(Number), type: "debug" });
+    const b = requests()[1] as PracticeRequest;
     expect(b.id).not.toBe(a.id);
     const alsoFailed: PracticeResponse = { id: b.id, type: "failed", message: "no game has started" };
     worker.emit(alsoFailed);
     await expect(second).resolves.toEqual(alsoFailed);
+    host.dispose();
+  });
+
+  it("#6128 hands the worker the page's compiled module before any request, and null when the page holds none", async () => {
+    vi.stubGlobal("Worker", SpyWorker);
+    const wasm = await import("../wasm/index.ts");
+    // test/setup.ts loads the module from bytes, so the page holds no compiled module: the worker loads its own.
+    expect(wasm.compiledWasm()).toBeNull();
+    const host = createPracticeHost();
+    void host.request({ type: "debug" });
+    await flush();
+    const worker = onlyWorker();
+    expect(worker.posted[0]).toEqual({ type: "engine", module: null });
+    expect(worker.posted[1]).toEqual({ id: expect.any(Number), type: "debug" });
     host.dispose();
   });
 
