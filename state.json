@@ -9364,7 +9364,7 @@
       "provider": "claude-3",
       "queued_at": "2026-12-08T07:57:20Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:c3c0cd3e-1796716708",
+      "run_id": "48015351710",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
