@@ -142,9 +142,9 @@ mod build_ai_deck_b22 {
     #[test]
     fn r380_b22_the_decks_reach_every_set_core_classic_classic_plus_meditative_meditative_plus_stinkyscape_training_grounds_and_stinkyscape_plus_alike()
      {
-        // The AI's soft gate is empty (#1885, again since #3574 and since #5223), so every set that ships
+        // The AI's soft gate is empty (#1885, again since #3574, #5223 and #5678), so every set that ships
         // is dealt: Meditative+ too, as #1186's sweep banned none of it (#1187), Training Grounds (#2204),
-        // Stinkyscape+ (R3574000) and Felinors vs Humans (R5223002).
+        // Stinkyscape+ (R3574000), Felinors vs Humans (R5223002) and Stinkyscape++ (R5678002).
         let dealt: IndexSet<String> = decks(30, &options(json!({})), "sets")
             .iter()
             .flatten()
@@ -163,6 +163,7 @@ mod build_ai_deck_b22 {
                 "Meditative+",
                 "Stinkyscape",
                 "Stinkyscape+",
+                "Stinkyscape++",
                 "Training Grounds"
             ]
         );
