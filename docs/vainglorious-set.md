@@ -179,10 +179,12 @@ helpers; it may not rename these. "Exists" points at code on `main` today. Every
   with the result (twice the amount, `ignore_armor`).
 - `GameEvent::Damage.crit: Option<bool>` (only `Some(true)`), a client cue `as_rules_read` drops.
 - `CRIT_SURE_AT: i32 = 100` and `CRIT_MULTIPLIER: i32 = 2` in `config.rs`; the glossary row.
-- Owed by the set's look-and-sound part, as earlier held sets' were: the client's keyword mark, visual and
-  glyph (`keywordMarks.ts`, `keywordVisuals.ts`, `KeywordFx.tsx`, the hand-written `Keyword` union in
-  `wire/catalog.ts`) and the "!" on a crit's damage number. Owed by the first Crit card: the AI's keyword
-  weight (`KeywordWeights::of` names no Crit, so the AI prices it at nothing) and its scene tests.
+- The client's keyword mark `CT`, visual and glyph (`keywordMarks.ts`, `keywordVisuals.ts`, `KeywordFx.tsx`,
+  `keywords.css`, the hand-written `Keyword` union in `wire/catalog.ts`) and its Chinese term, also on this
+  branch (the fragment `the-crit-keyword-s-mark.json`, `--visual`).
+- Owed by the set's look-and-sound part: the "!" on a crit's damage number. Owed by the first Crit card: the
+  AI's keyword weight (`KeywordWeights::of` names no Crit, so the AI prices it at nothing) and its scene
+  tests.
 
 ### E2. Cast on Discard (#5865) — done on this branch (R5865010)
 
@@ -196,6 +198,9 @@ helpers; it may not rename these. "Exists" points at code on `main` today. Every
   frontier (`Frontier.discard_casts`).
 - A Spell's numbers under Cast on Discard are its `cry` numbers; no new `ParamRead` is needed until a Unit
   prints a "Cast on Discard:" line of its own.
+- Owed by the first Cast on Discard card: its glossary term (`crates/shared/data/glossary.json`, §6.2, with its
+  Chinese term), which takes the §6.2 row out of the web's rules-only rows (`apps/web/src/cards/rules.test.ts`
+  `RULES_ONLY_ROWS`).
 
 ### E3. Heroic (#5865) — done on this branch (R5865020)
 
@@ -207,7 +212,8 @@ helpers; it may not rename these. "Exists" points at code on `main` today. Every
   refusal, the AI's enumeration, the view's `embiggenCost` and the client's embiggen choice all serve it.
 - Owed by the cards: the card-text lint (`tests/cross/card_text.rs`) names "Embiggened (+N):" for an
   embiggen card's dearer version, so the first Heroic card teaches it "Mighty (+N):" for a card declaring
-  `MIGHTY`; the client's labels for the options (`modeText.ts`).
+  `MIGHTY`; the client's labels for the options (`modeText.ts`); the "Heroic" glossary term (§6.3), which takes
+  the row out of the web's `RULES_ONLY_ROWS` and must not match inside "Heroic Power".
 
 ### E4. The Items' pieces (later parts)
 

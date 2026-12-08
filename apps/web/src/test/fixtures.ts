@@ -170,6 +170,8 @@ const ALL_KEYWORDS: Keyword[] = [
   { kind: "Durability", n: 2 },
   { kind: "Fragile" },
   { kind: "Unlucky", n: 1 },
+  // Vainglorious's Crit (R5865000).
+  { kind: "Crit", n: 10 },
 ];
 
 export function baseView(over: Partial<PlayerView> = {}): PlayerView {
