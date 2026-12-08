@@ -480,12 +480,11 @@ mod r4156000_a_first_strike_sweeper_projects_its_plain_strike_back {
     }
 }
 
-/// A 5/10 Trample attacker in p1's lane 1 and a lane-strike (3x) 2/10 Lifesteal defender with 2 health left
-/// in p2's `lane`, p2's hero on 1.
+/// p1's 5/10 Trampler in lane 1, p2's lane-strike (3x) 2/10 Lifesteal on 2 health in `lane`, p2 on 1.
 fn lane_strike_lifesteal_board(seed: &str, lane: i32) -> (GameState, CardInstance, CardInstance) {
     let mut state = board(seed);
     register_blueprint();
-    let attacker = put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({})); // 5/10
+    let attacker = put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({}));
     edit(&mut state, &attacker, |card| {
         card.granted_keywords.push(Keyword::Trample)
     });
@@ -494,7 +493,7 @@ fn lane_strike_lifesteal_board(seed: &str, lane: i32) -> (GameState, CardInstanc
         &cleaving_bunker().id,
         slot(P2, Row::Units, lane),
         json!({}),
-    ); // 2/10, lane strike 3
+    );
     edit(&mut state, &bunker, |card| {
         card.damage = 8;
         card.granted_keywords.push(Keyword::Lifesteal);
@@ -506,28 +505,23 @@ fn lane_strike_lifesteal_board(seed: &str, lane: i32) -> (GameState, CardInstanc
 mod r4156000_a_lane_strike_lifesteal_strike_back_heals_at_its_multiplier {
     use super::*;
 
-    /// R4156000, R176: across its lane the strike back is 2 x 3 = 6, all healed (§4.4 step 8), past the 3 the
-    /// attack tramples.
+    /// R4156000, R176: across its lane the strike back heals 2 x 3 = 6, past the 3 trampled.
     #[test]
     fn r4156000_a_trampler_into_a_lane_strike_lifestealer_across_its_lane_is_not_lethal() {
         let (state, attacker, bunker) = lane_strike_lifesteal_board("r4156000-lane-lifesteal", 1);
-        // 5 into 2 health tramples 3.
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &bunker)), 3);
         assert!(!lethal(&state, &attacker, &unit_now(&state, &bunker)));
-        // 1 - 3 + 6.
         let after = act_ok(&state, attack_of(&attacker, &bunker.id));
         assert_eq!(after.state.players.p2.hero.health, 4);
         assert!(after.state.result.is_none());
     }
 
-    /// R4156000, R1283: one lane over there is no multiplier, so the strike back heals its plain 2 and the 3
-    /// trampled kills.
+    /// R4156000, R1283: one lane over the strike back heals its plain 2, so the 3 trampled kills.
     #[test]
     fn r4156000_one_lane_over_the_lifesteal_strike_back_heals_its_plain_attack_so_the_trample_is_lethal() {
         let (state, attacker, bunker) = lane_strike_lifesteal_board("r4156000-lane-lifesteal-beside", 2);
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &bunker)), 3);
         assert!(lethal(&state, &attacker, &unit_now(&state, &bunker)));
-        // 1 - 3 + 2.
         let after = act_ok(&state, attack_of(&attacker, &bunker.id));
         assert_eq!(after.state.players.p2.hero.health, 0);
         assert!(after.state.result.is_some());

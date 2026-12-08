@@ -260,7 +260,7 @@ fn strike_back_heal(state: &GameState, attacker: &CardInstance, target: &AttackT
     let on_attacker = DamageTarget::Unit {
         instance: attacker.clone(),
     };
-    // R4156000: lane strike multiplies the strike back, as `combat::resolve_combat` does.
+    // R4156000: lane strike multiplies the strike back.
     let strike_back = theirs.attack * crate::combat::strike_back_multiplier_for(state, defender, attacker);
     project_hit(
         state,
