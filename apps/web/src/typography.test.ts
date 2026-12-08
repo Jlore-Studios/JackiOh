@@ -202,7 +202,7 @@ const TABULAR: Readonly<Record<string, readonly string[]>> = {
     ".shop-qty__step",
     ".shop-qty__quick",
   ],
-  "packs/packs.css": [".packs-held"],
+  "packs/packs.css": [".packs-tray__entry", ".packs-tray__count"],
   "economy/economy.css": [".fill-bar__caption"],
   "economy/xp.css": [".xp-reveal__level", ".xp-reveal__quest-pay"],
   "collection/collection.css": [".tavern.app-shell .collection-list"],

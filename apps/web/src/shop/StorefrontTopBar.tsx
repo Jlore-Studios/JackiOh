@@ -2,8 +2,9 @@
 // Jlore pill the `BackLink` draws (which updates from `announceWallet` with no change needed), the
 // held-packs badge: the total unopened packs, from the one cached `GET /api/packs` read the panels
 // share (R3206000). It renders nothing until that read lands, and it redraws when a spend's answer
-// folds into the kept packs. Part 4 (#5820) opens the held-packs tray on the Card Packs category;
-// with no packs held the badge renders nothing and the tray is not offered.
+// folds into the kept packs. Part 4 (#5820) opens the held-packs tray on the Card Packs category.
+// The top bar always shows the count (#5816), zero included: with none held the tray shows its
+// empty shelf.
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -42,9 +43,8 @@ export default function StorefrontTopBar({ token }: { token: string }): ReactEle
   }, [token]);
 
   const total = info === null ? null : info.unopened.reduce((sum, entry) => sum + entry.count, 0);
-  // With no packs held the badge renders nothing, and opening the tray is not offered.
   const badge =
-    total === null || total === 0 ? null : (
+    total === null ? null : (
       <a
         className="storefront-held"
         href={shopPath("packs")}

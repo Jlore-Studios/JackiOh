@@ -384,7 +384,8 @@ function buyAndOpenAGlobalPack(loop: Loop): void {
   });
   cy.intercept("POST", "**/api/packs/buy").as("buy");
   cy.intercept("POST", "**/api/packs/open").as("open");
-  cy.visitAs(econ(), routes.shop());
+  // #5818: the wallet line and the pack tiles are the Card Packs category's.
+  cy.visitAs(econ(), routes.shopCategory("packs"));
   cy.then(() => {
     cy.get(ts(SHOP_WALLET), { timeout: timeouts.view }).should("have.text", `${String(loop.jlore)} Jlore`);
   });
@@ -467,8 +468,8 @@ function redeemACardToken(loop: Loop): void {
     });
   });
 
-  // The token picker is on the Shop (R1580000) and reads its tokens when it mounts.
-  cy.visitAs(econ(), routes.shop());
+  // The token panel is the Shop's Tokens category (R1580000, #5821) and reads its tokens when it mounts.
+  cy.visitAs(econ(), routes.shopCategory("tokens"));
   cy.then(() => {
     cy.get(ts(TOKEN_HELD_CARD), { timeout: timeouts.view }).should("have.text", `Card tokens held: ${String(held)}`);
   });

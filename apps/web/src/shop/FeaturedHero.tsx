@@ -169,7 +169,6 @@ export default function FeaturedHero({
           pack={featured}
           price={info.price}
           walletJlore={wallet.jlore}
-          held={info.unopened.find((entry) => entry.pack === featured)?.count ?? 0}
           onBought={handleBought}
           onClose={() => {
             setDetail(false);

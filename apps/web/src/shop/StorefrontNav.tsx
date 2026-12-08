@@ -24,7 +24,7 @@ function labelOf(category: ShopCategory): string {
     case "featured":
       return t("Featured");
     case "packs":
-      return t("Card Packs");
+      return t("Card packs");
     case "cosmetics":
       return t("Cosmetics");
     case "tokens":

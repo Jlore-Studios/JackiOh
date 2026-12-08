@@ -1,8 +1,8 @@
 // `/shop`: the card pack storefront (#5816, #5818, SPEC §14.1, §14.3–§14.6, R1580000). The frame is
 // its own dark storefront (no tavern parchment): a top bar with the way back, the Shop's name, the
 // wallet and the held-packs badge; a four-category tablist driven by `?c=` (`shop/storefront.ts`);
-// the Featured hero for the newest set that ships; and today's Shop, pack-opening, cosmetic-packs
-// and token panels unchanged in their categories until parts 3 to 5 rebuild them. Each panel holds
+// the Featured hero for the newest set that ships; the Card Packs grid with its product detail and
+// the held-packs tray into the opening scene; and the Cosmetics and Tokens sections. Each panel holds
 // its own reads, and each spend's answer folds into the panels that show it: a buy's into the
 // wallet and the held packs, an opening's into the shelf's count, the pity and the token bars
 // (R3211000). What no answer carries is read once, when the opening scene closes, not once per

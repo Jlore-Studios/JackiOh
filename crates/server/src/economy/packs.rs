@@ -21,8 +21,8 @@ use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, ok, 
 use crate::app::App;
 use crate::config::{
     GLOBAL_COSMETIC_FLOOR_RARITY, GLOBAL_COSMETIC_ROLL_WEIGHT, PACK_FLOOR_RARITY, PACK_PRICE_JLORE,
-    PACK_SLOTS, PACKS_BUY_MAX, PACKS_OPEN_ALL_MAX, PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS,
-    PITY_MYTHIC_PACKS, TIER_WEIGHT_TOTAL,
+    PACK_SLOTS, PACKS_BUY_MAX, PACKS_OPEN_ALL_MAX, PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS, PITY_MYTHIC_PACKS,
+    TIER_WEIGHT_TOTAL,
 };
 use crate::cosmetics::Cosmetic;
 use crate::db::store::Tx;

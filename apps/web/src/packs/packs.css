@@ -383,26 +383,17 @@
    transform and opacity only, still under the reduce kill-switch below; the scene keeps its own
    instant-reveal path untouched. */
 
-.packs-held {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-variant-numeric: tabular-nums;
-}
-
 .packs-tray {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-6);
   width: 100%;
 }
 
 .packs-tray__entry {
   align-self: flex-start;
   min-height: 44px;
-  padding: 0.5rem 1rem;
+  padding: var(--space-4) var(--space-7);
   font-variant-numeric: tabular-nums;
   cursor: var(--cursor-glove-point, pointer);
 }
@@ -410,7 +401,7 @@
 .packs-tray__shelf {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--space-6);
   align-items: stretch;
   margin: 0;
   padding: 0;
@@ -421,8 +412,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.5rem;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -432,7 +423,7 @@
 
 .packs-tray__stack[data-selected="true"] {
   outline: 2px solid currentColor;
-  outline-offset: 2px;
+  outline-offset: var(--space-1);
 }
 
 /* The stack's depth: one offset shadow growing with `--tray-depth` (packs.ts' PACK_TRAY_DEPTH_MAX
@@ -453,7 +444,7 @@
 }
 
 .packs-tray__count {
-  font-size: 0.85rem;
+  font-size: var(--type-md);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -461,7 +452,7 @@
 .packs-tray__forward {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-4);
   align-items: center;
 }
 

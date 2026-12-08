@@ -174,7 +174,6 @@ export default function Shop({
               pack={selected}
               price={info.price}
               walletJlore={wallet.jlore}
-              held={info.unopened.find((entry) => entry.pack === selected)?.count ?? 0}
               onBought={handleBought}
               onClose={() => {
                 setSelected(null);

@@ -72,7 +72,7 @@ const UNMIGRATED: Record<string, number> = {
   "i18n/language.css": 3,
   "notfound/notfound.css": 3,
   "packs/pack-object.css": 2,
-  "packs/packs.css": 11,
+  "packs/packs.css": 10,
   "patches/patches.css": 97,
   "practice/practice.css": 129,
   "practice/sandbox.css": 13,

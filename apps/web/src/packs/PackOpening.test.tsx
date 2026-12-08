@@ -1795,7 +1795,7 @@ describe("#1308 the card packs panel", () => {
     await screen.findByTestId(T.none);
     expect(screen.queryByTestId(T.trayEntry), "no packs, no entry").toBeNull();
     const link = screen.getByTestId(T.trayPacks);
-    expect(link).toHaveTextContent("Card Packs");
+    expect(link).toHaveTextContent("Card packs");
     expect(link).toHaveAttribute("href", "/shop?c=packs");
   });
 

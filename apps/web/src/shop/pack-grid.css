@@ -1,7 +1,8 @@
 /* The Card Packs grid and its product detail (#5819, part of #5816, SPEC §14.3): one tile per
    shipped pack kind, two to four columns on desktop and one or two on a phone, with even tile
-   heights; the detail's quantity stepper and quick picks; and a bought pack's copy flying up and
-   right toward the top bar's held-packs badge. The only keyframes here move transform and opacity,
+   heights; the detail's quantity stepper and quick picks; and a bought pack's copy flying into the
+   top bar's held-packs badge (`--shop-fly-x`/`--shop-fly-y`, measured by `PackDetail`; up and right
+   when no badge is drawn). The only keyframes here move transform and opacity,
    and they sit in the one gate below, as the shelf's flight did: with the system's reduced motion
    or the settings' Reduce motion on <html> (`data-reduce-motion`) nothing flies (and the component
    draws no copy then). The flight's length comes from `SHOP_FLY_MS` in shop.ts through
@@ -11,7 +12,7 @@
 
 .shop-grid {
   display: grid;
-  gap: 12px;
+  gap: var(--space-6);
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
   grid-auto-rows: 1fr;
 }
@@ -28,9 +29,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-4);
   min-height: 44px;
-  padding: 12px;
+  padding: var(--space-6);
   border: 1px solid color-mix(in srgb, var(--pal-brass-500) 30%, transparent);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--pal-parchment) 5%, transparent);
@@ -87,7 +88,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-4);
 }
 
 .shop-qty__step,
@@ -104,14 +105,14 @@
   }
 
   to {
-    transform: translate(60%, -120%) scale(0.2);
+    transform: translate(var(--shop-fly-x, 60%), var(--shop-fly-y, -120%)) scale(0.2);
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduce-motion="true"]) .shop-tile {
-    transition: transform 120ms ease-out;
+    transition: transform var(--motion-fast) var(--ease-out);
   }
 
   :root:not([data-reduce-motion="true"]) .shop-tile:hover,
@@ -121,6 +122,6 @@
 
   :root:not([data-reduce-motion="true"]) .shop-fly {
     will-change: transform, opacity;
-    animation: shop-pack-fly-up var(--shop-fly-ms) ease-in both;
+    animation: shop-pack-fly-up var(--shop-fly-ms) var(--ease-in) both;
   }
 }

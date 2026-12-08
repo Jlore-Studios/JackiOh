@@ -16,7 +16,7 @@ import { BREAKPOINT_PX } from "../../../apps/web/src/breakpoints.ts";
 import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
 import { MENU_SIZES, accounts, routes, timeouts } from "../../support/config.ts";
 import { expectShellNav } from "../../support/shell.ts";
-import { COLLECTION_SCREEN, PLAY_HUB, SHOP_PANEL, ts } from "../../support/testids.ts";
+import { COLLECTION_SCREEN, PLAY_HUB, SHOP_STOREFRONT, ts } from "../../support/testids.ts";
 import { friendsTestid } from "../../../apps/web/src/together/testids.ts";
 
 /**
@@ -44,7 +44,7 @@ const SAME_PAGE = "__jackioh51SamePage";
 const DESTINATIONS = [
   { item: menuShellTestid.play, path: routes.play, root: PLAY_HUB },
   { item: menuShellTestid.collection, path: routes.collection, root: COLLECTION_SCREEN },
-  { item: menuShellTestid.shop, path: routes.shop, root: SHOP_PANEL },
+  { item: menuShellTestid.shop, path: routes.shop, root: SHOP_STOREFRONT },
   { item: menuShellTestid.home, path: routes.landing, root: landingTestid.root },
 ] as const;
 

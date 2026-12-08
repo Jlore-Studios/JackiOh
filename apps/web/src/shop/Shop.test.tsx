@@ -32,6 +32,7 @@ import { expectSkeleton } from "../test/skeleton.ts";
 import { refusal, stubServer, type Reply } from "../test/stubServer.ts";
 import { grantTestid as G } from "../economy/GrantReveal.tsx";
 import CosmeticPacks from "./CosmeticPacks.tsx";
+import { storefrontTopBarTestid } from "./StorefrontTopBar.tsx";
 import Shop from "./Shop.tsx";
 import {
   collectionOf,
@@ -500,6 +501,33 @@ describe("#1309 the Jlore shop", () => {
     expect(copy.querySelector(".pack-object")).toHaveAttribute("data-pack", "Core");
     expect(copy.style.getPropertyValue("--shop-fly-ms")).toBe(`${String(SHOP_FLY_MS)}ms`);
     expect(screen.queryByTestId(T.fly(GLOBAL_PACK_NAME))).toBeNull();
+  });
+
+  it("#5816 the bought pack flies into the top bar's held-packs badge", async () => {
+    shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
+    // The top bar's badge, where the storefront draws it: 300 px right of and 200 px above the copy.
+    const badge = document.createElement("a");
+    badge.dataset["testid"] = storefrontTopBarTestid.badge;
+    document.body.append(badge);
+    const rect = (left: number, top: number, size: number): DOMRect =>
+      ({ left, top, width: size, height: size, right: left + size, bottom: top + size, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+    vi.spyOn(badge, "getBoundingClientRect").mockReturnValue(rect(400, 20, 40));
+    const measured = vi.spyOn(HTMLSpanElement.prototype, "getBoundingClientRect").mockReturnValue(rect(120, 240, 100));
+    try {
+      render(<Shop token={TOKEN} />);
+      await screen.findByTestId(T.wallet);
+      await openDetail("Core");
+      fireEvent.click(screen.getByTestId(T.buy("Core")));
+      fireEvent.click(screen.getByTestId(T.confirm));
+      await screen.findByTestId(T.bought);
+
+      const copy = screen.getByTestId(T.fly("Core"));
+      expect(copy.style.getPropertyValue("--shop-fly-x"), "to the badge's centre, across").toBe("300px");
+      expect(copy.style.getPropertyValue("--shop-fly-y"), "to the badge's centre, up").toBe("-200px");
+    } finally {
+      measured.mockRestore();
+      badge.remove();
+    }
   });
 
   it("#5819 the bought state keeps shopping or opens the pack's opening", async () => {

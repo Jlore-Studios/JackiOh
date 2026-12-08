@@ -97,7 +97,7 @@ export default function HeldPacksTray({
         <EmptyState
           text={t("No unopened packs.")}
           testId={packTestid.none}
-          action={{ to: shopPath("packs"), label: t("Card Packs"), testId: packTestid.trayPacks }}
+          action={{ to: shopPath("packs"), label: t("Card packs"), testId: packTestid.trayPacks }}
         />
       </section>
     );

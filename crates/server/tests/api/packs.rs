@@ -18,8 +18,8 @@ use jackioh_server::config::{
     COSMETIC_TOKEN_BAR_SIZE_LEGENDARY, COSMETIC_TOKEN_BAR_SIZE_RARE, CosmeticTokenStep,
     ECONOMY_SPENDS_RUNNING_MAX, ECONOMY_SPENDS_WAITING_MAX, GLOBAL_COSMETIC_FLOOR_RARITY,
     GLOBAL_COSMETIC_ROLL_WEIGHT, GLOBAL_PACK_NAME, LEVEL_SKIP_WEIGHT, PACK_FLOOR_RARITY, PACK_PRICE_JLORE,
-    PACK_SLOTS, PACKS_BUY_MAX, PACKS_OPEN_ALL_MAX, PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS,
-    PITY_MYTHIC_PACKS, SPEND_BUSY_RETRY_AFTER_MS, TIER_WEIGHT_TOTAL,
+    PACK_SLOTS, PACKS_BUY_MAX, PACKS_OPEN_ALL_MAX, PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS, PITY_MYTHIC_PACKS,
+    SPEND_BUSY_RETRY_AFTER_MS, TIER_WEIGHT_TOTAL,
 };
 use jackioh_server::cosmetics::{
     Cosmetic, CosmeticKind, CosmeticRarity, global_cosmetics, pack_cosmetics, portrait_of, shipped,
@@ -420,13 +420,7 @@ async fn r5817000_a_buy_of_n_packs_debits_n_times_the_price_and_writes_n_pack_ro
         .expect("the inventory rows")
         .iter()
         .filter(|row| row["reason"] == json!("pack_purchase"))
-        .map(|row| {
-            (
-                row["key"].clone(),
-                row["delta"].clone(),
-                row["reason"].clone(),
-            )
-        })
+        .map(|row| (row["key"].clone(), row["delta"].clone(), row["reason"].clone()))
         .collect();
     assert_eq!(
         packs,

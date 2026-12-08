@@ -7,7 +7,7 @@
 // (`net/spending.ts`) Buy and Confirm wait, and a press sends nothing. The answer folds nowhere
 // here: `onBought` hands it to the caller (R3211000), which moves the wallet and the held counts.
 
-import { useRef, useState, useSyncExternalStore, type CSSProperties, type ReactElement } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactElement } from "react";
 
 import { PACK_FLOOR_RARITY, PACK_SLOTS } from "@jackioh/server-config";
 
@@ -19,13 +19,15 @@ import { queryList, subscribeTo } from "../game/mediaQuery.ts";
 import { t } from "../i18n/i18n.ts";
 import { buyPack, type BoughtPackResponse } from "../net/api.ts";
 import { messageOf } from "../net/errors.ts";
-import { paths } from "../net/navigate.ts";
+import { navigate, paths } from "../net/navigate.ts";
 import { spendOutNow, useSpendOut } from "../net/spending.ts";
 import { openTray } from "../packs/HeldPacksTray.tsx";
 import PackObject from "../packs/PackObject.tsx";
 import { packName, packTestid } from "../packs/packs.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { SHOP_FLY_MS, buyCap, clampCount, shopTestid, shortfallOf } from "./shop.ts";
+import { shopPath } from "./storefront.ts";
+import { storefrontTopBarTestid } from "./StorefrontTopBar.tsx";
 import "./pack-grid.css";
 
 /** The quick picks beside the stepper: always drawn, waiting past the cap. */
@@ -54,8 +56,6 @@ export default function PackDetail({
   price: number;
   /** The wallet's Jlore, the caller's read. */
   walletJlore: number;
-  /** The held count of this pack, the caller's read (drawn nowhere: the grid's badge holds it). */
-  held?: number | undefined;
   /** The buy's answer, to fold into the wallet and the held packs (R3211000). */
   onBought: (bought: BoughtPackResponse) => void;
   onClose: () => void;
@@ -75,6 +75,21 @@ export default function PackDetail({
   const sheet = useSyncExternalStore(subscribeSheet, readSheet, () => false);
   // Cancel and Escape hand the question back to Buy, wherever the focus has moved since.
   const buyRef = useRef<HTMLButtonElement | null>(null);
+  // The flying copy, aimed at the top bar's held-packs badge once it is drawn.
+  const flyRef = useRef<HTMLSpanElement | null>(null);
+
+  // #5816: the bought pack flies into the top bar's held-packs counter. The badge is measured when
+  // the copy mounts (the answer has just drawn it); with no badge on screen the stylesheet's own
+  // path up and to the right stands.
+  useLayoutEffect(() => {
+    const copy = flyRef.current;
+    const badge = document.querySelector(`[data-testid="${storefrontTopBarTestid.badge}"]`);
+    if (copy === null || !(badge instanceof HTMLElement)) return;
+    const from = copy.getBoundingClientRect();
+    const to = badge.getBoundingClientRect();
+    copy.style.setProperty("--shop-fly-x", `${String(to.left + to.width / 2 - from.left)}px`);
+    copy.style.setProperty("--shop-fly-y", `${String(to.top + to.height / 2 - from.top)}px`);
+  }, [flights]);
 
   const total = price * qty;
   const short = shortfallOf(total, walletJlore);
@@ -111,17 +126,20 @@ export default function PackDetail({
 
   const openNow = (): void => {
     onClose();
-    // The held-packs tray (#5820) brings the bought pack forward with its Open button; the focus
-    // follows to the tray's entry, falling back to the tile when the tray is not mounted here.
+    // The held-packs tray (#5820) lives in the Card Packs category, so a buy from the Featured hero
+    // goes there first (a no-op already there); the tray brings the bought pack forward with its
+    // Open button, and the focus follows to that Open, else the tray's entry, falling back to the
+    // tile when no tray is mounted.
+    navigate(shopPath("packs"), { replace: true });
     openTray(pack);
     window.setTimeout(() => {
-      const entry = document.querySelector(`[data-testid="${packTestid.trayEntry}"]`);
-      if (entry instanceof HTMLElement) {
-        entry.focus();
-        return;
+      for (const id of [packTestid.open(pack), packTestid.trayEntry, shopTestid.tile(pack)]) {
+        const target = document.querySelector(`[data-testid="${id}"]`);
+        if (target instanceof HTMLElement) {
+          target.focus();
+          return;
+        }
       }
-      const tile = document.querySelector(`[data-testid="${shopTestid.tile(pack)}"]`);
-      if (tile instanceof HTMLElement) tile.focus();
     }, 0);
   };
 
@@ -144,6 +162,7 @@ export default function PackDetail({
           {flights === 0 || reduced ? null : (
             <span
               key={flights}
+              ref={flyRef}
               className="shop-fly"
               aria-hidden="true"
               data-testid={shopTestid.fly(pack)}

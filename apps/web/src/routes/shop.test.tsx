@@ -416,7 +416,7 @@ describe("#5818 the storefront frame", () => {
     await screen.findByTestId(featuredHeroTestid.hero, undefined, SLOW);
 
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Featured", "Card Packs", "Cosmetics", "Tokens"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Featured", "Card packs", "Cosmetics", "Tokens"]);
     expect(screen.getByTestId(storefrontNavTestid.tab("featured"))).toHaveAttribute("aria-selected", "true");
     for (const category of ["packs", "cosmetics", "tokens"] as const) {
       expect(screen.getByTestId(storefrontNavTestid.tab(category))).toHaveAttribute("aria-selected", "false");
@@ -498,7 +498,7 @@ describe("#5818 the storefront frame", () => {
     expect(screen.queryByTestId(packTestid.trayEntry), "open, no entry").toBeNull();
   });
 
-  it("with no packs held the badge renders nothing", async () => {
+  it("#5816 with no packs held the badge still shows the count, zero", async () => {
     stubServer((call) => {
       if (call.path === "/api/auth/me") return { status: 200, body: meBody() };
       if (call.method === "GET" && call.path === "/api/packs") {
@@ -513,8 +513,9 @@ describe("#5818 the storefront frame", () => {
     fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
     expect(await screen.findByTestId(packTestid.none, undefined, SLOW)).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.queryByTestId(storefrontTopBarTestid.badge), "nothing held, no badge").toBeNull();
+      expect(screen.getByTestId(storefrontTopBarTestid.badge), "the top bar always shows the count").toHaveTextContent("0");
     }, SLOW);
+    expect(screen.getByTestId(storefrontTopBarTestid.badge)).toHaveAttribute("aria-label", "0 unopened packs");
   });
 
   it("the hero names the newest set's pack and its server price, short of it", async () => {
@@ -563,6 +564,35 @@ describe("#5818 the storefront frame", () => {
     }, SLOW);
     expect(await screen.findByTestId(jlorePillTestid, undefined, SLOW)).toHaveAccessibleName("12 Jlore");
     expect(server.to("GET", "/api/packs")).toHaveLength(1);
+  });
+
+  it("#5816 Open now after a Featured buy goes to Card Packs, the bought pack forward with its Open", async () => {
+    signIn(TOKEN);
+    const featured = newestShippedSet();
+    const info = packsInfo();
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/packs") return { status: 200, body: info };
+      if (call.method === "GET" && call.path === "/api/wallet") return { status: 200, body: { jlore: info.price + 50 } };
+      if (call.method === "POST" && call.path === "/api/packs/buy") {
+        const { pack } = call.body as { pack: string };
+        return { status: 200, body: { pack, jlore: 50, unopened: 1 } };
+      }
+      return shopRead(call);
+    });
+    render(<ShopRoute token={TOKEN} />);
+
+    fireEvent.click(await screen.findByTestId(featuredHeroTestid.buy(featured), undefined, SLOW));
+    fireEvent.click(await screen.findByTestId(shopTestid.buy(featured), undefined, SLOW));
+    fireEvent.click(screen.getByTestId(shopTestid.confirm));
+    fireEvent.click(await screen.findByTestId(shopTestid.openNow, undefined, SLOW));
+
+    expect(window.location.search, "the tray is the Card Packs category's").toBe("?c=packs");
+    expect(screen.getByTestId(storefrontNavTestid.tab("packs"))).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByTestId(packTestid.stack(featured), undefined, SLOW)).toHaveAttribute("aria-pressed", "true");
+    const open = await screen.findByTestId(packTestid.open(featured), undefined, SLOW);
+    await waitFor(() => {
+      expect(open, "the focus waits on the bought pack's Open").toHaveFocus();
+    }, SLOW);
   });
 });
 
