@@ -34870,6 +34870,9 @@
       "2026-12-08T04:14:59Z,claude-8,ping,before,47984532655,46,2026-12-08T04:40:00Z,,,allowed,100,,",
       "2026-12-08T04:19:00Z,claude-8,stream,call,47984532655,47,2026-12-08T04:40:00Z,,,allowed,100,,",
       "2026-12-08T05:03:48Z,claude-8,stream,call,47984532655,5,2026-12-08T09:40:00Z,,,allowed,85,,"
+    ],
+    "runs": [
+      "2026-12-08T05:08:17Z,47984532655,claude-8,claude-sonnet-5-5+claude-opus-5-5,review,5944,medium,approved,,10.1,38,11418,696796,0.9448,46,5,,,1,,fresh,,4"
     ]
   },
   "version": 1
