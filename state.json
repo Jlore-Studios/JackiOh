@@ -8230,15 +8230,8 @@
       "taken_asks": []
     },
     "5925": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48001506694",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-08T06:42:21Z",
-        "until": "2026-12-08T07:12:21Z"
-      },
       "difficulty_by": {
         "at": "2026-12-08T06:42:12Z",
         "difficulty": "medium",
@@ -8257,10 +8250,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- ## Goal\n- Give the notification-settings section (`/daily` and `/account`) a Try again button on a failed settings read. A failed `GET /api/daily/settings` keeps its alert and gains a retry button that re-reads only the settings; while that read is out the button cannot fire a second one, and a success drops\u2026\n- ## Files to touch\n- | File | New/change | What changes |\n- |---|---|---|\n- | `apps/web/src/daily/NotificationSettings.tsx` | change | Hoist the settings read into a guarded `reload` callback; render the retry button beside the load-failure alert only |\n- | `apps/web/src/daily/testids.ts` | change | Add `settingsRetry: \"daily-settings-retry\"` beside the `settings` entry |\n- | `apps/web/src/daily/NotificationSettings.test.tsx` | change | Four new tests in the #1485/#1568 shape |\n- Do not touch: `.github/`, `.harness/`, `.squishy/`, `bot/`, any crate under `crates/`, anything under `spec/`, the i18n dictionaries, or `e2e/` (the new test id is unused by e2e specs, so the `e2e/support/testids.ts` mirror needs no entry). Governing spec: SPEC \u00a79.13, ruling R4039001 (cited, unchan\u2026\n- ## Steps\n- 1. In `apps/web/src/daily/testids.ts`, after the `settings: \"daily-settings\"` line, add `/** #5925: re-reads the notification settings after a failed load. */` and `settingsRetry: \"daily-settings-retry\",`.\n- 2. In `apps/web/src/daily/NotificationSettings.tsx`, extend the React import to `import { useCallback, useEffect, useRef, useState, type ReactElement } from \"react\";`.\n- 3. In `NotificationSettings`, add `const [reloading, setReloading] = useState(false);` next to the `loadError` state, and `const readOut = useRef(false);` beside it (the ref is the stale-closure-safe guard; the state drives `disabled`).\n- 4. Hoist the settings read into `const reload = useCallback((): void => { if (readOut.current) return; readOut.current = true; setReloading(true); attempt(getDailySettings).then((answer) => { setSettings(answer); setLoadError(null); }, (cause: unknown) => { setLoadError(messageOf(cause)); }).finall\u2026\n- 5. Replace the settings half of the mount `useEffect` with a call to `reload()`, depending on `[reload]`; leave the `pushOnHere()` read exactly where it is (mount-only \u2014 the retry re-reads settings, not push).\n- 6. Beside the existing load-failure alert (the `{loadError === null ? null : (<p className=\"notice\" role=\"alert\">\u2026)}` block), render only while it shows: `<div className=\"row\"><button type=\"button\" className=\"button-primary\" data-testid={dailyTestid.settingsRetry} disabled={reloading} onClick={relo\u2026\n- 7. Confirm `t(\"Try again\")` is spelled exactly so (dictionary entry already exists; no i18n change).\n- ## Tests\n- All in `apps/web/src/daily/NotificationSettings.test.tsx`, in a new `describe(\"#5925 a failed settings read offers Try again\", \u2026)`. Import `refusal` (and the `Reply` type) from `../test/stubServer.ts`; count reads with the returned server's `to(\"GET\", \"/api/daily/settings\")`. Reuse the file's `SETT\u2026\n- - `#5925 a failed load shows the alert with Try again and no toggles`: GET returns `refusal(500, \"internal\", \"The settings are out of reach.\")`. Expect `findByRole(\"alert\")` with that text, a `daily-settings-retry` button with text `Try again`, and `queryByTestId` null for `email`, `desktop`, and `\u2026\n- - `#5925 Try again reads once more, and a success drops the alert and shows the toggles`: first GET fails, later GETs return `SETTINGS`. Click the retry button; expect the email toggle to appear, the alert and the retry button to be gone, and the GET count to be 2.\n- - `#5925 pressing Try again twice while the read is out sends one read`: first GET fails; the second GET returns `new Promise<Reply>` held in a `release` variable (the #4846 pattern in `DailyBoard.test.tsx` lines 774-783). Click the retry button twice; expect it disabled and the GET count to stay 2\u2026\n- - `#5925 a toggle-action failure shows no retry and keeps the toggles`: GET returns `SETTINGS`, PUT returns a refusal. Click the email toggle; expect an alert with the refusal text, `queryByTestId(dailyTestid.settingsRetry)` null, and the email toggle still rendered.\n- Commands: `pnpm --dir apps/web test src/daily/NotificationSettings.test.tsx`, then `cargo fmt --check`.\n- ## Done when\n- - [ ] Failed settings read shows the alert with Try again and no toggles.\n- - [ ] Try again re-reads the settings; success drops the alert and shows the toggles.\n- - [ ] Two presses while the read is out send exactly one read.\n- - [ ] First-try success shows no button; PUT-toggle failures behave as before (alert, no retry button, toggles kept).\n- - [ ] The touched web test file passes and `cargo fmt --check` is clean (no engine touched).\n- ## Risks\n- - Same-path GETs already join while one is out (R3206000, `sharedGet` in `apps/web/src/net/api.ts`); the explicit `readOut` guard plus `disabled` is still required by the issue and makes the button visibly inert \u2014 keep both, and the double-press test must hold the fetch (promise stub), not rely on \u2026\n- - The retry must not re-read push state or clear toggle errors: it touches only `settings`/`loadError`, so desktop/push rows render exactly as on a first-try success.\n- - No hidden-information change: the settings payload was already fully client-visible (CLAUDE.md rule 7 holds).\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5925 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5925/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-1",
       "owner_since": "2026-12-08T00:06:42Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -8273,9 +8265,9 @@
       "provider": "muse-1",
       "queued_at": "2026-12-08T00:06:52Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48001506694",
+      "run_id": "pending:53c32c94-1796712326",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T06:21:03Z",
+      "started_at": "2026-12-08T06:46:00Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -10084,9 +10076,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T06:45:13Z",
+    "at": "2026-12-08T06:46:00Z",
     "url": "",
-    "what": "review #5959 on muse-3"
+    "what": "build #5925 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-08T06:28:00Z",
