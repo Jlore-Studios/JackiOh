@@ -1,0 +1,18 @@
+{
+  "title": "The Maestro says it places a counter for each mana spent",
+  "sources": "#5876",
+  "notes": "M #69 The Maestro's text, both faces, says what its row and its trigger do: a Plague Counter for each mana spent, not one for each spend",
+  "player": {
+    "title": "The Maestro's text says what it does",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [
+      "The Maestro now says each mana you spend places a Plague Counter on it, as it always has, not one for each time you spend."
+    ],
+    "fixes": []
+  },
+  "cards": [
+    "meditative-069"
+  ]
+}
