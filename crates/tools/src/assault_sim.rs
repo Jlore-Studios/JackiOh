@@ -497,7 +497,8 @@ mod tests {
     const LEVEL_ONE_WIN_PERCENT_MIN: usize = 25;
     /// R4583000: the most level-20 fights, in percent, it may win before level 20 is no longer clearly
     /// hard (measured at `TEST_BUDGET` from `DEFAULT_FROM` since the release, R4597002: 1 of 6, from 2 of
-    /// 6 before its re-tune; on the placeholder before it, none of 12).
+    /// 6 before its re-tune; on the placeholder before it, none of 12; since R5156001's re-tune, none of 8,
+    /// from 2 of 8 with R5156000's AI on the Commander's former health).
     const LEVEL_TWENTY_WIN_PERCENT_MAX: usize = 20;
     /// The days the daily sweep walks, at full budget.
     const DAILY_DAYS: u32 = 4;
@@ -606,7 +607,8 @@ mod tests {
 
     /// IA10: the escalation's numbers are strawmen to tune, not to break. `levels` are played from their
     /// own fights on the content the browser deals, as `assault-sim --levels` plays them, and `band`
-    /// must hold. Each band is a test of its own, so the shards of ci.yml's `tools, wasm` share them.
+    /// must hold. Each band is a test of its own (level 20's shares the rank-4 Commander's fights), so
+    /// the shards of ci.yml's `tools, wasm` share them.
     fn hold_band(levels: &[u8], band: impl Fn(&[FightRow]) -> Option<String>) {
         let content = content();
         let rows = play_bands(&content, levels);
@@ -621,11 +623,6 @@ mod tests {
     #[test]
     fn r4583000_level_1_is_clearly_winnable() {
         hold_band(&[1], level_one_band);
-    }
-
-    #[test]
-    fn r4583000_level_20_is_clearly_hard() {
-        hold_band(&[ASSAULT_LEVELS], top_level_band);
     }
 
     /// The `n`th Commander level and the level before it, the Commander's band held.
@@ -651,9 +648,22 @@ mod tests {
         hold_commander_band(2);
     }
 
+    /// The rank-4 Commander is level 20, so one play of levels 19 and 20 holds its band and level 20's.
+    /// Two tests played level 20's fights twice (#5787), and ci.yml's shards cannot share a play.
     #[test]
-    fn r4583000_the_rank_4_commander_is_harder_than_level_19() {
-        hold_commander_band(3);
+    fn r4583000_level_20_is_clearly_hard_and_the_level_20_commander_is_harder_than_level_19() {
+        let commander = ASSAULT_COMMANDER_LEVELS[3];
+        assert_eq!(
+            commander, ASSAULT_LEVELS,
+            "the top Commander is no longer level {ASSAULT_LEVELS}: play level {ASSAULT_LEVELS}'s band apart again"
+        );
+        hold_band(&[commander - 1, commander], |rows| {
+            let broken: Vec<String> = [top_level_band(rows), commander_band(rows, commander)]
+                .into_iter()
+                .flatten()
+                .collect();
+            (!broken.is_empty()).then(|| broken.join("\n"))
+        });
     }
 
     /// A fight at `level` that ends `won`, with `hp_left` and `enemy_hp_left`.

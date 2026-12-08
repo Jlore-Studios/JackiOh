@@ -3,9 +3,12 @@
 
 use jackioh_engine::mana::effective_cost;
 use jackioh_engine::modifiers::add_modifier;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{Bench, act, act_result, events_json, ids, matches_object, put, slot};
+use crate::rules::fixtures::harness::{
+    Bench, act, act_result, events_json, ids, matches_object, put, put_at, slot,
+};
 use crate::rules::fixtures::play_pipeline_b::{
     QUEST_REWARD_KEY, discover_spell, grave_spell, grave_trap, grave_unit, in_graveyard, lobbyist, monkey,
     only, pb_playing, plantation, quest_card, round_trip, second_wind, three_spell, titan, zero_spell,
@@ -66,9 +69,9 @@ mod r454_e11_play_from_the_graveyard {
     fn r454_a_permission_on_the_field_offers_and_plays_a_graveyard_card_as_a_play_counted_its_script_run_the_card_out_of_the_graveyard()
      {
         let mut state = pb_playing("r454-offer");
-        let spell = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
+        let spell = in_graveyard(&mut state, &grave_spell().id, P1);
 
-        assert_eq!(plays_json(&state, &spell.id, PlayerId::P1), Vec::<Value>::new());
+        assert_eq!(plays_json(&state, &spell.id, P1), Vec::<Value>::new());
         assert!(
             refusal(&act_result(
                 &state,
@@ -77,21 +80,16 @@ mod r454_e11_play_from_the_graveyard {
             .contains("may not play that card from your graveyard")
         );
 
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let offered = plays_json(&state, &spell.id, PlayerId::P1);
+        put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
+        let offered = plays_json(&state, &spell.id, P1);
         assert_eq!(offered, vec![json!({ "type": "play", "instanceId": spell.id })]);
 
-        let before = hero_health(&state, PlayerId::P2);
+        let before = hero_health(&state, P2);
         let played = state.counters.played;
-        let result = act_result(&state, with_player(only(&offered), PlayerId::P1));
+        let result = act_result(&state, with_player(only(&offered), P1));
         assert_eq!(result.error, None);
         let after = &result.state;
-        assert_eq!(hero_health(after, PlayerId::P2), before - 1);
+        assert_eq!(hero_health(after, P2), before - 1);
         assert_eq!(after.counters.played, played + 1);
         assert!(after.players.p1.turn_log.played_ids.contains(&spell.id));
         assert_eq!(after.players.p1.mana.current, 3);
@@ -110,20 +108,15 @@ mod r454_e11_play_from_the_graveyard {
     fn r454_r1_a_unit_played_from_the_graveyard_is_placed_summoning_sick_and_its_cry_fires_played_from_anywhere()
      {
         let mut state = pb_playing("r454-unit");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let body = in_graveyard(&mut state, &grave_unit().id, PlayerId::P1);
-        let before = hero_health(&state, PlayerId::P2);
+        put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
+        let body = in_graveyard(&mut state, &grave_unit().id, P1);
+        let before = hero_health(&state, P2);
 
         let after = act(
             &state,
             json!({ "type": "play", "instanceId": body.id, "zone": { "row": "units", "lane": 3 }, "playerId": "p1" }),
         );
-        let standing: Vec<_> = active_units_of(&after, PlayerId::P1)
+        let standing: Vec<_> = active_units_of(&after, P1)
             .into_iter()
             .filter(|unit| unit.id == body.id)
             .collect();
@@ -131,27 +124,22 @@ mod r454_e11_play_from_the_graveyard {
         assert_eq!(
             placed.zone.clone(),
             Zone::Field {
-                player: PlayerId::P1,
+                player: P1,
                 row: Row::Units,
                 lane: 3
             }
         );
         assert_eq!(placed.summoned_turn, Some(after.turn));
-        assert_eq!(hero_health(&after, PlayerId::P2), before - 2);
+        assert_eq!(hero_health(&after, P2), before - 2);
         assert!(!ids(&after.players.p1.graveyard).contains(&body.id));
     }
 
     #[test]
     fn r454_only_the_players_own_graveyard_is_reached_and_only_in_their_main_phase_with_nothing_open() {
         let mut state = pb_playing("r454-own");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let theirs = in_graveyard(&mut state, &grave_spell().id, PlayerId::P2);
-        assert_eq!(plays_json(&state, &theirs.id, PlayerId::P1), Vec::<Value>::new());
+        put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
+        let theirs = in_graveyard(&mut state, &grave_spell().id, P2);
+        assert_eq!(plays_json(&state, &theirs.id, P1), Vec::<Value>::new());
         assert!(no_card_in_hand(
             &refusal(&act_result(
                 &state,
@@ -161,39 +149,29 @@ mod r454_e11_play_from_the_graveyard {
         ));
 
         // p2's own Second Wind would serve p2, on p2's turn only.
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            Default::default(),
-        );
-        assert_eq!(plays_json(&state, &theirs.id, PlayerId::P2), Vec::<Value>::new());
+        put_at(&mut state, &second_wind().id, slot(P2, Row::Backrow, 1));
+        assert_eq!(plays_json(&state, &theirs.id, P2), Vec::<Value>::new());
     }
 
     #[test]
     fn r454_r65_player_prices_reach_a_graveyard_play_a_next_spell_discount_prices_and_is_spent_and_an_auras_surcharge_prices_it()
      {
         let mut state = pb_playing("r454-prices");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let spell = in_graveyard(&mut state, &three_spell().id, PlayerId::P1);
+        put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
+        let spell = in_graveyard(&mut state, &three_spell().id, P1);
         state.players.p1.mana.current = 2;
         // (3) is over 2 mana: not offered.
-        assert_eq!(plays_json(&state, &spell.id, PlayerId::P1), Vec::<Value>::new());
+        assert_eq!(plays_json(&state, &spell.id, P1), Vec::<Value>::new());
 
         add_modifier_to(
             &mut state,
-            PlayerId::P1,
+            P1,
             ModifierExpiry::Used,
             cost_discount(1, Some(CardType::Spell)),
         );
-        let offered = plays_json(&state, &spell.id, PlayerId::P1);
+        let offered = plays_json(&state, &spell.id, P1);
         assert_eq!(offered.len(), 1);
-        let result = act_result(&state, with_player(only(&offered), PlayerId::P1));
+        let result = act_result(&state, with_player(only(&offered), P1));
         assert_eq!(result.error, None);
         assert_eq!(
             only(&events_json(&result.events, GameEventType::CardPlayed))["costPaid"],
@@ -211,19 +189,9 @@ mod r454_e11_play_from_the_graveyard {
 
         // An aura's surcharge prices it (Classic #77: Spells cost (1) more).
         let mut taxed = pb_playing("r454-aura");
-        put(
-            &mut taxed,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        put(
-            &mut taxed,
-            &monkey().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
-        let again = in_graveyard(&mut taxed, &grave_spell().id, PlayerId::P1);
+        put_at(&mut taxed, &second_wind().id, slot(P1, Row::Backrow, 1));
+        put_at(&mut taxed, &monkey().id, slot(P2, Row::Units, 1));
+        let again = in_graveyard(&mut taxed, &grave_spell().id, P1);
         let paid = act_result(
             &taxed,
             json!({ "type": "play", "instanceId": again.id, "playerId": "p1" }),
@@ -238,22 +206,12 @@ mod r454_e11_play_from_the_graveyard {
     fn r454_r65_a_graveyard_card_is_priced_as_a_play_wherever_it_is_read_while_a_permission_lets_its_player_play_it_and_at_its_own_cost_otherwise()
      {
         let mut state = pb_playing("r454-read");
-        put(
-            &mut state,
-            &monkey().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        ); // Spells cost (1) more
-        let spell = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
+        put_at(&mut state, &monkey().id, slot(P2, Row::Units, 1)); // Spells cost (1) more
+        let spell = in_graveyard(&mut state, &grave_spell().id, P1);
         assert_eq!(effective_cost(&state, &spell, Default::default()), 1);
-        let wind = put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        let wind = put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
         assert_eq!(effective_cost(&state, &spell, Default::default()), 2);
-        let shown: Vec<CardView> = view_for(&state, PlayerId::P1)
+        let shown: Vec<CardView> = view_for(&state, P1)
             .you
             .graveyard
             .into_iter()
@@ -272,12 +230,12 @@ mod r454_e11_play_from_the_graveyard {
         put(
             &mut state,
             &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
+            slot(P1, Row::Backrow, 1),
             json_as(json!({ "radiant": true })),
         );
-        let free = in_graveyard(&mut state, &zero_spell().id, PlayerId::P1);
-        let one = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
-        assert_eq!(plays_json(&state, &free.id, PlayerId::P1), Vec::<Value>::new());
+        let free = in_graveyard(&mut state, &zero_spell().id, P1);
+        let one = in_graveyard(&mut state, &grave_spell().id, P1);
+        assert_eq!(plays_json(&state, &free.id, P1), Vec::<Value>::new());
         assert!(
             refusal(&act_result(
                 &state,
@@ -285,40 +243,35 @@ mod r454_e11_play_from_the_graveyard {
             ))
             .contains("must cost (1) or more")
         );
-        assert_eq!(plays_json(&state, &one.id, PlayerId::P1).len(), 1);
+        assert_eq!(plays_json(&state, &one.id, P1).len(), 1);
 
         // A discount to (0) is under the floor: the price as paid.
         let turn = state.turn;
         add_modifier_to(
             &mut state,
-            PlayerId::P1,
+            P1,
             ModifierExpiry::ThisTurn { turn },
             cost_discount(1, None),
         );
-        assert_eq!(plays_json(&state, &one.id, PlayerId::P1), Vec::<Value>::new());
+        assert_eq!(plays_json(&state, &one.id, P1), Vec::<Value>::new());
     }
 
     #[test]
     fn r454_corpse_plantation_units_only_paid_with_its_plague_counters_at_least_1_at_most_the_tokens_and_the_price_the_rest_in_mana()
      {
         let mut state = pb_playing("r454-plague");
-        let field = put(
-            &mut state,
-            &plantation().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let field = put_at(&mut state, &plantation().id, slot(P1, Row::Backrow, 2));
         find_instance_mut(&mut state, &field.id)
             .expect("the Plantation stands")
             .counters
             .plague = Some(2);
-        let body = in_graveyard(&mut state, &grave_unit().id, PlayerId::P1); // (2)
-        let spell = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
+        let body = in_graveyard(&mut state, &grave_unit().id, P1); // (2)
+        let spell = in_graveyard(&mut state, &grave_spell().id, P1);
         state.players.p1.mana.current = 1;
 
-        assert_eq!(plays_json(&state, &spell.id, PlayerId::P1), Vec::<Value>::new());
+        assert_eq!(plays_json(&state, &spell.id, P1), Vec::<Value>::new());
         // 1 token + 1 mana, or 2 tokens; never mana alone.
-        let payments: Vec<Value> = plays_json(&state, &body.id, PlayerId::P1)
+        let payments: Vec<Value> = plays_json(&state, &body.id, P1)
             .into_iter()
             .filter(|play| play["zone"]["lane"] == json!(1))
             .map(|play| play["plague"].clone())
@@ -383,34 +336,20 @@ mod r454_e11_play_from_the_graveyard {
                 "value": 1,
             }))
         );
-        assert!(
-            active_units_of(after, PlayerId::P1)
-                .iter()
-                .any(|unit| unit.id == body.id)
-        );
+        assert!(active_units_of(after, P1).iter().any(|unit| unit.id == body.id));
     }
 
     #[test]
     fn r454_two_permissions_a_unit_may_be_paid_in_mana_under_one_and_with_tokens_under_the_other() {
         let mut state = pb_playing("r454-both");
-        let field = put(
-            &mut state,
-            &plantation().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            Default::default(),
-        );
+        let field = put_at(&mut state, &plantation().id, slot(P1, Row::Backrow, 2));
         find_instance_mut(&mut state, &field.id)
             .expect("the Plantation stands")
             .counters
             .plague = Some(1);
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let body = in_graveyard(&mut state, &grave_unit().id, PlayerId::P1);
-        let payments: Vec<Value> = plays_json(&state, &body.id, PlayerId::P1)
+        put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
+        let body = in_graveyard(&mut state, &grave_unit().id, P1);
+        let payments: Vec<Value> = plays_json(&state, &body.id, P1)
             .into_iter()
             .filter(|play| play["zone"]["lane"] == json!(1))
             .map(|play| play.get("plague").cloned().unwrap_or(Value::Null))
@@ -424,32 +363,22 @@ mod r454_e11_play_from_the_graveyard {
     #[test]
     fn r454_in_too_deeps_reward_l_is_the_same_permission_held_while_the_card_says_it_was_earned() {
         let mut state = pb_playing("r454-quest");
-        let quest = put(
-            &mut state,
-            &quest_card().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let spell = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
-        assert_eq!(plays_json(&state, &spell.id, PlayerId::P1), Vec::<Value>::new());
+        let quest = put_at(&mut state, &quest_card().id, slot(P1, Row::Backrow, 1));
+        let spell = in_graveyard(&mut state, &grave_spell().id, P1);
+        assert_eq!(plays_json(&state, &spell.id, P1), Vec::<Value>::new());
         find_instance_mut(&mut state, &quest.id)
             .expect("the quest card stands")
             .memory
             .insert(QUEST_REWARD_KEY.to_string(), json!(true));
-        assert_eq!(plays_json(&state, &spell.id, PlayerId::P1).len(), 1);
+        assert_eq!(plays_json(&state, &spell.id, P1).len(), 1);
     }
 
     #[test]
     fn r454_a_trap_played_from_the_graveyard_is_set_face_down_under_a_fresh_id_and_the_other_seat_reads_no_more_than_a_zone()
      {
         let mut state = pb_playing("r454-trap");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let trap = in_graveyard(&mut state, &grave_trap().id, PlayerId::P1);
+        put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
+        let trap = in_graveyard(&mut state, &grave_trap().id, P1);
         let result = act_result(
             &state,
             json!({ "type": "play", "instanceId": trap.id, "zone": { "row": "backrow", "lane": 4 }, "playerId": "p1" }),
@@ -462,7 +391,7 @@ mod r454_e11_play_from_the_graveyard {
         );
         assert_ne!(placed.as_ref().map(|card| card.id.clone()), Some(trap.id.clone()));
 
-        let theirs = view_for(&result.state, PlayerId::P2);
+        let theirs = view_for(&result.state, P2);
         let zone = serde_json::to_value(&theirs.opponent.backrow[3]).expect("a backrow view serializes");
         assert!(matches_object(&zone, &json!({ "faceDown": true })));
         // The raw event names the card and id; p2's copy is the face-down redaction (R97, R227) with its
@@ -478,31 +407,17 @@ mod r454_e11_play_from_the_graveyard {
         ));
         assert!(shown.get("formerId").is_none());
         // Its controller reads it (R33).
-        let mine = only(&view_events_of(
-            &result.state,
-            PlayerId::P1,
-            GameEventType::CardPlayed,
-        ));
+        let mine = only(&view_events_of(&result.state, P1, GameEventType::CardPlayed));
         assert_eq!(mine["defId"], json!(grave_trap().id));
     }
 
     #[test]
     fn r454_r226_a_card_no_longer_in_the_graveyard_at_step_4_is_not_played_the_rule_from_the_graveyard() {
         let mut state = pb_playing("r454-lost");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let titan_card = in_graveyard(&mut state, &titan().id, PlayerId::P1);
+        put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
+        let titan_card = in_graveyard(&mut state, &titan().id, P1);
         // A body whose Death exiles its graveyard: the step-2 Tribute takes the Titan out before step 4 can.
-        let exiler = put(
-            &mut state,
-            "fx-1",
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
+        let exiler = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
         let scripts = registered_scripts().clone();
         let mut patched = scripts.clone();
         let titan_id = titan_card.id.clone();
@@ -555,20 +470,15 @@ mod r454_e11_play_from_the_graveyard {
     #[test]
     fn r454_r455_a_ban_on_the_field_refuses_a_graveyard_play_as_it_refuses_a_hand_play() {
         let mut state = pb_playing("r454-ban");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
         put(
             &mut state,
             &lobbyist().id,
-            slot(PlayerId::P2, Row::Units, 1),
+            slot(P2, Row::Units, 1),
             json_as(json!({ "radiant": true })),
         );
-        let spell = in_graveyard(&mut state, &three_spell().id, PlayerId::P1);
-        assert_eq!(plays_json(&state, &spell.id, PlayerId::P1), Vec::<Value>::new());
+        let spell = in_graveyard(&mut state, &three_spell().id, P1);
+        assert_eq!(plays_json(&state, &spell.id, P1), Vec::<Value>::new());
         assert!(
             refusal(&act_result(
                 &state,
@@ -582,36 +492,30 @@ mod r454_e11_play_from_the_graveyard {
     fn r454_a_graveyard_play_that_asks_pauses_survives_json_and_finishes_the_same_way_live_and_round_tripped()
     {
         let mut state = pb_playing("r454-pause");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let asker = in_graveyard(&mut state, &discover_spell().id, PlayerId::P1);
+        put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
+        let asker = in_graveyard(&mut state, &discover_spell().id, P1);
         let paused = act(
             &state,
             json!({ "type": "play", "instanceId": asker.id, "playerId": "p1" }),
         );
         let pending = paused.pending.as_ref();
         assert_eq!(pending.map(|open| open.kind), Some(PromptKind::Discover));
-        assert_eq!(pending.map(|open| open.player_id), Some(PlayerId::P1));
+        assert_eq!(pending.map(|open| open.player_id), Some(P1));
         // The other seat sees an open prompt and its option count (R2739000), not the options (§10.8).
         assert_eq!(
-            serde_json::to_value(&view_for(&paused, PlayerId::P2).pending)
-                .expect("a pending view serializes"),
+            serde_json::to_value(&view_for(&paused, P2).pending).expect("a pending view serializes"),
             json!({ "forYou": false, "pendingFor": "p1", "optionCount": 3 })
         );
 
         let round = round_trip(&paused);
         assert_eq!(hash_state(&round), hash_state(&paused));
-        let answers: Vec<ActionBody> = legal_actions(&paused, PlayerId::P1)
+        let answers: Vec<ActionBody> = legal_actions(&paused, P1)
             .into_iter()
             .filter(|action| action.action_type() == ActionType::Answer)
             .collect();
         let answer = serde_json::to_value(only(&answers)).expect("an answer serializes");
-        let live = act(&paused, with_player(answer.clone(), PlayerId::P1));
-        let replayed = act(&round, with_player(answer, PlayerId::P1));
+        let live = act(&paused, with_player(answer.clone(), P1));
+        let replayed = act(&round, with_player(answer, P1));
         assert_eq!(hash_state(&replayed), hash_state(&live));
         assert_eq!(live.pending, None);
         assert!(ids(&live.players.p1.graveyard).contains(&asker.id));
@@ -620,22 +524,13 @@ mod r454_e11_play_from_the_graveyard {
     #[test]
     fn r454_a_graveyard_plays_card_played_reaches_the_other_seat_with_its_source_and_nothing_hidden() {
         let mut state = pb_playing("r454-view");
-        put(
-            &mut state,
-            &second_wind().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
-        let spell = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
+        put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
+        let spell = in_graveyard(&mut state, &grave_spell().id, P1);
         let result = act_result(
             &state,
             json!({ "type": "play", "instanceId": spell.id, "playerId": "p1" }),
         );
-        let event = only(&view_events_of(
-            &result.state,
-            PlayerId::P2,
-            GameEventType::CardPlayed,
-        ));
+        let event = only(&view_events_of(&result.state, P2, GameEventType::CardPlayed));
         assert!(matches_object(
             &event,
             &json!({ "instanceId": spell.id, "defId": grave_spell().id, "from": "graveyard" })
