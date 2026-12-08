@@ -1,4 +1,4 @@
-<!-- version: 4 -->
+<!-- version: 5 -->
 # Judge a survey's suggestions for JackiOh
 
 A suggestion survey of the night bot of `$repo` just proposed the $count improvements below. You
@@ -26,7 +26,9 @@ Take each suggestion as a case to refute, in this order, and stop at the first p
 2. **Find the work already in flight.** Look through the open issues and pull requests below, the
    other suggestions and the latest decisions. If an open issue or pull request already fixes it or
    rewrites the code it would change, or an approved suggestion mostly covers it, say `reject`. So
-   too for one that argues a rejected suggestion again without new evidence.
+   too for one that argues a rejected suggestion again without new evidence. One with a `Salvages`
+   line is not that: it builds the part a judge named worth building alone when it rejected the
+   rest, so judge that part on its own merits, against `main` as it is now.
 3. **Find the decision it would undo.** Read the rulings it cites or touches (`spec/rulings/`), and
    the comments beside the code it changes. If one of them rejected exactly this, or chose the
    current behaviour on purpose, say `reject`: undoing it is the maintainers' call, made in an issue
@@ -35,8 +37,11 @@ Take each suggestion as a case to refute, in this order, and stop at the first p
    missing, say `reject`.
 5. **Weigh the evidence, not the size.** A change of 1,500 lines with strong evidence is `approve`,
    and a ten-line one with none is `reject`.
-6. **Judge the whole suggestion.** When only part of it is worth building, say `reject` and name that
-   part in `why`, so the next survey can propose just that part.
+6. **Judge the whole suggestion.** When only part of it is worth building, say `reject` and put that
+   part in `salvage`: what to build and where, with a file and line, so the next survey can propose
+   just that part. The next survey is offered every `salvage` as a suggestion of its own, and nothing
+   else brings a rejected part back, so name one whenever a part survives (a bug you confirmed, a
+   cleanup whose case checks out), and leave `salvage` out when none does.
 
 A suggestion that survives all six is `approve`. Its `why` names what you confirmed, with a file and
 line, so a maintainer reading the issue sees the evidence, not just your word.
@@ -82,8 +87,13 @@ $suggestions
 
 The very first line must be a single HTML comment carrying JSON on one line, with nothing before
 it: one entry for each suggestion, by its number above, with your `verdict` (`approve` or
-`reject`) and `why`, one plain sentence a maintainer reads on the issue:
+`reject`), `why` and, on a `reject` with a part worth building alone, `salvage`:
 
-    <!-- judgements: [{"n": 1, "verdict": "approve", "why": "It fixes a rules bug players hit today, with a failing case cited."}] -->
+    <!-- judgements: [{"n": 1, "verdict": "approve", "why": "It fixes a rules bug players hit today, with a failing case cited."}, {"n": 2, "verdict": "reject", "why": "The scan it adds is upkeep for every future card, and the rest is one fix.", "salvage": "Fix the stale hand count alone (hand.rs:40), which players see today."}] -->
+
+`why` is one plain sentence a maintainer reads on the issue, at most $why_chars characters. Lead with
+what decides it: for a `reject`, the point that sinks it, before any "the bug is real" concession,
+which belongs in `salvage`; for an `approve`, what you confirmed, with a file and line. `salvage` is
+one sentence too, at most $why_chars characters. Text past that is cut.
 
 After the first line you may explain your reasoning in prose.

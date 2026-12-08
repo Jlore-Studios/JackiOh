@@ -217,9 +217,20 @@ holds one back.
    `plan.RejudgeMax`, 3, oldest first; never one a person commented on or 👎'd, nor one another
    survey claimed, `plan.RejudgeClaimed`), posting a comment carrying `<!-- jackioh-judge -->`. After `plan.RejudgeTries` (3) it closes
    (`suggest.judge_tries`).
-6. **One the judge rejects is closed as it opens.** `plan.CloseRejected` comments why, closes it as
-   not planned and logs `auto-rejected` (`declined.AutoRejected`); `plan.AutoReject` closes older
-   ones left to a person.
+6. **One the judge rejects is closed as it opens.** Its `why` leads with what decides it and is
+   asked to stay within `verdicts.WhyAsk` (300) characters; the harness keeps up to
+   `verdicts.WhyChars` (`declined.ReasonChars`, 500) and marks a cut with "…".
+   `plan.CloseRejected` comments why, closes it as not planned and logs `auto-rejected`
+   (`declined.AutoRejected`); `plan.AutoReject` closes older ones left to a person.
+7. **A part worth building alone comes back** (#5979). When only part of a suggestion survives, the
+   judge rejects it and names that part in `salvage`: the closing comment says it ("**Worth building
+   alone:**") and the log keeps it on the suggestion's entry. Every survey is offered the parts no
+   suggestion has taken up yet (`declined.SalvageLines`, newest first, at most
+   `declined.SalvageLimit`, 10) before its own ideas, the one exception to never offering a
+   suggestion that came to nothing again. One that takes a part up says so with `"salvages": N`; the
+   judge reads it beside the part it named (a `Salvages` line), the issue's footer names #N, and
+   delivery marks the part taken (`declined.Salvaged`, the entry's `salvaged_by`), so it is offered
+   once. A number the survey was not offered counts for nothing.
 
 `enabled: false`, or no `auto_approve`, judges and approves nothing. Squishy makes no suggestions.
 
@@ -1277,7 +1288,8 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    at or under its even pace plus `WeekPaceSlack` (5 points). A forced one (`/harness suggest
    --force`) runs anywhere. A survey is due `suggestions.idle_minutes` (0) after
    `suggest.idle_since`. It never offers again what `suggest.declined` logs
-   ([`go/internal/declined/`](go/internal/declined/)); one with the same title is not opened. An
+   ([`go/internal/declined/`](go/internal/declined/)), save a part the judge named worth building
+   alone ([item 7](#suggestions-that-approve-themselves)); one with the same title is not opened. An
    adversarial judge then reads its suggestions, and one it approves goes ahead as it opens
    ([Suggestions that approve themselves](#suggestions-that-approve-themselves)). The survey
    (`prompts/suggest.md`) and its judge (`prompts/judge.md`) share one rubric, `prompts/rubric.md`,

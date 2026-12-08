@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
@@ -110,24 +111,46 @@ func (x *Worker) suggest() {
 	if !pyjson.Truthy(declined) {
 		declined = prompts.Data("(none)", "Suggestions that came to nothing")
 	}
+	salvage := x.Plan.Get("salvage")
+	if !pyjson.Truthy(salvage) {
+		salvage = prompts.Data("(none)", "Parts worth building alone")
+	}
 	prompt := x.Render("suggest", pyjson.New("repo", x.Cfg.Repo, "count", n,
-		"existing", existing, "declined", declined, "rubric", prompts.Fragment(x.Templates["rubric"]),
+		"existing", existing, "declined", declined, "salvage", salvage,
+		"rubric", prompts.Fragment(x.Templates["rubric"]),
 		"priorities", ClassPriorities(x.Cfg.SuggestionPriorities), "area", SurveyArea(x.Plan)))
 	result := x.Call("suggest", prompt, wt.Cwd, true,
 		"propose improvements while a lane has nothing to start", false)
 	found := verdicts.Suggestions(result.Text, n)
+	for _, s := range found {
+		if x.salvageOf(s.Salvages) == "" {
+			s.Salvages = 0 // a number the plan offered no part of
+		}
+	}
 	judged := x.judge(found, wt.Cwd)
 	suggestions := []any{}
 	for i, s := range found {
 		entry := pyjson.New("title", s.Title, "body", s.Body, "class", s.Kind)
+		if s.Salvages > 0 {
+			entry.Set("salvages", s.Salvages)
+		}
 		if j := judged[i+1]; j != nil {
-			entry.Set("judge", pyjson.New("approve", j.Approve, "why", j.Why))
+			entry.Set("judge", pyjson.New("approve", j.Approve, "why", j.Why, "salvage", j.Salvage))
 		}
 		suggestions = append(suggestions, entry)
 	}
 	x.Result.Set("status", "suggested")
 	x.Result.Set("reason", fmt.Sprintf("%d suggestion(s)", len(found)))
 	x.Result.Set("suggestions", suggestions)
+}
+
+// salvageOf is the part of suggestion `number` the judge named worth building alone, as the plan offered it to
+// the survey (`declined.Salvages`), or "".
+func (x *Worker) salvageOf(number int) string {
+	if number <= 0 {
+		return ""
+	}
+	return pyjson.Obj(x.Plan.Get("salvages")).Str(strconv.Itoa(number))
 }
 
 // JudgeAttempts is how many fresh judge calls a run makes for the suggestions still unanswered: the first for
@@ -152,7 +175,7 @@ func (x *Worker) rejudge(cwd string) {
 	for i, l := range leftovers {
 		entry := pyjson.New("number", l.Int("number"))
 		if j := judged[i+1]; j != nil {
-			entry.Set("judge", pyjson.New("approve", j.Approve, "why", j.Why))
+			entry.Set("judge", pyjson.New("approve", j.Approve, "why", j.Why, "salvage", j.Salvage))
 		}
 		out = append(out, entry)
 	}
@@ -206,7 +229,12 @@ func (x *Worker) judgeOnce(found []*verdicts.Suggestion, cwd string, attempt int
 		if kind == "" {
 			kind = "none"
 		}
-		listed = append(listed, fmt.Sprintf("### Suggestion %d: %s\n\nClass: `%s`\n\n%s", i+1, s.Title, kind, s.Body))
+		salvages := ""
+		if part := x.salvageOf(s.Salvages); part != "" {
+			salvages = fmt.Sprintf("\n\nSalvages: #%d, whose judge named this part worth building alone: %s", s.Salvages, part)
+		}
+		listed = append(listed, fmt.Sprintf("### Suggestion %d: %s\n\nClass: `%s`%s\n\n%s", i+1, s.Title, kind,
+			salvages, s.Body))
 	}
 	decided := x.Plan.Get("decided")
 	if !pyjson.Truthy(decided) {
@@ -218,7 +246,7 @@ func (x *Worker) judgeOnce(found []*verdicts.Suggestion, cwd string, attempt int
 	}
 	prompt := x.Render("judge", pyjson.New("repo", x.Cfg.Repo, "count", len(found), "existing", existing,
 		"suggestions", prompts.Data(strings.Join(listed, "\n\n"), "The suggestions to judge"),
-		"decided", decided, "rubric", prompts.Fragment(x.Templates["rubric"])))
+		"decided", decided, "why_chars", verdicts.WhyAsk, "rubric", prompts.Fragment(x.Templates["rubric"])))
 	if err := herr.Try(func() {
 		result := x.Call("judge", prompt, cwd, true, "judge the survey's suggestions", false)
 		switch {

@@ -1,4 +1,4 @@
-<!-- version: 9 -->
+<!-- version: 10 -->
 # Suggest improvements to JackiOh
 
 A lane of the night bot of `$repo` has had nothing it could start for a while. Your job is to propose up to $count
@@ -59,9 +59,21 @@ you read stays in your context and is read again on each turn after. So:
 
 $existing
 
+## Parts worth building alone
+
+When the judge rejected a suggestion but named a part of it worth building alone, that part is
+below, after the suggestion it came from. Offer these first, before ideas of your own: for each,
+check it is still true on `main` and that no open issue or pull request already does it, and if so,
+suggest that part alone, with `"salvages": N` (the number of the suggestion it came from) in its
+entry, so the judge reads it as the part it named and not as the rejected suggestion argued again.
+Each is offered until one suggestion takes it up, so skip one no longer true.
+
+$salvage
+
 ## Suggestions that came to nothing
 
-Never suggest one of these again, nor the same idea reworded.
+Never suggest one of these again, nor the same idea reworded. A part listed under "Parts worth
+building alone" is the one exception.
 
 $declined
 
@@ -71,6 +83,9 @@ The very first line must be a single HTML comment carrying JSON on one line, wit
 it:
 
     <!-- suggestions: [{"title": "Patch: what it does", "class": "polish", "body": "Markdown body"}] -->
+
+Add `"salvages": N` to an entry only when it builds the part of suggestion #N listed under "Parts
+worth building alone".
 
 Each suggestion's `class` is the id of the one class below it belongs to, which sets the priority
 it opens with. Leave `class` out when none fits.
