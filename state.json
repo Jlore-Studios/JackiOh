@@ -856,9 +856,10 @@
       "started_at": "2026-12-07T17:30:40Z",
       "stop_requested": false,
       "strike_log": [
-        "`claude-4` (claude, claude-opus-5-5) rejected it: `crates/tools/comment-density.json`: At HEAD the comment density of all five units in scope is above its ceiling, so `comments_density_stays_under_eac"
+        "`claude-4` (claude, claude-opus-5-5) rejected it: `crates/tools/comment-density.json`: At HEAD the comment density of all five units in scope is above its ceiling, so `comments_density_stays_under_eac",
+        "`claude-7` (claude, claude-opus-5-5) rejected it: `crates/tools/src/patches.rs:1426`: The `ShippedEntry` blob docs now say something false: `win_rates_blob` \"none before v0.3.15\", `card_metrics_blob` "
       ],
-      "strikes": 1,
+      "strikes": 2,
       "taken_asks": [],
       "verdict_rounds": 2,
       "waiting_comment": 7479168421
