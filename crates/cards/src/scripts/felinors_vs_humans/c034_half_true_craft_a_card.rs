@@ -4,6 +4,8 @@
 //! picks riding the resume data. The last answer fuses them (`fuse_cards`, R102) into one transient
 //! definition, to the hand at (0) (R77, R352); a Spell fused with a Unit takes the first pick's type. Its
 //! 2, 3 and (0) are the engine's Discover and Fuse table, fixed (R1748003, `tests/cross/params.rs`).
+//! R5888003: Overload of the declared `mana` (§6.3, `next_turn_mana`, as Core #2 and M #51 do) as the Cast
+//! begins, before the first Discover; `script_before_5888` keeps the craft with no Overload (R767000).
 
 use jackioh_engine::effects::{chosen_options, discover_from_catalog, fuse_cards};
 use jackioh_engine::prelude::*;
@@ -56,7 +58,7 @@ fn craft(picks: &[String]) -> Vec<Effect> {
     vec![fuse_cards(json_as(json!({ "defIds": picks, "toHand": "self" })))]
 }
 
-fn half_true(discovers: usize) -> Script {
+fn half_true(discovers: usize, overload: bool) -> Script {
     let open_second: Hook = hook(|ctx| vec![discover_card(SECOND, &with_answer(ctx))]);
     let open_third: Hook = hook(|ctx| vec![discover_card(THIRD, &with_answer(ctx))]);
     let fuse_them: Hook = hook(|ctx| craft(&with_answer(ctx)));
@@ -71,7 +73,14 @@ fn half_true(discovers: usize) -> Script {
     }
 
     Script {
-        cry: Some(hook(|_ctx| vec![discover_card(FIRST, &[])])),
+        cry: Some(hook(move |ctx| {
+            let mut effects = Vec::new();
+            if overload {
+                effects.push(next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") }))));
+            }
+            effects.push(discover_card(FIRST, &[]));
+            effects
+        })),
         resume,
         ..Script::default()
     }
@@ -79,8 +88,16 @@ fn half_true(discovers: usize) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: half_true(DISCOVERS),
-        radiant: half_true(RADIANT_DISCOVERS),
+        base: half_true(DISCOVERS, true),
+        radiant: half_true(RADIANT_DISCOVERS, true),
+    }
+}
+
+/// R767000: before #5888 it had no Overload (R5888003); `KEPT_SCRIPTS` folds those replays under it.
+pub fn script_before_5888() -> CardScripts {
+    CardScripts {
+        base: half_true(DISCOVERS, false),
+        radiant: half_true(RADIANT_DISCOVERS, false),
     }
 }
 
@@ -93,6 +110,7 @@ mod tests {
     use crate::scenario;
 
     const SPARE: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
+    const OVERLOAD: i32 = 2;
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -140,9 +158,22 @@ mod tests {
         )
     }
 
+    /// R5888003: the mana its caster is short at their next refresh.
+    fn overloaded(s: &mut Scenario) -> i32 {
+        crate::next_turn_of(s, P1);
+        let mana = &s.state().players[P1].mana;
+        mana.max - mana.current
+    }
+
+    /// R5888003: Overload (2) on both faces; the kept script none.
     #[test]
-    fn declares_no_numbers() {
-        assert!(crate::card_def(ID).params.is_none());
+    fn r5888003_it_overloads_2_on_both_faces_and_the_kept_script_none() {
+        for radiant in [false, true] {
+            let (mut s, _) = crafted(radiant);
+            assert_eq!(overloaded(&mut s), OVERLOAD, "Radiant {radiant}");
+            let (mut kept, _) = crate::under_kept(ID, super::script_before_5888(), || crafted(radiant));
+            assert_eq!(overloaded(&mut kept), 0, "kept, Radiant {radiant}");
+        }
     }
 
     mod base {

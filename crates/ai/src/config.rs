@@ -1213,6 +1213,13 @@ pub const AI_HELD_WHILE_DOOMED: &[&str] = &["classicplus-018"];
 /// alone it neither attacks nor draws an attack (`candidates::hold_unsupported`).
 pub const AI_HELD_UNSUPPORTED: &[&str] = &["felinorsvshumans-037"];
 
+/// R5888008: the Tradable cards the AI counts dead in hand (`evaluate::dead_in_hand`), so it tries their Trade
+/// before its plays and holds them at `dead_tradable_discount` off, unless a card of its own hand or field
+/// would vanilla a Unit or make one of its Units attack (`candidates::frees_held`) (issue #5888): Felinors vs
+/// Humans #37 Old Grum, summoning sick until it is Reborn, which without such a card neither attacks nor
+/// draws an attack.
+pub const AI_TRADED_UNFREED: &[&str] = &["felinorsvshumans-037"];
+
 /// R4783041: the card a Feng Shui's Activate adds to its controller's hand, Meditative #39.1 Auspicious Rock
 /// (水), Radiant on the Radiant face. While a Feng Shui of the seat's own acts, the one its next turn's
 /// Activate adds is a card its next play may be (`evaluate::feng_shui_outlook`), and a play that leaves an

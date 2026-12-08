@@ -1,6 +1,6 @@
 //! SPEC §8.1 #3 Right-house defender.
 //! Its keywords are printed and applied by the layers (§10.4), Can't Defend (R2657000) keeping its Taunt
-//! in Attack Position. The Radiant Death (§8) fires on both deaths of a Reborn unit (§4.5, R8), the
+//! in Attack Position, and since #5888 Can't attack: a wall that never swings. The Radiant Death (§8) fires on both deaths of a Reborn unit (§4.5, R8), the
 //! reborn body staying Radiant (R78); each summon is a base face, so the chain ends. Its zone is held for
 //! the Reborn return, so R64's leftmost free zone is beside it.
 
@@ -57,6 +57,23 @@ mod tests {
                 Some(ally) => s.expect_refused_with(|s| s.attack(attacker.as_str(), ally), "Taunt"),
                 None => s.expect_refused_with(|s| s.attack(attacker.as_str(), "core-008"), "Taunt"),
             };
+        }
+
+        /// #5888: both faces print Can't attack, so no attack is declared with it.
+        #[test]
+        fn s6_1_both_faces_can_t_attack() {
+            for radiant in [false, true] {
+                let mut s = scenario(json!({
+                    "turn": 3,
+                    "p1": { "field": [{ "def": "core-003", "radiant": radiant }] },
+                    "p2": { "field": ["core-008"] }
+                }));
+                let defender = s.unit(PlayerId::P1, 1).expect("the defender");
+                assert!(keywords_of(s.state(), &defender).contains(&Keyword::CantAttack));
+                s.expect_refused(|s| s.attack(&defender, "hero"));
+                let target = foe(&s, 1);
+                s.expect_refused(|s| s.attack(&defender, target.as_str()));
+            }
         }
 
         #[test]

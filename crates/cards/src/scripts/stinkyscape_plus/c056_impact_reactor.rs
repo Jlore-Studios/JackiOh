@@ -1,7 +1,9 @@
 //! SPEC §8.12 S+ #56 Impact Reactor (R3546000, R3556000, R4783020; R62, R1420, R1848004, R3548004, R3556006, R767000, §6.3).
 //! GIGA is catalog data (R3546000). The Cry Overloads its controller by `mana` (§6.3, R1848004,
 //! R4783020): a `next_turn_mana` of minus `mana` at their next refresh, nothing the turn after. It is
-//! Dormant `dormant` turns (R3556000); awake, its `infinite_mana` flag spends no mana (R3548004).
+//! Dormant `dormant` turns (R3556000); awake, its `infinite_mana` flag spends no mana (R3548004), and
+//! (R5888005) `when_this_awakens` (R1839002) its controller draws `draw`, the infinite mana starting with it.
+//! `script_before_5888` (R767000) kept: no draw on waking.
 //! `script_v0_6_13h` (R767000) kept: the Cry queued two stacking losses (R3556006), minus `mana` at the
 //! next refresh and a `delay` of minus `mana2` at their next turn start, unwatched, so it stood if the
 //! Reactor left.
@@ -21,7 +23,7 @@ fn stored(ctx: &EffectContext<'_>, key: &str) -> Option<i32> {
         .and_then(|value| i32::try_from(value).ok())
 }
 
-fn impact_reactor(through_v0_6_13h: bool) -> Script {
+fn impact_reactor(through_v0_6_13h: bool, draws_on_waking: bool) -> Script {
     let mut script = Script {
         static_flags: Some(StaticFlags {
             slumber: Some(SlumberText {
@@ -35,6 +37,14 @@ fn impact_reactor(through_v0_6_13h: bool) -> Script {
         cry: Some(hook(|ctx| {
             vec![next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") })))]
         })),
+        // R5888005: "When this awakens: Gain infinite mana and draw {draw}", the flag being the mana.
+        triggers: if draws_on_waking {
+            vec![when_this_awakens("awakens", |ctx, _event| {
+                vec![draw(json_as(json!({ "count": param(&*ctx, "draw") })))]
+            })]
+        } else {
+            vec![]
+        },
         ..Script::default()
     };
     if !through_v0_6_13h {
@@ -70,16 +80,24 @@ fn impact_reactor(through_v0_6_13h: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: impact_reactor(false),
-        radiant: impact_reactor(false),
+        base: impact_reactor(false, true),
+        radiant: impact_reactor(false, true),
+    }
+}
+
+/// R767000: before #5888, no draw on waking (R5888005).
+pub fn script_before_5888() -> CardScripts {
+    CardScripts {
+        base: impact_reactor(false, false),
+        radiant: impact_reactor(false, false),
     }
 }
 
 /// R767000: through v0.6.13h, with the Cry's second loss, `mana2`, the turn after (R3556006).
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
-        base: impact_reactor(true),
-        radiant: impact_reactor(true),
+        base: impact_reactor(true, false),
+        radiant: impact_reactor(true, false),
     }
 }
 
@@ -131,8 +149,37 @@ mod tests {
         (next, max - current)
     }
 
+    /// R5888005: the cards its waking draws: the hand on the turn it wakes, less the turn before's and the
+    /// turn's own draw.
+    fn drawn_on_waking(s: &mut Scenario) -> usize {
+        next_turn_of(s, P1);
+        let id = s.card(ID).id.clone();
+        assert_eq!(slumber_turns_of(s.card(id.as_str())), Some(1), "still Dormant");
+        let before = s.pile(P1, "hand").len();
+        next_turn_of(s, P1);
+        assert_eq!(slumber_turns_of(s.card(id.as_str())), None, "awake");
+        s.pile(P1, "hand").len() - before - 1
+    }
+
+    #[test]
+    fn r5888005_kept_script_draws_nothing_on_waking() {
+        for radiant in [false, true] {
+            crate::under_kept(ID, script_before_5888(), || {
+                let mut s = reactor_board("s56-kept-5888", radiant);
+                assert_eq!(drawn_on_waking(&mut s), 0, "Radiant {radiant}");
+            });
+        }
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r5888005_when_it_awakens_it_draws_2() {
+            let mut s = reactor_board("s56-draw", false);
+            assert_eq!(drawn_on_waking(&mut s), 2);
+            assert_eq!(s.view(P1).you.infinite_mana, Some(true), "and the mana is infinite");
+        }
 
         #[test]
         fn r3546000_it_is_giga() {
@@ -175,6 +222,12 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r5888005_when_it_awakens_radiant_draws_4() {
+            let mut s = reactor_board("s56-draw-radiant", true);
+            assert_eq!(drawn_on_waking(&mut s), 4);
+        }
 
         #[test]
         fn r4783020_radiant_overloads_1_next_turn_and_nothing_the_turn_after() {

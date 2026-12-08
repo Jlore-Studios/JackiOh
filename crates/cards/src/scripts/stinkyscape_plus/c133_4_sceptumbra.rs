@@ -99,10 +99,11 @@ mod tests {
         }
     }
 
+    /// R3565003: Scepter's Armor, 3 and 6 since #5888.
     #[test]
     fn armor_is_printed() {
-        assert_eq!(on_field(false, json!([])).stats(ID).armor, 4);
-        assert_eq!(on_field(true, json!([])).stats(ID).armor, 8);
+        assert_eq!(on_field(false, json!([])).stats(ID).armor, 3);
+        assert_eq!(on_field(true, json!([])).stats(ID).armor, 6);
     }
 
     /// The base face's hit meets the Armor (Pierce is Radiant's alone); both burn.

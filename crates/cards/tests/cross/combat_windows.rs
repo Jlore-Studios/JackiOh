@@ -16,6 +16,8 @@ use super::{fixture, register_fixture_script};
 const TIMMY: &str = "core-011";
 const SPECIESIST: &str = "core-002";
 const RIGHT_HOUSE: &str = "core-003";
+/// A Reborn attacker: #5888 gave Core #3 Right-house defender "Can't attack".
+const REBORN_ATTACKER: &str = "stand-in (1) 1/1 Reborn";
 const SCARAB: &str = "core-007";
 const GARY: &str = "core-004";
 const BIG_D: &str = "core-001";
@@ -744,12 +746,12 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
     fn r220_r174_r83_r113_r5710000_an_attacker_the_windows_trap_killed_after_a_question_does_not_attack_with_its_reborn_body()
      {
         let mut s = setup(json!({
-            "p1": { "field": [RIGHT_HOUSE], "hand": [RENO] },
+            "p1": { "field": [REBORN_ATTACKER], "hand": [RENO] },
             "p2": { "hand": [RENO] },
         }));
         asking_window_trap(&mut s, "edge-r6-l7-window-kill", "destroy");
         set_trap(&mut s, "edge-r6-l7-window-kill", PlayerId::P2, 1);
-        let defender = must(s.unit("p1", 1), "p1's Right-house defender");
+        let defender = must(s.unit("p1", 1), "p1's Reborn attacker");
 
         s.attack(&defender, "hero");
         assert!(s.state().pending.is_none(), "drawn inside the attack (R5710000)");

@@ -35,8 +35,10 @@ mod tests {
     const FODDER: &str = "stand-in (0) 1/1";
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
-    const ATTACK: [i32; 2] = [8, 16];
-    const HEALTH: [i32; 2] = [5, 10];
+    /// #5888: 7/3 and 14/6, Armor 3 and 6.
+    const ATTACK: [i32; 2] = [7, 14];
+    const HEALTH: [i32; 2] = [3, 6];
+    const ARMOR: [i32; 2] = [3, 6];
 
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s113", json!({ "field": [{ "def": ID, "radiant": radiant }] }), json!({ "field": enemies }))
@@ -90,8 +92,8 @@ mod tests {
 
     #[test]
     fn armor_is_printed() {
-        assert_eq!(on_field(false, json!([])).stats(ID).armor, 4);
-        assert_eq!(on_field(true, json!([])).stats(ID).armor, 8);
+        assert_eq!(on_field(false, json!([])).stats(ID).armor, ARMOR[0]);
+        assert_eq!(on_field(true, json!([])).stats(ID).armor, ARMOR[1]);
     }
 
     /// Armor takes its hit, and its damage Burns.
