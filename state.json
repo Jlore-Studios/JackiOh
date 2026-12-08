@@ -9343,7 +9343,7 @@
       "queued_at": "2026-12-08T11:20:42Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "pending:88861174-1796728872",
+      "run_id": "48049006488",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
