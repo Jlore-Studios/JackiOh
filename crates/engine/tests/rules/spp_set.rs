@@ -77,9 +77,12 @@ mod r5680000_r5677000_the_set_held_then_shipped {
         assert_eq!(parsed, SPP);
     }
 
+    /// The Vainglorious Sovereigns' row follows it now; the catalog order holds no single-player set.
     #[test]
-    fn r5680000_its_row_ends_the_table_and_it_follows_felinors_vs_humans_in_the_catalog_order() {
-        assert_eq!(SET_TABLE.last().map(|row| row.set), Some(SPP));
+    fn r5680000_r6063100_its_row_follows_felinors_vs_humans_and_it_ends_the_catalog_order() {
+        let row = |set: SetName| SET_TABLE.iter().position(|listed| listed.set == set);
+        assert_eq!(row(SPP), row(SetName::FelinorsVsHumans).map(|place| place + 1));
+        assert_eq!(row(SetName::VaingloriousSovereigns), row(SPP).map(|place| place + 1));
         let at = |set: SetName| CATALOG_SETS.iter().position(|listed| *listed == set);
         assert_eq!(at(SPP), at(SetName::FelinorsVsHumans).map(|place| place + 1));
         assert_eq!(CATALOG_SETS.last(), Some(&SPP));
