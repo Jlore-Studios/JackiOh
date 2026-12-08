@@ -58,8 +58,7 @@ fn credits(state: &mut GameState, player: PlayerId, amount: i32) -> Vec<GameEven
 /// work runs.
 fn start_turn_of(state: &mut GameState, player: PlayerId) {
     state.active = player;
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         jackioh_engine::turn::start_turn(&mut sink, player);
@@ -768,7 +767,6 @@ fn in_range(price: ResourcePrice, credits: i32) -> bool {
     (price.sell_min..=price.sell_max).contains(&credits)
 }
 
-/// `player`'s hand ids, in order.
 fn hand_ids_of(state: &GameState, player: PlayerId) -> Vec<String> {
     state.players[player]
         .hand

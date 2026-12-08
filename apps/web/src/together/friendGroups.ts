@@ -5,6 +5,7 @@
 // Challenge and Watch that is not allowed.
 
 import { t } from "../i18n/i18n.ts";
+import { foldForSearch } from "../i18n/searchFold.ts";
 import type { Friend } from "../net/social.ts";
 
 /** The groups the friends are listed in, in this order; the requests come before them (`FriendList.tsx`). */
@@ -21,11 +22,11 @@ export function groupOf(friend: Friend): FriendGroupId {
 /**
  * The friends in their three groups, always all three in `FRIEND_GROUP_ORDER` (a group with no friend is
  * empty), the server's order kept within each. `query` keeps the friends whose name holds it, ignoring
- * case and the spaces around it.
+ * the spaces around it and, through `foldForSearch` (issue #5856), case, accents and the apostrophe's style.
  */
 export function groupFriends(friends: readonly Friend[], query: string): FriendGroup[] {
-  const wanted = query.trim().toLowerCase();
-  const kept = wanted === "" ? friends : friends.filter((friend) => friend.username.toLowerCase().includes(wanted));
+  const wanted = foldForSearch(query.trim());
+  const kept = wanted === "" ? friends : friends.filter((friend) => foldForSearch(friend.username).includes(wanted));
   return FRIEND_GROUP_ORDER.map((id) => ({ id, friends: kept.filter((friend) => groupOf(friend) === id) }));
 }
 

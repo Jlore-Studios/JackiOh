@@ -236,18 +236,12 @@ fn opponent_library_count(state: &GameState) -> i32 {
 }
 
 fn drawn_by(events: &[GameEvent], player: PlayerId) -> Vec<(String, String)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Drawn {
-                player: who,
-                instance_id,
-                def_id,
-                ..
-            } if *who == player => Some((instance_id.clone(), def_id.clone())),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Drawn { player: who, instance_id, def_id, .. } if *who == player => {
+            (instance_id.clone(), def_id.clone())
+        },
+    )
 }
 
 mod r635_cast_on_draw_cards_sit_out_the_deal_and_are_shuffled_in_after_the_mulligan {
@@ -430,13 +424,7 @@ mod r748_a_hand_the_other_cards_cannot_fill_takes_cast_on_draw_cards_cast_at_the
     use super::*;
 
     fn played_in(events: &[GameEvent]) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardPlayed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::CardPlayed { instance_id, .. } => instance_id.clone())
     }
 
     #[test]
