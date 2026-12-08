@@ -1,7 +1,7 @@
 // Online-game follow (§9.5, R765); `/api/auth/me` decides it (rule 7; R259). Queue follow is per-tab
 // storage; a storage failure means no follow, never a failed queue.
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import {
   LIVE_GAME_POLL_SECONDS,
@@ -65,7 +65,9 @@ export function useLiveGame(account: Account, read: (token: string) => Promise<M
   /** Pair a re-read with its account read so a fresh account read wins. */
   const [polled, setPolled] = useState<{ after: MeResponse; game: LiveGame | null } | null>(null);
   const reader = useRef(read);
-  reader.current = read;
+  useLayoutEffect(() => {
+    reader.current = read;
+  }, [read]);
 
   const game = me === null ? null : polled !== null && polled.after === me ? polled.game : bannerGameOf(me);
   const watched = game?.path ?? null;
@@ -185,7 +187,9 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
   const queued = useQueued();
   const [found, setFound] = useState<LiveGame | null>(null);
   const reader = useRef(read);
-  reader.current = read;
+  useLayoutEffect(() => {
+    reader.current = read;
+  }, [read]);
   const watching = queued !== null && path !== paths.play && found === null;
   /** R897000 */
   const endedReads = useRef(0);

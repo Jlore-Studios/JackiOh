@@ -13,11 +13,7 @@ use crate::support::deps::{TestAppOptions, call, test_app_with};
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 
 fn with_commit(db: Option<Db>) -> TestAppOptions {
-    TestAppOptions {
-        env: vec![("DEPLOYED_COMMIT".into(), COMMIT.into())],
-        db,
-        ..TestAppOptions::default()
-    }
+    TestAppOptions { env: vec![("DEPLOYED_COMMIT".into(), COMMIT.into())], db, ..TestAppOptions::default() }
 }
 
 /// A Postgres pool that can never answer: its address held no listener from the moment the port
@@ -41,15 +37,9 @@ async fn healthz_answers_200_with_the_catalog_version_and_the_deployed_commit() 
     let (status, headers, body) = call(&app, "GET", "/healthz", None, Value::Null).await;
     assert_eq!(status, 200);
     assert_eq!(body["status"], Value::String("ok".to_string()));
+    assert_eq!(body["version"], Value::String(jackioh_cards::catalog_version().to_string()));
     assert_eq!(
-        body["version"],
-        Value::String(jackioh_cards::catalog_version().to_string())
-    );
-    assert_eq!(
-        headers
-            .get(DEPLOYED_COMMIT_HEADER)
-            .and_then(|value| value.to_str().ok())
-            .unwrap_or_default(),
+        headers.get(DEPLOYED_COMMIT_HEADER).and_then(|value| value.to_str().ok()).unwrap_or_default(),
         COMMIT
     );
 }
@@ -67,15 +57,9 @@ async fn readyz_answers_200_once_the_store_answers() {
     let (status, headers, body) = call(&app, "GET", "/readyz", None, Value::Null).await;
     assert_eq!(status, 200);
     assert_eq!(body["status"], Value::String("ok".to_string()));
+    assert_eq!(body["version"], Value::String(jackioh_cards::catalog_version().to_string()));
     assert_eq!(
-        body["version"],
-        Value::String(jackioh_cards::catalog_version().to_string())
-    );
-    assert_eq!(
-        headers
-            .get(DEPLOYED_COMMIT_HEADER)
-            .and_then(|value| value.to_str().ok())
-            .unwrap_or_default(),
+        headers.get(DEPLOYED_COMMIT_HEADER).and_then(|value| value.to_str().ok()).unwrap_or_default(),
         COMMIT
     );
 }
