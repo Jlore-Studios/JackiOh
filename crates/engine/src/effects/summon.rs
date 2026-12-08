@@ -359,9 +359,7 @@ pub(crate) fn summon_lands(state: &GameState, player: PlayerId, card: &CardInsta
     })
 }
 
-/// R5663001: whether a fresh `def_id` summoned for `player` with no lane finds its whole fit on `half`'s side
-/// (R3554003): a GIGA's four zones (R3546000), a Flexible Unit's backrow too (R2248000). Read before
-/// anything moves, so a caller that would clear the way judges it on a board with that way cleared.
+/// R5663001: whether a laneless fresh `def_id` finds its whole fit (a GIGA's four zones) on `half`'s side.
 pub(crate) fn fresh_lands(
     state: &GameState,
     player: PlayerId,

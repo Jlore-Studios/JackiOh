@@ -827,7 +827,7 @@ pub struct FuseBoardIntoArgs {
 /// R3569002 (S+ Supernova): "Fuse all Units in the board into an Alnilam": each reachable Unit, both sides,
 /// leaves as an ingredient (R77, R86: no Death) of a fresh `defId` summoned for the caster; Dormant,
 /// Immutable and Spell-immune ones stay (R1839000, R781001, E35). No Units: summoned alone; no room even
-/// then, the fresh card's whole fit read with the ingredients gone (R5663001): nothing. `fuse` keeps the kept card whatever its immunities (R77). Slashed, the room is on the
+/// then (R5663001): nothing. `fuse` keeps the kept card whatever its immunities (R77). Slashed, the room is on the
 /// Spell's half (R4318001).
 pub fn fuse_board_into(args: FuseBoardIntoArgs) -> Effect {
     Effect::new("fuseBoardInto", move |ctx| {
@@ -845,9 +845,7 @@ pub fn fuse_board_into(args: FuseBoardIntoArgs) -> Effect {
                 .collect();
             ingredients.extend(units);
         }
-        // A zone on `summon_fresh`'s half (R4318001, R3554003), free or freed by the ingredients that leave,
-        // that takes the fresh card whole: a GIGA's four (R5663001). Judged on a copy with them gone, so with
-        // no room nothing leaves.
+        // R4318001, R5663001: room for the whole fresh card, judged with the ingredients gone, or nothing leaves.
         let half = super::summon::summoner_half(ctx);
         let mut cleared = ctx.state.clone();
         for card in &ingredients {
