@@ -10634,6 +10634,14 @@
           "muse": "medium"
         }
       }
+    },
+    "5972": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-08T09:33:34Z",
+      "issue": 5970,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
