@@ -6212,6 +6212,15 @@
       "failures": 0,
       "feedback_since": "2026-12-08T21:14:37Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-08T22:16:58Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- Trim landed in 9204901cc3 (47 files, comments-only). Head c75200e825 (main merged): apps/web 4179384/26180739 = 159,637 ppm < ceiling 160,415;\n  `cargo test -p jackioh-tools --test acceptance comments_` passes.\n- Runs 2 and 3 were each handed CI run 48085617645 again. It shows the PRE-trim counts 4230205/26232097, unchanged\n  across 14:56, 17:05 and 19:56 although main was merged twice in between, so it is a re-run of the old merge-group SHA,\n  not a run of this head. Reported ci_local: passed, no change. A person may need to start a fresh CI run (not a re-run of 48085617645).\n## Log\n- run 1: 4 subagents trimmed ~50.9 KB of comments; all checks green.\n- run 2: re-ran acceptance comments_ on c2df084570: 2 passed; nothing changed.\n- run 3: re-ran on c75200e825: 2 passed (159,637 ppm); nothing changed.\n",
+        "provider": "claude-1",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"git log --oneline -1; git status --porcelain | head -3; cargo test -p jackioh-tools --test acceptance comments_ 2>&1 | grep -E \\\"^test |result\\\"; cargo jackioh comments report 2>&1 | gre\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\n- Trim landed in 9204901cc3 (47 files, comments-only). Head c75200e825 (main merged): apps/web 4179384/26180739 = 159,637 ppm < ceiling 160,415;\\n \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: card intros with a distinct idiom per theme instead of one shared fanfare\", \"ci_local\": \"passed\"} --> The failing check passes on the current head (`c75200e825`), so I changed nothing. The CI log in this request is from an old commit, not from this head\u2026"
+      },
       "interruptions": 0,
       "issue": 5825,
       "kind": "revise",
