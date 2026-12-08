@@ -9971,9 +9971,11 @@
         "by": "`muse` (medium)",
         "sha": "23a9a9f1dce15528cc1c98a93cf3ab767cf0322e"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T05:42:00Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-08T06:32:06Z",
         "family": "muse",
@@ -9983,6 +9985,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: crates/wasm README and SURFACE name the seven bindings the web wrapper leaves out\"} -->\n- Two paragraphs of Markdown, no code changed. Both docs now say `apps/web/src/wasm/index.ts` holds one typed function for each binding the client calls, and both name `find_instance`, `run_fight_report`, `series`, `loadout`, `ranked`, `bot_decide` and `economy` as bound with no wrapper, each with a \u2026\n- How I tested it (commands I ran, what they printed):\n- - `comm -13 /tmp/web.txt /tmp/rs.txt` prints exactly `bot_decide economy find_instance loadout ranked run_fight_report series` (74 bindings, 67 wrapped); `comm -23` prints nothing, so the docs list exactly the unwrapped set.\n- - `grep -rn \"one typed function per binding\" crates/wasm/README.md docs/v0.3.0/SURFACE.md` prints nothing (exit 1).\n- - `cargo test -p jackioh-wasm --test export_parity`: 4 passed, 0 failed.\n- - `cargo jackioh spec check` and `cargo fmt --check`: both pass.\n- - `git status --porcelain` shows only `crates/wasm/README.md` and `docs/v0.3.0/SURFACE.md`.\n- Decisions the issue did not settle, with the alternative rejected: the why-bound clauses are copied from the code comments (engine read helper; run report via the practice machine behind `host` so only `assault_fight_report` is wrapped; the five shared-rules calls the server makes natively, kept bo\u2026\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: crates/wasm README and SURFACE name the seven bindings the web wrapper leaves out\"} -->\n- Pending checks now observed green: `cargo jackioh spec check` passes (3110 rulings, 7350 proofs, 85507 citations, 36704 links: ok) and `cargo fmt --check` passes. Everything from the prior report stands: only [crates/wasm/README.md](/home/runner/work/_temp/work/item-5919/crates/wasm/README.md) and \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5919 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5919/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 5919,
       "kind": "review",
       "live": "reviewing",
