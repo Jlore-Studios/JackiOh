@@ -37,7 +37,7 @@
   background: color-mix(in srgb, var(--pal-parchment) 5%, transparent);
   color: inherit;
   font: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-glove-point, pointer);
 }
 
 .shop-tile__name {

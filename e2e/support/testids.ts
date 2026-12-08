@@ -482,14 +482,11 @@ export const SHOP_DETAIL = "shop-detail";
 export const SHOP_DETAIL_OBJECT = "shop-detail-object";
 export const SHOP_DETAIL_ODDS = "shop-detail-odds";
 export const SHOP_QTY = "shop-qty";
-export const SHOP_QTY_DEC = "shop-qty-dec";
-export const SHOP_QTY_INC = "shop-qty-inc";
 export const SHOP_TOTAL = "shop-total";
 export const SHOP_ASK = "shop-ask";
 export const SHOP_CONFIRM = "shop-confirm";
 export const SHOP_CANCEL = "shop-cancel";
 export const SHOP_BOUGHT = "shop-bought";
-export const SHOP_OPEN_NOW = "shop-open-now";
 export const SHOP_KEEP_SHOPPING = "shop-keep-shopping";
 
 export function shopTileId(pack: string): string {
@@ -502,10 +499,6 @@ export function shopPriceId(pack: string): string {
 
 export function shopHeldId(pack: string): string {
   return `shop-held-${pack}`;
-}
-
-export function shopQuickId(count: number): string {
-  return `shop-quick-${count}`;
 }
 
 /** #5818: the storefront frame, and one category tab each, mirroring the web's `storefrontNavTestid`. */

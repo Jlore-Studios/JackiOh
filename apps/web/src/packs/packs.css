@@ -426,16 +426,28 @@
   outline-offset: var(--space-1);
 }
 
-/* The stack's depth: one offset shadow growing with `--tray-depth` (packs.ts' PACK_TRAY_DEPTH_MAX
-   bounds it), the count label saying the rest. */
+/* The stack's depth: one offset card behind the pack, further out as `--tray-depth` grows (packs.ts'
+   PACK_TRAY_DEPTH_MAX bounds it), the count label saying the rest. The pack is positioned too, so it
+   paints over the card in tree order with no layer of its own. */
 .packs-tray__layers {
+  position: relative;
   display: block;
-  box-shadow:
-    calc(var(--tray-depth, 0) * 3px) calc(var(--tray-depth, 0) * 3px) 0 0
-    color-mix(in srgb, currentColor 35%, transparent);
   transition:
     transform var(--motion-fast) var(--ease-out),
     opacity var(--motion-fast) var(--ease-out);
+}
+
+.packs-tray__layers::before {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, currentColor 35%, transparent);
+  content: "";
+  transform: translate(calc(var(--tray-depth, 0) * 3px), calc(var(--tray-depth, 0) * 3px));
+}
+
+.packs-tray__layers > * {
+  position: relative;
 }
 
 .packs-tray__stack:hover .packs-tray__layers,
