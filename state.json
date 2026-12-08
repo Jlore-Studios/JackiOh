@@ -10529,15 +10529,8 @@
       }
     },
     "5969": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48028174540",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-6",
-        "since": "2026-12-08T09:29:13Z",
-        "until": "2026-12-08T09:59:13Z"
-      },
       "difficulty_by": {
         "at": "2026-12-08T09:29:04Z",
         "difficulty": "medium",
@@ -10556,10 +10549,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5969/docs/bot-calibration.md\"}\n- Grep: {\"pattern\": \"BOT_CALIBRATION_GENERATION|SKILL_ELO_ANCHOR|SKILL_ELO_TABLE\", \"path\": \"/home/runner/work/_temp/work/item-5969\", \"glob\": \"*.{rs,ts,md,json}\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5969/crates/shared/src/config.rs\", \"offset\": 495, \"limit\": 50}\n- Bash: {\"command\": \"cat crates/ai/generation.json; ls training/history | tail -5; grep -l vsParent training/history/*.jsonl | tail -3; nproc; ls target/release 2>/dev/null | head -3; cat spec/rulings/R49210\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5969/crates/server/src/cli/bot_calibrate.rs\", \"offset\": 320, \"limit\": 80}\n- Grep: {\"pattern\": \"BOT_CALIBRATION_GENERATION|bot-calibration:gen|generation 13\", \"path\": \"/home/runner/work/_temp/work/item-5969/crates\", \"glob\": \"*.rs\", \"output_mode\": \"count\"}\n- Bash: {\"command\": \"grep -n \\\"calibrat\\\" crates/server/README.md | head -20; grep -rn \\\"BOT_CALIBRATION_GENERATION\\\\|calibration.md\\\" crates/tools/tests/acceptance.rs scripts/ci-scope.sh 2>/dev/null | head;\u2026\n- Bash: {\"command\": \"grep -n \\\"BOT_CALIBRATION_GENERATION\\\" crates/wasm/core/src/constants.rs crates/server/src/config.rs; grep -rn \\\"BOT_CALIBRATION_GENERATION\\\" apps/web/src --include=*.ts -l | head; sed -\u2026\n- Bash: {\"command\": \"grep -rIl \\\"botCalibrationGeneration\\\\|BOT_CALIBRATION_GENERATION\\\" --exclude-dir=target --exclude-dir=node_modules --exclude-dir=.git . | head -20\"}\n- Bash: {\"command\": \"grep -rn \\\"1517\\\\|1576\\\\|1666\\\\|1716\\\" crates apps/web/src e2e --include=*.rs --include=*.ts --include=*.tsx -l 2>/dev/null | grep -v node_modules | head; cat > .bot-plan.md <<'EOF'\\nDra\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No rule 1\u20135 line holds: no engine or AI code changes, one crate constant, maybe five rows, and one doc section; the work is a long run, not a design change.\"} --> ## Goal Measure the five ladder-bot strengths again on today's AI (generation 14) with `bot-c\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-08T09:19:07Z",
       "owner_why": "it plans it",
@@ -10572,9 +10564,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-08T09:12:59Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48028174540",
+      "run_id": "pending:27e5c287-1796722334",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T09:19:07Z",
+      "started_at": "2026-12-08T09:32:48Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -10688,9 +10680,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T09:32:01Z",
+    "at": "2026-12-08T09:32:48Z",
     "url": "",
-    "what": "revise #5957 on claude-8"
+    "what": "build #5969 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-08T09:10:39Z",
