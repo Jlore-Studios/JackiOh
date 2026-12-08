@@ -10362,6 +10362,7 @@
       "planned_at": "2026-12-08T09:30:40Z",
       "planned_by": "`muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-2",
+      "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
       "provider": "muse-2",
       "queued_at": "2026-12-08T08:59:17Z",
