@@ -1,9 +1,7 @@
-// Audible final-30-second cues for the viewer's own turn and prompt clocks and shared mulligan countdown (R439, R506, R4562000, R268),
-// from the server clock only (R79;
-// CLAUDE.md rule 7), for the viewer's running turn after audio unlock (§10.11 Autoplay). Each second is
-// scheduled once ahead of repainting; beats late beyond CLOCK_ALARM_LATE_MS are skipped; a clock moving
-// up resets. A hidden tab repaints at most once a second, so a hidden reading schedules a full
-// CLOCK_ALARM_BEAT_MS ahead (R506); the beats are timed on the AudioContext clock, which is not throttled.
+// The last-30-second cues of the viewer's turn, prompt and mulligan clocks (R439, R506, R4562000, R268),
+// from the server clock only (R79; rule 7), after unlock (§10.11 Autoplay). Each second is scheduled once;
+// beats later than CLOCK_ALARM_LATE_MS are skipped; a clock moving up resets. A hidden tab repaints at most
+// once a second, so it schedules CLOCK_ALARM_BEAT_MS ahead (R506) on the unthrottled AudioContext clock.
 
 import {
   CLOCK_ALARM_BEAT_MS,
@@ -40,10 +38,7 @@ export type ClockAlarmBeat = {
 const FROM_SECONDS = CLOCK_ALARM_FROM_MS / CLOCK_ALARM_BEAT_MS;
 const SHARP_SECONDS = CLOCK_ALARM_SHARP_FROM_MS / CLOCK_ALARM_BEAT_MS;
 
-/**
- * The sound for the moment the clock reaches `second` seconds left: the heartbeat, or in the last
- * ten seconds a tick whose `amount` climbs from 1 (ten left) to 10 (one left).
- */
+/** The sound at `second` left: the heartbeat, or in the last ten a tick, `amount` 1 (ten left) to 10. */
 export function alarmBeatFor(second: number): Pick<ClockAlarmBeat, "id" | "params"> {
   if (second > SHARP_SECONDS) return { id: "heartbeat" };
   return { id: "clockTick", params: { amount: SHARP_SECONDS + 1 - second } };

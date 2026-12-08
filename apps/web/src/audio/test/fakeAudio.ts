@@ -1,7 +1,6 @@
-// Test helper for the audio suite (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "Tests"). It is not a test file.
-// `FakeAudio` implements only the permitted Web Audio subset (see CONTEXT_KEYS, PARAM_KEYS and
-// `createNode`), plus the engine's compressor, decoding, lifecycle, panner and convolver (R669). Every
-// object is a Proxy: unsupported or invalid Web Audio calls throw and record a violation.
+// Audio test helper (docs/polish/2-sound.md, "Tests"), not a test file. `FakeAudio` implements only the
+// permitted Web Audio subset (CONTEXT_KEYS, PARAM_KEYS, `createNode`) plus the engine's extras (R669);
+// every object is a Proxy, so an unsupported or invalid call throws and records a violation.
 
 import { vi, type Mock } from "vitest";
 
@@ -346,10 +345,7 @@ export class FakeAudio {
     return this.nodes.filter((n) => n.connections.includes(node));
   }
 
-  /**
-   * True when `from` can be heard through `to`: a path of connections leads there, where a
-   * connection into an AudioParam (an LFO into a gain, say) counts as reaching that param's node.
-   */
+  /** True when a path leads from `from` to `to`; a connection into an AudioParam reaches its node. */
   reaches(from: FakeNode, to: FakeNode): boolean {
     const seen = new Set<FakeNode>();
     const stack: FakeNode[] = [from];
@@ -816,10 +812,7 @@ export async function settle(rounds = 25): Promise<void> {
 /** Every member of `AudioEngine` a spy of its own type, so a member `AudioEngine` gains fails typecheck here. */
 export type FakeAudioEngine = { [K in keyof AudioEngine]: Mock<AudioEngine[K]> };
 
-/**
- * A stand-in for the singleton (`setAudioEngineForTests`): every member a spy, every sink call
- * accepted, the context running and none made. `overrides` replaces members.
- */
+/** A singleton stand-in: every member a spy, sink calls accepted, running, no context; `overrides` replace. */
 export function fakeAudioEngine(overrides: Partial<FakeAudioEngine> = {}): FakeAudioEngine {
   return {
     state: vi.fn<AudioEngine["state"]>(() => "running"),
