@@ -1,6 +1,5 @@
-// R631 (SPEC §10.11 "Music"): the music player, on the real engine over the strict fake Web Audio
-// context: bar-line changes, a sting's handoff, the opponent's turn mix, resume, a stopped context and
-// the engine's ducks. R1350, R1351: a card's intro on top of the music, the duck under it, what cuts it.
+// R631 (SPEC §10.11 "Music"): the music player on the real engine and fake context: bar lines, stings,
+// the turn mix, resume, a stopped context, ducks. R1350, R1351: a card's intro, its duck, what cuts it.
 // R3332002: a card's sting, its intro's opening on the effects bus.
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -263,7 +262,7 @@ describe("R631 changes land on a bar line and crossfade", () => {
   });
 
   it("R631 a change undone before its bar line carries the playing track on from where it is, with no restart", async () => {
-    // The menu theme keeps no resume point (only a station's tracks do), so only this rule keeps it going.
+    // The menu theme keeps no resume point, so only this rule keeps it going.
     const r = await rig();
     r.player.request({ track: "menu" });
     await settle();
@@ -773,7 +772,7 @@ describe("R3332002 a card's sting is its intro's opening", () => {
     return r.audio.nodeOf(out.input);
   }
 
-  /** Started sting sources, oldest first, each with its gain: on the effects bus, never on the music bus. */
+  /** Started sting sources with their gains, oldest first, on the effects bus. */
   function stings(r: Rig): { source: FakeNode; gain: FakeNode }[] {
     const sfx = busOf(r, r.engine.sfxOutput());
     const music = busOf(r, r.engine.musicOutput());
@@ -809,7 +808,7 @@ describe("R3332002 a card's sting is its intro's opening", () => {
     expect(sting.source.startTime).toBeCloseTo(at, 9);
     expect(sting.source.startOffset ?? 0).toBe(0);
     expect(sting.source.loop).toBe(false);
-    // Held at MUSIC_STING_GAIN, faded over the last MUSIC_STING_FADE_S, stopped just after MUSIC_STING_S.
+    // At MUSIC_STING_GAIN, faded over MUSIC_STING_FADE_S, stopped just after MUSIC_STING_S.
     const gain = sting.gain.param("gain");
     expect(gain.value).toBe(MUSIC_STING_GAIN);
     const hold = gain.events.find((e) => e.method === "setValueAtTime");
@@ -871,11 +870,11 @@ describe("R3332002 a card's sting is its intro's opening", () => {
     expect(rampsTo(first.gain, 0).at(-1)).toBeCloseTo(at + MUSIC_INTRO_CUT_FADE_S, 9);
     expect(first.source.stopTime).toBeLessThan(2.5 + MUSIC_LEAD_S + MUSIC_STING_S);
     expect(r.audio.violations).toEqual([]);
-    // The same card's sting while it sounds (copies of one card arriving together) changes nothing.
+    // The same card's sting while it sounds changes nothing.
     r.player.playSting("intro-b");
     await settle();
     expect(stings(r)).toHaveLength(2);
-    // R1351's cuts are an intro's: the director's stopIntro (every push with dynamic music off) leaves it.
+    // R1351's cuts are an intro's: stopIntro leaves the sting.
     r.player.stopIntro();
     expect(rampsTo(second.gain, 0)).toHaveLength(1);
     expect(stung(r)).toEqual(["intro-a", "intro-b"]);

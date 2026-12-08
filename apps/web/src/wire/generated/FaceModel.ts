@@ -76,6 +76,11 @@ clamp: boolean,
  */
 hasShortForm: boolean, 
 /**
+ * R5693000: the card's long description (`long.rs`), its rules in whole sentences, filled and marked as `text`
+ * is. Only on a collection face printing the build's catalog text, in the reader's language; absent otherwise.
+ */
+long?: RichText, 
+/**
  * R2450000: a Quest card's rules box, or null for a face that prints its text as it is.
  */
 questBox: QuestBox | null, 
