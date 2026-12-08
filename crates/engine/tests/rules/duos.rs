@@ -1,10 +1,7 @@
 //! Duos co-op (contract `.fullsend/SPEC.md`, Surface S1–S4, behaviors B1–B25): two 1v1 duels, A1 vs B1 and
-//! A2 vs B2, in a `DuosState` adding a shared life pool per team, teammate passing and synchronised turn
-//! ends. Each test names its behavior (`b<n>_…`).
-//!
-//! Games deal vanilla fixture decks (a disjoint block per seat, so a card's id names its deck) and play this
-//! file's fixture cards, via the testkit's per-thread override and `DuosCreateOptions.catalog`. A refusal is
-//! an error and an unchanged hash.
+//! A2 vs B2, with a shared life pool per team, teammate passing and synchronised turn ends. Each test names
+//! its behavior (`b<n>_…`). Decks are vanilla, a disjoint block per seat, so a card's id names its deck. A
+//! refusal is an error and an unchanged hash.
 
 use jackioh_engine::config::{
     DUOS_HUMAN_TEAM, DUOS_OWN_HEALTH, DUOS_PASS_CAP, DUOS_PASS_COST, DUOS_POOL_HEALTH, DUOS_POOL_HEALTH_HARD,
@@ -26,10 +23,8 @@ use jackioh_engine::wire::{
 
 use crate::rules::fixtures::catalog::{vanilla_catalog, vanilla_deck};
 use crate::rules::fixtures::harness::{
-    both, json_of, next_nonce, play_random_game, put, setup_catalog, slot,
+    both, json_of, next_nonce, play_random_game, put_at, setup_catalog, slot,
 };
-
-// Fixture cards
 
 /// A no-op Spell: a seat always has a move, never ended as idle.
 const NOOP: &str = "fx-duos-noop";
@@ -43,23 +38,18 @@ const BACKFIRE: &str = "fx-duos-backfire";
 const BLAST: &str = "fx-duos-blast";
 /// The enemy hero loses DRAIN_LOSS health (life loss, not damage).
 const DRAIN: &str = "fx-duos-drain";
-/// Heal your hero MEND_HEAL.
 const MEND: &str = "fx-duos-mend";
-/// The two heroes swap health.
 const SWAP: &str = "fx-duos-swap";
 /// Your turn ends once this resolves.
 const TEMPO: &str = "fx-duos-tempo";
 /// Take an extra turn after this one.
 const AGAIN: &str = "fx-duos-again";
-/// You win the game.
 const VICTORY: &str = "fx-duos-victory";
-/// Your opponent wins the game.
 const CONCESSION: &str = "fx-duos-concession";
 /// A Field Trap: a lethal hit on its hero goes to the enemy's; it stays.
 const GAMBIT: &str = "fx-duos-gambit";
 /// A 1-cost Unit: entering a hand, TRIPWIRE_DAMAGE to its controller's hero.
 const TRIPWIRE: &str = "fx-duos-tripwire";
-/// A 1-cost 5/5 Unit.
 const BRUTE: &str = "fx-duos-brute";
 /// A 1-cost Unit: at its controller's end of turn, NUKE_DAMAGE to that hero.
 const EMBER: &str = "fx-duos-ember";
@@ -69,7 +59,6 @@ const STALL: &str = "fx-duos-stall";
 const TRADABLE: &str = "fx-duos-tradable";
 /// A 1-cost Unit whose Death summons a copy of itself at 0/0: a loop only the loop cap ends (R3925000).
 const ENDLESS: &str = "fx-duos-endless";
-/// Summon an ENDLESS at 0/0.
 const SPARK: &str = "fx-duos-spark";
 
 const BOLT_DAMAGE: i32 = 6;
@@ -116,7 +105,7 @@ fn field_trap(id: &str, index: &str, text: &str) -> CardDef {
     }))
 }
 
-/// A stand-in for The Coin, as `setup.rs` builds it: the engine deals the id only.
+/// A stand-in for The Coin: the engine deals the id only.
 fn coin() -> CardDef {
     json_as(json!({
         "id": COIN_DEF_ID, "index": "T-coin", "name": "Fixture Coin", "set": "Core", "type": "Spell",
@@ -270,13 +259,11 @@ fn scripts() -> IndexMap<String, CardScripts> {
     map
 }
 
-/// This thread's catalog and scripts (the testkit's override) for `duos_scenario`.
+/// This thread's catalog and scripts for `duos_scenario`.
 fn setup() {
     register_catalog(catalog());
     register_scripts(scripts());
 }
-
-// Games
 
 fn decks() -> DuosDecks {
     DuosDecks {
@@ -421,8 +408,6 @@ fn finish_round(state: DuosState) -> DuosState {
     state
 }
 
-// Reading a seat
-
 fn side(state: &DuosState, seat: DuosSeat) -> &PlayerState {
     &state.duels[seat.duel()].players[seat.player()]
 }
@@ -481,7 +466,7 @@ fn sorted(mut seats: Vec<DuosSeat>) -> Vec<DuosSeat> {
     seats
 }
 
-/// The seat's main-phase moves and passes: all but mulligans, prompt answers, draw offers and concedes.
+/// The seat's moves and passes, bar mulligans, prompt answers, draw offers and concedes.
 fn acting_moves(state: &DuosState, seat: DuosSeat) -> Vec<String> {
     duos_legal_actions(state, seat)
         .iter()
@@ -634,7 +619,7 @@ fn expect_pools_agree(state: &DuosState) {
     }
 }
 
-/// A live game and its log as a server records it: created, begun, one action a step.
+/// A live game and its log as a server records it.
 struct Live {
     state: DuosState,
     log: Vec<DuosAction>,
@@ -721,8 +706,6 @@ fn play_randomly(live: &mut Live, seed: &str, max_steps: usize) {
         live.step(seat, body);
     }
 }
-
-// B1: two ordinary duels
 
 mod b1_two_ordinary_duels {
     use super::*;
@@ -848,8 +831,6 @@ mod b1_two_ordinary_duels {
     }
 }
 
-// B2: the four mulligans
-
 mod b2_mulligans {
     use super::*;
 
@@ -911,7 +892,7 @@ mod b2_mulligans {
     fn b2_no_seat_takes_a_main_phase_action_until_all_four_mulligans_have_resolved() {
         setup();
         let mut state = duos_begin(&duos_create(&options("b2-wait"))).state;
-        // Duel 0's mulligans answered: alone, that game would be in A1's turn 1.
+        // Duel 0's mulligans answered.
         for seat in [A1, B1] {
             let body = mulligan_keeping_all(&state, seat);
             state = ok(&state, seat, body);
@@ -949,8 +930,6 @@ mod b2_mulligans {
     }
 }
 
-// B3: a 1v1 game is untouched
-
 mod b3_one_v_one_untouched {
     use super::*;
 
@@ -978,8 +957,6 @@ mod b3_one_v_one_untouched {
         }
     }
 }
-
-// B4–B9: rounds
 
 mod b4_round_seats {
     use super::*;
@@ -1149,7 +1126,7 @@ mod b5_turn_end_sync {
      {
         let mut state = begun("b5-replayed");
         let closing = "b5-replayed-close";
-        // Duel 0 already holds the nonce of round 1's closing End turn.
+        // Duel 0 already holds round 1's closing nonce.
         state.duels[0].applied.push(AppliedAction {
             nonce: format!("{DUOS_NONCE_PREFIX}end:r1:d0:{closing}"),
             events: Vec::new(),
@@ -1169,7 +1146,7 @@ mod b5_turn_end_sync {
         assert_eq!(state.duels[0].turn, 1, "duel 0's turn has not moved");
         assert_eq!(state.duels[1].turn, 2);
 
-        // The next step retries duel 0 under its own nonce; the round closes.
+        // Retried under duel 0's own nonce, the round closes.
         let state = ok(&state, A1, DuosActionBody::Concede);
         assert_eq!(state.round, 2);
         for game in &state.duels {
@@ -1273,13 +1250,13 @@ mod b7_turn_ended_by_an_effect {
         assert!(!duos_seats_to_act(&state).contains(&B1));
     }
 
-    /// A first turn ending as it begins, the other duel's mulligans open, must not open round 1 on the duel's
-    /// new active player (mixing the teams every round).
+    /// A first turn ending as it begins, the other duel's mulligans open, must not open round 1 on the new
+    /// active player.
     #[test]
     fn b7_a_first_turn_ended_before_round_1_opens_is_still_round_1s_and_its_seat_has_ended() {
         setup();
         let mut state = duos_begin(&duos_create(&options("b7-round-0"))).state;
-        put(&mut state.duels[0], STALL, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state.duels[0], STALL, slot(P1, Row::Units, 1));
         for seat in [A1, B1] {
             let body = mulligan_keeping_all(&state, seat);
             state = ok(&state, seat, body);
@@ -1435,8 +1412,6 @@ mod b9_idle_round_seats {
     }
 }
 
-// B10, B11: draws and concedes
-
 mod b10_no_draws_no_duel_concede {
     use super::*;
 
@@ -1493,7 +1468,7 @@ mod b10_no_draws_no_duel_concede {
     fn b10_answering_a_draw_offer_is_refused_even_with_one_standing_in_the_duel() {
         let mut state = begun("b10-answer");
         refused(&state, B1, duel(ActionBody::AnswerDraw { accept: true }));
-        // A standing offer written into duel 0 by hand: the wrapper takes no answer.
+        // A standing offer in duel 0: the wrapper takes no answer.
         let turn = state.duels[0].turn;
         state.duels[0].players.p1.draw_offer.offered_turn = Some(turn);
         refused(&state, B1, duel(ActionBody::AnswerDraw { accept: true }));
@@ -1587,7 +1562,7 @@ mod b11_team_concede {
         assert!(result.error.is_none());
         expect_result(&result.state, DuosOutcome::Win, Some(Team::B), Some("concede"));
 
-        // Conversely, team B's offer stands through team A's.
+        // Team B's offer stands too.
         let state = ok(&state, B2, DuosActionBody::Concede);
         expect_result(&state, DuosOutcome::Win, Some(Team::A), Some("concede"));
     }
@@ -1602,8 +1577,6 @@ mod b11_team_concede {
         expect_result(&state, DuosOutcome::Win, Some(Team::A), Some("concede"));
     }
 }
-
-// B12–B18: life
 
 mod b12_starting_life {
     use super::*;
@@ -1781,7 +1754,7 @@ mod b13_damage_carries_over {
     #[test]
     fn b13_combat_damage_carries_over_the_same_way() {
         let mut state = begun("b13-combat");
-        let brute = put(&mut state.duels[0], BRUTE, slot(P1, Row::Units, 1), json!({}));
+        let brute = put_at(&mut state.duels[0], BRUTE, slot(P1, Row::Units, 1));
         side_mut(&mut state, B1).hero.health = 2;
         let body = legal_attack(&state, A1, &brute.id, "hero-p2");
         let state = ok(&state, A1, body);
@@ -1959,7 +1932,7 @@ mod b16_game_end {
             }
         }
         state.teams.a.pool = 1;
-        put(&mut state.duels[1], EMBER, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state.duels[1], EMBER, slot(P1, Row::Units, 1));
         let state = ok(&state, A1, end_turn());
         assert!(state.result.is_none());
 
@@ -2005,7 +1978,7 @@ mod b16_game_end {
             }
         }
         state.teams.a.pool = 1;
-        put(&mut state.duels[1], EMBER, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state.duels[1], EMBER, slot(P1, Row::Units, 1));
         let state = ok(&state, A2, end_turn());
         assert!(state.result.is_none());
         assert_eq!(state.ended, [false, true]);
@@ -2087,7 +2060,7 @@ mod b17_lethal_judge {
     #[test]
     fn b17_a_hit_that_leaves_pool_is_not_lethal_so_a_lethal_replacement_holds() {
         let mut state = begun("b17");
-        put(&mut state.duels[0], GAMBIT, slot(P2, Row::Backrow, 1), json!({}));
+        put_at(&mut state.duels[0], GAMBIT, slot(P2, Row::Backrow, 1));
         // Lethal in a 1v1 game: 6 on 6 health.
         side_mut(&mut state, B1).hero.health = BOLT_DAMAGE;
         let result = cast(state, A1, BOLT);
@@ -2102,7 +2075,7 @@ mod b17_lethal_judge {
     #[test]
     fn b17_a_hit_past_own_hp_and_the_pool_is_lethal() {
         let mut state = begun("b17-lethal");
-        put(&mut state.duels[0], GAMBIT, slot(P2, Row::Backrow, 1), json!({}));
+        put_at(&mut state.duels[0], GAMBIT, slot(P2, Row::Backrow, 1));
         let first = cast(state, A1, NUKE); // against 20 own and 20 pool: not lethal
         assert!(!has_duel_event(&first.events, GameEventType::Redirected));
         let state = first.state;
@@ -2136,7 +2109,7 @@ mod b18_health_swap {
 
     #[test]
     fn b18_a_health_swap_with_a_spent_hero_does_nothing() {
-        // The enemy hero spent (duel 0).
+        // Duel 0: the enemy hero spent.
         let mut state = begun("b18-spent");
         side_mut(&mut state, A1).hero.health = 12;
         let state = cast(state, A1, NUKE).state;
@@ -2182,8 +2155,6 @@ mod b18_health_swap {
         );
     }
 }
-
-// B19–B22: passing
 
 mod b19_pass_legality {
     use super::*;
@@ -2280,7 +2251,7 @@ mod b19_pass_legality {
         let library_card = side(&state, A1).library[0].id.clone();
         refused(&state, A1, pass(&library_card));
         refused(&state, A1, pass("c9999"));
-        let unit_on_field = put(&mut state.duels[0], BRUTE, slot(P1, Row::Units, 1), json!({}));
+        let unit_on_field = put_at(&mut state.duels[0], BRUTE, slot(P1, Row::Units, 1));
         refused(&state, A1, pass(&unit_on_field.id));
     }
 }
@@ -2534,8 +2505,6 @@ mod b22_passes_left {
     }
 }
 
-// B23: views
-
 mod b23_views {
     use super::*;
 
@@ -2610,8 +2579,7 @@ mod b23_views {
     #[test]
     fn b23_the_enemys_hidden_cards_never_appear_and_the_teammates_do() {
         let mut state = begun("b23-hidden");
-        // A face-down card of A2's.
-        put(&mut state.duels[1], GAMBIT, slot(P1, Row::Backrow, 1), json!({}));
+        put_at(&mut state.duels[1], GAMBIT, slot(P1, Row::Backrow, 1));
         for seat in DUOS_SEATS {
             let seen = strings_in(&json_of(duos_view_for(&state, seat)));
             for enemy in DUOS_SEATS.into_iter().filter(|other| other.team() != seat.team()) {
@@ -2641,7 +2609,7 @@ mod b23_views {
 mod r1074000_a_passed_card_reads_to_its_passer_alone {
     use super::*;
 
-    /// The newest draw `seat`'s view still shows: id and definition.
+    /// The newest draw `seat`'s view shows.
     fn newest_draw(state: &DuosState, seat: DuosSeat) -> (String, String) {
         duos_view_for(state, seat)
             .own
@@ -2727,8 +2695,6 @@ mod r1074000_a_passed_card_reads_to_its_passer_alone {
         );
     }
 }
-
-// B24, B25: replay
 
 mod b24_fold {
     use super::*;

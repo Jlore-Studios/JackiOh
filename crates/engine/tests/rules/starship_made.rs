@@ -10,7 +10,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
-use crate::rules::fixtures::harness::{put, sink_for, slot};
+use crate::rules::fixtures::harness::{put, put_at, sink_for, slot};
 use crate::rules::fixtures::starship::*;
 use crate::rules::fixtures::starship_made::*;
 
@@ -45,13 +45,7 @@ fn board_with_backrow(
 
 /// A hull arriving in p1's lane, Dormant with memory, as a play or summon brings it.
 fn moor(s: &mut Scenario, def_id: &str, lane: i32) -> String {
-    put(
-        s.state_mut(),
-        def_id,
-        slot(P1, Row::Units, lane),
-        Default::default(),
-    )
-    .id
+    put_at(s.state_mut(), def_id, slot(P1, Row::Units, lane)).id
 }
 
 /// `moor`, on the card's Radiant face.

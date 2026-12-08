@@ -1160,9 +1160,9 @@ prior: a bot's live Glicko-2 rating (R610) is the calibration that goes on.
 | 1 (the reference) | 1200 | 0 | | |
 
 This table is R747000's measurement, held at 1200, of the miss as it was then, a uniform random move.
-Since generation 13 the rows of `SKILL_ELO_TABLE` are R748000's calibration of the strengths instead, and
-with the skill miss since R2214000 they are 1517, 1576, 1666, 1716 and 1832 (`docs/bot-calibration.md`,
-Results). Generation 13's calibration, with the uniform miss, agreed with this table's gaps to the
+Since generation 14 the rows of `SKILL_ELO_TABLE` are R748000's calibration of the strengths instead, and
+with the skill miss since R2214000 they are 1486, 1539, 1627, 1721 and 1832 (`docs/bot-calibration.md`,
+Results, generation 14). Generation 13's calibration, with the uniform miss, agreed with this table's gaps to the
 reference to within 21 Elo, and the anchor moved by the promotions of generations 10 to 13.
 
 The games are `cargo jackioh arena` between this build's AI at each skill and the reference, and

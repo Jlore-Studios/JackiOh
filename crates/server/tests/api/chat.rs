@@ -10,7 +10,7 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{CHAT_MAX_CHARS, CHAT_MESSAGES_PER_MINUTE, CHAT_PAGE, CHAT_RETENTION_DAYS};
 use jackioh_server::db::store::{ChatMessageRow, StoreError};
 
-use crate::support::common::{api, code_is};
+use crate::support::common::{api, api_expect, app_with_accounts, code_is, count};
 use crate::support::deps::empty_test_app;
 use crate::support::store::{Account, account, advance, befriend, fake};
 
@@ -20,14 +20,6 @@ const BETWEEN_MESSAGES_MS: u64 = 10;
 const PAST_THE_PAGE: usize = 5;
 
 const SETTLE_YIELDS: usize = 256;
-
-fn count<T>(value: T) -> usize
-where
-    usize: TryFrom<T>,
-    <usize as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    usize::try_from(value).expect("a count fits a usize")
-}
 
 async fn settle() {
     for _ in 0..SETTLE_YIELDS {
@@ -59,9 +51,8 @@ async fn read(app: &Arc<App>, who: &Account, friend: &Account, before: Option<&s
         Some(cursor) => format!("/api/chat/{}?before={}", friend.id, encode_query(cursor)),
         None => format!("/api/chat/{}", friend.id),
     };
-    let (status, body) = api(app, "GET", &path, &who.token, Value::Null).await;
-    assert_eq!(status, 200, "{body}");
-    body
+
+    api_expect(200, app, "GET", &path, &who.token, Value::Null).await
 }
 
 async fn page(app: &Arc<App>, who: &Account, friend: &Account, before: Option<&str>) -> Vec<Value> {
@@ -82,16 +73,13 @@ fn bodies(messages: &[Value]) -> Vec<String> {
 }
 
 async fn unread_from(app: &Arc<App>, who: &Account, friend: &Account) -> i64 {
-    let (status, body) = api(app, "GET", "/api/chat/unread", &who.token, Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, app, "GET", "/api/chat/unread", &who.token, Value::Null).await;
     assert!(body["unread"].is_object(), "{body}");
     body["unread"][friend.id.as_str()].as_i64().unwrap_or(0)
 }
 
 async fn friends() -> (Arc<App>, Account, Account) {
-    let app = empty_test_app().await;
-    let ada = account(&app, 1, "Ada").await;
-    let bea = account(&app, 2, "Bea").await;
+    let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
     befriend(&app, &ada, &bea).await;
     (app, ada, bea)
 }
@@ -132,9 +120,7 @@ mod b53_sending {
     #[tokio::test]
     async fn b53_b46_a_block_stops_chat_in_both_directions() {
         let (app, ada, bea) = friends().await;
-        let (status, body) =
-            api(&app, "POST", "/api/blocks", &bea.token, json!({ "profileId": ada.id })).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "POST", "/api/blocks", &bea.token, json!({ "profileId": ada.id })).await;
 
         assert_eq!(send(&app, &ada, &bea, "hello").await.0, 404);
         assert_eq!(send(&app, &bea, &ada, "hello").await.0, 404);
@@ -261,10 +247,7 @@ mod b53_reading {
 
     #[tokio::test]
     async fn b53_unread_counts_each_friends_messages_apart() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let cy = account(&app, 3, "Cy").await;
+        let (app, [ada, bea, cy]) = app_with_accounts(["Ada", "Bea", "Cy"]).await;
         befriend(&app, &ada, &bea).await;
         befriend(&app, &cy, &bea).await;
         sent(&app, &ada, &bea, "from ada").await;
@@ -383,8 +366,7 @@ mod b53_retention_and_reports {
         let id = message["id"].as_str().expect("a message id").to_string();
         let path = format!("/api/chat/messages/{id}/report");
 
-        let (status, body) = api(&app, "POST", &path, &bea.token, json!({ "reason": "abuse" })).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "POST", &path, &bea.token, json!({ "reason": "abuse" })).await;
 
         // Stored once per reporter: the second is not a new row, and not a server fault.
         let (status, body) = api(&app, "POST", &path, &bea.token, json!({ "reason": "abuse" })).await;

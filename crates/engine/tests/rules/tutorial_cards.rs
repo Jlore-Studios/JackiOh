@@ -13,13 +13,14 @@ use jackioh_engine::effects::{
 use jackioh_engine::resolve::{CastOptions, cast_card};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::script::EngineSink;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::{unit_def, vanilla_deck};
-use crate::rules::fixtures::harness::{act, both, put, setup_catalog, slot};
+use crate::rules::fixtures::harness::{act, both, put_at, setup_catalog, slot};
 
-const BARRED: PlayerId = PlayerId::P1;
-const OTHER: PlayerId = PlayerId::P2;
+const BARRED: PlayerId = P1;
+const OTHER: PlayerId = P2;
 
 /// Playable Training Grounds Units, cost 0: Common, Rare, Epic.
 const TG_COMMON: &str = "tc-tg-common";
@@ -416,7 +417,7 @@ mod r2533000_a_seat_that_plays_only_the_tutorials_cards {
         let held: Vec<CardInstance> = [CORE_UNIT, TG_LEGENDARY, TG_COMMON]
             .into_iter()
             .enumerate()
-            .map(|(at, id)| put(&mut state, id, slot(BARRED, Row::Units, at as i32 + 1), json!({})))
+            .map(|(at, id)| put_at(&mut state, id, slot(BARRED, Row::Units, at as i32 + 1)))
             .collect();
         for unit in &held {
             assert!(
@@ -619,9 +620,7 @@ mod r2533000_a_seat_that_plays_only_the_tutorials_cards {
                     assert!(result.error.is_none(), "{seed}: {:?}", result.error);
                     for event in &result.events {
                         if let GameEvent::CardPlayed {
-                            player: PlayerId::P2,
-                            def_id,
-                            ..
+                            player: P2, def_id, ..
                         } = event
                         {
                             if tutorial_card(&result.state, def_id) {

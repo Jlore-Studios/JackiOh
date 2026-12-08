@@ -147,6 +147,106 @@ to the new AI's strength.
 
 ## Results
 
+### Generation 14 (issue #5969)
+
+Run on 2026-12-08 on `main` at `4d4783db29` (generation 14, `crates/ai/generation.json`), from the repo root, as
+
+```sh
+cargo build --release -p jackioh-server
+target/release/jackioh-server bot-calibrate
+```
+
+(100 games per pair, the default seed `bot-calibration:gen14`), on a GitHub Actions runner, 4 threads,
+in 1 hour 29 minutes (1:29:24 elapsed, against about 50 minutes for the 2026-10-28 run). No promotion
+carries a `vsParent` after generation 13 (R4921000), so the anchor is the seed of record, 1832. The
+report is the command's output, unedited but for its heading, one level down.
+
+#### Ladder bot calibration (R748000)
+
+Generation 14, seed `bot-calibration:gen14`, 100 games per pair, anchor 1832.0 (the seed of record 1832.0, no promotion since generation 13).
+
+Wins, draws and losses are the lower strength's.
+
+| Pair | Wins | Draws | Losses | Unfinished |
+| --- | ---: | ---: | ---: | ---: |
+| 0 v 1 | 44 | 0 | 56 | 0 |
+| 0 v 2 | 28 | 0 | 72 | 0 |
+| 0 v 3 | 18 | 0 | 82 | 0 |
+| 0 v 4 | 15 | 0 | 85 | 0 |
+| 1 v 2 | 39 | 0 | 61 | 0 |
+| 1 v 3 | 27 | 0 | 73 | 0 |
+| 1 v 4 | 14 | 0 | 85 | 1 |
+| 2 v 3 | 31 | 0 | 67 | 2 |
+| 2 v 4 | 27 | 0 | 73 | 0 |
+| 3 v 4 | 28 | 0 | 71 | 1 |
+
+| Strength | Offset | ± | Seed |
+| --- | ---: | ---: | ---: |
+| 0 | -345.6 | 20.3 | 1486.0 |
+| 1 | -293.0 | 19.3 | 1539.0 |
+| 2 | -205.2 | 18.7 | 1627.0 |
+| 3 | -111.3 | 19.2 | 1721.0 |
+| 4 (reference) | +0.0 | 0.0 | 1832.0 |
+
+// jackioh-server bot-calibrate: paste over the items of these names, crates/shared/src/config.rs, or run again with --write (BOT_SEED_RATINGS follows from the table)
+pub const BOT_CALIBRATION_GENERATION: i64 = 14;
+pub const SKILL_ELO_ANCHOR: f64 = 1832.0;
+pub const SKILL_ELO_TABLE: &[(f64, f64)] = &[
+    (0.0, 1486.0),
+    (0.25, 1539.0),
+    (0.5, 1627.0),
+    (0.75, 1721.0),
+    (1.0, SKILL_ELO_ANCHOR),
+];
+
+#### The rule, fixed before the run
+
+If any strength's printed seed differs from its current `SKILL_ELO_TABLE` row by more than twice that
+strength's printed ±, the printed `BOT_CALIBRATION_GENERATION`, `SKILL_ELO_ANCHOR` and rows go over the
+three items; otherwise the rows stay and only `BOT_CALIBRATION_GENERATION` becomes 14. No second run on
+another seed.
+
+| Strength | Current row | Printed seed | Difference | 2 × ± | Verdict |
+| --- | ---: | ---: | ---: | --- | --- |
+| 0 | 1517 | 1486.0 | 31.0 | 40.6 | kept |
+| 1 | 1576 | 1539.0 | 37.0 | 38.6 | kept |
+| 2 | 1666 | 1627.0 | 39.0 | 37.4 | moved |
+| 3 | 1716 | 1721.0 | 5.0 | 38.4 | kept |
+| 4 (reference) | 1832 | 1832.0 | 0.0 | 0.0 | reference |
+
+#### Reading it
+
+| Pair | Gap | ± from the printed ±'s alone | Gap in those |
+| --- | ---: | ---: | ---: |
+| 0 v 1 | 52.6 | 28.0 | 1.88 |
+| 1 v 2 | 87.8 | 26.9 | 3.27 |
+| 2 v 3 | 93.9 | 26.8 | 3.50 |
+| 3 v 4 | 111.3 | 19.2 | 5.80 |
+
+- **Every neighbouring pair stands apart.** Each gap is more than its error from the printed ±'s alone,
+  1.88 at the closest (0 v 1) and 5.80 at the widest (3 v 4). The printed ±'s are each offset's own
+  information alone and leave out how two offsets move together through the games they share; added in
+  squares, as if the two were independent, they are the conservative read. Either way 0 v 1 is the closest
+  pair, and its head-to-head (44 wins of 100 for strength 0) agrees with the fit.
+- **The rows went in.** Strength 2's printed seed reads 39 below its row, past twice its ± of 37.4, so the
+  printed `BOT_CALIBRATION_GENERATION` (14), `SKILL_ELO_ANCHOR` (1832.0, unchanged) and rows went over the
+  three items in `crates/shared/src/config.rs`; `BOT_SEED_RATINGS` follows from the table. Strengths 0 and
+  1 read 31 and 37 below their rows, inside twice their ±'s, and strength 3 reads 5 above its. The spread
+  from the weakest to the reference is 346.0, against 314.8 on 2026-10-28. Only new bots take the seeds: a
+  bot already in the pool keeps its rating and its own games move it (R610).
+- **Unfinished games.** 4 of 1000 were unfinished, against 15 on 2026-10-28. One each falls in 1 v 4 and
+  3 v 4, and two in 2 v 3.
+- **The printed seeds against the current rows.** Three of the four weaker strengths read below their rows
+  and strength 3 reads 5 above its; only strength 2's difference clears twice its ±.
+- **What it does not tell.** The offsets are measured between strengths of the same AI, and a promotion's
+  `vsParent` overstates its gain against people (How calibration differs from live play). What moved the
+  strengths unevenly since 2026-10-28 is the new AI itself: generation 14 retired the learned evaluation
+  (R4159000), Felinors vs Humans joined the AI's decks (R5223002), and the evaluation changes R5413000,
+  R5436000, R5455000, R5460000, R5678000 and R5745000 landed.
+- **Stinkyscape++ is still gated from the AI's decks (R5677000), so a later run follows once its wave 2
+  lifts the gate.** This run does not replace that one.
+- **`bot-calibrate-live` is still not run, and stays a person's step.**
+
 ### The skill miss (issue #2214)
 
 Run on 2026-10-28 on `main` at `eba63924d` (generation 13) with R2214000's skill miss in place of the
