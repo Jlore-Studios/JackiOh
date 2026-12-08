@@ -1152,26 +1152,26 @@
     },
     "stinkyscapeplus-008": {
       "base": {
-        "en": "Starship Piece.\nActivate: Choose an enemy Unit, never the enemy hero. Summon a Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone.\nAfter a turn in which you use this, it can't be used during your next turn."
+        "en": "Starship Piece.\nActivate: Choose an enemy Unit, never the enemy hero; while the enemy has a Taunt Unit the drone could attack, you must choose one of those. Summon a Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone.\nAfter a turn in which you use this, it can't be used during your next turn."
       },
       "radiant": {
-        "en": "Starship Piece.\nActivate: Choose an enemy Unit, never the enemy hero. Summon a Radiant Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone.\nAfter a turn in which you use this, it can't be used during your next turn."
+        "en": "Starship Piece.\nActivate: Choose an enemy Unit, never the enemy hero; while the enemy has a Taunt Unit the drone could attack, you must choose one of those. Summon a Radiant Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone.\nAfter a turn in which you use this, it can't be used during your next turn."
       }
     },
     "stinkyscapeplus-009": {
       "base": {
-        "en": "Starship Piece.\nActivate: Choose an enemy Unit, never the enemy hero. Summon a Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone."
+        "en": "Starship Piece.\nActivate: Choose an enemy Unit, never the enemy hero; while the enemy has a Taunt Unit the drone could attack, you must choose one of those. Summon a Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone."
       },
       "radiant": {
-        "en": "Starship Piece.\nActivate: Choose an enemy Unit, never the enemy hero. Summon a Radiant Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone."
+        "en": "Starship Piece.\nActivate: Choose an enemy Unit, never the enemy hero; while the enemy has a Taunt Unit the drone could attack, you must choose one of those. Summon a Radiant Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone."
       }
     },
     "stinkyscapeplus-010": {
       "base": {
-        "en": "Starship Piece.\nActivate 2: Choose an enemy Unit, never the enemy hero. Summon a Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone.\nAfter a turn in which you use this, it can't be used during your next turn."
+        "en": "Starship Piece.\nActivate 2: Choose an enemy Unit, never the enemy hero; while the enemy has a Taunt Unit the drone could attack, you must choose one of those. Summon a Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone.\nAfter a turn in which you use this, it can't be used during your next turn."
       },
       "radiant": {
-        "en": "Starship Piece.\nActivate 2: Choose an enemy Unit, never the enemy hero. Summon a Radiant Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone.\nAfter a turn in which you use this, it can't be used during your next turn."
+        "en": "Starship Piece.\nActivate 2: Choose an enemy Unit, never the enemy hero; while the enemy has a Taunt Unit the drone could attack, you must choose one of those. Summon a Radiant Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone.\nAfter a turn in which you use this, it can't be used during your next turn."
       }
     },
     "stinkyscapeplus-013": {
@@ -1266,10 +1266,10 @@
     },
     "stinkyscapeplus-053": {
       "base": {
-        "en": "GIGA.\nAt the end of each of your turns, add three cards to your hand, each one either a random Stinkyscape+ Mineral, which costs (0), or a Resource, picked at random. With a full hand, what does not fit burns."
+        "en": "GIGA.\nActivate, once each turn: add three cards to your hand, each one either a random Stinkyscape+ Mineral, which costs (0), or a Resource, picked at random. With a full hand, what does not fit burns."
       },
       "radiant": {
-        "en": "GIGA.\nAt the end of each of your turns, add three cards to your hand, each one either a random Radiant Stinkyscape+ Mineral, which costs (0), or a Radiant Resource, picked at random. With a full hand, what does not fit burns."
+        "en": "GIGA.\nActivate, once each turn: add three cards to your hand, each one either a random Radiant Stinkyscape+ Mineral, which costs (0), or a Radiant Resource, picked at random. With a full hand, what does not fit burns."
       }
     },
     "stinkyscapeplus-054": {
@@ -1290,7 +1290,7 @@
     },
     "stinkyscapeplus-056": {
       "base": {
-        "en": "GIGA.\nCry: Overload ({mana}): your next refresh gives you {mana} less mana.\nThis is Dormant for {dormant|turn|turns}, counted in your own turns.\nOnce it awakens, and for as long as it stays on the field, paying a cost spends none of your mana. An X is still chosen out of the mana you hold."
+        "en": "GIGA.\nCry: Overload ({mana}): your next refresh gives you {mana} less mana.\nThis is Dormant for {dormant|turn|turns}, counted in your own turns.\nWhen it awakens, you draw {draw|card|cards}. From then on, for as long as it stays on the field, paying a cost spends none of your mana. An X is still chosen out of the mana you hold."
       }
     },
     "stinkyscapeplus-057": {
