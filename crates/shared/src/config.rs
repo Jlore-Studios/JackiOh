@@ -1669,10 +1669,11 @@ pub const OFFER_SAMPLE_PERCENT_SCALE: u32 = 100;
 /// one (#1333: 10/20/30, pity never exceeds 30). Pity sits on top of `CARD_TIER_WEIGHTS` and tunes nothing:
 /// it only forces a tier on the pack a counter would reach its threshold in (R1339001).
 pub const PITY_EPIC_PACKS: usize = 10;
-/// SPEC §14.4: the longest an account waits for a Legendary: of any 20 card packs in a row, one holds one.
+/// SPEC §14.4: the longest an account waits for a Legendary: of any 20 card packs in a row, at least one
+/// holds one.
 pub const PITY_LEGENDARY_PACKS: usize = 20;
-/// SPEC §14.4: the longest an account waits for a Mythic: of any 30 card packs in a row, one holds one;
-/// the longest wait of all, as SPEC §14.4 requires.
+/// SPEC §14.4: the longest an account waits for a Mythic: of any 30 card packs in a row, at least one holds
+/// one; the longest wait of all, as SPEC §14.4 requires.
 pub const PITY_MYTHIC_PACKS: usize = 30;
 /// SPEC §14.5, R1953000, R1999000: the points that fill the card token bar. A card pack's
 /// slots add about 8.65 points under `CARD_TIER_WEIGHTS` (four slots at 1.61, the floored one at 2.21,

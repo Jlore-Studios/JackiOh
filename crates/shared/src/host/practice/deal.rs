@@ -175,8 +175,8 @@ pub fn deal(asked: &PracticeConfig) -> Result<Opening, String> {
             PlayerId::P2 => handicaps.p2 = Some(own),
         }
     }
-    // R508: the human's last board, on a free game only. R923000: a sandbox brings none; R2706000,
-    // R4582000: nor does a run's or Assault's fight.
+    // R508: the human's last board, on a free game only; the AI's seat never has one. R923000: a sandbox
+    // brings none; R2706000, R4582000: nor does a run's or Assault's fight.
     let board: Vec<LastBoardEntry> = if config.is_lesson() || config.is_sandbox() || config.is_mode_fight() {
         Vec::new()
     } else {

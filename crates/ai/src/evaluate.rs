@@ -51,9 +51,9 @@ use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
     AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH,
     AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES,
-    AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_TAXED_PLAYS, AI_TRIGGER_PROBE_DAMAGE,
-    AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES,
-    EvalWeights,
+    AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_TAXED_PLAYS, AI_TRADED_UNFREED,
+    AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT,
+    AI_TURN_HOOK_PROBE_NODES, EvalWeights,
 };
 use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{create_sub_counter, events_surcharge, note_sim_panic, simulate};
@@ -1182,10 +1182,12 @@ fn next_turn_crystals(side: &PlayerState) -> i32 {
 }
 
 /// R4154400: whether `card` in `seat`'s hand is a dead Tradable card: Tradable now (lent ones included,
-/// R1864002) with an own cost that neither this turn's crystals nor the next refresh's pay (R4812000). A
-/// Trade swaps it for a draw (R2657003), so the move order tries it before the plays.
+/// R1864002) with an own cost that neither this turn's crystals nor the next refresh's pay (R4812000), or
+/// an unfreed `AI_TRADED_UNFREED` card (R5888008). A Trade swaps it for a draw (R2657003), so the move
+/// order tries it before the plays.
 pub fn dead_in_hand(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
-    own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
+    (own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
+        || (AI_TRADED_UNFREED.contains(&card.def_id.as_str()) && !crate::candidates::frees_held(state, seat)))
         && is_tradable(state, card)
 }
 
@@ -1921,10 +1923,20 @@ pub fn face_threat(state: &GameState, attacker: PlayerId) -> i32 {
 }
 
 /// The face damage `attacker`'s board could deal the other hero next turn, read at the end of the turn under
-/// way: units with attack > 0 that may swing (`can_swing`; a Deft one in Defense Position too, R49),
-/// ascending by attack, Taunts soaking the attackers they bind (`damage_past_taunts_with`), the rest through
-/// `subsystems::projected_hero_damage` (armor, which a Pierce hit skips, R346, and the Anti-oneshot cap),
-/// summed.
+/// way: units with attack > 0 that may swing (`can_swing`; with `w.deft_defense_attacks` a Deft one in
+/// Defense Position too, R49), ascending by attack, Taunts soaking the attackers they bind
+/// (`damage_past_taunts_with`, its reads gated as its doc says), the rest through
+/// `subsystems::projected_hero_damage` (armor, which a Pierce hit skips, R346, and the Anti-oneshot cap;
+/// worn by earlier hits with `w.armor_wear_read`, R5228000), summed. Each read below needs its flag:
+/// `w.gauntlet_bars_face_attacks`: an attack barred from the hero lands nothing past the Taunts (R1849005).
+/// `w.brittle_crumbles_before_swing` (R3793000), `w.affliction_kills_before_swing` (R4065000): a unit its own
+/// Brittle, or Burn and Toxic, tick destroys first counts none. `w.static_attack_flags_read`: one that can
+/// only attack the Unit across lands nothing on a hero (R3550001). `w.pool_and_conversion_read`: each hit
+/// meets §4.4 steps 3a and 3b, pools read as they will stand (R4064000, R4064001).
+/// `w.strike_back_survival_read` (R4402000): an attacker a Taunt's strike back destroys swings no more.
+/// `w.splash_trample_read` (R4805000): a Cleave splash lands on each unit it strikes, a Trample excess on the
+/// hero. `w.kept_sick_read`: a unit its own text keeps summoning sick lands nothing on a hero without Charge
+/// (R5745000).
 pub fn face_threat_with(state: &GameState, attacker: PlayerId, w: &EvalWeights) -> i32 {
     face_threat_from(state, attacker, w, false)
 }
@@ -2045,9 +2057,19 @@ pub fn damage_past_taunts(
 /// R783003). Each bound attacker is one §4.4 hit on it (R346, R63), capped after Armor by the Taunt's
 /// guard (R2179005), a destroyed Reborn Taunt returning; lane strike (R94) and combat-only bonuses (R1120)
 /// stay out. A hit barred from the hero (R1849005) lands nothing past the Taunts. The attacks are this
-/// turn's: pools are read as they stand. With `pool_and_conversion_read`, `damage_rider_read` (R5229000,
-/// §4.4 step 7, `riders_of`) counts a hero hit's Burn rider that leaves it life as one more unpierced hit at
-/// the turn's end (R4154000), through what pools and worn Armor leave; a Toxic rider (R3540001) adds none.
+/// turn's: pools are read as they stand. Each read below needs its flag:
+/// `w.static_attack_flags_read`: an attacker that Ignores Taunt is bound by none (R3560007).
+/// `w.best_attack_order_past_taunts` (R3937000): the larger of the walk's two orders counts; with
+/// `w.giga_cleave_read` (R4257000) the Cleave splash is the engine's and a third order counts when larger.
+/// `w.pool_and_conversion_read`: a Burn or Toxic hit deals nothing (§4.4 step 3a, R4064001) and the
+/// defender's pools soak once across the walk (step 3b, R4064000). `w.exile_on_damage_read` (R4065001): an
+/// exiling hit or splash removes the Taunt with no Reborn body back. `w.strike_back_survival_read`
+/// (R4402000): an attacker the Taunt's strike back destroys swings no more, and a Frenzy one that kills it
+/// and survives swings again (R3543003). `w.splash_trample_read` (R4805000): a splash meets each unbinding
+/// unit too, and a Trample excess goes to the hero (§4.4 step 9). `w.armor_wear_read` (R5228000): each hero
+/// hit meets its Armor less earlier wear (R5183000). `w.damage_rider_read`, with the pools read (R5229000,
+/// §4.4 step 7, `riders_of`): a hero hit's Burn rider that leaves it life counts as one more unpierced hit
+/// at the turn's end (R4154000), through what pools and worn Armor leave; a Toxic rider (R3540001) adds none.
 pub fn damage_past_taunts_with(
     state: &GameState,
     defender: PlayerId,

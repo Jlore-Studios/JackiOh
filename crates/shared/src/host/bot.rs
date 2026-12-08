@@ -57,7 +57,7 @@ pub fn fallback_action(state: &GameState, seat: PlayerId) -> Option<ActionBody> 
 )]
 #[serde(rename_all = "camelCase")]
 pub struct BotSeat {
-    /// R1452: its index in `BOT_STRENGTHS` (one past the table plays the last).
+    /// R1452: its index in `BOT_STRENGTHS`, which a bot keeps (one past the table plays the last).
     pub strength: u32,
     /// R1452: its think times' multiplier.
     pub speed: f64,

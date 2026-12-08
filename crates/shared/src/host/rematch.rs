@@ -19,6 +19,7 @@ use jackioh_engine::{LeanPick, PlayerId};
 use crate::config::REMATCH_OFFER_TTL_MS;
 pub use crate::config::{STAKE_DOUBLE, STAKE_NORMAL};
 
+/// `STAKE_NORMAL` or `STAKE_DOUBLE`, nothing else.
 pub type RematchStakes = i32;
 
 /// R1285000, R2685000: whether a finished match's rematch window is open at `now`: at most
@@ -36,6 +37,7 @@ pub fn stakes_of(requested: Option<f64>) -> Option<RematchStakes> {
     }
 }
 
+/// Why an offer is refused, before it is recorded anywhere.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -102,15 +104,16 @@ pub struct RematchEntry {
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub at: i64,
     /// The finished match's end, as the offer that made this entry named it: R2685000 counts the window
-    /// from it, so a read past it drops an unmet entry.
+    /// from it, so a read past it drops an unmet entry even while its latest offer is under the TTL.
     #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub finished_at: Option<i64>,
     /// The game equal stakes made: only [`RematchBook::made`] sets it (R5296000), so no seat is told an id
-    /// for a game it cannot join yet.
+    /// for a game it cannot join yet or whose create then fails.
     pub match_id: Option<String>,
     /// R5296000: whether a pair's create is in flight (claim to `made` or `release`); an offer landing
-    /// meanwhile waits, and the entry outlives the TTL.
+    /// meanwhile waits and claims nothing, and the entry outlives the TTL and the window.
     pub creating: bool,
+    /// Which entry this is: a swept-and-remade entry must not be mistaken for it after a failed create.
     pub generation: u32,
 }
 
@@ -229,8 +232,8 @@ impl RematchBook {
         new_match_id: &str,
     ) -> OfferOutcome {
         // R2685000: the window is the finished match's (no end: outside it, as R1285000). The offer lapses
-        // silently; an entry that made a game keeps its id for a late seat, any other is dropped but one
-        // whose create is in flight (R5296000).
+        // silently, recording nothing; an entry that made a game keeps its id for a late seat, any other is
+        // dropped but one whose create is in flight (R5296000).
         if !in_rematch_window(finished_at, now) {
             let answered = match self.entries.get(match_id) {
                 Some(entry) if entry.match_id.is_some() => entry.match_id.clone(),
@@ -242,6 +245,7 @@ impl RematchBook {
             };
             return OfferOutcome::Lapsed { answered };
         }
+        // One new game per pair of equal offers: the check and the claim are one step.
         if self.live_entry(match_id, now).is_none() {
             self.next_generation = self.next_generation.wrapping_add(1);
             let generation = self.next_generation;
@@ -326,7 +330,7 @@ pub struct FinishedSeats {
 /// takes p1 with that profile's deck, portrait, slots and lean, and the old p1 takes p2 with theirs. A
 /// Best-of-1 (`random` false) replays the frozen decks, slots and portraits; an All Random one deals fresh
 /// decks on each seat's latest "More cards from" pick and portraits, with the accounts' own slots. `leans`
-/// stays keyed by the old seats. Deals from the host's catalog.
+/// stays keyed by the old seats, so the new p1 leans on the old p2's pick. Deals from the host's catalog.
 pub fn next_seats(
     finished: &FinishedSeats,
     random: bool,

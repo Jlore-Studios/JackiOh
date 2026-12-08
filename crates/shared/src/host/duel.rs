@@ -82,7 +82,8 @@ pub struct DuelSetup {
     pub bot_moved_turn: PerPlayer<Option<i32>>,
 }
 
-/// Where a log write stands: reduced, row asked for, state not yet moved (§9.3: row before state).
+/// Where a log write stands: reduced, row asked for, state not yet moved (§9.3: row before state, so a
+/// failed write never leaves the state ahead of the log).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -372,8 +373,8 @@ impl DuelHost {
             game,
             out: Vec::new(),
         };
-        // R645, R1344: a bot that passes for a person emotes by its dealt persona, from the seat's view it
-        // plays (R677: a rebuilt host's bot may play the other seat).
+        // R645, R1344: a bot that passes for a person emotes by its dealt persona, within its account's
+        // dealt hand, from the seat's view it plays (R677: a rebuilt host's bot may play the other seat).
         for home in PLAYER_IDS {
             let Some(bot) = host.bots[home].filter(|bot| bot.hidden) else {
                 continue;
@@ -457,7 +458,7 @@ impl DuelHost {
         &self.match_id
     }
 
-    /// The game as it stands (a seat's window onto it is [`DuelHost::view_for`]).
+    /// The game as it stands (never sent to a seat: a seat's window onto it is [`DuelHost::view_for`]).
     pub fn game(&self) -> &GameState {
         &self.game
     }
@@ -536,6 +537,7 @@ impl DuelHost {
             .expect("the view was just built")
     }
 
+    /// Engine views built since made or restored: a change builds one per seat, a relay with no change none.
     pub fn views_built(&self) -> u64 {
         self.views.built
     }
@@ -953,6 +955,7 @@ impl DuelHost {
         }
     }
 
+    /// A clock ran out: its server actions, each logged before the next.
     fn on_expire(&mut self, expiry: ClockExpiry, now: i64) {
         if self.stopped || self.finished {
             return;
@@ -985,8 +988,9 @@ impl DuelHost {
                 kind: expiry.kind().to_string(),
                 player,
             });
-            // The nonce comes from the seq this action takes: unique, stable across a rebuild, with a prefix
-            // no client may send (R270).
+            // The nonce comes from the seq this action takes: unique, and stable across a rebuild, so a
+            // rebuilt host cannot collide with a nonce already in the log; no client may send its prefix
+            // (R270).
             let nonce = format!("{SERVER_NONCE_PREFIX}{}-{}", expiry.kind(), self.next_seq);
             let origin = Origin::Clock { expiry, player };
             match self.begin_apply(player, nonce.clone(), body, &origin, now) {
@@ -1100,7 +1104,8 @@ impl DuelHost {
                 self.views.views = PerPlayer::new(None, None);
                 self.next_seq = seq + 1;
                 self.acks.insert(nonce.clone(), (player, seq));
-                // R1442: the move as it arrived, on the state it was made in.
+                // R1442: the move as it arrived, on the state it was made in, once the state has moved on
+                // with the log, so nothing the telemetry does can leave the two apart.
                 let clock_left_ms = self.clock.remaining_for(player, now);
                 self.emit(DuelOutput::Applied {
                     before: Some(Box::new(before)),
@@ -1334,6 +1339,7 @@ impl DuelHost {
     /// R677: a Glitch swapped the seats; every socket now reads and acts for the other seat. A running
     /// disconnect grace moves with its account, restarted (one deadline per seat).
     fn on_seats_swapped(&mut self, swapped: bool, now: i64) {
+        // R1452: a bot has no socket and is never away.
         let away: Vec<PlayerId> = PLAYER_IDS
             .into_iter()
             .filter(|home| !self.connected[*home] && self.bots[*home].is_none())
@@ -1370,6 +1376,7 @@ impl DuelHost {
         self.finished = true;
         self.finished_at = Some(now);
         self.clock.stop(&mut self.fx);
+        // R738, R2739001: no aim or choice hover outlives the game.
         for player in PLAYER_IDS {
             self.end_aim(player);
             self.end_hover(player);
@@ -1477,8 +1484,8 @@ impl DuelHost {
 
     /// R1452: asks for the move of every bot owing one on its current seat (R677); the pace is the machine's
     /// (`on_decided`), and clocks can run out meanwhile. R639000: a bot that passes for a person may let
-    /// its turn clock run out (`idles_turn`, drawn on the turn's stream): then no move starts and the turn
-    /// clock times it out (R79).
+    /// its turn clock run out (`idles_turn`, drawn on the turn's stream, so every call agrees): then no move
+    /// starts and the turn clock times it out (R79).
     fn drive_bots(&mut self, now: i64) {
         if self.finished || self.stopped {
             return;
@@ -1771,7 +1778,8 @@ impl DuelHost {
     }
 
     /// R738: an aim is relayed to the opponent at most once per `AIM_RELAY_INTERVAL_MS` per seat, faster
-    /// ones coalesced as that constant says. Nothing is answered.
+    /// ones coalesced: the newest goes alone, so the opponent's arrow always ends where the sender's did.
+    /// Nothing is answered.
     fn receive_aim(&mut self, player: PlayerId, aim: Option<Aim>, now: i64) {
         if self.finished || self.stopped {
             return;

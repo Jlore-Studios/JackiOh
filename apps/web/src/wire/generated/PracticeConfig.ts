@@ -18,7 +18,11 @@ export type PracticeConfig = { seed: string, difficulty: Difficulty, humanSeat: 
  * SPEC §9.10, R291: a tutorial lesson, whose decks (`lesson_deal`) and handicaps replace `deck` and
  * `difficulty`'s; the seed and seat stay this config's.
  */
-lesson?: string, lessonDeal?: LessonDeal, 
+lesson?: string, 
+/**
+ * The lesson's decks, put there by the host (the page never sends one).
+ */
+lessonDeal?: LessonDeal, 
 /**
  * R417, R508: the human's last board, from the device; a lesson ignores it.
  */
@@ -28,7 +32,8 @@ lastBoard?: Array<LastBoardEntry>,
  */
 portraits?: PerPlayer<PortraitId>, 
 /**
- * R923000: a sandbox game, whose dev tools only it accepts; no last board, leaves none (R508).
+ * R923000: a sandbox game, whose dev tools only it accepts; no last board, leaves none (R508). Never a
+ * lesson.
  */
 sandbox?: true, 
 /**

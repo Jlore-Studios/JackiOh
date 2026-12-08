@@ -4,4 +4,8 @@
  * The human's deck as the setup asked for it (§9.9). A preset's cards are the web's list (`decks.ts`),
  * which the host puts in `cards`: the machine knows no preset by name.
  */
-export type PracticeDeckChoice = { "kind": "random", leanSet?: string, leanNewest?: boolean, } | { "kind": "preset", id: string, cards?: Array<string>, } | { "kind": "saved", index: number, cards: Array<string>, portrait?: string | null, cosmetics?: unknown, };
+export type PracticeDeckChoice = { "kind": "random", leanSet?: string, leanNewest?: boolean, } | { "kind": "preset", id: string, cards?: Array<string>, } | { "kind": "saved", index: number, cards: Array<string>, portrait?: string | null, 
+/**
+ * The deck's cosmetics, which only the page reads.
+ */
+cosmetics?: unknown, };

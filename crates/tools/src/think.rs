@@ -274,7 +274,8 @@ mod tests {
         env!("CARGO_MANIFEST_DIR"),
         "/../engine/tests/golden/01-hotseat-full-game.json"
     );
-    const MID_GAME: usize = 13;
+    /// Turn 4, p2 to act.
+    const MID_GAME: usize = 11;
 
     fn hotseat() -> ReplayInput {
         jackioh_cards::register_all();
@@ -385,7 +386,7 @@ mod tests {
 
         let whole = inspect(&input, None, None, false).unwrap();
         assert_eq!(whole.at, input.log.len());
-        assert_eq!(whole.hash, "512357ea");
+        assert_eq!(whole.hash, "ceea0935");
         assert!(whole.result.is_some());
         assert_eq!(whole.reason, None);
         assert!(render(&whole).contains("decision none"));
@@ -399,7 +400,7 @@ mod tests {
         let found = inspect(&hotseat(), Some(MID_GAME), None, false).unwrap();
         let text = render(&found);
         for needle in [
-            "at 13/39 turn 4 active p2 seat p2",
+            "at 11/36 turn 4 active p2 seat p2",
             "hand(p2): ",
             "seatToAct p2 legal ",
             " eval ",
@@ -434,7 +435,7 @@ mod tests {
         let input: ReplayInput = serde_json::from_value(value).unwrap();
         let found = inspect(&input, None, None, false).unwrap();
         assert_eq!(found.fold_errors, vec!["refused-1".to_string()]);
-        assert_eq!(found.hash, "512357ea");
+        assert_eq!(found.hash, "ceea0935");
         assert!(render(&found).contains("foldErrors 1: refused-1"));
     }
 

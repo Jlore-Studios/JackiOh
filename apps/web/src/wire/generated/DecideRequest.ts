@@ -6,7 +6,11 @@ import type { PlayerId } from "./PlayerId";
  * deadline-bounded step (`DuelHost::job` makes the job, `bots::decide` runs it). The machine paces the
  * move: think time, aim, the moment it is played.
  */
-export type DecideRequest = { home: PlayerId, seat: PlayerId, 
+export type DecideRequest = { 
+/**
+ * The account's home seat, which the bot's streams are keyed by.
+ */
+home: PlayerId, seat: PlayerId, 
 /**
  * The log's next seq at the request: a move decided on an older state is stale.
  */

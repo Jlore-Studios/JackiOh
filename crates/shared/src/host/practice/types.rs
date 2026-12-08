@@ -26,7 +26,8 @@ use jackioh_run::{AssaultFightSetup, RunAction, RunFightSetup};
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum PracticeDeckChoice {
     /// R1373, R924000: dealt from the seed, leaning on `lean_set` ("newest" when it deals, R1370, R1371);
-    /// a game kept before the picker (R668, R768) carries R1373's `lean_newest`.
+    /// a game kept before the picker (R668, R768) carries R1373's `lean_newest`, so it deals the deck it
+    /// always dealt.
     Random {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "string"))]
@@ -52,6 +53,7 @@ pub enum PracticeDeckChoice {
         )]
         #[cfg_attr(feature = "ts", ts(optional, type = "string | null"))]
         portrait: Option<Option<String>>,
+        /// The deck's cosmetics, which only the page reads.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional, type = "unknown"))]
         cosmetics: Option<Value>,
@@ -94,6 +96,7 @@ pub struct PracticeConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub lesson: Option<String>,
+    /// The lesson's decks, put there by the host (the page never sends one).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub lesson_deal: Option<LessonDeal>,
@@ -105,7 +108,8 @@ pub struct PracticeConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub portraits: Option<PerPlayer<PortraitId>>,
-    /// R923000: a sandbox game, whose dev tools only it accepts; no last board, leaves none (R508).
+    /// R923000: a sandbox game, whose dev tools only it accepts; no last board, leaves none (R508). Never a
+    /// lesson.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub sandbox: Option<bool>,
@@ -219,6 +223,7 @@ pub struct KeptAs {
     pub steps: u32,
 }
 
+/// Rule 7: everything the page ever gets about the game.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -480,6 +485,7 @@ pub struct AiAsk {
 #[serde(rename_all = "camelCase")]
 pub struct AiMove {
     pub body: Option<ActionBody>,
+    /// Where the AI's stream stopped; unchanged when the search gave nothing.
     pub rng_cursor: u32,
 }
 

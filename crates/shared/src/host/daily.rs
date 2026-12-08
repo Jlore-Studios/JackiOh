@@ -164,9 +164,10 @@ pub fn daily_expired(clock: &DailyClock, now: i64) -> Option<PlayerId> {
 
 /// §9.13: whether a daily game lets `player` send `action` on top of the engine's rules. Either player may
 /// concede at any time; any other action is the move's holder's alone ([`daily_holders`]), so a player not
-/// holding it can neither append to the log nor make the holder's next move stale (an `setAutoEndTurn`
-/// included). R3727006: while their own draw offer stands the move is the other player's, so the offerer
-/// may only concede until it is answered. The rest is the engine's to judge.
+/// holding it can neither append to the log nor make the holder's next move stale (an `setAutoEndTurn`,
+/// which the engine takes from either seat, included). R3727006: while their own draw offer stands the
+/// move is the other player's, so the offerer may only concede until it is answered. The rest is the
+/// engine's to judge.
 pub fn daily_allows(state: &GameState, player: PlayerId, action: &ActionBody) -> bool {
     if matches!(action, ActionBody::Concede) {
         return true;

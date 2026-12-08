@@ -8,11 +8,11 @@
 //! (`crates/shared/README.md`, host contract).
 //!
 //! The machine decides: nonces (`h<n>` the human's, `a<n>` the AI's, each counting only accepted actions,
-//! so the log folds exactly: R187, R508, R433), each action's seat (a Glitch swap moves both players,
-//! R677), what the AI may never take and its fallback (R188, R923000), the snapshot (R508, R3100000), the
-//! save and resume (R668), the kept game and its number (R768), the end (R679) and the claim of a game on
-//! a server seed (R1303000). The host holds the store, the AI's search (`Decide`) and the lethal check
-//! (`Lethal`) under their clocks, and the pacing of the AI's turn.
+//! so a refused action spends nothing and the log folds exactly: R187, R508, R433), each action's seat (a
+//! Glitch swap moves both players, R677), what the AI may never take and its fallback (R188, R923000), the
+//! snapshot (R508, R3100000), the save and resume (R668), the kept game and its number (R768), the end
+//! (R679) and the claim of a game on a server seed (R1303000). The host holds the store, the AI's search
+//! (`Decide`) and the lethal check (`Lethal`) under their clocks, and the pacing of the AI's turn.
 //!
 //! The AI draws from its own stream, `"{seed}:ai"`, never the match's: the host answers `Decide` with the
 //! cursor the search stopped at. The machine reduces under the catalog the host has set (R388, R767000): a
@@ -157,7 +157,8 @@ pub fn step(mut host: PracticeHost, event: PracticeEvent, now: i64) -> (Practice
 }
 
 /// R188: the actions the AI never takes, even as a fallback. MD-D29, R1127: the persona's emote comes on
-/// its own request. R923000: the sandbox's tools are the human's alone (`legal_actions` never lists one).
+/// its own request. R923000: the sandbox's tools are the human's alone (`legal_actions` never lists one;
+/// this gate holds it twice).
 pub fn ai_never_takes(body: &ActionBody) -> bool {
     super::super::bot::r188_forbidden(body) || matches!(body, ActionBody::Sandbox { .. })
 }
@@ -328,6 +329,7 @@ impl PracticeHost {
     }
 
     /// The AI's move for `ask`, for a host in the same process with no clock: the search ends at `budget`.
+    /// One that panics gives no move, as `Decide` allows.
     pub fn decide(&self, ask: &AiAsk, budget: SearchBudget) -> AiMove {
         let mut options = AiOptions {
             rng: Rng::new(&ask.rng_seed, ask.rng_cursor),
@@ -575,7 +577,8 @@ impl PracticeHost {
 
     /// R1563006: a sequence's first question for the human (Meditative+ #20 KY's Competition) arms the
     /// window `KY_COMPETITION_SECONDS` long, a later one keeps it, none open clears it. Read as the 1v1
-    /// clock reads it (`host::clock`, `sync_sequence`); only the human's questions run it.
+    /// clock reads it (`host::clock`, `sync_sequence`); only the human's questions run it, as the AI
+    /// answers its own without a clock.
     fn sync_clock(&mut self, now: i64) {
         if self.clock.is_stopped() {
             return;

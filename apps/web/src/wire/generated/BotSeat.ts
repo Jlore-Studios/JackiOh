@@ -7,7 +7,7 @@ import type { PersonaName } from "./PersonaName";
  */
 export type BotSeat = { 
 /**
- * R1452: its index in `BOT_STRENGTHS` (one past the table plays the last).
+ * R1452: its index in `BOT_STRENGTHS`, which a bot keeps (one past the table plays the last).
  */
 strength: number, 
 /**

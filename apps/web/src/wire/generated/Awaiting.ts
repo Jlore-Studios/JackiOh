@@ -5,6 +5,7 @@ import type { GameState } from "./GameState";
 import type { Origin } from "./Origin";
 
 /**
- * Where a log write stands: reduced, row asked for, state not yet moved (§9.3: row before state).
+ * Where a log write stands: reduced, row asked for, state not yet moved (§9.3: row before state, so a
+ * failed write never leaves the state ahead of the log).
  */
 export type Awaiting = { action: Action, after: GameState, fresh: number, lastEvent: GameEventType | null, seq: number, at: number, origin: Origin, };

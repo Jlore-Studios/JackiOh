@@ -777,7 +777,7 @@ impl DuosHost {
         self.next_seq
     }
 
-    /// The nonce of the log's newest row, which a checkpoint is keyed by.
+    /// The nonce of the log's newest row, which a checkpoint is keyed by (`acks` is in log order).
     pub fn last_nonce(&self) -> Option<&str> {
         self.acks.last().map(|(nonce, _)| nonce.as_str())
     }

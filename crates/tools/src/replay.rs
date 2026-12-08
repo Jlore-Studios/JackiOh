@@ -204,7 +204,7 @@ mod tests {
         env!("CARGO_MANIFEST_DIR"),
         "/../engine/tests/golden/01-hotseat-full-game.json"
     );
-    const HOTSEAT_HASH: &str = "512357ea";
+    const HOTSEAT_HASH: &str = "ceea0935";
 
     type Change = (&'static str, fn(&mut Value));
 

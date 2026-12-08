@@ -33,8 +33,9 @@ pub fn match_ceiling_at(started_at: i64) -> i64 {
     started_at + MATCH_CEILING_MINUTES * MS_PER_MINUTE
 }
 
-/// The `MatchClocks` a match row carries before its actor has synced once (§9.5). Only the ceiling is
-/// known then: the turn clock starts when the first `sync` reports who is active.
+/// The `MatchClocks` a match row carries before its actor has synced once (§9.5: stored on the match so
+/// both clients render them). Only the ceiling is known then: the turn clock starts when the first `sync`
+/// reports who is active.
 pub fn initial_clocks(started_at: i64) -> MatchClocks {
     MatchClocks {
         turn_deadline: None,

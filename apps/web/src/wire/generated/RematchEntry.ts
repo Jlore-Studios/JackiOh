@@ -12,16 +12,20 @@ leans: { [seat in string]?: string | null },
 at: number, 
 /**
  * The finished match's end, as the offer that made this entry named it: R2685000 counts the window
- * from it, so a read past it drops an unmet entry.
+ * from it, so a read past it drops an unmet entry even while its latest offer is under the TTL.
  */
 finishedAt: number | null, 
 /**
  * The game equal stakes made: only [`RematchBook::made`] sets it (R5296000), so no seat is told an id
- * for a game it cannot join yet.
+ * for a game it cannot join yet or whose create then fails.
  */
 matchId: string | null, 
 /**
  * R5296000: whether a pair's create is in flight (claim to `made` or `release`); an offer landing
- * meanwhile waits, and the entry outlives the TTL.
+ * meanwhile waits and claims nothing, and the entry outlives the TTL and the window.
  */
-creating: boolean, generation: number, };
+creating: boolean, 
+/**
+ * Which entry this is: a swept-and-remade entry must not be mistaken for it after a failed create.
+ */
+generation: number, };

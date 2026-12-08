@@ -224,6 +224,7 @@ mod tests {
         assert_eq!(answer["error"], json!("agent: decide needs a state"));
     }
 
+    /// A `decide` for p2 at the hotseat fixture's entry 11 (turn 4, a search), as the referee sends it.
     fn mid_game_request(verbose: bool) -> Request {
         use jackioh_engine::replay::{ReplayInput, fold};
         jackioh_cards::register_all();
@@ -233,7 +234,7 @@ mod tests {
         ))
         .unwrap();
         let mut input: ReplayInput = serde_json::from_str(&text).unwrap();
-        input.log.truncate(13);
+        input.log.truncate(11);
         let state = jackioh_ai::redact(&fold(&input).state, PlayerId::P2);
         let mut request = json!({
             "op": "decide", "state": state, "seat": "p2", "rngSeed": "think-test", "rngCursor": 0,

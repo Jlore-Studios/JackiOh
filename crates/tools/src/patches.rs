@@ -1423,14 +1423,14 @@ pub mod patches_io {
         pub version: String,
         pub commit: String,
         pub blob: String,
-        /// R1329000: the git blob of `win_rates/<version>.json`; none before v0.3.15.
+        /// R1329000: the git blob of `win_rates/<version>.json`; none on a patch with no table file.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub win_rates_blob: Option<String>,
-        /// R2173000: the git blob of `card_metrics/<version>.json`; none before the first card that reads
-        /// them.
+        /// R2173000: the git blob of `card_metrics/<version>.json`; none on a patch with no lists file.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub card_metrics_blob: Option<String>,
-        /// R3882000: the git blob of `records/<version>.json`; none before the first refresh.
+        /// R3882000: the git blob of `records/<version>.json`; none on a patch that shipped no win rates
+        /// of record.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub records_blob: Option<String>,
     }
@@ -6381,7 +6381,7 @@ mod tests {
                             "{version}: its blob is not its snapshot's bytes"
                         );
                     }
-                    // R1329000: and its win-rate table's; none before v0.3.15. R5289000: a table shipped
+                    // R1329000: and its win-rate table's, if it has one. R5289000: a table shipped
                     // before the record-per-line layout keeps the blob of its two-space form.
                     let table = win_rates_path(&entry.version, &patches_dir()).unwrap();
                     match &entry.win_rates_blob {

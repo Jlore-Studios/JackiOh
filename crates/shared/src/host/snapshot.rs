@@ -26,7 +26,7 @@ pub struct MatchSnapshot {
     pub pending_id: Option<String>,
     /// R265: while both mulligans are open (phase `mulligan`, `pending_for` null), the seats still owing
     /// theirs, in seat order; else empty. Public (R266: that a seat is ready is public, what it kept is
-    /// not); the mulligan clock (R268) reads nothing else.
+    /// not); the mulligan clock (R268) and its expiry read nothing else.
     pub mulligan_owed: Vec<PlayerId>,
     pub phase: Phase,
     pub result: Option<GameResult>,

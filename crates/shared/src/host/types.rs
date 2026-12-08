@@ -17,7 +17,7 @@ use super::snapshot::MatchSnapshot;
 use super::timer::{TimerCommand, TimerKey};
 
 /// R270: the prefix of every nonce the host mints for its own actions (a clock's, a bot's, an emote's);
-/// no client may send one.
+/// no client may send one, so none can pre-empt it.
 pub const SERVER_NONCE_PREFIX: &str = "srv-";
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -168,6 +168,7 @@ pub enum HostNote {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct DecideRequest {
+    /// The account's home seat, which the bot's streams are keyed by.
     pub home: PlayerId,
     pub seat: PlayerId,
     /// The log's next seq at the request: a move decided on an older state is stale.
@@ -236,7 +237,7 @@ pub enum LetGo {
 pub enum DuelEvent {
     /// The host is up (new, or from a checkpoint): the clocks are brought up to date, a finished game ended.
     Arm,
-    /// The account that began in `home` has a socket (R744).
+    /// The account that began in `home` has a socket (R744: it has now been here).
     Connected { home: PlayerId },
     /// Its greeting: the fresh full view, never a log replay (§9.5); its disconnect grace ends.
     Attached { home: PlayerId },
@@ -293,6 +294,7 @@ pub enum DuelEvent {
 #[serde(rename_all = "camelCase")]
 pub enum LogOutcome {
     Written,
+    /// The row was not taken; the action was not applied.
     Failed,
     /// R776000: the log holds this seq already: another host took the match over.
     Diverged,
@@ -354,7 +356,7 @@ pub enum DuelOutput {
     Changed { fresh: usize },
     /// Every view, prompt and clock of a change has been sent: where a think time starts and watchers'
     /// views are recorded. `views` is each home's view as sent (`None`: no socket), for a host in the same
-    /// process, not serialized.
+    /// process, not serialized (a caller handed none builds the view itself).
     Pushed {
         snapshot: MatchSnapshot,
         #[serde(skip)]

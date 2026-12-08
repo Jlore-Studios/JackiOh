@@ -5,6 +5,9 @@ import type { KeptAs } from "./KeptAs";
 import type { LastBoardEntry } from "./LastBoardEntry";
 import type { PlayerView } from "./PlayerView";
 
+/**
+ * Rule 7: everything the page ever gets about the game.
+ */
 export type PracticeSnapshot = { view: PlayerView, legal: Array<ActionBody>, aiToAct: boolean, error: string | null, 
 /**
  * R508: once a free game is over, the field as the human saw it, the AI's face-down cards left out.
