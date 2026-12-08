@@ -13,14 +13,16 @@
 #   rust       fmt and clippy; the test binaries built once per build, then run, with the
 #              generated-types diff (V20); the release builds of
 #              jackioh and jackioh-server, side by side, each made once for the run; the catalog,
-#              patches and spec checks and 200 fuzz seeds on that build of jackioh; on a pull
+#              patches and spec checks and 200 fuzz seeds on that build of jackioh (left to the fuzz
+#              slice when it plays them, #6032); on a pull
 #              request, the classifier (#1360, R1365000, R1370000): its kind and tier as labels, and
 #              its pending fragments held to what it does to the cards; when infra/ changed,
 #              its Terraform's fmt and validate (#1708), in the checks job; and in the merge queue
 #              (never on a pull request), the fuzz slice: the first 1,600 seeds of the daily
 #              plain and handicapped waves and 200 of its Duos wave, failing a change only for a
 #              seed that passes on its base (scripts/fuzz-slice.sh, the owner's call of 2026-11-25).
-#   web        the two WASM modules, side by side: the browser's, and the C module (crates/wasm/c),
+#   web        the two WASM modules, side by side: the browser's, restored from the cache when no
+#              Rust it is built from changed (#6032), and the C module (crates/wasm/c),
 #              the one a Roblox port translates (#2898), built for wasm32-unknown-unknown with its
 #              import section checked empty and its size in the job summary; the e2e client on the
 #              browser's, built once for the run; typecheck and eslint, of the Worker in front of
@@ -46,7 +48,7 @@
 #
 # Not run per pull request (README §7): e2e on Electron (dropped), the AI gates, coverage, the
 # 13,200-seed fuzz runs and the Duos wave (the merge queue plays their first seeds, `rust (fuzz
-# slice k/K)`), `golden check` (cargo test replays the same traces),
+# slice k/K)`),
 # every e2e spec beyond the smoke list, the component specs, the web's audio, fx and asset tests,
 # the Rust tests marked `#[ignore = "daily: <why>"]` and the rest of each web sweep
 # apps/web/src/test/daily.ts holds back (many-game sweeps whose rule a cheaper test keeps here).
@@ -72,8 +74,9 @@
 # test the pull request's copy.
 # fmt and clippy run on `clippy`; each `rust (test …)` group on its own `rust_<scope>` line, which
 # follows the crate graph (a server-only change builds `rust (build tests server)` and runs the
-# server's `rust (test …)` jobs alone); the WASM modules
-# and the client build on `web` or `e2e`; the web's typecheck, lint and unit tests on `web`; e2e
+# server's `rust (test …)` jobs alone); the browser's WASM module and the client build on `web` or
+# `e2e` (the module also on every push to main, to keep its cache), the C module on `wasm_c`, the
+# crates it compiles (#6032); the web's typecheck, lint and unit tests on `web`; e2e
 # smoke on `e2e`; each db suite on its own `db_<suite>` line;
 # infra/'s terraform steps, inside `rust (checks, fuzz 200)`, on `infra`. The release build, the
 # checks, fuzz 200 and the classifier run on `full`, whatever changed. A summary accepts a skip only
@@ -207,6 +210,7 @@ jobs:
       web_promote: ${{ steps.scope.outputs.web_promote }}
       e2e: ${{ steps.scope.outputs.e2e }}
       infra: ${{ steps.scope.outputs.infra }}
+      wasm_c: ${{ steps.scope.outputs.wasm_c }}
       bot: ${{ steps.scope.outputs.bot }}
       rust_test_build: ${{ steps.matrix.outputs.rust_test_build }}
       rust_test: ${{ steps.matrix.outputs.rust_test }}
@@ -587,7 +591,11 @@ jobs:
         run: target/release/jackioh patches check
       - name: every ruling has its proof, every cited R-id its note (spec check)
         run: target/release/jackioh spec check
+      # Not when this run's `rust (fuzz slice k/K)` jobs play (their own condition, below), since
+      # seeds 1-200 are among their first FUZZ_SLICE_SEEDS (#6032). One difference comes with it: a
+      # slice forgives a seed that fails on the base's build too, and this step does not.
       - name: fuzz, seeds 1-200
+        if: ${{ needs.changes.outputs.rust_tools_wasm != 'true' || github.event_name == 'pull_request' }}
         run: target/release/jackioh fuzz --seeds 200
       # #1708: infra/'s Terraform (infra/README.md), when the pull request touches it, also after a
       # failure above. `init -backend=false` reads no state and needs no token; plan and apply need
@@ -964,19 +972,46 @@ jobs:
   # The two WASM modules (scripts/build-wasm.sh, SURFACE §10.2), each in a job of its own and side
   # by side: the browser module, and the C module. Neither installs Node; both use the runner's own
   # (the browser one's brotli step, the C one's import check).
+  #
+  # The browser module is kept in GitHub's cache under a key of everything it is built from
+  # (WASM_CACHE and a hash of the workspace's manifests, lock file and toolchain, crates/ and the script, as
+  # deploy-staging.yml keys the player's build), so a run that changes none of it restores the
+  # package instead of building it (#6032). Only a push to main saves it, the one ref whose cache
+  # every pull request and merge-queue build can read, so on a push this job runs whatever changed:
+  # a hit costs seconds, and a miss builds the commit's module once for the runs after it.
   wasm:
     name: web (wasm module)
     needs: changes
-    if: ${{ needs.changes.outputs.full == 'true' && (needs.changes.outputs.web == 'true' || needs.changes.outputs.e2e == 'true') }}
+    if: ${{ needs.changes.outputs.full == 'true' && (needs.changes.outputs.web == 'true' || needs.changes.outputs.e2e == 'true' || github.event_name == 'push') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      WASM_CACHE: web-wasm-v1
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
+      - id: key
+        name: the cache key
+        env:
+          SOURCES: ${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/config.toml', 'crates/**', 'scripts/build-wasm.sh') }}
+        run: echo "key=$WASM_CACHE-$SOURCES" >> "$GITHUB_OUTPUT"
+      - id: cached
+        name: the WASM module, if cached
+        uses: actions/cache/restore@v4
+        with:
+          path: apps/web/src/wasm/pkg
+          key: ${{ steps.key.outputs.key }}
+      - if: ${{ steps.cached.outputs.cache-hit != 'true' }}
+        uses: ./.github/actions/setup
         with:
           node: "false"
       - name: the WASM module
+        if: ${{ steps.cached.outputs.cache-hit != 'true' }}
         run: sh scripts/build-wasm.sh
+      - if: ${{ steps.cached.outputs.cache-hit != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@v4
+        with:
+          path: apps/web/src/wasm/pkg
+          key: ${{ steps.key.outputs.key }}
       - name: pack it
         run: tar -czf "$RUNNER_TEMP/web-wasm.tgz" apps/web/src/wasm/pkg
       - uses: actions/upload-artifact@v4
@@ -992,11 +1027,12 @@ jobs:
   # `scripts/build-wasm.sh` reads the built module's import section with node, failing the job on
   # any import (a wasm-bindgen glue, a JavaScript function, a system call). Its size goes to the job
   # summary, for #2898's risk 3 (the translated module's weight). No artifact: nothing in the web
-  # loads it.
+  # loads it, so it runs on scripts/ci-scope.sh's `wasm_c`, the crates it compiles, and not on a
+  # change to the web or e2e alone (#6032).
   wasm-c:
     name: web (wasm c module)
     needs: changes
-    if: ${{ needs.changes.outputs.full == 'true' && (needs.changes.outputs.web == 'true' || needs.changes.outputs.e2e == 'true') }}
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.wasm_c == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1186,24 +1222,30 @@ jobs:
           E2E: ${{ needs.changes.outputs.e2e }}
           WASM: ${{ needs.wasm.result }}
           WASM_C: ${{ needs.wasm-c.result }}
+          WASM_C_SCOPE: ${{ needs.changes.outputs.wasm_c }}
           BUILD: ${{ needs.web-build.result }}
           CHECK: ${{ needs.web-check.result }}
           UNIT: ${{ needs.web-unit.result }}
           WEB_PROMOTE: ${{ needs.changes.outputs.web_promote }}
           PROMOTE: ${{ needs.web-promote.result }}
         run: |
-          echo "full=$FULL web=$WEB e2e=$E2E wasm=$WASM wasm-c=$WASM_C build=$BUILD check=$CHECK unit=$UNIT web_promote=$WEB_PROMOTE promote=$PROMOTE"
+          echo "full=$FULL web=$WEB e2e=$E2E wasm=$WASM wasm_c=$WASM_C_SCOPE wasm-c=$WASM_C build=$BUILD check=$CHECK unit=$UNIT web_promote=$WEB_PROMOTE promote=$PROMOTE"
           if [ "$FULL" = false ]; then
             echo "only files no job reads changed (scripts/ci-scope.sh)"
             exit 0
           fi
-          # The modules and the client serve the web's checks and e2e smoke both.
+          # The C module runs on its own line, the crates it compiles (#6032).
+          if [ "$WASM_C_SCOPE" = false ]; then
+            echo "nothing the C module compiles changed (scripts/ci-scope.sh's wasm_c)"
+          else
+            test "$WASM_C" = success
+          fi
+          # The browser module and the client serve the web's checks and e2e smoke both.
           if [ "$WEB" = false ] && [ "$E2E" = false ]; then
             echo "nothing the web's or e2e's jobs read changed (scripts/ci-scope.sh)"
             exit 0
           fi
           test "$WASM" = success
-          test "$WASM_C" = success
           test "$BUILD" = success
           if [ "$WEB" = false ]; then
             echo "nothing the web's typecheck, lint or unit tests read changed (scripts/ci-scope.sh)"

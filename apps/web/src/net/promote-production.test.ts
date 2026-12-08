@@ -1624,7 +1624,7 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
     const lenient = blocks.filter((b) => /^ {4}continue-on-error: true\b/mu.test(b)).map(named);
     expect([...new Set(lenient)].sort()).toEqual(REPORT_ONLY.split(",").sort());
     expect(lenient).toEqual(expect.arrayContaining(["fuzz", "ai gates", "daily tests", "coverage", "notebooks"]));
-    for (const gating of ["release build", "wasm and client build", "golden check", "e2e", "e2e component", "web", "db", "report"]) {
+    for (const gating of ["release build", "wasm and client build", "e2e", "e2e component", "web", "db", "report"]) {
       expect(lenient, gating).not.toContain(gating);
     }
   });

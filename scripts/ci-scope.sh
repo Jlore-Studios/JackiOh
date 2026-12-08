@@ -28,6 +28,9 @@
 #   e2e                `e2e smoke`
 #   infra              `rust (checks, fuzz 200)`'s terraform steps over infra/ (#1708): fmt, init
 #                      without the backend, validate, and the lock file
+#   wasm_c             `web (wasm c module)` (#6032): what it compiles, the crates jackioh-wasm-c
+#                      builds on (engine, cards, ai, run, shared, wasm) but their test sources and
+#                      READMEs, scripts/build-wasm.sh, and what runs every job; never the web or e2e
 #
 # ci.yml's `changes` job runs `main`'s copy of this script, the base's, not a pull request's own
 # (#2986): an edit here scopes the pull requests after it lands, never the one that makes it, which
@@ -180,7 +183,7 @@
 #    engine's, the cards', the AI's, the shared crate's tests (its source and data run it: the shared crate's
 #    quest pool, quests.json, has titles the quests panel's test holds to zh-CN, #3104) and the WASM crate's tests (except the engine's tests/fixtures/,
 #    which two web tests read), the C module's tests (crates/wasm/c/src/tests.rs; its other sources run
-#    `web`, since `web (wasm c module)` builds them, #3097), docs/, training/ (but training/file-day.sh,
+#    `web`, since build-wasm-cache.test.ts reads them, #3097; `wasm_c` builds them, #6032), docs/, training/ (but training/file-day.sh,
 #    training/file-production.sh, training/file-staging.sh, training/gather-due.sh and training/gather-alert.sh,
 #    which env-production.test.ts holds to R1933001, R5335000, R5363000 and R5664000), reviews/, analysis/, infra/ but
 #    infra/cloudflare.tf (#4011) and the top-level
@@ -234,7 +237,7 @@ head=$2
 # a glob.
 set -f
 
-LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm web web_promote e2e infra"
+LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm web web_promote e2e infra wasm_c"
 RUST="rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm"
 
 # Every line, set to $1.
@@ -368,12 +371,19 @@ for file in $files; do
   case "$file" in
     Cargo.toml | Cargo.lock | rust-toolchain.toml | .cargo/* | .github/* | scripts/ci-scope.sh)
       echo "ci-scope: $file runs every job" >&2
-      on clippy $RUST web web_promote e2e
+      on clippy $RUST web web_promote e2e wasm_c
       ;;
   esac
 
   case "$file" in
     infra/* | .github/* | scripts/ci-scope.sh) on infra ;;
+  esac
+
+  # What `web (wasm c module)` compiles: jackioh-wasm-c's crates (crates/wasm/c/Cargo.toml and
+  # crates/wasm/core/Cargo.toml), data under a tests/ directory included (a crate's src may include it).
+  case "$file" in
+    crates/*/tests/*.rs | crates/*/README.md | crates/wasm/c/src/tests.rs) ;;
+    crates/engine/* | crates/cards/* | crates/ai/* | crates/run/* | crates/shared/* | crates/wasm/* | scripts/build-wasm.sh) on wasm_c ;;
   esac
 
   case "$file" in

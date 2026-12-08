@@ -6,7 +6,9 @@
 #   fuzz            `jackioh fuzz` seeds 1-12,500, plain and with the rotating handicap, and the Duos
 #                   co-op wave's seeds 1-2,000 (`fuzz --duos`), in quarters (V7, V9, #936 B25)
 #   ai gates        `jackioh gate --full` in shards, held together by `gate merge` (V10)
-#   golden          `jackioh golden check`: every recorded TypeScript trace replays identically (V4)
+#   (no golden job: `jackioh golden check` folds the hotseat fixture, which every pull request's
+#   `engine golden` test group (in `rust (test cards, ai)`, #6040) already folds with the 240 golden games, and production's promotion
+#   branch runs ci.yml's tests too; #6032)
 #   daily tests     every Rust test `#[ignore = "daily: …"]` leaves out of a pull request's cargo test:
 #                   the many-game sweeps, whose rule a cheaper test holds per pull request, in six
 #                   legs: every crate but the tools, the tools, and the tools' pool probe, one leg for
@@ -42,7 +44,7 @@
 # (scripts/promote-production.sh). They are statistical, and almost every day one found something: a
 # fuzz invariant broken in 1 game of 4,200, a card test that leaned on where a roll landed. From
 # 2026-11-18 to 2026-11-27 one run on `_staging` in 24 passed every job, and five of production's six
-# moves from 2026-11-23 went by `/skip-super`, which tests nothing. Every other job gates: the builds, golden, e2e, the component
+# moves from 2026-11-23 went by `/skip-super`, which tests nothing. Every other job gates: the builds, e2e, the component
 # specs, web and db, which hold what a player gets and replay. A report-only job that fails is still
 # reported, on its own issue (FINDINGS_TITLE in `report`), handed to the night bot as `priority:high`;
 # a gating job's failure is reported as before. REPORT_ONLY_JOBS in `report` names the report-only
@@ -340,31 +342,6 @@ jobs:
       - name: each matchup's wins against gateNeeded, over every shard
         run: target/release/jackioh gate merge gate-shards
 
-  golden:
-    name: golden check
-    needs: rust-build
-    if: inputs.halves != 'report-only'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: rust-release
-          path: ${{ runner.temp }}
-      - name: unpack the binaries
-        run: tar -xzf "$RUNNER_TEMP/rust-release.tgz"
-      - name: every recorded trace replays with the same hashes
-        run: target/release/jackioh golden check
-      # The Rust side of the first mismatch (SURFACE §13.3).
-      - name: keep the diff when it fails
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: golden-diff
-          path: target/golden-diff/
-          if-no-files-found: warn
-
   # The Rust tests too slow or too statistical for every pull request: each `#[ignore = "daily: …"]`
   # in the workspace, its reason naming what holds the same rule per pull request (acceptance.rs
   # holds every ignore to that form), and nothing else. `--tests` leaves out the doc-tests, whose
@@ -628,7 +605,7 @@ jobs:
   # API's JSON and env, never through `${{ }}` in the script.
   report:
     name: report
-    needs: [rust-build, wasm, fuzz, gate-shard, gate, golden, daily-tests, coverage, e2e, component, web-extra, notebooks, db]
+    needs: [rust-build, wasm, fuzz, gate-shard, gate, daily-tests, coverage, e2e, component, web-extra, notebooks, db]
     # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
     if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && github.event_name != 'schedule') }}
     runs-on: ubuntu-latest
