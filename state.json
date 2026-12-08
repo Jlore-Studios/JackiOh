@@ -11464,7 +11464,8 @@
     "6124": {
       "owner": "muse-3",
       "owner_since": "2026-12-08T20:15:03Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6125": {
       "owner": "muse-3",
@@ -36506,6 +36507,13 @@
         "title": "Patch: the replay toolbar gets its own playback speed",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-08T20:15:23Z",
+        "number": 6124,
+        "title": "Patch: the deck builder and the Almanac show each card's win rate while sorted by it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
