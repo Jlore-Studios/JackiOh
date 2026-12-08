@@ -7454,15 +7454,8 @@
       "stop_requested": false
     },
     "5916": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47951382454",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-08T00:20:26Z",
-        "until": "2026-12-08T00:50:26Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7474,10 +7467,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- ## Steps\n- 1. Read `apps/web/src/practice/practice.css` lines 692-719 (the `::after` bar and the `practice-scan` keyframes) and lines 1104-1123 (the reduced-motion media block), plus `apps/web/src/game/countered.test.tsx` lines 82-110 as the pattern to copy (comment-stripping `sheet()` helper, media-block ext\u2026\n- 2. Create `apps/web/src/practice/practiceHudMotion.test.ts` with this content (copy the imports and helpers exactly; test name cites the existing ruling, as `countered.test.tsx` does):\n- - Imports: `readFileSync` from `node:fs`; `dirname, join` from `node:path`; `fileURLToPath` from `node:url`; `describe, expect, it` from `vitest`.\n- - `sheet()` reads `practice.css` in the same directory (`join(dirname(fileURLToPath(import.meta.url)), \"practice.css\")`) and strips comments with `.replace(/\\/\\*[\\s\\S]*?\\*\\//g, \"\")`.\n- - `mediaBlock(css)` finds `\"@media (prefers-reduced-motion: reduce)\"`, then brace-matches from its opening `{` to the matching close and returns the inside text (throw if absent or unbalanced).\n- - `ruleBodies(css, selector)` escapes `selector` for regex and returns every `([^}]*)` body matched by `selector\\s*\\{...\\}`.\n- - Constants: `SEL = '.practice-hud[data-thinking=\"true\"]::after'` and `ATTR = ':root[data-reduce-motion=\"true\"] ' + SEL`.\n- - One test, `it(\"R200 the thinking line holds still under the media query and under <html data-reduce-motion>\", ...)`: for each of `\"left: 0;\"`, `\"width: 100%;\"`, `\"opacity: 0.6;\"`, `\"transform: none;\"`, expect `ruleBodies(mediaBlock(css), SEL).join(\"\\n\")` to contain it and `ruleBodies(css, ATTR).j\u2026\n- 3. In `apps/web/src/practice/practice.css`, immediately after the media block's closing brace (line 1123) and before the `/* ---- narrow and short screens ---...` comment, insert this top-level rule (outside the media query, declarations in this order):\n- ```css\n- :root[data-reduce-motion=\"true\"] .practice-hud[data-thinking=\"true\"]::after {\n- animation: none;\n- left: 0;\n- width: 100%;\n- opacity: 0.6;\n- transform: none;\n- }\n- ```\n- The `:root[...]` prefix outranks `.practice-hud[data-thinking=\"true\"]::after`, so its `opacity` and `transform` win; `animation: none` makes the still picture independent of the global 0s-run rule in `index.css`. Nothing else in the media block needs duplicating: its other selectors only stop anima\u2026\n- 4. Re-run the new test file plus the three guard suites and confirm all green with the counts unchanged (`practice.css` entries stay 42 / 40 / 129).\n- ## Tests\n- - `apps/web/src/practice/practiceHudMotion.test.ts` \u2014 `it(\"R200 the thinking line holds still under the media query and under <html data-reduce-motion>\")`: asserts `left: 0`, `width: 100%`, `opacity: 0.6`, `transform: none` in the `::after` rule inside `@media (prefers-reduced-motion: reduce)` and \u2026\n- - Guard suites proving the new rule adds no token counts: `src/motion.test.ts` (`animation: none` layers are skipped, only nonzero times count), `src/surfaces.test.ts` (no radius/shadow/layer/gradient added), `src/spacing.test.ts` (only gap/padding/margin/`--gap` counted; `left`/`width` are not).\n- - Commands: `pnpm --dir apps/web test practice/practiceHudMotion.test.ts`, then `pnpm --dir apps/web test src/motion.test.ts`, `pnpm --dir apps/web test src/surfaces.test.ts`, `pnpm --dir apps/web test src/spacing.test.ts`.\n- ## Done when\n- - [ ] The new parity test fails on the unmodified sheet and passes with the fix.\n- - [ ] The still line under the switch matches the media query's (`left: 0`, `width: 100%`, `opacity: 0.6`, `transform: none`, plus `animation: none`); animated and system-preference rendering unchanged.\n- - [ ] The new test file and the motion, surfaces and spacing suites are green with no count-table edits.\n- - [ ] Harness checks that apply to a web-only change pass (rustfmt, catalog, patches, rulings, clippy, cargo tests, web tests).\n- ## Risks\n- - Specificity loss: if the new selector did not outrank `.practice-hud[data-thinking=\"true\"]::after`, the animated rule's `opacity: 1` and running animation would win. Avoided by the `:root[data-reduce-motion=\"true\"]` prefix (higher specificity) and placement later in the sheet.\n- - Over-copying the media block (e.g. duplicating the `animation: none` list for `.practice-thinking`, `.practice-shuffle span`, the result dialog): harmless but unneeded, since the global rule zeroes them. Only the `::after` still picture is duplicated, per the proposal.\n- - No engine, AI, cross-crate, migration or hidden-information surface is touched; no determinism, replay or client-enforcement contract (rule 7) is involved. The only element matching the selector pair is the lesson HUD (`TutorialHud.tsx`), verified by search: no other sheet styles `.practice-hud::\u2026\n- ## Open questions\n- None. Every choice is settled by the issue and the cited precedents; no person-only step (secrets, dashboards, forbidden paths) is needed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5916 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5916/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-1",
       "owner_since": "2026-12-08T00:10:54Z",
       "owner_why": "it plans it",
@@ -7490,9 +7482,9 @@
       "provider": "muse-1",
       "queued_at": "2026-12-07T23:58:57Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47951382454",
+      "run_id": "pending:17456a5c-1796689401",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T00:10:54Z",
+      "started_at": "2026-12-08T00:23:53Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -7579,9 +7571,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T00:23:08Z",
+    "at": "2026-12-08T00:23:53Z",
     "url": "",
-    "what": "review #5838 on claude-4"
+    "what": "build #5916 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-08T00:02:19Z",
