@@ -6006,6 +6006,13 @@
       "action": "plan",
       "asks": [],
       "audit_tier": "",
+      "build_next": {
+        "from_run": "47986345835",
+        "model": "claude-opus-5-5",
+        "provider": "claude-1",
+        "since": "2026-12-08T05:37:47Z",
+        "until": "2026-12-08T06:07:47Z"
+      },
       "died": 0,
       "difficulty_by": {
         "at": "2026-12-08T05:37:38Z",
