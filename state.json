@@ -10895,9 +10895,16 @@
     "what": "revise #5937 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-08T10:46:54Z",
+    "at": "2026-12-08T10:54:39Z",
     "notes": [
-      "runner gate: started 0 of 12 waiting run(s); 12 wait for a slot"
+      "#5937: approved and green, so its strikes are cleared",
+      "delivered revise #5955 on muse-1 (run 48034323892): built",
+      "started review #5955 on muse-1 (run 48044934955)",
+      "started revise #5957 on claude-8 (run 48045100250)",
+      "started revise #5937 on claude-7 (run 48045240824)",
+      "nothing more to start: nothing is queued",
+      "pruned 7 plan file(s) older than 7 days",
+      "runner gate: started 0 of 9 waiting run(s); 9 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11603,7 +11610,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T10:46:54Z",
+  "loop_tick": "2026-12-08T10:54:39Z",
   "machine_disk": {
     "issue": null,
     "reading": {
