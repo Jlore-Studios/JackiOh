@@ -10796,35 +10796,6 @@
     "5969": {
       "action": "build",
       "asks": [],
-      "decision": {
-        "answer": "1",
-        "answer_url": "https://github.com/Jlore-Studios/JackiOh/issues/5969#issuecomment-7520224306",
-        "answered_at": "2026-12-08T14:37:06Z",
-        "answered_by": "MaxGoetzmann",
-        "asked_at": "2026-12-08T14:20:37Z",
-        "assigned": [
-          "jgoetzmann",
-          "MaxGoetzmann"
-        ],
-        "default": 1,
-        "hours": 24,
-        "kind": "build",
-        "model": "muse-spark-1.3-contributor",
-        "options": [
-          {
-            "change": "Wait for the background run to finish and build the doc/config edits from its report",
-            "tradeoff": "Needs one more session after the run ends; nothing is guessed"
-          },
-          {
-            "change": "Have a person run bot-calibrate on a faster machine and paste the report",
-            "tradeoff": "Faster wall time but breaks the replayable default-seed protocol record"
-          }
-        ],
-        "problem": "The calibration run is still going and I cannot finish the issue without its report. The release build took 8m42s and bot-calibrate (1,000 games, ~50 minutes on 4 threads) is running in the background writing to /tmp/cal14.out. The doc section must paste that report verbatim and the 2\u03c3 rule cannot be applied until the printed seeds exist, so no file is edited yet.",
-        "provider": "muse-1",
-        "question": "This turn ends while the run continues; the next run picks it up from the journal and .bot-notes.md. No person decision is needed.",
-        "why": "the run is already going with the exact command and seed the plan prescribes, so waiting keeps the evidence honest"
-      },
       "died": 0,
       "difficulty_by": {
         "at": "2026-12-08T09:29:04Z",
