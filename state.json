@@ -10000,6 +10000,14 @@
         "sha": "c98e2eab053e24ac731a4026f3288914db2682ef",
         "tiers": {}
       }
+    },
+    "5961": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-08T06:18:43Z",
+      "issue": 5920,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
