@@ -6884,13 +6884,24 @@
       "taken_asks": [],
       "verdict_rounds": 3,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-1",
+            "run": "48180279825",
+            "tier": "medium"
+          }
+        ],
         "sha": "000bf7021b70e6a4883b3ac1b49707642e79798e",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "5957": {
