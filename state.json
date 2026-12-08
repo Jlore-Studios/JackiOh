@@ -10540,7 +10540,7 @@
       "waiting_comment": 7511161839
     },
     "5963": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "ci_early": true,
@@ -10584,7 +10584,7 @@
           "where": "apps/web/src/patches/github.ts:269"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-7",
@@ -10594,7 +10594,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "48076202012",
+      "run_id": "pending:1de2229e-1796739760",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -10615,7 +10615,7 @@
         "run": "48053905363"
       },
       "source": "cross-review",
-      "started_at": "2026-12-08T13:59:33Z",
+      "started_at": "2026-12-08T14:23:17Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -11389,9 +11389,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T14:22:26Z",
+    "at": "2026-12-08T14:23:17Z",
     "url": "",
-    "what": "review #5971 on claude-8"
+    "what": "revise #5963 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-08T14:03:00Z",
