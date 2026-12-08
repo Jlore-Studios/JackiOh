@@ -9774,6 +9774,15 @@
       "failures": 0,
       "feedback_since": "2026-12-08T12:54:58Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-08T13:45:03Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-2",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: infra/README.md names the two settings Terraform owns but the README omits\"} -->\n- Changed nothing. The CI failure is not this branch's doing: it is a breakage already on `main`, reproduced locally byte-for-byte.\n- **The CI failure (run 48033352873, web unit 4/8)**\n- - `src/patches/github.test.ts:309` (`open each release line at its major`) and `src/patches/PatchNotes.test.tsx:510` fail identically locally: `pnpm --dir apps/web test src/patches/github.test.ts src/patches/PatchNotes.test.tsx` gives the same 2 failed / 57 passed, with the same diffs (`v0.8.0` mis\u2026\n- - Root cause sits entirely on `main`: commit `33279bb0e7` shipped v0.8.0 (Stinkyscape++, tier `major`) while `apps/web/src/patches/releases.ts` has no Stinkyscape++ `RELEASES` line, so no release opens the new line. Proof this branch cannot be involved: `git diff origin/main -- apps/ crates/ e2e/ s\u2026\n- - A fix for exactly this exists, but only on an unrelated branch (`e1423e1a7c`, on `origin/claude/issue-5693-almanac-long-descriptions-2`, not an ancestor of this head or of `origin/main`). Porting another branch's code fix into this docs-only PR would break its scope, so I left it alone; that fix \u2026\n- **This branch's own gates (all commands run, all output seen)**\n- - Acceptance greps: `Always Use HTTPS` hits the Cloudflare row (line 12), `Zone Settings` hits the token row (line 39), `linking` hits the Supabase row (line 13) and step 4 (line 108).\n- - `git diff -- infra/supabase.tf infra/cloudflare.tf`: every changed line starts with `#` (comment-only).\n- - `pnpm exec vitest run --project edge`: 4 files, 179 passed.\n- - `cargo fmt --check`: clean. `cargo jackioh spec check`: 3113 rulings, 7354 proofs, ok.\n- - `git status`: clean, no edits made.\n- **Decisions**: none to make \u2014 with the failure proven pre-existing on `main` and the branch diff untouched and green on its own gates, the correct action per the lane rules was to change nothing and report the evidence.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5951 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5951/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 5913,
       "kind": "revise",
