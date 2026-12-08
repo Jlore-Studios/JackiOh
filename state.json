@@ -10677,26 +10677,19 @@
     "what": "plan #5966 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-08T09:10:39Z",
+    "at": "2026-12-08T09:27:01Z",
     "notes": [
-      "#5940: `claude-7` can start again, so its hold is lifted",
-      "#5962: `claude-7` can start again, so its hold is lifted",
-      "#5958: `claude-7` can start again, so its hold is lifted",
-      "delivered review #5939 on muse-3 (run 48023487401): approved",
-      "delivered suggest on claude-8 (run 48021877094): suggested",
-      "delivered build #5925 on muse-1 (run 48004939129): built",
-      "started review #5940 on claude-7 (run 48027470839)",
-      "started review #5971 on muse-1 (run 48027617352)",
-      "started plan #5962 on claude-7 (run 48027750046)",
-      "started revise #5945 on claude-6 (run 48027894901)",
-      "started revise #5958 on muse-3 (run 48028044634)",
-      "started plan #5969 on claude-6 (run 48028174540)",
-      "started plan #5970 on claude-1 (run 48028304277)",
+      "delivered plan #5970 on claude-1 (run 48028304277): planned",
+      "delivered plan #5969 on claude-6 (run 48028174540): planned",
+      "delivered review #5971 on muse-1 (run 48027617352): approved",
+      "delivered plan #5966 on muse-2 (run 48025534188): planned",
+      "started revise #5957 on claude-8 (run 48030391054)",
+      "started build #5969 on claude-6 (run 48030523124)",
+      "started build #5970 on claude-1 (run 48030660173)",
+      "started plan #5966 on claude-8 (run 48030796222)",
       "nothing more to start: nothing is queued",
-      "pruned 4 plan file(s) older than 7 days",
-      "#5970: typed it Task",
-      "#5969: typed it Task",
-      "runner gate: started 1 of 16 waiting run(s) (run 48009073861 on bot/issue-5920); 15 wait for a slot"
+      "pruned 3 plan file(s) older than 7 days",
+      "runner gate: started 0 of 13 waiting run(s); 13 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11402,7 +11395,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T09:10:39Z",
+  "loop_tick": "2026-12-08T09:27:01Z",
   "machine_disk": {
     "issue": null,
     "reading": {
