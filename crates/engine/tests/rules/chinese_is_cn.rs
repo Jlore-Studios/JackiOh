@@ -19,7 +19,6 @@ use crate::rules::fixtures::scripts::super_virus;
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-/// Translates the card, as `translate` does.
 fn translate_card(state: &mut GameState, id: &str) {
     run(
         state,
@@ -137,13 +136,10 @@ mod r1176000_every_card_in_chinese_is_cn {
                 json!({ "scope": { "side": "any", "zones": ["field"], "tags": ["CN"] }, "times": 1 }),
             )),
         );
-        let upgraded: Vec<String> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let upgraded: Vec<String> = collect_events!(
+            events,
+            GameEvent::Upgraded { instance_id, .. } => instance_id.clone(),
+        );
         assert_eq!(upgraded, vec![translated.id.clone()]);
 
         run(
@@ -244,8 +240,7 @@ mod r1176000_every_card_in_chinese_is_cn {
         assert!(!is_cn(&state, &new_card.id));
 
         let fuse_with = |state: &mut GameState, args: FuseArgs| -> Option<CardInstance> {
-            let mut events = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(state);
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             fuse(&mut sink, args)
         };

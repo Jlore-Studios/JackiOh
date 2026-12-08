@@ -29,7 +29,7 @@ import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { SHARED_ANCHOR } from "./anchors.ts";
 import { RequestRow } from "./FriendRows.tsx";
 import { usePolled } from "./session.ts";
-import { reloadSocial } from "./socialPoll.ts";
+import { notificationAnswered, reloadSocial } from "./socialPoll.ts";
 import { togetherTestid } from "./testids.ts";
 import type { FriendActions } from "./useFriendActions.ts";
 import { MODE_WORDS, Named } from "./words.tsx";
@@ -67,10 +67,10 @@ export function RequestsTab({
               direction="incoming"
               busy={busy}
               onAccept={() => {
-                act(() => acceptFriendRequest(request.requestId));
+                act(() => acceptFriendRequest(request.requestId).then(() => { notificationAnswered("friendRequest", request.requestId); }));
               }}
               onDecline={() => {
-                act(() => declineFriendRequest(request.requestId));
+                act(() => declineFriendRequest(request.requestId).then(() => { notificationAnswered("friendRequest", request.requestId); }));
               }}
               onCancel={() => undefined}
               onBlock={() => {

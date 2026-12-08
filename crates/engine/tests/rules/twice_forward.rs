@@ -68,7 +68,6 @@ struct Played {
     card: CardInstance,
 }
 
-/// Puts the card in `player`'s hand and plays it.
 fn play(mut state: GameState, player: PlayerId, def_id: &str, zone: Option<(Row, i32)>) -> Played {
     let card = in_hand(&mut state, def_id, player, 1)
         .into_iter()

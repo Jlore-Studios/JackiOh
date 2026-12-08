@@ -75,14 +75,12 @@ fn playing(seed: &str) -> GameState {
     state
 }
 
-/// A fresh `def_id` in `player`'s hand.
 fn in_hand(state: &mut GameState, def_id: &str, player: PlayerId) -> CardInstance {
     let card = new_instance(state, def_id, player, Zone::Hand { player });
     state.players[player].hand.push(card.clone());
     card
 }
 
-/// Its offered face-down plays, as JSON.
 fn face_down_offered(state: &GameState, instance_id: &str, player: PlayerId) -> Vec<Value> {
     plays_in(state, player, instance_id)
         .iter()
@@ -145,8 +143,7 @@ fn locked_count(state: &GameState) -> usize {
 /// One Buff or Nerf on `id`, drawn at the cursor.
 fn tune(state: &mut GameState, id: &str, direction: TuneDirection) {
     let card = live(state, id);
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(&mut sink, None, HookOptions::default());

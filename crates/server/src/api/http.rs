@@ -723,6 +723,9 @@ fn decode_segment(raw: &str) -> String {
     decode_uri_component(raw).unwrap_or_else(|| raw.to_string())
 }
 
+/// The pattern's parameters taken from `path`, or None when it is not this route. SPEC §11 R5160000: a
+/// parameter whose decoded text holds a NUL (U+0000) names nothing, so the pattern does not match and
+/// the request ends in the router's 404, never in a store that refuses the NUL as a 500.
 fn match_path(pattern: &str, path: &str) -> Option<IndexMap<String, String>> {
     let want: Vec<&str> = pattern.split('/').collect();
     let got: Vec<&str> = path.split('/').collect();
@@ -735,7 +738,11 @@ fn match_path(pattern: &str, path: &str) -> Option<IndexMap<String, String>> {
             if actual.is_empty() {
                 return None;
             }
-            params.insert(name.to_string(), decode_segment(actual));
+            let decoded = decode_segment(actual);
+            if decoded.contains('\0') {
+                return None;
+            }
+            params.insert(name.to_string(), decoded);
             continue;
         }
         if segment != actual {
@@ -1404,6 +1411,17 @@ pub fn log_alert(event: &str, data: Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn r5160000_a_path_parameter_holding_a_nul_matches_no_route() {
+        for path in ["/api/rooms/%00", "/api/rooms/AB%00CD", "/api/rooms/%00%00"] {
+            assert_eq!(match_path("/api/rooms/:code", path), None, "{path}");
+        }
+        let params = match_path("/api/rooms/:code", "/api/rooms/A%20B%C3%A9").expect("it matches");
+        assert_eq!(params.get("code").map(String::as_str), Some("A Bé"));
+        let params = match_path("/api/rooms/:code", "/api/rooms/%ZZ").expect("it matches");
+        assert_eq!(params.get("code").map(String::as_str), Some("%ZZ"));
+    }
 
     /// The guard the account, consent, code and room routes share: a request that reached a handler
     /// with no caller is the router's own 401.

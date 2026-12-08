@@ -5,17 +5,17 @@
 // had, a Nerf takes one off. Its printed number is the catalog's (4 since issue #5691, R5691005).
 
 import { CATALOG } from "@jackioh/cards";
-import { DECK_SIZE } from "@jackioh/engine/config";
 import type { Action, ActionBody, PlayerId, PlayerView } from "@jackioh/shared";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createGame, legalActions, reduce, registeredCatalog, viewFor } from "../wasm/index.ts";
+import { createGame, legalActions, reduce, viewFor } from "../wasm/index.ts";
 import { closeInspect } from "../cards/index.ts";
 import { __resetSettingsForTests } from "../settings/index.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { testid } from "./contract.ts";
 import Game from "./Game.tsx";
+import { fillerDeck } from "../test/lookups.ts";
 
 type GameState = Parameters<typeof reduce>[0];
 
@@ -35,14 +35,6 @@ const MANA = 10;
 const PRINTED = CATALOG[KEENUS]?.params?.find((param) => param.key === "keywords")?.base ?? 0;
 /** How many seeds the search tries for one whose Buff or Nerf draws the Number row. */
 const SEEDS = 64;
-
-function fillerDeck(): string[] {
-  return Object.values(registeredCatalog())
-    .filter((def) => def.set === "Core" && !def.token && !def.tags.includes("Token"))
-    .sort((a, b) => Number(a.index) - Number(b.index))
-    .slice(0, DECK_SIZE)
-    .map((def) => def.id);
-}
 
 /** p1's hand is Keenus (`c1`) and the Book (`c2`), its `times` 4 tuned to 1 (R386); each a copy of a dealt card. */
 function board(seed: string, book: string): GameState {

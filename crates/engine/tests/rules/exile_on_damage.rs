@@ -33,23 +33,11 @@ fn on_unit(state: &GameState, id: &str) -> AttackTarget {
 }
 
 fn exiled_ids(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Exiled { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Exiled { instance_id, .. } => instance_id.clone())
 }
 
 fn destroyed_ids(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
 }
 
 fn pile_of(state: &GameState, player: PlayerId, pile: &str) -> Vec<String> {

@@ -13,12 +13,16 @@ import type { OpenedPackResponse } from "../../../apps/web/src/net/api.ts";
 import { PackScene } from "../../../apps/web/src/packs/PackOpening.tsx";
 import { openedPack } from "../../../apps/web/src/packs/fixtures.ts";
 import {
+  PACK_CHARGE_SETTLE_MS,
+  PACK_CHARGE_TICK_MS,
+  PACK_SLOT_LIFT_PX,
   PACK_TEAR_COMMIT_FRACTION,
   PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
   packTestid,
 } from "../../../apps/web/src/packs/packs.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
+import { ts } from "../../support/testids.ts";
 
 /** A face is 5:7, as every card is: the height over the width is 1.4. */
 const FACE_RATIO = 1.4;
@@ -36,10 +40,6 @@ const PHONES = [
 ] as const;
 
 const VIEWPORTS = [{ width: 1280, height: 720 }, { width: 390, height: 844 }, ...PHONES] as const;
-
-function ts(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 function mountScene(opened: OpenedPackResponse | null = openedPack()): void {
   cy.mount(
@@ -171,9 +171,13 @@ describe("#1308 the pack-opening scene", () => {
       />,
     );
     cy.get(ts(packTestid.scene)).should("have.attr", "data-best", "Common");
+    // A browser's computed custom property has its var() substituted, so the seam is held to the token's own color.
     cy.get(ts(packTestid.object)).should(($object) => {
-      const win = $object[0]!.ownerDocument.defaultView!;
-      expect(win.getComputedStyle($object[0]!).getPropertyValue("--tear-glow").trim()).to.equal("var(--rarity-common)");
+      const doc = $object[0]!.ownerDocument;
+      const win = doc.defaultView!;
+      const common = win.getComputedStyle(doc.documentElement).getPropertyValue("--rarity-common").trim();
+      expect(common, "the common color is defined").not.to.equal("");
+      expect(win.getComputedStyle($object[0]!).getPropertyValue("--tear-glow").trim()).to.equal(common);
     });
     // No takeover for a Common best: the tear deals the grid.
     cy.tick(PACK_TEAR_MS);
@@ -216,6 +220,8 @@ describe("#1308 the pack-opening scene", () => {
         onClose={() => undefined}
       />,
     );
+    // The canned tear's timer is set by an effect after the mount renders: tick only once the pack shows, as the first test does.
+    cy.get(ts(packTestid.pack)).should("exist");
     cy.tick(PACK_TEAR_MS);
     // R3349000: the fixture's Mythic pull tears into its takeover first; a tap moves on to the grid.
     cy.get(`${ts(packTestid.takeover)} [data-testid="fullscreen-art"]`).click();
@@ -223,6 +229,63 @@ describe("#1308 the pack-opening scene", () => {
     cy.get(ts(packTestid.stamp(4))).should("have.attr", "aria-label", "New card");
     cy.get(ts(packTestid.stamp(4))).should("have.text", "NEW");
     cy.get(ts(packTestid.progressLine("Core"))).should("have.text", `Core: 0 → 1 / ${String(total)}`);
+  });
+
+  it("R5573000 a held Epic back keeps its lift when the charge starts and eases back when let go early", () => {
+    const back = ts(packTestid.flip(1));
+    const slot = ts(packTestid.slot(1));
+    const layer = ts(packTestid.charge(1));
+    const lifted = `matrix(1, 0, 0, 1, 0, -${String(PACK_SLOT_LIFT_PX)})`;
+    const style = (el: Element): CSSStyleDeclaration => el.ownerDocument.defaultView!.getComputedStyle(el);
+    const named = (el: Element, name: string): CSSAnimation | undefined =>
+      el.getAnimations().find((animation): animation is CSSAnimation => (animation as CSSAnimation).animationName === name);
+    cy.clock();
+    mountScene();
+    // The tear's timer starts once the answered scene is drawn, so the clock moves only after it.
+    cy.get(ts(packTestid.pack)).should("have.attr", "data-state", "tearing");
+    cy.tick(PACK_TEAR_MS);
+    // R3349000: the fixture's Mythic pull tears into its takeover first; a tap moves on to the grid.
+    cy.get(`${ts(packTestid.takeover)} [data-testid="fullscreen-art"]`).click();
+    cy.get(back).should("have.attr", "data-glow", "Epic");
+    cy.get(back).then(($back) => {
+      ($back[0] as HTMLElement & { focus(options?: { focusVisible?: boolean }): void }).focus({ focusVisible: true });
+    });
+    let before = 0;
+    // The lift's transition runs in real time, so this retries until it lands.
+    cy.get(back).should(($back) => {
+      expect($back[0]!.matches(":focus-visible"), "the back has keyboard focus").to.eq(true);
+      expect(style($back[0]!).transform, "the focused Epic back is lifted").to.equal(lifted);
+      before = $back[0]!.getBoundingClientRect().top;
+    });
+
+    cy.get(back).trigger("pointerdown", { scrollBehavior: false });
+    cy.tick(PACK_CHARGE_TICK_MS * 2);
+    cy.get(slot).should("have.attr", "data-holding", "true");
+    cy.get(back).should(($back) => {
+      expect(style($back[0]!).transform, "the charging back keeps its lift").to.equal(lifted);
+      expect(Math.abs($back[0]!.getBoundingClientRect().top - before), "the back's top holds").to.be.at.most(EDGE_EPSILON);
+    });
+    cy.get(layer).should(($layer) => {
+      expect(named($layer[0]!, "pack-charge"), "the layer shakes").not.to.equal(undefined);
+    });
+
+    cy.get(back).trigger("pointerup", { scrollBehavior: false });
+    cy.get(slot).should("have.attr", "data-settling", "true");
+    cy.get(layer).should(($layer) => {
+      const settle = named($layer[0]!, "pack-charge-settle");
+      expect(settle, "the layer settles").not.to.equal(undefined);
+      // The settle runs in real time, so the spec pins its first frame: the last charge's swell.
+      settle?.pause();
+      if (settle !== undefined) settle.currentTime = 0;
+      expect(style($layer[0]!).transform, "the settle starts from the charge").not.to.equal("none");
+    });
+
+    cy.tick(PACK_CHARGE_SETTLE_MS);
+    cy.get(slot).should("not.have.attr", "data-settling");
+    cy.get(slot).should("have.attr", "data-revealed", "false");
+    cy.get(layer).should(($layer) => {
+      expect(style($layer[0]!).transform, "the layer rests").to.equal("none");
+    });
   });
 
   it("R5570000 Skip to haul shows every pull of the batch, rarest first, with its tally", () => {

@@ -62,8 +62,7 @@ mod b2_7_a_face_with_its_own_type {
             slot(P1, Row::Backrow, 2),
             json!({ "radiant": true }),
         );
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let base_now = live(sink.state, &base.id);
@@ -94,8 +93,7 @@ mod b2_7_a_face_with_its_own_type {
         find_instance_mut(&mut state, &radiant.id)
             .expect("in hand")
             .radiant = true;
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         let ctx = make_context(
             &mut sink,
@@ -261,8 +259,7 @@ mod b2_7_x_in_the_stats_buff_billy {
         let mut state = instance_game("billy-summon", None);
         state.turn = 3;
         state.active = P1;
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let unit_id;
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);

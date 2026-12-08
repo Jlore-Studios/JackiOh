@@ -85,6 +85,10 @@ jobs:
             ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_8 != '' && 'CLAUDE_CODE_OAUTH_TOKEN_8' || '' }}
             ${{ secrets.CODEX_AUTH_JSON != '' && 'CODEX_AUTH_JSON' || '' }}
             ${{ secrets.MUSE_AUTH != '' && 'MUSE_AUTH' || '' }}
+            ${{ secrets.MUSE_1 != '' && 'MUSE_1' || '' }}
+            ${{ secrets.MUSE_2 != '' && 'MUSE_2' || '' }}
+            ${{ secrets.MUSE_3 != '' && 'MUSE_3' || '' }}
+            ${{ secrets.MUSE_4 != '' && 'MUSE_4' || '' }}
             ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_SQUISHY != '' && 'CLAUDE_CODE_OAUTH_TOKEN_SQUISHY' || '' }}
         run: |
           set -euo pipefail

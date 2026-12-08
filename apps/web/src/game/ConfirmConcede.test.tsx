@@ -12,6 +12,7 @@ import Game from "./Game.tsx";
 import { baseView, card, emptySide, pendingFor } from "../test/fixtures.ts";
 import { pressBack } from "../test/history.ts";
 import { at } from "../test/stubServer.ts";
+import { press } from "../test/ui.ts";
 
 afterEach(cleanup);
 
@@ -21,10 +22,6 @@ function renderGame(view: PlayerView = baseView(), legal: readonly ActionBody[] 
   const onAction = vi.fn<(body: ActionBody) => void>();
   const utils = render(<Game view={view} legal={legal} onAction={onAction} />);
   return { onAction, ...utils };
-}
-
-function press(key: string, options: { shiftKey?: boolean } = {}): void {
-  fireEvent.keyDown(document.activeElement ?? document.body, { key, ...options });
 }
 
 describe("ConfirmConcede on its own", () => {

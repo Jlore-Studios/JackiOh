@@ -131,8 +131,7 @@ fn ability_ids(state: &GameState, instance: &str) -> Vec<String> {
 }
 
 fn apply(state: &mut GameState, controller: PlayerId, effect: Effect) {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         {
@@ -167,8 +166,7 @@ fn fuse_card_onto(
     ingredients: Vec<CardInstance>,
     target: &CardInstance,
 ) -> Option<CardInstance> {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let target = Some(live(state, &target.id));
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     fuse(
@@ -364,8 +362,7 @@ mod r384_b3_2_rules_1_3_7_9_how_many_uses {
             modes: None,
             tributes: None,
         };
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         for _ in 0..ACTIVATE_UNLIMITED_CAP {
             assert_eq!(

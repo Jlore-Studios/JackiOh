@@ -17,6 +17,7 @@ import type { CardTrait } from "../wire/generated/CardTrait.ts";
 import type { FaceCall } from "../wire/generated/FaceCall.ts";
 import { readCardSettings, writeCardSettings } from "../cards/settings.ts";
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { press } from "../test/ui.ts";
 
 /** Every `face` call the page made since the calls were last cleared, in order. */
 const faceCalls = vi.hoisted(() => [] as FaceCall[]);
@@ -295,11 +296,6 @@ async function waitOn(ms: number): Promise<void> {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
-}
-
-/** A key pressed wherever the focus is: the drill-down reads Escape and Tab at the window (ConfirmConcede.test.tsx). */
-function press(key: string, options: { shiftKey?: boolean } = {}): void {
-  fireEvent.keyDown(document.activeElement ?? document.body, { key, ...options });
 }
 
 beforeEach(() => {

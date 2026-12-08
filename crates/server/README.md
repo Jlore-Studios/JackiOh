@@ -174,7 +174,7 @@ placeholders (`app::load_server_env`).
 Every response is JSON; errors are `{ "error": { "code", "message", "details"? } }` with the codes
 of `ApiErrorCode` (`api/http.rs`). Each route declares its auth level in `app.rs`'s `ROUTES`: `None`
 (open), `User` (a verified token and a profile of any status: the code screen) or `Active` (also
-`status = 'active'`; a pending account gets 403). A wrong method on a known path is 404; a body over
+`status = 'active'`; a pending account gets 403). A wrong method on a known path is 404, and so is a path whose parameter decodes to text holding a NUL (U+0000), which names no route (R5160000); a body over
 `API_MAX_BODY_BYTES` (131,072 bytes, the account statistics cap, R1142000) or not a JSON object is 400. Every route counts against §9.8's per-account rate limit,
 `API_REQUESTS_PER_MINUTE` a minute (R109), keyed on the caller's profile or, for a request that names
 none, its address hash (R157); a refusal is 429 `rate_limited` with its wait (R192) and is logged as
@@ -978,6 +978,13 @@ server sends neither. A block or an unfriending cancels the open daily challenge
 and is refused (409 `conflict`) while one still runs, since 0012's `matches_seats_filled_unless_over_check`
 would refuse it in Postgres, and the in-memory store refuses it alike (R3727008). Once a game is over the delete
 goes through and the game stays for the other player, the gone seat read as `""` (R4621000).
+
+**What a push may carry** (R5725000, issue #5725). The P-256 in `daily/webpush.rs` is fixed by RFC 8291
+(the browser's `p256dh` key and the ECDH) and RFC 8292 (ES256 for VAPID, the only signature the push
+services accept); no Ed25519 or post-quantum Web Push exists, so it is never migrated. Whoever records the
+link to a push service could read every push once P-256 falls, so a push carries only `title`, `body` and
+`url` (`daily::notify::push_payload`), never a game's seed, state, hand or deck; `tests/api/daily.rs` pins
+it.
 
 ## Ladder bots (§9.5, §9.12, R1453, R1454, R1451, R1452, R639000, R641000, R747000)
 

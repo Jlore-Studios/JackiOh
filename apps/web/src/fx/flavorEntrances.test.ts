@@ -21,6 +21,7 @@ import { planFx } from "./cues.ts";
 import { FLAVOR_ENTRANCES } from "./entrances.ts";
 import { chaosFlavor, FLAVOR_LOOKS } from "./flavors.ts";
 import type { FxCardFacts, FxCue, FxPlanEnv, FxPoint } from "./types.ts";
+import { stable } from "../test/fxPlan.ts";
 
 type Loose = Record<string, unknown>;
 
@@ -56,19 +57,6 @@ function shape(cue: FxCue): Loose {
   }
   if (cue.kind === "shake") return { ...cue, trauma: Math.round(cue.trauma * 1e6) / 1e6 };
   return { ...cue };
-}
-
-function stable(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
-  if (value !== null && typeof value === "object") {
-    const record = value as Record<string, unknown>;
-    return `{${Object.keys(record)
-      .filter((key) => record[key] !== undefined)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stable(record[key])}`)
-      .join(",")}}`;
-  }
-  return JSON.stringify(value);
 }
 
 function expectCues(actual: readonly FxCue[], expected: readonly Loose[]): void {

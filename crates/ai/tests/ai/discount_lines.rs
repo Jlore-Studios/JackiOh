@@ -219,58 +219,70 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
         );
     }
 
-    #[test]
-    fn r5419002_an_auto_answer_takes_the_discover_whose_fused_card_plays_best() {
-        let s = craft_on("r5419002");
-        let state = s.state();
+    /// An answer of Discover 2, what holding its fused card scores, and the better of that and playing it.
+    type Scored = (ActionBody, f64, f64);
+
+    /// Discover 2 on `seed`, each answer scored as `best_auto_answer` scores it, or `None` if not three
+    /// answers each fusing a card below its printed cost with a play.
+    fn discover_2_on(seed: &str) -> Option<(GameState, Vec<Scored>)> {
+        let s = craft_on(seed);
         let craft = s.card(HALF_TRUE).id.clone();
         let cast = act(
-            state,
+            s.state(),
             AI,
             json_as::<ActionBody>(json!({ "type": "play", "instanceId": craft })),
         );
-        let first = answers(&cast).into_iter().next().expect("Discover 1");
+        let first = answers(&cast).into_iter().next()?;
         let second = act(&cast, AI, first);
-        // Each answer of Discover 2: what holding its fused card scores, and the better of that and
-        // playing it.
-        let scored: Vec<(ActionBody, f64, f64)> = answers(&second)
-            .into_iter()
-            .map(|answer| {
-                let next = act(&second, AI, &answer);
-                let held = evaluate(&next, AI, NextSwing::Seat, &AI_EVAL);
-                let card = added(&second, &next).id.clone();
-                let play = candidate_actions(&next, AI, Prices::NONE)
-                    .into_iter()
-                    .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == card))
-                    .expect("a play of the fused card");
-                let after = act(&next, AI, play);
-                let played = if after.pending.as_ref().is_some_and(|pending| pending.player_id == AI) {
-                    held
-                } else {
-                    evaluate(&after, AI, NextSwing::Seat, &AI_EVAL)
-                };
-                (answer, held, held.max(played))
+        let mut scored = Vec::new();
+        for answer in answers(&second) {
+            let next = act(&second, AI, &answer);
+            let held = evaluate(&next, AI, NextSwing::Seat, &AI_EVAL);
+            let card = added(&second, &next);
+            if play_cost(&next, card) >= printed_cost(&next, card) {
+                return None;
+            }
+            let play = candidate_actions(&next, AI, Prices::NONE).into_iter().find(
+                |action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == card.id),
+            )?;
+            let after = act(&next, AI, play);
+            let played = if after
+                .pending
+                .as_ref()
+                .is_some_and(|pending| pending.player_id == AI)
+            {
+                held
+            } else {
+                evaluate(&after, AI, NextSwing::Seat, &AI_EVAL)
+            };
+            scored.push((answer, held, held.max(played)));
+        }
+        (scored.len() == 3).then_some((second, scored))
+    }
+
+    /// The first of the highest by `pick`, as `best_auto_answer` keeps it.
+    fn best_by(scored: &[Scored], pick: fn(&Scored) -> f64) -> ActionBody {
+        scored
+            .iter()
+            .fold(None::<&Scored>, |best, entry| match best {
+                Some(kept) if pick(entry) <= pick(kept) => Some(kept),
+                _ => Some(entry),
             })
-            .collect();
-        assert_eq!(scored.len(), 3, "Discover 2 offers three");
-        // The first of the highest, as `best_auto_answer` keeps it.
-        let best_by = |pick: fn(&(ActionBody, f64, f64)) -> f64| {
-            scored
-                .iter()
-                .fold(None::<&(ActionBody, f64, f64)>, |best, entry| match best {
-                    Some(kept) if pick(entry) <= pick(kept) => Some(kept),
-                    _ => Some(entry),
-                })
-                .map(|entry| entry.0.clone())
-                .expect("an answer")
-        };
-        let best_held = best_by(|entry| entry.1);
-        let best = best_by(|entry| entry.2);
-        assert_ne!(
-            action_key(&best_held),
-            action_key(&best),
-            "the seed deals a pick whose fused card plays best but is not held best: {scored:?}"
-        );
+            .map(|entry| entry.0.clone())
+            .expect("an answer")
+    }
+
+    /// #848: searched, not pinned, since the pool probe's rotation (R380) moves every Discover.
+    #[test]
+    fn r5419002_an_auto_answer_takes_the_discover_whose_fused_card_plays_best() {
+        let seed = seed_where("r5419002", |seed| {
+            discover_2_on(seed).is_some_and(|(_, scored)| {
+                action_key(&best_by(&scored, |entry| entry.1))
+                    != action_key(&best_by(&scored, |entry| entry.2))
+            })
+        });
+        let (second, scored) = discover_2_on(&seed).expect("the searched deal");
+        let best = best_by(&scored, |entry| entry.2);
         let expected = self_def_ids(Some(&second), &added(&second, &act(&second, AI, &best)).def_id);
         let (reached, _) = own_prompt_answered(
             &second,
@@ -283,7 +295,7 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
         assert_eq!(
             self_def_ids(Some(&reached), &fused.def_id),
             expected,
-            "{scored:?}"
+            "{seed}: {scored:?}"
         );
     }
 }

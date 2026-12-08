@@ -77,6 +77,8 @@ const HOST_FUZZ_LANDED_PERCENT: u32 = 50;
 const HOST_FUZZ_STALE_ANSWER_PERCENT: u32 = 15;
 /// The chance, in percent, that a legal action drawn is a concession or a draw offer (a quick end).
 const HOST_FUZZ_CONCEDE_PERCENT: u32 = 1;
+/// Issue #5761: the Duos seed whose rebuilt host's first write diverged too.
+const HOST_FUZZ_REBUILT_TWICE_SEED: u64 = 292;
 /// Set to rerun one failing seed: `repro_one_seed` plays it alone.
 const REPRO: Option<(Machine, u64)> = None;
 
@@ -1314,7 +1316,8 @@ impl Rig for DuelRig {
         } else {
             self.free_step()?;
         }
-        if self.rebuild_now && !self.voided {
+        // A rebuilt host's own first write may diverge too (Duos seed 292): rebuild until one holds.
+        while self.rebuild_now && !self.voided {
             self.restart()?;
         }
         self.check_all()
@@ -1896,7 +1899,8 @@ impl Rig for DuosRig {
         } else {
             self.free_step()?;
         }
-        if self.rebuild_now {
+        // A rebuilt host's own first write may diverge too (Duos seed 292): rebuild until one holds.
+        while self.rebuild_now {
             self.restart()?;
         }
         self.check_all()
@@ -2027,6 +2031,16 @@ fn the_duos_host_survives_random_events() {
 fn daily_host_fuzz_sweep() {
     play_many::<DuelRig>(HOST_FUZZ_DAILY_SEEDS);
     play_many::<DuosRig>(HOST_FUZZ_DAILY_SEEDS);
+}
+
+/// Issue #5761: the daily sweep's Duos seed 292 diverged a write at step 100, and the host rebuilt for it,
+/// past its ceiling on `Arm`, wrote the ceiling's row, which diverged too: the step rebuilds again before
+/// its checks, as the server's actor does, instead of holding a host it let go to the log.
+#[test]
+fn a_rebuilt_host_whose_own_first_write_diverges_is_rebuilt_again() {
+    if let Err(failure) = play::<DuosRig>(HOST_FUZZ_REBUILT_TWICE_SEED) {
+        panic!("{failure}");
+    }
 }
 
 #[test]
