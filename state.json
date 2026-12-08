@@ -8411,6 +8411,8 @@
       }
     },
     "6136": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T20:58:22Z",
@@ -8424,8 +8426,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -rn \\\"BUG_REPORTS_HEADER\\\\|x-bug-reports\\\\|as_str()\\\" crates/server/src/bug_reports.rs crates/server/src/api/catalog.rs crates/server/tests/api/catalog\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6127/crates/server/src/api/catalog.rs\", \"offset\": 205, \"limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6127/crates/server/src/bug_reports.rs\", \"offset\": 250, \"limit\": 45}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6127/crates/server/README.md\", \"offset\": 793, \"limit\": 14}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6127/crates/server/tests/api/catalog.rs\", \"offset\": 625, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6127/crates/server/src/app.rs\", \"offset\": 1626, \"limit\": 10}\n- Bash: {\"command\": \"cd crates/server && sed -n 1,40p tests/api/catalog.rs; grep -n \\\"async fn app_holding\\\" -A12 tests/api/catalog.rs; grep -n \\\"pub fn recording\\\\|pub fn from_env\\\\|pub fn readiness\\\" src/b\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6127 && sed -n 340,375p crates/server/src/bug_reports.rs; grep -n \\\"pub env\\\\|pub bug_reports\\\" crates/server/src/app.rs | head; grep -n \\\"pub e2e\\\\|\u2026\n- said: Now the edits.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6127/crates/server && python3 - <<'EOF'\\nimport re\\ndef sub(path, old, new):\\n s=open(path).read()\\n assert old in s, (path, old)\\n open(path,'w').wr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6127; until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6127/b5918d35-30bd-456b-94a2-6c1201a11975/tasks/b62cpg\u2026\n- said: Catalog tests pass. Now the rest.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6127; cargo fmt --check 2>&1 | head -30; cargo test -p jackioh-server --lib bug_reports 2>&1 | tail -5; timeout 560 cargo clippy -p jackioh-server --\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6127; cargo fmt && cargo fmt --check && git status --short; timeout 580 cargo test -p jackioh-server 2>&1 | grep -E \\\"test result|FAILED|failed\\\" | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6127; timeout 580 cargo test -p jackioh-server 2>&1 | grep -E \\\"^test result|FAILED|panicked\\\" | head\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the public catalog stops broadcasting the issue-filing token's health\"} --> `GET /api/catalog` no longer sends `x-bug-reports`. Status, body, `content-type`, `cache-control: no-store` and `x-deployed-commit` are unchanged, and `GET /api/catalog/:version\u2026"
       },
       "issue": 6127,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T22:18:25Z",
         "from_run": "48159845238",
         "gates": [
           {
@@ -8517,7 +8522,11 @@
         "source": "build",
         "until": "2026-12-08T22:44:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-08T22:14:59Z",
+      "run_id": "pending:9213f034-1796768192",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -8536,6 +8545,9 @@
         "provider": "claude-4",
         "run": "48159845238"
       },
+      "started_at": "2026-12-08T22:18:25Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -8685,9 +8697,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T22:04:58Z",
+    "at": "2026-12-08T22:18:25Z",
     "url": "",
-    "what": "review #5978 on claude-7"
+    "what": "review #6136 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-08T22:01:30Z",
