@@ -6815,7 +6815,7 @@
       "taken_asks": []
     },
     "5838": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -6852,11 +6852,13 @@
       },
       "interruptions": 0,
       "issue": 5787,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "claude-4",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T00:23:08Z",
         "from_run": "47944607161",
         "gates": [
           {
@@ -6954,7 +6956,7 @@
       "queued_at": "2026-12-08T00:22:04Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "47944607161",
+      "run_id": "pending:b2f41225-1796689357",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -6975,7 +6977,7 @@
         "run": "47944607161"
       },
       "source": "",
-      "started_at": "2026-12-07T23:27:48Z",
+      "started_at": "2026-12-08T00:23:08Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -7577,9 +7579,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T00:11:39Z",
+    "at": "2026-12-08T00:23:08Z",
     "url": "",
-    "what": "plan #5918 on muse-2"
+    "what": "review #5838 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-08T00:02:19Z",
