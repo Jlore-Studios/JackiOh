@@ -10986,15 +10986,8 @@
       }
     },
     "5974": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48057569669",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-4",
-        "since": "2026-12-08T12:34:07Z",
-        "until": "2026-12-08T13:04:07Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -11006,10 +10999,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": " \\\"R3218000\\\" apps/web/src --in\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; grep -n \\\"stats\\\\|5480\\\\|margin\\\\|order\\\\|screen-nav__\\\" apps/web/src/routes/top-bar.test.ts | head -50\", \"description\": \"See what top-bar.test\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; sed -n 100,170p apps/web/src/routes/top-bar.test.ts\", \"description\": \"Read top-bar placement test\"}\n- Bash: {\"command\": \"cd /tmp/proto5974/css && python3 - <<'EOF'\\nimport re\\np='routes/top-bar.css'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"\\n .screen-nav__extra:has(.stats-fetch-live) > .stats-current-patch {\\n\u2026\n- Bash: {\"command\": \"cd /tmp/proto5974 && python3 - <<'EOF'\\ns=open('gen.sh').read()\\ns=s.replace(\\\"o.gap=\\\",\\\"o.vtabs=[...document.querySelectorAll('.stats-tab')].map(e=>{const b=e.getBoundingClientRect();r\u2026\n- Read: {\"file_path\": \"/tmp/proto5974/work.png\"}\n- Bash: {\"command\": \"cd /tmp/proto5974/css && python3 - <<'EOF'\\np='routes/top-bar.css'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" .stats-page .screen-nav__extra:has(.stats-fetch-live) {\\n justify-content: flex-s\u2026\n- Read: {\"file_path\": \"/tmp/proto5974/work.png\"}\n- Bash: {\"command\": \"cd /tmp/proto5974 && R=/home/runner/work/_temp/work/item-5974/apps/web/src; for sz in \\\"1280 720\\\" \\\"601 800\\\"; do set -- $sz; a=$(./measure.sh base.html $1 $2 | python3 -c \\\"import sys,\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; grep -n \\\"tabCards\\\\|tabs\\\\b\\\\|patchBar\\\\|patchTab\\\\|summaryTiles\\\\|summaryTotalGames\\\\|screen:\\\" apps/web/src/stats/testids.ts; grep -n \\\"expo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; ls e2e/support | head -30; grep -n \\\"PublicStatsCardsResponse\\\" apps/web/src/net/api.ts | head -3; grep -n \\\"patches\\\" apps/web/src/net/api.ts \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; sed -n 1,60p e2e/support/stats.ts; sed -n 1,40p e2e/support/hitAreas.ts; grep -rn \\\"support/stats\\\" e2e/cypress | head -5\", \"description\": \"Rea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; sed -n 1,60p apps/web/src/breakpoints.ts | head -80; grep -rln \\\"\\\\.css\\\\\\\"\\\" apps/web/src --include=*.test.ts --include=*.test.tsx | head -30\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; sed -n 1,80p apps/web/src/spacing.test.ts | cut -c1-200; grep -n \\\"stats\\\" apps/web/src/spacing.test.ts apps/web/src/surfaces.test.ts apps/web/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; sed -n 1,30p apps/web/src/surfaces.test.ts | cut -c1-220; sed -n 70,82p apps/web/src/surfaces.test.ts | cut -c1-200; sed -n 300,330p apps/web/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; grep -n \\\"gradient\\\" apps/web/src/surfaces.test.ts | head -20; sed -n 40,60p apps/web/src/surfaces.test.ts | cut -c1-240\", \"description\": \"See \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; sed -n 330,350p apps/web/src/surfaces.test.ts | cut -c1-260; sed -n 478,500p apps/web/src/surfaces.test.ts | cut -c1-260; grep -n \\\"gradient\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; sed -n 148,185p apps/web/src/collection/browse.css\", \"description\": \"Read existing scroller fade pattern\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; grep -n \\\"shownPatch\\\\b\\\\|const pickable\\\\|const choosePatch\\\\|useRef\\\\|^import.*react\\\\\\\"\\\" apps/web/src/routes/stats.tsx | head -30; sed -n 1\u2026\n- Bash: {\"command\": \"cd /tmp/proto5974/css && python3 - <<'EOF'\\np='routes/stats.css'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" .stats-tabs,\\n .stats-patch-tabs {\\n padding-inline-end: var(--space-9);\\\"\\\"\\\",\\\"\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; sed -n 2895,2925p apps/web/src/routes/stats.test.tsx; sed -n 2080,2125p apps/web/src/routes/stats.test.tsx\", \"description\": \"Read stats tests t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; sed -n 2030,2080p apps/web/src/routes/stats.test.tsx; sed -n 2125,2160p apps/web/src/routes/stats.test.tsx; sed -n 480,505p apps/web/src/routes\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; ls spec/rulings/R5974* spec/pending/5974.md 2>&1 | head -3; ls spec/rulings/R5274000.md spec/rulings/R5481000.md spec/rulings/R3956000.md; grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; grep -n \\\"R3324000\\\\|R3324001\\\\|R4677001\\\\|R5481000\\\\|R5274000\\\" spec/09-architecture/9.11-card-statistics.md | cut -c1-400; cat spec/pending/5\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; sed -n 13p spec/09-architecture/9.11-card-statistics.md | fold -w 220 | tail -8; grep -n \\\"games tile\\\\|Current patch\\\\|Last updated\\\" spec/09-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; cat e2e/cypress/component/tsconfig.json; sed -n 1,40p e2e/support/component.tsx; sed -n 1,30p e2e/support/testids.ts; grep -n \\\"STATS_CARDS\\\\|P\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; grep -n \\\"export function patchName\\\" -B3 -A12 apps/web/src/stats/patches.ts; grep -n \\\"STATS_PATCHES_OFFERED\\\\|STATS_PATCH_MIN_GAMES\\\" apps/we\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; grep -n -i \\\"fragment\\\" docs/issues-and-patches.md | head -12; ls spec/pending | wc -l; ls patches 2>/dev/null | head -3; ls apps/web/src/patch\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5974; sed -n 78,130p apps/web/src/stats/FetchLive.test.tsx; grep -rn \\\"margin-inline-end\\\\|5480\\\" apps/web/src --include=*.test.* | head\", \"descripti\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5974/.bot-plan.md\", \"content\": \"# Plan #5974 draft (final message = the plan; this file = notes for a resumed planner)\\n\\nVerified by a chromium proto\u2026\n- said: ## Goal On a phone (`max-width: 600px`), `/stats` shows its table sooner and still has every control. - **Header:** the two chips are small and share one line, and Show card text and Fetch live share the next. Every button stays at least 44 px. - **Patch bar:** each tab shows its whole name and its\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-08T12:14:13Z",
       "owner_why": "it plans it",
@@ -11022,18 +11014,18 @@
       "provider": "claude-4",
       "queued_at": "2026-12-08T12:12:24Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "48057569669",
+      "run_id": "pending:f5b56d41-1796733329",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T12:14:13Z",
+      "started_at": "2026-12-08T12:36:05Z",
       "stop_requested": false,
       "taken_asks": []
     }
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T12:25:26Z",
+    "at": "2026-12-08T12:36:05Z",
     "url": "",
-    "what": "revise #5971 on claude-8"
+    "what": "build #5974 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-08T12:21:24Z",
