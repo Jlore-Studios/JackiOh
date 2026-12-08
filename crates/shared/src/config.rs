@@ -404,7 +404,7 @@ pub struct BotStrength {
 /// which the curve, measured at the arena's budget, does not) against each other, and its `--write`
 /// rewrites the rows of `SKILL_ELO_TABLE` (docs/bot-calibration.md). A new bot takes
 /// `BOT_STRENGTHS[i]`'s; a bot already in the pool keeps the R610 rating it has earned.
-/// The rows are generation 13's calibration with the skill miss (R2214000) (docs/bot-calibration.md,
+/// The rows are generation 14's calibration with the skill miss (R2214000) (docs/bot-calibration.md,
 /// Results).
 pub const BOT_SEED_RATINGS: [f64; SKILL_ELO_TABLE.len()] = seed_ratings_from_curve();
 
