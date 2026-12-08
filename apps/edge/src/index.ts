@@ -3,12 +3,15 @@
 // one container (crates/server) via the `Server` Durable Object, which sleeps it after `SLEEP_AFTER` idle;
 // an open WebSocket counts as in flight. #3183: the module is served with its stored `Content-Encoding`.
 // #3618: a server that cannot start, or that `/readyz` cannot reach, cannot tell people itself, so the
-// Worker alerts (alerts.ts), at most hourly, from `ctx.waitUntil`.
+// Worker alerts (alerts.ts), at most hourly, from `ctx.waitUntil`. #6022: the `Admin` entrypoint, which only
+// the dev dashboard's Worker binds, also answers `AWAKE_PATH` from the object, without waking the server.
 
 import { Container } from "@cloudflare/containers";
+import { WorkerEntrypoint } from "cloudflare:workers";
 
 import { ALERT_WINDOW_MS, canTell, tell } from "./alerts.ts";
 import {
+  AWAKE_PATH,
   DAILY_NEXT_PATH,
   DAILY_SWEEP_CRON,
   DAILY_SWEEP_PATH,
@@ -24,8 +27,12 @@ import {
   nextDueOf,
   precompressedModule,
   settingsFingerprint,
+  wakesOf,
   withSecurityHeaders,
+  withWake,
+  type AwakeReport,
   type ServerSettings,
+  type Wake,
 } from "./routing.ts";
 
 /** Idle time before the server is stopped; the next request restarts it. */
@@ -51,6 +58,23 @@ export const DAILY_NEXT_DUE_KEY = "jackioh:daily.sweep:nextDueAt";
 
 /** R4691000: timeout for the `/daily-next` ask at sleep; past it, nothing is kept. */
 export const DAILY_NEXT_TIMEOUT_MS = 5_000;
+
+/** #6022: storage key for the last `WAKES_KEPT` starts and stops (`Wake[]`, newest first): two writes a wake. */
+export const WAKES_KEY = "jackioh:server.wakes";
+
+/**
+ * #6022: the library's own idle deadline (epoch ms) and in-flight count. Private in its types
+ * (@cloudflare/containers 0.3.7, `sleepAfterMs`, `inflightRequests`) but the only true source of either:
+ * an open socket holds a request in flight until it closes. A version that renames them reads as null.
+ */
+interface LibraryClock {
+  sleepAfterMs?: unknown;
+  inflightRequests?: unknown;
+}
+
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
 
 /** The one instance every request reaches: the server holds every live match in memory. */
 const INSTANCE = "main";
@@ -83,6 +107,8 @@ export class Server extends Container<Env> {
   private imageCheck: Promise<void> | undefined;
   /** When the last check began; -Infinity before the first. */
   private imageCheckedAt = Number.NEGATIVE_INFINITY;
+  /** #6022: when this object last handed the container a request; memory only, so a restart forgets it. */
+  private lastRequestAt: number | null = null;
   /** #3618: `TOLD_AT_KEY`'s value once loaded. */
   private toldAt = Number.NEGATIVE_INFINITY;
   private toldAtLoad: Promise<void> | undefined;
@@ -97,6 +123,48 @@ export class Server extends Container<Env> {
     } catch (error) {
       console.warn("server.daily_next_unforgotten", error);
     }
+    await this.rememberWake("start");
+  }
+
+  /** #6022: every stop (sleep, retire, crash) joins the wakes. */
+  override async onStop(): Promise<void> {
+    await this.rememberWake("stop");
+  }
+
+  /** #6022: a failed write loses one row of history, nothing else; never rejects. */
+  private async rememberWake(kind: Wake["kind"]): Promise<void> {
+    try {
+      const wakes = await this.ctx.storage.get(WAKES_KEY);
+      await this.ctx.storage.put(WAKES_KEY, withWake(wakes, { kind, at: Date.now() }));
+    } catch (error) {
+      console.warn("server.wake_unwritten", error);
+    }
+  }
+
+  /**
+   * #6022: whether the server is awake, from this object alone: never `containerFetch`, never a start.
+   * Public: the `Admin` entrypoint calls it over Durable Object RPC.
+   */
+  async awake(): Promise<AwakeReport> {
+    const running = this.ctx.container?.running ?? false;
+    let wakes: Wake[] = [];
+    try {
+      wakes = wakesOf(await this.ctx.storage.get(WAKES_KEY));
+    } catch (error) {
+      console.warn("server.wakes_unreadable", error);
+    }
+    const clock = this as unknown as LibraryClock;
+    const inFlight = running ? finiteOrNull(clock.inflightRequests) : null;
+    const lastStart = wakes.find((wake) => wake.kind === "start");
+    return {
+      running,
+      startedAt: running ? (lastStart?.at ?? null) : null,
+      lastRequestAt: this.lastRequestAt,
+      sleepsAt: running && inFlight === 0 ? finiteOrNull(clock.sleepAfterMs) : null,
+      inFlight,
+      deployedCommit: this.env.DEPLOYED_COMMIT ?? null,
+      wakes,
+    };
   }
 
   /** R4691000: going to sleep, asks the server when a sweep is next due and keeps a readable answer. */
@@ -155,6 +223,7 @@ export class Server extends Container<Env> {
   }
 
   override async fetch(request: Request): Promise<Response> {
+    this.lastRequestAt = Date.now();
     await this.ensureImageChecked();
     await this.awaitStart(request.signal);
     return super.fetch(request);
@@ -304,28 +373,56 @@ function server(env: Env): DurableObjectStub<Server> {
   return env.SERVER.get(env.SERVER.idFromName(INSTANCE), { locationHint: "enam" });
 }
 
+/** #4297: the Worker's own answers carry the static headers themselves. */
+function ownAnswer(body: string, status: number): Response {
+  const headers = new Headers();
+  withSecurityHeaders(headers);
+  return new Response(body, { status, headers });
+}
+
+/**
+ * #6022: `AWAKE_PATH` is answered only when `viaAdmin` (the `Admin` entrypoint, which only the dev
+ * dashboard's Worker binds), from the object and never the container; the public hostnames answer it 404.
+ */
+async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmin: boolean): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  if (isModulePath(pathname)) return precompressedModule(await env.ASSETS.fetch(request));
+  if (pathname === AWAKE_PATH) {
+    if (!viaAdmin) return ownAnswer("Not found", 404);
+    if (request.method !== "GET") return ownAnswer("Method not allowed", 405);
+    const answer = Response.json(await server(env).awake());
+    answer.headers.set("Cache-Control", "no-store");
+    return answer;
+  }
+  if (!isServerPath(pathname)) return ownAnswer("Not found", 404);
+  // #4713, R4691002: a shipped patch's catalog comes from this data centre's cache.
+  if (isEdgeCachedRead(request)) {
+    return edgeCachedRead(
+      request,
+      caches.default,
+      () => server(env).fetch(forServer(request)),
+      (promise) => {
+        ctx.waitUntil(promise);
+      },
+    );
+  }
+  return server(env).fetch(forServer(request));
+}
+
+/**
+ * #6022: the entrypoint the dev dashboard's Worker binds (apps/admin/wrangler.jsonc `entrypoint`). A named
+ * entrypoint has no public address, so only a service binding reaches it: it answers as the public one
+ * does, and `AWAKE_PATH` besides.
+ */
+export class Admin extends WorkerEntrypoint<Env> {
+  override fetch(request: Request): Promise<Response> {
+    return handle(request, this.env, this.ctx, true);
+  }
+}
+
 export default {
-  async fetch(request, env, ctx): Promise<Response> {
-    const { pathname } = new URL(request.url);
-    if (isModulePath(pathname)) return precompressedModule(await env.ASSETS.fetch(request));
-    if (!isServerPath(pathname)) {
-      // #4297: the Worker's own 404 carries the static headers itself.
-      const headers = new Headers();
-      withSecurityHeaders(headers);
-      return new Response("Not found", { status: 404, headers });
-    }
-    // #4713, R4691002: a shipped patch's catalog comes from this data centre's cache.
-    if (isEdgeCachedRead(request)) {
-      return edgeCachedRead(
-        request,
-        caches.default,
-        () => server(env).fetch(forServer(request)),
-        (promise) => {
-          ctx.waitUntil(promise);
-        },
-      );
-    }
-    return server(env).fetch(forServer(request));
+  fetch(request, env, ctx): Promise<Response> {
+    return handle(request, env, ctx, false);
   },
 
   /**

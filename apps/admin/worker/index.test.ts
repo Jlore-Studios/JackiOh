@@ -1,14 +1,18 @@
 // @vitest-environment node
-// Only the dashboard's routes are forwarded; every other `/api/*` path is a 404.
+// Only the dashboard's routes are forwarded; every other `/api/*` path is a 404. #6022: the awake route only
+// with a token Cloudflare Access signed for this application.
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import worker, { SECURITY_HEADERS, forwards, notFound, type Env } from "./index.ts";
+import { ACCESS_CERTS_URL, ACCESS_TEAM, ACCESS_TOKEN_HEADER, accessVerified } from "./access.ts";
+import worker, { SECURITY_HEADERS, forwards, notFound, refused, type Env } from "./index.ts";
+import { AWAKE_PATH } from "./routes.ts";
 
 const ORIGIN = "https://admin.jackioh.com";
 
 const ALLOWED: [string, string][] = [
   ["GET", "/api/auth/me"],
+  ["GET", AWAKE_PATH],
   ["GET", "/api/admin/me"],
   ["GET", "/api/admin/rating"],
   ["PUT", "/api/admin/rating"],
@@ -143,5 +147,159 @@ describe("#4297 the dashboard Worker's own 404", () => {
     expect(answer.headers.get("X-Frame-Options")).toBe("DENY");
     expect(answer.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
     expect(answer.headers.get("Strict-Transport-Security")).toBe("max-age=31536000; includeSubDomains");
+  });
+});
+
+describe("#6022 the awake route needs Cloudflare Access's token", () => {
+  const AUD = "aud-tag-of-the-dashboard";
+  const KID = "key-1";
+  const NOW_S = 1_800_000_000;
+  const RS256 = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" } as const;
+  let signer: CryptoKeyPair;
+  let stranger: CryptoKeyPair;
+  let certs: { keys: JsonWebKey[] };
+
+  const generate = async (): Promise<CryptoKeyPair> =>
+    (await crypto.subtle.generateKey(
+      { ...RS256, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
+      true,
+      ["sign", "verify"],
+    )) as CryptoKeyPair;
+
+  beforeAll(async () => {
+    signer = await generate();
+    stranger = await generate();
+    const jwk = (await crypto.subtle.exportKey("jwk", signer.publicKey)) as JsonWebKey;
+    certs = { keys: [{ ...jwk, kid: KID } as JsonWebKey] };
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  const base64url = (bytes: Uint8Array): string =>
+    btoa(String.fromCharCode(...bytes))
+      .replace(/\+/gu, "-")
+      .replace(/\//gu, "_")
+      .replace(/=/gu, "");
+  const part = (value: unknown): string => base64url(new TextEncoder().encode(JSON.stringify(value)));
+
+  async function token(
+    claims: Record<string, unknown> = {},
+    options: { key?: CryptoKey; header?: Record<string, unknown> } = {},
+  ): Promise<string> {
+    const head = part({ alg: "RS256", kid: KID, typ: "JWT", ...options.header });
+    const body = part({ iss: ACCESS_TEAM, aud: [AUD], exp: NOW_S + 60, nbf: NOW_S - 60, ...claims });
+    const signature = await crypto.subtle.sign(RS256, options.key ?? signer.privateKey, new TextEncoder().encode(`${head}.${body}`));
+    return `${head}.${body}.${base64url(new Uint8Array(signature))}`;
+  }
+
+  /** The team's keys from `fetch`, and the clock at `NOW_S`. */
+  function accessUp(): ReturnType<typeof vi.fn> {
+    vi.useFakeTimers({ now: NOW_S * 1000, toFake: ["Date"] });
+    const fetch = vi.fn((url: string) =>
+      Promise.resolve(url === ACCESS_CERTS_URL ? Response.json(certs) : new Response(null, { status: 404 })),
+    );
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  }
+
+  const awake = (env: Env, headers: Record<string, string> = {}): Promise<Response> =>
+    worker.fetch(incoming(AWAKE_PATH, { method: "GET", headers }), env);
+
+  it("forwards a request carrying a token Access signed for this application", async () => {
+    const certsFetch = accessUp();
+    const { env, site } = harness();
+
+    const answer = await awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: await token() });
+
+    expect(await answer.text()).toBe("from the site");
+    expect(site).toHaveBeenCalledTimes(1);
+    expect(certsFetch).toHaveBeenCalledWith(ACCESS_CERTS_URL);
+  });
+
+  it("refuses a request with no token 403, before any forward", async () => {
+    accessUp();
+    const { env, site } = harness();
+
+    const answer = await awake({ ...env, ACCESS_AUD: AUD });
+
+    expect(answer.status).toBe(403);
+    const body = (await answer.json()) as { error: { code: string; message: string } };
+    expect(body.error.code).toBe("forbidden");
+    expect(answer.headers.get("X-Frame-Options")).toBe("DENY");
+    expect(site).not.toHaveBeenCalled();
+  });
+
+  it("refuses every token that is not a valid one, before any forward", async () => {
+    accessUp();
+    const { env, site } = harness();
+    const bad: [string, string][] = [
+      ["another key's signature", await token({}, { key: stranger.privateKey })],
+      ["another application's audience", await token({ aud: ["someone-else"] })],
+      ["another issuer", await token({ iss: "https://evil.cloudflareaccess.com" })],
+      ["expired", await token({ exp: NOW_S - 1 })],
+      ["no expiry", await token({ exp: undefined })],
+      ["not yet valid", await token({ nbf: NOW_S + 60 })],
+      ["an unknown key id", await token({}, { header: { kid: "key-2" } })],
+      ["no algorithm but none", unsigned(await token({}, { header: { alg: "none" } }))],
+      ["a body changed after signing", await tampered()],
+      ["not a token", "not-a-token"],
+    ];
+    for (const [label, value] of bad) {
+      const answer = await awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: value });
+      expect(answer.status, label).toBe(403);
+    }
+    expect(site).not.toHaveBeenCalled();
+
+    function unsigned(value: string): string {
+      return `${value.slice(0, value.lastIndexOf("."))}.`;
+    }
+
+    async function tampered(): Promise<string> {
+      const [head, , signature] = (await token()).split(".");
+      return `${head ?? ""}.${part({ iss: ACCESS_TEAM, aud: [AUD], exp: NOW_S + 999_999 })}.${signature ?? ""}`;
+    }
+  });
+
+  it("accepts the audience as a single string too", async () => {
+    accessUp();
+    expect(await accessVerified(await token({ aud: AUD }), AUD, NOW_S * 1000, () => Promise.resolve(certs))).toBe(true);
+  });
+
+  it("refuses when ACCESS_AUD is not set, saying so, before any forward", async () => {
+    accessUp();
+    const { env, site } = harness();
+
+    const answer = await awake(env, { [ACCESS_TOKEN_HEADER]: await token() });
+
+    expect(answer.status).toBe(403);
+    const body = (await answer.json()) as { error: { message: string } };
+    expect(body.error.message).toBe(((await refused(false).json()) as { error: { message: string } }).error.message);
+    expect(body.error.message).toContain("ACCESS_AUD");
+    expect(site).not.toHaveBeenCalled();
+  });
+
+  it("refuses when Access's keys cannot be read, before any forward", async () => {
+    vi.useFakeTimers({ now: NOW_S * 1000, toFake: ["Date"] });
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("down", { status: 503 }))));
+    const { env, site } = harness();
+
+    const answer = await awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: await token() });
+
+    expect(answer.status).toBe(403);
+    expect(site).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing of the rest of the dashboard's routes, which the server checks itself", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const { env, site } = harness();
+
+    await call(env, "GET", "/api/admin/me");
+
+    expect(site).toHaveBeenCalledTimes(1);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

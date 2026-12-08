@@ -49,6 +49,18 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   (the old server does not answer `/healthz` with a success within `IMAGE_CHECK_TIMEOUT_MS`, or the stop
   errors) is logged (`server.image_check_failed`, `server.retire_failed`), the request goes through,
   and a later request asks again, no sooner than `IMAGE_CHECK_RETRY_MS` after the last try.
+- **Whether it is awake, without waking it** (#6022). `GET /api/admin/awake` (`AWAKE_PATH`) is answered
+  by the `Server` object itself (`awake`), never by the container: `{ running, startedAt, lastRequestAt,
+  sleepsAt, inFlight, deployedCommit, wakes }`. The object keeps the last `WAKES_KEPT` (20) starts and
+  stops in its storage (`WAKES_KEY`, written in `onStart` and `onStop`: two writes a wake), newest first;
+  `lastRequestAt` is kept in memory, so a restarted object reads null until the next request; `sleepsAt`
+  and `inFlight` are the library's own idle deadline and in-flight count (an open socket counts), read
+  from its private fields, null while it sleeps (`sleepsAt` also while anything is in flight).
+  `deployedCommit` is this Worker's, the one the next start runs. Only the `Admin` entrypoint answers it:
+  a named `WorkerEntrypoint` has no public address, and the dev dashboard's Worker binds it
+  (`apps/admin/wrangler.jsonc`, `entrypoint`); that Worker checks Cloudflare Access's token first, since
+  the server cannot (`apps/admin/README.md`, Three locks). The public entrypoint answers the path 404 on
+  every hostname, without asking the object. It carries timestamps, counts and a commit, no player data.
 - **Once a day** (`triggers.crons`) the Worker requests `/readyz`, which wakes the server: its hourly
   loops run, and the Supabase project sees a query, so a quiet week does not pause a free project.
 - **Once an hour** (`DAILY_SWEEP_CRON`, #3727) the Worker posts to the server's `/daily-sweep`

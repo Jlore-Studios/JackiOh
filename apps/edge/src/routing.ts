@@ -167,6 +167,56 @@ export function withSecurityHeaders(headers: Headers): void {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
 }
 
+/**
+ * #6022: whether the server is awake, answered by the `Server` object itself (index.ts `awake`), never by
+ * the container, so asking never wakes it. Only the `Admin` entrypoint answers it, which only the dev
+ * dashboard's Worker reaches (its service binding, behind Access, which it checks first); the public
+ * hostnames answer it 404 (apps/admin/README.md, Three locks).
+ */
+export const AWAKE_PATH = "/api/admin/awake";
+
+/** #6022: one start or stop of the container, as `awake` lists them (epoch ms). */
+export interface Wake {
+  kind: "start" | "stop";
+  at: number;
+}
+
+/** #6022: `GET /api/admin/awake`'s answer: timestamps, counts and a commit, no player data. */
+export interface AwakeReport {
+  running: boolean;
+  /** The last start while it runs, else null. */
+  startedAt: number | null;
+  /** The last request this object handed the container since it last started itself (memory only), else null. */
+  lastRequestAt: number | null;
+  /** When the idle timer stops it, while it runs with nothing in flight; else null. */
+  sleepsAt: number | null;
+  /** Requests and open sockets in flight; null while asleep or when the library's count cannot be read. */
+  inFlight: number | null;
+  /** The commit this Worker was deployed with, which the next start runs. */
+  deployedCommit: string | null;
+  /** The last `WAKES_KEPT` starts and stops, newest first. */
+  wakes: Wake[];
+}
+
+/** #6022: how many starts and stops the object keeps: a day of wakes at a glance. */
+export const WAKES_KEPT = 20;
+
+function isWake(value: unknown): value is Wake {
+  if (typeof value !== "object" || value === null) return false;
+  const { kind, at } = value as { kind?: unknown; at?: unknown };
+  return (kind === "start" || kind === "stop") && typeof at === "number" && Number.isFinite(at);
+}
+
+/** #6022: the stored wakes, newest first, at most `WAKES_KEPT`; whatever is not one is dropped. */
+export function wakesOf(stored: unknown): Wake[] {
+  return Array.isArray(stored) ? stored.filter(isWake).slice(0, WAKES_KEPT) : [];
+}
+
+/** #6022: the stored wakes with `wake` first, at most `WAKES_KEPT`. */
+export function withWake(stored: unknown, wake: Wake): Wake[] {
+  return [wake, ...wakesOf(stored)].slice(0, WAKES_KEPT);
+}
+
 /** The server's probes (crates/server/src/api/health.rs): the image check reads liveness's `x-deployed-commit`, the daily cron asks for readiness. */
 export const HEALTH_PATH = "/healthz";
 export const READY_PATH = "/readyz";
