@@ -10072,6 +10072,14 @@
       "started_at": "2026-12-08T07:49:47Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "5963": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-08T05:41:14Z",
+      "issue": 5787,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
