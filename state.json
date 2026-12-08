@@ -11087,7 +11087,7 @@
       "provider": "claude-1",
       "queued_at": "2026-12-08T13:25:30Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:a636a462-1796739922",
+      "run_id": "48081363964",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
