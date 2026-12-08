@@ -42,7 +42,8 @@ resolving: Array<CardView>, units: Array<UnitView | null>, backrow: Array<Backro
  */
 carried?: Array<UnitView | null>, 
 /**
- * R1143: this seat's hand size once an effect set one (Meditative #79), public; absent means `HAND_CAP`.
+ * R1143: this seat's hand size once an effect set one (Meditative #79) or its handicap did
+ * (R6063003), public; absent means `HAND_CAP`.
  */
 handCap?: number, 
 /**

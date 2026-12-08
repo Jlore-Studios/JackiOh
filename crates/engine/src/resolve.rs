@@ -84,7 +84,8 @@ pub fn make_context<'b>(
     }
 }
 
-/// R216: once a state check ends the game, the rest of the list does not resolve (§2.5).
+/// R216: once a state check ends the game, the rest of the list does not resolve (§2.5). Each effect
+/// then settles R6063005.
 pub fn apply_effects(effects: &[Effect], ctx: &mut EffectContext<'_>) {
     for effect in effects {
         // R3925000: nor once the loop cap stops card text.
@@ -92,6 +93,7 @@ pub fn apply_effects(effects: &[Effect], ctx: &mut EffectContext<'_>) {
             return;
         }
         (effect.apply)(ctx);
+        crate::regenerating::settle(ctx.state);
     }
 }
 

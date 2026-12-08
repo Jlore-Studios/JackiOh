@@ -402,6 +402,11 @@ mod r180_handicaps_the_table_the_default_and_replay {
                 hero_armor: None,
                 fewer_opening_cards: None,
                 draw_every: None,
+                mana_curve: None,
+                opening_coins: None,
+                hand_cap: None,
+                turn_one_mana: None,
+                regenerating_deck: None,
             }
         );
         assert_eq!(AI_DIFFICULTY.easy, HUMAN_HANDICAP);
@@ -421,6 +426,11 @@ mod r180_handicaps_the_table_the_default_and_replay {
                 hero_armor: None,
                 fewer_opening_cards: None,
                 draw_every: None,
+                mana_curve: None,
+                opening_coins: None,
+                hand_cap: None,
+                turn_one_mana: None,
+                regenerating_deck: None,
             }
         );
         assert_eq!(
@@ -439,6 +449,11 @@ mod r180_handicaps_the_table_the_default_and_replay {
                 hero_armor: None,
                 fewer_opening_cards: None,
                 draw_every: None,
+                mana_curve: None,
+                opening_coins: None,
+                hand_cap: None,
+                turn_one_mana: None,
+                regenerating_deck: None,
             }
         );
         assert_eq!(
@@ -1575,6 +1590,11 @@ mod r290_the_tutorial_handicap_ai_tutorial {
                 hero_armor: None,
                 fewer_opening_cards: None,
                 draw_every: None,
+                mana_curve: None,
+                opening_coins: None,
+                hand_cap: None,
+                turn_one_mana: None,
+                regenerating_deck: None,
             }
         );
         assert_eq!(tutorial_health(), 20);

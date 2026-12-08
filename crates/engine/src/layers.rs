@@ -776,9 +776,12 @@ pub fn immutable_by(state: &GameState, instance: &CardInstance, keywords: &[Keyw
             && crate::faces::card_type_of_face(state, &instance.def_id, instance.radiant) == CardType::Unit)
 }
 
-/// R4353000: whether `instance`, layered where it is (§10.4), is Immutable.
+/// R4353000: whether `instance`, layered where it is (§10.4), is Immutable, as is a
+/// regenerating starting card (R6063006).
 pub fn is_immutable(state: &GameState, instance: &CardInstance) -> bool {
-    immutable_by(state, instance, &unit_view(state, instance).keywords)
+    (matches!(instance.zone, Zone::Library { .. })
+        && crate::regenerating::is_regenerating_copy(state, &instance.id))
+        || immutable_by(state, instance, &unit_view(state, instance).keywords)
 }
 
 /// R3543000: whether a keyword lets its Unit enter the backrow: Flexible, and Flying innately.

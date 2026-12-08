@@ -1176,7 +1176,8 @@ pub struct SideView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub carried: Option<Vec<Option<UnitView>>>,
-    /// R1143: this seat's hand size once an effect set one (Meditative #79), public; absent means `HAND_CAP`.
+    /// R1143: this seat's hand size once an effect set one (Meditative #79) or its handicap did
+    /// (R6063003), public; absent means `HAND_CAP`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_cap: Option<i32>,

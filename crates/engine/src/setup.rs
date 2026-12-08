@@ -600,9 +600,9 @@ fn sealed_in(raw: Option<&Value>) -> Vec<SealedMulligan> {
         .collect()
 }
 
-/// §2.1 step 3's close, R244: `OPENING_COINS` each, after the mulligans so a Coin is never returned, redrawn
-/// or shuffled in (R9), whatever the handicap (R182). An add to hand (§6.3), not a draw (§2.4, R4, R55), with
-/// no rng draw, so the fold is exact (§9.3, R187). None without The Coin in the catalog.
+/// §2.1 step 3's close, R244: `opening_coins_of` each, after the mulligans so a Coin is never returned,
+/// redrawn or shuffled in (R9). An add to hand (§6.3), not a draw (§2.4, R4, R55), with no rng draw, so the
+/// fold is exact (§9.3, R187). None without The Coin in the catalog.
 pub fn deal_coins(sink: &mut EngineSink) {
     if sink.state.result.is_some() {
         return;
@@ -610,13 +610,20 @@ pub fn deal_coins(sink: &mut EngineSink) {
     if find_def(Some(&*sink.state), COIN_DEF_ID).is_none() {
         return;
     }
-    for (seat, player) in PLAYER_IDS.into_iter().enumerate() {
-        let count = OPENING_COINS.get(seat).copied().unwrap_or(0);
+    for player in PLAYER_IDS {
+        let count = opening_coins_of(sink.state, player);
         for _dealt in 0..count {
             let mut coin = new_instance(&mut *sink.state, COIN_DEF_ID, player, Zone::Hand { player });
             add_to_hand(sink, &mut coin);
         }
     }
+}
+
+/// R244, R6063002: the handicap's `openingCoins`, else the seat's OPENING_COINS entry.
+pub fn opening_coins_of(state: &GameState, player: PlayerId) -> i32 {
+    handicap_of(&state.players[player])
+        .opening_coins
+        .unwrap_or_else(|| OPENING_COINS.get(seat_of(player)).copied().unwrap_or(0))
 }
 
 /// R635: cast-on-draw cards go back one by one at uniform random places, unreported, lest the count leak

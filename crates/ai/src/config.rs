@@ -1574,7 +1574,8 @@ pub struct AiMulliganCurve {
     /// `hand_card_value` prices highest stay (R4110000).
     pub max_first_turn: usize,
     /// An early play costs at most this turn's crystals: the turn's number, plus the seat's mana
-    /// bonus (R181) and its copies of The Coin (`OPENING_COINS`, R244).
+    /// bonus (R181) and its copies of The Coin (`OPENING_COINS`, R244); a mana curve's seat reads its curve
+    /// at this turn (R6063000) and a seat whose handicap sets its Coins counts those (R6063002).
     pub early_turn: i32,
     /// A hand without an early play keeps at most this many of its cheap cards, the cheapest, of equal
     /// cost those `hand_card_value` prices highest (R4110000), so the redraw digs for one.

@@ -1577,7 +1577,8 @@ fn side_view(
             .map(|card| backrow_view(state, auras, judging, card.as_ref(), viewer))
             .collect(),
         carried: carried_view(state, auras, judging, player, viewer),
-        hand_cap: side.hand_cap,
+        // R6063003: a handicap's size shows as a set one does.
+        hand_cap: crate::query::set_hand_cap_of(state, player),
         hand_marked: hand_marked_view(state, player, viewer),
         credit: credit_view(state, player),
         locks: RowFlags {
