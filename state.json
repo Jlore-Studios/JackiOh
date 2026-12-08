@@ -8940,7 +8940,7 @@
         "kind": "revise",
         "model": "claude-opus-5-5",
         "provider": "claude-7",
-        "round_tier": "strong",
+        "round_tier": "",
         "rounds_on": 5940,
         "rounds_used": 0,
         "since": "2026-12-08T08:19:36Z",
