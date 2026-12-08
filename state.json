@@ -7996,6 +7996,14 @@
       "queued_at": "2026-12-08T02:17:14Z",
       "requested_by": "MaxGoetzmann",
       "stop_requested": false
+    },
+    "5937": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-08T00:49:25Z",
+      "issue": 5911,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
