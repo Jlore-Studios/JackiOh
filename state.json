@@ -8179,9 +8179,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2026-12-08T12:30:29Z",
-      "owner_why": "its approval shipped `728a1e22d026`, and the last approver owns the merge, so it fixes what CI found",
+      "owner": "claude-7",
+      "owner_since": "2026-12-08T12:37:00Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-08T05:22:09Z",
       "planned_by": "`claude-8` (claude, `claude-sonnet-5-5`, medium)",
@@ -10085,7 +10085,7 @@
       }
     },
     "5957": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -10115,15 +10115,15 @@
       "issue": 5917,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-8",
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-08T12:30:28Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "48055548111",
+      "run_id": "pending:92c65400-1796733378",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -10144,7 +10144,7 @@
         "run": "48045100250"
       },
       "source": "ci",
-      "started_at": "2026-12-08T12:02:10Z",
+      "started_at": "2026-12-08T12:37:00Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -11023,9 +11023,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T12:36:05Z",
+    "at": "2026-12-08T12:37:00Z",
     "url": "",
-    "what": "build #5974 on claude-4"
+    "what": "revise #5957 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-08T12:21:24Z",
