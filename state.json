@@ -8808,12 +8808,12 @@
     "what": "review #5955 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-08T23:22:35Z",
+    "at": "2026-12-08T23:32:17Z",
     "notes": [
-      "delivered revise #5955 on muse-1 (run 48183260880): built",
-      "started review #5955 on muse-2 (run 48186487076)",
-      "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days",
+      "delivered review #5955 on muse-2 (run 48186487076): reviewed",
+      "#5983: closed, so `bot:merging` is off",
+      "#5981: closed, so `bot:merging` is off",
+      "#5971: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
       "runner gate: started 0 of 20 waiting run(s); 20 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -9520,7 +9520,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T23:22:35Z",
+  "loop_tick": "2026-12-08T23:32:17Z",
   "machine_disk": {
     "issue": null,
     "reading": {
