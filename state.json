@@ -6417,14 +6417,18 @@
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "reconciling",
       "owner": "claude-3",
       "owner_since": "2026-12-08T03:34:16Z",
       "owner_why": "it took it up",
       "pending_request": false,
+      "pr": 5950,
       "provider": "claude-3",
+      "question": "",
       "queued_at": "2026-12-08T03:17:40Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "strong",
       "run_id": "47979859842",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-08T03:34:16Z",
@@ -6442,7 +6446,8 @@
         ],
         "mode": "fullsend",
         "onto": "bot/issue-5816"
-      }
+      },
+      "verdict_rounds": 0
     },
     "5817": {
       "action": "build",
