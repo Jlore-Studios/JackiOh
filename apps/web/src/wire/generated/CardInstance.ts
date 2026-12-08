@@ -113,6 +113,11 @@ brittle?: BrittleCounter,
  */
 durabilitySpent?: number, 
 /**
+ * R5865001: Bad Luck Protection, what this card's missed crit rolls have taken off the bottom of its
+ * chance (`crit.rs`); a crit clears it, and so does R78's reset (D14).
+ */
+critSpent?: number, 
+/**
  * R2179001: Temporary X's count after its first end of turn in hand (`temporary.rs`); kept in every
  * zone, never by a copy (R57).
  */

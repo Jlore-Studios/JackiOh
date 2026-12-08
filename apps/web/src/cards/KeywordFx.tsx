@@ -592,6 +592,22 @@ const DRAW: Readonly<Record<Exclude<KeywordKind, "Divine Shield" | "Armor">, () 
       </Part>
     </>
   ),
+  // R5865000: the Vainglorious set's Crit, a crosshair on a gold burst that flashes as a crit would land, its
+  // chance on the corner as Lucky's count is.
+  Crit: () => (
+    <>
+      <Part className="kw-burst" anim fit="contain">
+        <path d={sparkle(50, 50, 44)} fill="#ffcf4a" stroke="#0b0d12" strokeWidth="3" strokeLinejoin="round" />
+      </Part>
+      <Part className="kw-glyph-art" fit="contain">
+        <circle cx="50" cy="50" r="24" fill="none" stroke="#0b0d12" strokeWidth="9" />
+        <circle cx="50" cy="50" r="24" fill="none" stroke="#e5483d" strokeWidth="4.5" />
+        <path d="M50 14 V34 M50 66 V86 M14 50 H34 M66 50 H86" stroke="#0b0d12" strokeWidth="8" strokeLinecap="round" />
+        <path d="M50 14 V34 M50 66 V86 M14 50 H34 M66 50 H86" stroke="#e5483d" strokeWidth="3.5" strokeLinecap="round" />
+        <circle cx="50" cy="50" r="5" fill="#e5483d" stroke="#0b0d12" strokeWidth="2" />
+      </Part>
+    </>
+  ),
 };
 
 function isDrawnHere(kind: KeywordKind): kind is Exclude<KeywordKind, "Divine Shield" | "Armor"> {

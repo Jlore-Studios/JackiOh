@@ -397,6 +397,8 @@ const MARKS: Readonly<Record<KeywordKind, string>> = {
   Durability: "DU",
   Fragile: "FR",
   Unlucky: "UL",
+  // The Vainglorious set's Crit (R5865000).
+  Crit: "CT",
 };
 
 type Term = { text: string; term: GlossaryTermId };
