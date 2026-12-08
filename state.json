@@ -10966,6 +10966,8 @@
       "taken_asks": []
     },
     "5977": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-08T10:07:36Z",
@@ -10979,8 +10981,11 @@
         "trail": "ite-tree); unset GIT_INDEX_FILE; C=$(GIT_AUTHOR_NAME=probe GIT_AUTHOR_EMAIL=probe@localhost GIT_COMMITTER_NAME=probe GIT_COMMITTER_EM\u2026\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --head $(cat /tmp/probe-sha) --claims 2>&1 | tail -30\", \"description\": \"Classify the probe commit with claims\", \"timeout\": 2400000}\n- Bash: {\"command\": \"echo \\\"- classify needs --parent-bin: building base cfc78bd in ../jackioh-wt/classify-base with CARGO_TARGET_DIR=/tmp/base-target (remove the worktree after!). Probe commit object for --\u2026\n- Bash: {\"command\": \"cd ../jackioh-wt/classify-base && CARGO_TARGET_DIR=/tmp/base-target cargo build --release -p jackioh-tools 2>&1 | tail -3\", \"description\": \"Build base jackioh in background\", \"timeout\": \u2026\n- said: While that builds, running the fuzz gate on this branch:\n- Bash: {\"command\": \"cargo jackioh fuzz --seeds 200 2>&1 | tail -4\", \"description\": \"Run 200 fuzz seeds\", \"timeout\": 2400000}\n- Bash: {\"command\": \"cargo jackioh fuzz --seeds 200 2>&1 | grep -iE \\\"fuzz:|fail|error|ok|passed|games\\\" | head -8; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"description\": \"Re-run fuzz to see its summary and exit co\u2026\n- Bash: {\"command\": \"echo \\\"- fuzz --seeds 200: 200 passed, exit 0. Running --handicap.\\\" >> .bot-notes.md; cargo jackioh fuzz --seeds 200 --handicap 2>&1 | grep -E \\\"seeds |panic\\\\(s\\\\)\\\" | head -4; echo \\\"\u2026\n- said: Both fuzz waves pass (200/200 each). Running the engine's full test suite while the base build finishes:\n- Bash: {\"command\": \"echo \\\"- fuzz --handicap 200 passed. Running engine tests (testkit).\\\" >> .bot-notes.md; cargo test -p jackioh-engine --features testkit 2>&1 | grep -E \\\"test result|FAILED|panicked\\\" | \u2026\n- Bash: {\"command\": \"tail -2 /tmp/claude-1001/-home-runner-work--temp-work-item-5966/2bfdd68c-2a53-4e89-8d26-aae47384a6a1/tasks/bdhrj074v.output; ls -la /tmp/base-target/release/jackioh\", \"description\": \"Con\u2026\n- said: The base build is ready. Running `classify --claims` against it (calling the release binary directly so it doesn't wait on cargo's lock):\n- Bash: {\"command\": \"/home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base origin/main --head $(cat /tmp/probe-sha) --parent-bin /tmp/base-target/release/jackioh --claims 2>&1 | tail -30\",\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5966/2bfdd68c-2a53-4e89-8d26-aae47384a6a1/tasks/bw6j25q1j.output | tail -20; grep -n \\\"checkout is not at\\\" -B5 -A5 crates/tools/sr\u2026\n- Bash: {\"command\": \"git worktree add --detach ../jackioh-wt/probe $(cat /tmp/probe-sha) 2>&1 | tail -1; cd ../jackioh-wt/probe && diff <(git -C /home/runner/work/_temp/work/item-5966 diff HEAD --stat | tail\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/jackioh-wt/probe && /home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base origin/main --head $(cat /tmp/probe-sha) --root /home/runner/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/jackioh-wt/probe && /home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base origin/main --head $(cat /tmp/probe-sha) --root /home/runner/\u2026\n- Bash: {\"command\": \"git worktree remove ../jackioh-wt/probe && git worktree remove ../jackioh-wt/classify-base && git worktree prune; git worktree list; rmdir ../jackioh-wt 2>/dev/null; rm -rf /tmp/base-tar\u2026\n- said: Running the harness's full workspace test command in the background, since history.rs and the acceptance scans reach beyond the cards I touched:\n- Bash: {\"command\": \"echo \\\"- classify --claims (stage 2, via probe worktree + --root) exit 0, problems []; worktrees removed. Running full workspace tests.\\\" >> .bot-notes.md; cargo test --workspace --featu\u2026\n- said: While it runs, I'll review my own non-test diff:\n- Bash: {\"command\": \"git diff -- crates/engine/src crates/cards/src/lib.rs | head -150\", \"description\": \"Review engine and lib diff\"}\n- said: The diff reads as intended. Waiting on the workspace suite; meanwhile I'll bring the notes' State section up to date.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nimport re\\nstart=s.index('## State'); end=s.index('## Log')\\nstate='''## State\\n\\n- Run 3 (builder, opus) built the whole plan. Ev\u2026\n- said: Waiting for the workspace suite to finish.\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/ws-test.log; do sleep 30; done; grep -E \\\"^exit |FAILED|panicked|failures:\\\" /tmp/ws-test.log | head -20; grep -c \\\"test result: ok\\\" /tmp/ws-test.log\", \"de\u2026\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/ws-test.log; do sleep 30; done; grep -E \\\"^exit |FAILED|panicked\\\" /tmp/ws-test.log | head -20\", \"description\": \"Block until workspace tests end\", \"timeout\"\u2026\n- Bash: {\"command\": \"tail -c 400 /tmp/ws-test.log; grep -c \\\"test result\\\" /tmp/ws-test.log\", \"description\": \"Check workspace test progress\"}\n- said: Still compiling the workspace; I'll wait for the watcher's notification.\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/ws-test.log; do sleep 20; done; grep -E \\\"^exit \\\" /tmp/ws-test.log\", \"description\": \"Wait for the suite's exit line\", \"timeout\": 600000}\n- said: The first watcher (two-hour limit) is still running, so I'll wait for its notification instead of polling.\n- Bash: {\"command\": \"grep -c \\\"test result\\\" /tmp/ws-test.log; grep -E \\\"FAILED|panicked\\\" /tmp/ws-test.log | head -5\", \"description\": \"Check progress of workspace tests\"}\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/ws-test.log; do sleep 20; done; grep -E \\\"^exit \\\" /tmp/ws-test.log\", \"description\": \"Wait for the suite's exit line in background\", \"timeout\": 5400000, \"ru\u2026\n- said: Waiting for the suite to finish.\n- said: That was one of the redundant watchers timing out. Two others are still waiting on the suite, so nothing to do until one of them reports.\n- Bash: {\"command\": \"grep -c \\\"test result\\\" /tmp/ws-test.log; grep -E \\\"FAILED|panicked|^exit \\\" /tmp/ws-test.log | head -5\", \"description\": \"Check workspace test progress\"}\n- said: Progressing: 16 test binaries done, no failures so far. Waiting for the rest."
       },
       "issue": 5966,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T13:23:26Z",
         "from_run": "48036458953",
         "gates": [
           {
@@ -11072,7 +11077,11 @@
         "source": "build",
         "until": "2026-12-08T13:52:16Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-08T13:22:16Z",
+      "run_id": "pending:8f0363a1-1796736173",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -11091,6 +11100,9 @@
         "provider": "claude-8",
         "run": "48036458953"
       },
+      "started_at": "2026-12-08T13:23:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -11104,9 +11116,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T12:56:44Z",
+    "at": "2026-12-08T13:23:26Z",
     "url": "",
-    "what": "revise #5937 on claude-6"
+    "what": "review #5977 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-08T13:12:41Z",
