@@ -1,0 +1,103 @@
+# The one workflow a comment starts (#6031). GitHub cannot filter `issue_comment` by the comment's
+# text at the trigger, so every comment on every issue and pull request starts a run of each workflow
+# that listens for one; four did, and the bots comment a great deal (their journals, plans, reviews),
+# so three skipped runs of every four were noise in the Actions list. Now only this file listens.
+#
+# Each job calls one of the four as a reusable workflow (`workflow_call`) and carries that workflow's
+# own filter for a comment, so a comment that is no command is one run here whose four jobs are all
+# skipped, which takes no runner. A called workflow keeps the caller's event, payload and actor
+# (`github.event_name` is `issue_comment`, `github.actor` the commenter, the event file the comment's),
+# shown on a test branch before this file landed (#6031), so no filter, token or audit line inside the
+# four changed: each still holds its whole `if:`, and the job it runs is the same job.
+#
+# The filters here are copies: a filter that changes in one of the four changes here in the same pull
+# request, which `bot selftest` holds (bot/go/tests/workflows_test.go, TestWorkflows_CommentsCall*).
+# A called workflow's token can hold no more than its caller's job grants, so each job grants what
+# the jobs of its workflow ask for, and no more.
+#
+# A comment-started run is a run of this file, not of the one it calls: whatever lists runs by workflow
+# file (the runner gate, bot/go/internal/cigate) reads this file's runs too.
+name: comments
+
+on:
+  issue_comment:
+    types: [created, edited]
+
+permissions: {}
+
+jobs:
+  # The night bot's ears (bot-commands.yml): `/harness`, `@jgoetzmann-bot`, or a vote's approve or
+  # reject, from someone GitHub calls an owner, member or collaborator, never from the bot itself.
+  bot-commands:
+    name: bot-commands
+    if: >-
+      github.actor != 'jgoetzmann-bot' && github.actor != 'github-actions[bot]'
+      && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+      && (contains(github.event.comment.body, '/harness')
+          || contains(github.event.comment.body, '@jgoetzmann-bot')
+          || contains(github.event.comment.body, 'approve')
+          || contains(github.event.comment.body, 'Approve')
+          || contains(github.event.comment.body, 'APPROVE')
+          || contains(github.event.comment.body, 'reject')
+          || contains(github.event.comment.body, 'Reject')
+          || contains(github.event.comment.body, 'REJECT'))
+    uses: ./.github/workflows/bot-commands.yml
+    secrets: inherit
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      actions: write
+
+  # Squishy's ears (squishy-commands.yml): `/squishy` or `@squishy-squooby`.
+  squishy-commands:
+    name: squishy-commands
+    if: >-
+      github.actor != 'squishy-squooby' && github.actor != 'github-actions[bot]'
+      && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+      && (contains(github.event.comment.body, '/squishy')
+          || contains(github.event.comment.body, '@squishy-squooby'))
+    uses: ./.github/workflows/squishy-commands.yml
+    secrets: inherit
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      actions: write
+
+  # A command on the production issue (promote-production.yml); a new comment only, never an edit.
+  promote-production:
+    name: promote-production
+    if: >-
+      github.event.action == 'created' && !github.event.issue.pull_request
+      && contains(github.event.issue.labels.*.name, 'production merge')
+      && github.event.comment.user.type != 'Bot'
+      && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+      && (contains(github.event.comment.body, '/promote') || contains(github.event.comment.body, '/fast-forward')
+        || contains(github.event.comment.body, '/skip-super') || contains(github.event.comment.body, '/cancel')
+        || contains(github.event.comment.body, '/hold') || contains(github.event.comment.body, '/resume')
+        || contains(github.event.comment.body, '/release') || contains(github.event.comment.body, '/unhold')
+        || contains(github.event.comment.body, '/delay'))
+    uses: ./.github/workflows/promote-production.yml
+    secrets: inherit
+    permissions:
+      contents: write
+      actions: read
+      deployments: read
+      issues: write
+      pull-requests: write
+
+  # `/delete-branches` on a weekly hygiene issue (hygiene-delete.yml); a new comment only.
+  hygiene-delete:
+    name: hygiene-delete
+    if: >-
+      github.event.action == 'created' && !github.event.issue.pull_request
+      && startsWith(github.event.issue.title, 'Architecture: weekly hygiene')
+      && startsWith(github.event.comment.body, '/delete-branches')
+      && github.event.comment.user.type != 'Bot'
+      && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+    uses: ./.github/workflows/hygiene-delete.yml
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: read

@@ -1443,7 +1443,8 @@ before it starts, holding no runner, until it has a slot ([`go/internal/cigate/`
   - **the merge queue** first: its builds never wait, and take their slots (the queue builds
     `max_entries_to_build`, 3, at once, [`infra/github.tf`](../infra/github.tf));
   - **staging's and production's deploys and promotions** (`Deploys`: `promote-staging.yml`,
-    `deploy-staging.yml`, `promote-production.yml`) never wait either, and take theirs: a job or two
+    `deploy-staging.yml`, `promote-production.yml`, and `comments.yml`, which a `/promote` comment
+    runs it through, #6031) never wait either, and take theirs: a job or two
     each, the deploy itself, which nothing should hold up;
   - then **staging's and production's checks**: super.yml's (production's gate: the daily run on
     `_staging`, a promotion's pull request) and CI on a promotion's pull request into `_production`

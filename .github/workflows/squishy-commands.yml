@@ -13,8 +13,9 @@ on:
   schedule:
     - cron: "3,23,43 * * * *"
   workflow_dispatch: {}
-  issue_comment:
-    types: [created, edited]
+  # A comment reaches this through comments.yml, the one workflow a comment starts (#6031), which
+  # calls this with the comment's event, payload and actor, under its copy of the filter below.
+  workflow_call: {}
   pull_request_review_comment:
     types: [created, edited]
   issues:
