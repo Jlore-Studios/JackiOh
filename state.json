@@ -10987,10 +10987,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-1",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "b26d6c98b1cee823a08af168f781a6bd583e83ba",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "5966": {
