@@ -324,7 +324,7 @@ func TestProviders_LoginsAndRunners(t *testing.T) {
 	pool := providers.Load(ts.Root)
 	for _, provider := range pool.Ordered() {
 		// The Claude accounts and Muse (#5779) run on the hosted runners; gpt and agy, both off, keep a
-		// runner of their own on the machine (bot/machine/README.md).
+		// runner of their own on the machine (bot/archive/aws-machine/README.md).
 		hosted := provider.CLI == "claude" || provider.CLI == "muse"
 		runsOn, login := "night-vm-"+provider.ID, "machine"
 		if hosted {

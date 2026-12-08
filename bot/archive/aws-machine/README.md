@@ -1,4 +1,11 @@
-# The night bot's machine
+# The night bot's machine (archived)
+
+> **Archived (#5848).** Every enabled subscription runs on GitHub's runners, so this folder moved from
+> `bot/machine/` to `bot/archive/aws-machine/` and its tests (`test_machine.py`, from `bot/tests/`) no
+> longer run in CI. The paths below are where it lived: to build a machine again,
+> `git mv bot/archive/aws-machine bot/machine` and `git mv bot/machine/test_machine.py bot/tests/`
+> first. The harness still supports a machine (machine logins, `fill_in`, the `night-vm-*` labels in
+> `.github/actionlint.yaml`), for gpt and agy, which are off.
 
 > **Retired (#5779).** The AWS project ran out of its Free plan credits on 2026-12-07 and both boxes
 > are gone, with their starters and the credits watch. Muse runs on GitHub's runners now (`muse-1`

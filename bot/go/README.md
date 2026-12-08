@@ -29,7 +29,8 @@ The workflows get the binary from `.github/actions/harness`, which builds it onc
 `bot/go/` and runner platform and caches it, so a job whose binary is cached sets up no
 toolchain at all. `bot selftest` (a job of `ci.yml`, the required check) runs `gofmt`, `go vet`,
 `go test`, then the binary under both bots' configs, actionlint, and the Python suites of what
-stays Python (`bot/machine/`'s Lambdas and scripts, `.github/hygiene/`'s branch rule).
+stays Python (`.github/hygiene/`'s branch rule; the AWS machine's, `bot/archive/aws-machine/`, is archived and
+untested, #5848).
 
 ## Layout
 
@@ -127,7 +128,7 @@ else in the design exists for the tests.
 suite was already that oracle: about a thousand tests over an in-memory GitHub, real git
 repositories and fixed clocks, asserting on every write. Each was ported one to one, with the same
 name, inputs and assertions, so the Go passed exactly the checks the Python passed (989 of 989).
-`test_machine.py` and `test_hygiene.py` stayed Python, beside their Python subjects.
+`test_hygiene.py` stayed Python, beside its Python subject (and `test_machine.py` until #5848 archived it with the AWS machine).
 
 ### Read the repository from disk, as the Python did
 
@@ -144,7 +145,7 @@ from the embedded `time/tzdata`, so a runner without a zone database behaves the
 from the Actions cache; on a miss it sets up the Go that `go.mod` pins, builds with
 `CGO_ENABLED=0` (a static binary) and saves it. The bot's jobs used to spend a `setup-python` step
 each; a cached binary needs no setup at all. The machines' self-hosted runners use the same action,
-so `bot/machine/setup.sh` is unchanged: the box keeps Python for its training lanes and the
+so `bot/archive/aws-machine/setup.sh` is unchanged: the box keeps Python for its training lanes and the
 commands models run, but the harness no longer needs it.
 
 ### The whole migration in one pull request
@@ -209,8 +210,8 @@ pull request of its own, with a test that shows the new behaviour.
 
 These are the harness's own rules, not a port's: a change may fix a bug or change what the bot
 does, with a test that shows it. The rules hold the formats the bot's state branches, comments,
-markers and plans already hold, which its later runs and the Python that stays (`bot/machine/`,
-`.github/hygiene/branches.py`) read back, and keep the code in one style:
+markers and plans already hold, which its later runs and the Python that stays
+(`.github/hygiene/branches.py`) read back, and keep the code in one style:
 
 - What something reads back stays the same byte for byte unless the change means it to differ:
   the state, journal and plan files, `result.json`, the `<!-- … -->` markers and labels, and the
