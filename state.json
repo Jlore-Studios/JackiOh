@@ -11590,15 +11590,16 @@
     "what": "review #5960 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-08T13:30:46Z",
+    "at": "2026-12-08T13:42:43Z",
     "notes": [
-      "delivered revise #5957 on claude-7 (run 48061486985): built",
-      "delivered build #5962 on claude-7 (run 48038139694): built",
-      "started review #5978 on claude-7 (run 48071616333)",
-      "started review #5957 on claude-7 (run 48071757374)",
+      "#5957: `web (unit 4/8)`, `web` red in CI run 48055238798; stopped the rest of it; the run that holds it, or is queued for it, reads its CI",
+      "delivered revise #5968 on muse-4 (run 48055688872): built",
+      "delivered revise #5960 on claude-1 (run 48041963691): built",
+      "started review #5968 on muse-4 (run 48073777847)",
+      "started review #5960 on claude-1 (run 48073918901)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "merge queue: #5897: its queue build on ed1c2bab never started, no CI run of it 5m0s after its ref was made; took it out of the merge queue and put it back at the back of it",
-      "runner gate: started 0 of 5 waiting run(s); 5 wait for a slot"
+      "pruned 2 plan file(s) older than 7 days",
+      "runner gate: started 0 of 6 waiting run(s); 6 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12304,7 +12305,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T13:30:46Z",
+  "loop_tick": "2026-12-08T13:42:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
