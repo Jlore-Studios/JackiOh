@@ -9157,15 +9157,6 @@
       "failures": 0,
       "feedback_since": "2026-12-08T17:13:38Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-08T18:23:44Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- Trim landed in 9204901cc3 (47 files, comments-only); head c2df084570 (main merged) is at apps/web 4179378/26180733 = 159,637 ppm < ceiling 160,415.\n- Resumed run 2: the CI log given (run 48085617645) shows the PRE-trim counts 4230205/26232097, i.e. the old head's\n  merge-queue build, not this head. Locally `cargo test -p jackioh-tools --test acceptance comments_` passes on c2df084570.\n  Reported ci_local: passed, no change.\n## Log\n- run 1: 4 subagents trimmed ~50.9 KB of comments; all checks green (see PR report).\n- run 2: re-ran acceptance comments_ on c2df084570: 2 passed; nothing changed.\n",
-        "provider": "claude-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"git log --oneline -3; git status --porcelain | head; git show --stat 9204901cc3 | tail -3; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; ls -la $J; $J comments report 2>&1 \u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance comments_ 2>&1 | grep -E \\\"^test |result|ceiling\\\"\", \"timeout\": 1200000}\n- Bash: {\"command\": \"cargo jackioh comments report 2>&1 | grep -E \\\"apps/web\\\"; grep apps/web crates/tools/comment-density.json\", \"timeout\": 900000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## Log')\\nstate=\\\"\\\"\\\"## State\\n- Trim landed in 9204901cc3 (47 files, comments-only); head c2df084570 (main merged) is\u2026\n- tool error: Exit code 1 Traceback (most recent call last): File \"<stdin>\", line 2, in <module> FileNotFoundError: [Errno 2] No such file or directory: '.bot-notes.md'\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\n- Trim landed in 9204901cc3 (47 files, comments-only); head c2df084570 (main merged) is at apps/web 4179378/26180733 = 159,637 ppm < ceiling 160,41\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: card intros with a distinct idiom per theme instead of one shared fanfare\", \"ci_local\": \"passed\"} --> The failing check passes on the current head (`c2df084570`), so I changed nothing. ## CI: `rust (test tools, wasm 7/8)`, `comments_density_stays_under_\u2026"
-      },
       "interruptions": 0,
       "issue": 5825,
       "kind": "review",
