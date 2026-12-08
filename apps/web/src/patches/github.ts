@@ -266,9 +266,9 @@ export function githubReleases(input: {
   const keep = new Set([...bases.values()].map((basis) => basis.before));
   const kept = new Map<string, Snapshot>();
   for (const group of releaseGroups(patches, input.releases ?? RELEASES)) {
-    const oldest = group.patches.at(-1)?.version;
+    // The line opens at its major, which is not its oldest patch when it rolls up micros shipped before it (v0.8.0, R3944001).
     for (const patch of group.patches) {
-      placed.set(patch.version, { release: group.release, major: patch.version === oldest, art: tierOf.get(patch.version) !== "micro" });
+      placed.set(patch.version, { release: group.release, major: tierOf.get(patch.version) === "major", art: tierOf.get(patch.version) !== "micro" });
     }
   }
 

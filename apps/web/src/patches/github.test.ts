@@ -352,3 +352,25 @@ describe("the workflow that publishes them (.github/workflows/releases.yml)", ()
     expect(workflow).toContain("needs.publish.result == 'failure' || needs.publish.result == 'success'");
   });
 });
+
+describe("a major that rolls up micros shipped before it (v0.8.0)", () => {
+  it("R3944001 opens its line at the major, not at the oldest micro it holds", () => {
+    const patches: readonly Patch[] = TIERED_PATCHES.map((patch) => (patch.version === V3 ? { ...patch, tier: "major" as const, includes: [M1, M2] } : patch));
+    const lines: readonly Release[] = [
+      { id: "first", name: "First line", summary: "The first set.", technical: [] },
+      { id: "second", name: "Second line", summary: "The second set.", technical: [] },
+    ];
+    const { releases } = githubReleases({
+      patches,
+      shipped: SHIPPED,
+      technical: TECHNICAL,
+      snapshot: (version) => TIERED_SNAPSHOTS[version] ?? null,
+      live: new Set([V1, V2, M1, M2, V3]),
+      sites: SITES,
+      releases: lines,
+    });
+    const opened = releases.filter((entry) => entry.body.includes("\n## ")).map((entry) => entry.tag);
+    expect(opened).toEqual([V1, V3]);
+    expect(releases.find((entry) => entry.tag === V3)?.body).toContain("## Second line");
+  });
+});

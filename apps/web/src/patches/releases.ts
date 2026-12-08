@@ -129,6 +129,13 @@ export const RELEASES: readonly Release[] = [
       "New voices for every card's and every hero's spoken lines: computer-generated text-to-speech from Kokoro, an openly licensed voice model.",
     ],
   },
+  {
+    id: "stinkyscapeplusplus",
+    name: "Stinkyscape++",
+    summary:
+      "The Stinkyscape++ set, 43 cards and 2 tokens, Water and Heavy Water, shipped in v0.8.0, with a new tag, Miner, on its six Miners and on Stinkyscape's Miner mk1 to mk5.",
+    technical: ["Every Legendary and Mythic of the set opens its play with a few bars of its own."],
+  },
 ];
 
 export function playerTitle(patch: Patch): string {
