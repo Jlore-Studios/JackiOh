@@ -9198,6 +9198,15 @@
       "failures": 0,
       "feedback_since": "2026-12-08T09:17:27Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-08T10:02:25Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\nRevision for CI (web unit 4/8): github.test.ts:309 and PatchNotes.test.tsx:510 fail on v0.8.0 (shipped on main by #5956). Branch diff vs origin/main is README.md + build.rs comment only; failure reproduces locally at HEAD, so not this branch. Changed nothing.\n",
+        "provider": "claude-6",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"git status --short | head -5; git log --oneline -3 origin/main; git fetch -q 2>&1 | tail -1; git log --oneline -3 origin/main; sed -n 295,312p apps/web/src/patches/github.test.ts; grep -\u2026\n- Bash: {\"command\": \"git merge-base --is-ancestor origin/main HEAD && echo up-to-date; (pnpm --dir apps/web test src/patches/github.test.ts src/patches/PatchNotes.test.tsx 2>&1 | tail -30)\", \"timeout\": 60000\u2026\n- Bash: {\"command\": \"git diff origin/main --stat | tail -3; grep -n \\\"^import\\\\|releases =\\\" apps/web/src/patches/github.test.ts | head -20; git log -3 --format='%h %s' -- apps/web/src/patches\"}\n- Bash: {\"command\": \"cd apps/web/src/patches; sed -n 36,75p github.test.ts | head -50; git log -1 --format=%h origin/main -- ../../../../crates/cards/patches/patches.json; grep -rn \\\"v0.8.0\\\" --include=*.ts \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5945; grep -n \\\"const releases\\\\|const patches\\\\|shipped =\\\\|live\\\" apps/web/src/patches/github.test.ts | sed -n 1,40p | grep -n \\\"real\\\\|const\\\" | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5945; git diff origin/main --name-only; printf '## State\\\\nRevision for CI (web unit 4/8): github.test.ts:309 and PatchNotes.test.tsx:510 fail on v0.\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the cards crate's README names its tenth set folder, the delta patch history and the test groups CI runs\"} --> I changed nothing in this revision. The two failing web tests are not caused by this branch. **What failed.** CI job `web (unit 4/8)` has two \u2026"
+      },
       "interruptions": 0,
       "issue": 5905,
       "kind": "revise",
