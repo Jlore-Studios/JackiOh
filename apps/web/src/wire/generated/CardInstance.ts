@@ -113,8 +113,7 @@ brittle?: BrittleCounter,
  */
 durabilitySpent?: number, 
 /**
- * R5865001: Bad Luck Protection, what this card's missed crit rolls have taken off the bottom of its
- * chance (`crit.rs`); a crit clears it, and so does R78's reset (D14).
+ * R5865001: what missed crit rolls took off the chance's bottom; R78's reset clears it (D14).
  */
 critSpent?: number, 
 /**
