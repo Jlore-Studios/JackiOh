@@ -6432,7 +6432,7 @@
       }
     },
     "5814": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 2,
@@ -6470,7 +6470,7 @@
           "where": "crates/shared/src/host/duel.rs:460"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
@@ -6478,7 +6478,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "48118325662",
+      "run_id": "pending:5539f35d-1796752172",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -6499,7 +6499,7 @@
         "run": "48089918605"
       },
       "source": "cross-review",
-      "started_at": "2026-12-08T17:26:29Z",
+      "started_at": "2026-12-08T17:50:11Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -11391,9 +11391,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T17:49:18Z",
+    "at": "2026-12-08T17:50:11Z",
     "url": "",
-    "what": "review #5987 on muse-4"
+    "what": "revise #5814 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-08T17:34:34Z",
