@@ -62,6 +62,7 @@ import { expectEmptyState } from "../test/empty.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { refusal, stubServer, type Reply } from "../test/stubServer.ts";
 import { openedPack, packsInfo } from "./fixtures.ts";
+import { resetTrayForTests } from "./HeldPacksTray.tsx";
 import PackOpening, { PackScene, type PackSceneProps } from "./PackOpening.tsx";
 import {
   GRANT_TAKEOVER_SHORT_MS,
@@ -110,6 +111,7 @@ beforeEach(() => {
   __resetSettingsForTests();
   resetFxSettingsForTests();
   resetSharedHapticsForTests();
+  resetTrayForTests();
   playSpy.mockClear();
 });
 
@@ -1462,6 +1464,9 @@ async function panel(): Promise<void> {
   await waitFor(() => {
     expect(screen.queryByTestId(T.loading)).toBeNull();
   });
+  // The scene is entered through the tray: open the shelf, then choose a stack before its Open.
+  const entry = screen.queryByTestId(T.trayEntry);
+  if (entry !== null) fireEvent.click(entry);
 }
 
 const text = (id: string): string => screen.getByTestId(id).textContent ?? "";
@@ -1478,6 +1483,7 @@ describe("#1308 the card packs panel", () => {
     };
     packsServer({ open: () => ({ status: 200, body: opened }) });
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.outcome(0));
@@ -1494,7 +1500,9 @@ describe("#1308 the card packs panel", () => {
     expect(screen.getByRole("heading", { name: "Card packs" })).toBeInTheDocument();
     expect(text(T.heldRow("Core"))).toContain("Core pack: 2 unopened");
     expect(text(T.heldRow(GLOBAL_PACK_NAME))).toContain("Global pack: 1 unopened");
+    fireEvent.click(screen.getByTestId(T.stack(GLOBAL_PACK_NAME)));
     expect(screen.queryByTestId(T.openAll(GLOBAL_PACK_NAME)), "one pack has no open-all").toBeNull();
+    expect(screen.getByTestId(T.open(GLOBAL_PACK_NAME)), "its Open is brought forward").toBeInTheDocument();
     expect(server.to("GET", "/api/packs")).toHaveLength(1);
     expect(server.to("GET", "/api/packs")[0]?.headers.authorization).toBe(`Bearer ${TOKEN}`);
 
@@ -1508,6 +1516,7 @@ describe("#1308 the card packs panel", () => {
     };
     shownNeither();
 
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     expect(await screen.findByTestId(T.stamp(0))).toHaveTextContent("NEW");
@@ -1528,9 +1537,84 @@ describe("#1308 the card packs panel", () => {
     expect(screen.queryByTestId(T.held)).toBeNull();
   });
 
+  it("the tray lists each held kind with its server count", async () => {
+    packsServer();
+    render(<PackOpening token={TOKEN} />);
+    await screen.findByTestId(T.trayEntry);
+    expect(screen.getByTestId(T.trayEntry)).toHaveTextContent("Held packs: 3");
+    expect(screen.queryByTestId(T.tray), "closed, the shelf is not drawn").toBeNull();
+    expect(screen.queryByTestId(T.stack("Core"))).toBeNull();
+
+    fireEvent.click(screen.getByTestId(T.trayEntry));
+    expect(text(T.heldRow("Core"))).toContain("Core pack: 2 unopened");
+    expect(text(T.heldRow(GLOBAL_PACK_NAME))).toContain("Global pack: 1 unopened");
+    expect(screen.queryByTestId(T.open("Core")), "no stack chosen, nothing brought forward").toBeNull();
+
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    expect(screen.getByTestId(T.stack("Core"))).toHaveAttribute("data-selected", "true");
+    expect(screen.getByTestId(T.stack("Core"))).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId(T.open("Core"))).toBeInTheDocument();
+    expect(screen.getByTestId(T.openAll("Core"))).toHaveTextContent("Open all 2");
+
+    fireEvent.click(screen.getByTestId(T.stack(GLOBAL_PACK_NAME)));
+    expect(screen.getByTestId(T.stack("Core"))).not.toHaveAttribute("data-selected", "true");
+    expect(screen.queryByTestId(T.open("Core"))).toBeNull();
+    expect(screen.getByTestId(T.open(GLOBAL_PACK_NAME))).toBeInTheDocument();
+  });
+
+  it("R3212000 the tray's Open and Open all send the same requests as today", async () => {
+    const server = packsServer();
+    await panel();
+
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    fireEvent.click(screen.getByTestId(T.openAll("Core")));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.stamp(0));
+    const alls = server.to("POST", "/api/packs/open-all");
+    expect(alls).toHaveLength(1);
+    expect(alls[0]?.body).toEqual({ pack: "Core", count: 2 });
+    expect(alls[0]?.headers["idempotency-key"], "a spend").toBeDefined();
+    fireEvent.click(screen.getByTestId(T.close));
+
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    fireEvent.click(screen.getByTestId(T.open("Core")));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.stamp(0));
+    const opens = server.to("POST", "/api/packs/open");
+    expect(opens).toHaveLength(1);
+    expect(opens[0]?.body).toEqual({ pack: "Core" });
+    expect(opens[0]?.headers["idempotency-key"], "a spend").toBeDefined();
+  });
+
+  it("R3211000 the tray's counts after a close come from the answer with no extra read", async () => {
+    const server = packsServer();
+    await panel();
+    expect(server.to("GET", "/api/packs")).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    fireEvent.click(screen.getByTestId(T.open("Core")));
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    await screen.findByTestId(T.stamp(0));
+    fireEvent.click(screen.getByTestId(T.close));
+    expect(text(T.heldRow("Core"))).toContain("Core pack: 1 unopened");
+    expect(text(T.heldRow(GLOBAL_PACK_NAME))).toContain("Global pack: 1 unopened");
+    expect(server.to("GET", "/api/packs"), "the answer folds, nothing is read").toHaveLength(1);
+  });
+
+  it("an empty inventory hides the tray's entry", async () => {
+    packsServer({ info: { status: 200, body: { ...packsInfo(), unopened: [] } satisfies PacksResponse } });
+    render(<PackOpening token={TOKEN} />);
+    await screen.findByTestId(T.none);
+    expect(screen.queryByTestId(T.trayEntry), "no packs, no entry").toBeNull();
+    const link = screen.getByTestId(T.trayPacks);
+    expect(link).toHaveTextContent("Card Packs");
+    expect(link).toHaveAttribute("href", "/shop?c=packs");
+  });
+
   it("a failed open shows a message and leaves the pack unopened on screen", async () => {
     const server = packsServer({ open: () => refusal(409, "conflict", NO_PACK) });
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     const pack = screen.getByTestId(T.pack);
     fireEvent.click(pack);
@@ -1556,6 +1640,7 @@ describe("#1308 the card packs panel", () => {
     await setLocale("zh-CN");
     packsServer({ open: () => ({ status: 500 }) });
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     fireEvent.click(screen.getByTestId(T.pack));
 
@@ -1566,6 +1651,7 @@ describe("#1308 the card packs panel", () => {
   it("a tap after one tracked drag still opens the pack once", async () => {
     const server = packsServer();
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     const pack = screen.getByTestId(T.pack);
     dragTear(PACK_TEAR_COMMIT_FRACTION);
@@ -1579,8 +1665,10 @@ describe("#1308 the card packs panel", () => {
       open: (call): Reply => ({ status: 200, body: { ...openedPack(), unopened: call === 1 ? 1 : 0 } satisfies OpenedPackResponse }),
     });
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     expect(screen.getByTestId(T.openAll("Core"))).toHaveTextContent("Open all 2");
 
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
@@ -1614,8 +1702,10 @@ describe("#1308 the card packs panel", () => {
       open: (call): Reply => ({ status: 200, body: { ...openedPack(), unopened: held - call } satisfies OpenedPackResponse }),
     });
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     expect(screen.getByTestId(T.openAll("Core"))).toHaveTextContent(`Open all ${String(PACKS_OPEN_ALL_MAX)}`);
 
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
@@ -1627,6 +1717,7 @@ describe("#1308 the card packs panel", () => {
   it("R3212000 a refused Open all shows the server's words and keeps the pack sealed", async () => {
     const server = packsServer({ open: () => refusal(409, "conflict", NO_PACK) });
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     fireEvent.click(screen.getByTestId(T.pack));
 
@@ -1644,6 +1735,7 @@ describe("#1308 the card packs panel", () => {
   it("a batch stops when the server holds fewer packs than it was told", async () => {
     packsServer({ open: () => ({ status: 200, body: { ...openedPack(), unopened: 0 } satisfies OpenedPackResponse }) });
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     // R5570000: the count left nothing after the first pack, so its reveal-all ends on the haul.
@@ -1700,6 +1792,7 @@ describe("#1308 the card packs panel", () => {
   it("R5570000 an Open all of three packs ends on the haul, rarest first", async () => {
     const server = threePackServer();
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     await revealUpToLast();
     // The last pack's reveal-all ends on the haul at once: no slots grid is left to read.
@@ -1739,6 +1832,7 @@ describe("#1308 the card packs panel", () => {
   it("R5570000 the tally matches the openings' slots", async () => {
     threePackServer();
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     await revealUpToLast();
     fireEvent.click(screen.getByTestId(T.skipAll));
@@ -1759,6 +1853,7 @@ describe("#1308 the card packs panel", () => {
   it("R5570000 Skip to haul on the first pack shows the haul and sends nothing more", async () => {
     const server = threePackServer();
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     // Tear the first pack open but reveal nothing: past its Mythic takeover its slots show face down.
     fireEvent.click(screen.getByTestId(T.pack));
@@ -1838,6 +1933,7 @@ describe("#1308 the card packs panel", () => {
   it("R5627000 Skip to haul from pack 1 fills the bars to the last opening's after, revealing every reward", async () => {
     const server = threePackBarsServer();
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     // Tear the first pack open but reveal nothing: past its Mythic takeover its slots show face down.
     fireEvent.click(screen.getByTestId(T.pack));
@@ -1864,6 +1960,7 @@ describe("#1308 the card packs panel", () => {
   it("R5627000 Skip to haul after the shown pack's bars played starts the sweep at its after", async () => {
     const server = threePackBarsServer();
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     // Reveal-all plays the first pack's bars on its own screen.
     fireEvent.click(screen.getByTestId(T.skipAll));
@@ -1888,6 +1985,7 @@ describe("#1308 the card packs panel", () => {
   it("R5627000 a sealed pack after Next pack offers Skip to haul, showing the haul with no request", async () => {
     const server = threePackBarsServer();
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
@@ -1908,6 +2006,7 @@ describe("#1308 the card packs panel", () => {
     writeSettings({ reduceMotion: true });
     const server = threePackBarsServer();
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     fireEvent.click(screen.getByTestId(T.pack));
     await screen.findByTestId(T.slots);
@@ -1933,6 +2032,7 @@ describe("#1308 the card packs panel", () => {
   it("R5570000 a single-pack open never shows the haul", async () => {
     const server = packsServer();
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
@@ -1948,6 +2048,7 @@ describe("#1308 the card packs panel", () => {
   it("R5571000 when the collection read rejects, the stamps still show and the progress line is absent", async () => {
     const server = packsServer({ collection: refusal(503, "unavailable", "the collection is not reachable") });
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
@@ -1993,6 +2094,7 @@ describe("#1308 the card packs panel", () => {
     await panel();
 
     // The set pack: Core, owning two cards the fixture does not pull.
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     fireEvent.click(screen.getByTestId(T.pack));
     fireEvent.click(await screen.findByTestId(T.takeover, {}, { timeout: 5000 }));
@@ -2010,6 +2112,7 @@ describe("#1308 the card packs panel", () => {
 
     // The global pack: one line per set it pulled a card of, the repeated card counted once,
     // the cosmetic and bars grants moving nothing.
+    fireEvent.click(screen.getByTestId(T.stack(GLOBAL_PACK_NAME)));
     fireEvent.click(screen.getByTestId(T.open(GLOBAL_PACK_NAME)));
     fireEvent.click(screen.getByTestId(T.pack));
     await screen.findByTestId(T.flip(0), {}, { timeout: 5000 });
@@ -2047,6 +2150,7 @@ describe("#1308 the card packs panel", () => {
     });
     await panel();
 
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     // The first tear sends the batch request; the landed answer finishes its own tear.
     fireEvent.click(screen.getByTestId(T.pack));
@@ -2106,6 +2210,7 @@ describe("#1308 the card packs panel", () => {
     });
     await panel();
 
+    fireEvent.click(screen.getByTestId(T.stack(GLOBAL_PACK_NAME)));
     fireEvent.click(screen.getByTestId(T.openAll(GLOBAL_PACK_NAME)));
     fireEvent.click(screen.getByTestId(T.pack));
     await screen.findByTestId(T.flip(0), {}, { timeout: 5000 });
@@ -2143,7 +2248,8 @@ describe("#1308 the card packs panel", () => {
     answers.info = { status: 200, body: packsInfo() };
     rerender(<PackOpening token={TOKEN} revision={1} />);
 
-    await screen.findByTestId(T.held);
+    await screen.findByTestId(T.trayEntry);
+    fireEvent.click(screen.getByTestId(T.trayEntry));
     expect(text(T.heldRow("Core"))).toContain("Core pack: 2 unopened");
     expect(screen.queryByTestId(T.loadError)).toBeNull();
     expect(screen.queryByTestId(T.retry)).toBeNull();
@@ -2163,7 +2269,8 @@ describe("#1308 the card packs panel", () => {
     expect(screen.getByTestId(T.retry)).toBeDisabled();
     fireEvent.click(screen.getByTestId(T.retry));
 
-    await screen.findByTestId(T.held);
+    await screen.findByTestId(T.trayEntry);
+    fireEvent.click(screen.getByTestId(T.trayEntry));
     expect(text(T.heldRow("Core"))).toContain("Core pack: 2 unopened");
     expect(screen.queryByTestId(T.loadError)).toBeNull();
     expect(server.to("GET", "/api/packs")).toHaveLength(2);
@@ -2174,7 +2281,8 @@ describe("#1308 the card packs panel", () => {
     render(<PackOpening token={TOKEN} />);
     expect(screen.getByTestId(T.loading)).toHaveTextContent("Loading your packs…");
     expectSkeleton(screen.getByTestId(T.loading), "rows");
-    await screen.findByTestId(T.held);
+    await screen.findByTestId(T.trayEntry);
+    fireEvent.click(screen.getByTestId(T.trayEntry));
     expect(screen.queryByTestId(T.loading)).toBeNull();
   });
 
@@ -2184,14 +2292,17 @@ describe("#1308 the card packs panel", () => {
       open: (call) => (call === 1 ? refusal(409, "conflict", NO_PACK) : { status: 200, body: openedPack() }),
     });
     const { rerender } = render(<PackOpening token={TOKEN} onChanged={onChanged} />);
-    await screen.findByTestId(T.held);
+    await screen.findByTestId(T.trayEntry);
+    fireEvent.click(screen.getByTestId(T.trayEntry));
 
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     fireEvent.click(screen.getByTestId(T.pack));
     expect(await screen.findByTestId(T.error)).toHaveTextContent(NO_PACK);
     expect(onChanged, "a refusal changed nothing to tell the page").not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId(T.close));
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     expect(await screen.findByTestId(T.stamp(0))).toHaveTextContent("NEW");
@@ -2241,7 +2352,9 @@ describe("R2378000 one spend at a time", () => {
   it("R2378000 while another spend is out, Open and Open all wait, turning a wheel", async () => {
     const server = packsServer();
     await panel();
-    const buttons = [T.open("Core"), T.openAll("Core"), T.open(GLOBAL_PACK_NAME)];
+    // The tray brings one kind forward at a time: each kind's pair is checked once chosen.
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    const buttons = [T.open("Core"), T.openAll("Core")];
     for (const id of buttons) expect(screen.getByTestId(id), id).toHaveAttribute("aria-busy", "false");
 
     spendOutside();
@@ -2253,7 +2366,12 @@ describe("R2378000 one spend at a time", () => {
     fireEvent.click(screen.getByTestId(T.open("Core")));
     expect(screen.queryByTestId(T.scene), "a waiting Open opens nothing").toBeNull();
 
+    fireEvent.click(screen.getByTestId(T.stack(GLOBAL_PACK_NAME)));
+    expect(screen.getByTestId(T.open(GLOBAL_PACK_NAME))).toBeDisabled();
+    expect(screen.getByTestId(T.open(GLOBAL_PACK_NAME))).toHaveAttribute("aria-busy", "true");
+
     await settleOutside();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     for (const id of buttons) {
       expect(screen.getByTestId(id), id).toBeEnabled();
       expect(screen.getByTestId(id), id).toHaveAttribute("aria-busy", "false");
@@ -2261,9 +2379,24 @@ describe("R2378000 one spend at a time", () => {
     expect(server.to("POST", "/api/packs/open")).toHaveLength(0);
   });
 
+  it("R2378000 a spend already out disables the tray's Open and Open all", async () => {
+    packsServer();
+    spendOutside();
+    await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
+    for (const id of [T.open("Core"), T.openAll("Core")]) {
+      expect(screen.getByTestId(id), id).toBeDisabled();
+      expect(screen.getByTestId(id), id).toHaveAttribute("aria-busy", "true");
+      expect(screen.getByTestId(id), id).toHaveClass("spend-wait");
+    }
+    fireEvent.click(screen.getByTestId(T.open("Core")));
+    expect(screen.queryByTestId(T.scene), "a waiting Open opens nothing").toBeNull();
+  });
+
   it("R2378000 the sealed pack waits while another spend is out, then opens with one request", async () => {
     const server = packsServer();
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     spendOutside();
 
@@ -2288,6 +2421,7 @@ describe("R2378000 one spend at a time", () => {
       open: (call): Reply => ({ status: 200, body: { ...openedPack(), unopened: call === 1 ? 1 : 0 } satisfies OpenedPackResponse }),
     });
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
@@ -2305,6 +2439,7 @@ describe("R2378000 one spend at a time", () => {
   it("R2378000 a refusal past the ones waiting their turn shows the server's words and leaves the pack sealed", async () => {
     const server = packsServer({ open: () => refusal(429, "rate_limited", BUSY) });
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     fireEvent.click(screen.getByTestId(T.pack));
 
@@ -2397,6 +2532,7 @@ describe("#1757 the pack-opening scene's focus and keys", () => {
   it("#1757 focus goes back to the Open button that opened the scene, on Escape and on the ✕", async () => {
     packsServer();
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     const opener = screen.getByTestId(T.open("Core"));
     opener.focus();
     fireEvent.click(opener);
@@ -2420,6 +2556,7 @@ describe("#1757 the pack-opening scene's focus and keys", () => {
       open: (call): Reply => ({ status: 200, body: { ...openedPack(), unopened: call === 1 ? 1 : 0 } satisfies OpenedPackResponse }),
     });
     await panel();
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
@@ -2586,7 +2723,8 @@ describe("R3211000 the panel folds the page's answers and tells it once when the
   it("R3211000 a bought pack's answer folds into the held packs with no read", async () => {
     const server = packsServer();
     const { rerender } = render(<PackOpening token={TOKEN} />);
-    await screen.findByTestId(T.held);
+    await screen.findByTestId(T.trayEntry);
+    fireEvent.click(screen.getByTestId(T.trayEntry));
     expect(text(T.heldRow("Core"))).toContain("Core pack: 2 unopened");
 
     // The page hands over what a Buy answered: the count of its kind, every other untouched.
@@ -2615,9 +2753,11 @@ describe("R3211000 the panel folds the page's answers and tells it once when the
           : { status: 200, body: { ...openedPack(), unopened: call === 2 ? 1 : 0 } satisfies OpenedPackResponse },
     });
     render(<PackOpening token={TOKEN} onChanged={onChanged} onClosed={onClosed} />);
-    await screen.findByTestId(T.held);
+    await screen.findByTestId(T.trayEntry);
+    fireEvent.click(screen.getByTestId(T.trayEntry));
 
     // A refused open spent nothing, so closing its scene has nothing to settle.
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.open("Core")));
     fireEvent.click(screen.getByTestId(T.pack));
     expect(await screen.findByTestId(T.error)).toHaveTextContent(NO_PACK);
@@ -2627,6 +2767,7 @@ describe("R3211000 the panel folds the page's answers and tells it once when the
 
     // A batch of two is one answer (R3212000): its last opening goes to the page once, and the close
     // once, after the last pack.
+    fireEvent.click(screen.getByTestId(T.stack("Core")));
     fireEvent.click(screen.getByTestId(T.openAll("Core")));
     fireEvent.click(screen.getByTestId(T.skipAll));
     await screen.findByTestId(T.stamp(0));
@@ -2645,6 +2786,7 @@ describe("R3211000 the panel folds the page's answers and tells it once when the
     expect(server.to("POST", "/api/packs/open-all")).toHaveLength(1);
 
     // The next scene starts again from nothing: closing one with no opening does not tell the page.
+    fireEvent.click(screen.getByTestId(T.stack(GLOBAL_PACK_NAME)));
     fireEvent.click(screen.getByTestId(T.open(GLOBAL_PACK_NAME)));
     fireEvent.click(screen.getByTestId(T.close));
     expect(onClosed).toHaveBeenCalledTimes(1);

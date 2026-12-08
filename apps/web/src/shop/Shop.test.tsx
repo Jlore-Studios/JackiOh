@@ -7,6 +7,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
 
 import { CATALOG } from "@jackioh/cards";
 import { GLOBAL_PACK_NAME, PACKS_BUY_MAX, PACK_PRICE_JLORE } from "@jackioh/server-config";
@@ -22,7 +23,8 @@ import { keptPaths, type BoughtPackResponse, type OpenedCosmeticPackResponse } f
 import { clearReadCache, expireRead } from "../net/readCache.ts";
 import { whileSpending } from "../net/spending.ts";
 import { openedPack, packsInfo } from "../packs/fixtures.ts";
-import { packName } from "../packs/packs.ts";
+import { resetTrayForTests, useTray } from "../packs/HeldPacksTray.tsx";
+import { packName, packTestid } from "../packs/packs.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
 import { expectEmptyState } from "../test/empty.ts";
@@ -65,6 +67,7 @@ vi.mock("../economy/wallet.ts", async (importOriginal) => {
 beforeEach(() => {
   __resetSettingsForTests();
   resetFxSettingsForTests();
+  resetTrayForTests();
   clearReadCache();
   vi.mocked(announceWallet).mockClear();
 });
@@ -226,6 +229,12 @@ function shopServer(answers: { wallet?: Reply; buy?: Reply } = {}): ReturnType<t
 
 const TOKEN = "token-1";
 const text = (id: string): string => screen.getByTestId(id).textContent ?? "";
+
+/** The tray store's state as text, beside the Shop that has no tray mounted. */
+function TrayProbe(): ReactElement {
+  const tray = useTray();
+  return <span data-testid="tray-probe">{tray.open ? `open:${tray.pack ?? ""}` : "closed"}</span>;
+}
 
 /** The packs tab read, with the detail of `pack` open. */
 async function openDetail(pack: string): Promise<void> {
@@ -519,13 +528,13 @@ describe("#1309 the Jlore shop", () => {
     expect(screen.getByTestId(T.tile("Core")), "no opening mounted, the tile takes the focus").toHaveFocus();
   });
 
-  it("#5819 Open now takes the opening's Open button when the opening lists it", async () => {
+  it("#5820 Open now takes the tray's entry when the tray is mounted", async () => {
     shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
     render(
       <>
         <Shop token={TOKEN} />
-        <button type="button" data-testid="packs-open-Core">
-          Open
+        <button type="button" data-testid={packTestid.trayEntry}>
+          Held packs
         </button>
       </>,
     );
@@ -541,7 +550,34 @@ describe("#1309 the Jlore shop", () => {
         setTimeout(resolve, 0);
       });
     });
-    expect(screen.getByTestId("packs-open-Core")).toHaveFocus();
+    expect(screen.queryByTestId(T.detail), "the detail closed").toBeNull();
+    expect(screen.getByTestId(packTestid.trayEntry)).toHaveFocus();
+  });
+
+  it("#5820 Open now opens the held-packs tray with the bought pack brought forward", async () => {
+    shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
+    render(
+      <>
+        <Shop token={TOKEN} />
+        <TrayProbe />
+      </>,
+    );
+    await screen.findByTestId(T.wallet);
+    await openDetail("Core");
+    fireEvent.click(screen.getByTestId(T.buy("Core")));
+    fireEvent.click(screen.getByTestId(T.confirm));
+    expect(await screen.findByTestId(T.bought)).toBeInTheDocument();
+    expect(screen.getByTestId("tray-probe")).toHaveTextContent("closed");
+
+    fireEvent.click(screen.getByTestId(T.openNow));
+    expect(screen.queryByTestId(T.detail), "the detail closed").toBeNull();
+    expect(screen.getByTestId("tray-probe")).toHaveTextContent("open:Core");
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+    });
+    expect(screen.getByTestId(T.tile("Core")), "no tray mounted here, the tile takes the focus").toHaveFocus();
   });
 
   it("#5819 under reduced motion a bought pack's count changes at once and no copy flies", async () => {

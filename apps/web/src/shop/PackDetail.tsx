@@ -21,6 +21,7 @@ import { buyPack, type BoughtPackResponse } from "../net/api.ts";
 import { messageOf } from "../net/errors.ts";
 import { paths } from "../net/navigate.ts";
 import { spendOutNow, useSpendOut } from "../net/spending.ts";
+import { openTray } from "../packs/HeldPacksTray.tsx";
 import PackObject from "../packs/PackObject.tsx";
 import { packName, packTestid } from "../packs/packs.ts";
 import { followInApp } from "../routes/nav.tsx";
@@ -110,11 +111,13 @@ export default function PackDetail({
 
   const openNow = (): void => {
     onClose();
-    // Part 4's opening owns this pack's Open button when it lists unopened packs; else the tile stays.
+    // The held-packs tray (#5820) brings the bought pack forward with its Open button; the focus
+    // follows to the tray's entry, falling back to the tile when the tray is not mounted here.
+    openTray(pack);
     window.setTimeout(() => {
-      const open = document.querySelector(`[data-testid="${packTestid.open(pack)}"]`);
-      if (open instanceof HTMLElement) {
-        open.focus();
+      const entry = document.querySelector(`[data-testid="${packTestid.trayEntry}"]`);
+      if (entry instanceof HTMLElement) {
+        entry.focus();
         return;
       }
       const tile = document.querySelector(`[data-testid="${shopTestid.tile(pack)}"]`);

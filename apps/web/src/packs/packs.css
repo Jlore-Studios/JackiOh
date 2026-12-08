@@ -367,6 +367,11 @@
 
 /* ------------------------------------------------------------------------------- the panel --- */
 
+/* #5820: the held-packs tray. A collapsed entry names the total held; opened, a full-width shelf
+   of one stack per held kind, the chosen kind brought forward with Open and Open all. Motion is
+   transform and opacity only, still under the reduce kill-switch below; the scene keeps its own
+   instant-reveal path untouched. */
+
 .packs-held {
   display: flex;
   flex-wrap: wrap;
@@ -376,12 +381,100 @@
   font-variant-numeric: tabular-nums;
 }
 
+.packs-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.packs-tray__entry {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  font-variant-numeric: tabular-nums;
+  cursor: var(--cursor-glove-point, pointer);
+}
+
+.packs-tray__shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.packs-tray__stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: var(--cursor-glove-point, pointer);
+}
+
+.packs-tray__stack[data-selected="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* The stack's depth: one offset shadow growing with `--tray-depth` (packs.ts' PACK_TRAY_DEPTH_MAX
+   bounds it), the count label saying the rest. */
+.packs-tray__layers {
+  display: block;
+  box-shadow:
+    calc(var(--tray-depth, 0) * 3px) calc(var(--tray-depth, 0) * 3px) 0 0
+    color-mix(in srgb, currentColor 35%, transparent);
+  transition:
+    transform var(--motion-fast) var(--ease-out),
+    opacity var(--motion-fast) var(--ease-out);
+}
+
+.packs-tray__stack:hover .packs-tray__layers,
+.packs-tray__stack:focus-visible .packs-tray__layers {
+  transform: translateY(-2px);
+}
+
+.packs-tray__count {
+  font-size: 0.85rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.packs-tray__forward {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.packs-tray .empty-state {
+  align-self: stretch;
+}
+
 /* ---------------------------------------------------------------------------------- phone --- */
 
 /* #1999: on a phone the five cards sit three then two, all on one screen under the compact HUD
    (economy.css), each a wide tap target, and the actions stay pinned at the foot as 44px targets.
    Layout only: nothing here moves. */
 @media (max-width: 600px) {
+  /* #5820: the tray's shelf scrolls sideways on a phone, each stack a 44px target. */
+  .packs-tray__shelf {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .packs-tray__stack {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .pack-scene {
     gap: 0.5rem;
     padding: 0.5rem;

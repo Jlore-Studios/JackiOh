@@ -548,6 +548,13 @@ export function packsOpenId(pack: string): string {
   return `packs-open-${pack}`;
 }
 
+/** #5820: the held-packs tray on `/shop?c=packs`: its entry and one stack per held kind. */
+export const PACKS_TRAY_ENTRY = "packs-tray-entry";
+
+export function packsStackId(pack: string): string {
+  return `packs-stack-${pack}`;
+}
+
 export const PACK_SCENE = "pack-scene";
 export const PACK_SLOTS = "pack-slots";
 export const PACK_SKIP_ALL = "pack-skip-all";

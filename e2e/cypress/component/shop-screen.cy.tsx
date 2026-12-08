@@ -17,7 +17,9 @@ import { shopPacks, shopTestid } from "../../../apps/web/src/shop/shop.ts";
 import { featuredHeroTestid } from "../../../apps/web/src/shop/FeaturedHero.tsx";
 import { storefrontTopBarTestid } from "../../../apps/web/src/shop/StorefrontTopBar.tsx";
 import { newestShippedSet } from "../../../apps/web/src/wire/catalog.ts";
+import { resetTrayForTests } from "../../../apps/web/src/packs/HeldPacksTray.tsx";
 import {
+  PACKS_TRAY_ENTRY,
   SHOP_ASK,
   SHOP_BOUGHT,
   SHOP_CANCEL,
@@ -34,6 +36,7 @@ import {
   SHOP_QTY,
   SHOP_STOREFRONT,
   SHOP_TOTAL,
+  packsStackId,
   shopBuyId,
   shopHeldId,
   shopPriceId,
@@ -123,10 +126,17 @@ function waitForFeatured(): void {
   cy.get(byTestid(shopRouteTestid.purchases)).should("exist");
 }
 
-/** The Card Packs tab has read: the Shop's wallet and shelf, and the opening's shelf. */
+/** Each mount starts with the tray closed: the store outlives a mount, but not this reset. */
+beforeEach(() => {
+  resetTrayForTests();
+});
+
+/** The Card Packs tab has read: the Shop's wallet and shelf, and the tray with Core brought forward. */
 function waitForPacks(): void {
   openCategory(SHOP_CATEGORY_PACKS);
   cy.get(byTestid(shopTestid.wallet)).should("contain.text", "Jlore");
+  cy.get(byTestid(PACKS_TRAY_ENTRY)).click();
+  cy.get(byTestid(packsStackId("Core"))).click();
   cy.get(byTestid(packTestid.open("Core"))).should("exist");
   cy.get(byTestid(shopTestid.panel)).should("exist");
 }

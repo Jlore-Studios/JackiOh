@@ -57,6 +57,7 @@ import {
   PACK_SCENE,
   PACK_SKIP_ALL,
   PACK_SLOTS as PACK_SLOTS_ID,
+  PACKS_TRAY_ENTRY,
   PLAY_DECK_SELECT,
   PLAY_QUEUE,
   PLAY_STATUS,
@@ -79,6 +80,7 @@ import {
   packSlotId,
   packSlotStampId,
   packsOpenId,
+  packsStackId,
   poolCardId,
   shopBuyId,
   shopTileId,
@@ -415,6 +417,8 @@ function buyAndOpenAGlobalPack(loop: Loop): void {
     read<WalletBody>(econ(), "/api/wallet").its("jlore").should("eq", loop.jlore);
   });
 
+  cy.get(ts(PACKS_TRAY_ENTRY), { timeout: timeouts.view }).click();
+  cy.get(ts(packsStackId(GLOBAL_PACK_NAME)), { timeout: timeouts.view }).click();
   cy.get(ts(packsOpenId(GLOBAL_PACK_NAME)), { timeout: timeouts.view }).click();
   cy.get(ts(PACK_SCENE), { timeout: timeouts.view }).should("be.visible");
   // Reveal all tears the sealed pack too: the one request is the opening.

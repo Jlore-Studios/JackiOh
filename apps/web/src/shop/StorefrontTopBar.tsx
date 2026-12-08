@@ -2,8 +2,8 @@
 // Jlore pill the `BackLink` draws (which updates from `announceWallet` with no change needed), the
 // held-packs badge: the total unopened packs, from the one cached `GET /api/packs` read the panels
 // share (R3206000). It renders nothing until that read lands, and it redraws when a spend's answer
-// folds into the kept packs. Part 4 repoints it at the held-packs tray; until then it opens the
-// Card Packs category.
+// folds into the kept packs. Part 4 (#5820) opens the held-packs tray on the Card Packs category;
+// with no packs held the badge renders nothing and the tray is not offered.
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -11,6 +11,7 @@ import { t } from "../i18n/i18n.ts";
 import { getPacks, keptPaths, type PacksResponse } from "../net/api.ts";
 import { cachedRead, subscribeKept } from "../net/readCache.ts";
 import { followInApp, BackLink } from "../routes/nav.tsx";
+import { openTray } from "../packs/HeldPacksTray.tsx";
 import { shopPath } from "./storefront.ts";
 
 export const storefrontTopBarTestid = {
@@ -41,12 +42,17 @@ export default function StorefrontTopBar({ token }: { token: string }): ReactEle
   }, [token]);
 
   const total = info === null ? null : info.unopened.reduce((sum, entry) => sum + entry.count, 0);
+  // With no packs held the badge renders nothing, and opening the tray is not offered.
   const badge =
-    total === null ? null : (
+    total === null || total === 0 ? null : (
       <a
         className="storefront-held"
         href={shopPath("packs")}
-        onClick={followInApp(shopPath("packs"))}
+        onClick={(event) => {
+          // The packs panel mounts on the navigation and reads the store open, expanding the tray.
+          followInApp(shopPath("packs"))(event);
+          if (event.defaultPrevented) openTray();
+        }}
         data-testid={storefrontTopBarTestid.badge}
         aria-label={t("{total} unopened packs", { total })}
       >

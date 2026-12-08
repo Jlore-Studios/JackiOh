@@ -28,7 +28,6 @@ import {
 import { createPortal } from "react-dom";
 
 import { CATALOG } from "@jackioh/cards";
-import { PACKS_OPEN_ALL_MAX } from "@jackioh/server-config";
 
 import { CardBack, CardFace, FullScreenArt, faceModel, useFullScreenTrigger } from "../cards/index.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
@@ -41,7 +40,6 @@ import EquipButton from "../collection/EquipButton.tsx";
 import { flightsOf, mergeOpeningBars } from "../economy/bars.ts";
 import OpeningBars from "../economy/OpeningBars.tsx";
 import "../economy/spend.css";
-import { EmptyState } from "../empty/EmptyState.tsx";
 import { resolveAnchor } from "../fx/anchors.ts";
 import { FX_DEFAULT_SEED, FX_INTENSITY_SCALE } from "../fx/constants.ts";
 import { capacityFor, createFxDirector, type FxDirector } from "../fx/director.ts";
@@ -113,6 +111,7 @@ import {
 } from "./packs.ts";
 import PackObject from "./PackObject.tsx";
 import { messageOf } from "../net/errors.ts";
+import HeldPacksTray, { closeTray, useTray } from "./HeldPacksTray.tsx";
 import "./packs.css";
 
 /** The scene shakes nothing: the pack is not the board. */
@@ -1035,6 +1034,11 @@ export default function PackOpening({
   const [dealtCollection, setDealtCollection] = useState<CollectionResponse | null>(null);
   const collectionRef = useRef<CollectionResponse | null>(null);
   const spendOut = useSpendOut();
+  // The tray's choice: the stack its shelf brought forward with Open and Open all. It keeps the
+  // scene's opener mounted while the scene is open and after it closes, so #1757's focus return
+  // lands on it; when the answer leaves the kind with none, the tray hides the forward pair itself.
+  const [selected, setSelected] = useState<string | null>(null);
+  const tray = useTray();
 
   useEffect(() => {
     let canceled = false;
@@ -1197,9 +1201,15 @@ export default function PackOpening({
         <Skeleton variant="rows" label={t("Loading your packs…")} testId={packTestid.loading} />
       ) : null}
       {info === null ? null : (
-        <>
-          <PacksHeld info={info} waiting={spendOut} onOpen={start} />
-        </>
+        <HeldPacksTray
+          info={info}
+          waiting={spendOut}
+          selected={selected ?? tray.pack}
+          onSelect={setSelected}
+          onOpen={start}
+          open={tray.open || info.unopened.length === 0}
+          onToggle={closeTray}
+        />
       )}
       {scene === null ? null : (
         <PackScene
@@ -1220,57 +1230,3 @@ export default function PackOpening({
   );
 }
 
-/**
- * The unopened packs the account holds, each opened alone or, from two, all in a row (up to
- * `PACKS_OPEN_ALL_MAX` at a press, R3212000); `waiting` while one of the tab's spends is out (R2378000).
- */
-function PacksHeld({
-  info,
-  waiting,
-  onOpen,
-}: {
-  info: PacksResponse;
-  waiting: boolean;
-  onOpen: (pack: string, count: number) => void;
-}): ReactElement {
-  if (info.unopened.length === 0) {
-    return <EmptyState text={t("No unopened packs.")} testId={packTestid.none} />;
-  }
-  return (
-    <div data-testid={packTestid.held}>
-      {info.unopened.map(({ pack, count }) => (
-        <div key={pack} className="packs-held" data-testid={packTestid.heldRow(pack)}>
-          <span>{t("{pack}: {count} unopened", { pack: packName(pack), count })}</span>
-          <div className="account-actions">
-            <button
-              type="button"
-              className="spend-wait"
-              data-testid={packTestid.open(pack)}
-              disabled={waiting}
-              aria-busy={waiting}
-              onClick={() => {
-                onOpen(pack, 1);
-              }}
-            >
-              {t("Open")}
-            </button>
-            {count > 1 ? (
-              <button
-                type="button"
-                className="spend-wait"
-                data-testid={packTestid.openAll(pack)}
-                disabled={waiting}
-                aria-busy={waiting}
-                onClick={() => {
-                  onOpen(pack, Math.min(count, PACKS_OPEN_ALL_MAX));
-                }}
-              >
-                {t("Open all {count}", { count: Math.min(count, PACKS_OPEN_ALL_MAX) })}
-              </button>
-            ) : null}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
