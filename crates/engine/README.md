@@ -105,8 +105,9 @@ more thread-local, `catalog.rs`'s `FOLDING`, names the shipped catalog a replay 
 so a fold of a game played on an older catalog version reads that version's cards (R767000). And
 `catalog.rs`'s `POOL_HOLD` says whether the step in flight holds Legendary and Mythic cards out of
 its random pools: `with_pool_hold` sets it from the game's handicaps for each `reduce`,
-`reduce_unpiloted` and `begin_game` and puts the previous one back after it, so every pool a step
-builds reads its own game's hold without the state (R2201001).
+`reduce_unpiloted` and `begin_game`, and for the Pareto hint's dry runs, which `view_for` makes
+outside any step (`pareto::pareto_hint_ids`, R1844001), and puts the previous one back after it, so
+every pool a step or the hint builds reads its own game's hold without the state (R2201001).
 
 ## Effects, reads and scripts
 
@@ -259,7 +260,10 @@ seat, a nonce and a `DuosActionBody`) through them:
   `auto_end_turn = Some(false)` and the wrapper applies R82 itself: a round seat left with nothing but
   `endTurn` in its duel and no pass it may make is ended for it. Draw offers, their answers and a
   duel's own `concede` are refused; `Concede` is the team's, offered and confirmed, one offer per team
-  (`DuosState.concede_offer` is a `PerTeam`).
+  (`DuosState.concede_offer` is a `PerTeam`). A step that leaves both round seats ended, however the
+  last one ended (its `endTurn`, an effect that ended its turn, R456, or R82), is judged only after
+  both duels' turn ends (a duel an effect ended has had its own), so pools either one empties are
+  judged together (§13.4).
 - **The shared life** (§13.4). A duel side's `PlayerState.duos` (`DuosLife`: `pool`, `pool_cap`,
   `spent`, and `own_start`, the own HP it started on, absent at `DUOS_OWN_HEALTH`, R4831000) is absent
   outside Duos and skipped when absent, so a 1v1 state serializes, hashes and folds exactly as before

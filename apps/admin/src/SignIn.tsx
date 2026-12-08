@@ -1,6 +1,5 @@
-// The account's own sign-in (auth.ts): email and password, or a mailed code, then the authenticator
-// app's code when the account has one. What it hands on is a session; whether that account may use the
-// dashboard is the server's to say (App.tsx asks `GET /api/admin/me`).
+// Sign-in (auth.ts). It hands on a session; whether the account may use the dashboard is the server's
+// to say (App.tsx asks `GET /api/admin/me`).
 
 import { useId, useState, type FormEvent, type ReactElement } from "react";
 
@@ -60,7 +59,6 @@ export function SignIn({ notice, onSignedIn }: { notice: string | null; onSigned
       });
   };
 
-  /** A first-step session: kept at once, or held for its second step. */
   const finish = async (session: Session): Promise<void> => {
     let factorId: string | null;
     try {

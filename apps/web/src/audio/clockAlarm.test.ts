@@ -242,8 +242,7 @@ describe("R506 the turn clock's alarm through the engine", () => {
     engine.unlock();
     const audio = factory.last();
     let memory: ClockAlarmMemory = CLOCK_ALARM_IDLE;
-    // Phase 0: the first hidden reading plans seconds 30 and 29 in one tick, which the
-    // send-time retrigger guard used to drop to 29 beats; the alarm's sounds-time guard keeps both.
+    // Phase 0: one hidden tick plans seconds 30 and 29; the sounds-time guard keeps both.
     for (let ms = 30_000; ms >= 0; ms -= 1_000) {
       memory = stepClockAlarm(engine, DEFAULT_AUDIO_SETTINGS, memory, ms, true, true);
       clock.advance(1_000);

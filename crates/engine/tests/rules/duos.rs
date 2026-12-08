@@ -1979,6 +1979,84 @@ mod b16_game_end {
         );
     }
 
+    /// Duel 0's End turn starts B1's turn, whose empty-library fatigue leaves B1 spent, 1 in team B's pool.
+    fn team_b_one_fatigue_from_empty(state: &mut DuosState) {
+        state.duels[0].players[P2].library.clear();
+        for seat in [B1, B2] {
+            let side = side_mut(state, seat);
+            if let Some(life) = side.duos.as_mut() {
+                life.pool = 1;
+                life.spent = seat == B1;
+            }
+            if seat == B1 {
+                side.hero.health = 1;
+            }
+        }
+        state.teams.b.pool = 1;
+    }
+
+    #[test]
+    fn b16_a_turn_an_effect_ends_closing_the_round_empties_both_pools_in_one_step_a_draw() {
+        let mut state = begun("b16-effect-close");
+        team_b_one_fatigue_from_empty(&mut state);
+        for seat in [A1, A2] {
+            if let Some(life) = side_mut(&mut state, seat).duos.as_mut() {
+                life.pool = 1;
+            }
+        }
+        state.teams.a.pool = 1;
+        put(&mut state.duels[1], EMBER, slot(P1, Row::Units, 1), json!({}));
+        let state = ok(&state, A2, end_turn());
+        assert!(state.result.is_none());
+        assert_eq!(state.ended, [false, true]);
+
+        let result = cast(state, A1, TEMPO);
+
+        assert!(
+            result.state.teams.b.pool <= 0,
+            "duel 0's turn, ended by the effect, emptied team B's pool"
+        );
+        assert!(
+            result.state.teams.a.pool <= 0,
+            "duel 1's End turn emptied team A's pool"
+        );
+        assert!(
+            !result
+                .events
+                .iter()
+                .any(|event| matches!(event, DuosEvent::RoundStarted { .. }))
+        );
+        let state = result.state;
+        expect_result(&state, DuosOutcome::Draw, None, Some("poolEmptied"));
+        assert_eq!(state.round, 1, "no round opens after the game ended");
+    }
+
+    #[test]
+    fn b16_a_turn_an_effect_ends_closing_the_round_judges_only_after_the_other_duels_end_turn() {
+        let mut state = begun("b16-effect-close-win");
+        team_b_one_fatigue_from_empty(&mut state);
+        let state = ok(&state, A2, end_turn());
+
+        let result = cast(state, A1, TEMPO);
+
+        let ended_in = |duel: u8| {
+            result.events.iter().any(|event| {
+                matches!(event, DuosEvent::Duel { duel: d, event } if *d == duel && event.event_type() == GameEventType::TurnEnded)
+            })
+        };
+        assert!(ended_in(0), "the effect ended duel 0's turn");
+        assert!(
+            ended_in(1),
+            "duel 1's End turn was applied before the game was judged"
+        );
+        let state = result.state;
+        assert_eq!(state.duels[1].turn, 2);
+        assert_eq!(state.duels[1].active, P2);
+        assert!(state.teams.a.pool > 0);
+        expect_result(&state, DuosOutcome::Win, Some(Team::A), Some("poolEmptied"));
+        assert_eq!(state.round, 1, "no round opens after the game ended");
+    }
+
     #[test]
     fn b16_a_duels_own_win_ends_the_duos_game_for_the_matching_team() {
         for (def_id, winner) in [(VICTORY, Team::A), (CONCESSION, Team::B)] {

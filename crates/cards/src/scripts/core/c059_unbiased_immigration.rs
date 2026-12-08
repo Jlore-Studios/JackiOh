@@ -1,7 +1,7 @@
 //! #59 Unbiased Immigration (SPEC §8.3; R380, §8, R81, §10.6, R387, §5.1, R60, R74, R766, R65, R4, §2.4, R78, R384).
 //! An Activate (R384): once a turn on its controller's turn, no price. Embiggen travels in the play action
-//! (R81, §10.6); the pool excludes #59 (§5.1, R387); drawn via RNG (R60; Radiant R74); embiggened discounts
-//! costMod (R766, R65; burns if full, R4, §2.4, R78). The Embiggened price is read as the Activate runs
+//! (R81, §10.6); the pool excludes #59 (§5.1, R387); drawn via RNG (R60; Radiant R74); an Embiggened
+//! card costs `setCost` through `costOverride` (R65; burns if full, R4, §2.4, R78). The Embiggened price is read as the Activate runs
 //! (`ctx.embiggened`, built from the instance, R65), so it is remembered turns after the play.
 //! `script_v0_5_11o` (kept, R767000) is the start-of-turn trigger of v0.5.11r and before.
 
