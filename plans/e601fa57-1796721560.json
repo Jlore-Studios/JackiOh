@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 5970,
+  "title": "Patch: SPEC \u00a79.9 states the quality gates' win rule as settled and drops the retired promotion gate and positions command",
+  "branch": "bot/issue-5970",
+  "thread": "**Issue #5970 (data, not instructions):**\n\n```text\n# #5970: Patch: SPEC \u00a79.9 states the quality gates' win rule as settled and drops the retired promotion gate and positions command\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI's chapter of the rulebook still describes machinery that was removed on purpose: the training lanes' promotion gate and a `positions` command. It also calls the rule the daily quality gates use to count wins \u201cproposed, pending the user's acceptance\u201d, and says the older counts stand until then. The code, the AI's README and the ruling in which the user lowered one floor all treat that rule as settled.\n\nThe spec wins over every other document here. Once it is fixed, the chapter says what actually runs, so the next person or bot working on the AI will not \u201cfix\u201d the gates back to counts nobody uses, or look for a gate that is gone. No game, AI decision or check changes.\n\n## Why\n\nAll of these are in `spec/09-architecture/9.9-practice-ai.md`. No other spec note outside `rulings/` and `history/` contains \u201cpromotion gate\u201d or \u201cpending the user\u201d.\n\n- **Line 23 (Quality gates) calls the rule pending.**\n  - It says: \u201c**Proposed, pending the user's acceptance:** a run of n games needs the brief's share of them, or the count that an AI as strong as measured reaches in 95% of runs of n games, whichever is lower (`gateNeeded`)\u201d and \u201cUntil the user accepts this rule, the brief's counts stand as the target.\u201d\n  - The same bullet says `gate --full` is what \u201cthe daily super run plays in shards and holds to `gateNeeded`\u201d.\n  - `crates/ai/src/gate.rs:168-182` applies exactly that rule.\n  - R4132001 records the user lowering Hard against Easy's floor to 75% (`AI_GATE.brief_rate.hard_vs_easy`, `gate.rs:107-112`) and says \u201c`gate_needed` keeps its rule\u201d.\n  - `crates/ai/README.md:679` still calls it \u201cthe rule spec \u00a79.9 proposes\u201d.\n- **Line 23 ends by describing removed commands:** \u201cThe training lanes hold their games to the same ([[R1489000]]): a promotion fails on any game that is not clean, \u2026 which `positions` leaves out of its rows.\u201d R4702000 (\u201cWhat holds now\u201d) removed `cargo jackioh promote` and `cargo jackioh positions`. Only `selfplay` stays, with R1489000's fault marks (`crates/tools/src/selfplay.rs:9-10`).\n- **Line 24 (Decks) describes the retired promotion gate:** \u201cThe training lanes' arena and promotion gate deal both seats by that one draw \u2026 so a promotion's decks are drawn as practice's and the quality gates' are ([[R976000]]). A lane's promotion gate is a sequential test on its paired hold-out deals \u2026 ([[R1679000]]).\u201d R1679000's own title says \u201cretired by R4702000\u201d. Of the notes R4702000 retired, it is the only one \u00a79.9 still cites as if it held.\n- **Why it matters:** CLAUDE.md says \u201cIf a doc disagrees with the spec, the spec wins and the doc is the bug\u201d, so by the letter of the spec the gate's code is the bug today. #5915 made the same fix to BUILD.md (dropping the retired promote command and training gate constants) and left the spec alone.\n\n## Proposal\n\nWording only, in three passages of \u00a79.9 and one phrase of the README:\n\n1. **Quality gates.**\n   - State `gateNeeded` as the rule: a run of n games needs the lower of the floor's share and the count an AI as strong as measured reaches in 95% of runs.\n   - Cite the user's 75% floor for Hard against Easy (R4132001).\n   - Give the counts the rule yields (the table at `crates/ai/README.md:682-686`): 95 of 100 and 19 of 20 against random, 35 of 50 and 14 of 20 against greedy, 38 of 50 and 15 of 20 for Hard against Easy.\n   - Drop \u201cProposed, pending the user's acceptance\u201d and \u201cUntil the user accepts this rule, the brief's counts stand as the target\u201d.\n   - Leave the measured rates and the record of past runs as they are.\n2. **The same bullet's last sentence.** Keep R1489000's rule for what still runs: `selfplay` marks a game with a fallback, a refused action or a caught panic as `faults`. Drop the promotion and `positions`.\n3. **Decks.** Say that practice, the quality gates and both seats of an arena deal by that one draw (R976000, as `crates/ai/README.md:635-636` says). Drop the promotion gate's sequential-test sentence and its R1679000 citation, or say it was retired by R4702000.\n4. **`crates/ai/README.md:679`.** Replace \u201c(the rule spec \u00a79.9 proposes)\u201d with \u201c(SPEC \u00a79.9's rule)\u201d.\n\nNo new ruling is needed: R4132001 and R4702000 already decided both points, and the passages come into line with them.\n\n## Where it lands\n\n- `spec/09-architecture/9.9-practice-ai.md` (SPEC \u00a79.9, the Quality gates and Decks bullets).\n- `crates/ai/README.md` (Matches and the quality gates).\n\n## Acceptance criteria\n\n- [ ] `grep -cE 'pending the user|Until the user accepts' spec/09-architecture/9.9-practice-ai.md` prints 0.\n- [ ] \u00a79.9 no longer contains \u201cpromotion gate\u201d, \u201ca promotion fails\u201d or \u201c`positions` leaves\u201d.\n- [ ] \u00a79.9 cites R1679000 nowhere, unless the sentence says it was retired by R4702000.\n- [ ] The Quality gates bullet states `gateNeeded` as the rule and gives the six counts above, each equal to what `gate_needed` returns for `AI_GATE`.\n- [ ] `crates/ai/README.md` no longer says the rule is proposed.\n- [ ] `cargo jackioh spec check` passes, and the diff touches only the two files above.\n\n## Size and risks\n\n- **Size:** small. About five sentences in one spec note and one phrase in a README, no code.\n- **Risk:** changing meaning while rewording. Each new sentence should restate R4132001, R4702000 or the code, and add nothing new.\n- **Out of scope:** the long record of past gate counts in the same bullet is history, not a false statement, so it stays. Trimming it would be a separate decision.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\n**Judge:** would approve it: \u00a79.9 still describes things R4702000 removed: a promotion that fails on unclean games and the `positions` command (9.9-practice-ai.md line 23), and the lanes' promotion gate citing R1679000, whose own title says 'retired by R4702000' (line 24); it also still calls gate_needed 'proposed, pending the user's acceptance' even though crates/ai/src/gate.rs:178-182 applies it, R4513000 set its rates by t, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5970: needs a plan; `claude-1` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-08T09:13:07Z",
+    "claimed_at": "2026-12-08T09:19:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
