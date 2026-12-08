@@ -133,7 +133,6 @@ mod r3049000_the_games_snapshot {
     use crate::rules::fixtures::catalog::vanilla_deck;
     use crate::rules::fixtures::harness::sink_for;
 
-    /// A scenario handed `win_rates`, or none.
     fn handed(win_rates: Option<&WinRateTable>) -> Scenario {
         scenario(json!({
             "p1": { "hand": [FILLER], "library": filler(4) },

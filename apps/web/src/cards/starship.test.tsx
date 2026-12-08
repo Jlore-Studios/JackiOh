@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
 import { STARSHIP_NAMES } from "@jackioh/engine/config";
-import type { Action, ActionBody, CardDef, PlayerId, PlayerView, UnitView } from "@jackioh/shared";
+import type { Action, ActionBody, PlayerId, PlayerView, UnitView } from "@jackioh/shared";
 
 import { devDeck, realPort } from "../audio/test/realGame.ts";
 import { CardArt } from "./art/CardArt.tsx";
@@ -60,6 +60,7 @@ import {
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { baseView, dormantStarship, emptySide, unit } from "../test/fixtures.ts";
 import { setReducedMotion } from "../test/setup.ts";
+import { def } from "../test/catalog.ts";
 
 afterEach(cleanup);
 
@@ -70,12 +71,6 @@ const AP_ROUNDS = "stinkyscape-100";
 const BEAM = "stinkyscape-058";
 const DRILL = "stinkyscape-066";
 const NETHER = "core-088";
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`no ${id}`);
-  return found;
-}
 
 type Piece = { defId: string; radiant: boolean };
 

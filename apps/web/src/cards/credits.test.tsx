@@ -9,13 +9,13 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import type { CardDef } from "@jackioh/shared";
 
 import { CardFace } from "./CardFace.tsx";
 import { flushFits } from "./fit.ts";
 import { faceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { def } from "../test/catalog.ts";
 
 /** Stinkyscape's Korrelite, a Common Resource: base 2–5, Radiant 4–10. */
 const KORRELITE = "stinkyscape-t-korrelite";
@@ -34,12 +34,6 @@ afterEach(() => {
   writeCardSettings(CARD_SETTINGS_DEFAULTS);
   resetLocaleForTests();
 });
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
 
 /** The Credits line a card's full face prints on one face, or null when it prints none. */
 function printedCredits(id: string, radiant: boolean): string | null {

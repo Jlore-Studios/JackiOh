@@ -69,19 +69,12 @@ mod r2198000_set_stats_sets_one_unit_outright {
         assert_eq!(s.card(mine.as_str()).buffs, AttackHealth { attack: 0, health: 0 });
         assert_eq!(s.card(mine.as_str()).damage, 0);
         assert_eq!(stats_of(&s, &theirs), before, "only the chosen Unit is set");
-        let changed: Vec<(String, i32)> = s
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::NumberChanged {
-                    instance_id,
-                    key,
-                    value,
-                    ..
-                } if *instance_id == mine => Some((key.clone(), *value)),
-                _ => None,
-            })
-            .collect();
+        let changed: Vec<(String, i32)> = collect_events!(
+            s.last_events(),
+            GameEvent::NumberChanged { instance_id, key, value, .. } if *instance_id == mine => {
+                (key.clone(), *value)
+            },
+        );
         assert_eq!(
             changed,
             vec![("attack".to_string(), SET_TO), ("health".to_string(), SET_TO)]

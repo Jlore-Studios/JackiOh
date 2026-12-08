@@ -51,8 +51,7 @@ impl std::ops::Deref for SinkResult {
 
 /// Run a resolving card's Cry resumably and settle, like the pipeline.
 pub fn cast_now(state: &mut GameState, def_id: &str, player: PlayerId, radiant: bool) -> SinkResult {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let card = resolving_card(state, def_id, player, radiant);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
@@ -91,8 +90,7 @@ pub fn answer_keys(state: &mut GameState, keys: &[&str]) -> AnswerResult {
             .clone()
         })
         .collect();
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let error = {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let answered = prompts::answer_prompt(

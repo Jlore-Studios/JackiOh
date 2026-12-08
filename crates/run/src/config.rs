@@ -42,9 +42,11 @@ pub const RUN_TILE_WEIGHTS: [(RunNodeKind, i32); 5] = [
 
 /// DR3: the cards of a starting deck, at every level.
 pub const RUN_STARTER_SIZE: usize = 10;
+/// DR3: the starting deck's kinds of slot: Common, Rare, Epic, Legendary, Mythic and Anything.
+pub const RUN_SLOT_COUNT: usize = 6;
 /// DR3, a strawman: the starting deck's slots at each level, from level 1, as counts of Common, Rare,
 /// Epic, Legendary, Mythic and Anything slots. Each row holds `RUN_STARTER_SIZE`.
-pub const RUN_SLOT_LADDER: [[usize; 6]; 6] = [
+pub const RUN_SLOT_LADDER: [[usize; RUN_SLOT_COUNT]; 6] = [
     [5, 4, 0, 0, 0, 1],
     [4, 4, 1, 0, 0, 1],
     [3, 4, 2, 0, 0, 1],

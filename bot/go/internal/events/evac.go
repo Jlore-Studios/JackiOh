@@ -43,10 +43,20 @@ package events
 // (`EvacEndedWithin`, 240 minutes; #3505's build of 2026-11-09 ended at 18:15 and nothing landed
 // until 22:01). The look takes such a pull request out (`unstick`): as a red build's when a
 // required job of its own failed, otherwise straight back in at the back of the queue.
+//
+// A build GitHub never started (it dropped the `merge_group` event: #5789's on 2026-12-07, whose
+// ref stood with no CI run while the queue held it and everything behind it) has no run for the
+// look to read: it would end the walk down the queue at it, and there may be no red or stuck build
+// to start the walk at all (the builds behind it pass). So the look reads the queue's order at
+// every tick, and a pull request with no current build whose `gh-readonly-queue` ref (the head
+// commit the queue made for its build, which it makes only for the entries it builds) has stood
+// `EvacUnbuiltAfter`, with no `merge_group` run of that commit at all, goes out and back in the
+// same way (`unbuilt`).
 
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -54,6 +64,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/cigate"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/gh"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
@@ -71,6 +82,11 @@ var EvacEndedAfter = time.Minute
 // EvacEndedWithin is how long after a build ended the look still reads it: the queue's own check
 // timeout (infra/github.tf `check_response_timeout_minutes`).
 var EvacEndedWithin = 240 * time.Minute
+
+// EvacUnbuiltAfter is how long a queue entry's `gh-readonly-queue` ref may stand with no CI run of
+// it before the look takes its build for one GitHub never started (the file's comment): a build's
+// run appears within seconds of its ref.
+var EvacUnbuiltAfter = 5 * time.Minute
 
 var evacPassed = []string{"success", "skipped", "neutral"}
 
@@ -145,14 +161,21 @@ func EvacQueue(ctx *hctx.Context) []string {
 		look = look || len(b.red) > 0 || b.stuck(now)
 		builds = append(builds, b)
 	}
-	if !look {
+	// A build GitHub never started has no run to make `look` true, and the builds behind it pass:
+	// the queue's order is read every tick, and with nothing red or stuck the walk goes on only
+	// for a ref old enough to be one.
+	entries := ctx.GH.QueueOrder(ctx.Cfg.DefaultBranch)
+	if !look && !slices.ContainsFunc(entries, func(e gh.QueueEntry) bool { return unbuiltAfter(e, now) }) {
 		return nil
 	}
 	base := ctx.GH.BranchSHA(ctx.Cfg.DefaultBranch)
 	var ahead []*groupBuild
-	for _, number := range ctx.GH.QueueOrder(ctx.Cfg.DefaultBranch) {
-		b := currentBuild(builds, number, base)
+	for _, entry := range entries {
+		b := currentBuild(builds, entry.Number, base)
 		if b == nil {
+			if unbuiltAfter(entry, now) && !ranOn(ctx, entry.Head) {
+				return unbuilt(ctx, entry.Number, base)
+			}
 			return nil // not built yet on what is ahead of it: nothing from here on can be read
 		}
 		if len(b.red) > 0 {
@@ -168,6 +191,19 @@ func EvacQueue(ctx *hctx.Context) []string {
 		base = py.Str(b.run.Get("head_sha"))
 	}
 	return nil
+}
+
+// unbuiltAfter is whether queue entry `e`'s ref has stood `EvacUnbuiltAfter` by `now`.
+func unbuiltAfter(e gh.QueueEntry, now time.Time) bool {
+	return e.Head != "" && !e.Built.IsZero() && now.Sub(e.Built) >= EvacUnbuiltAfter
+}
+
+// ranOn is whether CI has a `merge_group` run of commit `head`: asked of the commit itself, since
+// a build still going may have left CI's newest `EvacRuns` on a busy day.
+func ranOn(ctx *hctx.Context, head string) bool {
+	return slices.ContainsFunc(ctx.GH.RunsForSHA(head, EvacRuns), func(run *pyjson.Object) bool {
+		return pyjson.Equal(run.Get("event"), "merge_group")
+	})
 }
 
 func currentBuild(builds []*groupBuild, number int, base string) *groupBuild {
@@ -257,9 +293,7 @@ func evacuate(ctx *hctx.Context, b *groupBuild, ahead []*groupBuild) []string {
 // unstick is the look at build `b`, ended without passing while the queue still holds its pull
 // request (`stuck`), with `ahead` the current builds ahead of it. With a required job of its own
 // red it goes out as a red build's does (`evacuate`). With none it goes out and straight back in
-// at the back of the queue, once for each commit `main` is at (the item's `requeued` record, which
-// `queue.RequeueCleared` keeps too). One that sticks again stays out: the night bot's own goes
-// back from the housekeeping pass once `main` moves, and anyone else's is told why.
+// at the back of the queue (`requeue`).
 func unstick(ctx *hctx.Context, b *groupBuild, ahead []*groupBuild) []string {
 	number := b.number
 	runID := py.Str(b.run.Get("id"))
@@ -268,22 +302,47 @@ func unstick(ctx *hctx.Context, b *groupBuild, ahead []*groupBuild) []string {
 		return evacuate(ctx, b, ahead)
 	}
 	pull := ctx.GH.GetPull(number)
-	node := py.OrStr(pull.Get("node_id"), "")
-	if node == "" || pull.Get("state") != "open" {
+	if py.OrStr(pull.Get("node_id"), "") == "" || pull.Get("state") != "open" {
 		return nil
 	}
 	ended := fmt.Sprintf("its queue build (run %s) ended %s with no required job red, the queue waiting on a "+
 		"required check that never reported", runID, py.OrStr(b.run.Get("conclusion"), "unfinished"))
+	return requeue(ctx, pull, ended, fmt.Sprintf("ended ([run](%s)) without a required check reporting",
+		py.OrStr(b.run.Get("html_url"), "")))
+}
+
+// unbuilt is the look at pull request `number`, whose queue ref has stood `EvacUnbuiltAfter` with
+// no CI run of it on `base` (what is ahead of it): GitHub never started its build (it dropped the
+// `merge_group` event, as #5789's on 2026-12-07), so no check of it will ever report and the queue
+// would hold it, and every pull request behind it, for its whole check timeout. It goes out and
+// back in as a build that ended with no required job red does (`unstick`).
+func unbuilt(ctx *hctx.Context, number int, base string) []string {
+	pull := ctx.GH.GetPull(number)
+	if py.OrStr(pull.Get("node_id"), "") == "" || pull.Get("state") != "open" {
+		return nil
+	}
+	why := fmt.Sprintf("its queue build on %s never started, no CI run of it %s after its ref was made",
+		py.SliceTo(base, 8), EvacUnbuiltAfter)
+	return requeue(ctx, pull, why, "never started (GitHub ran no CI for it)")
+}
+
+// requeue takes pull request `pull`, stuck in the queue for `why`, out and straight back in at the
+// back of it, once for each commit `main` is at (the item's `requeued` record, which
+// `queue.RequeueCleared` keeps too). One that sticks again stays out: the night bot's own goes
+// back from the housekeeping pass once `main` moves, and anyone else's is told its build `what`.
+func requeue(ctx *hctx.Context, pull *pyjson.Object, why, what string) []string {
+	number := py.MustInt(pull.Get("number"))
+	node := py.OrStr(pull.Get("node_id"), "")
 	herr.Catch[*herr.GitHubError](func() { ctx.GH.Dequeue(node) }) // out of the queue already
 	var queued bool
 	if exc, failed := herr.Catch[*herr.GitHubError](func() { queued = ctx.GH.InMergeQueue(node) }); failed {
 		return []string{fmt.Sprintf("#%d: %s, and whether it left the merge queue could not be read (%s)",
-			number, ended, py.SliceTo(exc.Error(), 200))}
+			number, why, py.SliceTo(exc.Error(), 200))}
 	}
 	if queued {
-		return []string{fmt.Sprintf("#%d: %s, and the merge queue kept it", number, ended)}
+		return []string{fmt.Sprintf("#%d: %s, and the merge queue kept it", number, why)}
 	}
-	note := fmt.Sprintf("#%d: %s; took it out of the merge queue", number, ended)
+	note := fmt.Sprintf("#%d: %s; took it out of the merge queue", number, why)
 	head := py.OrStr(pull.Obj("head").Get("sha"), "")
 	main := ctx.GH.BranchSHA(ctx.Cfg.DefaultBranch)
 	tried := ctx.Store.Load().Obj("items").Obj(strconv.Itoa(number)).Obj("requeued").Copy()
@@ -292,11 +351,10 @@ func unstick(ctx *hctx.Context, b *groupBuild, ahead []*groupBuild) []string {
 			return []string{note + ", and it went back once already at this commit of `main`, so it waits for " +
 				"`main` to move, when the housekeeping pass puts it back"}
 		}
-		ctx.GH.CreateComment(number, fmt.Sprintf("The merge queue's build of `%s` with this on top ended "+
-			"([run](%s)) without a required check reporting, which would have held the queue and every pull "+
-			"request behind it for hours, so I took this out. It went back in once already at this commit of "+
-			"`%s` and stuck the same way, so queue it again once you have looked.", ctx.Cfg.DefaultBranch,
-			py.OrStr(b.run.Get("html_url"), ""), ctx.Cfg.DefaultBranch))
+		ctx.GH.CreateComment(number, fmt.Sprintf("The merge queue's build of `%s` with this on top %s, which "+
+			"would have held the queue and every pull request behind it for hours, so I took this out. It went "+
+			"back in once already at this commit of `%s` and stuck the same way, so queue it again once you have "+
+			"looked.", ctx.Cfg.DefaultBranch, what, ctx.Cfg.DefaultBranch))
 		return []string{note + ", and it went back once already at this commit of `main`; told its author"}
 	}
 	if exc, failed := herr.Catch[*herr.GitHubError](func() {

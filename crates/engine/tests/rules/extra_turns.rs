@@ -53,13 +53,7 @@ fn end_turn(state: &GameState) -> GameState {
 }
 
 fn turn_started_extra(events: &[GameEvent]) -> Vec<Option<bool>> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::TurnStarted { extra, .. } => Some(*extra),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::TurnStarted { extra, .. } => *extra)
 }
 
 mod r844_lost_refreshes {

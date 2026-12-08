@@ -187,7 +187,7 @@ never state, so a hidden card cannot be named by it.
 
 - **Spans, not markup.** A face's text is `RichText { full, spans }`: `full` the plain words (what a client
   measures and keys on), `spans` the same words as `Span`s: `text`, `keyword` (the term and its glossary
-  entry), `number` (a number the view moved off its printed value, with whether that is better or worse and a
+  entry, whose `tip` is false for a term that prints bold with no tooltip, R5722000), `number` (a number the view moved off its printed value, with whether that is better or worse and a
   title that says so), `card` (a name that points at another card), `mark` (words a Radiant face adds to the
   base face's, R277) and `value` (what a card's formula comes to, R280). `card` and `mark` hold their
   children already nested, a mark that crosses a name's edge cut there. No HTML, Markdown or CSS: the web maps
@@ -195,7 +195,7 @@ never state, so a hidden card cannot be named by it.
 - **Final words.** Everything a face prints is in the reader's language: the name and text (from the Chinese
   card table for a Chinese card, R1301, or for any card when the reader reads Chinese, R711000), the type line,
   tag chips (each in its tag's short form on a row of two or more, its whole word in `full`, R5375000), keyword words, state badges and their sentences, the tuning chips and tooltips, the glossary
-  entries, a Heroic Power's rolled power and a Quest's stage. The translations of those strings are
+  entries (none for a term whose `tip` is false), a Heroic Power's rolled power and a Quest's stage. The translations of those strings are
   `data/zh-CN.json` (English sentence to words; a key with `{name}` tokens also matches a finished sentence,
   as the engine's quest texts arrive); the web's UI strings stay in `apps/web/src/i18n/`.
 - **What the rules box prints** is decided here too: `text` (the whole), `short` (a card's short form, issues

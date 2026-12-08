@@ -158,7 +158,6 @@ mod r5235000_r5222000_the_set_held_then_shipped {
         assert_eq!(set_named(FVH_NAME), Some(FVH));
     }
 
-    /// A name's set, if any.
     fn set_named(name: &str) -> Option<SetName> {
         serde_json::from_value(json!(name)).ok()
     }
