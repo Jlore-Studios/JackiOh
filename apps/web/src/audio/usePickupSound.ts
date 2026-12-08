@@ -1,9 +1,6 @@
-// R655: a Unit's `attack` hook, played as the viewer picks it up to attack, as in Hearthstone: `Game`
-// calls it on a drag's lift (`DragLayer`'s `onLift`) and on a click choosing the attacker, both only for a
-// Unit `legalActions` lets attack (`planDrag`, `onClickTarget`). Nothing plays on the drop, a cancel or
-// the hit, and nothing is sent: a client cue, not a game event (CLAUDE.md rule 7). It reads only the
-// viewer's own units in the view the board shows (R203). It never throws. It plays through the board's
-// scope (R5633000), so it cuts when the board leaves; a silent board (R2095000) has none and plays nothing.
+// R655: a Unit's `attack` hook as the viewer picks it up to attack (drag lift or attacker click, only for a
+// legal attacker). A client cue, nothing sent (rule 7); reads only the viewer's own units (R203). Never throws.
+// Plays through the board's scope (R5633000), so it cuts when the board leaves; a silent board (R2095000) plays nothing.
 
 import { useCallback, useLayoutEffect, useRef } from "react";
 

@@ -56,17 +56,10 @@ async fn profile(harness: &StoreHarness) -> Profile {
         .await
         .unwrap_or_else(|error| panic!("{}: begin a transaction: {error}", harness.name));
     let created = tx
-        .profiles_create(&ProfileCreateInput {
-            user_id,
-            email,
-            rating: 1000.0,
-            at: harness.now(),
-        })
+        .profiles_create(&ProfileCreateInput { user_id, email, rating: 1000.0, at: harness.now() })
         .await
         .unwrap_or_else(|error| panic!("{}: create a profile: {error}", harness.name));
-    tx.commit()
-        .await
-        .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+    tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
     created
 }
 
@@ -81,9 +74,7 @@ async fn suppress_quests(harness: &StoreHarness, profile: &Profile, at: i64) {
     tx.economy_quests_set_next_due(&profile.id, Some(at + 86_400_000))
         .await
         .unwrap_or_else(|error| panic!("{}: suppress quests: {error}", harness.name));
-    tx.commit()
-        .await
-        .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+    tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
 }
 
 /// Actions of one finished ladder loss whose [`game_xp`] is exactly one level step's XP (a win's
@@ -116,9 +107,7 @@ async fn payout(db: &Db, name: &str, summary: GameSummary) {
     pay_game_rewards(&mut tx, &summary)
         .await
         .unwrap_or_else(|error| panic!("{name}: pay {}: {error}", summary.match_id));
-    tx.commit()
-        .await
-        .unwrap_or_else(|error| panic!("{name}: commit: {error}"));
+    tx.commit().await.unwrap_or_else(|error| panic!("{name}: commit: {error}"));
 }
 
 fn is_race(reference: &Option<String>) -> bool {
@@ -157,9 +146,7 @@ async fn overlapping_payouts_pay_each_level_once(harness: &StoreHarness) {
     })
     .await
     .unwrap_or_else(|error| panic!("{}: seed the track: {error}", harness.name));
-    tx.commit()
-        .await
-        .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+    tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
 
     tokio::join!(
         payout(&harness.db, harness.name, summary(&profile.id, "race-a", now)),
@@ -185,26 +172,16 @@ async fn overlapping_payouts_pay_each_level_once(harness: &StoreHarness) {
         "{}: both payouts' XP lands, the level reached once",
         harness.name,
     );
-    assert_eq!(
-        track.level,
-        track_level(track.xp),
-        "{}: the track's level is its XP's",
-        harness.name,
-    );
+    assert_eq!(track.level, track_level(track.xp), "{}: the track's level is its XP's", harness.name,);
     let ledger = tx
         .economy_ledger_get(&profile.id)
         .await
         .unwrap_or_else(|error| panic!("{}: read the ledger: {error}", harness.name));
-    tx.commit()
-        .await
-        .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+    tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
 
     let reward = reward_for_level(2);
-    let track_packs: Vec<_> = ledger
-        .inventory
-        .iter()
-        .filter(|grant| grant.reason == EconomyReason::Track)
-        .collect();
+    let track_packs: Vec<_> =
+        ledger.inventory.iter().filter(|grant| grant.reason == EconomyReason::Track).collect();
     assert_eq!(
         track_packs.len(),
         usize::try_from(reward.set_packs).unwrap_or(usize::MAX),
@@ -218,11 +195,8 @@ async fn overlapping_payouts_pay_each_level_once(harness: &StoreHarness) {
         assert!(!pack.dev, "{}", harness.name);
         assert!(is_race(&pack.reference), "{}", harness.name);
     }
-    let track_jlore: Vec<_> = ledger
-        .jlore
-        .iter()
-        .filter(|grant| grant.reason == JloreReason::Track)
-        .collect();
+    let track_jlore: Vec<_> =
+        ledger.jlore.iter().filter(|grant| grant.reason == JloreReason::Track).collect();
     assert_eq!(
         track_jlore.len(),
         usize::from(reward.jlore != 0),
@@ -278,9 +252,7 @@ async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
     })
     .await
     .unwrap_or_else(|error| panic!("{}: seed the track: {error}", harness.name));
-    tx.commit()
-        .await
-        .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+    tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
 
     tokio::join!(
         payout(&harness.db, harness.name, summary(&profile.id, "race-a", now)),
@@ -302,20 +274,11 @@ async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
         .unwrap_or_else(|| panic!("{}: the newest track", harness.name));
     assert_eq!(
         (track.xp, track.level, track.rewards_claimed),
-        (
-            seed_xp + 2 * step,
-            i64::from(SET_TRACK_UNLOCK_LEVEL),
-            i64::from(SET_TRACK_UNLOCK_LEVEL)
-        ),
+        (seed_xp + 2 * step, i64::from(SET_TRACK_UNLOCK_LEVEL), i64::from(SET_TRACK_UNLOCK_LEVEL)),
         "{}: both payouts' XP lands, the unlock level reached once",
         harness.name,
     );
-    assert_eq!(
-        track.level,
-        track_level(track.xp),
-        "{}: the newest track's level is its XP's",
-        harness.name,
-    );
+    assert_eq!(track.level, track_level(track.xp), "{}: the newest track's level is its XP's", harness.name,);
     let unlocked = tracks
         .iter()
         .find(|track| track.set_id == older.as_str())
@@ -338,11 +301,7 @@ async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
         .find(|track| track.set_id == next_older.as_str())
         .unwrap_or_else(|| panic!("{}: the next unlocked track", harness.name));
     assert_eq!(
-        (
-            next_unlocked.xp,
-            next_unlocked.level,
-            next_unlocked.rewards_claimed
-        ),
+        (next_unlocked.xp, next_unlocked.level, next_unlocked.rewards_claimed),
         (step, 2, 2),
         "{}: the next-older track carries one payout's XP",
         harness.name,
@@ -357,9 +316,7 @@ async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
         .economy_ledger_get(&profile.id)
         .await
         .unwrap_or_else(|error| panic!("{}: read the ledger: {error}", harness.name));
-    tx.commit()
-        .await
-        .unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
+    tx.commit().await.unwrap_or_else(|error| panic!("{}: commit: {error}", harness.name));
 
     // The first payout pays the newest track's unlock level and the unlocked track's first two
     // levels; the second the next-older track's first two. Each once.
@@ -378,17 +335,10 @@ async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
         .map(|grant| grant.delta)
         .collect();
     jlore.sort();
-    let mut expected_jlore: Vec<i64> = paid
-        .iter()
-        .map(|(level, _)| reward_for_level(*level).jlore)
-        .filter(|jlore| *jlore != 0)
-        .collect();
+    let mut expected_jlore: Vec<i64> =
+        paid.iter().map(|(level, _)| reward_for_level(*level).jlore).filter(|jlore| *jlore != 0).collect();
     expected_jlore.sort();
-    assert_eq!(
-        jlore, expected_jlore,
-        "{}: the reached levels' Jlore pays once",
-        harness.name
-    );
+    assert_eq!(jlore, expected_jlore, "{}: the reached levels' Jlore pays once", harness.name);
 
     let mut packs: Vec<(String, String, i64)> = ledger
         .inventory
@@ -409,14 +359,7 @@ async fn overlapping_payouts_unlock_one_set_once(harness: &StoreHarness) {
         }
     }
     expected_packs.sort();
-    assert_eq!(
-        packs, expected_packs,
-        "{}: the reached levels' packs pay once",
-        harness.name
-    );
+    assert_eq!(packs, expected_packs, "{}: the reached levels' packs pay once", harness.name);
 }
 
-both_stores!(
-    overlapping_payouts_pay_each_level_once,
-    overlapping_payouts_unlock_one_set_once,
-);
+both_stores!(overlapping_payouts_pay_each_level_once, overlapping_payouts_unlock_one_set_once,);

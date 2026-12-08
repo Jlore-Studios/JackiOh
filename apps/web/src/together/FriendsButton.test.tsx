@@ -757,6 +757,24 @@ describe("R3732002 the panel's rows, search and ⋯ menus", () => {
   );
 
   it(
+    "#5872 an offline friend's last seen moves on each minute while the panel stays open",
+    async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+      const GIL = friend("f-gil", "Gil#3", "offline", { lastSeenAt: new Date(Date.now() - 59 * 60_000 - 30_000).toISOString() });
+      signIn("tok-seen");
+      serve(world({ friends: [GIL, ANN] }));
+      shell();
+      const panel = await openPanel();
+      await within(panel).findByText(wholeText("Ann#2"), undefined, SLOW);
+      fireEvent.click(within(panel).getByTestId(togetherTestid.offlineToggle));
+      expect(rowOf(panel, "f-gil")).toHaveTextContent("Last seen 59 min ago");
+      await settle({ advance: 60_000 });
+      expect(rowOf(panel, "f-gil")).toHaveTextContent("Last seen 1 h ago");
+    },
+    TEST_MS,
+  );
+
+  it(
     "R3732002 a search filters the friends by name and opens Offline while it is typed",
     async () => {
       signIn("tok-search");

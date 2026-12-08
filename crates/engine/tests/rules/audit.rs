@@ -167,8 +167,7 @@ mod the_audits_sweep_e36 {
         let kept = put(&mut state, &small().id, slot(P1, Row::Units, 1), json!({}));
         let other = new_instance(&mut state, &big().id, P1, Zone::Gone { player: P1 });
         let fused = {
-            let mut events = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(&state);
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             fuse(
                 &mut sink,

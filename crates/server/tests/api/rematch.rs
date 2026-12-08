@@ -22,6 +22,7 @@ use jackioh_server::db::fake::{CallOutcome, FakeTables};
 use jackioh_server::db::store::{DailyGameRow, MatchSeat, QueueMode, StartMatchInput, StoreError};
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 
+use crate::support::common::real_decks;
 use crate::support::deps::{add_user, call, test_app};
 use crate::support::store::{fake_lock, from, q, to_json};
 
@@ -46,17 +47,6 @@ async fn active_profile(app: &App, id: &str, rating: f64) -> String {
         .await
         .seed_profile(json!({ "id": id, "userId": user_id, "status": "active", "rating": rating }));
     add_user(app, &user_id, &format!("{id}@example.test"), true)
-}
-
-fn real_decks() -> (Vec<String>, Vec<String>) {
-    jackioh_cards::register_all();
-    let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
-    let pool: Vec<String> = jackioh_cards::CATALOG
-        .values()
-        .filter(|def| !def.token)
-        .map(|def| def.id.clone())
-        .collect();
-    (pool[..size].to_vec(), pool[size..size * 2].to_vec())
 }
 
 fn clocks(now: i64) -> Value {
@@ -149,34 +139,20 @@ async fn pick_offer(app: &Arc<App>, token: &str, match_id: &str, lean: &str) -> 
 }
 
 async fn status(app: &Arc<App>, token: &str, match_id: &str) -> (u16, Value) {
-    request(
-        app,
-        "GET",
-        &format!("/api/matches/{match_id}/rematch"),
-        token,
-        None,
-    )
-    .await
+    request(app, "GET", &format!("/api/matches/{match_id}/rematch"), token, None).await
 }
 
 async fn in_match_of(app: &App, profile_id: &str) -> Value {
     let profile = q!(app, profiles_get_by_id(profile_id)).map(|profile| to_json(&profile));
-    profile
-        .map(|profile| profile["inMatchId"].clone())
-        .unwrap_or(Value::Null)
+    profile.map(|profile| profile["inMatchId"].clone()).unwrap_or(Value::Null)
 }
 
 async fn live_ids(app: &App) -> Vec<Value> {
-    q!(app, matches_live())
-        .iter()
-        .map(|row| to_json(row)["id"].clone())
-        .collect()
+    q!(app, matches_live()).iter().map(|row| to_json(row)["id"].clone()).collect()
 }
 
 async fn match_row(app: &App, match_id: &str) -> Value {
-    q!(app, matches_get(match_id))
-        .map(|row| to_json(&row))
-        .unwrap_or(Value::Null)
+    q!(app, matches_get(match_id)).map(|row| to_json(&row)).unwrap_or(Value::Null)
 }
 
 async fn start_live(app: &Arc<App>, match_id: &str, a: &str, b: &str) {
@@ -296,21 +272,16 @@ mod r672_double_or_nothing {
         let app = test_app().await;
         let (a, b, _) = names("rate-game");
         let (c, d) = ("rate-game-c".to_string(), "rate-game-d".to_string());
-        for (pair, id, stake) in [
-            ([&a, &b], "rate-game-double", STAKE_DOUBLE),
-            ([&c, &d], "rate-game-single", STAKE_NORMAL),
-        ] {
+        for (pair, id, stake) in
+            [([&a, &b], "rate-game-double", STAKE_DOUBLE), ([&c, &d], "rate-game-single", STAKE_NORMAL)]
+        {
             let [p1, p2] = pair;
             {
                 let mut data = fake_lock(&app).await;
                 data.seed_profile(json!({ "id": p1 }));
                 data.seed_profile(json!({ "id": p2 }));
             }
-            let extra = if stake == STAKE_DOUBLE {
-                json!({ "stake": stake })
-            } else {
-                json!({})
-            };
+            let extra = if stake == STAKE_DOUBLE { json!({ "stake": stake }) } else { json!({}) };
             finished_match(&app, id, p1, p2, extra).await;
             record_result(
                 &app,
@@ -370,10 +341,7 @@ mod rematch_offers {
         let token_b = active_profile(&app, &b, 1000.0).await;
         finished_match(&app, &finished, &a, &b, json!({})).await;
 
-        assert_eq!(
-            offer(&app, &token_a, &finished, STAKE_NORMAL).await.1["matchId"],
-            Value::Null
-        );
+        assert_eq!(offer(&app, &token_a, &finished, STAKE_NORMAL).await.1["matchId"], Value::Null);
 
         let (_, seen_by_a) = status(&app, &token_a, &finished).await;
         assert_eq!(seen_by_a["youOffered"], json!(STAKE_NORMAL));
@@ -395,28 +363,18 @@ mod rematch_offers {
         let finished = finished_match(&app, &finished_id, &a, &b, json!({})).await;
         paired_tickets(&app, &finished_id, [&a, &b], "bo1").await;
 
-        assert_eq!(
-            offer(&app, &token_a, &finished_id, STAKE_NORMAL).await.1["matchId"],
-            Value::Null
-        );
+        assert_eq!(offer(&app, &token_a, &finished_id, STAKE_NORMAL).await.1["matchId"], Value::Null);
         let (_, created) = offer(&app, &token_b, &finished_id, STAKE_NORMAL).await;
         let rematch_id = created["matchId"].as_str().expect("a match id").to_string();
 
         let rematch = match_row(&app, &rematch_id).await;
         // R1989000: the rematch swaps the seats, the previous P2 taking P1 with their deck.
         assert_eq!(rematch["players"], json!([b, a]));
-        assert_eq!(
-            rematch["decks"],
-            json!([finished["decks"][1].clone(), finished["decks"][0].clone()])
-        );
+        assert_eq!(rematch["decks"], json!([finished["decks"][1].clone(), finished["decks"][0].clone()]));
         assert_eq!(rematch["ranked"], true);
         assert_eq!(rematch["mode"], "bo1");
         assert_eq!(rematch["status"], "live");
-        assert!(
-            rematch.get("stake").is_none_or(Value::is_null),
-            "stake: {}",
-            rematch["stake"]
-        );
+        assert!(rematch.get("stake").is_none_or(Value::is_null), "stake: {}", rematch["stake"]);
         assert_ne!(rematch["seed"], finished["seed"]);
         assert_eq!(in_match_of(&app, &a).await, json!(rematch_id));
         assert_eq!(in_match_of(&app, &b).await, json!(rematch_id));
@@ -425,10 +383,7 @@ mod rematch_offers {
         let (_, again) = offer(&app, &token_a, &finished_id, STAKE_NORMAL).await;
         assert_eq!(again["matchId"], json!(rematch_id));
         assert_eq!(live_ids(&app).await, vec![json!(rematch_id)]);
-        assert_eq!(
-            status(&app, &token_a, &finished_id).await.1["matchId"],
-            json!(rematch_id)
-        );
+        assert_eq!(status(&app, &token_a, &finished_id).await.1["matchId"], json!(rematch_id));
     }
 
     #[tokio::test(start_paused = true)]
@@ -498,14 +453,8 @@ mod rematch_offers {
         let token_b = active_profile(&app, &b, 1000.0).await;
         finished_match(&app, &finished, &a, &b, json!({})).await;
 
-        assert_eq!(
-            offer(&app, &token_a, &finished, STAKE_NORMAL).await.1["matchId"],
-            Value::Null
-        );
-        assert_eq!(
-            offer(&app, &token_b, &finished, STAKE_DOUBLE).await.1["matchId"],
-            Value::Null
-        );
+        assert_eq!(offer(&app, &token_a, &finished, STAKE_NORMAL).await.1["matchId"], Value::Null);
+        assert_eq!(offer(&app, &token_b, &finished, STAKE_DOUBLE).await.1["matchId"], Value::Null);
         assert!(live_ids(&app).await.is_empty());
     }
 
@@ -520,13 +469,8 @@ mod rematch_offers {
 
         offer(&app, &token_a, &finished_id, STAKE_NORMAL).await;
         let (_, created) = offer(&app, &token_b, &finished_id, STAKE_NORMAL).await;
-        let rematch = match_row(
-            &app,
-            created["matchId"]
-                .as_str()
-                .expect("premise: the rematch was created"),
-        )
-        .await;
+        let rematch =
+            match_row(&app, created["matchId"].as_str().expect("premise: the rematch was created")).await;
         assert_eq!(rematch["mode"], "random");
         let seed = rematch["seed"].as_str().expect("a seed").to_string();
         assert_eq!(
@@ -553,13 +497,8 @@ mod rematch_offers {
         lean_offer(&app, &token_a, &finished_id, true).await;
         offer(&app, &token_a, &finished_id, STAKE_NORMAL).await;
         let (_, created) = lean_offer(&app, &token_b, &finished_id, true).await;
-        let rematch = match_row(
-            &app,
-            created["matchId"]
-                .as_str()
-                .expect("premise: the rematch was created"),
-        )
-        .await;
+        let rematch =
+            match_row(&app, created["matchId"].as_str().expect("premise: the rematch was created")).await;
         let seed = rematch["seed"].as_str().expect("a seed").to_string();
         // The seats swap, so B's lean (newest) rides the new p1 and A's (none) the new p2.
         assert_eq!(
@@ -586,13 +525,8 @@ mod rematch_offers {
         pick_offer(&app, &token_a, &finished_id, "Core").await;
         pick_offer(&app, &token_a, &finished_id, "Classic").await;
         let (_, created) = pick_offer(&app, &token_b, &finished_id, "Meditative").await;
-        let rematch = match_row(
-            &app,
-            created["matchId"]
-                .as_str()
-                .expect("premise: the rematch was created"),
-        )
-        .await;
+        let rematch =
+            match_row(&app, created["matchId"].as_str().expect("premise: the rematch was created")).await;
         let seed = rematch["seed"].as_str().expect("a seed").to_string();
         // The seats swap, so B's Meditative rides the new p1 and A's Classic the new p2.
         assert_eq!(
@@ -617,10 +551,7 @@ mod rematch_offers {
         lean_offer(&app, &token_a, &finished_id, true).await;
         let (_, created) = lean_offer(&app, &token_b, &finished_id, true).await;
         let rematch = match_row(&app, created["matchId"].as_str().expect("the rematch")).await;
-        assert_eq!(
-            rematch["decks"],
-            json!([finished["decks"][1].clone(), finished["decks"][0].clone()])
-        );
+        assert_eq!(rematch["decks"], json!([finished["decks"][1].clone(), finished["decks"][0].clone()]));
         let (code, _) = request(
             &app,
             "POST",
@@ -678,19 +609,12 @@ mod rematch_offers {
         paired_tickets(&app, &finished, [&a, &b], "bo1").await;
         let minutes = |count: u64| Duration::from_secs(60 * count);
 
-        // Minute 1: A offers and leaves. Minute 9: B offers other stakes, which a shared clock would count
-        // as a fresh offer. Minute 11: B asks A's stakes, past the ten minutes the match's end gave A's
-        // offer.
+        // Minute 1: A offers and leaves. Minute 9: B offers other stakes (fresh under a shared clock). Minute
+        // 11: B asks A's stakes, past A's ten minutes from the match's end.
         tokio::time::advance(minutes(1)).await;
-        assert_eq!(
-            offer(&app, &token_a, &finished, STAKE_NORMAL).await.1["matchId"],
-            Value::Null
-        );
+        assert_eq!(offer(&app, &token_a, &finished, STAKE_NORMAL).await.1["matchId"], Value::Null);
         tokio::time::advance(minutes(8)).await;
-        assert_eq!(
-            offer(&app, &token_b, &finished, STAKE_DOUBLE).await.1["matchId"],
-            Value::Null
-        );
+        assert_eq!(offer(&app, &token_b, &finished, STAKE_DOUBLE).await.1["matchId"], Value::Null);
         tokio::time::advance(minutes(2)).await;
         let (code, answer) = offer(&app, &token_b, &finished, STAKE_NORMAL).await;
         assert_eq!((code, &answer["matchId"]), (200, &Value::Null));
@@ -769,10 +693,7 @@ mod rematch_creation_guards {
         let created_at = calls.iter().position(|method| method == "matches.create");
         let flagged_at = calls.iter().position(|method| method == "profiles.setInMatch");
         assert!(created_at.is_some() && flagged_at.is_some(), "calls: {calls:?}");
-        assert!(
-            created_at < flagged_at,
-            "a seat was flagged before its match row existed: {calls:?}"
-        );
+        assert!(created_at < flagged_at, "a seat was flagged before its match row existed: {calls:?}");
         assert_eq!(in_match_of(&app, &a).await, json!(created_id));
         assert_eq!(in_match_of(&app, &b).await, json!(created_id));
     }
@@ -811,9 +732,7 @@ mod rematch_creation_guards {
         q!(app, profiles_set_in_match(&a, None));
         q!(app, profiles_set_in_match(&b, None));
         // R1523000: the ending written straight into the store, read as a restart would read it.
-        jackioh_server::seats::hydrate(&app)
-            .await
-            .expect("the ledger reads the store");
+        jackioh_server::seats::hydrate(&app).await.expect("the ledger reads the store");
 
         offer(&app, &token_a, &chained, STAKE_DOUBLE).await;
         let (_, second) = offer(&app, &token_b, &chained, STAKE_DOUBLE).await;
@@ -824,9 +743,7 @@ mod rematch_creation_guards {
 
         q!(app, profiles_set_in_match(&a, None));
         q!(app, profiles_set_in_match(&b, None));
-        jackioh_server::seats::hydrate(&app)
-            .await
-            .expect("the ledger reads the store");
+        jackioh_server::seats::hydrate(&app).await.expect("the ledger reads the store");
         let casual_id = "chained-casual";
         finished_match(&app, casual_id, &a, &b, json!({ "ranked": false })).await;
         offer(&app, &token_a, casual_id, STAKE_NORMAL).await;
@@ -873,14 +790,7 @@ mod rematch_refusals {
         let (a, b, finished) = names("unfinished");
         let token_a = active_profile(&app, &a, 1000.0).await;
         active_profile(&app, &b, 1000.0).await;
-        finished_match(
-            &app,
-            &finished,
-            &a,
-            &b,
-            json!({ "status": "live", "finishedAt": null }),
-        )
-        .await;
+        finished_match(&app, &finished, &a, &b, json!({ "status": "live", "finishedAt": null })).await;
 
         let (code, refused) = offer(&app, &token_a, &finished, STAKE_NORMAL).await;
         assert_eq!(code, 422);
@@ -970,10 +880,7 @@ mod rematch_refusals {
         let (code, body) = status(&app, &token_a, &finished).await;
         assert_eq!(code, 409, "{body}");
         assert_eq!(body["error"]["code"], "daily");
-        assert_eq!(
-            body["error"]["message"],
-            "A daily game's rematch is a new daily challenge."
-        );
+        assert_eq!(body["error"]["message"], "A daily game's rematch is a new daily challenge.");
     }
 
     #[tokio::test(start_paused = true)]
@@ -1008,14 +915,8 @@ mod rematch_presence {
         start_live(&app, &finished, &a, &b).await;
         let (p1, _p1_frames) = Socket::channel();
         let (p2, _p2_frames) = Socket::channel();
-        app.matches
-            .attach(&app, &finished, &a, p1.clone())
-            .await
-            .expect("A attaches");
-        app.matches
-            .attach(&app, &finished, &b, p2.clone())
-            .await
-            .expect("B attaches");
+        app.matches.attach(&app, &finished, &a, p1.clone()).await.expect("A attaches");
+        app.matches.attach(&app, &finished, &b, p2.clone()).await.expect("B attaches");
         q!(app, matches_finish(&finished, now_ms()));
         settle().await;
         assert_eq!(status(&app, &token_a, &finished).await.1["opponentHere"], true);
@@ -1046,14 +947,8 @@ mod rematch_presence {
 
         let (p1, _p1_frames) = Socket::channel();
         let (p2, _p2_frames) = Socket::channel();
-        app.matches
-            .attach(&app, match_id, &a, p1.clone())
-            .await
-            .expect("A attaches");
-        app.matches
-            .attach(&app, match_id, &b, p2.clone())
-            .await
-            .expect("B attaches");
+        app.matches.attach(&app, match_id, &a, p1.clone()).await.expect("A attaches");
+        app.matches.attach(&app, match_id, &b, p2.clone()).await.expect("B attaches");
         settle().await;
         assert_eq!(
             app.matches.presence_of(match_id).map(|seats| to_json(&seats)),
@@ -1080,28 +975,13 @@ mod rematch_presence {
         start_live(&app, &finished, &a, &b).await;
         let (p1, _p1_frames) = Socket::channel();
         let (p2, _p2_frames) = Socket::channel();
-        app.matches
-            .attach(&app, &finished, &a, p1.clone())
-            .await
-            .expect("A attaches");
-        app.matches
-            .attach(&app, &finished, &b, p2.clone())
-            .await
-            .expect("B attaches");
+        app.matches.attach(&app, &finished, &a, p1.clone()).await.expect("A attaches");
+        app.matches.attach(&app, &finished, &b, p2.clone()).await.expect("B attaches");
         settle().await;
 
-        let actor = app
-            .matches
-            .actor_for(&app, &finished)
-            .await
-            .expect("the live actor");
-        let reply = actor
-            .submit(
-                PlayerId::P1,
-                "presence-reaped-concede".to_string(),
-                ActionBody::Concede,
-            )
-            .await;
+        let actor = app.matches.actor_for(&app, &finished).await.expect("the live actor");
+        let reply =
+            actor.submit(PlayerId::P1, "presence-reaped-concede".to_string(), ActionBody::Concede).await;
         assert_eq!(to_json(&reply)["type"], "ack");
         actor.idle().await;
         let window_end = actor.finished_at().expect("the concede finished the match") + REMATCH_OFFER_TTL_MS;
@@ -1115,31 +995,21 @@ mod rematch_presence {
         p1.transport_closed();
         p2.transport_closed();
         settle().await;
-        let before = (
-            status(&app, &token_a, &finished).await.1,
-            status(&app, &token_b, &finished).await.1,
-        );
+        let before = (status(&app, &token_a, &finished).await.1, status(&app, &token_b, &finished).await.1);
         assert_eq!(before.0["opponentHere"], false);
         assert_eq!(before.1["opponentOffer"], json!(STAKE_NORMAL));
 
-        assert_eq!(
-            app.matches.reap_finished(window_end + 1).await,
-            vec![finished.clone()]
-        );
+        assert_eq!(app.matches.reap_finished(window_end + 1).await, vec![finished.clone()]);
         assert!(app.matches.presence_of(&finished).is_none());
-        let after = (
-            status(&app, &token_a, &finished).await.1,
-            status(&app, &token_b, &finished).await.1,
-        );
+        let after = (status(&app, &token_a, &finished).await.1, status(&app, &token_b, &finished).await.1);
         assert_eq!(after, before);
 
         let (_, created) = offer(&app, &token_b, &finished, STAKE_NORMAL).await;
         assert_ne!(created["matchId"], Value::Null);
     }
 
-    /// The offers' sweep follows the actor's: an offer past its window stays while the finished match is
-    /// held, and goes with the actor, which the reaper lets go past its window with both sockets open
-    /// (R3694000).
+    /// An offer past its window stays while the finished match is held, and goes with the actor, which the
+    /// reaper lets go past its window even with both sockets open (R3694000).
     #[tokio::test(start_paused = true)]
     async fn an_offer_outlives_its_window_while_the_finished_match_is_held() {
         let app = test_app().await;
@@ -1149,28 +1019,12 @@ mod rematch_presence {
         start_live(&app, &finished, &a, &b).await;
         let (p1, _p1_frames) = Socket::channel();
         let (p2, _p2_frames) = Socket::channel();
-        app.matches
-            .attach(&app, &finished, &a, p1.clone())
-            .await
-            .expect("A attaches");
-        app.matches
-            .attach(&app, &finished, &b, p2.clone())
-            .await
-            .expect("B attaches");
+        app.matches.attach(&app, &finished, &a, p1.clone()).await.expect("A attaches");
+        app.matches.attach(&app, &finished, &b, p2.clone()).await.expect("B attaches");
         settle().await;
 
-        let actor = app
-            .matches
-            .actor_for(&app, &finished)
-            .await
-            .expect("the live actor");
-        let reply = actor
-            .submit(
-                PlayerId::P1,
-                "swept-held-concede".to_string(),
-                ActionBody::Concede,
-            )
-            .await;
+        let actor = app.matches.actor_for(&app, &finished).await.expect("the live actor");
+        let reply = actor.submit(PlayerId::P1, "swept-held-concede".to_string(), ActionBody::Concede).await;
         assert_eq!(to_json(&reply)["type"], "ack");
         actor.idle().await;
         let window_end = actor.finished_at().expect("the concede finished the match") + REMATCH_OFFER_TTL_MS;
@@ -1179,10 +1033,7 @@ mod rematch_presence {
         let late = window_end + REMATCH_OFFER_TTL_MS;
 
         assert_eq!(sweep_rematch_offers(&app, late), 0);
-        assert_eq!(
-            status(&app, &token_a, &finished).await.1["youOffered"],
-            json!(STAKE_NORMAL)
-        );
+        assert_eq!(status(&app, &token_a, &finished).await.1["youOffered"], json!(STAKE_NORMAL));
 
         assert_eq!(app.matches.reap_finished(late).await, vec![finished.clone()]);
         assert!(!p1.is_open() && !p2.is_open());
@@ -1281,11 +1132,7 @@ mod r890000_a_seat_taken_mid_start {
         fake_lock(&app).await.before_call = None;
         assert_eq!(status, 409, "{refused}");
         assert_eq!(refused["error"]["code"], "already_in_match");
-        assert_eq!(
-            claims.load(Ordering::SeqCst),
-            2,
-            "the winner was flagged before the race"
-        );
+        assert_eq!(claims.load(Ordering::SeqCst), 2, "the winner was flagged before the race");
         assert!(live_ids(&app).await.is_empty());
         assert_eq!(in_match_of(&app, &a).await, json!("r89-elsewhere"));
         assert_eq!(in_match_of(&app, &b).await, Value::Null);
@@ -1362,10 +1209,7 @@ mod r1638000_a_rematch_across_a_patch {
     fn assert_cards_changed(app: &App, code: u16, body: &Value) {
         assert_eq!(code, 409, "{body}");
         assert_eq!(body["error"]["code"], "update_required", "{body}");
-        assert_eq!(
-            body["error"]["message"], "The cards changed since this game. Start a new one.",
-            "{body}"
-        );
+        assert_eq!(body["error"]["message"], "The cards changed since this game. Start a new one.", "{body}");
         assert_eq!(
             body["error"]["details"],
             json!({ "expected": app.catalog.version, "received": PLAYED_ON }),
@@ -1427,10 +1271,7 @@ mod r1638000_a_rematch_across_a_patch {
             ..TestAppOptions::default()
         })
         .await;
-        assert!(
-            app.env.ladder_bots,
-            "premise: a bot offers only while LADDER_BOTS is on"
-        );
+        assert!(app.env.ladder_bots, "premise: a bot offers only while LADDER_BOTS is on");
         carry_played_on();
         let (a, b, finished) = names("patched-bot");
         let token_a = active_profile(&app, &a, 1000.0).await;
@@ -1446,10 +1287,7 @@ mod r1638000_a_rematch_across_a_patch {
             Ok(made) => panic!("a bot's offer across a patch was taken: {made:?}"),
         };
         assert_eq!(error.code, ApiErrorCode::UpdateRequired);
-        assert_eq!(
-            error.details,
-            Some(json!({ "expected": app.catalog.version, "received": PLAYED_ON }))
-        );
+        assert_eq!(error.details, Some(json!({ "expected": app.catalog.version, "received": PLAYED_ON })));
 
         assert_nothing_made(&app, &a, &b).await;
         clear_overrides();
@@ -1577,14 +1415,8 @@ mod r1989000_the_rematch_swaps_the_seats {
         let (a, b, finished_id) = names(prefix);
         let token_a = active_profile(app, &a, 1000.0).await;
         let token_b = active_profile(app, &b, 1000.0).await;
-        let finished = finished_match(
-            app,
-            &finished_id,
-            &a,
-            &b,
-            json!({ "portraits": ["gary", "timmy"] }),
-        )
-        .await;
+        let finished =
+            finished_match(app, &finished_id, &a, &b, json!({ "portraits": ["gary", "timmy"] })).await;
         paired_tickets(app, &finished_id, [&a, &b], "bo1").await;
         offer(app, &token_a, &finished_id, stakes).await;
         let (_, created) = offer(app, &token_b, &finished_id, stakes).await;
@@ -1599,10 +1431,7 @@ mod r1989000_the_rematch_swaps_the_seats {
         let a = finished["players"][0].clone();
         let b = finished["players"][1].clone();
         assert_eq!(rematch["players"], json!([b, a]));
-        assert_eq!(
-            rematch["decks"],
-            json!([finished["decks"][1].clone(), finished["decks"][0].clone()])
-        );
+        assert_eq!(rematch["decks"], json!([finished["decks"][1].clone(), finished["decks"][0].clone()]));
         assert_eq!(rematch["portraits"], json!(["timmy", "gary"]));
         assert_eq!(rematch["ranked"], true);
         assert_eq!(rematch["mode"], "bo1");
@@ -1616,10 +1445,7 @@ mod r1989000_the_rematch_swaps_the_seats {
         let a = finished["players"][0].clone();
         let b = finished["players"][1].clone();
         assert_eq!(rematch["players"], json!([b, a]));
-        assert_eq!(
-            rematch["decks"],
-            json!([finished["decks"][1].clone(), finished["decks"][0].clone()])
-        );
+        assert_eq!(rematch["decks"], json!([finished["decks"][1].clone(), finished["decks"][0].clone()]));
         assert_eq!(rematch["ranked"], true);
         assert_eq!(rematch["stake"], json!(STAKE_DOUBLE));
         assert_eq!(rematch["mode"], "bo1");
@@ -1677,14 +1503,8 @@ mod r3213000_rematch_frames {
             .await
             .expect("the match starts");
         let (p1, p2) = (create_fake_socket(), create_fake_socket());
-        app.matches
-            .attach(app, match_id, a, p1.socket())
-            .await
-            .expect("A attaches");
-        app.matches
-            .attach(app, match_id, b, p2.socket())
-            .await
-            .expect("B attaches");
+        app.matches.attach(app, match_id, a, p1.socket()).await.expect("A attaches");
+        app.matches.attach(app, match_id, b, p2.socket()).await.expect("B attaches");
         settle().await;
         q!(app, matches_finish(match_id, now_ms()));
         settle().await;
@@ -1718,42 +1538,20 @@ mod r3213000_rematch_frames {
         start_live(&app, &match_id, &a, &b).await;
 
         let p1 = create_fake_socket();
-        app.matches
-            .attach(&app, &match_id, &a, p1.socket())
-            .await
-            .expect("A attaches");
+        app.matches.attach(&app, &match_id, &a, p1.socket()).await.expect("A attaches");
         settle().await;
-        assert_eq!(
-            frames(&p1),
-            vec![frame(json!(null), json!(null), false, json!(null))]
-        );
-        let types: Vec<Value> = p1
-            .messages()
-            .iter()
-            .map(|message| message["type"].clone())
-            .collect();
-        let portraits = types
-            .iter()
-            .position(|kind| kind == "portraits")
-            .expect("portraits");
+        assert_eq!(frames(&p1), vec![frame(json!(null), json!(null), false, json!(null))]);
+        let types: Vec<Value> = p1.messages().iter().map(|message| message["type"].clone()).collect();
+        let portraits = types.iter().position(|kind| kind == "portraits").expect("portraits");
         let rematch = types.iter().position(|kind| kind == "rematch").expect("rematch");
         assert!(portraits < rematch, "{types:?}");
         p1.clear();
 
         let p2 = create_fake_socket();
-        app.matches
-            .attach(&app, &match_id, &b, p2.socket())
-            .await
-            .expect("B attaches");
+        app.matches.attach(&app, &match_id, &b, p2.socket()).await.expect("B attaches");
         settle().await;
-        assert_eq!(
-            frames(&p2),
-            vec![frame(json!(null), json!(null), true, json!(null))]
-        );
-        assert_eq!(
-            frames(&p1),
-            vec![frame(json!(null), json!(null), true, json!(null))]
-        );
+        assert_eq!(frames(&p2), vec![frame(json!(null), json!(null), true, json!(null))]);
+        assert_eq!(frames(&p1), vec![frame(json!(null), json!(null), true, json!(null))]);
     }
 
     #[tokio::test(start_paused = true)]
@@ -1767,29 +1565,12 @@ mod r3213000_rematch_frames {
         let (code, _) = lean_offer(&app, &token_a, &match_id, true).await;
         assert_eq!(code, 200);
         settle().await;
-        assert_eq!(
-            frames(&p1),
-            vec![frame(json!(STAKE_NORMAL), json!(null), true, json!(null))]
-        );
-        assert_eq!(
-            frames(&p2),
-            vec![frame(json!(null), json!(STAKE_NORMAL), true, json!(null))]
-        );
+        assert_eq!(frames(&p1), vec![frame(json!(STAKE_NORMAL), json!(null), true, json!(null))]);
+        assert_eq!(frames(&p2), vec![frame(json!(null), json!(STAKE_NORMAL), true, json!(null))]);
         for pushed in [&frames(&p1)[0], &frames(&p2)[0]] {
             let mut keys: Vec<&String> = pushed.as_object().expect("an object").keys().collect();
             keys.sort();
-            assert_eq!(
-                keys,
-                [
-                    "matchId",
-                    "mode",
-                    "opponentHere",
-                    "opponentOffer",
-                    "type",
-                    "v",
-                    "youOffered"
-                ]
-            );
+            assert_eq!(keys, ["matchId", "mode", "opponentHere", "opponentOffer", "type", "v", "youOffered"]);
         }
     }
 
@@ -1810,19 +1591,8 @@ mod r3213000_rematch_frames {
         let rematch = made["matchId"].clone();
         assert!(rematch.is_string(), "{made}");
         settle().await;
-        assert_eq!(
-            frames(&p1),
-            vec![frame(
-                json!(STAKE_NORMAL),
-                json!(STAKE_NORMAL),
-                true,
-                rematch.clone()
-            )]
-        );
-        assert_eq!(
-            frames(&p2),
-            vec![frame(json!(STAKE_NORMAL), json!(STAKE_NORMAL), true, rematch)]
-        );
+        assert_eq!(frames(&p1), vec![frame(json!(STAKE_NORMAL), json!(STAKE_NORMAL), true, rematch.clone())]);
+        assert_eq!(frames(&p2), vec![frame(json!(STAKE_NORMAL), json!(STAKE_NORMAL), true, rematch)]);
     }
 
     #[tokio::test(start_paused = true)]
@@ -1840,14 +1610,8 @@ mod r3213000_rematch_frames {
         let (code, made) = offer(&app, &token_b, &match_id, STAKE_NORMAL).await;
         assert_eq!((code, made["matchId"].clone()), (200, json!(null)));
         settle().await;
-        assert_eq!(
-            frames(&p1),
-            vec![frame(json!(STAKE_DOUBLE), json!(STAKE_NORMAL), true, json!(null))]
-        );
-        assert_eq!(
-            frames(&p2),
-            vec![frame(json!(STAKE_NORMAL), json!(STAKE_DOUBLE), true, json!(null))]
-        );
+        assert_eq!(frames(&p1), vec![frame(json!(STAKE_DOUBLE), json!(STAKE_NORMAL), true, json!(null))]);
+        assert_eq!(frames(&p2), vec![frame(json!(STAKE_NORMAL), json!(STAKE_DOUBLE), true, json!(null))]);
     }
 
     /// R5296000: while the create is midway, its game started and neither seat flagged in it yet, the book
@@ -1897,11 +1661,7 @@ mod r3213000_rematch_frames {
             .expect("the create flagged its seats");
         for home in [PlayerId::P1, PlayerId::P2] {
             assert_eq!(
-                (
-                    seen[home].you_offered,
-                    seen[home].opponent_offer,
-                    seen[home].match_id.clone()
-                ),
+                (seen[home].you_offered, seen[home].opponent_offer, seen[home].match_id.clone()),
                 (Some(STAKE_NORMAL), Some(STAKE_NORMAL), None),
                 "{home:?}"
             );
@@ -1932,10 +1692,7 @@ mod r3213000_rematch_frames {
 
         p2.drop();
         settle().await;
-        assert_eq!(
-            frames(&p1),
-            vec![frame(json!(STAKE_NORMAL), json!(null), false, json!(null))]
-        );
+        assert_eq!(frames(&p1), vec![frame(json!(STAKE_NORMAL), json!(null), false, json!(null))]);
     }
 }
 
@@ -1975,11 +1732,7 @@ mod r5296000_a_create_outlives_its_request {
         fake_lock(app).await.on_call = Some(Arc::new(move |called: &str| -> Result<(), StoreError> {
             if called == method && !held.swap(true, Ordering::SeqCst) {
                 entered_tx.send(()).ok();
-                release_rx
-                    .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner())
-                    .recv_timeout(STUCK)
-                    .ok();
+                release_rx.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).recv_timeout(STUCK).ok();
                 if fail {
                     return Err(StoreError::Other("the database hiccuped".to_string()));
                 }
@@ -1993,9 +1746,7 @@ mod r5296000_a_create_outlives_its_request {
         request.abort();
         assert!(request.await.is_err(), "the request was not cut off");
         release.send(()).expect("the create waits on the test");
-        tokio::time::timeout(STUCK, all_started(app))
-            .await
-            .expect("the create ran to its end");
+        tokio::time::timeout(STUCK, all_started(app)).await.expect("the create ran to its end");
         fake_lock(app).await.on_call = None;
         (a, b, token_a, token_b, finished)
     }
@@ -2003,10 +1754,7 @@ mod r5296000_a_create_outlives_its_request {
     async fn assert_made(app: &Arc<App>, a: &str, b: &str, token_a: &str, token_b: &str, finished: &str) {
         let (code, seen) = status(app, token_a, finished).await;
         assert_eq!(code, 200, "{seen}");
-        let id = seen["matchId"]
-            .as_str()
-            .expect("the rematch is named")
-            .to_string();
+        let id = seen["matchId"].as_str().expect("the rematch is named").to_string();
         assert_eq!(status(app, token_b, finished).await.1["matchId"], json!(id));
         assert_eq!(live_ids(app).await, vec![json!(id)]);
         for who in [a, b] {

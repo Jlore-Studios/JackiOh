@@ -38,19 +38,12 @@ fn force(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &str) {
 }
 
 fn hits(events: &[GameEvent]) -> Vec<(Option<String>, String, i32, bool)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                source_id,
-                target_id,
-                amount,
-                combat,
-                ..
-            } => Some((source_id.clone(), target_id.clone(), *amount, *combat)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Damage { source_id, target_id, amount, combat, .. } => {
+            (source_id.clone(), target_id.clone(), *amount, *combat)
+        },
+    )
 }
 
 fn as_p1() -> HookOptions {

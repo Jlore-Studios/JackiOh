@@ -1,119 +1,12 @@
 {
-  "apps/admin/src/Audit.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "apps/admin/src/section.ts": {
-    "react-hooks/exhaustive-deps": {
-      "count": 2
-    }
-  },
-  "apps/web/src/assault/AssaultPage.tsx": {
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
-  "apps/web/src/assault/fight/FightScreen.tsx": {
-    "react-hooks/refs": {
-      "count": 6
-    }
-  },
-  "apps/web/src/auth/ConsentPrompt.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "apps/web/src/auth/cooldown.ts": {
-    "react-hooks/purity": {
-      "count": 2
-    }
-  },
   "apps/web/src/collection/CardCosmeticsView.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
-  "apps/web/src/collection/LookHover.tsx": {
-    "react-hooks/immutability": {
-      "count": 1
-    },
-    "react-hooks/refs": {
-      "count": 3
-    }
-  },
   "apps/web/src/collection/OwnedCards.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
-    },
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
-  "apps/web/src/daily/DailyBoard.tsx": {
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
-  "apps/web/src/daily/DailyRoute.tsx": {
-    "react-hooks/immutability": {
-      "count": 1
-    }
-  },
-  "apps/web/src/dungeon/fight/FightScreen.tsx": {
-    "react-hooks/refs": {
-      "count": 5
-    }
-  },
-  "apps/web/src/duos/DuosBoard.tsx": {
-    "react-hooks/purity": {
-      "count": 1
-    }
-  },
-  "apps/web/src/duos/DuosReplay.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
-  "apps/web/src/duos/DuosRoute.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
-  "apps/web/src/economy/FillBar.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "apps/web/src/economy/OpeningBars.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
-  "apps/web/src/economy/RewardReveal.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "apps/web/src/economy/XpReveal.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "apps/web/src/emotes/ui.tsx": {
-    "react-hooks/purity": {
-      "count": 1
-    }
-  },
-  "apps/web/src/emotes/useEmotes.ts": {
-    "react-hooks/refs": {
-      "count": 6
     }
   },
   "apps/web/src/fx/FxLayer.tsx": {
@@ -281,31 +174,6 @@
       "count": 1
     }
   },
-  "apps/web/src/lobby/LobbyScreen.tsx": {
-    "react-hooks/refs": {
-      "count": 2
-    }
-  },
-  "apps/web/src/net/liveGame.ts": {
-    "react-hooks/refs": {
-      "count": 2
-    }
-  },
-  "apps/web/src/packs/PackOpening.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
-  "apps/web/src/patches/PatchNotes.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "apps/web/src/patches/context.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
   "apps/web/src/practice/DeckPreview.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
@@ -316,115 +184,13 @@
       "count": 1
     }
   },
-  "apps/web/src/practice/emotes.ts": {
-    "react-hooks/refs": {
-      "count": 4
-    }
-  },
-  "apps/web/src/replay/OpenedReplay.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "apps/web/src/replay/ReplayPlayer.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "apps/web/src/replay/ReplayToolbar.tsx": {
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
-  "apps/web/src/routes/Rematch.tsx": {
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
-  "apps/web/src/routes/SeriesBanner.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "apps/web/src/routes/SeriesPicker.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
   "apps/web/src/routes/almanac.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
-  "apps/web/src/routes/dev/hotseat.tsx": {
-    "react-hooks/immutability": {
-      "count": 1
-    }
-  },
-  "apps/web/src/routes/invite.tsx": {
-    "react-hooks/purity": {
-      "count": 1
-    },
-    "react-hooks/refs": {
-      "count": 2
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "apps/web/src/routes/landing.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
-  "apps/web/src/routes/login.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "apps/web/src/routes/match.tsx": {
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
-  "apps/web/src/routes/play.tsx": {
-    "react-hooks/refs": {
-      "count": 2
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    },
-    "react-hooks/use-memo": {
-      "count": 1
-    }
-  },
-  "apps/web/src/routes/practice.tsx": {
-    "react-hooks/immutability": {
-      "count": 1
-    },
-    "react-hooks/refs": {
-      "count": 9
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 4
-    }
-  },
   "apps/web/src/routes/stats.tsx": {
     "react-hooks/exhaustive-deps": {
-      "count": 2
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 5
-    }
-  },
-  "apps/web/src/settings/accountSync.ts": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "react-hooks/refs": {
       "count": 2
     }
   },
@@ -447,62 +213,6 @@
   "apps/web/src/shop/TokenPicker.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 2
-    }
-  },
-  "apps/web/src/stats/CardStatsBlock.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "apps/web/src/stats/GamesPanel.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "apps/web/src/together/ChallengeToast.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "apps/web/src/together/FriendList.tsx": {
-    "react-hooks/purity": {
-      "count": 1
-    }
-  },
-  "apps/web/src/together/TogetherPanels.tsx": {
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
-  "apps/web/src/together/session.ts": {
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
-  "apps/web/src/together/useFriendActions.ts": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "apps/web/src/tutorial/Coach.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "react-hooks/refs": {
-      "count": 2
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "apps/web/src/tutorial/accountSync.ts": {
-    "react-hooks/refs": {
-      "count": 2
-    }
-  },
-  "apps/web/src/undo/hold.ts": {
-    "react-hooks/refs": {
-      "count": 1
     }
   }
 }

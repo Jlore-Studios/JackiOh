@@ -18,6 +18,7 @@ import type { FxSurface } from "../surface.ts";
 import type { FxBox, FxFrameSource, FxVisibility } from "../types.ts";
 import AuraLayer, { AURA_CANVAS_TESTID, AURA_LAYER_TESTID, type AuraSeams } from "./AuraLayer.tsx";
 import { auraTestid } from "./plan.ts";
+import { played, resolved } from "../../test/fxPlan.ts";
 
 beforeEach(() => {
   localStorage.clear();
@@ -193,8 +194,6 @@ function mount(view: PlayerView, fx: Fx, latest?: PlayerView) {
   };
 }
 
-const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
-const resolved = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardResolved", player, instanceId, defId, permanent: false, costPaid: 1 });
 const modifierAdded = (player: PlayerId, modifierId: string): GameEvent => ({ type: "modifierChanged", player, modifierId, added: true });
 
 describe("R2787000 the aura layer", () => {

@@ -998,18 +998,12 @@ mod r5238011_gain_woozy {
     }
 
     fn woozy_events(s: &Scenario) -> Vec<(String, i32)> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CounterChanged {
-                    instance_id,
-                    counter: CounterKind::Woozy,
-                    value,
-                    ..
-                } => Some((instance_id.clone(), *value)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(
+            s.last_events(),
+            GameEvent::CounterChanged { instance_id, counter: CounterKind::Woozy, value, .. } => {
+                (instance_id.clone(), *value)
+            },
+        )
     }
 
     #[test]
