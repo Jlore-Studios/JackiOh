@@ -1,0 +1,17 @@
+{
+  "title": "Art-first cards' name plates blur only while they show",
+  "sources": "#6128",
+  "notes": "Issue #6128: the hover name plate of an art-first card face no longer keeps a backdrop blur while it is transparent (cards.css), and the flavour sidecar starts loading once the engine's module is in (flavour.ts); a shown plate looks as before and no card plays differently.",
+  "player": {
+    "title": "Smoother boards",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "A card drawn art first no longer blurs the art under its hidden name plate, so a full board draws more smoothly; the plate looks the same when it shows."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}
