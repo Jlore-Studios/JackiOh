@@ -17,13 +17,12 @@ import { createFxMemory } from "../../memory.ts";
 import { galleryEntry, RECIPE_FIXTURES } from "../../motifs/gallery.ts";
 import type { FxCue, FxPlanEnv } from "../../types.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
+import { played, resolved } from "../../../test/fxPlan.ts";
 
 const MK1 = "stinkyscape-166";
 const MK2 = "stinkyscape-167";
 const D = 400;
 
-const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
-const resolved = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardResolved", player, instanceId, defId, permanent: false, costPaid: 1 });
 const found = (player: PlayerId, instanceId: string, defId: string = ANOMALY_FOUND_ID): GameEvent => ({ type: "addedToHand", player, instanceId, defId });
 
 /** `view` with the viewer's hand holding an Anomaly Found! `instanceId`, Radiant or not (the next view). */

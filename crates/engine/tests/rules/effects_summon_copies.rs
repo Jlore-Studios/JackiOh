@@ -100,10 +100,9 @@ struct RunOptions {
     targets: Option<Vec<Selection>>,
 }
 
-/// Applies effects as one hook's list: one context, one rng from the state's cursor.
+/// Applies effects as one hook's list: one context, one rng.
 fn run_all(state: &mut GameState, effects: &[Effect], options: RunOptions) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(
@@ -150,23 +149,11 @@ fn keyword_kinds_at(state: &GameState, lane: i32) -> Vec<KeywordKind> {
 }
 
 fn summoned_lanes(events: &[GameEvent]) -> Vec<i32> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { lane, .. } => Some(*lane),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Summoned { lane, .. } => *lane)
 }
 
 fn summoned_rows_and_lanes(events: &[GameEvent]) -> Vec<(Row, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { row, lane, .. } => Some((*row, *lane)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Summoned { row, lane, .. } => (*row, *lane))
 }
 
 fn kinds_of(keywords: &[Keyword]) -> Vec<KeywordKind> {
@@ -450,8 +437,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
 
         // The fixture's Cry does ping, so the assertion above is not vacuous.
         let source = live(&state, &source.id);
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             run_hook(
@@ -651,8 +637,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
     fn s9_3_takes_its_rng_draw_inside_apply_and_the_same_cursor_gives_the_same_pick() {
         let mut state = game("random-cursor");
         let state_cursor = state.rng_cursor;
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
 
         // Building the effect draws nothing (a draw would escape the reducer).
         let effect = summon_random(json_as(json!({ "query": pool() })));

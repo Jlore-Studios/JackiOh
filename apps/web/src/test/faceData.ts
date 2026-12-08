@@ -20,6 +20,7 @@ export type GlossaryEntry = {
   readonly section: "§5.2" | "§6.1" | "§6.2" | "§6.3";
   readonly row?: string;
   readonly aliases: readonly string[];
+  readonly tip?: boolean;
 };
 export type TriggerTermId = GlossaryTermId;
 export type VerbTermId = GlossaryTermId;

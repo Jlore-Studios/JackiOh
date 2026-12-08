@@ -37,17 +37,11 @@ fn hero_health(s: &Scenario, player: PlayerId) -> i32 {
     s.state().players[player].hero.health
 }
 
-/// Last step's `damage` events as `(target, amount)`, in order.
 fn hits(s: &Scenario) -> Vec<(String, i32)> {
-    s.last_events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                target_id, amount, ..
-            } => Some((target_id.clone(), *amount)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        s.last_events(),
+        GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount),
+    )
 }
 
 mod r1848000_freeze_forever_never_thaws {
@@ -67,18 +61,11 @@ mod r1848000_freeze_forever_never_thaws {
     }
 
     fn frozen_marks(events: &[GameEvent], id: &str) -> Vec<bool> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Marked {
-                    instance_id,
-                    mark,
-                    added,
-                    ..
-                } if instance_id == id && mark == FROZEN_MARK.mark => Some(*added),
-                _ => None,
-            })
-            .collect()
+        collect_events!(
+            events,
+            GameEvent::Marked { instance_id, mark, added, .. }
+                if instance_id == id && mark == FROZEN_MARK.mark => *added,
+        )
     }
 
     /// Whether `viewer` sees the unit at `owner`'s `lane` Frozen forever.
@@ -745,20 +732,13 @@ mod r1848005_the_melee_makes_forced_attacks_between_random_pairs_until_one_unit_
     use super::*;
     use crate::rules::fixtures::spell_verbs::{asker, flyer, untouchable, wild_system};
 
-    /// The forced attacks of `events`, as `(attacker, target)`.
     fn forced(events: &[GameEvent]) -> Vec<(String, String)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AttackDeclared {
-                    attacker_id,
-                    target_id,
-                    forced: true,
-                    ..
-                } => Some((attacker_id.clone(), target_id.clone())),
-                _ => None,
-            })
-            .collect()
+        collect_events!(
+            events,
+            GameEvent::AttackDeclared { attacker_id, target_id, forced: true, .. } => {
+                (attacker_id.clone(), target_id.clone())
+            },
+        )
     }
 
     fn melee_board(seed: &str, p1_field: Value, p2_field: Value) -> Scenario {
@@ -1225,17 +1205,7 @@ mod r4453000_a_spells_allure_passes_a_unit_immune_to_spells_by {
             let mut ctx = make_context(&mut sink, Some(source), options);
             (allure_enemy_units().apply)(&mut ctx);
         }
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Marked {
-                    instance_id,
-                    added: true,
-                    ..
-                } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Marked { instance_id, added: true, .. } => instance_id.clone())
     }
 
     #[test]

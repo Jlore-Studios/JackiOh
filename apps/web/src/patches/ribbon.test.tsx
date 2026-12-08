@@ -5,20 +5,14 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CATALOG, CATALOG_VERSION } from "@jackioh/cards";
-import type { CardDef } from "@jackioh/shared";
 import type { CatalogSnapshot } from "@jackioh/validator";
 
 import PoolGrid from "../game/deckbuilder/PoolGrid.tsx";
 import { poolCardId } from "../game/deckbuilder/testids.ts";
 import { NEW_RIBBON_PATCHES, NEW_RIBBON_SET, PATCH_LOG, ribbonSet, type RibbonPatch } from "./ribbon.ts";
+import { def } from "../test/catalog.ts";
 
 afterEach(cleanup);
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
 
 const patch = (version: string, ...added: string[]): RibbonPatch => ({
   version,

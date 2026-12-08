@@ -30,6 +30,7 @@ import {
 } from "./stinkyscapeplus.ts";
 import { artMotionFor } from "./motion.ts";
 import { stinkyscapePlusArtUri } from "./svg.ts";
+import { hsl } from "../../test/color.ts";
 
 afterEach(cleanup);
 
@@ -45,20 +46,6 @@ function byId(id: string): CardDef {
   const found = CATALOG[id];
   if (found === undefined) throw new Error(`the catalog has no ${id}`);
   return found;
-}
-
-/** A hex colour's hue in degrees and saturation and lightness from 0 to 1. */
-function hsl(hex: string): { h: number; s: number; l: number } {
-  const digits = hex.replace("#", "");
-  const [r, g, b] = [0, 2, 4].map((at) => parseInt(digits.slice(at, at + 2), 16) / 255) as [number, number, number];
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  const d = max - min;
-  if (d === 0) return { h: 0, s: 0, l };
-  const s = d / (1 - Math.abs(2 * l - 1));
-  const sector = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return { h: sector * 60, s, l };
 }
 
 function inRadiantGold(hex: string): boolean {

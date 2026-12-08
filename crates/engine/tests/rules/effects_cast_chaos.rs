@@ -76,8 +76,7 @@ fn game(seed: &str, cry: Hook) -> GameState {
 }
 
 fn cast_from_box(state: &mut GameState) -> Vec<GameEvent> {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let self_ = new_instance(state, BOX, PlayerId::P1, Zone::Resolving { player: PlayerId::P1 });
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);

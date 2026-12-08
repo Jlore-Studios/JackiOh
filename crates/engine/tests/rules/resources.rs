@@ -47,13 +47,7 @@ fn held_ids(state: &GameState, player: PlayerId) -> Vec<String> {
 }
 
 fn credit_counts(events: &[GameEvent]) -> Vec<i32> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::MarketCreditsChanged { value, .. } => Some(*value),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::MarketCreditsChanged { value, .. } => *value)
 }
 
 fn play_of(id: &str) -> ActionBody {
