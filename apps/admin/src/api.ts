@@ -4,6 +4,7 @@
 import type {
   AdminMe,
   AuditResponse,
+  AwakeReport,
   Bar,
   ClearPart,
   Ladder,
@@ -113,6 +114,8 @@ export function adminApi(token: TokenSource) {
     apiRequest<T>(path, await token(), method, body);
   return {
     me: () => call<AdminMe>("/api/admin/me"),
+    // #6022: the site Worker answers it, never the server, so asking does not wake it.
+    awake: () => call<AwakeReport>("/api/admin/awake"),
     rating: () => call<RatingResponse>("/api/admin/rating"),
     setRating: (ladder: Ladder, rating: number) => call<RatingResponse>("/api/admin/rating", "PUT", { ladder, rating }),
     resetRating: (ladder: Ladder) => call<RatingResponse>("/api/admin/rating/reset", "POST", { ladder }),

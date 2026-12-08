@@ -1,10 +1,11 @@
-// The container library is replaced: its real class needs Cloudflare's runtime.
+// The container library and the runtime's entrypoint class are replaced: their real ones need Cloudflare's runtime.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { API_REQUEST_TIMEOUT_SECONDS } from "../../web/src/wire/serverConfig.ts";
 import { ALERT_WINDOW_MS } from "./alerts.ts";
 import worker, {
+  Admin,
   DAILY_NEXT_DUE_KEY,
   DAILY_NEXT_TIMEOUT_MS,
   IMAGE_CHECK_RETRY_MS,
@@ -13,10 +14,22 @@ import worker, {
   Server,
   START_WAIT_MS,
   TOLD_AT_KEY,
+  WAKES_KEY,
   type Env,
 } from "./index.ts";
 import { FakeNetwork } from "./network.fake.ts";
-import { DAILY_NEXT_PATH, DAILY_SWEEP_CRON, DAILY_SWEEP_PATH, SERVER_PORT, settingsFingerprint } from "./routing.ts";
+import {
+  AWAKE_PATH,
+  DAILY_NEXT_PATH,
+  DAILY_SWEEP_CRON,
+  DAILY_SWEEP_PATH,
+  SERVER_PORT,
+  WAKES_KEPT,
+  settingsFingerprint,
+  wakesOf,
+  type AwakeReport,
+  type Wake,
+} from "./routing.ts";
 
 const library = vi.hoisted(() => ({
   fetch: vi.fn<(request: Request) => Promise<Response>>(),
@@ -57,6 +70,15 @@ vi.mock("@cloudflare/containers", () => ({
     onActivityExpired(): Promise<void> {
       return library.onActivityExpired();
     }
+  },
+}));
+
+vi.mock("cloudflare:workers", () => ({
+  WorkerEntrypoint: class {
+    constructor(
+      protected ctx: unknown,
+      protected env: unknown,
+    ) {}
   },
 }));
 
@@ -1487,5 +1509,179 @@ describe("#3183 the engine's compressed module", () => {
     expect(served.headers.get("Content-Encoding")).toBe("br");
     expect(served.headers.get("Content-Type")).toBe("application/wasm");
     expect(await served.text()).toBe("stored brotli bytes");
+  });
+});
+
+describe("#6022 whether the server is awake, asked without waking it", () => {
+  beforeEach(() => {
+    resetLibrary();
+  });
+
+  const WAKES: Wake[] = [
+    { kind: "stop", at: 2_000 },
+    { kind: "start", at: 1_000 },
+  ];
+
+  /** The `Server` itself behind the namespace, so the test sees what the object did. */
+  function awakeEnv(object: Server): { env: Env; get: ReturnType<typeof vi.fn> } {
+    const get = vi.fn((_id: string) => object);
+    const env = { ...SETTINGS, ASSETS: { fetch: vi.fn() }, SERVER: { idFromName: vi.fn((name: string) => name), get } };
+    return { env: env as unknown as Env, get };
+  }
+
+  function admin(env: Env): Admin {
+    return new Admin(REQUEST_CTX as unknown as ConstructorParameters<typeof Admin>[0], env);
+  }
+
+  /** The library's own timer and count, which its types call private. */
+  function withClock(object: Server, sleepAfterMs: number, inflightRequests: number): Server {
+    Object.assign(object, { sleepAfterMs, inflightRequests });
+    return object;
+  }
+
+  it("through the binding answers running: false, and the fake container is never started nor fetched", async () => {
+    const storage = memoryStorage(new Map<string, unknown>([[WAKES_KEY, WAKES]]));
+    const { env } = awakeEnv(serverWith(false, storage));
+
+    const answer = await admin(env).fetch(new Request(`https://admin.jackioh.com${AWAKE_PATH}`));
+
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get("Cache-Control")).toBe("no-store");
+    expect((await answer.json()) as AwakeReport).toEqual({
+      running: false,
+      startedAt: null,
+      lastRequestAt: null,
+      sleepsAt: null,
+      inFlight: null,
+      deployedCommit: COMMIT,
+      wakes: WAKES,
+    });
+    expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+    expect(library.containerFetch).not.toHaveBeenCalled();
+    expect(library.fetch).not.toHaveBeenCalled();
+    expect(storage.put).not.toHaveBeenCalled();
+  });
+
+  it.each(["https://jackioh.com", "https://staging.jackioh.com", "https://jackioh.example.workers.dev"])(
+    "on the public hostname %s answers 404 and never asks the object",
+    async (origin) => {
+      const { env, get } = awakeEnv(serverWith(false));
+
+      const answer = await worker.fetch(new Request(`${origin}${AWAKE_PATH}`), env, REQUEST_CTX);
+
+      expect(answer.status).toBe(404);
+      expect(answer.headers.get("X-Content-Type-Options")).toBe("nosniff");
+      expect(get).not.toHaveBeenCalled();
+      expect(library.fetch).not.toHaveBeenCalled();
+      expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+    },
+  );
+
+  it("through the binding answers any other method 405, without asking the object", async () => {
+    const { env, get } = awakeEnv(serverWith(false));
+
+    const answer = await admin(env).fetch(new Request(`https://admin.jackioh.com${AWAKE_PATH}`, { method: "POST" }));
+
+    expect(answer.status).toBe(405);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("through the binding hands every other path to the server as the public entrypoint does", async () => {
+    const { env } = awakeEnv(serverWith(true));
+
+    const answer = await admin(env).fetch(
+      new Request("https://admin.jackioh.com/api/admin/me", { headers: { "CF-Connecting-IP": "203.0.113.9" } }),
+    );
+
+    expect(answer).toBe(LISTENING);
+    expect(library.fetch).toHaveBeenCalledOnce();
+    expect(library.fetch.mock.calls[0]?.[0].headers.get("X-Forwarded-For")).toBe("203.0.113.9");
+  });
+
+  it("a running server: its last start, its last request, the library's deadline and count, and nothing woken", async () => {
+    const storage = memoryStorage(
+      new Map<string, unknown>([
+        [SETTINGS_FINGERPRINT_KEY, FINGERPRINT],
+        [WAKES_KEY, [{ kind: "start", at: 3_000 }, ...WAKES]],
+      ]),
+    );
+    const object = withClock(serverWith(true, storage), 900_000, 0);
+    const now = vi.spyOn(Date, "now").mockReturnValue(600_000);
+    try {
+      await object.fetch(request());
+    } finally {
+      now.mockRestore();
+    }
+    library.fetch.mockClear();
+    library.containerFetch.mockClear();
+
+    const report = await object.awake();
+
+    expect(report).toEqual({
+      running: true,
+      startedAt: 3_000,
+      lastRequestAt: 600_000,
+      sleepsAt: 900_000,
+      inFlight: 0,
+      deployedCommit: COMMIT,
+      wakes: [{ kind: "start", at: 3_000 }, ...WAKES],
+    });
+    expect(library.fetch).not.toHaveBeenCalled();
+    expect(library.containerFetch).not.toHaveBeenCalled();
+  });
+
+  it("a server with a socket open says how many are in flight and no time to sleep", async () => {
+    const report = await withClock(serverWith(true), 900_000, 2).awake();
+
+    expect(report.inFlight).toBe(2);
+    expect(report.sleepsAt).toBeNull();
+  });
+
+  it("a library whose timer or count cannot be read reads as null", async () => {
+    const report = await withClock(serverWith(true), Number.NaN, "two" as unknown as number).awake();
+
+    expect(report.inFlight).toBeNull();
+    expect(report.sleepsAt).toBeNull();
+  });
+
+  it("keeps each start and stop, newest first, and only the last WAKES_KEPT", async () => {
+    const storage = memoryStorage();
+    const object = serverWith(false, storage);
+    const now = vi.spyOn(Date, "now");
+    try {
+      for (let n = 0; n < WAKES_KEPT + 3; n += 1) {
+        now.mockReturnValue(n);
+        await (n % 2 === 0 ? object.onStart() : object.onStop());
+      }
+    } finally {
+      now.mockRestore();
+    }
+
+    const { wakes } = await object.awake();
+
+    expect(wakes).toHaveLength(WAKES_KEPT);
+    expect(wakes[0]).toEqual({ kind: "start", at: WAKES_KEPT + 2 });
+    expect(wakes[1]).toEqual({ kind: "stop", at: WAKES_KEPT + 1 });
+    expect(wakes.at(-1)).toEqual({ kind: "stop", at: 3 });
+  });
+
+  it("a storage that fails loses a row and the list, never the start, the stop or the answer", async () => {
+    const storage = memoryStorage();
+    storage.get.mockRejectedValue(new Error("storage down"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const object = serverWith(false, storage);
+
+    await expect(object.onStart()).resolves.toBeUndefined();
+    await expect(object.onStop()).resolves.toBeUndefined();
+    expect((await object.awake()).wakes).toEqual([]);
+    expect(warn).toHaveBeenCalledWith("server.wake_unwritten", expect.any(Error));
+    expect(warn).toHaveBeenCalledWith("server.wakes_unreadable", expect.any(Error));
+  });
+
+  it("drops a stored row that is no wake", () => {
+    expect(wakesOf([{ kind: "start", at: 1 }, { kind: "nap", at: 2 }, { kind: "stop", at: "3" }, null, 4])).toEqual([
+      { kind: "start", at: 1 },
+    ]);
+    expect(wakesOf(undefined)).toEqual([]);
   });
 });

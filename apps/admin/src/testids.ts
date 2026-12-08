@@ -40,6 +40,15 @@ export const testids = {
   accountStrict: "admin-account-strict",
   accountSecondFactor: "admin-account-second-factor",
 
+  // #6022 Server: whether it is awake, and its wake rows, each with `data-kind` (start, stop).
+  awake: "admin-awake",
+  awakeState: "admin-awake-state",
+  awakeLastRequest: "admin-awake-last-request",
+  awakeSleepsAt: "admin-awake-sleeps-at",
+  awakeInFlight: "admin-awake-in-flight",
+  awakeCommit: "admin-awake-commit",
+  awakeWake: "admin-awake-wake",
+
   // Holdings and Dev tools.
   holdings: "admin-holdings",
   walletJlore: "admin-wallet-jlore",

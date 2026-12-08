@@ -84,3 +84,20 @@ export type QuestView = { questId: string; title: string; progress: number; targ
 export type QuestsResponse = { quests: QuestView[] };
 
 export type WalletResponse = { jlore: number };
+
+/** #6022: one start or stop of the server's container (epoch ms). */
+export type Wake = { kind: "start" | "stop"; at: number };
+
+/**
+ * #6022: `GET /api/admin/awake`, answered by the site Worker's `Server` object without waking the server
+ * (apps/edge/src/routing.ts `AwakeReport`). `wakes` is newest first.
+ */
+export type AwakeReport = {
+  running: boolean;
+  startedAt: number | null;
+  lastRequestAt: number | null;
+  sleepsAt: number | null;
+  inFlight: number | null;
+  deployedCommit: string | null;
+  wakes: Wake[];
+};
