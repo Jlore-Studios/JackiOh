@@ -54,6 +54,7 @@ type Client interface {
 	QueueRemoval(nodeID string) map[string]string
 	Dequeue(nodeID string)
 	QueueOrder(branch string) []QueueEntry
+	QueueRefs(branch string) []string
 	PinIssue(nodeID string)
 	MarkReady(nodeID string)
 	MarkDraft(nodeID string)

@@ -7,14 +7,27 @@
 //! Marketplace (#1853), opened by the first gain (R1853000). The verbs are `effects::tray`'s.
 
 use crate::catalog::{DrawTally, find_def, record_draw, registered_catalog, times_drawn};
-use crate::config::{HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE, RESOURCE_RARITY_ODDS};
+use crate::config::{HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE, ICE_MINER_ODDS, RESOURCE_RARITY_ODDS};
 use crate::rng::Rng;
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, new_instance};
 use crate::wire::{GameEvent, PlayerId, PrintedRarity, ResourcePrice, Zone};
 
-/// R1840002: every Resource id, shipped or not (R1420's gate aside), sorted.
+/// R1840002: every Resource id that rolls, shipped or not (R1420's gate aside), sorted: what a roll over all
+/// Resources and the Marketplace's quotes draw on. R5680002: one whose `rolls` is `Some(false)` is left out.
 pub fn resource_def_ids() -> Vec<String> {
+    let mut ids: Vec<String> = registered_catalog()
+        .values()
+        .filter(|def| def.resource.is_some_and(|resource| resource.rolls()))
+        .map(|def| def.id.clone())
+        .collect();
+    ids.sort();
+    ids
+}
+
+/// R5680002: every Resource id, one that never rolls (`rolls: Some(false)`) included, sorted: what a gain
+/// whose pool names its Resources draws on, so a pool that names a Water still gains it.
+fn pooled_resource_def_ids() -> Vec<String> {
     let mut ids: Vec<String> = registered_catalog()
         .values()
         .filter(|def| def.resource.is_some())
@@ -45,7 +58,12 @@ pub fn roll_resource_unique(
     pool: Option<&[String]>,
     tally: &mut DrawTally,
 ) -> Option<String> {
-    let mut candidates: Vec<(String, PrintedRarity)> = resource_def_ids()
+    // R5680002: a roll over all Resources skips one that never rolls; a pool that names it reaches it.
+    let ids = match pool {
+        Some(_) => pooled_resource_def_ids(),
+        None => resource_def_ids(),
+    };
+    let mut candidates: Vec<(String, PrintedRarity)> = ids
         .into_iter()
         .filter(|id| pool.is_none_or(|pool| pool.contains(id)))
         // R2201001: a held game rolls no Legendary or Mythic Resource.
@@ -116,6 +134,12 @@ pub fn roll_resource_lucky(
         record_draw(tally, id);
     }
     kept
+}
+
+/// R5680002 (S++ #17, #18): the Water or Heavy Water an Ice Miner gains, rolled over `ICE_MINER_ODDS` at net
+/// luck `lucky` (`catalog::roll_weighted`: above 0 keeps the better, below 0 the worse).
+pub fn roll_ice_miner(rng: &mut Rng, lucky: i32) -> String {
+    crate::catalog::roll_weighted(rng, ICE_MINER_ODDS, lucky)
 }
 
 /// R1840001, R1853002: uniform in a face's sell range.

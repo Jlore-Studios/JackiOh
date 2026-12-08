@@ -10,11 +10,11 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use jackioh_engine::subsystems::ky_competition::worked_answer;
 use jackioh_engine::{
     ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, CardInstance, GameEvent, GameState,
-    KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, OffFieldZone, PLAYER_IDS, Phase, PlayerId, PromptKind,
-    ReduceResult, Rng, Row, Selection, TurnLog, ZoneSlot, active_units_of, attack_target_of, card_at,
-    enters_giga, find_instance, has_keyword, home_of, is_open, is_sick, legal_actions, max_mana_for,
+    HookName, KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, OffFieldZone, PLAYER_IDS, Phase, PlayerId,
+    PromptKind, ReduceResult, Rng, Row, Selection, TurnLog, ZoneSlot, active_units_of, attack_target_of,
+    card_at, enters_giga, find_instance, has_keyword, home_of, is_open, is_sick, legal_actions, max_mana_for,
     opponent_of, owed_mana_of, play_cost, printed_cost, reduce_unpiloted, row_size, self_def_ids, slot_of,
-    stop_answer, subsystems, unit_view, units_on_field_of, zone_cards,
+    stop_answer, subsystems, trigger_holders_with_hook, unit_view, units_on_field_of, zone_cards,
 };
 use serde_json::Value;
 
@@ -430,25 +430,37 @@ pub fn line_status(state: &GameState, seat: PlayerId, root_turn: i32) -> LineSta
 /// `simulate`'s answer: the state reached, or the error.
 pub type SimStep = Result<GameState, String>;
 
+/// Whether `action` plays an `expensive_def_ids` card, or reveals one face-down (`activate`, R4595004):
+/// a step that ranks every shipped card for its player (the §10.7 scorer) as it resolves.
+pub fn ranks_every_card(state: &GameState, action: &ActionBody) -> bool {
+    match action {
+        ActionBody::Play { instance_id, .. } | ActionBody::Activate { instance_id, .. } => {
+            find_instance(state, instance_id)
+                .is_some_and(|card| stands_for_any(state, &card.def_id, AI_SEARCH.expensive_def_ids))
+        }
+        _ => false,
+    }
+}
+
 /// Up-front node surcharge for heavy actions (expensive scorers §10.7, an attack a turn-granting trap
 /// would answer (§8.5 core-096, R4809001), watching players, or R186 sweep flags; #1240).
 pub fn surcharge_nodes(state: &GameState, actor: PlayerId, action: &ActionBody) -> usize {
+    let scorer = if ranks_every_card(state, action) {
+        AI_SEARCH.expensive_def_nodes.max(0) as usize
+    } else {
+        0
+    };
     match action {
-        ActionBody::Play { instance_id, .. } => {
-            let expensive = find_instance(state, instance_id)
-                .filter(|card| stands_for_any(state, &card.def_id, AI_SEARCH.expensive_def_ids))
-                .map_or(0, |_| AI_SEARCH.expensive_def_nodes.max(0) as usize);
+        ActionBody::Play { .. } => {
             let judged = if subsystems::watching(state, actor) {
                 AI_SEARCH.judged_card_nodes.max(0) as usize * state.players[actor].hand.len()
             } else {
                 0
             };
-            expensive + judged
+            scorer + judged
         }
         // R4595004: a face-down expensive card's reveal (`activate`) runs its scorer as a Play does.
-        ActionBody::Activate { instance_id, .. } => find_instance(state, instance_id)
-            .filter(|card| stands_for_any(state, &card.def_id, AI_SEARCH.expensive_def_ids))
-            .map_or(0, |_| AI_SEARCH.expensive_def_nodes.max(0) as usize),
+        ActionBody::Activate { .. } => scorer,
         ActionBody::Attack {
             attacker_id,
             target_id,
@@ -495,8 +507,35 @@ pub(crate) fn events_surcharge(events: usize) -> usize {
     }
 }
 
-/// Post-step surcharge for unannounced expensive card resolves like random/graveyard casts (#1347).
+/// Post-step surcharge for unannounced expensive card resolves like random/graveyard casts (#1347), and
+/// R5679000 for each ranking a turn's start ran (`turn_scorer_nodes`).
 pub fn announced_surcharge_nodes(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
+    announced_cast_nodes(state, action, stepped) + turn_scorer_nodes(stepped)
+}
+
+/// R5679000: `expensive_def_nodes` for each `turn_scorer_def_ids` card holding a Start of turn
+/// (`trigger_holders_with_hook`) for a player whose turn the step started, read after the step.
+fn turn_scorer_nodes(stepped: &ReduceResult) -> usize {
+    let ids = AI_SEARCH.turn_scorer_def_ids;
+    let scorers: usize = stepped
+        .events
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::TurnStarted { player, .. } => Some(*player),
+            _ => None,
+        })
+        .map(|player| {
+            trigger_holders_with_hook(&stepped.state, HookName::StartOfTurn, Some(player))
+                .into_iter()
+                .filter(|holder| stands_for_any(&stepped.state, &holder.card.def_id, ids))
+                .count()
+        })
+        .sum();
+    scorers * AI_SEARCH.expensive_def_nodes.max(0) as usize
+}
+
+/// #1347: what a step's casts of `expensive_def_ids` cards it did not pay for up front cost.
+fn announced_cast_nodes(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
     let ids = AI_SEARCH.expensive_def_ids;
     let announced = stepped
         .events

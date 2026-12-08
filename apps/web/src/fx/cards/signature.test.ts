@@ -11,6 +11,7 @@
 // R5264500: the held Felinors vs Humans set's sixty-three joined it with its effects table (#5264), owed theirs.
 // #5691: Stinkyscape+'s Jayaad, its Shawarma Law and Horizon Breaker joined it when the patch raised them from Epic,
 // owed their set's pass with the rest.
+// The held Stinkyscape++ set's eleven joined it with its effects table (#5689), owed theirs.
 
 import { describe, expect, it } from "vitest";
 
@@ -64,6 +65,10 @@ const SIGNATURE_PENDING: readonly string[] = [
   "felinorsvshumans-115", "felinorsvshumans-147", "felinorsvshumans-167", "felinorsvshumans-173",
   "felinorsvshumans-185", "felinorsvshumans-188", "felinorsvshumans-189", "felinorsvshumans-191",
   "felinorsvshumans-192", "felinorsvshumans-194", "felinorsvshumans-196",
+  // Stinkyscape++
+  "stinkyscapeplusplus-003", "stinkyscapeplusplus-006", "stinkyscapeplusplus-008", "stinkyscapeplusplus-014",
+  "stinkyscapeplusplus-016", "stinkyscapeplusplus-018", "stinkyscapeplusplus-036", "stinkyscapeplusplus-037",
+  "stinkyscapeplusplus-039", "stinkyscapeplusplus-041", "stinkyscapeplusplus-042",
   // Infinite Assault
   "infiniteassault-023", "infiniteassault-024", "infiniteassault-046", "infiniteassault-047", "infiniteassault-070", "infiniteassault-071",
   "infiniteassault-094", "infiniteassault-095", "infiniteassault-118", "infiniteassault-119", "infiniteassault-142", "infiniteassault-143",
