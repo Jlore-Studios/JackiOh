@@ -1,8 +1,9 @@
-//! C #51 Back Breaker (SPEC §8.6 row 51; R3777000).
+//! C #51 Back Breaker (SPEC §8.6 row 51, §6.1 Taunt; R3777000, issue #4665).
 //! Both backrows (Radiant: the enemy's), face-down included: each zone's top card (a dormant card under
 //! a pile is not on the field, R13, §3.2). Indestructible cards stay (R46). An animated card (§6.1,
 //! R383) is in the unit row, not backrow (R446); a card set face-down by its Cloaked is a backrow card
-//! (R3777000). Stack (§6.2) buries the card beneath. The Death is §4.5 step 3's hook: any death (destroy,
+//! (R3777000). Taunt (§6.1) on both faces (issue #4665) forces the enemy through it; Stack (§6.2)
+//! buries the card beneath. The Death is §4.5 step 3's hook: any death (destroy,
 //! Tribute §6.3, combat) fires it, a bounce or exile never. The next state check collects the marked
 //! cards together (R59). Radiant's `enemy` is the opponent of the controller it died under (R89).
 
@@ -255,6 +256,31 @@ mod tests {
                 assert_eq!(backrow_ids(&exiled, P1)[0].as_deref(), Some(MANA_WELL));
                 assert_eq!(backrow_ids(&exiled, P2)[0].as_deref(), Some(GOING_LONG));
             }
+
+            #[test]
+            fn s6_1_taunt_is_printed_on_the_base_face_so_the_enemy_must_come_through_it() {
+                let mut s = scenario(json!({
+                    "active": "p2",
+                    "p1": { "field": [{ "def": BACK_BREAKER, "lane": 1 }, { "def": VANILLA, "lane": 2 }] },
+                    "p2": { "field": [MENACE] },
+                }));
+                let breaker = s.card(BACK_BREAKER).clone();
+                assert_eq!(breaker.position, Some(Position::Atk));
+                assert!(keywords_of(s.state(), &breaker).contains(&Keyword::Taunt));
+                let attacker = s.unit(P2, 1).expect("p2's attacker").id.clone();
+                let ally = s.unit(P1, 2).expect("the unit behind it").id.clone();
+                let offered = |s: &Scenario, target: &str| {
+                    legal_actions(s.state(), P2).iter().map(js).any(|action| {
+                        action["type"] == json!("attack")
+                            && action["attackerId"] == json!(attacker)
+                            && action["targetId"] == json!(target)
+                    })
+                };
+                assert!(offered(&s, &breaker.id), "the attacker may hit Back Breaker");
+                assert!(!offered(&s, &ally), "Taunt bars the unit behind it");
+                assert!(!offered(&s, "hero-p1"), "Taunt bars the hero");
+                s.expect_refused_with(|s| s.attack(attacker.as_str(), ally.as_str()), "Taunt");
+            }
         }
 
         mod radiant {
@@ -294,6 +320,32 @@ mod tests {
                 hit(&mut s, BACK_BREAKER);
                 assert!(backrow_ids(&s, P1)[0].is_none());
                 assert_eq!(backrow_ids(&s, P2)[0].as_deref(), Some(GOING_LONG));
+            }
+
+            #[test]
+            fn s6_1_the_radiant_face_keeps_taunt_too() {
+                let mut s = scenario(json!({
+                    "active": "p2",
+                    "p1": { "field": [{ "def": BACK_BREAKER, "radiant": true, "lane": 1 }, { "def": VANILLA, "lane": 2 }] },
+                    "p2": { "field": [MENACE] },
+                }));
+                let breaker = s.card(BACK_BREAKER).clone();
+                assert!(breaker.radiant);
+                assert_eq!(breaker.position, Some(Position::Atk));
+                assert!(keywords_of(s.state(), &breaker).contains(&Keyword::Taunt));
+                let attacker = s.unit(P2, 1).expect("p2's attacker").id.clone();
+                let ally = s.unit(P1, 2).expect("the unit behind it").id.clone();
+                let offered = |s: &Scenario, target: &str| {
+                    legal_actions(s.state(), P2).iter().map(js).any(|action| {
+                        action["type"] == json!("attack")
+                            && action["attackerId"] == json!(attacker)
+                            && action["targetId"] == json!(target)
+                    })
+                };
+                assert!(offered(&s, &breaker.id), "the attacker may hit Back Breaker");
+                assert!(!offered(&s, &ally), "Taunt bars the unit behind it");
+                assert!(!offered(&s, "hero-p1"), "Taunt bars the hero");
+                s.expect_refused_with(|s| s.attack(attacker.as_str(), ally.as_str()), "Taunt");
             }
         }
     }
