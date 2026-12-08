@@ -11702,12 +11702,16 @@
     "what": "plan #5984 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-08T16:35:57Z",
+    "at": "2026-12-08T16:45:50Z",
     "notes": [
-      "#5945: approved and green, so its strikes are cleared",
-      "delivered review #5972 on muse-2 (run 48106355732): reviewed",
-      "delivered review #5940 on claude-6 (run 48103230939): approved",
-      "runner gate: started 0 of 16 waiting run(s); 16 wait for a slot"
+      "#5927 needs a plan",
+      "#5984 needs a plan",
+      "delivered review #5977 on claude-8 (run 48100596308): approved",
+      "started plan #5927 on claude-8 (run 48110590368)",
+      "started plan #5984 on claude-6 (run 48110763994)",
+      "nothing more to start: nothing is queued",
+      "#5984: typed it Bug",
+      "runner gate: started 0 of 15 waiting run(s); 15 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12413,7 +12417,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T16:35:57Z",
+  "loop_tick": "2026-12-08T16:45:50Z",
   "machine_disk": {
     "issue": null,
     "reading": {
