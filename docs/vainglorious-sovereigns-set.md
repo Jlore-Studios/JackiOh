@@ -327,7 +327,8 @@ Play together already lets them watch a match ([[§9.5]]):
 
 ## VS12. Balancing: gathering play
 
-Three sources, cheapest first:
+The whole plan (measures, targets, playtest rounds, which knob moves which number) is
+[`docs/dungeon-run-balance.md`](dungeon-run-balance.md). Three sources, cheapest first:
 
 1. **The AI, every pull request and nightly.** `cargo jackioh run-sim` gains `--content sovereigns` and a table
    by encounter: each encounter's win rate, HP cost and turns at each tier it stands on, and each difficulty
