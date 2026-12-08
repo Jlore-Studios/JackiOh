@@ -7,7 +7,6 @@ use jackioh_engine::draw::discard_guarded;
 use jackioh_engine::effects::{
     discard, discard_from_hand, discard_hand, discard_random, discard_random_cards,
 };
-use jackioh_engine::rng::Rng;
 use jackioh_engine::script::EngineSink;
 use jackioh_engine::testkit::*;
 
@@ -47,10 +46,9 @@ fn game() -> GameState {
     state
 }
 
-/// One engine call on a sink over the state, rng from its cursor; its events.
+/// One engine call on a sink over the state; its events.
 fn on_sink(state: &mut GameState, call: impl FnOnce(&mut EngineSink<'_>)) -> Vec<GameEvent> {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         call(&mut sink);

@@ -2974,8 +2974,7 @@ mod i19 {
 
     /// One effect step of `player`'s turn start, the Dormant countdowns (R1839001).
     fn count_down(state: &mut GameState, player: PlayerId) -> Vec<GameEvent> {
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(state);
         {
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             slumber::awaken_at_turn_start(&mut sink, player);
@@ -2986,8 +2985,7 @@ mod i19 {
 
     /// Silly Silas's rotation (R14) from the active seat.
     fn rotate(state: &mut GameState, direction: RotationDirection, radiant: bool) -> Vec<GameEvent> {
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(state);
         let perspective = state.active;
         {
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
@@ -3637,8 +3635,7 @@ mod i19 {
 
     /// `effect` applied as p1's and settled as a card's (§10.3): its events.
     fn settled(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(state);
         {
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             {
@@ -4270,8 +4267,7 @@ mod i21 {
 
     /// `effect` applied as p1's, cardless, and settled as a card's (§10.3).
     fn settled(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(state);
         {
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             {
@@ -6249,8 +6245,7 @@ mod i22 {
 
     /// Effects applied as p1's and resolved as a Cry's list: its events.
     fn run(state: &mut GameState, effects: Vec<Effect>) -> Vec<GameEvent> {
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(state);
         {
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             let mut ctx = make_context(
@@ -6667,8 +6662,7 @@ mod i23 {
     /// `effect` applied as `source`'s under its controller (none: p1's, cardless) and settled as a card's
     /// (§10.3).
     fn settled_by(state: &mut GameState, source: Option<&CardInstance>, effect: Effect) -> Vec<GameEvent> {
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(state);
         {
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             {
