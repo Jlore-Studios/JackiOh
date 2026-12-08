@@ -192,11 +192,12 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect([...daily.matchAll(/^ {4}- cron: "(\d+) (\d+) \* \* \*"$/gmu)]).toHaveLength(1);
     // Only a day that is over, with no gather run of it still going, is filed, whole.
     expect(daily).toContain(`{ echo "$today"; awk '$4 != "completed" { print $5 }'`);
-    expect(daily).toMatch(/\bsh training\/file-day\.sh target\/release\/jackioh-server "\$day" /u);
+    // Each database is filed by its own site's build and scripts (#6017).
+    expect(daily).toContain('sh "$RUNNER_TEMP/$site/training/file-day.sh" "$RUNNER_TEMP/$site-server" "$day" ');
     // Pre-R5363000 runs filed into staging as they played (R5335000).
     expect(daily).toContain('git show "$sha:.github/workflows/gather.yml"');
     expect(daily).toContain("grep -q PRODUCTION_STATS_IMPORT_DATABASE_URL");
-    expect(daily).toMatch(/\bsh training\/file-production\.sh target\/release\/jackioh-server "\$id" "\$dir"/u);
+    expect(daily).toContain('sh "$RUNNER_TEMP/production/training/file-production.sh" "$RUNNER_TEMP/production-server" "$id" "$dir"');
     const script = readFileSync(FILING_DAY, "utf8");
     expect(script).toContain("PRODUCTION_STATS_IMPORT_DATABASE_URL:-");
     expect(script).toMatch(/DATABASE_URL=\$3 "\$server" stats-import --totals-only --batch-name "gather-day:\$day:\$patch" "\$1"/u);
@@ -291,8 +292,8 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     };
     expect(alert("")).toEqual(["issue list", "issue create", "Gather: a day of gather games was not filed", "label human"]);
     expect(alert("42")).toEqual(["issue list", "issue comment"]);
-    // A schema behind main is named as the cause.
-    expect(readFileSync(join(dir, "body"), "utf8")).toMatch(/schema is behind `main`/u);
+    // A schema behind its own site's branch is named as the cause (#6017).
+    expect(readFileSync(join(dir, "body"), "utf8")).toMatch(/schema is behind its own site's branch/u);
   });
 
   it("R5664000 file-staging.sh files a run's files into staging alone, a file at a time and claimed by their contents", () => {
@@ -339,7 +340,7 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(gather).not.toMatch(/^ {2}issues: write$/mu);
     expect(daily).not.toMatch(/^ {2}issues: write$/mu);
     // Run 161's files go into staging alone, a file at a time.
-    expect(daily).toMatch(/\bsh training\/file-staging\.sh target\/release\/jackioh-server "\$RUNNER_TEMP\/staging-run"/u);
+    expect(daily).toContain('sh "$RUNNER_TEMP/staging/training/file-staging.sh" "$RUNNER_TEMP/staging-server" "$RUNNER_TEMP/staging-run"');
   });
 
   it("R5363000 amends R5274000: a file's size no longer sets how many times the totals are rewritten", () => {
