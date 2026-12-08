@@ -7983,15 +7983,8 @@
       "verdict_rounds": 1
     },
     "5917": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47992619280",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-8",
-        "since": "2026-12-08T05:22:15Z",
-        "until": "2026-12-08T05:52:15Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -8003,10 +7996,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5917; grep -n \\\"three\\\\|Three\\\" spec/rulings/R1882008.md; echo ---; cat spec/rulings/R3135001.md; echo ---; sed -n 187p spec/08-catalog/8.10-stinkysc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5917; cat spec/rulings/R1882008.md | cut -c1-400; sed -n 187p spec/08-catalog/8.10-stinkyscape.md | grep -o \\\"three until issue #5700, four[^)]*)\\\"; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5917; grep -n \\\"R1882008\\\" spec/rulings/R1242.md spec/rulings/R1243.md spec/rulings/R2521000.md spec/rulings/R4285005.md | cut -c1-300; grep -rn \\\"th\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5917/.bot-plan.md\", \"content\": \"Plan drafted: three spec text edits (8.10 row 151 entry 7, R1882008, R3135001). No ruling added, no pending file.\\n\"}\n- said: ## Goal Make the spec say two fused Starship Pieces for S #151 (Call to Chaos, Scape Edition) everywhere it gives the current count, matching `CHAOS_SCAPE_FUSED_PIECES` = 2 in `crates/engine/src/config.rs:1123`. There are three requirements: - Row 151's mechanics entry (7) says two, with \"three unt\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-08T05:13:47Z",
       "owner_why": "it plans it",
@@ -8019,9 +8011,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-07T23:59:02Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47992619280",
+      "run_id": "pending:94e8c192-1796707535",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T05:13:47Z",
+      "started_at": "2026-12-08T05:26:04Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -9208,9 +9200,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T05:25:22Z",
+    "at": "2026-12-08T05:26:04Z",
     "url": "",
-    "what": "review #5950 on claude-3"
+    "what": "build #5917 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-08T05:11:20Z",
