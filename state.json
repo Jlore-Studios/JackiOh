@@ -10209,13 +10209,24 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-2",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-2",
+            "run": "48089737540",
+            "tier": "medium"
+          }
+        ],
         "sha": "cd1f629bc523d338d69a284bd57edb58a61b1d81",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       },
       "waiting_comment": 7511633620
     },
