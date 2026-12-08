@@ -47,8 +47,9 @@ package events
 // A build GitHub never started (it dropped the `merge_group` event: #5789's on 2026-12-07, whose
 // ref stood with no CI run while the queue held it and everything behind it) has no run for the
 // look to read: it would end the walk down the queue at it, and there may be no red or stuck build
-// to start the walk at all (the builds behind it pass). So the look reads the queue's order at
-// every tick, and a pull request with no current build whose `gh-readonly-queue` ref (the head
+// to start the walk at all (the builds behind it pass). So at every tick the look reads the
+// queue's refs (`gh.QueueRefs`, free while unchanged), and the queue's order only when one has no
+// run among CI's newest; and a pull request with no current build whose `gh-readonly-queue` ref (the head
 // commit the queue made for its build, which it makes only for the entries it builds) has stood
 // `EvacUnbuiltAfter`, with no `merge_group` run of that commit at all, goes out and back in the
 // same way (`unbuilt`).
@@ -161,9 +162,16 @@ func EvacQueue(ctx *hctx.Context) []string {
 		look = look || len(b.red) > 0 || b.stuck(now)
 		builds = append(builds, b)
 	}
-	// A build GitHub never started has no run to make `look` true, and the builds behind it pass:
-	// the queue's order is read every tick, and with nothing red or stuck the walk goes on only
-	// for a ref old enough to be one.
+	// A build GitHub never started has no run to make `look` true, and the builds behind it pass.
+	// With nothing red or stuck, the queue's order (a GraphQL query) is read only when a queue ref
+	// (a conditional request, free while the refs are unchanged) has no run here, and the walk goes
+	// on only for a ref old enough to be one: an idle queue, or one whose builds all run, costs
+	// nothing.
+	if !look && !slices.ContainsFunc(ctx.GH.QueueRefs(ctx.Cfg.DefaultBranch), func(head string) bool {
+		return !slices.ContainsFunc(builds, func(b *groupBuild) bool { return pyjson.Equal(b.run.Get("head_sha"), head) })
+	}) {
+		return nil
+	}
 	entries := ctx.GH.QueueOrder(ctx.Cfg.DefaultBranch)
 	if !look && !slices.ContainsFunc(entries, func(e gh.QueueEntry) bool { return unbuiltAfter(e, now) }) {
 		return nil

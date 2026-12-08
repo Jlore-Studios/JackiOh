@@ -739,6 +739,17 @@ func (o *Own) QueueOrder(branch string) []gh.QueueEntry {
 	return out
 }
 
+// QueueRefs is the heads of the queued pull requests' refs (`MergeQueueRefs`), in the queue's order.
+func (o *Own) QueueRefs(branch string) []string {
+	out := []string{}
+	for _, entry := range o.QueueOrder(branch) {
+		if entry.Head != "" {
+			out = append(out, entry.Head)
+		}
+	}
+	return out
+}
+
 func (o *Own) MarkReady(nodeID string) { o.self().pullByNode(nodeID).Set("draft", false) }
 
 func (o *Own) MarkDraft(nodeID string) { o.self().pullByNode(nodeID).Set("draft", true) }
