@@ -35,11 +35,20 @@ import {
 } from "./constants.ts";
 import { frac } from "./build.ts";
 import { planFx } from "./cues.ts";
-import type { FxAnchor, FxBurstCue, FxCue, FxPlanEnv, FxProjectileCue, FxRingCue, FxShakeCue, FxShieldCue, FxShipCue, FxShotCue } from "./types.ts";
+import type {
+  FxBurstCue,
+  FxCue,
+  FxPlanEnv,
+  FxProjectileCue,
+  FxRingCue,
+  FxShakeCue,
+  FxShieldCue,
+  FxShipCue,
+  FxShotCue,
+} from "./types.ts";
+import { tid } from "../test/fxPlan.ts";
 
 const { shield: SHIELD, propagation: HANGAR, meltdown: MELTDOWN } = SHIP_LAYER_IDS;
-
-const tid = (value: string, at?: { x: number; y: number }): FxAnchor => (at === undefined ? { kind: "testid", testid: value } : { kind: "testid", testid: value, at });
 
 const activations = [
   { ability: "interceptor", label: "Activate 2", usesLeft: 2, usable: true },

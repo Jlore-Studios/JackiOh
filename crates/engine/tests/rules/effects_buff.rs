@@ -78,13 +78,7 @@ fn as_player(player: PlayerId) -> HookOptions {
 }
 
 fn granted_kinds(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::KeywordGranted { keyword, .. } => Some(keyword.kind().as_str().to_string()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::KeywordGranted { keyword, .. } => keyword.kind().as_str().to_string())
 }
 
 fn buffed_json(events: &[GameEvent]) -> Value {
@@ -281,14 +275,10 @@ mod buff_s10_4_layer_4_m3_t1 {
             as_player(PlayerId::P1),
         );
 
-        let buffed_ids: Vec<String> = b
-            .events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Buffed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let buffed_ids: Vec<String> = collect_events!(
+            b.events,
+            GameEvent::Buffed { instance_id, .. } => instance_id.clone(),
+        );
         assert_eq!(buffed_ids, vec![first.id.clone(), third.id.clone()]);
         assert_eq!(view(&state, &first.id).attack, 4);
         assert_eq!(view(&state, &third.id).attack, 4);
