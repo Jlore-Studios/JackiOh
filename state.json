@@ -11111,13 +11111,13 @@
       "feedback_since": "2026-12-08T15:34:06Z",
       "forced": false,
       "handoff": {
-        "at": "2026-12-08T14:36:34Z",
+        "at": "2026-12-08T16:21:41Z",
         "family": "claude",
         "kind": "work",
         "notes": "",
-        "provider": "claude-1",
-        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
-        "trail": "- Bash: {\"command\": \"git status --short | head; git log --oneline -3; (timeout 590 pnpm --dir apps/web test src/patches/github.test.ts src/patches/PatchNotes.test.tsx 2>&1 | tail -25)\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"ci_local\": \"passed\", \"title\": \"Patch: SPEC \u00a79.9 states the quality gates' win rule as settled and drops the retired promotion gate and positions command\"} --> The two failing web tests pass locally on this branch, with `main` merged in, so I changed nothing. The harnes\u2026"
+        "provider": "claude-7",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -60; git status --short | head; git log --oneline -3; sed -n 285,312p apps/web/src/patches/github.test.ts\"}\n- Bash: {\"command\": \"sed -n 295,310p apps/web/src/patches/github.test.ts | head -0; sed -n 312,330p apps/web/src/patches/github.test.ts; git fetch origin main 2>&1 | tail -1; git log --oneline origin/main -3\u2026\n- Bash: {\"command\": \"cd apps/web; sed -n 255,285p src/patches/github.test.ts; sed -n 495,512p src/patches/PatchNotes.test.tsx; grep -rn \\\"v0.8.0\\\" --include=*.json -l . 2>/dev/null | grep -v node_modules | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5972; grep -n \\\"v0.8.0\\\" crates/cards/patches/patches.json | head; git log --oneline -3 -- crates/cards/patches/patches.json; git log --oneline origi\u2026\n- Bash: {\"command\": \"cd apps/web/src/patches; grep -n \\\"v0.8.0\\\\|0\\\\.8\\\" releases.ts | head; grep -n \\\"RELEASES\\\" releases.ts | head -5; git log --oneline -3 -- releases.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5972/apps/web/src/patches; sed -n 120,145p releases.ts | cut -c1-200; sed -n 270,320p releases.ts | cut -c1-200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5972; git log --format='%h %ci %s' -S'id: \\\"stinkyscapeplusplus\\\"' -- apps/web/src/patches/releases.ts | head; git log --format='%h %ci %s' -3 -- cra\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5972; (timeout 590 pnpm --dir apps/web test src/patches/github.test.ts src/patches/PatchNotes.test.tsx 2>&1 | tail -12)\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"ci_local\": \"passed\", \"title\": \"Patch: SPEC \u00a79.9 states the quality gates' win rule as settled and drops the retired promotion gate and positions command\"} --> The two web tests that failed in CI pass locally on this head, so I changed nothing. They are `src/patches/git\u2026"
       },
       "interruptions": 0,
       "issue": 5970,
