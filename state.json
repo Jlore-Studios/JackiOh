@@ -9512,6 +9512,8 @@
       }
     },
     "5955": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T04:51:30Z",
@@ -9525,8 +9527,13 @@
         "trail": "- Bash: {\"command\": \"head -c 1500 .bot-notes.md; echo ----; sed -n 1,6p e2e/README.md; echo ----; sed -n 76,82p e2e/README.md; echo ----; sed -n 230,255p e2e/README.md; ls e2e/cypress/e2e | wc -l\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5914/e2e/cypress/e2e && sed -n 1,20p 56-board-notices-overlay.cy.ts; echo ----; sed -n 1,14p 59-assault.cy.ts; echo ----; sed -n 1,14p 99-online-smok\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5914/e2e && sed -n 55,85p cypress.config.ts; grep -n \\\"exposed(\\\\|onlineReset\\\" cypress/e2e/99-online-smoke.cy.ts | head -20; sed -n 36,40p README.md\u2026\n- said: Now the edits.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='README.md'\\ns=open(p).read()\\nlines=s.split('\\\\n')\\nassert lines[0].startswith('# `e2e/` \\u2014 the fifty-six')\\nintro=\\\"The end-to-end specs are the files of `cypr\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\n\\\\nBuilt per plan; only e2e/README.md changed; greps pass. Nothing left.\\\\n' >> .bot-notes.md\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: e2e/README.md names every spec in the tree and drops its stale spec counts\"} --> `e2e/README.md` now names every spec file in the tree and states no count of spec files. Only that file changed. This is docs only, so none of the harness's cargo or web ch\u2026"
       },
       "issue": 5914,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-08T05:52:16Z",
+      "run_id": "pending:4a029243-1796709902",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -9545,6 +9552,9 @@
         "provider": "claude-4",
         "run": "47989745759"
       },
+      "started_at": "2026-12-08T06:05:35Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -9558,9 +9568,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T06:04:45Z",
+    "at": "2026-12-08T06:05:35Z",
     "url": "",
-    "what": "review #5953 on muse-1"
+    "what": "review #5955 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-08T05:49:00Z",
