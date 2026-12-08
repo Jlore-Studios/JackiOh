@@ -8690,10 +8690,10 @@
       "audit_tier": "",
       "ci_early": true,
       "ci_fixed_head": "d8587a8568d04e94a738e046f1413d506e91c332",
-      "ci_fixes": 1,
-      "ci_on_head": true,
-      "ci_run_id": 47971446441,
-      "ci_sha": "d4191ead15ba012dacd14ff53e1d579568435eed",
+      "ci_fixes": 2,
+      "ci_on_head": false,
+      "ci_run_id": 48040228306,
+      "ci_sha": "d8587a8568d04e94a738e046f1413d506e91c332",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -8713,14 +8713,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 5911,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
-      "queued_at": "2026-12-08T07:27:39Z",
+      "queued_at": "2026-12-08T10:54:54Z",
       "requested_by": "jgoetzmann-bot",
       "requeued": {
         "d8587a8568d04e94a738e046f1413d506e91c332": "4d4783db2920655c0cdc4f99f229fcd0d7101dd1"
@@ -8746,7 +8746,7 @@
         "provider": "claude-3",
         "run": "48001399165"
       },
-      "source": "",
+      "source": "ci",
       "started_at": "2026-12-08T07:28:44Z",
       "stop_requested": false,
       "taken_asks": [],
