@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { GIS_SCRIPT_URL } from "../auth/googleIdentity.ts";
 import { ROBLOX_AVATAR_IMAGE_HOST } from "./auth.ts";
-import { CONNECT_SRC_PLACEHOLDER, GOOGLE_IDENTITY_SOURCE, connectSources } from "../../static-pages.ts";
+import { CONNECT_SRC_PLACEHOLDER, GOOGLE_IDENTITY_SOURCE, VERSION_FILE, connectSources } from "../../static-pages.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "../../../..");
@@ -85,6 +85,12 @@ function blocks(): HeaderBlock[] {
 
 const IMMUTABLE: Header[] = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
 
+/** #6059: a day without asking, then a week of the kept copy while the new one is fetched. */
+const A_DAY: Header[] = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+
+/** The files a browser must ask for every time: the service worker, the manifest and the build's version. */
+const MUST_BE_FRESH = ["sw.js", "manifest.webmanifest", VERSION_FILE];
+
 /**
  * The CSP, exactly: `wasm-unsafe-eval` for WebAssembly (SURFACE.md §10.3); Google's button (R2983000)
  * needs its script, styles, frames and requests; Roblox headshots (R3507000) one image host.
@@ -100,8 +106,16 @@ function csp(): string {
 }
 
 describe("public/_headers", () => {
-  it("has five blocks: every path, the fonts, the bundle, the audio and the build's version", () => {
-    expect(blocks().map((block) => block.path)).toEqual(["/*", "/fonts/*", "/assets/*", "/audio/*", "/version.json"]);
+  it("has seven blocks: every path, the fonts, the bundle, the audio, the brand marks, the cursors and the build's version", () => {
+    expect(blocks().map((block) => block.path)).toEqual([
+      "/*",
+      "/fonts/*",
+      "/assets/*",
+      "/audio/*",
+      "/brand/*",
+      "/cursors/*",
+      "/version.json",
+    ]);
   });
 
   it("sends the security headers on every path, with an enforced CSP", () => {
@@ -209,6 +223,22 @@ describe("public/_headers", () => {
 
   it("lets a browser keep voice lines and music a year (#4393): every audio fetch carries its manifest's hash (?v=)", () => {
     expect(blocks().find((block) => block.path === "/audio/*")?.headers).toEqual(IMMUTABLE);
+  });
+
+  it("lets a browser keep the brand marks and the cursors a day (#6059), and neither folder holds a file that must be fresh", () => {
+    for (const folder of ["brand", "cursors"]) {
+      expect(blocks().find((block) => block.path === `/${folder}/*`)?.headers, folder).toEqual(A_DAY);
+      const files = readdirSync(join(PUBLIC, folder), { recursive: true, encoding: "utf8" });
+      expect(files.length, folder).toBeGreaterThan(0);
+      for (const file of files) {
+        const name = file.split(/[\\/]/u).at(-1) ?? file;
+        expect(MUST_BE_FRESH, `${folder}/${file}`).not.toContain(name);
+      }
+    }
+    // The names are real: public/ holds the first two, and the build writes the version beside 404.html.
+    for (const file of MUST_BE_FRESH.filter((name) => name !== VERSION_FILE)) {
+      expect(existsSync(join(PUBLIC, file)), file).toBe(true);
+    }
   });
 
   it("R4605000 sends /version.json with no-cache so a stale tab sees the next build", () => {
