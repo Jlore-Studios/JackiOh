@@ -11242,7 +11242,7 @@
       "started_at": "2026-12-08T12:36:05Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "5977": {
       "action": "review",
