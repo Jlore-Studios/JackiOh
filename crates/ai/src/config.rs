@@ -83,6 +83,14 @@ pub const AI_WRAP_UP_SHARE: f64 = 0.6;
 /// evaluate.rs `evaluate_priced`; no position comes near it). Not an `AiSearch` field: that derives `Eq`.
 pub const AI_WON_SCORE_SHARE: f64 = 0.5;
 
+/// The largest part of the nodes left after the lethal solver that `decide` keeps back from the beam
+/// for the finalists' replies and their scores on the other determinizations: `remaining /
+/// AI_FINALIST_RESERVE_DIVISOR`, an integer division so that the arithmetic is exact at a "no limit"
+/// budget (R4802000). The reserve is the finalists' own need, capped by this. It binds only on a
+/// scaled-down budget (R2575000): at `AI_BUDGET` the finalists need 240 of 1,200 nodes. A plain const,
+/// not an `AiSearch` field, since that struct derives `Eq`; no strength screen has tuned it.
+pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
+
 /// R2102000: the stream the practice AI's lethal hint (`lethal::lethal_hint`, SPEC §9.9) draws
 /// its worlds from, its own: never the match's, nor the AI's, so asking it moves no other stream.
 pub const LETHAL_HINT_SEED: &str = "ai:lethal-hint";
