@@ -12,16 +12,23 @@
 # The result goes up from `patches/spec-fold-<short sha>` (never a `bot/` branch, which
 # bot-commands.yml treats as the night bot's) with BOT_GITHUB_TOKEN, because
 # a pull request opened with GITHUB_TOKEN starts no workflow, so the checks branch protection requires
-# would never report. Only that step holds the bot's token: the checkout takes the run's own and keeps
-# it nowhere, so a refused token (expired or revoked) costs the pull request alone. On 2026-12-02 the
-# checkout held it, and its 401 stopped the run before the fold (#5671). The fold then goes up on its
-# branch with the run's own token, for a person to open its pull request. A run closes every fold
-# still open: it starts from a newer main, whose spec/pending/ still holds their paragraphs. A failed
-# run opens one issue (or comments on the one open) instead of failing quietly every day: for the
+# would never report. Only that step and the token's check (which only reads) hold the bot's
+# token: the checkout takes the run's own and keeps it nowhere, so a refused token (expired or
+# revoked) costs the pull request alone. On 2026-12-02 the checkout held it, and its 401 stopped
+# the run before the fold (#5671). The fold then goes up on its branch with the run's own token,
+# for a person to open its pull request. A run closes every fold still open: it starts from a
+# newer main, whose spec/pending/ still holds their paragraphs. A failed run opens one issue (or
+# comments on the one open) instead of failing quietly every day: for the
 # night bot when the fold itself failed, for people (`human`) when anything else did, since the bot
 # can neither read a run's log nor rotate a token (#5671, whose one sentence for every failure sent
 # two bot runs after a tree that was fine). Daily at 09:37 UTC, and on demand:
 # `gh workflow run spec-fold.yml`.
+#
+# It is also BOT_GITHUB_TOKEN's daily check (#6012): `.github/actions/bot-token` with `daily`, before
+# the fold, whether or not there is one to open. A refused token, an unset secret or one that expires
+# within 14 days opens the one issue for people titled for it; a refusal does not stop the fold, which
+# goes up on its branch as above, and this workflow's own report stays quiet about it, but the run
+# ends red.
 name: spec fold
 
 on:
@@ -51,6 +58,13 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        continue-on-error: true
+        uses: ./.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          daily: "true"
       - uses: ./.github/actions/setup
         with:
           node: "false"
@@ -122,7 +136,7 @@ jobs:
       # fixes on a branch; anything else (the checkout, the setup, the bot's token, the push, the pull
       # request) is a person's, since the bot can neither read this run's log nor rotate a token.
       - name: report a failed fold
-        if: failure()
+        if: failure() && steps.token.outputs.refused != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -162,3 +176,10 @@ jobs:
           else
             gh issue create --repo "$REPO" --title "$title" --body "$body" --label "$who" --label "difficulty:medium" --label "priority:high"
           fi
+
+      # The check above went on past a refusal so the fold could go up; the run still ends red.
+      - name: a refused BOT_GITHUB_TOKEN fails the run
+        if: always() && steps.token.outputs.refused == 'true'
+        run: |
+          echo "::error::BOT_GITHUB_TOKEN was refused: the issue titled for it says what a person does (docs/repository-secrets.md)."
+          exit 1

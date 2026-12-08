@@ -143,7 +143,20 @@ jobs:
     timeout-minutes: 5
     outputs:
       promoted: ${{ steps.promote.outputs.promoted }}
+      refused: ${{ steps.token.outputs.refused }}
     steps:
+      # BOT_GITHUB_TOKEN's check (.github/actions/bot-token) from its own files, checked out with
+      # the run's token and kept nowhere; the checkout after it empties the workspace first.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/bot-token
+          path: .bot-token
+          persist-credentials: false
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        uses: ./.bot-token/.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
       # The script pushes with the checkout's credentials. Moving production past a change to
       # .github/workflows is refused to the Actions token, so the bot's token (it has the `workflow`
       # scope) does the moving: here, and as PROMOTE_TOKEN below. The script's header says more.
@@ -180,6 +193,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # BOT_GITHUB_TOKEN's check (.github/actions/bot-token) from its own files, checked out with
+      # the run's token and kept nowhere; the checkout after it empties the workspace first.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/bot-token
+          path: .bot-token
+          persist-credentials: false
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        uses: ./.bot-token/.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -441,13 +466,14 @@ jobs:
   # item (bot/go/internal/queue `GateTitles`). Squishy takes only what a person hands it (#3676).
   # One issue, PROMOTION_TITLE, opened or commented on; a deploy that passes closes it. A command or a
   # manual run that fails is the asker's to read, and is not reported. It never checks out or runs code.
+  # Nor is a refused BOT_GITHUB_TOKEN: its check opened the issue titled for it, for people (#6012).
   report:
     name: report
     needs: [promote, deploy]
     if: >-
       !cancelled() && (needs.deploy.result == 'success' || needs.deploy.result == 'failure'
         || (needs.promote.result == 'failure' && github.event_name == 'workflow_run'
-          && github.event.workflow_run.name == 'super'))
+          && github.event.workflow_run.name == 'super' && needs.promote.outputs.refused != 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -239,6 +239,13 @@ jobs:
         if: steps.halt.outputs.halted != 'true'
         uses: ./.github/actions/harness
 
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        if: steps.halt.outputs.halted != 'true'
+        uses: ./.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+
       - name: Plan
         id: plan
         if: steps.halt.outputs.halted != 'true'
@@ -525,6 +532,12 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/harness
+
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        uses: ./.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
 
       - name: Fetch the plan
         uses: actions/download-artifact@v4

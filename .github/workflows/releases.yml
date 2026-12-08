@@ -61,9 +61,11 @@ concurrency:
   group: releases
   cancel-in-progress: false
 
-# The checkout's; the releases are written with the bot's token.
+# The checkout's; the releases are written with the bot's token. A refused one's issue
+# (.github/actions/bot-token).
 permissions:
   contents: read
+  issues: write
 
 jobs:
   publish:
@@ -72,6 +74,8 @@ jobs:
     # The WASM build takes about four minutes on a warm Rust cache (ci.yml's `web (wasm module)`) and
     # longer on this job's first, cold one; the releases after it, about three seconds each.
     timeout-minutes: 30
+    outputs:
+      refused: ${{ steps.token.outputs.refused }}
     env:
       # The install covers the whole workspace, e2e/ included; no browser is needed here.
       CYPRESS_INSTALL_BINARY: "0"
@@ -80,6 +84,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        uses: ./.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
       # Both halves: the Rust's for the WASM module the script loads.
       - uses: ./.github/actions/setup
 
@@ -151,7 +160,8 @@ jobs:
   report:
     name: report
     needs: publish
-    if: ${{ !cancelled() && (needs.publish.result == 'failure' || needs.publish.result == 'success') }}
+    # A refused BOT_GITHUB_TOKEN is not reported here: its check opened the issue titled for it (#6012).
+    if: ${{ !cancelled() && needs.publish.outputs.refused != 'true' && (needs.publish.result == 'failure' || needs.publish.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
