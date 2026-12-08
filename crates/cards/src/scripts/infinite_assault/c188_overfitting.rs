@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #188 Overfitting (R4577000, R4592000).
+//! SPEC §8.13 IA #188 Overfitting (R4577000, R4592000, R4985000).
 
 use jackioh_engine::effects::{
     ForEachCardArgs, SummonCopyArgs, buff, for_each_card, set_radiant, summon_copy,

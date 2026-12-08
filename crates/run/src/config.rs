@@ -222,8 +222,8 @@ pub const RUN_TIERS: [Handicap; RUN_ACTS * (RUN_ACT_TIERS + 1)] = [
 /// (R4159000): with one card fewer, the hand evaluation alone cost that player 7 HP over the band's
 /// six fights, against tier 1's 13.
 pub const RUN_ELITE_TIERS: [(usize, Handicap); RUN_ACTS * RUN_ACT_TIERS] = [
-    (1, tier_row(3, 0, 0, DRAW_EVERY_TURN, 18)),
-    (2, tier_row(3, 0, 0, DRAW_EVERY_TURN, 18)),
+    (1, tier_row(3, 0, 0, DRAW_EVERY_TURN, 19)),
+    (2, tier_row(3, 0, 0, DRAW_EVERY_TURN, 19)),
     (3, tier_row(3, 0, 0, DRAW_EVERY_TURN, 20)),
     (4, tier_row(4, 0, 0, DRAW_EVERY_TURN, 22)),
     (6, tier_row(4, 0, 0, DRAW_EVERY_TURN, 24)),
@@ -365,8 +365,9 @@ pub const ASSAULT_BASE_HANDICAP: Handicap = AI_DIFFICULTY.easy;
 pub const ASSAULT_HERO_HEALTH: (i32, i32) = (20, 1);
 /// IA2: a Commander level's hero health, `(base, per level)`; a strawman. 5 a level since issue #4783,
 /// whose card balance let level 20 be won 2 of 6 in the band (R4583000), from 2 (3 held it at 2 of 6);
-/// 40 at base since the release (R4597002), from 30, with `ASSAULT_COMMANDER_UPGRADES`.
-pub const ASSAULT_COMMANDER_HEALTH: (i32, i32) = (40, 5);
+/// 40 at base since the release (R4597002), from 30, with `ASSAULT_COMMANDER_UPGRADES`; 6 a level since
+/// issue #5156 (R5156001), whose AI won level 20 on 2 of the band's 8 days at 5.
+pub const ASSAULT_COMMANDER_HEALTH: (i32, i32) = (40, 6);
 /// IA2: the upgrades a Commander level takes after its card step; a strawman. 2 since the release
 /// (issue #4597, R4597002), whose real Commanders fell at level 5 more easily than level 4's deck.
 pub const ASSAULT_COMMANDER_UPGRADES: usize = 2;

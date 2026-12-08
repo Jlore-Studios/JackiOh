@@ -1,0 +1,5 @@
+{
+  "set": {
+    "meditative-069": {"id":"meditative-069","index":"69","name":"The Maestro","set":"Meditative","type":"Unit","tags":["Human","Plague"],"rarity":"Rare","token":false,"cost":4,"params":[{"key":"counters","base":1,"radiant":1,"better":"up","step":1,"min":1},{"key":"price","base":4,"radiant":4,"better":"down","step":1,"min":1},{"key":"exiles","base":1,"radiant":2,"better":"up","step":1,"min":1}],"loc":55,"base":{"attack":4,"health":4,"keywords":[],"text":"Each mana you spend places {counters|Plague Counter|Plague Counters} on this.\nActivate: Spend ({price}) Plague Counters: Exile {exiles|random card|random cards} each from their field, hand, deck and graveyard."},"radiant":{"attack":8,"health":8,"keywords":[],"text":"Each mana you spend places {counters|Plague Counter|Plague Counters} on this.\nActivate: Spend ({price}) Plague Counters: Exile {exiles|random card|random cards} each from their field, hand, deck and graveyard."}}
+  }
+}

@@ -289,15 +289,13 @@ function useSlowLoading(account: Account): boolean {
   const loading = account.kind === "loading";
   const [slow, setSlow] = useState(false);
   useEffect(() => {
-    if (!loading) {
-      setSlow(false);
-      return;
-    }
+    if (!loading) return;
     const timer = window.setTimeout(() => {
       setSlow(true);
     }, GATE_SLOW_NOTICE_SECONDS * 1000);
     return () => {
       window.clearTimeout(timer);
+      setSlow(false);
     };
   }, [loading]);
   return loading && slow;
@@ -614,22 +612,13 @@ export default function LandingRoute({ random = Math.random, economyLive = ECONO
   // The cards' faces are worked out by the module (jackioh-shared), which this engine-free screen need not wait
   // for (#778): the fan is dealt once it is in.
   const engineReady = useEngineReady();
-  const [dealt, setHand] = useState<readonly FanFace[] | null>(() =>
-    // #4511: the deal samples the raw pool, checking only the cards it draws, not every card's faces.
-    !engineReady
-      ? null
-      : readPlayerStats().games >= ROTATION_MIN_GAMES
-        ? dealLandingFan(random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt)
-        : dealLandingFan(random, corePool(), favoringFullArt(EVEN, fullArt), fullArt),
-  );
-  useEffect(() => {
-    if (dealt !== null || !engineReady) return;
-    setHand(
-      readPlayerStats().games >= ROTATION_MIN_GAMES
-        ? dealLandingFan(random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt)
-        : dealLandingFan(random, corePool(), favoringFullArt(EVEN, fullArt), fullArt),
-    );
-  }, [dealt, engineReady, fullArt, random]);
+  // #4511: the deal samples the raw pool, checking only the cards it draws, not every card's faces.
+  const deal = (): readonly FanFace[] =>
+    readPlayerStats().games >= ROTATION_MIN_GAMES
+      ? dealLandingFan(random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt)
+      : dealLandingFan(random, corePool(), favoringFullArt(EVEN, fullArt), fullArt);
+  const [dealt, setHand] = useState<readonly FanFace[] | null>(() => (engineReady ? deal() : null));
+  if (dealt === null && engineReady) setHand(deal());
   const hand = dealt ?? NO_FAN;
   const fanDealt = dealt !== null;
   const [open, setOpen] = useState<CardDef | null>(null);

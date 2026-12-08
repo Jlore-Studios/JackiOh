@@ -8,12 +8,11 @@
 
 use std::collections::BTreeSet;
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{plain, stacker};
-use crate::rules::fixtures::harness::{act_result, both, hand_ids, in_hand, new_game, put, slot, spread};
-
-// Fixtures
+use crate::rules::fixtures::harness::{act_result, both, hand_ids, in_hand, new_game, put_at, slot, spread};
 
 fn def(name: &str, type_: &str, index: i32, extra: Value) -> CardDef {
     let mut card = json!({
@@ -201,18 +200,16 @@ fn scripts() -> IndexMap<String, CardScripts> {
     out
 }
 
-// Harness
-
 /// Past the mulligans, p1's main phase, this file's fixtures, 4 mana.
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
-    let keep = hand_ids(&state, PlayerId::P1);
+    let keep = hand_ids(&state, P1);
     state = act_result(
         &state,
         json!({ "type": "mulligan", "keep": keep, "playerId": "p1" }),
     )
     .state;
-    let keep = hand_ids(&state, PlayerId::P2);
+    let keep = hand_ids(&state, P2);
     state = act_result(
         &state,
         json!({ "type": "mulligan", "keep": keep, "playerId": "p2" }),
@@ -315,23 +312,13 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
     #[test]
     fn r90_r13_offers_only_the_top_of_a_stack_pile_and_refuses_a_card_dormant_under_it() {
         let mut state = playing("stack-dormant");
-        let buried = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let mut top = put(
-            &mut state,
-            &stacker.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let buried = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let mut top = put_at(&mut state, &stacker.id, slot(P1, Row::Units, 2));
         // Move the Stack card onto the occupied lane: a pile (§3.2).
         assert!(zones::place_on_field(
             &mut state,
             &mut top,
-            slot(PlayerId::P1, Row::Units, 1),
+            slot(P1, Row::Units, 1),
             PlaceOnFieldOptions { stack: Some(true) },
         ));
         let pile: Vec<String> = state.players.p1.units[0]
@@ -340,30 +327,24 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
             .unwrap_or_default();
         assert_eq!(pile, vec![top.id.clone(), buried.id.clone()]);
 
-        let card = hand_card(&mut state, &unit_hitter().id, PlayerId::P1);
+        let card = hand_card(&mut state, &unit_hitter().id, P1);
         let decl = first_decl(&state, &card);
         // R13: a dormant card is not "on the field" for effects, so never offered.
         assert_eq!(
-            selection_ids(&play_choices::legal_selections_for(
-                &state,
-                PlayerId::P1,
-                &card,
-                &decl
-            )),
+            selection_ids(&play_choices::legal_selections_for(&state, P1, &card, &decl)),
             vec![top.id.clone()]
         );
-        let combos: Vec<Vec<String>> =
-            play_choices::play_choice_combinations(&state, PlayerId::P1, &card, None)
-                .iter()
-                .map(|combo| selection_ids(combo.targets.as_deref().unwrap_or(&[])))
-                .collect();
+        let combos: Vec<Vec<String>> = play_choices::play_choice_combinations(&state, P1, &card, None)
+            .iter()
+            .map(|combo| selection_ids(combo.targets.as_deref().unwrap_or(&[])))
+            .collect();
         assert_eq!(combos, vec![vec![top.id.clone()]]);
 
         // Named anyway, it is refused, not retargeted.
         assert!(refused_with(
             play_choices::why_choices_refused(
                 &state,
-                PlayerId::P1,
+                P1,
                 &card,
                 &play_action(&card.id, Some(&[on_instance(&buried.id)]), None),
             ),
@@ -372,7 +353,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
         assert_eq!(
             refusal(play_choices::why_choices_refused(
                 &state,
-                PlayerId::P1,
+                P1,
                 &card,
                 &play_action(&card.id, Some(&[on_instance(&top.id)]), None),
             )),
@@ -392,18 +373,13 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
     #[test]
     fn r90_refuses_a_hand_pick_that_names_a_card_in_the_opponents_hand_which_the_chooser_cannot_see() {
         let mut state = playing("opponent-hand");
-        let mine = hand_card(&mut state, &candidate().id, PlayerId::P1);
-        let theirs = hand_card(&mut state, &candidate().id, PlayerId::P2);
-        let card = hand_card(&mut state, &hand_picker().id, PlayerId::P1);
+        let mine = hand_card(&mut state, &candidate().id, P1);
+        let theirs = hand_card(&mut state, &candidate().id, P2);
+        let card = hand_card(&mut state, &hand_picker().id, P1);
         let decl = first_decl(&state, &card);
 
         // §9.1: only the chooser's own hand, never the card leaving it.
-        let offered = selection_ids(&play_choices::legal_selections_for(
-            &state,
-            PlayerId::P1,
-            &card,
-            &decl,
-        ));
+        let offered = selection_ids(&play_choices::legal_selections_for(&state, P1, &card, &decl));
         assert!(offered.contains(&mine.id));
         assert!(!offered.contains(&card.id));
         for held in &state.players.p2.hand {
@@ -413,7 +389,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
         assert!(refused_with(
             play_choices::why_choices_refused(
                 &state,
-                PlayerId::P1,
+                P1,
                 &card,
                 &play_action(&card.id, Some(&[on_instance(&theirs.id)]), None),
             ),
@@ -435,42 +411,22 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
     #[test]
     fn r90_refuses_fewer_picks_than_a_declarations_minimum_and_more_than_its_maximum() {
         let mut state = playing("counts");
-        let a = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let b = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
-        let c = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let card = hand_card(&mut state, &one_to_two().id, PlayerId::P1);
+        let a = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let b = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
+        let c = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let card = hand_card(&mut state, &one_to_two().id, P1);
         let decl = first_decl(&state, &card);
         assert_eq!(decl.min, 1);
         assert_eq!(decl.max, 2);
         assert_eq!(
-            selection_ids(&play_choices::legal_selections_for(
-                &state,
-                PlayerId::P1,
-                &card,
-                &decl
-            )),
+            selection_ids(&play_choices::legal_selections_for(&state, P1, &card, &decl)),
             vec![a.id.clone(), b.id.clone(), c.id.clone()]
         );
 
         let play = |targets: &[Selection]| -> Option<String> {
             refusal(play_choices::why_choices_refused(
                 &state,
-                PlayerId::P1,
+                P1,
                 &card,
                 &play_action(&card.id, Some(targets), None),
             ))
@@ -492,7 +448,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
         );
 
         // Exactly what the validator accepts: 3 singles and 3 pairs.
-        let combos = play_choices::play_choice_combinations(&state, PlayerId::P1, &card, None);
+        let combos = play_choices::play_choice_combinations(&state, P1, &card, None);
         let picked: Vec<Vec<String>> = combos
             .iter()
             .map(|combo| selection_ids(combo.targets.as_deref().unwrap_or(&[])))
@@ -513,7 +469,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
             assert_eq!(
                 refusal(play_choices::why_choices_refused(
                     &state,
-                    PlayerId::P1,
+                    P1,
                     &card,
                     &combo_action(&card.id, combo)
                 )),
@@ -526,13 +482,8 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
     #[test]
     fn r90_gives_a_card_that_declared_nothing_nothing_a_target_or_a_mode_it_never_asked_for_is_refused() {
         let mut state = playing("declared-nothing");
-        let victim = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let card = hand_card(&mut state, &declares_nothing().id, PlayerId::P1);
+        let victim = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let card = hand_card(&mut state, &declares_nothing().id, P1);
 
         assert_eq!(
             play_choices::declared_targets(&state, &card),
@@ -543,16 +494,13 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
             Vec::<ModeDecl>::new()
         );
         assert!(is_one_empty_answer(&play_choices::play_choice_combinations(
-            &state,
-            PlayerId::P1,
-            &card,
-            None
+            &state, P1, &card, None
         )));
 
         assert_eq!(
             refusal(play_choices::why_choices_refused(
                 &state,
-                PlayerId::P1,
+                P1,
                 &card,
                 &play_action(&card.id, None, None)
             )),
@@ -561,7 +509,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
         assert!(refused_with(
             play_choices::why_choices_refused(
                 &state,
-                PlayerId::P1,
+                P1,
                 &card,
                 &play_action(&card.id, Some(&[on_instance(&victim.id)]), None),
             ),
@@ -570,7 +518,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
         assert!(refused_with(
             play_choices::why_choices_refused(
                 &state,
-                PlayerId::P1,
+                P1,
                 &card,
                 &play_action(&card.id, None, Some(&["left".to_string()])),
             ),
@@ -590,8 +538,8 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
     fn r81_carries_a_declared_hand_pick_in_targets_and_a_declared_direction_in_modes_in_the_play_action_itself()
      {
         let mut state = playing("choices-travel");
-        let spare = hand_card(&mut state, &candidate().id, PlayerId::P1);
-        let card = hand_card(&mut state, &traveller().id, PlayerId::P1);
+        let spare = hand_card(&mut state, &candidate().id, P1);
+        let card = hand_card(&mut state, &traveller().id, P1);
 
         // Both declarations are the card's, so `legalActions` enumerates them (R81).
         let target_kinds: Vec<PromptKind> = play_choices::declared_targets(&state, &card)
@@ -604,7 +552,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
             .map(|decl| decl.kind)
             .collect();
         assert_eq!(mode_kinds, vec![PromptKind::Direction]);
-        let combos = play_choices::play_choice_combinations(&state, PlayerId::P1, &card, None);
+        let combos = play_choices::play_choice_combinations(&state, P1, &card, None);
         assert!(
             combos
                 .iter()
@@ -619,7 +567,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
             BTreeSet::from(["left".to_string(), "right".to_string()])
         );
 
-        let plays: Vec<ActionBody> = plays_in(&state, PlayerId::P1, &card.id);
+        let plays: Vec<ActionBody> = plays_in(&state, P1, &card.id);
         assert!(!plays.is_empty());
         for play in &plays {
             let ActionBody::Play {
@@ -634,12 +582,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
             assert!(modes.is_some());
             let action: PlayAction = json_as(json!(play));
             assert_eq!(
-                refusal(play_choices::why_choices_refused(
-                    &state,
-                    PlayerId::P1,
-                    &card,
-                    &action
-                )),
+                refusal(play_choices::why_choices_refused(&state, P1, &card, &action)),
                 None
             );
         }
@@ -657,7 +600,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
         );
         assert_eq!(played.error, None);
         // The script saw both answers; resolution never paused (R81).
-        let resolved = top_of(&played.state, PlayerId::P1, 0);
+        let resolved = top_of(&played.state, P1, 0);
         assert_eq!(
             resolved
                 .as_ref()
@@ -676,7 +619,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
     #[test]
     fn r81_opens_a_pending_choice_for_a_choice_made_during_resolution_not_a_play_choice() {
         let mut state = playing("resolution-choice");
-        let card = hand_card(&mut state, &discoverer().id, PlayerId::P1);
+        let card = hand_card(&mut state, &discoverer().id, P1);
 
         // It declares nothing, so nothing travels in the play …
         assert_eq!(
@@ -688,10 +631,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
             Vec::<ModeDecl>::new()
         );
         assert!(is_one_empty_answer(&play_choices::play_choice_combinations(
-            &state,
-            PlayerId::P1,
-            &card,
-            None
+            &state, P1, &card, None
         )));
 
         // … and its Discover, made while resolving, is §10.1's one open prompt.
@@ -702,7 +642,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
         assert_eq!(played.error, None);
         let pending = played.state.pending.clone().expect("a prompt is open");
         assert_eq!(pending.kind, PromptKind::Discover);
-        assert_eq!(pending.player_id, PlayerId::P1);
+        assert_eq!(pending.player_id, P1);
         assert_eq!(pending.options.len(), 3);
         assert!(played.events.iter().any(|event| {
             serde_json::to_value(event).expect("an event serializes")["type"] == "promptOpened"
@@ -710,12 +650,7 @@ mod r81_r90_the_refusals_a_plays_choices_go_through_s10_5_step_1 {
         // No `play` action could have answered it up front.
         let key = only(pending.options.clone()).key;
         assert!(refused_with(
-            play_choices::why_choices_refused(
-                &state,
-                PlayerId::P1,
-                &card,
-                &play_action(&card.id, None, Some(&[key]))
-            ),
+            play_choices::why_choices_refused(&state, P1, &card, &play_action(&card.id, None, Some(&[key]))),
             "takes no mode choices",
         ));
     }
@@ -725,30 +660,25 @@ mod r703_a_pick_the_play_needs {
     use super::*;
 
     fn offers(state: &GameState, card: &CardInstance) -> bool {
-        !plays_in(state, PlayerId::P1, &card.id).is_empty()
+        !plays_in(state, P1, &card.id).is_empty()
     }
 
     #[test]
     fn r703_r90_a_needed_pick_the_board_cannot_satisfy_is_neither_offered_nor_accepted_where_the_plain_pick_plays_and_fizzles()
      {
         let mut state = playing("r657-empty");
-        assert!(zones::active_units_of(&state, PlayerId::P1).is_empty());
-        assert!(zones::active_units_of(&state, PlayerId::P2).is_empty());
-        let needed = hand_card(&mut state, &needed_pick().id, PlayerId::P1);
-        let plain_pick = hand_card(&mut state, &one_to_two().id, PlayerId::P1);
+        assert!(zones::active_units_of(&state, P1).is_empty());
+        assert!(zones::active_units_of(&state, P2).is_empty());
+        let needed = hand_card(&mut state, &needed_pick().id, P1);
+        let plain_pick = hand_card(&mut state, &one_to_two().id, P1);
 
         // R90: the plain declaration is offered on an empty board, and fizzles.
         assert!(offers(&state, &plain_pick));
         // R703: the needed one is not offered; named anyway, refused, the state untouched.
-        assert!(play_choices::play_choice_combinations(&state, PlayerId::P1, &needed, None).is_empty());
+        assert!(play_choices::play_choice_combinations(&state, P1, &needed, None).is_empty());
         assert!(!offers(&state, &needed));
         assert!(refused_with(
-            play_choices::why_choices_refused(
-                &state,
-                PlayerId::P1,
-                &needed,
-                &play_action(&needed.id, None, None)
-            ),
+            play_choices::why_choices_refused(&state, P1, &needed, &play_action(&needed.id, None, None)),
             "cannot be played without 1 legal target",
         ));
         let refused = act_result(
@@ -763,32 +693,23 @@ mod r703_a_pick_the_play_needs {
         assert_eq!(refused.state, state);
 
         // A unit on either side satisfies it: offered per unit, and it plays.
-        let foe = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let combos: Vec<Vec<String>> =
-            play_choices::play_choice_combinations(&state, PlayerId::P1, &needed, None)
-                .iter()
-                .map(|combo| selection_ids(combo.targets.as_deref().unwrap_or(&[])))
-                .collect();
+        let foe = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let combos: Vec<Vec<String>> = play_choices::play_choice_combinations(&state, P1, &needed, None)
+            .iter()
+            .map(|combo| selection_ids(combo.targets.as_deref().unwrap_or(&[])))
+            .collect();
         assert_eq!(combos, vec![vec![foe.id.clone()]]);
         assert!(offers(&state, &needed));
         let played = act_result(&state, targeting(&needed.id, vec![on_instance(&foe.id)]));
         assert_eq!(played.error, None);
-        assert_eq!(
-            top_of(&played.state, PlayerId::P2, 0).map(|card| card.damage),
-            Some(1)
-        );
+        assert_eq!(top_of(&played.state, P2, 0).map(|card| card.damage), Some(1));
     }
 
     /// R70.
     #[test]
     fn r703_r70_a_cast_is_never_refused_cast_with_no_unit_on_the_board_the_needed_pick_fizzles() {
         let mut state = playing("r657-cast");
-        let card = hand_card(&mut state, &needed_pick().id, PlayerId::P1);
+        let card = hand_card(&mut state, &needed_pick().id, P1);
         // The rng from the state's cursor; nothing writes it back.
         let (mut events, mut rng) = events_and_rng(&state);
         {

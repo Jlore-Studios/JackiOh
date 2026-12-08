@@ -64,20 +64,13 @@ fn game_record(id: &str, partial: Value) -> GameRecord {
 fn dev(id: &str, partial: Value) -> GameRecord {
     record_of(game_record_json(
         id,
-        spread(
-            json!({ "source": "dev", "mode": "random", "pilots": { "p1": "ai", "p2": "ai" } }),
-            partial,
-        ),
+        spread(json!({ "source": "dev", "mode": "random", "pilots": { "p1": "ai", "p2": "ai" } }), partial),
     ))
 }
 
 /// A record file as the build writes one, each line marked (R1371000).
 fn lines(records: &[GameRecord]) -> String {
-    records
-        .iter()
-        .map(jackioh_cards::versions::game_record_line)
-        .collect::<Vec<_>>()
-        .join("\n")
+    records.iter().map(jackioh_cards::versions::game_record_line).collect::<Vec<_>>().join("\n")
 }
 
 fn args(list: &[&str]) -> Vec<String> {
@@ -85,16 +78,8 @@ fn args(list: &[&str]) -> Vec<String> {
 }
 
 async fn stored_ids(db: &Db) -> Vec<String> {
-    let Db::Fake(data) = db else {
-        panic!("these tests run on the fake store")
-    };
-    data.lock()
-        .await
-        .tables
-        .game_records
-        .iter()
-        .map(|record| record.id.clone())
-        .collect()
+    let Db::Fake(data) = db else { panic!("these tests run on the fake store") };
+    data.lock().await.tables.game_records.iter().map(|record| record.id.clone()).collect()
 }
 
 mod stats_cards_options {
@@ -151,9 +136,7 @@ mod stats_cards_options {
     }
 
     fn refusal(argv: &[&str]) -> String {
-        parse_card_stats_args(&args(argv))
-            .expect_err("the arguments are refused")
-            .to_string()
+        parse_card_stats_args(&args(argv)).expect_err("the arguments are refused").to_string()
     }
 
     #[test]
@@ -170,11 +153,7 @@ mod stats_cards_options {
     fn r4552001_swing_prints_the_figures_after_the_table_and_never_with_json_or_window() {
         let options = parse_card_stats_args(&args(&["--swing"])).expect("--swing parses");
         assert!(options.swing);
-        assert!(
-            !parse_card_stats_args(&args(&[]))
-                .expect("no arguments parse")
-                .swing
-        );
+        assert!(!parse_card_stats_args(&args(&[])).expect("no arguments parse").swing);
         assert!(refusal(&["--swing", "--json"]).contains("--swing prints a table"));
         assert!(refusal(&["--swing", "--window"]).contains("--swing prints a table"));
         // A live record whose p1 played core-001 on a turn its chance moved: the text names the card
@@ -186,10 +165,7 @@ mod stats_cards_options {
         ]);
         record["game"]["seats"]["p1"]["playedTurns"] = json!([1]);
         let mut totals = StatsTotals::default();
-        totals.fold(
-            &jackioh_engine::wire::parse_game_record(&record).expect("a record"),
-            false,
-        );
+        totals.fold(&jackioh_engine::wire::parse_game_record(&record).expect("a record"), false);
         let text = swing_text(&totals, &options, &|_| None);
         assert!(text.contains("Decisiveness"), "{text}");
         assert!(text.contains("a typical card \u{b1}"), "{text}");
@@ -212,9 +188,7 @@ mod stats_cards_report {
         ];
         let mut tx = db.begin(None).await.expect("a transaction");
         for record in &records {
-            tx.game_records_insert(record)
-                .await
-                .expect("the record is written");
+            tx.game_records_insert(record).await.expect("the record is written");
         }
         tx.commit().await.expect("the records commit");
         db
@@ -225,56 +199,28 @@ mod stats_cards_report {
     }
 
     fn first_in_deck(report: &jackioh_engine::wire::CardStatsReport) -> Value {
-        let row = report
-            .cards
-            .iter()
-            .find(|stats| stats.card == "core-001")
-            .expect("core-001 has a row");
+        let row = report.cards.iter().find(|stats| stats.card == "core-001").expect("core-001 has a row");
         serde_json::to_value(row).expect("a row serializes")["inDeck"].clone()
     }
 
     #[tokio::test]
     async fn r378_counts_a_development_run_only_when_it_is_asked_for_by_name() {
         let db = seeded().await;
-        assert_eq!(
-            card_stats_report(&db, &options(&[]))
-                .await
-                .expect("a report")
-                .games,
-            2
-        );
-        assert_eq!(
-            card_stats_report(&db, &options(&["--source=dev"]))
-                .await
-                .expect("a report")
-                .games,
-            2
-        );
-        assert_eq!(
-            card_stats_report(&db, &options(&["--source=all"]))
-                .await
-                .expect("a report")
-                .games,
-            4
-        );
+        assert_eq!(card_stats_report(&db, &options(&[])).await.expect("a report").games, 2);
+        assert_eq!(card_stats_report(&db, &options(&["--source=dev"])).await.expect("a report").games, 2);
+        assert_eq!(card_stats_report(&db, &options(&["--source=all"])).await.expect("a report").games, 4);
     }
 
     #[tokio::test]
     async fn r378_compares_a_pre_release_run_with_the_live_games_of_the_same_patch_one_query_each() {
         let db = seeded().await;
-        let live = card_stats_report(&db, &options(&["--patch=v0.2.3"]))
-            .await
-            .expect("a report");
-        let prerelease = card_stats_report(&db, &options(&["--patch=v0.2.3", "--source=dev"]))
-            .await
-            .expect("a report");
+        let live = card_stats_report(&db, &options(&["--patch=v0.2.3"])).await.expect("a report");
+        let prerelease =
+            card_stats_report(&db, &options(&["--patch=v0.2.3", "--source=dev"])).await.expect("a report");
         assert_eq!(live.games, 1);
         assert_eq!(prerelease.games, 2);
         assert_eq!(first_in_deck(&live), json!({ "games": 1, "wins": 1, "draws": 0 }));
-        assert_eq!(
-            first_in_deck(&prerelease),
-            json!({ "games": 2, "wins": 1, "draws": 0 })
-        );
+        assert_eq!(first_in_deck(&prerelease), json!({ "games": 2, "wins": 1, "draws": 0 }));
     }
 
     /// R1367000, R1368000: --window reads patch totals into each card window.
@@ -298,10 +244,7 @@ mod stats_cards_report {
             report
         );
         for refused in ["--patch=v0.2.3", "--source=dev", "--mode=bo1"] {
-            assert!(
-                parse_card_stats_args(&args(&["--window", refused])).is_err(),
-                "{refused}"
-            );
+            assert!(parse_card_stats_args(&args(&["--window", refused])).is_err(), "{refused}");
         }
     }
 
@@ -313,16 +256,10 @@ mod stats_cards_report {
         assert!(one.versions);
         let table = card_stats_versions(&db, &one).await.expect("a table");
         let versions = jackioh_cards::deck_play_versions();
-        let core: Vec<&jackioh_engine::wire::PlayVersion> = versions
-            .iter()
-            .filter(|version| version.card == "core-001")
-            .collect();
+        let core: Vec<&jackioh_engine::wire::PlayVersion> =
+            versions.iter().filter(|version| version.card == "core-001").collect();
         assert_eq!(
-            table
-                .versions
-                .iter()
-                .map(|row| row.id.as_str())
-                .collect::<Vec<_>>(),
+            table.versions.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(),
             core.iter().map(|version| version.id.as_str()).collect::<Vec<_>>()
         );
         let spanning = |at: &str| {
@@ -332,12 +269,7 @@ mod stats_cards_report {
                 .expect("a play version spans it")
         };
         let games = |table: &jackioh_engine::wire::PlayVersionTable, at: &str| {
-            table
-                .versions
-                .iter()
-                .find(|row| row.id == spanning(at))
-                .map(|row| row.games)
-                .expect("a row")
+            table.versions.iter().find(|row| row.id == spanning(at)).map(|row| row.games).expect("a row")
         };
         // v0.1.1 and v0.2.3 are one play version, a major apart: their live games are short of the
         // gate, so the development games count beside them.
@@ -351,10 +283,7 @@ mod stats_cards_report {
         let text = jackioh_engine::wire::format_play_versions(&table);
         assert!(text.contains(&format!("{} ", spanning("v0.2.3"))), "{text}");
         for refused in ["--patch=v0.2.3", "--source=dev", "--window", "--window=v0.2.3"] {
-            assert!(
-                parse_card_stats_args(&args(&["--versions", refused])).is_err(),
-                "{refused}"
-            );
+            assert!(parse_card_stats_args(&args(&["--versions", refused])).is_err(), "{refused}");
         }
     }
 
@@ -369,27 +298,19 @@ mod stats_cards_report {
         let db = Db::fake();
         let record = game_record("live-bot", json!({ "pilots": { "p1": "human", "p2": "ai" } }));
         let mut tx = db.begin(None).await.expect("a transaction");
-        tx.game_records_insert(&record)
-            .await
-            .expect("the record is written");
+        tx.game_records_insert(&record).await.expect("the record is written");
         tx.commit().await.expect("the record commits");
 
         let merged = card_stats_report(&db, &options(&[])).await.expect("a report");
         assert_eq!((merged.games, merged.decks), (1, 2));
         assert_eq!(cards_of(&merged), ["core-001", "core-002"]);
-        let people = card_stats_report(&db, &options(&["--pilot=human"]))
-            .await
-            .expect("a report");
+        let people = card_stats_report(&db, &options(&["--pilot=human"])).await.expect("a report");
         assert_eq!((people.games, people.decks), (1, 1));
         assert_eq!(cards_of(&people), ["core-001"]);
-        let bots = card_stats_report(&db, &options(&["--pilot=ai"]))
-            .await
-            .expect("a report");
+        let bots = card_stats_report(&db, &options(&["--pilot=ai"])).await.expect("a report");
         assert_eq!((bots.games, bots.decks), (1, 1));
         assert_eq!(cards_of(&bots), ["core-002"]);
-        let dev = card_stats_report(&db, &options(&["--source=dev"]))
-            .await
-            .expect("a report");
+        let dev = card_stats_report(&db, &options(&["--source=dev"])).await.expect("a report");
         assert_eq!(dev.games, 0);
     }
 
@@ -425,24 +346,15 @@ mod stats_cards_report {
         let db = seeded().await;
         let one = options(&["--card=core-001", "--patch=v0.2.3"]);
         let report = card_stats_report(&db, &one).await.expect("a report");
-        assert_eq!(
-            report
-                .cards
-                .iter()
-                .map(|stats| stats.card.clone())
-                .collect::<Vec<_>>(),
-            vec!["core-001"]
-        );
+        assert_eq!(report.cards.iter().map(|stats| stats.card.clone()).collect::<Vec<_>>(), vec!["core-001"]);
 
         let names = |card: &str| (card == "core-001").then(|| "Big D Fender".to_owned());
         let text = render_card_stats(&report, &one, &names);
         assert!(text.contains(
             "Card win rates: live games, every mode, patch v0.2.3, human and AI pilots (unified)."
         ));
-        let row = text
-            .split('\n')
-            .find(|line| line.starts_with("core-001 Big D Fender"))
-            .expect("core-001's row");
+        let row =
+            text.split('\n').find(|line| line.starts_with("core-001 Big D Fender")).expect("core-001's row");
         assert_eq!(
             split_wide(row)[1..].to_vec(),
             vec![
@@ -469,10 +381,7 @@ mod stats_cards_report {
         let as_json = options(&["--json"]);
         let parsed: Value =
             serde_json::from_str(&render_card_stats(&report, &as_json, &nobody)).expect("--json prints JSON");
-        assert_eq!(
-            parsed,
-            serde_json::to_value(&report).expect("a report serializes")
-        );
+        assert_eq!(parsed, serde_json::to_value(&report).expect("a report serializes"));
     }
 
     /// R2089000: `stats-cards` prints the Created cards' table after the deck's; `--card` filters both.
@@ -492,9 +401,7 @@ mod stats_cards_report {
         ];
         let mut tx = db.begin(None).await.expect("a transaction");
         for record in &records {
-            tx.game_records_insert(record)
-                .await
-                .expect("the record is written");
+            tx.game_records_insert(record).await.expect("the record is written");
         }
         tx.commit().await.expect("the records commit");
 
@@ -522,22 +429,13 @@ mod stats_cards_report {
         assert!(text.contains("core-t-rush Rush Token"));
         assert!(!text.contains("No deck the filter counts held"));
         let deck_only = options(&["--card=core-001"]);
-        assert!(
-            card_stats_report(&db, &deck_only)
-                .await
-                .expect("a report")
-                .created
-                .is_empty()
-        );
+        assert!(card_stats_report(&db, &deck_only).await.expect("a report").created.is_empty());
 
         let as_json = options(&["--json"]);
         let parsed: Value =
             serde_json::from_str(&render_card_stats(&report, &as_json, &names)).expect("--json prints JSON");
         assert_eq!(parsed["created"][0]["card"], json!("core-t-rush"));
-        assert_eq!(
-            parsed["created"][0]["createdNotPlayed"],
-            json!({ "games": 1, "wins": 0, "draws": 0 })
-        );
+        assert_eq!(parsed["created"][0]["createdNotPlayed"], json!({ "games": 1, "wins": 0, "draws": 0 }));
     }
 
     /// R4672003: `stats-cards --card` prints the card's variants and outputs tables after its others;
@@ -563,47 +461,21 @@ mod stats_cards_report {
 
         let one = options(&["--card=core-001"]);
         let report = card_stats_report(&db, &one).await.expect("a report");
-        assert_eq!(
-            report
-                .choices
-                .iter()
-                .map(|row| row.card.as_str())
-                .collect::<Vec<_>>(),
-            ["core-001"]
-        );
+        assert_eq!(report.choices.iter().map(|row| row.card.as_str()).collect::<Vec<_>>(), ["core-001"]);
         let names = |card: &str| (card == "core-001").then(|| "Big D Fender".to_owned());
         let text = render_card_stats(&report, &one, &names);
         let (tables, choices) = text
             .split_once("\n\nVariants of core-001 Big D Fender:\n")
             .expect("the variants follow the card's other tables");
-        assert!(
-            tables
-                .split('\n')
-                .any(|line| line.starts_with("core-001 Big D Fender"))
-        );
+        assert!(tables.split('\n').any(|line| line.starts_with("core-001 Big D Fender")));
         let lines: Vec<&str> = choices.split('\n').collect();
-        let variants = lines
-            .iter()
-            .position(|line| line.starts_with("Variant "))
-            .expect("a header");
+        let variants = lines.iter().position(|line| line.starts_with("Variant ")).expect("a header");
         assert_eq!(split_wide(lines[variants]), ["Variant", "Radiant", "Normal"]);
+        assert_eq!(split_wide(lines[variants + 1]), ["bounce all enemy units", "100.0% (1)", "— (0)"]);
+        assert_eq!(lines[variants + 2..variants + 4], ["", "Outputs of core-001 Big D Fender:"]);
+        let outputs = lines.iter().position(|line| line.starts_with("Made ")).expect("a header");
         assert_eq!(
-            split_wide(lines[variants + 1]),
-            ["bounce all enemy units", "100.0% (1)", "— (0)"]
-        );
-        assert_eq!(
-            lines[variants + 2..variants + 4],
-            ["", "Outputs of core-001 Big D Fender:"]
-        );
-        let outputs = lines
-            .iter()
-            .position(|line| line.starts_with("Made "))
-            .expect("a header");
-        assert_eq!(
-            lines[outputs + 1..]
-                .iter()
-                .map(|line| split_wide(line))
-                .collect::<Vec<_>>(),
+            lines[outputs + 1..].iter().map(|line| split_wide(line)).collect::<Vec<_>>(),
             [
                 ["core-003", "— (0)", "— (0)", "100.0% (1)", "100.0% (1)"],
                 ["core-004", "— (0)", "— (0)", "100.0% (1)", "— (0)"],
@@ -613,11 +485,8 @@ mod stats_cards_report {
 
         let other = options(&["--card=core-002"]);
         let nobody = |_: &str| -> Option<String> { None };
-        let text = render_card_stats(
-            &card_stats_report(&db, &other).await.expect("a report"),
-            &other,
-            &nobody,
-        );
+        let text =
+            render_card_stats(&card_stats_report(&db, &other).await.expect("a report"), &other, &nobody);
         assert!(text.ends_with(
             "\n\nVariants of core-002:\nNo variant recorded.\n\nOutputs of core-002:\nNo output recorded."
         ));
@@ -649,41 +518,28 @@ mod stats_import {
     async fn r378_adds_a_development_run_s_records_and_the_same_run_twice_adds_nothing_more() {
         let db = Db::fake();
         let run = [dev("dev:run:1", json!({})), dev("dev:run:2", json!({}))];
-        let first = import_dev_records(&db, &format!("{}\n", lines(&run)))
-            .await
-            .expect("the run imports");
+        let first = import_dev_records(&db, &format!("{}\n", lines(&run))).await.expect("the run imports");
         assert_eq!((first.read, first.written, first.skipped), (2, 2, 0));
-        let again = import_dev_records(&db, &lines(&run))
-            .await
-            .expect("the run imports again");
+        let again = import_dev_records(&db, &lines(&run)).await.expect("the run imports again");
         assert_eq!((again.read, again.written, again.skipped), (2, 0, 2));
         assert_eq!(stored_ids(&db).await, vec!["dev:run:1", "dev:run:2"]);
     }
 
     async fn refusal(db: &Db, contents: &str) -> String {
-        import_dev_records(db, contents)
-            .await
-            .expect_err("the file is refused")
-            .to_string()
+        import_dev_records(db, contents).await.expect_err("the file is refused").to_string()
     }
 
     #[tokio::test]
     async fn r378_refuses_a_file_with_a_live_record_in_it_and_writes_none_of_it() {
         let db = Db::fake();
         let forged = lines(&[dev("dev:run:1", json!({})), game_record("forged-live", json!({}))]);
-        assert!(
-            refusal(&db, &forged)
-                .await
-                .contains("forged-live is a live record")
-        );
+        assert!(refusal(&db, &forged).await.contains("forged-live is a live record"));
         assert!(stored_ids(&db).await.is_empty());
         let half = format!("{}\n{{\"id\":\"half\"}}", lines(&[dev("dev:run:1", json!({}))]));
         assert!(refusal(&db, &half).await.starts_with("line 2: "));
         // A development record may not take a live game's place, whose id is its match id.
-        let misnamed = lines(&[
-            dev("dev:run:1", json!({})),
-            dev("5f0c3c1e-0000-4000-8000-000000000001", json!({})),
-        ]);
+        let misnamed =
+            lines(&[dev("dev:run:1", json!({})), dev("5f0c3c1e-0000-4000-8000-000000000001", json!({}))]);
         assert!(refusal(&db, &misnamed).await.contains("does not begin \"dev:\""));
         assert!(stored_ids(&db).await.is_empty());
     }
@@ -691,10 +547,7 @@ mod stats_import {
     #[tokio::test]
     async fn r1284000_refuses_a_file_with_a_forced_run_record_in_it_and_writes_none_of_it() {
         let db = Db::fake();
-        let mixed = lines(&[
-            dev("dev:run:1", json!({})),
-            dev("dev:v0.2.3:dev-force-core-090:1", json!({})),
-        ]);
+        let mixed = lines(&[dev("dev:run:1", json!({})), dev("dev:v0.2.3:dev-force-core-090:1", json!({}))]);
         let refused = refusal(&db, &mixed).await;
         assert!(refused.contains("dev:v0.2.3:dev-force-core-090:1"), "{refused}");
         assert!(refused.contains("dev-force-core-090"), "{refused}");
@@ -707,14 +560,9 @@ mod stats_import {
     }
 
     async fn totals_and_batches(db: &Db) -> (StatsTotals, IndexMap<String, usize>) {
-        let Db::Fake(data) = db else {
-            panic!("these tests run on the fake store")
-        };
+        let Db::Fake(data) = db else { panic!("these tests run on the fake store") };
         let data = data.lock().await;
-        (
-            data.tables.stats_totals.clone(),
-            data.tables.game_record_batches.clone(),
-        )
+        (data.tables.stats_totals.clone(), data.tables.game_record_batches.clone())
     }
 
     fn folded(records: &[GameRecord]) -> StatsTotals {
@@ -737,49 +585,28 @@ mod stats_import {
                 "p1": { "deck": ["core-001"], "opening": [], "drawn": ["core-001"], "played": [] },
                 "p2": { "deck": ["core-002"], "opening": ["core-002"], "drawn": [], "played": ["core-002"] }
             } } });
-        let run = [
-            dev("dev:v0.2.3:gather:1", json!({})),
-            dev("dev:v0.2.3:gather:2", won_by_p2),
-        ];
+        let run = [dev("dev:v0.2.3:gather:1", json!({})), dev("dev:v0.2.3:gather:2", won_by_p2)];
         let text = lines(&run);
 
-        let first = import_dev_records_totals_only(&db, &text)
-            .await
-            .expect("the file folds");
-        assert_eq!(
-            (first.read, first.folded, first.left_out, first.again),
-            (2, 2, 0, false)
-        );
+        let first = import_dev_records_totals_only(&db, &text).await.expect("the file folds");
+        assert_eq!((first.read, first.folded, first.left_out, first.again), (2, 2, 0, false));
         assert_eq!(first.batch, batch_of(&text));
         assert_eq!(first.batch.len(), 64);
         assert!(stored_ids(&db).await.is_empty());
         let (totals, batches) = totals_and_batches(&db).await;
         assert_eq!(totals, folded(&run));
-        assert_eq!(
-            batches,
-            [(first.batch.clone(), 2)].into_iter().collect::<IndexMap<_, _>>()
-        );
+        assert_eq!(batches, [(first.batch.clone(), 2)].into_iter().collect::<IndexMap<_, _>>());
 
-        let again = import_dev_records_totals_only(&db, &text)
-            .await
-            .expect("the file is read again");
-        assert_eq!(
-            (again.read, again.folded, again.left_out, again.again),
-            (2, 0, 2, true)
-        );
+        let again = import_dev_records_totals_only(&db, &text).await.expect("the file is read again");
+        assert_eq!((again.read, again.folded, again.left_out, again.again), (2, 0, 2, true));
         assert_eq!(totals_and_batches(&db).await.0, folded(&run));
 
         let rows = Db::fake();
         import_dev_records(&rows, &text).await.expect("the file imports");
-        for argv in [
-            &["--source=dev"][..],
-            &["--source=dev", "--card=core-002", "--json"][..],
-        ] {
+        for argv in [&["--source=dev"][..], &["--source=dev", "--card=core-002", "--json"][..]] {
             assert_eq!(
                 card_stats_report(&db, &dev_report(argv)).await.expect("a report"),
-                card_stats_report(&rows, &dev_report(argv))
-                    .await
-                    .expect("a report"),
+                card_stats_report(&rows, &dev_report(argv)).await.expect("a report"),
                 "{argv:?}"
             );
         }
@@ -791,19 +618,12 @@ mod stats_import {
         let one = dev("dev:v0.2.3:gather:1", json!({}));
         let two = dev("dev:v0.2.3:gather:2", json!({}));
         let three = dev("dev:v0.2.3:gather:3", json!({}));
-        import_dev_records(&db, &lines(std::slice::from_ref(&one)))
-            .await
-            .expect("the record imports");
+        import_dev_records(&db, &lines(std::slice::from_ref(&one))).await.expect("the record imports");
         let before = totals_and_batches(&db).await.0;
 
         let text = lines(&[one.clone(), two.clone(), three.clone(), two.clone()]);
-        let outcome = import_dev_records_totals_only(&db, &text)
-            .await
-            .expect("the file folds");
-        assert_eq!(
-            (outcome.read, outcome.folded, outcome.left_out, outcome.again),
-            (4, 2, 2, false)
-        );
+        let outcome = import_dev_records_totals_only(&db, &text).await.expect("the file folds");
+        assert_eq!((outcome.read, outcome.folded, outcome.left_out, outcome.again), (4, 2, 2, false));
         assert_eq!(totals_and_batches(&db).await.0, folded(&[one, two, three]));
         assert_ne!(totals_and_batches(&db).await.0, before);
         assert_eq!(stored_ids(&db).await, vec!["dev:v0.2.3:gather:1"]);
@@ -819,10 +639,7 @@ mod stats_import {
         ] {
             assert!(import_dev_records_totals_only(&db, &refused).await.is_err());
         }
-        assert_eq!(
-            totals_and_batches(&db).await,
-            (StatsTotals::default(), IndexMap::new())
-        );
+        assert_eq!(totals_and_batches(&db).await, (StatsTotals::default(), IndexMap::new()));
     }
 
     #[tokio::test]
@@ -838,13 +655,9 @@ mod stats_import {
         assert_ne!(batch, batch_of(&first));
         assert_ne!(batch, batch_named("gather-run:46125878732"));
 
-        let filed = import_dev_records_totals_as(&db, &first, batch.clone())
-            .await
-            .expect("the run's file folds");
-        assert_eq!(
-            (filed.folded, filed.again, filed.batch.as_str()),
-            (1, false, batch.as_str())
-        );
+        let filed =
+            import_dev_records_totals_as(&db, &first, batch.clone()).await.expect("the run's file folds");
+        assert_eq!((filed.folded, filed.again, filed.batch.as_str()), (1, false, batch.as_str()));
 
         let grown = lines(&[one.clone(), two]);
         let again = import_dev_records_totals_as(&db, &grown, batch.clone())
@@ -860,13 +673,8 @@ mod stats_import {
     fn r5335000_stats_import_takes_a_batch_name_only_with_totals_only() {
         let argv = |words: &[&str]| words.iter().map(|word| (*word).to_owned()).collect::<Vec<_>>();
         assert_eq!(
-            parse_import_args(&argv(&[
-                "--totals-only",
-                "--batch-name",
-                "gather-run:7",
-                "run.jsonl"
-            ]))
-            .expect("named"),
+            parse_import_args(&argv(&["--totals-only", "--batch-name", "gather-run:7", "run.jsonl"]))
+                .expect("named"),
             ImportArgs {
                 path: "run.jsonl".to_owned(),
                 totals_only: true,
@@ -875,11 +683,7 @@ mod stats_import {
         );
         assert_eq!(
             parse_import_args(&argv(&["run.jsonl", "--totals-only"])).expect("unnamed"),
-            ImportArgs {
-                path: "run.jsonl".to_owned(),
-                totals_only: true,
-                batch_name: None,
-            }
+            ImportArgs { path: "run.jsonl".to_owned(), totals_only: true, batch_name: None }
         );
         for refused in [
             &["--batch-name", "gather-run:7", "run.jsonl"][..],
@@ -896,9 +700,8 @@ mod stats_import {
 
     #[test]
     fn reads_a_relative_path_from_the_directory_the_command_was_started_in_where_ai_stats_out_wrote_it() {
-        let init_cwd: IndexMap<String, String> = [("INIT_CWD".to_owned(), "/repo".to_owned())]
-            .into_iter()
-            .collect();
+        let init_cwd: IndexMap<String, String> =
+            [("INIT_CWD".to_owned(), "/repo".to_owned())].into_iter().collect();
         let none: IndexMap<String, String> = IndexMap::new();
         assert_eq!(
             run_file_path("v0.2.3-dev.jsonl", &init_cwd, "/repo/apps/server"),
@@ -923,9 +726,7 @@ mod stats_export {
     }
 
     fn refusal(argv: &[&str]) -> String {
-        parse_export_args(&args(argv))
-            .expect_err("the arguments are refused")
-            .to_string()
+        parse_export_args(&args(argv)).expect_err("the arguments are refused").to_string()
     }
 
     async fn seeded() -> Db {
@@ -934,16 +735,11 @@ mod stats_export {
             game_record("live-b", json!({})),
             game_record("live-a", json!({ "patch": "v0.1.1", "mode": "random" })),
             dev("dev:v0.2.3:dev:1", json!({})),
-            dev(
-                "dev:v0.2.3:dev:2",
-                json!({ "pilots": { "p1": "human", "p2": "ai" } }),
-            ),
+            dev("dev:v0.2.3:dev:2", json!({ "pilots": { "p1": "human", "p2": "ai" } })),
         ];
         let mut tx = db.begin(None).await.expect("a transaction");
         for record in &records {
-            tx.game_records_insert(record)
-                .await
-                .expect("the record is written");
+            tx.game_records_insert(record).await.expect("the record is written");
         }
         tx.commit().await.expect("the records commit");
         db
@@ -967,12 +763,7 @@ mod stats_export {
         assert_eq!((read.query.mode, read.query.patch), (None, None));
         assert_eq!(read.out, PathBuf::from("records.jsonl"));
 
-        let named = options(&[
-            "--source=all",
-            "--mode=random",
-            "--patch=v0.2.3",
-            "--out=/runs/all.jsonl",
-        ]);
+        let named = options(&["--source=all", "--mode=random", "--patch=v0.2.3", "--out=/runs/all.jsonl"]);
         assert_eq!(
             serde_json::to_value(&named.query).expect("a query serializes"),
             json!({ "source": "all", "mode": "random", "patch": "v0.2.3" })
@@ -1000,10 +791,7 @@ mod stats_export {
     async fn r378_writes_live_games_unless_a_development_run_is_asked_for_by_name() {
         let db = seeded().await;
         assert_eq!(ids_read(&db, &[]).await, vec!["live-a", "live-b"]);
-        assert_eq!(
-            ids_read(&db, &["--source=dev"]).await,
-            vec!["dev:v0.2.3:dev:1", "dev:v0.2.3:dev:2"]
-        );
+        assert_eq!(ids_read(&db, &["--source=dev"]).await, vec!["dev:v0.2.3:dev:1", "dev:v0.2.3:dev:2"]);
         assert_eq!(
             ids_read(&db, &["--source=all"]).await,
             vec!["dev:v0.2.3:dev:1", "dev:v0.2.3:dev:2", "live-a", "live-b"]
@@ -1021,11 +809,7 @@ mod stats_export {
         );
         assert!(ids_read(&db, &["--mode=bo3"]).await.is_empty());
         // The records are the store's, whole: a report over the file counts what the database's does.
-        for argv in [
-            vec![],
-            vec!["--source=all"],
-            vec!["--source=dev", "--mode=random"],
-        ] {
+        for argv in [vec![], vec!["--source=all"], vec!["--source=dev", "--mode=random"]] {
             let mut named = vec!["--out=unused.jsonl"];
             named.extend_from_slice(&argv);
             let read = read_records(&db, &options(&named).query).await.expect("records");
@@ -1043,9 +827,8 @@ mod stats_export {
         let out = dir.join("dev.jsonl");
         let named = format!("--out={}", out.display());
 
-        let written = export_records(&db, &options(&[&named, "--source=dev"]))
-            .await
-            .expect("the records are exported");
+        let written =
+            export_records(&db, &options(&[&named, "--source=dev"])).await.expect("the records are exported");
         assert_eq!(written, 2);
         let text = std::fs::read_to_string(&out).expect("the file exists");
         assert_eq!(text.matches('\n').count(), 2);
@@ -1053,9 +836,7 @@ mod stats_export {
         let read = parse_game_record_lines(&text).expect("the file reads back");
         assert_eq!(
             read,
-            read_records(&db, &options(&["--out=x", "--source=dev"]).query)
-                .await
-                .expect("records")
+            read_records(&db, &options(&["--out=x", "--source=dev"]).query).await.expect("records")
         );
         assert!(read.iter().all(|record| record.source == GameSource::Dev));
         assert_eq!(read[1].pilots.p1.as_str(), "human");
@@ -1063,15 +844,10 @@ mod stats_export {
         let fresh = Db::fake();
         let imported = import_dev_records(&fresh, &text).await.expect("the file imports");
         assert_eq!((imported.read, imported.written, imported.skipped), (2, 2, 0));
-        assert_eq!(
-            stored_ids(&fresh).await,
-            vec!["dev:v0.2.3:dev:1", "dev:v0.2.3:dev:2"]
-        );
+        assert_eq!(stored_ids(&fresh).await, vec!["dev:v0.2.3:dev:1", "dev:v0.2.3:dev:2"]);
         assert_eq!(render_records(&read).expect("records render"), text);
 
-        export_records(&db, &options(&[&named]))
-            .await
-            .expect("the live games are exported");
+        export_records(&db, &options(&[&named])).await.expect("the live games are exported");
         let live = parse_game_record_lines(&std::fs::read_to_string(&out).expect("the file exists"))
             .expect("the file reads back");
         assert_eq!(live.len(), 2);
@@ -1085,12 +861,9 @@ mod stats_export {
         let dir = std::env::temp_dir().join(format!("jackioh-export-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).expect("a scratch directory");
         let out = dir.join("none.jsonl");
-        let written = export_records(
-            &db,
-            &options(&[&format!("--out={}", out.display()), "--mode=bo3"]),
-        )
-        .await
-        .expect("an empty export is not an error");
+        let written = export_records(&db, &options(&[&format!("--out={}", out.display()), "--mode=bo3"]))
+            .await
+            .expect("an empty export is not an error");
         assert_eq!(written, 0);
         assert_eq!(std::fs::read_to_string(&out).expect("the file exists"), "");
 
@@ -1125,9 +898,7 @@ mod stats_export {
             (ClaimBucket::Refused(ClaimRefusal::DoesNotFold), 10 * day + 1),
             (ClaimBucket::Refused(ClaimRefusal::Expired), 11 * day),
         ] {
-            tx.economy_practice_claim_count(bucket, at)
-                .await
-                .expect("the claim is counted");
+            tx.economy_practice_claim_count(bucket, at).await.expect("the claim is counted");
         }
         tx.commit().await.expect("the counts commit");
 
@@ -1139,10 +910,8 @@ mod stats_export {
             .expect("the counts are exported");
         assert_eq!(written, 3);
         let text = std::fs::read_to_string(&out).expect("the file exists");
-        let lines: Vec<Value> = text
-            .lines()
-            .map(|line| serde_json::from_str(line).expect("a line is JSON"))
-            .collect();
+        let lines: Vec<Value> =
+            text.lines().map(|line| serde_json::from_str(line).expect("a line is JSON")).collect();
         assert_eq!(
             lines,
             vec![

@@ -2,7 +2,7 @@
 // waits): a background tab's timers are frozen (iOS Safari) or throttled, so a wait is a DEADLINE (epoch
 // ms) and the seconds left are read from the clock at every render; the interval only asks for a re-render.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 
 /** Unit conversion, not configuration. */
 const MS_PER_SECOND = 1000;
@@ -16,33 +16,28 @@ export function deadlineAfter(seconds: number, from: number): number {
   return from + Math.max(0, seconds) * MS_PER_SECOND;
 }
 
-/** Re-renders once a second while `deadline` lies ahead, and at once when the page is shown again. */
+/** Reads the clock once a second while `deadline` lies ahead, and at once when the page is shown again. */
 export function useSecondsUntil(deadline: number | null): number {
-  const [, rerender] = useState(0);
-  const left = secondsUntil(deadline, Date.now());
-  const running = left > 0;
-
-  useEffect(() => {
-    if (!running || deadline === null) return;
-    const refresh = (): void => {
-      rerender((count) => count + 1);
-    };
-    const timer = window.setInterval(() => {
-      refresh();
-      if (Date.now() >= deadline) window.clearInterval(timer);
-    }, MS_PER_SECOND);
-    document.addEventListener("visibilitychange", refresh);
-    window.addEventListener("pageshow", refresh);
-    window.addEventListener("focus", refresh);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-      window.removeEventListener("pageshow", refresh);
-      window.removeEventListener("focus", refresh);
-    };
-  }, [deadline, running]);
-
-  return left;
+  const subscribe = useCallback(
+    (refresh: () => void): (() => void) => {
+      if (deadline === null || Date.now() >= deadline) return () => {};
+      const timer = window.setInterval(() => {
+        refresh();
+        if (Date.now() >= deadline) window.clearInterval(timer);
+      }, MS_PER_SECOND);
+      document.addEventListener("visibilitychange", refresh);
+      window.addEventListener("pageshow", refresh);
+      window.addEventListener("focus", refresh);
+      return () => {
+        window.clearInterval(timer);
+        document.removeEventListener("visibilitychange", refresh);
+        window.removeEventListener("pageshow", refresh);
+        window.removeEventListener("focus", refresh);
+      };
+    },
+    [deadline],
+  );
+  return useSyncExternalStore(subscribe, () => secondsUntil(deadline, Date.now()));
 }
 
 /** An address as the auth provider compares it: trimmed, case-insensitive. */
@@ -84,7 +79,7 @@ export function useCountdown(totalMs: number | undefined): number {
   if (stated !== totalMs) {
     // A new wait was stated: counted from now.
     setStated(totalMs);
-    setDeadline(totalMs === undefined ? null : Date.now() + totalMs);
+    setDeadline(() => (totalMs === undefined ? null : Date.now() + totalMs));
   }
   return useSecondsUntil(deadline);
 }

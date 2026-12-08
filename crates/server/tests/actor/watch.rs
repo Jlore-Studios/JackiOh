@@ -23,14 +23,15 @@ use jackioh_server::config::{
     MALFORMED_FRAMES_PER_WINDOW, PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX, SPECTATE_DELAY_MS,
     SPECTATORS_PER_MATCH, WATCH_HELLO_INTERVAL_MS, WS_IDLE_TIMEOUT_SECONDS,
 };
-use jackioh_server::db::store::{PlayerSettingsLimits, PlayerSettingsMergeInput, StartMatchInput};
+use jackioh_server::db::store::{PlayerSettingsLimits, PlayerSettingsMergeInput};
 use jackioh_server::economy::store::CardPicks;
 
 use super::duos::{
-    PROMPTLY, Served, WsClient, api, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
+    PROMPTLY, Served, WsClient, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
     settle,
 };
-use crate::support::deps::{TEST_CATALOG_VERSION, empty_test_app};
+use crate::support::common::{api, api_expect, block, count, default_seat_loadout, start_live_match};
+use crate::support::deps::empty_test_app;
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
 use crate::support::store::{Account, account, befriend, uuid};
@@ -40,52 +41,6 @@ const WATCH_PATH: &str = "/ws/watch";
 const BEFORE_THE_PLAYERS_ACT: Duration = Duration::from_secs(5);
 const DELAY_SLACK: Duration = Duration::from_secs(1);
 const IDLE_SLACK: Duration = Duration::from_secs(1);
-
-fn count<T>(value: T) -> usize
-where
-    usize: TryFrom<T>,
-    <usize as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    usize::try_from(value).expect("a count fits a usize")
-}
-
-async fn block(app: &Arc<App>, who: &Account, whom: &Account) {
-    let (status, body) = api(
-        app,
-        "POST",
-        "/api/blocks",
-        &who.token,
-        json!({ "profileId": whom.id }),
-    )
-    .await;
-    assert_eq!(status, 204, "{body}");
-}
-
-async fn start_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: &Account, ranked: bool) {
-    install_test_cards();
-    let input: StartMatchInput = serde_json::from_value(json!({
-        "matchId": match_id,
-        "seed": format!("seed-{match_id}"),
-        "catalogVersion": TEST_CATALOG_VERSION,
-        "ranked": ranked,
-        "seats": [
-            { "profileId": p1.id, "player": "p1", "deck": fake_deck(&[]) },
-            { "profileId": p2.id, "player": "p2", "deck": fake_deck(&[]) },
-        ],
-    }))
-    .expect("a StartMatchInput");
-    app.matches
-        .start(app, input)
-        .await
-        .expect("the registry starts the match");
-    for profile_id in [&p1.id, &p2.id] {
-        let mut tx = app.db.begin(None).await.expect("a store transaction");
-        tx.profiles_set_in_match(profile_id, Some(match_id))
-            .await
-            .expect("profiles.setInMatch");
-        tx.commit().await.expect("commit");
-    }
-}
 
 struct World {
     app: Arc<App>,
@@ -115,18 +70,14 @@ async fn dress(app: &Arc<App>, friend: &Account, rival: &Account) {
         max_groups: i64::try_from(PLAYER_SETTINGS_GROUPS_MAX).expect("a cap"),
         max_bytes: i64::try_from(PLAYER_SETTINGS_BYTES_MAX).expect("a cap"),
     };
-    tx.player_settings_merge(&input, &limits)
-        .await
-        .expect("playerSettings.merge");
+    tx.player_settings_merge(&input, &limits).await.expect("playerSettings.merge");
     for card in fake_deck(&[]) {
         for (who, picks) in [
             (friend, json!({ "cardId": card, "border": "border-bone" })),
             (rival, json!({ "cardId": card, "foil": "foil-rainbow" })),
         ] {
             let picks: CardPicks = serde_json::from_value(picks).expect("a CardPicks");
-            tx.economy_card_picks_put(&who.id, &picks, 1)
-                .await
-                .expect("economy.cardPicks.put");
+            tx.economy_card_picks_put(&who.id, &picks, 1).await.expect("economy.cardPicks.put");
         }
     }
     tx.commit().await.expect("commit");
@@ -143,28 +94,14 @@ async fn world_dressed(ranked: bool, dressed: bool) -> World {
         dress(&app, &friend, &rival).await;
     }
     let match_id = uuid(400);
-    start_match(&app, &match_id, &friend, &rival, ranked).await;
+    start_live_match(&app, &match_id, &friend, &rival, ranked).await;
     let p1 = create_fake_socket();
     let p2 = create_fake_socket();
-    app.matches
-        .attach(&app, &match_id, &friend.id, p1.socket())
-        .await
-        .expect("the friend attaches");
-    app.matches
-        .attach(&app, &match_id, &rival.id, p2.socket())
-        .await
-        .expect("the rival attaches");
+    app.matches.attach(&app, &match_id, &friend.id, p1.socket()).await.expect("the friend attaches");
+    app.matches.attach(&app, &match_id, &rival.id, p2.socket()).await.expect("the rival attaches");
     settle().await;
     let served = serve(&app);
-    World {
-        app,
-        served,
-        match_id,
-        friend,
-        watcher,
-        p1,
-        p2,
-    }
+    World { app, served, match_id, friend, watcher, p1, p2 }
 }
 
 impl World {
@@ -174,9 +111,7 @@ impl World {
 
     async fn watch_match(&self, match_id: &str, who: &Account) -> WsClient {
         let client = self.served.connect(WATCH_PATH, &who.token).await;
-        client
-            .send_json(json!({ "type": "hello", "matchId": match_id, "friendId": self.friend.id }))
-            .await;
+        client.send_json(json!({ "type": "hello", "matchId": match_id, "friendId": self.friend.id })).await;
         settle().await;
         client
     }
@@ -208,11 +143,7 @@ impl World {
 }
 
 fn last_view_of(socket: &FakeSocket) -> Value {
-    socket
-        .of_type("view")
-        .last()
-        .map(|frame| frame["view"].clone())
-        .expect("the player has a view")
+    socket.of_type("view").last().map(|frame| frame["view"].clone()).expect("the player has a view")
 }
 
 fn hand_ids(view: &Value) -> Vec<Value> {
@@ -223,24 +154,14 @@ fn hand_ids(view: &Value) -> Vec<Value> {
 }
 
 fn watcher_counts(socket: &FakeSocket) -> Vec<Value> {
-    socket
-        .of_type("watchers")
-        .iter()
-        .map(|frame| frame["count"].clone())
-        .collect()
+    socket.of_type("watchers").iter().map(|frame| frame["count"].clone()).collect()
 }
 
 async fn assert_forbidden(client: &WsClient) {
-    let refusal = client
-        .wait_for(0, PROMPTLY, |frame| {
-            frame["type"] == "error" && frame["code"] == "forbidden"
-        })
-        .await;
+    let refusal =
+        client.wait_for(0, PROMPTLY, |frame| frame["type"] == "error" && frame["code"] == "forbidden").await;
     assert!(refusal.is_some(), "no forbidden: {:?}", client.frames());
-    assert!(
-        client.wait_closed(PROMPTLY).await.is_some(),
-        "the socket stays open after forbidden"
-    );
+    assert!(client.wait_closed(PROMPTLY).await.is_some(), "the socket stays open after forbidden");
     assert!(client.of_type("view").is_empty(), "{:?}", client.frames());
 }
 
@@ -266,18 +187,10 @@ mod b50_watching_a_friend {
             .await
             .unwrap_or_else(|| panic!("the watcher never saw the turn begin: {:?}", watcher.frames()));
 
-        assert!(
-            at >= acted + delay,
-            "shown {:?} after the state, before the delay",
-            at - acted
-        );
+        assert!(at >= acted + delay, "shown {:?} after the state, before the delay", at - acted);
         assert_eq!(frame["legal"], json!([]), "{frame}");
         assert_eq!(frame["view"]["viewer"], "p1", "the friend's seat: {frame}");
-        assert_eq!(
-            hand_ids(&frame["view"]),
-            hand_ids(&friends_view),
-            "the friend's own hand"
-        );
+        assert_eq!(hand_ids(&frame["view"]), hand_ids(&friends_view), "the friend's own hand");
         for view in watcher.of_type("view") {
             assert_eq!(view["legal"], json!([]), "{view}");
             assert_eq!(view["view"]["viewer"], "p1", "{view}");
@@ -302,18 +215,12 @@ mod b50_watching_a_friend {
         let shown = watcher.of_type("view");
         assert!(!shown.is_empty());
         for frame in shown {
-            assert!(
-                frame.get("forecast").is_none(),
-                "R3477000: a watcher's forecast: {frame}"
-            );
+            assert!(frame.get("forecast").is_none(), "R3477000: a watcher's forecast: {frame}");
         }
         let seats = w.p1.of_type("view");
         assert!(!seats.is_empty());
         for frame in seats {
-            assert!(
-                frame["forecast"].is_object(),
-                "R3477000: the seat's forecast: {frame}"
-            );
+            assert!(frame["forecast"].is_object(), "R3477000: the seat's forecast: {frame}");
         }
     }
 
@@ -336,18 +243,10 @@ mod b50_watching_a_friend {
             .await
             .unwrap_or_else(|| panic!("the watcher never saw the turn begin: {:?}", watcher.frames()));
 
-        assert!(
-            at >= acted + delay,
-            "shown {:?} after the state, before the delay",
-            at - acted
-        );
+        assert!(at >= acted + delay, "shown {:?} after the state, before the delay", at - acted);
         assert_eq!(frame["legal"], json!([]), "{frame}");
         assert_eq!(frame["view"]["viewer"], "p1", "the friend's seat: {frame}");
-        assert_eq!(
-            hand_ids(&frame["view"]),
-            hand_ids(&friends_view),
-            "the friend's own hand"
-        );
+        assert_eq!(hand_ids(&frame["view"]), hand_ids(&friends_view), "the friend's own hand");
         for view in watcher.of_type("view") {
             assert_eq!(view["legal"], json!([]), "{view}");
             assert_eq!(view["view"]["viewer"], "p1", "{view}");
@@ -438,7 +337,7 @@ mod b50_watching_a_friend {
         let left = account(&w.app, 32, "Lee").await;
         let right = account(&w.app, 33, "Rae").await;
         let elsewhere = uuid(401);
-        start_match(&w.app, &elsewhere, &left, &right, false).await;
+        start_live_match(&w.app, &elsewhere, &left, &right, false).await;
 
         for match_id in [elsewhere, uuid(402)] {
             let watcher = w.watch_match(&match_id, &w.watcher).await;
@@ -457,17 +356,11 @@ mod b50_watching_a_friend {
         let watcher = account(&app, 13, "Wes").await;
         befriend(&app, &watcher, &friend).await;
         let match_id = "67e55044-10b1-426f-9247-bb680e5fe0d01";
-        start_match(&app, match_id, &friend, &rival, false).await;
+        start_live_match(&app, match_id, &friend, &rival, false).await;
         let p1 = create_fake_socket();
         let p2 = create_fake_socket();
-        app.matches
-            .attach(&app, match_id, &friend.id, p1.socket())
-            .await
-            .expect("the friend attaches");
-        app.matches
-            .attach(&app, match_id, &rival.id, p2.socket())
-            .await
-            .expect("the rival attaches");
+        app.matches.attach(&app, match_id, &friend.id, p1.socket()).await.expect("the friend attaches");
+        app.matches.attach(&app, match_id, &rival.id, p2.socket()).await.expect("the rival attaches");
         settle().await;
         let served = serve(&app);
         let client = served.connect(WATCH_PATH, &watcher.token).await;
@@ -524,9 +417,7 @@ mod b50_watching_a_friend {
                 "body": { "kind": "duel", "body": { "type": "endTurn" } },
             }))
             .await;
-        watcher
-            .send_json(json!({ "type": "hello", "matchId": w.match_id, "friendId": w.friend.id }))
-            .await;
+        watcher.send_json(json!({ "type": "hello", "matchId": w.match_id, "friendId": w.friend.id })).await;
         watcher.send_text("not json").await;
         settle().await;
 
@@ -535,11 +426,7 @@ mod b50_watching_a_friend {
             assert!(socket.of_type("ack").is_empty(), "{:?}", socket.messages());
         }
         assert!(watcher.of_type("ack").is_empty(), "{:?}", watcher.frames());
-        assert!(
-            watcher.of_type("error").is_empty(),
-            "ignored, not answered: {:?}",
-            watcher.frames()
-        );
+        assert!(watcher.of_type("error").is_empty(), "ignored, not answered: {:?}", watcher.frames());
         w.p1.receive_json(json!({ "type": "action", "action": { "type": "endTurn", "nonce": "f-end" } }));
         settle().await;
         assert_eq!(last_view_of(&w.p2)["active"], "p2");
@@ -634,17 +521,10 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
 
     async fn assert_let_go(client: &WsClient) {
         let refusal = client
-            .wait_for(0, PROMPTLY, |frame| {
-                frame["type"] == "error" && frame["code"] == "forbidden"
-            })
+            .wait_for(0, PROMPTLY, |frame| frame["type"] == "error" && frame["code"] == "forbidden")
             .await;
         assert!(refusal.is_some(), "no forbidden: {:?}", client.frames());
-        assert_eq!(
-            client.wait_closed(PROMPTLY).await,
-            Some(4403),
-            "{:?}",
-            client.frames()
-        );
+        assert_eq!(client.wait_closed(PROMPTLY).await, Some(4403), "{:?}", client.frames());
     }
 
     async fn two_watching() -> (World, Account, WsClient, WsClient) {
@@ -670,14 +550,8 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
 
         // The body a pre-R2615000 client sent alone is no body of settings now, and the one beside the
         // groups merges them and lets nobody go.
-        let (alone, body) = api(
-            &w.app,
-            "PUT",
-            "/api/settings",
-            &w.friend.token,
-            json!({ "allowSpectators": false }),
-        )
-        .await;
+        let (alone, body) =
+            api(&w.app, "PUT", "/api/settings", &w.friend.token, json!({ "allowSpectators": false })).await;
         assert_eq!(alone, 400, "{body}");
         let (beside, body) = api(
             &w.app,
@@ -701,21 +575,10 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
     async fn b50_b45_an_unfriend_either_way_lets_that_watcher_go_and_no_other() {
         for friend_removes in [true, false] {
             let (w, _other, first, second) = two_watching().await;
-            let (who, whom) = if friend_removes {
-                (&w.friend, &w.watcher)
-            } else {
-                (&w.watcher, &w.friend)
-            };
+            let (who, whom) = if friend_removes { (&w.friend, &w.watcher) } else { (&w.watcher, &w.friend) };
 
-            let (status, body) = api(
-                &w.app,
-                "DELETE",
-                &format!("/api/friends/{}", whom.id),
-                &who.token,
-                Value::Null,
-            )
-            .await;
-            assert_eq!(status, 204, "{body}");
+            api_expect(204, &w.app, "DELETE", &format!("/api/friends/{}", whom.id), &who.token, Value::Null)
+                .await;
             settle().await;
 
             assert_let_go(&first).await;
@@ -731,11 +594,7 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
     async fn b50_b46_a_block_either_way_lets_that_watcher_go_and_no_other() {
         for friend_blocks in [true, false] {
             let (w, _other, first, second) = two_watching().await;
-            let (who, whom) = if friend_blocks {
-                (&w.friend, &w.watcher)
-            } else {
-                (&w.watcher, &w.friend)
-            };
+            let (who, whom) = if friend_blocks { (&w.friend, &w.watcher) } else { (&w.watcher, &w.friend) };
 
             block(&w.app, who, whom).await;
             settle().await;
@@ -757,18 +616,12 @@ mod b50_b46_a_watch_ends_when_its_leave_does {
         w.p1.clear();
         w.p2.clear();
 
-        let (status, body) = api(&w.app, "DELETE", "/api/account", &w.watcher.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &w.app, "DELETE", "/api/account", &w.watcher.token, Value::Null).await;
         settle().await;
 
         assert_let_go(&watcher).await;
         for socket in [&w.p1, &w.p2] {
-            assert_eq!(
-                watcher_counts(socket).last(),
-                Some(&json!(0)),
-                "{:?}",
-                socket.messages()
-            );
+            assert_eq!(watcher_counts(socket).last(), Some(&json!(0)), "{:?}", socket.messages());
         }
         assert_eq!(w.app.matches.watcher_count(&w.match_id), 0);
     }
@@ -788,10 +641,7 @@ mod r835002_the_hello_gate {
         assert_eq!(client.wait_closed(IDLE_SLACK * 2).await, Some(4403));
 
         assert!(
-            client
-                .of_type("error")
-                .iter()
-                .any(|frame| frame["code"] == "forbidden"),
+            client.of_type("error").iter().any(|frame| frame["code"] == "forbidden"),
             "{:?}",
             client.frames()
         );
@@ -838,11 +688,7 @@ mod r1107000_a_watch_ends_with_the_match {
         assert_eq!(watcher.wait_closed(delay - DELAY_SLACK).await, None);
         assert_eq!(watcher.wait_closed(DELAY_SLACK * 2).await, Some(CLOSE_NORMAL));
         let views = watcher.of_type("view");
-        assert_eq!(
-            views.last().map(|frame| &frame["view"]["result"]),
-            Some(&result),
-            "{views:?}"
-        );
+        assert_eq!(views.last().map(|frame| &frame["view"]["result"]), Some(&result), "{views:?}");
         assert_eq!(w.app.matches.watcher_count(&w.match_id), 0);
         for socket in [&w.p1, &w.p2] {
             assert_eq!(watcher_counts(socket), vec![json!(0)]);
@@ -866,10 +712,7 @@ mod r1107000_a_watch_ends_with_the_match {
         let views = watcher.of_type("view");
         let (last, before) = views.split_last().expect("the watcher was sent its views");
         assert_eq!(last["view"]["result"], result, "{views:?}");
-        assert!(
-            before.iter().all(|frame| frame["view"]["result"].is_null()),
-            "{before:?}"
-        );
+        assert!(before.iter().all(|frame| frame["view"]["result"].is_null()), "{before:?}");
         assert!(
             before.iter().any(|frame| frame["view"]["phase"] == "main"),
             "the views leading up to the last were skipped: {before:?}"
@@ -890,14 +733,7 @@ mod r1107000_a_watch_ends_with_the_match {
         let late = create_fake_socket();
         w.app
             .matches
-            .attach_watcher(
-                &w.app,
-                &w.match_id,
-                &w.friend.id,
-                &w.watcher.id,
-                &w.watcher.name,
-                late.socket(),
-            )
+            .attach_watcher(&w.app, &w.match_id, &w.friend.id, &w.watcher.id, &w.watcher.name, late.socket())
             .await
             .expect("the actor takes the watcher");
         settle().await;
@@ -955,11 +791,7 @@ mod r1103000_a_watchers_later_hello {
         settle().await;
 
         let answered = watcher.frames().split_off(received);
-        assert_eq!(
-            answered,
-            vec![last],
-            "the view it was last sent, again, and nothing else"
-        );
+        assert_eq!(answered, vec![last], "the view it was last sent, again, and nothing else");
         for socket in [&w.p1, &w.p2] {
             assert!(socket.of_type("view").is_empty(), "{:?}", socket.messages());
             assert!(socket.of_type("ack").is_empty(), "{:?}", socket.messages());
@@ -999,11 +831,7 @@ mod r2609000_a_watcher_keeps_a_seats_limits {
             watcher.frames()
         );
         settle().await;
-        let last = watcher
-            .of_type("view")
-            .last()
-            .cloned()
-            .expect("the watcher was sent its views");
+        let last = watcher.of_type("view").last().cloned().expect("the watcher was sent its views");
         assert_eq!(last["view"]["active"], "p1", "{last}");
         let received = watcher.received();
         let started = Instant::now();
@@ -1018,15 +846,8 @@ mod r2609000_a_watcher_keeps_a_seats_limits {
         }
         settle().await;
 
-        assert!(
-            started.elapsed() < ms(WATCH_HELLO_INTERVAL_MS),
-            "the burst outlasted one interval"
-        );
-        assert_eq!(
-            watcher.frames().split_off(received),
-            vec![last.clone()],
-            "one view for the whole burst"
-        );
+        assert!(started.elapsed() < ms(WATCH_HELLO_INTERVAL_MS), "the burst outlasted one interval");
+        assert_eq!(watcher.frames().split_off(received), vec![last.clone()], "one view for the whole burst");
         assert_eq!(last_view_of(&w.p2)["active"], "p2", "the friend's action landed");
 
         // An interval later a hello is answered again with the same view: the turn's end is not due.
@@ -1096,15 +917,8 @@ mod r1351000_a_block_mutes_the_players_emotes {
         settle().await;
         assert_eq!(w.p2.of_type("emote").len(), 1);
 
-        let (status, body) = api(
-            &w.app,
-            "POST",
-            "/api/blocks",
-            &w.friend.token,
-            json!({ "profileId": uuid(12) }),
-        )
-        .await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &w.app, "POST", "/api/blocks", &w.friend.token, json!({ "profileId": uuid(12) }))
+            .await;
         settle().await;
 
         tokio::time::sleep(ms(EMOTE_WINDOW_MS)).await;
@@ -1135,10 +949,7 @@ mod r1379000_the_credential_on_the_handshake {
     async fn r1379000_a_watcher_offering_its_token_is_answered_jackioh_v1_and_let_in() {
         let w = world(false).await;
         let offered = bearer_protocol(&w.watcher.token);
-        let (client, protocol) = w
-            .served
-            .connect_offering(WATCH_PATH, &[WS_SUBPROTOCOL, &offered])
-            .await;
+        let (client, protocol) = w.served.connect_offering(WATCH_PATH, &[WS_SUBPROTOCOL, &offered]).await;
         assert_eq!(protocol.as_deref(), Some(WS_SUBPROTOCOL));
         client.send_json(w.hello()).await;
         settle().await;
@@ -1197,25 +1008,10 @@ mod r1834003_a_watcher_wears_the_seats_loadouts {
         settle().await;
 
         let frames = watcher.frames();
-        let defaults = json!({
-            "table": "table-tavern",
-            "field": "field-none",
-            "cardBack": "card-back-standard",
-            "foil": "foil-none",
-            "finish": "finish-plain",
-            "border": "border-standard",
-            // R3335000: the Starship kinds.
-            "starshipHull": "starship-hull-standard",
-            "starshipLivery": "starship-livery-standard",
-            "starshipTrail": "starship-trail-standard",
-            "starshipPieceSkin": "starship-piece-skin-standard",
-        });
+        let defaults = default_seat_loadout();
         let mut friend = defaults.clone();
         friend["table"] = json!("table-felt");
-        assert_eq!(
-            frames.first(),
-            Some(&json!({ "type": "loadouts", "p1": friend, "p2": defaults }))
-        );
+        assert_eq!(frames.first(), Some(&json!({ "type": "loadouts", "p1": friend, "p2": defaults })));
         assert_eq!(watcher.of_type("loadouts").len(), 1);
 
         // Each card's picks follow a view that shows it, and only the friend's seat's: the rival's hand
@@ -1248,10 +1044,7 @@ mod r1834003_a_watcher_wears_the_seats_loadouts {
             .collect();
         assert!(!held.is_empty());
         for card in held {
-            assert!(
-                sent.contains(&card),
-                "{card} is shown and its picks were not sent"
-            );
+            assert!(sent.contains(&card), "{card} is shown and its picks were not sent");
         }
     }
 }
@@ -1317,14 +1110,8 @@ mod r2990000_a_watchers_emotes {
         let (_w, _vic, sender, other) = two_watching().await;
         for client in [&sender, &other] {
             let frames = client.frames();
-            assert_eq!(
-                frames.first().map(|frame| &frame["type"]),
-                Some(&json!("loadouts"))
-            );
-            assert_eq!(
-                frames.get(1).map(|frame| &frame["type"]),
-                Some(&json!("spectatorHand"))
-            );
+            assert_eq!(frames.first().map(|frame| &frame["type"]), Some(&json!("loadouts")));
+            assert_eq!(frames.get(1).map(|frame| &frame["type"]), Some(&json!("spectatorHand")));
             assert_eq!(client.of_type("spectatorHand").len(), 1, "{frames:?}");
             let hand = hand_of(client);
             assert_eq!(hand.len(), SPECTATOR_EMOTE_HAND_SIZE, "{hand:?}");
@@ -1364,17 +1151,9 @@ mod r2990000_a_watchers_emotes {
             .await
             .unwrap_or_else(|| panic!("the other watcher never heard it: {:?}", other.frames()));
         assert_eq!(frame, expected);
-        assert!(
-            at < thrown + ms(SPECTATE_DELAY_MS),
-            "relayed {:?} late",
-            at - thrown
-        );
+        assert!(at < thrown + ms(SPECTATE_DELAY_MS), "relayed {:?} late", at - thrown);
         assert_eq!(other.of_type_since(other_from, "spectatorEmote").len(), 1);
-        assert!(
-            sender.of_type_since(sender_from, "spectatorEmote").is_empty(),
-            "{:?}",
-            sender.frames()
-        );
+        assert!(sender.of_type_since(sender_from, "spectatorEmote").is_empty(), "{:?}", sender.frames());
         assert!(sender.of_type("error").is_empty(), "{:?}", sender.frames());
         assert_eq!(logged(&w).await, actions);
         assert_eq!(state_hash(&w), hash);
@@ -1403,27 +1182,16 @@ mod r2990000_a_watchers_emotes {
         settle().await;
 
         for socket in [&w.p1, &w.p2] {
-            assert!(
-                socket.of_type("spectatorEmote").is_empty(),
-                "{:?}",
-                socket.messages()
-            );
+            assert!(socket.of_type("spectatorEmote").is_empty(), "{:?}", socket.messages());
         }
         assert!(other.of_type_since(other_from, "spectatorEmote").is_empty());
-        assert!(
-            sender.of_type("error").is_empty(),
-            "dropped silently: {:?}",
-            sender.frames()
-        );
+        assert!(sender.of_type("error").is_empty(), "dropped silently: {:?}", sender.frames());
         assert!(sender.close_code().is_none());
 
         sender.send_json(emote(&hand[0])).await;
         settle().await;
         for socket in [&w.p1, &w.p2] {
-            assert_eq!(
-                socket.of_type("spectatorEmote"),
-                vec![relayed(&w.watcher, &hand[0])]
-            );
+            assert_eq!(socket.of_type("spectatorEmote"), vec![relayed(&w.watcher, &hand[0])]);
         }
     }
 
@@ -1438,39 +1206,22 @@ mod r2990000_a_watchers_emotes {
         let from = watcher.received();
 
         for _ in 0..MALFORMED_FRAMES_PER_WINDOW {
-            watcher
-                .send_json(json!({ "type": "emote", "emote": "sobbing" }))
-                .await;
+            watcher.send_json(json!({ "type": "emote", "emote": "sobbing" })).await;
         }
         settle().await;
         let answers = watcher.of_type_since(from, "error");
-        assert_eq!(
-            answers.len(),
-            MALFORMED_FRAMES_PER_WINDOW,
-            "{:?}",
-            watcher.frames()
-        );
+        assert_eq!(answers.len(), MALFORMED_FRAMES_PER_WINDOW, "{:?}", watcher.frames());
         for answer in &answers {
             assert_eq!(answer["code"], "malformed", "{answer}");
-            assert_eq!(
-                answer["message"], r#""emote" must be a known emote id"#,
-                "{answer}"
-            );
+            assert_eq!(answer["message"], r#""emote" must be a known emote id"#, "{answer}");
         }
         assert_eq!(watcher.close_code(), None, "the budget itself is allowed");
 
         watcher.send_json(json!({ "type": "emote", "emote": 7 })).await;
         assert_eq!(watcher.wait_closed(PROMPTLY).await, Some(CLOSE_POLICY_VIOLATED));
-        assert_eq!(
-            watcher.of_type_since(from, "error").len(),
-            MALFORMED_FRAMES_PER_WINDOW + 1
-        );
+        assert_eq!(watcher.of_type_since(from, "error").len(), MALFORMED_FRAMES_PER_WINDOW + 1);
         for socket in [&w.p1, &w.p2] {
-            assert!(
-                socket.of_type("spectatorEmote").is_empty(),
-                "{:?}",
-                socket.messages()
-            );
+            assert!(socket.of_type("spectatorEmote").is_empty(), "{:?}", socket.messages());
             assert_eq!(socket.close_code(), None);
         }
         assert_eq!(w.app.matches.watcher_count(&w.match_id), 0);
@@ -1518,16 +1269,9 @@ mod r2990000_a_watchers_emotes {
         settle().await;
         assert_eq!(heard(), SPECTATOR_EMOTE_WINDOW_MAX + 1, "the window passed");
 
-        assert!(
-            watcher.of_type("error").is_empty(),
-            "dropped silently: {:?}",
-            watcher.frames()
-        );
+        assert!(watcher.of_type("error").is_empty(), "dropped silently: {:?}", watcher.frames());
         assert!(watcher.close_code().is_none());
-        assert_eq!(
-            w.p2.of_type("spectatorEmote").len(),
-            SPECTATOR_EMOTE_WINDOW_MAX + 1
-        );
+        assert_eq!(w.p2.of_type("spectatorEmote").len(), SPECTATOR_EMOTE_WINDOW_MAX + 1);
     }
 
     #[tokio::test(start_paused = true)]
@@ -1550,10 +1294,7 @@ mod r2990000_a_watchers_emotes {
         tokio::time::sleep(ms(SPECTATOR_EMOTE_COOLDOWN_MS)).await;
         second.send_json(emote(&hand[1])).await;
         settle().await;
-        assert_eq!(
-            w.p1.of_type("spectatorEmote").last(),
-            Some(&relayed(&w.watcher, &hand[1]))
-        );
+        assert_eq!(w.p1.of_type("spectatorEmote").last(), Some(&relayed(&w.watcher, &hand[1])));
     }
 
     #[tokio::test(start_paused = true)]
@@ -1562,15 +1303,8 @@ mod r2990000_a_watchers_emotes {
         let hand = hand_of(&sender);
         // The watcher blocks the rival (uuid 12) and the other watcher blocks the watcher; neither ends
         // a watch (B46 ends one only between the watcher and its friend).
-        let (status, body) = api(
-            &w.app,
-            "POST",
-            "/api/blocks",
-            &w.watcher.token,
-            json!({ "profileId": uuid(12) }),
-        )
-        .await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &w.app, "POST", "/api/blocks", &w.watcher.token, json!({ "profileId": uuid(12) }))
+            .await;
         block(&w.app, &vic, &w.watcher).await;
         settle().await;
         w.p1.clear();
@@ -1580,10 +1314,7 @@ mod r2990000_a_watchers_emotes {
         sender.send_json(emote(&hand[0])).await;
         settle().await;
 
-        assert_eq!(
-            w.p1.of_type("spectatorEmote"),
-            vec![relayed(&w.watcher, &hand[0])]
-        );
+        assert_eq!(w.p1.of_type("spectatorEmote"), vec![relayed(&w.watcher, &hand[0])]);
         assert!(w.p2.of_type("spectatorEmote").is_empty(), "{:?}", w.p2.messages());
         assert!(other.of_type_since(other_from, "spectatorEmote").is_empty());
         for client in [&sender, &other] {
@@ -1632,11 +1363,7 @@ mod the_record_reuses_the_seats_views {
         assert_eq!(actor.seat_views_built(), built + 2);
         w.keep_both().await;
         settle().await;
-        assert_eq!(
-            actor.seat_views_built(),
-            built + 4,
-            "one more change, two more views"
-        );
+        assert_eq!(actor.seat_views_built(), built + 4, "one more change, two more views");
     }
 
     #[tokio::test(start_paused = true)]

@@ -11,7 +11,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::board_geometry::*;
-use super::fixtures::harness::{live, put, run_effect, run_on_sink as run, slot};
+use super::fixtures::harness::{live, put_at, run_effect, run_on_sink as run, slot};
 
 /// p1's main phase, `p1` and `p2` as given, plain cards to draw, so no turn ends itself.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -234,8 +234,8 @@ mod r3554000_black_hole {
             Some(1),
             "the view shows the number the hole closes at"
         );
-        let mine = put(s.state_mut(), PLAIN, slot(P1, Row::Units, 3), json!({})).id;
-        let theirs = put(s.state_mut(), PLAIN, slot(P2, Row::Units, 3), json!({})).id;
+        let mine = put_at(s.state_mut(), PLAIN, slot(P1, Row::Units, 3)).id;
+        let theirs = put_at(s.state_mut(), PLAIN, slot(P2, Row::Units, 3)).id;
         run(s.state_mut(), state_check);
         // One swallowed closes it; the lane's second card stays.
         assert_eq!(where_is(s.state(), &mine), "exile");
@@ -345,7 +345,7 @@ mod r3554001_pull {
         );
         // A Dormant card beside the hole, Slumber stamped by hand (white-box).
         let at = slot(P1, Row::Units, 4);
-        let dormant = put(s.state_mut(), PLAIN, at, json!({}));
+        let dormant = put_at(s.state_mut(), PLAIN, at);
         find_instance_mut(s.state_mut(), &dormant.id)
             .expect("the unit")
             .slumber = Some(Slumber { turns: Some(2) });
@@ -375,7 +375,7 @@ mod r3554001_pull {
         );
         // A Dormant card in lane 2 (Slumber stamped by hand), topped by a Stack card.
         let at = slot(P1, Row::Units, 2);
-        let dormant = put(s.state_mut(), PLAIN, at, json!({}));
+        let dormant = put_at(s.state_mut(), PLAIN, at);
         find_instance_mut(s.state_mut(), &dormant.id)
             .expect("the unit")
             .slumber = Some(Slumber { turns: Some(2) });
@@ -479,7 +479,7 @@ mod r3554002_slash {
             "a GIGA into the void places nothing"
         );
         // A rotation into the void bounces home, no panic.
-        let at_lane_2 = put(s.state_mut(), PLAIN, slot(P1, Row::Units, 2), json!({}));
+        let at_lane_2 = put_at(s.state_mut(), PLAIN, slot(P1, Row::Units, 2));
         run(s.state_mut(), |sink| {
             rotate_rings(
                 sink,

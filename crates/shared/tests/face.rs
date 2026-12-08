@@ -715,11 +715,11 @@ fn r3941002_a_fused_face_prints_its_ingredients_keyword_lines_as_one() {
         .join("\n");
     assert_eq!(
         face_of_def(&def, false, Locale::En, json!({})).text.full,
-        "Can't Defend, Rush, Taunt, First Strike, Divine Shield, Reborn\nCry: Destroy an enemy non-Human Unit."
+        "Can't attack, Can't Defend, Rush, Taunt, First Strike, Divine Shield, Reborn\nCry: Destroy an enemy non-Human Unit."
     );
     assert_eq!(
         printed("core-003", false, Locale::En).text.full,
-        "Can't Defend, Taunt, Divine Shield, Reborn"
+        "Can't attack, Can't Defend, Taunt, Divine Shield, Reborn"
     );
 }
 
@@ -1247,7 +1247,7 @@ fn r3941001_a_written_face_prints_its_words_filled_and_keeps_its_whole_text() {
         played.short.map(|short| short.full),
         face.short.map(|short| short.full)
     );
-    let radiant = printed("stinkyscapeplus-089", true, Locale::En);
+    let radiant = printed("stinkyscapeplus-082", true, Locale::En);
     let spans = radiant.short.expect("a written Radiant face").spans;
     assert!(
         marked(&spans).iter().any(|mark| mark.contains("Radiant")),
@@ -1319,8 +1319,7 @@ fn r3941001_every_written_face_names_only_its_faces_numbers() {
 
 /// R5038000: written words keep a whole text's trigger from where the card waits, "While this is in your
 /// <zone>: …", word for word, so C+ #37 Wardrum's deck trigger reads in game as M #87 Tatches the Totem's, which
-/// prints its whole text, and S+ #89 Animosity's as its whole text does. A "While this is in your hand, …" with
-/// no colon after the zone is an aura, no trigger.
+/// prints its whole text. A "While this is in your hand, …" with no colon after the zone is an aura, no trigger.
 #[test]
 fn r5038000_written_words_keep_a_while_in_your_trigger_line_whole() {
     use jackioh_shared::face::data::{SHORT_FORMS, ShortForm};
@@ -1353,13 +1352,11 @@ fn r5038000_written_words_keep_a_while_in_your_trigger_line_whole() {
             }
         }
     }
-    for held in ["classicplus-037", "stinkyscapeplus-089"] {
-        assert_eq!(
-            kept.iter().filter(|id| **id == held).count(),
-            2,
-            "PREMISE: both of {held}'s written faces hold its deck trigger"
-        );
-    }
+    assert_eq!(
+        kept.iter().filter(|id| **id == "classicplus-037").count(),
+        2,
+        "PREMISE: both of Wardrum's written faces hold its deck trigger"
+    );
     let tatches = printed("meditative-087", false, Locale::En);
     assert!(!tatches.has_short_form, "Tatches the Totem prints its whole text");
     assert!(
@@ -1500,8 +1497,11 @@ fn r4747000_a_face_sorts_arriving_keywords_into_line_order() {
     assert_eq!(chinese.keyword_words, vec!["无法守备", "飞行", "远程"]);
     // Core #3's rewritten Chinese face prints its line in the order too.
     let core = printed("core-003", false, Locale::ZhCn);
-    assert_eq!(core.text.full, "无法守备，嘲讽，圣盾，复生");
-    assert_eq!(core.keyword_words, vec!["无法守备", "嘲讽", "圣盾", "复生"],);
+    assert_eq!(core.text.full, "无法攻击，无法守备，嘲讽，圣盾，复生");
+    assert_eq!(
+        core.keyword_words,
+        vec!["无法攻击", "无法守备", "嘲讽", "圣盾", "复生"],
+    );
 }
 
 #[test]
@@ -1966,6 +1966,7 @@ fn r5722000_a_card_prints_the_flagged_keyword_bold_and_lists_the_rest() {
     assert_eq!(
         keywords,
         vec![
+            ("Can't attack", false),
             ("Can't Defend", false),
             ("Taunt", true),
             ("Divine Shield", true),
@@ -2177,4 +2178,28 @@ fn r5693000_no_card_or_face_is_written_twice() {
         ])
     );
     assert_eq!(repeated_keys("{ not json"), None);
+}
+
+#[test]
+fn r5693000_the_file_keeps_the_catalogs_order_set_by_set() {
+    use jackioh_shared::face::long::{LONG_TEXTS_JSON, long_text_order_problems, written_ids};
+    ready();
+    let catalog = registered_catalog();
+    let ids = written_ids(LONG_TEXTS_JSON).expect("long-texts.json has its texts");
+    assert_eq!(long_text_order_problems(&ids, catalog), Vec::<String>::new());
+    let owned = |ids: &[&str]| ids.iter().map(|id| (*id).to_string()).collect::<Vec<_>>();
+    let found = long_text_order_problems(&owned(&["core-024", "classic-006", "core-031"]), catalog);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].starts_with("core-031: a card of Core filed after classic-006"),
+        "{found:?}"
+    );
+    assert_eq!(
+        long_text_order_problems(
+            &owned(&["core-024", "core-999", "core-031", "classic-006"]),
+            catalog
+        ),
+        Vec::<String>::new()
+    );
+    assert_eq!(written_ids("{ \"texts\": [] }"), None);
 }

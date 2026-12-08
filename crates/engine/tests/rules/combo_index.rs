@@ -11,7 +11,7 @@ use jackioh_engine::subsystems::combo_index::{
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
-use crate::rules::fixtures::harness::{both, events_of_type, in_hand, json_of, live, new_game, put, slot};
+use crate::rules::fixtures::harness::{both, events_of_type, in_hand, json_of, live, new_game, put_at, slot};
 
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let mut out = json!({
@@ -96,7 +96,7 @@ fn game(seed: &str) -> GameState {
 }
 
 fn on_field(state: &mut GameState, grade: Option<i32>) -> CardInstance {
-    let card = put(state, &combo_index().id, slot(P1, Row::Backrow, 1), json!({}));
+    let card = put_at(state, &combo_index().id, slot(P1, Row::Backrow, 1));
     if let Some(grade) = grade {
         find_instance_mut(state, &card.id)
             .expect("on the field")
@@ -584,7 +584,7 @@ mod r27_combo_index_s8_93_m3_t7 {
         let mut unit_id = String::new();
         sink_events(&mut field, &mut Vec::new(), |sink| {
             let field_card = on_field(sink.state, None);
-            unit_id = put(sink.state, &body().id, slot(P1, Row::Units, 1), json!({})).id;
+            unit_id = put_at(sink.state, &body().id, slot(P1, Row::Units, 1)).id;
             run(sink, &field_card, vec![step_b()]);
         });
         assert!(!live(&field, &unit_id).radiant);

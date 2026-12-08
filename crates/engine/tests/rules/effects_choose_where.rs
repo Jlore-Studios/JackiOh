@@ -3,9 +3,10 @@
 use jackioh_engine::effects::{ChooseTargetWhereArgs, choose_target_where};
 use std::sync::Arc;
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{new_game, put, slot};
+use crate::rules::fixtures::harness::{new_game, put_at, slot};
 
 /// The effect applied for p1 on a fresh sink; its events.
 fn run(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
@@ -16,7 +17,7 @@ fn run(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
             &mut sink,
             None,
             HookOptions {
-                controller: Some(PlayerId::P1),
+                controller: Some(P1),
                 ..Default::default()
             },
         );
@@ -48,9 +49,9 @@ mod s10_6_choose_target_where_c_32_felinor_feelings {
     #[test]
     fn offers_the_scope_s_cards_that_the_condition_admits_in_the_scope_s_order_to_the_controller() {
         let mut state = new_game("choose-where", None);
-        let a = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
-        put(&mut state, "fx-2", slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let c = put(&mut state, "fx-3", slot(PlayerId::P2, Row::Units, 3), json!({}));
+        let a = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+        put_at(&mut state, "fx-2", slot(P2, Row::Units, 2));
+        let c = put_at(&mut state, "fx-3", slot(P2, Row::Units, 3));
 
         let events = run(
             &mut state,
@@ -60,7 +61,7 @@ mod s10_6_choose_target_where_c_32_felinor_feelings {
             ),
         );
 
-        assert_eq!(pending_of(&state).player_id, PlayerId::P1);
+        assert_eq!(pending_of(&state).player_id, P1);
         assert_eq!(pending_of(&state).kind, PromptKind::Target);
         assert_eq!(
             pending_of(&state)
@@ -123,7 +124,7 @@ mod s10_6_choose_target_where_c_32_felinor_feelings {
     #[test]
     fn asks_nothing_when_the_condition_admits_no_card_the_effect_fizzles() {
         let mut state = new_game("choose-where-none", None);
-        put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
+        put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
 
         let events = run(
             &mut state,
@@ -138,7 +139,7 @@ mod s10_6_choose_target_where_c_32_felinor_feelings {
     fn the_open_prompt_is_plain_data_it_survives_a_json_round_trip() {
         // §9.3.
         let mut state = new_game("choose-where-json", None);
-        put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
+        put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
 
         run(
             &mut state,

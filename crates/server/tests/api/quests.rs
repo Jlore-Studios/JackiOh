@@ -29,6 +29,7 @@ use jackioh_server::economy::store::{
     EconomyLedger, EconomyReason, JloreGrant, JloreReason, QuestChange, QuestGrant,
 };
 
+use crate::support::common::{economy_app, profile_id_of};
 use crate::support::deps::{call, test_app as built_app};
 use crate::support::store::{fake, store};
 
@@ -48,34 +49,13 @@ async fn test_app() -> Arc<App> {
     economy_app(true).await
 }
 
-async fn economy_app(live: bool) -> Arc<App> {
-    let mut app = built_app().await;
-    Arc::get_mut(&mut app)
-        .expect("the test app has no second handle yet")
-        .economy_live = live;
-    app
-}
-
-async fn profile_id_of(app: &App, user_id: &str) -> String {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let profile = tx
-        .profiles_get_by_user_id(user_id)
-        .await
-        .expect("profiles.getByUserId")
-        .unwrap_or_else(|| panic!("the fixture account {user_id} has a profile"));
-    tx.commit().await.expect("commit");
-    profile.id
-}
-
 /// The test app with `e2e-p1` listed in `DEV_PROFILE_IDS`, so the quest tools answer it as a dev account
 /// (R1300000); and its profile id.
 async fn dev_app() -> (Arc<App>, String) {
     let mut app = built_app().await;
     let p1 = profile_id_of(&app, USER).await;
-    Arc::get_mut(&mut app)
-        .expect("the test app has no second handle yet")
-        .env
-        .dev_profile_ids = vec![p1.clone()];
+    Arc::get_mut(&mut app).expect("the test app has no second handle yet").env.dev_profile_ids =
+        vec![p1.clone()];
     (app, p1)
 }
 
@@ -84,11 +64,7 @@ async fn ledger_of(app: &App, profile: &str) -> EconomyLedger {
 }
 
 async fn held_ids(app: &App, profile: &str) -> Vec<String> {
-    store!(app, |t| t.economy_quests_get(profile))
-        .held
-        .into_iter()
-        .map(|quest| quest.quest_id)
-        .collect()
+    store!(app, |t| t.economy_quests_get(profile)).held.into_iter().map(|quest| quest.quest_id).collect()
 }
 
 async fn hold(app: &App, profile: &str, def: &QuestDef, progress: i64, at: i64) {
@@ -104,8 +80,7 @@ async fn hold(app: &App, profile: &str, def: &QuestDef, progress: i64, at: i64) 
     };
     assert!(store!(app, |t| t.economy_quests_change(&grant(QuestChange::Arrived, 0))));
     if progress > 0 {
-        assert!(store!(app, |t| t
-            .economy_quests_change(&grant(QuestChange::Progressed, progress))));
+        assert!(store!(app, |t| t.economy_quests_change(&grant(QuestChange::Progressed, progress))));
     }
 }
 
@@ -150,13 +125,7 @@ fn tally_of_everything() -> GameTally {
             })
         })
         .collect();
-    GameTally {
-        played,
-        traps_fired: 1,
-        attacks: 1,
-        position_switches: 1,
-        radiant_upgrades: 1,
-    }
+    GameTally { played, traps_fired: 1, attacks: 1, position_switches: 1, radiant_upgrades: 1 }
 }
 
 async fn get_quests(app: &Arc<App>, token: &str) -> (u16, Value) {
@@ -183,10 +152,7 @@ async fn r1304000_quests_arrive_by_the_injected_clock() {
     assert_eq!(rows[0].reason, EconomyReason::Quest);
     assert!(!rows[0].dev);
     assert!(
-        rows[0]
-            .reference
-            .as_deref()
-            .is_some_and(|reference| reference.starts_with("seed:")),
+        rows[0].reference.as_deref().is_some_and(|reference| reference.starts_with("seed:")),
         "the draw's seed is logged: {rows:?}"
     );
     assert!(quest_def(&rows[0].quest_id).is_some());
@@ -220,10 +186,7 @@ async fn r1304002_no_quest_arrives_while_the_economy_is_off() {
     set_due(&app, &p1, now_ms() - 10 * interval()).await;
     let (status, body) = get_quests(&app, TOKEN).await;
     assert_eq!(status, 200);
-    assert_eq!(
-        body,
-        json!({ "quests": [], "nextDueAt": null, "replacesLeft": 0 })
-    );
+    assert_eq!(body, json!({ "quests": [], "nextDueAt": null, "replacesLeft": 0 }));
     assert!(ledger_of(&app, &p1).await.quests.is_empty());
 }
 
@@ -255,10 +218,7 @@ async fn get_api_quests_answers_only_the_callers_own() {
     );
     let (status, body) = get_quests(&app, OTHER_TOKEN).await;
     assert_eq!(status, 200);
-    assert_eq!(
-        body,
-        json!({ "quests": [], "nextDueAt": null, "replacesLeft": 0 })
-    );
+    assert_eq!(body, json!({ "quests": [], "nextDueAt": null, "replacesLeft": 0 }));
     let (status, _, _) = call(&app, "GET", "/api/quests", None, Value::Null).await;
     assert_eq!(status, 401);
 }
@@ -277,10 +237,8 @@ async fn r1304001_a_game_that_ends_as_a_quest_arrives_counts_toward_it() {
     let at = won_game(&p1, "match-2", tally_of_everything(), T0 + i);
     store!(app, |t| pay_game_rewards(&mut t, &at));
     let rows = ledger_of(&app, &p1).await.quests;
-    let arrived = rows
-        .iter()
-        .find(|row| row.change == QuestChange::Arrived)
-        .expect("a quest arrived at T0 + I");
+    let arrived =
+        rows.iter().find(|row| row.change == QuestChange::Arrived).expect("a quest arrived at T0 + I");
     assert_eq!(arrived.at, T0 + i);
     assert!(
         rows.iter().any(|row| {
@@ -301,25 +259,17 @@ async fn r1304001_a_game_pays_no_quest_that_arrived_after_it_ended() {
     let win_3 = quest_def("win-3").expect("the pool has win-3");
     hold(&app, &p1, win_3, 0, T0 + 1_000).await;
 
-    store!(app, |t| pay_game_rewards(
-        &mut t,
-        &won_game(&p1, "match-1", GameTally::default(), T0)
-    ));
+    store!(app, |t| pay_game_rewards(&mut t, &won_game(&p1, "match-1", GameTally::default(), T0)));
     let rows = ledger_of(&app, &p1).await.quests;
     assert!(
-        rows.iter().all(
-            |row| !matches!(row.change, QuestChange::Progressed | QuestChange::Completed)
-                || row.quest_id != "win-3"
-                || row.reference.as_deref() != Some("match-1")
-        ),
+        rows.iter().all(|row| !matches!(row.change, QuestChange::Progressed | QuestChange::Completed)
+            || row.quest_id != "win-3"
+            || row.reference.as_deref() != Some("match-1")),
         "a game that ended at {T0} moved a quest that arrived later: {rows:?}"
     );
     let held = store!(app, |t| t.economy_quests_get(&p1));
-    let quest = held
-        .held
-        .iter()
-        .find(|quest| quest.quest_id == "win-3")
-        .expect("the late quest is still held");
+    let quest =
+        held.held.iter().find(|quest| quest.quest_id == "win-3").expect("the late quest is still held");
     assert_eq!(quest.progress, 0);
 }
 
@@ -333,28 +283,16 @@ async fn r1304001_a_completed_quest_pays_its_jlore_and_xp_exactly_once() {
     hold(&app, &p1, win, win.target - 1, now).await;
 
     let paid = |ledger: &EconomyLedger| {
-        ledger
-            .jlore
-            .iter()
-            .filter(|grant| grant.reason == JloreReason::Quest)
-            .cloned()
-            .collect::<Vec<_>>()
+        ledger.jlore.iter().filter(|grant| grant.reason == JloreReason::Quest).cloned().collect::<Vec<_>>()
     };
-    store!(app, |t| pay_game_rewards(
-        &mut t,
-        &won_game(&p1, "match-1", GameTally::default(), now)
-    ));
+    store!(app, |t| pay_game_rewards(&mut t, &won_game(&p1, "match-1", GameTally::default(), now)));
     let ledger = ledger_of(&app, &p1).await;
     let jlore = paid(&ledger);
     assert_eq!(jlore.len(), 1, "{jlore:?}");
     assert_eq!(jlore[0].delta, i64::from(win.jlore));
     assert_eq!(jlore[0].reference.as_deref(), Some(win.id.as_str()));
     assert!(!jlore[0].dev);
-    let xp: Vec<_> = ledger
-        .tracks
-        .iter()
-        .filter(|grant| grant.reason == EconomyReason::Quest)
-        .collect();
+    let xp: Vec<_> = ledger.tracks.iter().filter(|grant| grant.reason == EconomyReason::Quest).collect();
     assert!(!xp.is_empty(), "the XP lands on the active tracks");
     for grant in &xp {
         assert_eq!(grant.xp, i64::from(win.jlore) * i64::from(QUEST_XP_PER_JLORE));
@@ -368,10 +306,7 @@ async fn r1304001_a_completed_quest_pays_its_jlore_and_xp_exactly_once() {
     );
     assert!(held_ids(&app, &p1).await.is_empty());
 
-    store!(app, |t| pay_game_rewards(
-        &mut t,
-        &won_game(&p1, "match-2", GameTally::default(), now + 1)
-    ));
+    store!(app, |t| pay_game_rewards(&mut t, &won_game(&p1, "match-2", GameTally::default(), now + 1)));
     assert_eq!(paid(&ledger_of(&app, &p1).await).len(), 1);
 }
 
@@ -394,30 +329,15 @@ async fn r1483000_quest_jlore_pays_past_the_game_cap() {
     };
     store!(app, |t| t.economy_jlore_grant(&earlier));
 
-    store!(app, |t| pay_game_rewards(
-        &mut t,
-        &won_game(&p1, "match-1", GameTally::default(), now)
-    ));
+    store!(app, |t| pay_game_rewards(&mut t, &won_game(&p1, "match-1", GameTally::default(), now)));
     let jlore = ledger_of(&app, &p1).await.jlore;
     let by = |reason: JloreReason| -> Vec<JloreGrant> {
-        jlore
-            .iter()
-            .filter(|grant| grant.reason == reason)
-            .cloned()
-            .collect()
+        jlore.iter().filter(|grant| grant.reason == reason).cloned().collect()
     };
-    assert_eq!(
-        by(JloreReason::Game),
-        vec![earlier],
-        "the win's own Jlore was held back"
-    );
+    assert_eq!(by(JloreReason::Game), vec![earlier], "the win's own Jlore was held back");
     let quest = by(JloreReason::Quest);
     assert_eq!(quest.len(), 1, "{quest:?}");
-    assert_eq!(
-        quest[0].delta,
-        i64::from(win.jlore),
-        "the quest's Jlore is paid past the cap"
-    );
+    assert_eq!(quest[0].delta, i64::from(win.jlore), "the quest's Jlore is paid past the cap");
 }
 
 #[tokio::test]
@@ -429,14 +349,8 @@ async fn r1304001_progress_stops_at_the_target() {
     let attack = easiest(&QuestGoal::AttackWithUnits);
     hold(&app, &p1, attack, 0, now).await;
 
-    let tally = GameTally {
-        attacks: attack.target + 5,
-        ..GameTally::default()
-    };
-    store!(app, |t| pay_game_rewards(
-        &mut t,
-        &won_game(&p1, "match-1", tally, now)
-    ));
+    let tally = GameTally { attacks: attack.target + 5, ..GameTally::default() };
+    store!(app, |t| pay_game_rewards(&mut t, &won_game(&p1, "match-1", tally, now)));
     let rows: Vec<QuestGrant> = ledger_of(&app, &p1)
         .await
         .quests
@@ -444,13 +358,8 @@ async fn r1304001_progress_stops_at_the_target() {
         .filter(|row| row.quest_id == attack.id && row.reference.as_deref() == Some("match-1"))
         .collect();
     assert_eq!(
-        rows.iter()
-            .map(|row| (row.change, row.progress))
-            .collect::<Vec<_>>(),
-        vec![
-            (QuestChange::Progressed, attack.target),
-            (QuestChange::Completed, 0)
-        ]
+        rows.iter().map(|row| (row.change, row.progress)).collect::<Vec<_>>(),
+        vec![(QuestChange::Progressed, attack.target), (QuestChange::Completed, 0)]
     );
 }
 
@@ -465,16 +374,10 @@ async fn r2253000_a_finished_game_moves_held_switch_and_upgrade_quests() {
     hold(&app, &p1, switches, 0, now - 1).await;
     hold(&app, &p1, upgrades, 0, now).await;
 
-    let seat = SeatSummary {
-        position_switches: Some(3),
-        radiant_upgrades: Some(1),
-        ..SeatSummary::default()
-    };
+    let seat =
+        SeatSummary { position_switches: Some(3), radiant_upgrades: Some(1), ..SeatSummary::default() };
     let tally = tally_seat(Some(&seat), 0, &CATALOG);
-    store!(app, |t| pay_game_rewards(
-        &mut t,
-        &won_game(&p1, "match-1", tally, now)
-    ));
+    store!(app, |t| pay_game_rewards(&mut t, &won_game(&p1, "match-1", tally, now)));
     let moved: Vec<(String, i64)> = ledger_of(&app, &p1)
         .await
         .quests
@@ -509,10 +412,7 @@ async fn dev_quest_tools_give_and_complete_once() {
     let path = format!("/api/dev/quests/{}/complete", def.id);
     let (status, _, body) = call(&app, "POST", &path, Some(TOKEN), Value::Null).await;
     assert_eq!(status, 200, "{body}");
-    assert_eq!(
-        body,
-        json!({ "completed": def.id, "jlore": def.jlore, "xp": quest_xp(def) })
-    );
+    assert_eq!(body, json!({ "completed": def.id, "jlore": def.jlore, "xp": quest_xp(def) }));
     let jlore: Vec<_> = ledger_of(&app, &p1)
         .await
         .jlore
@@ -525,22 +425,11 @@ async fn dev_quest_tools_give_and_complete_once() {
 
     let (status, _, _) = call(&app, "POST", &path, Some(TOKEN), Value::Null).await;
     assert_eq!(status, 404, "no longer held");
-    let (status, _, _) = call(
-        &app,
-        "POST",
-        "/api/dev/quests/no-such-quest/complete",
-        Some(TOKEN),
-        Value::Null,
-    )
-    .await;
+    let (status, _, _) =
+        call(&app, "POST", "/api/dev/quests/no-such-quest/complete", Some(TOKEN), Value::Null).await;
     assert_eq!(status, 404);
     assert_eq!(
-        ledger_of(&app, &p1)
-            .await
-            .jlore
-            .iter()
-            .filter(|grant| grant.reason == JloreReason::Quest)
-            .count(),
+        ledger_of(&app, &p1).await.jlore.iter().filter(|grant| grant.reason == JloreReason::Quest).count(),
         1
     );
 }
@@ -624,13 +513,8 @@ async fn r2210000_a_replace_swaps_a_held_quest_in_one_go() {
     let after = ledger_of(&app, &p1).await;
     let rows = &after.quests[before.quests.len()..];
     assert_eq!(
-        rows.iter()
-            .map(|row| (row.quest_id.as_str(), row.change))
-            .collect::<Vec<_>>(),
-        vec![
-            ("win-3", QuestChange::Removed),
-            (new.as_str(), QuestChange::Arrived)
-        ]
+        rows.iter().map(|row| (row.quest_id.as_str(), row.change)).collect::<Vec<_>>(),
+        vec![("win-3", QuestChange::Removed), (new.as_str(), QuestChange::Arrived)]
     );
     for row in rows {
         assert_eq!(row.reason, EconomyReason::Quest);
@@ -638,10 +522,7 @@ async fn r2210000_a_replace_swaps_a_held_quest_in_one_go() {
     }
     assert_eq!(rows[0].at, rows[1].at);
     assert!(
-        rows[1]
-            .reference
-            .as_deref()
-            .is_some_and(|reference| reference.starts_with("seed:")),
+        rows[1].reference.as_deref().is_some_and(|reference| reference.starts_with("seed:")),
         "the draw's seed is logged: {rows:?}"
     );
     assert_eq!(store!(app, |t| t.economy_quests_get(&p1)).next_due_at, Some(due));
@@ -696,24 +577,12 @@ async fn r2210000_the_replacement_is_never_held_nor_the_one_replaced() {
     for (k, def) in (0..4).zip(rest) {
         let now = day + k * day_ms;
         let outcome = store!(app, |t| replace_quest(&mut t, &p1, &def.id, now));
-        let expected = if k == 0 {
-            last
-        } else {
-            &rest[usize::try_from(k - 1).expect("a count")]
-        };
-        assert_eq!(
-            outcome,
-            ReplaceOutcome::Replaced(expected),
-            "replacing {}",
-            def.id
-        );
+        let expected = if k == 0 { last } else { &rest[usize::try_from(k - 1).expect("a count")] };
+        assert_eq!(outcome, ReplaceOutcome::Replaced(expected), "replacing {}", def.id);
     }
 
     let held = held_ids(&app, &p1).await;
-    let open = pool()
-        .iter()
-        .find(|quest| !held.contains(&quest.id))
-        .expect("one entry is open");
+    let open = pool().iter().find(|quest| !held.contains(&quest.id)).expect("one entry is open");
     hold(&app, &p1, open, 0, T0 + 100).await;
     let ledger = ledger_of(&app, &p1).await;
     let now = day + 10 * day_ms;
@@ -729,10 +598,7 @@ async fn r2210000_a_replace_is_refused_for_a_quest_not_held_a_guest_and_while_th
     hold_only(&app, &p1, &["win-3"], now_ms() - 1_000).await;
     let before = ledger_of(&app, &p1).await;
 
-    let other = pool()
-        .iter()
-        .find(|quest| quest.id != "win-3")
-        .expect("another entry");
+    let other = pool().iter().find(|quest| quest.id != "win-3").expect("another entry");
     for id in [other.id.as_str(), "no-such-quest"] {
         let (status, body) = post_replace(&app, Some(TOKEN), id).await;
         assert_eq!(status, 404, "{id}: {body}");
@@ -742,11 +608,7 @@ async fn r2210000_a_replace_is_refused_for_a_quest_not_held_a_guest_and_while_th
     assert_eq!(post_replace(&app, Some(PENDING_TOKEN), "win-3").await.0, 403);
     assert_eq!(ledger_of(&app, &p1).await, before, "nothing is written");
     let (_, body) = get_quests(&app, TOKEN).await;
-    assert_eq!(
-        body["replacesLeft"],
-        json!(QUEST_REPLACES_PER_DAY),
-        "no refusal spent one"
-    );
+    assert_eq!(body["replacesLeft"], json!(QUEST_REPLACES_PER_DAY), "no refusal spent one");
 
     let off = economy_app(false).await;
     let p1 = profile_id_of(&off, USER).await;
@@ -764,11 +626,8 @@ async fn r2210000_a_replace_is_refused_for_a_quest_not_held_a_guest_and_while_th
 async fn r2210000_two_replaces_at_once_land_at_most_one() {
     let app = test_app().await;
     let p1 = profile_id_of(&app, USER).await;
-    let held = [
-        "win-3",
-        easiest(&QuestGoal::PlayTraps).id.as_str(),
-        easiest(&QuestGoal::PlayUnits).id.as_str(),
-    ];
+    let held =
+        ["win-3", easiest(&QuestGoal::PlayTraps).id.as_str(), easiest(&QuestGoal::PlayUnits).id.as_str()];
     hold_only(&app, &p1, &held, now_ms() - 1_000).await;
     let others = usize::try_from(QUEST_REPLACES_PER_DAY - 1).unwrap_or(0);
     for _ in 0..others {
@@ -778,17 +637,12 @@ async fn r2210000_two_replaces_at_once_land_at_most_one() {
         assert!(matches!(outcome, ReplaceOutcome::Replaced(_)), "{outcome:?}");
     }
 
-    let (a, b) = tokio::join!(
-        post_replace(&app, Some(TOKEN), held[0]),
-        post_replace(&app, Some(TOKEN), held[1])
-    );
+    let (a, b) =
+        tokio::join!(post_replace(&app, Some(TOKEN), held[0]), post_replace(&app, Some(TOKEN), held[1]));
     let mut statuses = [a.0, b.0];
     statuses.sort_unstable();
     assert_eq!(statuses, [200, 409], "{a:?} {b:?}");
-    assert_eq!(
-        replaced_rows(&app, &p1).await,
-        usize::try_from(QUEST_REPLACES_PER_DAY).expect("a count")
-    );
+    assert_eq!(replaced_rows(&app, &p1).await, usize::try_from(QUEST_REPLACES_PER_DAY).expect("a count"));
     assert_eq!(held_ids(&app, &p1).await.len(), 3);
 }
 
@@ -812,19 +666,11 @@ async fn r2210000_a_replace_that_fails_midway_writes_nothing() {
     let (status, body) = post_replace(&app, Some(TOKEN), "win-3").await;
     fake(&app).lock().await.on_call = None;
     assert_eq!(status, 500, "{body}");
-    assert_eq!(
-        changes.load(Ordering::SeqCst),
-        2,
-        "the second change is the one that failed"
-    );
+    assert_eq!(changes.load(Ordering::SeqCst), 2, "the second change is the one that failed");
     assert_eq!(ledger_of(&app, &p1).await, ledger, "the removed row rolled back");
     assert_eq!(held_ids(&app, &p1).await, held);
     let (_, body) = get_quests(&app, TOKEN).await;
-    assert_eq!(
-        body["replacesLeft"],
-        json!(QUEST_REPLACES_PER_DAY),
-        "no replace was spent"
-    );
+    assert_eq!(body["replacesLeft"], json!(QUEST_REPLACES_PER_DAY), "no replace was spent");
 }
 
 /// Real games, played by SPEC §10.7's policy over real decks as `crates/cards/tests/cross/game_summary.rs`
@@ -870,23 +716,16 @@ fn fixture_games_move_every_goal_kind_in_the_pool() {
             state = result.state;
             log.push(action);
         }
-        let summary = summarize_game(&FoldArgs {
-            seed: seed.clone(),
-            decks,
-            log: log.clone(),
-            ..FoldArgs::default()
-        })
-        .unwrap_or_else(|| panic!("{seed} has no summary"));
+        let summary =
+            summarize_game(&FoldArgs { seed: seed.clone(), decks, log: log.clone(), ..FoldArgs::default() })
+                .unwrap_or_else(|| panic!("{seed} has no summary"));
         for seat in [PlayerId::P1, PlayerId::P2] {
             let attacks = log
                 .iter()
                 .filter(|action| action.player_id == seat && matches!(action.body, ActionBody::Attack { .. }))
                 .count();
-            let tally = tally_seat(
-                Some(&summary.seats[seat]),
-                i64::try_from(attacks).expect("a count"),
-                &CATALOG,
-            );
+            let tally =
+                tally_seat(Some(&summary.seats[seat]), i64::try_from(attacks).expect("a count"), &CATALOG);
             let won = summary.winner.player().map(|winner| winner == seat);
             for quest in pool() {
                 if progress_of(&quest.goal, won, &tally) > 0 {
@@ -895,10 +734,7 @@ fn fixture_games_move_every_goal_kind_in_the_pool() {
             }
         }
     }
-    let unmoved: Vec<&str> = pool()
-        .iter()
-        .map(|quest| quest.id.as_str())
-        .filter(|id| !moved.contains(*id))
-        .collect();
+    let unmoved: Vec<&str> =
+        pool().iter().map(|quest| quest.id.as_str()).filter(|id| !moved.contains(*id)).collect();
     assert!(unmoved.is_empty(), "no fixture game moves {unmoved:?}");
 }

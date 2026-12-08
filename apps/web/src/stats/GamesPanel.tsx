@@ -16,19 +16,20 @@ import { statsTestid } from "./testids.ts";
 const PERCENT = 100;
 
 export function GamesPanel({ patch, mode }: { patch: string; mode: string }): ReactElement {
-  const [loading, setLoading] = useState(true);
   const [data, setData] = useState<PublicStatsGamesResponse | null>(null);
-  const [error, setError] = useState(false);
   /** Bumped by Try again, to load the figures again. */
   const [attempt, setAttempt] = useState(0);
+  // Loading until the read asked for now settles; it failed when that read did.
+  const asked = `${patch}\n${mode}\n${attempt}`;
+  const [settled, setSettled] = useState<{ asked: string; failed: boolean } | null>(null);
+  const loading = settled?.asked !== asked;
+  const error = !loading && settled.failed;
 
   useLocale();
 
   useEffect(() => {
     let canceled = false;
     const controller = new AbortController();
-    setLoading(true);
-    setError(false);
 
     // R4677000: the signed-in token, when there is one, so a dev account reads every patch.
     const token = readSession()?.accessToken ?? null;
@@ -36,7 +37,7 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
       .then((res) => {
         if (canceled) return;
         setData(res);
-        setLoading(false);
+        setSettled({ asked, failed: false });
       })
       .catch((cause: unknown) => {
         if (canceled) return;
@@ -48,8 +49,7 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
             setAttempt((before) => before + 1);
             return;
           }
-          setError(true);
-          setLoading(false);
+          setSettled({ asked, failed: true });
         });
       });
 
@@ -57,7 +57,7 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
       canceled = true;
       controller.abort();
     };
-  }, [patch, mode, attempt]);
+  }, [patch, mode, asked]);
 
   const figures = data?.figures ?? null;
   // The figures to show, none below the sample floor.

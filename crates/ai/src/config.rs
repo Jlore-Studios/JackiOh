@@ -201,6 +201,14 @@ pub struct AiSearch {
     /// Discovers (3 × 3 on its base face) reaches the play of the card it makes; the line's end-of-turn
     /// score still judges it. An answer of a card not listed is a step like any other (#5651).
     pub discount_answer_lines: i32,
+    /// R5858000: how many lines one of whose steps cast a `clear_def_ids` card the beam keeps past its width
+    /// at each depth, best first. A random board clear reads poorly one step in (a card spent, the seat's own
+    /// units hit, one sampled split), while what it pays for (the attacks past the cleared board, the reply
+    /// it leaves the opponent) shows only further on; the line's end-of-turn score still judges it.
+    pub clear_lines: i32,
+    /// R5858000: the cards `clear_lines` keeps searching: FvH #104 Dark Skies, whose hits grow with the
+    /// caster's hand.
+    pub clear_def_ids: &'static [&'static str],
     /// R5419003: how many of a line's steps that answered the seat's own prompt of a listed card after a
     /// listed discount (the steps `discount_answer_lines` keeps) the beam does not count toward
     /// `SearchBudget.max_depth`, so that Half-True Craft a Card's Discovers leave its line the steps the
@@ -340,6 +348,11 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5419001: unscreened (training/improve.md, A screen): only a listed card's line that answers its own
     // prompts changes, and discount_lines.rs's r5419001_ test settles it.
     discount_answer_lines: 9,
+    // R5858000: its deal screen, 400 games on improve-dev, 200-200, edge 0.000 (0.000 to 0.000), 0 decided
+    // (0–0), 0 diverged vs control 50923fc0: inconclusive (R4319000), no dev deal reaching a line that casts a
+    // listed card, so dark_skies.rs's r5858000_ tests settle it (training/improve.md, A screen).
+    clear_lines: 1,
+    clear_def_ids: &["felinorsvshumans-104"],
     // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened as above, and
     // discount_lines.rs's r5419003_ test settles it.
     discount_answer_depth: 3,
@@ -1238,6 +1251,10 @@ pub const AI_HELD_WHILE_DOOMED: &[&str] = &["classicplus-018"];
 /// Old Grum, a 20/20 GIGA that never takes Defense Position and is summoning sick until it is Reborn, so
 /// alone it neither attacks nor draws an attack (`candidates::hold_unsupported`).
 pub const AI_HELD_UNSUPPORTED: &[&str] = &["felinorsvshumans-037"];
+
+/// R5888008: the Tradable cards the AI counts dead in hand until something frees them
+/// (`candidates::frees_held`): Felinors vs Humans #37 Old Grum.
+pub const AI_TRADED_UNFREED: &[&str] = &["felinorsvshumans-037"];
 
 /// R4783041: the card a Feng Shui's Activate adds to its controller's hand, Meditative #39.1 Auspicious Rock
 /// (水), Radiant on the Radiant face. While a Feng Shui of the seat's own acts, the one its next turn's
