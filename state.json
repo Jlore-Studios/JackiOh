@@ -10231,7 +10231,8 @@
       },
       "started_at": "2026-12-08T08:21:20Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 7511161839
     },
     "5963": {
       "action": "review",
