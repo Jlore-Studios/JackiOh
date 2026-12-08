@@ -266,9 +266,11 @@ export function githubReleases(input: {
   const keep = new Set([...bases.values()].map((basis) => basis.before));
   const kept = new Map<string, Snapshot>();
   for (const group of releaseGroups(patches, input.releases ?? RELEASES)) {
-    const oldest = group.patches.at(-1)?.version;
+    // The line opens at its major, not at its oldest entry: a major shipped after micros rolls them up
+    // (R3944001), so they sit in its line before it and have no release of their own.
+    const opener = group.patches.find((patch) => tierOf.get(patch.version) === "major")?.version ?? group.patches.at(-1)?.version;
     for (const patch of group.patches) {
-      placed.set(patch.version, { release: group.release, major: patch.version === oldest, art: tierOf.get(patch.version) !== "micro" });
+      placed.set(patch.version, { release: group.release, major: patch.version === opener, art: tierOf.get(patch.version) !== "micro" });
     }
   }
 

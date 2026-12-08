@@ -129,6 +129,12 @@ export const RELEASES: readonly Release[] = [
       "New voices for every card's and every hero's spoken lines: computer-generated text-to-speech from Kokoro, an openly licensed voice model.",
     ],
   },
+  {
+    id: "stinkyscapeplusplus",
+    name: "Stinkyscape++",
+    summary: "The Stinkyscape++ set, 43 cards and 2 tokens, shipped in v0.8.0.",
+    technical: [],
+  },
 ];
 
 export function playerTitle(patch: Patch): string {
