@@ -313,13 +313,6 @@
       "tip": false
     },
     {
-      "id": "Can't be attacked",
-      "label": "Can't be attacked",
-      "rule": "No attack may target it",
-      "section": "§6.1",
-      "aliases": []
-    },
-    {
       "id": "Evasive",
       "label": "Evasive",
       "rule": "No attack may target it, and it can't be in Defense Position. While in play, Spells and Field Spells can't target it",

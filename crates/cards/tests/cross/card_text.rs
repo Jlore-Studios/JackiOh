@@ -2227,13 +2227,12 @@ mod r1320_players_read_nerf_and_buff_issue_543 {
 mod r3941000_printed_text_conventions_issue_3941 {
     use super::*;
 
-    /// The §6.2 timing words and the glossary's Can't be attacked, beyond the keyword kinds' labels.
+    /// The §6.2 timing words, beyond the keyword kinds' labels.
     const TERMS: &[&str] = &[
         "End of turn",
         "Start of turn",
         "When this awakens",
         "Cast on draw",
-        "Can't be attacked",
     ];
 
     const RETIRED: &[(&str, &str)] = &[
@@ -2345,7 +2344,7 @@ mod r3941000_printed_text_conventions_issue_3941 {
         let caught = [
             "end of its owner's turn: add a Phase Fabric to your hand, it costs (0).",
             "Third Shawarma eaten gain Can't defend and Brittle 2.",
-            "Give a Unit Immutable, Immune to Spells, and Can't be Attacked.",
+            "Give a Unit Immutable, Immune to spells and Evasive.",
             "When awoken: Gain infinite mana.",
             "One of the following random effects: add a card to your hand, they cost (0).",
             "Evolve: When your opponent plays a Unit.",
@@ -2359,7 +2358,7 @@ mod r3941000_printed_text_conventions_issue_3941 {
         let passed = [
             "End of turn: Add a Phase Fabric to your hand. It costs (0).",
             "Third Shawarma: It gains Can't Defend and Brittle 2.",
-            "Give a Unit Immutable, Immune to Spells and Can't be attacked.",
+            "Give a Unit Immutable, Immune to Spells and Evasive.",
             "When this awakens: Gain infinite mana.",
             "One random effect: Add 2 random cards to your hand, which cost (0); draw a card.",
             "Evolves when your opponent plays a Unit.",
