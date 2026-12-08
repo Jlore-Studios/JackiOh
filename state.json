@@ -11498,6 +11498,13 @@
     "6127": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-08T20:53:36Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Server-crate-only removal of one response header, a dead constant and a dead method, with a test and a README paragraph; no engine, AI, migration, cross-crate design or 40+ files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
