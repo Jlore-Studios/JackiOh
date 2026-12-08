@@ -10699,19 +10699,16 @@
     "what": "review #5950 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-08T09:27:01Z",
+    "at": "2026-12-08T09:41:26Z",
     "notes": [
-      "delivered plan #5970 on claude-1 (run 48028304277): planned",
-      "delivered plan #5969 on claude-6 (run 48028174540): planned",
-      "delivered review #5971 on muse-1 (run 48027617352): approved",
-      "delivered plan #5966 on muse-2 (run 48025534188): planned",
-      "started revise #5957 on claude-8 (run 48030391054)",
-      "started build #5969 on claude-6 (run 48030523124)",
-      "started build #5970 on claude-1 (run 48030660173)",
-      "started plan #5966 on claude-8 (run 48030796222)",
+      "delivered review #5968 on muse-4 (run 48025406277): approved",
+      "delivered revise #5950 on claude-3 (run 48015351710): built",
+      "started review #5950 on claude-3 (run 48032557228)",
       "nothing more to start: nothing is queued",
-      "pruned 3 plan file(s) older than 7 days",
-      "runner gate: started 0 of 13 waiting run(s); 13 wait for a slot"
+      "pruned 1 plan file(s) older than 7 days",
+      "#5959: closed, so `bot:merging` is off",
+      "merge queue: #5951: `web (unit 4/8)` red in its queue build (run 48030276905); waiting for the builds ahead of it to pass the same, since it holds their changes too",
+      "runner gate: started 0 of 12 waiting run(s); 12 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11417,7 +11414,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T09:27:01Z",
+  "loop_tick": "2026-12-08T09:41:26Z",
   "machine_disk": {
     "issue": null,
     "reading": {
