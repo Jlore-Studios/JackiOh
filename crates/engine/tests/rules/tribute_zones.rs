@@ -106,7 +106,6 @@ fn fill_row(state: &mut GameState, defs: &[(i32, String)]) -> Vec<CardInstance> 
         .collect()
 }
 
-/// The first item.
 fn only<T: Clone>(items: &[T]) -> T {
     items.first().cloned().expect("expected at least one item")
 }

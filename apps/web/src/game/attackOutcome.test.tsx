@@ -21,29 +21,9 @@ import { baseView, emptySide, unit } from "../test/fixtures.ts";
 import { ATTACK_OUTCOME_NOTE } from "./AttackOutcome.tsx";
 import { DRAG_THRESHOLD_PX } from "./drag/model.ts";
 import Game from "./Game.tsx";
+import { rulePairs } from "../test/cssSheet.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-
-/** attackOutcome.css without comments, as `{ selectors, body }` rules (innermost blocks). */
-/**
- * A sheet's `selector { body }` pairs (#4009: `/([^{}]+)\{([^{}]*)\}/g` scans super-linearly on a
- * long brace-free run).
- */
-function rulePairs(css: string): [string, string][] {
-  const out: [string, string][] = [];
-  const chunks = css.split("}");
-  if (!css.endsWith("}")) chunks.pop();
-  for (const chunk of chunks) {
-    const open = chunk.lastIndexOf("{");
-    if (open === -1) continue;
-    const before = chunk.slice(0, open);
-    const selector = before.slice(before.lastIndexOf("{") + 1);
-    const body = chunk.slice(open + 1);
-    if (selector === "" || body.includes("{")) continue;
-    out.push([selector, body]);
-  }
-  return out;
-}
 
 function cssRules(): { selectors: string[]; body: string }[] {
   const css = readFileSync(join(HERE, "attackOutcome.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

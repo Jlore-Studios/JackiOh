@@ -2085,6 +2085,78 @@ describe("R655 a card's effect and a Unit picked up to attack", () => {
     expect(voiceEntries(single).map((e) => e.line)).toEqual(["attack"]);
     expect(calls, "the effect's pitch alone").toBe(1);
   });
+
+  it("R5633000 a pick-up through a board's scope: its speaking line fades out on close and speaking() turns false", async () => {
+    const r = fxRig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    const before = audio.nodes.length;
+    const board = r.engine.scope();
+
+    expect(board.playPickup("core-004")).toBe(true);
+    await settle();
+    await elapse(r, PICKUP_MIN_GAP_MS);
+    expect(r.engine.speaking()).toBe(true);
+    expect(voiceSources(audio, bus.voice)).toHaveLength(1);
+    const trims = audio.nodes.slice(before).filter((n) => n.kind === "gain" && n.connections.includes(bus.voice));
+
+    board.close();
+    expect(r.engine.speaking()).toBe(false);
+    expect(must(trims[0], "the line's trim gain").param("gain").targets().at(-1)).toMatchObject({
+      value: 0,
+      timeConstant: SCOPE_CLOSE_FADE_S / 3,
+    });
+    await elapse(r, 2_000);
+    expect(r.engine.speaking()).toBe(false);
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file"]);
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("R5633000 a pick-up line delayed behind its effect never starts once the board's scope closes", async () => {
+    const r = fxRig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    const board = r.engine.scope();
+
+    expect(board.playPickup("core-004")).toBe(true);
+    expect(r.engine.speaking()).toBe(true);
+    board.close();
+    expect(r.engine.speaking()).toBe(false);
+    await elapse(r, 1_000);
+    expect(voiceSources(audio, bus.voice)).toHaveLength(0);
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["dropped"]);
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("R5633000 a pick-up's effect cue through a board's scope ramps to silence when the scope closes", () => {
+    const r = fxRig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    const before = audio.nodes.length;
+    const board = r.engine.scope();
+
+    expect(board.playPickup("core-004")).toBe(true);
+    const [cue] = cueGains(audio, bus.sfx, before);
+    board.close();
+    expect(must(cue, "the pick-up's effect cue").param("gain").targets().at(-1)).toMatchObject({
+      value: 0,
+      timeConstant: SCOPE_CLOSE_FADE_S / 3,
+    });
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("R5633000 a pick-up through a closed scope is refused and holds no gap", () => {
+    const r = fxRig();
+    const audio = unlocked(r);
+    const board = r.engine.scope();
+
+    board.close();
+    expect(board.playPickup("core-004")).toBe(false);
+    expect(r.engine.log()).toEqual([]);
+    expect(r.engine.speaking()).toBe(false);
+    expect(r.engine.playPickup("core-004"), "the next board's pick-up is not inside a gap").toBe(true);
+    expect(audio.violations).toEqual([]);
+  });
 });
 
 /* R669 (#259): lane panning, the effects' duck under voice, and the shared reverb */

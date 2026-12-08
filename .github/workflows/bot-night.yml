@@ -152,6 +152,10 @@ jobs:
             ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_8 != '' && 'CLAUDE_CODE_OAUTH_TOKEN_8' || '' }}
             ${{ secrets.CODEX_AUTH_JSON != '' && 'CODEX_AUTH_JSON' || '' }}
             ${{ secrets.MUSE_AUTH != '' && 'MUSE_AUTH' || '' }}
+            ${{ secrets.MUSE_1 != '' && 'MUSE_1' || '' }}
+            ${{ secrets.MUSE_2 != '' && 'MUSE_2' || '' }}
+            ${{ secrets.MUSE_3 != '' && 'MUSE_3' || '' }}
+            ${{ secrets.MUSE_4 != '' && 'MUSE_4' || '' }}
             ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_SQUISHY != '' && 'CLAUDE_CODE_OAUTH_TOKEN_SQUISHY' || '' }}
           INPUT_ITEM: ${{ github.event.inputs.item }}
           INPUT_MODE: ${{ github.event.inputs.mode }}
@@ -255,6 +259,10 @@ jobs:
             ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_8 != '' && 'CLAUDE_CODE_OAUTH_TOKEN_8' || '' }}
             ${{ secrets.CODEX_AUTH_JSON != '' && 'CODEX_AUTH_JSON' || '' }}
             ${{ secrets.MUSE_AUTH != '' && 'MUSE_AUTH' || '' }}
+            ${{ secrets.MUSE_1 != '' && 'MUSE_1' || '' }}
+            ${{ secrets.MUSE_2 != '' && 'MUSE_2' || '' }}
+            ${{ secrets.MUSE_3 != '' && 'MUSE_3' || '' }}
+            ${{ secrets.MUSE_4 != '' && 'MUSE_4' || '' }}
             ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_SQUISHY != '' && 'CLAUDE_CODE_OAUTH_TOKEN_SQUISHY' || '' }}
           QUIET_OK: ${{ needs.gate.outputs.quiet_ok }}
           INPUT_ITEM: ${{ github.event.inputs.item }}
@@ -439,7 +447,9 @@ jobs:
         env:
           MUSE_NO_AUTO_UPDATE: "1"
         run: |
-          curl -fsSL https://dev.meta.ai/install.sh | sh
+          # The installer is a bash script (`set -o pipefail`): Ubuntu's `sh` is dash, which stops at its
+          # second line (#5779).
+          curl -fsSL https://dev.meta.ai/install.sh | bash
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/muse" --version
 
@@ -547,6 +557,10 @@ jobs:
             ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_8 != '' && 'CLAUDE_CODE_OAUTH_TOKEN_8' || '' }}
             ${{ secrets.CODEX_AUTH_JSON != '' && 'CODEX_AUTH_JSON' || '' }}
             ${{ secrets.MUSE_AUTH != '' && 'MUSE_AUTH' || '' }}
+            ${{ secrets.MUSE_1 != '' && 'MUSE_1' || '' }}
+            ${{ secrets.MUSE_2 != '' && 'MUSE_2' || '' }}
+            ${{ secrets.MUSE_3 != '' && 'MUSE_3' || '' }}
+            ${{ secrets.MUSE_4 != '' && 'MUSE_4' || '' }}
             ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_SQUISHY != '' && 'CLAUDE_CODE_OAUTH_TOKEN_SQUISHY' || '' }}
           PLAN_ACTION: ${{ needs.plan.outputs.action }}
           PLAN_NUMBER: ${{ needs.plan.outputs.number }}

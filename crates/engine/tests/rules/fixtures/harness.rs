@@ -249,8 +249,7 @@ fn ref_id(card: CardRef) -> String {
 
 /// One effect applied as `controller`'s, no card or settle, rng cursor written back; its events.
 pub fn run_effect(state: &mut GameState, effect: Effect, controller: PlayerId) -> Vec<GameEvent> {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(
@@ -282,8 +281,7 @@ pub fn by(player: PlayerId) -> HookOptions {
 
 /// `run_effect` under `options`, not a controller.
 pub fn run_with_options(state: &mut GameState, effect: Effect, options: HookOptions) -> Vec<GameEvent> {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(&mut sink, None, options);
@@ -301,8 +299,7 @@ pub fn run_with_targets(
     targets: Vec<Selection>,
     controller: PlayerId,
 ) -> Vec<GameEvent> {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(
@@ -322,8 +319,7 @@ pub fn run_with_targets(
 
 /// One effect for p1, settled as a resolving card's.
 pub fn apply_now(state: &mut GameState, effect: Effect) {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         {
