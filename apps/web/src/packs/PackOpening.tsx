@@ -650,7 +650,11 @@ export function PackScene({
     // Only a drag that tracked far enough to tick feedback swallows its synthetic click: a tap
     // with pointer jitter never reaches the first step, so its click still opens the pack.
     const tracked = feedbackStep.current > 0;
-    if (!committed.current) resetTear();
+    // A drag the scene spent elsewhere (Reveal all) or answered keeps the request state it did not set.
+    if (!committed.current) {
+      if (busy || spendOut || opened !== null) abandonDrag();
+      else resetTear();
+    }
     if (tracked) suppressClick.current = true;
     releasePackPointer(event);
   };
@@ -659,7 +663,8 @@ export function PackScene({
     if (drag.current?.pointerId !== event.pointerId) return;
     suppressClick.current = false;
     releasePackPointer(event);
-    resetTear();
+    if (busy || spendOut || opened !== null) abandonDrag();
+    else resetTear();
   };
 
   const onPackClick = (event: MouseEvent<HTMLButtonElement>): void => {
