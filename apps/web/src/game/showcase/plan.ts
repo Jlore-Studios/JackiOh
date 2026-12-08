@@ -106,15 +106,6 @@ function playOf(event: Played, at: number, fresh: readonly GameEvent[], view: Pl
       };
 }
 
-export function opponentPlays(fresh: readonly GameEvent[], view: PlayerView): ShowcasePlay[] {
-  const plays: ShowcasePlay[] = [];
-  fresh.forEach((event, at) => {
-    if (event.type !== "cardPlayed" || sideOf(view, event.player) !== "opponent") return;
-    plays.push(playOf(event, at, fresh, view));
-  });
-  return plays;
-}
-
 export type ShowcaseItem = { play: ShowcasePlay; event: GameEvent };
 
 /** The tail offset keeps earlier draw events available to cast-on-draw detection. */

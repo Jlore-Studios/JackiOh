@@ -143,8 +143,7 @@ struct RunOptions {
 
 /// One effect applied as a hook would: its events, rng at the state's cursor.
 fn run(state: &mut GameState, effect: Effect, options: RunOptions) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(
@@ -183,33 +182,15 @@ fn owned(ids: &[&str]) -> Vec<String> {
 }
 
 fn summoned_lanes(events: &[GameEvent]) -> Vec<i32> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { lane, .. } => Some(*lane),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Summoned { lane, .. } => *lane)
 }
 
 fn summoned_ids(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Summoned { instance_id, .. } => instance_id.clone())
 }
 
 fn summoned_def_ids(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Summoned { def_id, .. } => def_id.clone())
 }
 
 fn def_ids_of(cards: &[CardInstance]) -> Vec<String> {
@@ -995,13 +976,10 @@ mod r1083_summon_random_from_hand {
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
         assert_eq!(summoned_def_ids(&events), vec!["sm-crier".to_string()]);
         // R1088: the summon names the card whose effect summoned it.
-        let from: Vec<Option<String>> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { source_id, .. } => Some(source_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let from: Vec<Option<String>> = collect_events!(
+            events,
+            GameEvent::Summoned { source_id, .. } => source_id.clone(),
+        );
         assert_eq!(from, vec![Some(source.id)]);
     }
 
@@ -1183,13 +1161,10 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
     fn r2248000_it_takes_the_leftmost_open_backrow_zone_and_stands_there_as_a_unit() {
         let mut state = full_row(&[1]);
         let events = summon_flier(&mut state, json!({}));
-        let placed: Vec<(Row, i32)> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { row, lane, .. } => Some((*row, *lane)),
-                _ => None,
-            })
-            .collect();
+        let placed: Vec<(Row, i32)> = collect_events!(
+            events,
+            GameEvent::Summoned { row, lane, .. } => (*row, *lane),
+        );
         assert_eq!(placed, vec![(Row::Backrow, 2)]);
         let flier_card = card_at(&state, slot(PlayerId::P1, Row::Backrow, 2))
             .expect("the flier")
@@ -1218,15 +1193,8 @@ mod r2248000_a_flying_unit_summoned_into_a_full_unit_row_stands_in_the_backrow {
         assert!(summon_flier(&mut full, json!({})).is_empty());
     }
 
-    /// Each `Summoned` event's row and lane, in order.
     fn placed(events: &[GameEvent]) -> Vec<(Row, i32)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { row, lane, .. } => Some((*row, *lane)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Summoned { row, lane, .. } => (*row, *lane))
     }
 
     #[test]

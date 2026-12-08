@@ -15,6 +15,7 @@ import type { FxCue, FxProjectileCue } from "../fx/types.ts";
 import type { HapticMoment } from "../haptics/haptics.ts";
 import { t } from "../i18n/i18n.ts";
 import type { CollectionResponse, OpenedPackResponse, PackSlot, PacksResponse } from "../net/api.ts";
+import { quantitiesOf } from "../shop/shop.ts";
 import { COSMETICS, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
 
 /** How long a torn pack takes to open before its cards show. */
@@ -250,8 +251,7 @@ export function packProgress(
   earlier: readonly string[] = [],
 ): PackSetProgress[] {
   if (collection === null) return [];
-  // As `quantitiesOf` (shop.ts) folds them, without importing it: packs.ts is what it imports from.
-  const quantities = new Map(collection.entries.map((entry) => [entry.cardId, entry.quantity]));
+  const quantities = quantitiesOf(collection);
   const granted = new Set(earlier);
   const owned = (cardId: string): boolean => (quantities.get(cardId) ?? 0) > 0 || granted.has(cardId);
   const defs = Object.values(CATALOG);

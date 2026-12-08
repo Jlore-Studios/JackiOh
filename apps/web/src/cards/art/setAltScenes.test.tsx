@@ -7,7 +7,7 @@
 // kit; and every Alt art level's face. The pixels each Alt picture changes (`ALT_PICTURE_CHANGE_MIN`) are
 // e2e/cypress/component/set-alt-scenes.cy.tsx's, which jsdom cannot paint.
 
-import { cleanup, render } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
@@ -16,14 +16,6 @@ import type { CardDef, Rarity } from "@jackioh/shared";
 import { __resetSettingsForTests } from "../../settings/store.ts";
 import { facePicture, wholePicture } from "../../test/artPicture.ts";
 import { legacyText } from "../../test/faceData.ts";
-import { CardFace } from "../CardFace.tsx";
-import {
-  RADIANT_GOLD_HUE_MAX_DEG,
-  RADIANT_GOLD_HUE_MIN_DEG,
-  RADIANT_GOLD_LIGHTNESS_MAX,
-  RADIANT_GOLD_LIGHTNESS_MIN,
-  RADIANT_GOLD_SATURATION_MIN,
-} from "../constants.ts";
 import { resetCosmeticsForTests, writeCardLevel } from "../cosmetics.ts";
 import { faceModel } from "../model.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../settings.ts";
@@ -41,8 +33,10 @@ import { proceduralArtUri, trainingGroundsArtUri } from "./svg.ts";
 import { compositionFor, compositionOf, themeFor } from "./themes.ts";
 import { isTrainingGroundsArt } from "./traininggrounds.ts";
 import { TRAINING_GROUNDS_ALT_RECIPES } from "./trainingGroundsAltRecipes.ts";
+import { inRadiantGold } from "../../test/color.ts";
+import { alt, anchorOf, faceIn, normal, partsOf, svgOf } from "../../test/artScene.tsx";
+import { def } from "../../test/catalog.ts";
 
-const SVG_PREFIX = "data:image/svg+xml,";
 /** The two sets of the pass. */
 const SETS: readonly string[] = ["Meditative+", "Training Grounds"];
 /** The cards with an alt recipe of the two sets, in id order. */
@@ -108,28 +102,6 @@ const NEW_PARTS: Readonly<Record<string, readonly string[]>> = {
   rope: ["traininggrounds-011"],
 };
 
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`no ${id}`);
-  return found;
-}
-
-function alt(id: string): SceneRecipe {
-  const found = ALT_SCENE_RECIPES[id];
-  if (found === undefined) throw new Error(`no alt recipe for ${id}`);
-  return found;
-}
-
-function normal(id: string): SceneRecipe {
-  const found = SCENE_RECIPES[id];
-  if (found === undefined) throw new Error(`no recipe for ${id}`);
-  return found;
-}
-
-function svgOf(uri: string): string {
-  return decodeURIComponent(uri.slice(SVG_PREFIX.length));
-}
-
 /** The picture `seedId` draws on `card`'s face, as its window's painter draws it (CardArt): the yard painter's for Training Grounds. */
 function uriOf(card: CardDef, seedId: string, radiant: boolean, motion: ArtMotion | null = null): string {
   const theme = themeFor(card.tags, card.type);
@@ -146,53 +118,9 @@ function altSpecOf(card: CardDef, radiant: boolean): ArtSpec {
     : artSpec(seed, theme, compositionOf(card.id, card.type), radiant, motifFor(card.name, theme));
 }
 
-/** A hex colour's hue in degrees and saturation and lightness from 0 to 1 (classicPlusScenes.test.ts's). */
-function hsl(hex: string): { h: number; s: number; l: number } {
-  const digits = hex.replace("#", "");
-  const [r, g, b] = [0, 2, 4].map((at) => parseInt(digits.slice(at, at + 2), 16) / 255) as [number, number, number];
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  const d = max - min;
-  if (d === 0) return { h: 0, s: 0, l };
-  const s = d / (1 - Math.abs(2 * l - 1));
-  const sector = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return { h: sector * 60, s, l };
-}
-
-function inRadiantGold(hex: string): boolean {
-  const { h, s, l } = hsl(hex);
-  return (
-    h >= RADIANT_GOLD_HUE_MIN_DEG &&
-    h <= RADIANT_GOLD_HUE_MAX_DEG &&
-    s >= RADIANT_GOLD_SATURATION_MIN &&
-    l >= RADIANT_GOLD_LIGHTNESS_MIN &&
-    l <= RADIANT_GOLD_LIGHTNESS_MAX
-  );
-}
-
-/** Where a picture's subject stands and how big: its figure, else its subject layer's first placement. */
-function anchorOf(scene: SceneRecipe): { x: number; y: number; scale: number } | null {
-  if (scene.figure !== undefined) return { x: scene.figure.x, y: scene.figure.y, scale: scene.figure.scale };
-  const first = scene.layers.subject?.[0];
-  return first === undefined ? null : { x: first.x, y: first.y, scale: first.scale ?? 1 };
-}
-
-/** Every part a recipe places, in any layer. */
-function partsOf(scene: SceneRecipe): Set<string> {
-  return new Set(SCENE_LAYERS.flatMap((layer) => (scene.layers[layer] ?? []).map((placed) => placed.part)));
-}
-
 /** Every placement of a recipe, in any layer. */
 function placements(scene: SceneRecipe): ScenePlacement[] {
   return SCENE_LAYERS.flatMap((layer) => scene.layers[layer] ?? []);
-}
-
-function faceIn(id: string, radiant: boolean): HTMLElement {
-  const { container } = render(<CardFace face={faceModel({ defId: id, def: def(id), radiant })} layout="full" worn />);
-  const cf = container.querySelector<HTMLElement>(".cf");
-  if (cf === null) throw new Error(`no face for ${id}`);
-  return cf;
 }
 
 beforeEach(() => {

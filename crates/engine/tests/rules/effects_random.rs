@@ -126,8 +126,7 @@ struct Ran {
 }
 
 fn run(state: &mut GameState, effects: &[Effect], options: RunOptions) -> Ran {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(
@@ -1338,8 +1337,7 @@ mod enemy_permanent_pool_draws {
 
     /// The pool's ids for p1, `self_` the source; it rolls nothing.
     fn pool_ids(state: &mut GameState, self_: Option<&CardInstance>) -> (Vec<String>, u32) {
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let (mut events, mut rng) = events_and_rng(state);
         let ids = {
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             let ctx = make_context(

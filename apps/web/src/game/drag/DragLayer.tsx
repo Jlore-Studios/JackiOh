@@ -38,6 +38,8 @@ export type DragLayerProps = {
    * hook from it; the drop, a cancel and the attack itself report nothing.
    */
   onLift?: (plan: DragPlan) => void;
+  /** R5705000: a Trade dropped on the Deck that the engine refuses, with its reason; nothing is sent (R3768000). */
+  onRefused?: (reason: string) => void;
 };
 
 type Point = { x: number; y: number };
@@ -159,6 +161,8 @@ function gigaPadFor(view: PlayerView, lookup: CardLookup | null, plan: DragPlan,
 
 function isValidSpot(plan: DragPlan, spot: DropSpot): boolean {
   if (spot.at === "target") return true;
+  // R5705000: the Deck takes a listed Trade; a refused one reports its reason and is not a landing.
+  if (spot.at === "deck") return plan.trade !== undefined && "action" in plan.trade;
   return spot.at === "board" && plan.freeDrop;
 }
 
@@ -442,7 +446,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
           stopDragging(false);
           return;
         }
-        const { view, legal, onInteraction, onAction, onBlocked } = latest.current;
+        const { view, legal, onInteraction, onAction, onBlocked, onRefused } = latest.current;
         const spot = spotAt(flight.plan, event.clientX, event.clientY);
         const result = resolveDrop(view, legal, flight.plan, spot);
         const refused = result.action === undefined ? lockedZoneAt(hits(event.clientX, event.clientY), flight.plan) : null;
@@ -454,6 +458,8 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
         const placed = result.action !== undefined || (result.interaction !== IDLE && result.interaction !== plan.missed);
         stopDragging(result.action !== undefined || result.interaction !== IDLE);
         onInteraction(result.interaction);
+        // R5705000: the only notice a drop gives is a refused Trade's reason (`resolveDrop`).
+        if (result.notice !== undefined) onRefused?.(result.notice);
         if (refused !== null) {
           const rect = refused.zone.getBoundingClientRect();
           blockedKey += 1;

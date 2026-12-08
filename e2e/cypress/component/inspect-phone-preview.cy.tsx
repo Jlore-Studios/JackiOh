@@ -11,6 +11,7 @@ import { faceModel, useInspectTrigger } from "../../../apps/web/src/cards/index.
 import { LONG_PRESS_MS } from "../../../apps/web/src/cards/inspect/constants.ts";
 import { closeInspect } from "../../../apps/web/src/cards/inspect/store.ts";
 import { INSPECT_EXTENDED, INSPECT_FACE, INSPECT_HOVER } from "../../../apps/web/src/cards/inspect/testids.ts";
+import { ts } from "../../support/testids.ts";
 
 const VIEWPORTS = [
   { label: "390x844", width: 390, height: 844 },
@@ -19,10 +20,6 @@ const VIEWPORTS = [
 
 /** Subpixel slack for edges the browser rounds. */
 const SLACK_PX = 1;
-
-function ts(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 /** A landing-fan-style card: the hold opens the hover preview, `prefer: "above"` (landing.tsx). */
 function FanHold(): ReactElement {
