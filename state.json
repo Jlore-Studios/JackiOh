@@ -36468,6 +36468,14 @@
         "title": "Patch: SPEC \u00a79.9 states the quality gates' win rule as settled and drops the retired promotion gate and positions command",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-08T20:14:29Z",
+        "number": 6123,
+        "reason": "No missed slowdown is cited \u2014 the gate-blind changes were improvements that should pass \u2014 so re-baselining the loose budgets in frameBudgets.ts guards against something that hasn't happened",
+        "title": "Patch: the busy-board frame budgets are re-baselined on current hardware measurements",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -37468,6 +37476,13 @@
         "number": 5967,
         "reason": "The chore is real: e2e/support/playthrough.ts:215 and spec 19's line 359 were each hand-edited in seven set releases, and playthrough's list leaves out infiniteassault. But the proposed isDealtCard ('not a token and in SHIPPED_SETS') would accept stinkyscape-t-dormant-starship, which the catalog marks token:false in the shipped Stinkyscape set, and that card is the one today's -\\d{3}$ check in 19-",
         "title": "Patch: the tests that spot card ids read the sets from the catalog, so a set release edits no hand-kept list",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-08T20:14:29Z",
+        "number": 6123,
+        "reason": "No missed slowdown is cited \u2014 the gate-blind changes were improvements that should pass \u2014 so re-baselining the loose budgets in frameBudgets.ts guards against something that hasn't happened",
+        "title": "Patch: the busy-board frame budgets are re-baselined on current hardware measurements",
         "why": "rejected by the judge"
       }
     ],
