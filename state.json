@@ -8003,7 +8003,16 @@
       "feedback_since": "2026-12-08T00:49:25Z",
       "issue": 5911,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "d4191ead15ba012dacd14ff53e1d579568435eed",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
