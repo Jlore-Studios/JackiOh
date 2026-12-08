@@ -10730,7 +10730,7 @@
       "question": "This turn ends while the run continues; the next run picks it up from the journal and .bot-notes.md. No person decision is needed.",
       "queued_at": "2026-12-08T14:37:06Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:7865774b-1796740976",
+      "run_id": "48084834979",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-08T14:43:34Z",
       "stop_requested": false,
