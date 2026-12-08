@@ -11533,15 +11533,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6127": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48155170927",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-4",
-        "since": "2026-12-08T20:53:46Z",
-        "until": "2026-12-08T21:23:46Z"
-      },
       "difficulty_by": {
         "at": "2026-12-08T20:53:36Z",
         "difficulty": "medium",
@@ -11560,10 +11553,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Grep: {\"pattern\": \"BUG_REPORTS_HEADER|x-bug-reports|as_str\\\\(\\\\)\", \"path\": \"/home/runner/work/_temp/work/item-6127/crates/server\", \"output_mode\": \"content\", \"glob\": \"*.{rs,md}\", \"head_limit\": 80}\n- Bash: {\"command\": \"grep -rIl -i \\\"x-bug-reports\\\\|BUG_REPORTS_HEADER\\\" --exclude-dir=target --exclude-dir=node_modules --exclude-dir=.git . | head -20\", \"description\": \"Search repo for header references\"}\n- Bash: {\"command\": \"grep -n \\\"BUG_REPORTS_HEADER\\\\|x-bug-reports\\\\|as_str\\\\|Readiness\\\" crates/server/src/bug_reports.rs crates/server/src/api/catalog.rs crates/server/tests/api/catalog.rs; grep -rn \\\"Readi\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6127/crates/server/README.md\", \"offset\": 785, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6127/crates/server/src/bug_reports.rs\", \"offset\": 240, \"limit\": 120}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6127/crates/server/src/bug_reports.rs\", \"offset\": 895, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6127/crates/server/src/api/catalog.rs\", \"offset\": 1, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6127/crates/server/src/api/catalog.rs\", \"offset\": 195, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6127/crates/server/tests/api/catalog.rs\", \"offset\": 640, \"limit\": 60}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6127; grep -n \\\"bug_reports\\\\|probe\\\" crates/server/src/app.rs crates/server/src/lib.rs crates/server/src/main.rs crates/server/tests/*.rs crates/ser\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6127; sed -n 1622,1640p crates/server/src/app.rs; grep -rn -i \\\"bug.reports.*catalog\\\\|catalog.*bug.reports\\\\|readiness\\\" --include=*.rs --include=*.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6127; grep -n \\\"github_issues_token\\\\|github_issues_repo\\\\|pub e2e\\\\|CREATE_ISSUES_TOKEN\\\\|pub struct Env\\\\|pub fn load_env\\\\|derive\\\" crates/server/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6127; grep -n \\\"bug.reports\\\\|Readiness\\\\|checking\\\" crates/server/README.md | head; cat rustfmt.toml 2>/dev/null; ls cards 2>/dev/null; git log -3 -\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6127/.bot-plan.md\", \"content\": \"# Plan draft #6127 (medium)\\nFound: BUG_REPORTS_HEADER used in crates/server/src/bug_reports.rs:261-263, api/catalog.r\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Server-crate-only removal of one response header, a dead constant and a dead method, with a test and a README paragraph; no engine, AI, migration, cross-crate design or 40+ files.\"} --> ## Goal `GET /api/catalog` stops sending the `x-bug-reports` header. I\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-08T20:33:39Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -11576,9 +11568,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-08T20:32:14Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48155170927",
+      "run_id": "pending:034cf1a9-1796763470",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T20:33:39Z",
+      "started_at": "2026-12-08T20:58:22Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -11586,9 +11578,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T20:57:36Z",
+    "at": "2026-12-08T20:58:22Z",
     "url": "",
-    "what": "build #6125 on claude-6"
+    "what": "build #6127 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-08T20:42:56Z",
