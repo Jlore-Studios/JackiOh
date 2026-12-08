@@ -10202,24 +10202,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-3",
+        "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "48081695929",
-            "tier": "medium"
-          }
-        ],
-        "sha": "a5bf878aa997a855e335d3de01a29d28518f17b1",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "cd1f629bc523d338d69a284bd57edb58a61b1d81",
+        "tiers": {}
       },
       "waiting_comment": 7511633620
     },
