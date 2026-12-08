@@ -9495,6 +9495,14 @@
         "sha": "89e8a118339beab08a28e4bac58dc65868fbfbad",
         "tiers": {}
       }
+    },
+    "5953": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-08T04:11:24Z",
+      "issue": 5906,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
