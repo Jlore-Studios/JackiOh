@@ -112,8 +112,8 @@ import { MenuShell, menuShellOn } from "./shell/MenuShell.tsx";
 import { Skeleton, useShownAfterDelay, type SkeletonVariant } from "./skeleton/Skeleton.tsx";
 import { loadSceneData, sceneDataReady } from "./cards/art/sceneLoader.ts";
 import { loadCardTables } from "./cards/chinese.ts";
-import { loadFlavour } from "./cards/flavour.ts";
-import { loadWasm, startWasmLoad, wasmLoaded } from "./wasm/index.ts";
+import { loadFlavourAfter } from "./cards/flavour.ts";
+import { loadWasm, startWasmLoad, wasmLoaded, whenWasmLoaded } from "./wasm/index.ts";
 
 import "./index.css";
 import "./auth/tavern.css";
@@ -1006,13 +1006,14 @@ if (import.meta.env.MODE !== "test") {
   const localeReady = initLocale();
   // #778: see THE ENGINE LOADS ALONGSIDE above. #4222: the scene tables start beside it, so the
   // first cards wait on both in `EngineGate` and `useEngineReady`, never on the entry chunk's bytes.
-  // #4435: the flavour sidecar starts beside it too, best-effort, as the Chinese card tables do (#4180):
+  // #4435: the flavour sidecar starts once it is in (#6128), best-effort, as the Chinese card tables do (#4180):
   // no screen waits on it, and a failed load shows no flavour and breaks nothing. #4714: the module's download asks
   // for a low priority, so it never competes with the route's own chunks, and the cosmetic offers start with
   // the scene tables (`loadSceneData`).
   startWasmLoad();
   void loadSceneData().catch(() => undefined);
-  void loadFlavour().catch(() => undefined);
+  // #6128: the flavour sidecar waits for the module, which every card face waits on (`loadFlavourAfter`).
+  loadFlavourAfter(whenWasmLoaded);
   void localeReady.then(() => {
     createRoot(host).render(
       <StrictMode>

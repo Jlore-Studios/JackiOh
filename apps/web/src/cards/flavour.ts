@@ -11,8 +11,8 @@
 // to its contract; `flavour.test.tsx` also proves the lines speak no rules words.
 //
 // #4435: the sidecar arrives in its own chunk beside the engine module, on demand, so the first
-// load carries none of it: `main.tsx` starts `loadFlavour()` beside the module, and an inspect
-// view opened before it arrives gains its line when it does.
+// load carries none of it: `main.tsx` starts it once the module is in (`loadFlavourAfter`, #6128), and an
+// inspect view opened before it arrives gains its line when it does.
 
 import { useSyncExternalStore } from "react";
 
@@ -74,6 +74,17 @@ export function loadFlavour(): Promise<FlavourTable> {
   return pendingLoad;
 }
 
+/**
+ * #6128: the boot's start of the sidecar (`main.tsx`), once `engineIn` runs it: the engine's module is in
+ * (`whenWasmLoaded`). Every card face, and so every line, waits on the module, so the sidecar's bytes no longer
+ * share the line with the module's on a slow connection; a view that mounts first still starts it (`useFlavour`).
+ */
+export function loadFlavourAfter(engineIn: (run: () => void) => void): void {
+  engineIn(() => {
+    void loadFlavour().catch(() => undefined);
+  });
+}
+
 /** The sidecar, starting its load on first mount: a view opened early gains its line when it lands. */
 export function useFlavour(): FlavourTable | null {
   if (cached === null) {
@@ -89,6 +100,11 @@ export type DeferredFlavour = {
   /** Fail the held load, clearing it so the next `loadFlavour()` tries again. */
   reject(err: unknown): void;
 };
+
+/** Whether `loadFlavour()` has been asked (loading or loaded). Tests only. */
+export function flavourAskedForTests(): boolean {
+  return pendingLoad !== null || cached !== null;
+}
 
 /** Hold `loadFlavour()` back until the test settles it. Tests only. */
 export function deferFlavourForTests(): DeferredFlavour {
