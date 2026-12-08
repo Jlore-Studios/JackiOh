@@ -14,15 +14,15 @@ const RADIANT_DRAW: i32 = 4;
 fn eternal_return(draws: i32, every_own: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let view: &EffectContext = ctx;
-            let discount = param(view, "discount");
-            let mut played = played_this_game(&*view.state, view.controller);
-            if every_own {
-                // The kept script (#5874's fix keeps it for older games): every Eternal Return left out.
-                played.retain(|record| record.def_id != ID);
-            } else if let Some(own) = played.iter().rposition(|record| record.def_id == ID) {
-                // "But itself" is this cast, the newest entry with its id: an earlier one stays in.
+            let discount = param(&*ctx, "discount");
+            let mut played = played_this_game(&*ctx.state, ctx.controller);
+            // "But itself" is this cast, the newest entry with its id: an earlier one stays in.
+            if let Some(own) = played.iter().rposition(|record| record.def_id == ID) {
                 played.remove(own);
+            }
+            if every_own {
+                // The kept script (before #5874): every Eternal Return left out.
+                played.retain(|record| record.def_id != ID);
             }
             let mut effects: Vec<Effect> = played
                 .into_iter()
@@ -43,19 +43,20 @@ fn eternal_return(draws: i32, every_own: bool) -> Script {
     }
 }
 
-pub fn script() -> CardScripts {
+fn faces(every_own: bool) -> CardScripts {
     CardScripts {
-        base: eternal_return(DRAW, false),
-        radiant: eternal_return(RADIANT_DRAW, false),
+        base: eternal_return(DRAW, every_own),
+        radiant: eternal_return(RADIANT_DRAW, every_own),
     }
+}
+
+pub fn script() -> CardScripts {
+    faces(false)
 }
 
 /// R767000: `KEPT_SCRIPTS` folds replays from before #5874 (every Eternal Return left out) under it.
 pub fn script_kept_5874() -> CardScripts {
-    CardScripts {
-        base: eternal_return(DRAW, true),
-        radiant: eternal_return(RADIANT_DRAW, true),
-    }
+    faces(true)
 }
 
 #[cfg(test)]
