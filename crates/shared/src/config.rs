@@ -502,7 +502,7 @@ pub const BOT_STRENGTHS: &[BotStrength] = &[
 
 /// R748000: the AI generation (`crates/ai/generation.json`) `BOT_SEED_RATINGS` were measured on.
 /// `bot-calibrate` shifts its anchor by the promotions after it.
-pub const BOT_CALIBRATION_GENERATION: i64 = 13;
+pub const BOT_CALIBRATION_GENERATION: i64 = 14;
 
 /// R747000, R748000: the Elo the reference, this build's AI at full skill, is held at in
 /// `SKILL_ELO_TABLE`, and the strongest bot's seed: 1200 from R1454 until generation 13's calibration
@@ -523,10 +523,10 @@ pub const SKILL_ELO_ANCHOR: f64 = 1832.0;
 /// them here (docs/bot-calibration.md, Results); the live Glicko ratings (R603) are the ongoing
 /// calibration.
 pub const SKILL_ELO_TABLE: &[(f64, f64)] = &[
-    (0.0, 1517.0),
-    (0.25, 1576.0),
-    (0.5, 1666.0),
-    (0.75, 1716.0),
+    (0.0, 1486.0),
+    (0.25, 1539.0),
+    (0.5, 1627.0),
+    (0.75, 1721.0),
     (1.0, SKILL_ELO_ANCHOR),
 ];
 
