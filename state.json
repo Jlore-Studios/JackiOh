@@ -8512,6 +8512,23 @@
       "taken_asks": [],
       "verdict_rounds": 1
     },
+    "5927": {
+      "action": "plan",
+      "asks": [],
+      "in_lane": true,
+      "kind": "build",
+      "live": "planning",
+      "owner": "claude-8",
+      "owner_since": "2026-12-08T16:48:47Z",
+      "owner_why": "it plans it",
+      "pending_request": false,
+      "provider": "claude-8",
+      "run_id": "pending:a68889fe-1796748488",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-08T16:48:47Z",
+      "stop_requested": false,
+      "taken_asks": []
+    },
     "5931": {
       "action": "review",
       "asks": [],
@@ -11663,9 +11680,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T16:28:20Z",
+    "at": "2026-12-08T16:48:47Z",
     "url": "",
-    "what": "review #5972 on muse-2"
+    "what": "plan #5927 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-08T16:35:57Z",
