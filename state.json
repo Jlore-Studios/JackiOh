@@ -9560,7 +9560,16 @@
       "feedback_since": "2026-12-08T04:52:13Z",
       "issue": 5915,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9b7dd91fff212de6d895b85866517716b35514bc",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
