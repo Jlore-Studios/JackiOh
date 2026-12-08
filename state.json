@@ -6003,16 +6003,9 @@
       "verdict_rounds": 1
     },
     "5787": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "audit_tier": "",
-      "build_next": {
-        "from_run": "47986345835",
-        "model": "claude-opus-5-5",
-        "provider": "claude-1",
-        "since": "2026-12-08T05:37:47Z",
-        "until": "2026-12-08T06:07:47Z"
-      },
       "died": 0,
       "difficulty_by": {
         "at": "2026-12-08T05:37:38Z",
@@ -6032,11 +6025,10 @@
         "reason": "planned on claude-opus-5-5",
         "trail": "\"command\": \"cat > /tmp/plan-scripts/alone.sh <<'EOF'\\n#!/bin/bash\\n# Each heavy test alone on its binary: wall and user CPU seconds.\\nout=/tmp/alone.txt; : > $out\\nwhile read -r name; do\\n bin=$(awk\u2026\n- Bash: {\"command\": \"/tmp/plan-scripts/alone.sh > /tmp/alone-run.log 2>&1\", \"description\": \"Time each heavy test alone\", \"timeout\": 3600000, \"run_in_background\": true}\n- Bash: {\"command\": \"grep -n 'fn r4607000_a_finished_save_plays_nothing_and_reprints_its_tally' -B 5 -A 40 crates/tools/src/fork_screen.rs | head -70\", \"description\": \"Read the fork_screen finished-save test\u2026\n- Bash: {\"command\": \"grep -m1 'model name' /proc/cpuinfo; free -g | head -2; cat /tmp/alone.txt 2>/dev/null | head\", \"description\": \"Check CPU model and alone-timing progress\"}\n- Bash: {\"command\": \"until grep -q '^done' /tmp/alone.txt; do sleep 10; done; sort -k1 -rn /tmp/alone.txt | head -50\", \"description\": \"Wait for alone timings and sort them\", \"timeout\": 3000000}\n- Bash: {\"command\": \"grep -hE '^test .*FAILED|test result: FAILED|panicked' /tmp/shard-[1-8].log | head -20; grep -h 'test result' /tmp/shard-[1-8].log | awk '{f+=$6} END {print \\\"failed total\\\", f}'\", \"desc\u2026\n- Bash: {\"command\": \"git log --format='%h %s' -i --grep='4441\\\\|4721\\\\|4690' | head -8; python3 -c \\\"\\nimport zlib\\nfor n in ['assault_sim::tests::r4583000_level_20_is_clearly_hard_and_the_level_20_commander\u2026\n- Bash: {\"command\": \"git show 709c303c0a --format='%B' | sed -n '1,60p' | cut -c1-400\", \"description\": \"Read the #4441 patch message for measurements\"}\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n- Alone timings (wall s / user CPU s, 4 cores): band r3 57/216, r1 52/187, r4 44/167, r2 39/126, l20 30/54, l1 25/56 (bands = 806 CPU-s, ~58% of the group's \u2026\n- Bash: {\"command\": \"EXES=/tmp/exes-c1.txt TAG=-c1 /tmp/plan-scripts/shards.sh 4 8 > /dev/null 2>&1; for k in 4 8; do grep '^SHARD' /tmp/shard-c1-$k.log; done\", \"description\": \"Time shards 4 and 8 with the c\u2026\n- Bash: {\"command\": \"(time cargo test --workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai --no-run --timings --config profile.test.package.jackioh-engin\u2026\n- Bash: {\"command\": \"EXES=/tmp/exes-e1c1.txt TAG=-e1c1 /tmp/plan-scripts/shards.sh 4 8 1 6 > /dev/null 2>&1; for k in 4 8 1 6; do grep '^SHARD' /tmp/shard-e1c1-$k.log; done\", \"description\": \"Time heavy shard\u2026\n- Bash: {\"command\": \"grep -h '^SHARD' /tmp/shard-e1c1-*.log\", \"description\": \"Check finished shards at engine/cards opt-level 1\"}\n- Bash: {\"command\": \"pkill -f plan-scripts/shards.sh; pkill -f 'jackioh-[0-9a-f]\\\\{16\\\\}' ; sleep 1; pgrep -fa 'shards.sh|deps/jackioh' | head -3; echo ok\", \"description\": \"Stop the remaining opt-level-1 sha\u2026\n- tool error: Exit code 144\n- Bash: {\"command\": \"pgrep -fa 'shards.sh|deps/jackioh' | head -3; cat >> .bot-plan.md <<'EOF'\\n- Cards opt-1 (engine 2): compile alone of cards 49 s; shard 4 108 (vs 107), shard 8 92 (vs 86). Critical path \u2026\n- Bash: {\"command\": \"kill 23101 2>/dev/null; sleep 1; pgrep -f 'deps/jackioh-' >/dev/null && echo still || echo stopped\", \"description\": \"Stop the leftover test process\"}\n- Bash: {\"command\": \"pgrep -fa 'deps/jackioh-' | cut -c1-120\", \"description\": \"Show leftover test processes\"}\n- Bash: {\"command\": \"touch crates/engine/src/lib.rs && (time cargo test --workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai --no-run --timings --config \u2026\n- Bash: {\"command\": \"grep -n 'fn r4850000_a_radiant_batch_pins_the_forced_cards_and_resolves_them_radiant' -B 3 -A 40 crates/tools/src/golden.rs | head -60; grep -n 'fn r4850000_golden_record_radiant' -A 30 \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport zlib\\ntests = {\\n \\\"assault_sim::tests::r4583000_the_rank_3_commander_is_harder_than_level_14\\\": (57,216),\\n \\\"assault_sim::tests::r4583000_the_rank_1_commander\u2026\n- Bash: {\"command\": \"sed -n '60,80p;100,140p' bot/tests/test_ci_matrix.py; awk '$2 ~ /assault_sim::/ {print $1}' /tmp/test-bin-map.txt | sort | uniq -c\", \"description\": \"Read the rest of the CI matrix test a\u2026\n- Bash: {\"command\": \"sed -n '74,99p' bot/tests/test_ci_matrix.py; grep -n 'name = \\\"rules' crates/engine/Cargo.toml\", \"description\": \"Read the live-jobs test precisely\"}\n- Grep: {\"pattern\": \"r4583000_level_20_is_clearly_hard|r4583000_the_rank_4|rank_4_commander\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"grep -n -i 'band\\\\|assault' crates/tools/README.md | head -10; sed -n '36,70p' scripts/ci-shards.toml | head -5\", \"description\": \"Check the tools README for band test mentions\"}\n- Bash: {\"command\": \"git cat-file -t b543ab6 2>&1; git branch -r --contains b543ab6 2>/dev/null | head -3\", \"description\": \"Check whether the flagged commit is available\"}\n- Bash: {\"command\": \"mb=$(git merge-base b543ab6 d76bef19bf); echo $mb; git log -1 --format='%h %ci %s' $mb; git diff --shortstat $mb b543ab6; git diff --stat $mb b543ab6 -- crates/tools/src/assault_sim.rs c\u2026\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n- Fresh compile engine-2 + cards-1: 181 s vs 207 s (CPU-bound on 4 cores). Not a lever worth a global Cargo.toml change.\\n- Decision: bot part = merge level-\u2026\n- said: Now I'll write the full plan into the draft, then return it.\n- Bash: {\"command\": \"cat > .bot-plan.md <<'PLAN'\\n<!-- bot: {\\\"difficulty\\\": \\\"hard\\\", \\\"why\\\": \\\"Stepped up to hard after three CI strikes, and it may not be rated lower. No line of the rule holds by itself\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\nold=''' for k in 2 4; do mapfile -t names < <(python3 .github/ci/matrix.py shard $k 8 < /tmp/t.txt); s=$(date +%s); cargo test --wo\u2026\n- Bash: {\"command\": \"cat .bot-plan.md\", \"description\": \"Print the final plan\"}\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Stepped up to hard after three CI strikes, and it may not be rated lower. No line of the rule holds by itself: it changes tests in one crate, comments and a README, and gives a person CI lines.\"} --> **A person must finish this.** The bot's part below shorte\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-08T04:24:40Z",
       "owner_why": "handed off from `muse-1`: its owner `muse-1` has no strong seat, which it needs",
@@ -6053,9 +6045,9 @@
       "question": "",
       "queued_at": "2026-12-08T04:16:39Z",
       "round_tier": "",
-      "run_id": "47986345835",
+      "run_id": "pending:37923312-1796708443",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T04:24:40Z",
+      "started_at": "2026-12-08T05:41:14Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -9573,9 +9565,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T05:40:30Z",
+    "at": "2026-12-08T05:41:14Z",
     "url": "",
-    "what": "review #5952 on muse-1"
+    "what": "build #5787 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-08T05:21:01Z",
