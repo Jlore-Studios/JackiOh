@@ -7493,15 +7493,8 @@
       "taken_asks": []
     },
     "5905": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47976637683",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-1",
-        "since": "2026-12-08T03:18:16Z",
-        "until": "2026-12-08T03:48:16Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7513,10 +7506,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5905/crates/cards/README.md\", \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5905/crates/cards/README.md\", \"offset\": 315, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5905/crates/cards/src/lib.rs\", \"limit\": 100}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5905/crates/cards; ls src src/scripts patches; sed -n 15,40p build.rs; sed -n 525,560p build.rs; sed -n 260,275p src/census.rs; cat ../../spec/ruling\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5905; grep -n \\\"stinkyscape_family\\\" -r crates/cards/src/*.rs crates/cards/build.rs | head; head -5 crates/cards/src/stinkyscape_family.rs; grep -n \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5905; grep -n \\\"HELD_SINGLE_PLAYER_SETS\\\\|SINGLE_PLAYER_SETS\\\" -r crates/engine/src/config.rs | head; grep -n \\\"InfiniteAssault\\\" crates/engine/src/c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5905; grep -rn \\\"HELD_SINGLE_PLAYER_SETS\\\\|SINGLE_PLAYER_SETS\\\" crates/engine/src | head -6; grep -n \\\"SinglePlayer\\\\|HeldSinglePlayer\\\" crates/engin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5905; head -8 spec/rulings/R4596000.md | cut -c1-600; head -6 spec/rulings/R1846001.md | cut -c1-500; sed -n 1,3p crates/cards/src/query.rs | cut -c1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5905; echo \\\"Plan drafted in final message; files: crates/cards/README.md, crates/cards/build.rs header. IA is SinglePlayer stage now (not held).\\\" >\u2026\n- said: ## Goal `crates/cards/README.md` matches the tree again, and so does the `history.json` line in `build.rs`'s header. Only prose and one comment change. - **Intro and tree:** both name the tenth set folder, `infinite_assault/`, with R4577000 and one clause on what the census says. They stop counting\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-08T03:09:56Z",
       "owner_why": "it plans it",
@@ -7529,9 +7521,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-07T23:56:54Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47976637683",
+      "run_id": "pending:66f58418-1796700218",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T03:09:56Z",
+      "started_at": "2026-12-08T03:24:06Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -8673,9 +8665,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T03:23:25Z",
+    "at": "2026-12-08T03:24:06Z",
     "url": "",
-    "what": "build #5904 on claude-8"
+    "what": "build #5905 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-08T03:04:08Z",
