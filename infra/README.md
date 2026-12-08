@@ -11,7 +11,7 @@ and the next `terraform plan` shows it. Terraform 1.6 or later; OpenTofu reads t
 | --- | --- | --- | --- |
 | Cloudflare | The jackioh.com zone's DNS records and its Always Use HTTPS and minimum TLS version (1.2) settings; the Workers' custom domains (`jackioh.com` for `jackioh`, `staging.jackioh.com` for `jackioh-staging`, the dev dashboard's `admin.jackioh.com` for `jackioh-admin` and `admin-staging.jackioh.com` for `jackioh-admin-staging`, and `www.jackioh.com` once it serves); the Access applications and policies that keep staging to the team and the dev dashboard to the devs (R3074000) | `cloudflare.tf` | `wrangler.jsonc` (both Workers, their assets, containers, settings and workers.dev routes) and `apps/admin/wrangler.jsonc` (the dashboard's two Workers), deployed by `promote-production.yml` and `deploy-staging.yml`; the server's secrets (`wrangler secret put`, `apps/edge/README.md`); the Access service token, whose secret would sit in the state |
 | Supabase (production's `fuzpvmjdejvbjcarypyi`, staging's `exmjdaswedxhnzmpzqrq`) | Each project's Authentication Site URL, Redirect URLs, leaked-password protection, provider linking, minimum password length, secure email change and refresh-token rotation | `supabase.tf` | the migrations, which `jackioh-server release` applies; the keys, which are secrets |
-| GitHub (`Jlore-Studios/JackiOh`) | `main`'s branch protection with its five required checks, `main`'s merge queue (the `main-merge-queue` ruleset), the `production` and `staging` rulesets, the runner gate (the `ci-runners` environment and the `CI_GATE_ENVIRONMENT` variable), and the repository's Actions settings (every action allowed; the workflow token reads by default and may approve pull requests, which the daily promotion needs) | `github.tf` | `bot/go/internal/config` `Labels` (the labels, which the sweep restores); the organization's own Actions settings; the Actions event policy that allows `pull_request_target` (pull_request_target, below) |
+| GitHub (`Jlore-Studios/JackiOh`) | `main`'s branch protection with its five required checks, `main`'s merge queue (the `main-merge-queue` ruleset), the `production` and `staging` rulesets, the runner gate (the `ci-runners` environment and the `CI_GATE_ENVIRONMENT` variable), the pipeline owner (the `PIPELINE_OWNER` variable), and the repository's Actions settings (every action allowed; the workflow token reads by default and may approve pull requests, which the daily promotion needs) | `github.tf` | `bot/go/internal/config` `Labels` (the labels, which the sweep restores); the organization's own Actions settings; the Actions event policy that allows `pull_request_target` (pull_request_target, below) |
 
 Not here at all: secret values (Actions secrets, the Workers' secrets, the Access service token),
 because the state would hold them. The server's `PUBLIC_ORIGINS` is in `wrangler.jsonc`'s `vars`.
@@ -169,6 +169,26 @@ gate too, comes only every few minutes. After the `apply`, a pull request's next
 loop's log says `runner gate: started …`. To undo it, delete the variable (its resource here, or
 Settings -> Secrets and variables -> Actions) and apply: runs that start after it never wait, and an
 admin may approve one still waiting by hand.
+
+## The pipeline owner
+
+`PIPELINE_OWNER` is the repository variable that says this repository runs the pipeline (#6036). Every
+workflow but `ci.yml`, `pr-title.yml` and `voice.yml` (the ones a copy may run: they test, check a
+title, or commit voice lines to the branch they run on) starts only `if: vars.PIPELINE_OWNER == 'true'`:
+the deploys, the promotions, the patch ship and the releases, the spec fold, the gathers, the alerts
+(`db-size`, `cf-spend`, `ci-duration`, `bot-broke`), the bots' and the hygiene workflows, the super
+and mutants runs, and every other one with a `schedule:`. The guard is a job-level `if` on each job
+that could start by itself (one with no `needs:`, or one whose `if` holds `always()` or `cancelled()`,
+which runs even when what it needs was skipped), so in a repository without the variable each run ends
+as skipped, uses no runner and opens no issue. `bot/go/tests/pipeline_owner_test.go` (bot selftest)
+fails on a workflow, new or old, that is neither exempt nor guarded.
+
+Exactly one repository may have it set to `true`: two would both deploy to the same site. `github.tf`
+sets it here (`Plan: 1 to add` on the first `apply`; Settings -> Secrets and variables -> Actions ->
+Variables does the same by hand) and it must be set before the change that adds the guards reaches
+`main`, or every deploy, promotion and bot run here is skipped from then on. To move the pipeline,
+delete the variable in the old repository (its resource here, then `apply`) before setting it in the
+new one. A fork or a mirror needs nothing: without the variable it runs CI alone.
 
 ## The merge queue
 

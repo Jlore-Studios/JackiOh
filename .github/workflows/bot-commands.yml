@@ -56,8 +56,9 @@ jobs:
     # sweep does the same for any other pull request it waited behind). A CI run of
     # the merge queue's (`gh-readonly-queue/main/pr-<n>-<sha>`) is any pull request's; the handler
     # answers only the bot's own (`events.OnQueueCI`).
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
     if: >-
-      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      vars.PIPELINE_OWNER == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
       || (github.event_name == 'workflow_run'
         && contains(fromJSON('["failure", "timed_out", "cancelled", "startup_failure"]'), github.event.workflow_run.conclusion)
         && (startsWith(github.event.workflow_run.head_branch, 'bot/')
@@ -83,7 +84,7 @@ jobs:
         || ((github.event_name == 'issues' || github.event_name == 'pull_request_target')
           && github.event.action == 'labeled' && startsWith(github.event.label.name, 'bot:'))
         || ((github.event_name == 'issues' || github.event_name == 'pull_request_target')
-          && github.event.action == 'assigned' && github.event.assignee.login == 'jgoetzmann-bot')))
+          && github.event.action == 'assigned' && github.event.assignee.login == 'jgoetzmann-bot'))))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

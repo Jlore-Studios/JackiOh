@@ -56,6 +56,8 @@ concurrency:
 
 jobs:
   check:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: warn when ${{ matrix.site }}'s database nears its plan's cap
     runs-on: ubuntu-latest
     timeout-minutes: 10 # the size check takes under a minute; a report's scans can take a few more

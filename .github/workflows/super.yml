@@ -121,7 +121,8 @@ jobs:
   # run on the same commit would only open a second issue for the same failures.
   daily:
     name: start the daily run on staging
-    if: github.event_name == 'schedule'
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true' && (github.event_name == 'schedule')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -145,7 +146,8 @@ jobs:
 
   rust-build:
     name: release build
-    if: github.event_name != 'schedule'
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true' && (github.event_name != 'schedule')
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -168,7 +170,8 @@ jobs:
 
   wasm:
     name: wasm and client build
-    if: github.event_name != 'schedule'
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true' && (github.event_name != 'schedule')
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -331,7 +334,8 @@ jobs:
   # --offline` builds. `args` follows `--ignored`: a leg's `--skip`, or the one probe test it runs.
   daily-tests:
     name: daily tests (${{ matrix.leg }})
-    if: github.event_name != 'schedule'
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true' && (github.event_name != 'schedule')
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.timeout }}
@@ -391,7 +395,8 @@ jobs:
 
   coverage:
     name: coverage (engine, cards, ai)
-    if: github.event_name != 'schedule'
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true' && (github.event_name != 'schedule')
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -514,7 +519,8 @@ jobs:
   # analysis/ is on scripts/ci-scope.sh's skip list, since nothing a per-pull-request job reads is in it.
   notebooks:
     name: notebooks
-    if: github.event_name != 'schedule'
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true' && (github.event_name != 'schedule')
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -538,7 +544,8 @@ jobs:
   # ci.yml's db suites (its comment says what each measures), run whatever changed.
   db:
     name: db (${{ matrix.suite }})
-    if: github.event_name != 'schedule'
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true' && (github.event_name != 'schedule')
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -579,7 +586,8 @@ jobs:
   report:
     name: report
     needs: [rust-build, wasm, fuzz, gate-shard, gate, golden, daily-tests, coverage, e2e, component, web-extra, notebooks, db]
-    if: ${{ !cancelled() && github.event_name != 'schedule' }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && github.event_name != 'schedule') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

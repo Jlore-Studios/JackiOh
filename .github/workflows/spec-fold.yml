@@ -41,6 +41,8 @@ concurrency:
 
 jobs:
   fold:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: fold the pending paragraphs
     runs-on: ubuntu-latest
     # A release build of the CLI first (the cache holds its dependencies, not the crates themselves).

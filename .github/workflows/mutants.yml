@@ -69,6 +69,8 @@ env:
 
 jobs:
   plan:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: plan
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -123,6 +125,8 @@ jobs:
           } | tee -a "$GITHUB_OUTPUT"
 
   areas:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: the areas
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -226,7 +230,8 @@ jobs:
   report:
     name: report
     needs: [plan, rust, web]
-    if: always()
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true' && (always())
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The week's issue (below): its jobs read, the issue filed and handed over.

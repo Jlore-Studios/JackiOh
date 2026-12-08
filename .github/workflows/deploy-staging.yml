@@ -72,6 +72,8 @@ permissions:
 
 jobs:
   deploy:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: build and deploy to staging
     concurrency:
       group: deploy-staging

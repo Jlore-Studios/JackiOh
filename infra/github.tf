@@ -203,3 +203,14 @@ resource "github_actions_variable" "ci_gate_environment" {
   variable_name = "CI_GATE_ENVIRONMENT"
   value         = github_repository_environment.ci_runners.environment
 }
+
+# The pipeline owner (#6036, README "The pipeline owner"): every workflow that deploys, promotes,
+# ships, pushes to a protected branch, files an alert, drives the bots or runs on a schedule starts
+# only where this variable is `true` (bot/go/tests/pipeline_owner_test.go holds them to it), so a
+# fork, a mirror or a moved copy fires none of it. Exactly one repository may have it set: moving the
+# pipeline is deleting it here and setting it there, in that order.
+resource "github_actions_variable" "pipeline_owner" {
+  repository    = "JackiOh"
+  variable_name = "PIPELINE_OWNER"
+  value         = "true"
+}

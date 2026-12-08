@@ -48,9 +48,10 @@ jobs:
   promote:
     name: promote staging
     # A workflow_run fires for every completed CI run on main; only a green push gets past here.
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
     if: >-
-      github.event_name != 'workflow_run'
-      || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      vars.PIPELINE_OWNER == 'true' && (github.event_name != 'workflow_run'
+      || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     # One at a time, and none cancelled: the next reads what the last one pushed.
     concurrency:
       group: promote-staging
@@ -86,7 +87,8 @@ jobs:
   report:
     name: report
     needs: promote
-    if: ${{ !cancelled() && (needs.promote.result == 'failure' || needs.promote.outputs.moved == 'true') }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && (needs.promote.result == 'failure' || needs.promote.outputs.moved == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

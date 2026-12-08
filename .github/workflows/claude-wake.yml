@@ -36,6 +36,8 @@ concurrency:
 
 jobs:
   clock:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: wait for the wake time
     runs-on: ubuntu-latest
     timeout-minutes: 75

@@ -118,8 +118,9 @@ jobs:
     # not the workflow's, so a comment that wakes nothing never takes the place of a run waiting its
     # turn; and every run reconciles with the super run, so one that GitHub drops from the group's
     # queue is made up by the next.
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
     if: >-
-      github.event_name == 'workflow_dispatch'
+      vars.PIPELINE_OWNER == 'true' && (github.event_name == 'workflow_dispatch'
       || (github.event_name == 'workflow_run'
         && ((github.event.workflow_run.name == 'CI' && github.event.workflow_run.conclusion == 'success'
             && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
@@ -135,7 +136,7 @@ jobs:
           || contains(github.event.comment.body, '/skip-super') || contains(github.event.comment.body, '/cancel')
           || contains(github.event.comment.body, '/hold') || contains(github.event.comment.body, '/resume')
           || contains(github.event.comment.body, '/release') || contains(github.event.comment.body, '/unhold')
-          || contains(github.event.comment.body, '/delay')))
+          || contains(github.event.comment.body, '/delay'))))
     concurrency:
       group: promote-production
       cancel-in-progress: false
@@ -444,10 +445,11 @@ jobs:
   report:
     name: report
     needs: [promote, deploy]
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
     if: >-
-      !cancelled() && (needs.deploy.result == 'success' || needs.deploy.result == 'failure'
+      vars.PIPELINE_OWNER == 'true' && (!cancelled() && (needs.deploy.result == 'success' || needs.deploy.result == 'failure'
         || (needs.promote.result == 'failure' && github.event_name == 'workflow_run'
-          && github.event.workflow_run.name == 'super'))
+          && github.event.workflow_run.name == 'super')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

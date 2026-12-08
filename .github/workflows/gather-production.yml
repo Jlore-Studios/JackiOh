@@ -61,6 +61,8 @@ concurrency:
 
 jobs:
   file:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: file each finished gather day
     runs-on: ubuntu-latest
     timeout-minutes: 90

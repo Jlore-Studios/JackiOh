@@ -64,6 +64,8 @@ permissions:
 
 jobs:
   check:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: flag CI jobs over the alert
     runs-on: ubuntu-latest
     timeout-minutes: 5

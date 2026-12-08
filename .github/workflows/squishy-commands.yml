@@ -44,8 +44,9 @@ jobs:
     # Wakes only for something Squishy answers. Its own comments and labels are skipped by actor;
     # a CI run on its branch or of the merge queue's build of a Squishy pull request, and a closed
     # Squishy pull request, are handled whoever caused them.
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
     if: >-
-      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      vars.PIPELINE_OWNER == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
       || (github.event_name == 'workflow_run'
         && contains(fromJSON('["failure", "timed_out", "cancelled", "startup_failure"]'), github.event.workflow_run.conclusion)
         && (startsWith(github.event.workflow_run.head_branch, 'squishy/')
@@ -65,7 +66,7 @@ jobs:
         || ((github.event_name == 'issues' || github.event_name == 'pull_request_target')
           && github.event.action == 'labeled' && startsWith(github.event.label.name, 'squishy:'))
         || ((github.event_name == 'issues' || github.event_name == 'pull_request_target')
-          && github.event.action == 'assigned' && github.event.assignee.login == 'squishy-squooby')))
+          && github.event.action == 'assigned' && github.event.assignee.login == 'squishy-squooby'))))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

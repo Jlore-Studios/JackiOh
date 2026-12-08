@@ -89,7 +89,8 @@ permissions:
 jobs:
   ship:
     name: promote pending fragments
-    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.schedule == '41 3 * * *' }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.schedule == '41 3 * * *') }}
     runs-on: ubuntu-latest
     # A release build of the CLI first (the cache holds its dependencies, not the crates themselves).
     timeout-minutes: 20
@@ -254,7 +255,8 @@ jobs:
   # starts no workflow, and nothing fires on a title edit anyway.
   retitle:
     name: retitle what shipped
-    if: ${{ github.event_name == 'push' }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (github.event_name == 'push') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -285,7 +287,8 @@ jobs:
   # its checks, or green and only waiting to merge, is left alone.
   watch:
     name: escalate a stuck promotion or log
-    if: ${{ (github.event_name == 'schedule' && github.event.schedule != '41 3 * * *') || github.event_name == 'workflow_run' }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && ((github.event_name == 'schedule' && github.event.schedule != '41 3 * * *') || github.event_name == 'workflow_run') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

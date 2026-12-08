@@ -37,8 +37,9 @@ env:
 jobs:
   report:
     name: open or update the issue for a broken bot-night run
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
     if: >-
-      contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)
+      vars.PIPELINE_OWNER == 'true' && (contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

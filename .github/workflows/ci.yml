@@ -286,6 +286,8 @@ jobs:
                 scripts/ci-shards.toml) bot=true ;;
                 training/file-day.sh | training/*.md | docs/issues-and-patches.md) bot=true ;;
                 rust-toolchain.toml | .cargo/*) bot=true ;;
+                # bot/go/tests/pipeline_owner_test.go holds the PIPELINE_OWNER variable there (#6036).
+                infra/github.tf | infra/README.md) bot=true ;;
               esac
             done
             echo "bot=$bot" | tee -a "$GITHUB_OUTPUT"

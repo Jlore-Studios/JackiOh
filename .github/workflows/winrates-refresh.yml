@@ -37,6 +37,8 @@ permissions:
 
 jobs:
   refresh:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: refresh the win-rate table when it is due
     runs-on: ubuntu-latest
     # Two release builds (the server's and the CLI's) on a warm dependency cache, then one read.
