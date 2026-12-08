@@ -377,7 +377,6 @@ describe("Long descriptions (R5693000)", () => {
     const long = screen.getByTestId(INSPECT_LONG);
     expect(screen.getByRole("region", { name: "The rules in full" }), "a named panel").toBe(long);
     expect(precedes(screen.getByTestId(INSPECT_FACE_RADIANT), long), "under the faces").toBe(true);
-    expect(precedes(long, screen.getByTestId(INSPECT_GLOSSARY)), "above the glossary").toBe(true);
 
     const base = long.querySelector(".inspect-long-line:not(.inspect-long-line--radiant)");
     expect(base?.textContent).toContain(`deal ${paramOf(def, "damage", false)}X damage to a Unit`);
@@ -386,6 +385,13 @@ describe("Long descriptions (R5693000)", () => {
     expect(radiant?.textContent).toContain(`deal ${paramOf(def, "damage", true)}X damage to a Unit`);
     expect(radiant?.textContent).toContain(`heal any Unit or hero by ${paramOf(def, "heal", true)}X`);
     expect(radiant?.querySelector(".cf-mark"), "the Radiant line marks what the base line lacks").not.toBeNull();
+  });
+
+  it("R5693000 a long description stands above the glossary (Core #98 Heroic Power, whose terms keep their tips)", () => {
+    render(<CardDetail def={defOf("core-098")} onClose={() => undefined} />);
+    const long = screen.getByTestId(INSPECT_LONG);
+    expect(precedes(screen.getByTestId(INSPECT_FACE_RADIANT), long), "under the faces").toBe(true);
+    expect(precedes(long, screen.getByTestId(INSPECT_GLOSSARY)), "above the glossary").toBe(true);
   });
 
   it("R5693000 a card with no long description shows its detail view as before", () => {
