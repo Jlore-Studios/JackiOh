@@ -261,7 +261,7 @@ describe("R3342000 tile aura planner", () => {
             ? TILE_PATTERN_OF_FAMILY.classic
             : def.set === "Meditative" || def.set === "Meditative+"
               ? TILE_PATTERN_OF_FAMILY.meditative
-              : def.set === "Stinkyscape" || def.set === "Stinkyscape+"
+              : def.set === "Stinkyscape" || def.set === "Stinkyscape+" || def.set === "Stinkyscape++"
                 ? TILE_PATTERN_OF_FAMILY.stinkyscape
                 : def.set === "Training Grounds"
                   ? TILE_PATTERN_OF_FAMILY["training-grounds"]

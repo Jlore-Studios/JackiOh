@@ -181,6 +181,20 @@ mod tests {
         }
 
         #[test]
+        fn r4424000_a_dormant_unit_is_never_drawn() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [MISSILES, FILLER] },
+                "p2": { "hand": [FILLER], "field": [VANILLA] },
+            }));
+            let sleeper = s.unit_at(P2, 1);
+            s.card_mut(&sleeper).slumber = Some(Slumber { turns: Some(2) });
+
+            s.play(MISSILES, json!({}));
+
+            assert_eq!(hits(&s), vec!["hero-p2", "hero-p2", "hero-p2"]);
+        }
+
+        #[test]
         fn spell_damage_raises_each_hit() {
             let mut s = scenario(json!({
                 "p1": { "hand": [MISSILES, FILLER], "field": [SOLARIUS] },
