@@ -72,6 +72,7 @@
 //!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002); lawful: R4609001,
 //!      R4353003, R4609002, R4609003 (`immutable_text_findings`); Radiant is never read (R23). Never via
 //!      `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
+//!   I24 an option captioned as a lane or zone has a place (R5718000, `prompt_place_findings`).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -963,9 +964,47 @@ fn opponent_prompt_findings(state: &GameState) -> Vec<String> {
     found
 }
 
-/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17), run on the played path and I14's branches.
+/// R5718000: "Lane 3", "Your lane 2", "zone 4".
+fn names_a_place(caption: &str) -> bool {
+    let lower = caption.to_lowercase();
+    ["lane ", "zone "].iter().any(|word| {
+        lower
+            .match_indices(word)
+            .any(|(at, _)| lower[at + word.len()..].starts_with(|c: char| c.is_ascii_digit()))
+    })
+}
+
+/// I24's exception: Toxopid's v0.6.6h kept Leg prompt, a list by issue #5718.
+const I24_LISTED_STEPS: [&str; 1] = ["toxopidLeg"];
+
+/// I24 (R5718000): no captioned place without `prompt_places`.
+pub fn prompt_place_findings(state: &GameState) -> Vec<String> {
+    let Some(pending) = &state.pending else {
+        return Vec::new();
+    };
+    if pending.kind != PromptKind::Mode || I24_LISTED_STEPS.contains(&pending.resume.step.as_str()) {
+        return Vec::new();
+    }
+    let places = crate::prompts::prompt_places(pending);
+    pending
+        .options
+        .iter()
+        .filter(|option| matches!(option.selection, Selection::Mode { .. }) && names_a_place(&option.label))
+        .filter(|option| !places.as_ref().is_some_and(|places| places.contains_key(&option.key)))
+        .map(|option| {
+            format!(
+                "I24 a place answered from a list: prompt {} (\"{}\", {}) captions option {} \"{}\" as a place on \
+                 the board but `prompts::prompt_places` names none (R5718000)",
+                pending.id, pending.prompt, pending.resume.def_id, option.key, option.label
+            )
+        })
+        .collect()
+}
+
+/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17, I24), run on the played path and I14's branches.
 pub fn branch_state_findings(events: &[GameEvent], state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
+    found.extend(prompt_place_findings(state));
     found.extend(game_over_findings(events, state));
     found.extend(orphaned_work_findings(state));
     found.extend(opponent_prompt_findings(state));

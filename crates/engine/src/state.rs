@@ -27,7 +27,7 @@ use crate::rng::Rng;
 use crate::script::EngineSink;
 use crate::wire::{
     AttackHealth, CardDef, CardDefs, CardElement, CardType, Counters, CraftMode, DeckMark, Enchantment,
-    GameEvent, Keyword, PLAYER_IDS, PerPlayer, PerPlayerOpt, PlayerId, PromptKind, RevealAt, RowFlags,
+    GameEvent, Keyword, PLAYER_IDS, PerPlayer, PerPlayerOpt, PlayerId, PromptKind, RevealAt, Row, RowFlags,
     SecretChoice, Selection, SetName, StarscapeReward, Tag, Tuning, Zone, ZoneRef, string_union,
 };
 
@@ -1030,6 +1030,42 @@ pub struct PromptOption {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub radiant: Option<bool>,
+}
+
+/// R5718000: a zone, or a whole lane (no `player`, `row`), a `mode` option names (`prompts::prompt_places`).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BoardPlace {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub player: Option<PlayerId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub row: Option<Row>,
+    pub lane: i32,
+}
+
+impl BoardPlace {
+    pub fn lane(lane: i32) -> BoardPlace {
+        BoardPlace {
+            player: None,
+            row: None,
+            lane,
+        }
+    }
+
+    pub fn zone(player: PlayerId, row: Row, lane: i32) -> BoardPlace {
+        BoardPlace {
+            player: Some(player),
+            row: Some(row),
+            lane,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

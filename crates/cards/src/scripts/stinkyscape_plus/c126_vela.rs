@@ -113,6 +113,22 @@ mod tests {
     }
 
     #[test]
+    fn r5718000_each_enemy_tile_names_its_zone_so_it_is_picked_on_the_board() {
+        let mut s = vela_on(false, 1, json!({}));
+        s.activate(ID, json!({ "ability": "line" }));
+        let Some(PendingView::ForYou(pending)) = s.view(P1).pending else {
+            panic!("the tile prompt is open for its user");
+        };
+        assert_eq!(pending.options.len(), 10);
+        for option in &pending.options {
+            let (x, y) = option.key["mode:".len()..].split_once(',').expect("an x,y tile");
+            let row = if y == "2" { Row::Units } else { Row::Backrow };
+            let lane = x.parse::<i32>().expect("a column") + 1;
+            assert_eq!(option.at, Some(BoardPlace::zone(P2, row, lane)), "{}", option.key);
+        }
+    }
+
+    #[test]
     fn r3554005_every_enemy_tile_is_offered_and_the_line_hits_with_pierce() {
         for radiant in [false, true] {
             let mut s = vela_on(radiant, 1, json!({ "field": [{ "def": ARMORED, "lane": 3 }] }));

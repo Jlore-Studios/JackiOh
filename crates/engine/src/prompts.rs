@@ -1455,3 +1455,10 @@ fn answer_at_random(sink: &mut EngineSink<'_>, args: &OpenPromptArgs, luck: i32)
         },
     );
 }
+
+/// R5718000: each option's board place, derived for the chooser's view (`at`), never held in state.
+pub fn prompt_places(pending: &PendingChoice) -> Option<IndexMap<String, crate::state::BoardPlace>> {
+    crate::effects::geometry::slash_lane_places(pending)
+        .or_else(|| crate::effects::geometry::line_places(pending))
+        .or_else(|| crate::subsystems::papaya::papaya_places(pending))
+}
