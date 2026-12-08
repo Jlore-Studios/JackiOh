@@ -3,12 +3,14 @@
 # again with the rule in .github/hygiene/branches.py and deletes only the ticked branches the rule does not
 # keep now: one that has since gained an open pull request, or turned out to be protected or
 # infrastructure, stays. It strikes each deleted branch in the issue and replies with its sha and how to
-# restore it. No model runs here.
+# restore it. No model runs here. comments.yml (#6031) listens for the comment and calls this
+# (`workflow_call`), which keeps the comment's event, payload and actor.
 name: hygiene delete
 
 on:
-  issue_comment:
-    types: [created]
+  # A comment reaches this through comments.yml, the one workflow a comment starts (#6031), which
+  # calls this with the comment's event, payload and actor, under its copy of the filter below.
+  workflow_call: {}
 
 permissions: {}
 

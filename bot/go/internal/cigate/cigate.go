@@ -46,8 +46,11 @@ var Workflow = "ci.yml"
 
 var Super = "super.yml"
 
-// Deploys is staging's and production's deploys and promotions: they never wait.
-var Deploys = []string{"promote-staging.yml", "deploy-staging.yml", "promote-production.yml"}
+// Deploys is staging's and production's deploys and promotions: they never wait. A promotion a
+// comment asks for (`/promote`) is a run of comments.yml, which calls promote-production.yml
+// (#6031), so comments.yml counts too; its other runs that go are the bots' brief handlers of a
+// person's command, and a comment that is no command finishes skipped at once.
+var Deploys = []string{"promote-staging.yml", "deploy-staging.yml", "promote-production.yml", "comments.yml"}
 
 var Production = "_production"
 

@@ -345,7 +345,8 @@ Every card needs its voice lines **rendered**: `apps/web/src/audio/voice-assets.
 renders them on Linux, macOS or Windows with ffmpeg and a Python 3.10 to 3.12 that has `apps/web/scripts/kokoro-requirements.txt` (its
 header says how to install it; the weights, about 330 MB, download on the first render). A new card's lines take a minute or two. Without
 that, write the `card-audio.json5` entry and the `card-text.yaml` lines (the text needs no tool but the export, row 7; a Unit has a play, an
-attack and a death line, R1448) and push a commit whose message holds `[gen:voice]`: the `voice` workflow renders the lines on GitHub's
+attack and a death line, R1448) and push a commit whose message holds `[gen:voice]` (the push must touch a file the lines are made from, such as `card-audio.json5` or
+`card-text.yaml`, which that commit does; else run the workflow by hand from the Actions tab): the `voice` workflow renders the lines on GitHub's
 runners, commits them back to the branch, and runs `node apps/web/scripts/gen-voice.mjs --check` (R1448). Its commits start no CI, so push
 once more afterwards. Without either, say in the PR that the audio is owed. A hook that is only an effect renders nothing, so it is never
 owed. A line whose word has no vowel ("Bzzt", "Shh") needs a spoken form in `apps/web/scripts/kokoro-spoken.json5`, or Kokoro spells it

@@ -623,7 +623,10 @@ func TestWorkflows_TheBotDoesNotWakeItself(t *testing.T) {
 
 func TestWorkflows_EveryWayARequestArrivesIsHeard(t *testing.T) {
 	text := workflowsCommands(t)
-	for _, trigger := range []string{"issue_comment:\n    types: [created, edited]",
+	// A comment arrives through comments.yml, which calls this file (#6031).
+	assertIn(t, "issue_comment:\n    types: [created, edited]", workflowsRead(t, "comments.yml"))
+	assertIn(t, "uses: ./.github/workflows/bot-commands.yml", workflowsJob(t, workflowsRead(t, "comments.yml"), "bot-commands"))
+	for _, trigger := range []string{"workflow_call:",
 		"pull_request_review_comment:\n    types: [created, edited]",
 		"pull_request_review:", "issues:", "pull_request_target:", "workflow_run:",
 		"workflow_dispatch:"} {
@@ -1018,4 +1021,64 @@ func TestWorkflows_TheSpecFoldsTokenStopsOnlyItsPullRequest(t *testing.T) {
 	assertEqual(t, strings.Count(report, `who="human"`), 2)
 	assertIn(t, `--label "$who"`, report)
 	assertNotIn(t, `--label "bot:build"`, report)
+}
+
+// A comment starts one workflow, comments.yml, which calls each workflow that answers a command in
+// one, under a copy of that workflow's filter (#6031). The copies must not drift: every test of the
+// comment, its issue or its actor in a called job's `if:` is in the calling job's, so a comment the
+// called job would answer is never skipped by the caller. And a called workflow's token holds no
+// more than its caller's job grants, so the caller grants every permission the called one asks for.
+var workflowsCommentListeners = []struct{ file, job string }{
+	{"bot-commands.yml", "event"},
+	{"squishy-commands.yml", "event"},
+	{"promote-production.yml", "promote"},
+	{"hygiene-delete.yml", "delete"},
+}
+
+var (
+	workflowsCommentTest = regexp.MustCompile(`(?:contains|startsWith)\(github\.event\.(?:comment|issue)\.[^)]*\)` +
+		`|!?github\.event\.(?:comment|issue)\.[a-z_.]+(?: != '[^']*')?|github\.actor != '[^']*'`)
+	workflowsPermission = regexp.MustCompile(`(?m)^ {2,6}([a-z-]+): (read|write)\b`)
+	workflowsIf         = regexp.MustCompile(`(?s)\n    if: >-\n(.*?)\n    [a-z-]+:`)
+)
+
+func TestWorkflows_CommentsCallEachListenerUnderItsFilter(t *testing.T) {
+	comments := workflowsRead(t, "comments.yml")
+	for _, listener := range workflowsCommentListeners {
+		called := workflowsRead(t, listener.file)
+		assertIn(t, "\n  workflow_call: {}\n", called, listener.file)
+		assertNotRegex(t, called, `(?m)^  issue_comment:`)
+		caller := workflowsJob(t, comments, strings.TrimSuffix(listener.file, ".yml"))
+		assertIn(t, "uses: ./.github/workflows/"+listener.file+"\n", caller)
+		m := workflowsIf.FindStringSubmatch(workflowsJob(t, called, listener.job))
+		if m == nil {
+			t.Fatalf("%s: no `if:` on job %s", listener.file, listener.job)
+		}
+		tests := workflowsCommentTest.FindAllString(m[1], -1)
+		assertTrue(t, len(tests) >= 3, listener.file, tests)
+		for _, test := range tests {
+			assertIn(t, test, caller, listener.file)
+		}
+		for _, p := range workflowsPermission.FindAllStringSubmatch(called, -1) {
+			assertIn(t, "      "+p[1]+": "+p[2]+"\n", caller, listener.file)
+		}
+		// Only a workflow that reads a secret is handed them.
+		assertEqual(t, strings.Contains(caller, "secrets: inherit"), strings.Contains(called, "secrets."), listener.file)
+	}
+}
+
+func TestWorkflows_OnlyCommentsListensForAComment(t *testing.T) {
+	paths, err := filepath.Glob(filepath.Join(workflowsDir, "*.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	listening := []string{}
+	for _, path := range paths {
+		if regexp.MustCompile(`(?m)^  issue_comment:`).MatchString(workflowsRead(t, filepath.Base(path))) {
+			listening = append(listening, filepath.Base(path))
+		}
+	}
+	assertEqual(t, listening, []string{"comments.yml"})
+	assertEqual(t, len(regexp.MustCompile(`(?m)^    uses: \./\.github/workflows/`).FindAllString(workflowsRead(t, "comments.yml"), -1)),
+		len(workflowsCommentListeners))
 }

@@ -26,6 +26,8 @@
 #                      production issue (or on one a fresh issue took over from, which the script
 #                      opens weekly), from someone GitHub calls an owner, member or collaborator.
 #                      `/hold`, `/resume` and `/delay` are answered that there is nothing to hold.
+#                      comments.yml (#6031) listens for the comment and calls this (`workflow_call`),
+#                      which keeps the comment's event, payload and actor.
 #   workflow_run       a super run on staging that passed: the daily promotion. A finished super run on a
 #                      promotion pull request (`promote/*`): it merges when the run passed, and says so
 #                      on the issue when it did not. A green push-to-main CI run wakes it too, to bring
@@ -86,8 +88,9 @@ name: promote production
 # wakes this (`workflow_run`), and a run the rate cap held is promoted on a later wake-up (a green CI
 # run on main, the next super run).
 on:
-  issue_comment:
-    types: [created]
+  # A comment reaches this through comments.yml, the one workflow a comment starts (#6031), which
+  # calls this with the comment's event, payload and actor, under its copy of the filter below.
+  workflow_call: {}
   workflow_run:
     workflows: [CI, super]
     types: [completed]
