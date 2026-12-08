@@ -1282,6 +1282,44 @@ mod r1443_username_sign_in {
             assert_eq!(sign_in(&app, "e2e_p1", "pw").await.0, 503);
         }
     }
+
+    #[tokio::test]
+    async fn r5715000_a_failed_password_grant_leaves_no_part_of_the_password_in_the_log_or_the_body() {
+        const PASSWORD: &str = "Zq7vXk9wJm#4Lp2";
+        const PART: usize = 4;
+        let h = Harness::new().await;
+        let app = h.app().await;
+        let log = Captured::default();
+        let _guard = log.install();
+
+        let refused = sign_in(&app, "e2e_p1", PASSWORD).await;
+        assert_eq!(refused.0, 401);
+        assert_eq!(h.gotrue.grants().len(), 1, "the provider saw the grant");
+        h.gotrue.answer_grant(GrantReply::RateLimited);
+        let limited = sign_in(&app, "e2e_p1", PASSWORD).await;
+        assert_eq!(limited.0, 429);
+        h.gotrue.answer_grant(GrantReply::Unavailable);
+        let down = sign_in(&app, "e2e_p1", PASSWORD).await;
+        assert_eq!(down.0, 503);
+
+        let logged = log.text();
+        assert!(logged.contains("auth.username_signin_rejected"), "{logged}");
+        let parts = PASSWORD
+            .as_bytes()
+            .windows(PART)
+            .map(|part| std::str::from_utf8(part).expect("ASCII"));
+        for part in parts.chain([PASSWORD]) {
+            for text in [&logged, &refused.1, &limited.1, &down.1] {
+                assert!(!text.contains(part), "{part:?} is in {text}");
+            }
+        }
+        let account = format!("{:?}", jackioh_server::api::e2e::E2E_ACCOUNTS[0]);
+        assert!(account.contains(jackioh_server::env::REDACTED), "{account}");
+        assert!(
+            !account.contains(jackioh_server::api::e2e::E2E_ACCOUNTS[0].password),
+            "{account}"
+        );
+    }
 }
 
 /// Match reachability via `currentMatchId` on `/api/auth/me` (§9.5).

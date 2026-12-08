@@ -38,6 +38,7 @@ Setting up each subscription). A run's plan picks one by name, so the workflows 
 | `CLAUDE_CODE_OAUTH_TOKEN_SQUISHY` | Squishy's own Claude subscription | bot-night, bot-commands, bot-status, claude-wake, squishy-run, squishy-commands |
 | `CODEX_AUTH_JSON` | The whole of `~/.codex/auth.json` after `codex login` | bot-night, bot-commands, bot-status, claude-wake, squishy-run, squishy-commands |
 | `MUSE_AUTH` | `~/.config/muse/auth.json` after `muse login`, or a Meta API key | bot-night, bot-commands, bot-status, claude-wake, squishy-run, squishy-commands |
+| `MUSE_1` to `MUSE_4` | `muse-1` to `muse-4`'s logins: each the `~/.config/muse/auth.json` of its own `muse login` on Linux (on macOS the file holds no tokens; bot/README.md, Setting up each subscription) | bot-night, bot-commands, bot-status, claude-wake, squishy-run, squishy-commands |
 
 ## Databases
 

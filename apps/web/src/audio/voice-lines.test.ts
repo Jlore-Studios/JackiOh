@@ -100,7 +100,7 @@ const KOKORO_PACK = /^[ab][fm]_[a-z]+$/;
  * R5526000: the words with no vowel a Kokoro line may say as letters or as misaki reads them; any other
  * needs a spoken form in scripts/kokoro-spoken.json5, or misaki spells it out ("Bzzt" as "B, Z, Z, T").
  */
-const READ_AS_WRITTEN: ReadonlySet<string> = new Set(["cn", "ctrl", "gg", "jc", "mmm", "mr", "t", "x", "z"]);
+const READ_AS_WRITTEN: ReadonlySet<string> = new Set(["c", "cn", "ctrl", "gg", "jc", "mmm", "mr", "s", "t", "v", "x", "z"]);
 const SPOKEN_PATH = resolve(here, "../../scripts/kokoro-spoken.json5");
 
 /** B34's charset, verbatim. */
@@ -690,8 +690,11 @@ describe("every voice line is short, plain flavour (B34)", () => {
     const lines = allLines().filter((line): line is Line & { text: string } => typeof line.text === "string");
     const added = lines.filter(({ defId, line }) => baselineSets.has(setOf(defId)) && !(baseline[defId] ?? []).includes(line));
     expect(added.length, "lines added since the baseline").toBeGreaterThan(0);
+    // #5663: each line's words are worked out once, so the check stays well inside the test's timeout.
+    const keysBySaid = new Map<string, string[]>();
+    for (const { key, text } of lines) keysBySaid.set(plain(text), [...(keysBySaid.get(plain(text)) ?? []), key]);
     const repeats = added.flatMap((a) =>
-      lines.filter((b) => b.key !== a.key && plain(b.text) === plain(a.text)).map((b) => `${a.key} repeats ${b.key}: ${JSON.stringify(a.text)}`),
+      (keysBySaid.get(plain(a.text)) ?? []).filter((key) => key !== a.key).map((key) => `${a.key} repeats ${key}: ${JSON.stringify(a.text)}`),
     );
     expect(repeats, "added lines that repeat another line word for word").toEqual([]);
   });

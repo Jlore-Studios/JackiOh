@@ -64,12 +64,10 @@ fn scripts_table() -> IndexMap<String, CardScripts> {
     table
 }
 
-/// Defs by id.
 pub fn catalog() -> CardDefs {
     defs().into_iter().map(|card| (card.id.clone(), card)).collect()
 }
 
-/// Scripts by id.
 pub fn scripts() -> IndexMap<String, CardScripts> {
     scripts_table()
 }

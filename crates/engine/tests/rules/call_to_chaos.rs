@@ -802,8 +802,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
             "chaos-two-calls",
             Some(hook(|_ctx| vec![cast_random_call_to_chaos()])),
         );
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let first = chaos_card(sink.state, false, None);

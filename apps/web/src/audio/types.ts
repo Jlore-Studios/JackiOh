@@ -384,7 +384,12 @@ export type PlaySfxOptions = { alarm?: boolean };
  * as `dropped`, and ramps its booked cues to silence. `state()` delegates so `stepClockAlarm`
  * needs no signature change.
  */
-export type AudioScope = SoundSink & { state(): AudioState; close(): void };
+export type AudioScope = SoundSink & {
+  state(): AudioState;
+  close(): void;
+  /** R655 through this board's scope (R5633000): its effect and line cut when the board leaves. */
+  playPickup(defId: string): boolean;
+};
 
 /** What the director and the UI need from an engine. */
 export type SoundSink = {

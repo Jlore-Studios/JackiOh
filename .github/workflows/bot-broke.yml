@@ -1,0 +1,83 @@
+# Tells a person when a bot-night run breaks (#5779). When one ends red (failure, timed out, or a
+# startup failure), this opens one issue for a person, labelled `night bot` and `human`, naming the
+# run and each job and step that failed; while that issue is open, each further red run adds a comment
+# to it instead of a second issue. A person closes it once the bot is fixed, and the next red run opens
+# a fresh one.
+#
+# Running out of usage is not a break, and opens nothing here: the harness records a refusal or a cap
+# on the subscription (`refused_until`, `limits`) and the run ends green, as does a run the cap cuts
+# off, which keeps its work. A run that could not work at all on its subscription (a refused login, a
+# CLI that would not install or start) also ends green, and the harness itself opens the issue
+# "Night bot: `<id>` could not work" on the first one (providers.InfraAskAfter), closing it once a run
+# there gets a model call through. So this catches what the harness cannot see: a job that dies, a
+# step outside the harness that fails, a run GitHub could not start. A run cancelled by a person is
+# not a break either.
+#
+# It reads the run's jobs and writes one issue or comment with the workflow's own token, and checks
+# out and runs no code.
+name: bot broke
+
+on:
+  workflow_run:
+    workflows: [bot-night]
+    types: [completed]
+
+permissions:
+  actions: read
+  issues: write
+
+concurrency:
+  group: bot-broke
+  cancel-in-progress: false
+
+env:
+  # The one issue it keeps open; found by this exact title.
+  TITLE: "Night bot: a bot-night run broke"
+
+jobs:
+  report:
+    name: open or update the issue for a broken bot-night run
+    if: >-
+      contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: say which jobs and steps failed, on one issue for a person
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_TITLE: ${{ github.event.workflow_run.display_title }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2016 # the single quotes hold a jq program: \(...) is jq's, not the shell's.
+          failed=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" --jq '
+            .jobs[]
+            | select(.conclusion == "failure" or .conclusion == "timed_out")
+            | "- [\(.name)](\(.html_url)): \(.conclusion)"
+              + ([.steps[]? | select(.conclusion == "failure") | .name] as $steps
+                 | if ($steps | length) > 0 then ", at the step \"\($steps[0])\"" else "" end)')
+          [ -n "$failed" ] || failed="- no job reported a failure (the run may not have started its jobs)"
+          report="**[${RUN_TITLE}](${RUN_URL})** ended **${CONCLUSION}** on \`${BRANCH}\` at \`${SHA:0:10}\`.
+
+          ${failed}"
+
+          open=$(gh issue list -R "$REPO" --state open --label "night bot" --limit 100 \
+            --search "in:title \"$TITLE\"" --json number,title \
+            --jq "[.[] | select(.title == env.TITLE)][0].number // empty")
+          if [ -n "$open" ]; then
+            gh issue comment "$open" -R "$REPO" --body "Another broken run: ${report}"
+            echo "commented on #$open" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          body="A bot-night run broke: it ended red, which neither running out of usage nor a subscription that could not work does (\`.github/workflows/bot-broke.yml\`).
+
+          ${report}
+
+          Read the failed job's log first. Each further red run adds a comment here; close this once the bot is fixed, and the next red run opens a fresh issue."
+          url=$(gh issue create -R "$REPO" --title "$TITLE" --label "night bot" --label human --body "$body")
+          echo "opened $url" | tee -a "$GITHUB_STEP_SUMMARY"

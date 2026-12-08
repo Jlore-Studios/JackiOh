@@ -9,9 +9,11 @@
 // card's view. R1956000: an owned tile wears the viewer's picks. R3016000: a mouse resting on a card, or the
 // keyboard's focus, opens its hover preview (LookHover.tsx), its look as the card, in hand and on the board
 // with a Radiant toggle; the fullscreen preview shows the same views. R3016001: "Equip or buy" on either opens the
-// card's equip and buy screen (LooksScreen.tsx), over the fullscreen preview where it opened from there.
+// card's equip and buy screen (LooksScreen.tsx), over the fullscreen preview where it opened from there. R5736000: a
+// card whose hold opens its text (touch, R3893000) or its full-screen art (a mouse, R3345000) reaches that preview by
+// a Preview on the text view and on the hover panel, so a card token is spent on a Mythic as on any card.
 
-import { useMemo, useRef, useState, type ReactElement } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { CATALOG } from "@jackioh/cards";
 import { setShips, type CardDef } from "@jackioh/shared";
@@ -41,7 +43,7 @@ import {
 } from "./collection.ts";
 import ItemPreview, { usePreviewHold } from "./ItemPreview.tsx";
 import { LookHoverPanel, useLookHover, type LookHoverTrigger } from "./LookHover.tsx";
-import LookViews, { LooksButton, RadiantToggle } from "./LookViews.tsx";
+import LookViews, { LooksButton, PreviewButton, RadiantToggle } from "./LookViews.tsx";
 import { clearSeenForCard, hasUnseen, unseenForCard, useNewLevels } from "./newLevels.ts";
 import LooksScreen from "./LooksScreen.tsx";
 import TokenOffer, { useHeldTokens, type HeldTokens } from "./TokenOffer.tsx";
@@ -50,7 +52,8 @@ type Inspected = { def: CardDef; owned: boolean };
 
 /**
  * R2730000: one grid card: a hold or the inspect key previews it fullscreen, a click opens its view.
- * R3016000: a resting mouse or the keyboard's focus opens its hover preview; a press closes it first.
+ * R3016000: a resting mouse or the keyboard's focus opens its hover preview; a press closes it first. R5736000: the
+ * text view a touch hold opens on a Mythic or full-art card carries "Equip or buy" and Preview, and clears its New mark.
  */
 function CollectionCardTile({
   def,
@@ -59,6 +62,8 @@ function CollectionCardTile({
   hover,
   onOpen,
   onPreview,
+  onDetail,
+  onLooks,
 }: {
   def: CardDef;
   owned: boolean;
@@ -67,6 +72,9 @@ function CollectionCardTile({
   hover: LookHoverTrigger;
   onOpen: () => void;
   onPreview: () => void;
+  /** R5736000: a touch hold opened the card's text view in place of the preview. */
+  onDetail: () => void;
+  onLooks: () => void;
 }): ReactElement {
   const [detailOpen, setDetailOpen] = useState(false);
   // #4511: built once per card, so opening or closing the hover preview never rebuilds any tile's face.
@@ -84,6 +92,7 @@ function CollectionCardTile({
       return;
     }
     if (isFs && pointerType === "touch") {
+      onDetail();
       setDetailOpen(true);
       return;
     }
@@ -130,10 +139,38 @@ function CollectionCardTile({
           def={def}
           onClose={() => setDetailOpen(false)}
           meta={<span>{owned ? t("Owned") : t("Not owned yet")}</span>}
+          actions={
+            <>
+              <LooksButton
+                onLooks={() => {
+                  setDetailOpen(false);
+                  onLooks();
+                }}
+              />
+              <PreviewButton
+                onPreview={() => {
+                  setDetailOpen(false);
+                  onPreview();
+                }}
+              />
+            </>
+          }
         />
       ) : null}
     </>
   );
+}
+
+/**
+ * R5736000: a grid card's hover panel, with a Preview where the card's own hold opens its full-screen art, so a mouse
+ * reaches the fullscreen preview, and its card-token offer, without the inspect key.
+ */
+function GridHoverPanel({
+  onPreview,
+  ...panel
+}: Omit<Parameters<typeof LookHoverPanel>[0], "onPreview"> & { onPreview: () => void }): ReactElement {
+  const isFs = useCanOpenFullScreen(panel.def, panel.def.id, panel.owned);
+  return <LookHoverPanel {...panel} onPreview={isFs ? onPreview : undefined} />;
 }
 
 export default function OwnedCards({
@@ -156,7 +193,9 @@ export default function OwnedCards({
   // Clear filters changes the filter and the ownership view in one press, as two calls: each patches the state the
   // one before it left, never the render's.
   const latest = useRef(now);
-  latest.current = now;
+  useLayoutEffect(() => {
+    latest.current = now;
+  });
   const patchBrowse = (patch: Partial<CardsBrowse>): void => {
     latest.current = { ...latest.current, ...patch };
     (onBrowse ?? setOwn)(latest.current);
@@ -334,6 +373,14 @@ export default function OwnedCards({
                       setPreviewRadiant(false);
                       setPreviewing(def.id);
                     }}
+                    onDetail={() => {
+                      hover.close();
+                      clearNew(def.id);
+                    }}
+                    onLooks={() => {
+                      clearNew(def.id);
+                      setLooking(def.id);
+                    }}
                   />
                 );
               }}
@@ -342,7 +389,7 @@ export default function OwnedCards({
         </div>
       </div>
       {hovered === null || hover.hovered === null || inspected !== null || previewed !== null || looked !== null ? null : (
-        <LookHoverPanel
+        <GridHoverPanel
           key={hovered.def.id}
           def={hovered.def}
           owned={hovered.owned}
@@ -353,6 +400,12 @@ export default function OwnedCards({
             hover.close();
             clearNew(hovered.def.id);
             setLooking(hovered.def.id);
+          }}
+          onPreview={() => {
+            hover.close();
+            clearNew(hovered.def.id);
+            setPreviewRadiant(false);
+            setPreviewing(hovered.def.id);
           }}
         />
       )}

@@ -4,7 +4,7 @@ Some of the code's states have no name: several fields read together (an `Option
 "pending" field beside what it guards) hold them, where one enum would. This file maps them: for each, its
 fields, every combination of their values, what moves it between them, and whether each combination can
 happen. It was started by #3678. The code audit's fourth part (`.github/hygiene/code.md` section 4, #3719)
-extends it on each run: #3899's mapped states 4 to 6 and checked states 1 to 3 again; #4114's mapped states 7 to 9 and checked 1 to 6 again; #4291's mapped states 10 to 12 and checked 1, 2, 6 and 8 again; #4550's mapped states 13 to 15 and checked 1 to 3, 6 to 8 and 10 to 12 again; #5005's mapped states 16 to 18 and checked 1 to 3 and 6 to 14 again; #5399's mapped states 19 to 21 and checked 2, 6, 8 to 11, 14 and 16 to 18 again.
+extends it on each run: #3899's mapped states 4 to 6 and checked states 1 to 3 again; #4114's mapped states 7 to 9 and checked 1 to 6 again; #4291's mapped states 10 to 12 and checked 1, 2, 6 and 8 again; #4550's mapped states 13 to 15 and checked 1 to 3, 6 to 8 and 10 to 12 again; #5005's mapped states 16 to 18 and checked 1 to 3 and 6 to 14 again; #5399's mapped states 19 to 21 and checked 2, 6, 8 to 11, 14 and 16 to 18 again; #5675's mapped states 22 to 24 and checked none again (see For a person).
 
 How to read and extend it:
 
@@ -614,6 +614,7 @@ never `R<n>`; N is state 7's.
 | F30 | a block between two accounts with rows between them | Reachable: Ana and Bob each befriend the other and unfriend (each keeps the other's `friendAccepted` row unread; a cancelled request's row counts nowhere, R5535000), Cy requests Ana, then Ana blocks Bob | Every row between the two goes, either way and read or not, no third party's row is touched, and each count drops and is pushed (R4348000; unblocking restores nothing) | `crates/server/tests/api/friends.rs::r4039000_friend_feed::r4348000_a_block_deletes_the_notifications_between_the_two_and_unblock_restores_nothing`, `crates/server/tests/store/contract.rs::r4039000_notifications::r4348000_delete_between_removes_only_the_pairs_rows_either_way`, `crates/server/tests/actor/social_live.rs::r4348000_block_push::r4348000_a_block_that_removes_only_notifications_pushes_both_the_new_count` (new; Ana's frame reads 2 then 1, Bob's 1 then 0) |
 | F31 | a share of a match with a friend that already holds it | Reachable: share, then share again (the first row read or not) | 204, with no row, no frame and no toast, so the friend's feed and count stay as they were (R4391000) | `crates/server/tests/api/shares.rs::r4391000_share_limits::r4391000_a_share_already_held_answers_204_and_tells_the_friend_nothing_again` |
 | F32 | a replay share taken back, ended by an unfriending, or purged with its log | Reachable: share, then unshare; share, then unfriend; share, then the retention purge takes the log | Counted nowhere, still listed unread; a take-back sends the friend `notificationGone`, then the count, while an unfriending and a purge send none (R5604000; was unspecified: the row kept counting) | `crates/server/tests/store/contract.rs::r4039000_notifications::r5604000_unread_counts_a_share_only_while_it_is_held`, `crates/server/tests/api/shares.rs::r5604000_take_back::r5604000_a_share_taken_back_stops_counting_and_stays_listed_until_reshared`, `crates/server/tests/actor/social_live.rs::r5604000_gone::r5604000_a_share_take_back_sends_notification_gone_then_the_new_count` |
+| F33 | a friend request or daily challenge its owner answered in the tab that shows its toast | Reachable: a toast shown or held, then Accept or Decline in the inbox, the Friends page or drawer, or the Daily screen | The toast goes in that tab (kind and subject both), and a daily accept's toast does not come back after its board; a refused answer keeps it; other tabs keep theirs until Dismiss (R5659000; was unspecified: the toast stayed) | `apps/web/src/inbox/InboxBell.test.tsx`, `apps/web/src/daily/DailyRoute.test.tsx`, `apps/web/src/together/TogetherRoute.test.tsx`, `apps/web/src/together/FriendsButton.test.tsx` |
 
 ## 12. The web's social socket
 
@@ -1236,6 +1237,115 @@ answer then sets nothing: Y15). After a patch change the Sets tab reads, and ask
 again or not. A patch list that turns the shown patch collecting (R3324000) swaps the Cards panel for its note and
 unmounts the bar as a tab change does.
 
+## 22. The settings' account sync
+
+**Checked at** `c2791379`, plus #5675's pull request.
+
+**Files:** `apps/web/src/settings/accountSync.ts` (`startSettingsAccountSync`, `attach`, `useAccountSync`), the stores
+whose groups it carries (`apps/web/src/settings/groups.ts`; `apps/web/src/fx/settings.ts` among them), and
+`apps/web/src/settings/SettingsPanel.tsx` (Try again, R1758000).
+
+**Fields:** `stopped`, `loaded`, `applying`, `owed`, `timer` (the debounce), `running`, `again`, `lowered` and `clock`
+(each group's last change on this device, mirrored to `localStorage`); the module's `state`, `activeSync` and
+`shared` (the page-wide sync and its users); the hook's `token`.
+
+**What moves it:** the start (a load); a group's change (stamped, owed, debounced); the debounce's end, `pagehide`,
+the page turning hidden (sent at once), coming back online or shown again while the last request failed, and Try
+again (`retry`); a load's or a write's answer or failure; another tab's write (the clock merges on `persist`; a
+store hears it through its `storage` listener); a screen's token renewed or gone (signed out, pending, banned); the
+last screen leaving (stopped after `SETTINGS_SYNC_GRACE_MS`); another profile (stopped and started again). Its rows
+are M1 to M17 (M for the settings' sync).
+
+| # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
+|---|---|---|---|---|
+| M1 | loading, nothing owed | Reachable: an active account's screen | The account's newer groups taken, nothing sent back (R634) | `apps/web/src/settings/accountSync.test.tsx` › "R634 a new device takes up the account's groups and sends nothing back" |
+| M2 | loading, a change owed | Reachable: a change before the load answers | Kept, and sent once the load answers if the account has nothing newer (R634) | › "R634 a change made here while signed out goes up when the account has not changed it since, and only that group" (the change made before the start); one made while the load is out takes the same `reconcile` |
+| M3 | loaded, idle | Reachable | Nothing sent (R634) | M1's test |
+| M4 | the load failed, nothing running, a change | Reachable: a load that fails, then a change | Loaded again and sent (R634: "the next change … sends what is owed") | › "R634 after a failed load, the next change loads again and sends it" (new; **fixed**: the change waited for a retry) |
+| M5 | loaded, a change, the debounce running | Reachable | One request for a burst, after `SETTINGS_SYNC_DEBOUNCE_MS` (R634) | › "R634 a burst of changes is one request after the debounce, with the whole group and the time of the last change" |
+| M6 | a write out, a change | Reachable | Sent when the first answers, one request at a time (R634) | › "R634 keeps one request in flight: a change made meanwhile is sent when the first answers" |
+| M7 | a write failed, owed | Reachable: offline | The device keeps its values; sent again by Try again, coming back online, the page shown again or the next change (R634, R1758000) | › "R634 a failed send leaves the setting in force, says so, and goes again on the player's retry", › "R634 coming back online sends what a failure left owed" |
+| M8 | a write out, a change, the answer holding the sent values at an earlier time | Reachable: a clock ahead of the server's | The newer change keeps its time and reaches the account (R634: "a stale device can never undo a newer change") | › "R634 a change made while a write is out reaches the account even when this device's clock runs ahead" (new; **fixed**: the group was lowered to the server's time, so the next write tied and was dropped) |
+| M9 | a write answered at the server's earlier time, nothing changed since | Reachable: a clock ahead | Held at the server's time, so nothing is sent again (R634) | › "R634 takes the server's earlier time for a group it kept with this device's values, and stops sending it" |
+| M10 | `applying` | Reachable: a load or an answer adopting a group | Adopting is not a change: nothing stamped or sent (R634) | › "R634 takes the account's values in without sending them back: adopting is not a change" |
+| M11 | the page hidden, owed, loaded | Reachable | Sent at once (R634) | Not reached by a test: `flushNow` is `kick` without the debounce, which M5's and M6's tests reach |
+| M12 | stopped, a write out | Reachable: the last screen gone, or another profile | The answer is ignored; later changes send nothing (R634) | › "R634 stop ends the listening: later changes send nothing and an answer in flight is ignored" |
+| M13 | another tab's change to the clock | Reachable: two tabs | The higher time wins on the next `persist`, unless this sync lowered it (M9) | › "R634 a stale device does not undo a newer change on the account, and a newer one here does not lose to an older one there" (the stored clock read at start); mid-session merges are not reached by a test |
+| M14 | a renewed token | Reachable | The next request uses it (R634) | › "R634 uses the screen's current token for each request" |
+| M15 | signed out inside the grace, a change owed | Reachable: a change, then signing out within the debounce | Nothing sent, nothing shown (R634: "Signed out … nothing is sent"; R1758000: "it never shows") | › "R634 signing out sends nothing, even a change made just before" (new; **fixed**: a write went up with an empty token and showed the failure) |
+| M16 | another profile while one runs | Reachable: switching accounts | The old sync stops, a new one loads (R634) | › "R634 survives a move between screens, stops a moment after the last one leaves, and restarts for another profile" |
+| M17 | another tab changes the fx settings | Reachable: two tabs | This tab's store takes it, so its next change does not send the stale value back (R634) | `apps/web/src/fx/settings.test.ts` › "R634 another tab's fx change reaches this tab's store and its subscribers" (new; **fixed**: the fx store had no `storage` listener, as the audio store has) |
+
+Not checked: two tabs each run a sync of their own and may both send the same group (the server's tie rule makes the
+second a no-op); `cards/cardPicksSync.ts` and `tutorial/accountSync.ts` share M15's shape and were not checked here.
+
+## 23. The deck workshop's sync
+
+**Checked at** `c2791379`, plus #5675's pull request.
+
+**Files:** `apps/web/src/game/deckbuilder/sync.ts` (`createDeckStore`: `pass`, `run`, `flush`, `importTrio` and its
+page listeners) and `apps/web/src/undo/hold.ts` (the held deletion that calls it, §15).
+
+**Fields:** `debounce`, `retry`, `running`, `rerun`, `offline`, `transient`, `started`, `stopped`, `hidden`,
+`keepalive`, `removed` and `lastImport`; per item `dirty`, `rev`, `refused` and `blocked`; the deletion sets.
+
+**What moves it:** an edit (dirty, debounced), a deletion (after its hold), the debounce's end, `pagehide` and the page
+turning hidden (a flush with keepalive), coming back online, the retry's end, a pass's answer item by item, a new
+visit (the mirror merged over the server's copy), an import, `stop`. Its rows are X1 to X14 (X for the workshop).
+
+| # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
+|---|---|---|---|---|
+| X1 | an edit, the debounce running | Reachable | One save after `DECK_AUTOSAVE_DEBOUNCE_MS`, coalesced (R256) | `apps/web/src/game/deckbuilder/sync.test.ts` › "R256 quick edits coalesce into one PUT carrying the last state" |
+| X2 | a pass out, an edit to the same deck | Reachable | The deck stays unsaved (its `rev` moved) and goes again (R256) | › "R256 an edit made while its PUT is in flight stays unsaved and goes again" |
+| X3 | offline, a retry scheduled | Reachable | The draft kept in the mirror; tried again after the retry delay or at once online (R256) | › "R256 an offline save is tried again after the retry delay", › "R256 coming back online saves at once" |
+| X4 | a whole request refused (an older server's 404) | Reachable | Treated as transient: shown and tried again (R3212001) | Not reached by a test |
+| X5 | an item refused | Reachable | Marked in the server's words, not retried until edited, the rest saved (R256, R3212001) | › "R3212001 a refused item is marked in the server's words and the rest of its request are saved" |
+| X6 | a trio refused for an unsaved deck (`blocked`) | Reachable | Waits for the deck, then lands (R256) | › "R256 a trio refused for an unsaved deck waits for that deck, and lands once the deck does" |
+| X7 | more than `DECK_SYNC_ITEMS_MAX` items | Reachable | Requests of at most that many, `rerun` asking for the next (R3212001) | › "R3212001 more than DECK_SYNC_ITEMS_MAX items go in requests of at most that many" |
+| X8 | a deletion refused | Reachable | Put back in the server's words; one only the mirror knew is forgotten (R2119000) | › "R2119000 a refused deletion puts the deck back in the server's words, and a transport failure keeps it deleted and tries again" |
+| X9 | a deletion made offline, a new visit | Reachable | Stays deleted and is sent (R256) | › "R256 a deletion made offline stays deleted on the next visit, and is sent" |
+| X10 | a keepalive flush while a pass is out | Reachable: the page hides during a save | Sent at once with keepalive (R2119000: "goes at once") | **Mismatch named, not fixed:** `flush` sets `rerun` and waits for the pass under way, so the keepalive request goes only once the first answers, which a closing page may not live to see; a fix needs two passes in flight at once |
+| X11 | an import while something is unsaved or offline | Reachable | Refused before sending, saying which (R341) | › "R341 refuses while a deletion made to make room has not reached the server, and sends nothing", › "R341 offline makes nothing, and a retry of the same import reuses its ids" |
+| X12 | `hidden` (a held deletion) and an edit to a trio naming it | Reachable | The trio keeps the hidden deck's slot (R2119000) | › "R2119000 a trio edited while a deck is hidden keeps the hidden deck's slot" |
+| X13 | stopped with unsaved work | Reachable: leaving the screen | One last send of what is unsaved, then no timer left (`stop`'s comment; no ruling says it: **unspecified**) | Not reached by a test |
+| X14 | a pass running with nothing dirty | Unreachable: `pass` returns `done` before sending when it has nothing | — | — |
+
+Not checked: a refused deletion of an item only the mirror knew (`sync.ts`'s `putBack` forgets it); two tabs on one
+account's mirror.
+
+## 24. A pack's opening
+
+**Checked at** `c2791379`, plus #5675's pull request.
+
+**Files:** `apps/web/src/packs/PackOpening.tsx` (`PackScene`: the tear, the slots' holds and flips, Reveal all, Skip to
+haul).
+
+**Fields:** `tearPhase` (`sealed`, `tracking`, `finishing`, `waiting`), `tearProgress`, `takeover`, `reveals`,
+`skipped`, `flipped`, `holding`, `charge`, `haulFor`, `sealedHaul`, and the refs `drag`, `committed`, `chargeTimer`
+and `finishTimer`; the page's `busy`, `opened` and `error`.
+
+**What moves it:** a press, a move and a release or cancel on the strip; a click, Enter or Space (the canned tear);
+the open's answer or refusal; Reveal all; a slot's hold and its end; Skip to haul; reduced motion; the next pack;
+unmount. Its rows are I1 to I12 (I for the opening).
+
+| # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
+|---|---|---|---|---|
+| I1 | sealed, idle | Reachable | Tears on a drag past `PACK_TEAR_COMMIT_FRACTION` or a click (R5568000) | `apps/web/src/packs/PackOpening.test.tsx` › "R5568000 a drag commits once at sixty percent and a short release spends nothing" |
+| I2 | tracking, released short | Reachable | Spends nothing; back to sealed (R5568000) | › "R5568000 a short drag spends nothing and a later tap with jitter still opens" |
+| I3 | finishing or waiting, no answer yet | Reachable | Waits for a late answer (R5568000) | › "R5568000 a completed tear waits for a late answer and a refusal reseals" |
+| I4 | waiting, refused | Reachable | Reseals, the next press tears again (R5568000) | I3's test, › "a refused skip-all leaves the next try a plain tear" |
+| I5 | tracking, Reveal all, then a move | Reachable | The stale drag drops; the answer shows face-up (R5568000) | › "R5568000 a pointermove arriving after Reveal all answered keeps the grid" |
+| I6 | tracking, Reveal all, then a release or cancel with no move | Reachable | As I5 (R5568000; `abandonDrag`'s comment) | **I10's fix**, below |
+| I7 | answered, a slot held (Epic and above) | Reachable | Flips after its rarity's hold, the charge ramping (R5573000) | › "R5573000 a Legendary hold reveals only after the Legendary hold, an Epic after its own", › "R5573000 the charge ramps 0 to 1 over the hold and resets on cancel" |
+| I8 | a hold let go early | Reachable | No flip, no later charge cue (R5573000) | › "R5573000 letting go early plays no later charge cue" |
+| I9 | Reveal all on a sealed pack | Reachable | Opens it and shows everything when the answer comes | › "skip-all on a sealed pack opens it and shows everything when the answer comes" |
+| I10 | `skipped`, a stale drag's release or cancel | Reachable: press the strip, Reveal all, let go | The answer face-up, as I5 (R5568000) | › "R5568000 a release arriving after Reveal all keeps the answer face-up" and its pointercancel twin (new; **fixed**: the release reset the tear, `skipped` with it, so the answer showed face down) |
+| I11 | reduced motion | Reachable | No tracking; the results at once (R5568000) | › "reduce motion skips the animation: the results show at once" |
+| I12 | `holding` with no answer | Unreachable: the slots render only once `opened` is set | — | — |
+
+Not checked: Reveal all or Skip to haul during a running hold (does a late charge cue play?), an unmount mid-hold or
+mid-tear, and Skip to haul under reduced motion on a sealed pack (R5627000).
+
 ## Not states (versions)
 
 Each reads an older record; nothing is removed.
@@ -1314,7 +1424,7 @@ Each reads an older record; nothing is removed.
   V6's 1011, V12 (a sixth tab's 4403 waits for a renewed token), V16 (a renewal's replacement reads once more),
   V19 (a socket the browser cannot construct is retried on the backoff), C10′ (a periodic checkpoint whose put is
   in flight when `stop` lands is written, though `checkpoint`'s doc says `stop` writes none). F13 and F14 are
-  decided by R5535000 (#5535), F12 by R5638000 (#5638), and F32 by R5604000 (#5604).
+  decided by R5535000 (#5535), F12 by R5638000 (#5638), F32 by R5604000 (#5604), and F33 by R5659000 (#5659).
 - **#4550's fix,** with a test that failed before it: T4 (a grace running out while the first mulligan timeout's
   row was in flight replaced the run, so the second seat's timeout was lost and the match waited in its mulligans:
   R268's "a `timeout` for each player who still owes a mulligan", R776000's retry). If it reads as a decision
@@ -1416,6 +1526,20 @@ Each reads an older record; nothing is removed.
   lobby game, Z13's start cut off by the drain's abort of the matchmaker's loop, Z16's rematch cancel; Z5 only as
   other tests' premise) and §21 (Y4's rise, Y17).
 - **Not shown:** E5′ (mulligans open with work owed); D12 (a held dungeon report the run refuses); W10 (a duplicated tab: jsdom cannot copy a tab).
+- **#5675's fixes,** each with a test that failed before it: M4 (a change after a failed first load waited for a
+  retry: R634's "the next change … sends what is owed"), M8 (a group changed again while its write was out was
+  lowered to the server's time, so the next write tied and was dropped: R634's "a stale device can never undo a newer
+  change"), M15 (a change whose debounce ran out after signing out went up with an empty token and showed the
+  failure: R634's "Signed out … nothing is sent", R1758000's "it never shows"), M17 (the fx store never heard another
+  tab's change, so its stale value went back up: R634, as the audio store does) and I10 (a stale drag's release or
+  cancel after Reveal all reset `skipped`, so the answer showed face down: R5568000, `abandonDrag`'s comment). If any
+  reads as a decision instead, it needs a ruling in a pull request of its own.
+- **#5675's mismatch named, not fixed:** X10 (a keepalive flush while a pass is out waits for it, where R2119000 has
+  the deletion go at once as the page hides; a fix needs two passes in flight).
+- **#5675's unspecified:** X13 (`stop` sends what is unsaved once).
+- **#5675's re-check owed.** This pass checked no mapped state again. Since each one's **Checked at**, `git log
+  <commit>.. -- <its files>` prints commits for states 1, 2, 5, 6, 8 to 12, 14 and 16 to 21 (states 3, 4, 7, 13
+  and 15 print nothing, so they stand as checked); the next audit checks those again.
 - **Representable when serialized:** C7 (a checkpoint ahead of its log) and a checkpoint row on a finished
   match (the row's shape allows both; the store's guards and `verify` keep them out), F29 (a `notification` frame
   carries `read`, which a pushed row always has false), and `NotificationRow`'s `kind` beside a free `subject`

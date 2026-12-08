@@ -7,7 +7,7 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import type { CardDef, CardView, UnitView } from "@jackioh/shared";
+import type { CardView, UnitView } from "@jackioh/shared";
 
 import { lookupFromDefs, type CardInfo } from "../game/catalog.ts";
 import { liveFace } from "../game/faces.ts";
@@ -35,6 +35,7 @@ import { CardDefsProvider } from "./refContext.tsx";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
 import { VERSION_IMMERSIVE_ID, VERSION_OUT_OF_FRAME_ID } from "./versions.ts";
 import { GLOSSARY, legacyText, markedText } from "../test/faceData.ts";
+import { def } from "../test/catalog.ts";
 
 /** The glossary entries a face names (jackioh-shared `face/glossary.rs`). */
 const glossaryOf = (face: FaceModel): FaceModel["glossary"] => face.glossary;
@@ -55,12 +56,6 @@ afterEach(() => {
 });
 
 const lookup = lookupFromDefs(CATALOG);
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
 
 function zh(id: string): { name: string; base: string; radiant: string } {
   const entry = CHINESE[id];
@@ -186,8 +181,8 @@ describe("R1301 a Chinese card in a match", () => {
     const chinese = glossaryOf(inPlay(card({ defId: "core-003", cost: 4, radiant: true, chinese: true })));
     // The terms are found in the English text.
     expect(chinese.map((entry) => entry.id)).toEqual(english.map((entry) => entry.id));
-    // R4747000: core-003's keyword line prints Can't Defend first, in both locales.
-    expect(chinese.map((entry) => entry.id)).toEqual(["Can't Defend", "Taunt", "Divine Shield", "Reborn", "Death"]);
+    // R5722000: Can't Defend prints bold and has no line, in both locales.
+    expect(chinese.map((entry) => entry.id)).toEqual(["Taunt", "Divine Shield", "Reborn", "Death"]);
     for (const entry of chinese) {
       expect({ label: entry.label, rule: entry.rule }, entry.id).toEqual(CHINESE_TERMS.glossary[entry.id]);
     }

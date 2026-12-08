@@ -23,7 +23,7 @@ import { COSMETIC_OFFERS } from "../wire/generated/cosmeticOffers.ts";
 import { showcaseFamilyOf, type ShowcaseFamily } from "./art/pictures.ts";
 import { CardFace } from "./CardFace.tsx";
 import { OUT_OF_FRAME_SUBJECT_PCT, OUT_OF_FRAME_SUBJECT_SINK_PCT, OUT_OF_FRAME_WINDOW_SIDE_PCT, OUT_OF_FRAME_WINDOW_TOP_PCT } from "./constants.ts";
-import { CARD_PICKS_SETTINGS_KEY, resetCosmeticsForTests, writeCardLevel, writeCardPick } from "./cosmetics.ts";
+import { resetCosmeticsForTests, writeCardLevel, writeCardPick } from "./cosmetics.ts";
 import { faceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
@@ -45,6 +45,8 @@ import {
 } from "./versions.ts";
 import { facePicture } from "../test/artPicture.ts";
 import { legacyText } from "../test/faceData.ts";
+import { rulePairs } from "../test/cssSheet.ts";
+import { storeOlderPick } from "../test/lookups.ts";
 
 /** R2943000: #2943's two versions, in the registry's order. */
 const PART_FOUR = [VERSION_SET_SHOWCASE_ID, VERSION_OUT_OF_FRAME_ID] as const;
@@ -68,12 +70,6 @@ const FILTER: Readonly<Record<ShowcaseFamily, string>> = {
   "training-grounds": "sc-wood",
 };
 const FAMILIES = Object.keys(FILTER) as ShowcaseFamily[];
-
-/** R3015005: `id`'s pick as a client stored it before #3015, a version and the augments layered on it, read afresh. */
-function storeOlderPick(id: string, fullArt: string, augments: readonly string[]): void {
-  localStorage.setItem(CARD_PICKS_SETTINGS_KEY, JSON.stringify({ [id]: { fullArt, augments } }));
-  resetCosmeticsForTests();
-}
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const cardsCss = readFileSync(join(HERE, "cards.css"), "utf8");
@@ -105,29 +101,9 @@ function cutoutOf(cf: HTMLElement): HTMLElement | null {
   return cf.querySelector<HTMLElement>(".cf-art--cutout");
 }
 
-/**
- * Every `selector { body }` pair of `css` (#4009: `/([^{}]*)\{([^{}]*)\}/g` scans super-linearly on a
- * long brace-free run); the selector may be empty.
- */
-function rulePairs(css: string): [string, string][] {
-  const out: [string, string][] = [];
-  const chunks = css.split("}");
-  if (!css.endsWith("}")) chunks.pop();
-  for (const chunk of chunks) {
-    const open = chunk.lastIndexOf("{");
-    if (open === -1) continue;
-    const before = chunk.slice(0, open);
-    const selector = before.slice(before.lastIndexOf("{") + 1);
-    const body = chunk.slice(open + 1);
-    if (body.includes("{")) continue;
-    out.push([selector, body]);
-  }
-  return out;
-}
-
 /** Every rule of `css` whose selector matches `pattern`: its selector (comments dropped) and declarations. */
 function rulesMatching(css: string, pattern: RegExp): { selector: string; body: string }[] {
-  return rulePairs(css)
+  return rulePairs(css, true)
     .map(([selector, body]) => ({ selector: selector.replace(/\/\*[^]*?\*\//g, "").trim(), body }))
     .filter((rule) => pattern.test(rule.selector));
 }

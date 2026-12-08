@@ -9,11 +9,14 @@ import { describe, expect, it } from "vitest";
 /**
  * The most the recipes' chunk may weigh gzipped: `sfx.ts` bundled and minified by Vite as a library,
  * as the lazy chunk `sfxLoader.ts` loads on first sound is (#4428). #5190 measured 29,695 bytes before
- * the spell verbs' nine recipes and 31,128 with them, and rounded the second up to the next 512. Raise it
+ * the spell verbs' nine recipes and 31,128 with them, and rounded the second up to the next 512. #5663
+ * measured 31,365 with the pack scene's three recipes, packHum (R5569000), packCharge (R5573000) and
+ * packStamp (R5571000), each already built from the shared kit's helpers, and rounded it up to the next
+ * 512 (31,744). Raise it
  * only on purpose, with the new measurement and the recipes that need it here; a recipe that does not fit
  * shares a helper with the others rather than moving the cap.
  */
-export const SFX_CHUNK_GZIP_CAP_BYTES = 31_232;
+export const SFX_CHUNK_GZIP_CAP_BYTES = 31_744;
 
 /** The recipes module's gzipped size, bundled in memory so that no build has to have run. */
 async function gzippedChunkBytes(): Promise<number> {

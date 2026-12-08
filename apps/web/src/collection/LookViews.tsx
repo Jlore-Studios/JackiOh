@@ -144,6 +144,18 @@ export function LooksButton({ onLooks }: { onLooks: () => void }): ReactElement 
   );
 }
 
+/**
+ * R5736000: what opens a grid card's fullscreen preview (ItemPreview.tsx), where a card token is spent, from the
+ * touch-hold detail and the hover panel of a card whose own hold opens its text or its full-screen art instead.
+ */
+export function PreviewButton({ onPreview }: { onPreview: () => void }): ReactElement {
+  return (
+    <button type="button" className="collection-look__looks" data-testid={T.previewOpen} onClick={onPreview}>
+      {t("Preview")}
+    </button>
+  );
+}
+
 /** R3016000: the preview's Radiant toggle, a pressed button while the views show the Radiant face. */
 export function RadiantToggle({ radiant, onToggle }: { radiant: boolean; onToggle: () => void }): ReactElement {
   return (

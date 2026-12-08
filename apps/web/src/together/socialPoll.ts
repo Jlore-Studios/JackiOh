@@ -22,6 +22,7 @@
 // inbox's Recent section, the toast and the desktop notification). A `notificationGone` push (R5535000), a
 // friend request or daily challenge its sender took back, goes to `onNotificationGonePush`'s listeners: the
 // toast drops it.
+// R5659000: `notificationAnswered` reaches the same listeners when the player answers one in this tab, and sends nothing.
 
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -345,6 +346,11 @@ export function onNotificationGonePush(listener: (kind: NotificationGoneKind, su
   return () => {
     notificationGoneListeners.delete(listener);
   };
+}
+
+/** R5659000: the player answered the friend request or daily challenge `subject` in this tab (accepted or declined): `onNotificationGonePush`'s listeners hear it as a take-back, so its toast goes. It sends nothing. */
+export function notificationAnswered(kind: Extract<NotificationGoneKind, "friendRequest" | "dailyChallenge">, subject: string): void {
+  for (const listener of [...notificationGoneListeners]) listener(kind, subject);
 }
 
 /** The friends list as a screen last read it: how many requests wait for the player. */

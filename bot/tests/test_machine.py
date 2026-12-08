@@ -3,6 +3,7 @@ credits watch (bot/machine/credits.py): when an issue says the credits run low."
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -123,6 +124,28 @@ SETUP = REPO_ROOT / "bot" / "machine" / "setup.sh"
 REGISTER = REPO_ROOT / "bot" / "machine" / "register-runners.sh"
 
 
+# The tests' Muse on the machine: four lanes, filling gpt's and agy's (bot/go testsupport.MachineMuse).
+# The committed providers.json has Muse on GitHub's runners since #5779 (`muse-1` to `muse-4`), so no
+# machine subscription runs; register-runners.sh still serves one, and these tests hold it to the
+# shape a machine Muse had.
+MACHINE_MUSE = {"cli": "muse", "login": "machine", "runs_on": "night-vm-muse", "lanes": 4,
+                "fill_in": {"runs_on": "night-vm-muse-fill", "for": ["gpt", "agy"]}}
+
+
+def machine_providers() -> dict:
+    """The committed providers.json with its Muse subscriptions on GitHub's runners taken together
+    as the tests' one Muse on the machine (MACHINE_MUSE)."""
+    raw = json.loads((REPO_ROOT / ".harness" / "providers.json").read_text(encoding="utf-8"))
+    kept: dict = {}
+    for pid, provider in raw["providers"].items():
+        if re.fullmatch(r"muse-\d+", pid):
+            kept.setdefault("muse", dict(MACHINE_MUSE))
+        else:
+            kept[pid] = provider
+    raw["providers"] = kept
+    return raw
+
+
 class RegisterRunnersTests(unittest.TestCase):
     """register-runners.sh with `gh` and `on-machine.sh` stubbed: what it hands each box (#1677:
     the night box and the Muse box split the subscriptions, one Muse runner on each)."""
@@ -142,8 +165,11 @@ class RegisterRunnersTests(unittest.TestCase):
                 stub.chmod(0o755)
             env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "BOX": box,
                    "HANDED": str(Path(tmp, "handed"))}
+            # It reads .harness/providers.json where it runs: the tests' machine subscriptions.
+            Path(tmp, ".harness").mkdir()
+            Path(tmp, ".harness", "providers.json").write_text(json.dumps(machine_providers()))
             done = subprocess.run(["bash", str(here / "register-runners.sh"), "OWNER/REPO", *args],
-                                  cwd=REPO_ROOT, env=env, capture_output=True, text=True)
+                                  cwd=tmp, env=env, capture_output=True, text=True)
             handed = Path(tmp, "handed")
             done.stdout = handed.read_text() if handed.exists() else ""
             return done

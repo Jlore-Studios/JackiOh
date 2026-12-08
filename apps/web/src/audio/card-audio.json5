@@ -3610,7 +3610,7 @@
       cast: { voice: "sapi-trickster", effect: ["calmWind", "drawRelease", "sparkleTail"] },
     },
     "stinkyscape-150": { // Call to Chaos (Stinky Edition)
-      cast: { voice: "announcer", effect: ["twistWind", "callToChaosSound", "sparkleTail"] },
+      cast: { voice: "announcer", effect: ["twistWind", "slotSpin", "sparkleTail"] },
     },
     "stinkyscape-150-1": { // Stinkyscape Golem
       play: { voice: "brute-golem" },
@@ -3619,7 +3619,7 @@
       hurt: { effect: "crumble" },
     },
     "stinkyscape-151": { // Call to Chaos (Scape Edition)
-      cast: { voice: "announcer", effect: ["twistWind", "callToChaosSound", "ringTail"] },
+      cast: { voice: "announcer", effect: ["twistWind", "slotSpin", "ringTail"] },
     },
     "stinkyscape-152": { // Sanctum
       cast: { voice: "sapi-mystic", effect: ["holyWind", "holyRelease", "holyTail"] },

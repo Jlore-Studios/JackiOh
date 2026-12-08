@@ -46,8 +46,7 @@ fn keys_of(state: &GameState) -> Vec<String> {
 /// Answer the open prompt with any selection.
 fn answer_with(state: &mut GameState, selection: Selection) -> AnswerResult {
     let pending = must(state.pending.clone(), "an open prompt");
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let error = {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         match answer_prompt(

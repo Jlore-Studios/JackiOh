@@ -6,9 +6,10 @@ a test server with fixture accounts for the networked ones, the Rust `jackioh-se
 everywhere in here:
 
 - every spec sets a seed;
-- there is no fixed `cy.wait(ms)` — `support/e2e.ts` throws if a spec calls one. Waits are
-  assertions: `data-animating` clearing (`cy.settled()`), an animation appearing
-  (`cy.expectAnimating`), a prompt (`cy.waitForPrompt`), or a testid;
+- there is no fixed `cy.wait(ms)` — `support/noFixedWait.ts`, which both the e2e and the component
+  supports load, throws if a spec calls one (#5403). Waits are assertions: `data-animating` clearing (`cy.settled()`), an animation appearing
+  (`cy.expectAnimating`), a prompt (`cy.waitForPrompt`), a testid, or the clock the code reads
+  (`cy.clock()`/`cy.tick()` for its timers, `realTimePasses(ms)` for `performance.now` and the animation timeline);
 - each spec asserts what BUILD's "Key assertions" column says for its row, quoted verbatim in the
   spec's header comment.
 

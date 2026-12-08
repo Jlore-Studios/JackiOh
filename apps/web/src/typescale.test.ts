@@ -1,11 +1,12 @@
 // #2107: the board's text takes its sizes from one type scale, typescale.css, and its faces from
 // fonts.css's four families; no stylesheet gains its own unless this file says so.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { files } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
@@ -94,14 +95,6 @@ function offScale(css: string): string[] {
     if (value !== "inherit") found.push(`font: ${value.replace(/\s+/g, " ")}`);
   }
   return found;
-}
-
-function files(dir: string, ending: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "test" ? [] : files(path, ending);
-    return name.endsWith(ending) ? [path] : [];
-  });
 }
 
 const SHEETS = files(SRC, ".css").map((path) => relative(SRC, path).replaceAll("\\", "/")).sort();

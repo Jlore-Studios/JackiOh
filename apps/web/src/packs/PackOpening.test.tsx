@@ -3,6 +3,9 @@
 // Nothing here rolls a pack: the fixtures are what `GET /api/packs` and `POST /api/packs/open` (one
 // opening of `POST /api/packs/open-all`'s, R3212000) answer, and the audio engine is the recording fake the audio suite's own wiring test uses.
 
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { CATALOG } from "@jackioh/cards";
 import type { PrintedRarity } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -74,6 +77,10 @@ import {
   PACK_HOLD_MS,
   PACK_HOLD_MYTHIC_MS,
   PACK_RAYS_MS,
+  PACK_SLOT_GLOW_EPIC_PX,
+  PACK_SLOT_GLOW_LEGENDARY_PX,
+  PACK_SLOT_GLOW_MYTHIC_PX,
+  PACK_SLOT_GLOW_RARE_PX,
   PACK_TEAR_COMMIT_FRACTION,
   PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
@@ -377,6 +384,21 @@ describe("#1308 the pack model", () => {
     expect(tally.newCosmetics, "the cosmetic grant").toBe(1);
     expect(haulTally([openedPack(), atRarity("Legendary")]).rarities.Legendary).toBe(PACK_SLOTS);
   });
+  it("R5569000 each sealed back's rim glow in packs.css is its PACK_SLOT_GLOW_*_PX", () => {
+    const css = readFileSync(resolve(import.meta.dirname, "packs.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const glows: [string, number][] = [
+      ["Rare", PACK_SLOT_GLOW_RARE_PX],
+      ["Epic", PACK_SLOT_GLOW_EPIC_PX],
+      ["Legendary", PACK_SLOT_GLOW_LEGENDARY_PX],
+      ["Mythic", PACK_SLOT_GLOW_MYTHIC_PX],
+    ];
+    for (const [rarity, px] of glows) {
+      expect(css, rarity).toMatch(new RegExp(`\\.pack-slot__back\\[data-glow="${rarity}"\\]\\s*\\{[^}]*box-shadow:\\s*0 0 ${String(px)}px`));
+    }
+    expect(css).toMatch(
+      new RegExp(`\\.pack-slot__back\\[data-glow="Mythic"\\]::after\\s*\\{[^}]*box-shadow:\\s*0 0 ${String(PACK_SLOT_GLOW_MYTHIC_PX)}px`),
+    );
+  });
 });
 
 function props(over: Partial<PackSceneProps> = {}): PackSceneProps {
@@ -444,6 +466,14 @@ function playedRays(): FxRaysCue[] {
   return playSpy.mock.calls
     .flatMap((call: unknown[]) => call[0] as FxCue[])
     .filter((cue): cue is FxRaysCue => cue.kind === "rays");
+}
+
+function readSheet(name: string): string {
+  for (const candidate of [`src/packs/${name}`, `apps/web/src/packs/${name}`]) {
+    const path = resolve(process.cwd(), candidate);
+    if (existsSync(path)) return readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  }
+  throw new Error(`${name} not found from ${process.cwd()}`);
 }
 
 describe("#1308 the pack-opening scene", () => {
@@ -519,6 +549,38 @@ describe("#1308 the pack-opening scene", () => {
 
     rerender(<PackScene {...given} busy />);
     fireEvent.pointerMove(screen.getByTestId(T.pack), { clientX: 30, pointerId: 1 });
+    rerender(<PackScene {...given} opened={openedPack()} />);
+    for (let index = 0; index < 5; index += 1) expect(revealed(index), `slot ${String(index)}`).toBe(true);
+  });
+
+  it("R5568000 a release arriving after Reveal all keeps the answer face-up", () => {
+    // #5675 (docs/implicit-states.md §24, I10): the stale drag's end used to reset the tear, `skipped`
+    // with it, so the answer showed face down although Reveal all was pressed.
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    setPackWidth();
+    fireEvent.pointerDown(screen.getByTestId(T.tear), { clientX: 0, pointerId: 1 });
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(given.onTear).toHaveBeenCalledTimes(1);
+
+    rerender(<PackScene {...given} busy />);
+    fireEvent.pointerUp(screen.getByTestId(T.pack), { clientX: 0, pointerId: 1 });
+    rerender(<PackScene {...given} opened={openedPack()} />);
+    for (let index = 0; index < 5; index += 1) expect(revealed(index), `slot ${String(index)}`).toBe(true);
+  });
+
+  it("R5568000 a pointercancel arriving after Reveal all keeps the answer face-up", () => {
+    // #5675 (docs/implicit-states.md §24, I10): the stale drag's end used to reset the tear, `skipped`
+    // with it, so the answer showed face down although Reveal all was pressed.
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    setPackWidth();
+    fireEvent.pointerDown(screen.getByTestId(T.tear), { clientX: 0, pointerId: 1 });
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(given.onTear).toHaveBeenCalledTimes(1);
+
+    rerender(<PackScene {...given} busy />);
+    fireEvent.pointerCancel(screen.getByTestId(T.pack), { clientX: 0, pointerId: 1 });
     rerender(<PackScene {...given} opened={openedPack()} />);
     for (let index = 0; index < 5; index += 1) expect(revealed(index), `slot ${String(index)}`).toBe(true);
   });
@@ -671,6 +733,43 @@ describe("#1308 the pack-opening scene", () => {
     expect(screen.getByTestId(T.scene), "the tint still applies").toHaveAttribute("data-best", "Mythic");
     for (let index = 0; index < 5; index += 1) expect(revealed(index), `slot ${String(index)}`).toBe(true);
     expect(playSpy, "no cue under reduced motion").not.toHaveBeenCalled();
+  });
+
+  it("R5627000 a pack skipped sealed to the haul is never torn: no tear grains, no buzz, no rays", () => {
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    try {
+      // The best pull of the skipped pack is Legendary or Mythic: the rays the tear would have fanned.
+      for (const rarity of ["Legendary", "Mythic"] as const) {
+        // Next pack remounts the scene, so a sealed pack Skip to haul is pressed on starts with `skipped` false.
+        const shown = singleRarity(rarity);
+        const batch = [singleRarity("Common"), shown, singleRarity("Rare")];
+        const given = props({ batch, left: 1 });
+        const { rerender } = render(<PackScene {...given} />);
+        playSpy.mockClear();
+        engine.playSfx.mockClear();
+        vibrate.mockClear();
+
+        fireEvent.click(screen.getByTestId(T.skipHaul));
+        expect(given.onTear, `${rarity} takes the queued opening`).toHaveBeenCalledTimes(1);
+        // The panel's `tear` hands the queued opening over at once.
+        rerender(<PackScene {...given} opened={shown} />);
+        advance(PACK_TEAR_MS * 2);
+
+        expect(screen.getByTestId(T.haul), `${rarity} lands on the haul`).toBeInTheDocument();
+        expect(screen.queryByTestId(T.slots), `${rarity} shows no slots`).toBeNull();
+        expect(
+          engine.playSfx.mock.calls.filter(([id]) => id === "tapParchment"),
+          `${rarity} plays no tear grain`,
+        ).toEqual([]);
+        expect(vibrate, `${rarity} buzzes no tear commit`).not.toHaveBeenCalledWith([...HAPTIC_PATTERNS.packTearCommit]);
+        expect(playedRays(), `${rarity} plays no rays`).toEqual([]);
+        cleanup();
+      }
+    } finally {
+      Reflect.deleteProperty(navigator, "vibrate");
+      resetSharedHapticsForTests();
+    }
   });
 
   /** A hold's slot turns after its rarity's hold; any other turns on a click. */
@@ -1092,6 +1191,95 @@ describe("#1308 the pack-opening scene", () => {
     expect(playSpy.mock.calls.length, "no cue after the release").toBe(calls);
     expect(screen.getByTestId(T.slot(1))).toHaveAttribute("data-revealed", "false");
     expect(screen.getByTestId(T.slot(1))).not.toHaveAttribute("data-holding");
+  });
+
+  it("R5573000 the hover lift and the charge never animate one element", () => {
+    const sheet = readSheet("packs.css");
+    // The element each matching rule styles: its selectors' last compound, attributes and pseudos stripped.
+    const owners = (test: (body: string) => boolean): string[] => {
+      const found = new Set<string>();
+      for (const chunk of sheet.split("}")) {
+        const open = chunk.lastIndexOf("{");
+        if (open < 0 || !test(chunk.slice(open + 1))) continue;
+        const head = chunk.slice(0, open);
+        for (const selector of head.slice(head.lastIndexOf("{") + 1).split(",")) {
+          const compound = selector.trim().split(/\s+/).pop() ?? "";
+          found.add((compound.split("[")[0] ?? "").split(":")[0] ?? "");
+        }
+      }
+      return [...found].sort();
+    };
+    expect(owners((body) => body.includes("translateY(calc(var(--pack-slot-lift-px)"))).toEqual([".pack-slot__back"]);
+    expect(owners((body) => /animation:\s*pack-charge(-settle)?\s/.test(body))).toEqual([".pack-slot__charge"]);
+  });
+
+  it("R5573000 the settle's timer and its keyframe's --motion-fast are one length", () => {
+    // The timer drops `data-settling` after PACK_CHARGE_SETTLE_MS; the keyframe runs on `--motion-fast`.
+    // Were they apart, the settle would be cut short (a snap) or hold its last frame.
+    expect(readSheet("../motion.css")).toMatch(new RegExp(`--motion-fast:\\s*${String(PACK_CHARGE_SETTLE_MS)}ms;`));
+    expect(readSheet("packs.css")).toContain("animation: pack-charge-settle var(--motion-fast)");
+  });
+
+  it("R5573000 releasing an Epic hold early marks the slot settling for PACK_CHARGE_SETTLE_MS, then clears it", () => {
+    torn();
+    const flip = screen.getByTestId(T.flip(1));
+    const slot = (): HTMLElement => screen.getByTestId(T.slot(1));
+    expect(flip).toContainElement(screen.getByTestId(T.charge(1)));
+    engine.playSfx.mockClear();
+
+    fireEvent.pointerDown(flip);
+    advance(PACK_HOLD_MS / 2);
+    fireEvent.pointerUp(flip);
+    expect(slot()).toHaveAttribute("data-settling", "true");
+    expect(slot()).not.toHaveAttribute("data-holding");
+    expect(slot()).not.toHaveAttribute("data-charge");
+    expect(slot().style.getPropertyValue("--charge"), "the settle eases from the last charge").toBe("0.5");
+
+    advance(PACK_CHARGE_SETTLE_MS - 1);
+    expect(slot()).toHaveAttribute("data-settling", "true");
+    advance(1);
+    expect(slot()).not.toHaveAttribute("data-settling");
+    expect(slot().style.getPropertyValue("--charge")).toBe("0");
+    expect(slot()).toHaveAttribute("data-revealed", "false");
+    expect(revealed(1)).toBe(false);
+    expect(engine.playSfx.mock.calls.some(([id]) => id === "sting" || id === "entrance"), "no stinger").toBe(false);
+  });
+
+  it("R5573000 a pointer leaving right after the release keeps the settle", () => {
+    torn();
+    const flip = screen.getByTestId(T.flip(1));
+    const slot = (): HTMLElement => screen.getByTestId(T.slot(1));
+    fireEvent.pointerDown(flip);
+    advance(PACK_HOLD_MS / 2);
+    fireEvent.pointerUp(flip);
+    fireEvent.pointerLeave(flip);
+    expect(slot()).toHaveAttribute("data-settling", "true");
+
+    advance(PACK_CHARGE_SETTLE_MS);
+    expect(slot()).not.toHaveAttribute("data-settling");
+    expect(revealed(1)).toBe(false);
+  });
+
+  it("R5573000 a new press ends a settle, and a completed hold never settles", () => {
+    torn();
+    const flip = screen.getByTestId(T.flip(1));
+    const slot = (): HTMLElement => screen.getByTestId(T.slot(1));
+    fireEvent.pointerDown(flip);
+    advance(PACK_CHARGE_TICK_MS);
+    fireEvent.pointerUp(flip);
+    expect(slot()).toHaveAttribute("data-settling", "true");
+
+    fireEvent.pointerDown(flip);
+    expect(slot()).toHaveAttribute("data-holding", "true");
+    expect(slot()).toHaveAttribute("data-charge", "0.00");
+    expect(slot()).not.toHaveAttribute("data-settling");
+    expect(slot().style.getPropertyValue("--charge")).toBe("0");
+
+    advance(PACK_HOLD_MS);
+    expect(revealed(1)).toBe(true);
+    expect(slot()).not.toHaveAttribute("data-settling");
+    advance(PACK_CHARGE_SETTLE_MS);
+    expect(slot()).not.toHaveAttribute("data-settling");
   });
 
   it("R5573000 the hold buzzes its rarity's charge and the flip its heavy thump, unless haptics are off", () => {

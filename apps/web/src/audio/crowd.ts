@@ -2,12 +2,15 @@
 // data: callers pass damage amounts and landing tiers already present in the rendered event stream.
 
 import { CROWD_FEEL, damageFeel, UNIT_SLAM, type SlamTier } from "../game/damageFeel.ts";
+import { SCOPE_CLOSE_FADE_S } from "./constants.ts";
 import { noiseBuffer } from "./noise.ts";
 import type { AudioEngine } from "./types.ts";
 
 type CrowdOutput = { context: AudioContext; crowd: AudioNode };
 type CrowdCapableEngine = AudioEngine & { crowdOutput(): CrowdOutput | null };
 type Cancel = () => void;
+/** R5633000: a reaction still sounding, so a board that leaves can cut it. */
+type Sounding = { context: AudioContext; source: AudioBufferSourceNode; gain: GainNode };
 
 export type CrowdDirector = {
   start(): void;
@@ -83,7 +86,7 @@ function patron(output: CrowdOutput, variant: number, pan: number): void {
   };
 }
 
-function reaction(output: CrowdOutput, kind: ReactionKind, pan: number): void {
+function reaction(output: CrowdOutput, kind: ReactionKind, pan: number, sounding: Set<Sounding>): void {
   const { context } = output;
   const durationMs = kind === "applause" ? CROWD_FEEL.applauseTailMs : CROWD_FEEL.reactionMs[kind];
   const seconds = durationMs / 1000;
@@ -103,12 +106,30 @@ function reaction(output: CrowdOutput, kind: ReactionKind, pan: number): void {
   const panner = spatialGain(output, gain, pan);
   source.start();
   source.stop(context.currentTime + seconds);
+  const record: Sounding = { context, source, gain };
+  sounding.add(record);
   source.onended = () => {
+    sounding.delete(record);
     source.disconnect();
     filter.disconnect();
     gain.disconnect();
     panner.disconnect();
   };
+}
+
+/** R5633000: each reaction still sounding ramps to silence over SCOPE_CLOSE_FADE_S and stops. */
+function silence(sounding: Set<Sounding>): void {
+  for (const { context, source, gain } of sounding) {
+    try {
+      const t = context.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setTargetAtTime(0, t, SCOPE_CLOSE_FADE_S / 3);
+      source.stop(t + SCOPE_CLOSE_FADE_S);
+    } catch {
+      // Already gone.
+    }
+  }
+  sounding.clear();
 }
 
 export function createCrowdDirector(options: CrowdDirectorOptions): CrowdDirector {
@@ -120,6 +141,7 @@ export function createCrowdDirector(options: CrowdDirectorOptions): CrowdDirecto
   let timer: Cancel | null = null;
   let debounce: Cancel | null = null;
   const reactionTimers = new Set<Cancel>();
+  const sounding = new Set<Sounding>();
   let pending: { kind: CrowdReaction; tails: boolean } | null = null;
 
   const clearTimers = (): void => {
@@ -179,13 +201,13 @@ export function createCrowdDirector(options: CrowdDirectorOptions): CrowdDirecto
       pending = null;
       const output = live();
       if (output === null || due === null) return;
-      reaction(output, due.kind, next() * 2 - 1);
+      reaction(output, due.kind, next() * 2 - 1, sounding);
       const addTail = (delayMs: number, tail: ReactionKind): void => {
         let cancel: Cancel = () => undefined;
         cancel = later(delayMs, () => {
           reactionTimers.delete(cancel);
           const tailOutput = live();
-          if (running && !ending && tailOutput !== null) reaction(tailOutput, tail, next() * 2 - 1);
+          if (running && !ending && tailOutput !== null) reaction(tailOutput, tail, next() * 2 - 1, sounding);
         });
         reactionTimers.add(cancel);
       };
@@ -217,6 +239,7 @@ export function createCrowdDirector(options: CrowdDirectorOptions): CrowdDirecto
       clearReactionTimers();
     },
     dispose() {
+      silence(sounding);
       running = false;
       clearTimers();
       clearReactionTimers();

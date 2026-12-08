@@ -1,5 +1,11 @@
 # The night bot's machine
 
+> **Retired (#5779).** The AWS project ran out of its Free plan credits on 2026-12-07 and both boxes
+> are gone, with their starters and the credits watch. Muse runs on GitHub's runners now (`muse-1`
+> to `muse-4`, [`bot/README.md`](../README.md), Subscriptions), and gpt and agy are switched off. The
+> scripts here and this page stay for building a machine again, on any host; `on-machine.sh`,
+> `deploy-starter.sh` and `deploy-credits.sh` are AWS's.
+
 The night bot's model sessions for the subscriptions that log in here run on this machine, the
 night box: one virtual machine on AWS, where each subscription in
 [`.harness/providers.json`](../../.harness/providers.json) whose `runs_on` is `night-vm-<id>`

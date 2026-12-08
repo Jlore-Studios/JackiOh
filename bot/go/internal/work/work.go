@@ -29,6 +29,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -532,6 +533,24 @@ func (x *Worker) seat(seats *pyjson.Object, role string) *providers.Seat {
 }
 
 // SeatFor is work.Worker.seat_for.
+// RoleEffort is the effort a call in `role` runs at on `seat`: a fix at the subscription's `fix_effort`, a
+// review at its `review_effort` (`high` with none), the builder's own calls (build, revise, the self check) at
+// its `build_effort` (#5841), and the rest (plans, surveys, the judge) at the seat's own effort.
+func RoleEffort(provider *providers.Provider, seat *providers.Seat, role string) string {
+	switch {
+	case role == "fix" && provider.FixEffort != "":
+		return provider.FixEffort
+	case role == "review":
+		return or(provider.ReviewEffort, "high")
+	case slices.Contains(BuilderRoles, role) && provider.BuildEffort != "":
+		return provider.BuildEffort
+	}
+	return seat.Effort
+}
+
+// BuilderRoles are the calls `build_effort` sets (#5841): the builder's, which follow a plan.
+var BuilderRoles = []string{"build", "revise", "self_check"}
+
 func (x *Worker) SeatFor(role string) *providers.Seat {
 	switch role {
 	case "plan":
@@ -796,12 +815,7 @@ func (x *Worker) Call(role string, prompt string, cwd string, reader bool, why s
 		}
 		maxTurns = v
 	}
-	effort := seat.Effort
-	if role == "fix" && x.Provider.FixEffort != "" {
-		effort = x.Provider.FixEffort
-	} else if role == "review" {
-		effort = or(x.Provider.ReviewEffort, "high")
-	}
+	effort := RoleEffort(x.Provider, seat, role)
 	var usageStop func(*pyjson.Object) string
 	if x.Provider.Limits.Stops().Len() > 0 {
 		usageStop = x.usageStop

@@ -72,7 +72,8 @@ func ExcessSection(ctx *hctx.Context, state *pyjson.Object, explained *waiting.E
 	}
 	idle := Idle(ctx, state, explained, &after, spare)
 	if total > 0 {
-		lines[len(lines)-2] += " Why: " + IdleWhy[MostIdle(idle)] + "."
+		lines[len(lines)-2] += " Why: " + IdleWhy[MostIdle(idle)] + "." +
+			SurveyVerdict(ctx, state, spare, openSuggestions(issues))
 	}
 	var table []string
 	if len(idle) > 0 {
@@ -120,6 +121,49 @@ func ExcessSection(ctx *hctx.Context, state *pyjson.Object, explained *waiting.E
 		"counts", table)...)
 }
 
+// SurveyMay and SurveyNot say on a spare lane's row whether a survey may use it (#5841), so a lane that is
+// not working says whether that is for want of an issue alone or of a survey too.
+var (
+	SurveyMay = "🔍 a survey may run here"
+	SurveyNot = "🔍 **no survey here**"
+)
+
+// SurveyHere is a spare lane's word on surveys (#5841): it may run one, or why not (`plan.SurveyExcess`).
+func SurveyHere(ctx *hctx.Context, state *pyjson.Object, p *providers.Provider) string {
+	if why := plan.SurveyExcess(ctx, state, p); why != "" {
+		return SurveyNot + ": " + why
+	}
+	return SurveyMay
+}
+
+// SurveyVerdict is the verdict line's word on surveys when lanes are spare (#5841): which of them a survey
+// may use at the next run, or why none may (the open suggestions at `suggestions.max_open`, or the first spare
+// subscription's reason), so "not working" says whether a survey will put them to work.
+func SurveyVerdict(ctx *hctx.Context, state *pyjson.Object, spare []plan.SpareLanes, open int) string {
+	cfg := ctx.Cfg
+	if !cfg.SuggestionsEnabled || len(spare) == 0 {
+		return ""
+	}
+	if open >= cfg.SuggestionsMaxOpen {
+		return fmt.Sprintf(" 🔍 **No survey either**: %d suggestions are open, the most "+
+			"(`suggestions.max_open`); one closes, or is built, before the next survey.", open)
+	}
+	var may []string
+	first := ""
+	for _, s := range spare {
+		if why := plan.SurveyExcess(ctx, state, s.Provider); why == "" {
+			may = append(may, "`"+s.Provider.ID+"`")
+		} else if first == "" {
+			first = "`" + s.Provider.ID + "`: " + why
+		}
+	}
+	if len(may) > 0 {
+		return " 🔍 **A survey may use them** at the next run, on " + strings.Join(may, ", ") +
+			": its suggestions are new work to fill them."
+	}
+	return " 🔍 **No survey either**: none of them may run one now (" + first + ")."
+}
+
 // surveysNow is what the survey note adds where `run_costs` prices a survey (#5337): that it runs
 // on excess compute alone, and which spare subscriptions have it now, or why not
 // (`plan.SurveyExcess`).
@@ -132,9 +176,11 @@ func surveysNow(ctx *hctx.Context, state *pyjson.Object, spare []plan.SpareLanes
 		if _, priced := pool.RunCosts.Of(s.Provider, "suggest", providers.RunCostAny); !priced {
 			continue
 		}
-		text = " A survey runs on excess compute alone (`run_costs`): on a strong seat (Opus), in a " +
-			"5-hour window that holds it and, after it, the dearest run work could still need there " +
-			"before the reset, with its week at or under its even pace."
+		text = " A survey runs first on the subscriptions `suggestions.survey_on` names, which own and " +
+			"build what they suggest; elsewhere on excess compute alone (`run_costs`): on a strong seat " +
+			"(Opus), in a 5-hour window that holds it and, after it, the share `suggestions.work_reserve` " +
+			"keeps of the dearest run work could still need there before the reset, with its week at or " +
+			"under its even pace."
 		if why := plan.SurveyExcess(ctx, state, s.Provider); why == "" {
 			may = append(may, "`"+s.Provider.ID+"`")
 		} else if first == "" {
@@ -238,7 +284,8 @@ var IdleWhy = map[string]string{
 var IdleLegend = "Working?: " + NotWorking + " on every row, since a row is the lanes left free " +
 	"once the planner has handed out all it can start (its other lanes may be busy: ⚡ Running " +
 	"now). Diagnosis: on a spare lane, " + NoIssue + ", whatever the queue holds, so queue more " +
-	"issues; on a free lane that is not spare, why it may not start, which more issues would not " +
+	"issues, and whether a survey may put it to work (" + SurveyMay + ", or " + SurveyNot + " and " +
+	"why, #5841); on a free lane that is not spare, why it may not start, which more issues would not " +
 	"fix: " + IdleNoRoom + " (no room where it runs); " + IdleCapped + " (inside `start_headroom` " +
 	"of a cap, or it refused a call); " + IdleClosed + "; " + IdleBroken + " (its last run could " +
 	"not work); " + IdleOff + " (switched off, suspended, or no secret set). Queued, as it falls " +
@@ -300,6 +347,9 @@ func Idle(ctx *hctx.Context, state *pyjson.Object, explained *waiting.Explained,
 			row.Diagnosis = fmt.Sprintf("%s: queue %d more, %s", NoIssue, row.Spare, takes)
 			if more := row.Free - row.Spare; more > 0 {
 				row.Diagnosis += fmt.Sprintf("; %s for its other %d", IdleNoRoom, more)
+			}
+			if ctx.Cfg.SuggestionsEnabled {
+				row.Diagnosis += "; " + SurveyHere(ctx, state, p)
 			}
 		} else {
 			row.Diagnosis = notSpare(ctx, state, explained, p, after)

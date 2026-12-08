@@ -849,6 +849,7 @@ export function fakeScope(): AudioScope & {
   playSfx: Mock<AudioScope["playSfx"]>;
   playVoice: Mock<AudioScope["playVoice"]>;
   playEffect: Mock<AudioScope["playEffect"]>;
+  playPickup: Mock<AudioScope["playPickup"]>;
   close: Mock<AudioScope["close"]>;
 } {
   return {
@@ -856,6 +857,7 @@ export function fakeScope(): AudioScope & {
     playSfx: vi.fn<AudioScope["playSfx"]>(() => true),
     playVoice: vi.fn<AudioScope["playVoice"]>(() => true),
     playEffect: vi.fn<AudioScope["playEffect"]>(() => true),
+    playPickup: vi.fn<AudioScope["playPickup"]>(() => true),
     close: vi.fn<AudioScope["close"]>(() => undefined),
   };
 }

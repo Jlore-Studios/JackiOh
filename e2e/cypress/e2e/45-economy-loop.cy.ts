@@ -25,7 +25,7 @@ import {
   STARTER_CARDS,
   XP_WIN_BONUS,
 } from "../../../apps/web/src/wire/serverConfig.ts";
-import { openQueuePanel } from "../../support/play.ts";
+import { landedOn, openQueuePanel } from "../../support/play.ts";
 import {
   E2E_RESEED_PATH,
   FULL_ART_GATED_KEY,
@@ -211,13 +211,6 @@ function heldOf(tokens: TokensBody, step: CosmeticStep): number {
     case "cosmeticPack":
       return tokens.tokens.cosmeticPack;
   }
-}
-
-function landedOn(pattern: RegExp, timeout: number): Cypress.Chainable<string> {
-  return cy
-    .location("pathname", { timeout })
-    .should("match", pattern)
-    .then((pathname) => pattern.exec(pathname)?.[1] ?? "");
 }
 
 /** Seat two concedes over its own socket (§2.5 stamps the socket's seat; `playerId` is only action-shape data). */

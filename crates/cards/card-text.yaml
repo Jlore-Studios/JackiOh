@@ -1054,7 +1054,7 @@ core-095: # Call to Chaos (Core Edition)
   voice:
     cast:
       - Roll the dice! Pray nice!
-      - Pull the lever!
+      - Lever, be kind!
       - Big money, no whammies!
       - Look who showed up!
   zh:
@@ -7343,7 +7343,7 @@ stinkyscape-172: # Huge Asteroid
     play: I am the motherlode. Dig deep.
     attack: Tremble!
     death: Shattered into a fortune.
-    hurt: Barely a scratch.
+    hurt: Rocks don't bruise.
   zh:
     name: 巨型小行星
     base: "无法攻击，无法守备\n亡语：获得{resources}个随机臭臭星景资源。\n激活：受到{selfDamage}点伤害。献祭这张牌。"
@@ -7997,7 +7997,7 @@ traininggrounds-039: # Call to Chaos (Training-Grounds Edition)
   voice:
     cast:
       - Class is chaos! Roll the dice!
-      - Spin the wheel!
+      - Pop quiz! Pure chaos!
       - Chaos, class edition!
   zh:
     name: 混沌召唤（训练场版）
@@ -8210,7 +8210,7 @@ traininggrounds-059: # Legacy: Fig of Life
   voice:
     cast:
       - A fig a day!
-      - Ripe and ready.
+      - Fresh fig, fresh start.
   zh:
     name: 传统：生命无花果
     base: 为一个目标恢复{heal}点生命值。
@@ -8870,7 +8870,7 @@ stinkyscapeplus-056: # Impact Reactor
       - Brace for impact. Everyone, brace!
       - Ladies and gentlemen, ignition!
       - Power levels rising!
-      - Here it comes, folks!
+      - Reactor online, folks!
   zh:
     name: 冲击反应堆
     base: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时：获得无限法力值。"
@@ -9359,7 +9359,7 @@ stinkyscapeplus-095: # JC Backed
   zh:
     name: JC撑腰
     base: 将你的手牌填满随机S级牌，若无则为A级牌。召唤{jlarna}个贾娜，并在本局对战的剩余时间内失去{mana}点法力值。
-    radiant: 将你的手牌填满随机S级牌，若无则为A级牌。召唤{radiant}个光辉贾娜，持续到本局对战结束。
+    radiant: 将你的手牌填满随机S级牌，若无则为A级牌。召唤{radiant}个光辉贾娜。
 stinkyscapeplus-096: # Open Enrollment
   flavour: "No test, no interview, no standards. Please keep your elbows in."
   voice:
@@ -9951,7 +9951,7 @@ stinkyscapeplus-142: # Call to Chaos (Mindustrial-Swarm Edition)
   voice:
     cast:
       - Roll the dice. Pray to the dice!
-      - Spin the wheel!
+      - Gears of chaos, turn!
       - Chaos, factory edition!
       - Who knows? Not me!
   zh:
@@ -11379,8 +11379,8 @@ felinorsvshumans-081: # Old-Timer Catboy
     death: Last call.
   zh:
     name: 老派猫男
-    base: 战吼：发现一个战斗关键词并获得之。使你的晕乎指示物增加1~3。
-    radiant: 战吼：发现一对战斗关键词并获得之。使你的晕乎指示物增加1~3。
+    base: 战吼：发现一个战斗关键词并获得之。这些选项使你的晕乎指示物分别增加1、2和3。
+    radiant: 战吼：发现一对战斗关键词并获得之。这些选项使你的晕乎指示物分别增加1、2和3。
 felinorsvshumans-082: # The Last Meow
   flavour: Everything goes except the cats, and the cats are getting smaller.
   voice:

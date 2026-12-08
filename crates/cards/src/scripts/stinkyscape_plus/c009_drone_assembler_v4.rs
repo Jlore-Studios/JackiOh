@@ -1,8 +1,8 @@
 //! SPEC §8.12 S+ #9 Drone Assembler mk4 (R1420, R3535000).
 //! Starship Piece is a catalog keyword; Equip was one through v0.6.7k (R4285001). Equipped onto a Unit
 //! it fuses into it, which takes the Activate and is a piece only if it was one (R1852001). Once a turn
-//! (R1857003) with an extra turn cooldown: a use is followed by one of its user's turns it sits out
-//! (R3996001). R3537000: the target is a declared enemy Unit, never a hero (R1862000). R3537001: the
+//! (R1857003) with no cooldown since #5691 (through it, a use was followed by one of its user's turns it
+//! sat out, R3996001). R3537000: the target is a declared enemy Unit, never a hero (R1862000). R3537001: the
 //! Interceptor is summoned by R64's zone order and makes one forced attack on that Unit, so it has no
 //! summoning sickness; offered while it has a zone to enter and an enemy Unit stands. R5347002: the
 //! second Activate, the same summon with no cooldown, is its own ability (`assemble-again`) with its own

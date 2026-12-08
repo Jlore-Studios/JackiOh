@@ -162,6 +162,13 @@
   transition: transform var(--pack-slot-lift-ms) var(--ease-out);
 }
 
+.pack-slot__charge {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+}
+
 /* R5569000: every face-down back glows its rolled rarity. The blur is a literal px (PACK_SLOT_GLOW_*_PX
    in packs.ts): the surfaces check reads a glow only as `0 0 <px> <color>`, so a var-fed blur would
    count as a shadow of its own. The strength follows the fx intensity, off leaving no glow. */
@@ -252,12 +259,16 @@
   opacity: 0.85;
 }
 
-/* R5573000: a running hold shakes its card harder and brightens its sealed glow as the charge
-   climbs 0 to 1, read from the slot's `--charge`. The shake oscillates on `--motion-fast` via
-   `alternate`; its size follows the charge, so letting go settles back over the transform
-   transition below. */
-.pack-slot[data-holding="true"] .pack-slot__back {
+/* R5573000: a running hold shakes and swells its card as the charge (the slot's `--charge`) climbs 0 to 1.
+   It runs on the charge layer, never the back, so the back's hover lift holds. */
+.pack-slot[data-holding="true"] .pack-slot__charge {
   animation: pack-charge var(--motion-fast) var(--ease-in-out) infinite alternate;
+}
+
+/* R5573000: an early release eases the layer back from its last charge; removing an animation starts
+   no transition, so the settle is a keyframe of its own. */
+.pack-slot[data-settling="true"] .pack-slot__charge {
+  animation: pack-charge-settle var(--motion-fast) var(--ease-out) both;
 }
 
 /* R5573000: the sealed glow's brightening layer: the back's own shadow, inherited so it stays the
@@ -536,6 +547,16 @@
 
   to {
     transform: scale(calc(1 + var(--charge, 0) * var(--pack-charge-scale))) translateX(calc(var(--charge, 0) * var(--pack-charge-shake-px) * 1px));
+  }
+}
+
+@keyframes pack-charge-settle {
+  from {
+    transform: scale(calc(1 + var(--charge, 0) * var(--pack-charge-scale)));
+  }
+
+  to {
+    transform: none;
   }
 }
 

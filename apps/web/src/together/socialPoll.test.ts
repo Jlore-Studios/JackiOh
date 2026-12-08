@@ -1,0 +1,39 @@
+// R5659000: the player's own answer to a friend request or daily challenge reaches the toast's listeners as a
+// take-back does (`onNotificationGonePush`), and sends nothing.
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { notificationAnswered, onNotificationGonePush } from "./socialPoll.ts";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("R5659000 an answer in the tab reaches the toast's listeners", () => {
+  it("R5659000 notificationAnswered calls every gone listener with its kind and subject, and sends nothing", () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const first: [string, string][] = [];
+    const second: [string, string][] = [];
+    const stopFirst = onNotificationGonePush((kind, subject) => {
+      first.push([kind, subject]);
+    });
+    const stopSecond = onNotificationGonePush((kind, subject) => {
+      second.push([kind, subject]);
+    });
+    try {
+      notificationAnswered("friendRequest", "rq-1");
+      stopSecond();
+      notificationAnswered("dailyChallenge", "dc-1");
+      expect(first).toEqual([
+        ["friendRequest", "rq-1"],
+        ["dailyChallenge", "dc-1"],
+      ]);
+      expect(second).toEqual([["friendRequest", "rq-1"]]);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      stopFirst();
+      stopSecond();
+    }
+  });
+});

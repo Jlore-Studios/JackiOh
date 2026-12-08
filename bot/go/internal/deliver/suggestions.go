@@ -2,6 +2,7 @@ package deliver
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -119,8 +120,19 @@ func (x *Deliverer) Suggestions() {
 				footer += fmt.Sprintf("\n\n**Judge:** %s%s.", planmod.Rejects, why)
 			}
 		}
+		owner := x.SuggestionOwner()
+		if owner != "" {
+			footer += fmt.Sprintf("\n\nOwner: `%s`, which suggested it, builds it first (`suggestions.survey_on`).", owner)
+		}
 		issue := x.GH.CreateIssue(title, body+footer, labels)
 		made = append(made, issue.Get("number"))
+		if owner != "" {
+			number := py.MustInt(issue.Get("number"))
+			x.Ctx.Store.Update(func(s *pyjson.Object) any {
+				planmod.Own(s, number, owner, "it suggested it (`suggestions.survey_on`)", x.Ctx.Now())
+				return nil
+			}, fmt.Sprintf("suggestion #%d is %s's", number, owner))
+		}
 		if approve {
 			number := py.MustInt(issue.Get("number"))
 			x.Ctx.Store.Update(func(s *pyjson.Object) any {
@@ -137,6 +149,15 @@ func (x *Deliverer) Suggestions() {
 			x.log(note)
 		}
 	}
+}
+
+// SuggestionOwner is the subscription that owns the suggestions this survey opens (#5841): the one it ran on,
+// when `suggestions.survey_on` names it, so it builds them first; "" leaves them to whoever plans them.
+func (x *Deliverer) SuggestionOwner() string {
+	if x.Provider != nil && slices.Contains(x.Cfg.SuggestionsSurveyOn, x.Provider.ID) {
+		return x.Provider.ID
+	}
+	return ""
 }
 
 // Chain_ is Deliverer._chain (the field `Chain` holds `self.chain`): start the next run at once when a lane is

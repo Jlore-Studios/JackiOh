@@ -13,7 +13,7 @@ one screen, play online, or practice against the AI.
 | [`REVIEW.md`](REVIEW.md) | The audit procedure |
 | [`CLAUDE.md`](CLAUDE.md) | How the codebase is laid out, the rules every change follows, and the commands |
 | [`bot/README.md`](bot/README.md) | The night bot that builds issues while nobody is awake |
-| [`bot/machine/README.md`](bot/machine/README.md) | The two AWS boxes: the night box and the Muse box |
+| [`bot/machine/README.md`](bot/machine/README.md) | The two AWS boxes the bot ran on until the project's credits ran out (#5779) |
 
 ## How it is built
 
@@ -63,17 +63,9 @@ flowchart LR
   subgraph gh["GitHub"]
     CI["CI on every pull request"]
     NB["the night bot and Squishy<br/>GitHub Actions"]
-    HR["GitHub's runners<br/>the Claude accounts' work"]
+    HR["GitHub's runners<br/>the Claude accounts' and Muse's work"]
     NB -- "work job" --> HR
   end
-  subgraph aws["AWS, us-east-2"]
-    NV["night box<br/>Codex, agy, Muse"]
-    MB["Muse box<br/>Muse"]
-    ST["starter Lambda<br/>every 5 minutes"]
-    ST -- "starts it when a job waits" --> NV
-  end
-  NB -- "work job" --> NV
-  NB -- "work job" --> MB
   NB -- "bot pull requests" --> CI
 ```
 
@@ -84,22 +76,22 @@ flowchart LR
 | The database and sign-in | Supabase, in `us-east-2` | Postgres and Auth | [`docs/deploy-cloudflare.md`](docs/deploy-cloudflare.md) |
 | CI | GitHub's runners | the five required checks on every pull request, and the slow suites once a day | [`CLAUDE.md`](CLAUDE.md), CI |
 | The night bot | GitHub Actions | `bot-commands.yml` answers comments and labels within seconds; each `bot-night.yml` run is four jobs: gate, plan, work and deliver. Only the work job runs a model, and it holds no GitHub write token | [`bot/README.md`](bot/README.md) |
-| The Claude accounts' work | GitHub's runners | the work jobs of `claude-1` to `claude-8`, logged in from secrets | [`bot/README.md`](bot/README.md), Subscriptions |
-| The night box | AWS EC2, `m7i-flex.large`, tagged `jackioh-night-vm` | the work jobs of Codex, agy and one of Muse's lanes, each a Linux user of its own with its own runners, and Muse's in gpt's or agy's lane while that one cannot start work. A Lambda starts it when a job waits, and it powers off after 30 idle minutes | [`bot/machine/README.md`](bot/machine/README.md) |
-| The Muse box (the training box) | AWS EC2, `m7i-flex.large`, tagged `jackioh-train-box` | three of Muse's four lanes of its own; it powers off after 30 idle minutes too | [`bot/machine/README.md`](bot/machine/README.md#the-muse-box) |
+| The Claude accounts' and Muse's work | GitHub's runners | the work jobs of `claude-1` to `claude-8` and of Muse's `muse-1` to `muse-4`, each logged in from a secret of its own | [`bot/README.md`](bot/README.md), Subscriptions |
 | Squishy | GitHub Actions and GitHub's runners | `@squishy-squooby`, the same harness on its own Claude account | [`bot/README.md`](bot/README.md#squishy) |
 | The gather lane | GitHub's runners | `gather.yml`'s development games for the card statistics, five of the organization's 60 hosted jobs (two from #3740 to 2026-11-26); the other training lanes are retired (#4701) | [`training/README.md`](training/README.md) |
 
-The AWS account is on the Free plan: its credits pay for both boxes, and a Lambda opens an issue
-when they fall under $20. [`docs/architecture.md`](docs/architecture.md) covers the code's own
-architecture: the crates, the wire and the client.
+Nothing runs on AWS any more: the bot's two boxes there (Codex, agy and Muse) closed with the AWS
+project's Free plan credits, and Muse moved to GitHub's runners (#5779).
+[`docs/architecture.md`](docs/architecture.md) covers the code's own architecture: the crates, the
+wire and the client.
 
 ## The night bot
 
 `@jgoetzmann-bot` builds the issues you hand it, at any hour, on whichever of its subscriptions is
-free: eight Claude accounts (Opus and Sonnet), and Muse on the night box (ChatGPT through Codex
-and Gemini through agy are switched off since 2026-12-07; `enabled` in `.harness/providers.json`
-turns either back on). Label an issue `bot:build`, assign it the bot, or comment
+free: eight Claude accounts (Opus and Sonnet), and Muse on four subscriptions of its own (`muse-1`
+to `muse-4`), all on GitHub's runners (ChatGPT through Codex and Gemini through agy are switched off
+since 2026-12-07, as the machine they logged in on is gone; `enabled` in `.harness/providers.json`
+turns either back on once there is one). Label an issue `bot:build`, assign it the bot, or comment
 `/harness build` or `@jgoetzmann-bot <what you want>`.
 
 Every item has a difficulty, medium or hard, which decides who may plan, build and approve it. A

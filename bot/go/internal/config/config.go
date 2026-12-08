@@ -593,10 +593,17 @@ type Config struct {
 	// SuggestionAreas: the parts of the repository a survey keeps to (#4026), one survey each at a
 	// time. None: one survey, of everything.
 	SuggestionAreas []SuggestionArea
-	AutoApprove     AutoApprove
-	Quiet           *Quiet
-	ForbiddenPaths  []string
-	ReviewPaths     []string
+	// SuggestionsSurveyOn: the subscriptions that run surveys first (#5841), whatever their seat's tier
+	// and without the excess-compute rule (#5337), and own the suggestions theirs open, so they build them
+	// first. Muse (`muse-1` to `muse-4`).
+	SuggestionsSurveyOn []string
+	// SuggestionsWorkReserve: the share of the dearest run work could still need that a survey on any
+	// other subscription keeps free in its 5-hour window (`providers.Excess`, #5841); 1 keeps all of it.
+	SuggestionsWorkReserve float64
+	AutoApprove            AutoApprove
+	Quiet                  *Quiet
+	ForbiddenPaths         []string
+	ReviewPaths            []string
 	// MigrationPaths and LockFiles merge themselves on a condition (#2986, `merge.go`): a migration
 	// with no data-losing or access-changing statement, a lock that gains no package.
 	MigrationPaths []string

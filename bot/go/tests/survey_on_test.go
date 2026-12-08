@@ -1,0 +1,123 @@
+// #5841: plans at the seat's effort and builds at `build_effort`; Muse (`suggestions.survey_on`) runs the
+// surveys and owns what it suggests; a survey elsewhere keeps `suggestions.work_reserve` of the dearest run
+// free; and the status issue says, lane by lane, whether a survey can use a spare lane.
+package tests
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/dashboard"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/plan"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/providers"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/waiting"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
+)
+
+// The committed Claude accounts plan (and survey, and judge) at their seat's effort and build at `high`, on
+// Opus 5.5 and Sonnet 5.5 alike; a fix and a review keep their own; Muse, with no `build_effort`, builds
+// at its seat's.
+func TestSurveyOn_PlansAtTheSeatsEffortAndBuildsAtBuildEffort(t *testing.T) {
+	pool := config.Load("", map[string]string{}).Pool
+	claude := pool.Get("claude-3")
+	seats := pool.Seats(claude)
+	opus, sonnet := seats[0], seats[1]
+	assertEqual(t, []string{opus.Model, opus.Effort, sonnet.Model, sonnet.Effort},
+		[]string{"claude-opus-5-5", "xhigh", "claude-sonnet-5-5", "xhigh"})
+	efforts := func(seat *providers.Seat) map[string]string {
+		got := map[string]string{}
+		for _, role := range []string{"plan", "suggest", "judge", "build", "revise", "self_check", "fix", "review"} {
+			got[role] = work.RoleEffort(claude, seat, role)
+		}
+		return got
+	}
+	assertEqual(t, efforts(opus), map[string]string{"plan": "xhigh", "suggest": "xhigh", "judge": "xhigh",
+		"build": "high", "revise": "high", "self_check": "high", "fix": "high", "review": "high"})
+	assertEqual(t, efforts(sonnet)["build"], "high")
+	for _, p := range pool.Ordered() {
+		if p.CLI == "claude" {
+			assertEqual(t, p.BuildEffort, "high", p.ID)
+		}
+	}
+	muse := pool.Get("muse-1")
+	assertEqual(t, work.RoleEffort(muse, pool.Seats(muse)[0], "build"), "xhigh")
+}
+
+// The committed config: Muse surveys, twenty suggestions may be open, and a survey elsewhere keeps half
+// of the dearest run free.
+func TestSurveyOn_TheCommittedConfig(t *testing.T) {
+	cfg := config.Load("", map[string]string{})
+	assertEqual(t, cfg.SuggestionsSurveyOn, []string{"muse-1", "muse-2", "muse-3", "muse-4"})
+	assertEqual(t, cfg.SuggestionsMaxOpen, 20)
+	assertEqual(t, cfg.SuggestionsWorkReserve, 0.5)
+}
+
+// With Muse's lanes spare beside the Claude accounts', the survey goes to Muse, on its medium seat, and
+// each suggestion it opens is Muse's: it builds it first.
+func TestSurveyOn_MuseSurveysFirstAndOwnsWhatItSuggests(t *testing.T) {
+	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: []string{"muse"}, Overrides: oneSurvey()})
+	testsupport.IdleFor(h.ctx)
+	planned, _ := h.night(suggestionPrioritySurvey(suggestionPriorityIdea("Idea A"), suggestionPriorityIdea("Idea B")))
+	assertEqual(t, []any{planned.Get("action"), planned.Get("provider")}, []any{"suggest", "muse"})
+	made := suggestionPriorityOpened(h)
+	assertEqual(t, len(made), 2)
+	for title, thread := range made {
+		assertIn(t, "Owner: `muse`, which suggested it, builds it first", thread.Str("body"))
+		assertEqual(t, ownershipRecord(h.ctx, thread.Int("number")).Str("owner"), "muse", title)
+	}
+}
+
+// With no `survey_on`, the Opus rule holds again: the survey takes a strong seat, and owns nothing.
+func TestSurveyOn_WithoutItAStrongSeatSurveysAndOwnsNothing(t *testing.T) {
+	overrides := oneSurvey()
+	overrides.Obj("suggestions").Set("survey_on", []any{})
+	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Machine: []string{"muse"}, Overrides: overrides})
+	testsupport.IdleFor(h.ctx)
+	planned, _ := h.night(suggestionPrioritySurvey(suggestionPriorityIdea("Idea A")))
+	assertEqual(t, planned.Get("action"), "suggest")
+	assertTrue(t, strings.HasPrefix(planned.Str("provider"), "claude-"), planned.Str("provider"))
+	for title, thread := range suggestionPriorityOpened(h) {
+		assertNotIn(t, "Owner:", thread.Str("body"))
+		assertEqual(t, ownershipRecord(h.ctx, thread.Int("number")).Str("owner"), "", title)
+	}
+	assertIn(t, "its survey seat is not strong", plan.SurveyExcess(h.ctx, h.ctx.Store.Load(), h.cfg.Pool.Get("muse")))
+}
+
+// `work_reserve` is the share of the dearest run a survey keeps free: all of it at 1, half at 0.5, none at 0.
+func TestSurveyOn_TheWorkReserveScalesWhatASurveyKeepsFree(t *testing.T) {
+	for reserve, want := range map[float64]string{1: "about 22% more before the reset, 69% in all",
+		0.5: "about 11% more before the reset, 58% in all", 0: "about 0% more before the reset, 47% in all"} {
+		ctx := spareNight(20, 6)
+		ctx.Cfg.SuggestionsWorkReserve = reserve
+		claudeReadings(ctx, 0.70, 90*time.Minute)
+		assertIn(t, want, plan.SurveyExcess(ctx, ctx.Store.Load(), ctx.Cfg.Pool.Get("claude-3")))
+	}
+}
+
+// Where no survey may use a spare lane, its row says why, and so does the verdict line; with the most
+// suggestions open, the verdict says that instead.
+func TestSurveyOn_TheStatusSaysWhyNoSurveyUsesASpareLane(t *testing.T) {
+	ctx := spareNight(20, 6)
+	claudeReadings(ctx, 0.45, 90*time.Minute)
+	section := strings.Join(excessSectionOf(ctx), "\n")
+	assertIn(t, "| `claude-3` | ❌ **NOT WORKING** | 📭 **No issue it can pick up**: queue 2 more, 🔴 hard or "+
+		"🟡 medium; "+dashboard.SurveyNot+": 5-hour usage is 45% of its 100% cap", section)
+	assertIn(t, "Why: 📭 nothing is queued. 🔍 **No survey either**: none of them may run one now "+
+		"(`claude-3`: 5-hour usage is 45% of its 100% cap", section)
+
+	gh := ctx.GH.(*fakes.FakeGitHub)
+	issues := []*pyjson.Object{}
+	for n := 20; n < 20+ctx.Cfg.SuggestionsMaxOpen; n++ {
+		gh.AddIssue(n, fakes.Issue{Labels: []string{config.LabelSuggestion}})
+		issues = append(issues, pyjson.New("number", n, "labels", []any{pyjson.New("name", config.LabelSuggestion)}))
+	}
+	state := ctx.Store.Load()
+	section = strings.Join(dashboard.ExcessSection(ctx, state, waiting.Explain(ctx, state, pyjson.New(), nil, ""),
+		nil, issues), "\n")
+	assertIn(t, "🔍 **No survey either**: 20 suggestions are open, the most (`suggestions.max_open`)", section)
+}

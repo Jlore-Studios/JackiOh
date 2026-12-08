@@ -3012,7 +3012,7 @@ describe("practice plays on the full board, with sound and settings", () => {
       playVoice: () => true,
       playEffect: () => true,
       // R5633000: the board's scope releases the held line when it closes, as the real engine does.
-      scope: () => ({ state: () => "running", playSfx: () => true, playVoice: () => true, playEffect: () => true, close: () => say(false) }),
+      scope: () => ({ state: () => "running", playSfx: () => true, playVoice: () => true, playEffect: () => true, playPickup: () => true, close: () => say(false) }),
       playPickup: () => true,
     };
     return { engine, say };

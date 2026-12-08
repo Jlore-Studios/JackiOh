@@ -8,6 +8,7 @@
 package tests
 
 import (
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -291,6 +292,29 @@ func TestWorkflows_OnlyTheChosenCLIIsInstalledAndOnlyOnGithubsRunners(t *testing
 	}
 	assertTrue(t, !strings.HasPrefix(strings.TrimSpace(
 		workflowsNextLine(t, work, "uses: ./.github/actions/harness")), "if:"), "./.github/actions/harness")
+}
+
+// An installer piped to `sh` runs under dash on Ubuntu, and a bash installer stops there: Muse's,
+// whose second line is `set -o pipefail`, never installed on GitHub's runners (#5779). Every
+// workflow pipes a downloaded installer to bash.
+func TestWorkflows_AnInstallerIsPipedToBashNeverSh(t *testing.T) {
+	piped := regexp.MustCompile(`curl [^\n|]*\|\s*(\S+)`)
+	entries, err := os.ReadDir(workflowsDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if !strings.HasSuffix(entry.Name(), ".yml") {
+			continue
+		}
+		for _, m := range piped.FindAllStringSubmatch(workflowsRead(t, entry.Name()), -1) {
+			if m[1] == "sh" {
+				t.Errorf("%s: %q pipes an installer to sh; pipe it to bash", entry.Name(), m[0])
+			}
+		}
+	}
+	assertIn(t, "curl -fsSL https://dev.meta.ai/install.sh | bash",
+		workflowsJob(t, workflowsNight(t), "work"))
 }
 
 // The harness's checks run cargo, so a model job on GitHub's runners sets up the toolchain

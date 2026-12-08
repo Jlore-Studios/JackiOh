@@ -37,7 +37,7 @@ import { BackLink, followInApp } from "../routes/nav.tsx";
 import { playerName } from "../routes/replayWords.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { usePolled } from "../together/session.ts";
-import { useSocialPoll } from "../together/socialPoll.ts";
+import { notificationAnswered, useSocialPoll } from "../together/socialPoll.ts";
 import { MODE_WORDS, Named } from "../together/words.tsx";
 import { DailyFields, acceptBodyOf, useDailyPick } from "./DailyFields.tsx";
 import { moveLine, resultLine, useNow } from "./DailyClockPill.tsx";
@@ -172,6 +172,7 @@ function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () =>
     attempt(() => acceptDailyChallenge(invite.id, body))
       .then(
         (answer) => {
+          notificationAnswered("dailyChallenge", invite.id);
           navigate(paths.dailyGame(answer.matchId));
         },
         (cause: unknown) => {
@@ -308,7 +309,7 @@ export default function DailyRoute(): ReactElement {
                                 setAccepting(invite);
                               }}
                               onDecline={() => {
-                                act(() => declineDailyChallenge(invite.id));
+                                act(() => declineDailyChallenge(invite.id).then(() => { notificationAnswered("dailyChallenge", invite.id); }));
                               }}
                               onCancel={() => {
                                 act(() => (name === "seeks" ? cancelDailySeek(invite.id) : cancelDailyChallenge(invite.id)));

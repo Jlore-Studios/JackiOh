@@ -114,8 +114,7 @@ mod shuffle_random_from_catalog_e39 {
     fn e39_a_card_it_made_is_cast_as_it_is_drawn() {
         let mut state = board("sr-draw");
         cast_now(&mut state, &shuffler().id, PlayerId::P1, false);
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         draw(&mut sink, PlayerId::P1, 1);
         settle(&mut sink, Default::default());

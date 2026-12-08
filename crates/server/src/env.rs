@@ -119,9 +119,11 @@ pub struct Env {
     pub vapid_public_key: Option<String>,
 }
 
+/// What a hand-written `Debug` prints in place of a secret (R5715000).
+pub const REDACTED: &str = "<redacted>";
+
 impl std::fmt::Debug for Env {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        const REDACTED: &str = "<redacted>";
         f.debug_struct("Env")
             .field("supabase_url", &self.supabase_url)
             .field("supabase_secret_key", &REDACTED)
