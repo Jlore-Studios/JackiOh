@@ -61,6 +61,7 @@ const { App } = await import("../main.tsx");
 const { commandEntryTestid, commandMenuTestid } = await import("./CommandMenu.tsx");
 const { CosmeticLook } = await import("../collection/CosmeticLook.tsx");
 const { WhenEngineReady } = await import("../wasm/WhenEngineReady.tsx");
+const { routeChunks } = await import("./chunks.tsx");
 
 async function arrive(): Promise<void> {
   await act(async () => {
@@ -270,6 +271,32 @@ describe("#778 a screen that calls the engine", () => {
     expect(screen.queryByTestId(shellTestid.loadFailed)).toBeNull();
     expect(downloads).toBeGreaterThan(0);
   });
+
+  // The screens open to anyone, which mount `EngineGate` with no account gate in front of it.
+  const OPEN_ENGINE_SCREENS = [
+    ["/practice", "practice"],
+    ["/dungeon", "dungeon"],
+    ["/dungeon/stats", "dungeonStats"],
+    ["/almanac", "almanac"],
+    ["/patch-notes", "patchNotes"],
+    ["/stats", "stats"],
+  ] as const;
+
+  for (const [path, name] of OPEN_ENGINE_SCREENS) {
+    it(`R6058000 ${path} asks for its own code while the engine is still loading`, async () => {
+      // Held: only the ask is under test, and the gate never draws the screen before the module is in.
+      const load = vi.spyOn(routeChunks[name], "load").mockReturnValue(new Promise(() => undefined));
+      at(path);
+      render(<App />);
+
+      expect(await screen.findByTestId(shellTestid.engineLoading)).toBeTruthy();
+      await waitFor(() => {
+        expect(load).toHaveBeenCalled();
+      });
+      expect(downloads).toBeGreaterThan(0);
+      expect(arrived).toBe(false);
+    });
+  }
 
   it("#778 /decks waits in the loading panel, then renders once the module is in", async () => {
     signIn();

@@ -402,6 +402,12 @@ type EngineLoad = "loading" | "ready" | "failed";
  */
 function EngineGate({ children }: { children: ReactNode }): ReactElement {
   const [load, setLoad] = useState<EngineLoad>(() => (wasmLoaded() && sceneDataReady() ? "ready" : "loading"));
+  // R6058000: the screen's own code starts as the gate mounts, beside the module rather than after it.
+  // A screen open to anyone has no account gate to start it (R2630001); a gated one's load is shared.
+  // The gate starts the engine itself, so only the code is asked for here.
+  useEffect(() => {
+    startScreen(currentPath(), false);
+  }, []);
   useEffect(() => {
     if (load !== "loading") return;
     let live = true;
