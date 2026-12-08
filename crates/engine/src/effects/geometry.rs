@@ -107,10 +107,10 @@ pub fn ask_slash_lane(step: impl Into<String>) -> Effect {
     })
 }
 
-/// R3554002: the lane pick's question, which names it among open prompts (`slash_lane_places`).
+/// R3554002: the lane pick's question, which names it.
 const SLASH_PROMPT: &str = "Slash the board: choose the lane";
 
-/// R5718000: the whole lane each option of an open slash lane pick names, or None for any other prompt.
+/// R5718000: a slash lane pick's lanes.
 pub(crate) fn slash_lane_places(pending: &PendingChoice) -> Option<IndexMap<String, BoardPlace>> {
     if pending.kind != PromptKind::Mode || pending.prompt != SLASH_PROMPT {
         return None;
@@ -125,7 +125,6 @@ pub(crate) fn slash_lane_places(pending: &PendingChoice) -> Option<IndexMap<Stri
     )
 }
 
-/// A `mode` prompt's options as (key, option string).
 pub(crate) fn mode_options(pending: &PendingChoice) -> impl Iterator<Item = (String, &str)> {
     pending
         .options
@@ -136,8 +135,7 @@ pub(crate) fn mode_options(pending: &PendingChoice) -> impl Iterator<Item = (Str
         })
 }
 
-/// R5718000: the enemy zone each tile of an open line tile Discover names, from its chooser's seat (y 2 the
-/// enemy Units, 3 their backrow), or None for any other prompt.
+/// R5718000: a line tile Discover's enemy zones (y 2 Units, 3 backrow).
 pub(crate) fn line_places(pending: &PendingChoice) -> Option<IndexMap<String, BoardPlace>> {
     if pending.kind != PromptKind::Mode || pending.resume.step != LINE_STEP {
         return None;

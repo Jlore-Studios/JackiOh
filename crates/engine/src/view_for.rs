@@ -1800,7 +1800,6 @@ fn prompt_view(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> 
             .iter()
             .map(|option| {
                 let mut view = option_view(state, viewer, option);
-                // R5718000: a place the option names, derived for the chooser's view alone.
                 view.at = places
                     .as_ref()
                     .and_then(|places| places.get(&option.key))

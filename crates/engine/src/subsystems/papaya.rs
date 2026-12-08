@@ -217,8 +217,7 @@ fn option_cell(option: &str) -> Option<PapayaPoint> {
     is_cell(&point).then_some(point)
 }
 
-/// R5718000: the zone each cell of an open Papaya cell Discover names, from its chooser's (the caster's) seat;
-/// "Done" names none. None for any other prompt.
+/// R5718000: a Papaya cell Discover's zones, from the caster's seat.
 pub(crate) fn papaya_places(pending: &PendingChoice) -> Option<IndexMap<String, BoardPlace>> {
     if pending.kind != PromptKind::Mode || pending.resume.step != PAPAYA_STEP {
         return None;
@@ -230,7 +229,7 @@ pub(crate) fn papaya_places(pending: &PendingChoice) -> Option<IndexMap<String, 
     )
 }
 
-/// R5718000: the zone a cell is, for its caster: rows 0 to 3 run from their backrow to the enemy's.
+/// R5718000: rows 0 to 3 run from the caster's backrow to the enemy's.
 fn cell_place(caster: PlayerId, point: &PapayaPoint) -> BoardPlace {
     let (player, row) = match point.y {
         0 => (caster, Row::Backrow),

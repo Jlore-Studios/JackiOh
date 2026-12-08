@@ -1548,8 +1548,7 @@ impl Scenario {
         None
     }
 
-    /// I24 (R5718000): a prompt this step opened that captions a place on the board names it, so every card's
-    /// own tests fail on a choice of places the client could only list.
+    /// I24 (R5718000), so each card's own tests catch it.
     fn check_prompt_places(&self) {
         if let Some(found) = crate::testkit::invariants::prompt_place_findings(&self.current).first() {
             panic!("{found}");

@@ -72,10 +72,7 @@
 //!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002); lawful: R4609001,
 //!      R4353003, R4609002, R4609003 (`immutable_text_findings`); Radiant is never read (R23). Never via
 //!      `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
-//!   I24 no choice of a place on the board is a list (R5718000): an open `mode` prompt names the board place
-//!      (`prompts::prompt_places`) of every option it captions as a lane or a zone ("Lane 3", "Your lane 2"),
-//!      so the client answers it on the board. `Scenario` runs it after every action, so a card's own tests
-//!      catch it; I14's branches and each Duos duel run it.
+//!   I24 an option captioned as a lane or zone has a place (R5718000, `prompt_place_findings`).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -967,7 +964,7 @@ fn opponent_prompt_findings(state: &GameState) -> Vec<String> {
     found
 }
 
-/// R5718000: whether a caption names a lane or a zone by number, as "Lane 3", "Your lane 2" or "zone 4" do.
+/// R5718000: "Lane 3", "Your lane 2", "zone 4".
 fn names_a_place(caption: &str) -> bool {
     let lower = caption.to_lowercase();
     ["lane ", "zone "].iter().any(|word| {
@@ -977,12 +974,10 @@ fn names_a_place(caption: &str) -> bool {
     })
 }
 
-/// I24's one listed prompt: S+ #121 Toxopid's Leg zone, which only its v0.6.6h kept script asks (issue #5718
-/// keeps it a list: no game today opens it, and the engine derives no place from a card's own step).
+/// I24's exception: Toxopid's v0.6.6h kept Leg prompt, a list by issue #5718.
 const I24_LISTED_STEPS: [&str; 1] = ["toxopidLeg"];
 
-/// I24 (R5718000): an open `mode` prompt names the board place of every option it captions as a lane or a
-/// zone, so the client answers it on the board rather than in a list.
+/// I24 (R5718000): no captioned place without `prompt_places`.
 pub fn prompt_place_findings(state: &GameState) -> Vec<String> {
     let Some(pending) = &state.pending else {
         return Vec::new();

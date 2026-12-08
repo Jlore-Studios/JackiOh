@@ -37,7 +37,6 @@ created?: true,
  */
 code?: true, 
 /**
- * R5718000: the board place a `mode` option names (a lane, or a tile's zone), so the pick is made on the
- * board; its answer is still `key`'s selection.
+ * R5718000: the board place a `mode` option names.
  */
 at?: BoardPlace, };

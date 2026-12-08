@@ -1389,7 +1389,6 @@ mod prompts_s10_6_m3_t3 {
 mod board_places_r5718000 {
     use super::*;
 
-    /// What `ask_slash_lane` asks: its question names the prompt among open ones.
     const SLASH_PROMPT: &str = "Slash the board: choose the lane";
 
     fn mode_prompt(question: &str, label: &str) -> GameState {
@@ -1457,7 +1456,6 @@ mod board_places_r5718000 {
             view_for(&state, P2).pending,
             Some(PendingView::Elsewhere(_))
         ));
-        // Derived, never stored: the state (its hash, a replay's checkpoints, the AI's redaction) is as before.
         let stored = serde_json::to_string(&state.pending).expect("a prompt serializes");
         assert!(
             !stored.contains("places") && !stored.contains("\"at\""),

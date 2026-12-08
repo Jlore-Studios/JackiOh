@@ -1032,9 +1032,7 @@ pub struct PromptOption {
     pub radiant: Option<bool>,
 }
 
-/// R5718000: a place on the board a prompt option names where its selection cannot say so (a `mode` option
-/// that is a lane or a tile): a zone, with `player` and `row`, or a whole lane, with neither. Never held in
-/// state: `prompts::prompt_places` derives it from the open prompt for the chooser's view alone.
+/// R5718000: a zone, or a whole lane (no `player`, `row`), a `mode` option names (`prompts::prompt_places`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -1053,7 +1051,6 @@ pub struct BoardPlace {
 }
 
 impl BoardPlace {
-    /// A whole lane, all four of its zones.
     pub fn lane(lane: i32) -> BoardPlace {
         BoardPlace {
             player: None,
@@ -1062,7 +1059,6 @@ impl BoardPlace {
         }
     }
 
-    /// One zone.
     pub fn zone(player: PlayerId, row: Row, lane: i32) -> BoardPlace {
         BoardPlace {
             player: Some(player),

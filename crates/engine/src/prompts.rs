@@ -1456,10 +1456,7 @@ fn answer_at_random(sink: &mut EngineSink<'_>, args: &OpenPromptArgs, luck: i32)
     );
 }
 
-/// R5718000: the board place each option of an open choice of places names (a slash lane pick's lanes, a line
-/// tile Discover's enemy zones, KY's Papaya's cells), derived from the prompt as it stands, so nothing of it
-/// is held in state (the hash, replays and the AI's redaction never see it) and only the chooser's view
-/// carries it, as each option's `at`. None for a prompt whose options are no places.
+/// R5718000: each option's board place, derived for the chooser's view (`at`), never held in state.
 pub fn prompt_places(pending: &PendingChoice) -> Option<IndexMap<String, crate::state::BoardPlace>> {
     crate::effects::geometry::slash_lane_places(pending)
         .or_else(|| crate::effects::geometry::line_places(pending))

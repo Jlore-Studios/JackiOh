@@ -1391,8 +1391,7 @@ pub struct PendingOption {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub code: Option<bool>,
-    /// R5718000: the board place a `mode` option names (a lane, or a tile's zone), so the pick is made on the
-    /// board; its answer is still `key`'s selection.
+    /// R5718000: the board place a `mode` option names.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub at: Option<BoardPlace>,
