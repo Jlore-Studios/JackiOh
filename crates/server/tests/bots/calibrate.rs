@@ -37,20 +37,9 @@ fn r748000_an_even_score_is_no_offset_and_a_sweep_stays_finite() {
 
 #[test]
 fn r748000_one_pair_fits_to_its_score() {
-    let tally = PairTally {
-        a: 0,
-        b: 1,
-        a_wins: 12,
-        b_wins: 26,
-        draws: 2,
-        unfinished: 3,
-    };
+    let tally = PairTally { a: 0, b: 1, a_wins: 12, b_wins: 26, draws: 2, unfinished: 3 };
     let fit = fit_offsets(&[tally], 2, 1);
-    assert!(
-        (fit[0].offset - elo_of_score(13.0, 40.0)).abs() < 1e-6,
-        "{:?}",
-        fit[0]
-    );
+    assert!((fit[0].offset - elo_of_score(13.0, 40.0)).abs() < 1e-6, "{:?}", fit[0]);
     assert_eq!(fit[1].offset, 0.0);
     assert_eq!(fit[1].error, 0.0, "the reference has no error against itself");
     assert!(fit[0].error > 0.0);
@@ -65,14 +54,7 @@ fn r748000_the_fit_recovers_known_offsets() {
         .map(|(a, b)| {
             let expected = 1.0 / (1.0 + ((truth[b] - truth[a]) / GLICKO_SCALE).exp());
             let a_wins = (expected * games as f64).round() as usize;
-            PairTally {
-                a,
-                b,
-                a_wins,
-                b_wins: games - a_wins,
-                draws: 0,
-                unfinished: 0,
-            }
+            PairTally { a, b, a_wins, b_wins: games - a_wins, draws: 0, unfinished: 0 }
         })
         .collect();
     let fit = fit_offsets(&tallies, truth.len(), 2);
@@ -84,16 +66,8 @@ fn r748000_the_fit_recovers_known_offsets() {
 #[test]
 fn r748000_seeds_are_the_anchor_plus_each_offset() {
     let offsets = [
-        StrengthOffset {
-            strength: 0,
-            offset: -412.6,
-            error: 20.0,
-        },
-        StrengthOffset {
-            strength: 1,
-            offset: 0.0,
-            error: 0.0,
-        },
+        StrengthOffset { strength: 0, offset: -412.6, error: 20.0 },
+        StrengthOffset { strength: 1, offset: 0.0, error: 0.0 },
     ];
     assert_eq!(seed_ratings(1200.0, &offsets), vec![787.0, 1200.0]);
 }
@@ -106,21 +80,9 @@ fn r748000_a_promotion_shifts_the_anchor_by_its_vs_parent() {
     assert_eq!(parse_vs_parent("7/5"), None);
 
     let promotions = [
-        Promotion {
-            generation: 9,
-            wins: 65,
-            games: 100,
-        },
-        Promotion {
-            generation: 10,
-            wins: 70,
-            games: 100,
-        },
-        Promotion {
-            generation: 11,
-            wins: 50,
-            games: 100,
-        },
+        Promotion { generation: 9, wins: 65, games: 100 },
+        Promotion { generation: 10, wins: 70, games: 100 },
+        Promotion { generation: 11, wins: 50, games: 100 },
     ];
     let shift = promotion_shift(&promotions, 9, 11);
     assert_eq!(shift, elo_of_score(70.0, 100.0) + elo_of_score(50.0, 100.0));
@@ -134,15 +96,9 @@ fn r748000_a_promotion_shifts_the_anchor_by_its_vs_parent() {
 #[test]
 fn r748000_the_performance_rating_matches_its_score() {
     assert_eq!(performance_rating(&[]), None);
-    let games = vec![(1000.0, 0.0); 9]
-        .into_iter()
-        .chain(vec![(1000.0, 1.0); 21])
-        .collect::<Vec<_>>();
+    let games = vec![(1000.0, 0.0); 9].into_iter().chain(vec![(1000.0, 1.0); 21]).collect::<Vec<_>>();
     let (rating, error) = performance_rating(&games).expect("a rating");
-    assert!(
-        (rating - (1000.0 + elo_of_score(21.0, 30.0))).abs() < 1e-6,
-        "{rating}"
-    );
+    assert!((rating - (1000.0 + elo_of_score(21.0, 30.0))).abs() < 1e-6, "{rating}");
     assert!(error > 0.0);
 }
 
@@ -196,41 +152,14 @@ fn bot(id: &str, strength: usize) -> BotRow {
 fn r748000_the_live_anchor_reads_the_reference_s_games_against_people() {
     let bots = [bot("bot-ref", 4), bot("bot-other-ref", 4), bot("bot-weak", 1)];
     let games = [
-        game(
-            [side(Some("p"), None, 1100.0), side(None, Some("bot-ref"), 1200.0)],
-            Some(1),
-        ),
-        game(
-            [
-                side(None, Some("bot-other-ref"), 1200.0),
-                side(Some("p"), None, 1250.0),
-            ],
-            None,
-        ),
-        game(
-            [side(None, Some("bot-ref"), 1200.0), side(Some("p"), None, 1300.0)],
-            Some(1),
-        ),
-        game(
-            [side(Some("p"), None, 1000.0), side(None, Some("bot-weak"), 800.0)],
-            Some(0),
-        ),
-        game(
-            [side(Some("p"), None, 1000.0), side(None, Some("bot-gone"), 800.0)],
-            Some(1),
-        ),
-        game(
-            [
-                side(None, Some("bot-ref"), 1200.0),
-                side(None, Some("bot-weak"), 800.0),
-            ],
-            Some(0),
-        ),
+        game([side(Some("p"), None, 1100.0), side(None, Some("bot-ref"), 1200.0)], Some(1)),
+        game([side(None, Some("bot-other-ref"), 1200.0), side(Some("p"), None, 1250.0)], None),
+        game([side(None, Some("bot-ref"), 1200.0), side(Some("p"), None, 1300.0)], Some(1)),
+        game([side(Some("p"), None, 1000.0), side(None, Some("bot-weak"), 800.0)], Some(0)),
+        game([side(Some("p"), None, 1000.0), side(None, Some("bot-gone"), 800.0)], Some(1)),
+        game([side(None, Some("bot-ref"), 1200.0), side(None, Some("bot-weak"), 800.0)], Some(0)),
     ];
-    assert_eq!(
-        reference_observations(&games, &bots, 4),
-        vec![(1100.0, 1.0), (1250.0, 0.5), (1300.0, 0.0)]
-    );
+    assert_eq!(reference_observations(&games, &bots, 4), vec![(1100.0, 1.0), (1250.0, 0.5), (1300.0, 0.0)]);
 }
 
 #[test]
@@ -303,10 +232,7 @@ fn r748000_bot_calibrate_parses_its_flags() {
     assert!(few.to_string().contains("30"), "{few}");
     assert!(parse_calibrate_args(&args(&["--anchor=abc"])).is_err());
     assert!(parse_calibrate_args(&args(&["--bogus=1"])).is_err());
-    assert!(
-        parse_calibrate_args(&args(&["--write=1"])).is_err(),
-        "--write takes no value"
-    );
+    assert!(parse_calibrate_args(&args(&["--write=1"])).is_err(), "--write takes no value");
 
     assert_eq!(parse_live_args(&[]).expect("the default"), 0);
     assert_eq!(parse_live_args(&args(&["--since=123"])).expect("a since"), 123);
@@ -322,22 +248,11 @@ fn r748000_the_report_prints_the_rows_to_paste() {
         games_per_pair: 40,
         anchor: 1200.0,
         anchor_source: "from --anchor".to_string(),
-        tallies: vec![PairTally {
-            a: 0,
-            b: 1,
-            a_wins: 5,
-            b_wins: 33,
-            draws: 2,
-            unfinished: 0,
-        }],
+        tallies: vec![PairTally { a: 0, b: 1, a_wins: 5, b_wins: 33, draws: 2, unfinished: 0 }],
         offsets: [-413.0, -300.0, -200.0, -100.0, 0.0]
             .iter()
             .enumerate()
-            .map(|(strength, &offset)| StrengthOffset {
-                strength,
-                offset,
-                error: 20.0,
-            })
+            .map(|(strength, &offset)| StrengthOffset { strength, offset, error: 20.0 })
             .collect(),
         seeds: seeds.clone(),
     };
@@ -366,27 +281,18 @@ fn r748000_the_seed_ratings_are_read_off_the_skill_curve() {
 fn r748000_write_on_the_current_calibration_leaves_no_diff() {
     let written = rewrite_config(CONFIG, &BOT_SEED_RATINGS, BOT_CALIBRATION_GENERATION)
         .expect("the config holds every item the writer owns");
-    assert!(
-        written == CONFIG,
-        "--write on the current calibration changed config.rs"
-    );
+    assert!(written == CONFIG, "--write on the current calibration changed config.rs");
 }
 
 #[test]
 fn r748000_write_rewrites_only_the_calibrations_rows() {
-    let seeds: Vec<f64> = (0..BOT_STRENGTHS.len())
-        .map(|i| 1001.0 + 111.0 * i as f64)
-        .collect();
+    let seeds: Vec<f64> = (0..BOT_STRENGTHS.len()).map(|i| 1001.0 + 111.0 * i as f64).collect();
     let anchor = *seeds.last().expect("a strength");
     let generation = BOT_CALIBRATION_GENERATION + 1;
     let written = rewrite_config(CONFIG, &seeds, generation).expect("a calibration is written");
 
     assert_eq!(written.lines().count(), CONFIG.lines().count());
-    let owned = [
-        "pub const BOT_CALIBRATION_GENERATION",
-        "pub const SKILL_ELO_ANCHOR",
-        "    (",
-    ];
+    let owned = ["pub const BOT_CALIBRATION_GENERATION", "pub const SKILL_ELO_ANCHOR", "    ("];
     let mut changed = 0;
     for (before, after) in CONFIG.lines().zip(written.lines()) {
         if before != after {
@@ -421,17 +327,12 @@ fn r748000_write_rewrites_only_the_calibrations_rows() {
 
 #[test]
 fn r748000_write_refuses_what_the_curve_cannot_hold() {
-    let rising: Vec<f64> = (0..BOT_STRENGTHS.len())
-        .map(|i| 1000.0 + 100.0 * i as f64)
-        .collect();
+    let rising: Vec<f64> = (0..BOT_STRENGTHS.len()).map(|i| 1000.0 + 100.0 * i as f64).collect();
     rewrite_config(CONFIG, &rising, 1).expect("the control writes");
 
     let mut descending = rising.clone();
     descending.reverse();
-    assert!(
-        rewrite_config(CONFIG, &descending, 1).is_err(),
-        "descending seeds"
-    );
+    assert!(rewrite_config(CONFIG, &descending, 1).is_err(), "descending seeds");
     let mut tied = rising.clone();
     tied[1] = tied[0];
     assert!(rewrite_config(CONFIG, &tied, 1).is_err(), "tied seeds");

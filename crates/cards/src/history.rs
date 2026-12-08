@@ -1865,6 +1865,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:plagiarized-rollback-point-s-radiant-face-brings-its-units",
         crate::scripts::felinors_vs_humans::c180_rollback_point::script_before_printed_face,
     ),
+    // #5874 (R4589002).
+    (
+        crate::scripts::infinite_assault::c120_eternal_return::ID,
+        "fragment:eternal-return-shuffles-back-an-earlier-eternal-return",
+        crate::scripts::infinite_assault::c120_eternal_return::script_kept_5874,
+    ),
     // #5475 (R5475000).
     (
         crate::scripts::infinite_assault::c141_logic_bomb::ID,
@@ -2227,6 +2233,62 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
         c060_bear_honeypot::script_kept_5966,
     ),
+    // #5888 (R5888000 to R5888007): Felinors vs Humans Balance Changes V.
+    (
+        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        drone_assembler_v3_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        drone_assembler_v4_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        drone_assembler_v5_before_5888,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_5888,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c034_half_true_craft_a_card::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::felinors_vs_humans::c034_half_true_craft_a_card::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c089_animosity::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c089_animosity::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c082_endless_expedition::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c082_endless_expedition::script_before_5888,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c087_bakus_bingeing::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::felinors_vs_humans::c087_bakus_bingeing::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c056_impact_reactor::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c056_impact_reactor::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c023_giga_ify::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c023_giga_ify::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c053_laser_drill::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c053_laser_drill::script_before_5888,
+    ),
 ];
 
 pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {
@@ -2532,6 +2594,33 @@ pub(crate) fn above_sky_hangar_before_5966() -> CardScripts {
         crate::scripts::stinkyscape_plus_plus::c036_above_sky_hangar::script(),
         UNIT_ROW,
         false,
+    )
+}
+
+/// R767000, R5966000: drone assembler v3's script before #5888, with the gate it had then.
+pub(crate) fn drone_assembler_v3_before_5888() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::script_before_5888(),
+        BOTH_ROWS,
+        true,
+    )
+}
+
+/// R767000, R5966000: drone assembler v4's script before #5888, with the gate it had then.
+pub(crate) fn drone_assembler_v4_before_5888() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::script_before_5888(),
+        BOTH_ROWS,
+        true,
+    )
+}
+
+/// R767000, R5966000: drone assembler v5's script before #5888, with the gate it had then.
+pub(crate) fn drone_assembler_v5_before_5888() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::script_before_5888(),
+        BOTH_ROWS,
+        true,
     )
 }
 

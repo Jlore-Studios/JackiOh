@@ -8,6 +8,7 @@ use jackioh_server::app::App;
 use jackioh_server::config::{TUTORIAL_LESSON_ID_MAX_LENGTH, TUTORIAL_LESSONS_MAX};
 use serde_json::{Value, json};
 
+use crate::support::common::wall_ms;
 use crate::support::deps::{call, test_app};
 use crate::support::store::from;
 
@@ -32,12 +33,7 @@ async fn setup() -> Fixture {
     let profile = profile_id_of(&app, USER).await;
     let other = profile_id_of(&app, OTHER_USER).await;
     let pending = profile_id_of(&app, PENDING_USER).await;
-    Fixture {
-        app,
-        profile,
-        other,
-        pending,
-    }
+    Fixture { app, profile, other, pending }
 }
 
 fn count<T>(value: T) -> usize
@@ -46,10 +42,6 @@ where
     <usize as TryFrom<T>>::Error: std::fmt::Debug,
 {
     usize::try_from(value).expect("a count fits a usize")
-}
-
-fn wall_ms() -> i64 {
-    jackioh_server::app::now_ms()
 }
 
 async fn profile_id_of(app: &App, user_id: &str) -> String {
@@ -65,9 +57,7 @@ async fn profile_id_of(app: &App, user_id: &str) -> String {
 
 async fn set_status(app: &App, profile_id: &str, status: &str) {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
-    tx.profiles_set_status(profile_id, from(json!(status)))
-        .await
-        .expect("profiles.setStatus");
+    tx.profiles_set_status(profile_id, from(json!(status))).await.expect("profiles.setStatus");
     tx.commit().await.expect("commit");
 }
 
@@ -123,10 +113,7 @@ mod r320_the_routes_an_active_account_and_only_about_itself {
             assert_eq!(body["error"]["code"], "not_found");
         }
         assert_eq!(get(&f.app, PENDING_TOKEN).await.0, 403);
-        assert_eq!(
-            put(&f.app, json!({ "completed": [] }), PENDING_TOKEN).await.0,
-            403
-        );
+        assert_eq!(put(&f.app, json!({ "completed": [] }), PENDING_TOKEN).await.0, 403);
     }
 
     #[tokio::test]
@@ -149,19 +136,9 @@ mod r320_the_routes_an_active_account_and_only_about_itself {
     async fn r320_reads_an_account_with_no_progress_yet_as_none_and_writes_land_on_the_callers_own_row_only()
     {
         let f = setup().await;
-        assert_eq!(
-            progress_of(get(&f.app, TOKEN).await),
-            json!({ "completed": [], "hiddenChoice": null })
-        );
+        assert_eq!(progress_of(get(&f.app, TOKEN).await), json!({ "completed": [], "hiddenChoice": null }));
 
-        progress_of(
-            put(
-                &f.app,
-                json!({ "completed": ["basics"], "profileId": f.other }),
-                TOKEN,
-            )
-            .await,
-        );
+        progress_of(put(&f.app, json!({ "completed": ["basics"], "profileId": f.other }), TOKEN).await);
         assert_eq!(
             progress_of(get(&f.app, TOKEN).await),
             json!({ "completed": ["basics"], "hiddenChoice": null })
@@ -186,14 +163,8 @@ mod r320_a_write_merges_into_the_account_and_never_takes_anything_away {
             completed_of(&progress_of(put_completed(json!(["spells", "basics"])).await)),
             ["basics", "spells"]
         );
-        assert_eq!(
-            completed_of(&progress_of(put_completed(json!(["basics"])).await)),
-            ["basics", "spells"]
-        );
-        assert_eq!(
-            completed_of(&progress_of(put_completed(json!([])).await)),
-            ["basics", "spells"]
-        );
+        assert_eq!(completed_of(&progress_of(put_completed(json!(["basics"])).await)), ["basics", "spells"]);
+        assert_eq!(completed_of(&progress_of(put_completed(json!([])).await)), ["basics", "spells"]);
         let merged = progress_of(put_completed(json!(["traps", "traps"])).await);
         assert_eq!(completed_of(&merged), ["basics", "spells", "traps"]);
         assert_eq!(progress_of(put_completed(json!(["traps"])).await), merged);
@@ -205,12 +176,8 @@ mod r320_a_write_merges_into_the_account_and_never_takes_anything_away {
         let f = setup().await;
         let t0 = wall_ms() - 60_000;
         let hide = progress_of(
-            put(
-                &f.app,
-                json!({ "completed": [], "hiddenChoice": { "hidden": true, "at": t0 } }),
-                TOKEN,
-            )
-            .await,
+            put(&f.app, json!({ "completed": [], "hiddenChoice": { "hidden": true, "at": t0 } }), TOKEN)
+                .await,
         );
         assert_eq!(hide["hiddenChoice"], json!({ "hidden": true, "at": t0 }));
 
@@ -222,10 +189,7 @@ mod r320_a_write_merges_into_the_account_and_never_takes_anything_away {
             )
             .await,
         );
-        assert_eq!(
-            show["hiddenChoice"],
-            json!({ "hidden": false, "at": t0 + 30_000 })
-        );
+        assert_eq!(show["hiddenChoice"], json!({ "hidden": false, "at": t0 + 30_000 }));
 
         let stale = progress_of(
             put(
@@ -265,10 +229,7 @@ mod r320_a_write_merges_into_the_account_and_never_takes_anything_away {
         );
         let after = wall_ms();
         let now = ahead["hiddenChoice"]["at"].as_i64().expect("a stored time");
-        assert!(
-            (before..=after).contains(&now),
-            "{now} is the server's now, between {before} and {after}"
-        );
+        assert!((before..=after).contains(&now), "{now} is the server's now, between {before} and {after}");
         assert_eq!(ahead["hiddenChoice"], json!({ "hidden": true, "at": now }));
 
         // A moment later, a choice from a device whose clock is right wins over it.
@@ -277,12 +238,8 @@ mod r320_a_write_merges_into_the_account_and_never_takes_anything_away {
         }
         let device = wall_ms();
         let later = progress_of(
-            put(
-                &f.app,
-                json!({ "completed": [], "hiddenChoice": { "hidden": false, "at": device } }),
-                TOKEN,
-            )
-            .await,
+            put(&f.app, json!({ "completed": [], "hiddenChoice": { "hidden": false, "at": device } }), TOKEN)
+                .await,
         );
         assert_eq!(later["hiddenChoice"], json!({ "hidden": false, "at": device }));
     }
@@ -324,10 +281,7 @@ mod r320_the_body_is_checked_before_anything_is_stored {
         }
         let longest = "a".repeat(count(TUTORIAL_LESSON_ID_MAX_LENGTH));
         assert_eq!(
-            completed_of(&progress_of(
-                put(&f.app, json!({ "completed": [longest] }), TOKEN).await
-            ))
-            .len(),
+            completed_of(&progress_of(put(&f.app, json!({ "completed": [longest] }), TOKEN).await)).len(),
             1
         );
     }
@@ -335,24 +289,17 @@ mod r320_the_body_is_checked_before_anything_is_stored {
     #[tokio::test]
     async fn r320_refuses_more_distinct_lessons_than_an_account_holds_counting_a_repeat_once() {
         let f = setup().await;
-        let many: Vec<String> = (0..count(TUTORIAL_LESSONS_MAX) + 1)
-            .map(|at| format!("lesson-{at}"))
-            .collect();
+        let many: Vec<String> =
+            (0..count(TUTORIAL_LESSONS_MAX) + 1).map(|at| format!("lesson-{at}")).collect();
         let message = refused(&f.app, json!({ "completed": many })).await["error"]["message"].clone();
         assert!(
-            message
-                .as_str()
-                .unwrap_or_default()
-                .contains(&TUTORIAL_LESSONS_MAX.to_string()),
+            message.as_str().unwrap_or_default().contains(&TUTORIAL_LESSONS_MAX.to_string()),
             "{message}"
         );
         let first = &many[..count(TUTORIAL_LESSONS_MAX)];
         let repeated: Vec<&String> = first.iter().chain(first).collect();
         assert_eq!(
-            completed_of(&progress_of(
-                put(&f.app, json!({ "completed": repeated }), TOKEN).await
-            ))
-            .len(),
+            completed_of(&progress_of(put(&f.app, json!({ "completed": repeated }), TOKEN).await)).len(),
             count(TUTORIAL_LESSONS_MAX)
         );
         assert_eq!(stored(&f).await.len(), 1);
@@ -361,9 +308,7 @@ mod r320_the_body_is_checked_before_anything_is_stored {
     #[tokio::test]
     async fn r320_answers_a_union_past_the_cap_with_409_and_writes_nothing() {
         let f = setup().await;
-        let first: Vec<String> = (0..count(TUTORIAL_LESSONS_MAX))
-            .map(|at| format!("lesson-{at}"))
-            .collect();
+        let first: Vec<String> = (0..count(TUTORIAL_LESSONS_MAX)).map(|at| format!("lesson-{at}")).collect();
         progress_of(put(&f.app, json!({ "completed": first }), TOKEN).await);
         let (status, body) = put(&f.app, json!({ "completed": ["one-more"] }), TOKEN).await;
         assert_eq!(status, 409, "{body}");
