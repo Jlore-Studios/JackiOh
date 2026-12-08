@@ -1,7 +1,5 @@
-// scripts/build-wasm.sh's directories: where it builds (CARGO_TARGET_DIR) and where it keeps
-// wasm-bindgen (JACKIOH_CACHE_DIR), which caches restore, sometimes from another pin. Each case runs
-// the real script in a throwaway tree with stand-ins for cargo, rustup and wasm-bindgen, which write a
-// module that names the run that built it.
+// scripts/build-wasm.sh's CARGO_TARGET_DIR and JACKIOH_CACHE_DIR (restored, maybe from another pin), with
+// stand-ins for cargo, rustup and wasm-bindgen that name the run in the module.
 
 import { spawnSync } from "node:child_process";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -35,10 +33,8 @@ function world(): string {
   copyFileSync(join(ROOT, "scripts/build-wasm.sh"), join(root, "scripts/build-wasm.sh"));
   mkdirSync(join(root, "crates/wasm/c/src"), { recursive: true });
   copyFileSync(join(ROOT, "crates/wasm/c/src/lib.rs"), join(root, "crates/wasm/c/src/lib.rs"));
-  // cargo logs each build and leaves its output in target/ (CARGO_TARGET_DIR when set), naming the run.
-  // The linker self-test's fixture build (#4732, the one with `--manifest-path`) is logged with the C
-  // module's profile env to "$CARGO_LOG.profile", as the module's own build is, and answers at once:
-  // the failure a real link gives an export named `log` (a clean build when SELFTEST_CLEAN is set).
+  // The linker self-test's fixture build (#4732, `--manifest-path`) logs its profile env and fails as a
+  // real link of an export named `log` does (clean under SELFTEST_CLEAN).
   sh(
     join(root, "bin/cargo"),
     [
@@ -78,7 +74,7 @@ interface Run {
   out: string;
 }
 
-/** Runs the script as apps/web's `prebuild` does, with `env` added. */
+/** As apps/web's `prebuild` runs it. */
 function run(root: string, name: string, env: Record<string, string> = {}): Run {
   const log = join(root, `cargo-${name}.log`);
   writeFileSync(log, "");
@@ -117,8 +113,7 @@ describe("scripts/build-wasm.sh's directories", () => {
     const root = world();
     const shared = mkdtempSync(join(tmpdir(), "build-wasm-shared-"));
     roots.push(shared);
-    // The tools live only in the shared cache: a script that looked in the root's .cache would fetch
-    // them there, which the last line catches.
+    // The tools live only in the shared cache.
     renameSync(join(root, ".cache"), join(shared, "cache"));
     run(root, "shared", { CARGO_TARGET_DIR: join(shared, "target"), JACKIOH_CACHE_DIR: join(shared, "cache") });
     const built = files(pkg(root));
@@ -172,7 +167,7 @@ describe("scripts/build-wasm.sh's directories", () => {
     const nothing = spawnSync("sh", [script], { encoding: "utf8", env: { ...env, JACKIOH_WASM_NORMAL: "0" } });
     expect(nothing.status).toBe(1);
     expect(nothing.stderr).toContain("builds nothing");
-    // The C module alone: no wasm-bindgen module is built or written, and the C build is the only one.
+    // The C module alone.
     sh(join(root, "bin/node"), "exit 0");
     const alone = run(root, "alone", { JACKIOH_WASM_NORMAL: "0", JACKIOH_WASM_C: "1" });
     expect(alone.builds).toEqual(["build -p jackioh-wasm-c --release --target wasm32-unknown-unknown"]);

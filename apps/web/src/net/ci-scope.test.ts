@@ -1,9 +1,6 @@
-// scripts/ci-scope.sh: the lines ci.yml's `changes` job uses to skip jobs. It may say `full=false`
-// only when no CI job reads any changed file, and any other line false only when nothing its job reads
-// changed; every doubt must come out with every line true. The scans at the end hold `web` and `e2e` to
-// every path the web's and the client's sources name, and to each skip-listed file under a directory
-// they name, one by one (#5002); crates/tools/tests/acceptance.rs holds the Rust
-// groups to `cargo metadata`.
+// scripts/ci-scope.sh: a line may be false only when nothing its job reads changed; every doubt
+// comes out all true. The scans at the end hold `web` and `e2e` to every path (and skip-listed file
+// under a directory) their sources name (#5002); acceptance.rs holds the Rust groups to `cargo metadata`.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -19,7 +16,6 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "../../../..");
 const SCRIPT = join(ROOT, "scripts/ci-scope.sh");
 
-/** The script's lines, in the order it prints them. */
 const NAMES = [
   "full",
   "db",
@@ -58,7 +54,7 @@ const RUST = [
 /** A change every line but the db suites runs for. */
 const ENGINE = "crates/engine/src/reduce.rs";
 
-/** The workflows that run the bot or watch the repo. env-production.test.ts reads every workflow, so each runs `web` (#5002). */
+/** Bot and watcher workflows; env-production.test.ts reads every workflow, so each runs `web` (#5002). */
 const READ_WORKFLOWS = [
   ".github/workflows/bot-commands.yml",
   ".github/workflows/bot-night.yml",
@@ -72,8 +68,7 @@ const READ_WORKFLOWS = [
 let repo = "";
 let baseSha = "";
 
-/** Git's background upkeep is off (#1016): from git 2.54 a commit can start a detached repack whose
- * prune-packed removes the empty objects/xx directory a `git add` here has just made. */
+/** Background upkeep off (#1016): git 2.54's detached repack can remove an objects/xx dir a `git add` just made. */
 const GIT_CONFIG = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "maintenance.auto=false", "-c", "gc.auto=0"];
 
 function git(...args: string[]): string {
@@ -81,8 +76,7 @@ function git(...args: string[]): string {
 }
 
 function changeFiles(contents: Record<string, string>): { base: string; head: string } {
-  // Staged over the first commit's tree in an index of their own, so the commit takes one process and
-  // no checkout: a case makes dozens of these, and processes are what cost a case its time.
+  // Own index over the first commit's tree: one process, no checkout, since processes cost a case its time.
   const files = mkdtempSync(join(tmpdir(), "ci-scope-change-"));
   for (const [file, content] of Object.entries(contents)) {
     mkdirSync(dirname(join(files, file)), { recursive: true });
@@ -167,7 +161,7 @@ describe("scripts/ci-scope.sh", () => {
     ).toEqual([]);
     // Squishy (#60): its switches.
     expect(onFor(".squishy/config.json")).toEqual([]);
-    // The training docs: people and the bots read them, no job does.
+    // The training docs: no job reads them.
     expect(onFor("training/README.md", "training/improve.md", "training/gather.md")).toEqual([]);
     // The notebooks' project (#445): only super.yml's daily `notebooks` job reads it.
     expect(onFor("analysis/notebooks/01-card-win-rates.ipynb", "analysis/jackioh_records/load.py", "analysis/uv.lock")).toEqual([]);
@@ -202,7 +196,7 @@ describe("scripts/ci-scope.sh", () => {
     expect(answerFor("crates/run/src/lib.rs", "scripts/mutants.sh")).toEqual(answerFor("crates/run/src/lib.rs"));
   });
 
-  // One case per file: each makes four processes, so a case never nears vitest's time limit.
+  // One case per file, to stay under vitest's time limit.
   it.each([
     "crates/engine/src/reduce.rs",
     "crates/cards/catalog.json",
@@ -279,8 +273,7 @@ describe("scripts/ci-scope.sh", () => {
     expect(lines(base, "not-a-commit")).toEqual(every(true));
   });
 
-  // One case per file, as above: one case for all of these ran the script 57 times, 1.5 s here and past
-  // vitest's 5 s on #3415's `web (unit 7/8)` (#3418). The lists below have a case per file for the same reason.
+  // One case per file, as above: one case for all ran past vitest's 5 s (#3418). Likewise below.
   it.each([
     "crates/server/migrations/0027_new.sql",
     "crates/server/src/db/pg.rs",
@@ -486,7 +479,7 @@ describe("scripts/ci-scope.sh", () => {
         "crates/server/src/main.rs",
         "crates/server/migrations/0034_new.sql",
         "crates/tools/src/replay.rs",
-        // The two commands e2e runs, replay and catalog-version, run these four sources (#4219); a manifest is loaded by every cargo command.
+        // e2e's replay and catalog-version run these (#4219); every cargo command loads a manifest.
         "crates/tools/src/main.rs",
         "crates/tools/src/catalog.rs",
         "crates/tools/src/patches.rs",
@@ -495,7 +488,7 @@ describe("scripts/ci-scope.sh", () => {
         "crates/engine/tests/golden/01-hotseat-full-game.json",
         "package.json",
         "scripts/build-wasm.sh",
-        // A manifest is loaded by every cargo command, the C module's sources by none the specs run (#3093).
+        // No command the specs run reads the C module's sources (#3093).
         "crates/wasm/c/Cargo.toml",
       ],
       off: [
@@ -504,7 +497,7 @@ describe("scripts/ci-scope.sh", () => {
         "crates/cards/README.md",
         "crates/wasm/c/src/lib.rs",
         "crates/wasm/c/README.md",
-        // The fuzz, the classifier and the records of the fuzz and the perf: no command e2e runs reads them (#4219).
+        // No command e2e runs reads these (#4219).
         "crates/tools/src/fuzz.rs",
         "crates/tools/src/classify.rs",
         "crates/tools/fuzz-corpus/seed-8-v0.4.12d.json",
@@ -584,7 +577,7 @@ describe("scripts/ci-scope.sh", () => {
     expect(answerFor("apps/admin/src/Dashboard.tsx", "apps/web/src/main.tsx").e2e).toBe(true);
   });
 
-  // `web (promote-production)` runs promote-production.test.ts on its own line; an `on` path turns `web` on too, so that job runs.
+  // `web (promote-production)` has its own line; an `on` path turns `web` on too.
   const PROMOTE = {
     on: [
       "scripts/promote-production.sh",
@@ -645,7 +638,7 @@ describe("scripts/ci-scope.sh", () => {
     expect(answerFor("infra/versions.tf", file).infra, `infra + ${file}`).toBe(true);
   });
 
-  // The Rust test groups each path runs, one path for each pattern of the script's crate map.
+  // One path per pattern of the script's crate map.
   const GROUPS: [string, (typeof RUST)[number][]][] = [
     ["crates/server/.env.example", ["rust_server", "rust_tools_wasm"]],
     ["crates/engine/src/reduce.rs", [...RUST]],
@@ -658,15 +651,15 @@ describe("scripts/ci-scope.sh", () => {
     ["crates/server/tests/store/contract.rs", ["rust_server"]],
     ["crates/tools/src/fuzz.rs", ["rust_tools_wasm"]],
     ["crates/wasm/src/lib.rs", ["rust_tools_wasm"]],
-    // The shared crate (#3098) is built by the server and by the WASM bodies, and no other group tests it.
+    // The shared crate (#3098): built by the server and the WASM bodies.
     ["crates/shared/src/series.rs", ["rust_server", "rust_tools_wasm"]],
     ["crates/wasm/c/src/lib.rs", ["rust_tools_wasm"]],
     ["crates/scratch/src/lib.rs", [...RUST]],
-    // The engine's and the server's export tests write it, and jackioh-wasm-core's constants test reads engineConfig.ts (#3093).
+    // Export tests write it; jackioh-wasm-core's constants test reads engineConfig.ts (#3093).
     ["apps/web/src/wire/generated/Action.ts", ["rust_engine", "rust_server", "rust_tools_wasm"]],
     ["docs/radiant-audit.md", ["rust_cards"]],
     ["spec/07-tokens.md", ["rust_cards"]],
-    // §8 is one note a subsection: radiant_stats.rs reads each, and the tools' acceptance test holds its list to the folder.
+    // §8: radiant_stats.rs reads each note; acceptance holds the list to the folder.
     ["spec/08-catalog/8.10-stinkyscape.md", ["rust_cards", "rust_tools_wasm"]],
     ["e2e/support/config.ts", ["rust_server"]],
     // The tools' README check reads the cited e2e specs, so their files run its group (#4449).
@@ -677,10 +670,10 @@ describe("scripts/ci-scope.sh", () => {
     ["apps/server/src/x.ts", ["rust_tools_wasm"]],
     ["ladder/x.ts", ["rust_tools_wasm"]],
     ["training/history/sweep-2026-10-12.md", ["rust_tools_wasm"]],
-    // R1994000: the tools' test of `stats report --games` reads the notebooks' record files and reports.
+    // R1994000: `stats report --games`'s test reads the notebooks' records.
     ["analysis/fixtures/games.report.json", ["rust_tools_wasm"]],
     ["analysis/fixtures/dev-40.jsonl", ["rust_tools_wasm"]],
-    // R5289000: the tools' acceptance.rs runs `format-json --check`, which reads the two files outside the crates.
+    // R5289000: acceptance.rs's `format-json --check` reads these.
     ["analysis/fixtures/dev-40.report.json", ["rust_tools_wasm"]],
     ["apps/web/src/audio/voice-manifest.json", ["rust_tools_wasm"]],
     // The tools' export_card_text.rs writes it from crates/cards/card-text.yaml (#2498).
@@ -689,12 +682,12 @@ describe("scripts/ci-scope.sh", () => {
     ["apps/web/src/audio/card-audio.json5", ["rust_tools_wasm"]],
     // The tools' export_card_modes.rs writes it from the card scripts (#2646).
     ["apps/web/src/game/cardModes.json", ["rust_tools_wasm"]],
-    // The tools' acceptance.rs holds §15's table of constants to the run's config.rs, and the map to §15 (B33).
+    // acceptance.rs holds §15's constants to the run's config.rs (B33).
     ["spec/15-dungeon-run.md", ["rust_tools_wasm"]],
     ["spec/README.md", ["rust_tools_wasm"]],
     // The shard counts of ci.yml's sharded jobs (#3072): a count it changes runs its group.
     ["scripts/ci-shards.toml", [...RUST]],
-    // A crate's manifest also runs the group whose acceptance test holds the map to `cargo metadata`.
+    // acceptance holds the map to `cargo metadata`.
     ["crates/server/Cargo.toml", ["rust_server", "rust_tools_wasm"]],
     ["crates/ai/Cargo.toml", ["rust_server", "rust_ai", "rust_ai_slow", "rust_tools_wasm"]],
   ];
@@ -734,7 +727,7 @@ describe("scripts/ci-scope.sh", () => {
     expect(tools({ "crates/server/src/x.rs": '#[test]\n#[ignore = "daily: a sweep"]\nfn x() {}\n' })).toBe(true);
     // acceptance.rs holds every `preview_sets(&[…])` to a set that has not shipped (R1420, #2257).
     expect(tools({ "crates/server/tests/x.rs": "let _preview = preview_sets(&[SetName::Boss]);\n" })).toBe(true);
-    // acceptance.rs holds each crate's and app's comment density to its ceiling (#5312): a comment added runs it.
+    // acceptance.rs holds comment density to its ceiling (#5312).
     expect(tools({ "apps/web/src/x.ts": "// a note\n" })).toBe(true);
     expect(tools({ "crates/server/src/x.rs": "/* a note */\n" })).toBe(true);
     // A line added to a block or JSDoc comment starts with `*` and holds no marker.
@@ -744,8 +737,21 @@ describe("scripts/ci-scope.sh", () => {
     expect(tools({ "docs/x.json": "readFileSync(\n" })).toBe(false);
   });
 
+  it("runs the tools group when a diff adds a line under crates/server/src that R5715000's password scan reads (#5863)", () => {
+    const tools = (contents: Record<string, string>): boolean => {
+      const { base, head } = changeFiles(contents);
+      return lines(base, head).rust_tools_wasm;
+    };
+    expect(tools({ "crates/server/src/x.rs": "tracing::info!(%password);\n" })).toBe(true);
+    expect(tools({ "crates/server/src/x.rs": "let p = req.Password;\n" })).toBe(true);
+    expect(tools({ "crates/server/src/x.rs": "#[derive(Debug)]\n" })).toBe(true);
+    expect(tools({ "apps/web/src/x.ts": "console.log(password);\n" })).toBe(false);
+    expect(tools({ "crates/server/tests/x.rs": "let password = 1;\n" })).toBe(false);
+    expect(tools({ "crates/server/src/x.rs": "pub const X: u32 = 1;\n" })).toBe(false);
+  });
+
   it("runs the tools group when a diff removes code from a source the comment-density ratchet counts (#5312)", () => {
-    // A change that only deletes or shortens code raises a unit's density without adding a `//`.
+    // Shortening code alone raises density.
     const SRC = ["apps/web/src/x.ts", "crates/server/src/x.rs", "apps/web/src/x.test.ts"];
     const original = "// a note\nexport const a = 1;\nexport const b = 2;\n";
     const edit = (file: string, text: string): boolean => {
@@ -836,7 +842,7 @@ describe("scripts/ci-scope.sh", () => {
 // The paths the web's and the client's sources name
 
 const TOP = new Set(readdirSync(ROOT));
-/** First segments a named path never counts under: the web and e2e run for everything there already. */
+/** Web and e2e already run for everything under these. */
 const NOT_NAMED = new Set([".git", "node_modules", "apps", "e2e", "target"]);
 const SOURCE = /\.(ts|tsx|mjs|js)$/;
 const SKIP_DIRS = new Set(["node_modules", "dist", "pkg", ".vite"]);
@@ -861,13 +867,11 @@ function readings(file: string, literal: string): string[] {
   // Against the file's own directory, as `join(HERE, "../…")` and `import` mean it.
   const resolved = posix.normalize(posix.join(posix.dirname(file), literal));
   if (!resolved.startsWith("../")) out.push(resolved);
-  // Against a directory the file does not sit in: Cypress's `cy.readFile("../crates/…")` is
-  // relative to e2e/, wherever the spec is.
+  // Cypress's `cy.readFile("../crates/…")` is relative to e2e/, wherever the spec is.
   out.push(literal.replace(/^(\.\.?\/)+/, ""));
   return out;
 }
 
-/** Every file under a directory, as repository paths. */
 function filesUnder(dir: string): string[] {
   return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((entry) => {
     const path = posix.join(dir, entry.name);
@@ -878,12 +882,11 @@ function filesUnder(dir: string): string[] {
 
 const SKIPPED_FN = /^skipped\(\) \{\n[\s\S]*?\n\}$/m.exec(readFileSync(SCRIPT, "utf8"))?.[0];
 
-/** The paths among `files` on scripts/ci-scope.sh's skip list, by the script's own `skipped()`: one
- * process, as a throwaway repository per file would not finish over spec/ and crates/cards/. */
+/** Skip-listed paths among `files`, by the script's `skipped()` in one process (a repo per file would not finish). */
 function skipListed(files: string[]): string[] {
   if (SKIPPED_FN === undefined) throw new Error("scripts/ci-scope.sh no longer declares `skipped() {…}` as ci-scope.test.ts reads it");
   const run = spawnSync("sh", ["-c", `${SKIPPED_FN}\nwhile IFS= read -r file; do if skipped "$file"; then echo "$file"; fi; done`], {
-    // A trailing newline: `read` fails on a last line without one, and the loop would skip that path.
+    // `read` drops a last line without a newline.
     input: `${files.join("\n")}\n`,
     encoding: "utf8",
   });
@@ -906,8 +909,7 @@ function noted(map: Map<string, string[]>, key: string, file: string): void {
   map.set(key, files);
 }
 
-/** `paths`: each path a source names, a directory as `<dir>/x`. `listed`: each skip-listed file under
- * a directory a source names, which the source may open as well. Both map to the sources. */
+/** `paths`: each path a source names (a directory as `<dir>/x`). `listed`: skip-listed files under a named directory. */
 type Named = { paths: Map<string, string[]>; listed: Map<string, string[]> };
 
 function namedPaths(roots: string[], keep: (file: string) => boolean): Named {
@@ -932,11 +934,8 @@ function namedPaths(roots: string[], keep: (file: string) => boolean): Named {
   return { paths, listed };
 }
 
-/** What the web job's typecheck, lint and unit tests read: the web's, the Worker's (apps/edge)
- * and the dashboard's (apps/admin) sources. ci-scope.test.ts, build-wasm-cache.test.ts and
- * server-image.test.ts name paths only as data for their throwaway repos (the second reads only
- * scripts/build-wasm.sh for real, and the third scripts/server-image.sh and wrangler.jsonc, which run
- * web anyway). */
+/** apps/web, apps/edge and apps/admin sources. ci-scope, build-wasm-cache and server-image tests name
+ * paths only as data for throwaway repos (their real reads run web anyway). */
 const DATA_ONLY = [
   "apps/web/src/net/ci-scope.test.ts",
   "apps/web/src/net/build-wasm-cache.test.ts",
@@ -984,7 +983,7 @@ describe("scripts/ci-scope.sh against the paths the sources name", () => {
     expect(
       skipListed(["bot/harness/state.py", ".github/workflows/ci.yml", "CLAUDE.md", "training/README.md", "training/history/improve.jsonl"]),
     ).toEqual(["bot/harness/state.py", "CLAUDE.md", "training/README.md"]);
-    // The last path is checked like the others (a `read` without a trailing newline would drop it).
+    // A `read` without a trailing newline would drop the last path.
     expect(skipListed(["CLAUDE.md"])).toEqual(["CLAUDE.md"]);
     expect(skipListed([".github/workflows/ci.yml", "bot/harness/state.py"])).toEqual(["bot/harness/state.py"]);
   });
@@ -1000,7 +999,7 @@ describe("scripts/ci-scope.sh against the paths the sources name", () => {
         expect(!answer.full || answer[line]).toBe(true);
       });
     }
-    // #5002: a source that lists a directory may open any file in it, so a skip-listed one runs the line like a path of its own.
+    // #5002: a source listing a directory may open any file in it.
     for (const [path, files] of listed) {
       it(`runs ${line} for ${path}, on the skip list in a directory that ${files.join(", ")} names`, () => {
         const answer = answerFor(path);
