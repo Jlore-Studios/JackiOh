@@ -311,6 +311,16 @@ jobs:
       PLAN_CLI: ${{ inputs.plan_ref && inputs.cli || needs.plan.outputs.cli }}
       PLAN_SECRET: ${{ inputs.plan_ref && inputs.secret || needs.plan.outputs.secret }}
       PLAN_SHARED: ${{ inputs.plan_ref && inputs.shared || needs.plan.outputs.shared }}
+      # What a plan or suggest run's checkout leaves out (#6049): the game's audio, about 90 MB of
+      # the tree, which neither run reads (the planner, the survey and its judge write prose and run
+      # no check). Every other run checks it all out: a build, a revision and a review run the
+      # checks, whose web tests read the audio (apps/web/src/audio/*-assets.test.ts), and a run the
+      # loop started is planned before this job, which cannot read its action before its checkout.
+      # git copies the patterns to the run's worktrees (git 2.36 on).
+      SPARSE: ${{ !inputs.plan_ref && contains(fromJSON('["plan", "suggest"]'), needs.plan.outputs.action) && 'true' || '' }}
+      SPARSE_PATTERNS: |
+        /*
+        !/apps/web/public/audio/
     steps:
       # On the machine the checkout stays between jobs, and the last model job's worktrees (in
       # RUNNER_TEMP, emptied after every job) stay registered in it. Checkout then cannot reset a
@@ -335,11 +345,17 @@ jobs:
             echo "CARGO_PROFILE_TEST_DEBUG=0"
           } >> "$GITHUB_ENV"
 
+      # Every commit but only the tip's files (#6049): `filter: blob:none` fetches the whole history's
+      # commits and trees, which deliver's ancestry checks read, and only the blobs a checkout,
+      # a diff or a merge asks for, in one batch each; the full clone took 2.5 to 3.3 minutes.
       - name: Checkout the default branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch || 'main' }}
           fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: ${{ env.SPARSE == 'true' && env.SPARSE_PATTERNS || '' }}
+          sparse-checkout-cone-mode: false
           persist-credentials: false
 
       # On GitHub's runners and the machines alike: the machine builds or restores it the same way.
@@ -517,11 +533,14 @@ jobs:
       pull-requests: write
       actions: write         # start the next run; run CI again after a CI fix's local pass
     steps:
+      # Every commit but only the tip's files, as work's checkout (#6049), and all of the tip: deliver
+      # serves every kind of run, and its merges and test-merges fetch the blobs they touch.
       - name: Checkout the default branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch || 'main' }}
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - uses: ./.github/actions/harness

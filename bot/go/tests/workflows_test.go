@@ -464,6 +464,48 @@ func TestWorkflows_NoCheckoutKeepsCredentials(t *testing.T) {
 	}
 }
 
+// #6049: the bots' checkouts keep every commit (deliver's ancestry checks read them) but fetch no old
+// blob, and only a run that runs no check (bot-night's plan and suggest, Squishy's plan) leaves the
+// audio out of its tree: the checks' web tests read it, so a build, revision, review or deliver
+// that left it out would fail them or push without it.
+func TestWorkflows_TheBotsCheckoutsFetchNoOldBlobs(t *testing.T) {
+	for _, c := range []struct {
+		file, sparse string
+	}{
+		{"bot-night.yml", `!inputs.plan_ref && contains(fromJSON('["plan", "suggest"]'), needs.plan.outputs.action)`},
+		{"squishy-run.yml", `needs.plan.outputs.action == 'plan'`},
+	} {
+		text := workflowsRead(t, c.file)
+		for _, name := range []string{"work", "deliver"} {
+			checkout := workflowsStep(t, workflowsJob(t, text, name), "name: Checkout the default branch")
+			assertIn(t, "fetch-depth: 0", checkout, c.file, name)
+			assertIn(t, "filter: blob:none", checkout, c.file, name)
+		}
+		assertEqual(t, len(regexp.MustCompile(`(?m)^ +fetch-depth: 0$`).FindAllString(text, -1)),
+			len(regexp.MustCompile(`(?m)^ +filter: blob:none$`).FindAllString(text, -1)), c.file)
+		work := workflowsJob(t, text, "work")
+		assertIn(t, "SPARSE: ${{ "+c.sparse, work, c.file)
+		assertIn(t, "SPARSE_PATTERNS: |\n        /*\n        !/apps/web/public/audio/\n", work, c.file)
+		checkout := workflowsStep(t, work, "name: Checkout the default branch")
+		assertIn(t, "sparse-checkout: ${{ env.SPARSE == 'true' && env.SPARSE_PATTERNS || '' }}", checkout, c.file)
+		assertIn(t, "sparse-checkout-cone-mode: false", checkout, c.file)
+		sparse := workflowsSearch(t, `SPARSE: (.*)`, work, 1)
+		for _, kind := range []string{"build", "revise", "review"} {
+			assertNotIn(t, `"`+kind+`"`, sparse, c.file, kind)
+			assertNotIn(t, `'`+kind+`'`, sparse, c.file, kind)
+		}
+		assertNotIn(t, "sparse-checkout", workflowsJob(t, text, "deliver"), c.file)
+	}
+	// What it leaves out is what the web's asset tests read: moving the audio moves this test's pattern.
+	for _, test := range []string{"music-assets.test.ts", "voice-assets.test.ts"} {
+		body, err := os.ReadFile(filepath.Join(config.RepoRoot, "apps", "web", "src", "audio", test))
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertIn(t, "public/audio", string(body), test)
+	}
+}
+
 func TestWorkflows_EveryJobHasATimeoutAndTheGroupNeverCancels(t *testing.T) {
 	text := workflowsNight(t)
 	for _, name := range []string{"gate", "plan", "work", "deliver"} {
