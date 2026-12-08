@@ -10750,9 +10750,11 @@
         "by": "`claude` (strong)",
         "sha": "7d18676879c0e610fc18491bbf876e13db67d052"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T09:33:34Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-08T10:25:55Z",
         "family": "claude",
@@ -10762,6 +10764,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5970; head -40 .bot-notes.md; grep -n 'proposed\\\\|pending the user\\\\|Until the user\\\\|promotion\\\\|R1679000\\\\|positions' spec/09-architecture/9.9-prac\u2026\n- said: Let me see the exact text in the spec lines.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5970; f=spec/09-architecture/9.9-practice-ai.md; grep -o '.\\\\{40\\\\}[Pp]roposed.\\\\{40\\\\}' $f; echo ---; grep -o 'Until the user.\\\\{300\\\\}' $f; echo --\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5970; f=spec/09-architecture/9.9-practice-ai.md; grep -o \\\"\\\\*\\\\*Proposed.\\\\{0,520\\\\}\\\" $f; sed -n 100,115p crates/ai/src/gate.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5970; python3 -I - <<'EOF'\\nf='spec/09-architecture/9.9-practice-ai.md'\\ns=open(f).read()\\ndef r(a,b,n=1):\\n global s\\n assert s.count(a)==n,(a,s.cou\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5970; cargo jackioh spec check 2>&1 | tail -8; cargo test -p jackioh-ai gate_needed 2>&1 | tail -15; grep -rn \\\"fn gate_needed\\\" crates/ai | head\", \"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5970; grep -rn \\\"gate_needed(\\\" crates/ai --include=*.rs | grep -v \\\"^crates/ai/src/gate.rs:1[78]\\\" | head; cargo jackioh patches check 2>&1 | tail -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5970; sed -n 112,200p crates/ai/src/gate.rs\"}\n- said: Let me compute the six counts independently with a throwaway script outside the repo.\n- Bash: {\"command\": \"mkdir -p /tmp/chk && cat > /tmp/chk/c.py <<'EOF'\\nimport math\\ndef tail(n,p,k): return sum(math.comb(n,i)*p**i*(1-p)**(n-i) for i in range(max(k,0),n+1))\\ndef need(n,p,b):\\n k=0\\n while \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: SPEC \u00a79.9 states the quality gates' win rule as settled and drops the retired promotion gate and positions command\"} --> SPEC \u00a79.9 now states the quality gates' win rule as settled and no longer mentions the retired promotion gate or `positions` command\u2026"
       },
+      "interruptions": 0,
       "issue": 5970,
       "kind": "review",
       "live": "reviewing",
