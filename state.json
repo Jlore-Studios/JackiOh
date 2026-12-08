@@ -11262,13 +11262,24 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "claude",
         "built_by": "claude-7",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-2",
+            "run": "48106355732",
+            "tier": "medium"
+          }
+        ],
         "sha": "d58ef4fcee2097c2aaef3476825a8b3004218cf3",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "5974": {
