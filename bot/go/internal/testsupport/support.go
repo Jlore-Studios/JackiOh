@@ -88,12 +88,66 @@ var MachineMuse = pyjson.New(
 	"limits", pyjson.New("mode", "caps", "five_hour", 1.0, "seven_day", 1.0),
 	"start_headroom", pyjson.New("seven_day", 0), "quiet_check", false)
 
+// MachineGpt and MachineAgy are the tests' gpt and agy: machine logins with a lane each, which Muse
+// fills (`MachineMuse`), as the committed ones were until #6053 removed them with their machine
+// (#5779). The harness still runs machine logins, so the tests keep two subscriptions on the machine.
+var MachineGpt = pyjson.New(
+	"note", "The tests' gpt: on the machine, one lane (testsupport).", "enabled", false, "cli", "codex",
+	"family", "gpt", "model", "gpt-5.6-sol", "effort", "xhigh", "tier", "medium", "login", "machine",
+	"runs_on", "night-vm-gpt", "schedule", pyjson.New("mode", "always"),
+	"limits", pyjson.New("mode", "caps", "five_hour", 1.0, "seven_day", 1.0), "quiet_check", false)
+
+var MachineAgy = pyjson.New(
+	"note", "The tests' agy: on the machine, one lane (testsupport).", "enabled", false, "cli", "agy",
+	"family", "gemini", "model", "gemini-3.8-flash-high", "effort", "high", "tier", "medium",
+	"login", "machine", "runs_on", "night-vm-agy", "schedule", pyjson.New("mode", "always"),
+	"limits", pyjson.New("mode", "caps", "five_hour", 1.0, "seven_day", 1.0), "quiet_check", false)
+
+// WithMachineGptAgy is `raw` (providers.json's JSON) with the tests' gpt and agy (MachineGpt,
+// MachineAgy) before its first Muse, agy then gpt just before claude-2 in the usage order, and their
+// models among the medium tier's after Muse's, where the committed file had them until #6053. A file
+// with no Muse (Squishy's) is left as it is.
+func WithMachineGptAgy(raw *pyjson.Object) *pyjson.Object {
+	if !slices.ContainsFunc(pyjson.Obj(item(raw, "providers")).Keys(), museSecret.MatchString) {
+		return raw
+	}
+	kept := pyjson.New()
+	pyjson.Obj(item(raw, "providers")).Items(func(id string, p any) bool {
+		if museSecret.MatchString(id) && !kept.Has("gpt") {
+			kept.Set("gpt", pyjson.DeepCopy(MachineGpt))
+			kept.Set("agy", pyjson.DeepCopy(MachineAgy))
+		}
+		kept.Set(id, p)
+		return true
+	})
+	raw.Set("providers", kept)
+	priority := []any{}
+	for _, id := range pyjson.List(item(raw, "priority")) {
+		if id == "claude-2" {
+			priority = append(priority, "agy", "gpt")
+		}
+		priority = append(priority, id)
+	}
+	raw.Set("priority", priority)
+	medium := pyjson.List(pyjson.Obj(item(raw, "tiers")).Get("medium"))
+	tier := append([]any{}, medium[:1]...)
+	tier = append(tier, pyjson.New("model", "gemini-3.8-flash-high"), pyjson.New("model", "gpt-5.6-sol"))
+	pyjson.Obj(item(raw, "tiers")).Set("medium", append(tier, medium[1:]...))
+	return raw
+}
+
+// CommittedPool is the committed providers.json with the tests' gpt and agy (WithMachineGptAgy), for
+// a test about the committed file that also needs a machine login.
+func CommittedPool() *providers.Pool {
+	return providers.Parse(WithMachineGptAgy(loadObject(filepath.Join(Root, providers.ProvidersPath))))
+}
+
 // RawProviders is the committed providers.json, with claude-3 uncapped: the tests' one Claude
 // account with no caps, which the committed one is not while the owner caps it for a few days
 // (.github/workflows/claude-3-cap.yml reverts that commit, and this with it, at its deadline), and
 // with the tests' Muse on the machine (WithMachineMuse).
 func RawProviders() *pyjson.Object {
-	raw := WithMachineMuse(loadObject(filepath.Join(Root, providers.ProvidersPath)))
+	raw := WithMachineMuse(WithMachineGptAgy(loadObject(filepath.Join(Root, providers.ProvidersPath))))
 	if claude3, ok := pyjson.Obj(item(raw, "providers")).Get("claude-3").(*pyjson.Object); ok {
 		claude3.Set("limits", pyjson.New("mode", "none"))
 	}

@@ -36,7 +36,7 @@ const providersZone = "America/Chicago"
 // providersRaw is the committed providers.json with the tests' Muse on the machine
 // (ts.WithMachineMuse); the committed file's own tests read it whole (providers.Load).
 func providersRaw() *pyjson.Object {
-	return ts.WithMachineMuse(providersLoad(filepath.Join(ts.Root, providers.ProvidersPath)))
+	return ts.WithMachineMuse(ts.WithMachineGptAgy(providersLoad(filepath.Join(ts.Root, providers.ProvidersPath))))
 }
 
 func providersLoad(path string) *pyjson.Object {
@@ -61,16 +61,15 @@ func providersPoolWith(name string, fields *pyjson.Object) *providers.Pool {
 	return providers.Parse(raw)
 }
 
-// providersGptOn is the committed pool with gpt switched back on, plus `fields`. gpt is off in the
-// committed file since 2026-12-07 (`enabled: false`), and these tests use it as the machine login
-// with caps, so they turn it on first; TestProviders_TheCommittedFile holds it off.
+// providersGptOn is the committed pool with the tests' gpt (testsupport.MachineGpt) switched on, plus
+// `fields`: these tests use it as the machine login with caps. The committed file has no gpt since
+// #6053; TestProviders_TheCommittedFile holds that.
 func providersGptOn(fields ...any) *providers.Pool {
 	return providersPoolWith("gpt", pyjson.New(append([]any{"enabled", true}, fields...)...))
 }
 
-// providersMachineOn is the committed pool with gpt and agy both switched back on: both are off in
-// the committed file since 2026-12-07 (#5734, #5777), and a test of whom the machine logins offer
-// work to turns them on first; TestProviders_TheCommittedFile holds them off.
+// providersMachineOn is the committed pool with the tests' gpt and agy both switched on, for a test of
+// whom the machine logins offer work to. The committed file has neither since #6053.
 func providersMachineOn() *providers.Pool {
 	raw := providersRaw()
 	for _, name := range []string{"gpt", "agy"} {
@@ -169,10 +168,9 @@ func TestProviders_TheBotsShareOnePoolOfGithubsRunners(t *testing.T) {
 func TestProviders_TheCommittedFile(t *testing.T) {
 	pool := providers.Load(ts.Root)
 	// The usage order: claude-3 (no caps), claude-7, claude-8, claude-1, then claude-4, claude-6 and
-	// claude-5, the medium models (Muse first, #317 part 9), then claude-2, kept for planning and
-	// review. (The AI's training lanes run outside the harness.)
+	// claude-5, the medium models (Muse, #317 part 9), then claude-2, kept for planning and review.
 	assertEqual(t, pool.Priority, []string{"claude-3", "claude-7", "claude-8", "claude-1",
-		"claude-4", "claude-6", "claude-5", "muse-1", "muse-2", "muse-3", "muse-4", "agy", "gpt", "claude-2"})
+		"claude-4", "claude-6", "claude-5", "muse-1", "muse-2", "muse-3", "muse-4", "claude-2"})
 	assertEqual(t, []any{pool.MaxParallel, pool.MachineParallel}, []any{16, 6})
 	assertTrue(t, pool.Balance) // the load balancer (`plan.balance`)
 	clis := map[string]bool{}
@@ -183,17 +181,16 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 			claude++
 		}
 	}
-	assertEqual(t, clis, setOf(providers.Clis...))
+	assertEqual(t, clis, setOf("claude", "muse"))
 	assertEqual(t, claude, 8)
 	first := pool.Get("claude-1")
 	assertEqual(t, first.Secret, "CLAUDE_CODE_OAUTH_TOKEN")
-	// gpt (ChatGPT through Codex) and agy (Gemini through Antigravity) are switched off since
-	// 2026-12-07 (#5734, #5777) and nothing else of them changed, so setting `enabled` back to true
-	// turns either on again, once a machine with its runner exists: the AWS boxes are gone (#5779).
-	assertFalse(t, pool.Get("gpt").Enabled)
-	assertFalse(t, pool.Get("agy").Enabled)
-	assertEqual(t, []any{pool.Get("agy").Login, pool.Get("agy").RunsOn, pool.Get("agy").Tier},
-		[]any{"machine", "night-vm-agy", "medium"})
+	// gpt (ChatGPT through Codex) and agy (Gemini through Antigravity), off since 2026-12-07 (#5734,
+	// #5777), left with their machine (#5779, #6053): no committed subscription logs in on a machine.
+	assertTrue(t, pool.Get("gpt") == nil && pool.Get("agy") == nil)
+	for _, p := range pool.Ordered() {
+		assertEqual(t, p.Login, "secret", p.ID)
+	}
 	// #5779: Muse runs on GitHub's runners as four subscriptions of one Meta account, each with a login
 	// and a lane of its own, so two runs never refresh one login at once; nothing enabled waits for a
 	// machine.
@@ -227,12 +224,10 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 	want := map[string][]any{
 		"claude-3": both(), "claude-1": both(), "claude-4": both(), "claude-5": both(),
 		"claude-6": both(), "claude-7": both(), "claude-8": both(),
-		"agy":      {[]any{"gemini-3.8-flash-high", "medium", false}},
 		"muse-1":   {[]any{"muse-spark-1.3-contributor", "medium", false}},
 		"muse-2":   {[]any{"muse-spark-1.3-contributor", "medium", false}},
 		"muse-3":   {[]any{"muse-spark-1.3-contributor", "medium", false}},
 		"muse-4":   {[]any{"muse-spark-1.3-contributor", "medium", false}},
-		"gpt":      {[]any{"gpt-5.6-sol", "medium", false}},
 		"claude-2": both(),
 	}
 	assertEqual(t, len(seats), len(want))
@@ -251,11 +246,7 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 		}
 		return out
 	}
-	// agy runs Gemini 3.8 Flash, a medium model in every role.
-	assertEqual(t, models("medium"), []string{"muse-spark-1.3-contributor", "gemini-3.8-flash-high",
-		"gpt-5.6-sol", "claude-sonnet-5-5"})
-	assertEqual(t, []any{pool.Get("agy").Effort, pool.Get("agy").Roles},
-		[]any{"high", []string{"plan", "build", "fix", "revise", "review", "suggest"}})
+	assertEqual(t, models("medium"), []string{"muse-spark-1.3-contributor", "claude-sonnet-5-5"})
 	assertEqual(t, models("strong"), []string{"claude-opus-5-5"})
 	kind := reflect.TypeOf(providers.Provider{})
 	for range pool.Ordered() {
@@ -321,9 +312,9 @@ func TestProviders_TierMistakesAreErrors(t *testing.T) {
 }
 
 func TestProviders_LoginsAndRunners(t *testing.T) {
-	pool := providers.Load(ts.Root)
+	pool := ts.CommittedPool()
 	for _, provider := range pool.Ordered() {
-		// The Claude accounts and Muse (#5779) run on the hosted runners; gpt and agy, both off, keep a
+		// The Claude accounts and Muse (#5779) run on the hosted runners; the tests' gpt and agy keep a
 		// runner of their own on the machine (bot/machine/README.md).
 		hosted := provider.CLI == "claude" || provider.CLI == "muse"
 		runsOn, login := "night-vm-"+provider.ID, "machine"
@@ -811,7 +802,7 @@ func TestProviders_Claude5WorksAnyHourUnder40PercentOfItsSessionAnd60OfItsWeek(t
 func TestProviders_TheMediumModelsMaySpendTheirWholeWeek(t *testing.T) {
 	pool := providers.Load(ts.Root)
 	got := pyjson.New()
-	ids := []string{"gpt", "agy", "muse-1", "muse-2", "muse-3", "muse-4"}
+	ids := []string{"muse-1", "muse-2", "muse-3", "muse-4"}
 	want := pyjson.New()
 	for _, pid := range ids {
 		got.Set(pid, pool.Get(pid).Limits.Stops().Get("seven_day"))
@@ -828,7 +819,7 @@ func TestProviders_MuseAndSquishyMayStartRightUpToTheirWeeklyCaps(t *testing.T) 
 	for _, id := range []string{"muse-1", "muse-2", "muse-3", "muse-4"} {
 		assertEqual(t, pool.Get(id).Limits.Headroom, pyjson.New("five_hour", 0.05, "seven_day", 0.0), id)
 	}
-	for _, pid := range []string{"agy", "gpt", "claude-2", "claude-5"} {
+	for _, pid := range []string{"claude-2", "claude-5"} {
 		assertEqual(t, pool.Get(pid).Limits.Headroom, pyjson.New("five_hour", 0.05, "seven_day", 0.05), pid)
 	}
 	squishy := providers.Parse(providersLoad(filepath.Join(ts.Root, ".squishy", "providers.json"))).

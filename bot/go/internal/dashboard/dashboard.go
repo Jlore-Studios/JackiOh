@@ -47,7 +47,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
-	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/plan"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/providers"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
@@ -466,67 +465,6 @@ func box(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, 
 	return "        " + name + `["` + text + `"]:::` + style
 }
 
-// TrainingLanes are the AI's training lanes on the training box that keep a pull request open from
-// `ai/<lane>` (training/README.md, #1272). None since 2026-10-25: `improve` and `unban` stopped
-// (#1677) and `gather` plays on GitHub's runners (gather.yml), so no training box is drawn. A
-// variable the tests replace.
-var TrainingLanes = []string{}
-
-// TrainingStale: a training lane's draft unchanged for longer than a session
-// (`training/loop.sh`'s TRAIN_SESSION_SECONDS, five hours) says the lane stopped.
-var TrainingStale = 6 * time.Hour
-
-// TrainingBoxes is the training box's lanes as a subgraph, read from their pull requests: a draft
-// is a Muse session at work (or an idle unban lane), one ready for review a promotion waiting on
-// CI, none a lane between sessions or stopped. [] with no lane in `TRAINING_LANES`, or when the
-// pull requests cannot be read.
-func TrainingBoxes(ctx *hctx.Context) []string {
-	if len(TrainingLanes) == 0 {
-		return nil
-	}
-	pulls := map[string]*pyjson.Object{}
-	if _, failed := herr.Catch[*herr.GitHubError](func() {
-		for _, p := range ctx.GH.ListPulls("open", "", 200) {
-			pulls[py.Str(p.Obj("head").Get("ref"))] = p
-		}
-	}); failed {
-		return nil
-	}
-	var boxes []string
-	working := 0
-	for i, lane := range TrainingLanes {
-		pull := pulls["ai/"+lane]
-		var text, style string
-		if pull == nil {
-			text, style = "no pull request open<br/>between sessions, or stopped", "closed"
-		} else {
-			number, updated := py.Str(pull.Get("number")), clock.ParseISOValue(pull.Get("updated_at"))
-			since := ""
-			if !updated.IsZero() {
-				since = "<br/>updated " + clockText(ctx, updated)
-			}
-			switch {
-			case !pull.Truthy("draft"):
-				text, style = "▶️ promotion #"+number+"<br/>waiting on CI"+since, "next"
-			case strings.Contains(py.OrStr(pull.Get("title"), ""), "): idle,"):
-				text, style = "⏸️ idle on #"+number+"<br/>the AI on main bans no card", "paused"
-			case !updated.IsZero() && ctx.Now().Sub(updated) > TrainingStale:
-				text, style = "⛔ #"+number+" unchanged"+since+"<br/>is the lane running?", "broken"
-			default:
-				text, style = "🟢 a Muse session on #"+number+since, "busy"
-				working++
-			}
-		}
-		boxes = append(boxes, fmt.Sprintf(`        t%d["<b>%s</b><br/>%s"]:::%s`, i, lane, text, style))
-	}
-	title := fmt.Sprintf("The training box, on Muse: %d of %d lanes working", working, len(TrainingLanes))
-	lines := append([]string{`    subgraph training["` + title + `"]`, "        direction LR"}, boxes...)
-	if len(TrainingLanes) > 1 {
-		lines = append(lines, "        "+chain("t", len(TrainingLanes)))
-	}
-	return append(lines, "    end")
-}
-
 func chain(prefix string, n int) string {
 	nodes := make([]string, n)
 	for i := range nodes {
@@ -596,8 +534,7 @@ func LanesBoxes(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 		}
 		lines = append(lines, "    end")
 	}
-	// A pool that never runs on the machine (Squishy's, #60) draws no machine box and no training box:
-	// the training lanes run outside the harness, so their boxes come from their pull requests.
+	// A pool that never runs on the machine (Squishy's, #60) draws no machine box.
 	if len(machine) > 0 && pool.MachineParallel != 0 {
 		lines = append(lines, fmt.Sprintf(`    subgraph machine["The night box: %d of %d slots in use"]`,
 			onMachine, pool.MachineParallel), "        direction LR")
@@ -610,11 +547,6 @@ func LanesBoxes(ctx *hctx.Context, state *pyjson.Object, live *pyjson.Object,
 		lines = append(lines, "    end")
 		if len(hosted) > 0 {
 			lines = append(lines, "    hosted ~~~ machine")
-		}
-		training := TrainingBoxes(ctx)
-		lines = append(lines, training...)
-		if len(training) > 0 {
-			lines = append(lines, "    machine ~~~ training")
 		}
 	}
 	lines = append(lines, Styles(lines, nil)...)

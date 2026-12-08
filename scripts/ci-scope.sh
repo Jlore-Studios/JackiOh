@@ -40,7 +40,7 @@
 # `full=false` means every file the pull request changes sits on the SKIP list below, which holds
 # only paths that no CI job other than `bot selftest` ever reads (ci.yml's `changes` job scopes that
 # check on its own, #1455): the night bot's code and its switches, the agent instruction files (CLAUDE.md, AGENTS.md,
-# GEMINI.md, CONTRIBUTING.md: code cites them in comments and nothing opens them), the repository's
+# CONTRIBUTING.md: code cites them in comments and nothing opens them), the repository's
 # meta that only GitHub reads (the issue forms, the pull request template, CODEOWNERS), and the
 # training docs (training/*.md: people and the bots read them, no job does; training/history/ is not
 # among them), and the notebooks' project, analysis/
@@ -256,7 +256,7 @@ fi
 skipped() {
   case "$1" in
     bot/* | .harness/* | .squishy/*) ;;
-    CLAUDE.md | AGENTS.md | GEMINI.md | CONTRIBUTING.md) ;;
+    CLAUDE.md | AGENTS.md | CONTRIBUTING.md) ;;
     .github/ISSUE_TEMPLATE/* | .github/pull_request_template.md | .github/CODEOWNERS) ;;
     training/history/*) return 1 ;;
     training/*.md) ;;

@@ -64,8 +64,7 @@ func TestConstantsMatchPython(t *testing.T) {
 		"RUNNER_WRAP": RunnerWrap, "GHOST_STYLE": GhostStyle,
 		"PROGRESS_START": ProgressStart, "PROGRESS_END": ProgressEnd, "PROGRESS_CHART": ProgressChart,
 		"BOX_SLOTS": slots, "SECTION_START": SectionStart, "SECTION_END": SectionEnd,
-		"TRAINING_LANES": TrainingLanes, "SHOWN_STEPS": ShownSteps,
-		"TRAINING_STALE": TrainingStale.Seconds(),
+		"SHOWN_STEPS": ShownSteps,
 	}
 	sorted := pyjson.Options{SortKeys: true}
 	python := loadPython(t).Obj("constants")

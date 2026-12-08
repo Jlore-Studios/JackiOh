@@ -131,14 +131,22 @@ REGISTER = REPO_ROOT / "bot" / "machine" / "register-runners.sh"
 MACHINE_MUSE = {"cli": "muse", "login": "machine", "runs_on": "night-vm-muse", "lanes": 4,
                 "fill_in": {"runs_on": "night-vm-muse-fill", "for": ["gpt", "agy"]}}
 
+# The tests' gpt and agy, one lane each on the machine (bot/go testsupport.MachineGpt, MachineAgy):
+# the committed providers.json has neither since #6053.
+MACHINE_GPT_AGY = {pid: {"cli": cli, "login": "machine", "runs_on": f"night-vm-{pid}"}
+                   for pid, cli in (("gpt", "codex"), ("agy", "agy"))}
+
 
 def machine_providers() -> dict:
-    """The committed providers.json with its Muse subscriptions on GitHub's runners taken together
-    as the tests' one Muse on the machine (MACHINE_MUSE)."""
+    """The committed providers.json with the tests' gpt and agy (MACHINE_GPT_AGY) and its Muse
+    subscriptions on GitHub's runners taken together as the tests' one Muse on the machine
+    (MACHINE_MUSE)."""
     raw = json.loads((REPO_ROOT / ".harness" / "providers.json").read_text(encoding="utf-8"))
     kept: dict = {}
     for pid, provider in raw["providers"].items():
         if re.fullmatch(r"muse-\d+", pid):
+            if "muse" not in kept:
+                kept.update({k: dict(v) for k, v in MACHINE_GPT_AGY.items()})
             kept.setdefault("muse", dict(MACHINE_MUSE))
         else:
             kept[pid] = provider
