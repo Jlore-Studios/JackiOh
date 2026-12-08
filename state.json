@@ -8808,14 +8808,12 @@
     "what": "review #5814 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-08T23:03:44Z",
+    "at": "2026-12-08T23:13:03Z",
     "notes": [
-      "CI on #5955: #5955: queued a CI fix",
-      "#5971: approved and green, so its strikes are cleared",
-      "started revise #5955 on muse-1 (run 48183260880)",
+      "delivered revise #5814 on claude-8 (run 48166801800): built",
+      "started review #5814 on claude-8 (run 48184915310)",
       "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 0 of 22 waiting run(s); 22 wait for a slot"
+      "runner gate: started 0 of 23 waiting run(s); 23 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9521,7 +9519,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T23:03:44Z",
+  "loop_tick": "2026-12-08T23:13:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
