@@ -10532,6 +10532,8 @@
       "suggestion": true
     },
     "5971": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T06:46:00Z",
@@ -10545,8 +10547,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a failed notification-settings load offers Try again\"} -->\n- ## What changed and why\n- Issue #5925: on the daily games page and the account page's Notifications section, a failed settings read left only an error alert with no toggles and no way back short of reloading the page. This branch hoists the settings read in `NotificationSettings` into a guarded `reload` callback and renders\u2026\n- Files (whole branch, pass 1 built it, pass 2 verified it):\n- - [NotificationSettings.tsx](apps/web/src/daily/NotificationSettings.tsx) \u2014 `reload` callback guarded by `readOut` ref plus `reloading` disabled state; mount effect calls `reload()`; retry button beside the load alert only.\n- - [testids.ts](apps/web/src/daily/testids.ts) \u2014 `settingsRetry: \"daily-settings-retry\"`.\n- - [NotificationSettings.test.tsx](apps/web/src/daily/NotificationSettings.test.tsx) \u2014 four `#5925` tests in the #1485/#1568 shape.\n- No spec, ruling, engine, server, dictionary, or e2e change: a retry button decides no rule, and `Try again` already has its dictionary entry (confirmed in `zh-CN.json`).\n- ## Findings disposition\n- The single blocking finding was the gate's web-test run failing with 5 `almanac.test.tsx` timeouts plus a vitest worker SIGABRT. It does not hold against this change: this branch touches only the three files above, `almanac.test.tsx` imports none of them (verified by search), and `origin/main` equa\u2026\n- ## How it was tested (pass 2, all observed)\n- - `pnpm --dir apps/web test src/daily/NotificationSettings.test.tsx` \u2014 9/9 pass (5 existing + 4 new: failed load shows alert + button with no toggles; retry re-reads and success drops alert and shows toggles with GET count 2; double-press sends one read; toggle-action failure shows no retry and kee\u2026\n- - `pnpm exec vitest run --project web src/routes/almanac.test.tsx` \u2014 27/27 pass in isolation.\n- - `cargo fmt --check` \u2014 clean; `eslint` on the three touched files \u2014 clean; `tsc --noEmit` for `apps/web` \u2014 clean.\n- ## Decisions\n- - Made no code edits in pass 2: the implementation already matches the plan and the acceptance criteria, and the only red check was environmental. Editing code to answer a flaky gate would risk breaking what the touched tests prove.\n- - Did not re-run the full `--changed` gate or the Rust suites: no Rust file is touched, and the gate's almanac leg was reproduced green in isolation here; the harness will re-run its own checks after this stop.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5925 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5925/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5925,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T09:15:51Z",
         "from_run": "48004939129",
         "gates": [
           {
@@ -10638,8 +10643,15 @@
         "source": "build",
         "until": "2026-12-08T09:43:55Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-08T09:13:55Z",
+      "run_id": "pending:21c2acae-1796721319",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "started_at": "2026-12-08T09:15:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -10653,9 +10665,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T09:15:01Z",
+    "at": "2026-12-08T09:15:51Z",
     "url": "",
-    "what": "review #5940 on claude-7"
+    "what": "review #5971 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-08T08:57:46Z",
