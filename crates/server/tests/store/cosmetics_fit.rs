@@ -46,11 +46,7 @@ fn sample(
         account_created_at,
         match_created_at,
         deck: ids(deck),
-        loadout: Loadout {
-            seat,
-            cards,
-            stamps: Vec::new(),
-        },
+        loadout: Loadout { seat, cards, stamps: Vec::new() },
     }
 }
 
@@ -92,22 +88,8 @@ fn samples() -> Vec<LoadoutSample> {
                 ..CardPicks::default()
             }],
         ),
-        sample(
-            ANNA,
-            T0,
-            T0 + 10 * DAY,
-            &["core-004", "core-006"],
-            seat(&[]),
-            Vec::new(),
-        ),
-        sample(
-            CLEO,
-            T0 - 200 * DAY,
-            T0 + 11 * DAY,
-            &["core-001"],
-            seat(&[]),
-            Vec::new(),
-        ),
+        sample(ANNA, T0, T0 + 10 * DAY, &["core-004", "core-006"], seat(&[]), Vec::new()),
+        sample(CLEO, T0 - 200 * DAY, T0 + 11 * DAY, &["core-001"], seat(&[]), Vec::new()),
     ]
 }
 
@@ -131,10 +113,7 @@ fn owned() -> BTreeMap<String, OwnedCosmetics> {
         (
             BORIS.to_string(),
             OwnedCosmetics {
-                cards: vec![
-                    on("full-art-big-d-fender", "core-001"),
-                    on("foil-glitter", "core-003"),
-                ],
+                cards: vec![on("full-art-big-d-fender", "core-001"), on("foil-glitter", "core-003")],
                 account: Vec::new(),
             },
         ),
@@ -142,9 +121,7 @@ fn owned() -> BTreeMap<String, OwnedCosmetics> {
 }
 
 fn pairs(list: &[(&str, f64)]) -> Vec<(String, f64)> {
-    list.iter()
-        .map(|(id, share)| ((*id).to_string(), *share))
-        .collect()
+    list.iter().map(|(id, share)| ((*id).to_string(), *share)).collect()
 }
 
 fn defaults_at(share: f64) -> Vec<(String, f64)> {
@@ -188,11 +165,7 @@ fn expected_rows() -> Vec<BucketCosmetics> {
             full_art_wear: pairs(&[("full-art-big-d-fender", 0.5)]),
             ownership: vec![
                 ("foil-glitter".to_string(), Some("core-003".to_string()), 1.0),
-                (
-                    "full-art-big-d-fender".to_string(),
-                    Some("core-001".to_string()),
-                    1.0,
-                ),
+                ("full-art-big-d-fender".to_string(), Some("core-001".to_string()), 1.0),
             ],
         },
         BucketCosmetics {
@@ -206,16 +179,8 @@ fn expected_rows() -> Vec<BucketCosmetics> {
             full_art_wear: pairs(&[("full-art-gary-the-gambler", 0.0)]),
             ownership: vec![
                 ("foil-glitter".to_string(), Some("core-005".to_string()), 1.0),
-                (
-                    "full-art-big-d-fender".to_string(),
-                    Some("core-001".to_string()),
-                    1.0,
-                ),
-                (
-                    "full-art-gary-the-gambler".to_string(),
-                    Some("core-004".to_string()),
-                    1.0,
-                ),
+                ("full-art-big-d-fender".to_string(), Some("core-001".to_string()), 1.0),
+                ("full-art-gary-the-gambler".to_string(), Some("core-004".to_string()), 1.0),
             ],
         },
         BucketCosmetics {
@@ -241,32 +206,18 @@ fn assert_rows(actual: &[BucketCosmetics], expected: &[BucketCosmetics]) {
     assert_eq!(actual.len(), expected.len(), "{actual:#?}");
     for (row, want) in actual.iter().zip(expected) {
         assert_eq!((row.max_age_days, row.samples), (want.max_age_days, want.samples));
-        assert!(
-            same_pairs(&row.slots, &want.slots),
-            "{:?}: {:?}",
-            row.max_age_days,
-            row.slots
-        );
+        assert!(same_pairs(&row.slots, &want.slots), "{:?}: {:?}", row.max_age_days, row.slots);
         assert!(close(row.per_card_share, want.per_card_share), "{row:?}");
-        assert!(
-            close(row.cards_per_deck_mean, want.cards_per_deck_mean),
-            "{row:?}"
-        );
+        assert!(close(row.cards_per_deck_mean, want.cards_per_deck_mean), "{row:?}");
         assert!(same_pairs(&row.card_picks, &want.card_picks), "{row:?}");
         assert_eq!(row.earned_wear.len(), want.earned_wear.len(), "{row:?}");
         for (got, wanted) in row.earned_wear.iter().zip(&want.earned_wear) {
-            assert!(
-                got.0 == wanted.0 && got.1 == wanted.1 && close(got.2, wanted.2),
-                "{row:?}"
-            );
+            assert!(got.0 == wanted.0 && got.1 == wanted.1 && close(got.2, wanted.2), "{row:?}");
         }
         assert!(same_pairs(&row.full_art_wear, &want.full_art_wear), "{row:?}");
         assert_eq!(row.ownership.len(), want.ownership.len(), "{row:?}");
         for (got, wanted) in row.ownership.iter().zip(&want.ownership) {
-            assert!(
-                got.0 == wanted.0 && got.1 == wanted.1 && close(got.2, wanted.2),
-                "{row:?}"
-            );
+            assert!(got.0 == wanted.0 && got.1 == wanted.1 && close(got.2, wanted.2), "{row:?}");
         }
     }
 }
@@ -288,10 +239,7 @@ fn r1834006_people_only_rows() {
         assert!(!printed.contains(person), "{person} is in the output");
         assert!(!printed.contains(&person[..8]), "{person} is in the output");
     }
-    assert!(
-        !printed.contains("profile") && !printed.contains("username"),
-        "{printed}"
-    );
+    assert!(!printed.contains("profile") && !printed.contains("username"), "{printed}");
 
     assert!(fit_cosmetics(registry(), &[], &BTreeMap::new()).is_empty());
     assert_eq!(
@@ -334,10 +282,7 @@ fn r1834006_under_the_minimum_keeps_the_prior() {
     let printed = render_cosmetic_fits(&rows, 2);
     let lines: Vec<&str> = printed.lines().collect();
     assert_eq!(lines.len(), 4, "{printed}");
-    assert!(
-        lines[1].starts_with("    CosmeticFit { max_age_days: Some(7), samples: 2,"),
-        "{printed}"
-    );
+    assert!(lines[1].starts_with("    CosmeticFit { max_age_days: Some(7), samples: 2,"), "{printed}");
     assert_eq!(
         &lines[2..],
         [
@@ -347,13 +292,7 @@ fn r1834006_under_the_minimum_keeps_the_prior() {
     );
     let printed = render_cosmetic_fits(&rows, BOT_COSMETIC_FIT_MIN_SAMPLES);
     assert!(!printed.contains("CosmeticFit {"), "{printed}");
-    assert_eq!(
-        printed
-            .lines()
-            .filter(|line| line.ends_with("keep the prior"))
-            .count(),
-        3
-    );
+    assert_eq!(printed.lines().filter(|line| line.ends_with("keep the prior")).count(), 3);
 
     // A pasted row under the minimum is passed over for the prior, one at it is drawn from; an age no
     // row covers draws from the prior, as every age does while `BOT_COSMETIC_FITS` is empty.
@@ -369,8 +308,5 @@ async fn cosmetics_fit_refuses_an_unknown_argument() {
     let refusal = cosmetics_fit::run(vec!["--min=3".to_string()]).await;
     let message = refusal.expect_err("an option it does not take").to_string();
     assert!(message.contains("Unrecognized argument \"--min=3\""), "{message}");
-    assert!(
-        message.contains("Usage: jackioh-server cosmetics-fit"),
-        "{message}"
-    );
+    assert!(message.contains("Usage: jackioh-server cosmetics-fit"), "{message}");
 }

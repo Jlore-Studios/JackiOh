@@ -30,9 +30,7 @@ const USER: &str = "e2e-p1";
 /// The test app with the economy on (§14.12).
 async fn test_app() -> Arc<App> {
     let mut app = built_app().await;
-    Arc::get_mut(&mut app)
-        .expect("the test app has no second handle yet")
-        .economy_live = true;
+    Arc::get_mut(&mut app).expect("the test app has no second handle yet").economy_live = true;
     app
 }
 
@@ -110,10 +108,7 @@ async fn pay(app: &App, summary: &GameSummary) {
 }
 
 fn launches(launches: i32) -> FleetPlay {
-    FleetPlay {
-        launched: launches,
-        ..FleetPlay::default()
-    }
+    FleetPlay { launched: launches, ..FleetPlay::default() }
 }
 
 #[tokio::test]
@@ -146,28 +141,12 @@ async fn r3335001_a_ladder_game_pays_each_fleet_source_once() {
         + 3 * i64::from(FLEET_TRACK_XP_PER_PIECE_FUSED)
         + i64::from(FLEET_TRACK_XP_PER_LAUNCH)
         + i64::from(FLEET_TRACK_XP_STINKYSCAPE_WIN);
-    assert!(
-        xp < i64::from(FLEET_TRACK_XP_PER_LEVEL),
-        "one game reaches no level here"
-    );
-    assert_eq!(
-        track_of(&app, &a, at).await,
-        FleetTrack {
-            xp,
-            level: 0,
-            xp_today: xp,
-        }
-    );
+    assert!(xp < i64::from(FLEET_TRACK_XP_PER_LEVEL), "one game reaches no level here");
+    assert_eq!(track_of(&app, &a, at).await, FleetTrack { xp, level: 0, xp_today: xp });
     let (rows, rewards) = ledger_of(&app, &a).await;
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert_eq!(
-        (
-            rows[0].xp,
-            rows[0].levels,
-            rows[0].reason,
-            rows[0].reference.as_deref(),
-            rows[0].dev
-        ),
+        (rows[0].xp, rows[0].levels, rows[0].reason, rows[0].reference.as_deref(), rows[0].dev),
         (xp, 0, EconomyReason::Game, Some("match-3335"), false)
     );
     assert!(rewards.is_empty());
@@ -178,10 +157,7 @@ async fn r3335001_a_ladder_game_pays_each_fleet_source_once() {
     }
     let loss = xp - i64::from(FLEET_TRACK_XP_STINKYSCAPE_WIN);
     assert_eq!(track_of(&app, &a, at).await.xp, xp + 2 * loss);
-    let bot = GameSummary {
-        bot: true,
-        ..game(GameMode::Ladder, &a, "match-3335-c", at, true, fleet)
-    };
+    let bot = GameSummary { bot: true, ..game(GameMode::Ladder, &a, "match-3335-c", at, true, fleet) };
     pay(&app, &bot).await;
     assert_eq!(track_of(&app, &a, at).await.xp, xp + 2 * loss);
 }
@@ -195,17 +171,9 @@ async fn r3335001_practice_and_coop_games_pay_no_fleet_xp() {
     // pay
     // the Fleet track nothing, while they still pay their XP. Hotseat and a dungeon run are never recorded by
     // the server.
-    let did = FleetPlay {
-        stinkyscape_played: 5,
-        pieces_fused: 3,
-        launched: 1,
-        deck_share_met: true,
-    };
+    let did = FleetPlay { stinkyscape_played: 5, pieces_fused: 3, launched: 1, deck_share_met: true };
     for mode in [GameMode::Practice, GameMode::Coop] {
-        let paid = store!(app, |t| pay_game_rewards(
-            &mut t,
-            &game(mode, &a, "match-3335", at, true, did)
-        ));
+        let paid = store!(app, |t| pay_game_rewards(&mut t, &game(mode, &a, "match-3335", at, true, did)));
         assert!(paid.xp > 0, "{mode:?} still pays");
     }
     assert_eq!(track_of(&app, &a, at).await, FleetTrack::default());
@@ -222,42 +190,18 @@ async fn r3335001_the_daily_cap_holds_and_the_next_day_pays() {
     // Enough games to pass the cap: the one that crosses it is paid the part that fits, the rest nothing.
     let games = FLEET_TRACK_XP_DAILY_MAX / per_game + 2;
     for n in 0..games {
-        pay(
-            &app,
-            &game(
-                GameMode::Ladder,
-                &a,
-                &format!("m-{n}"),
-                at + n,
-                false,
-                launches(3),
-            ),
-        )
-        .await;
+        pay(&app, &game(GameMode::Ladder, &a, &format!("m-{n}"), at + n, false, launches(3))).await;
     }
     let today = track_of(&app, &a, at).await;
     assert_eq!(today.xp_today, FLEET_TRACK_XP_DAILY_MAX);
     assert_eq!(today.xp, FLEET_TRACK_XP_DAILY_MAX);
     let (rows, _) = ledger_of(&app, &a).await;
-    assert_eq!(
-        rows.iter().map(|row| row.xp).sum::<i64>(),
-        FLEET_TRACK_XP_DAILY_MAX
-    );
-    assert!(
-        rows.iter().all(|row| row.xp > 0),
-        "a capped game writes no row of nothing"
-    );
+    assert_eq!(rows.iter().map(|row| row.xp).sum::<i64>(), FLEET_TRACK_XP_DAILY_MAX);
+    assert!(rows.iter().all(|row| row.xp > 0), "a capped game writes no row of nothing");
     let tomorrow = at + MS_PER_DAY;
-    pay(
-        &app,
-        &game(GameMode::Ladder, &a, "m-next", tomorrow, false, launches(3)),
-    )
-    .await;
+    pay(&app, &game(GameMode::Ladder, &a, "m-next", tomorrow, false, launches(3))).await;
     let next = track_of(&app, &a, tomorrow).await;
-    assert_eq!(
-        (next.xp, next.xp_today),
-        (FLEET_TRACK_XP_DAILY_MAX + per_game, per_game)
-    );
+    assert_eq!((next.xp, next.xp_today), (FLEET_TRACK_XP_DAILY_MAX + per_game, per_game));
 }
 
 #[tokio::test]
@@ -277,11 +221,7 @@ async fn r3335001_a_level_grants_its_reward_once_with_reason_track() {
         at,
     })));
     assert_eq!(track_of(&app, &a, at).await.xp_today, 0);
-    pay(
-        &app,
-        &game(GameMode::Ladder, &a, "m-level", at, false, launches(1)),
-    )
-    .await;
+    pay(&app, &game(GameMode::Ladder, &a, "m-level", at, false, launches(1))).await;
     let level_1 = fleet_reward(1).expect("level 1 pays a cosmetic").id.clone();
     let track = track_of(&app, &a, at).await;
     assert_eq!((track.level, track.xp), (1, i64::from(FLEET_TRACK_XP_PER_LEVEL)));
@@ -290,11 +230,7 @@ async fn r3335001_a_level_grants_its_reward_once_with_reason_track() {
     assert_eq!(rewards, vec![(level_1.clone(), Some("m-level".to_owned()))]);
     let owned = store!(app, |t| t.economy_cosmetics_get(&a));
     assert!(owned.account.contains(&level_1));
-    pay(
-        &app,
-        &game(GameMode::Ladder, &a, "m-after", at, false, launches(1)),
-    )
-    .await;
+    pay(&app, &game(GameMode::Ladder, &a, "m-after", at, false, launches(1))).await;
     let (_, rewards) = ledger_of(&app, &a).await;
     assert_eq!(rewards, vec![(level_1, Some("m-level".to_owned()))]);
     assert_eq!(track_of(&app, &a, at).await.level, 1);
@@ -307,10 +243,7 @@ async fn r3335001_get_tracks_answers_the_fleet_track() {
     let fresh = |body: &Value| body["fleet"].clone();
     let (status, _, body) = call(&app, "GET", "/api/tracks", Some(TOKEN), Value::Null).await;
     assert_eq!(status, 200, "{body}");
-    let first: Vec<String> = (1..=3)
-        .filter_map(fleet_reward)
-        .map(|cosmetic| cosmetic.id.clone())
-        .collect();
+    let first: Vec<String> = (1..=3).filter_map(fleet_reward).map(|cosmetic| cosmetic.id.clone()).collect();
     assert_eq!(
         fresh(&body),
         json!({
@@ -322,19 +255,12 @@ async fn r3335001_get_tracks_answers_the_fleet_track() {
             "nextRewards": first,
         })
     );
-    pay(
-        &app,
-        &game(GameMode::Ladder, &a, "m-get", now_ms(), false, launches(1)),
-    )
-    .await;
+    pay(&app, &game(GameMode::Ladder, &a, "m-get", now_ms(), false, launches(1))).await;
     let (_, _, body) = call(&app, "GET", "/api/tracks", Some(TOKEN), Value::Null).await;
     let launch = i64::from(FLEET_TRACK_XP_PER_LAUNCH);
     assert_eq!(fresh(&body)["xp"], json!(launch));
     assert_eq!(fresh(&body)["xpToday"], json!(launch));
-    assert_eq!(
-        fresh(&body)["xpToNext"],
-        json!(i64::from(FLEET_TRACK_XP_PER_LEVEL) - launch)
-    );
+    assert_eq!(fresh(&body)["xpToNext"], json!(i64::from(FLEET_TRACK_XP_PER_LEVEL) - launch));
     // At the last level there is no next: no bar's span, nothing to name.
     assert!(store!(app, |t| t.economy_fleet_grant(&FleetGrant {
         profile_id: a.clone(),

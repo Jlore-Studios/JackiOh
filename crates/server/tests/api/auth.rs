@@ -29,14 +29,13 @@ use crate::support::deps::{call, test_app};
 
 pub(crate) const JWT_SECRET: &str = "hs256-secret-used-only-by-this-test";
 
-/// GoTrue user ids are UUIDs: the real admin client refuses anything else before it asks.
+/// GoTrue user ids are UUIDs; the admin client refuses anything else.
 const ALICE: &str = "a11ce000-0000-4000-8000-000000000001";
 const BOB: &str = "b0b00000-0000-4000-8000-000000000002";
 
 pub(crate) const FAR_FUTURE: i64 = 4_102_444_800;
 
-/// `EMAIL_CONFIRMED_CACHE_TTL_MS` in the provider. R159 says only "briefly", so it is read as an order of
-/// magnitude: the tests check that *some* window exists and that it *ends* (ten windows on).
+/// `EMAIL_CONFIRMED_CACHE_TTL_MS`. R159 says only "briefly": tests check a window exists and ends.
 const CACHE_TTL_MS: i64 = 30_000;
 
 const LIVE_TTL_MS: i64 = AUTH_SESSION_LIVE_CACHE_SECONDS * 1000;
@@ -58,8 +57,7 @@ fn unconfirmed_user(user_id: &str) -> Value {
     user
 }
 
-/// GoTrue's user with these factors (`(status, factor_type)`), as `/auth/v1/user` and the admin lookup
-/// both send it.
+/// GoTrue's user with these `(status, factor_type)` factors.
 fn user_with_factors(user_id: &str, factors: &[(&str, &str)]) -> Value {
     let mut user = confirmed_user(user_id);
     user["factors"] = factors
@@ -77,10 +75,7 @@ fn enrolled_user(user_id: &str) -> Value {
 }
 
 fn counts(entries: &[(&str, u32)]) -> IndexMap<String, u32> {
-    entries
-        .iter()
-        .map(|(user, count)| ((*user).to_string(), *count))
-        .collect()
+    entries.iter().map(|(user, count)| ((*user).to_string(), *count)).collect()
 }
 
 #[derive(Clone)]
@@ -147,7 +142,7 @@ struct GoTrueState {
     user_calls: u32,
     jwks_calls: u32,
     deleted: Vec<String>,
-    /// Users a delete removed: every later admin lookup answers 404 for them, as GoTrue does.
+    /// Deleted users: later admin lookups answer 404, as GoTrue does.
     gone: IndexSet<String>,
     grant: GrantReply,
     grants: Vec<(Option<String>, Value)>,
@@ -168,11 +163,10 @@ async fn jwks(State(state): State<Arc<Mutex<GoTrueState>>>) -> Response {
     match reply {
         // No keys by default: every token fails tier 1 here and reaches the shared secret.
         JwksReply::Serve(keys) => (StatusCode::OK, Json(keys)).into_response(),
-        JwksReply::Fail => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "msg": "upstream unavailable" })),
-        )
-            .into_response(),
+        JwksReply::Fail => {
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "msg": "upstream unavailable" })))
+                .into_response()
+        }
         JwksReply::Hang => std::future::pending::<Response>().await,
     }
 }
@@ -181,11 +175,7 @@ async fn admin_user(State(state): State<Arc<Mutex<GoTrueState>>>, Path(id): Path
     let reply = {
         let mut state = state.lock().expect("GoTrue state");
         *state.lookups.entry(id.clone()).or_insert(0) += 1;
-        if state.gone.contains(&id) {
-            AdminReply::Missing
-        } else {
-            (state.admin.clone())(&id)
-        }
+        if state.gone.contains(&id) { AdminReply::Missing } else { (state.admin.clone())(&id) }
     };
     match reply {
         AdminReply::Ok(user) => (StatusCode::OK, Json(user)).into_response(),
@@ -194,11 +184,10 @@ async fn admin_user(State(state): State<Arc<Mutex<GoTrueState>>>, Path(id): Path
             Json(json!({ "code": 404, "error_code": "user_not_found", "msg": "User not found" })),
         )
             .into_response(),
-        AdminReply::Unavailable => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "code": 500, "msg": "Internal Server Error" })),
-        )
-            .into_response(),
+        AdminReply::Unavailable => {
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "code": 500, "msg": "Internal Server Error" })))
+                .into_response()
+        }
     }
 }
 
@@ -219,11 +208,10 @@ async fn admin_delete(State(state): State<Arc<Mutex<GoTrueState>>>, Path(id): Pa
             Json(json!({ "code": 404, "error_code": "user_not_found", "msg": "User not found" })),
         )
             .into_response(),
-        DeletionReply::Unavailable => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "code": 500, "msg": "Internal Server Error" })),
-        )
-            .into_response(),
+        DeletionReply::Unavailable => {
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "code": 500, "msg": "Internal Server Error" })))
+                .into_response()
+        }
     }
 }
 
@@ -250,11 +238,9 @@ async fn user_by_token(State(state): State<Arc<Mutex<GoTrueState>>>, headers: He
             })),
         )
             .into_response(),
-        UserReply::Unreachable => (
-            StatusCode::SERVICE_UNAVAILABLE,
-            Json(json!({ "msg": "upstream unavailable" })),
-        )
-            .into_response(),
+        UserReply::Unreachable => {
+            (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "msg": "upstream unavailable" }))).into_response()
+        }
         UserReply::Hang => std::future::pending::<Response>().await,
     }
 }
@@ -289,17 +275,15 @@ async fn token(
             })),
         )
             .into_response(),
-        GrantReply::Unavailable => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "code": 500, "msg": "Internal Server Error" })),
-        )
-            .into_response(),
+        GrantReply::Unavailable => {
+            (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "code": 500, "msg": "Internal Server Error" })))
+                .into_response()
+        }
     }
 }
 
 impl GoTrue {
-    /// Starts one. The admin lookup answers a confirmed user, deletes succeed, `/auth/v1/user` answers as
-    /// unreachable and a password grant is refused until a test scripts them.
+    /// Starts one: a confirmed user, deletes succeed, `/auth/v1/user` unreachable, passwords refused.
     pub(crate) async fn start() -> GoTrue {
         let state = Arc::new(Mutex::new(GoTrueState {
             admin: Arc::new(|user_id: &str| AdminReply::Ok(confirmed_user(user_id))),
@@ -320,14 +304,10 @@ impl GoTrue {
             .route("/auth/v1/admin/users/{id}", get(admin_user).delete(admin_delete))
             .route("/auth/v1/token", post(token))
             .with_state(state.clone());
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-            .await
-            .expect("a free local port");
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free local port");
         let url = format!("http://{}", listener.local_addr().expect("the bound address"));
         tokio::spawn(async move {
-            axum::serve(listener, routes)
-                .await
-                .expect("the scripted GoTrue serves");
+            axum::serve(listener, routes).await.expect("the scripted GoTrue serves");
         });
         GoTrue { url, state }
     }
@@ -392,8 +372,7 @@ pub(crate) fn supabase_auth(gotrue: &GoTrue, clock: &Clock) -> Auth {
     }))
 }
 
-/// The Supabase provider under test with no shared secret, so tier 1 (the published key set) is the only
-/// local tier (R1144000).
+/// The Supabase provider with no shared secret: tier 1 is the only local tier (R1144000).
 pub(crate) fn supabase_auth_no_secret(gotrue: &GoTrue, clock: &Clock) -> Auth {
     let clock = clock.clone();
     Auth::Supabase(SupabaseAuth::new(SupabaseAuthInput {
@@ -485,8 +464,7 @@ pub(crate) async fn app_with(auth: Auth) -> Arc<App> {
     Arc::new(app)
 }
 
-/// One request through the real router: its status and exact body bytes (R145's and R160's comparisons
-/// are byte for byte).
+/// One request through the router: status and exact body bytes (R145, R160 compare bytes).
 pub(crate) async fn raw(
     app: &Arc<App>,
     method: &str,
@@ -497,8 +475,7 @@ pub(crate) async fn raw(
     raw_from(app, "203.0.113.7", method, path, token, body).await
 }
 
-/// `raw` from the client address `address` (the suite trusts one proxy hop, so the last `X-Forwarded-For`
-/// entry is the client's, R190).
+/// `raw` from client `address` (the last `X-Forwarded-For` entry, R190).
 pub(crate) async fn raw_from(
     app: &Arc<App>,
     address: &str,
@@ -512,24 +489,17 @@ pub(crate) async fn raw_from(
         .uri(format!("https://server.test{path}"))
         .header("content-type", "application/json")
         .header("x-forwarded-for", address)
-        .extension(axum::extract::ConnectInfo(std::net::SocketAddr::from((
-            [127, 0, 0, 1],
-            40_000,
-        ))));
+        .extension(axum::extract::ConnectInfo(std::net::SocketAddr::from(([127, 0, 0, 1], 40_000))));
     if let Some(token) = token {
         request = request.header("authorization", format!("Bearer {token}"));
     }
-    let body = body.map_or_else(axum::body::Body::empty, |body| {
-        axum::body::Body::from(body.to_string())
-    });
+    let body = body.map_or_else(axum::body::Body::empty, |body| axum::body::Body::from(body.to_string()));
     let response = jackioh_server::app::router(app.clone())
         .oneshot(request.body(body).expect("a request"))
         .await
         .expect("the router answers");
     let status = response.status().as_u16();
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-        .await
-        .expect("the body");
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("the body");
     (status, String::from_utf8(bytes.to_vec()).expect("a UTF-8 body"))
 }
 
@@ -546,11 +516,7 @@ pub(crate) fn fake_of(app: &App) -> &Arc<tokio::sync::Mutex<jackioh_server::db::
 
 async fn profile_of(app: &Arc<App>, user_id: &str) -> Profile {
     let mut tx = app.db.begin(None).await.expect("a transaction");
-    let profile = tx
-        .profiles_get_by_user_id(user_id)
-        .await
-        .expect("a read")
-        .expect("the fixture profile");
+    let profile = tx.profiles_get_by_user_id(user_id).await.expect("a read").expect("the fixture profile");
     tx.commit().await.expect("a commit");
     profile
 }
@@ -574,14 +540,10 @@ impl Captured {
         String::from_utf8_lossy(&self.0.lock().expect("captured log")).into_owned()
     }
 
-    /// Routes this thread's `tracing` output here until the guard drops (`#[tokio::test]` runs the test and
-    /// every task it spawns on this one thread).
+    /// Routes this thread's `tracing` output here until the guard drops.
     pub(crate) fn install(&self) -> tracing::subscriber::DefaultGuard {
         let writer = self.clone();
-        let subscriber = tracing_subscriber::fmt()
-            .json()
-            .with_writer(move || writer.clone())
-            .finish();
+        let subscriber = tracing_subscriber::fmt().json().with_writer(move || writer.clone()).finish();
         crate::support::deps::set_log_default(subscriber)
     }
 }
@@ -603,13 +565,7 @@ mod r159_how_long_a_verified_email_stays_verified {
         assert_eq!(h.gotrue.lookups(), counts(&[(ALICE, 1)]));
 
         h.clock.charge(1).await;
-        assert!(
-            h.auth
-                .verify(&alice)
-                .await
-                .expect("alice verifies")
-                .email_verified
-        );
+        assert!(h.auth.verify(&alice).await.expect("alice verifies").email_verified);
         assert_eq!(h.gotrue.lookups(), counts(&[(ALICE, 1)]));
 
         // Per user id: Alice's yes says nothing about Bob.
@@ -617,22 +573,14 @@ mod r159_how_long_a_verified_email_stays_verified {
         assert_eq!(h.gotrue.lookups(), counts(&[(ALICE, 1), (BOB, 1)]));
 
         h.clock.charge(CACHE_TTL_MS * 10).await;
-        assert!(
-            h.auth
-                .verify(&alice)
-                .await
-                .expect("alice verifies")
-                .email_verified
-        );
+        assert!(h.auth.verify(&alice).await.expect("alice verifies").email_verified);
         assert_eq!(h.gotrue.lookups(), counts(&[(ALICE, 2), (BOB, 1)]));
     }
 
     #[tokio::test]
     async fn r159_each_remembered_email_forgets_those_past_the_window() {
         let h = Harness::new().await;
-        let Auth::Supabase(provider) = &h.auth else {
-            panic!("the harness builds the Supabase provider")
-        };
+        let Auth::Supabase(provider) = &h.auth else { panic!("the harness builds the Supabase provider") };
         let carol = "ca201000-0000-4000-8000-000000000003";
 
         h.auth.verify(&h.token_for(ALICE)).await.expect("alice verifies");
@@ -645,47 +593,27 @@ mod r159_how_long_a_verified_email_stays_verified {
         assert_eq!(provider.confirmed_count(), 2);
     }
 
-    /// R159: a remembered yes answers up to a full window and not at it, where the provider is asked
-    /// again (#3836).
+    /// R159: a remembered yes lasts up to, not at, a full window.
     #[tokio::test]
     async fn r159_a_remembered_email_answers_up_to_its_window_and_is_asked_again_at_it() {
         let h = Harness::new().await;
         let alice = h.token_for(ALICE);
-        assert!(
-            h.auth
-                .verify(&alice)
-                .await
-                .expect("alice verifies")
-                .email_verified
-        );
+        assert!(h.auth.verify(&alice).await.expect("alice verifies").email_verified);
         assert_eq!(h.gotrue.lookups(), counts(&[(ALICE, 1)]));
 
         h.clock.charge(EMAIL_CONFIRMED_CACHE_TTL_MS - 1).await;
-        assert!(
-            h.auth
-                .verify(&alice)
-                .await
-                .expect("alice verifies")
-                .email_verified
-        );
+        assert!(h.auth.verify(&alice).await.expect("alice verifies").email_verified);
         assert_eq!(h.gotrue.lookups(), counts(&[(ALICE, 1)]));
 
         h.clock.charge(1).await;
-        assert!(
-            h.auth
-                .verify(&alice)
-                .await
-                .expect("alice verifies")
-                .email_verified
-        );
+        assert!(h.auth.verify(&alice).await.expect("alice verifies").email_verified);
         assert_eq!(h.gotrue.lookups(), counts(&[(ALICE, 2)]));
     }
 
     #[tokio::test]
     async fn r159_never_caches_the_no_so_an_account_that_has_just_clicked_its_link_is_unlocked_at_once() {
         let h = Harness::new().await;
-        h.gotrue
-            .answer_admin(|user_id| AdminReply::Ok(unconfirmed_user(user_id)));
+        h.gotrue.answer_admin(|user_id| AdminReply::Ok(unconfirmed_user(user_id)));
         let alice = h.token_for(ALICE);
 
         let before = h.auth.verify(&alice).await.expect("alice verifies");
@@ -694,26 +622,12 @@ mod r159_how_long_a_verified_email_stays_verified {
         assert_eq!(h.gotrue.total(), 1);
 
         // A negative is never remembered, so the provider is asked afresh.
-        assert!(
-            !h.auth
-                .verify(&alice)
-                .await
-                .expect("alice verifies")
-                .email_verified
-        );
+        assert!(!h.auth.verify(&alice).await.expect("alice verifies").email_verified);
         assert_eq!(h.gotrue.total(), 2);
 
-        // The link is clicked. The clock does NOT move: R159's whole point is that the code screen unlocks
-        // now rather than after a cache window.
-        h.gotrue
-            .answer_admin(|user_id| AdminReply::Ok(confirmed_user(user_id)));
-        assert!(
-            h.auth
-                .verify(&alice)
-                .await
-                .expect("alice verifies")
-                .email_verified
-        );
+        // The link is clicked, clock unmoved: R159 unlocks now, not after a window.
+        h.gotrue.answer_admin(|user_id| AdminReply::Ok(confirmed_user(user_id)));
+        assert!(h.auth.verify(&alice).await.expect("alice verifies").email_verified);
         assert_eq!(h.gotrue.total(), 3);
     }
 
@@ -726,29 +640,15 @@ mod r159_how_long_a_verified_email_stays_verified {
         let outage = h.auth.verify(&alice).await.expect("the identity stands");
         // The signature proved who this is, so the identity survives…
         assert_eq!(outage.user_id, ALICE);
-        assert_eq!(
-            outage.email.as_deref(),
-            Some(format!("{ALICE}@example.test").as_str())
-        );
-        assert_eq!(
-            serde_json::to_value(&outage.app_metadata).expect("JSON"),
-            json!({ "provider": "email" })
-        );
+        assert_eq!(outage.email.as_deref(), Some(format!("{ALICE}@example.test").as_str()));
+        assert_eq!(serde_json::to_value(&outage.app_metadata).expect("JSON"), json!({ "provider": "email" }));
         // …but nothing proved the email, so §9.4 step 1 must not pass.
         assert!(!outage.email_verified);
         assert_eq!(h.gotrue.total(), 1);
 
-        // An outage caches nothing either, in either direction: the next call asks again and the recovered
-        // provider is believed immediately.
-        h.gotrue
-            .answer_admin(|user_id| AdminReply::Ok(confirmed_user(user_id)));
-        assert!(
-            h.auth
-                .verify(&alice)
-                .await
-                .expect("alice verifies")
-                .email_verified
-        );
+        // An outage caches nothing: the recovered provider is believed at once.
+        h.gotrue.answer_admin(|user_id| AdminReply::Ok(confirmed_user(user_id)));
+        assert!(h.auth.verify(&alice).await.expect("alice verifies").email_verified);
         assert_eq!(h.gotrue.total(), 2);
     }
 
@@ -758,8 +658,7 @@ mod r159_how_long_a_verified_email_stays_verified {
         h.gotrue.answer_admin(|_| AdminReply::Missing);
         let alice = h.token_for(ALICE);
 
-        // "The cache can only ever shorten the path to a yes the provider already gave": a `missing` is not
-        // a yes, so it writes nothing and the token is not honored.
+        // A `missing` is not a yes: nothing cached, token refused.
         assert!(h.auth.verify(&alice).await.is_err());
         assert!(h.auth.verify(&alice).await.is_err());
         assert_eq!(h.gotrue.total(), 2);
@@ -781,7 +680,7 @@ mod r194_an_ended_sessions_access_token_is_refused_here_too {
         let h = with_sessions(|_| UserReply::Ended).await;
         let token = h.session_token_for(ALICE, "session-revoked");
 
-        // The signature and the audience are good: only the provider knows the session is gone.
+        // Only the provider knows the session is gone.
         assert!(h.auth.verify(&token).await.is_err());
         assert_eq!(h.gotrue.user_calls(), 1);
 
@@ -804,10 +703,7 @@ mod r194_an_ended_sessions_access_token_is_refused_here_too {
         // Signed out elsewhere. Inside the window the live answer still stands…
         h.gotrue.answer_user(|_| UserReply::Ended);
         h.clock.charge(1).await;
-        assert_eq!(
-            h.auth.verify(&token).await.expect("still remembered").user_id,
-            ALICE
-        );
+        assert_eq!(h.auth.verify(&token).await.expect("still remembered").user_id, ALICE);
         assert_eq!(h.gotrue.user_calls(), 1);
 
         // …and once it lapses the provider is asked again, and the token is refused.
@@ -825,11 +721,7 @@ mod r194_an_ended_sessions_access_token_is_refused_here_too {
         assert_eq!(h.auth.verify(&kept).await.expect("a live session").user_id, ALICE);
         let ended = other.clone();
         h.gotrue.answer_user(move |token| {
-            if token == ended {
-                UserReply::Ended
-            } else {
-                UserReply::Live(confirmed_user(ALICE))
-            }
+            if token == ended { UserReply::Ended } else { UserReply::Live(confirmed_user(ALICE)) }
         });
         // The same user, another session: asked on its own, and refused.
         assert!(h.auth.verify(&other).await.is_err());
@@ -846,8 +738,7 @@ mod r194_an_ended_sessions_access_token_is_refused_here_too {
         assert_eq!(outage.user_id, ALICE);
         // The admin lookup still decides the email, as before the session check existed (R159).
         assert_eq!(h.gotrue.total(), 1);
-        // The silence is remembered only for the outage window (R3209000): past it the provider is
-        // asked again.
+        // The silence is remembered for the outage window only (R3209000).
         h.clock.charge(OUTAGE_TTL_MS).await;
         h.gotrue.answer_user(|_| UserReply::Ended);
         assert!(h.auth.verify(&token).await.is_err());
@@ -855,8 +746,7 @@ mod r194_an_ended_sessions_access_token_is_refused_here_too {
 
     #[tokio::test(start_paused = true)]
     async fn r194_the_session_check_cannot_hang_a_request_it_goes_out_with_a_timeout() {
-        // `/auth/v1/user` never answers, and the request still comes back, on the session check's own
-        // timeout (R3209000). The clock is paused so the timeout costs no real time.
+        // `/auth/v1/user` never answers; the request returns on the check's timeout (R3209000).
         let h = with_sessions(|_| UserReply::Hang).await;
         let token = h.session_token_for(ALICE, "session-a");
         let bound = Duration::from_secs(u64::try_from(AUTH_PROVIDER_TIMEOUT_SECONDS * 2).expect("seconds"));
@@ -877,16 +767,10 @@ mod r194_an_ended_sessions_access_token_is_refused_here_too {
 
     #[tokio::test]
     async fn r194_a_token_that_names_no_session_is_verified_as_before_the_admin_lookup_no_session_check() {
-        // Any call to `/auth/v1/user` is counted; a token with no `session_id` must not make one.
+        // A token with no `session_id` must not call `/auth/v1/user`.
         let h = with_sessions(|_| UserReply::Ended).await;
         let token = h.token_for(ALICE);
-        assert!(
-            h.auth
-                .verify(&token)
-                .await
-                .expect("alice verifies")
-                .email_verified
-        );
+        assert!(h.auth.verify(&token).await.expect("alice verifies").email_verified);
         assert_eq!(h.gotrue.user_calls(), 0);
         assert_eq!(h.gotrue.total(), 1);
     }
@@ -897,14 +781,8 @@ mod r160_r145_the_identical_sign_up_and_sign_in_error {
     use super::*;
 
     async fn sign_in(app: &Arc<App>, email: &str, password: &str) -> (u16, String) {
-        raw(
-            app,
-            "POST",
-            "/api/auth/signin",
-            None,
-            Some(json!({ "email": email, "password": password })),
-        )
-        .await
+        raw(app, "POST", "/api/auth/signin", None, Some(json!({ "email": email, "password": password })))
+            .await
     }
 
     #[tokio::test]
@@ -927,26 +805,11 @@ mod r160_r145_the_identical_sign_up_and_sign_in_error {
 
     #[tokio::test]
     async fn r160_brokers_no_sign_up_so_an_address_that_has_an_account_looks_exactly_like_a_new_one() {
-        // The route is gone (sign-up is the browser's, against Supabase Auth, §9.2), so every address gets
-        // the router's one "no such endpoint".
+        // Sign-up is the browser's (§9.2): every address gets the router's 404.
         let app = test_app().await;
         let body = |email: &str| json!({ "email": email, "password": "hunter2" });
-        let taken = raw(
-            &app,
-            "POST",
-            "/api/auth/signup",
-            None,
-            Some(body("e2e-p1@jackioh.test")),
-        )
-        .await;
-        let fresh = raw(
-            &app,
-            "POST",
-            "/api/auth/signup",
-            None,
-            Some(body("fresh@example.test")),
-        )
-        .await;
+        let taken = raw(&app, "POST", "/api/auth/signup", None, Some(body("e2e-p1@jackioh.test"))).await;
+        let fresh = raw(&app, "POST", "/api/auth/signup", None, Some(body("fresh@example.test"))).await;
         assert_eq!(taken.0, 404);
         assert_eq!(taken, fresh);
         assert!(!taken.1.contains("already registered"));
@@ -954,7 +817,7 @@ mod r160_r145_the_identical_sign_up_and_sign_in_error {
 
     #[tokio::test]
     async fn r160s_control_the_same_endpoint_still_tells_four_other_outcomes_apart() {
-        // Control: an endpoint answering the same to everything would prove nothing about enumeration.
+        // Control: the endpoint does tell requests apart.
         let app = test_app().await;
 
         let refused = sign_in(&app, "x@y.test", "p").await;
@@ -965,35 +828,25 @@ mod r160_r145_the_identical_sign_up_and_sign_in_error {
         assert!(accepted.1.contains("accessToken"));
         assert_ne!(accepted.1, refused.1);
 
-        let malformed = raw(
-            &app,
-            "POST",
-            "/api/auth/signin",
-            None,
-            Some(json!({ "email": "x@y.test" })),
-        )
-        .await;
+        let malformed =
+            raw(&app, "POST", "/api/auth/signin", None, Some(json!({ "email": "x@y.test" }))).await;
         assert_eq!(malformed.0, 400);
         assert_ne!(malformed.1, refused.1);
 
-        // A provider that brokers no password (every Supabase deployment): 503, saying where sign-in happens
-        // (§9.2).
+        // A provider brokering no password: 503 naming where sign-in happens (§9.2).
         let h = Harness::new().await;
         let disabled = sign_in(&h.app().await, "x@y.test", "p").await;
         assert_eq!(disabled.0, 503);
         assert_ne!(disabled.1, refused.1);
 
-        let distinct: IndexSet<&str> = [&refused.1, &accepted.1, &malformed.1, &disabled.1]
-            .into_iter()
-            .map(String::as_str)
-            .collect();
+        let distinct: IndexSet<&str> =
+            [&refused.1, &accepted.1, &malformed.1, &disabled.1].into_iter().map(String::as_str).collect();
         assert_eq!(distinct.len(), 4);
     }
 
     #[tokio::test]
     async fn r160_flattens_a_provider_refusal_too_not_only_one_that_names_the_account() {
-        // The fixture provider's refusal is a plain error ("invalid login credentials"); none of
-        // its words, nor the address, reach the client.
+        // Neither the provider's words nor the address reach the client.
         let app = test_app().await;
         let (status, body) = sign_in(&app, "e2e-p2@jackioh.test", "not-the-password").await;
         assert_eq!(status, 401);
@@ -1042,14 +895,8 @@ mod r1443_username_sign_in {
     }
 
     async fn claim(app: &Arc<App>, token: &str, username: &str) {
-        let (status, _, body) = call(
-            app,
-            "PUT",
-            "/api/username",
-            Some(token),
-            json!({ "username": username }),
-        )
-        .await;
+        let (status, _, body) =
+            call(app, "PUT", "/api/username", Some(token), json!({ "username": username })).await;
         assert_eq!(status, 200, "claim {username}: {body}");
     }
 
@@ -1087,29 +934,16 @@ mod r1443_username_sign_in {
             sign_in(&app, "e2e_p1#x", "hunter2").await,         // no name at all
             sign_in(&app, "e2e_p1#1", "e2e-p1-password").await, // a tag the account does not carry
         ];
-        assert!(
-            responses.iter().all(|(status, _)| *status == 401),
-            "{responses:?}"
-        );
+        assert!(responses.iter().all(|(status, _)| *status == 401), "{responses:?}");
         let bodies: IndexSet<&str> = responses.iter().map(|(_, body)| body.as_str()).collect();
         assert_eq!(bodies.len(), 1);
         let body = responses[0].1.as_str();
         assert!(!body.contains('@'), "{body}");
         assert!(!body.to_lowercase().contains("invalid login credentials"));
-        assert_ne!(
-            body,
-            sign_in_email_refusal(&app).await,
-            "its own sentence, not the email door's"
-        );
+        assert_ne!(body, sign_in_email_refusal(&app).await, "its own sentence, not the email door's");
 
-        let missing = raw(
-            &app,
-            "POST",
-            "/api/auth/username-signin",
-            None,
-            Some(json!({ "username": "e2e_p1" })),
-        )
-        .await;
+        let missing =
+            raw(&app, "POST", "/api/auth/username-signin", None, Some(json!({ "username": "e2e_p1" }))).await;
         assert_eq!(missing.0, 400);
         let missing = raw(
             &app,
@@ -1143,14 +977,12 @@ mod r1443_username_sign_in {
         // The address is spent, whichever name it tries next and with the right password…
         let (status, text) = sign_in_from(&app, "198.51.100.1", "e2e_p2", "e2e-p2-password").await;
         assert_eq!(status, 429, "{text}");
-        let wait = body_of(&text)["error"]["details"]["retryAfterMs"]
-            .as_i64()
-            .expect("R192's wait");
+        let wait = body_of(&text)["error"]["details"]["retryAfterMs"].as_i64().expect("R192's wait");
         assert!(wait > 0 && wait <= USERNAME_SIGN_IN_WINDOW_MS, "{wait}");
         // …and so is the name, from any other address.
         let (status, _) = sign_in_from(&app, "198.51.100.2", "E2E_P1", "e2e-p1-password").await;
         assert_eq!(status, 429);
-        // Another name from another address is untouched: the refused try above never reached it.
+        // Another name from another address is untouched.
         let (status, _) = sign_in_from(&app, "198.51.100.2", "e2e_p2", "e2e-p2-password").await;
         assert_eq!(status, 200);
 
@@ -1214,8 +1046,7 @@ mod r1443_username_sign_in {
         );
     }
 
-    /// R665: the code the session still needs is the first factor that is both an authenticator app
-    /// (`totp`) and verified: not a verified factor of another kind, nor an app still unverified.
+    /// R665: the code needed is the first verified `totp` factor.
     #[tokio::test]
     async fn r665_the_second_factor_is_the_first_verified_authenticator_app() {
         let h = Harness::new().await;
@@ -1245,7 +1076,7 @@ mod r1443_username_sign_in {
         let log = Captured::default();
         let _guard = log.install();
 
-        // A refusal reads as no such name does, and no such name never reaches the provider.
+        // A refusal reads as no such name; no such name never reaches the provider.
         let refused = sign_in(&app, "e2e_p1", "pw-never-logged").await;
         let ghost = sign_in(&app, "ghost", "pw-never-logged").await;
         assert_eq!(refused.0, 401);
@@ -1260,17 +1091,13 @@ mod r1443_username_sign_in {
         h.gotrue.answer_grant(GrantReply::RateLimited);
         let (status, text) = sign_in(&app, "e2e_p1", "pw").await;
         assert_eq!(status, 429);
-        assert_eq!(
-            body_of(&text)["error"]["details"]["retryAfterMs"],
-            json!(USERNAME_SIGN_IN_WINDOW_MS)
-        );
+        assert_eq!(body_of(&text)["error"]["details"]["retryAfterMs"], json!(USERNAME_SIGN_IN_WINDOW_MS));
         assert_ne!(text, refused.1);
 
         h.gotrue.answer_grant(GrantReply::Unavailable);
         assert_eq!(sign_in(&app, "e2e_p1", "pw").await.0, 503);
 
-        // An answer that is not a session is no session: no token, or an authenticator app the session
-        // could never be raised past (R665) for want of its id.
+        // No token, or an app with no id (R665), is no session.
         for answer in [
             json!({ "refresh_token": "refresh-1" }),
             json!({
@@ -1304,10 +1131,7 @@ mod r1443_username_sign_in {
 
         let logged = log.text();
         assert!(logged.contains("auth.username_signin_rejected"), "{logged}");
-        let parts = PASSWORD
-            .as_bytes()
-            .windows(PART)
-            .map(|part| std::str::from_utf8(part).expect("ASCII"));
+        let parts = PASSWORD.as_bytes().windows(PART).map(|part| std::str::from_utf8(part).expect("ASCII"));
         for part in parts.chain([PASSWORD]) {
             for text in [&logged, &refused.1, &limited.1, &down.1] {
                 assert!(!text.contains(part), "{part:?} is in {text}");
@@ -1315,10 +1139,7 @@ mod r1443_username_sign_in {
         }
         let account = format!("{:?}", jackioh_server::api::e2e::E2E_ACCOUNTS[0]);
         assert!(account.contains(jackioh_server::env::REDACTED), "{account}");
-        assert!(
-            !account.contains(jackioh_server::api::e2e::E2E_ACCOUNTS[0].password),
-            "{account}"
-        );
+        assert!(!account.contains(jackioh_server::api::e2e::E2E_ACCOUNTS[0].password), "{account}");
     }
 }
 
@@ -1343,43 +1164,24 @@ mod api_auth_me_reports_the_callers_own_current_match {
     async fn names_the_match_once_the_player_is_in_one_which_is_what_the_waiting_player_reads() {
         let app = test_app().await;
         let profile = profile_of(&app, "e2e-p1").await;
-        let mut tx = app
-            .db
-            .begin(Some(profile.id.as_str()))
-            .await
-            .expect("a transaction");
-        tx.profiles_set_in_match(&profile.id, Some("match-42"))
-            .await
-            .expect("a write");
+        let mut tx = app.db.begin(Some(profile.id.as_str())).await.expect("a transaction");
+        tx.profiles_set_in_match(&profile.id, Some("match-42")).await.expect("a write");
         tx.commit().await.expect("a commit");
 
         let (status, _, body) = call(&app, "GET", "/api/auth/me", Some(TOKEN), Value::Null).await;
         assert_eq!(status, 200);
-        assert_eq!(
-            body["currentMatchId"],
-            json!("match-42"),
-            "the id /play navigates to"
-        );
+        assert_eq!(body["currentMatchId"], json!("match-42"), "the id /play navigates to");
     }
 
     #[tokio::test]
     async fn names_the_callers_own_series_while_it_is_not_over_and_only_then_r259_r264() {
         let app = test_app().await;
         let profile = profile_of(&app, "e2e-p1").await;
-        let read = || async {
-            call(&app, "GET", "/api/auth/me", Some(TOKEN), Value::Null)
-                .await
-                .2
-        };
+        let read = || async { call(&app, "GET", "/api/auth/me", Some(TOKEN), Value::Null).await.2 };
 
-        assert_eq!(
-            read().await["currentSeriesId"],
-            Value::Null,
-            "premise: in no series"
-        );
+        assert_eq!(read().await["currentSeriesId"], Value::Null, "premise: in no series");
 
-        // Between the games of a series nobody is in a match; this is how the player who waited learns there
-        // is a deck to pick.
+        // Between a series' games nobody is in a match.
         let trio = json!({
             "name": "t",
             "decks": [{ "name": "a", "cards": [] }, { "name": "b", "cards": [] }, { "name": "c", "cards": [] }],
@@ -1418,10 +1220,7 @@ mod api_auth_me_reports_the_callers_own_current_match {
         over["status"] = json!("over");
         over["version"] = json!(2);
         let mut tx = app.db.begin(None).await.expect("a transaction");
-        assert!(
-            tx.series_update(&row(over)).await.expect("a write"),
-            "the compare-and-set lands"
-        );
+        assert!(tx.series_update(&row(over)).await.expect("a write"), "the compare-and-set lands");
         tx.commit().await.expect("a commit");
         assert_eq!(read().await["currentSeriesId"], Value::Null);
     }
@@ -1459,9 +1258,7 @@ mod api_profile_reports_identity_and_the_ladder_record {
         assert!(matches!(made, Some(n) if n > 0), "createdAt was {made:?}");
     }
 
-    /// A winnerless row is a DRAW (§9.5 makes the ceiling, a mutual hero death and an accepted draw all
-    /// winnerless), and a draw counts as played while being neither a win nor a loss: one win, one loss
-    /// and one draw is a third, not a half.
+    /// A winnerless row is a draw (§9.5): played, but neither win nor loss, so 1-1-1 is a third.
     #[tokio::test]
     async fn counts_wins_losses_and_draws_from_results_and_rates_on_all_three() {
         let app = test_app().await;
@@ -1481,15 +1278,9 @@ mod api_profile_reports_identity_and_the_ladder_record {
             })
         };
         let mut tx = app.db.begin(None).await.expect("a transaction");
-        tx.results_insert(&row(result("m1", Some(profile.id.as_str()))))
-            .await
-            .expect("a write");
-        tx.results_insert(&row(result("m2", Some(other.id.as_str()))))
-            .await
-            .expect("a write");
-        tx.results_insert(&row(result("m3", None)))
-            .await
-            .expect("a write");
+        tx.results_insert(&row(result("m1", Some(profile.id.as_str())))).await.expect("a write");
+        tx.results_insert(&row(result("m2", Some(other.id.as_str())))).await.expect("a write");
+        tx.results_insert(&row(result("m3", None))).await.expect("a write");
         tx.commit().await.expect("a commit");
 
         let (_, _, body) = call(&app, "GET", "/api/profile", Some(TOKEN), Value::Null).await;
@@ -1518,21 +1309,16 @@ mod r665_two_step_sign_in_an_account_with_an_authenticator_app_needs_an_aal2_tok
     #[tokio::test]
     async fn r665_refuses_an_aal1_token_for_an_account_with_a_verified_factor_and_takes_its_aal2_token() {
         let h = Harness::new().await;
-        h.gotrue
-            .answer_admin(|user_id| AdminReply::Ok(enrolled_user(user_id)));
+        h.gotrue.answer_admin(|user_id| AdminReply::Ok(enrolled_user(user_id)));
 
         // A password alone (aal1) is not enough once the account has an authenticator app…
         assert!(h.auth.verify(&h.token_at(ALICE, "aal1", None)).await.is_err());
         // …the code's level is, and the identity and the verified email come through as ever.
-        let ok = h
-            .auth
-            .verify(&h.token_at(ALICE, "aal2", None))
-            .await
-            .expect("aal2 verifies");
+        let ok = h.auth.verify(&h.token_at(ALICE, "aal2", None)).await.expect("aal2 verifies");
         assert_eq!(ok.user_id, ALICE);
         assert!(ok.email_verified);
 
-        // Through the router the aal1 token cannot even read the code screen's `/api/auth/me`.
+        // The aal1 token cannot read `/api/auth/me` either.
         let app = h.app().await;
         let aal1 = h.token_at(ALICE, "aal1", None);
         let (status, _, _) = call(&app, "GET", "/api/auth/me", Some(&aal1), Value::Null).await;
@@ -1543,26 +1329,13 @@ mod r665_two_step_sign_in_an_account_with_an_authenticator_app_needs_an_aal2_tok
     async fn r665_an_account_without_a_factor_is_unchanged_aal1_or_no_aal_claim_at_all_is_honored() {
         let h = Harness::new().await;
         assert_eq!(
-            h.auth
-                .verify(&h.token_at(ALICE, "aal1", None))
-                .await
-                .expect("aal1 verifies")
-                .user_id,
+            h.auth.verify(&h.token_at(ALICE, "aal1", None)).await.expect("aal1 verifies").user_id,
             ALICE
         );
-        assert_eq!(
-            h.auth
-                .verify(&h.token_for(BOB))
-                .await
-                .expect("no aal verifies")
-                .user_id,
-            BOB
-        );
+        assert_eq!(h.auth.verify(&h.token_for(BOB)).await.expect("no aal verifies").user_id, BOB);
     }
 
-    /// R3074000: a verified token's `aal2` is its session's proof of the second factor, which a strict
-    /// server's admin routes ask for; `aal1`, or no `aal` claim, proves none, whether the provider's
-    /// session check or its admin lookup answers.
+    /// R3074000: only `aal2` proves the second factor for a strict server's admin routes.
     #[tokio::test]
     async fn r665_only_an_aal2_token_says_its_session_proved_the_second_factor() {
         let looked_up = Harness::new().await;
@@ -1587,68 +1360,34 @@ mod r665_two_step_sign_in_an_account_with_an_authenticator_app_needs_an_aal2_tok
         let unfinished =
             with_sessions(|_| UserReply::Live(user_with_factors(ALICE, &[("unverified", "totp")]))).await;
         let token = unfinished.token_at(ALICE, "aal1", Some("s-1"));
-        assert_eq!(
-            unfinished
-                .auth
-                .verify(&token)
-                .await
-                .expect("aal1 verifies")
-                .user_id,
-            ALICE
-        );
+        assert_eq!(unfinished.auth.verify(&token).await.expect("aal1 verifies").user_id, ALICE);
 
         let other_kind =
             with_sessions(|_| UserReply::Live(user_with_factors(ALICE, &[("verified", "phone")]))).await;
         let token = other_kind.token_at(ALICE, "aal1", Some("s-2"));
-        assert_eq!(
-            other_kind
-                .auth
-                .verify(&token)
-                .await
-                .expect("aal1 verifies")
-                .user_id,
-            ALICE
-        );
+        assert_eq!(other_kind.auth.verify(&token).await.expect("aal1 verifies").user_id, ALICE);
 
         let enrolled = with_sessions(|_| {
-            UserReply::Live(user_with_factors(
-                ALICE,
-                &[("unverified", "totp"), ("verified", "totp")],
-            ))
+            UserReply::Live(user_with_factors(ALICE, &[("unverified", "totp"), ("verified", "totp")]))
         })
         .await;
-        assert!(
-            enrolled
-                .auth
-                .verify(&enrolled.token_at(ALICE, "aal1", Some("s-3")))
-                .await
-                .is_err()
-        );
+        assert!(enrolled.auth.verify(&enrolled.token_at(ALICE, "aal1", Some("s-3"))).await.is_err());
         let token = enrolled.token_at(ALICE, "aal2", Some("s-4"));
-        assert_eq!(
-            enrolled.auth.verify(&token).await.expect("aal2 verifies").user_id,
-            ALICE
-        );
+        assert_eq!(enrolled.auth.verify(&token).await.expect("aal2 verifies").user_id, ALICE);
     }
 
     #[tokio::test]
     async fn r665_an_outage_cannot_lower_the_bar_the_last_answer_that_the_account_has_a_factor_stands() {
         let h = Harness::new().await;
-        h.gotrue
-            .answer_admin(|user_id| AdminReply::Ok(enrolled_user(user_id)));
+        h.gotrue.answer_admin(|user_id| AdminReply::Ok(enrolled_user(user_id)));
         assert!(h.auth.verify(&h.token_at(ALICE, "aal1", None)).await.is_err());
 
-        // The provider goes away after the cached answer has lapsed: an aal1 token is still refused,
-        // while the aal2 one keeps its identity (R159's outage rule).
+        // Provider gone after the cache lapsed: aal1 still refused, aal2 kept (R159's outage rule).
         h.clock.charge(CACHE_TTL_MS * 10).await;
         h.gotrue.answer_admin(|_| AdminReply::Unavailable);
         assert!(h.auth.verify(&h.token_at(ALICE, "aal1", None)).await.is_err());
         assert_eq!(
-            h.auth
-                .verify(&h.token_at(ALICE, "aal2", None))
-                .await
-                .expect("aal2 verifies")
-                .user_id,
+            h.auth.verify(&h.token_at(ALICE, "aal2", None)).await.expect("aal2 verifies").user_id,
             ALICE
         );
     }
@@ -1656,19 +1395,13 @@ mod r665_two_step_sign_in_an_account_with_an_authenticator_app_needs_an_aal2_tok
     #[tokio::test]
     async fn r665_removing_the_factor_lowers_the_bar_again_once_the_provider_says_so() {
         let h = Harness::new().await;
-        h.gotrue
-            .answer_admin(|user_id| AdminReply::Ok(enrolled_user(user_id)));
+        h.gotrue.answer_admin(|user_id| AdminReply::Ok(enrolled_user(user_id)));
         assert!(h.auth.verify(&h.token_at(ALICE, "aal1", None)).await.is_err());
 
         h.clock.charge(CACHE_TTL_MS * 10).await;
-        h.gotrue
-            .answer_admin(|user_id| AdminReply::Ok(confirmed_user(user_id)));
+        h.gotrue.answer_admin(|user_id| AdminReply::Ok(confirmed_user(user_id)));
         assert_eq!(
-            h.auth
-                .verify(&h.token_at(ALICE, "aal1", None))
-                .await
-                .expect("aal1 verifies")
-                .user_id,
+            h.auth.verify(&h.token_at(ALICE, "aal1", None)).await.expect("aal1 verifies").user_id,
             ALICE
         );
     }
@@ -1676,7 +1409,7 @@ mod r665_two_step_sign_in_an_account_with_an_authenticator_app_needs_an_aal2_tok
 
 // R1144000: a failed refresh of the sign-in key set keeps the last good keys
 
-/// R1144000: failed refresh of sign-in key set keeps last good keys (§9.2, §9.4, R159).
+/// R1144000: a failed key set refresh keeps the last good keys (§9.2, §9.4, R159).
 mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
     use super::*;
     use crate::api::es256_test_only as es256;
@@ -1734,10 +1467,7 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
             if pending { Poll::Pending } else { Poll::Ready(()) }
         })
         .await;
-        outputs
-            .into_iter()
-            .map(|output| output.expect("every future finished"))
-            .collect()
+        outputs.into_iter().map(|output| output.expect("every future finished")).collect()
     }
 
     #[tokio::test]
@@ -1745,10 +1475,7 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         let (gotrue, _clock, auth) = no_secret().await;
         gotrue.answer_jwks(JwksReply::Serve(es256::jwks_body()));
 
-        let verified = auth
-            .verify(&token_for(&gotrue, ALICE))
-            .await
-            .expect("tier 1 verifies");
+        let verified = auth.verify(&token_for(&gotrue, ALICE)).await.expect("tier 1 verifies");
         assert_eq!(verified.user_id, ALICE);
         assert!(verified.email_verified);
         assert_eq!(gotrue.jwks_calls(), 1);
@@ -1798,8 +1525,7 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         assert_eq!(gotrue.jwks_calls(), before + 1);
     }
 
-    /// R1144000: inside a failed refetch's cooldown the stale set answers up to its cap and not on it: at
-    /// `JWKS_CACHE_MAX_AGE_MS + JWKS_STALE_MAX_MS` it is refused, and the cooldown fetches nothing (#3836).
+    /// R1144000: in a failed refetch's cooldown the stale set answers up to, not at, its cap.
     #[tokio::test]
     async fn r1144000_inside_the_cooldown_the_stale_set_ends_at_its_cap() {
         let (gotrue, clock, auth) = no_secret().await;
@@ -1819,8 +1545,7 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         assert_eq!(gotrue.jwks_calls(), 2);
     }
 
-    /// R1144000: a refetch that fails on the cap refuses the stale set: once no fetch is running the cache
-    /// serves it up to its cap and not on it (#3836).
+    /// R1144000: a refetch failing on the cap refuses the stale set.
     #[tokio::test]
     async fn r1144000_a_refetch_failing_on_the_cap_refuses_the_stale_set() {
         let (gotrue, clock, auth) = no_secret().await;
@@ -1840,8 +1565,7 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         gotrue.answer_jwks(JwksReply::Hang);
         let token = token_for(&gotrue, ALICE);
 
-        // One fetch in flight, not ten serialized ones: all finish inside three fetch timeouts, and each
-        // waits at most the one fetch's own timeout.
+        // One fetch in flight, not ten serialized ones.
         let bound = Duration::from_millis((JWKS_FETCH_TIMEOUT_MS * 3) as u64);
         let results = tokio::time::timeout(bound, join_all((0..10).map(|_| auth.verify(&token)).collect()))
             .await
@@ -1859,8 +1583,7 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
         gotrue.answer_jwks(JwksReply::Hang);
         let token = token_for(&gotrue, ALICE);
 
-        // The fetching request hangs up mid-fetch (a client that disconnects) while a second request waits
-        // on it. The endpoint recovers meanwhile.
+        // The fetching request hangs up while a second waits on it; the endpoint recovers.
         let fetching = tokio::time::timeout(Duration::from_millis(300), auth.verify(&token));
         let waiting = async {
             // The hanging fetch has reached the route before it recovers.
@@ -1868,21 +1591,12 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
                 tokio::task::yield_now().await;
             }
             gotrue.answer_jwks(JwksReply::Serve(es256::jwks_body()));
-            tokio::time::timeout(
-                Duration::from_millis(JWKS_FETCH_TIMEOUT_MS as u64),
-                auth.verify(&token),
-            )
-            .await
+            tokio::time::timeout(Duration::from_millis(JWKS_FETCH_TIMEOUT_MS as u64), auth.verify(&token))
+                .await
         };
         let (fetching, waiting) = tokio::join!(fetching, waiting);
         assert!(fetching.is_err(), "the fetching request was dropped");
-        assert_eq!(
-            waiting
-                .expect("the waiter is not wedged")
-                .expect("verifies")
-                .user_id,
-            ALICE
-        );
+        assert_eq!(waiting.expect("the waiter is not wedged").expect("verifies").user_id, ALICE);
         assert_eq!(gotrue.jwks_calls(), 2);
 
         assert!(auth.verify(&token).await.is_ok());
@@ -1905,10 +1619,7 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
 
         // …and the replacement key verifies, without another fetch.
         let token_b = token_for_as(&gotrue, ALICE, es256::TEST_ONLY_ES256_KID_B);
-        assert_eq!(
-            auth.verify(&token_b).await.expect("the new key verifies").user_id,
-            ALICE
-        );
+        assert_eq!(auth.verify(&token_b).await.expect("the new key verifies").user_id, ALICE);
         assert_eq!(gotrue.jwks_calls(), 2);
     }
 
@@ -1931,8 +1642,8 @@ mod r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys {
 
 // R3209000: requests that arrive together share one provider check
 
-/// R3209000 — requests that arrive together share one provider check, and a silence about a session
-/// is remembered briefly (§9.2, §9.4, R159, R194, R1144000).
+/// R3209000: concurrent requests share one provider check; a silence is remembered briefly (§9.2,
+/// §9.4, R159, R194, R1144000).
 mod r3209000_requests_that_arrive_together_share_one_provider_check {
     use super::r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys::join_all;
     use super::*;
@@ -1950,7 +1661,7 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
             assert_eq!(user.user_id, ALICE);
             assert!(user.email_verified);
         }
-        // One question to the provider, whose answer is the authoritative user too: no admin lookup.
+        // One provider question, no admin lookup.
         assert_eq!(h.gotrue.user_calls(), 1);
         assert_eq!(h.gotrue.total(), 0);
     }
@@ -1959,10 +1670,7 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
     async fn r3209000_an_ended_session_is_refused_by_every_request_at_the_first_check_after_its_live_memo() {
         let h = with_sessions(|_| UserReply::Live(confirmed_user(ALICE))).await;
         let token = h.session_token_for(ALICE, "session-a");
-        assert_eq!(
-            h.auth.verify(&token).await.expect("a live session").user_id,
-            ALICE
-        );
+        assert_eq!(h.auth.verify(&token).await.expect("a live session").user_id, ALICE);
 
         // Signed out elsewhere: the live answer stands to the last moment of its window…
         h.gotrue.answer_user(|_| UserReply::Ended);
@@ -1970,13 +1678,13 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
         assert!(h.auth.verify(&token).await.is_ok());
         assert_eq!(h.gotrue.user_calls(), 1);
 
-        // …and the first check past it is refused, for every request that arrives together, on one call.
+        // …and past it every concurrent request is refused, on one call.
         h.clock.charge(1).await;
         let results = join_all((0..10).map(|_| h.auth.verify(&token)).collect()).await;
         assert!(results.iter().all(Result::is_err));
         assert_eq!(h.gotrue.user_calls(), 2);
 
-        // An ended answer is never kept, by the memo or by the flight: the next request asks again.
+        // An ended answer is never kept.
         assert!(h.auth.verify(&token).await.is_err());
         assert_eq!(h.gotrue.user_calls(), 3);
     }
@@ -2030,14 +1738,12 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
     #[tokio::test]
     async fn r3209000_the_session_check_gives_up_after_its_own_timeout_not_the_providers() {
         const { assert!(AUTH_SESSION_CHECK_TIMEOUT_SECONDS < AUTH_PROVIDER_TIMEOUT_SECONDS) };
-        // In real time first: a live answer leaves Alice's confirmed email remembered, so the request below
-        // makes no admin lookup and waits on the session check alone.
+        // A live answer caches Alice's email, so below only the session check is waited on.
         let h = with_sessions(|_| UserReply::Live(confirmed_user(ALICE))).await;
         let warm = h.session_token_for(ALICE, "session-warm");
         h.auth.verify(&warm).await.expect("a live session");
 
-        // Another session, which the provider never answers about. The clock is paused so the wait costs no
-        // real time: it moves on to the first timer due, which is the session check's own.
+        // Another session the provider never answers about; the paused clock jumps to its timeout.
         h.gotrue.answer_user(|_| UserReply::Hang);
         tokio::time::pause();
         let started = tokio::time::Instant::now();
@@ -2045,10 +1751,7 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
         let waited = started.elapsed();
         assert_eq!(verified.expect("the identity stands").user_id, ALICE);
         let seconds = |seconds: i64| Duration::from_secs(u64::try_from(seconds).expect("seconds"));
-        assert!(
-            waited >= seconds(AUTH_SESSION_CHECK_TIMEOUT_SECONDS),
-            "{waited:?}"
-        );
+        assert!(waited >= seconds(AUTH_SESSION_CHECK_TIMEOUT_SECONDS), "{waited:?}");
         assert!(waited < seconds(AUTH_PROVIDER_TIMEOUT_SECONDS), "{waited:?}");
     }
 
@@ -2058,8 +1761,7 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
         let token = h.session_token_for(ALICE, "session-a");
         let hang_up = Duration::from_millis(300);
 
-        // The checking request hangs up mid-check (a client that disconnects) while a second request for the
-        // same session waits on it. The provider recovers meanwhile.
+        // The checking request hangs up while a second waits on it; the provider recovers.
         let checking = tokio::time::timeout(hang_up, h.auth.verify(&token));
         let waiting = async {
             // The hanging check has reached the provider before the second request joins it.
@@ -2077,16 +1779,8 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
         };
         let (checking, (waiting, waited)) = tokio::join!(checking, waiting);
         assert!(checking.is_err(), "the checking request was dropped");
-        assert!(
-            waiting
-                .expect("the waiter is not wedged")
-                .expect("a live session")
-                .email_verified
-        );
-        assert!(
-            waited >= hang_up / 2,
-            "the waiter joined the check in flight: {waited:?}"
-        );
+        assert!(waiting.expect("the waiter is not wedged").expect("a live session").email_verified);
+        assert!(waited >= hang_up / 2, "the waiter joined the check in flight: {waited:?}");
         assert_eq!(h.gotrue.user_calls(), 2);
 
         assert!(h.auth.verify(&token).await.is_ok());
@@ -2120,12 +1814,7 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
             UserReply::Live(confirmed_user(if token == alices { ALICE } else { BOB }))
         });
 
-        let results = join_all(
-            [&alice, &bob, &alice, &bob]
-                .map(|token| h.auth.verify(token))
-                .into(),
-        )
-        .await;
+        let results = join_all([&alice, &bob, &alice, &bob].map(|token| h.auth.verify(token)).into()).await;
         for (result, id) in results.into_iter().zip([ALICE, BOB, ALICE, BOB]) {
             let user = result.expect("a live session");
             assert_eq!(user.user_id, id);
@@ -2133,15 +1822,10 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
         }
         assert_eq!(h.gotrue.user_calls(), 2);
 
-        // Alice's session ends and Bob's stays live. Once both memos lapse, Bob's fresh live answer
-        // says nothing about Alice's: she is asked about on her own, and refused.
+        // Alice's session ends, Bob's stays: Bob's live answer says nothing about Alice.
         let alices = alice.clone();
         h.gotrue.answer_user(move |token| {
-            if token == alices {
-                UserReply::Ended
-            } else {
-                UserReply::Live(confirmed_user(BOB))
-            }
+            if token == alices { UserReply::Ended } else { UserReply::Live(confirmed_user(BOB)) }
         });
         h.clock.charge(LIVE_TTL_MS).await;
         assert_eq!(h.auth.verify(&bob).await.expect("still live").user_id, BOB);
@@ -2164,30 +1848,17 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
         let token_a = es256::sign(&gotrue.issuer(), ALICE, claims());
         let token_b = es256::sign_with_kid(es256::TEST_ONLY_ES256_KID_B, &gotrue.issuer(), ALICE, claims());
 
-        assert_eq!(
-            auth.verify(&token_a)
-                .await
-                .expect("the published key verifies")
-                .user_id,
-            ALICE
-        );
+        assert_eq!(auth.verify(&token_a).await.expect("the published key verifies").user_id, ALICE);
         assert_eq!(gotrue.jwks_calls(), 1);
 
-        // The provider rotates to a new kid. A token under it inside the cooldown of the last fetch is
-        // answered from the set held: refused, with no fetch (R1144000).
+        // A new kid inside the cooldown: refused from the held set, no fetch (R1144000).
         gotrue.answer_jwks(JwksReply::Serve(es256::jwks_body_b()));
         assert!(auth.verify(&token_b).await.is_err());
         assert_eq!(gotrue.jwks_calls(), 1);
 
         // Past the cooldown its miss refetches once, and the new key verifies…
         clock.charge(JWKS_COOLDOWN_MS).await;
-        assert_eq!(
-            auth.verify(&token_b)
-                .await
-                .expect("the rotated key verifies")
-                .user_id,
-            ALICE
-        );
+        assert_eq!(auth.verify(&token_b).await.expect("the rotated key verifies").user_id, ALICE);
         assert_eq!(gotrue.jwks_calls(), 2);
         // …and again on the key decoded with its set, with no fetch.
         assert!(auth.verify(&token_b).await.is_ok());
@@ -2198,8 +1869,7 @@ mod r3209000_requests_that_arrive_together_share_one_provider_check {
     }
 }
 
-/// #3490's expired session (#3516): §9.2's `exp` and `nbf` are checked with no tolerance on either
-/// local tier, so a token past its expiry is refused before anything is asked of the provider.
+/// §9.2's `exp` and `nbf` have no tolerance on either tier: an expired token never reaches the provider.
 mod an_expired_token_is_refused {
     use super::*;
     use crate::api::es256_test_only as es256;
@@ -2216,10 +1886,7 @@ mod an_expired_token_is_refused {
         let expired = sign_at(&h.gotrue, ALICE, claims(ALICE), LONG_PAST);
 
         assert!(h.auth.verify(&expired).await.is_err());
-        assert_eq!(
-            (h.gotrue.total(), h.gotrue.user_calls(), h.gotrue.jwks_calls()),
-            (0, 0, 0)
-        );
+        assert_eq!((h.gotrue.total(), h.gotrue.user_calls(), h.gotrue.jwks_calls()), (0, 0, 0));
         let (status, _, body) = call(h.app().await, "GET", "/api/auth/me", Some(&expired), Value::Null).await;
         assert_eq!(status, 401, "{body}");
         assert_eq!(body["error"]["code"], "unauthorized");
@@ -2236,10 +1903,7 @@ mod an_expired_token_is_refused {
         early["nbf"] = json!(FAR_FUTURE);
 
         assert!(h.auth.verify(&sign(&h.gotrue, ALICE, early)).await.is_err());
-        assert_eq!(
-            (h.gotrue.total(), h.gotrue.user_calls(), h.gotrue.jwks_calls()),
-            (0, 0, 0)
-        );
+        assert_eq!((h.gotrue.total(), h.gotrue.user_calls(), h.gotrue.jwks_calls()), (0, 0, 0));
     }
 
     #[tokio::test]
@@ -2270,19 +1934,13 @@ mod an_expired_token_is_refused {
         session["session_id"] = json!("session-1");
 
         // R194's session check asks the provider; an expired token never gets that far.
-        assert!(
-            h.auth
-                .verify(&sign_at(&h.gotrue, ALICE, session, LONG_PAST))
-                .await
-                .is_err()
-        );
+        assert!(h.auth.verify(&sign_at(&h.gotrue, ALICE, session, LONG_PAST)).await.is_err());
         assert_eq!(h.gotrue.user_calls(), 0);
     }
 }
 
-// Forged tokens are refused on both doors: `GET /api/auth/me` answers 401 and the match
-// socket closes with 4401. The socket never creates a profile, so every socket case seeds
-// Alice's first: a 4401 then means the token was refused, not that the profile is missing.
+// Forged tokens: `/api/auth/me` answers 401, the socket 4401. Socket cases seed Alice's profile
+// first, so a 4401 means the token was refused.
 mod jwt_forgeries_are_refused_over_rest_and_the_socket {
     use super::*;
     use crate::api::es256_test_only as es256;
@@ -2313,11 +1971,7 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
 
     async fn refused_everywhere(app: &Arc<App>, token: &str) {
         assert_eq!(rest_status(app, token).await, 401, "REST refuses {token}");
-        assert_eq!(
-            socket_close(app, token).await,
-            Some(WS_CLOSE.unauthorized),
-            "the socket refuses {token}"
-        );
+        assert_eq!(socket_close(app, token).await, Some(WS_CLOSE.unauthorized), "the socket refuses {token}");
     }
 
     fn b64url(bytes: &[u8]) -> String {
@@ -2325,18 +1979,13 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         URL_SAFE_NO_PAD.encode(bytes)
     }
 
-    /// An HS256 token over `claims` with `secret`, setting only `sub` and `exp`: the caller sets `iss` and
-    /// `aud` itself, unlike `sign` which always sets the honest ones.
+    /// An HS256 token over `claims` with `secret`, setting only `sub` and `exp`.
     fn hs256_with_secret(user_id: &str, claims: Value, secret: &[u8]) -> String {
         let mut claims = claims;
         claims["sub"] = json!(user_id);
         claims["exp"] = json!(FAR_FUTURE);
-        jsonwebtoken::encode(
-            &Header::new(Algorithm::HS256),
-            &claims,
-            &EncodingKey::from_secret(secret),
-        )
-        .expect("an HS256 token")
+        jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &EncodingKey::from_secret(secret))
+            .expect("an HS256 token")
     }
 
     fn sign_claims(gotrue: &GoTrue, user_id: &str, claims: Value) -> String {
@@ -2353,11 +2002,8 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         let h = Harness::new().await;
         h.gotrue.answer_jwks(JwksReply::Serve(es256::jwks_body()));
         // Classic confusion: an HS256 token HMAC-keyed with the published key's own bytes.
-        let confusing = hs256_with_secret(
-            ALICE,
-            honest_claims(&h.gotrue),
-            es256::TEST_ONLY_ES256_JWK_X.as_bytes(),
-        );
+        let confusing =
+            hs256_with_secret(ALICE, honest_claims(&h.gotrue), es256::TEST_ONLY_ES256_JWK_X.as_bytes());
         let app = h.app().await;
         seed_alice(&app).await;
         refused_everywhere(&app, &confusing).await;
@@ -2409,22 +2055,15 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         let app = h.app().await;
         seed_alice(&app).await;
         refused_everywhere(&app, &oct_token).await;
-        assert_eq!(
-            (h.gotrue.total(), h.gotrue.user_calls()),
-            (0, 0),
-            "no provider call"
-        );
+        assert_eq!((h.gotrue.total(), h.gotrue.user_calls()), (0, 0), "no provider call");
     }
 
     #[tokio::test]
     async fn refuses_an_es256_token_with_a_swapped_alg_header() {
         let h = Harness::new().await;
         h.gotrue.answer_jwks(JwksReply::Serve(es256::jwks_body()));
-        let honest = es256::sign(
-            &h.gotrue.issuer(),
-            ALICE,
-            json!({ "email": format!("{ALICE}@example.test") }),
-        );
+        let honest =
+            es256::sign(&h.gotrue.issuer(), ALICE, json!({ "email": format!("{ALICE}@example.test") }));
         let parts: Vec<&str> = honest.split('.').collect();
         assert_eq!(parts.len(), 3, "premise: a three-part token");
         let swapped = |alg: &str| {
@@ -2444,11 +2083,7 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         // The signature is the ES256 one: neither an RS256 nor an HS256 reading verifies it.
         refused_everywhere(&app, &swapped("RS256")).await;
         refused_everywhere(&app, &swapped("HS256")).await;
-        assert_eq!(
-            (h.gotrue.total(), h.gotrue.user_calls()),
-            (0, 0),
-            "no provider call"
-        );
+        assert_eq!((h.gotrue.total(), h.gotrue.user_calls()), (0, 0), "no provider call");
     }
 
     #[tokio::test]
@@ -2481,19 +2116,8 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         gotrue.answer_jwks(JwksReply::Serve(es256::jwks_body()));
         let app = app_with(auth).await;
         // PREMISE: the published key verifies through the same set.
-        let known = es256::sign(
-            &gotrue.issuer(),
-            ALICE,
-            json!({ "email": format!("{ALICE}@example.test") }),
-        );
-        assert_eq!(
-            app.auth
-                .verify(&known)
-                .await
-                .expect("the known key verifies")
-                .user_id,
-            ALICE
-        );
+        let known = es256::sign(&gotrue.issuer(), ALICE, json!({ "email": format!("{ALICE}@example.test") }));
+        assert_eq!(app.auth.verify(&known).await.expect("the known key verifies").user_id, ALICE);
         assert_eq!(gotrue.jwks_calls(), 1);
         seed_alice(&app).await;
         let unknown = es256::sign_with_kid(
@@ -2504,11 +2128,7 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         );
         refused_everywhere(&app, &unknown).await;
         assert_eq!(gotrue.jwks_calls(), 1, "one fetch; the miss reads the fresh set");
-        assert_eq!(
-            (gotrue.total(), gotrue.user_calls()),
-            (1, 0),
-            "no call past the premise's admin lookup"
-        );
+        assert_eq!((gotrue.total(), gotrue.user_calls()), (1, 0), "no call past the premise's admin lookup");
     }
 
     #[tokio::test]
@@ -2523,11 +2143,7 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         assert_eq!(rest_status(&app, &forged).await, 401);
         assert_eq!(gotrue.user_calls(), 1, "the legacy path asked the provider once");
         assert_eq!(socket_close(&app, &forged).await, Some(WS_CLOSE.unauthorized));
-        assert_eq!(
-            gotrue.user_calls(),
-            2,
-            "once per door; a miss is never remembered"
-        );
+        assert_eq!(gotrue.user_calls(), 2, "once per door; a miss is never remembered");
         assert_eq!(gotrue.total(), 0, "no admin lookup");
     }
 
@@ -2535,17 +2151,9 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
     async fn honest_tokens_still_pass_both_doors() {
         let h = Harness::new().await;
         let token = h.token_for(ALICE);
-        assert_eq!(
-            h.auth
-                .verify(&token)
-                .await
-                .expect("an honest token verifies")
-                .user_id,
-            ALICE
-        );
+        assert_eq!(h.auth.verify(&token).await.expect("an honest token verifies").user_id, ALICE);
         let app = h.app().await;
-        // Seed before the first verified request: the REST door creates a pending profile for
-        // an unknown account, and the socket must find the active one.
+        // Seed first: REST would create a pending profile.
         seed_alice(&app).await;
         assert_eq!(rest_status(&app, &token).await, 200);
         // 4404, not 4401: the token verified and only the match lookup failed.
