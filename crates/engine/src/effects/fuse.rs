@@ -16,10 +16,8 @@ use crate::effects::targets::{PlayerSpec, TargetSpec, instance_of, player_of, se
 use crate::script::{Effect, EffectContext, Hook, hook};
 use crate::state::{CardInstance, GameState, find_instance, new_instance};
 use crate::subsystems::fuse::{FuseArgs, HandPrice, fuse};
-use crate::wire::{CardDef, CardType, PlayerId, Row, Zone, ZoneName, opponent_of};
-use crate::zones::{
-    StandingAt, ZoneSlot, acting_on, beneath_at, cease_to_exist, first_entry_zone_where, is_buried,
-};
+use crate::wire::{CardDef, CardType, PlayerId, Zone, ZoneName, opponent_of};
+use crate::zones::{StandingAt, acting_on, cease_to_exist, is_buried};
 
 /// R77 and R86: a definition-only ingredient in `{ z: "gone" }`: no event, untargetable.
 fn phantom_ingredient(ctx: &mut EffectContext<'_>, def_id: &str, owner: Option<PlayerSpec>) -> CardInstance {
@@ -829,7 +827,7 @@ pub struct FuseBoardIntoArgs {
 /// R3569002 (S+ Supernova): "Fuse all Units in the board into an Alnilam": each reachable Unit, both sides,
 /// leaves as an ingredient (R77, R86: no Death) of a fresh `defId` summoned for the caster; Dormant,
 /// Immutable and Spell-immune ones stay (R1839000, R781001, E35). No Units: summoned alone; no room even
-/// then: nothing. `fuse` keeps the kept card whatever its immunities (R77). Slashed, the room is on the
+/// then (R5663001): nothing. `fuse` keeps the kept card whatever its immunities (R77). Slashed, the room is on the
 /// Spell's half (R4318001).
 pub fn fuse_board_into(args: FuseBoardIntoArgs) -> Effect {
     Effect::new("fuseBoardInto", move |ctx| {
@@ -847,28 +845,13 @@ pub fn fuse_board_into(args: FuseBoardIntoArgs) -> Effect {
                 .collect();
             ingredients.extend(units);
         }
-        // A free or freeable zone on `summon_fresh`'s half (R4318001, R3554003), off the hole's lane
-        // (R3554000).
+        // R4318001, R5663001: room for the whole fresh card, judged with the ingredients gone, or nothing leaves.
         let half = super::summon::summoner_half(ctx);
-        let allow = |lane: i32| crate::geometry::lane_in_half(ctx.state, lane, half);
-        let frees_a_zone = ingredients.iter().any(|card| match card.zone {
-            Zone::Field {
-                player,
-                row: Row::Units,
-                lane,
-            } if player == caster => {
-                let slot = ZoneSlot {
-                    player,
-                    row: Row::Units,
-                    lane,
-                };
-                allow(lane)
-                    && !crate::geometry::in_hole(ctx.state, slot)
-                    && beneath_at(ctx.state, slot).is_empty()
-            }
-            _ => false,
-        });
-        if !frees_a_zone && first_entry_zone_where(ctx.state, caster, Row::Units, allow).is_none() {
+        let mut cleared = ctx.state.clone();
+        for card in &ingredients {
+            cease_to_exist(&mut cleared, &mut card.clone());
+        }
+        if !super::summon::fresh_lands(&cleared, caster, &args.def_id, args.radiant == Some(true), half) {
             return;
         }
         for card in &ingredients {
