@@ -6835,15 +6835,6 @@
       "failures": 0,
       "feedback_since": "2026-12-08T20:22:18Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-08T22:44:45Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n\nDocs-only PR; README change done (`a184405c94`). Earlier CI red was main lacking v0.8.0's RELEASES entry; main has it now (#5897) and is merged in. CI run 48120267009's jobs were cancelled (runner gate), not failed. Re-ran locally: github.test.ts + PatchNotes.test.tsx pass (60), web typecheck and eslint e2e clean, acceptance greps pass. Nothing to change: report ci_local passed.\n\n## Log\n\n- Read CLAUDE.md/AGENTS.md, the branch diff, and the CI log; traced the two failures to\n  `releases.ts` vs `patches.json` for v0.8.0.\n- Ran the two failing web test files locally: reproduced both failures exactly.\n- Checked precedent (`e439669a48` shipped v0.6.0 WITH the line; `ab9e7f7ea3` added v0.7.0's\n  line later) and the fix surface (`releaseArt.test.ts:332` only needs majors \u2265 lines, so\n  one `RELEASES` entry suffices). Changed no delivered files.\n- Rerun on merged head: web tests, typecheck, eslint all pass; no change.\n",
-        "provider": "claude-3",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": "- Bash: {\"command\": \"git diff --stat 84647ff7dee04a16e6a23e47619b21bbf18ec0b4...HEAD; git diff --stat origin/main...HEAD 2>/dev/null | tail -3; (timeout 900 pnpm --dir apps/web test src/routes/almanac.test.t\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: e2e/README.md names every spec in the tree and drops its stale spec counts\"} --> I made no code change this pass. The one red check, `web (unit 1/8)`, is a 30-second timeout in a test that does not read `e2e/README.md`. I could not prove it flaky on `ma\u2026"
-      },
       "interruptions": 0,
       "issue": 5914,
       "kind": "review",
