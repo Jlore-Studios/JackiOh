@@ -9581,9 +9581,11 @@
         "by": "`claude` (strong)",
         "sha": "9b7dd91fff212de6d895b85866517716b35514bc"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T04:52:13Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-08T05:37:39Z",
         "family": "claude",
@@ -9593,6 +9595,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -nE 'promote|loop\\\\.sh|TRAINING_IMPROVE|TRAINING_UNBAN|PORT-MAP' BUILD.md; ls crates/tools/README.md spec/rulings/R4702000.md\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='BUILD.md'\\ns=open(p).read()\\nr=[(\\\"spec, arena, agent, promote)\\\",\\\"spec, arena, agent; `crates/tools/README.md` lists every command)\\\"),\\n(\\\"the AI training lanes: p\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: BUILD.md stops naming the retired promote command, loop.sh and training gate constants\"} --> `BUILD.md` now names only commands, files and constants that exist. I made the four edits from the plan and changed nothing else. - **\u00a71, `tools/` (line 95):** \u2026"
       },
+      "interruptions": 0,
       "issue": 5915,
       "kind": "review",
       "live": "reviewing",
