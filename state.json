@@ -11381,9 +11381,11 @@
         "by": "`muse` (medium)",
         "sha": "8599ee6dd60c302e313d56812e512ed0f3848f78"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T14:43:34Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-08T15:44:22Z",
         "family": "muse",
@@ -11393,6 +11395,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the ladder bots are calibrated again on generation 14\"} -->\n- Measured the five ladder-bot strengths on generation 14 and recorded the result.\n- **What changed and why.** `docs/bot-calibration.md` has a new `### Generation 14 (issue #5969)` section under Results holding the unedited `bot-calibrate` report (generation 14, seed `bot-calibration:gen14`, 100 games per pair, 4 threads, 1:29:24 elapsed, anchor 1832.0, 4 unfinished of 1000), plus \u2026\n- **How tested (all run this turn, all green).** `cargo test -p jackioh-shared --features jackioh-engine/testkit --test shared r747000`: 4 passed. `cargo test -p jackioh-server --test server r748000`: 17 passed, including `write_on_the_current_calibration_leaves_no_diff`. `cargo clippy -p jackioh-sha\u2026\n- **Decisions the issue left open.** Carried out the person's answer (option 1): waited for the background run and built the doc/config edits from its report; nothing was guessed and there was no second run on another seed. The run tree was `4d4783db29`, named honestly in the doc; commits merged afte\u2026\n- **For the reviewer.** Strength 1 is a close call (37 against 2\u03c3 of 38.6, kept) \u2014 that is the rule working as fixed, not a judgment call. The `/tmp/cal14.*` run files are gone with the earlier machine; the report's authenticity rests on its exact match to `render_calibration`'s format and hand-reche\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5969 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5969/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 5969,
       "kind": "review",
       "live": "reviewing",
