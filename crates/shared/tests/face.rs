@@ -1937,6 +1937,7 @@ fn r5722000_a_card_prints_the_flagged_keyword_bold_and_lists_the_rest() {
     assert_eq!(
         keywords,
         vec![
+            ("Can't attack", false),
             ("Can't Defend", false),
             ("Taunt", true),
             ("Divine Shield", true),
