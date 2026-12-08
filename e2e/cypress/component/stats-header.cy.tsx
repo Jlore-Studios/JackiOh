@@ -11,9 +11,15 @@
 import { CardTextButton, cardTextTestid } from "../../../apps/web/src/routes/cardText.tsx";
 import { BackLink } from "../../../apps/web/src/routes/nav.tsx";
 import { FetchLive } from "../../../apps/web/src/stats/FetchLive.tsx";
+import { LastUpdated } from "../../../apps/web/src/stats/LastUpdated.tsx";
 import { statsTestid } from "../../../apps/web/src/stats/testids.ts";
-import { type MeResponse } from "../../../apps/web/src/net/api.ts";
-import { keepRead } from "../../../apps/web/src/net/readCache.ts";
+import type {
+  MeResponse,
+  PublicStatsCardsResponse,
+  PublicStatsGamesResponse,
+} from "../../../apps/web/src/net/api.ts";
+import { clearReadCache, keepRead } from "../../../apps/web/src/net/readCache.ts";
+import StatsRoute from "../../../apps/web/src/routes/stats.tsx";
 import { writeSession } from "../../../apps/web/src/net/session.ts";
 import "../../../apps/web/src/auth/tavern.css";
 import "../../../apps/web/src/routes/top-bar.css";
@@ -30,6 +36,8 @@ const PHONE_MAX_PX = 600;
 const END_SLACK_PX = 40;
 /** Subpixel slack for edges the browser rounds. */
 const EPSILON = 0.5;
+/** R5974000: the tallest a chip may be on a phone (`--type-xs` text with a little padding). */
+const CHIP_PHONE_MAX_PX = 20;
 
 const VIEWPORTS = [
   { label: "phone", width: 390, height: 844, longLabelFits: false },
@@ -45,7 +53,7 @@ const ME: MeResponse = {
   isDev: true,
 };
 
-function Header(): React.ReactElement {
+function Header({ withUpdated = false }: { withUpdated?: boolean }): React.ReactElement {
   return (
     <div className="app-shell app-shell--wide tavern stats-page one-screen">
       <header>
@@ -53,6 +61,7 @@ function Header(): React.ReactElement {
           <span className="stats-current-patch" data-testid={statsTestid.currentPatch}>
             Current patch v0.7.1
           </span>
+          {withUpdated ? <LastUpdated /> : null}
           <CardTextButton shown={false} onToggle={() => undefined} />
           <FetchLive reload={() => undefined} />
         </BackLink>
@@ -91,9 +100,14 @@ describe("#5480 Fetch live beside Show card text on /stats", () => {
         // Cypress clears the tab's storage between tests, so the dev gate's session and kept account are set each time.
         writeSession({ accessToken: TOKEN });
         keepRead(TOKEN, "/api/auth/me", ME);
+        cy.intercept(
+          { method: "GET", pathname: "/api/stats/loading" },
+          { body: { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null, loadedAgoMs: 0 } },
+        );
         cy.viewport(width, height);
-        cy.mount(<Header />);
+        cy.mount(<Header withUpdated />);
         cy.get(ts(statsTestid.fetchLive)).should("be.visible");
+        cy.get(ts(statsTestid.lastUpdated)).should("be.visible");
       });
 
       it("Fetch live is the height and top of Show card text", () => {
@@ -102,16 +116,28 @@ describe("#5480 Fetch live beside Show card text on /stats", () => {
         });
       });
 
-      it("the current-patch pill stays on screen, above the buttons on a phone and beside them on a desktop", () => {
+      it("R5974000 the chips stay on screen, small and on one line above the buttons on a phone, and beside them on a desktop", () => {
         cy.get(ts(statsTestid.fetchLive)).should(() => {
           const pill = Cypress.$(ts(statsTestid.currentPatch))[0]?.getBoundingClientRect();
+          const updated = Cypress.$(ts(statsTestid.lastUpdated))[0]?.getBoundingClientRect();
           const card = buttons().card.getBoundingClientRect();
           expect(pill, "pill").to.not.equal(undefined);
-          if (pill === undefined) return;
-          expect(pill.left, "pill left").to.be.at.least(0);
-          expect(pill.right, "pill right").to.be.at.most(width);
-          if (width <= PHONE_MAX_PX) expect(pill.bottom, "pill above the buttons").to.be.at.most(card.top);
-          else expect(pill.top + pill.height / 2, "pill on the buttons' line").to.be.within(card.top, card.bottom);
+          expect(updated, "last updated").to.not.equal(undefined);
+          if (pill === undefined || updated === undefined) return;
+          for (const chip of [pill, updated]) {
+            expect(chip.left, "chip left").to.be.at.least(0);
+            expect(chip.right, "chip right").to.be.at.most(width);
+          }
+          if (width <= PHONE_MAX_PX) {
+            expect(updated.top, "Last updated on the pill's line").to.be.closeTo(pill.top, EPSILON);
+            expect(pill.bottom, "pill above the buttons").to.be.at.most(card.top);
+            expect(updated.bottom, "Last updated above the buttons").to.be.at.most(card.top);
+            expect(pill.height, "pill height").to.be.at.most(CHIP_PHONE_MAX_PX);
+          } else {
+            for (const chip of [pill, updated]) {
+              expect(chip.top + chip.height / 2, "chip on the buttons' line").to.be.within(card.top, card.bottom);
+            }
+          }
         });
       });
 
@@ -148,7 +174,7 @@ describe("#5480 Fetch live beside Show card text on /stats", () => {
   }
 });
 
-// A player's row holds no Fetch live, so the phone rule that gives the pill its own line must not touch it:
+// A player's row holds no Fetch live, so the phone rule that starts the row at the left must not touch it:
 // the pill and Show card text keep their one end-aligned line, as before #5480.
 describe("#5480 a non-dev account's /stats header row is unchanged", () => {
   for (const { label, width, height } of VIEWPORTS) {
@@ -169,4 +195,225 @@ describe("#5480 a non-dev account's /stats header row is unchanged", () => {
       });
     });
   }
+});
+
+// R5974000: the real page, at a phone's visible area in Safari (390x664, bars on) and its full screen (390x844),
+// and at a desktop. The fixture is a dev account with six patches, so Fetch live shows and five tabs are offered.
+const PHONES = [
+  { width: 390, height: 664 },
+  { width: 390, height: 844 },
+] as const;
+/** The most of the screen's height the view tablist's top may sit at on a phone (#5974). */
+const TABS_TOP_MAX_RATIO = 0.4;
+/** `--space-9`, the room the tab rows' fade takes at their end. */
+const FADE_PX = 24;
+/** The slimmest the games tile may be on a phone, with its one line. */
+const TILE_PHONE_MAX_PX = 40;
+/** The tallest the desktop header's row is (Back's line). */
+const DESKTOP_NAV_MAX_PX = 44;
+
+const PATCH_GAMES: readonly (readonly [string, number])[] = [
+  ["0.7.5", 19000],
+  ["0.7.4", 9750],
+  ["0.7.3", 12269],
+  ["0.7.2", 8120],
+  ["0.7.1", 7001],
+  ["0.7.0", 5500],
+];
+
+const STATS_CARDS: PublicStatsCardsResponse = {
+  patch: "0.7.5",
+  previousPatch: null,
+  gate: { cleared: true, liveGames: 19000, minLiveGames: 1000 },
+  source: "live",
+  sourceLabel: "Live games",
+  pilot: "merged",
+  pilotLabel: "All players",
+  mode: "all",
+  modeLabel: "All modes",
+  minSample: 20,
+  totalGames: 19000,
+  cards: [],
+  patches: PATCH_GAMES.map(([version, games]) => ({ versions: [version], games, liveGames: games })),
+  summary: {
+    totalGames: 19000,
+    liveGames: 19000,
+    activePatch: "0.7.5",
+    source: "live",
+    pilot: "merged",
+    mode: "all",
+    bestCard: null,
+    worstCard: null,
+  },
+};
+
+const STATS_GAMES: PublicStatsGamesResponse = {
+  patch: "0.7.5",
+  source: "live",
+  sourceLabel: "Live games",
+  mode: "all",
+  modeLabel: "All modes",
+  minSample: 20,
+  totalGames: 19000,
+  figures: null,
+  pairs: [],
+};
+
+function mountStats(width: number, height: number): void {
+  clearReadCache();
+  writeSession({ accessToken: TOKEN });
+  keepRead(TOKEN, "/api/auth/me", ME);
+  cy.intercept({ method: "GET", pathname: "/api/stats/cards" }, (req) => {
+    const patch = new URL(req.url).searchParams.get("patch") ?? "0.7.5";
+    req.reply({ body: { ...STATS_CARDS, patch } });
+  });
+  cy.intercept(
+    { method: "GET", pathname: "/api/stats/loading" },
+    { body: { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null, loadedAgoMs: 0 } },
+  );
+  cy.intercept({ method: "GET", pathname: "/api/stats/games" }, { body: STATS_GAMES });
+  cy.viewport(width, height);
+  cy.window({ log: false }).then((win) => {
+    const url = new URL(win.location.href);
+    url.search = "?tab=cards";
+    win.history.replaceState(null, "", url);
+  });
+  cy.mount(<StatsRoute />);
+  cy.get(ts(statsTestid.patchBar)).should("be.visible");
+}
+
+const first = (selector: string): HTMLElement => Cypress.$(selector)[0] as HTMLElement;
+
+describe("R5974000 /stats' top on a phone", () => {
+  for (const { width, height } of PHONES) {
+    describe(`${String(width)}x${String(height)}`, () => {
+      beforeEach(() => {
+        mountStats(width, height);
+        cy.get(ts(statsTestid.fetchLive)).should("be.visible");
+        cy.get(ts(statsTestid.patchTab)).should("have.length", 5);
+      });
+
+      it("R5974000 the view tablist's top is at most 40% of the screen's height", () => {
+        cy.get(".stats-tabs").should(() => {
+          expect(first(".stats-tabs").getBoundingClientRect().top, "tablist top").to.be.at.most(
+            TABS_TOP_MAX_RATIO * height,
+          );
+        });
+      });
+
+      it("R5974000 every patch tab shows its whole name and games, unclipped", () => {
+        cy.get(ts(statsTestid.patchTab)).should(($tabs) => {
+          const scroller = first(".stats-patch-tabs").getBoundingClientRect();
+          let inside = 0;
+          $tabs.each((_, tab) => {
+            const box = tab.getBoundingClientRect();
+            expect(tab.scrollWidth, "tab scrollWidth").to.be.at.most(tab.clientWidth);
+            for (const part of tab.querySelectorAll<HTMLElement>(".stats-patch-tab-name, .stats-patch-tab-games")) {
+              expect(part.scrollWidth, "label scrollWidth").to.be.at.most(part.clientWidth);
+              expect(part.getBoundingClientRect().right, "label right").to.be.at.most(box.right + EPSILON);
+            }
+            if (box.left >= scroller.left - EPSILON && box.right <= scroller.right + EPSILON) inside += 1;
+          });
+          expect(inside, "tabs fully inside the scroller").to.be.at.least(2);
+        });
+      });
+
+      it("R5974000 every header, patch bar and view tab button keeps a 44 px touch target", () => {
+        cy.get(ts(statsTestid.patchBar)).should(() => {
+          const all = Cypress.$(`header button, ${ts(statsTestid.patchBar)} button, .stats-tabs button`);
+          expect(all.length, "buttons").to.be.greaterThan(8);
+          all.each((_, button) => {
+            const box = button.getBoundingClientRect();
+            expect(box.width, `${button.textContent ?? ""} width`).to.be.at.least(TOUCH_PX - EPSILON);
+            expect(box.height, `${button.textContent ?? ""} height`).to.be.at.least(TOUCH_PX - EPSILON);
+          });
+        });
+      });
+
+      it("R5974000 the games tile is one slim row", () => {
+        cy.get(ts(statsTestid.summaryTiles)).should(() => {
+          const tiles = first(ts(statsTestid.summaryTiles));
+          expect(tiles.getBoundingClientRect().height, "tile height").to.be.at.most(TILE_PHONE_MAX_PX);
+          const tile = tiles.querySelector<HTMLElement>(".stats-summary-tile");
+          expect(getComputedStyle(tile as HTMLElement).flexDirection).to.equal("row");
+        });
+      });
+
+      it("R5974000 the view tabs fade where they scroll on, and the last one clears the fade", () => {
+        cy.get(".stats-tabs").should(() => {
+          const tabs = first(".stats-tabs");
+          expect(tabs.scrollWidth, "the tabs overflow").to.be.greaterThan(tabs.clientWidth);
+          expect(getComputedStyle(tabs).maskImage, "mask").to.contain("gradient");
+        });
+        cy.get(".stats-tabs").then(($tabs) => {
+          $tabs[0]!.scrollLeft = $tabs[0]!.scrollWidth;
+        });
+        cy.get(".stats-tabs").should(() => {
+          const tabs = first(".stats-tabs");
+          const last = Cypress.$(".stats-tabs button").last()[0] as HTMLElement;
+          expect(last.getBoundingClientRect().right, "last tab's right edge").to.be.at.most(
+            tabs.getBoundingClientRect().right - FADE_PX + EPSILON,
+          );
+        });
+      });
+
+      it("R5974000 stepping to an older patch brings its tab into view", () => {
+        for (const version of ["0.7.4", "0.7.3", "0.7.2", "0.7.1"]) {
+          cy.get(ts(statsTestid.patchPrevious)).click();
+          cy.get(`${ts(statsTestid.patchTab)}[aria-pressed="true"]`).should("contain", version);
+        }
+        cy.get(`${ts(statsTestid.patchTab)}[aria-pressed="true"]`).should((pressed) => {
+          const scroller = first(".stats-patch-tabs").getBoundingClientRect();
+          const box = pressed[0]!.getBoundingClientRect();
+          expect(box.left, "pressed tab left").to.be.at.least(scroller.left - EPSILON);
+          expect(box.right, "pressed tab right").to.be.at.most(scroller.right - FADE_PX + EPSILON);
+        });
+      });
+    });
+  }
+});
+
+describe("R5974000 /stats' header and patch bar at 1280x720 are laid out as before", () => {
+  beforeEach(() => {
+    mountStats(1280, 720);
+    cy.get(ts(statsTestid.fetchLive)).should("be.visible");
+    cy.get(ts(statsTestid.patchTab)).should("have.length", 5);
+  });
+
+  it("R5974000 the header is one row of the title, chips and buttons, at the old sizes", () => {
+    cy.get(ts(statsTestid.currentPatch)).should(() => {
+      expect(first("header .screen-nav").getBoundingClientRect().height, "nav height").to.be.at.most(
+        DESKTOP_NAV_MAX_PX,
+      );
+      const chip = getComputedStyle(first(ts(statsTestid.currentPatch)));
+      expect(chip.fontSize, "chip font size").to.equal("12px");
+      expect(chip.paddingLeft, "chip padding").to.equal("10px");
+    });
+  });
+
+  it("R5974000 the arrows, tabs and search share a line, and the tabs fit with no fade", () => {
+    cy.get(ts(statsTestid.patchBar)).should(() => {
+      const centre = (selector: string): number => {
+        const box = first(selector).getBoundingClientRect();
+        return box.top + box.height / 2;
+      };
+      const row = centre(ts(statsTestid.patchPrevious));
+      expect(centre(ts(statsTestid.patchTab)), "tab centre").to.be.closeTo(row, 1);
+      expect(centre(ts(statsTestid.patchNext)), "next centre").to.be.closeTo(row, 1);
+      expect(centre(ts(statsTestid.patchSearch)), "search centre").to.be.closeTo(row, 1);
+      expect(getComputedStyle(first(ts(statsTestid.patchTab))).paddingLeft, "tab padding").to.equal("18px");
+      const scroller = first(".stats-patch-tabs");
+      expect(scroller.scrollWidth, "the tabs fit").to.be.at.most(scroller.clientWidth);
+      expect(getComputedStyle(scroller).maskImage, "patch mask").to.equal("none");
+      expect(getComputedStyle(first(".stats-tabs")).maskImage, "tabs mask").to.equal("none");
+    });
+  });
+
+  it("R5974000 the games tile is a column and the page keeps its 14 px gap", () => {
+    cy.get(ts(statsTestid.summaryTiles)).should(() => {
+      const tile = first(`${ts(statsTestid.summaryTiles)} .stats-summary-tile`);
+      expect(getComputedStyle(tile).flexDirection, "tile direction").to.equal("column");
+      expect(getComputedStyle(first(".stats-page")).rowGap, "page gap").to.equal("14px");
+    });
+  });
 });

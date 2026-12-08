@@ -29,7 +29,7 @@ use jackioh_server::economy::store::{
     EconomyLedger, EconomyReason, JloreGrant, JloreReason, QuestChange, QuestGrant,
 };
 
-use crate::support::common::economy_app;
+use crate::support::common::{economy_app, profile_id_of};
 use crate::support::deps::{call, test_app as built_app};
 use crate::support::store::{fake, store};
 
@@ -47,17 +47,6 @@ fn interval() -> i64 {
 
 async fn test_app() -> Arc<App> {
     economy_app(true).await
-}
-
-async fn profile_id_of(app: &App, user_id: &str) -> String {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let profile = tx
-        .profiles_get_by_user_id(user_id)
-        .await
-        .expect("profiles.getByUserId")
-        .unwrap_or_else(|| panic!("the fixture account {user_id} has a profile"));
-    tx.commit().await.expect("commit");
-    profile.id
 }
 
 /// The test app with `e2e-p1` listed in `DEV_PROFILE_IDS`, so the quest tools answer it as a dev account

@@ -13,7 +13,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::field::{banner, playing, spatula};
 use crate::rules::fixtures::harness::{
-    Bench, in_hand, json_of, live, live_mut, new_game, put, run_effect, set_library, slot,
+    Bench, in_hand, json_of, live, live_mut, new_game, put_at, run_effect, set_library, slot,
 };
 
 /// A textless Unit.
@@ -105,13 +105,13 @@ fn backrow(player: PlayerId, lane: i32) -> ZoneSlot {
 
 fn fill(state: &mut GameState, player: PlayerId, lanes: &[i32]) {
     for lane in lanes {
-        put(state, UNIT, units(player, *lane), json!({}));
+        put_at(state, UNIT, units(player, *lane));
     }
 }
 
 /// `def_id` put at `at`, hurt and buffed: its id.
 fn hurt(state: &mut GameState, def_id: &str, at: ZoneSlot) -> String {
-    let id = put(state, def_id, at, json!({})).id;
+    let id = put_at(state, def_id, at).id;
     let card = live_mut(state, &id);
     card.damage = HURT;
     card.buffs = BUFFED;
@@ -276,7 +276,7 @@ fn steal_into_a_locked_zone() -> Outcome {
 /// A stolen GIGA whose only fit spans a Locked zone lands there (R3546003).
 fn steal_a_giga_over_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-steal-giga");
-    let id = put(&mut s, GIGA_UNIT, units(P2, 1), json!({})).id;
+    let id = put_at(&mut s, GIGA_UNIT, units(P2, 1)).id;
     fill(&mut s, P1, &[3, 4, 5]);
     lock_zone(&mut s, units(P1, 1));
     let events = resolve(&mut s, steal(json_as(json!({ "instanceId": id }))));
@@ -313,7 +313,7 @@ fn swap_into_my_locked_zone() -> Outcome {
 /// The same, a Flying Unit in the backrow (R1081000).
 fn swap_a_flyer_into_a_locked_backrow_zone() -> Outcome {
     let mut s = board("r5380000-swap-flyer");
-    let id = put(&mut s, FLYER, backrow(P1, 2), json!({})).id;
+    let id = put_at(&mut s, FLYER, backrow(P1, 2)).id;
     lock_zone(&mut s, backrow(P2, 2));
     let events = resolve(&mut s, swap_board());
     Outcome::new(s, events, backrow(P2, 2), FLYER).of(&id)
@@ -322,7 +322,7 @@ fn swap_a_flyer_into_a_locked_backrow_zone() -> Outcome {
 /// The same, a GIGA with one of its four zones Locked (R3546003).
 fn swap_a_giga_over_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-swap-giga");
-    let id = put(&mut s, GIGA_UNIT, units(P1, 1), json!({})).id;
+    let id = put_at(&mut s, GIGA_UNIT, units(P1, 1)).id;
     lock_zone(&mut s, units(P2, 2));
     let events = resolve(&mut s, swap_board());
     Outcome::new(s, events, units(P2, 1), GIGA_UNIT)
@@ -333,7 +333,7 @@ fn swap_a_giga_over_a_locked_zone() -> Outcome {
 /// A Reborn Unit dies in its Locked zone and returns to it (R64).
 fn reborn_returns_into_its_locked_zone() -> Outcome {
     let mut s = board("r5380000-reborn");
-    let id = put(&mut s, REBORN, units(P1, 1), json!({})).id;
+    let id = put_at(&mut s, REBORN, units(P1, 1)).id;
     lock_zone(&mut s, units(P1, 1));
     live_mut(&mut s, &id).damage = 2;
     let mut events = Vec::new();
@@ -345,7 +345,7 @@ fn reborn_returns_into_its_locked_zone() -> Outcome {
 fn animate_into_a_locked_zone() -> Outcome {
     let mut s = playing("r5380000-animate");
     fill(&mut s, P1, &[1, 2, 4, 5]);
-    let id = put(&mut s, &spatula.id, backrow(P1, 3), json!({})).id;
+    let id = put_at(&mut s, &spatula.id, backrow(P1, 3)).id;
     lock_zone(&mut s, units(P1, 3));
     let mut bench = Bench::new(&s);
     animate_at_turn_start(&mut bench.sink(&mut s), P1);
@@ -357,7 +357,7 @@ fn animate_into_a_locked_zone() -> Outcome {
 /// It returns to its Locked home at cleanup (B3.1 rule 6, R688).
 fn return_home_into_a_locked_zone() -> Outcome {
     let mut s = playing("r5380000-return");
-    let id = put(&mut s, &spatula.id, backrow(P1, 3), json!({})).id;
+    let id = put_at(&mut s, &spatula.id, backrow(P1, 3)).id;
     let mut bench = Bench::new(&s);
     animate_at_turn_start(&mut bench.sink(&mut s), P1);
     lock_zone(&mut s, backrow(P1, 3));
@@ -371,7 +371,7 @@ fn return_home_into_a_locked_zone() -> Outcome {
 /// (B5 E21, R688, `accepts_stack_card`'s `move_`).
 fn return_onto_a_locked_pile() -> Outcome {
     let mut s = playing("r5380000-return-pile");
-    let under = put(&mut s, &banner.id, backrow(P1, 3), json!({})).id;
+    let under = put_at(&mut s, &banner.id, backrow(P1, 3)).id;
     let mut top = new_instance(&mut s, &spatula.id, P1, Zone::Hand { player: P1 });
     assert!(place_on_field(
         &mut s,
@@ -400,7 +400,7 @@ fn return_onto_a_locked_pile() -> Outcome {
 /// A summon stacking onto a named, occupied, Locked lane tops its pile (§3.2, R47, R688).
 fn stack_onto_a_locked_unit() -> Outcome {
     let mut s = board("r5380000-stack");
-    let under = put(&mut s, UNIT, units(P1, 3), json!({})).id;
+    let under = put_at(&mut s, UNIT, units(P1, 3)).id;
     lock_zone(&mut s, units(P1, 3));
     let events = resolve(
         &mut s,
@@ -419,7 +419,7 @@ fn stack_onto_a_locked_unit() -> Outcome {
 /// A Transform in a Locked zone leaves the new Unit there (R35, R691).
 fn transform_in_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-transform");
-    let id = put(&mut s, UNIT, units(P1, 2), json!({})).id;
+    let id = put_at(&mut s, UNIT, units(P1, 2)).id;
     lock_zone(&mut s, units(P1, 2));
     let events = resolve(
         &mut s,
@@ -431,7 +431,7 @@ fn transform_in_a_locked_zone() -> Outcome {
 /// A flicker leaves and re-enters the same Locked zone (R688).
 fn flicker_in_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-flicker");
-    let id = put(&mut s, UNIT, units(P1, 2), json!({})).id;
+    let id = put_at(&mut s, UNIT, units(P1, 2)).id;
     lock_zone(&mut s, units(P1, 2));
     let events = resolve(
         &mut s,
@@ -445,7 +445,7 @@ fn flicker_in_a_locked_zone() -> Outcome {
 /// A captor's capture under its pile's top (R1284) resumes in the Locked zone when the top dies.
 fn uncovered_in_a_locked_zone() -> Outcome {
     let mut s = board("r5380000-uncovered");
-    let top = put(&mut s, UNIT, units(P1, 2), json!({})).id;
+    let top = put_at(&mut s, UNIT, units(P1, 2)).id;
     let mut captive = new_instance(&mut s, MOVER, P2, Zone::Hand { player: P2 });
     assert!(place_beneath_top(&mut s, &mut captive, units(P1, 2)));
     lock_zone(&mut s, units(P1, 2));

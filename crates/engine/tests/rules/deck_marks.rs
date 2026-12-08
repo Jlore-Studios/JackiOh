@@ -8,6 +8,7 @@
 use jackioh_engine::effects::{TuneDirection, tune_once};
 use jackioh_engine::resolve::{HookOptions, make_context};
 use jackioh_engine::subsystems::glitch::reset_match;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::tuning::is_tuned;
 
@@ -145,17 +146,9 @@ fn r2702000_b1_marked_cards_stay_radiant_once_drawn_into_the_hand() {
     );
     let state = begin_game(&create_game(&options("dm-b1-hand", Some(marks)))).state;
     assert!(!state.players.p1.hand.is_empty(), "the opening hand is dealt");
-    assert!(
-        hand_and_library(&state, PlayerId::P1)
-            .iter()
-            .all(|card| card.radiant)
-    );
+    assert!(hand_and_library(&state, P1).iter().all(|card| card.radiant));
     assert!(state.players.p1.hand.iter().all(|card| card.radiant));
-    assert!(
-        !hand_and_library(&state, PlayerId::P2)
-            .iter()
-            .any(|card| card.radiant)
-    );
+    assert!(!hand_and_library(&state, P2).iter().any(|card| card.radiant));
 }
 
 #[test]
@@ -188,7 +181,7 @@ fn r2702000_b2_upgrades_are_that_many_buffs_drawn_from_the_games_rng() {
     assert!(!buffed.radiant, "a mark without `radiant` leaves the base face");
     for player in PLAYER_IDS {
         for (at, card) in marked.players[player].library.iter().enumerate() {
-            if player == PlayerId::P1 && at == 0 {
+            if player == P1 && at == 0 {
                 continue;
             }
             assert_eq!(card.cost_mod, 0, "{player} {at} is unmarked");
@@ -245,7 +238,7 @@ fn r2702000_a_glitch_reset_deals_the_marked_cards_again() {
         reset_match(&mut sink);
     }
     assert_eq!(state.resets, Some(1));
-    let radiant: Vec<&CardInstance> = hand_and_library(&state, PlayerId::P1)
+    let radiant: Vec<&CardInstance> = hand_and_library(&state, P1)
         .into_iter()
         .filter(|card| card.radiant)
         .collect();
