@@ -36606,7 +36606,8 @@
       "2026-12-08T09:21:24Z,claude-6,stream,call,48027894901,1,2026-12-08T14:20:00Z,,,allowed,70,,"
     ],
     "runs": [
-      "2026-12-08T10:02:57Z,48030796222,claude-8,claude-opus-5-5,plan,5966,hard,planned,,23.9,284,139597,25687223,10.5646,45,19,,,35.1,muse-2,fresh,other,1"
+      "2026-12-08T10:02:57Z,48030796222,claude-8,claude-opus-5-5,plan,5966,hard,planned,,23.9,284,139597,25687223,10.5646,45,19,,,35.1,muse-2,fresh,other,1",
+      "2026-12-08T10:02:25Z,48027894901,claude-6,claude-sonnet-5-5+claude-opus-5-5,revise,5945,medium,built,,4,16,2946,345899,0.4579,0,1,,,2.3,claude-6,resumed,,1"
     ]
   },
   "version": 1
