@@ -10312,6 +10312,15 @@
       "failures": 0,
       "feedback_since": "2026-12-08T14:28:46Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-08T15:21:40Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-6",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5960; sed -n '/## State/,/## Log/p' .bot-notes.md | head -40; git status --short | grep -E '^(UU|AA)'; git grep -n -E '^(<<<<<<<|=======|>>>>>>>)' --\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5960; sed -n 255,290p apps/web/src/patches/github.ts; sed -n 120,160p apps/web/src/patches/releases.ts; git log --oneline -8 -- apps/web/src/patches/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5960; git diff f088b79fa8...HEAD -- apps/web/src/patches/ | head -80\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5960; git checkout --theirs apps/web/src/patches/github.ts apps/web/src/patches/releases.ts && git grep -n -E '^(<<<<<<<|=======|>>>>>>>)' -- apps cr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5960; pnpm --dir apps/web test src/patches/github.test.ts src/patches/PatchNotes.test.tsx src/net/e2e-smoke-selection.test.ts 2>&1 | tail -15\", \"time\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a pull request that edits an e2e fixture deck runs the specs that play it\"} --> **What failed.** CI's `web (unit 4/8)` failed on two assertions, `src/patches/github.test.ts:309` and `src/patches/PatchNotes.test.tsx:510`. Both were about where the v0.8.0\u2026"
+      },
       "interruptions": 0,
       "issue": 5924,
       "kind": "revise",
