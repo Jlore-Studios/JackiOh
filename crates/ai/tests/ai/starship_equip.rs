@@ -368,9 +368,10 @@ fn r5156000_a_grown_shipyard_keeps_its_prices_after_one_more_fuse() {
 
 #[test]
 fn r5156000_the_ai_plays_a_shipyard_on_a_quiet_turn() {
-    // 4 mana, a quiet board, and beside the shipyard only a (2) 2/2. The AI's four Vanillas leave one lane
-    // open, so each play is one first action and both reach the reply (`shortlist_lines`), where the
-    // shipyard has fused a piece in: with its fuse and launch still read, it is the better use of the turn.
+    // 4 mana, an empty enemy board, and beside the shipyard only a (2) 1/2. The AI's four Vanillas leave one
+    // lane open, so each play is one first action and both reach the reply (`shortlist_lines`), where the
+    // shipyard has fused a piece in: with its fuse and launch still read, it is the better use of the turn on
+    // every seed. Without the hull's prices the 1/2 wins on some of them, so every seed is held.
     register_cards();
     let field: Vec<Value> = (1..=4)
         .map(|lane| json!({ "def": VANILLA, "lane": lane }))
@@ -379,12 +380,19 @@ fn r5156000_the_ai_plays_a_shipyard_on_a_quiet_turn() {
         "seed": "ai-r5156000-decide",
         "active": AI,
         "turn": 9,
-        "p1": { "hand": [SHIPYARD, "stand-in (2) 2/2"], "mana": 4, "library": LIBRARY, "field": field },
-        "p2": { "hand": [VANILLA], "library": LIBRARY, "field": [VANILLA] },
+        "p1": { "hand": [SHIPYARD, "stand-in (2) 1/2"], "mana": 4, "library": LIBRARY, "field": field },
+        "p2": { "hand": [VANILLA], "library": LIBRARY },
     }));
     let yard = s.card(SHIPYARD).id.clone();
     for budget in [AI_GATE_BUDGET, AI_BUDGET] {
-        for seed in ["r5156000-a", "r5156000-b"] {
+        for seed in [
+            "r5156000-a",
+            "r5156000-b",
+            "r5156000-c",
+            "r5156000-d",
+            "r5156000-e",
+            "r5156000-f",
+        ] {
             let turn = play_ai_turn(s.state(), AI, &mut ai_options(seed, budget));
             assert!(
                 turn.decisions.iter().any(|decision| matches!(&decision.action,
