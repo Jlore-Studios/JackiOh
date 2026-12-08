@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/cigate"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/events"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
@@ -219,6 +220,8 @@ type Found struct {
 
 	// Read is every run read, with all its jobs: the early stop of red CI looks at them (#2948).
 	Read []RunJobs
+	// Runs is every run going and queued, read or not: the runner gate's line counts them (#6037).
+	Runs []*pyjson.Object
 }
 
 type RunJobs struct {
@@ -241,7 +244,7 @@ func ReadRunners(ctx *hctx.Context) *Found {
 	sort.SliceStable(runs, func(i, j int) bool {
 		return py.OrStr(runs[i].Get("created_at"), "") < py.OrStr(runs[j].Get("created_at"), "")
 	})
-	found := &Found{Unread: max(0, len(runs)-RunnerRuns)}
+	found := &Found{Unread: max(0, len(runs)-RunnerRuns), Runs: runs}
 	for _, run := range upTo(runs, RunnerRuns) {
 		var jobs []*pyjson.Object
 		id, has := run.Lookup("id")
@@ -281,6 +284,57 @@ func ReadRunners(ctx *hctx.Context) *Found {
 		found.Gather = gather
 	})
 	return found
+}
+
+// GateTitle is how much of a run's title the runner gate's line shows.
+var GateTitle = 40
+
+// GateLine is the runner gate's budget (`cigate`, #6037, #6038): how many jobs the runs going hold
+// of it, by which runs and how many each, and the dead runs it does not count, from the runs and jobs already read; a run whose jobs were not read
+// counts, as the gate counts it.
+func GateLine(ctx *hctx.Context, found *Found) string {
+	jobs := map[string][]*pyjson.Object{}
+	for _, read := range found.Read {
+		jobs[py.Str(read.Run.Get("id"))] = read.Jobs
+	}
+	going := cigate.Count(found.Runs, func(run *pyjson.Object) ([]*pyjson.Object, bool) {
+		got, read := jobs[py.Str(run.Get("id"))]
+		return got, read
+	}, func(run *pyjson.Object) int { return cigate.SizeOf(run, jobs[py.Str(run.Get("id"))]) }, ctx.Now())
+	name := func(run *pyjson.Object) string {
+		text := "run " + py.Str(run.Get("id"))
+		if title := py.OrStr(run.Get("display_title"), py.OrStr(run.Get("name"), "")); title != "" {
+			text += " " + Cell(title, GateTitle)
+		}
+		if url := py.OrStr(run.Get("html_url"), ""); url != "" {
+			text = "[" + text + "](" + url + ")"
+		}
+		what := []string{py.OrStr(run.Get("event"), "?")}
+		if branch := py.OrStr(run.Get("head_branch"), ""); branch != "" {
+			what = append(what, "`"+branch+"`")
+		}
+		if at := clock.ParseISOValue(run.Get("created_at")); !at.IsZero() {
+			what = append(what, clock.HumanDelta(ctx.Now().Sub(at)))
+		}
+		return text + " (" + strings.Join(what, ", ") + ")"
+	}
+	var held []string
+	for _, h := range going.Holding {
+		held = append(held, fmt.Sprintf("%s: %d", name(h.Run), h.Jobs))
+	}
+	line := fmt.Sprintf("🚦 **The runner gate: %d of %d job(s) budgeted**", going.Jobs, cigate.Budget)
+	if len(held) > 0 {
+		line += ", by " + strings.Join(held, ", ")
+	}
+	if len(going.Dead) > 0 {
+		var dead []string
+		for _, run := range going.Dead {
+			dead = append(dead, name(run))
+		}
+		line += fmt.Sprintf(" · 💀 not counted, queued with no job for %s or more (the gate cancels it): %s",
+			clock.HumanDelta(cigate.DeadAfter), strings.Join(dead, ", "))
+	}
+	return line
 }
 
 func isGather(run *pyjson.Object) bool {
@@ -923,6 +977,7 @@ func RunnersSection(ctx *hctx.Context, state *pyjson.Object, found *Found /* = N
 	head = append(head, fmt.Sprintf("🟢 **%d %s busy**: ", len(busy), runnersWord)+
 		strings.Join(counts, ", ")+fmt.Sprintf(" · ⏳ **%d ", len(queued))+jobsWord+
 		" queued** for a runner · read at "+read,
+		"", GateLine(ctx, found),
 		"", fmt.Sprintf("<sub>Redrawn every %s from the runs going and queued and their jobs. "+
 			"%s</sub>", minutes(RunnersMinutes), explained), "")
 	items := nightItems(state)

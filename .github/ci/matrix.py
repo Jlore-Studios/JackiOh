@@ -7,6 +7,11 @@ lists, and which tests one shard of a `rust-test` group runs.
                                                  e2e_smoke_shards and fuzz_slice_shards
     python3 .github/ci/matrix.py shard <k> <K>   the test names of shard k of K, one a line, from
                                                  `cargo test … -- --list --format terse` on stdin
+    python3 .github/ci/matrix.py jobs <event> <lines>
+                                                 `jobs=<n>`: how many jobs that do work the run will
+                                                 hold past the `changes` job, from the `<name>=<value>`
+                                                 lines it wrote (its scope and the matrices); the
+                                                 runner gate budgets by it (#6038)
 
 The groups are .github/ci/rust-test.toml's, which only people change; the counts are
 scripts/ci-shards.toml's, which the night bot may change too, because no count can skip a test: a
@@ -29,6 +34,25 @@ COUNTS = "scripts/ci-shards.toml"
 MAX_SHARDS = 8
 # scripts/ci-shards.toml's tables past `rust-test`, each with the one count it holds.
 COUNT_TABLES = {"web": "unit", "e2e": "smoke", "fuzz": "slice"}
+
+
+# ci.yml's jobs that `expected_jobs` counts, and those it leaves out: `changes`, the gate, the
+# summaries and the merge queue's cancels take a runner for seconds, and `e2e-component` runs only on
+# a person's dispatch. WorkflowTests holds the two to ci.yml's jobs, so a job added there is counted.
+COUNTED = {
+    "rust-lint", "rust-test", "rust-build", "rust-checks", "rust-fuzz-slice", "rust-base-build",
+    "rust-classify", "wasm", "wasm-c", "web-build", "web-check", "web-unit", "web-promote",
+    "bot-selftest", "e2e-smoke-shard", "db-suite", "db-deploy-deps", "db-deploy-crates",
+    "db-deploy-image", "db-deploy-boot",
+}
+NOT_COUNTED = {
+    "changes", "gate", "rust", "web", "e2e-smoke", "db", "e2e-component", "queue-cancel-rust",
+    "queue-cancel-web", "queue-cancel-e2e-smoke", "queue-cancel-db", "queue-cancel-bot-selftest",
+    "queue-supersede",
+}
+# db-suite's matrix, by scope line, and db-deploy-boot's count (ci.yml).
+DB_SUITES = ("sql", "store")
+DEPLOY_BOOTS = 2
 
 
 class Bad(Exception):
@@ -141,6 +165,43 @@ def shard(k, total, lines):
     return [name for name in sorted(names) if zlib.crc32(name.encode()) % total == k - 1]
 
 
+def expected_jobs(lines, event):
+    """How many jobs that do work a run of `event` holds past `changes`, from the `<name>=<value>`
+    lines `changes` wrote, each counted as ci.yml's `if:` reads its lines: `== 'true'` where the job
+    asks for it, else anything but an exact `false`. A `rust-test` or `db-suite` job whose own line
+    is `false` ends in seconds and is not counted."""
+    def on(name):
+        return lines.get(name) == "true"
+
+    def not_off(name):
+        return lines.get(name) != "false"
+
+    def shards(name):
+        return len(json.loads(lines.get(name) or "[]"))
+
+    bot = 1 if not_off("bot") else 0
+    if not on("full"):
+        return bot
+    pull = event == "pull_request"
+    n = bot + (1 if on("clippy") else 0) + 2 + 1  # rust-lint; rust-build's two; rust-checks
+    n += sum(1 for job in json.loads(lines.get("rust_test") or "[]") if not_off(f"rust_{job['scope']}"))
+    if pull:
+        n += 2  # rust-base-build, rust-classify
+    elif on("rust_tools_wasm"):
+        n += shards("fuzz_slice_shards")
+    if on("web") or on("e2e"):
+        n += 3  # wasm, wasm-c, web-build
+    if on("web"):
+        n += 1 + shards("web_unit_shards") + (1 if not_off("web_promote") else 0)
+    if on("e2e"):
+        n += shards("e2e_smoke_shards")
+    if on("db"):
+        n += sum(1 for scope in DB_SUITES if not_off(f"db_{scope}"))
+    if on("db_deploy"):
+        n += 3 + DEPLOY_BOOTS
+    return n
+
+
 def main(argv):
     if argv[1:2] == ["matrix"] and len(argv) == 2:
         values = outputs()
@@ -158,6 +219,14 @@ def main(argv):
             raise Bad(f"shard {k} of {total}: k runs from 1 to its total, at most {MAX_SHARDS}")
         for name in shard(k, total, sys.stdin):
             print(name)
+        return 0
+    if argv[1:2] == ["jobs"] and len(argv) == 4:
+        lines = {}
+        for line in Path(argv[3]).read_text(encoding="utf-8").splitlines():
+            name, sep, value = line.partition("=")
+            if sep:
+                lines[name] = value
+        print(f"jobs={expected_jobs(lines, argv[2])}")
         return 0
     print(__doc__, file=sys.stderr)
     return 2

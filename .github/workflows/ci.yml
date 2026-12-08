@@ -166,16 +166,10 @@ jobs:
   # is set here, not in ci-scope.sh, because a bot-only diff is exactly the one ci-scope.sh answers
   # `full=false` for, and because .github/ is a path the bots may not change. Any doubt says `true`.
   #
-  # The runner gate (bot/go/internal/cigate, bot/README.md "The runner gate"): a pull request's run
-  # and a push to `main` wait here, holding no runner, in the environment the repository variable
-  # CI_GATE_ENVIRONMENT names (`ci-runners`, infra/github.tf), until its one required reviewer, the
-  # night bot's account, approves them: the status loop does once they have a slot, as only six CI
-  # and CD runs go at once, in the owner's order of 2026-11-13 (merge-queue builds and the deploys,
-  # which never wait, then a promotion's pull request into `_production` with super.yml's runs, then
-  # the push to `main`, then pull requests'). Every other job of the run needs this one, so the whole
-  # run waits. A merge-queue build never waits (the queue builds three at once already), nor a
-  # dispatch (a person's). With the variable unset nothing waits: the name is empty, so the job
-  # has no environment.
+  # This job is not gated (#6038): it takes a third of a minute, and it is what says how big the run
+  # is. Its last step writes `jobs`, how many jobs that do work the run holds past it
+  # (.github/ci/matrix.py jobs), which the `gate` job below carries in its name.
+  #
   changes:
     name: what the change touches
     runs-on: ubuntu-latest
@@ -185,8 +179,8 @@ jobs:
     permissions:
       contents: read
       actions: read
-    environment: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && vars.CI_GATE_ENVIRONMENT || '' }}
     outputs:
+      jobs: ${{ steps.jobs.outputs.jobs }}
       full: ${{ steps.scope.outputs.full }}
       db: ${{ steps.scope.outputs.db }}
       db_sql: ${{ steps.scope.outputs.db_sql }}
@@ -333,6 +327,37 @@ jobs:
           path: ${{ runner.temp }}/scope.lines
           if-no-files-found: error
           retention-days: 7
+      # The run's size for the runner gate (#6038), from the lines the steps above wrote.
+      - id: jobs
+        name: how many jobs the run holds (.github/ci/matrix.py jobs)
+        env:
+          EVENT: ${{ github.event_name }}
+        run: python3 .github/ci/matrix.py jobs "$EVENT" "$RUNNER_TEMP/scope.lines" | tee -a "$GITHUB_OUTPUT"
+
+  # The runner gate (bot/go/internal/cigate, bot/README.md "The runner gate"): on a pull request's
+  # run and a push to `main`, this job waits, holding no runner, in the environment the repository
+  # variable CI_GATE_ENVIRONMENT names (`ci-runners`, infra/github.tf), until its one required
+  # reviewer, the night bot's account, approves it: the status loop does once the run fits the
+  # gate's budget of jobs, in the owner's order of 2026-11-13 (merge-queue builds and the deploys,
+  # which never wait, then a promotion's pull request into `_production` with super.yml's runs, then
+  # the push to `main`, then pull requests'). Its name carries the run's size, `changes`' `jobs`,
+  # which the gate reads from the run's jobs (`cigate.GateJob`). Every job that does the run's heavy
+  # work needs this one, so the run waits past `changes` alone. It is skipped where those jobs are,
+  # on `full == 'false'`, so a run with only bot selftest to do never waits. A merge-queue build never
+  # waits (the queue builds three at once already), nor a dispatch (a person's): the job runs
+  # without an environment. With the variable unset nothing waits.
+  gate:
+    name: runner gate (${{ needs.changes.outputs.jobs }} jobs)
+    needs: changes
+    if: ${{ needs.changes.outputs.full == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    environment: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && vars.CI_GATE_ENVIRONMENT || '' }}
+    steps:
+      - env:
+          JOBS: ${{ needs.changes.outputs.jobs }}
+        run: echo "The run holds $JOBS jobs past changes."
 
   # ------------------------------------------------------------------------------------------------
   # rust
@@ -341,7 +366,7 @@ jobs:
   # The pure crates' purity is their clippy.toml (SURFACE §3), so clippy is the purity gate too.
   rust-lint:
     name: rust (fmt, clippy)
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.clippy == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -372,7 +397,7 @@ jobs:
   # the line and every other step runs on it: a skipped group is a green job that compiled nothing.
   rust-test:
     name: rust (test ${{ matrix.group }})
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -485,7 +510,7 @@ jobs:
   # most of a minute. Each `--config` stays one unquoted word: the build step splits BUILD on spaces.
   rust-build:
     name: rust (release build ${{ matrix.binary }})
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -697,7 +722,7 @@ jobs:
   # rust-classify skips.
   rust-base-build:
     name: rust (base build)
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && github.event_name == 'pull_request' && github.base_ref != '_production' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -926,7 +951,7 @@ jobs:
   # (the browser one's brotli step, the C one's import check).
   wasm:
     name: web (wasm module)
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && (needs.changes.outputs.web == 'true' || needs.changes.outputs.e2e == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -955,7 +980,7 @@ jobs:
   # loads it.
   wasm-c:
     name: web (wasm c module)
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && (needs.changes.outputs.web == 'true' || needs.changes.outputs.e2e == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -1384,7 +1409,7 @@ jobs:
   # super.yml regardless. The rehearsal runs as jobs of its own, below.
   db-suite:
     name: db (${{ matrix.suite }})
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.db == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -1455,7 +1480,7 @@ jobs:
   # CATALOG_VERSION boot on a fresh one.
   db-deploy-deps:
     name: db (deploy image deps)
-    needs: changes
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.db_deploy == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
