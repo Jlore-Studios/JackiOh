@@ -122,17 +122,19 @@ macro_rules! put_shared {
     };
 }
 
-/// `{ AI_BUDGET, AI_GATE_BUDGET, SHADOW_BAN_IDS, FIXTURE_BANNED_IDS, AI_DECK, RUN, …engineConfig.ts }`:
-/// every rules, AI and run number a client reads, for practice, the tutorial harness, the "More cards
-/// from the newest set" toggle (`AI_DECK.leanMinShare`, R1370), the screens and their tests.
+/// `{ AI_BUDGET, AI_GATE_BUDGET, SHADOW_BAN_IDS, FIXTURE_BANNED_IDS, FIXTURE_GATED_SETS, AI_DECK, RUN,
+/// …engineConfig.ts }`: every rules, AI and run number a client reads, for practice, the tutorial
+/// harness, the "More cards from the newest set" toggle (`AI_DECK.leanMinShare`, R1370), the screens and
+/// their tests.
 /// `FIXTURE_BANNED_IDS` is the frozen fixture pool (issue #1113), `SHADOW_BAN_IDS` as it stood when the
-/// fixtures were dealt.
+/// fixtures were dealt, and `FIXTURE_GATED_SETS` the sets it never deals from (R5678004).
 pub fn constants() -> Result<String, String> {
     let mut all = Map::new();
     put(&mut all, "AI_BUDGET", &jackioh_ai::AI_BUDGET)?;
     put(&mut all, "AI_GATE_BUDGET", &jackioh_ai::AI_GATE_BUDGET)?;
     put(&mut all, "SHADOW_BAN_IDS", &jackioh_ai::SHADOW_BAN_IDS)?;
     put(&mut all, "FIXTURE_BANNED_IDS", &jackioh_ai::FIXTURE_BANNED_IDS)?;
+    put(&mut all, "FIXTURE_GATED_SETS", &jackioh_ai::fixture_gated_sets())?;
     put(&mut all, "AI_DECK", &jackioh_ai::AI_DECK)?;
     put(&mut all, "RUN", &jackioh_run::run_constants())?;
     put_engine!(
@@ -166,11 +168,12 @@ mod tests {
     use super::*;
 
     /// The AI and run keys, which `engineConfig.ts` does not hold.
-    const BEYOND_ENGINE_CONFIG: [&str; 6] = [
+    const BEYOND_ENGINE_CONFIG: [&str; 7] = [
         "AI_BUDGET",
         "AI_GATE_BUDGET",
         "SHADOW_BAN_IDS",
         "FIXTURE_BANNED_IDS",
+        "FIXTURE_GATED_SETS",
         "AI_DECK",
         "RUN",
     ];
@@ -276,6 +279,10 @@ mod tests {
             (
                 "FIXTURE_BANNED_IDS",
                 serde_json::to_value(jackioh_ai::FIXTURE_BANNED_IDS),
+            ),
+            (
+                "FIXTURE_GATED_SETS",
+                serde_json::to_value(jackioh_ai::fixture_gated_sets()),
             ),
             ("AI_DECK", serde_json::to_value(jackioh_ai::AI_DECK)),
             ("RUN", serde_json::to_value(jackioh_run::run_constants())),
