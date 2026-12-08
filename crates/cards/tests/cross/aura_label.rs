@@ -121,6 +121,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("flashbackWithoutCry", ELSEWHERE),
     // R5482005: FvH #112 Jilliax Deluxe's "X can be 0", read as it is played from a hand.
     ("xCanBeZero", KEYWORD),
+    // R6063102: VS #71 Take 'Em Upstate's "the card you Tributed", kept by its play for its Cry.
+    ("keepsTributed", ELSEWHERE),
 ];
 
 /// Cards whose script sets a standing hook while no line starts "Aura:".
