@@ -7387,15 +7387,8 @@
       "taken_asks": []
     },
     "5902": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47974968887",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-8",
-        "since": "2026-12-08T03:05:24Z",
-        "until": "2026-12-08T03:35:24Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7407,10 +7400,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5902; sed -n 655,720p crates/ai/src/decide.rs; sed -n 50,100p crates/ai/src/config.rs; grep -n 'AI_WRAP_UP_SHARE\\\\|AI_WON_SCORE_SHARE' -r crates/ai -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5902; grep -n 'cfg(test)\\\\|^mod tests\\\\|^ fn \\\\|^ #\\\\[test' crates/ai/src/decide.rs | tail -30; wc -l crates/ai/src/decide.rs; sed -n 28,40p crates/a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5902; sed -n 22,34p crates/ai/README.md; sed -n 1085,1140p crates/ai/src/decide.rs; grep -n 'mod tests' -A12 crates/ai/src/decide.rs | head -30; grep\u2026\n- said: **Plan for #5902: name the finalist reserve cap in `decide`** ## Goal `decide`'s step 6 keeps back from the beam a reserve for the finalists: at most `remaining / 2` nodes. Today the `2` is a bare number at `crates/ai/src/decide.rs:687`. After this change it is a named, documented integer constant,\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-08T02:57:26Z",
       "owner_why": "it plans it",
@@ -7423,9 +7415,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-07T23:56:35Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47974968887",
+      "run_id": "pending:09bcd3e6-1796699289",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T02:57:26Z",
+      "started_at": "2026-12-08T03:08:35Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -8332,9 +8324,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T03:07:56Z",
+    "at": "2026-12-08T03:08:35Z",
     "url": "",
-    "what": "review #5814 on claude-4"
+    "what": "build #5902 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-08T02:52:27Z",
