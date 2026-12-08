@@ -243,12 +243,17 @@ branch) and `jackioh-staging` at staging.jackioh.com (staging, from main, behind
 `docs/deploy-cloudflare.md` is the runbook and `apps/edge/README.md` the Worker's contract. Four
 things in it are not obvious:
 
-- **The site and the server share an origin.** Every path but `/api/*` and `/ws/*` is a static file
-  from `apps/web/dist`, served without running any Worker code (`assets.run_worker_first`). Those two
-  prefixes reach `apps/edge`'s Worker, which hands them to one container running
-  `crates/server/Dockerfile`'s image, so `VITE_SERVER_HTTP_URL` is the site's own origin and the
-  CSP's `connect-src` names only the site, its socket, Supabase and Google's own sign-in button
-  (`https://accounts.google.com/gsi/`, R2983000).
+- **The site and the server share an origin.** Every path but `/api/*`, `/ws/*` and the engine's
+  module (`/assets/*.wasm-*.br`, #3183) is a static file from `apps/web/dist`, served without running
+  any Worker code (`assets.run_worker_first` lists those three routes). The Worker serves the module
+  from the `ASSETS` binding with its stored `Content-Encoding: br`. `/api/*` and `/ws/*` reach
+  `apps/edge`'s Worker, which hands them to one container running `crates/server/Dockerfile`'s image,
+  except the reads `isEdgeCachedRead` names: a shipped patch's `GET /api/catalog/<version>` (R4691002)
+  and the six public statistics reads (R5365000). The Worker answers those from Cloudflare's cache
+  when it holds them, and a request carrying `Authorization` never gets one from it. `/api/catalog`
+  itself is never cached; `apps/edge/README.md` has the rest. So `VITE_SERVER_HTTP_URL` is the site's
+  own origin and the CSP's `connect-src` names only the site, its socket, Supabase and Google's own
+  sign-in button (`https://accounts.google.com/gsi/`, R2983000).
 - **One container, which sleeps.** The server holds every live match in memory (§4.1), so every
   request reaches the same instance (`max_instances: 1`), placed in eastern North America beside
   Supabase. After five minutes (`SLEEP_AFTER`, `apps/edge/src/index.ts`) with no request and no open

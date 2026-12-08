@@ -260,9 +260,14 @@ func TestAutoApprove_ThePromptAsksForEveryPlaceholder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"repo", "count", "decided", "existing", "suggestions"} {
+	for _, name := range []string{"repo", "count", "decided", "existing", "suggestions", "why_chars"} {
 		assertTrue(t, names[name], name)
 	}
+	surveyNames, err := prompts.Placeholders("suggest", config.PromptsDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertTrue(t, surveyNames["salvage"], "salvage")
 	survey, err := prompts.Load("suggest", config.PromptsDir)
 	if err != nil {
 		t.Fatal(err)
@@ -564,4 +569,91 @@ func TestAutoApprove_ASuggestionLeftToAPersonBeforeIsClosed(t *testing.T) {
 	assertIn(t, "#93 Patch: half of it is good: rejected by the judge. Why: The deck half is worth building alone",
 		declined.Lines(h.ctx.Store.Load()))
 	assertEqual(t, len(plan.AutoReject(h.ctx)), 0) // once
+}
+
+// The judge's `why` was cut at 400 code points with no ask to keep it short: 16 of #5483's first 19
+// rejections lost their end, most just before the "but" that said why. Now the prompt asks for
+// `verdicts.WhyAsk` and the harness keeps up to `verdicts.WhyChars`, cutting at a word with "…".
+func TestAutoApprove_TheJudgesReasonIsKeptWholeOrCutVisibly(t *testing.T) {
+	assertEqual(t, verdicts.WhyChars, declined.ReasonChars) // the log keeps all of what the issue shows
+	assertTrue(t, verdicts.WhyAsk < verdicts.WhyChars, verdicts.WhyAsk)
+	concession := "The bug is real at a.rs:1 " + strings.Repeat("and confirmed ", 27)
+	whole := concession + "but the fix undoes a ruling."
+	assertTrue(t, len(whole) > 400 && len(whole) <= verdicts.WhyChars, len(whole))
+	long := strings.Repeat("word ", verdicts.WhyChars)
+	text := `<!-- judgements: [{"n": 1, "verdict": "reject", "why": "` + whole + `", "salvage": "Fix a.rs:1 alone."}, ` +
+		`{"n": 2, "verdict": "approve", "why": "` + long + `", "salvage": "ignored on an approve"}] -->`
+	found := verdicts.Judgements(text, 2)
+	assertEqual(t, found[1].Why, whole)
+	assertEqual(t, found[1].Salvage, "Fix a.rs:1 alone.")
+	assertEqual(t, found[2].Salvage, "")
+	assertTrue(t, strings.HasSuffix(found[2].Why, "word…"), found[2].Why)
+	assertTrue(t, len([]rune(found[2].Why)) <= verdicts.WhyChars, len([]rune(found[2].Why)))
+	assertEqual(t, verdicts.Clip("a  b\nc", 10), "a b c")
+}
+
+// A rejected suggestion's part worth building alone (`salvage`) is said on the issue as it closes and
+// kept in the log, where the next survey is offered it.
+func TestAutoApprove_ARejectKeepsThePartWorthBuildingAlone(t *testing.T) {
+	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll})
+	testsupport.IdleFor(h.ctx)
+	r := autoSurvey(`<!-- judgements: [{"n": 1, "verdict": "reject", "why": "The scan is upkeep for every card.", `+
+		`"salvage": "Declare Joy! as helping its target (c008_joy.rs:12)."}, `+
+		`{"n": 2, "verdict": "reject", "why": "A design call."}] -->`,
+		"Patch: three cards help their target, and a scan", "Patch: a puzzle mode")
+	h.night(r)
+	assertIn(t, "## Parts worth building alone", r.Calls[0].Prompt)
+	byTitle := map[string]*pyjson.Object{}
+	for _, thread := range h.gh.Threads.Values() {
+		byTitle[pyjson.Str(thread.Get("title"))] = thread
+	}
+	scan, mode := byTitle["Patch: three cards help their target, and a scan"], byTitle["Patch: a puzzle mode"]
+	comments := commentsOn(h, scan.Int("number"))
+	assertIn(t, "on the judge's word: The scan is upkeep for every card.", comments)
+	assertIn(t, "**Worth building alone:** Declare Joy! as helping its target (c008_joy.rs:12). A later survey", comments)
+	assertNotIn(t, "Worth building alone", commentsOn(h, mode.Int("number")))
+	state := h.ctx.Store.Load()
+	assertEqual(t, declined.Entry(state, scan.Int("number")).Get("salvage"),
+		"Declare Joy! as helping its target (c008_joy.rs:12).")
+	assertEqual(t, declined.SalvageLines(state), fmt.Sprintf("- #%d Patch: three cards help their target, and a scan: "+
+		"Declare Joy! as helping its target (c008_joy.rs:12).", scan.Int("number")))
+}
+
+// The next survey is offered the part, and the suggestion that takes it up (`salvages`) tells the judge
+// so, says so on the issue and takes it off the list; a number the survey was not offered counts for
+// nothing.
+func TestAutoApprove_ALaterSurveyTakesUpThePartWorthBuildingAlone(t *testing.T) {
+	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll})
+	h.ctx.Store.Update(func(s *pyjson.Object) any {
+		declined.AutoRejected(s, 40, "Patch: three cards and a scan", "rejected by the judge", "The scan is upkeep",
+			"Declare Joy! as helping its target (c008_joy.rs:12).", clock.ISO(h.ctx.Now()))
+		declined.AutoRejected(s, 41, "Patch: a puzzle mode", "rejected by the judge", "A design call", "",
+			clock.ISO(h.ctx.Now()))
+		return nil
+	}, "state")
+	testsupport.IdleFor(h.ctx)
+	items := pyjson.Dumps(pyjson.New("title", "Patch: Joy! helps its target", "body", "## Why\nx", "class", "polish",
+		"salvages", "#40")) + "," + pyjson.Dumps(pyjson.New("title", "Patch: another idea", "body", "## Why\ny",
+		"salvages", 41))
+	r := runner.NewFakeRunner(map[string][]runner.Handler{
+		"suggest": {workReviewer("<!-- suggestions: [" + items + "] -->")},
+		"judge": {workReviewer(`<!-- judgements: [{"n": 1, "verdict": "approve", "why": "Confirmed at c008_joy.rs:12."}, ` +
+			`{"n": 2, "verdict": "reject", "why": "No."}] -->`)}})
+	h.night(r)
+	survey, judge := r.Calls[0].Prompt, r.Calls[1].Prompt
+	assertIn(t, "- #40 Patch: three cards and a scan: Declare Joy! as helping its target (c008_joy.rs:12).", survey)
+	assertNotIn(t, "- #41 Patch: a puzzle mode: ", strings.Split(survey, "## Suggestions that came to nothing")[0])
+	assertIn(t, "Salvages: #40, whose judge named this part worth building alone: Declare Joy!", judge)
+	assertEqual(t, strings.Count(judge, "Salvages: #"), 1)
+	var joy *pyjson.Object
+	for _, thread := range h.gh.Threads.Values() {
+		if pyjson.Str(thread.Get("title")) == "Patch: Joy! helps its target" {
+			joy = thread
+		}
+	}
+	assertIn(t, "Salvages #40: it builds the part a judge named worth building alone", joy.Str("body"))
+	state := h.ctx.Store.Load()
+	assertEqual(t, declined.Entry(state, 40).Get("salvaged_by"), joy.Get("number"))
+	assertEqual(t, declined.SalvageLines(state), "(none)")
+	assertEqual(t, declined.Salvaged(state, 40, 99), false) // once
 }

@@ -25,7 +25,7 @@ module, the `jackioh` tools, and this crate's tests (dev-dependency).
 
 Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AI_SEARCH`,
 `AI_DETERMINIZE`, `AI_MULLIGAN`, `AI_MULLIGAN_CURVE`, `AI_MULLIGAN_TRIBUTE_ALLOWANCE`, `AI_DEATH_PROBE_NODES`, `AI_TURN_HOOK_PROBE_NODES`
-and `AI_ACTIVATION_PROBE_NODES` in `src/config.rs`, and
+and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE` and `AI_FINALIST_RESERVE_DIVISOR` in `src/config.rs`, and
 the deck, gate, sweep and development-run numbers in their modules (`AI_DECK` in `deck.rs`, `AI_GATE` in `gate.rs`,
 `AI_SWEEP` in `sweep.rs`, `AI_DEV_RUN` in `dev_run.rs`), with the Duos gate's `DUOS_GATE_GAMES_SMOKE`,
 `DUOS_GATE_WIN_FLOOR` and `DUOS_GATE_GREEDY_WIN_FLOOR` in `src/config.rs`. The tiers are the engine's (`AI_DIFFICULTY`, `AI_TUTORIAL`
@@ -87,13 +87,17 @@ its hand or on its field shuffles cards into its own deck by its running face's 
 The Trade of a Tradable Last Hurrah stays. It reads only the seat's own hand, field and turn and the public
 board, so every determinization keeps the same plays.
 
-The same pool holds back two more plays (`hold_back` runs the holds in this order, so a play one drops is no
+The same pool holds back three more plays (`hold_back` runs the holds in this order, so a play one drops is no
 other play for the next). Classic+ #18 Gullible Treatler (`AI_HELD_WHILE_DOOMED`, R5691020) is played only
 while its field glow, read as if it stood on the seat's field now (`condition_active`), is off: its own
 script's reading of "control a Field Spell or Trap", either player's on its Radiant face. Its Trade stays.
-Felinors vs Humans #37 Old Grum (`AI_HELD_UNSUPPORTED`, R5691021) is played only while a card of the seat's
-hand gives a Unit Taunt or more stats by its running face's text (`SUPPORT_PHRASES`, `supports_in_hand`) or
-no other card can be played, at any point of the turn.
+Felinors vs Humans #37 Old Grum is Tradable, and the AI would rather Trade it (`AI_TRADED_UNFREED`, R5888008):
+while no card of the seat's hand or field frees it, by vanillaing a Unit or making one attack by its running
+face's text (`FREEING_PHRASES`, `frees_held`), it is dead in hand (its Trade tried first) and its plays are
+dropped while its Trade is legal (`hold_traded_unfreed`). With no Trade left to make, or once freed, it is
+played (`AI_HELD_UNSUPPORTED`, R5691021) only while it is freed, a card of the seat's hand gives a Unit Taunt
+or more stats by its running face's text (`SUPPORT_PHRASES`, `supports_in_hand`) or no other card can be
+played, at any point of the turn.
 
 A question of a sequence (Meditative+ #20 KY's Competition, R1184000) is answered at once, before
 any search, with the option its redacted statement works out to (`ky_competition::worked_answer`),
@@ -603,6 +607,13 @@ leaves the seat's own prompt open), on a slice of `steps × (branching + 1)` nod
 back beside each other world's reserve. It ships at 3 (R4697000), so `decide` keeps up to 126 more of
 `AI_BUDGET`'s 1,200 nodes back from the beam (21 for each of three finalists on two other worlds); at 0 a
 cut replay ends its turn where it stands and a decision is node for node what it was before R4447000.
+
+`decide` splits the nodes left after the lethal solver in two (step 6, `beam_split`). The reserve is what
+the finalists need (each one's replies and its scores on the other determinizations, R4447000's fill
+slice included), capped at `1 / AI_FINALIST_RESERVE_DIVISOR` of the nodes left (`AI_FINALIST_RESERVE_DIVISOR`,
+2, an integer division); the beam's slice is what is left after the reserve. At `AI_BUDGET` the finalists
+need 240 of 1,200 nodes, under the cap, so the cap is idle; it binds on a budget scaled down for a wide
+state (R2575000), where it decides how many nodes the beam gets and how many the replies get.
 
 ## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000)
 
