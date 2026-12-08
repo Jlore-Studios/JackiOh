@@ -2636,7 +2636,7 @@
       "last_findings": [],
       "live": "building",
       "owner": "muse-4",
-      "owner_since": "2026-12-08T20:10:31Z",
+      "owner_since": "2026-12-08T22:41:17Z",
       "owner_why": "its approval shipped `1b1d50a4bcde`, and the last approver owns the merge, so it fixes what CI found",
       "pending_request": false,
       "planned_at": "2026-12-05T03:27:00Z",
