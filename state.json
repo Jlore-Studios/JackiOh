@@ -8134,15 +8134,8 @@
       "taken_asks": []
     },
     "5920": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47999473862",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-6",
-        "since": "2026-12-08T06:16:03Z",
-        "until": "2026-12-08T06:46:03Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -8154,10 +8147,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5920/docs/architecture.md\", \"offset\": 225, \"limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5920/apps/edge/README.md\", \"offset\": 8, \"limit\": 75}\n- Grep: {\"pattern\": \"run_worker_first\", \"path\": \"/home/runner/work/_temp/work/item-5920/apps/edge/wrangler.jsonc\", \"output_mode\": \"content\"}\n- tool error: Path does not exist: /home/runner/work/_temp/work/item-5920/apps/edge/wrangler.jsonc. Note: your current working directory is /home/runner/work/_temp/work/item-5920.\n- Grep: {\"pattern\": \"run_worker_first\", \"path\": \"/home/runner/work/_temp/work/item-5920/wrangler.jsonc\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"R4691002|R5365000\", \"path\": \"/home/runner/work/_temp/work/item-5920/spec/rulings\", \"output_mode\": \"files_with_matches\"}\n- said: **Goal.** Rewrite the first bullet of `docs/architecture.md` \u00a74.2, \"The site and the server share an origin\" (lines 246-251), so it matches `apps/edge/README.md` lines 12-23 and 65-80 and `wrangler.jsonc` line 30. The bullet must do three things: - name all three `run_worker_first` routes: `/api/*`\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-08T06:06:19Z",
       "owner_why": "it plans it",
@@ -8170,9 +8162,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-08T00:00:24Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47999473862",
+      "run_id": "pending:a50f4b78-1796710689",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T06:06:19Z",
+      "started_at": "2026-12-08T06:18:43Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -9689,9 +9681,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T06:07:04Z",
+    "at": "2026-12-08T06:18:43Z",
     "url": "",
-    "what": "plan #5924 on claude-1"
+    "what": "build #5920 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-08T05:59:16Z",
