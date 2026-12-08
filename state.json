@@ -10232,7 +10232,7 @@
         "sha": "7c58aef56cb82e7a979fc15af314d944d3273d7d"
       },
       "died": 0,
-      "difficulty": "medium",
+      "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-08T16:14:27Z",
       "forced": false,
