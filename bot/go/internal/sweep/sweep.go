@@ -90,7 +90,7 @@ func Sweep(ctx *hctx.Context) []string {
 	notes := []string{}
 	parts := []part{
 		{"labels", Labels}, {"comments", comments}, {"reviews", reviews},
-		{"assignments", assignments}, {"early_ci", earlyCI}, {"failed_ci", failedCI}, {"needs_plan", needsPlan}, {"holds", holds},
+		{"assignments", assignments}, {"early_ci", earlyCI}, {"failed_ci", failedCI}, {"main_red", mainRed}, {"needs_plan", needsPlan}, {"holds", holds},
 		{"turns", turns}, {"decisions", decisions}, {"auto_approve", autoApprove}, {"auto_reject", autoReject}, {"green_heads", GreenHeads}, {"person_merges", PersonMerges}, {"trees", Trees},
 		{"deliveries", Deliveries},
 		{"night_run", func(ctx *hctx.Context, since time.Time) []string { return NightRun(ctx, since) }},
@@ -653,6 +653,13 @@ func queueBuild(ctx *hctx.Context, n int, by string, mode *string) string {
 // this, for Squishy too, whose sweep runs in its own process.
 func earlyCI(ctx *hctx.Context, since time.Time) []string {
 	return events.StopRedRuns(ctx)
+}
+
+// mainRed lifts the holds of bot pull requests red only where `main` is red too, once `main` is green
+// on those jobs (#6048, `events.LiftMainHolds`). After `failed_ci`, so a replay never reads a run the
+// lift just started again as still red.
+func mainRed(ctx *hctx.Context, since time.Time) []string {
+	return events.LiftMainHolds(ctx)
 }
 
 func failedCI(ctx *hctx.Context, since time.Time) []string {
