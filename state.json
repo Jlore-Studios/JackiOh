@@ -9386,6 +9386,8 @@
       }
     },
     "5953": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T04:11:24Z",
@@ -9399,8 +9401,13 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5906; head -30 .bot-notes.md; sed -n 1,100p crates/engine/tests/rules/effects_destroy.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5906; sed -n 170,200p crates/engine/tests/rules/effects_destroy.rs; sed -n 380,425p crates/engine/tests/rules/effects_destroy.rs; sed -n 210,222p cra\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5906; python3 - <<'EOF'\\np='crates/engine/tests/rules/effects_destroy.rs'\\ns=open(p).read()\\ns=s.replace('''fn rush_token() -> CardDef {''','''/// A \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5906; python3 - <<'EOF'\\np='crates/engine/tests/rules/effects_destroy.rs'\\ns=open(p).read()\\ni=s.index(\\\" scripts\\\\n}\\\\n\\\", s.index(\\\"fn scripts()\\\")\u2026\n- said: Green on the first run. Next: the mutation check (it's cheap), then fmt, clippy and spec check.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5906; sed -n 1470,1490p crates/engine/src/zones.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5906; cp crates/engine/src/zones.rs /tmp/zones.bak\\nsed -i 's/Zone::Resolving { .. }) => Some(instance.controller),/Zone::Resolving { .. }) => { let \u2026\n- said: The test fails under the mutation and zones.rs is restored. Now the remaining checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5906; cargo fmt --check && echo fmt ok; cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -3\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5906; until [ -n \\\"$(grep -c 'test result' /tmp/claude-1001/-home-runner-work--temp-work-item-5906/e5830294-9e6f-4992-8383-7551674dd934/tasks/bh73lyx\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5906/e5830294-9e6f-4992-8383-7551674dd934/tasks/bh73lyxvt.output | tail -20; pkill -f \\\"until \\\\[\\\" ; true\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a stolen Trap that fires has a test for landing in its controller's graveyard, and consume_trap's comment says so\"} --> A stolen Trap that fires now has a proving test for landing in its controller's graveyard, and `consume_trap`'s doc comment now says \u2026\n- said: That notification is for my own polling loop, which I had already stopped. The loop was only waiting on the check run, and that run finished and I read its output. The report above stands, and nothing else is pending."
       },
       "issue": 5906,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-08T05:39:38Z",
+      "run_id": "pending:2a17066b-1796709853",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -9419,6 +9426,9 @@
         "provider": "claude-7",
         "run": "47984627186"
       },
+      "started_at": "2026-12-08T06:04:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -9548,9 +9558,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T05:52:26Z",
+    "at": "2026-12-08T06:04:45Z",
     "url": "",
-    "what": "review #5954 on claude-1"
+    "what": "review #5953 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-08T05:49:00Z",
