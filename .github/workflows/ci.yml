@@ -420,7 +420,8 @@ jobs:
           SCOPES: ${{ toJSON(needs.changes.outputs) }}
         run: python3 .github/ci/rust_tests.py build "$RUNNER_TEMP/rust-tests.tar.zst"
       # One day: the run's `rust (test …)` jobs read it within the hour, as the WASM module and the
-      # release binaries are read. Already zstd, so the upload stores it as it is.
+      # release binaries are read. Already zstd, so the upload stores it as it is; a re-run of the
+      # build replaces it.
       - if: ${{ steps.build.outputs.built == 'true' }}
         uses: actions/upload-artifact@v4
         with:
@@ -429,6 +430,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
+          overwrite: true
 
   # A build that failed leaves its jobs no artifact, so they fail at the download, under the red build.
   rust-test:
