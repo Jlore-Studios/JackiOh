@@ -44,36 +44,22 @@ fn refusal(check: Result<(), EngineError>) -> Option<String> {
     check.err().map(|error| error.message)
 }
 
-/// Each `damage` event as `(sourceId, targetId, amount, combat)`.
 fn hits(events: &[GameEvent]) -> Vec<(Option<String>, String, i32, bool)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                source_id,
-                target_id,
-                amount,
-                combat,
-                ..
-            } => Some((source_id.clone(), target_id.clone(), *amount, *combat)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Damage { source_id, target_id, amount, combat, .. } => {
+            (source_id.clone(), target_id.clone(), *amount, *combat)
+        },
+    )
 }
 
 fn attack_declared(events: &[GameEvent]) -> Vec<(String, String, bool)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::AttackDeclared {
-                attacker_id,
-                target_id,
-                forced,
-                ..
-            } => Some((attacker_id.clone(), target_id.clone(), *forced)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::AttackDeclared { attacker_id, target_id, forced, .. } => {
+            (attacker_id.clone(), target_id.clone(), *forced)
+        },
+    )
 }
 
 /// `declare_attack`, attacker and target read live.

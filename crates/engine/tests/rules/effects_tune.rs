@@ -30,8 +30,7 @@ struct RunOptions {
 
 /// One effect's events; rng from the state's cursor, kept.
 fn run(state: &mut GameState, effect: Effect, options: RunOptions) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(
@@ -51,8 +50,7 @@ fn run(state: &mut GameState, effect: Effect, options: RunOptions) -> Vec<GameEv
 
 fn once(state: &mut GameState, id: &str, direction: TuneDirection) -> Vec<GameEvent> {
     let card = live(state, id);
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(
@@ -71,20 +69,16 @@ fn once(state: &mut GameState, id: &str, direction: TuneDirection) -> Vec<GameEv
 
 /// A sink at the state's cursor, not written back.
 fn with_sink<R>(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>) -> R) -> R {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     f(&mut sink)
 }
 
 fn changes(events: &[GameEvent]) -> Vec<TuningChange> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Degraded { change, .. } | GameEvent::Upgraded { change, .. } => Some(change.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Degraded { change, .. } | GameEvent::Upgraded { change, .. } => change.clone(),
+    )
 }
 
 fn change_kinds(events: &[GameEvent]) -> Vec<String> {
@@ -376,8 +370,7 @@ mod b3_4_the_menu_row_by_row_r386 {
             card.granted_keywords = vec![Keyword::Rush, Keyword::Pierce];
             card.tuning = tuning(json!({ "addKeywords": [{ "kind": "Rush" }] }));
         }
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let mut ctx = make_context(

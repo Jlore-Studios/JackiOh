@@ -60,8 +60,7 @@ fn started(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState 
 
 /// Apply effects as `controller`'s, then settle.
 fn run_settled(state: &mut GameState, effects: &[Effect], controller: PlayerId) {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         {
@@ -180,8 +179,7 @@ fn r2922000_a_glitch_reset_starts_the_hero_with_it_again() {
     let mut state = started("r2922000-glitch", None, Some(armored(3)));
     state.players[ARMORED].hero.armor = 7;
     {
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         reset_match(&mut sink);
     }

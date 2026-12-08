@@ -9,6 +9,8 @@ pub struct GlossaryRow {
     pub section: &'static str,
     pub row: Option<&'static str>,
     pub aliases: &'static [&'static str],
+    /// R5722000: false for a term that prints bold and has no tooltip or glossary line.
+    pub tip: bool,
 }
 
 /// One of the thirteen powers of #98 Heroic Power (§8 #98, R752).

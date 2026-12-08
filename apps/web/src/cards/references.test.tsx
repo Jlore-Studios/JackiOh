@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import { fillParams, type CardDef } from "@jackioh/shared";
+import { fillParams } from "@jackioh/shared";
 
 import { REF_TOOLTIP_TESTID } from "./CardRef.tsx";
 import { CardFace, faceText } from "./CardFace.tsx";
@@ -21,12 +21,7 @@ import { faceModel, type FaceModel } from "./model.ts";
 import { CardDefsProvider, RefsInteractive } from "./refContext.tsx";
 import { defaultLookOf, isFullBleed } from "./versions.ts";
 import { findRefs } from "../test/faceData.ts";
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`no ${id}`);
-  return found;
-}
+import { def } from "../test/catalog.ts";
 
 function face(id: string, radiant: boolean): FaceModel {
   return faceModel({ defId: id, def: def(id), radiant });

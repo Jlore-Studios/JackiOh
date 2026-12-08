@@ -12,14 +12,14 @@ import { fullBoardView } from "../../../test/fixtures.ts";
 import { asTheirsAll, beatsOf, cuesOfRun, envOf, expectCuesR200, expectGalleryWithinCeiling, expectNoCard, planWithOffsets } from "../../../test/signaturePass.ts";
 import { frac } from "../../build.ts";
 import { FX_INTENSITY_SCALE, SIGNATURE_SPELL_MAX_TRAUMA } from "../../constants.ts";
-import type { FxAnchor, FxCue } from "../../types.ts";
+import type { FxCue } from "../../types.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
 import { stimmyDropFixture } from "./stimmycheck.ts";
+import { tid } from "../../../test/fxPlan.ts";
 
 const STIMMY = "stinkyscape-153";
 const DS = [120, 200, 400, 732, 1400] as const;
 
-const tid = (value: string, at?: { x: number; y: number }): FxAnchor => (at === undefined ? { kind: "testid", testid: value } : { kind: "testid", testid: value, at });
 const kinds = (cues: readonly FxCue[] | undefined): string[] => (cues ?? []).map((cue) => cue.kind);
 const played = (player: PlayerId): GameEvent => ({ type: "cardPlayed", player, instanceId: "stimmy", defId: STIMMY, costPaid: 0 });
 const resolved = (player: PlayerId): GameEvent => ({ type: "cardResolved", player, instanceId: "stimmy", defId: STIMMY, permanent: false, costPaid: 0 });

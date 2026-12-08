@@ -60,10 +60,9 @@ fn offers_attack(state: &GameState, unit: &CardInstance) -> bool {
         .any(|a| matches!(a, ActionBody::Attack { attacker_id, .. } if *attacker_id == unit.id))
 }
 
-/// A sink for one call, its rng starting at the state's cursor, as reduce does.
+/// A sink for one call.
 fn with_sink<T>(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>) -> T) -> T {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events: Vec<GameEvent> = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     f(&mut sink)
 }

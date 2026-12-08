@@ -44,6 +44,7 @@ import { SETTINGS_OPEN_NAV, SETTINGS_PANEL } from "../../support/ux.ts";
 import { CARD_POOL, WORKSHOP } from "../../../apps/web/src/game/deckbuilder/testids.ts";
 import { togetherTestid } from "../../../apps/web/src/together/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { asPending } from "../../support/shell.ts";
 
 /** The practice worker loads the engine, the card scripts and the AI before its first answer. */
 const BOOT_TIMEOUT = 60_000;
@@ -155,27 +156,6 @@ const HISTORY_REPLAYS = {
 /** The measure's own probe: this much narrower than the minimum and taller, its ::before no height and this far past each side. */
 const PROBE_PX = 14;
 const PROBE_TESTID = "tap-probe";
-
-/**
- * A pending account's code and consent screens for `SPARE`. Spec 10 redeems the pending fixture until
- * the server restarts (R144) and may share this shard, so its own read says pending, plus `owes`: the
- * screens draw only from that read (CLAUDE.md rule 7).
- */
-function asPending(owes: Record<string, boolean> = {}): void {
-  cy.intercept("GET", "**/api/auth/me", (req) => {
-    req.continue((res) => {
-      const body = res.body as Record<string, unknown> & { profile: Record<string, unknown> };
-      res.body = {
-        ...body,
-        profile: { ...body.profile, status: "pending" },
-        needsInviteCode: true,
-        currentMatchId: null,
-        currentSeriesId: null,
-        ...owes,
-      };
-    });
-  });
-}
 
 /** A series picking among three decks, the clock running: its tallest screen (`SeriesView`, apps/web/src/net/api.ts); `now` stands for the server's clock (R333). */
 function seriesPicking(now: number): Record<string, unknown> {

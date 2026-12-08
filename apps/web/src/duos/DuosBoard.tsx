@@ -107,21 +107,22 @@ function storeBoth(both: boolean): void {
   else removeStored(DUOS_BOTH_KEY);
 }
 
-/** `Date.now()` as of this render, re-rendered as the next live ping's PING_SHOW_MS runs out, so it goes on time. */
+/**
+ * The time the pings are judged at: read as the board mounts and again as each shown ping's PING_SHOW_MS
+ * runs out, so each goes on time (one already out when it arrives goes at once).
+ */
 function usePingNow(pings: readonly ReceivedPing[]): number {
-  const [tick, setTick] = useState(0);
-  const now = Date.now();
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const current = Date.now();
-    const ends = pings.map((ping) => ping.at + PING_SHOW_MS).filter((end) => end > current);
+    const ends = pings.map((ping) => ping.at + PING_SHOW_MS).filter((end) => end > now);
     if (ends.length === 0) return undefined;
     const timer = window.setTimeout(() => {
-      setTick((count) => count + 1);
-    }, Math.min(...ends) - current);
+      setNow(Date.now());
+    }, Math.max(0, Math.min(...ends) - Date.now()));
     return () => {
       window.clearTimeout(timer);
     };
-  }, [pings, tick]);
+  }, [pings, now]);
   return now;
 }
 
