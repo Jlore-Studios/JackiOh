@@ -365,9 +365,8 @@ pub fn trigger_holder_for(state: &GameState, card: &CardInstance) -> Option<Trig
         Zone::Library { player } => Some(holder_of(state, card, TriggerZone::Library, player)),
         Zone::Graveyard { player } => Some(holder_of(state, card, TriggerZone::Graveyard, player)),
         // R6063205: a disabled artifact registers nothing, a trigger it queued before included.
-        Zone::Artifacts { player } => {
-            (!crate::artifacts::is_disabled(card)).then(|| holder_of(state, card, TriggerZone::Artifacts, player))
-        }
+        Zone::Artifacts { player } => (!crate::artifacts::is_disabled(card))
+            .then(|| holder_of(state, card, TriggerZone::Artifacts, player)),
         // R1839000: a Dormant card registers nothing; it answers its own `awakened` once awake.
         Zone::Field { .. } if crate::slumber::is_slumbering(card) => None,
         Zone::Field { player, row, lane } => {

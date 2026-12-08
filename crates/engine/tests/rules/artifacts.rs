@@ -73,7 +73,10 @@ fn defs() -> Vec<CardDef> {
         artifact_def(60631, "After you play a Spell, summon a Pup."),
         artifact_def(60632, "Whenever a Unit dies, count it: deaths."),
         artifact_def(60633, "At the end of your turn, deal 1 damage to the enemy hero."),
-        artifact_def(60634, "At the start of the game, deal 3 damage to the enemy hero."),
+        artifact_def(
+            60634,
+            "At the start of the game, deal 3 damage to the enemy hero.",
+        ),
         artifact_def(60635, "Activate: Draw a card and take 2 damage."),
         artifact_def(60636, "Your Spells cost (0)."),
         artifact_def(
@@ -82,7 +85,10 @@ fn defs() -> Vec<CardDef> {
         ),
         spell_def(60638, json!({ "cost": SPELL_COST })),
         unit_def(60639, json!({})),
-        spell_def(60640, json!({ "cost": 0, "base": { "keywords": [], "text": "Disable every enemy artifact." } })),
+        spell_def(
+            60640,
+            json!({ "cost": 0, "base": { "keywords": [], "text": "Disable every enemy artifact." } }),
+        ),
         token_def(PUP_NAME, Vec::<Tag>::new()),
     ]
 }
@@ -107,7 +113,8 @@ fn scripts() -> Vec<(&'static str, CardScripts)> {
                     let controller = args.self_.controller;
                     vec![AuraEntry {
                         applies: Box::new(move |unit: &CardInstance| {
-                            matches!(unit.zone, Zone::Field { row: Row::Units, .. }) && unit.controller == controller
+                            matches!(unit.zone, Zone::Field { row: Row::Units, .. })
+                                && unit.controller == controller
                         }),
                         mod_: json_as(json!({ "attack": AURA_ATTACK })),
                     }]
@@ -136,13 +143,17 @@ fn scripts() -> Vec<(&'static str, CardScripts)> {
         (
             TALLY,
             both(Script {
-                triggers: vec![TriggerDef::new("tally", &[GameEventType::Destroyed], |ctx, _event| {
-                    let seen = ctx.live_self().map_or(0, deaths);
-                    vec![remember(RememberArgs {
-                        key: TALLY_KEY.to_string(),
-                        value: json!(seen + 1),
-                    })]
-                })],
+                triggers: vec![TriggerDef::new(
+                    "tally",
+                    &[GameEventType::Destroyed],
+                    |ctx, _event| {
+                        let seen = ctx.live_self().map_or(0, deaths);
+                        vec![remember(RememberArgs {
+                            key: TALLY_KEY.to_string(),
+                            value: json!(seen + 1),
+                        })]
+                    },
+                )],
                 preview: Some(condition_hook(|c| {
                     vec![PreviewValue {
                         label: TALLY_LABEL.to_string(),
@@ -220,7 +231,9 @@ fn scripts() -> Vec<(&'static str, CardScripts)> {
         (
             SNUFF,
             both(Script {
-                cry: Some(hook(|_ctx| vec![disable_artifacts(DisableArtifactsArgs::default())])),
+                cry: Some(hook(|_ctx| {
+                    vec![disable_artifacts(DisableArtifactsArgs::default())]
+                })),
                 ..Script::default()
             }),
         ),
@@ -342,7 +355,10 @@ mod r6063200_the_artifact_type {
             decks: (deck, vanilla_deck(DECK_SIZE, 21)),
             ..CreateGameOptions::default()
         });
-        assert!(refusal.contains("is an Artifact and cannot be in a deck"), "{refusal}");
+        assert!(
+            refusal.contains("is an Artifact and cannot be in a deck"),
+            "{refusal}"
+        );
     }
 
     #[test]
@@ -351,7 +367,10 @@ mod r6063200_the_artifact_type {
         let every = jackioh_engine::catalog::query(&Default::default());
         assert!(every.iter().all(|def| def.type_ != CardType::Artifact));
         let named = jackioh_engine::catalog::query(&json_as(json!({ "type": "Artifact", "set": "Core" })));
-        assert!(named.iter().any(|def| def.id == AURA), "a pool naming the type holds it");
+        assert!(
+            named.iter().any(|def| def.id == AURA),
+            "a pool naming the type holds it"
+        );
         let by_id = jackioh_engine::catalog::query(&json_as(json!({ "defId": TAP })));
         assert_eq!(by_id.len(), 1, "a pool naming its id holds it");
     }
@@ -385,7 +404,12 @@ mod r6063202_setup_lays_the_artifacts {
             &mut log,
         )
         .state;
-        let state = act_logged(&state, input(json!({ "type": "endTurn", "playerId": P1 })), &mut log).state;
+        let state = act_logged(
+            &state,
+            input(json!({ "type": "endTurn", "playerId": P1 })),
+            &mut log,
+        )
+        .state;
         let folded = jackioh_engine::replay::fold(&jackioh_engine::replay::ReplayInput {
             seed: options.seed.clone(),
             decks: options.decks.clone(),
@@ -472,10 +496,7 @@ mod r6063203_hooks_answer_from_the_zone {
     #[test]
     fn r6063203_a_death_watching_artifact_keeps_its_count_all_game() {
         let mut s = board("r6063203-tally", json!([TALLY]), json!([]));
-        apply_now(
-            s.state_mut(),
-            destroy_all(json_as(json!({ "side": "any" }))),
-        );
+        apply_now(s.state_mut(), destroy_all(json_as(json!({ "side": "any" }))));
         let tally = artifact_of(s.state(), P1, TALLY);
         assert_eq!(deaths(&tally), 2, "both Grunts died");
         // Two turns later the count stands, and the view shows it (R280).
@@ -509,7 +530,10 @@ mod r6063204_start_of_game {
         let mut log = Vec::new();
         let options = options("r6063204-order", &[(DAWN, false)], &[(DAWN, false)]);
         let created = begin_game(&create_game(&options)).state;
-        let order = [artifact_of(&created, P1, DAWN).id, artifact_of(&created, P2, DAWN).id];
+        let order = [
+            artifact_of(&created, P1, DAWN).id,
+            artifact_of(&created, P2, DAWN).id,
+        ];
         let mut state = created;
         let mut events: Vec<GameEvent> = Vec::new();
         for player in [P1, P2] {
@@ -544,7 +568,11 @@ mod r6063205_disabled {
     fn r6063205_honest_work_asks_the_other_seat_and_disables_its_pick() {
         let mut log = Vec::new();
         let state = begun(
-            &options("r6063205-honest", &[(AURA, false), (TAP, false)], &[(HONEST, false)]),
+            &options(
+                "r6063205-honest",
+                &[(AURA, false), (TAP, false)],
+                &[(HONEST, false)],
+            ),
             &mut log,
         );
         let pending = state.pending.clone().expect("Honest Work's Discover is open");
@@ -614,7 +642,11 @@ mod r6063206_activate {
         assert_eq!(s.state().players.p1.hero.health, health - TAP_DAMAGE);
         // p2 neither activates it nor sees its Activates.
         assert!(why_cannot_activate_ability(s.state(), P2, &tap, None).is_err());
-        assert!(s.view(P2).opponent.artifacts.expect("shown")[0].activations.is_none());
+        assert!(
+            s.view(P2).opponent.artifacts.expect("shown")[0]
+                .activations
+                .is_none()
+        );
     }
 
     #[test]
@@ -635,7 +667,11 @@ mod r6063207_the_view {
 
     #[test]
     fn r6063207_both_seats_see_both_seats_artifacts_face_up() {
-        let s = board("r6063207-view", json!([{ "def": AURA, "radiant": true }]), json!([DUSK]));
+        let s = board(
+            "r6063207-view",
+            json!([{ "def": AURA, "radiant": true }]),
+            json!([DUSK]),
+        );
         for viewer in [P1, P2] {
             let view = s.view(viewer);
             let (p1, p2) = if viewer == P1 {
@@ -707,7 +743,10 @@ mod r6063208_untouchable {
             .iter()
             .map(|card| card.id.clone())
             .collect();
-        assert!(enemy.iter().all(|id| !artifacts.contains(id)), "p2's enemy permanents");
+        assert!(
+            enemy.iter().all(|id| !artifacts.contains(id)),
+            "p2's enemy permanents"
+        );
     }
 }
 

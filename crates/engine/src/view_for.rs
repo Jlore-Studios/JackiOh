@@ -1608,7 +1608,11 @@ fn side_view(
 
 /// R6063207: `player`'s artifacts as `viewer` sees them, face up, each with its Radiant flag, counters,
 /// disabled flag, preview and (its seat's) Activates; `None` with none.
-fn artifact_views(state: &GameState, player: PlayerId, viewer: PlayerId) -> Option<Vec<crate::wire::ArtifactView>> {
+fn artifact_views(
+    state: &GameState,
+    player: PlayerId,
+    viewer: PlayerId,
+) -> Option<Vec<crate::wire::ArtifactView>> {
     let artifacts = crate::artifacts::artifacts_of(state, player);
     if artifacts.is_empty() {
         return None;

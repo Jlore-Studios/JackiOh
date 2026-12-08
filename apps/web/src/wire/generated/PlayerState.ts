@@ -211,4 +211,9 @@ tipsy?: WoozyCounter,
  * R3560000: the once-a-game firsts this player has used, by key (S+ #120, #121); absent until the first,
  * so a game without one hashes as before.
  */
-onceAGame?: Array<string>, };
+onceAGame?: Array<string>, 
+/**
+ * R6063201: this seat's artifact zone (§3), its Artifacts in the order setup laid them, public and there
+ * for the whole game; absent with none, so every other game hashes as before.
+ */
+artifacts?: Array<CardInstance>, };

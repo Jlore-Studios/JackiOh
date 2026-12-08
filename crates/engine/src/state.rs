@@ -3255,7 +3255,11 @@ fn lay_artifacts(state: &mut GameState, options: &CreateGameOptions) {
 pub fn artifact_seeds_of(state: &GameState) -> Option<PerPlayerOpt<Vec<ArtifactSeed>>> {
     let mut seeds: PerPlayerOpt<Vec<ArtifactSeed>> = PerPlayerOpt::default();
     for player in PLAYER_IDS {
-        if let Some(list) = state.players[player].artifacts.as_ref().filter(|list| !list.is_empty()) {
+        if let Some(list) = state.players[player]
+            .artifacts
+            .as_ref()
+            .filter(|list| !list.is_empty())
+        {
             *seeds.slot(player) = Some(
                 list.iter()
                     .map(|card| ArtifactSeed {
