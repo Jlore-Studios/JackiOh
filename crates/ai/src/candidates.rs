@@ -1084,8 +1084,8 @@ fn hold_doomed(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec
 
 /// R5691021: `legal` less the plays of the cards the AI holds back while they would stand alone
 /// (`AI_HELD_UNSUPPORTED`, Felinors vs Humans #37 Old Grum), unless a card of `seat`'s hand would give a Unit
-/// Taunt or more stats (`supports_in_hand`) or `legal` plays no other card, so there is nothing else to spend
-/// the mana on. That holds at any point of the turn, so once the other plays are made the card may take what
+/// Taunt or more stats (`supports_in_hand`), a card of its hand or field frees it (`frees_held`, R5888008) or
+/// `legal` plays no other card, so there is nothing else to spend the mana on. That holds at any point of the turn, so once the other plays are made the card may take what
 /// mana is left. It reads the seat's own hand and its legal actions, so every world a determinization
 /// samples keeps or drops the same plays (R185). Every other action stays.
 fn hold_unsupported(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
