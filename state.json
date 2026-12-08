@@ -6008,11 +6008,11 @@
       "audit_tier": "",
       "died": 0,
       "difficulty_by": {
-        "at": "2026-12-08T04:16:29Z",
+        "at": "2026-12-08T05:37:38Z",
         "difficulty": "hard",
-        "provider": "step-up",
-        "tier": "",
-        "why": "failed 3 times at difficulty:medium"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Stepped up to hard after three CI strikes, and it may not be rated lower. No line of the rule holds by itself: it changes tests in one crate, comments and a README, and gives a person CI lines."
       },
       "failures": 0,
       "forced": false,
