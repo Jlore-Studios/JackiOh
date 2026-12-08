@@ -11442,15 +11442,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6124": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48153137440",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-8",
-        "since": "2026-12-08T20:55:32Z",
-        "until": "2026-12-08T21:25:32Z"
-      },
       "difficulty_by": {
         "at": "2026-12-08T20:55:22Z",
         "difficulty": "medium",
@@ -11469,10 +11462,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Bash: {\"command\": \"cd apps/web/src && cat game/deckbuilder/useCardWinRates.ts; wc -l game/deckbuilder/CardBrowser.tsx game/deckbuilder/PoolGrid.tsx stats/CardStatsBlock.tsx; grep -rn \\\"useCardWinRates\\\\|Po\u2026\n- Bash: {\"command\": \"cat game/deckbuilder/CardBrowser.tsx; sed -n 1,130p game/deckbuilder/PoolGrid.tsx\"}\n- Bash: {\"command\": \"cat stats/CardStatsBlock.tsx | sed -n 1,231p\"}\n- Bash: {\"command\": \"cd game/deckbuilder; sed -n 130,445p PoolGrid.tsx; grep -n \\\"adjustedText\\\" -B3 -A12 ../../stats/TierChip.tsx | head -60; grep -n \\\"CardWinRateInfo\\\" -B3 -A8 filters.ts | head -60; sed -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124/apps/web/src; ls game/deckbuilder | head -80; grep -n \\\"db-held\\\\|db-new\\\" -r --include=*.css . | head -20; sed -n 335,360p game/deckbuilder/tes\u2026\n- Bash: {\"command\": \"cd game/deckbuilder; sed -n 440,560p deckbuilder.css; grep -n \\\"WINRATE\\\\|winRate\\\" browse.test.tsx | head -40; grep -n \\\"winRates\\\\|CardBrowser\\\" -B2 -A4 DeckEditor.tsx | sed -n 1,80p; \u2026\n- Bash: {\"command\": \"cd game/deckbuilder; sed -n 685,770p browse.test.tsx; sed -n 836,890p browse.test.tsx; grep -n \\\"winRate\\\\|stats\\\" ../../routes/almanac.test.tsx | head -20; grep -rn \\\"R377\\\" ../../../..\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124; cat spec/rulings/R0377.md | head -40; ls spec/rulings | grep -E \\\"R(6124|5449)\\\" ; cat spec/pending/5663.md | head -20; sed -n 1,60p apps/web/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124; cat spec/rulings/R5449000.md | head -12; grep -n \\\"Math.round(.*100)\\\" -r apps/web/src/stats/*.ts* | head; sed -n 1,16p apps/web/src/stats/Tier\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124; tail -c 900 spec/rulings/R0377.md; grep -n \\\"Adding a ruling\\\" -A30 spec/README.md | head -60; grep -n \\\"R5449000\\\" spec/rulings/R0377.md | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124; grep -rn \\\"Win %\\\\|cost order\\\" spec/09* spec/rulings/R0377.md 2>/dev/null | cut -c1-300 | head; ls spec | head -30; ls spec/09* | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124; grep -rln \\\"win-rate sort\\\\|Win percent\\\\|R377\\\\b\\\" spec/09-architecture spec/09-architecture.md spec/02-core-systems.md | head; grep -rn \\\"win\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124; grep -n \\\"R377\\\" spec/09-architecture/9.11-card-statistics.md | cut -c1-400 | head -8; grep -n \\\"R5449000\\\" -r spec/09-architecture | cut -c1-2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124; echo \\\"Plan drafted in final message: badge in PoolGrid via winRates prop from CardBrowser; ruling R6124000; tests browse.test.tsx + almanac.te\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change in apps/web (one badge, PoolGrid and CardBrowser props, a CSS rule, tests); no engine, AI, migration or cross-crate contract, well under 40 files.\"} --> ## Goal While the pool's sort key is Win percent and the rates have loaded, every ca\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-08T20:23:04Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -11485,9 +11477,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-08T20:15:26Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48153137440",
+      "run_id": "pending:feb37e79-1796763369",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T20:23:04Z",
+      "started_at": "2026-12-08T20:56:49Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -11602,9 +11594,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T20:33:39Z",
+    "at": "2026-12-08T20:56:49Z",
     "url": "",
-    "what": "plan #6127 on claude-4"
+    "what": "build #6124 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-08T20:42:56Z",
