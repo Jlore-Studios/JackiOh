@@ -11227,7 +11227,7 @@
       "planned_tier": "strong",
       "provider": "claude-6",
       "round_tier": "",
-      "run_id": "pending:f0b186c8-1796760992",
+      "run_id": "48151984605",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-08T20:17:05Z",
       "stop_requested": false,
