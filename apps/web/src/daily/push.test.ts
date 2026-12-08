@@ -126,7 +126,7 @@ describe("#3727 this device's push subscription", () => {
     const server = serve();
     await enablePush(VAPID);
     const held = browser.held;
-    forgetPushOnSignOut("tok-leaving");
+    forgetPushOnSignOut()("tok-leaving");
 
     expect(window.localStorage.getItem(DAILY_PUSH_ENDPOINT_KEY)).toBeNull();
     await vi.waitFor(() => {

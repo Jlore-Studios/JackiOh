@@ -793,14 +793,26 @@ export function sessionNearExpiry(session: Session, now: number): boolean {
   return expiresAt - now <= AUTH_SESSION_REFRESH_MARGIN_SECONDS * 1000;
 }
 
-/** R194: renew an expired token once before retrying its best-effort revocation. */
-export async function revokeSignedOutSession(session: Session): Promise<void> {
+/**
+ * R194: renew an expired token once before retrying its best-effort revocation. `beforeRevoke` gets the
+ * token about to be revoked, renewed first when it was near expiry, once, whatever happens.
+ */
+export async function revokeSignedOutSession(
+  session: Session,
+  beforeRevoke: (accessToken: string) => void = () => undefined,
+): Promise<void> {
+  let accessToken = session.accessToken;
+  let told = false;
+  const tell = (): void => {
+    if (told) return;
+    told = true;
+    beforeRevoke(accessToken);
+  };
   try {
     const config = authConfig();
     if (config === null || session.accessToken.length === 0) return;
     const refreshToken =
       typeof session.refreshToken === "string" && session.refreshToken.length > 0 ? session.refreshToken : null;
-    let accessToken = session.accessToken;
     let renewed = false;
     const renew = async (): Promise<boolean> => {
       if (refreshToken === null || renewed) return false;
@@ -814,10 +826,13 @@ export async function revokeSignedOutSession(session: Session): Promise<void> {
     };
 
     if (sessionNearExpiry(session, Date.now())) await renew();
+    tell();
     const status = await logout(config, accessToken);
     if ((status === 401 || status === 403) && (await renew())) await logout(config, accessToken);
   } catch {
     // Nothing to do: the device's copy is already gone (see `revokeSession`).
+  } finally {
+    tell();
   }
 }
 

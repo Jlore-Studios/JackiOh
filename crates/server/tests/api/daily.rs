@@ -30,7 +30,7 @@ use jackioh_server::api::retention::purge_expired;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
     DAILY_EMAIL_MIN_GAP_HOURS, DAILY_MAX_ACTIVE_GAMES, DAILY_PLAYER_EMAILS_PER_DAY, DAILY_REMINDER_HOURS,
-    MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_HOUR, NOTIFICATIONS_KEEP_DAYS,
+    MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_HOUR, NOTIFICATIONS_KEEP_DAYS, PUSH_MAX_DEVICES,
 };
 use jackioh_server::daily::notify::{push_payload, sweep};
 use jackioh_server::db::store::{DailyNotifyRow, MatchStatus, ProfileStatus, PushSubRow};
@@ -2325,6 +2325,32 @@ async fn a_push_endpoint_not_at_a_browsers_push_service_is_refused() {
     .await;
     assert_eq!(status, 204, "{body}");
     assert_eq!(push_endpoints(&app, &ada).await, vec![browser.to_string()]);
+}
+
+/// §9.13 (PU12): a subscription added past `PUSH_MAX_DEVICES` replaces the account's oldest, at the POST.
+#[tokio::test]
+async fn a_subscription_added_past_push_max_devices_replaces_the_oldest_at_once() {
+    let app = app_with(None, TestAppOptions::default()).await;
+    let ada = person(&app, 1, "Ada").await;
+    let (p256dh, auth) = browser_keys();
+    let keys = json!({ "p256dh": p256dh, "auth": auth });
+    let endpoints: Vec<String> = (0..=PUSH_MAX_DEVICES)
+        .map(|device| format!("https://fcm.googleapis.com/fcm/send/device-{device}"))
+        .collect();
+    for (device, endpoint) in endpoints.iter().enumerate() {
+        app.daily
+            .set_offset(i64::try_from(device).expect("a few devices") * 1000);
+        let (status, body) = api(
+            &app,
+            "POST",
+            "/api/daily/push",
+            &ada.token,
+            json!({ "endpoint": endpoint, "keys": keys }),
+        )
+        .await;
+        assert_eq!(status, 204, "{body}");
+    }
+    assert_eq!(push_endpoints(&app, &ada).await, endpoints[1..].to_vec());
 }
 
 /// §9.8: a push follows no redirect, so a push service's answer cannot send it on anywhere else.

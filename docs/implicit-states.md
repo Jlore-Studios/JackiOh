@@ -1403,7 +1403,7 @@ Not checked: two tabs each running a sync and sending the same lesson (the serve
 **Files:** `apps/web/src/daily/push.ts` (`enablePush`, `disablePush`, `pushOnHere`, `forgetPushOnSignOut`),
 `apps/web/src/daily/NotificationSettings.tsx` (`pushOn`, `togglePush`), `apps/web/src/auth/signOut.ts`,
 `apps/web/src/net/daily.ts` (`addPushSubscription`, `deletePushSubscription`, `deletePushSubscriptionAs`),
-`crates/server/src/daily/notify.rs` (the push, its deletions and the prune past `PUSH_MAX_DEVICES`), and the
+`crates/server/src/daily/notify.rs` (the push, its deletions, and `add_push`'s prune past `PUSH_MAX_DEVICES`), and the
 `push_subs_*` functions of `crates/server/src/db/fake.rs` and `pg.rs`.
 
 **Fields:** the browser's subscription (none, or one with its endpoint); the endpoint this browser sent the server
@@ -1412,10 +1412,10 @@ keyed by endpoint alone, and a POST moves one to the account that sent it); the 
 settings screen's `pushOn` (read once on mount).
 
 **What moves it:** the toggle on (permission, subscribe or reuse, POST, endpoint kept) or off (DELETE, endpoint
-forgotten, unsubscribe); Sign out (`forgetPushOnSignOut`: DELETE with the session's token and keepalive, endpoint
-forgotten, unsubscribe); a session the gate clears without Sign out (R194); the browser dropping its subscription; a push
-the service answers 404, 410 or 403 (the row deleted, §9.13); a push to an account past `PUSH_MAX_DEVICES` (the oldest
-pruned); the server's VAPID pair changed; another account signing in; a second tab. Its rows are PU1 to PU16 (PU for
+forgotten, unsubscribe); Sign out (`forgetPushOnSignOut`: endpoint forgotten, unsubscribe, and the DELETE with keepalive
+and the token `revokeSignedOutSession` is about to revoke, renewed first when expired); a session the gate clears without Sign out (R194); the browser dropping its subscription; a push
+the service answers 404, 410 or 403 (the row deleted, §9.13); a POST that takes an account past `PUSH_MAX_DEVICES` (its
+oldest pruned in the same transaction); the server's VAPID pair changed; another account signing in; a second tab. Its rows are PU1 to PU16 (PU for
 push).
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
@@ -1428,10 +1428,10 @@ push).
 | PU6 | the toggle off, its DELETE failing | Reachable: offline | Stays on, so a retry can turn it off (#3727) | › "#3727 a failed delete leaves push on" (new) |
 | PU7 | Sign out with a live session | Reachable | The device's own subscription deleted first, with the session's token and keepalive (§9.13: "signing out deletes the device's own first") | › "#3727 signing out deletes this device's subscription with keepalive and the session's token" (new) |
 | PU8 | an endpoint kept, the browser's subscription gone | Reachable: the browser drops it | Reads off | › "#3727 a subscription the browser dropped reads off" (new) |
-| PU9 | Sign out of an expired session | Reachable: Sign out after the access token expired | §9.13: the device's own deleted first | **Mismatch named, not fixed**: the DELETE carries the stale token and is refused 401; the browser still unsubscribes, so the row stays until the next push's 410. A fix renews first (R194) in `net/auth.ts`'s `revokeSignedOutSession` |
+| PU9 | Sign out of an expired session | Reachable: Sign out after the access token expired | §9.13: the device's own deleted first | `apps/web/src/net/auth-flows.test.ts` › "R194 #3727 an expired session's sign-out deletes this device's push subscription with the renewed token, before the revoke" (new; **fixed**: the DELETE carried the stale token and was refused 401, so the row outlived the sign-out until the next push's 410; it now waits for R194's renewal in `revokeSignedOutSession`) |
 | PU10 | subscribed, its endpoint kept, another account signed in | Reachable: a session the gate clears without Sign out (a refused renewal), then another account | **Unspecified**: the toggle reads on for the new account while the first account's pushes reach this device | Not reached by a test |
 | PU11 | a POST of an endpoint another account holds | Reachable: PU10, then the toggle off and on | The row moves to the sender (`push_subs_add`'s `on conflict (endpoint)`), one account per device | Not reached by a test here |
-| PU12 | an account past `PUSH_MAX_DEVICES` | Reachable: eleven devices | The oldest pruned at the next push (`notify.rs`) | Not reached by a test here |
+| PU12 | an account past `PUSH_MAX_DEVICES` | Reachable: one account turning push on from `PUSH_MAX_DEVICES` + 1 devices | The new one replaces the oldest, at the POST (`config.rs`: "a new one past it replaces the oldest"; `add_push`) | `crates/server/tests/api/daily.rs::a_subscription_added_past_push_max_devices_replaces_the_oldest_at_once` (new) |
 | PU13 | a push answered 404, 410 or 403 | Reachable | The row deleted at once, not retried (§9.13) | Not reached by a test here |
 | PU14 | subscribed, its endpoint kept, no row: the VAPID pair changed, or the row pruned | Reachable: PU12 or PU13 | `crates/server/README.md`: "each device turns push on again" | **Mismatch named, not fixed**: the toggle reads on, so nothing asks the player to; turning it off and on again works |
 | PU15 | two tabs, one toggles | Reachable | **Unspecified**: the other tab's `pushOn` is read once and goes stale | Not reached by a test |
@@ -1676,14 +1676,14 @@ Each reads an older record; nothing is removed.
   13 by its tests (#5750 removed those T8 and T21 cited); 7, 22 and 23 print nothing. Each state's **Checked at** names
   the commits and what they move.
 - **#5962's fixes,** each with a test that failed before it: TS12 (the tutorial's sync sent a PUT with an empty token
-  once signed out: R321, R294, as M15 was) and TS16 (another tab's write of the tutorial's progress replaced this tab's,
-  losing a won lesson: R294); and IK13's doc (`sweep_expired` keeps a key written exactly the TTL ago, as both stores
-  do), held by the contract test's edge row. If any reads as a decision instead, it needs a ruling in a pull request of
-  its own.
-- **#5962's mismatches named, not fixed:** PU9 (Sign out of an expired session sends its push DELETE with the stale
-  token, so the row outlives the sign-out §9.13 says deletes it first); PU14 (after a VAPID change or a prune the toggle
-  reads on, where the server README has each device turn push on again); IK19 (a replayed spend's answer folds a stale
-  balance in as the wallet now: how a replay is folded needs a ruling).
+  once signed out: R321, R294, as M15 was), TS16 (another tab's write of the tutorial's progress replaced this tab's,
+  losing a won lesson: R294) and PU9 (Sign out of an expired session sent its push DELETE with the stale token, so the
+  row outlived the sign-out §9.13 says deletes it first; it now waits for R194's renewal); and IK13's doc
+  (`sweep_expired` keeps a key written exactly the TTL ago, as both stores do), held by the contract test's edge row.
+  If any reads as a decision instead, it needs a ruling in a pull request of its own.
+- **#5962's mismatches named, not fixed:** PU14 (after a VAPID change or a prune the toggle reads on, where the server
+  README has each device turn push on again); IK19 (a replayed spend's answer folds a stale balance in as the wallet
+  now: how a replay is folded needs a ruling).
 - **#5962's unspecified:** TS8, TS10 (R320 and R321 on a device whose clock runs ahead) and TS17; PU10 (another account
   on this device reads push as on) and PU15; IK11 (a key past its TTL replays until the hourly sweep), IK14 (a
   `CODE_PEPPER` change turns a true retry into a 422), IK15 and a reload mid-retry (a new key); G28 (a refused Trade lifts
