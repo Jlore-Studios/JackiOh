@@ -30634,7 +30634,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5925": {
+        "at": "2026-12-08T00:06:44Z",
+        "why": "The single-shot read at NotificationSettings.tsx:32-51 leaves only an alert and no toggles on failure (:87-92) with no retry, and no open issue or PR adds one, so the idempotent GET plus Try again button is a small player-facing fix."
+      }
+    },
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
