@@ -24,6 +24,7 @@ import {
   themeFor,
   type ArtThemeId,
 } from "./themes.ts";
+import { def } from "../../test/catalog.ts";
 
 const DEFS: readonly CardDef[] = Object.values(CATALOG);
 const SVG_PREFIX = "data:image/svg+xml,";
@@ -35,12 +36,6 @@ const SHOWN = { left: 10, right: 90, top: 22, bottom: 78, figureBottom: 84 } as 
 
 /** The themes whose cards have no emblem of their own, so a motif becomes the emblem. */
 const PLAIN_THEMES: readonly ArtThemeId[] = ["unit", "spell", "field-spell", "trap", "field-trap", "token"];
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
 
 /** One face's picture as CardFace draws it, from the face's own type (B2.7) and the card's own composition (R3338001). */
 function faceSpec(card: CardDef, radiant: boolean): ArtSpec {

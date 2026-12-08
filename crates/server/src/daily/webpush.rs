@@ -7,6 +7,8 @@
 //! The keys are the server's VAPID pair, raw base64url as the browser's `applicationServerKey` wants
 //! them: the private key the P-256 scalar (32 bytes), the public key the uncompressed point (65). With
 //! either unset the server sends no push (`env.rs`).
+//! Its P-256 is fixed by RFC 8291 and RFC 8292, so it is never migrated; a push carries nothing secret
+//! instead (R5725000).
 
 use std::time::Duration;
 

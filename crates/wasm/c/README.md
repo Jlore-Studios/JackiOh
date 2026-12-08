@@ -151,6 +151,7 @@ argument and answer is `crates/wasm/README.md`'s, the same as the browser module
 | `run_check_setup(setup, unlocks, content)`, `run_create(setup, unlocks, content)` | strings | whether the setup may start a run, a run started |
 | `run_reduce(state, content, action)`, `run_fold(file, content)` | strings | a run after one action, a run file folded |
 | `run_fight_setup(state, content)`, `run_fight_report(game, human)` | strings | the fight being played, the `FightOver` it sends |
+| `run_slot_fill(starter, level, content)` | strings | each slot's count of the deck's cards (R5737000) |
 | `run_score(state, content)`, `run_embers(score)`, `run_max_hp(state, content)`, `run_shop_prices(state, content)`, `run_level_cost(level)` | strings | the score, the Embers it pays, the max HP, a shop's prices, a level's cost |
 | `run_seed(source)`, `run_daily_seed(date, n)` | strings | a seed, the daily run's seed |
 | `assault_day_seed(date)` | string | `"2026-11-23"` -> `"assault-2026-11-23"`, or refused |

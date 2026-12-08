@@ -17,10 +17,10 @@ import { listedFace } from "../game/faces.ts";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
 import { must } from "../test/stubServer.ts";
-import { HOVER_DELAY_MS } from "./inspect/constants.ts";
 import { copyingWords } from "./inspect/StateNotes.tsx";
 import { closeInspect } from "./inspect/store.ts";
-import { INSPECT_HOVER, INSPECT_PRINTED, INSPECT_SHEET, INSPECT_STATES } from "./inspect/testids.ts";
+import { INSPECT_PRINTED, INSPECT_SHEET, INSPECT_STATES } from "./inspect/testids.ts";
+import { hover } from "../test/ui.ts";
 
 afterEach(() => {
   act(() => {
@@ -53,14 +53,6 @@ function face(root: HTMLElement): HTMLElement {
 
 function rulesText(root: HTMLElement): string {
   return must(root.querySelector(".cf-text-base"), "the rules box").textContent ?? "";
-}
-
-function hover(element: HTMLElement): HTMLElement {
-  fireEvent.pointerEnter(element, { pointerType: "mouse" });
-  act(() => {
-    vi.advanceTimersByTime(HOVER_DELAY_MS * 2);
-  });
-  return screen.getByTestId(INSPECT_HOVER);
 }
 
 /** The I key on `element` opens its inspect sheet (a touch hold shows the preview, R2617000), and the sheet. */

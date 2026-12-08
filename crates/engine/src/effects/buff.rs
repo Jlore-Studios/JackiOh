@@ -333,7 +333,8 @@ pub struct GrantAbilityArgs {
 
 /// ME-GRANT (MD-D13): grant a field card a Death ability, data on the instance, the hook registered by the
 /// granter's `Script.grants`, run after its own Death. R5237006: `on: EndOfTurn` makes it End of turn (FvH
-/// #79).
+/// #79). R5653000: another card's grant passes an Immutable card by, as a granted keyword does; its own
+/// lands (R23).
 pub fn grant_ability(args: GrantAbilityArgs) -> Effect {
     Effect::new("grantAbility", move |ctx| {
         // R174: by id at its stay, else the first chosen (as `setRadiant`).
@@ -346,6 +347,10 @@ pub fn grant_ability(args: GrantAbilityArgs) -> Effect {
             return;
         };
         if card.zone.z() != ZoneName::Field {
+            return;
+        }
+        // R5653000: Immutable refuses another card's grant.
+        if crate::restrictions::immutable_keeps_off(ctx, &card) {
             return;
         }
         let Some(live) = find_instance_mut(ctx.state, &card.id) else {

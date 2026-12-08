@@ -103,7 +103,6 @@ fn backrow(player: PlayerId, lane: i32) -> ZoneSlot {
     slot(player, Row::Backrow, lane)
 }
 
-/// `UNIT` in each of `player`'s `lanes`.
 fn fill(state: &mut GameState, player: PlayerId, lanes: &[i32]) {
     for lane in lanes {
         put(state, UNIT, units(player, *lane), json!({}));

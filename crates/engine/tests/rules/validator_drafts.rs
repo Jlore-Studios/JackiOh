@@ -73,7 +73,6 @@ fn draft_issues(
     issues_of(&input)
 }
 
-/// The issues as JSON.
 fn issues_of(input: &DeckDraftInput) -> Value {
     serde_json::to_value(check_deck_draft(input)).expect("draft issues serialize")
 }

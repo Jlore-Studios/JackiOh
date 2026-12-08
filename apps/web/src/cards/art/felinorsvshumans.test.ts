@@ -25,21 +25,10 @@ import { FULL_ART_MOTION } from "./motion.ts";
 import { ART_DETAIL_MAX_BYTES, ART_DETAIL_MIN, ART_DETAIL_SHORT, artElements } from "./richness.ts";
 import { composeScene, SCENE_LAYERS, sceneRecipeOf, sceneUse, type SceneLayer, type SceneRecipe } from "./scene.ts";
 import { SCENE_KIT } from "./sceneKit.ts";
-
-const SVG_PREFIX = "data:image/svg+xml,";
+import { partsOf, recipe, svgOf } from "../../test/artScene.tsx";
 
 /** Every catalog entry of the set, tokens and reprints included, in catalog order. */
 const SET: readonly CardDef[] = Object.values(CATALOG).filter((card) => card.set === "Felinors vs Humans");
-
-function recipe(id: string): SceneRecipe {
-  const found = sceneRecipeOf(id);
-  if (found === null) throw new Error(`no recipe for ${id}`);
-  return found;
-}
-
-function svgOf(uri: string): string {
-  return decodeURIComponent(uri.slice(SVG_PREFIX.length));
-}
 
 /** The rarity a card prints: a token's printed one, else its own. */
 function printed(card: CardDef): string {
@@ -50,11 +39,6 @@ function printed(card: CardDef): string {
 function rankOf(card: CardDef): FvhRank {
   const rarity = printed(card);
   return rarity === "Mythic" ? "mythic" : rarity === "Legendary" ? "legendary" : "plain";
-}
-
-/** Every part a recipe places, its layers' alone (a figure's parts are the figure kit's). */
-function partsOf(scene: SceneRecipe): Set<string> {
-  return new Set(SCENE_LAYERS.flatMap((layer) => (scene.layers[layer] ?? []).map((placed) => placed.part)));
 }
 
 describe("R5264000 the Felinors vs Humans set's placeholder art", () => {

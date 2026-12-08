@@ -2,11 +2,12 @@
 // as text (Vitest stubs CSS imports) and parsed with `fx/css.test.ts`'s parser, copied below. Card
 // faces get neither: `cards/fit.ts` fits their text.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { cssFiles } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
@@ -187,15 +188,6 @@ function declsFor(parsed: Sheet, selector: string): Map<string, string> {
     if (rule.selectors.some((s) => normSelector(s) === wanted)) for (const [k, v] of rule.decls) merged.set(k, v);
   }
   return merged;
-}
-
-/** Every stylesheet under src/, walked as cursors.test.ts walks them. */
-function cssFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "test" ? [] : cssFiles(path);
-    return name.endsWith(".css") ? [path] : [];
-  });
 }
 
 /** Each number that changes in place or stands in a column, by the sheet that draws it. */

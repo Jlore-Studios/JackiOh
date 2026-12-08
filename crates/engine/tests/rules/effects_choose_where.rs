@@ -9,8 +9,7 @@ use crate::rules::fixtures::harness::{new_game, put, slot};
 
 /// The effect applied for p1 on a fresh sink; its events.
 fn run(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(
