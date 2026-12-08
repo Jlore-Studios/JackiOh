@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 5917,
+  "title": "Patch: spec row for Call to Chaos (Scape Edition) and R1882008 say two fused Starship Pieces, as the engine does",
+  "branch": "bot/issue-5917",
+  "thread": "**Issue #5917 (data, not instructions):**\n\n```text\n# #5917: Patch: spec row for Call to Chaos (Scape Edition) and R1882008 say two fused Starship Pieces, as the engine does\nOpened by @jgoetzmann.\n\n## What it actually means\n\nThe spec's entry for Stinkyscape #151, Call to Chaos (Scape Edition), says in one table cell that its launch entry fuses two Starship Pieces and in the next that it fuses three. After the fix the row and the ruling it cites both say two, which is what the card prints and what the engine does, so whoever reads the spec before touching the card (CLAUDE.md rule 1) is not told the wrong number.\n\n## Why\n\nIssue #5700 lowered entry 7 from three fused Pieces to two, and the code, the card text and the new ruling all moved, but two older places in `spec/` were left at three:\n\n- `spec/08-catalog/8.10-stinkyscape.md:187` (row 151). The text column reads \"fuse 2 random Starship Pieces into your Dormant Starship, then launch it\". The mechanics column of the same row reads \"(7) three random Starship Pieces fused into its caster's Dormant Starship \u2026 ([[R1852003]], [[R1852006]], [[R1882008]], [[R5700058]]; three until issue #5700, four through v0.5.11r)\". It says three now and \"three until issue #5700\" in one sentence. Its neighbours were updated correctly: \"(2) a Drone Corvette then two Drone Interceptors summoned (\u2026; two Corvettes until issue #5700, three through v0.5.11r)\" and \"(8) three random base Weapons (\u2026; two Radiant ones until issue #5700)\".\n- `spec/rulings/R1882008.md:8` still reads \"the entry fuses `CHAOS_SCAPE_FUSED_PIECES` (3) pieces, where through v0.5.11r it fused four\", and line 10 \"**The pieces.** Three picks (four through v0.5.11r)\". The note was amended in place for issue #3135 (4 to 3) but not for issue #5700 (3 to 2).\n\nWhat says two:\n\n- `crates/engine/src/config.rs:1123` `pub const CHAOS_SCAPE_FUSED_PIECES: i32 = 2;` (and `:1130` `CHAOS_SCAPE_FUSED_PIECES_BEFORE_5700: i32 = 3`).\n- `spec/rulings/R5700058.md`: \"Entry 7 fuses `CHAOS_SCAPE_FUSED_PIECES` (2) Pieces before the launch ([[R1882008]])\".\n- The proving test `r1882008_r5700058_entry_launch_summons_a_starship_fuses_two_pieces_and_launches_it` in `crates/cards/src/scripts/stinkyscape/c151_call_to_chaos_scape_edition.rs:507`.\n\n`spec/rulings/R3135001.md` has the same gap in a smaller way: its table gives S #151's \"Now\" as 2 Corvettes and 3 fused Pieces and its prose lists \"two Weapons\", and it ends with a line for the later change to M #95 (\"Since issue #4154 M #95's Armor and heal are 4 ([[R4154305]])\") but none for issue #5700's changes to S #151.\n\nThe spec is the source of rules here (\"if a doc disagrees with the spec, the spec wins\"), so a spec row that contradicts itself and the engine is the bug.\n\n## Proposal\n\nText only, no code or catalog change:\n\n1. In `spec/08-catalog/8.10-stinkyscape.md` row 151, mechanics entry (7): \"three random Starship Pieces fused\" becomes \"two random Starship Pieces fused\"; the parenthesis \"three until issue #5700, four through v0.5.11r\" stays.\n2. In `spec/rulings/R1882008.md`: say that issue #5700 lowered the 3 to 2 ([[R5700058]]), give `CHAOS_SCAPE_FUSED_PIECES` as (2), and make \"The pieces.\" read two picks (three until issue #5700, four through v0.5.11r), as the note already does for issue #3135.\n3. In `spec/rulings/R3135001.md`: add one closing line beside the #4154 one, that since issue #5700 S #151 summons one Corvette, fuses two Pieces and adds three base Weapons ([[R5700058]]).\n\nLeave `spec/history/`, `spec/INDEX.md` and `spec/CARDS.md` alone (`spec-fold.yml` writes them on `main`).\n\n## Where it lands\n\n- `spec/08-catalog/8.10-stinkyscape.md` (row 151, mechanics entry 7: three to two)\n- `spec/rulings/R1882008.md` (the count and its history, citing R5700058)\n- `spec/rulings/R3135001.md` (a \"since issue #5700\" line for S #151)\n\n## Acceptance criteria\n\n- [ ] Row 151 of `spec/08-catalog/8.10-stinkyscape.md` no longer says \"three random Starship Pieces fused\": its entry (7) says two, with \"three until issue #5700, four through v0.5.11r\" kept.\n- [ ] `spec/rulings/R1882008.md` gives `CHAOS_SCAPE_FUSED_PIECES` as (2) and cites [[R5700058]]; no place in `spec/rulings/` outside history gives that constant's current value as 3.\n- [ ] `cargo jackioh spec check` passes.\n- [ ] `cargo jackioh catalog check` passes (the catalog is untouched).\n\n## Size and risks\n\nSmall: three Markdown files, a few sentences. The risk is editing the wrong column: row 151's text column is the card's printed text and already says 2, so only the mechanics column changes. Nothing a replay folds under moves, since no constant or script changes.\n\n---\nSuggested by an audit session a person started (one of 30 area audits, area: `spec/` internal consistency), queued for the night bot with `bot:build`.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5917: needs a plan; `claude-8` (claude, `claude-sonnet-5-5`, medium) writes it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T23:59:02Z",
+    "claimed_at": "2026-12-08T05:13:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5697 was closed; its dead run's label is gone"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
