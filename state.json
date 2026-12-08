@@ -11202,15 +11202,8 @@
       }
     },
     "5984": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48143194196",
-        "model": "claude-opus-5-5",
-        "provider": "claude-6",
-        "since": "2026-12-08T20:12:30Z",
-        "until": "2026-12-08T20:42:30Z"
-      },
       "failures": 1,
       "handoff": {
         "at": "2026-12-08T20:04:19Z",
@@ -11221,9 +11214,8 @@
         "reason": "planned on claude-opus-5-5",
         "trail": "- Bash: {\"command\": \"git log --oneline -1 && cat /tmp/daily-times.txt 2>/dev/null | tail -6; ls .bot-plan.md\", \"description\": \"Check branch and leftover timing data\"}\n- Bash: {\"command\": \"git diff --stat fe15b53 HEAD -- crates/engine/src/slumber.rs crates/engine/tests/rules/slumber.rs crates/tools/tests/pool_probe.rs crates/tools/src/fuzz.rs crates/tools/src/gate.rs crate\u2026\n- Bash: {\"command\": \"git diff --stat fe15b53 HEAD | tail -3; git diff fe15b53 HEAD --stat -- crates/cards/patches/patches.json crates/engine/src crates/ai/src | tail -3\", \"description\": \"Check the 5 new comm\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5984/.bot-plan.md\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\"- **daily tests (tools)**: see Open questions.\\\",\\n\\\"- **daily tests (tools)**: `gate::tests::b29_b31_the_easy_ai_\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\"Every report-only job super run 48093893129 listed passes. The planner reproduced each one on base `fe15b53`, on t\u2026\n- tool error: Exit code 1 Traceback (most recent call last): File \"<stdin>\", line 8, in <module> ValueError: substring not found\n- Bash: {\"command\": \"wc -w .bot-plan.md; grep -n \\\"Here is what happens\\\\|698088a\\\" .bot-plan.md | head\", \"description\": \"Count words in the final draft\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5984/.bot-plan.md\", \"offset\": 36, \"limit\": 8}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\nreps=[\\n(\\\"- **daily tests (pool probe, tools)**: one fuzz test is pinned to seed 1. On top of that, at `PROBE_FLAGS`' opt-level\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5984/.bot-plan.md\"}\n- said: ## Goal Every report-only job that super run 48093893129 listed passes. With no access to the run's logs, the planner reproduced each failure on `fe15b53`, on the CI runners' CPU (EPYC 7763, 4 threads). None of the files below changed between `fe15b53` and the branch's current base `698088a`. - **d\u2026"
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-08T16:49:38Z",
       "owner_why": "it plans it",
@@ -11235,9 +11227,9 @@
       "planned_tier": "strong",
       "provider": "claude-6",
       "round_tier": "",
-      "run_id": "48143194196",
+      "run_id": "pending:f0b186c8-1796760992",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T19:32:07Z",
+      "started_at": "2026-12-08T20:17:05Z",
       "stop_requested": false,
       "strike_log": [
         "the run failed: RuntimeError: the planner on claude-opus-5-5 wrote no plan: timed out after 9000s"
@@ -11502,9 +11494,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T20:01:40Z",
+    "at": "2026-12-08T20:17:05Z",
     "url": "",
-    "what": "review #6119 on claude-1"
+    "what": "build #5984 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-08T19:57:47Z",
