@@ -8063,6 +8063,14 @@
           "claude": "strong"
         }
       }
+    },
+    "5938": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-08T01:37:37Z",
+      "issue": 5910,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
