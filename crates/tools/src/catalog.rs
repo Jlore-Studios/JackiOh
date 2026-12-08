@@ -78,7 +78,9 @@ const OPTIONALLY_NUMBERED_KEYWORDS: &[&str] = &["Temporary"];
 struct SetExpectation {
     set: &'static str,
     segment: &'static str,
-    /// Non-token cards, indexed 1..cards.
+    /// The index of its first numbered card (R6063100).
+    numbered_from: usize,
+    /// Non-token cards, indexed `numbered_from` on, `cards` of them.
     cards: usize,
     /// Non-token cards outside the set's numbers, indexed T-name (R1857001: Stinkyscape's Dormant
     /// Starship). Each counts as a card, beside `cards`.
@@ -114,6 +116,7 @@ fn sets() -> Vec<SetExpectation> {
         .map(|census| SetExpectation {
             set: census.set,
             segment: census.segment,
+            numbered_from: census.numbered_from,
             cards: census.cards,
             shared_cards: texts(census.shared_cards),
             card_defined_tokens: texts(census.card_defined_tokens),
@@ -124,7 +127,9 @@ fn sets() -> Vec<SetExpectation> {
 }
 
 fn expected_indices(set: &SetExpectation) -> Vec<String> {
-    let mut out: Vec<String> = (1..=set.cards).map(|n| n.to_string()).collect();
+    let mut out: Vec<String> = (set.numbered_from..set.numbered_from + set.cards)
+        .map(|n| n.to_string())
+        .collect();
     out.extend(set.shared_cards.iter().cloned());
     out.extend(set.card_defined_tokens.iter().cloned());
     out.extend(set.shared_tokens.iter().cloned());
@@ -1851,15 +1856,21 @@ fn run_check() -> anyhow::Result<()> {
             .iter()
             .map(|(r, n)| format!("{n} {r}"))
             .collect();
-        let single_player = expectation
-            .set
-            .parse::<jackioh_engine::SetName>()
-            .is_ok_and(|set| jackioh_engine::SINGLE_PLAYER_SETS.contains(&set));
+        let set = expectation.set.parse::<jackioh_engine::SetName>();
+        let single_player = set
+            .as_ref()
+            .is_ok_and(|set| jackioh_engine::SINGLE_PLAYER_SETS.contains(set));
+        let held_single_player = set
+            .as_ref()
+            .is_ok_and(|set| jackioh_engine::HELD_SINGLE_PLAYER_SETS.contains(set));
         let shipped = if expectation.ships() {
             ""
         } else if single_player {
             // R1846001, R4597001: an open single-player set never ships; its enemies deal it.
             " (single-player, R1846001)"
+        } else if held_single_player {
+            // R4577000, R6063100: a held single-player set, reached only by a pool naming it.
+            " (held single-player, R4577000)"
         } else {
             " (not shipped yet, R1420)"
         };
@@ -2211,6 +2222,7 @@ mod tests {
         sets.push(SetExpectation {
             set: "Boss",
             segment: "boss",
+            numbered_from: 1,
             cards: 3,
             shared_cards: Vec::new(),
             card_defined_tokens: texts(&["1.1"]),

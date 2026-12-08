@@ -189,6 +189,38 @@
       "radiant": {
         "en": "Armor X, the same X as its X/X stats: it is summoned as an X/X, its X set by the card that summons it."
       }
+    },
+    "vainglorioussovereigns-008-3": {
+      "base": {
+        "en": "When you play this, destroy a Unit with the Felinor tag on either side of the field, yours or your opponent's, and this gains its Attack and Health as they stood. It gains them even if the Felinor survives the destroy."
+      },
+      "radiant": {
+        "en": "When you play this, destroy a Unit with the Felinor tag on either side of the field, yours or your opponent's, and this gains twice its Attack and twice its Health as they stood. It gains them even if the Felinor survives the destroy."
+      }
+    },
+    "vainglorioussovereigns-008-4": {
+      "base": {
+        "en": "When you play this, destroy a Unit with the Felinor tag on either side of the field, yours or your opponent's, and this gains its Attack and Health as they stood. It gains them even if the Felinor survives the destroy."
+      },
+      "radiant": {
+        "en": "When you play this, destroy a Unit with the Felinor tag on either side of the field, yours or your opponent's, and this gains twice its Attack and twice its Health as they stood. It gains them even if the Felinor survives the destroy."
+      }
+    },
+    "vainglorioussovereigns-008-5": {
+      "base": {
+        "en": "At the end of each of your turns, summon a Rat into your leftmost empty unit zone. With none empty, nothing is summoned."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon a Radiant Rat into your leftmost empty unit zone. With none empty, nothing is summoned."
+      }
+    },
+    "vainglorioussovereigns-017-1": {
+      "base": {
+        "en": "Once each turn, choose a Unit on either side of the field and summon a copy of it on your side, with its stats and buffs as they stand. The copy has Brittle {brittle} and Evasive. With no empty unit zone on your side, no copy is made."
+      },
+      "radiant": {
+        "en": "Once each turn, choose a Unit on either side of the field and summon a Radiant copy of it on your side, with its buffs as they stand. The copy has Brittle {brittle} and Evasive. With no empty unit zone on your side, no copy is made."
+      }
     }
   }
 }

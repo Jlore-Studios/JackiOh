@@ -115,6 +115,8 @@ const SET_VARIETY_SALTS: Readonly<Record<string, number>> = {
   felinorsvshumans: 0x85ebca6b,
   // #5689: so no held Stinkyscape++ card repeats a shipped card's picture.
   stinkyscapeplusplus: 0xc2b2ae35,
+  // #6063: so no held Vainglorious Sovereigns card repeats a shipped card's picture.
+  vainglorioussovereigns: 0x27d4eb2f,
 };
 /**
  * R3572001: the Stinkyscape+ cards whose variety stream is drawn again, by the number of draws it is moved on, because the

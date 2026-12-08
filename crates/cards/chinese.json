@@ -1510,5 +1510,22 @@
   "infiniteassault-237": {"name":"热失控","base":"冲锋\n光环：你的牌的法力值消耗减少({discount})点。\n回合结束时：对每个英雄造成{damage}点伤害。","radiant":"冲锋\n光环：你的牌的法力值消耗减少({discount})点。\n回合结束时：对敌方英雄造成{damage}点伤害。"},
   "infiniteassault-238": {"name":"临界温度","base":"回合开始时：对每个英雄造成{damage}点伤害，本牌在场每多一回合便多造成{growth}点伤害。","radiant":"回合开始时：对敌方英雄造成{damage}点伤害，本牌在场每多一回合便多造成{growth}点伤害。"},
   "infiniteassault-239": {"name":"零日漏洞","base":"法术免疫\n战吼：夺取每个法力值消耗为(2)或更低的敌方单位。\n光环：你的对手的法术的目标随机选择。","radiant":"法术免疫\n战吼：夺取每个法力值消耗为(3)或更低的敌方单位。\n光环：你的对手的法术的目标随机选择。"},
-  "infiniteassault-240": {"name":"未修复漏洞","base":"当你的对手打出一张法术时揭示：反制它。由你施放它。","radiant":"当你的对手打出一张法术时揭示：反制它。由你施放它，并将它的一个复制置入你的手牌。"}
+  "infiniteassault-240": {"name":"未修复漏洞","base":"当你的对手打出一张法术时揭示：反制它。由你施放它。","radiant":"当你的对手打出一张法术时揭示：反制它。由你施放它，并将它的一个复制置入你的手牌。"},
+  "vainglorioussovereigns-001-1": {"name":"快乐恐龙","base":"","radiant":""},
+  "vainglorioussovereigns-006-1": {"name":"真正的愿望","base":"掷一枚12面骰。如果结果为12，为你的英雄恢复{heal}点生命值，并召唤{permanents}个随机光辉永久物。","radiant":"掷两枚12面骰。每有一枚结果为12，便为你的英雄恢复{heal}点生命值，并召唤{permanents}个随机光辉永久物。"},
+  "vainglorioussovereigns-008-1": {"name":"老鼠","base":"","radiant":""},
+  "vainglorioussovereigns-008-2": {"name":"大老鼠","base":"","radiant":""},
+  "vainglorioussovereigns-008-3": {"name":"公主","base":"战吼：消灭一个猫族。获得其属性值。","radiant":"战吼：消灭一个猫族。获得其两倍的属性值。"},
+  "vainglorioussovereigns-008-4": {"name":"纸杯蛋糕","base":"战吼：消灭一个猫族。获得其属性值。","radiant":"战吼：消灭一个猫族。获得其两倍的属性值。"},
+  "vainglorioussovereigns-008-5": {"name":"下水道","base":"回合结束时：召唤一只老鼠。","radiant":"回合结束时：召唤一只光辉老鼠。"},
+  "vainglorioussovereigns-008-6": {"name":"窸窣乱窜","base":"召唤{rats}只老鼠。","radiant":"召唤{rats}只光辉老鼠。"},
+  "vainglorioussovereigns-013-1": {"name":"死忠铁粉","base":"无法守备\n亡语：迷惑消灭了此单位的那个单位。","radiant":"无法守备，复生\n亡语：迷惑消灭了此单位的那个单位。"},
+  "vainglorioussovereigns-017-1": {"name":"灵魂出窍","base":"激活：制造一个单位的复制。它具有易碎{brittle}和闪避。","radiant":"激活：制造一个单位的光辉复制。它具有易碎{brittle}和闪避。"},
+  "vainglorioussovereigns-065": {"name":"暗影烈焰","base":"献祭一个单位，并对所有敌方单位造成等同于其攻击力的伤害。","radiant":"献祭一个单位，并对所有敌人造成等同于其攻击力的伤害。"},
+  "vainglorioussovereigns-066": {"name":"熔火巨人","base":"你的英雄每比其初始生命值少一点生命值，这张牌的法力值消耗便减少({discount})点。","radiant":"闪回\n你的英雄每比其初始生命值少一点生命值，这张牌的法力值消耗便减少({discount})点。"},
+  "vainglorioussovereigns-067": {"name":"披萨","base":"抽到时施放：为你的英雄恢复{heal}点生命值。","radiant":"抽到时施放：为你的英雄恢复{heal}点生命值。"},
+  "vainglorioussovereigns-068": {"name":"应援棒海洋","base":"光环：你的人类单位拥有+{aura}/+{aura}和吸血。","radiant":"光环：你的人类单位拥有+{aura}/+{aura}和吸血。"},
+  "vainglorioussovereigns-069": {"name":"星辰校准者","base":"战吼：如果你的单位区已满，且你的所有单位攻击力恰好为7，则对一个随机敌人造成7点伤害，共7次。","radiant":"战吼：如果你的单位区已满，且你的所有单位攻击力为7或更高，则对一个随机敌人造成7点伤害，共7次。"},
+  "vainglorioussovereigns-070": {"name":"替罪羊","base":"召唤{sheep}个具有易碎{brittle}的绵羊衍生物。","radiant":"召唤{sheep}个真羊。"},
+  "vainglorioussovereigns-071": {"name":"送去北边","base":"献祭1\n放逐一个永久物。","radiant":"献祭1\n放逐一个永久物。使你献祭的牌获得闪回。"}
 }

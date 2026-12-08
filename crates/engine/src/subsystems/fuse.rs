@@ -1156,6 +1156,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 endless_evolve: flags(|f| f.endless_evolve),
                 // R5482005: "X can be 0" rides the fusion, which R5262002 makes no X card.
                 x_can_be_zero: flags(|f| f.x_can_be_zero),
+                // R6063102: rides the fusion.
+                keeps_tributed: flags(|f| f.keeps_tributed),
             })
         }
     }

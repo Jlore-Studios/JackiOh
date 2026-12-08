@@ -4,6 +4,7 @@
  * §5: Core, Classic, Classic+ (R380), Meditative (R1420), Meditative+ (R1178000), Stinkyscape
  * (R1857000), Training Grounds (R2194000), Stinkyscape+ (R3535000), Felinors vs Humans
  * (R5235000, R5222000), Stinkyscape++ (R5680000, R5677000), Boss and
- * Boss-X (reserved) and the Infinite Assault (R4577000, single-player).
+ * Boss-X (reserved), the Infinite Assault (R4577000, single-player) and the Vainglorious Sovereigns
+ * (R6063100, single-player, held).
  */
-export type SetName = "Core" | "Classic" | "Classic+" | "Meditative" | "Meditative+" | "Stinkyscape" | "Training Grounds" | "Boss" | "Boss-X" | "Stinkyscape+" | "Infinite Assault" | "Felinors vs Humans" | "Stinkyscape++";
+export type SetName = "Core" | "Classic" | "Classic+" | "Meditative" | "Meditative+" | "Stinkyscape" | "Training Grounds" | "Boss" | "Boss-X" | "Stinkyscape+" | "Infinite Assault" | "Felinors vs Humans" | "Stinkyscape++" | "Vainglorious Sovereigns";

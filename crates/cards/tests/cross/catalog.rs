@@ -14772,6 +14772,172 @@ const STINKYSCAPE_PLUS_PLUS: &[SpecRow] = &[
     ),
 ];
 
+/// R6063100: the Vainglorious Sovereigns' rows (§8.16, docs/vainglorious-sovereigns-set.md VS1), in catalog order:
+/// the encounters' cards and tokens on their numbers, then the generic cards #65 to #71.
+const VAINGLORIOUS_SOVEREIGNS: &[SpecRow] = &[
+    row(
+        "1.1",
+        "Happy Dino",
+        c(1),
+        T::Unit,
+        &[G::Token],
+        R::Token,
+        st(1, 1),
+        st(2, 2),
+    ),
+    row(
+        "6.1",
+        "The True Wish",
+        c(4),
+        T::Spell,
+        &[],
+        R::Legendary,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "8.1",
+        "Rat",
+        c(1),
+        T::Unit,
+        &[G::Token],
+        R::Token,
+        st(1, 1),
+        st(2, 2),
+    ),
+    row(
+        "8.2",
+        "Big Rat",
+        c(3),
+        T::Unit,
+        &[],
+        R::Rare,
+        st(3, 10),
+        st(6, 20),
+    ),
+    row(
+        "8.3",
+        "Princess",
+        c(2),
+        T::Unit,
+        &[],
+        R::Legendary,
+        st(2, 2),
+        st(4, 4),
+    ),
+    row(
+        "8.4",
+        "Cupcake",
+        c(2),
+        T::Unit,
+        &[],
+        R::Legendary,
+        st(2, 2),
+        st(4, 4),
+    ),
+    row(
+        "8.5",
+        "The Sewers",
+        c(2),
+        T::FieldSpell,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "8.6",
+        "Skitter",
+        c(1),
+        T::Spell,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "13.1",
+        "Ride-or-Die Stan",
+        c(1),
+        T::Unit,
+        &[G::Human],
+        R::Rare,
+        st(4, 4),
+        st(8, 8),
+    ),
+    row(
+        "17.1",
+        "Astral Project",
+        c(2),
+        T::FieldSpell,
+        &[],
+        R::Epic,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "65",
+        "Shadowflame",
+        c(2),
+        T::Spell,
+        &[],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "66",
+        "Molten Giant",
+        c(15),
+        T::Unit,
+        &[],
+        R::Epic,
+        st(8, 8),
+        st(16, 16),
+    ),
+    row("67", "Pizza", c(0), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row(
+        "68",
+        "Lightstick Ocean",
+        c(2),
+        T::FieldSpell,
+        &[],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "69",
+        "Star Aligner",
+        c(3),
+        T::Unit,
+        &[],
+        R::Epic,
+        st(7, 7),
+        st(14, 14),
+    ),
+    row(
+        "70",
+        "Scapegoat",
+        c(0),
+        T::Spell,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "71",
+        "Take 'Em Upstate",
+        c(1),
+        T::Spell,
+        &[],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+];
+
 const FIXTURES: &[(SetName, &[SpecRow])] = &[
     (SetName::Core, CORE),
     (SetName::Classic, CLASSIC),
@@ -14784,6 +14950,7 @@ const FIXTURES: &[(SetName, &[SpecRow])] = &[
     (SetName::InfiniteAssault, INFINITE_ASSAULT),
     (SetName::FelinorsVsHumans, FELINORS_VS_HUMANS),
     (SetName::StinkyscapePlusPlus, STINKYSCAPE_PLUS_PLUS),
+    (SetName::VaingloriousSovereigns, VAINGLORIOUS_SOVEREIGNS),
 ];
 
 /// The only tags an entry may carry: BUILD M4-T1's and B2.4's plus those added since (R1837000, R1857000,
@@ -15192,7 +15359,8 @@ mod catalog_membership_build_m4_t1_b2_1 {
         let by_key = by_key();
         let mut missing: Vec<String> = Vec::new();
         for census in CENSUS {
-            for n in 1..=census.cards {
+            // R6063100: a set's numbered cards run from `numbered_from`.
+            for n in census.numbered_from..census.numbered_from + census.cards {
                 match by_key.get(&key_of(census.set, &n.to_string())) {
                     // R1420: a set that has not shipped need not hold every card yet.
                     None if !ships(census.set) => {}
@@ -15352,6 +15520,71 @@ mod r5680000_every_stinkyscape_plus_plus_entry_equals_its_fixture_row {
         assert_eq!(set.len(), census.card_count() + census.token_count());
         assert_eq!(STINKYSCAPE_PLUS_PLUS.len(), set.len());
         assert!(set_ships(SetName::StinkyscapePlusPlus));
+    }
+}
+
+/// R6063100: the Vainglorious Sovereigns' row of the set table and their census.
+mod r6063100_the_vainglorious_sovereigns {
+    use super::*;
+    use jackioh_engine::{
+        CATALOG_SETS, HELD_SINGLE_PLAYER_SETS, SHIPPED_SETS, SINGLE_PLAYER_SETS, SetRow, SetStage, set_row,
+    };
+
+    const VS: SetName = SetName::VaingloriousSovereigns;
+
+    #[test]
+    fn r6063100_every_entry_equals_its_fixture_row() {
+        assert_eq!(fixture_report(VS), "");
+    }
+
+    /// Appended after Stinkyscape++'s row, held single-player: in no catalog order, shipped list or open
+    /// single-player list, and no total.
+    #[test]
+    fn r6063100_its_row_is_held_single_player_after_stinkyscape_plus_plus() {
+        assert_eq!(
+            *set_row(VS),
+            SetRow {
+                set: VS,
+                stage: SetStage::HeldSinglePlayer,
+                segment: "vainglorioussovereigns",
+                abbreviation: Some("VS"),
+                shadow_ban_share: None,
+            }
+        );
+        assert_eq!(VS.as_str(), "Vainglorious Sovereigns");
+        assert_eq!(VS as usize, SetName::StinkyscapePlusPlus as usize + 1);
+        assert_eq!(HELD_SINGLE_PLAYER_SETS, [VS]);
+        assert!(!CATALOG_SETS.contains(&VS));
+        assert!(!SHIPPED_SETS.contains(&VS));
+        assert!(!SINGLE_PLAYER_SETS.contains(&VS));
+        assert!(!set_ships(VS));
+        assert!(!census_of(VS.as_str()).ships());
+    }
+
+    /// Its numbered cards are #65 to #71, the encounters' own cards and tokens on the encounters' numbers;
+    /// every entry the census lists is in the catalog, the fixture holding each once.
+    #[test]
+    fn r6063100_the_census_is_seven_numbered_cards_eight_encounter_cards_and_two_tokens() {
+        let census = census_of(VS.as_str());
+        assert_eq!((census.numbered_from, census.cards), (65, 7));
+        assert_eq!(census.card_count(), 15);
+        assert_eq!(census.token_count(), 2);
+        let set: Vec<&CardDef> = entries().into_iter().filter(|entry| entry.set == VS).collect();
+        assert_eq!(set.len(), census.card_count() + census.token_count());
+        assert_eq!(VAINGLORIOUS_SOVEREIGNS.len(), set.len());
+        let plain: Vec<&str> = VAINGLORIOUS_SOVEREIGNS
+            .iter()
+            .filter(|row| is_plain_index(row.index))
+            .map(|row| row.index)
+            .collect();
+        assert_eq!(plain, ["65", "66", "67", "68", "69", "70", "71"]);
+        for entry in set {
+            assert!(
+                entry.id.starts_with("vainglorioussovereigns-"),
+                "{}'s id names its segment",
+                entry.id
+            );
+        }
     }
 }
 
@@ -15972,7 +16205,8 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
         }
         assert_eq!(printed, expected);
         // §7 prints a designer rarity on tokens of Meditative (keyed apart: their indices repeat Classic+ ones),
-        // S (R1857000), TG #39.1 (R2194000), S+ (R3535000), FvH (R5235000), S++: every printed rarity is a token's.
+        // S (R1857000), TG #39.1 (R2194000), S+ (R3535000), FvH (R5235000), S++, VS (R6063100): every printed
+        // rarity is a token's.
         assert!(
             entries()
                 .into_iter()
@@ -15985,7 +16219,8 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
                         || entry.set == SetName::TrainingGrounds
                         || entry.set == SetName::StinkyscapePlus
                         || entry.set == SetName::FelinorsVsHumans
-                        || entry.set == SetName::StinkyscapePlusPlus))
+                        || entry.set == SetName::StinkyscapePlusPlus
+                        || entry.set == SetName::VaingloriousSovereigns))
         );
     }
 
@@ -16324,6 +16559,7 @@ mod tag_vocabulary_build_m4_t1_b2_4 {
             let stand_in = SetCensus {
                 set: set.as_str(),
                 segment: "",
+                numbered_from: 1,
                 cards: 0,
                 shared_cards: &[],
                 card_defined_tokens: &[],

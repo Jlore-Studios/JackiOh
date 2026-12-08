@@ -327,6 +327,10 @@ pub struct PlayRun {
     /// R360: step 2's Tribute took an opponent's unit (#55), read at step 4.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enemy_tributed: Option<bool>,
+    /// R6063102: the units step 2's Tribute paid with, as each last stood, kept for a card that reads them
+    /// (`StaticFlags.keeps_tributed`) and handed to its Cry (`subsystems::PLAY_TRIBUTED_KEY`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tributed: Option<Vec<crate::subsystems::TributedUnit>>,
     /// R226, §10.5 step 4, §10.1: the card left its hand (a cast, its resolving zone, R70) first: not played.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lost: Option<bool>,
@@ -448,6 +452,7 @@ fn blank_run(instance_id: String, def_id: String, player: PlayerId) -> PlayRun {
         standing_from: None,
         mods_before: None,
         enemy_tributed: None,
+        tributed: None,
         lost: None,
         source: None,
         plague: None,
@@ -787,6 +792,22 @@ fn pay_tributes(sink: &mut EngineSink<'_>, run: &PlayRun) {
     sacrifice_together(sink, &units);
 }
 
+/// R6063102: a card that reads "the card you Tributed" keeps each unit its Tribute pays with, as it stands
+/// before it dies; no other play keeps any, so none of theirs moves.
+fn keep_tributed(state: &GameState, run: &mut PlayRun, card: &CardInstance) {
+    if run.tributes.is_empty() || crate::scripts::flags_of(state, card).keeps_tributed != Some(true) {
+        return;
+    }
+    let units: Vec<crate::subsystems::TributedUnit> = run
+        .tributes
+        .iter()
+        .filter_map(|id| find_instance(state, id))
+        .filter(|unit| matches!(unit.zone, Zone::Field { .. }))
+        .map(|unit| crate::subsystems::activate::snapshot_of(state, unit))
+        .collect();
+    run.tributed = Some(units);
+}
+
 /// R360: whether the Tribute takes an opponent's unit, read before it dies.
 fn tributes_an_enemy(state: &GameState, run: &PlayRun) -> bool {
     run.tributes.iter().any(|id| {
@@ -941,6 +962,7 @@ fn pay_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     if tributes_an_enemy(sink.state, run) {
         run.enemy_tributed = Some(true);
     }
+    keep_tributed(sink.state, run, &card);
     pay_tributes(sink, run);
     consume_used_discounts(sink, run, &card);
     for id in &spent_rules {
@@ -2024,6 +2046,10 @@ fn cry_data(run: &PlayRun) -> IndexMap<String, Value> {
     }
     if let Some(mana) = run.mana_before {
         data.insert(MANA_BEFORE_PLAY_KEY.to_string(), json!(mana));
+    }
+    // R6063102.
+    if let Some(units) = &run.tributed {
+        data.insert(crate::subsystems::PLAY_TRIBUTED_KEY.to_string(), json!(units));
     }
     data
 }

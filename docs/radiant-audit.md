@@ -1724,3 +1724,20 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplusplus-043 | CN C35 Fighter | Meets | Stats double 4/1 → 8/2 and it gains Divine Shield: past 2×, so it meets R275. |
 | stinkyscapeplusplus-t-water | Water | Meets | The same bounce, also of the Units adjacent to it, and twice the Credits (7 → 14): past 2×, so it meets R275. |
 | stinkyscapeplusplus-t-heavy-water | Heavy Water | Meets | A bounce of the permanent and those adjacent to it, each (1) more with no cap, and twice the Credits (11 → 22): past 2×, so it meets R275. |
+| vainglorioussovereigns-001-1 | Happy Dino | Designer's word (effect half) | A textless token: its stats double 1/1 → 2/2, the stat half exactly, but it has no text to scale and its Radiant face adds no keyword, so the effect half is the designer's printed word. |
+| vainglorioussovereigns-006-1 | The True Wish | Meets | Two d12s in place of one, each landing on 12 paying out the heal and the five Radiant permanents again: twice the chance of the jackpot and a second one besides, so it meets R275. |
+| vainglorioussovereigns-008-1 | Rat | Designer's word (effect half) | A textless token: its stats double 1/1 → 2/2, the stat half exactly, but it has no text to scale and its Radiant face adds no keyword, so the effect half is the designer's printed word. |
+| vainglorioussovereigns-008-2 | Big Rat | Meets | A vanilla Unit: its stats double 3/10 → 6/20 and it has no text to scale, so it meets R275. |
+| vainglorioussovereigns-008-3 | Princess | Meets | Stats double 2/2 → 4/4 and the Cry gains twice the destroyed Felinor's stats in place of once: both halves 2×, so it meets R275. |
+| vainglorioussovereigns-008-4 | Cupcake | Meets | Stats double 2/2 → 4/4 and the Cry gains twice the destroyed Felinor's stats in place of once: both halves 2×, so it meets R275. |
+| vainglorioussovereigns-008-5 | The Sewers | Meets | Each End of turn's Rat is a Radiant Rat, 2/2 in place of 1/1: twice the stats summoned each turn, so it meets R275. |
+| vainglorioussovereigns-008-6 | Skitter | Meets | The same three Rats, each Radiant, 2/2 in place of 1/1: twice the stats summoned, so it meets R275. |
+| vainglorioussovereigns-013-1 | Ride-or-Die Stan | Meets | Stats double 4/4 → 8/8 and it gains Reborn, so its Death's Allure can strike twice: past 2×, so it meets R275. |
+| vainglorioussovereigns-017-1 | Astral Project | Raised | The designer printed the same face twice; R6063103 makes each Activate's copy Radiant (the copied Unit's Radiant face, its stats and text), still Brittle 2 and Evasive, so it meets R275. |
+| vainglorioussovereigns-065 | Shadowflame | Meets | The damage reaches the enemy hero as well as every enemy Unit: a wider sweep of the same Tribute, about 2× with the face damage, so it meets R275. |
+| vainglorioussovereigns-066 | Molten Giant | Meets | Stats double 8/8 → 16/16 and it gains Flashback, a second cast at the same falling cost: past 2×, so it meets R275. |
+| vainglorioussovereigns-067 | Pizza | Meets | The heal doubles 4 → 8 on the same free Cast on draw, so it meets R275. |
+| vainglorioussovereigns-068 | Lightstick Ocean | Meets | The Aura's bonus doubles +2/+2 → +4/+4 with the same Lifesteal, so it meets R275. |
+| vainglorioussovereigns-069 | Star Aligner | Meets | Stats double 7/7 → 14/14 and its condition loosens from exactly 7 Attack to 7 or more, so the 49 damage fires far more often: past 2×, so it meets R275. |
+| vainglorioussovereigns-070 | Scapegoat | Meets | Two of The True Sheep, each a lasting 1/1 Worth 5 Tributes, in place of two Sheep Tokens gone with Brittle 1: bodies that stay and pay for the dearest Tributes, past 2×, so it meets R275. |
+| vainglorioussovereigns-071 | Take 'Em Upstate | Meets | The same Exile for the same Tribute, and the Tributed card gains Flashback, so it can be cast again from the graveyard: about 2×, so it meets R275. |

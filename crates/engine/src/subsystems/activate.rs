@@ -1018,6 +1018,16 @@ pub fn activation_paid(ctx: &EffectContext<'_>) -> ActivationPaid {
     }
 }
 
+/// R6063102: where a play's Cry finds the units its Tribute paid with (`StaticFlags.keeps_tributed`).
+pub const PLAY_TRIBUTED_KEY: &str = "__playTributed";
+
+/// R6063102: the units the running play's Tribute (§6.3) paid with, each as it last stood before it died, in
+/// the order the play named them; empty outside the Cry of a play whose card keeps them
+/// (`StaticFlags.keeps_tributed`), or when its Tribute paid with none.
+pub fn play_tributed(ctx: &EffectContext<'_>) -> Vec<TributedUnit> {
+    tributed_from(ctx.data.get(PLAY_TRIBUTED_KEY))
+}
+
 /// One activation between costs and effect, JSON so a pause can owe it (R113).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -1039,7 +1049,8 @@ pub const ACTIVATION_WORK: &str = "@activate";
 
 const RUN_DATA_KEY: &str = "run";
 
-fn snapshot_of(state: &GameState, unit: &CardInstance) -> TributedUnit {
+/// A Tributed unit as it last stood (R384; R6063102 for a play).
+pub(crate) fn snapshot_of(state: &GameState, unit: &CardInstance) -> TributedUnit {
     let view = unit_view(state, unit);
     TributedUnit {
         instance_id: unit.id.clone(),
