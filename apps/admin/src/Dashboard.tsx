@@ -1,53 +1,44 @@
-// The dashboard, one page: Account, Holdings and Dev tools, Rating, Leaderboard, News posts, Audit. One
-// request at a time (every action button waits while one is out); the status line shows its answer, and
-// each answer moves `revision`, so every section reads what the request left.
+// The dashboard: tabs (Overview, then each file in `src/tabs/`, tabs.ts), only the open one mounted so only
+// its reads run, and the open one in the URL's hash so a reload keeps it. One request at a time (every
+// action button waits while one is out); the status line shows its answer, and each answer moves
+// `revision`, so the open tab reads what the request left.
 
-import { useCallback, useId, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
 import { messageOf, type AdminApi } from "./api.ts";
-import { Audit } from "./Audit.tsx";
-import { Holdings } from "./Holdings.tsx";
-import { Leaderboard } from "./Leaderboard.tsx";
-import { News } from "./News.tsx";
-import { Rating } from "./Rating.tsx";
-import type { Run, SectionProps } from "./section.ts";
+import { OVERVIEW, Overview } from "./Overview.tsx";
+import type { Run } from "./section.ts";
+import { TABS, type Tab, type TabProps } from "./tabs.ts";
 import { testids } from "./testids.ts";
 import type { AdminMe } from "./types.ts";
 
 type Status = { kind: "idle" } | { kind: "working" } | { kind: "done"; text: string } | { kind: "failed"; text: string };
 
-function Account({ me, onSignOut }: { me: AdminMe; onSignOut: () => void }): ReactElement {
-  const ids = useId();
-  return (
-    <section data-testid={testids.account} aria-labelledby={`${ids}-heading`}>
-      <h2 id={`${ids}-heading`}>Account</h2>
-      <dl className="facts">
-        <dt>Username</dt>
-        <dd data-testid={testids.accountUsername}>{me.username}</dd>
-        <dt>Profile</dt>
-        <dd data-testid={testids.accountProfileId}>
-          <code>{me.profileId}</code>
-        </dd>
-        <dt>Strict server</dt>
-        <dd data-testid={testids.accountStrict}>
-          {me.strict ? "Yes: two-step sign-in is required, and a hand-set rating is off the public ladder" : "No"}
-        </dd>
-        <dt>Two-step sign-in</dt>
-        <dd data-testid={testids.accountSecondFactor}>{me.secondFactor ? "Yes" : "No"}</dd>
-      </dl>
-      <div className="row">
-        <button type="button" data-testid={testids.signOut} onClick={onSignOut}>
-          Sign out
-        </button>
-      </div>
-    </section>
-  );
+const OVERVIEW_TAB: Tab = { id: OVERVIEW, label: "Overview", order: 0, View: Overview };
+
+const ALL: readonly Tab[] = [OVERVIEW_TAB, ...TABS];
+
+/** The hash's tab, or Overview. */
+function openTab(): Tab {
+  const id = window.location.hash.slice(1);
+  return ALL.find((tab) => tab.id === id) ?? OVERVIEW_TAB;
 }
 
 export function Dashboard({ api, me, onSignOut }: { api: AdminApi; me: AdminMe; onSignOut: () => void }): ReactElement {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [revision, setRevision] = useState(0);
+  const [open, setOpen] = useState(openTab);
   const busy = useRef(false);
+
+  useEffect(() => {
+    const follow = (): void => {
+      setOpen(openTab());
+    };
+    window.addEventListener("hashchange", follow);
+    return () => {
+      window.removeEventListener("hashchange", follow);
+    };
+  }, []);
 
   const run = useCallback<Run>((action) => {
     if (busy.current) return;
@@ -66,17 +57,27 @@ export function Dashboard({ api, me, onSignOut }: { api: AdminApi; me: AdminMe; 
     );
   }, []);
 
-  const section: SectionProps = { api, revision, working: status.kind === "working", run };
+  const props: TabProps = { api, revision, working: status.kind === "working", run, me, onSignOut };
+  const { View } = open;
 
   return (
     <main data-testid={testids.dashboard}>
       <h1>JackiOh dev dashboard</h1>
-      <Account me={me} onSignOut={onSignOut} />
-      <Holdings {...section} />
-      <Rating {...section} />
-      <Leaderboard {...section} />
-      <News {...section} />
-      <Audit {...section} />
+      <nav className="tabs row" aria-label="Views">
+        {ALL.map((tab) => (
+          <a
+            key={tab.id}
+            href={`#${tab.id}`}
+            data-testid={testids.tab(tab.id)}
+            aria-current={tab.id === open.id ? "page" : undefined}
+          >
+            {tab.label}
+          </a>
+        ))}
+      </nav>
+      <div data-testid={testids.tabPanel} data-tab={open.id}>
+        <View key={open.id} {...props} />
+      </div>
       <p
         className={`status ${status.kind}`}
         data-testid={testids.status}

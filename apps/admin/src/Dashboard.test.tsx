@@ -1,13 +1,17 @@
 // From canned answers: sections show what the server sent, buttons send as typed, refusals show verbatim.
+// Each describe opens the tab its section sits under (the URL's hash, as a reload would); the tabs' own
+// tests come first.
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { adminApi } from "./api.ts";
+import { OVERVIEW } from "./Overview.tsx";
 import { Dashboard } from "./Dashboard.tsx";
 import { NO_REWARD_NOTE } from "./News.tsx";
 import { json, when } from "./section.ts";
+import { TABS } from "./tabs.ts";
 import { AT, AUDIT, CONSTRUCTED, dashboardRoutes, ME, NEWS, QUESTS } from "./test/canned.ts";
 import { fakeFetch, type Reply, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
@@ -26,16 +30,94 @@ const status = (): HTMLElement => screen.getByTestId(testids.status);
 
 const refusal = (message: string): Route => ({ status: 400, body: { error: { code: "invalid_request", message } } });
 
-/** Waits for the reads a section makes on opening. */
-async function loaded(): Promise<void> {
-  await screen.findByTestId(testids.ratingValue("constructed"));
-  await screen.findAllByTestId(testids.leaderboardRow);
-  await screen.findAllByTestId(testids.newsRow);
-  await screen.findAllByTestId(testids.auditRow);
-  await screen.findAllByTestId(testids.questRow);
+/** Opens `tab` at the next render, as a reload on `#<tab>` does. */
+function onTab(tab: string): void {
+  beforeEach(() => {
+    window.history.replaceState(null, "", `#${tab}`);
+  });
 }
 
+/** What each tab reads on opening, and the row that shows once it has. */
+const TAB_READS: Readonly<Record<string, { reads: string[]; loaded: () => Promise<unknown> }>> = {
+  [OVERVIEW]: { reads: [], loaded: () => screen.findAllByTestId(testids.tile) },
+  account: {
+    reads: ["/api/wallet", "/api/quests", "/api/admin/rating"],
+    loaded: async () => {
+      await screen.findByTestId(testids.ratingValue("constructed"));
+      await screen.findAllByTestId(testids.questRow);
+    },
+  },
+  leaderboard: {
+    reads: ["/api/admin/leaderboard?ladder=constructed"],
+    loaded: () => screen.findAllByTestId(testids.leaderboardRow),
+  },
+  news: { reads: ["/api/admin/news"], loaded: () => screen.findAllByTestId(testids.newsRow) },
+  audit: { reads: ["/api/admin/audit"], loaded: () => screen.findAllByTestId(testids.auditRow) },
+};
+
+const openTabId = (): string => screen.getByTestId(testids.tabPanel).dataset["tab"] ?? "";
+
+/** Waits for the reads the open tab makes on opening. */
+async function loaded(): Promise<void> {
+  await TAB_READS[openTabId()]?.loaded();
+}
+
+const reads = (calls: { method: string; url: string }[]): string[] =>
+  calls.filter((call) => call.method === "GET").map((call) => call.url);
+
+describe("Tabs", () => {
+  it("opens on Overview, which reads nothing of its own and shows the Account tile", async () => {
+    const { fake } = open();
+    await loaded();
+    expect(openTabId()).toBe(OVERVIEW);
+    expect(screen.getByTestId(testids.tab(OVERVIEW))).toHaveAttribute("aria-current", "page");
+    expect(reads(fake.calls)).toEqual([]);
+    const tile = screen.getAllByTestId(testids.tile).find((one) => one.dataset["tab"] === "account");
+    expect(tile).toHaveTextContent("devname: strict server, two-step sign-in on");
+  });
+
+  it("offers Overview, then every tab file in its order, Account, Leaderboard, News and Audit last", () => {
+    open();
+    const links = within(screen.getByRole("navigation", { name: "Views" })).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([OVERVIEW, ...TABS.map((tab) => tab.id)].map((id) => `#${id}`));
+    expect(TABS.slice(-4).map((tab) => tab.label)).toEqual(["Account", "Leaderboard", "News", "Audit"]);
+    const ids = TABS.map((tab) => tab.id);
+    expect(new Set([OVERVIEW, ...ids]).size, "every id once").toBe(ids.length + 1);
+    for (const id of ids) expect(id).toMatch(/^[a-z]+(?:-[a-z]+)*$/u);
+    expect(new Set(TABS.map((tab) => tab.order)).size, "every place once").toBe(TABS.length);
+  });
+
+  for (const [tab, { reads: expected }] of Object.entries(TAB_READS)) {
+    it(`opening ${tab} issues only its own reads`, async () => {
+      window.history.replaceState(null, "", `#${tab}`);
+      const { fake } = open();
+      await loaded();
+      expect(openTabId()).toBe(tab);
+      expect(reads(fake.calls).sort()).toEqual([...expected].sort());
+    });
+  }
+
+  it("a tab's link moves the hash and opens it, reading only then", async () => {
+    const { fake, user } = open();
+    await loaded();
+    await user.click(screen.getByTestId(testids.tab("news")));
+    await screen.findAllByTestId(testids.newsRow);
+    expect(window.location.hash).toBe("#news");
+    expect(screen.getByTestId(testids.tab("news"))).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByTestId(testids.overview)).toBeNull();
+    expect(reads(fake.calls)).toEqual(["/api/admin/news"]);
+  });
+
+  it("an unknown hash opens Overview", () => {
+    window.history.replaceState(null, "", "#nothing-here");
+    open();
+    expect(openTabId()).toBe(OVERVIEW);
+  });
+});
+
 describe("Account", () => {
+  onTab("account");
+
   it("shows who the server says the account is, and Sign out signs out", async () => {
     const { onSignOut, user } = open();
     await loaded();
@@ -56,6 +138,8 @@ describe("Account", () => {
 });
 
 describe("Holdings and Dev tools", () => {
+  onTab("account");
+
   it("shows the account's Jlore and held quests", async () => {
     open();
     await loaded();
@@ -146,24 +230,25 @@ describe("Holdings and Dev tools", () => {
     await loaded();
     await user.click(screen.getByTestId(testids.fill));
     expect(status()).toHaveTextContent("Working…");
-    for (const testid of [testids.xpGive, testids.jloreGive, testids.questGive, testids.ratingSet("random"), testids.newsPost]) {
+    for (const testid of [testids.xpGive, testids.jloreGive, testids.questGive, testids.ratingSet("random")]) {
       expect(screen.getByTestId(testid), testid).toBeDisabled();
     }
   });
 
-  it("an answered request reads every section again", async () => {
+  it("an answered request reads the open tab's sections again", async () => {
     const { fake, user } = open({ "POST /api/dev/fill": { body: { cards: 300, cosmetics: 80 } } });
     await loaded();
-    const reads = (): number => fake.calls.filter((call) => call.method === "GET").length;
-    const before = reads();
+    const before = reads(fake.calls).length;
     await user.click(screen.getByTestId(testids.fill));
     await waitFor(() => {
-      expect(reads()).toBe(before + Object.keys(dashboardRoutes()).length - 2);
+      expect(reads(fake.calls).slice(before).sort()).toEqual([...(TAB_READS["account"]?.reads ?? [])].sort());
     });
   });
 });
 
 describe("Rating", () => {
+  onTab("account");
+
   it("shows each ladder's rating, deviation, volatility, hand-set flag and earned rating", async () => {
     open();
     await loaded();
@@ -219,6 +304,8 @@ describe("Rating", () => {
 });
 
 describe("Leaderboard", () => {
+  onTab("leaderboard");
+
   it("shows every row, people and bots marked, a bot's strength and persona beside it, a hand-set rating marked", async () => {
     open();
     await loaded();
@@ -263,6 +350,8 @@ describe("Leaderboard", () => {
 });
 
 describe("News posts", () => {
+  onTab("news");
+
   it("lists every post as plain text, newest first, a taken-down one without Take down", async () => {
     open();
     await loaded();
@@ -328,6 +417,8 @@ describe("News posts", () => {
 });
 
 describe("Audit", () => {
+  onTab("audit");
+
   it("lists every action with its request, before and after as JSON text", async () => {
     open();
     await loaded();
