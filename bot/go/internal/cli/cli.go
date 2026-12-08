@@ -1366,11 +1366,7 @@ func CmdProviders(cfg *config.Config, args *Args) int {
 		}
 		var seats []string
 		for _, seat := range cfg.Pool.Seats(provider) {
-			s := seat.Model + " " + seat.Tier
-			if seat.SelfCheck {
-				s += " self-check"
-			}
-			seats = append(seats, s)
+			seats = append(seats, seat.Model+" "+seat.Tier)
 		}
 		ready := "ready"
 		if reason != "" {
@@ -1381,23 +1377,10 @@ func CmdProviders(cfg *config.Config, args *Args) int {
 	}
 	say(fmt.Sprintf("at most %d at once on GitHub's runners and %d on the machine; priority %s",
 		cfg.Pool.MaxParallel, cfg.Pool.MachineParallel, strings.Join(cfg.Pool.Priority, ", ")))
-	// A tier's entries name models; whether one checks itself is its subscription's seat's.
-	checking := map[string]bool{}
-	for _, provider := range cfg.Pool.Ordered() {
-		for _, seat := range cfg.Pool.Seats(provider) {
-			if seat.SelfCheck {
-				checking[seat.Model] = true
-			}
-		}
-	}
 	for _, tier := range providers.Tiers {
 		var order []string
 		for _, e := range cfg.Pool.TierEntries(tier) {
-			s := e.Model
-			if checking[e.Model] {
-				s += " (self-check)"
-			}
-			order = append(order, s)
+			order = append(order, e.Model)
 		}
 		text := strings.Join(order, ", ")
 		if text == "" {

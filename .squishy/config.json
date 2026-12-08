@@ -27,7 +27,6 @@
   "job_budget_minutes": 330,
   "min_minutes_for_a_call": 25,
   "max_review_cycles": 10,
-  "max_self_check_rounds": 3,
   "max_failures": 3,
   "auto_merge": true,
   "merge_method": "squash",

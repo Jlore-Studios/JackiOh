@@ -216,34 +216,29 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 	for _, p := range pool.Ordered() {
 		list := []any{}
 		for _, s := range pool.Seats(p) {
-			list = append(list, []any{s.Model, s.Tier, s.SelfCheck})
+			list = append(list, []any{s.Model, s.Tier})
 		}
 		seats[p.ID] = list
 	}
 	both := func() []any {
 		// Pinned (#5841): Opus 5.5 and Sonnet 5.5, not the aliases, which move with each release.
-		return []any{[]any{"claude-opus-5-5", "strong", false}, []any{"claude-sonnet-5-5", "medium", false}}
+		return []any{[]any{"claude-opus-5-5", "strong"}, []any{"claude-sonnet-5-5", "medium"}}
 	}
 	want := map[string][]any{
 		"claude-3": both(), "claude-1": both(), "claude-4": both(), "claude-5": both(),
 		"claude-6": both(), "claude-7": both(), "claude-8": both(),
-		"agy":      {[]any{"gemini-3.8-flash-high", "medium", false}},
-		"muse-1":   {[]any{"muse-spark-1.3-contributor", "medium", false}},
-		"muse-2":   {[]any{"muse-spark-1.3-contributor", "medium", false}},
-		"muse-3":   {[]any{"muse-spark-1.3-contributor", "medium", false}},
-		"muse-4":   {[]any{"muse-spark-1.3-contributor", "medium", false}},
-		"gpt":      {[]any{"gpt-5.6-sol", "medium", false}},
+		"agy":      {[]any{"gemini-3.8-flash-high", "medium"}},
+		"muse-1":   {[]any{"muse-spark-1.3-contributor", "medium"}},
+		"muse-2":   {[]any{"muse-spark-1.3-contributor", "medium"}},
+		"muse-3":   {[]any{"muse-spark-1.3-contributor", "medium"}},
+		"muse-4":   {[]any{"muse-spark-1.3-contributor", "medium"}},
+		"gpt":      {[]any{"gpt-5.6-sol", "medium"}},
 		"claude-2": both(),
 	}
 	assertEqual(t, len(seats), len(want))
 	for id, list := range want {
 		assertEqual(t, seats[id], list, id)
 	}
-	// No committed subscription is weak since #2129, and since #2748 a weak seat takes no work; the
-	// tests hold the weak tier's rules to `support.WEAK`.
-	weak, ok := pool.Tiers.Lookup("weak")
-	assertTrue(t, ok, "tiers has no weak")
-	assertEqual(t, len(weak.([]*providers.TierEntry)), 0)
 	models := func(tier string) []string {
 		out := []string{}
 		for _, e := range pool.Tiers.Get(tier).([]*providers.TierEntry) {
@@ -300,7 +295,7 @@ func TestProviders_TierMistakesAreErrors(t *testing.T) {
 	update := func(name string, fields ...any) func(r *pyjson.Object) {
 		return func(r *pyjson.Object) { providersOf(r, name).Update(pyjson.New(fields...)) }
 	}
-	broken(update("gpt", "tier", "genius"), "not one of weak")
+	broken(update("gpt", "tier", "genius"), "not one of medium")
 	broken(func(r *pyjson.Object) { providersOf(r, "gpt").Delete("tier") }, "missing tier")
 	broken(update("gpt", "tier", "strong"), "tiers lists it under medium")
 	broken(update("gpt", "model", "gpt-9"), "does not list it")
@@ -310,12 +305,10 @@ func TestProviders_TierMistakesAreErrors(t *testing.T) {
 	}, "more than one place")
 	broken(func(r *pyjson.Object) { r.Obj("tiers").Set("huge", []any{}) }, "unknown tiers")
 	broken(func(r *pyjson.Object) { r.Delete("tiers") }, "expected an object")
-	broken(update("claude-2", "extra_models", []any{pyjson.New("model", "sonnet", "tier", "weak")}),
-		"tiers lists it under medium")
 	broken(update("claude-2", "extra_models", []any{pyjson.New("model", "sonnet", "tier", "medium",
 		"takes_over", "claude-1")}), "unknown keys takes_over")
 	broken(update("gpt", "easy_first", true), "unknown keys easy_first")
-	broken(update("claude-2", "extra_models", []any{pyjson.New("tier", "weak")}), "needs a model")
+	broken(update("claude-2", "extra_models", []any{pyjson.New("tier", "medium")}), "needs a model")
 	broken(update("gpt", "difficult", true), "unknown keys difficult")
 	broken(update("gpt", "self_review", true), "unknown keys self_review")
 }
@@ -550,42 +543,25 @@ func TestProviders_ByDayTheFirstFreeSubscriptionWithItsSecretBuilds(t *testing.T
 	assertEqual(t, providersCtxFor(gh2).Store.Load().Obj("items").Obj("3").Get("provider"), "agy")
 }
 
-// The tests' weak subscription (`support.WEAK`) works any hour with no caps and takes no work
-// since #2748: a medium item, even one labelled `difficulty:easy`, goes to a medium model, and
-// with only the weak one on, nothing starts.
-func TestProviders_AWeakSubscriptionTakesNoWork(t *testing.T) {
+// The tests' own subscription (`Lite`) works any hour with no caps, last in the usage order.
+func TestProviders_TheTestsOwnSubscription(t *testing.T) {
 	pool := ts.MakeConfig(ts.Config{Machine: ts.AllMachine}).Pool
-	lite := pool.Get(ts.Weak)
-	assertEqual(t, []any{lite.CLI, lite.Family, lite.Login, lite.RunsOn},
-		[]any{"codex", "lite", "machine", "night-vm-lite"})
+	lite := pool.Get(ts.Lite)
+	assertEqual(t, []any{lite.CLI, lite.Family, lite.Login, lite.RunsOn, lite.Tier},
+		[]any{"codex", "lite", "machine", "night-vm-lite", "medium"})
 	assertEqual(t, []any{lite.Schedule.Mode, lite.Limits.Mode}, []any{"always", "none"})
-	assertEqual(t, []any{lite.Tier, lite.SelfCheck}, []any{"weak", true})
-	assertEqual(t, pool.Priority[len(pool.Priority)-1], ts.Weak)
-	// By day no strong model is free, so Muse plans it in its own run and builds it.
-	for _, labels := range [][]string{{config.LabelBuild, "difficulty:easy"}, {config.LabelBuild}} {
-		gh := fakes.NewFakeGitHub()
-		gh.AddIssue(3, fakes.Issue{Labels: labels})
-		planned := flowMake(providersCtxFor(gh, providersCtx{At: ts.Day, Machine: ts.AllMachine}))
-		assertEqual(t, []any{planned.Get("action"), planned.Get("provider"), planned.Get("difficulty")},
-			[]any{"build", "muse", "medium"})
-		assertIn(t, "#3 needs a plan", planned.Get("housekeeping"))
-	}
-	gh := fakes.NewFakeGitHub()
-	gh.AddIssue(3, fakes.Issue{Labels: []string{config.LabelBuild, "difficulty:easy"}})
-	ctx := providersCtxFor(gh, providersCtx{At: ts.Day, Machine: []string{ts.Weak}})
-	flowUpdateItem(ctx, 3, pyjson.New("planned_at", clock.ISO(ts.Day), "planned_tier", "medium"))
-	assertEqual(t, flowMake(ctx).Get("action"), "none")
+	assertEqual(t, pool.Priority[len(pool.Priority)-1], ts.Lite)
 }
 
 // `off_from`: from that day (Central time) a subscription takes no new work, forced or not, and
 // the planner opens one issue asking a person what to do.
 func TestProviders_ASubscriptionIsSwitchedOffFromItsOffFromDay(t *testing.T) {
 	cfg := ts.MakeConfig(ts.Config{Env: providersSecrets(providers.SecretNames...), Machine: ts.AllMachine})
-	lite := *cfg.Pool.Get(ts.Weak)
+	lite := *cfg.Pool.Get(ts.Lite)
 	lite.OffFrom = time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)
 	lite.OffReason = "Its plan runs out on 2026-11-02."
 	cfg = providersWithPool(cfg, func(pool *providers.Pool) {
-		pool.Providers = pool.Providers.Copy().Set(ts.Weak, &lite)
+		pool.Providers = pool.Providers.Copy().Set(ts.Lite, &lite)
 	})
 	everyone := providersEveryone()
 	lateOnThe1st := time.Date(2026, 11, 2, 5, 59, 0, 0, time.UTC) // 23:59 CST
@@ -600,11 +576,11 @@ func TestProviders_ASubscriptionIsSwitchedOffFromItsOffFromDay(t *testing.T) {
 	gh.AddIssue(3, fakes.Issue{Labels: []string{config.LabelBuild}})
 	ctx := ts.MakeCtx(gh, ts.Ctx{At: onThe2nd.Add(12 * time.Hour), Cfg: cfg})
 	planned := flowMake(ctx)
-	assertNotEqual(t, planned.Get("provider"), ts.Weak)
+	assertNotEqual(t, planned.Get("provider"), ts.Lite)
 	switchedOff := func() []int {
 		opened := []int{}
 		for n, thread := range gh.Threads.All() {
-			if strings.Contains(providersStr(thread.Get("title")), "`"+ts.Weak+"` is switched off") {
+			if strings.Contains(providersStr(thread.Get("title")), "`"+ts.Lite+"` is switched off") {
 				opened = append(opened, n)
 			}
 		}
@@ -618,8 +594,8 @@ func TestProviders_ASubscriptionIsSwitchedOffFromItsOffFromDay(t *testing.T) {
 	assertEqual(t, gh.LabelNames(opened[0]), setOf("night bot"))
 	flowMake(ctx) // once only
 	assertEqual(t, len(switchedOff()), 1)
-	raw := ts.WithWeak(providersRaw())
-	providersOf(raw, ts.Weak).Set("off_from", "mid-October")
+	raw := ts.WithLite(providersRaw())
+	providersOf(raw, ts.Lite).Set("off_from", "mid-October")
 	assertRaises[*herr.ConfigError](t, func() { providers.Parse(raw) })
 }
 
@@ -985,7 +961,7 @@ func TestProviders_TheLoadBalancerSpreadsATierByRoom(t *testing.T) {
 	pool := ts.MakeConfig().Pool
 	seats := []*providers.Seat{}
 	for _, name := range []string{"claude-7", "claude-3", "claude-1"} {
-		seats = append(seats, pool.BestSeat(pool.Get(name), "weak"))
+		seats = append(seats, pool.BestSeat(pool.Get(name), "medium"))
 	}
 	ids := func(seats []*providers.Seat) []string {
 		out := []string{}
