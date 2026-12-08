@@ -7782,9 +7782,11 @@
         "by": "`muse` (medium)",
         "sha": "2382ebc8037f959c0c86ab1f677f2b17dc2da7ca"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T00:36:20Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-08T01:29:37Z",
         "family": "muse",
@@ -7794,6 +7796,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the KY's Competition countdown forgets a sequence once it closes, as its host's clock does\"} -->\n- The client now forgets the open KY's Competition sequence on exactly the condition the host does: when the shown view carries no sequence question.\n- What changed:\n- - [sequenceClock.ts](/home/runner/work/_temp/work/item-5918/apps/web/src/game/sequenceClock.ts): new exported `closeSequence()` (sets `open = null`, R1563006 comment); bare `250` repaint interval named `SEQUENCE_TICK_MS` with Clock.tsx's \"not a SPEC value\" wording; header notes the forgetting.\n- - [Prompt.tsx](/home/runner/work/_temp/work/item-5918/apps/web/src/game/Prompt.tsx): top-level `Prompt` computes `sequenceOpen` (an `answer` pending with a `streak`, as `pickerForPending` marks it) before the early returns and runs one `useEffect` keyed on that boolean that closes when false, with \u2026\n- - [sequenceClock.test.ts](/home/runner/work/_temp/work/item-5918/apps/web/src/game/sequenceClock.test.ts) (new): three `it(\"R1563006 \u2026\")` unit tests \u2014 closed sequence forgotten (same id starts fresh 60 s window five minutes later), mid-sequence first sighting arms a fresh window, second question ke\u2026\n- - [PromptE18.test.tsx](/home/runner/work/_temp/work/item-5918/apps/web/src/game/PromptE18.test.tsx): one `it(\"R1563006 \u2026\")` render test \u2014 sequence view, then a lone-problem view, then the same-`\"ch1\"` sequence view five minutes later reads `\"60\"`, not `\"0\"`.\n- How tested (commands run, output seen): `pnpm --dir apps/web test src/game/sequenceClock.test.ts` (3 passed), `pnpm --dir apps/web test src/game/PromptE18.test.tsx` (30 passed), `pnpm --dir apps/web typecheck` (clean), `pnpm exec eslint` on the four touched files (exit 0), `cargo fmt --check` (clea\u2026\n- Decisions: followed the plan exactly with no alternatives to reject, except the render test's `finally` also calls `closeSequence()` (plan only required timer restore) so module state cannot leak into later tests in the file.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5918 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5918/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 5918,
       "kind": "review",
       "live": "reviewing",
