@@ -129,6 +129,12 @@ stolenManaCrystals?: number,
  */
 manaCapBonus?: number, 
 /**
+ * R6063005 (VS3): a regenerating library's starting cards as dealt (deck marks applied, R2702000), each
+ * `id` naming the copy that stands for it in the library now (`regenerating::regenerate`); set from the
+ * handicap's `regeneratingDeck` (R6063000's `Handicap`), so no other game stores it (D14).
+ */
+regenerating?: Array<CardInstance>, 
+/**
  * R5237002 (FvH #16.2): mana unspent at this player's last turn end (last Float, R1563000), set at
  * cleanup (`query::float_last_turn`); only with a Felinors vs Humans card in the game
  * (`recursion_log::fvh_kept`) (D14).

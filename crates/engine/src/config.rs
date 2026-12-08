@@ -344,7 +344,6 @@ pub const TURN_ONE_MANA_TURN: i32 = 1;
 /// crystal and the last held from then on; at least one entry, none negative, at most MANA_CURVE_MAX_TURNS.
 /// A fixed array so `Handicap` stays `Copy`; `number[]` on the wire.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(as = "Vec<i32>"))]
 pub struct ManaCurve {
     turns: [i32; MANA_CURVE_MAX_TURNS],
     len: usize,
@@ -455,7 +454,7 @@ pub struct Handicap {
     /// R6063000: the seat's max mana by its own turn (`ManaCurve`) in place of §2.3's turns started plus
     /// `manaBonus` capped at `manaCap`, a Boss Aura's (VS2); absent, hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<i32>>", optional))]
     pub mana_curve: Option<ManaCurve>,
     /// R6063002: The Coins dealt after the mulligans in place of OPENING_COINS' entry (the Weak Aura's 0);
     /// absent, hashes as before.
