@@ -574,17 +574,17 @@ func TestBasics_AnExceptionTakesAPathBackOut(t *testing.T) {
 	assertTrue(t, git.Matches(".claude/settings.json", []string{".claude/", "!.claude/skills/"}))
 	assertTrue(t, git.Matches(".claude/skillset.json", []string{".claude/", "!.claude/skills/"}))
 	assertFalse(t, git.Matches("x.md", []string{"!x.md"}))
-	// Squishy may change the skills (the weekly hygiene issue, #839); the night bot may not, and
-	// neither may change the rest of .claude/.
-	for _, c := range []struct {
-		home            string
-		skillsForbidden bool
-	}{{".harness", true}, {".squishy", false}} {
-		raw := loadsObject(t, readText(t, filepath.Join(config.RepoRoot, c.home, "config.json")))
+	// Neither bot may change anything under .claude/, the skills included: Claude Code refuses such a
+	// write from a bot's run whatever the harness allows, so the harness says no first (#6044).
+	for _, home := range []string{".harness", ".squishy"} {
+		raw := loadsObject(t, readText(t, filepath.Join(config.RepoRoot, home, "config.json")))
 		forbidden := pyjson.Strings(raw.Get("forbidden_paths"))
-		assertEqual(t, git.Matches(".claude/skills/maxi-tail/SKILL.md", forbidden), c.skillsForbidden, c.home)
-		for _, path := range []string{".claude/settings.json", ".claude/settings.local.json", ".claude/hooks/x.sh"} {
-			assertTrue(t, git.Matches(path, forbidden), c.home, " ", path)
+		for _, path := range []string{".claude/skills/handoff/SKILL.md", ".claude/settings.json",
+			".claude/settings.local.json", ".claude/hooks/x.sh"} {
+			assertTrue(t, git.Matches(path, forbidden), home, " ", path)
+		}
+		for _, path := range forbidden {
+			assertFalse(t, strings.HasPrefix(path, "!.claude/"), home, " excepts ", path)
 		}
 	}
 }
