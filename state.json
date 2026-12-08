@@ -9553,6 +9553,14 @@
         "sha": "2cbe5a0f36090205c5851af558e165787286eebd",
         "tiers": {}
       }
+    },
+    "5954": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-08T04:52:13Z",
+      "issue": 5915,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
