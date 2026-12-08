@@ -1,6 +1,4 @@
 // From canned answers: sections show what the server sent, buttons send as typed, refusals show verbatim.
-// Each describe opens the tab its section sits under (the URL's hash, as a reload would); the tabs' own
-// tests come first.
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

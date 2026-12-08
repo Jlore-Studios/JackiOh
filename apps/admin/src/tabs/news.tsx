@@ -1,5 +1,3 @@
-// The News tab: `News.tsx`'s section alone.
-
 import { News } from "../News.tsx";
 import type { Tab } from "../tabs.ts";
 

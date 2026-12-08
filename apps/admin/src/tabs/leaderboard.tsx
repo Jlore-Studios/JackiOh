@@ -1,5 +1,3 @@
-// The Leaderboard tab: `Leaderboard.tsx`'s section alone.
-
 import { Leaderboard } from "../Leaderboard.tsx";
 import type { Tab } from "../tabs.ts";
 

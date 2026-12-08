@@ -1,6 +1,4 @@
-// The dashboard's one chart, plain SVG and no chart package: bar series and line series over one row of
-// labels, the values of the column under the pointer below it, and Table, the same rows as a table. It
-// draws what it is given and works nothing out but its own scale.
+// Plain SVG, no chart package: it works nothing out but its own scale.
 
 import { useId, useState, type ReactElement } from "react";
 
@@ -11,16 +9,14 @@ export type Series = { name: string; kind: "bar" | "line"; values: readonly numb
 
 export type ChartProps = {
   title: string;
-  /** The table's first column heading, what a label is ("Day"). */
   labelHeading: string;
   labels: readonly string[];
   series: readonly Series[];
 };
 
-/** The drawing's own units (its viewBox); the stylesheet sizes it to its box. */
+/** viewBox units; the stylesheet sizes it. */
 const WIDTH = 600;
 const HEIGHT = 160;
-/** How much of a column its bars fill, the rest a gap between columns. */
 const BAR_SHARE = 0.7;
 
 export function Chart({ title, labelHeading, labels, series }: ChartProps): ReactElement {

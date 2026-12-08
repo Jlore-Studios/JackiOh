@@ -1,5 +1,3 @@
-// The Audit tab: `Audit.tsx`'s section alone.
-
 import { Audit } from "../Audit.tsx";
 import type { Tab } from "../tabs.ts";
 

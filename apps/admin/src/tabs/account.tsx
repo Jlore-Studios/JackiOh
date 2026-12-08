@@ -1,5 +1,3 @@
-// The Account tab: who the account is and Sign out, then Holdings and Dev tools, then Rating.
-
 import { useId, type ReactElement } from "react";
 
 import { Holdings } from "../Holdings.tsx";
@@ -45,7 +43,7 @@ function View(props: TabProps): ReactElement {
   );
 }
 
-/** What `GET /api/admin/me` said, so it reads nothing. */
+/** Reads nothing: `me` is already loaded. */
 function Tile({ me }: TabProps): ReactElement {
   return (
     <>

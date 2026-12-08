@@ -1,5 +1,3 @@
-// The chart: a row set as bars and a line, the values under the pointer, and the same rows as a table.
-
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";

@@ -1,6 +1,3 @@
-// usePoll: reads at once and at its pace, never two at once, nothing while the tab is hidden or idle, and
-// the next input (or Paused's click) brings it back with one read. Its times are the site's.
-
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 

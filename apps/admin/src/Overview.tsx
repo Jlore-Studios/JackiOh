@@ -1,6 +1,3 @@
-// The first tab: one tile per tab that has one (`Tab.Tile`, tabs.ts), in the tabs' order. A tile's reads run
-// only while Overview is open.
-
 import { useId, type ReactElement } from "react";
 
 import { TABS, type TabProps } from "./tabs.ts";

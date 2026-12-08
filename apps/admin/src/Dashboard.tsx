@@ -1,7 +1,4 @@
-// The dashboard: tabs (Overview, then each file in `src/tabs/`, tabs.ts), only the open one mounted so only
-// its reads run, and the open one in the URL's hash so a reload keeps it. One request at a time (every
-// action button waits while one is out); the status line shows its answer, and each answer moves
-// `revision`, so the open tab reads what the request left.
+// One request at a time; each answer moves `revision`, so the open tab reads what the request left.
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
@@ -18,7 +15,6 @@ const OVERVIEW_TAB: Tab = { id: OVERVIEW, label: "Overview", order: 0, View: Ove
 
 const ALL: readonly Tab[] = [OVERVIEW_TAB, ...TABS];
 
-/** The hash's tab, or Overview. */
 function openTab(): Tab {
   const id = window.location.hash.slice(1);
   return ALL.find((tab) => tab.id === id) ?? OVERVIEW_TAB;

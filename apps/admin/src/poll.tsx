@@ -1,13 +1,6 @@
-// `usePoll`, the one way a view refreshes by itself, so a dashboard left open lets the server's container
-// sleep. It reads at once and then every `everyMs`, and only while somebody is using the tab:
-//
-// - Hidden, it reads nothing. Shown again within `HIDDEN_QUIET_MS` it reads once and goes on; hidden longer,
-//   it comes back paused.
-// - With no input (a pointer pressed or moved, a key, a wheel, a touch) for `IDLE_QUIET_MS`, it pauses.
-// - Paused, it shows "Paused. Click to refresh" (`Paused`), and the next input reads once and goes on.
-// - A tick while its read is still out is skipped: never two reads of its route at once.
-//
-// Both times are the site's own (`apps/web/src/together/quiet.ts`, R3576000, R4691001), through `wire.ts`.
+// `usePoll`, the one way a view refreshes by itself: it stops while nobody uses the tab, so a dashboard
+// left open lets the server's container sleep. Hidden past `HIDDEN_QUIET_MS` or idle for `IDLE_QUIET_MS`,
+// it pauses until the next input. The times are the site's (R3576000, R4691001).
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
@@ -16,14 +9,14 @@ import type { Read } from "./section.ts";
 import { testids } from "./testids.ts";
 import { HIDDEN_QUIET_MS, IDLE_QUIET_MS } from "./wire.ts";
 
-/** What counts as somebody using the tab, as the site's `game/idle.ts` counts it. */
+/** As the site's `game/idle.ts` counts input. */
 const INPUT_EVENTS = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"] as const;
 
 export type Poll<T> = Read<T> & { paused: boolean; refresh: () => void };
 
 const hidden = (): boolean => document.visibilityState === "hidden";
 
-/** Polls with `read` (a `useCallback`); a new `read` or `everyMs` starts over with a read. */
+/** `read` must be a `useCallback`: a new one starts over. */
 export function usePoll<T>(read: () => Promise<T>, everyMs: number): Poll<T> {
   const [state, setState] = useState<Read<T>>({ value: null, error: null });
   const [paused, setPaused] = useState(false);
@@ -66,7 +59,6 @@ export function usePoll<T>(read: () => Promise<T>, everyMs: number): Poll<T> {
       if (idle()) pause();
       else armIdle();
     }
-    /** Somebody is here: a paused poll goes on with one read. */
     const active = (): void => {
       lastInput = Date.now();
       if (!stopped) return;
@@ -93,7 +85,6 @@ export function usePoll<T>(read: () => Promise<T>, everyMs: number): Poll<T> {
         pause();
         return;
       }
-      // Somebody just looked at it.
       lastInput = Date.now();
       armIdle();
       pull();
@@ -125,7 +116,6 @@ export function usePoll<T>(read: () => Promise<T>, everyMs: number): Poll<T> {
   return { ...state, paused, refresh };
 }
 
-/** "Paused. Click to refresh" while `poll` is paused; nothing otherwise. */
 export function Paused({ poll }: { poll: Poll<unknown> }): ReactElement | null {
   if (!poll.paused) return null;
   return (
