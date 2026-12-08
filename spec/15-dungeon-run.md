@@ -15,6 +15,7 @@ Every value is a constant of `crates/run/src/config.rs`. One the plan marks a st
 | `RUN_SEED_LENGTH` | The letters of a seed | [[§15.2]] |
 | `RUN_ACTS` | The map's acts, each ending at its boss's row: a mini-boss's, then the final boss's for the last | [[§15.5]] |
 | `RUN_ACT_ROWS` | The rows of nodes in each act before its boss's row; a strawman | [[§15.5]] |
+| `RUN_MAP_ROWS` | The map's rows, `RUN_ACTS` × (`RUN_ACT_ROWS` + 1): the highest floor a finished run reports to the server's count | [[§15.5]], [[R6027000]] |
 | `RUN_MAP_COLUMNS` | The columns of the grid the map's rows lie on; a strawman | [[§15.5]] |
 | `RUN_MAP_PATHS` | The seeded walks up each act, each from its own column of the act's first row; a strawman | [[§15.5]] |
 | `RUN_ROUTE_FIGHTS_MIN` | The fewest fights on any route from a start to the final boss, the bosses counted | [[§15.5]] |
