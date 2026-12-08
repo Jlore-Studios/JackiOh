@@ -1,11 +1,6 @@
-// Where the session lives: this tab's `sessionStorage` alone, never `localStorage`, so closing the tab
-// forgets it. It is renewed before it expires (the server's AUTH_SESSION_REFRESH_MARGIN_SECONDS, and
-// AUTH_SESSION_RENEWAL_FLOOR_SECONDS between two renewals, R194), and every request asks for it fresh.
-//
-// Development and e2e builds alone (`MODE` is not `production`) also take a session from
-// `localStorage["jackioh.e2e.session"]`, `{ "accessToken": "…" }`, as apps/web/src/net/session.ts does:
-// the e2e suite signs its fixture accounts in that way. Vite folds the `MODE` test away in a production
-// build, and with it every line that reads the key (build.test.ts holds that).
+// The session lives in this tab's `sessionStorage` alone, never `localStorage`, so closing the tab forgets
+// it; renewed before expiry (R194). Non-production builds also take the e2e fixture's session from
+// `localStorage` (as apps/web/src/net/session.ts); Vite folds that away in production (build.test.ts).
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -15,7 +10,7 @@ import { AUTH_SESSION_REFRESH_MARGIN_SECONDS, AUTH_SESSION_RENEWAL_FLOOR_SECONDS
 
 export const SESSION_STORAGE_KEY = "jackioh.admin.session";
 
-/** The e2e suite's fixture session (e2e/support/config.ts `SESSION_STORAGE_KEY`); read by no production build. */
+/** e2e/support/config.ts `SESSION_STORAGE_KEY`; read by no production build. */
 export const E2E_SESSION_STORAGE_KEY = "jackioh.e2e.session";
 
 const REFRESH_MARGIN_MS = AUTH_SESSION_REFRESH_MARGIN_SECONDS * MS_PER_SECOND;
@@ -64,7 +59,6 @@ export function parseSession(raw: string | null): Session | null {
   };
 }
 
-/** The session the page opens with: the e2e fixture's (development and e2e builds only), else this tab's. */
 export function bootSession(): Session | null {
   if (import.meta.env.MODE !== "production") {
     const fixture = parseSession(read("localStorage", E2E_SESSION_STORAGE_KEY));
@@ -81,13 +75,12 @@ export function storeSession(session: Session): void {
   }
 }
 
-/** Sign-out's half on this device: the tab's session, and (development and e2e builds) the fixture's. */
 export function forgetSession(): void {
   remove("sessionStorage", SESSION_STORAGE_KEY);
   if (import.meta.env.MODE !== "production") remove("localStorage", E2E_SESSION_STORAGE_KEY);
 }
 
-/** Whether a request should renew the session first: close to expiry, renewable, and not just renewed. */
+/** Close to expiry, renewable, and not just renewed. */
 export function dueForRenewal(session: Session, now: number, lastRenewal: number | null): boolean {
   if (session.refreshToken === null || session.expiresAt === null) return false;
   if (lastRenewal !== null && now - lastRenewal < RENEWAL_FLOOR_MS) return false;
@@ -96,7 +89,7 @@ export function dueForRenewal(session: Session, now: number, lastRenewal: number
 
 export type SessionKeeper = {
   session: Session | null;
-  /** Why the last session ended, for the sign-in screen; `null` after a plain sign-out. */
+  /** `null` after a plain sign-out. */
   notice: string | null;
   adopt: (session: Session) => void;
   end: (notice: string | null) => void;
@@ -156,13 +149,13 @@ export function useSession(): SessionKeeper {
     try {
       return (await renew()).accessToken;
     } catch (cause) {
-      // An unreachable provider leaves the held token for the server to judge; an ended session is ended.
+      // Unreachable: the server judges the held token.
       if (cause instanceof AuthError && cause.failure === "sessionEnded") throw cause;
       return held.accessToken;
     }
   }, [renew]);
 
-  // Renew ahead of expiry, so a dashboard left open stays signed in.
+  // So a dashboard left open stays signed in.
   useEffect(() => {
     if (session === null || session.refreshToken === null || session.expiresAt === null) return;
     const floor = lastRenewal.current === null ? 0 : lastRenewal.current + RENEWAL_FLOOR_MS;
