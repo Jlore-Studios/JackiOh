@@ -757,6 +757,32 @@ describe("R3339000 art-first cards in play", () => {
     expect(declsOf(cards, SHOWN.join(",\n")).get("opacity")).toBe("1");
   });
 
+  it("#6128 the hover plate blurs what is under it only while it shows, and keeps the blur through its fade out", () => {
+    const hidden = declsOf(cards, `.cf[data-layout][data-card-type] ${HOVER_PLATE}`);
+    const SHOWN = [
+      ".cf[data-layout][data-card-type]:hover .card-name.card-name-hover",
+      ".cf[data-layout][data-card-type]:focus-within .card-name.card-name-hover",
+      ".card:hover .cf[data-layout][data-card-type] .card-name.card-name-hover",
+      ".card:focus-within .cf[data-layout][data-card-type] .card-name.card-name-hover",
+    ];
+    const shown = declsOf(cards, SHOWN.join(",\n"));
+    // Transparent, the plate composites no blur on every card; shown, it blurs as it always did.
+    expect(hidden.get("backdrop-filter")).toBe("none");
+    expect(shown.get("backdrop-filter")).toBe("blur(4px)");
+    // Showing, the blur is on from the fade in's first frame (no delay); hiding, it stays until the fade out ends.
+    expect(shown.get("transition")).toBe("opacity var(--motion-fast) var(--ease-standard)");
+    expect(hidden.get("transition")).toBe(
+      "opacity var(--motion-fast) var(--ease-standard), backdrop-filter 0s linear var(--motion-fast)",
+    );
+    // No other rule for the plate blurs it while it is hidden.
+    const plateBlurs = cards
+      .split("}")
+      .map((rule) => rule.split("{"))
+      .filter(([selector = "", body = ""]) => selector.includes("card-name-hover") && body.includes("backdrop-filter: blur"))
+      .map(([selector = ""]) => selector.trim());
+    expect(plateBlurs).toEqual([SHOWN.join(",\n")]);
+  });
+
   it("R3339000 an art-first card keeps its name for a screen reader: the hover plate is in the accessibility tree, not hidden", () => {
     // MinionFace (Legendary, art first), then the backrow (art first): the name is a text node, never aria-hidden, and the
     // root spans carry no aria-label (a role-less span's label is ignored by assistive technology).
