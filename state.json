@@ -8226,6 +8226,13 @@
     "5925": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-08T06:42:12Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "hard needs engine/AI/cross-crate/migration/40+ files; this is one client component plus its test \u2014 none of the five lines holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
