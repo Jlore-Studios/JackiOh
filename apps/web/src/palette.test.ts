@@ -1,11 +1,12 @@
 // #2105: the board's colors come from one named palette, palette.css, and no stylesheet gains a
 // color of its own unless this file says so.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { cssFiles, tokenLines } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
@@ -60,14 +61,6 @@ function colorLiterals(css: string): string[] {
   return [...code.matchAll(LITERAL)].map((match) => match[0]);
 }
 
-function cssFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "test" ? [] : cssFiles(path);
-    return name.endsWith(".css") ? [path] : [];
-  });
-}
-
 const SHEETS = cssFiles(SRC).map((path) => relative(SRC, path).replaceAll("\\", "/")).sort();
 const read = (sheet: string): string => readFileSync(join(SRC, sheet), "utf8");
 
@@ -110,19 +103,6 @@ const UNMIGRATED: Record<string, number> = {
   "routes/lobby.css": 10,
   "routes/stats.css": 7,
 };
-
-/**
- * A token line's captures (#4009: `/^\s*--…$/gm` line patterns rescan newline runs from every line
- * start); `pattern` is the line without its `m` flag.
- */
-function tokenLines(text: string, pattern: RegExp): [string, string][] {
-  const out: [string, string][] = [];
-  for (const line of text.split("\n")) {
-    const match = pattern.exec(line);
-    if (match !== null) out.push([match[1] ?? "", match[2] ?? ""]);
-  }
-  return out;
-}
 
 const PALETTE = new Map(tokenLines(read("palette.css"), /^\s*(--pal-[a-z0-9-]+):\s*(#[0-9a-f]{6});$/));
 

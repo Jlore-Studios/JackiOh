@@ -1142,7 +1142,6 @@ mod r5237011_log2_utility_all {
         effective_cost(s.state(), card, CostOptions::default())
     }
 
-    /// `player`'s first hand card of `def_id`.
     pub fn held(s: &Scenario, player: PlayerId, def_id: &str) -> CardInstance {
         must(
             s.hand(player).into_iter().find(|card| card.def_id == def_id),

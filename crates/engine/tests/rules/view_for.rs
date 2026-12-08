@@ -137,15 +137,13 @@ fn game(seed: &str) -> GameState {
 
 /// Its rng starts at the state's cursor, as reduce's; the cursor is not written back.
 fn with_sink<T>(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>) -> T) -> T {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events: Vec<GameEvent> = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     f(&mut sink)
 }
 
 fn run(state: &mut GameState, effect: &Effect, options: HookOptions) {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events: Vec<GameEvent> = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let options = HookOptions {
@@ -976,7 +974,6 @@ mod view_for_10_8_m3_t6 {
         );
     }
 
-    /// `player`'s `drawn` in `viewer`'s events, as JSON.
     fn drawn_for(state: &GameState, viewer: PlayerId, player: PlayerId) -> Value {
         let events = view_for(state, viewer).events;
         // Redacted, not dropped: both viewers see both draws.

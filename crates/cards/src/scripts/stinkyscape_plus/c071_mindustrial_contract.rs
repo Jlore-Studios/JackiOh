@@ -1,6 +1,6 @@
 //! SPEC §8.12 S+ #71 Mindustrial Contract (§5.1, §6.3; R65, R387, R1420, R3535000, R3549003).
 //! One `add_random_from_catalog` (R57, R60) of `card` picks from the set's Mindustrial cards, tokens out
-//! (§5.1); repeats allowed, a full hand burns the rest (§2.4). The pool names its set, so it reaches the
+//! (§5.1); unique until the pool runs out (R3563000), a full hand burns the rest (§2.4). The pool names its set, so it reaches the
 //! cards while the set is held (R1420); it never offers this card (R387). Radiant adds Radiant cards at
 //! printed price (R3549003).
 

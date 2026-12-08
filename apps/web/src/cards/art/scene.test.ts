@@ -16,13 +16,6 @@ import { CATALOG } from "@jackioh/cards";
 import type { CardDef, Rarity } from "@jackioh/shared";
 
 import { proceduralCardArtUri } from "../../patches/cardArt.ts";
-import {
-  RADIANT_GOLD_HUE_MAX_DEG,
-  RADIANT_GOLD_HUE_MIN_DEG,
-  RADIANT_GOLD_LIGHTNESS_MAX,
-  RADIANT_GOLD_LIGHTNESS_MIN,
-  RADIANT_GOLD_SATURATION_MIN,
-} from "../constants.ts";
 import { drawFigure, FIGURE_DEFAULT_LOOK, FIGURE_KIT, FIGURE_LOOKS, figureLookFor, POSE_ANCHORS, type FigureLook } from "./figureKit.ts";
 import { fmt, seededRandom } from "./hash.ts";
 import { motifFor } from "./motifs.ts";
@@ -52,8 +45,10 @@ import { STINKYSCAPE_RECIPES } from "./stinkyscapeRecipes.ts";
 import { legacyArtUri, proceduralArtUri, stinkyscapeArtUri, trainingGroundsArtUri } from "./svg.ts";
 import { compositionFor, compositionOf, themeFor } from "./themes.ts";
 import { legacySvg } from "./traininggrounds.ts";
+import { inRadiantGold } from "../../test/color.ts";
+import { recipe, svgOf } from "../../test/artScene.tsx";
+import { def } from "../../test/catalog.ts";
 
-const SVG_PREFIX = "data:image/svg+xml,";
 const PROOFS = ["classic-074", "core-002", "core-098", "core-100", "stinkyscape-015"] as const;
 const SCENERY: readonly KitCategory[] = ["terrain", "architecture", "plants", "creatures", "objects", "weather", "craft"];
 /** The seeds every part is drawn from, enough to reach each branch its stream picks. */
@@ -66,22 +61,6 @@ const SWEEP_TIMEOUT_MS = 30_000;
 const PATH = /^M[-\d. MLQCAZ]+$/;
 /** The rarer than Rare: a scene with a foreground, a middle and a background. */
 const DEEP: readonly Rarity[] = ["Epic", "Legendary", "Mythic"];
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
-
-function recipe(id: string): SceneRecipe {
-  const found = sceneRecipeOf(id);
-  if (found === null) throw new Error(`no recipe for ${id}`);
-  return found;
-}
-
-function svgOf(uri: string): string {
-  return decodeURIComponent(uri.slice(SVG_PREFIX.length));
-}
 
 /** A card's spec as the procedural painter draws it, in its own composition (R3338001), its recipe read from its id. */
 function specOf(card: CardDef, radiant: boolean, scene?: SceneRecipe | null): ArtSpec {
@@ -113,31 +92,6 @@ function stream(seed: number): () => number {
 
 /** Every part of both kits, by id. */
 const PARTS: readonly (readonly [string, KitPart])[] = [...Object.entries(SCENE_KIT), ...Object.entries(FIGURE_KIT)];
-
-/** A hex colour's hue in degrees and saturation and lightness from 0 to 1 (cosmetics.test.tsx's). */
-function hsl(hex: string): { h: number; s: number; l: number } {
-  const digits = hex.replace("#", "");
-  const [r, g, b] = [0, 2, 4].map((at) => parseInt(digits.slice(at, at + 2), 16) / 255) as [number, number, number];
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  const d = max - min;
-  if (d === 0) return { h: 0, s: 0, l };
-  const s = d / (1 - Math.abs(2 * l - 1));
-  const sector = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return { h: sector * 60, s, l };
-}
-
-function inRadiantGold(hex: string): boolean {
-  const { h, s, l } = hsl(hex);
-  return (
-    h >= RADIANT_GOLD_HUE_MIN_DEG &&
-    h <= RADIANT_GOLD_HUE_MAX_DEG &&
-    s >= RADIANT_GOLD_SATURATION_MIN &&
-    l >= RADIANT_GOLD_LIGHTNESS_MIN &&
-    l <= RADIANT_GOLD_LIGHTNESS_MAX
-  );
-}
 
 describe("R3331000 the scene kits", () => {
   it("R3331000 the kit holds SCENE_KIT_MIN_PARTS (60) parts or more, the figure kit's included, each scenery category six or more", () => {

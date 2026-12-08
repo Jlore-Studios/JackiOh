@@ -3,10 +3,11 @@
 // pool and mark that follows what ships (R1380, R1381) shows it, in the set's own art (R2202000). The
 // mock keeps the list free of repeats, so it stays valid once the release lists the set itself.
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CardDef, SetName } from "@jackioh/shared";
+import { chips, shownIds } from "../test/ui.ts";
 
 vi.mock("@jackioh/shared", async (importOriginal) => {
   const real = await importOriginal<typeof import("@jackioh/shared")>();
@@ -36,7 +37,7 @@ import { CATALOG } from "@jackioh/cards";
 import { closeInspect } from "../cards/index.ts";
 import FilterBar from "../game/deckbuilder/FilterBar.tsx";
 import { DEFAULT_FILTER, DEFAULT_SORT, FILTER_SETS, visiblePool } from "../game/deckbuilder/filters.ts";
-import { CARD_POOL, DB_FILTERS, filterSetId, poolCardId } from "../game/deckbuilder/testids.ts";
+import { filterSetId, poolCardId } from "../game/deckbuilder/testids.ts";
 import AlmanacRoute from "./almanac.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
 
@@ -44,17 +45,6 @@ import { currentCatalog } from "../game/currentCatalog.ts";
 const SLOW = 30_000;
 
 const TRAINING_GROUNDS: readonly CardDef[] = Object.values(currentCatalog().cards).filter((def) => def.set === "Training Grounds");
-
-/** The ids the grid shows, in its order. */
-function shownIds(): string[] {
-  return [...screen.getByTestId(CARD_POOL).querySelectorAll<HTMLElement>(".db-card")].map((card) => card.dataset.card ?? "");
-}
-
-function chips(group: string): string[] {
-  return within(within(screen.getByTestId(DB_FILTERS)).getByRole("group", { name: group }))
-    .getAllByRole("button")
-    .map((chip) => chip.textContent ?? "");
-}
 
 beforeEach(() => {
   window.localStorage.clear();

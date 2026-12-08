@@ -1842,6 +1842,125 @@ fn r5050000_a_chinese_face_names_the_host_in_chinese() {
     assert_eq!(face.text.full, radi_zh.text.full);
 }
 
+/// R5722000: the terms whose label says what they do, which print bold with no tooltip.
+const NO_TIP: [&str; 18] = [
+    "Can't attack",
+    "Only Units in this lane can attack this",
+    "Untributable",
+    "Choose one",
+    "Once per turn",
+    "Steal",
+    "Set health",
+    "Evolves when",
+    "Awaken",
+    "Unlock",
+    "Trigger a Cry",
+    "Can't Defend",
+    "Start of turn",
+    "End of turn",
+    "Buff",
+    "Nerf",
+    "Transform",
+    "When launched",
+];
+
+#[test]
+fn r5722000_a_self_explanatory_term_is_bold_but_has_no_glossary_line() {
+    use jackioh_shared::face::glossary::{entry, glossary_for, row_of, terms_in};
+    for id in NO_TIP {
+        let row = row_of(id).unwrap_or_else(|| panic!("{id} is a glossary row"));
+        assert!(!row.tip, "{id} has no tooltip");
+        let text: Vec<char> = row.label.chars().collect();
+        assert_eq!(terms_in(&text), vec![id], "{id} is still matched, so bold");
+        for in_chinese in [false, true] {
+            assert!(
+                glossary_for(&text, &[], &[], in_chinese).is_empty(),
+                "{id} has no line"
+            );
+        }
+        assert!(!entry(id).expect("an entry").tip, "{id}");
+    }
+    for kind in [
+        KeywordKind::CantAttack,
+        KeywordKind::Untributable,
+        KeywordKind::CantDefend,
+    ] {
+        assert!(glossary_for(&[], &[kind], &[], false).is_empty(), "{kind:?}");
+    }
+    assert!(glossary_for(&[], &[], &["Buff".into(), "Nerf".into()], true).is_empty());
+}
+
+#[test]
+fn r5722000_every_other_term_keeps_its_line_in_both_languages() {
+    use jackioh_shared::face::glossary::{glossary_for, row_of};
+    let keep = [
+        "Immune to Spells",
+        "When this awakens",
+        "Taunt",
+        "Death",
+        "Exile",
+        "Counter",
+        "Frozen",
+        "Freeze",
+        "Indestructible",
+        "Aura",
+        "Lifesteal",
+        "Windfury",
+        "Discover",
+        "Bounce",
+        "Dormant",
+        "Lock",
+        "Cry",
+    ];
+    for id in keep {
+        let row = row_of(id).unwrap_or_else(|| panic!("{id} is a glossary row"));
+        let text: Vec<char> = row.label.chars().collect();
+        for in_chinese in [false, true] {
+            let entries = glossary_for(&text, &[], &[], in_chinese);
+            assert_eq!(entries.len(), 1, "{id}");
+            assert_eq!(entries[0].id, id);
+            assert!(entries[0].tip, "{id}");
+        }
+    }
+}
+
+#[test]
+fn r5722000_a_card_prints_the_flagged_keyword_bold_and_lists_the_rest() {
+    let face = printed("core-003", false, Locale::En);
+    let keywords: Vec<(&str, bool)> = flatten(&face.text.spans)
+        .into_iter()
+        .filter_map(|span| match span {
+            Span::Keyword { entry, .. } => Some((entry.id.as_str(), entry.tip)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        keywords,
+        vec![
+            ("Can't Defend", false),
+            ("Taunt", true),
+            ("Divine Shield", true),
+            ("Reborn", true)
+        ]
+    );
+    for locale in [Locale::En, Locale::ZhCn] {
+        let ids: Vec<String> = printed("core-003", false, locale)
+            .glossary
+            .into_iter()
+            .map(|e| e.id)
+            .collect();
+        assert_eq!(ids, ["Taunt", "Divine Shield", "Reborn"], "{locale:?}");
+    }
+}
+
+#[test]
+fn r5722000_an_entry_without_tip_on_the_wire_has_one() {
+    let entry: jackioh_shared::face::types::GlossaryEntry =
+        serde_json::from_value(json!({ "id": "Taunt", "label": "Taunt", "rule": "r", "section": "§6.1" }))
+            .expect("an entry");
+    assert!(entry.tip);
+}
+
 /// R5049000, R1301: a Chinese face fills its parts' Chinese templates with each part's own numbers, as the
 /// English fills its own (#5556): a Smoothie holding Fluffruit and a Radiant Juicy Kumquat Melon prints
 /// "+1/+1" and "减少(2)点", never `{stats}` or `{discount}`, as its gained text and on the fusion's own face.

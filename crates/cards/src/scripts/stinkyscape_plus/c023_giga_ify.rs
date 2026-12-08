@@ -242,5 +242,26 @@ mod tests {
             assert_eq!(buffs(&s, &unit), (4, 4));
             assert_eq!(buffs(&s, &trap), (0, 0));
         }
+
+        /// R90: with one permanent in hand the Radiant face's two picks resolve on the one there is.
+        #[test]
+        fn r90_with_one_permanent_it_marks_that_one() {
+            let mut s = holding(true, "s23-radiant-one", json!([UNIT, SPELL]));
+            let unit = held_id(&s, UNIT);
+            play_with(&mut s, vec![unit.clone()]);
+            assert!(s.state().pending.is_none());
+            for keyword in ["GIGA", "Indestructible"] {
+                assert!(keyword_kinds(&s, &unit).contains(&keyword.to_string()), "hand has {keyword}");
+            }
+            s.expect_in_zone(ID, "graveyard");
+        }
+
+        #[test]
+        fn r90_with_no_permanent_it_still_resolves() {
+            let mut s = holding(true, "s23-radiant-empty", json!([SPELL]));
+            s.play(ID, json!({}));
+            assert!(s.state().pending.is_none());
+            s.expect_in_zone(ID, "graveyard");
+        }
     }
 }

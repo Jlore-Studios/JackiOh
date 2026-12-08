@@ -20,6 +20,7 @@ import { MOTIF_TUNING, motifScale, timesOf, type MotifSpec } from "./build.ts";
 import { galleryEntry, gallerySource, motifFixture } from "./gallery.ts";
 import { motifReplaces, planMotif } from "./index.ts";
 import { FX_DRAWN_MOTIFS, type DrawnMotif } from "./names.ts";
+import { played } from "../../test/fxPlan.ts";
 
 const SCALE = 1.5;
 const FIRE = FLAVOR_LOOKS.Fire;
@@ -202,7 +203,6 @@ function planAll(events: readonly GameEvent[], view: PlayerView, env: FxPlanEnv 
   });
 }
 
-const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
 const resolved = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({
   type: "cardResolved",
   player,

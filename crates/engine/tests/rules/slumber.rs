@@ -39,13 +39,7 @@ fn dormant_for(turns: i32) -> Option<Slumber> {
 }
 
 fn awakened_ids(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Awakened { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Awakened { instance_id, .. } => instance_id.clone())
 }
 
 fn health_of(s: &Scenario, player: PlayerId) -> i32 {
