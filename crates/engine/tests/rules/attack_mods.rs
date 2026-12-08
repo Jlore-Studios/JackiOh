@@ -32,20 +32,13 @@ fn on_unit(state: &GameState, id: &str) -> AttackTarget {
     }
 }
 
-/// Each `damage` event as `(sourceId, targetId, amount)`.
 fn hits(events: &[GameEvent]) -> Vec<(Option<String>, String, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                source_id,
-                target_id,
-                amount,
-                ..
-            } => Some((source_id.clone(), target_id.clone(), *amount)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Damage { source_id, target_id, amount, .. } => {
+            (source_id.clone(), target_id.clone(), *amount)
+        },
+    )
 }
 
 fn condition_targets(state: &GameState, viewer: PlayerId, instance_id: &str) -> Option<Vec<String>> {

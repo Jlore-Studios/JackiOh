@@ -41,11 +41,7 @@ async fn ticks_forever(ticks: Arc<AtomicUsize>) {
 }
 
 fn loop_events(logs: &RecordingLogger) -> Vec<String> {
-    logs.entries()
-        .into_iter()
-        .map(|entry| entry.event)
-        .filter(|event| event.starts_with("loop."))
-        .collect()
+    logs.entries().into_iter().map(|entry| entry.event).filter(|event| event.starts_with("loop.")).collect()
 }
 
 #[tokio::test(start_paused = true)]
@@ -100,10 +96,7 @@ async fn a_loop_that_returns_is_alerted_and_restarted() {
     assert_eq!(restarted.len(), 1);
     assert_eq!(restarted[0].level, "warn");
     assert_eq!(restarted[0].data["loop"], json!("test.once"));
-    assert_eq!(
-        loop_events(&logs),
-        ["loop.returned", "loop.restarted", "loop.returned"]
-    );
+    assert_eq!(loop_events(&logs), ["loop.returned", "loop.restarted", "loop.returned"]);
     assert!(logs.named("loop.crashed").is_empty());
 }
 

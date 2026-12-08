@@ -1,0 +1,28 @@
+{
+  "title": "Eternal Return shuffles back an earlier Eternal Return",
+  "sources": "#5874",
+  "notes": "R4589002: IA #120 Eternal Return leaves out only the cast that resolves, so an earlier Eternal Return is a logged play it shuffles back, as its row says ('every logged play but itself'). The old script is kept for replays. Its script crosses STANDARD_LEVEL_CODE_LINES (40), so the cards that read the complexity levels play differently (R5558000).",
+  "player": {
+    "title": "Eternal Return brings back Eternal Return",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Eternal Return now shuffles an Eternal Return you cast earlier back into your deck with the rest of your played cards. Only the one being cast is left out."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "classicplus-031",
+    "classicplus-043",
+    "felinorsvshumans-114",
+    "meditative-059",
+    "stinkyscape-109",
+    "stinkyscape-111",
+    "stinkyscapeplus-005",
+    "stinkyscapeplus-006",
+    "stinkyscapeplus-017",
+    "stinkyscapeplus-018"
+  ]
+}

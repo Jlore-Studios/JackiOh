@@ -3,25 +3,19 @@
 // keeps its text (iOS will not type into one that cannot be selected) and the chat panel gives all
 // three back. jsdom matches no media query, so these read the stylesheets as text.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { rulePairs } from "./test/cssSheet.ts";
+import { cssFiles } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 const COARSE = "@media (pointer: coarse)";
 const CHAT_SHEET = "together/together.css";
 
 type Rule = { selector: string; body: string };
-
-function cssFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "test" ? [] : cssFiles(path);
-    return name.endsWith(".css") ? [path] : [];
-  });
-}
 
 /** A stylesheet's code (path from src/), its comments gone. */
 function code(sheet: string): string {
@@ -53,26 +47,6 @@ function split(css: string, query: string): { inside: string[]; outside: string 
     from = close + 1;
   }
   return { inside, outside: outside + css.slice(from) };
-}
-
-/**
- * A piece of CSS's `selector { body }` pairs (#4009: `/([^{}]+)\{([^{}]*)\}/g` scans super-linearly
- * on a long brace-free run).
- */
-function rulePairs(css: string): [string, string][] {
-  const out: [string, string][] = [];
-  const chunks = css.split("}");
-  if (!css.endsWith("}")) chunks.pop();
-  for (const chunk of chunks) {
-    const open = chunk.lastIndexOf("{");
-    if (open === -1) continue;
-    const before = chunk.slice(0, open);
-    const selector = before.slice(before.lastIndexOf("{") + 1);
-    const body = chunk.slice(open + 1);
-    if (selector === "" || body.includes("{")) continue;
-    out.push([selector, body]);
-  }
-  return out;
 }
 
 /** The flat rules of a piece of CSS, selectors with their whitespace collapsed. */

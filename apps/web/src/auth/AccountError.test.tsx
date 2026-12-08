@@ -35,6 +35,26 @@ describe("a failed read's Try again", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it("#1691 a new wait stated on the same screen counts from when it was stated", () => {
+    const props = { message: "slow down", onRetry: vi.fn(), testId: "err", retryTestId: "retry" };
+    const { rerender } = render(<AccountError {...props} retryAfterMs={5_000} />);
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(screen.getByTestId("retry")).toBeEnabled();
+
+    rerender(<AccountError {...props} retryAfterMs={10_000} />);
+    expect(screen.getByTestId("err")).toHaveTextContent("You can try again in 10 s.");
+    act(() => {
+      vi.advanceTimersByTime(4_000);
+    });
+    expect(screen.getByTestId("err")).toHaveTextContent("You can try again in 6 s.");
+    act(() => {
+      vi.advanceTimersByTime(6_000);
+    });
+    expect(screen.getByTestId("retry")).toBeEnabled();
+  });
+
   it("#1691 with no stated wait offers Try again at once, its children beside it", () => {
     const onRetry = vi.fn();
     render(

@@ -1,5 +1,5 @@
 //! IA #41 Phantom Army (SPEC §8.13 row 41) (R4577000).
-//! `fill_board` (R4586009): every empty unit zone of its controller's takes a Phantom (§3.2), Radiant on
+//! `fill_board`: every empty unit zone of its controller's takes a Phantom (§3.2), Radiant on
 //! the Radiant face; a full board summons none (R129).
 
 use jackioh_engine::prelude::*;

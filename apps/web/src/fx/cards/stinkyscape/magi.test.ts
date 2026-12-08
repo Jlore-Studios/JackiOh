@@ -26,11 +26,12 @@ import { FX_INTENSITY_SCALE, FX_MAX_TAIL_MS, FX_SLAM_AT } from "../../constants.
 import { ENTRANCES } from "../../entrances.ts";
 import { createFxMemory } from "../../memory.ts";
 import { galleryEntry } from "../../motifs/gallery.ts";
-import type { FxAnchor, FxCue, FxPlanEnv } from "../../types.ts";
+import type { FxCue, FxPlanEnv } from "../../types.ts";
 import { ENTRANCE_TRAUMA, FOOT } from "../recipe.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
 import { balthasarCradleFixture, casperKissFixture, magiBallotFixture, melchiorTallyFixture } from "./magi.ts";
 import { landMsAfter } from "./signature.ts";
+import { tid } from "../../../test/fxPlan.ts";
 
 const MELCHIOR = "stinkyscape-018-1";
 const BALTHASAR = "stinkyscape-018-2";
@@ -38,7 +39,6 @@ const CASPER = "stinkyscape-018-3";
 const MAGI = [MELCHIOR, BALTHASAR, CASPER] as const;
 const ENTRANCE_OF = { [MELCHIOR]: "melchiorBoot", [BALTHASAR]: "balthasarLamp", [CASPER]: "casperMirror" } as const;
 
-const tid = (value: string, at?: { x: number; y: number }): FxAnchor => (at === undefined ? { kind: "testid", testid: value } : { kind: "testid", testid: value, at });
 const kinds = (cues: readonly FxCue[]): string[] => cues.map((cue) => cue.kind);
 const landing = (player: PlayerId, instanceId: string, defId: string, lane = 2): Extract<GameEvent, { type: "summoned" }> => ({
   type: "summoned",

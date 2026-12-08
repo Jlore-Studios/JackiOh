@@ -364,13 +364,28 @@ holds one back from approving itself:
    it would approve is queued as any other (#5104). After `plan.RejudgeTries` (3) surveys that could
    not answer it, it is closed (`suggest.judge_tries`).
 6. **One the judge rejects is closed as it opens** (#5483). The judge's word is `approve` or
-   `reject` (`prompts/judge.md`: when in doubt, reject, and name in `why` any part worth building
-   alone). `plan.CloseRejected` comments with the reason, closes the suggestion as not planned, and
+   `reject` (`prompts/judge.md`: when in doubt, reject). Its `why` leads with what decides it, the
+   point that sinks a reject before any "the bug is real" concession, and is asked to stay within
+   `verdicts.WhyAsk` (300) characters (#5979); the harness keeps up to `verdicts.WhyChars`, as many as the
+   log keeps of a reason (`declined.ReasonChars`, 500), and marks a cut with "…". Until #5483's first
+   19 rejections were read it cut every `why` at 400 with no ask, and 16 of them lost the clause that
+   said why. `plan.CloseRejected` comments with the reason, closes the suggestion as not planned, and
    logs it as `auto-rejected` (`declined.AutoRejected`), with the reason in the log of suggestions
-   that came to nothing, which every survey reads, so a narrower part the judge named can come back
-   as a suggestion of its own. The judge's window shows `auto-rejected` but counts it as no person's
-   decision, as it does `auto-approved`. The sweep (`plan.AutoReject`) closes the suggestions still
-   open from before, whose word left them to a person.
+   that came to nothing, which every survey reads. The judge's window shows `auto-rejected` but
+   counts it as no person's decision, as it does `auto-approved`. The sweep (`plan.AutoReject`)
+   closes the suggestions still open from before, whose word left them to a person.
+7. **A part worth building alone comes back** (#5979). When only part of a suggestion survives, the judge
+   rejects it and names that part in `salvage`: the closing comment says it ("**Worth building
+   alone:**") and the log keeps it on the suggestion's entry. Every survey is offered the parts no
+   suggestion has taken up yet (`declined.SalvageLines`, newest first, at most
+   `declined.SalvageLimit`, 10) before its own ideas, as the one exception to never offering a
+   suggestion that came to nothing again. One that takes a part up says so with `"salvages": N`; the
+   judge then reads it beside the part it named (a `Salvages` line), not as the rejected suggestion
+   argued again, the issue's footer names #N, and delivery marks the part taken
+   (`declined.Salvaged`, the entry's `salvaged_by`), so it is offered once. A number the survey was
+   not offered counts for nothing. Before this, the reason sank the whole suggestion and the survey
+   was told never to offer it again, reworded or not, so a part the judge confirmed (#5665's three
+   cards declared as harming their target, #5636's six switches) never came back.
 
 `enabled: false`, or no `auto_approve` at all, judges nothing and approves nothing. Squishy makes no
 suggestions.
@@ -1351,16 +1366,19 @@ twenty minutes on and mostly spent waiting for runners. The harness does not wai
   loop, and every sweep, so a stopped loop slows it to the sweep's pace), the night bot's process
   (Squishy's skips it, as it skips the gate) reads CI's newest runs (`EvacRuns`, 100) and the jobs
   of the queue's builds still going, by conditional requests that cost no rate limit while a
-  build's jobs are unchanged. Only when a required job (as [Stopping red CI
-  early](#stopping-red-ci-early) counts them) has failed in one, or a build ended without passing
-  between a minute and the queue's check timeout ago (below), does it read the queue's order.
+  build's jobs are unchanged, and the queue's `gh-readonly-queue/main/*` refs the same way. Only
+  when a required job (as [Stopping red CI early](#stopping-red-ci-early) counts them) has failed
+  in one, a build ended without passing between a minute and the queue's check timeout ago, or a
+  queue ref has no run among those (a build that may never have started, below) does it read the
+  queue's order (one GraphQL query), so an idle queue costs nothing; and it walks the queue only
+  then, or when an entry's ref is old enough to be such a build.
 - **The current build.** The queue builds each pull request on top of every one ahead of it, on
   `gh-readonly-queue/main/pr-<n>-<sha>`, where `<sha>` is the commit the build stands on: the head
   of the build ahead of it, or `main`'s for the first (a group that lands fast-forwards `main` to
   its head). So the first pull request's current build is its newest one on `main`'s head, and
   each one after it is its newest on the head of the current build ahead of it. Any other build was
   rebuilt and is never read (`queue-supersede` cancels it); a pull request whose build has not
-  started yet on what is ahead of it ends the look there.
+  started yet on what is ahead of it ends the look there (unless GitHub never started it, below).
 - **Whose failure it is.** A build holds the changes of every pull request ahead of it, so a job
   that failed in it may have failed for one of those, which the queue then takes out instead,
   building this one again without it. A failure is the pull request's own only when every build
@@ -1381,6 +1399,18 @@ twenty minutes on and mostly spent waiting for runners. The harness does not wai
   is at, by the item's `requeued` record, which `queue.RequeueCleared` keeps too. One that sticks
   again stays out: the night bot's own goes back from the housekeeping pass once `main` moves, and
   a person's or Squishy's gets a comment saying why.
+- **A build that never started.** GitHub can drop a build's `merge_group` event: on 2026-12-07 at
+  19:13 #5789, first in the queue, got its `gh-readonly-queue` ref and no CI run at all, so no
+  check of it would ever report and the queue held it, and every pull request behind it, for its
+  whole check timeout. The look reads, with the queue's order, when the queue made the head commit
+  of each entry's ref (it makes one only for the entries it builds, three at a time). A pull
+  request with no current build whose ref has stood five minutes (`EvacUnbuiltAfter`; a build's
+  run appears within seconds) goes out and straight back in at the back of the queue
+  (`events.unbuilt`), once for each commit `main` is at, as a build that ended with no required
+  job red does, and one that sticks again stays out the same way. That is asked of the ref's
+  commit itself (`RunsForSHA`), not of CI's newest 100 runs, which a build still going can leave
+  on a busy day. One whose ref is younger, that has none yet, or that has a run, ends the look as
+  before. Nothing else need be red or stuck: the builds behind it pass, or there are none.
 - **Taking it out.** It dequeues the pull request with the bot's token (the Actions token may not),
   and goes on only once GitHub says it is out of the queue: a build cancelled while its pull request
   is still queued leaves its summary checks skipped, which count as passing, which is why
@@ -1439,10 +1469,14 @@ before it starts, holding no runner, until it has a slot ([`go/internal/cigate/`
 - **Who starts it.** The status loop, as that reviewer, every 30 seconds (`--gate-every`), and every
   sweep (bot-commands' scheduled one among them), so a stopped loop slows the gate to the sweep's
   pace rather than stopping CI. A tick reads the runs waiting and the runs going (approved, queued
-  or in progress) and approves the waiting ones in order while they have a slot; when the runs
-  going cannot be read, it approves every waiting run, so the gate orders and delays CI and never
-  stops it. Each approval's comment says why. Only the reviewer's process approves: Squishy's sweep
-  skips it.
+  or in progress) and approves the waiting ones in order while they have a slot. GitHub lists some
+  runs whose job waits in `ci-runners` as `pending`, as it lists a run held behind another of its
+  concurrency group, so a tick also reads each gated `pending` run for what it waits on and counts
+  one that waits here as waiting (`cigate.Stalled`): on 2026-12-08 `main`'s CI waited so for eight
+  hours, holding its group, so no later push to `main` ran its CI and staging could not be
+  promoted. When the runs going cannot be read, it approves every waiting run, so the gate orders
+  and delays CI and never stops it. Each approval's comment says why. Only the reviewer's process
+  approves: Squishy's sweep skips it.
 - **Why not GitHub's own queueing.** A workflow's `concurrency` group runs one run at a time, and
   `queue: max` (May 2026) lets up to 100 wait their turn in order, but only one goes per group, it
   cannot be combined with `cancel-in-progress` (which a pull request's newer push needs to replace
@@ -2096,7 +2130,9 @@ pruned after a week ([`go/internal/controller/`](go/internal/controller/)).
    survey is due once it has run `suggestions.idle_minutes` (0, so at the tick after the one that
    saw them). Every survey also reads the log of suggestions that came to nothing (`suggest.declined`:
    rejected by a vote, closed unbuilt, or approved and then handed to people or failed for good,
-   [`go/internal/declined/`](go/internal/declined/)) and never offers one again; one it offers anyway,
+   [`go/internal/declined/`](go/internal/declined/)) and never offers one again, save a part the judge
+   named worth building alone ([Suggestions that approve themselves](#suggestions-that-approve-themselves),
+   item 7); one it offers anyway,
    by the same title, is not opened, and the reasons people gave for them. After it, an adversarial judge reads
    its suggestions, and one it would approve goes ahead by itself as it opens
    ([Suggestions that approve themselves](#suggestions-that-approve-themselves)). The survey files each suggestion under one class

@@ -206,14 +206,10 @@ mod r1841001_half_damage_to_heroes {
         s.activate(beam.as_str(), at_hero("beam"));
         // Halved first (3), then Armor 3 takes it whole: halving after Armor would have dealt 2.
         s.expect_health(P2, HERO_HEALTH);
-        let absorbed: Vec<i32> = s
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::DamageAbsorbed { absorbed, .. } => Some(*absorbed),
-                _ => None,
-            })
-            .collect();
+        let absorbed: Vec<i32> = collect_events!(
+            s.last_events(),
+            GameEvent::DamageAbsorbed { absorbed, .. } => *absorbed,
+        );
         assert_eq!(absorbed, vec![3]);
         assert!(!types_of(s.last_events()).contains(&GameEventType::Damage));
     }

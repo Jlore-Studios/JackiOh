@@ -31,9 +31,9 @@ use jackioh_engine::{
 
 use crate::candidates::candidate_actions;
 use crate::config::{
-    AI_EVAL, AI_KY_COMPETITION_ACCURACY, AI_KY_COMPETITION_RADIANT_ACCURACY, AI_KY_TEST_ACCURACY,
-    AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_REPLY, AI_SEARCH, AI_STYLE_EXACT, AI_WON_SCORE_SHARE,
-    AI_WRAP_UP_SHARE,
+    AI_EVAL, AI_FINALIST_RESERVE_DIVISOR, AI_KY_COMPETITION_ACCURACY, AI_KY_COMPETITION_RADIANT_ACCURACY,
+    AI_KY_TEST_ACCURACY, AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_REPLY, AI_SEARCH, AI_STYLE_EXACT,
+    AI_WON_SCORE_SHARE, AI_WRAP_UP_SHARE,
 };
 use crate::determinize::{DetGround, DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{
@@ -302,6 +302,13 @@ fn scaled_budget(budget: SearchBudget, fat: usize) -> SearchBudget {
         lethal_nodes,
         ..budget
     }
+}
+
+/// Step 6's split of the `remaining` nodes: `(beam, reserve)`. The reserve is what the finalists need
+/// (`need`), capped at `remaining / AI_FINALIST_RESERVE_DIVISOR`; the beam gets the rest.
+fn beam_split(remaining: usize, need: usize) -> (usize, usize) {
+    let reserve = (remaining / AI_FINALIST_RESERVE_DIVISOR).min(need);
+    (remaining - reserve, reserve)
 }
 
 /// R4788000: the lethal solver's reach on a decision `scaled_budget` gave `scaled` of the caller's `budget`,
@@ -684,7 +691,8 @@ fn plan(
     );
     let per_finalist =
         ((AI_SEARCH.lines_per_action * AI_REPLY.reserve_steps) as usize).saturating_add(other_worlds);
-    let reserve = (remaining / 2).min(finalist_count.saturating_mul(per_finalist));
+    // The reserve is capped at AI_FINALIST_RESERVE_DIVISOR's share of the nodes left.
+    let (beam_nodes, _) = beam_split(remaining, finalist_count.saturating_mul(per_finalist));
     // The beam's own slice of the counter. Its stop reason is read as the beam ends: nothing takes a
     // node through the slice afterwards. R3498000: the host's wrap-up stops this slice alone, so that the
     // reply and the other determinizations below still run until the hard stop. R4801000: it is first
@@ -693,7 +701,7 @@ fn plan(
     // R4604014: and so is the slice's own limit, so a root move dearer than the slice still closes one.
     let before_beam = counter.used();
     let (found, beam_stopped_by) = {
-        let beam_counter = create_beam_counter(counter, remaining - reserve, wrap_up);
+        let beam_counter = create_beam_counter(counter, beam_nodes, wrap_up);
         let found = beam_search(det0, seat, &beam_counter, budget, &prices);
         (found, beam_counter.stopped_by())
     };
@@ -1134,6 +1142,23 @@ mod tests {
         assert_eq!(scaled.nodes, 300);
         assert!(scaled.lethal_nodes <= scaled.nodes, "{scaled:?}");
         assert_eq!(scaled_budget(huge, 1), huge);
+    }
+
+    #[test]
+    fn the_finalists_reserve_is_capped_at_the_nodes_left_divided_by_the_divisor() {
+        // The cap binds: 240 is the finalists' need at `AI_BUDGET`, and 200 nodes are left.
+        let (beam, reserve) = beam_split(200, 240);
+        assert_eq!(reserve, 200 / AI_FINALIST_RESERVE_DIVISOR);
+        assert_eq!(beam + reserve, 200);
+        assert!(reserve < 240);
+        // The cap is idle: the need is under it.
+        assert_eq!(beam_split(1200, 240), (960, 240));
+        // No limit: the need still decides, and nothing overflows.
+        let (beam, reserve) = beam_split(usize::MAX, 240);
+        assert_eq!(reserve, 240);
+        assert_eq!(beam + reserve, usize::MAX);
+        // No nodes left.
+        assert_eq!(beam_split(0, 240), (0, 0));
     }
 
     #[test]

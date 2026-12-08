@@ -112,6 +112,7 @@ func tick(ctx *hctx.Context) string {
 			waiting = append(waiting, run)
 		}
 	}
+	waiting = append(waiting, Stalled(ctx)...)
 	if len(waiting) == 0 {
 		return ""
 	}
@@ -228,17 +229,51 @@ func Drafts(ctx *hctx.Context, waiting []*pyjson.Object) map[string]bool {
 	return found
 }
 
+// Stalled is the gated runs GitHub lists as `pending` whose job waits in `Environment` all the same.
+// `pending` is a run held behind another of its concurrency group, which waits on nothing, but
+// GitHub leaves some runs so whose `changes` job waits here: on 2026-12-08 `main`'s CI waited so for
+// eight hours, holding its group, so no later push to `main` ran its CI and staging could not be
+// promoted, and five pull requests' runs for up to ten. Each is read for what it waits on, a
+// conditional read that costs no rate limit while it is unchanged; one that cannot be read, or a
+// list that cannot be, is left for the next tick.
+func Stalled(ctx *hctx.Context) []*pyjson.Object {
+	var pending, stalled []*pyjson.Object
+	if _, failed := herr.Catch[*herr.GitHubError](func() {
+		pending = ctx.GH.ListRepoRuns("pending", 100, false)
+	}); failed {
+		return nil
+	}
+	for _, run := range pending {
+		if !pyjson.Equal(run.Get("status"), "pending") || !gated(run) {
+			continue
+		}
+		var ids []any
+		if _, failed := herr.Catch[*herr.GitHubError](func() { ids = approvable(ctx, run) }); !failed && len(ids) > 0 {
+			stalled = append(stalled, run)
+		}
+	}
+	return stalled
+}
+
+// approvable is the ids of the environments named `Environment` a run waits in that this account
+// may approve.
+func approvable(ctx *hctx.Context, run *pyjson.Object) []any {
+	var ids []any
+	for _, pending := range ctx.GH.PendingDeployments(run.Get("id")) {
+		env := pending.Obj("environment")
+		if pyjson.Equal(env.Get("name"), Environment) && pending.Truthy("current_user_can_approve") {
+			ids = append(ids, env.Get("id"))
+		}
+	}
+	return ids
+}
+
 // approve approves a run's wait in `Environment`, saying why; "" when it did, else why not.
 func approve(ctx *hctx.Context, run *pyjson.Object, reason string) string {
 	id := run.Get("id")
 	var ids []any
 	if exc, failed := herr.Catch[*herr.GitHubError](func() {
-		for _, pending := range ctx.GH.PendingDeployments(id) {
-			env := pending.Obj("environment")
-			if pyjson.Equal(env.Get("name"), Environment) && pending.Truthy("current_user_can_approve") {
-				ids = append(ids, env.Get("id"))
-			}
-		}
+		ids = approvable(ctx, run)
 	}); failed {
 		return fmt.Sprintf("%s: could not read what it waits on (%s)", describe(run), py.SliceTo(exc.Error(), 200))
 	}

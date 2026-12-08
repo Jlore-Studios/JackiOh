@@ -16,6 +16,7 @@ import (
 	"sync"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/declined"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
@@ -341,10 +342,13 @@ func Review_(text string) *Review {
 	return &Review{Readable: true, Verdict: verdict, Findings: findings, Body: rest}
 }
 
+// Suggestion is one a survey proposes: its title, body and class, and `Salvages`, the number of the closed
+// suggestion whose part the judge named worth building alone it builds (`declined.SalvageLines`), or 0.
 type Suggestion struct {
-	Title string
-	Body  string
-	Kind  string
+	Title    string
+	Body     string
+	Kind     string
+	Salvages int
 }
 
 func Suggestions(text string, limit int) []*Suggestion {
@@ -365,8 +369,15 @@ func Suggestions(text string, limit int) []*Suggestion {
 		if k, ok := entry.Get("class").(string); ok {
 			kind = py.Strip(k)
 		}
+		salvages, number := 0, entry.Get("salvages")
+		if text, ok := number.(string); ok {
+			number = strings.TrimPrefix(strings.TrimSpace(text), "#")
+		}
+		if n, err := py.Int(number); err == nil && n > 0 {
+			salvages = n
+		}
 		if title != "" && body != "" {
-			found = append(found, &Suggestion{title, body, kind})
+			found = append(found, &Suggestion{title, body, kind, salvages})
 		}
 		if len(found) >= limit {
 			break
@@ -383,16 +394,41 @@ func orNil(v any) any {
 }
 
 // Judgement is the judge's word on one suggestion (`prompts/judge.md`): `N`, its number in the list
-// it read (from 1), and whether it would approve it.
+// it read (from 1), whether it would approve it, why, and, on a reject, the narrower part it names worth
+// building alone (`Salvage`, "" for none), which the next survey may propose (`declined.SalvageLines`).
 type Judgement struct {
 	N       int
 	Approve bool
 	Why     string
+	Salvage string
 }
 
-// Judgements reads the judge's `<!-- judgements: [...] -->` header: each entry's `n` and a
-// `verdict` of "approve"; any other verdict ("reject", #5483) rejects it. An entry whose `n` is not
-// a whole number from 1 to `count` is skipped.
+// WhyAsk is how long the judge is asked to keep a `why` or a `salvage` (`prompts/judge.md`'s `$why_chars`),
+// and WhyChars where the harness cuts one that runs past it, with room to spare: the log of suggestions that
+// came to nothing keeps a reason to `declined.ReasonChars`, so it keeps all of what the issue shows. The cut
+// was 400 with no ask until #5483's first 19 rejections were read (#5979): 16 were cut, most just before the "but"
+// that said why.
+var (
+	WhyAsk   = 300
+	WhyChars = declined.ReasonChars
+)
+
+// Clip is `text` on one line, cut at the last word that fits in `limit` code points, with "…" where it was cut.
+func Clip(text string, limit int) string {
+	text = strings.Join(py.Split(text), " ")
+	if len([]rune(text)) <= limit {
+		return text
+	}
+	cut := py.SliceTo(text, limit-1)
+	if at := strings.LastIndex(cut, " "); at > 0 {
+		cut = cut[:at]
+	}
+	return strings.TrimRight(cut, " ,;:") + "…"
+}
+
+// Judgements reads the judge's `<!-- judgements: [...] -->` header: each entry's `n`, a `verdict` of
+// "approve" (any other verdict, "reject" as #5483 asks, rejects it), its `why` and, on a reject, its
+// `salvage`, each cut at `WhyChars`. An entry whose `n` is not a whole number from 1 to `count` is skipped.
 func Judgements(text string, count int) map[int]*Judgement {
 	value, _ := Header(text, "judgements")
 	entries, ok := value.([]any)
@@ -410,8 +446,12 @@ func Judgements(text string, count int) map[int]*Judgement {
 			continue
 		}
 		verdict := py.Lower(py.Strip(py.Str(entry.GetOr("verdict", ""))))
-		why := py.SliceTo(strings.Join(py.Split(py.Str(entry.GetOr("why", ""))), " "), 400)
-		found[n] = &Judgement{N: n, Approve: verdict == "approve", Why: why}
+		approve := verdict == "approve"
+		salvage := ""
+		if !approve {
+			salvage = Clip(py.Str(entry.GetOr("salvage", "")), WhyChars)
+		}
+		found[n] = &Judgement{N: n, Approve: approve, Why: Clip(py.Str(entry.GetOr("why", "")), WhyChars), Salvage: salvage}
 	}
 	return found
 }

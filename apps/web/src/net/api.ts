@@ -1127,17 +1127,6 @@ function withoutDeck(before: DecksResponse, id: string): DecksResponse {
   };
 }
 
-/** `DELETE /api/decks/:id`: idempotent; `deleted: false` when there was nothing to delete. */
-export async function deleteDeck(token: string, id: string, options: SendOptions = {}): Promise<{ deleted: boolean }> {
-  const answer = await apiRequest<{ deleted: boolean }>(`/api/decks/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    token,
-    ...options,
-  });
-  updateCachedRead<DecksResponse>(token, keptPaths.decks, (before) => withoutDeck(before, id));
-  return answer;
-}
-
 /** R2100000: a version a save of the deck kept: its name and cards then, and when (ms). */
 export type DeckVersion = { id: string; name: string; cards: string[]; savedAt: number };
 

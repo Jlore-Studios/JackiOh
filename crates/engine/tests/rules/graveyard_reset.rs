@@ -35,8 +35,7 @@ fn price(state: &GameState, id: &str) -> i32 {
 
 /// Apply one effect as p1's script would, at `target` if any.
 fn run(state: &mut GameState, effect: Effect, target: Option<&str>) {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let targets: Vec<Selection> = target
@@ -135,14 +134,10 @@ fn r766_a_card_given_0_in_hand_and_discarded_is_played_from_the_graveyard_at_its
         json!({ "type": "play", "instanceId": book.id, "playerId": "p1" }),
     );
     assert_eq!(played.error, None);
-    let paid: Vec<i32> = played
-        .events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CardPlayed { cost_paid, .. } => Some(*cost_paid),
-            _ => None,
-        })
-        .collect();
+    let paid: Vec<i32> = collect_events!(
+        played.events,
+        GameEvent::CardPlayed { cost_paid, .. } => *cost_paid,
+    );
     assert_eq!(paid, vec![1]);
     let mut state = played.state;
     assert_eq!(state.players.p1.mana.current, mana - 1);
@@ -201,8 +196,7 @@ fn r766_r77_a_fused_card_reaching_the_graveyard_stays_fused_and_costs_its_fused_
     let a = only(&in_hand(&mut state, VANILLA_A, P1, 1));
     let b = only(&in_hand(&mut state, VANILLA_B, P1, 1));
     let crafted = {
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         fuse(
             &mut sink,

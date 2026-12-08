@@ -34,42 +34,19 @@ fn attack(state: &mut GameState, attacker_id: &str, target: Option<&str>) -> Vec
     events
 }
 
-/// Each `damage` as `(sourceId, targetId, via)`.
 fn hits(events: &[GameEvent]) -> Vec<(Option<String>, String, Option<KeywordKind>)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                source_id,
-                target_id,
-                via,
-                ..
-            } => Some((source_id.clone(), target_id.clone(), *via)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Damage { source_id, target_id, via, .. } => (source_id.clone(), target_id.clone(), *via),
+    )
 }
 
-/// Each `destroyed` as `(instanceId, via)`.
 fn deaths(events: &[GameEvent]) -> Vec<(String, Option<KeywordKind>)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Destroyed { instance_id, via, .. } => Some((instance_id.clone(), *via)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Destroyed { instance_id, via, .. } => (instance_id.clone(), *via))
 }
 
-/// Each `healed` as `(targetId, via)`.
 fn heals(events: &[GameEvent]) -> Vec<(String, Option<KeywordKind>)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Healed { target_id, via, .. } => Some((target_id.clone(), *via)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Healed { target_id, via, .. } => (target_id.clone(), *via))
 }
 
 fn grant(state: &mut GameState, id: &str, keyword: Keyword) {
@@ -206,13 +183,10 @@ fn r2783001_a_reborn_return_carries_reborn() {
 
     let (_, events) = run_on_sink(&mut state, state_check);
     assert_eq!(deaths(&events), vec![(card.id.clone(), None)]);
-    let summoned: Vec<(String, Option<KeywordKind>)> = events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { instance_id, via, .. } => Some((instance_id.clone(), *via)),
-            _ => None,
-        })
-        .collect();
+    let summoned: Vec<(String, Option<KeywordKind>)> = collect_events!(
+        events,
+        GameEvent::Summoned { instance_id, via, .. } => (instance_id.clone(), *via),
+    );
     assert_eq!(summoned, vec![(card.id.clone(), Some(KeywordKind::Reborn))]);
 }
 

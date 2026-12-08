@@ -11,16 +11,11 @@ import { LANES } from "../game/contract.ts";
 import { dialogTestid } from "../game/Dialog.tsx";
 import { pressBack } from "../test/history.ts";
 import { at } from "../test/stubServer.ts";
-import { TUTORIAL_LESSONS, type TutorialLesson } from "./lessons.ts";
+import { TUTORIAL_LESSONS } from "./lessons.ts";
 import { __resetTutorialProgressForTests, lessonStatus, readTutorialProgress } from "./progress.ts";
 import { tutorialTestid } from "./testids.ts";
 import { TutorialResult } from "./TutorialResult.tsx";
-
-function lesson(number: number): TutorialLesson {
-  const found = TUTORIAL_LESSONS.find((candidate) => candidate.number === number);
-  if (found === undefined) throw new Error(`no lesson ${String(number)}`);
-  return found;
-}
+import { lesson } from "../test/lookups.ts";
 
 function handlers() {
   return {
