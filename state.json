@@ -30625,12 +30625,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "5924": {
-        "at": "2026-12-08T00:05:59Z",
-        "why": "It closes the fixture-only gap behind staging-red commit e875739489, with the empty selection verified at crates/tools/src/changed.rs:251-280 and e2e/scripts/shard-specs.mjs:242-251 and the four-spec quoting of 08-do-nothing-b confirmed at e2e/cypress/e2e/17-card-showcase-and-hovers.cy.ts:55."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-07T03:51:58Z",
       "2026-12-07T03:51:58Z",
@@ -30650,7 +30645,8 @@
       "2026-12-07T21:57:00Z",
       "2026-12-07T21:58:16Z",
       "2026-12-07T22:10:52Z",
-      "2026-12-07T22:11:46Z"
+      "2026-12-07T22:11:46Z",
+      "2026-12-08T00:06:01Z"
     ],
     "decided": [
       {
