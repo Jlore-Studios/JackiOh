@@ -11385,6 +11385,23 @@
       "round_tier": "",
       "run_id": "48110763994",
       "runs_on": "ubuntu-latest",
+      "session": {
+        "action": "plan",
+        "artifact": 16205666748,
+        "artifact_bytes": 837592,
+        "artifact_name": "work",
+        "at": "2026-12-08T19:30:00Z",
+        "bytes": 1098268,
+        "cwd": "/home/runner/work/_temp/work/item-5984",
+        "ended": "failed: RuntimeError: the planner on claude-opus-5-5 wrote no plan: timed out after 9000s",
+        "head": "fe15b53f8742cceb5e9a4111a3858b10e334968a",
+        "id": "fbf1419d-a9f2-484c-90cf-9f7a394a170f",
+        "kind": "plan",
+        "model": "claude-opus-5-5",
+        "project": "-home-runner-work--temp-work-item-5984",
+        "provider": "claude-6",
+        "run": "48110763994"
+      },
       "started_at": "2026-12-08T16:49:38Z",
       "stop_requested": false,
       "strike_log": [
