@@ -1,4 +1,4 @@
-//! S #169 Tiny Asteroid (SPEC §8.10 row 169; §4.1, §4.4, §6.2, §6.3; R1840006, R2657000, R384, R1840000, R1840002, R386, R1431).
+//! S #169 Tiny Asteroid (SPEC §8.10 row 169; §4.1, §4.4, §6.2, §6.3; R1840006, R2657000, R384, R1840000, R2250000, R1840002, R386, R1431).
 //! Mining node: Can't attack printed, Can't Defend (R2657000) keeps it out of Defense Position. Activate (once
 //! a turn): its controller's hero takes `selfDamage` (base face only), then a Sacrifice of it, so its Death
 //! runs `gain_resources` into the hand; any other death pays too, an exile or Bounce nothing.
