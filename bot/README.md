@@ -2632,8 +2632,7 @@ like the night bot, under its own names, on its own Claude Max account, and it m
 suggestions. It takes only what a person hands it (a `/squishy` command, a `squishy:*` label or an
 assignment to it): every workflow that opens an issue for a bot hands it to the night bot (the
 promotions', the releases' and the super run's reports, the code audit), but for the weekly agent
-instructions issue below, since Squishy alone may change `.claude/skills/` (#3676). On top of a plain
-build it has four modes.
+instructions issue below (#3676). On top of a plain build it has four modes.
 
 | | Night bot | Squishy |
 |---|---|---|
@@ -2702,10 +2701,14 @@ web access. The first lists the stale
 branches as checkboxes for a person: tick some and comment `/delete-branches`, and
 `hygiene-delete.yml` (an owner's, member's or collaborator's comment, no model) surveys again with the
 rule in `.github/hygiene/branches.py`, deletes the ticked ones it does not keep, strikes them and replies
-with each sha. For the second, Squishy alone may change
-`.claude/skills/` (`!.claude/skills/` in `.squishy/config.json`; `git.Matches` reads a leading `!` as
-an exception), and `go/tests/skills_test.go` holds every skill to Markdown and to frontmatter that grants
-no tool and adds no hook.
+with each sha. The second leaves the skills alone: both bots forbid `.claude/`, and Claude Code
+refuses a write there from a bot's run whatever the harness allows, so a skills issue once planned for
+Squishy stopped `human required` each week (#5674, #5782). The run opens a third, `…, skills, <date>`,
+labelled `human` (`difficulty:medium`) from the start so no bot plans it, with a table a person judges
+by: each skill's files, bytes and lines, how many lines no commit has touched for 60 days
+(`SETTLED_DAYS`), the files that cite it and the description that loads it (`branches.py skills`,
+#6044). `go/tests/skills_test.go` holds every skill to Markdown and to frontmatter that grants no tool
+and adds no hook.
 
 **The code audit.** Every three days at 22:17 UTC, `.github/workflows/code-audit.yml` (#2142) opens
 `Patch: audit the codebase for dead code, duplicates and zombie routes, <date>` for the night bot
