@@ -7733,6 +7733,8 @@
       }
     },
     "5932": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T00:23:53Z",
@@ -7746,8 +7748,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the lesson HUD keeps its still thinking line under the Reduce motion setting\"} -->\n- ## What changed and why\n- - [`apps/web/src/practice/practice.css`](/home/runner/work/_temp/work/item-5916/apps/web/src/practice/practice.css): added one top-level rule after the reduced-motion media block \u2014 `:root[data-reduce-motion=\"true\"] .practice-hud[data-thinking=\"true\"]::after` with `animation: none; left: 0; width: 1\u2026\n- - [`apps/web/src/practice/practiceHudMotion.test.ts`](/home/runner/work/_temp/work/item-5916/apps/web/src/practice/practiceHudMotion.test.ts) (new): R200 parity test in the style of `game/countered.test.tsx` \u2014 reads `practice.css`, brace-matches the media block, and asserts `left: 0`, `width: 100%`\u2026\n- ## How it was tested\n- - New test against the unmodified sheet: **failed** as required (`expected '' to contain 'left: 0;'` \u2014 no attribute rule existed).\n- - After the fix: `pnpm --dir apps/web test practice/practiceHudMotion.test.ts src/motion.test.ts src/surfaces.test.ts src/spacing.test.ts` \u2014 **4 files, 23 tests, all passed**, with no guard-table edits (counts unchanged).\n- - `cargo fmt --check` \u2014 clean. `cargo jackioh spec check` \u2014 ok (3069 rulings, 7288 proofs). `pnpm --dir apps/web typecheck` \u2014 clean. `pnpm exec eslint` on the new test \u2014 clean (CSS is not eslint-covered).\n- - `git status` shows only the two intended files; no extra worktrees were created.\n- ## Decisions the issue did not settle\n- - Added a two-line comment above the new rule citing R200 and why the global rule is insufficient. The plan prescribed only the rule, but without the comment the duplication looks accidental; rejected alternative was a bare rule. It mirrors the explanatory style of the `index.css` R200 comment.\n- ## For the reviewer\n- - Worth a second look: the test's `ruleBodies` regex escapes the full selector, so it matches only the exact `:root[data-reduce-motion=\"true\"] .practice-hud[data-thinking=\"true\"]::after` rule \u2014 a future nested occurrence inside another media query would also match, which is intended (parity either \u2026\n- - No engine, spec, or ruling-note changes; this is parity under existing R200, not a new decision.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5916 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5916/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5916,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T01:25:48Z",
         "from_run": "47953356025",
         "gates": [
           {
@@ -7839,8 +7844,15 @@
         "source": "build",
         "until": "2026-12-08T01:54:39Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-08T01:24:39Z",
+      "run_id": "pending:4fcd852d-1796693112",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "started_at": "2026-12-08T01:25:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -7854,9 +7866,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T01:08:13Z",
+    "at": "2026-12-08T01:25:48Z",
     "url": "",
-    "what": "revise #5838 on muse-4"
+    "what": "review #5932 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-08T01:15:08Z",
