@@ -46,7 +46,9 @@
 # fork's arm. With the compile gone (#6040), 6 shards run about 190 s each, the slowest (the shard
 # 6/8 held, 270 s) with headroom. When ci-duration.yml reports a shard slow, the header's order holds:
 # make the slowest test faster or daily-move it (a cheaper per-pull-request test keeping its rule)
-# before raising the count (8 at most).
+# before raising the count (8 at most). #5787's lever is still open: a group `tools assault` for
+# `assault_sim::` (then 806 of about 1,390 CPU seconds of the group's heavy tests), with
+# `--skip assault_sim::` on `tools, wasm` in .github/ci/rust-test.toml.
 "tools, wasm" = 6
 
 # `web (unit k/K)`: Vitest's `--shard=k/K` over the web's and the Worker's unit tests.

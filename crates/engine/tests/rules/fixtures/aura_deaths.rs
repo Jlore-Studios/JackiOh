@@ -6,7 +6,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::combat::{big_body, charger};
-use super::harness::{both, new_game, put, slot};
+use super::harness::{both, new_game, put_at, slot};
 
 /// Registers `script` for `def_id` after `new_game` (whose `setup_catalog` re-registers the engine's).
 pub fn register_script(def_id: &str, script: Script) {
@@ -56,14 +56,9 @@ pub fn aura_board(seed: &str, attacker_def: &str, aura_lane: i32) -> (GameState,
             ..Script::default()
         },
     );
-    let attacker = put(&mut state, attacker_def, slot(P1, Row::Units, 1), json!({}));
-    let defender = put(&mut state, &big_body.id, slot(P2, Row::Units, 1), json!({}));
-    let aura = put(
-        &mut state,
-        &charger.id,
-        slot(P2, Row::Units, aura_lane),
-        json!({}),
-    );
+    let attacker = put_at(&mut state, attacker_def, slot(P1, Row::Units, 1));
+    let defender = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1));
+    let aura = put_at(&mut state, &charger.id, slot(P2, Row::Units, aura_lane));
     find_instance_mut(&mut state, &defender.id)
         .expect("on the field")
         .damage = 8;

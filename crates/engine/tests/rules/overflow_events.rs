@@ -3,10 +3,11 @@
 //! full hand burns (`burned`, R317). The client animates each on both seats (R318), so these prove the
 //! stream: the event, its board order, and `viewFor` giving each seat what R97 allows.
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    Bench, hand_ids, in_hand, new_game, next_nonce, put, set_library, slot,
+    Bench, hand_ids, in_hand, new_game, next_nonce, put_at, set_library, slot,
 };
 use crate::rules::fixtures::scripts::{infinite_reserves, super_virus};
 
@@ -27,13 +28,13 @@ fn step(state: &GameState, body: Value) -> (GameState, Vec<GameEvent>) {
 /// Mulligans kept: turn 1, p1's main phase.
 fn started(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
-    let keep = hand_ids(&state, PlayerId::P1);
+    let keep = hand_ids(&state, P1);
     state = step(
         &state,
         json!({ "type": "mulligan", "keep": keep, "playerId": "p1" }),
     )
     .0;
-    let keep = hand_ids(&state, PlayerId::P2);
+    let keep = hand_ids(&state, P2);
     state = step(
         &state,
         json!({ "type": "mulligan", "keep": keep, "playerId": "p2" }),
@@ -74,8 +75,8 @@ fn seen(state: &mut GameState, events: &[GameEvent]) -> PerPlayer<Vec<Value>> {
         events: events.to_vec(),
     }];
     PerPlayer {
-        p1: values(&view_for(state, PlayerId::P1).events),
-        p2: values(&view_for(state, PlayerId::P2).events),
+        p1: values(&view_for(state, P1).events),
+        p2: values(&view_for(state, P2).events),
     }
 }
 
@@ -128,9 +129,9 @@ mod r315_fatigue {
     #[test]
     fn r315_counts_each_fatigue_draw_of_a_draw_n_on_1_2_3() {
         let mut state = new_game("r315-count", None);
-        set_library(&mut state, PlayerId::P1, &[] as &[&str]);
+        set_library(&mut state, P1, &[] as &[&str]);
         let mut sink = Bench::new(&state);
-        let _ = sink.run(&mut state, |s| draw::draw(s, PlayerId::P1, 3));
+        let _ = sink.run(&mut state, |s| draw::draw(s, P1, 3));
         let events = values(&sink.events);
         let pairs: Vec<Value> = of_type(&events, "fatigue")
             .iter()
@@ -160,10 +161,10 @@ mod r315_fatigue {
     #[test]
     fn r315_r240_r1362_still_reports_a_fatigue_draw_whose_whole_hit_armor_absorbs_ahead_of_the_report() {
         let mut state = new_game("r315-armor", None);
-        set_library(&mut state, PlayerId::P1, &[] as &[&str]);
+        set_library(&mut state, P1, &[] as &[&str]);
         state.players.p1.hero.armor = 3;
         let mut sink = Bench::new(&state);
-        let outcome = sink.run(&mut state, |s| draw::draw_one(s, PlayerId::P1, None));
+        let outcome = sink.run(&mut state, |s| draw::draw_one(s, P1, None));
         assert!(matches!(outcome, DrawOutcome::Fatigue));
         assert_eq!(
             Value::Array(values(&sink.events)),
@@ -180,15 +181,10 @@ mod r315_fatigue {
     #[test]
     fn r315_reports_no_fatigue_for_a_draw_c75_infinite_reserves_replaces_with_a_rush_token_card() {
         let mut state = new_game("r315-reserves", None);
-        set_library(&mut state, PlayerId::P1, &[] as &[&str]);
-        put(
-            &mut state,
-            &infinite_reserves().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        set_library(&mut state, P1, &[] as &[&str]);
+        put_at(&mut state, &infinite_reserves().id, slot(P1, Row::Backrow, 1));
         let mut sink = Bench::new(&state);
-        let outcome = sink.run(&mut state, |s| draw::draw_one(s, PlayerId::P1, None));
+        let outcome = sink.run(&mut state, |s| draw::draw_one(s, P1, None));
         assert!(matches!(outcome, DrawOutcome::Token));
         let events = values(&sink.events);
         assert_eq!(of_type(&events, "fatigue"), Vec::<Value>::new());
@@ -206,8 +202,8 @@ mod r315_fatigue {
     #[test]
     fn r4353020_a_fatigue_immune_players_fatigue_draws_are_counted_and_announced_and_deal_no_damage() {
         let mut state = new_game("r4353020", None);
-        set_library(&mut state, PlayerId::P1, &[] as &[&str]);
-        set_library(&mut state, PlayerId::P2, &[] as &[&str]);
+        set_library(&mut state, P1, &[] as &[&str]);
+        set_library(&mut state, P2, &[] as &[&str]);
         state.players.p1.mods.push(PlayerModifier {
             id: "fatigue-immune".to_string(),
             expiry: ModifierExpiry::Never,
@@ -215,7 +211,7 @@ mod r315_fatigue {
         });
         let health = state.players.p1.hero.health;
         let mut sink = Bench::new(&state);
-        let _ = sink.run(&mut state, |s| draw::draw(s, PlayerId::P1, 2));
+        let _ = sink.run(&mut state, |s| draw::draw(s, P1, 2));
         let events = values(&sink.events);
         let pairs: Vec<Value> = of_type(&events, "fatigue")
             .iter()
@@ -232,7 +228,7 @@ mod r315_fatigue {
 
         // The immunity is its holder's alone.
         let mut sink = Bench::new(&state);
-        let outcome = sink.run(&mut state, |s| draw::draw_one(s, PlayerId::P2, None));
+        let outcome = sink.run(&mut state, |s| draw::draw_one(s, P2, None));
         assert!(matches!(outcome, DrawOutcome::Fatigue));
         assert_eq!(
             first_field(&values(&sink.events), "damage", "targetId"),
@@ -246,11 +242,7 @@ mod r316_library_overflow {
 
     fn full_library(seed: &str) -> GameState {
         let mut state = new_game(seed, None);
-        set_library(
-            &mut state,
-            PlayerId::P1,
-            &vec!["fx-1".to_string(); LIBRARY_CAP as usize],
-        );
+        set_library(&mut state, P1, &vec!["fx-1".to_string(); LIBRARY_CAP as usize]);
         state
     }
 
@@ -258,12 +250,7 @@ mod r316_library_overflow {
     fn r316_reports_a_copy_a_full_library_refuses_as_library_overflow_not_created_public_to_both_seats() {
         let mut state = full_library("r316-new");
         let mut sink = Bench::new(&state);
-        let mut fresh = new_instance(
-            &mut state,
-            "fx-2",
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
-        );
+        let mut fresh = new_instance(&mut state, "fx-2", P1, Zone::Library { player: P1 });
         let outcome = sink.run(&mut state, |s| {
             draw::shuffle_into_library(s, &mut fresh, false, None)
         });
@@ -283,7 +270,7 @@ mod r316_library_overflow {
     fn r316_reports_an_existing_card_a_full_library_sends_to_the_graveyard_as_graveyard_then_its_entered_graveyard()
      {
         let mut state = full_library("r316-existing");
-        let mut card = in_hand(&mut state, "fx-2", PlayerId::P1, 1)
+        let mut card = in_hand(&mut state, "fx-2", P1, 1)
             .into_iter()
             .next()
             .expect("no card");
@@ -308,7 +295,7 @@ mod r316_library_overflow {
     #[test]
     fn r316_reports_an_existing_unit_token_card_a_full_library_turns_away_as_ceased_with_no_graveyard() {
         let mut state = full_library("r316-token");
-        let mut token = put(&mut state, TOKEN, slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let mut token = put_at(&mut state, TOKEN, slot(P1, Row::Units, 1));
         let mut sink = Bench::new(&state);
         let outcome = sink.run(&mut state, |s| {
             draw::shuffle_into_library(s, &mut token, true, None)
@@ -350,12 +337,7 @@ mod r316_library_overflow {
         let mut catalog = registered_catalog().clone();
         catalog.insert(trap.id.clone(), trap.clone());
         register_catalog(catalog);
-        let mut set = put(
-            &mut state,
-            &trap.id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
+        let mut set = put_at(&mut state, &trap.id, slot(P1, Row::Backrow, 2));
         let mut sink = Bench::new(&state);
         let effect =
             effects::shuffle_into(json_as(json!({ "defId": trap.id, "count": 1, "copyOf": set.id })));
@@ -364,7 +346,7 @@ mod r316_library_overflow {
                 s,
                 None,
                 HookOptions {
-                    controller: Some(PlayerId::P1),
+                    controller: Some(P1),
                     ..Default::default()
                 },
             );
@@ -407,12 +389,7 @@ mod r316_library_overflow {
     fn r316_carries_a_refused_radiant_copys_face_with_its_identity_and_hides_both_together() {
         let mut state = full_library("r316-radiant");
         let mut sink = Bench::new(&state);
-        let mut fresh = new_instance(
-            &mut state,
-            "fx-2",
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
-        );
+        let mut fresh = new_instance(&mut state, "fx-2", P1, Zone::Library { player: P1 });
         fresh.radiant = true;
         let _ = sink.run(&mut state, |s| {
             draw::shuffle_into_library(s, &mut fresh, false, None)
@@ -426,14 +403,9 @@ mod r316_library_overflow {
 
         // Copying a face-down trap: the other seat reads neither card nor face.
         let mut hidden = full_library("r316-radiant-hidden");
-        let mut trap = put(&mut hidden, "fx-2", slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let mut trap = put_at(&mut hidden, "fx-2", slot(P1, Row::Units, 1));
         let mut hidden_sink = Bench::new(&hidden);
-        let mut copy = new_instance(
-            &mut hidden,
-            "fx-2",
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
-        );
+        let mut copy = new_instance(&mut hidden, "fx-2", P1, Zone::Library { player: P1 });
         copy.radiant = true;
         zones::move_to_zone(
             &mut hidden,
@@ -459,14 +431,9 @@ mod r316_library_overflow {
     #[test]
     fn r316_reports_nothing_below_the_cap_and_a_super_virus_chain_at_the_cap_turns_its_second_copy_away() {
         let mut roomy = new_game("r316-roomy", None);
-        set_library(&mut roomy, PlayerId::P1, &lib(&["fx-1"]));
+        set_library(&mut roomy, P1, &lib(&["fx-1"]));
         let mut roomy_sink = Bench::new(&roomy);
-        let mut fresh = new_instance(
-            &mut roomy,
-            "fx-2",
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
-        );
+        let mut fresh = new_instance(&mut roomy, "fx-2", P1, Zone::Library { player: P1 });
         let _ = roomy_sink.run(&mut roomy, |s| {
             draw::shuffle_into_library(s, &mut fresh, false, None)
         });
@@ -480,9 +447,9 @@ mod r316_library_overflow {
         let mut state = new_game("r316-virus", None);
         let mut library = vec![super_virus().id];
         library.extend(vec!["fx-1".to_string(); (LIBRARY_CAP - 1) as usize]);
-        set_library(&mut state, PlayerId::P1, &library);
+        set_library(&mut state, P1, &library);
         let mut sink = Bench::new(&state);
-        let _ = sink.run(&mut state, |s| draw::draw_one(s, PlayerId::P1, None));
+        let _ = sink.run(&mut state, |s| draw::draw_one(s, P1, None));
         let events = values(&sink.events);
         assert_eq!(of_type(&events, "shuffledIn").len(), 1);
         let refused: Vec<Value> = of_type(&events, "libraryOverflow")
@@ -504,8 +471,8 @@ mod r4821000_token_into_a_library_with_room {
     fn r4821000_a_unit_token_into_a_library_with_room_ceases_reported_ceased_never_shuffled_in() {
         let mut state = new_game("r4821000-room", None);
         let before = state.players.p1.library.len();
-        assert!(query::room_in(&state, PlayerId::P1, OffFieldZone::Library) > 0);
-        let mut token = put(&mut state, TOKEN, slot(PlayerId::P1, Row::Units, 1), json!({}));
+        assert!(query::room_in(&state, P1, OffFieldZone::Library) > 0);
+        let mut token = put_at(&mut state, TOKEN, slot(P1, Row::Units, 1));
         let mut sink = Bench::new(&state);
         let outcome = sink.run(&mut state, |s| {
             draw::shuffle_into_library(s, &mut token, true, None)
@@ -534,8 +501,8 @@ mod r4821000_token_into_a_library_with_room {
     #[test]
     fn r4821000_a_unit_token_card_from_a_hand_through_the_trades_funnel_ceases_the_same_way() {
         let mut state = new_game("r4821000-hand", None);
-        set_library(&mut state, PlayerId::P1, &[] as &[&str]);
-        let mut card = in_hand(&mut state, TOKEN, PlayerId::P1, 1)
+        set_library(&mut state, P1, &[] as &[&str]);
+        let mut card = in_hand(&mut state, TOKEN, P1, 1)
             .into_iter()
             .next()
             .expect("no card");
@@ -563,7 +530,7 @@ mod r317_a_full_hand_burns {
         let mut state = started("r317");
         // p2's hand is full, so p2's start-of-turn draw burns.
         state.players.p2.hand.clear();
-        in_hand(&mut state, "fx-30", PlayerId::P2, HAND_CAP);
+        in_hand(&mut state, "fx-30", P2, HAND_CAP);
         let top = state
             .players
             .p2
@@ -607,10 +574,10 @@ mod r317_a_full_hand_burns {
     #[test]
     fn r317_hides_a_burned_card_from_the_opponent_once_it_returns_to_its_owners_hand() {
         let mut state = new_game("r317-returned", None);
-        set_library(&mut state, PlayerId::P1, &lib(&["fx-2"]));
-        in_hand(&mut state, "fx-30", PlayerId::P1, HAND_CAP);
+        set_library(&mut state, P1, &lib(&["fx-2"]));
+        in_hand(&mut state, "fx-30", P1, HAND_CAP);
         let mut sink = Bench::new(&state);
-        let outcome = sink.run(&mut state, |s| draw::draw_one(s, PlayerId::P1, None));
+        let outcome = sink.run(&mut state, |s| draw::draw_one(s, P1, None));
         assert!(matches!(outcome, DrawOutcome::Burned));
         let mut card = state
             .players
@@ -639,16 +606,11 @@ mod r317_a_full_hand_burns {
     #[test]
     fn r317_burns_a_unit_token_card_out_of_existence_public_and_no_graveyard() {
         let mut state = new_game("r317-token", None);
-        set_library(&mut state, PlayerId::P1, &[] as &[&str]);
-        put(
-            &mut state,
-            &infinite_reserves().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        in_hand(&mut state, "fx-30", PlayerId::P1, HAND_CAP);
+        set_library(&mut state, P1, &[] as &[&str]);
+        put_at(&mut state, &infinite_reserves().id, slot(P1, Row::Backrow, 1));
+        in_hand(&mut state, "fx-30", P1, HAND_CAP);
         let mut sink = Bench::new(&state);
-        let outcome = sink.run(&mut state, |s| draw::draw_one(s, PlayerId::P1, None));
+        let outcome = sink.run(&mut state, |s| draw::draw_one(s, P1, None));
         assert!(matches!(outcome, DrawOutcome::Token));
         let events = values(&sink.events);
         let burned: Vec<Value> = of_type(&events, "burned")
@@ -668,14 +630,9 @@ mod r5355000_a_burned_radiant_card {
     /// A fresh `fx-2` into p1's full hand, Radiant on `radiant`: the burn's events.
     fn burn(seed: &str, radiant: bool) -> (GameState, Vec<GameEvent>) {
         let mut state = new_game(seed, None);
-        in_hand(&mut state, "fx-30", PlayerId::P1, HAND_CAP);
+        in_hand(&mut state, "fx-30", P1, HAND_CAP);
         let mut sink = Bench::new(&state);
-        let mut fresh = new_instance(
-            &mut state,
-            "fx-2",
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let mut fresh = new_instance(&mut state, "fx-2", P1, Zone::Hand { player: P1 });
         fresh.radiant = radiant;
         let outcome = sink.run(&mut state, |s| draw::add_to_hand(s, &mut fresh));
         assert!(matches!(outcome, jackioh_engine::draw::AddToHandOutcome::Burned));

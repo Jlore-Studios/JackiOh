@@ -35,7 +35,7 @@ use jackioh_server::db::fake::{
 use jackioh_server::db::store::{BotDeck, NewBot, ProfileStatus, SavedDeck, StoreError};
 use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
 
-use crate::support::common::own_portraits;
+use crate::support::common::{default_seat_loadout, own_portraits};
 use crate::support::deps::{TestAppOptions, add_user, call, test_app, test_app_with};
 use crate::support::store::{
     LoadSample, fake_lock, from, q, sample_at_first_load, stop_sampling, to_json, uuid,
@@ -2037,22 +2037,6 @@ mod r1834002_the_loadout_the_ticket_freezes {
         assert_eq!(status, 200, "{answer}");
     }
 
-    fn defaults() -> Value {
-        json!({
-            "table": "table-tavern",
-            "field": "field-none",
-            "cardBack": "card-back-standard",
-            "foil": "foil-none",
-            "finish": "finish-plain",
-            "border": "border-standard",
-            // R3335000: the four Starship kinds, each its default.
-            "starshipHull": "starship-hull-standard",
-            "starshipLivery": "starship-livery-standard",
-            "starshipTrail": "starship-trail-standard",
-            "starshipPieceSkin": "starship-piece-skin-standard",
-        })
-    }
-
     #[tokio::test(start_paused = true)]
     async fn r1834002_best_of_1_freezes_the_loadout() {
         let app = test_app().await;
@@ -2160,7 +2144,7 @@ mod r1834002_the_loadout_the_ticket_freezes {
             },
             "cards": cards,
         });
-        let plain_loadout = json!({ "seat": defaults(), "cards": [] });
+        let plain_loadout = json!({ "seat": default_seat_loadout(), "cards": [] });
         let (first_loadout, second_loadout) =
             if dresser_is_p1 { (dresser_loadout, plain_loadout) } else { (plain_loadout, dresser_loadout) };
         assert_eq!(row["loadouts"], json!([first_loadout, second_loadout]));
@@ -2198,7 +2182,7 @@ mod r1834002_the_loadout_the_ticket_freezes {
             ("random-plain", "random-dresser")
         };
         assert_eq!(row["players"], json!([first, second]));
-        let mut seat = defaults();
+        let mut seat = default_seat_loadout();
         seat["table"] = json!("table-wood");
         seat["cardBack"] = json!("card-back-starfield");
         assert_eq!(row["loadouts"][dresser_seat]["seat"], seat);
@@ -2214,7 +2198,7 @@ mod r1834002_the_loadout_the_ticket_freezes {
             dealt.iter().map(|card| json!({ "cardId": card, "border": "border-wood" })).collect();
         assert!(!frozen.is_empty());
         assert_eq!(row["loadouts"][dresser_seat]["cards"], Value::Array(frozen));
-        assert_eq!(row["loadouts"][1 - dresser_seat], json!({ "seat": defaults(), "cards": [] }));
+        assert_eq!(row["loadouts"][1 - dresser_seat], json!({ "seat": default_seat_loadout(), "cards": [] }));
     }
 }
 
