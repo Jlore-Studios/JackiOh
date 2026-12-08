@@ -1,8 +1,9 @@
 # Moves production once a day by itself, and sooner on request, never past a red super run (#2750;
 # daily since 2026-11-03, the owners' call), taking its commits from the `_staging` branch (#3275, the
 # owners' call of 2026-11-05). promote-staging.yml moves `_staging` every two hours to main's newest
-# green commit. The daily promotion: when super.yml's daily run on `_staging` passes every gating job, the
-# script merges the commit it tested into production (through a pull request super does not run on
+# green commit, and each move starts super.yml's gating half there (#6016). The daily promotion: when a
+# run on `_staging` passes every gating job, without waiting on the report-only half, and production
+# has not moved in PROMOTE_EVERY_MINUTES, the script merges the commit it tested into production (through a pull request super does not run on
 # again) and deploys it to jackioh.com, the site and its game server together. A red run on
 # `_staging` is the night bot's to fix, before everything else it has queued (super.yml's `report`),
 # and production waits for the next run that passes. Sooner: someone comments `/promote` on the open
@@ -69,8 +70,9 @@
 # apps/edge/README.md), never this repository's.
 name: promote production
 
-# No `schedule` of its own: the daily promotion runs off super.yml's daily run on staging, whose
-# completion wakes this (`workflow_run`).
+# No `schedule` of its own: the daily promotion runs off the super runs on staging, whose completion
+# wakes this (`workflow_run`), and a run the rate cap held is promoted on a later wake-up (a green CI
+# run on main, the next super run).
 on:
   issue_comment:
     types: [created]
@@ -166,6 +168,9 @@ jobs:
           # The issue a command is on: a production issue that a fresh one has since taken over from
           # (the script's ROTATE_DAYS) is still read, so a command left there is carried out.
           COMMENT_ISSUE: ${{ github.event.issue.number }}
+          # Six hours: the least time between two daily promotions, each a restart of production's
+          # server (the script's header, #6016). Under a day, the daily floor.
+          PROMOTE_EVERY_MINUTES: "360"
         run: bash scripts/promote-production.sh
 
   # What went live, onto the technical log (R1369000). Production's tip is the promotion's merge

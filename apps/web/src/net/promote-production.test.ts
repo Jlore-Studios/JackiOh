@@ -161,7 +161,7 @@ interface Comment { id: number; login: string; type: string; assoc: string; at: 
 interface Issue { number: number; title: string; body: string; labels: string[]; assignees?: string[]; state: "open" | "closed"; reason: string; comments: Comment[]; createdAt?: string }
 interface Pr { number: number; head: string; base: string; title: string; body: string; labels: string[]; assignees?: string[]; state: string; merged: boolean; comments: string[]; locked?: boolean }
 interface SuperRun { databaseId: number; attempt: number; status: string; conclusion: string | null; url: string }
-interface StagingSuperRun { databaseId: number; headSha: string; conclusion: string; url: string }
+interface StagingSuperRun { databaseId: number; headSha: string; conclusion: string; url: string; displayTitle: string }
 /** A GitHub deployment (deploy-staging.yml's job records one a deploy), its latest status's state. */
 interface Deploy { id: number; environment: string; sha: string; state: string }
 interface Gh {
@@ -192,8 +192,18 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
+/** The clock every run reads (NOW), and when the world's own commits were made: well before it, so
+ * production's last move is older than the rate cap (PROMOTE_EVERY_MINUTES) until a run moves it. A
+ * run's merges are dated NOW, as GitHub dates a merge when it makes it. */
+const NOW = Date.parse("2026-11-02T18:00:00Z") / 1000;
+const NOW_ISO = new Date(NOW * 1000).toISOString();
+const MADE = "2026-11-01T00:00:00Z";
 const git = (cwd: string, ...args: string[]): string =>
-  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" }).trim();
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], {
+    cwd,
+    encoding: "utf8",
+    env: { ...process.env, GIT_AUTHOR_DATE: MADE, GIT_COMMITTER_DATE: MADE },
+  }).trim();
 
 const stateFile = (w: World): string => join(w.root, "gh", "state.json");
 const gh = (w: World): Gh => JSON.parse(readFileSync(stateFile(w), "utf8")) as Gh;
@@ -274,7 +284,9 @@ function run(w: World, event: string, extra: Record<string, string> = {}): Run {
       GITHUB_RUN_ID: "",
       GH_TOKEN: "x",
       EVENT: event,
-      NOW: String(Date.parse("2026-11-02T18:00:00Z") / 1000),
+      NOW: String(NOW),
+      GIT_AUTHOR_DATE: NOW_ISO,
+      GIT_COMMITTER_DATE: NOW_ISO,
       MERGE_RETRY_SECONDS: "0",
       FAKE_GH_DIR: join(w.root, "gh"),
       FAKE_GH_ORIGIN: w.origin,
@@ -332,11 +344,14 @@ const superRun = (w: World, sha: string, conclusion: string | null, attempt = 1,
     s.super[sha] = { databaseId: 77, attempt, status, conclusion, url: "https://github.com/acme/game/actions/runs/77" };
   });
 
-/** A super run on staging, as `gh run list --workflow super.yml --branch _staging` reports it. */
-const stagingRun = (w: World, sha: string, id: number, conclusion = "success"): void =>
+/** A super run on staging, as `gh run list --workflow super.yml --branch _staging` reports it, named
+ * for the halves it ran (super.yml's `run-name`). */
+const stagingRun = (w: World, sha: string, id: number, conclusion = "success", displayTitle = "super (gating)"): void =>
   edit(w, (s) => {
-    s.stagingSuper.push({ databaseId: id, headSha: sha, conclusion, url: `https://github.com/acme/game/actions/runs/${id}` });
+    s.stagingSuper.push({ databaseId: id, headSha: sha, conclusion, url: `https://github.com/acme/game/actions/runs/${id}`, displayTitle });
   });
+/** NOW, `minutes` later. */
+const later = (minutes: number): Record<string, string> => ({ NOW: String(NOW + minutes * 60) });
 
 /** The first run, which opens the production issue, #1. */
 function started(): World {
@@ -548,9 +563,59 @@ describe("the daily promotion", () => {
     expect(r.output).not.toContain("promoted=true");
     expect(gh(w).prs).toHaveLength(1);
     stagingRun(w, w.sha.c4 as string, 502);
-    expect(ok(run(w, "workflow_run")).output).toContain("promoted=true");
+    // Past the rate cap, which the first promotion started.
+    expect(ok(run(w, "workflow_run", later(360))).output).toContain("promoted=true");
     expect(tree(w, "_production")).toBe(tree(w, w.sha.c4 as string));
     expect(daily(issue(w, 1))).toBe("502");
+  });
+
+  it("#6016 promotes a passing gating run on its own, and never reads a report-only run as a pass", () => {
+    const w = started();
+    // A report-only run passes whatever its jobs found, and tested no gating job.
+    stagingRun(w, w.sha.c3 as string, 501, "success", "super (report-only)");
+    expect(ok(run(w, "workflow_run")).output).not.toContain("promoted=true");
+    expect(gh(w).prs).toEqual([]);
+    stagingRun(w, w.sha.c3 as string, 502);
+    expect(ok(run(w, "workflow_run")).output).toContain("promoted=true");
+    expect(tree(w, "_production")).toBe(tree(w, w.sha.c3 as string));
+    expect(daily(issue(w, 1))).toBe("502");
+    // A run from before the halves ("super") and one of both halves read as gating runs too.
+    for (const displayTitle of ["super", "super (both)"]) {
+      const old = started();
+      stagingRun(old, old.sha.c3 as string, 501, "success", displayTitle);
+      expect(ok(run(old, "workflow_run")).output).toContain("promoted=true");
+    }
+  });
+
+  it("#6016 promotes two passing runs inside PROMOTE_EVERY_MINUTES once, and the newer once the cap has passed", () => {
+    const w = started();
+    stagingRun(w, w.sha.c2 as string, 501);
+    expect(ok(run(w, "workflow_run")).output).toContain("promoted=true");
+    commit(w, "c4", { "app.txt": "four\n" });
+    stagingRun(w, w.sha.c4 as string, 502);
+    for (const minutes of [0, 359]) {
+      const r = ok(run(w, "workflow_run", later(minutes)));
+      expect(r.output).not.toContain("promoted=true");
+      expect(r.text).toContain(`production moved ${minutes} minute(s) ago, so it is promoted once that is 360.`);
+    }
+    expect(tree(w, "_production")).toBe(tree(w, w.sha.c2 as string));
+    expect(gh(w).prs).toHaveLength(1);
+    expect(daily(issue(w, 1))).toBe("501");
+    expect(ok(run(w, "workflow_run", later(360))).output).toContain("promoted=true");
+    expect(tree(w, "_production")).toBe(tree(w, w.sha.c4 as string));
+    expect(daily(issue(w, 1))).toBe("502");
+  });
+
+  it("#6016 takes its cap from PROMOTE_EVERY_MINUTES, which must stay under a day, the daily floor", () => {
+    const w = started();
+    stagingRun(w, w.sha.c2 as string, 501);
+    ok(run(w, "workflow_run"));
+    commit(w, "c4", { "app.txt": "four\n" });
+    stagingRun(w, w.sha.c4 as string, 502);
+    expect(ok(run(w, "workflow_run", { ...later(30), PROMOTE_EVERY_MINUTES: "20" })).output).toContain("promoted=true");
+    const r = run(w, "workflow_run", { PROMOTE_EVERY_MINUTES: "1440" });
+    expect(r.status).toBe(1);
+    expect(r.text).toContain("PROMOTE_EVERY_MINUTES is 1440: it must stay under a day (1440)");
   });
 
   it("ignores a red run on staging, and a passing one on a commit production already has", () => {
@@ -1227,12 +1292,16 @@ describe("the super run as production's gate", () => {
     expect(SUPER).toContain('            if [ "$gate" = false ]; then\n              echo "a run on $REF: #$1 is not handed to @$BOT_LOGIN"');
   });
 
-  it("runs the daily run on staging: its schedule starts it there, and every other job skips on the schedule (#3275)", () => {
-    expect(SUPER).toMatch(/^ {2}daily:\n {4}name: start the daily run on staging\n {4}# Runs only where this repository owns the pipeline \(infra\/README\.md, The pipeline owner\)\.\n {4}if: vars\.PIPELINE_OWNER == 'true' && \(github\.event_name == 'schedule'\)\n/mu);
-    expect(SUPER).toContain("          gh workflow run super.yml --ref _staging\n");
-    // A commit a finished run tested is not run again: the freeze starts the run on staging's next one.
-    expect(SUPER).toContain('--commit "$sha" --status completed');
-    expect(SUPER).toContain('select(.conclusion != "cancelled" and .conclusion != "skipped")] | length\')\n          if [ "$tested" != 0 ]; then');
+  it("runs the daily runs on staging: its schedule starts them there, and every other job skips on the schedule (#3275)", () => {
+    expect(SUPER).toMatch(/^ {2}daily:\n {4}name: start the daily runs on staging\n {4}# Runs only where this repository owns the pipeline \(infra\/README\.md, The pipeline owner\)\.\n {4}if: vars\.PIPELINE_OWNER == 'true' && \(github\.event_name == 'schedule'\)\n/mu);
+    // #6016: the report-only half every day, the gating half only on a commit no gating run has
+    // tested or is testing (each move of staging starts one); a commit a run tested is not run again.
+    expect(SUPER).toContain("            gh workflow run super.yml --ref _staging -f halves=gating\n");
+    expect(SUPER).toContain("            gh workflow run super.yml --ref _staging -f halves=report-only\n");
+    expect(SUPER).toContain('if [ "$(ran "$REPORT_ONLY_RUN")" != 0 ]; then');
+    expect(SUPER).toContain('if [ "$(ran "$GATING_RUN")" != 0 ]; then');
+    expect(SUPER).toContain('--commit "$sha" --limit 20');
+    expect(SUPER).toContain('select(.status != "completed" or (.conclusion != "cancelled" and .conclusion != "skipped"))] | length');
     expect(SUPER).toMatch(/^ {4}permissions:\n {6}actions: write\n/mu);
     const jobs = SUPER.slice(SUPER.indexOf("\njobs:\n"));
     const blocks = jobs.split(/^ {2}(?=[a-z0-9-]+:$)/mu).slice(1);
@@ -1241,9 +1310,50 @@ describe("the super run as production's gate", () => {
       const name = block.slice(0, block.indexOf(":"));
       if (name === "daily") continue;
       const header = block.split("\n").slice(0, 4).join("\n");
-      expect(/^ {4}needs: /mu.test(header) || header.includes("github.event_name != 'schedule'"), `${name} skips on the schedule`).toBe(true);
+      expect(
+        /^ {4}needs: /mu.test(header) || header.includes("github.event_name != 'schedule'") || header.includes("github.event_name == 'workflow_dispatch'"),
+        `${name} skips on the schedule`,
+      ).toBe(true);
     }
     expect(SUPER).toContain("    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && github.event_name != 'schedule') }}");
+  });
+
+  // #6016: two halves, one command.
+  it("runs both halves by default, either alone on request, and names each run for the halves it ran", () => {
+    expect(SUPER).toMatch(
+      /^ {2}workflow_dispatch:\n {4}inputs:\n {6}halves:\n {8}description: [^\n]+\n {8}type: choice\n {8}options: \[both, gating, report-only\]\n {8}default: both\n/mu,
+    );
+    expect(SUPER).toContain("run-name: super (${{ inputs.halves || (github.event_name == 'schedule' && 'daily') || 'gating' }})\n");
+    expect(SUPER).toContain("group: super-${{ github.ref }}-${{ inputs.halves || github.event_name }}\n");
+    // Both scripts leave out the run-name the report-only half gets.
+    for (const script of [SCRIPT, join(ROOT, "scripts/promote-staging.sh")]) {
+      expect(readFileSync(script, "utf8")).toContain(': "${REPORT_ONLY_RUN:=super (report-only)}"');
+    }
+    expect(readFileSync(join(ROOT, "scripts/promote-staging.sh"), "utf8")).toContain(': "${GATING_HALF:=halves=gating}"');
+    // Each job runs in its half: a report-only one (continue-on-error) only on a dispatch that asked for
+    // it, so never on a promotion pull request; a gating one unless only the report-only half was asked
+    // for, by its own `if` or through the client build it needs.
+    const jobs = SUPER.slice(SUPER.indexOf("\njobs:\n"));
+    const blocks = jobs.split(/^ {2}(?=[a-z0-9-]+:$)/mu).slice(1);
+    for (const block of blocks) {
+      const name = block.slice(0, block.indexOf(":"));
+      if (["daily", "rust-build", "report"].includes(name)) continue;
+      const header = block.split("\n").slice(0, 5).join("\n");
+      if (/^ {4}continue-on-error: true\b/mu.test(block)) {
+        // A job with no `needs:` carries the pipeline owner's guard around it (#6036).
+        const half = "github.event_name == 'workflow_dispatch' && inputs.halves != 'gating'";
+        expect(header.includes(`    if: ${half}\n`) || header.includes(`    if: vars.PIPELINE_OWNER == 'true' && (${half})\n`), name).toBe(true);
+      } else {
+        expect(header.includes("inputs.halves != 'report-only'") || /^ {4}needs: (\[[^\]]*)?wasm\b/mu.test(header), name).toBe(true);
+      }
+    }
+    expect(SUPER).toMatch(/^ {2}rust-build:\n {4}name: release build\n {4}# Runs only where this repository owns the pipeline \(infra\/README\.md, The pipeline owner\)\.\n {4}if: vars\.PIPELINE_OWNER == 'true' && \(github\.event_name != 'schedule'\)\n/mu);
+  });
+
+  it("holds the rate cap in the workflow equal to the script's, under a day", () => {
+    const cap = /: "\$\{PROMOTE_EVERY_MINUTES:=(\d+)\}"/u.exec(readFileSync(SCRIPT, "utf8"))?.[1];
+    expect(cap).toBe("360");
+    expect(WORKFLOW).toContain(`          PROMOTE_EVERY_MINUTES: "${cap}"\n`);
   });
 
   it("hands a failed promotion or deploy to the night bot, never Squishy, and closes it when a deploy passes", () => {
@@ -1277,7 +1387,8 @@ const cp = require("child_process");
 const file = path.join(process.env.FAKE_GH_DIR, "state.json");
 const st = JSON.parse(fs.readFileSync(file, "utf8"));
 const argv = process.argv.slice(2);
-const VALUE = new Set(["--repo", "--state", "--search", "--json", "--jq", "--title", "--body", "--add-assignee", "--reason", "--comment"]);
+const VALUE = new Set(["--repo", "--state", "--search", "--json", "--jq", "--title", "--body", "--add-assignee", "--reason", "--comment",
+  "--workflow", "--branch", "--status", "--limit"]);
 const pos = [];
 const flag = {};
 const labels = [];
@@ -1294,8 +1405,15 @@ function out(data) {
   process.stdout.write(r.stdout);
 }
 const issue = (n) => st.issues.find((i) => i.number === Number(n));
-if (pos[0] === "api") {
+if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
+  // Oldest first, as GitHub's compare lists them.
+  if (!st.compare || pos[1] !== "repos/acme/game/compare/" + st.compare.base + "...44439387f0000000000000000000000000000000") { process.stderr.write("HTTP 404\n"); process.exit(1); }
+  out({ commits: st.compare.commits });
+} else if (pos[0] === "api") {
   out({ jobs: st.jobs });
+} else if (pos[0] === "run" && pos[1] === "list") {
+  if (flag["--workflow"] !== "super.yml" || flag["--branch"] !== "_staging" || flag["--status"] !== "success") { process.stderr.write("unexpected run list\n"); process.exit(2); }
+  out(st.runs || []);
 } else if (pos[0] === "issue" && pos[1] === "list") {
   // GitHub's search matches words, so a longer title holding them is listed too; the step keeps
   // the exact one.
@@ -1332,7 +1450,14 @@ if (pos[0] === "api") {
 `;
 
   type ReportIssue = { number: number; title: string; state: string; assignees: { login: string }[]; labels: string[]; comments: string[] };
-  type ReportState = { issues: ReportIssue[]; jobs: unknown[]; refuseRetitle?: boolean };
+  type ReportState = {
+    issues: ReportIssue[];
+    jobs: unknown[];
+    refuseRetitle?: boolean;
+    /** The passing super runs on staging, newest first, and main's commits from `base` to the run's. */
+    runs?: { headSha: string; displayTitle: string }[];
+    compare?: { base: string; commits: { sha: string; commit: { message: string } }[] };
+  };
 
   // The step's script and its fixed settings, as super.yml has them.
   const reportBlock = SUPER.slice(SUPER.indexOf("\n  report:\n"));
@@ -1344,6 +1469,8 @@ if (pos[0] === "api") {
   const BOT = setting("BOT_LOGIN");
   const FINDINGS = setting("FINDINGS_TITLE");
   const REPORT_ONLY = setting("REPORT_ONLY_JOBS");
+  const SUSPECTS = setting("SUSPECTS_LISTED");
+  const REPORT_ONLY_RUN = setting("REPORT_ONLY_RUN");
 
   const dirs: string[] = [];
   afterEach(() => {
@@ -1354,7 +1481,7 @@ if (pos[0] === "api") {
     ({ number, title, state: "open", assignees: assignees.map((login) => ({ login })), labels: [], comments: [] });
 
   /** Runs the step on staging (`staging`) or on promotion pull request #9 (`promotion`). */
-  function report(on: "staging" | "promotion", red: boolean, state: ReportState): { status: number | null; output: string; state: ReportState } {
+  function report(on: "staging" | "promotion", red: boolean, state: ReportState, halves = "both"): { status: number | null; output: string; state: ReportState } {
     const dir = mkdtempSync(join(tmpdir(), "super-report-"));
     dirs.push(dir);
     mkdirSync(join(dir, "bin"));
@@ -1379,6 +1506,9 @@ if (pos[0] === "api") {
         BASE: promotion ? "_production" : "",
         PR: promotion ? "9" : "",
         RESULTS: red ? "success failure success" : "success success",
+        HALVES: halves,
+        SUSPECTS_LISTED: SUSPECTS,
+        REPORT_ONLY_RUN,
         DAILY_TITLE: DAILY,
         CANDIDATE_TITLE: CANDIDATE,
         BOT_LOGIN: BOT,
@@ -1528,6 +1658,60 @@ if (pos[0] === "api") {
     const again = report("staging", true, first.state);
     expect(again.state.issues).toHaveLength(1);
     expect(again.state.issues[0]?.comments).toHaveLength(2);
+  });
+
+  // #6016: the halves run apart, and each reports only its own.
+  it("#6016 a gating run closes staging's issue but never the findings issue, whose jobs it did not run", () => {
+    const r = report("staging", false, { issues: [open(4, DAILY, [BOT]), open(5, FINDINGS, [BOT])], jobs: [] }, "gating");
+    expect(r.status, r.output).toBe(0);
+    expect(r.state.issues.map((i) => [i.number, i.state])).toEqual([[4, "closed"], [5, "open"]]);
+    // A gating run's skipped report-only jobs are not red.
+    const skipped = report("staging", false, { issues: [], jobs: [] }, "gating");
+    expect(skipped.state.issues).toEqual([]);
+  });
+
+  it("#6016 a report-only run reports on the findings issue alone, its build's failure included, and leaves staging's issue be", () => {
+    const green = report("staging", false, { issues: [open(4, DAILY, [BOT]), open(5, FINDINGS, [BOT])], jobs: [] }, "report-only");
+    expect(green.status, green.output).toBe(0);
+    expect(green.state.issues.map((i) => [i.number, i.state])).toEqual([[4, "open"], [5, "closed"]]);
+    const build = [{ ...E2E[0], name: "release build" }];
+    const red = report("staging", true, { issues: [], jobs: build }, "report-only");
+    expect(red.status, red.output).toBe(0);
+    expect(red.state.issues.map((i) => i.title)).toEqual([FINDINGS]);
+    expect(red.state.issues[0]?.comments[0]).toContain("[release build](https://github.com/acme/game/actions/runs/88/job/2)");
+    const unlisted = report("staging", true, { issues: [], jobs: [] }, "report-only");
+    expect(unlisted.state.issues.map((i) => i.title)).toEqual([FINDINGS]);
+    expect(unlisted.state.issues[0]?.comments[0]).toContain("| [the run](https://github.com/acme/game/actions/runs/88) | a job did not pass; see the run |");
+  });
+
+  it("#6016 lists a red staging run's suspects: main's commits since the last commit a gating run passed on", () => {
+    expect(SUSPECTS).toBe("50");
+    expect(REPORT_ONLY_RUN).toBe("super (report-only)");
+    const base = "aaaaaaaaaaaa0000000000000000000000000000";
+    const commits = ["b1", "b2", "b3"].map((n, i) => ({ sha: `${n}${String(i).repeat(38)}`, commit: { message: `Patch: change ${n} (#${i + 10})\n\nbody` } }));
+    const state = (): ReportState => ({
+      issues: [],
+      jobs: E2E,
+      // The report-only run is newer, but tested no gating job.
+      runs: [{ headSha: "ffffffffffff0000000000000000000000000000", displayTitle: REPORT_ONLY_RUN }, { headSha: base, displayTitle: "super (gating)" }],
+      compare: { base, commits },
+    });
+    const r = report("staging", true, state(), "gating");
+    expect(r.status, r.output).toBe(0);
+    const body = r.state.issues[0]?.comments[0] ?? "";
+    expect(body).toContain("The suspects: the 3 commit(s) since `aaaaaaaaaaaa`, the last commit of `_staging` a run passed every gating job on (`git log aaaaaaaaaaaa..44439387f000`):\n- `b322222` Patch: change b3 (#12)\n- `b211111` Patch: change b2 (#11)\n- `b100000` Patch: change b1 (#10)\n");
+    // Past SUSPECTS_LISTED, the oldest are counted, not listed.
+    const many = state();
+    many.compare = { base, commits: Array.from({ length: 52 }, (_, i) => ({ sha: `c${String(i).padStart(6, "0")}${"0".repeat(33)}`, commit: { message: `change ${i}` } })) };
+    const long = report("staging", true, many, "gating").state.issues[0]?.comments[0] ?? "";
+    expect(long).toContain("- `c000051` change 51\n");
+    expect(long).toContain("- `c000002` change 2\n- … and 2 older\n");
+    expect(long).not.toContain("change 1\n");
+    // None when the lookup fails, and none on a promotion's run.
+    const lost = report("staging", true, { ...state(), compare: undefined }, "gating");
+    expect(lost.status, lost.output).toBe(0);
+    expect(lost.state.issues[0]?.comments[0]).not.toContain("The suspects");
+    expect(report("promotion", true, state(), "gating").state.issues[0]?.comments[0]).not.toContain("The suspects");
   });
 
   it("closes a promotion's issue when its run passes, never staging's", () => {
