@@ -27798,6 +27798,10 @@
         {
           "at": "2026-12-08T02:30:04Z",
           "minutes": 31.7
+        },
+        {
+          "at": "2026-12-08T02:44:23Z",
+          "minutes": 3.0
         }
       ],
       "usage": {
@@ -27805,7 +27809,7 @@
           "resets_at": "2026-12-08T03:29:00Z",
           "utilization": 0.03
         },
-        "observed_at": "2026-12-08T02:30:04Z",
+        "observed_at": "2026-12-08T02:44:23Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
           "utilization": 0.01
@@ -33931,7 +33935,8 @@
       "2026-12-08T01:29:42Z,claude-8,stream,call,47957209195,39,2026-12-08T04:40:00Z,,,allowed,85,,",
       "2026-12-08T01:46:26Z,claude-8,stream,call,47957209195,39,2026-12-08T04:40:00Z,,,allowed,85,,",
       "2026-12-08T02:39:50Z,claude-6,ping,before,47972092288,55,2026-12-08T03:30:00Z,,,allowed,50,,",
-      "2026-12-08T02:40:19Z,claude-6,ping,before,47971919708,55,2026-12-08T03:30:00Z,,,allowed,50,,"
+      "2026-12-08T02:40:19Z,claude-6,ping,before,47971919708,55,2026-12-08T03:30:00Z,,,allowed,50,,",
+      "2026-12-08T02:39:15Z,muse-1,usage-command,before,47971826401,3,2026-12-08T03:29:00Z,1,2026-12-14T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-08T02:15:55Z,47968805709,claude-1,claude-opus-5-5,revise,5764,hard,interrupted,5-hour cap,0,0,0,0,,46,46,,,64,claude-3,none,other,0",
