@@ -514,10 +514,9 @@ fn run(state: &mut GameState, effect: Effect, controller: PlayerId) {
     run_effect(state, effect, controller);
 }
 
-/// A sink whose rng starts at the state's cursor, as reduce's; nothing writes it back.
+/// A sink; nothing writes its rng back.
 fn with_sink<R>(state: &mut GameState, f: impl FnOnce(&mut EngineSink<'_>) -> R) -> R {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     f(&mut sink)
 }
@@ -544,7 +543,6 @@ fn mode_ids(options: &[PromptOption]) -> Vec<String> {
         .collect()
 }
 
-/// The selection an `answer` action carries.
 fn selection_of(action: &ActionBody) -> Vec<Selection> {
     match action {
         ActionBody::Answer { selection, .. } => selection.clone(),

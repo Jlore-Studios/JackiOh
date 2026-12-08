@@ -34,8 +34,7 @@ fn brains() -> Value {
 
 /// Each run's effects as a resolving card's, unchecked; then one settle and game-end check.
 fn run(state: &mut GameState, runs: &[(Option<CardInstance>, PlayerId, Vec<Effect>)]) -> Vec<GameEvent> {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         for (card, controller, effects) in runs {
@@ -55,21 +54,13 @@ fn run(state: &mut GameState, runs: &[(Option<CardInstance>, PlayerId, Vec<Effec
     events
 }
 
-/// `voteCast` events against `player`: (def, tally after, removing tally).
 fn cast(events: &[GameEvent], player: PlayerId) -> Vec<(String, i32, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::VoteCast {
-                player: against,
-                def_id,
-                votes,
-                needed,
-                ..
-            } if *against == player => Some((def_id.clone(), *votes, *needed)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::VoteCast { player: against, def_id, votes, needed, .. } if *against == player => {
+            (def_id.clone(), *votes, *needed)
+        },
+    )
 }
 
 fn defs(ballots: &[Ballot]) -> Vec<String> {
@@ -83,13 +74,7 @@ fn result_of(s: &Scenario) -> (Winner, GameOverReason) {
 
 /// `fled` events: (fleer, what it left the other).
 fn flights(events: &[GameEvent]) -> Vec<(PlayerId, FleeOpponent)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Fled { player, opponent } => Some((*player, *opponent)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Fled { player, opponent } => (*player, *opponent))
 }
 
 fn tail(events: &[GameEvent]) -> Vec<GameEventType> {
@@ -350,13 +335,7 @@ mod r1843001_removed_from_the_game {
             (result.winner, result.reason),
             (Winner::Draw, GameOverReason::BothVotedOut)
         );
-        let removed: Vec<PlayerId> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::VotedOut { player, .. } => Some(*player),
-                _ => None,
-            })
-            .collect();
+        let removed: Vec<PlayerId> = collect_events!(events, GameEvent::VotedOut { player, .. } => *player);
         assert_eq!(removed, vec![P1, P2]);
         assert_eq!(
             events.last().map(GameEvent::event_type),

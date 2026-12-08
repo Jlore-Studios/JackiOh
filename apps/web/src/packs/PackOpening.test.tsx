@@ -1160,6 +1160,13 @@ describe("#1308 the pack-opening scene", () => {
     expect(owners((body) => /animation:\s*pack-charge(-settle)?\s/.test(body))).toEqual([".pack-slot__charge"]);
   });
 
+  it("R5573000 the settle's timer and its keyframe's --motion-fast are one length", () => {
+    // The timer drops `data-settling` after PACK_CHARGE_SETTLE_MS; the keyframe runs on `--motion-fast`.
+    // Were they apart, the settle would be cut short (a snap) or hold its last frame.
+    expect(readSheet("../motion.css")).toMatch(new RegExp(`--motion-fast:\\s*${String(PACK_CHARGE_SETTLE_MS)}ms;`));
+    expect(readSheet("packs.css")).toContain("animation: pack-charge-settle var(--motion-fast)");
+  });
+
   it("R5573000 releasing an Epic hold early marks the slot settling for PACK_CHARGE_SETTLE_MS, then clears it", () => {
     torn();
     const flip = screen.getByTestId(T.flip(1));

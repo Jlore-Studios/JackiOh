@@ -12,7 +12,7 @@ import {
 } from "../../../apps/web/src/wire/serverConfig.ts";
 import { TOKEN_NAMES, tokenId } from "../../support/cards.ts";
 import type { InstalledLoadout } from "../../support/commands.ts";
-import { openQueuePanel } from "../../support/play.ts";
+import { landedOn, openQueuePanel } from "../../support/play.ts";
 import {
   E2E_RESEED_PATH,
   accounts,
@@ -247,13 +247,6 @@ function openLobby(account: E2EAccount, mode: QueueMode): void {
 function findMatch(): void {
   cy.get(ts(PLAY_QUEUE), { timeout: timeouts.view }).should("not.be.disabled").click();
   cy.get(ts(PLAY_STATUS), { timeout: timeouts.view }).should("be.visible");
-}
-
-function landedOn(pattern: RegExp, timeout: number): Cypress.Chainable<string> {
-  return cy
-    .location("pathname", { timeout })
-    .should("match", pattern)
-    .then((pathname) => pattern.exec(pathname)?.[1] ?? "");
 }
 
 /** §2.5 stamps the socket's seat; `playerId` is only action-shape data (R335). */

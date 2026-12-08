@@ -24,12 +24,7 @@ import {
   setTutorialHidden,
   useTutorialProgress,
 } from "./progress.ts";
-
-function lesson(number: number): TutorialLesson {
-  const found = TUTORIAL_LESSONS.find((candidate) => candidate.number === number);
-  if (found === undefined) throw new Error(`no lesson ${String(number)}`);
-  return found;
-}
+import { lesson } from "../test/lookups.ts";
 
 function stored(): unknown {
   const raw = window.localStorage.getItem(TUTORIAL_PROGRESS_KEY);

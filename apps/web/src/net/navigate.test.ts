@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMarkBoardShown } from "../game/boardShown.ts";
 import { guardLeaving, loginPath, navigate, paths, playSoloPath, usePathname } from "./navigate.ts";
 import { UPDATE_CHECK_MIN_MS, checkForUpdate, fullLoadPage, resetUpdateForTests } from "./update.ts";
+import { traverse } from "../test/flush.ts";
 
 // jsdom's `location.assign` and `location.replace` are non-writable own properties, so the full
 // load a move becomes with an update waiting is watched through this seam instead.
@@ -20,16 +21,6 @@ const fullLoad = vi.mocked(fullLoadPage);
 
 /** The pathname the page was at when each `window.scrollTo` ran. */
 let scrolledAt: string[] = [];
-
-async function traverse(step: () => void): Promise<void> {
-  await act(async () => {
-    const popped = new Promise((resolve) => {
-      window.addEventListener("popstate", resolve, { once: true });
-    });
-    step();
-    await popped;
-  });
-}
 
 beforeEach(() => {
   window.history.replaceState(null, "", paths.collection);
