@@ -549,6 +549,7 @@ impl PracticeHost {
                 // R5125000: an Assault fight's enemy marks and sets, so its replay folds to its hash.
                 deck_marks: self.options.deck_marks.clone(),
                 deck_sets: self.options.deck_sets.clone(),
+                artifacts: self.options.artifacts.clone(),
             }),
             log: self.log.clone(),
             hash: jackioh_engine::hash_state(&self.game),
@@ -806,5 +807,6 @@ pub(super) fn replay_input(options: &CreateGameOptions, log: Vec<Action>) -> Rep
         deck_marks: options.deck_marks.clone(),
         win_rates: options.win_rates.clone(),
         deck_sets: options.deck_sets.clone(),
+        artifacts: options.artifacts.clone(),
     }
 }

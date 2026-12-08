@@ -1,6 +1,6 @@
 ## 3. Zones and board layout
 
-Each player owns a hand, a library, a graveyard, an exile pile, a hero, 5 unit zones and 5 backrow zones; a lane is a column of four zones, two yours and two the opponent's.
+Each player owns a hand, a library, a graveyard, an exile pile, a hero, 5 unit zones, 5 backrow zones and an artifact zone; a lane is a column of four zones, two yours and two the opponent's.
 
 | Zone | Holds | Visible to | Ordering | Engine notes |
 | --- | --- | --- | --- | --- |
@@ -11,6 +11,7 @@ Each player owns a hand, a library, a graveyard, an exile pile, a hero, 5 unit z
 | Unit zone x5 | Units, or a Stack pile | Both | Lane 1 to 5, left to right from the owner's seat | Lock flag per zone |
 | Backrow zone x5 | Field Spells, Traps, Field Traps, or a backrow pile ([[§3.2]]) | Field Spells: both; Traps: the controller only, and the other player sees a face-down card and its cost even if they own it ([[R33]], [[R351]]) | Lane 1 to 5 | Lock flag per zone; traps hidden until they fire |
 | Hero | Health, hero armor, Heroic Power, Burn and Toxic ([[R3540000]]) | Both |  | Health has no upper cap |
+| Artifacts | Its seat's Artifacts ([[§5.1]]) | Both, face up ([[R6063207]]) | Setup's order | No limit; laid at setup and never left ([[R6063201]], [[R6063202]]); absent while empty |
 
 In Duos a player's teammate also sees their hand and face-down cards ([[§13.6]]), and a hero's health is its own HP and then its team's pool, which has a cap ([[§13.4]]).
 
@@ -43,4 +44,5 @@ Your lane N faces the opponent's lane N. "This lane" (Zoomerbin Oomen) means the
 - **Control and ownership.** Steal and rotation change the controller of a card on the field. Off the field a card always goes to its owner's hand, library, graveyard or exile, except a bounced card, which goes to its controller's hand as theirs ([[R747]]), and a card that goes to a graveyard from the field or from a play, which goes to the graveyard of the player whose side it was on or who played it, as theirs ([[R2618000]]). Four things change owners: Pocket Chaos's library swap ([[R73]]), a bounce of a card its owner does not control ([[R747]]), a death or any other move to a graveyard of a card its owner does not control ([[R2618000]]), and a steal off the field (a Spell taken as it is cast, or a card taken from a hand or a deck), whose owner becomes the thief ([[§6.3]] Steal, [[R12]]). **Ruling:** a stolen unit that dies goes to the graveyard of the player who controlled it, and is theirs from then on ([[R2618000]]).
 - **Backrow cards** go to their controller's graveyard when their effect ends (Twinspell after it fires, traps after firing unless Field Trap; [[R2618000]]).
 - **Evolved** marks the card where it evolved, on the field or in a graveyard; [[R78]]'s reset takes it off with the card leaving the field, a death or a bounce included, and [[R3920000]]'s takes it off a card going from a graveyard or an exile pile to a hand or a library, so a card back afterwards may evolve again. Marked to enter the field evolved, the card carries the mark through every zone until the state check after it enters ([[R3536000]], [[R3536002]]).
+- **Artifacts** ([[§5.1]]). A seat's artifacts stay in its artifact zone for the whole game, owned and controlled by it, their memory and counters lasting as long ([[R6063201]]). Their hooks answer as a permanent's, after the seat's board in [[R68]]'s order ([[R6063203]]), until one is disabled ([[R6063205]]); no other rule walks the zone, so no effect of another card targets, moves, steals, copies, transforms or counts one ([[R6063208]]).
 - **Burn and Toxic** are counters of a Unit on the field and of a hero ([[§6.3]], [[R3540000]]); [[R78]]'s reset takes a Unit's Burn and Toxic off as it leaves the field, a death or a bounce included, so a card back afterwards carries none.

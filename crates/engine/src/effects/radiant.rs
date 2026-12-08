@@ -175,7 +175,13 @@ pub(crate) fn radiate_world(sink: &mut EngineSink<'_>) -> bool {
     let mut swept: Vec<CardInstance> = Vec::new();
     for player in crate::state::active_first(ctx.state) {
         let cards: Vec<CardInstance> = crate::state::side_cards(&ctx.state.players[player])
-            .filter(|card| !matches!(card.zone, Zone::Resolving { .. } | Zone::Gone { .. }))
+            // R6063208: nor an artifact, which no rule but its own text reaches.
+            .filter(|card| {
+                !matches!(
+                    card.zone,
+                    Zone::Resolving { .. } | Zone::Gone { .. } | Zone::Artifacts { .. }
+                )
+            })
             .cloned()
             .collect();
         for reader in READERS {

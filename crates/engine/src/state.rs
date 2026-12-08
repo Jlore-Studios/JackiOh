@@ -522,6 +522,11 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub contained: Option<ContainedUntil>,
+    /// R6063205: an artifact disabled for the rest of the game (`effects::disable_artifact`): it stays in its
+    /// zone and no hook of it answers. Never `false`; absent on every other card.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub disabled: Option<bool>,
 }
 
 /// R783004, R1040, R1044: what a face-down set Trap carries until revealed: `cloaked`, set turn, Echo (none
@@ -1639,6 +1644,11 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub once_a_game: Option<Vec<String>>,
+    /// R6063201: this seat's artifact zone (§3), its Artifacts in the order setup laid them, public and there
+    /// for the whole game; absent with none, so every other game hashes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub artifacts: Option<Vec<CardInstance>>,
 }
 
 /// R1843000: votes to remove a player on turn `turn` (earlier turns count nothing): `ballots`, one card per
@@ -2382,6 +2392,7 @@ pub fn create_player_state() -> PlayerState {
         hero_toxic: None,
         woozy: None,
         once_a_game: None,
+        artifacts: None,
     }
 }
 
@@ -2441,6 +2452,24 @@ pub struct CreateGameOptions {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_sets: Option<PerPlayerOpt<Vec<SetName>>>,
+    /// R6063202: per seat, the Artifacts it holds for the game, laid in its artifact zone at setup before the
+    /// shuffle (`replay::ReplayInput.artifacts`); omitted or empty, none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub artifacts: Option<PerPlayerOpt<Vec<ArtifactSeed>>>,
+}
+
+/// R6063202: one Artifact a seat starts a game with: its catalog id and whether it is on its Radiant face.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct ArtifactSeed {
+    pub id: String,
+    pub radiant: bool,
 }
 
 /// SURFACE §6.1's name for `CreateGameOptions`.
@@ -2674,6 +2703,12 @@ fn validate_seat_deck(
                 "{label}: \"{def_id}\" is a Token card and cannot be in a deck (§2.6 L3)"
             )));
         }
+        // R6063200: an Artifact sits in its seat's artifact zone, never in a deck.
+        if def.type_ == CardType::Artifact {
+            return Err(EngineError::new(format!(
+                "{label}: \"{def_id}\" is an Artifact and cannot be in a deck (R6063200)"
+            )));
+        }
         // R1420: nor an unshipped set's card, unless previewed or (R4597001) a named open set.
         let named_single_player =
             named.contains(&def.set) && crate::wire::SINGLE_PLAYER_SETS.contains(&def.set);
@@ -2794,7 +2829,38 @@ pub fn validate_setup(
         )?;
     }
     validate_deck_marks(options)?;
+    validate_artifacts(options, catalog)?;
     validate_deck_sets(options, catalog)
+}
+
+/// R6063202: every seed names an Artifact of the catalog.
+fn validate_artifacts(options: &CreateGameOptions, catalog: &CardDefs) -> Result<(), EngineError> {
+    let Some(seeds) = &options.artifacts else {
+        return Ok(());
+    };
+    for player in PLAYER_IDS {
+        for seed in seeds.get(player).into_iter().flatten() {
+            match catalog.get(&seed.id) {
+                None => {
+                    return Err(EngineError::new(format!(
+                        "{}: artifact \"{}\" is not in the catalog (R6063202)",
+                        player.as_str(),
+                        seed.id
+                    )));
+                }
+                Some(def) if def.type_ != CardType::Artifact => {
+                    return Err(EngineError::new(format!(
+                        "{}: \"{}\" is a {}, not an Artifact (R6063202)",
+                        player.as_str(),
+                        seed.id,
+                        def.type_.as_str()
+                    )));
+                }
+                Some(_) => {}
+            }
+        }
+    }
+    Ok(())
 }
 
 /// R4595000: a seat's named sets hold its whole deck; checked last.
@@ -2931,6 +2997,7 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         started_in: None,
         attack_this_turn: None,
         contained: None,
+        disabled: None,
     };
     *next_id += 1;
     // R3548002: a minted Warhero Token's worth starts at 0; R3538002: past versions ride along.
@@ -3134,6 +3201,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         }
     }
     apply_deck_marks(&mut state, options);
+    lay_artifacts(&mut state, options);
 
     // R3049000: the snapshot rows a pick can name under the game's catalog and hold, frozen with it.
     let kept = options
@@ -3159,6 +3227,50 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
     });
 
     state
+}
+
+/// R6063202: each seat's Artifacts into its artifact zone, seat by seat in the order given, numbered after both
+/// decks, before §2.1's shuffle; a seat given none keeps no zone, so its game hashes as before.
+fn lay_artifacts(state: &mut GameState, options: &CreateGameOptions) {
+    let Some(seeds) = &options.artifacts else {
+        return;
+    };
+    for player in PLAYER_IDS {
+        let Some(list) = seeds.get(player).filter(|list| !list.is_empty()) else {
+            continue;
+        };
+        let laid: Vec<CardInstance> = list
+            .iter()
+            .map(|seed| {
+                let mut card = new_instance(&mut *state, &seed.id, player, Zone::Artifacts { player });
+                card.radiant = seed.radiant;
+                card
+            })
+            .collect();
+        state.players[player].artifacts = Some(laid);
+    }
+}
+
+/// R6063202: the Artifacts each seat holds, as seeds again (a Glitch reset's new game, R676); `None` with none.
+pub fn artifact_seeds_of(state: &GameState) -> Option<PerPlayerOpt<Vec<ArtifactSeed>>> {
+    let mut seeds: PerPlayerOpt<Vec<ArtifactSeed>> = PerPlayerOpt::default();
+    for player in PLAYER_IDS {
+        if let Some(list) = state.players[player]
+            .artifacts
+            .as_ref()
+            .filter(|list| !list.is_empty())
+        {
+            *seeds.slot(player) = Some(
+                list.iter()
+                    .map(|card| ArtifactSeed {
+                        id: card.def_id.clone(),
+                        radiant: card.radiant,
+                    })
+                    .collect(),
+            );
+        }
+    }
+    (!seeds.is_empty()).then_some(seeds)
 }
 
 /// R2702000: whether `player`'s marks deal the card at `index` of its list on its Radiant face.
@@ -3248,6 +3360,8 @@ pub(crate) fn side_cards(side: &PlayerState) -> impl Iterator<Item = &CardInstan
         .chain(side.carried.iter().flatten().flatten())
         // R98: §10.5 parks a resolving card here, so a resumed step finds `ctx.self`.
         .chain(side.resolving.iter())
+        // R6063201: an artifact, so its running hook finds `ctx.self` and its counters.
+        .chain(side.artifacts.iter().flatten())
 }
 
 fn side_cards_mut(side: &mut PlayerState) -> impl Iterator<Item = &mut CardInstance> {
@@ -3261,6 +3375,7 @@ fn side_cards_mut(side: &mut PlayerState) -> impl Iterator<Item = &mut CardInsta
         .chain(side.backrow_piles.iter_mut().flatten().flatten())
         .chain(side.carried.iter_mut().flatten().flatten())
         .chain(side.resolving.iter_mut())
+        .chain(side.artifacts.iter_mut().flatten())
 }
 
 /// Every card instance of both sides, in `find_instance`'s order (p1's, then p2's, each as `side_cards`).

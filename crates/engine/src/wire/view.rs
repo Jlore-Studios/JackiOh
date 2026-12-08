@@ -1239,6 +1239,39 @@ pub struct SideView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub starscape: Option<StarscapeView>,
+    /// R6063207: this seat's artifacts, face up on both seats, in zone order; absent with none (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub artifacts: Option<Vec<ArtifactView>>,
+}
+
+/// R6063207: one artifact as both seats see it (§10.8): its card and face, the counters on it, whether it is
+/// disabled, its formula's numbers now (R280) and, for its own seat, its Activates (R384).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct ArtifactView {
+    pub instance_id: String,
+    pub def_id: String,
+    pub radiant: bool,
+    /// Absent at none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub counters: Option<Counters>,
+    /// R6063205: never `false`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub disabled: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub preview: Option<Vec<PreviewValue>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub activations: Option<Vec<ActivationView>>,
 }
 
 /// The `forYou: true` member of `PendingView`: the prompt this viewer must answer.

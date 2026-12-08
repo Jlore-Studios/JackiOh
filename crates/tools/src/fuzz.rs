@@ -992,7 +992,8 @@ const BOARD_FUSED_HEAD: &str = "t-1:";
 static BOARD_POOL: LazyLock<Vec<String>> = LazyLock::new(|| {
     let mut pool: Vec<String> = CATALOG
         .iter()
-        .filter(|(_, def)| def.type_ != CardType::Spell)
+        // R6063200: nor an Artifact, which sits in no zone of the board.
+        .filter(|(_, def)| !matches!(def.type_, CardType::Spell | CardType::Artifact))
         .map(|(id, _)| id.clone())
         .collect();
     pool.sort();

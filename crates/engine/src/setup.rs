@@ -663,21 +663,31 @@ fn sink_bottom_starters(sink: &mut EngineSink) {
     }
 }
 
-/// R635's shuffle-in, R244's Coin, start-of-game effects, R748's casts, then turn 1 (§2.1, R10).
+/// R635's shuffle-in, R244's Coin, start-of-game effects, R748's casts, then turn 1 (§2.1, R10). R6063204:
+/// both seats' artifacts' start-of-game clauses run first, Player 1's then Player 2's, each in zone order.
 pub fn finish_setup(sink: &mut EngineSink) {
     shuffle_in_set_aside(sink);
     sink_bottom_starters(sink);
     deal_coins(sink);
-    let cards: Vec<String> = PLAYER_IDS
+    let artifacts: Vec<String> = PLAYER_IDS
         .into_iter()
         .flat_map(|player| {
+            crate::artifacts::artifacts_of(sink.state, player)
+                .iter()
+                .map(|card| card.id.clone())
+                .collect::<Vec<String>>()
+        })
+        .collect();
+    let cards: Vec<String> = artifacts
+        .into_iter()
+        .chain(PLAYER_IDS.into_iter().flat_map(|player| {
             let side = &sink.state.players[player];
             side.hand
                 .iter()
                 .chain(side.library.iter())
                 .map(|card| card.id.clone())
                 .collect::<Vec<String>>()
-        })
+        }))
         .collect();
     start_of_game_from(sink, &cards);
 }
@@ -689,6 +699,10 @@ fn start_of_game_from(sink: &mut EngineSink, ids: &[String]) {
         let Some(card) = find_instance(sink.state, &ids[at]).cloned() else {
             continue;
         };
+        // R6063205: an artifact an earlier clause disabled runs nothing.
+        if crate::artifacts::is_disabled(&card) {
+            continue;
+        }
         let player = match card.zone {
             Zone::Hand { player } | Zone::Library { player } => player,
             _ => card.owner,

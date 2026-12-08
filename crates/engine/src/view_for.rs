@@ -1601,7 +1601,36 @@ fn side_view(
         secrets: crate::secrets::secret_views(state, player, viewer),
         // R1847000: public, absent until the first travel.
         starscape: crate::subsystems::starscape::starscape_view(state, player),
+        // R6063207: public on both seats, absent with none.
+        artifacts: artifact_views(state, player, viewer),
     }
+}
+
+/// R6063207: `player`'s artifacts as `viewer` sees them, face up, each with its Radiant flag, counters,
+/// disabled flag, preview and (its seat's) Activates; `None` with none.
+fn artifact_views(
+    state: &GameState,
+    player: PlayerId,
+    viewer: PlayerId,
+) -> Option<Vec<crate::wire::ArtifactView>> {
+    let artifacts = crate::artifacts::artifacts_of(state, player);
+    if artifacts.is_empty() {
+        return None;
+    }
+    Some(
+        artifacts
+            .iter()
+            .map(|card| crate::wire::ArtifactView {
+                instance_id: card.id.clone(),
+                def_id: card.def_id.clone(),
+                radiant: card.radiant,
+                counters: (card.counters != crate::wire::Counters::default()).then_some(card.counters),
+                disabled: card.disabled.filter(|disabled| *disabled),
+                preview: preview_of(state, card, viewer, ConditionZone::Field),
+                activations: activation_views_for(state, viewer, card),
+            })
+            .collect(),
+    )
 }
 
 // The open prompt
@@ -2787,7 +2816,8 @@ fn readable_where_stolen(
     }
     match zone {
         ZoneName::Hand => from == viewer,
-        ZoneName::Graveyard | ZoneName::Exile | ZoneName::Resolving => true,
+        // R6063207: an artifact is public (and never stolen, R6063208).
+        ZoneName::Graveyard | ZoneName::Exile | ZoneName::Resolving | ZoneName::Artifacts => true,
         // A stolen card never comes out of "gone".
         ZoneName::Library | ZoneName::Field | ZoneName::Gone => false,
     }

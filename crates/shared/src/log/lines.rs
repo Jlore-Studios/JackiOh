@@ -962,8 +962,11 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 ZoneName::Resolving => "{seat} stole {card} from {whose} play",
                 ZoneName::Graveyard => "{seat} stole {card} from {whose} graveyard",
                 ZoneName::Exile => "{seat} stole {card} from {whose} exile",
-                // The wire names no stolen card from "gone": a card on the field is the line's last resort.
-                ZoneName::Field | ZoneName::Gone => "{seat} stole {card} from {whose} side of the field",
+                // The wire names no stolen card from "gone" or the artifacts (R6063208): a card on the field is
+                // the line's last resort.
+                ZoneName::Field | ZoneName::Gone | ZoneName::Artifacts => {
+                    "{seat} stole {card} from {whose} side of the field"
+                }
             };
             cap(s(
                 english,

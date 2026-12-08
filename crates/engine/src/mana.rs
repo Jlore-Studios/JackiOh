@@ -195,7 +195,8 @@ pub const MANA_PER_TURN_PARAM: &str = "mana";
 /// R4440052: what `player`'s refresh adds to max: their side's face-up `mana_per_turn` flags, carried Units
 /// included (R446, R1824000), each its `mana` as tuned (R386), floor 0.
 pub fn mana_per_turn_of(state: &GameState, player: PlayerId) -> i32 {
-    crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane)
+    // R6063203: an artifact's flag too.
+    crate::artifacts::hook_sources(state, player, crate::zones::StandingAt::ItsLane)
         .into_iter()
         .filter(|card| !crate::preview::is_face_down(state, card))
         .filter_map(|card| {
@@ -225,7 +226,8 @@ pub fn spend_lost_refresh(side: &mut PlayerState) -> bool {
 /// MD-B2, R941: false while a face-up `no_natural_mana` card acts on a field (carriers too, R446, R1824000).
 pub fn natural_mana_on(state: &GameState) -> bool {
     for player in PLAYER_IDS {
-        for card in crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane) {
+        // R6063203: an artifact's flag too.
+        for card in crate::artifacts::hook_sources(state, player, crate::zones::StandingAt::ItsLane) {
             if !crate::preview::is_face_down(state, card)
                 && crate::scripts::flags_of(state, card).no_natural_mana == Some(true)
             {
@@ -266,7 +268,13 @@ pub fn mana_event(player: PlayerId, side: &PlayerState) -> GameEvent {
 pub fn mana_spent_heard(state: &GameState) -> bool {
     holders_answering(state, GameEventType::ManaSpent)
         .iter()
-        .any(|holder| !holder.is_trap && matches!(holder.zone, TriggerZone::Field | TriggerZone::Backrow))
+        .any(|holder| {
+            !holder.is_trap
+                && matches!(
+                    holder.zone,
+                    TriggerZone::Field | TriggerZone::Backrow | TriggerZone::Artifacts
+                )
+        })
 }
 
 /// MD-D26: report mana spent only while answered, so a game with no listener hashes unchanged (D14).

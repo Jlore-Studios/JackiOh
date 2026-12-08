@@ -1943,7 +1943,7 @@ fn still_resolving(state: &GameState, run: &PlayRun) -> Option<CardInstance> {
 fn quickstriker_grants(state: &GameState, run: &PlayRun, played: &CardInstance) -> Vec<i32> {
     let arrived: IndexSet<String> = arrived_during(state, run).into_iter().collect();
     let mut multiples: Vec<i32> = Vec::new();
-    for held in crate::zones::acting_on(state, run.player, crate::zones::StandingAt::ItsLane) {
+    for held in crate::artifacts::hook_sources(state, run.player, crate::zones::StandingAt::ItsLane) {
         // R1487000: face-down text sleeps until revealed.
         if held.id == played.id || arrived.contains(&held.id) || crate::preview::lasting_text_off(state, held)
         {

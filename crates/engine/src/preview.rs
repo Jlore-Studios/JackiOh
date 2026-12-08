@@ -57,6 +57,8 @@ fn may_preview(state: &GameState, card: &CardInstance, viewer: PlayerId, zone: C
     match card.zone {
         Zone::Field { row: Row::Units, .. } => !crate::zones::is_buried(state, card),
         Zone::Field { .. } => backrow_is_public(state, card, viewer),
+        // R6063207: an artifact is public.
+        Zone::Artifacts { .. } => true,
         _ => false,
     }
 }

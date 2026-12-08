@@ -878,6 +878,13 @@ fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -
     if made_by_a_rule(def) && !as_list(&args.def_id).contains(&def.id) {
         return false;
     }
+    // R6063200: nor an Artifact, but in a pool naming its type or its id.
+    if def.type_ == CardType::Artifact
+        && !as_list(&args.type_).contains(&CardType::Artifact)
+        && !as_list(&args.def_id).contains(&def.id)
+    {
+        return false;
+    }
     // R2201001: held pools leave out Legendary and Mythic; a one-card `defId` lookup is not held.
     if held_out(def) && as_list(&args.def_id).len() != 1 {
         return false;

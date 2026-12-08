@@ -345,7 +345,8 @@ fn count_draw(state: &mut GameState, player: PlayerId) -> Option<i32> {
 /// The cards whose static text is in force on `player`'s side, a backrow Unit included (R1081000, R1824000):
 /// the auras' source (§10.4 layer 5). Vanilla cards (§6.3) and face-down ones (R1487000) have none.
 fn text_on_field(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
-    crate::zones::acting_on(state, player, crate::zones::StandingAt::AmongUnits)
+    // R6063203: and the side's live artifacts.
+    crate::artifacts::hook_sources(state, player, crate::zones::StandingAt::AmongUnits)
         .into_iter()
         // R1487000: a face-down card's text sleeps.
         .filter(|card| !crate::preview::lasting_text_off(state, card))

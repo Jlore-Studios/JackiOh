@@ -49,6 +49,7 @@ fn begun() -> (GameState, (Vec<String>, Vec<String>)) {
         deck_marks: None,
         win_rates: None,
         deck_sets: None,
+        artifacts: None,
     });
     (begin_game(&state).state, decks)
 }
