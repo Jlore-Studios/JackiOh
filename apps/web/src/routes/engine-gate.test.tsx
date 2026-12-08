@@ -326,12 +326,17 @@ describe("#778 a screen that calls the engine", () => {
   });
 
   it("R6058000 a failed module's retry asks for the screen's code again, sharing the one import", async () => {
-    const load = vi.spyOn(routeChunks.practice, "load");
+    // The Almanac, not `/practice`: under this file's mock the practice chunk cannot be imported before
+    // the module arrives (the real loader, already loaded by the test setup, runs `whenWasmLoaded` at
+    // once and meets the mock's throw), so its import is forgotten and asked again, as a failed one is.
+    const load = vi.spyOn(routeChunks.almanac, "load");
     serveAs("active");
-    at("/practice");
+    at("/almanac");
     render(<App />);
     expect(await screen.findByTestId(shellTestid.engineLoading)).toBeTruthy();
+    expect(load).toHaveBeenCalledTimes(1);
     const first = load.mock.results[0]?.value as Promise<unknown>;
+    await first;
 
     await fail();
     fireEvent.click(await screen.findByTestId(shellTestid.retry));
