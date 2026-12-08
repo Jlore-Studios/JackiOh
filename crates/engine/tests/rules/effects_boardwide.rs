@@ -184,13 +184,7 @@ impl Runner {
     }
 
     fn damage_targets(&self) -> Vec<String> {
-        self.events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, .. } => Some(target_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(self.events, GameEvent::Damage { target_id, .. } => target_id.clone())
     }
 }
 

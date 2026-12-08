@@ -56,17 +56,8 @@ fn play_zones(s: &Scenario, id: &str) -> Vec<(Row, i32)> {
         .collect()
 }
 
-/// What the `Damage` events dealt `id`, in order.
 fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                target_id, amount, ..
-            } if target_id == id => Some(*amount),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Damage { target_id, amount, .. } if target_id == id => *amount)
 }
 
 fn damage_on(state: &GameState, id: &str) -> i32 {
@@ -82,7 +73,6 @@ fn where_is(state: &GameState, id: &str) -> String {
     }
 }
 
-/// Whether `legal_actions` offers `player` `attacker`'s attack on `target_id`.
 fn offers_attack(s: &Scenario, player: PlayerId, attacker: &str, target_id: &str) -> bool {
     legal_actions(s.state(), player).iter().any(|action| {
         matches!(

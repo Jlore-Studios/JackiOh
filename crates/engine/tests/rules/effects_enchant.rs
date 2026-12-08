@@ -29,8 +29,7 @@ fn run(
     self_: Option<&CardInstance>,
     hook: HookOptions,
 ) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let controller = hook.controller.unwrap_or(PlayerId::P1);
@@ -254,8 +253,7 @@ mod b5_e39_enchant_r443 {
         {
             let other_now = live(&state, &other.id).clone();
             let unit_now = live(&state, &unit.id).clone();
-            let mut events = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(&state);
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             fuse(
                 &mut sink,

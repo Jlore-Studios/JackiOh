@@ -324,8 +324,7 @@ fn run_of(card: &str, spend: bool) -> Effect {
 /// One Nerf or Buff on `card` for p1 as R386 draws it, cursor written back.
 fn tuned_once(state: &mut GameState, card: &str, direction: TuneDirection) {
     let target = live(state, card);
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(&mut sink, None, by(P1));

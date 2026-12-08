@@ -22,16 +22,16 @@ import {
 import { frac } from "../../build.ts";
 import { FX_CENTER, FX_INTENSITY_SCALE, FX_SLAM_AT } from "../../constants.ts";
 import { ENTRANCES } from "../../entrances.ts";
-import type { FxAnchor, FxCue } from "../../types.ts";
+import type { FxCue } from "../../types.ts";
 import { ENTRANCE_TRAUMA } from "../recipe.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
 import { freshJackCometFixture } from "./freshJack.ts";
 import { landMsAfter } from "./signature.ts";
+import { tid } from "../../../test/fxPlan.ts";
 
 const FRESH_JACK = "stinkyscape-109";
 const DS = [120, 200, 400, 732, 1400] as const;
 
-const tid = (value: string, at?: { x: number; y: number }): FxAnchor => (at === undefined ? { kind: "testid", testid: value } : { kind: "testid", testid: value, at });
 const kinds = (cues: readonly FxCue[] | undefined): string[] => (cues ?? []).map((cue) => cue.kind);
 const CENTRE = tid(testid.board, FX_CENTER);
 const played = (player: PlayerId): Extract<GameEvent, { type: "cardPlayed" }> => ({ type: "cardPlayed", player, instanceId: "fj", defId: FRESH_JACK, costPaid: 4 });

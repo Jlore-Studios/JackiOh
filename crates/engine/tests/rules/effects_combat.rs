@@ -950,28 +950,16 @@ mod redirect_attack_s6_3_redirect_an_attack_s4_2_step_4_r1122_r1123 {
     }
 
     fn hits(events: &[GameEvent]) -> Vec<(Option<String>, String, i32)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage {
-                    source_id,
-                    target_id,
-                    amount,
-                    ..
-                } => Some((source_id.clone(), target_id.clone(), *amount)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(
+            events,
+            GameEvent::Damage { source_id, target_id, amount, .. } => {
+                (source_id.clone(), target_id.clone(), *amount)
+            },
+        )
     }
 
     fn destroyed_ids(events: &[GameEvent]) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
     }
 
     /// §4.3 between two allied 3/3s: both destroyed, the target untouched.

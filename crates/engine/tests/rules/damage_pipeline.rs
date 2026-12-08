@@ -81,8 +81,7 @@ mod e6_spell_damage_s4_4_step_0 {
         let mut state = playing("dc-spell-damage-other");
         let mage = put(&mut state, &solar.id, slot(P1, Row::Units, 1), json!({}));
         let field = put(&mut state, &sweep.id, slot(P1, Row::Backrow, 1), json!({}));
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         apply_effects(
             &[damage(json_as(
@@ -157,8 +156,7 @@ mod e6_trample_on_a_spell {
     fn a_printed_trample_is_read_off_the_spell_and_an_effect_may_state_it_where_no_source_is_left() {
         let mut state = playing("dc-lance-stated");
         let target = put(&mut state, &grunt.id, slot(P2, Row::Units, 1), json!({}));
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         let source = spell_in(sink.state, &lance.id);
         deal_damage(
@@ -268,8 +266,7 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
             attack: 0,
             health: 10,
         };
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         deal_damage(
             &mut sink,
@@ -333,8 +330,7 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
         assert_eq!(unit_damage_cap(&state, &guard), Some(1));
         assert_eq!(unit_damage_cap(&state, &other), None);
         assert_eq!(hero_damage_cap(&state, P2), Some(1));
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         deal_damage(
             &mut sink,

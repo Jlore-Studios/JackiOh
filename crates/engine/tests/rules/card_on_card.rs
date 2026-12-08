@@ -54,19 +54,11 @@ mod r1850001_duo_and_squad {
     }
 
     fn duo_marks(events: &[GameEvent], added: bool) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Marked {
-                    instance_id,
-                    mark,
-                    color,
-                    added: was_added,
-                    ..
-                } if mark == "duo" && color == "gold" && *was_added == added => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(
+            events,
+            GameEvent::Marked { instance_id, mark, color, added: was_added, .. }
+                if mark == "duo" && color == "gold" && *was_added == added => instance_id.clone(),
+        )
     }
 
     #[test]
@@ -191,13 +183,7 @@ mod r1850002_exile_auras {
     use super::*;
 
     fn exiled(events: &[GameEvent]) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Exiled { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Exiled { instance_id, .. } => instance_id.clone())
     }
 
     #[test]
@@ -380,15 +366,10 @@ mod r1850003_hold_beneath {
     use super::*;
 
     fn summoned(events: &[GameEvent]) -> Vec<(String, PlayerId)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned {
-                    instance_id, player, ..
-                } => Some((instance_id.clone(), *player)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(
+            events,
+            GameEvent::Summoned { instance_id, player, .. } => (instance_id.clone(), *player),
+        )
     }
 
     fn ticketed(state: &mut GameState, held: &str) -> (String, Vec<GameEvent>) {
@@ -751,18 +732,12 @@ mod r1850003_hold_beneath {
         let (holder, _) = ticketed(&mut state, &held.id);
         assert_eq!(state.active, P1);
         let events = destroy(&mut state, &holder);
-        let creators: Vec<(PlayerId, Option<PlayerId>)> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned {
-                    instance_id,
-                    player,
-                    creator,
-                    ..
-                } if *instance_id == held.id => Some((*player, *creator)),
-                _ => None,
-            })
-            .collect();
+        let creators: Vec<(PlayerId, Option<PlayerId>)> = collect_events!(
+            events,
+            GameEvent::Summoned { instance_id, player, creator, .. } if *instance_id == held.id => {
+                (*player, *creator)
+            },
+        );
         assert_eq!(creators, vec![(P2, None)]);
     }
 }
