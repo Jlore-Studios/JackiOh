@@ -9195,13 +9195,13 @@
         "approver": {
           "family": "claude",
           "model": "claude-opus-5-5",
-          "provider": "claude-8",
+          "provider": "claude-1",
           "tier": "strong"
         },
-        "at": "2026-12-08T06:30:42Z",
-        "built_by": "claude-8",
+        "at": "2026-12-08T16:58:34Z",
+        "built_by": "claude-1",
         "by": "`claude` (strong)",
-        "sha": "ad70ec526ad39610b445833a17ecc5e927e8afb5"
+        "sha": "9204901cc3567f2c788b7e09e786cc53ccf84c1f"
       },
       "died": 0,
       "difficulty": "hard",
@@ -9222,7 +9222,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "claude-8",
+      "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
