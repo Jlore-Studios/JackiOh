@@ -94,7 +94,7 @@ func gate(raw any, where string) *Gate {
 			return nil, err
 		}
 		return &Gate{Name: py.Str(name), Run: py.Str(run), TimeoutMinutes: minutes,
-			Machine: pyjson.Truthy(o.GetOr("machine", true))}, nil
+			Machine: pyjson.Truthy(o.GetOr("machine", true)), Scope: py.OrStr(o.Get("scope"), "")}, nil
 	}()
 	if err != nil {
 		raiseConfig("%s: needs name, run and timeout_minutes (%s)", where, err)
