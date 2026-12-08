@@ -11485,15 +11485,8 @@
       "taken_asks": []
     },
     "6125": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48153288889",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-6",
-        "since": "2026-12-08T20:54:46Z",
-        "until": "2026-12-08T21:24:46Z"
-      },
       "difficulty_by": {
         "at": "2026-12-08T20:54:38Z",
         "difficulty": "medium",
@@ -11512,10 +11505,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Bash: {\"command\": \"cd apps/web/src; wc -l audio/clockAlarm.ts audio/useTurnClockAlarm.ts haptics/*.ts; cat haptics/haptics.ts; ls audio haptics | head -80\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125/apps/web/src; cat audio/clockAlarm.ts audio/useTurnClockAlarm.ts; cat audio/clockAlarm.test.ts | head -80; grep -n \\\"ClockAlarm\\\\|useTurnClockAl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125/apps/web/src; sed -n 395,440p game/Clock.tsx; grep -n \\\"haptic\\\\|Haptic\\\" game/Clock.tsx | head; sed -n 1,60p haptics/haptics.test.ts; grep -n \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125/apps/web/src; grep -rn \\\"coarse\\\\|maxTouchPoints\\\\|isTouch\\\" --include=*.ts --include=*.tsx . | grep -v test | head; grep -rn \\\"sharedHaptics\\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125/spec; cat rulings/R3348000.md; grep -n \\\"Adding a ruling\\\" -A40 README.md | head -80; ls pending | head -3; ls rulings | grep \\\"R612\\\"; git log \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125/spec; grep -n \\\"R669\\\\|R439\\\" 10-*.md | head; grep -rn \\\"R3348000\\\" --include=*.md . | grep -v \\\"INDEX\\\\|rulings/R3348000\\\" | head -5; cat rulin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125/apps/web/src; sed -n 25,50p breakpoints.ts; sed -n 75,90p cards/inspect/useInspectTrigger.tsx; grep -rn \\\"COARSE_POINTER_QUERY\\\" --include=*.ts \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125; sed -n 36,46p spec/10-engine-guide/10.11*.md | cut -c1-900; sed -n 655,760p apps/web/src/game/Clock.test.tsx; sed -n 1,50p apps/web/src/game/Cl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125/apps/web/src; grep -rn \\\"lastSecond\\\\|CLOCK_ALARM_IDLE\\\" --include=*.ts* . | grep -v \\\"^./audio/clockAlarm.ts\\\"; grep -n \\\"isCoarsePointer\\\" car\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125/apps/web/src; grep -n \\\"matchMedia\\\" -B3 -A25 test/setup.ts | head -80; grep -rn \\\"pointer: coarse\\\\|COARSE\\\" --include=*.test.ts* . | head -5; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125/apps/web/src; sed -n 142,156p haptics/haptics.test.ts; sed -n 55,70p haptics/haptics.test.ts; cat ../../../.gitignore | grep -n bot-plan\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125; echo \\\"Plan #6125: new haptics/ropeBuzz.ts (planRopeBuzz + useRopeBuzz), rope pattern in haptics.ts, call in game/Clock.tsx next to turn alarm,\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No line of the hard rule holds: client-only change in apps/web (one haptic pattern, one small module, one call site) plus a ruling note; about 8 files.\"} --> ## Goal When the viewer's own running turn clock enters its last `CLOCK_ALARM_SHARP_FROM_MS` (10 s\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-08T20:23:49Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -11528,9 +11520,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-08T20:15:36Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48153288889",
+      "run_id": "pending:7a971331-1796763424",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T20:23:49Z",
+      "started_at": "2026-12-08T20:57:36Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -11594,9 +11586,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T20:56:49Z",
+    "at": "2026-12-08T20:57:36Z",
     "url": "",
-    "what": "build #6124 on claude-8"
+    "what": "build #6125 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-08T20:42:56Z",
