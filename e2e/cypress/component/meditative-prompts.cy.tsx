@@ -25,6 +25,7 @@ import { LANE_PICK_OUTSET_PX } from "../../../apps/web/src/game/LanePick.tsx";
 import { baseView, card, emptySide, faceUpBackrow, pendingFor, unit } from "../../../apps/web/src/test/fixtures.ts";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
 import type { CraftRecipe } from "../../../apps/web/src/wire/index.ts";
+import { ts } from "../../support/testids.ts";
 
 /** WCAG 2.5.5 / Apple HIG, the floor https://github.com/Jlore-Studios/JackiOh/blob/593066692e79d8799c13ebaf96038ea151749896/docs/polish/7-mobile-ux.md sets for every touch target. */
 const TOUCH_PX = 44;
@@ -39,10 +40,6 @@ const PHONES = [
 ] as const;
 
 const PROMPT = '[data-testid="prompt-modal"]';
-
-function ts(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 /* views */
 

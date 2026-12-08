@@ -83,7 +83,12 @@ function Bar({ label, size, value, from, fills = 0, sizes, caption, onFill, onDo
     callbacks.current = { onFill, onDone };
   });
 
-  // Motion off: every fill reported and the bar done at once, once however often it re-renders.
+  // Motion off: the bar done at once (settled during render, so it never paints mid-fill), and
+  // every fill reported, once however often it re-renders.
+  const settled = plan.length - 1;
+  if (from !== undefined && reduced && (position.phase !== "done" || position.step !== settled)) {
+    setPosition({ step: settled, phase: "done" });
+  }
   useEffect(() => {
     if (from === undefined || !reduced) return;
     for (let fill = told.current + 1; fill < plan.length; fill += 1) {
@@ -94,7 +99,6 @@ function Bar({ label, size, value, from, fills = 0, sizes, caption, onFill, onDo
       finished.current = true;
       callbacks.current.onDone?.();
     }
-    setPosition({ step: plan.length - 1, phase: "done" });
   }, [from, reduced, plan]);
 
   useEffect(() => {

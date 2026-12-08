@@ -4,7 +4,8 @@
 //! things up in by binary search, so a call parses no JSON and the crate keeps no static of its own
 //! state or cache.
 //!
-//! - `data/glossary.json`: the keyword glossary, in the order its tokenizer sorts (`glossary.rs`);
+//! - `data/glossary.json`: the keyword glossary, in the order its tokenizer sorts (`glossary.rs`); an
+//!   entry's `"tip": false` marks a term that prints bold with no tooltip (R5722000);
 //! - `data/power-words.json`: the thirteen powers of #98 Heroic Power (`power.rs`);
 //! - `data/short-forms.json`: the faces that print a short form (`short.rs`);
 //! - `data/chaos-names.json`: the effects of the three Call to Chaos cards, the clause the engine names to
@@ -79,14 +80,16 @@ fn main() {
             Some(row) => format!("Some({})", lit(text(row))),
             None => "None".to_string(),
         };
+        let tip = entry.get("tip").and_then(Value::as_bool).unwrap_or(true);
         rows.push(format!(
-            "GlossaryRow {{ id: {}, label: {}, rule: {}, section: {}, row: {}, aliases: {} }}",
+            "GlossaryRow {{ id: {}, label: {}, rule: {}, section: {}, row: {}, aliases: {}, tip: {} }}",
             lit(text(&entry["id"])),
             lit(text(&entry["label"])),
             lit(text(&entry["rule"])),
             lit(text(&entry["section"])),
             row,
             strings(&entry["aliases"]),
+            tip,
         ));
     }
     writeln!(

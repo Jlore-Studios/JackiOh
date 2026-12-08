@@ -6,6 +6,7 @@ import RematchButtons from "../../../apps/web/src/routes/Rematch.tsx";
 import type { RematchStatusResponse } from "../../../apps/web/src/net/api.ts";
 import { writeSettings, __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { baseView } from "../../../apps/web/src/test/fixtures.ts";
+import { ts } from "../../support/testids.ts";
 
 /** S11 touch-target floor. */
 const TOUCH_PX = 44;
@@ -31,10 +32,6 @@ const STATES = [
     lines: 2,
   },
 ] as const;
-
-function ts(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 function stubRematchStatus(status: RematchStatusResponse): void {
   cy.window({ log: false }).then((win) => {

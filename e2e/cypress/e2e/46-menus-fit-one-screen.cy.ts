@@ -38,7 +38,7 @@ import {
   deckRowId,
   ts,
 } from "../../support/testids.ts";
-import { expectShellNav } from "../../support/shell.ts";
+import { asPending, expectShellNav } from "../../support/shell.ts";
 import { expectBackLinkBarOrder, expectLandingCornerOrder } from "../../support/topBar.ts";
 import { SETTINGS_OPEN_NAV, SETTINGS_PANEL } from "../../support/ux.ts";
 import {
@@ -194,27 +194,6 @@ function pastRightEdge(box: HTMLElement): string {
  * its minute before the last of them drew, and the invite screens met a 429. Split, each opens under ten.
  */
 const SPARE = accounts.p3;
-
-/**
- * The code and consent screens as a pending account meets them, drawn for `SPARE`. Spec 10 redeems the
- * pending fixture until the server restarts (R144) and may share this shard, so `SPARE`'s own read of the
- * account says pending, `owes` adding what it owes: the screens draw only from it (CLAUDE.md rule 7).
- */
-function asPending(owes: Record<string, boolean> = {}): void {
-  cy.intercept("GET", "**/api/auth/me", (req) => {
-    req.continue((res) => {
-      const body = res.body as Record<string, unknown> & { profile: Record<string, unknown> };
-      res.body = {
-        ...body,
-        profile: { ...body.profile, status: "pending" },
-        needsInviteCode: true,
-        currentMatchId: null,
-        currentSeriesId: null,
-        ...owes,
-      };
-    });
-  });
-}
 
 /**
  * A series between its games choosing among three decks, the clock running: the screen at its tallest

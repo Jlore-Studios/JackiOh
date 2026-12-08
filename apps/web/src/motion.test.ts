@@ -1,20 +1,13 @@
 // #2110: the board's motions come from motion.css's four durations and five curves; BUILD's event durations keep their numbers, and what else keeps its own time is in KEEP. Every other sheet's raw durations and curves are counted in UNTOKENED_MOTION (#3224).
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { files, tokenLines } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
-
-function files(dir: string, ending: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "test" ? [] : files(path, ending);
-    return name.endsWith(ending) ? [path] : [];
-  });
-}
 
 const SHEETS = files(SRC, ".css").map((path) => relative(SRC, path).replaceAll("\\", "/")).sort();
 const read = (sheet: string): string => readFileSync(join(SRC, sheet), "utf8");
@@ -31,19 +24,6 @@ const BOARD_SHEETS = SHEETS.filter(
 /** The vocabulary's sizes: a new duration or curve raises its number in the same change. */
 const MOTION_DURATIONS = 4;
 const MOTION_CURVES = 5;
-
-/**
- * A token line's captures (#4009: `/^\s*--…$/gm` line patterns rescan newline runs from every
- * line start); `pattern` is the line without its `m` flag.
- */
-function tokenLines(text: string, pattern: RegExp): [string, string][] {
-  const out: [string, string][] = [];
-  for (const line of text.split("\n")) {
-    const match = pattern.exec(line);
-    if (match !== null) out.push([match[1] ?? "", match[2] ?? ""]);
-  }
-  return out;
-}
 
 const DURATIONS = tokenLines(read("motion.css"), /^\s*--motion-([\w-]+):\s*(\d+ms);$/);
 const CURVES = tokenLines(read("motion.css"), /^\s*--ease-([\w-]+):\s*(cubic-bezier\([^()]*\));$/);

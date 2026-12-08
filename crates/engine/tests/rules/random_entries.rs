@@ -84,14 +84,10 @@ mod pick_n {
             &mut make_context(&mut sink, None, by(P1)),
         );
         // One announcement: the picks' printed clauses in resolve order.
-        let rolls: Vec<Vec<String>> = sink
-            .events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::ChaosRolled { effects, .. } => Some(effects.clone()),
-                _ => None,
-            })
-            .collect();
+        let rolls: Vec<Vec<String>> = collect_events!(
+            sink.events,
+            GameEvent::ChaosRolled { effects, .. } => effects.clone(),
+        );
         assert_eq!(rolls.len(), 1);
         let got = picked(sink.state);
         assert_eq!(

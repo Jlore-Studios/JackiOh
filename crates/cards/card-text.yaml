@@ -11379,8 +11379,8 @@ felinorsvshumans-081: # Old-Timer Catboy
     death: Last call.
   zh:
     name: 老派猫男
-    base: 战吼：发现一个战斗关键词并获得之。使你的晕乎指示物增加1~3。
-    radiant: 战吼：发现一对战斗关键词并获得之。使你的晕乎指示物增加1~3。
+    base: 战吼：发现一个战斗关键词并获得之。这些选项使你的晕乎指示物分别增加1、2和3。
+    radiant: 战吼：发现一对战斗关键词并获得之。这些选项使你的晕乎指示物分别增加1、2和3。
 felinorsvshumans-082: # The Last Meow
   flavour: Everything goes except the cats, and the cats are getting smaller.
   voice:

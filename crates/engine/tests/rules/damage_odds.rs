@@ -136,15 +136,7 @@ fn board(seed: &str, radiant: bool) -> Scenario {
 }
 
 fn damage_hits(events: &[GameEvent]) -> Vec<(String, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                target_id, amount, ..
-            } => Some((target_id.clone(), *amount)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
 }
 
 fn read_roll(rng: &mut Rng) -> i32 {

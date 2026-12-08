@@ -355,7 +355,6 @@ fn has_fragile(state: &GameState, card: &str) -> bool {
         .contains(&Keyword::Fragile)
 }
 
-/// The Unit's shown Fragile count (`unit_view`).
 fn fragile_count(state: &GameState, card: &str) -> usize {
     unit_view(state, &live(state, card))
         .keywords
@@ -387,8 +386,7 @@ fn death_via(events: &[GameEvent], card: &str) -> Option<Option<KeywordKind>> {
 /// A sourceless `amount` hit on `card`, then a resolving effect's closing settle; its events.
 fn hit(s: &mut Scenario, card: &str, amount: i32) -> Vec<GameEvent> {
     let state = s.state_mut();
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         {
@@ -408,8 +406,7 @@ fn hit(s: &mut Scenario, card: &str, amount: i32) -> Vec<GameEvent> {
 /// One Nerf or Buff on `card` for p1 as R386 draws it, cursor written back; its events.
 fn tuned_once(state: &mut GameState, card: &str, direction: TuneDirection) -> Vec<GameEvent> {
     let target = live(state, card);
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(&mut sink, None, by(P1));

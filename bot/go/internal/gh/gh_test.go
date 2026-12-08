@@ -430,18 +430,21 @@ func TestRequiredChecksAndQueueRemoval(t *testing.T) {
 // The merge queue's pull requests come in their positions' order, whatever order GitHub lists
 // them in; a branch with no queue has none.
 func TestQueueOrder(t *testing.T) {
-	entry := func(position, number int) *pyjson.Object {
-		return pyjson.New("position", position, "pullRequest", pyjson.New("number", number))
+	entry := func(position, number int, built any) *pyjson.Object {
+		return pyjson.New("position", position, "pullRequest", pyjson.New("number", number), "headCommit", built)
 	}
 	answer := pyjson.New("data", pyjson.New("repository", pyjson.New("mergeQueue", pyjson.New("entries",
-		pyjson.New("nodes", []any{entry(2, 41), entry(1, 7), entry(3, 12)})))))
+		pyjson.New("nodes", []any{entry(2, 41, pyjson.New("oid", "b41", "committedDate", "2026-12-07T19:13:00Z")),
+			entry(1, 7, pyjson.New("oid", "b7", "committedDate", "2026-12-07T19:10:00Z")), entry(3, 12, nil)})))))
 	o := &opener{answer: func(req *Request) (*Response, error) { return jsonAnswer(answer), nil }}
 	client := NewGitHub("o/r", "t", false, o.open, nil, "")
-	if got := client.QueueOrder("main"); !reflect.DeepEqual(got, []int{7, 41, 12}) {
+	at := func(text string) time.Time { built, _ := time.Parse(time.RFC3339, text); return built }
+	want := []QueueEntry{{7, "b7", at("2026-12-07T19:10:00Z")}, {41, "b41", at("2026-12-07T19:13:00Z")}, {12, "", time.Time{}}}
+	if got := client.QueueOrder("main"); !reflect.DeepEqual(got, want) {
 		t.Fatalf("order %v", got)
 	}
 	sent := string(o.asked[0].Body)
-	for _, want := range []string{`"owner": "o"`, `"name": "r"`, `"branch": "main"`, "mergeQueue(branch: $branch)"} {
+	for _, want := range []string{`"owner": "o"`, `"name": "r"`, `"branch": "main"`, "mergeQueue(branch: $branch)", "headCommit { oid committedDate }"} {
 		if !strings.Contains(sent, want) {
 			t.Fatalf("%s not in %s", want, sent)
 		}

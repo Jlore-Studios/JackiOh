@@ -235,6 +235,7 @@
   "Code": "代码",
   "Loading your decks…": "正在加载卡组…",
   "Your decks could not be loaded: {message}": "无法加载卡组：{message}",
+  "Your friends could not be loaded: {message}": "无法加载好友：{message}",
   "No deck needed: the server deals both of you one when the game starts.": "无需卡组：对局开始时服务器会为双方各发一套卡组。",
   "A room plays the mode it was made with; the joiner picks for the same mode.": "房间使用创建时的模式；加入者需选择该模式的卡组。",
   "Decks in {name}": "{name}中的卡组",
@@ -4860,6 +4861,7 @@
   "Discover a Radiant (3)+ Cost Unit": "发现一张(3)费或更高的光辉单位牌",
   "Discover a (3)+ Cost Unit": "发现一张(3)费或更高的单位牌",
   "Discover a pair of combat keywords": "发现一对战斗关键词",
+  "Discover a combat keyword": "发现一个战斗关键词",
   "Discover one of the four dearest Modules": "从最昂贵的四个模块中发现一个",
   "Discover one of the four dearest Radiant Modules": "从最昂贵的四个光辉模块中发现一个",
   "Discover a Unit, one of them from the past": "发现一张单位牌，其中一张来自过去",
@@ -4897,5 +4899,11 @@
   "Discover an enemy tile": "发现一个敌方格子",
   "Look at your opponent's hand and choose a card secretly": "查看你对手的手牌并秘密选择一张牌",
   "Trade offer: give your opponent a card from your hand": "交易提议：从你的手牌中给你的对手一张牌",
-  "Trade offer: Discover a card in your hand to give your opponent": "交易提议：从你的手牌中发现一张牌交给你的对手"
+  "Trade offer: Discover a card in your hand to give your opponent": "交易提议：从你的手牌中发现一张牌交给你的对手",
+  "your daily games": "你的每日对局",
+  "your friend requests": "你的好友请求",
+  "your shared replays": "好友分享给你的回放",
+  "Could not check {lists}.": "无法检查{lists}。",
+  "Checking your tokens…": "正在检查你的代币…",
+  "Your tokens could not be read.": "无法读取你的代币。"
 }

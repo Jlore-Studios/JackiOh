@@ -114,6 +114,22 @@ mod tests {
         tags_of(s.state(), s.card(card)).contains(&Tag::Felinor)
     }
 
+    const ROCK: &str = "core-066"; // The Rock: Indestructible, so Immutable
+
+    /// R5653000: aimed at The Rock, only the tag lands.
+    fn gift_the_rock(radiant: bool) -> (Scenario, String, String) {
+        let mut s = scenario(json!({
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": [ROCK] },
+            "p2": { "hand": [FILLER], "field": [OTHER] },
+        }));
+        let (rock, theirs) = gift_own_human(&mut s);
+        assert!(is_immutable(s.state(), s.card(rock.as_str())));
+        assert!(is_felinor(&s, &rock));
+        assert!(!holds_end_of_turn_grant(&s, &rock));
+        assert_eq!(grant_texts(s.state(), s.card(rock.as_str())), None);
+        (s, rock, theirs)
+    }
+
     mod base {
         use super::*;
 
@@ -146,6 +162,14 @@ mod tests {
             assert_eq!(s.card(theirs.as_str()).controller, P2, "an Allure waits for p1's next turn");
             s.end_turn();
             assert_eq!(s.card(theirs.as_str()).controller, P1);
+        }
+
+        #[test]
+        fn r5653000_the_rock_takes_no_end_of_turn_and_allures_nothing() {
+            let (mut s, _rock, theirs) = gift_the_rock(false);
+            s.end_turn();
+            s.end_turn();
+            assert_eq!(s.card(theirs.as_str()).controller, P2, "nothing was allured");
         }
 
         #[test]
@@ -217,6 +241,13 @@ mod tests {
             let (_human, theirs) = gift_own_human(&mut s);
             s.end_turn();
             assert_eq!(s.card(theirs.as_str()).controller, P1);
+        }
+
+        #[test]
+        fn r5653000_the_rock_takes_no_end_of_turn_and_steals_nothing() {
+            let (mut s, _rock, theirs) = gift_the_rock(true);
+            s.end_turn();
+            assert_eq!(s.card(theirs.as_str()).controller, P2, "nothing was stolen");
         }
 
         #[test]
