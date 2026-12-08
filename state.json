@@ -10507,6 +10507,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5970": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -35364,6 +35367,13 @@
         "at": "2026-12-08T09:12:56Z",
         "number": 5969,
         "title": "Patch: the ladder bots are calibrated again on generation 14, and their seed ratings follow if the strengths moved",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-08T09:13:05Z",
+        "number": 5970,
+        "title": "Patch: SPEC \u00a79.9 states the quality gates' win rule as settled and drops the retired promotion gate and positions command",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
