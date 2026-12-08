@@ -6011,11 +6011,11 @@
       "asks": [],
       "died": 0,
       "difficulty_by": {
-        "at": "2026-12-07T19:29:10Z",
-        "difficulty": "medium",
-        "provider": "claude-7",
-        "tier": "medium",
-        "why": "No line of the rule holds: the in-tree change is one test merge in crates/tools/src/assault_sim.rs plus comments in scripts/ci-shards.toml (no engine rules, AI, cross-crate design, migration or 40+ files); the rest is a CI group split that only a person can make under .github/ and bot/."
+        "at": "2026-12-08T04:16:29Z",
+        "difficulty": "hard",
+        "provider": "step-up",
+        "tier": "",
+        "why": "failed 3 times at difficulty:medium"
       },
       "failures": 0,
       "forced": false,
