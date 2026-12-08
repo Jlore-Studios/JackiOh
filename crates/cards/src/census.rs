@@ -12,10 +12,13 @@ pub struct SetCensus {
     pub set: &'static str,
     /// B2.2: its id segment (`classicplus` holds no hyphen).
     pub segment: &'static str,
-    /// Non-token cards, indexed 1..=cards.
+    /// The index of its first numbered card: 1, but the Vainglorious Sovereigns' 65, their #1 to #64 being
+    /// encounters, not cards (R6063100).
+    pub numbered_from: usize,
+    /// Non-token cards, indexed `numbered_from` on, `cards` of them.
     pub cards: usize,
     /// Non-token cards outside the set's numbers, indexed T-name (R1857001: Stinkyscape's Dormant
-    /// Starship); each counts as a card.
+    /// Starship) or N.k under an encounter's number (R6063100); each counts as a card.
     pub shared_cards: &'static [&'static str],
     /// Tokens a card defines, indexed N.k after card N.
     pub card_defined_tokens: &'static [&'static str],
@@ -50,6 +53,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Core",
         segment: "core",
+        numbered_from: 1,
         cards: 100,
         shared_cards: &[],
         card_defined_tokens: &["51.1", "65.1", "90.1", "93.1", "95.1"],
@@ -67,6 +71,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Classic",
         segment: "classic",
+        numbered_from: 1,
         cards: 90,
         shared_cards: &[],
         card_defined_tokens: &[],
@@ -83,6 +88,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Classic+",
         segment: "classicplus",
+        numbered_from: 1,
         cards: 78,
         shared_cards: &[],
         card_defined_tokens: &[
@@ -106,6 +112,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Meditative",
         segment: "meditative",
+        numbered_from: 1,
         cards: 102,
         shared_cards: &[],
         card_defined_tokens: &[
@@ -126,6 +133,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Meditative+",
         segment: "meditativeplus",
+        numbered_from: 1,
         cards: 26,
         shared_cards: &[],
         card_defined_tokens: &["1.1", "1.2", "1.3", "1.4", "1.5", "16.1", "20.1"],
@@ -143,6 +151,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Stinkyscape",
         segment: "stinkyscape",
+        numbered_from: 1,
         cards: 177,
         shared_cards: &["T-dormant-starship"],
         card_defined_tokens: &[
@@ -186,6 +195,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Training Grounds",
         segment: "traininggrounds",
+        numbered_from: 1,
         cards: 60,
         shared_cards: &[],
         card_defined_tokens: &["39.1"],
@@ -203,6 +213,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Stinkyscape+",
         segment: "stinkyscapeplus",
+        numbered_from: 1,
         cards: 166,
         shared_cards: &[],
         card_defined_tokens: &[
@@ -247,6 +258,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Felinors vs Humans",
         segment: "felinorsvshumans",
+        numbered_from: 1,
         cards: 197,
         shared_cards: &[],
         card_defined_tokens: &[
@@ -269,6 +281,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Stinkyscape++",
         segment: "stinkyscapeplusplus",
+        numbered_from: 1,
         cards: 43,
         shared_cards: &[],
         card_defined_tokens: &[],
@@ -285,6 +298,7 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Infinite Assault",
         segment: "infiniteassault",
+        numbered_from: 1,
         cards: 240,
         shared_cards: &[],
         card_defined_tokens: &[
@@ -299,6 +313,19 @@ pub const CENSUS: &[SetCensus] = &[
             ("Legendary", 30),
             ("Mythic", 14),
         ],
+    },
+    // R6063100: the Vainglorious Sovereigns (docs/vainglorious-sovereigns-set.md VS1, §8.16), held single-player:
+    // the seven generic cards #65 to #71, the encounters' eight cards on their numbers and two tokens; in no
+    // total or tag count.
+    SetCensus {
+        set: "Vainglorious Sovereigns",
+        segment: "vainglorioussovereigns",
+        numbered_from: 65,
+        cards: 7,
+        shared_cards: &["6.1", "8.2", "8.3", "8.4", "8.5", "8.6", "13.1", "17.1"],
+        card_defined_tokens: &["1.1", "8.1"],
+        shared_tokens: &[],
+        rarities: &[("Common", 4), ("Rare", 5), ("Epic", 3), ("Legendary", 3)],
     },
 ];
 

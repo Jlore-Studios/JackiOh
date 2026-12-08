@@ -8838,6 +8838,76 @@
         "Your patch never came.",
         "Vulnerability confirmed."
       ]
+    },
+    "vainglorioussovereigns-001-1": {
+      "play": "Rawr! Snack time?",
+      "attack": "Chomp chomp!",
+      "death": "Tummy too full."
+    },
+    "vainglorioussovereigns-006-1": {
+      "cast": [
+        "Make a wish.",
+        "Twelve, please."
+      ]
+    },
+    "vainglorioussovereigns-008-1": {
+      "play": "Squeak squeak!",
+      "attack": "Nibble nibble!",
+      "death": "Eek."
+    },
+    "vainglorioussovereigns-008-2": {
+      "play": "Who ate the cheese?",
+      "attack": "Big bite!",
+      "death": "Too big to hide."
+    },
+    "vainglorioussovereigns-008-3": {
+      "play": "Woof! Where's the cat?",
+      "attack": "Grr, bark bark!",
+      "death": "Good girl, down."
+    },
+    "vainglorioussovereigns-008-4": {
+      "play": "Arf! Smell kitty.",
+      "attack": "Chase them!",
+      "death": "Sweet dreams, Cupcake."
+    },
+    "vainglorioussovereigns-008-5": {
+      "cast": "Down the drain."
+    },
+    "vainglorioussovereigns-008-6": {
+      "cast": "Hear that scratching?"
+    },
+    "vainglorioussovereigns-013-1": {
+      "play": "I'd die for them!",
+      "attack": "Stan or step aside!",
+      "death": "Avenge me, bestie!"
+    },
+    "vainglorioussovereigns-017-1": {
+      "cast": "Leave the body behind."
+    },
+    "vainglorioussovereigns-065": {
+      "cast": "Burn in shadow."
+    },
+    "vainglorioussovereigns-066": {
+      "play": "The forge awakens.",
+      "attack": "Melt away!",
+      "death": "Cooling to stone."
+    },
+    "vainglorioussovereigns-067": {
+      "cast": "Extra cheese, please!"
+    },
+    "vainglorioussovereigns-068": {
+      "cast": "Light it up, fans!"
+    },
+    "vainglorioussovereigns-069": {
+      "play": "The stars align.",
+      "attack": "Seventh heaven!",
+      "death": "Out of alignment."
+    },
+    "vainglorioussovereigns-070": {
+      "cast": "Blame the sheep."
+    },
+    "vainglorioussovereigns-071": {
+      "cast": "Off to the farm."
     }
   },
   "emotes": {

@@ -518,6 +518,10 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["stinkyscapeplusplus-039", "unit", "note"], // Coda Aeterna
   ["stinkyscapeplusplus-041", "spell", "bubble"], // Coercive Compute Build Out
   ["stinkyscapeplusplus-042", "spell", "leaf"], // 5 Year Plan
+  // #6063: the held Vainglorious Sovereigns set's, last so none of theirs moves.
+  ["vainglorioussovereigns-006-1", "spell", "star"], // The True Wish
+  ["vainglorioussovereigns-008-3", "unit", "heart"], // Princess
+  ["vainglorioussovereigns-008-4", "unit", "crumb"], // Cupcake
 ];
 
 const RARE_ART_MOTION: Readonly<Record<string, ArtMotion>> = Object.fromEntries(

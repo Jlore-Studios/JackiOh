@@ -439,7 +439,8 @@ mod r1430_r1431_the_numbers_a_change_reaches {
         // only": M #14's draws, M #37's surcharge (R1748003), M #49.1's picks, M #76's marks, M #6's
         // bonus (R5347005); M #10's price is gone (R4154211). The held sets join batch by batch
         // (Meditative+, R1178000; Stinkyscape, R1857000; Training Grounds, R2194000, its snapshots'
-        // among them, R2195003): each is held to the rule; the pinned lists are the shipped.
+        // among them, R2195003; Vainglorious Sovereigns, R6063100): each is held to the rule; the pinned lists are
+        // the shipped.
         base_only.retain(|entry| {
             !entry.starts_with("meditativeplus-")
                 && !entry.starts_with("stinkyscape-")
@@ -447,6 +448,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                 && !entry.starts_with("stinkyscapeplus-")
                 && !entry.starts_with("felinorsvshumans-")
                 && !entry.starts_with("stinkyscapeplusplus-")
+                && !entry.starts_with("vainglorioussovereigns-")
         });
         let (meditative, shipped): (Vec<String>, Vec<String>) = base_only
             .into_iter()
@@ -526,7 +528,8 @@ mod r1430_r1431_the_numbers_a_change_reaches {
             .filter(|entry| entry.starts_with("meditative-"))
             .count();
         // The held sets (Meditative+, R1178000; Stinkyscape, R1857000; Training Grounds, R2194000;
-        // Infinite Assault, R4577000) join the count batch by batch; the pinned counts are the shipped.
+        // Infinite Assault, R4577000; Vainglorious Sovereigns, R6063100) join the count batch by batch; the pinned
+        // counts are the shipped.
         let held = radiant_only
             .iter()
             .filter(|entry| {
@@ -537,6 +540,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     || entry.starts_with("infiniteassault-")
                     || entry.starts_with("felinorsvshumans-")
                     || entry.starts_with("stinkyscapeplusplus-")
+                    || entry.starts_with("vainglorioussovereigns-")
             })
             .count();
         // #2657's Anti-oneshot Armor `armor`; less M #49.1's `radiants` and C #6's `mana`; M #48's
@@ -827,6 +831,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("stinkyscapeplusplus-042", STRUCTURE),
         ("stinkyscapeplusplus-042", PRICE),
         ("stinkyscapeplusplus-t-heavy-water", PRICE),
+        ("vainglorioussovereigns-006-1", STRUCTURE),
+        ("vainglorioussovereigns-071", PRICE),
     ];
 
     fn literal(text: &str) -> String {

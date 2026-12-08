@@ -7924,6 +7924,79 @@
     "infiniteassault-240": { // Unpatched
       cast: { voice: "sapi-synth", effect: ["snapWind", "counterRelease", "ringTail"] }
     },
+    "vainglorioussovereigns-001-1": { // Happy Dino
+      play: { voice: "kid" },
+      attack: { voice: "kid" },
+      death: { voice: "kid" },
+    },
+    "vainglorioussovereigns-006-1": { // The True Wish
+      cast: { voice: "sapi-mystic", effect: ["twistWind", "summonRelease", "sparkleTail"] },
+    },
+    "vainglorioussovereigns-008-1": { // Rat
+      play: { voice: "sapi-critter" },
+      attack: { voice: "sapi-critter" },
+      death: { voice: "sapi-critter" },
+    },
+    "vainglorioussovereigns-008-2": { // Big Rat
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+      hurt: { effect: "squelch" },
+    },
+    "vainglorioussovereigns-008-3": { // Princess
+      play: { voice: "diva", effect: "physicalRelease" },
+      attack: { voice: "diva" },
+      death: { voice: "diva" },
+    },
+    "vainglorioussovereigns-008-4": { // Cupcake
+      play: { voice: "goof", effect: "physicalRelease" },
+      attack: { voice: "goof" },
+      death: { voice: "goof" },
+    },
+    "vainglorioussovereigns-008-5": { // The Sewers
+      cast: { voice: "crone", effect: "wetDrain" },
+      endOfTurn: { effect: "summonRelease" },
+    },
+    "vainglorioussovereigns-008-6": { // Skitter
+      cast: { voice: "whisper", effect: "summonRelease" },
+    },
+    "vainglorioussovereigns-013-1": { // Ride-or-Die Stan
+      play: { voice: "zoomer" },
+      attack: { voice: "zoomer" },
+      death: { voice: "zoomer", effect: "stealRelease" },
+    },
+    "vainglorioussovereigns-017-1": { // Astral Project
+      cast: { voice: "sapi-ghost", effect: "arcaneWind" },
+      activate: { effect: "summonRelease" },
+    },
+    "vainglorioussovereigns-065": { // Shadowflame
+      cast: { voice: "sapi-villain", effect: ["shadowWind", "fireRelease", "fireTail"] },
+    },
+    "vainglorioussovereigns-066": { // Molten Giant
+      play: { voice: "sapi-giant", effect: "heavyStomp" },
+      attack: { voice: "sapi-giant" },
+      death: { voice: "sapi-giant" },
+      hurt: { effect: "rumble" },
+      hit: { effect: "fireRelease" },
+    },
+    "vainglorioussovereigns-067": { // Pizza
+      cast: { voice: "sapi-cook", effect: "healRelease" },
+    },
+    "vainglorioussovereigns-068": { // Lightstick Ocean
+      cast: { voice: "announcer", effect: ["surgeWind", "buffRelease", "sparkleTail"] },
+    },
+    "vainglorioussovereigns-069": { // Star Aligner
+      play: { voice: "elder", effect: ["holyWind", "holyRelease"] },
+      attack: { voice: "elder" },
+      death: { voice: "elder" },
+      hit: { effect: "lightningRelease" },
+    },
+    "vainglorioussovereigns-070": { // Scapegoat
+      cast: { voice: "sheep", effect: "summonRelease" },
+    },
+    "vainglorioussovereigns-071": { // Take 'Em Upstate
+      cast: { voice: "hustler-hitman", effect: ["shadowWind", "counterRelease"] },
+    },
   },
   emotes: {
     vanilla: { persona: "plain" },

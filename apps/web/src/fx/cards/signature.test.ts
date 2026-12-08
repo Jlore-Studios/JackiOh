@@ -12,6 +12,7 @@
 // #5691: Stinkyscape+'s Jayaad, its Shawarma Law and Horizon Breaker joined it when the patch raised them from Epic,
 // owed their set's pass with the rest.
 // The held Stinkyscape++ set's eleven joined it with its effects table (#5689), owed theirs.
+// The held Vainglorious Sovereigns set's three joined it with its effects table (#6063), owed theirs.
 
 import { describe, expect, it } from "vitest";
 
@@ -74,6 +75,8 @@ const SIGNATURE_PENDING: readonly string[] = [
   "infiniteassault-094", "infiniteassault-095", "infiniteassault-118", "infiniteassault-119", "infiniteassault-142", "infiniteassault-143",
   "infiniteassault-166", "infiniteassault-167", "infiniteassault-190", "infiniteassault-191", "infiniteassault-214", "infiniteassault-215",
   "infiniteassault-230", "infiniteassault-232", "infiniteassault-234", "infiniteassault-236", "infiniteassault-238", "infiniteassault-240",
+  // Vainglorious Sovereigns (#6063: the held set's foundation, owed the set's signature pass)
+  "vainglorioussovereigns-006-1", "vainglorioussovereigns-008-3", "vainglorioussovereigns-008-4",
 ];
 
 /** Every Legendary and Mythic of the catalog, tokens by the rarity they print, in catalog order. */

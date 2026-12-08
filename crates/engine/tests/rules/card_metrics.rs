@@ -188,7 +188,8 @@ fn r1846001_every_set_adds_the_single_player_sets() {
 #[test]
 fn r4577000_a_released_single_player_set_joins_every_set_pool() {
     setup();
-    assert!(HELD_SINGLE_PLAYER_SETS.is_empty());
+    // R6063100: the Vainglorious Sovereigns are held now; the Infinite Assault is not.
+    assert!(!HELD_SINGLE_PLAYER_SETS.contains(&SetName::InfiniteAssault));
     assert!(!pool(json!({})).contains(&"infiniteassault-001".to_string()));
     assert!(pool(json!({ "everySet": true })).contains(&"infiniteassault-001".to_string()));
     assert_eq!(

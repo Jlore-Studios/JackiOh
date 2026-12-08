@@ -5,7 +5,8 @@
 // the held Infinite Assault set a red infinity loop on a dark hexagonal chip (R4577009), the held
 // Felinors vs Humans set a roundel split down a lightning seam, a Felinor's head on its orange half and
 // a Human's on its blue (R5235000), the Stinkyscape++ set Stinkyscape's planet with two pluses
-// (#5689, shipped by R5677000); any other set (the reserved Boss sets, one this client does not know yet) a plain diamond, so
+// (#5689, shipped by R5677000), the held Vainglorious Sovereigns set a bronze crown over a violet roundel, a
+// hand mirror's glint on its gem (#6063); any other set (the reserved Boss sets, one this client does not know yet) a plain diamond, so
 // every card shows one.
 //
 // Presentation only: the set is public catalog data (§5.1) and no rule reads the mark (CLAUDE.md
@@ -30,6 +31,7 @@ export type SetMarkKind =
   | "infinite-assault"
   | "felinors-vs-humans"
   | "stinkyscape-plus-plus"
+  | "vainglorious-sovereigns"
   | "unknown";
 
 /** A set mark that is a set's own, not the fallback diamond: the sets that have a watermark (R2718000). */
@@ -83,6 +85,9 @@ const FELINOR_ORANGE = "#f2a33a";
 const HUMAN_BLUE = "#5b8fd6";
 const VERSUS_INK = "#1a1420";
 const VERSUS_SEAM = "#fff3d6";
+const SOVEREIGN_VIOLET = "#5b2a86";
+const SOVEREIGN_INK = "#1c0b2b";
+const SOVEREIGN_GEM = "#f25c8a";
 
 /** A wooden practice sword from the hilt at (x1, y1) to the tip at (x2, y2), outlined. */
 function woodenSword(x1: number, y1: number, x2: number, y2: number): string {
@@ -157,6 +162,12 @@ const GLYPHS: Readonly<Record<SetMarkKind, string>> = {
     `<path d='M13.4 18.2Q13.4 13.4 16.6 13.4Q19.8 13.4 19.8 18.2Z' fill='${VERSUS_INK}'/>` +
     `<path d='M12.9 2.4L11.2 9.8L13 10.6L11.1 21.6' fill='none' stroke='${VERSUS_SEAM}' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/>`,
   "stinkyscape-plus-plus": plusPlusMark(STINKY_PLANET),
+  "vainglorious-sovereigns":
+    `<circle cx='12' cy='12' r='10.6' fill='${SOVEREIGN_VIOLET}' stroke='${SOVEREIGN_INK}' stroke-width='1.2'/>` +
+    `<path d='M5 16.4L4.2 8L8.4 11.2L12 5.2L15.6 11.2L19.8 8L19 16.4Z' fill='${BRONZE}' stroke='${SOVEREIGN_INK}' stroke-width='1' stroke-linejoin='round'/>` +
+    `<path d='M5.4 18.4H18.6' stroke='${BRONZE}' stroke-width='1.6' stroke-linecap='round'/>` +
+    `<circle cx='12' cy='13.2' r='1.6' fill='${SOVEREIGN_GEM}' stroke='${SOVEREIGN_INK}' stroke-width='0.5'/>` +
+    `<path d='M11.4 12.6L12.2 12.2' stroke='#fff3d6' stroke-width='0.5' stroke-linecap='round'/>`,
   unknown: `<path d='M12 1.6L22.4 12L12 22.4L1.6 12Z' fill='#bba8dc' stroke='#1d1530' stroke-width='1.6' stroke-linejoin='round'/><path d='M12 7.4L16.6 12L12 16.6L7.4 12Z' fill='#1d1530'/>`,
 };
 
@@ -177,6 +188,7 @@ const SRC: Readonly<Record<SetMarkKind, string>> = {
   "infinite-assault": glyphUri(GLYPHS["infinite-assault"]),
   "felinors-vs-humans": glyphUri(GLYPHS["felinors-vs-humans"]),
   "stinkyscape-plus-plus": glyphUri(GLYPHS["stinkyscape-plus-plus"]),
+  "vainglorious-sovereigns": glyphUri(GLYPHS["vainglorious-sovereigns"]),
   unknown: glyphUri(GLYPHS.unknown),
 };
 
@@ -192,6 +204,7 @@ const KINDS: Readonly<Record<string, WatermarkKind>> = {
   "Infinite Assault": "infinite-assault",
   "Felinors vs Humans": "felinors-vs-humans",
   "Stinkyscape++": "stinkyscape-plus-plus",
+  "Vainglorious Sovereigns": "vainglorious-sovereigns",
 };
 
 /** The mark a card of `set` wears, the diamond for a set with no glyph. */
@@ -234,6 +247,7 @@ const WATERMARKS: Readonly<Record<WatermarkKind, Watermark>> = {
   "infinite-assault": watermark("infinite-assault"),
   "felinors-vs-humans": watermark("felinors-vs-humans"),
   "stinkyscape-plus-plus": watermark("stinkyscape-plus-plus"),
+  "vainglorious-sovereigns": watermark("vainglorious-sovereigns"),
 };
 
 /** R2718000: the watermark behind a card of `set`'s rules text; none for no set or a set with no symbol. */
