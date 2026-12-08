@@ -11348,16 +11348,15 @@
     "what": "suggestions (rules) on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-08T18:46:23Z",
+    "at": "2026-12-08T18:55:53Z",
     "notes": [
-      "delivered review #5943 on claude-1 (run 48130600053): approved",
-      "delivered review #5968 on muse-2 (run 48128153793): approved",
-      "#6062: typed it Task",
-      "#6061: typed it Feature",
-      "#6060: typed it Feature",
-      "#6059: typed it Feature",
-      "#6058: typed it Feature",
-      "runner gate: started 0 of 4 waiting run(s); 4 wait for a slot"
+      "started suggest on muse-2 (run 48136444217)",
+      "started suggest on muse-3 (run 48136624987)",
+      "started suggest on muse-4 (run 48136780393)",
+      "started suggest on claude-6 (run 48136970654)",
+      "nothing more to start: nothing is queued",
+      "pruned 3 plan file(s) older than 7 days",
+      "runner gate: started 0 of 9 waiting run(s); 9 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12063,7 +12062,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T18:46:23Z",
+  "loop_tick": "2026-12-08T18:55:53Z",
   "machine_disk": {
     "issue": null,
     "reading": {
