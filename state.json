@@ -10519,6 +10519,13 @@
     "5970": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-08T09:28:17Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Wording only in one spec note and one README phrase; no engine, AI code or cross-crate change (rule 2 does not apply: crates/ai/README.md is docs, crates/ai/src is untouched)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
