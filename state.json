@@ -9905,13 +9905,13 @@
     "5955": {
       "action": "revise",
       "asks": [],
-      "ci_early": false,
-      "ci_fixes": 0,
-      "ci_on_head": true,
+      "ci_early": true,
+      "ci_fixes": 1,
+      "ci_on_head": false,
       "ci_reruns": {
         "a184405c94fb979bc20ef0ebcdadac7e02b40bf3": 1
       },
-      "ci_run_id": 47997485474,
+      "ci_run_id": 48030271706,
       "ci_sha": "a184405c94fb979bc20ef0ebcdadac7e02b40bf3",
       "cleared": {
         "approver": {
@@ -9949,7 +9949,7 @@
       "pending_request": false,
       "provider": "muse-2",
       "question": "",
-      "queued_at": "2026-12-08T08:26:03Z",
+      "queued_at": "2026-12-08T09:49:17Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
@@ -9957,7 +9957,7 @@
       "run_id": "48019781476",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
-      "source": "",
+      "source": "ci",
       "started_at": "2026-12-08T08:27:37Z",
       "stop_requested": false,
       "taken_asks": [],
