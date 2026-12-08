@@ -128,7 +128,7 @@ classifier's label on its pull request, never its title's.
 
 A pull request takes the same titles ([Pull requests](#pull-requests)). The older prefixes
 (`Patch v0.3.X: …`, `Patch v0.3.Y: …`, `vX.Y.0: …`, `Night bot: …`, `CI: …`, `Architecture: …`) no
-longer pass the title check: the title retcon (#1372) retitled every thread to `Patch: `. `ci-duration.yml` finds its open issue by its exact title, so leave that title alone, and
+longer pass the title check: the title retcon (#1372) retitled every thread to `Patch: `. `ci-duration.yml` finds its open issues by their exact titles (`Patch: CI's <job> job takes over 10 minutes`, one per job, and `Patch: CI's full merge-queue build is over its job or runner-minute ceiling`, #6033), so leave those titles alone, and
 leave the `production merge` threads' titles to their workflow. Night bot suggestions
 (`bot:suggestion`) are asked for conventional titles; retitle one that arrives without.
 

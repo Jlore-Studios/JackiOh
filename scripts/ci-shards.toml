@@ -4,8 +4,9 @@
 # this file sits outside .github/: the night bot may change it, as it may e2e's WEIGHTS
 # (e2e/scripts/shard-specs.mjs).
 #
-# When ci-duration.yml reports a job over seven minutes, raise its count until each shard should
-# finish under five, with headroom. A count is a whole number from 1 to 8 (matrix.py's MAX_SHARDS),
+# When ci-duration.yml reports a job over ten minutes at its median, a count is the last of its three
+# fixes (#6033): share the build first, then make the slow test faster, and only then split, since
+# each shard is a job of its own on the shared runners. A count is a whole number from 1 to 8 (matrix.py's MAX_SHARDS),
 # and a name the generator does not know fails the `changes` job, and with it every check.
 #
 # Since #6040 a count splits only the run: each group's test binaries compile once, in its build's
@@ -43,8 +44,9 @@
 # in all. A count cannot split a test: one test of the jackioh binary once ran 477 s alone (#4441,
 # fork_screen's r4397000 cap test, since cut), and #5171 made fork_screen's slowest tests play no
 # fork's arm. With the compile gone (#6040), 6 shards run about 190 s each, the slowest (the shard
-# 6/8 held, 270 s) with headroom. When a shard passes five minutes, raise the count (8 at most) or
-# daily-move the slowest test with a cheaper per-pull-request test keeping its rule.
+# 6/8 held, 270 s) with headroom. When ci-duration.yml reports a shard slow, the header's order holds:
+# make the slowest test faster or daily-move it (a cheaper per-pull-request test keeping its rule)
+# before raising the count (8 at most).
 "tools, wasm" = 6
 
 # `web (unit k/K)`: Vitest's `--shard=k/K` over the web's and the Worker's unit tests.

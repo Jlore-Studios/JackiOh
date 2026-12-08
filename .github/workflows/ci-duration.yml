@@ -1,152 +1,85 @@
-# Holds CI to its budget (#73): every job should finish under TARGET_MINUTES. After every run of CI
-# (`bot selftest` among its jobs since #1455), this reads how long each of its jobs took and, if any went over
-# ALERT_MINUTES, opens an issue naming them, or comments on the one already open, so a slow job is
-# seen and split before it grows into the old 19-minute wait. The night bot's own workflows are
-# exempt: a build legitimately runs for hours.
+# Holds CI to its budget (#73, #6033): every job should finish under eight minutes, and a full build
+# should stay under a ceiling of jobs and runner-minutes. After every merge-queue build of CI, this runs
+# .github/ci/duration.py, whose header says what it measures and files:
+#
+# - The merge queue's builds only: a warm cache and the change's whole scope. A pull request's run may
+#   be on a cold cache, and main's push run after a queue build is mostly jobs with nothing to do.
+# - A job is slow when its median over the last ten builds passes ten minutes, never on one run.
+# - A slow job's issue says how much of its time was compile and how much its tests, from the job's
+#   log, and the three ways to fix it in order: share the build (#6040), make the slow test faster,
+#   split. A person or the planner picks. It queues no bot and assigns nobody (#6033): told to split
+#   until every job was under the target, the night bot grew a pull request's run to 55 jobs, nearly
+#   the organization's 60 runners, with 64% of the Rust test jobs' time spent compiling.
+# - One open issue per job (its shard number dropped), and one for the full build's ceilings, each
+#   commented on at most once a day.
 #
 # Never the daily super run (super.yml): CI is what every pull request waits on, so its jobs are held
 # under eight minutes (docs/v0.3.0/README.md §7, V24), while the super run carries what is slow on
-# purpose (10,000 fuzz seeds, the full AI gates, coverage, every e2e spec) and waits on nobody. It is
-# left off the list below by design; do not add it. Nor the deploys (promote-production.yml,
-# deploy-staging.yml), whose jobs build the server's image from nothing every time and wait on
-# nobody's pull request. Inside CI, `e2e all (k/8)` and `e2e component (chrome, k/3)` are exempt too:
-# super.yml's e2e jobs, which CI runs only when a person dispatches it with `e2e: all`.
+# purpose and waits on nobody. Nor the deploys, whose jobs build the server's image from nothing every
+# time and wait on nobody's pull request. Inside CI, `e2e all (k/8)` and `e2e component (chrome, k/3)`
+# are exempt too: super.yml's e2e jobs, which CI runs only when a person dispatches it with `e2e: all`.
 #
-# The report is handed to the night bot (.harness/config.json's bot_login): a new issue is assigned
-# to it and queued with bot:build, and an open one nobody is assigned to is handed over the same
-# way, so the bot starts on the split without anyone asking. A write by this job's token starts no
-# other workflow, so the label queues it directly (the planner reads its queue from the labels). A
-# run of a fork's pull request is reported but never handed over: its branch and job names are
-# outside text, and the bot would read them as its task. The bot cannot change .github/, so the
-# issue tells it what it can split alone (a count in scripts/ci-shards.toml, or a new test binary
-# that a group's pattern runs, #3072) and what to hand a person.
+# A person can dispatch it against any recorded run of CI (`run_id`): the report goes to the job's
+# summary, and is filed as issues only with `post`.
 #
-# A job is timed by its steps, the first one's start to the last one's end, not by the job's own
-# completed_at, which GitHub can stamp minutes after the runner finished: on 2026-10-19 seven jobs
-# were reported at 7–10 minutes whose steps had all run in 2–4 (#1325). Nor does it count the time of
-# a step that only moves an artifact, an unnamed `actions/upload-artifact` or `download-artifact`
-# (`Run actions/upload-artifact@v4`): that is GitHub's artifact service, which no split speeds up.
-# Such a step takes seconds, but on 2026-11-11 the service answered with error pages for half an hour
-# and each of its five attempts waited two minutes, so four jobs whose other steps took under four
-# minutes were reported at 12–14 (#3737). Nor the unnamed checkout (`Run actions/checkout@v4`), for
-# the same reason: that is GitHub's git service, and each job of a split checks out again, so no split
-# speeds it up. It takes 6–10 seconds (a minute or two with all of history), but on 2026-11-12 one
-# job's checkout stalled for 10m 56s while the run's 48 others took 6–94, so `rust (test server)`,
-# whose other steps took 3m 36s, was reported at 14m 32s (#3815).
-#
-# The alert sits above the target on purpose. A job that drifts between the two is left alone, so a
-# few seconds of runner noise never costs a re-split; a job that does trip the alert is split back
-# under the target, not just under the alert, so the fix has headroom and the alert stays quiet.
-#
-# It never checks out or runs code. `workflow_run` runs this file from the default branch with a
-# write token even for a fork's pull request, so it only reads job timings through the API, and the
-# job names it quotes reach the shell through env, never through `${{ }}` in a script.
+# `workflow_run` runs this file from the default branch with a write token, so it checks out the
+# default branch's .github/ci alone, never the build's code, and the run id reaches the script
+# through env, never through `${{ }}` in a script.
 name: ci duration
 
 on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
-
-env:
-  # What a fix or a new split aims for: every job finishes under this. It was 5, and the alert 7,
-  # until CI's runners grew (#3785): a job that boots its own toolchain, server or client takes
-  # 7 to 10 minutes, and reporting each one only queued splits that bought nothing.
-  TARGET_MINUTES: "8"
-  # What gets reported: a job that ran longer than this.
-  ALERT_MINUTES: "10"
-  # Who fixes it: the night bot (.harness/config.json's bot_login).
-  BOT_LOGIN: jgoetzmann-bot
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "The CI run to measure (the number after /actions/runs/ in its URL)"
+        required: true
+      window:
+        description: "How many merge-queue builds a job's median is taken over, the run among them (duration.py's WINDOW when empty)"
+        required: false
+        default: ""
+      post:
+        description: "File the report as issues, as after a merge-queue build"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   actions: read
+  contents: read
   issues: write
 
 jobs:
   check:
+    name: hold CI's merge-queue builds to the budget
     # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true'
-    name: flag CI jobs over the alert
+    if: vars.PIPELINE_OWNER == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'merge_group')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    # Two builds ending together would both find no issue and both open one. On the job, past its `if:`,
+    # so the CI runs this skips never take the group: a third run waiting replaces the second, whose
+    # build the next one's medians count anyway.
+    concurrency:
+      group: ci-duration
+      cancel-in-progress: false
     steps:
-      - name: time every job of the run, and report the slow ones
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/ci
+          persist-credentials: false
+      - name: measure the build, and report the slow jobs and the ceilings
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
-          RUN_URL: ${{ github.event.workflow_run.html_url }}
-          WORKFLOW: ${{ github.event.workflow_run.name }}
-          BRANCH: ${{ github.event.workflow_run.head_branch }}
-          SHA: ${{ github.event.workflow_run.head_sha }}
-          EVENT: ${{ github.event.workflow_run.event }}
-          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+          WINDOW: ${{ inputs.window }}
+          POST: ${{ github.event_name == 'workflow_run' || inputs.post }}
         run: |
           set -euo pipefail
-          export LIMIT_SECONDS=$((ALERT_MINUTES * 60))
-          export TITLE="CI: a job ran over $ALERT_MINUTES minutes"
-          # The latest attempt's jobs that ran to an end. A cancelled job (a newer push superseding
-          # the run) says nothing about how long the job takes. The filter's `$s` is jq's, not the shell's.
-          # shellcheck disable=SC2016
-          slow=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '
-            .jobs[]
-            | select(.started_at != null and .completed_at != null)
-            | select(.name | startswith("e2e component (chrome") | not)
-            | select(.name | startswith("e2e all (") | not)
-            | select(.conclusion == "success" or .conclusion == "failure" or .conclusion == "timed_out")
-            | (([.steps[]?.started_at | values] | min) // .started_at | fromdateiso8601) as $from
-            | (([.steps[]?.completed_at | values] | max) // .completed_at | fromdateiso8601) as $to
-            | ([.steps[]?
-                | select(.name | test("^Run actions/((upload|download)-artifact|checkout)@"))
-                | select(.started_at != null and .completed_at != null)
-                | (.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)] | add // 0) as $github
-            | ($to - $from - $github) as $s
-            | select($s > (env.LIMIT_SECONDS | tonumber))
-            | "| [\(.name | gsub("\\|"; "\\|"))](\(.html_url)) | \($s / 60 | floor)m \($s % 60)s | \(.conclusion) |"')
-          if [ -z "$slow" ]; then
-            echo "every job of $WORKFLOW run $RUN_ID finished within $LIMIT_SECONDS s"
-            exit 0
-          fi
-          echo "over $LIMIT_SECONDS s:"; echo "$slow"
-
-          body=$(printf '%s\n' \
-            "[$WORKFLOW run $RUN_ID]($RUN_URL) on \`$BRANCH\` (\`${SHA:0:7}\`, $EVENT) had jobs over the $ALERT_MINUTES-minute alert (#73):" \
-            "" \
-            "| Job | Time | Result |" \
-            "|---|---|---|" \
-            "$slow" \
-            "" \
-            "Split the slow job further until every job finishes under the $TARGET_MINUTES-minute target, not just under the $ALERT_MINUTES-minute alert, so the fix has headroom. Most splits are a count in \`scripts/ci-shards.toml\` (#3072): \`web (unit k/K)\`, \`e2e smoke (k/K)\` (for e2e, also refresh the \`WEIGHTS\` in \`e2e/scripts/shard-specs.mjs\`), or a \`rust (test <group> k/K)\` group, whose count runs its tests in that many jobs, split by name. Each group compiles once, in its \`rust (build tests <build>)\` job (#6040), so a count splits only the run; a build slow to compile needs its groups spread over more builds in \`.github/ci/rust-test.toml\`. Anything that cannot be made fast belongs in the daily \`.github/workflows/super.yml\`, not in CI." \
-            "" \
-            "Night bot: you cannot change \`.github/\`, and a count or a new \`rules_<n>\` needs no change there. When the split needs a new group or other flags in \`.github/ci/rust-test.toml\`, or any other change under \`.github/\`, make the part of the fix that lives elsewhere, give the exact lines to change there and ask a person to make them." \
-            "" \
-            "---" \
-            "_Posted by \`.github/workflows/ci-duration.yml\`._")
-
-          # Hands an issue to the night bot: assigned to it and queued, as a person assigning it
-          # would. A failure here leaves the report standing for a person.
-          hand_over() {
-            if [ "$HEAD_REPO" != "$REPO" ]; then
-              echo "a run from $HEAD_REPO: #$1 is not handed to @$BOT_LOGIN"
-              return 0
-            fi
-            gh issue edit "$1" --repo "$REPO" --add-assignee "$BOT_LOGIN" --add-label "bot:build" \
-              && echo "handed #$1 to @$BOT_LOGIN" \
-              || echo "::warning::could not hand #$1 to @$BOT_LOGIN"
-          }
-
-          # One open issue collects every report, so a slow job does not open one issue per run.
-          open=$(gh issue list --repo "$REPO" --state open --search "in:title \"$TITLE\"" \
-            --json number,title --jq "map(select(.title == env.TITLE)) | .[0].number // empty")
-          if [ -n "$open" ]; then
-            gh issue comment "$open" --repo "$REPO" --body "$body"
-            echo "commented on #$open"
-            # Someone already on it, the bot or a person, keeps it.
-            if [ "$(gh issue view "$open" --repo "$REPO" --json assignees --jq '.assignees | length')" = 0 ]; then
-              hand_over "$open"
-            fi
-          else
-            url=$(gh issue create --repo "$REPO" --title "$TITLE" --body "$body")
-            echo "opened $url"
-            hand_over "${url##*/}"
-          fi
+          flags=()
+          if [ "$POST" = true ]; then flags+=(--post); fi
+          if [ -n "$WINDOW" ]; then flags+=(--window "$WINDOW"); fi
+          python3 .github/ci/duration.py --repo "$REPO" --run "$RUN_ID" "${flags[@]}" \
+            | tee -a "$GITHUB_STEP_SUMMARY"

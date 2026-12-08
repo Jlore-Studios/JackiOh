@@ -57,7 +57,10 @@
 # crates/engine/src/testkit/pool_probe.rs:7, the two Stryker configs, .github/mutants-floor.txt's
 # header, mutants.yml itself), and no per-pull-request job runs them (no workflow names
 # pool-probe.sh; `grep mutants .github/workflows/ci.yml` finds nothing). A later CI job that
-# starts reading one of these files must take it off the list in the same pull request.
+# starts reading one of these files must take it off the list in the same pull request. So is CI's time
+# budget, .github/ci/duration.py (#6033): ci-duration.yml runs it from the default branch after a
+# merge-queue build, `bot selftest` tests it (bot/tests/test_ci_duration.py), and nothing in crates/,
+# apps/, e2e/ or spec/ names it; a change to ci-duration.yml itself runs `web`, as below.
 # Nothing a test, a build or a check reads is on the list, and nothing under crates/: ci.yml's
 # `rust (classify)` (#1370) reads every change to the cards, the engine and the AI, and runs exactly
 # when `full` does. The other docs are
@@ -267,6 +270,7 @@ skipped() {
     analysis/fixtures/counts.jsonl | analysis/fixtures/counts.report.json) return 1 ;;
     analysis/*) ;;
     .cargo/mutants.toml | scripts/mutants.sh | scripts/mutants-runner.sh | scripts/pool-probe.sh) ;;
+    .github/ci/duration.py) ;;
     *) return 1 ;;
   esac
 }
