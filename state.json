@@ -10948,11 +10948,14 @@
     "what": "revise #5937 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-08T12:44:49Z",
+    "at": "2026-12-08T12:52:59Z",
     "notes": [
-      "#5940: approved and green, so its strikes are cleared",
-      "delivered review #5951 on muse-2 (run 48059336334): approved",
-      "runner gate: started 0 of 8 waiting run(s); 8 wait for a slot"
+      "started revise #5951 on muse-2 (run 48064565934)",
+      "started revise #5940 on claude-6 (run 48064711181)",
+      "started revise #5937 on claude-6 (run 48064868649)",
+      "nothing more to start: nothing is queued",
+      "pruned 3 plan file(s) older than 7 days",
+      "runner gate: started 1 of 8 waiting run(s) (run 48050152044 on claude/laughing-wright-pq0dwe); 7 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11658,7 +11661,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T12:44:49Z",
+  "loop_tick": "2026-12-08T12:52:59Z",
   "machine_disk": {
     "issue": null,
     "reading": {
