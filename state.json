@@ -10075,6 +10075,8 @@
       "taken_asks": []
     },
     "5963": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-08T05:41:14Z",
@@ -10088,8 +10090,11 @@
         "trail": "hold. Each band is a test of its own, so the shards of ci.yml's `tools, wasm` share them\u2026\n- said: Edits are in and rustfmt is clean. Now the assault tests (about 5 minutes).\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh assault_sim 2>&1 | grep -E '^test |test result|error' | tail -20\", \"description\": \"Run the assault_sim tests\", \"timeout\": 1500000, \"run_in_backg\u2026\n- Bash: {\"command\": \"grep -rn 'level_20_is_clearly_hard\\\\|rank_4_commander' --include=*.md --include=*.rs --include=*.toml --include=*.py --include=*.ts . 2>/dev/null | grep -v '^./target' | cut -c1-250\", \"d\u2026\n- Bash: {\"command\": \"sleep 1; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5787/126ad036-83b9-4c71-8189-baa024eb2cf0/tasks/bydzw2b3u.output\", \"description\": \"Check test progress\"}\n- said: I'll wait for the assault tests to finish before starting anything that competes for the build lock.\n- Bash: {\"command\": \"until grep -q 'test result' /tmp/claude-1001/-home-runner-work--temp-work-item-5787/126ad036-83b9-4c71-8189-baa024eb2cf0/tasks/bydzw2b3u.output 2>/dev/null || ! pgrep -f 'cargo test -p j\u2026\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) assault_sim tests running (compile+5min)\\\" >> .bot-notes.md; ps aux | grep -E 'jackioh|rustc' | grep -v grep | awk '{print $11, $12, $13}' | head\", \"descriptio\u2026\n- said: The test binary is running now. I'll wait for it.\n- Bash: {\"command\": \"while pgrep -f 'deps/jackioh-.* assault_sim' >/dev/null; do sleep 15; done; sleep 3; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5787/126ad036-83b9-4c71-8189-baa024eb2cf0/task\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5787/126ad036-83b9-4c71-8189-baa024eb2cf0/tasks/bydzw2b3u.output\", \"description\": \"Read assault test results\"}\n- said: Assault tests: `9 passed; 0 failed; 1 ignored`. Next, the name and shard checks, which compile the rest of the group.\n- Bash: {\"command\": \"echo \\\"- assault_sim: 9 passed 1 ignored (456 s). Next: list/shard checks\\\" >> .bot-notes.md\\ncargo test -p jackioh-tools --bin jackioh -- --list --format terse 2>/dev/null > /tmp/jl.txt\u2026\n- said: The merged test lands alone in shard 2/8, and shard 4/8 keeps only rank 3. Now I'll time shards 2 and 4 the way ci.yml runs them.\n- Bash: {\"command\": \"echo \\\"- list 1/0, shard 2 holds merged test. Timing shards 2,4\\\" >> .bot-notes.md\\nfor k in 2 4; do mapfile -t names < <(python3 .github/ci/matrix.py shard $k 8 < /tmp/t.txt); s=$(date \u2026\n- Bash: {\"command\": \"nproc; uptime; echo \\\"- branch shards: 2=185s (bin 164.6s), 4=193s (bin 175s) on $(nproc) cores; plan said 49/107. Timing main for comparison (file swapped temporarily, backup /tmp/assau\u2026\n- Bash: {\"command\": \"cp crates/tools/src/assault_sim.rs /tmp/assault_sim.rs.branch && git show HEAD:crates/tools/src/assault_sim.rs > crates/tools/src/assault_sim.rs\\ncargo test --workspace --exclude jackioh\u2026\n- said: Same machine, same load: main's shards ran 65 s (2/8) and 270 s (4/8). The branch's ran 185 s and 193 s, so the heavier of the two drops by about 29%. Now the lint and repo checks.\n- Bash: {\"command\": \"echo \\\"- main shards: 2=65s, 4=270s (bin 251.6s). branch max of pair 193s. Next: clippy/spec/patches/classify\\\" >> .bot-notes.md\\ncargo fmt --check && echo FMT-OK\\ncargo clippy -p jackio\u2026\n- Bash: {\"command\": \"git fetch -q origin main 2>/dev/null; git rev-parse origin/main; cargo jackioh classify --base origin/main --claims 2>&1 | tail -15\", \"description\": \"Run classify against origin/main\", \"\u2026\n- Bash: {\"command\": \"echo \\\"- fmt/clippy/spec/patches/test_ci_matrix ok, classify Internal. $(date -u +%H:%M) running full harness cargo tests to /tmp/full.log\\\" >> .bot-notes.md\\ncargo test --workspace --fe\u2026\n- said: Meanwhile, I'll rewrite the notes' State section.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.find('\\\\n## State (build 2026-12-08')\\ntail=s[i:] if i>=0 else ''\\ns=s[:i] if i>=0 else s\\nlog=[l for l in tail.splitlines() i\u2026\n- said: The full suite is running. I'll check it for failures as it goes.\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"cargo rc\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5787/126ad036-83b9-4c71-8189-baa024eb2cf0/tasks/bsrwt10x3.output; do sleep 20; done'; g\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"cargo rc\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5787/126ad036-83b9-4c71-8189-baa024eb2cf0/tasks/bsrwt10x3.output; do sleep 20; done'; g\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"cargo rc\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5787/126ad036-83b9-4c71-8189-baa024eb2cf0/tasks/bsrwt10x3.output; do sleep 20; done'; g\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"cargo rc\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5787/126ad036-83b9-4c71-8189-baa024eb2cf0/tasks/bsrwt10x3.output; do sleep 20; done'; g\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"cargo rc\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5787/126ad036-83b9-4c71-8189-baa024eb2cf0/tasks/bsrwt10x3.output; do sleep 20; done'; g\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"cargo rc\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5787/126ad036-83b9-4c71-8189-baa024eb2cf0/tasks/bsrwt10x3.output; do sleep 20; done'; g\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5787/126ad036-83b9-4c71-8189-baa024eb2cf0/tasks/bsrwt10x3.output; grep -E 'test result: FAILED|^failures:|^error' /tmp/full.log | h\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Running: full harness `cargo test --workspace ...` to /tmp/full.log to name why earlier heads were red.\\\",\\\"- Full\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: a job ran over 10 minutes\"} --> **This does not fully fix #5787.** It stops the slowest `rust (test tools, wasm k/8)` job from playing level 20's eight Assault fights twice. On this machine that cut the heavier of the two affected shards from 270 s to 193 \u2026"
       },
       "issue": 5787,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T08:10:21Z",
         "from_run": "47996207764",
         "gates": [
           {
@@ -10181,7 +10186,11 @@
         "source": "build",
         "until": "2026-12-08T08:39:20Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-08T08:09:20Z",
+      "run_id": "pending:7c44ca2b-1796717390",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -10200,6 +10209,9 @@
         "provider": "claude-1",
         "run": "47996207764"
       },
+      "started_at": "2026-12-08T08:10:21Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -10213,9 +10225,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T07:59:57Z",
+    "at": "2026-12-08T08:10:21Z",
     "url": "",
-    "what": "revise #5947 on claude-8"
+    "what": "review #5963 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-08T07:56:56Z",
