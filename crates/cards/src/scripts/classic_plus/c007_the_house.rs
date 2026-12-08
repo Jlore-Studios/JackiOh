@@ -3,6 +3,7 @@
 //! The Activate is once per turn (§6.2, R384), its twin chosen by a mode declared in the `activate` action
 //! (R81): fresh cards, yours, no Cry (R1), R64's placement. With no counter on it, or no unit zone free, it
 //! cannot be activated (R1704002); an empty Locked zone is free, as the summon enters it (R688, R5380002).
+//! R5966000: the room is a twin's whole fit, a GIGA's four zones under FvH #100's lasting GIGA.
 
 use jackioh_engine::prelude::*;
 
@@ -30,7 +31,7 @@ fn house(radiant: bool, room: Room) -> ActivationDecl {
             options: vec![DEFENDER.to_string(), ATTACKER.to_string()],
         }],
         can_activate: Some(condition_hook(move |c| {
-            plague_on(c.self_) >= 1 && room(c.state, c.controller, Row::Units).is_some()
+            plague_on(c.self_) >= 1 && room(c.state, c.controller, radiant)
         })),
         has: None,
         run: hook(move |ctx| {
@@ -48,8 +49,13 @@ fn house(radiant: bool, room: Room) -> ActivationDecl {
     }
 }
 
-/// Where the twin would go: `first_entry_zone` (R5380002), or the kept script's `first_free_zone`.
-type Room = fn(&GameState, PlayerId, Row) -> Option<ZoneSlot>;
+/// Whether a twin of the face (`radiant`) has room: its whole fit (R5966000), or the kept scripts' zone.
+type Room = fn(&GameState, PlayerId, bool) -> bool;
+
+/// R5966000: a twin's whole fit, a GIGA's four zones when it would enter GIGA (R3546002).
+fn twin_fits(state: &GameState, player: PlayerId, radiant: bool) -> bool {
+    [RIGHT_HOUSE, WRONG_HOUSE].into_iter().any(|twin| summon_lands_for(state, player, twin, radiant))
+}
 
 fn the_house(radiant: bool, room: Room) -> Script {
     Script {
@@ -63,16 +69,24 @@ fn the_house(radiant: bool, room: Room) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: the_house(false, first_entry_zone),
-        radiant: the_house(true, first_entry_zone),
+        base: the_house(false, twin_fits),
+        radiant: the_house(true, twin_fits),
     }
 }
 
 /// R767000: kept for replays: the Activate refused while only a Locked unit zone stood empty.
 pub fn script_kept_5380() -> CardScripts {
     CardScripts {
-        base: the_house(false, first_free_zone),
-        radiant: the_house(true, first_free_zone),
+        base: the_house(false, |state, player, _| first_free_zone(state, player, Row::Units).is_some()),
+        radiant: the_house(true, |state, player, _| first_free_zone(state, player, Row::Units).is_some()),
+    }
+}
+
+/// R767000: kept for replays before #5966: one entry zone was room even for a GIGA twin (R5966000).
+pub fn script_kept_5966() -> CardScripts {
+    CardScripts {
+        base: the_house(false, |state, player, _| first_entry_zone(state, player, Row::Units).is_some()),
+        radiant: the_house(true, |state, player, _| first_entry_zone(state, player, Row::Units).is_some()),
     }
 }
 
@@ -414,5 +428,58 @@ mod tests {
                 assert_eq!(summoned(&s), vec![RIGHT, WRONG, RIGHT, WRONG]);
             });
         }
+    }
+
+    /// The House played into backrow zone 1 beside `bodies` Units in lanes 1 to `bodies`, then the lasting GIGA
+    /// held (R5700060), so The House itself keeps one zone.
+    fn housed_under_giga(radiant: bool, bodies: usize) -> Scenario {
+        let field: Vec<Value> = (0..bodies).map(|_| json!(VANILLA)).collect();
+        let mut s = setup(json!({ "field": field }), radiant, None);
+        s.play(HOUSE, json!({ "zone": 1 }));
+        crate::hold_lasting_giga(&mut s, P1);
+        s
+    }
+
+    #[test]
+    fn r5966000_under_the_lasting_giga_with_no_fit_it_is_not_offered_and_with_one_its_unit_lands_giga() {
+        for radiant in [false, true] {
+            let mut s = housed_under_giga(radiant, 4);
+            assert_eq!(counters(&s), 2, "radiant {radiant}");
+            assert!(
+                !legal_actions(s.state(), P1)
+                    .iter()
+                    .any(|action| matches!(action, ActionBody::Activate { .. })),
+                "radiant {radiant}"
+            );
+            s.expect_refused_with(
+                |s| s.activate(HOUSE, json!({ "modes": ["defender"] })),
+                "can't be activated now",
+            );
+            assert_eq!(counters(&s), 2, "radiant {radiant}");
+            assert_eq!(summoned(&s), Vec::<String>::new(), "radiant {radiant}");
+
+            let mut s = housed_under_giga(radiant, 3);
+            s.activate(HOUSE, json!({ "modes": ["defender"] }));
+            assert_eq!(counters(&s), 1, "radiant {radiant}");
+            let twin = s.unit_at(P1, 4);
+            assert_eq!(twin.def_id, RIGHT, "radiant {radiant}");
+            assert_eq!(twin.giga, Some(true), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r5966000_r767000_the_script_kept_before_5966_offers_it_with_one_open_zone() {
+        let kept = crate::scripts::classic_plus::c007_the_house::script_kept_5966();
+        crate::under_kept(HOUSE, kept, || {
+            for radiant in [false, true] {
+                let s = housed_under_giga(radiant, 4);
+                assert!(
+                    legal_actions(s.state(), P1)
+                        .iter()
+                        .any(|action| matches!(action, ActionBody::Activate { .. })),
+                    "radiant {radiant}"
+                );
+            }
+        });
     }
 }

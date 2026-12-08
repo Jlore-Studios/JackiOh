@@ -321,6 +321,33 @@ mod tests {
             }
 
             #[test]
+            fn r5966000_under_the_lasting_giga_with_no_fit_it_goes_to_the_hand_uncast_and_ends_nothing() {
+                let mut s = drawn_at_start(false, json!({ "field": [MENACE, MENACE, MENACE, MENACE] }));
+                crate::hold_lasting_giga(&mut s, P1);
+                s.end_turn();
+                let tommy = s.hand(P1).into_iter().find(|card| card.def_id == TOMMY);
+                assert!(tommy.is_some());
+                let tommy_id = tommy.map(|card| card.id);
+                assert!(played_event(&s, tommy_id.as_ref()).is_none());
+                assert!(!cut_short(&s));
+                assert_eq!(s.state().active, P1);
+                assert_eq!(s.state().phase, Phase::Main);
+                // No Cry, so no mana lost.
+                s.expect_mana(P1, 4);
+            }
+
+            #[test]
+            fn r5966000_under_the_lasting_giga_with_a_fit_it_is_cast_giga_and_ends_the_turn() {
+                let mut s = drawn_at_start(false, json!({ "field": [MENACE, MENACE, MENACE] }));
+                crate::hold_lasting_giga(&mut s, P1);
+                s.end_turn();
+                let tommy = s.unit(P1, 4).filter(|unit| unit.def_id == TOMMY);
+                assert!(tommy.as_ref().is_some_and(|unit| unit.giga == Some(true)));
+                assert!(cut_short(&s));
+                assert_eq!(s.state().active, P2);
+            }
+
+            #[test]
             fn r560_r317_with_no_open_unit_zone_and_a_full_hand_it_burns() {
                 let hand = [FILLER; 10];
                 let mut s = drawn_at_start(

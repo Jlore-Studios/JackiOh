@@ -605,3 +605,86 @@ mod r459_b5_e39_and_classic_plus_26_cast_on_draw {
         assert_eq!(notes(&open), strings(&["cast-unit"]));
     }
 }
+
+mod r5966000_a_cast_on_draw_unit_needs_its_whole_fit {
+    use super::*;
+
+    /// R5700060: FvH #100's lasting GIGA on p1, pushed after the board is laid so what stands keeps one zone.
+    fn hold_lasting_giga(state: &mut GameState) {
+        state.players.p1.mods.push(state::PlayerModifier {
+            id: "lasting-giga".to_string(),
+            expiry: state::ModifierExpiry::Never,
+            kind: state::ModifierKind::GigaUnitsAndFieldSpells,
+        });
+    }
+
+    /// p1's turn with its Units in `lanes` and a cast-on-draw Unit on top of its library.
+    fn drawing_with(seed: &str, lanes: &[i32], giga: bool) -> (GameState, CardInstance) {
+        let mut state = playing(seed);
+        for lane in lanes {
+            put(
+                &mut state,
+                "fx-2",
+                slot(PlayerId::P1, Row::Units, *lane),
+                Default::default(),
+            );
+        }
+        if giga {
+            hold_lasting_giga(&mut state);
+        }
+        let unit = set_library(&mut state, PlayerId::P1, &[cast_unit().id])
+            .first()
+            .cloned()
+            .expect("no card");
+        (state, unit)
+    }
+
+    #[test]
+    fn r5966000_under_the_lasting_giga_one_open_unit_zone_but_no_fit_draws_it_uncast() {
+        let (mut state, unit) = drawing_with("giga-no-fit", &[1, 2, 3, 4], true);
+        let mut bench = Bench::new(&state);
+        assert_eq!(
+            draw_one(&mut bench.sink(&mut state), PlayerId::P1, None),
+            DrawOutcome::Drawn
+        );
+        assert!(ids(&state.players.p1.hand).contains(&unit.id));
+        assert_eq!(notes(&state), Vec::<String>::new());
+        assert_eq!(
+            events_json(&bench.events, GameEventType::CardPlayed),
+            Vec::<Value>::new()
+        );
+    }
+
+    #[test]
+    fn r5966000_with_a_fit_it_is_cast_giga_into_the_leftmost() {
+        let (mut state, unit) = drawing_with("giga-fit", &[1, 2, 3], true);
+        let mut bench = Bench::new(&state);
+        assert_eq!(
+            draw_one(&mut bench.sink(&mut state), PlayerId::P1, None),
+            DrawOutcome::Cast
+        );
+        let top = state.players.p1.units[3]
+            .as_ref()
+            .and_then(|pile| pile.first())
+            .expect("the cast Unit at lane 4");
+        assert_eq!(top.id, unit.id);
+        assert_eq!(top.giga, Some(true));
+        assert_eq!(notes(&state), strings(&["cast-unit"]));
+    }
+
+    #[test]
+    fn r5966000_without_the_lasting_giga_one_open_zone_is_still_room() {
+        let (mut state, unit) = drawing_with("no-giga", &[1, 2, 3, 4], false);
+        let mut bench = Bench::new(&state);
+        assert_eq!(
+            draw_one(&mut bench.sink(&mut state), PlayerId::P1, None),
+            DrawOutcome::Cast
+        );
+        let top = state.players.p1.units[4]
+            .as_ref()
+            .and_then(|pile| pile.first())
+            .expect("the cast Unit at lane 5");
+        assert_eq!(top.id, unit.id);
+        assert_ne!(top.giga, Some(true));
+    }
+}

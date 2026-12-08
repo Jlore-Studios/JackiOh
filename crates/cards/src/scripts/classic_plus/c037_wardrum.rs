@@ -74,14 +74,15 @@ fn summon_at_threshold() -> TriggerDef {
     })
 }
 
-/// R195: in hand, on your turn, whether your next Spell, Field Spell or Trap would summon it (R688, R5380002).
+/// R195: in hand, on your turn, whether your next Spell, Field Spell or Trap would summon it (R688, R5380002):
+/// its whole fit as it stands in hand, a GIGA's four zones (R5966000).
 fn next_play_summons(c: ConditionContext<'_>) -> bool {
     if c.zone != ConditionZone::Hand || !c.your_turn {
         return false;
     }
     let threshold = param(&c, "threshold");
     played_this_turn_of_type(c.state, c.controller, NON_UNIT) == threshold - 1
-        && first_entry_zone(c.state, c.controller, Row::Units).is_some()
+        && card_summon_lands(c.state, c.controller, c.self_)
 }
 
 /// R2476000: in hand, the count `reaches_threshold` reads; on the field, the pool its end of turn casts from.
@@ -834,5 +835,38 @@ mod tests {
             assert_eq!(crate::preview_seen(&s, P1, &drum), pool, "radiant {radiant}");
             assert_eq!(crate::preview_seen(&s, P2, &drum), pool, "radiant {radiant}");
         }
+    }
+
+    /// p1 holds Wardrum and three Spells beside `menaces` Units, then FvH #100's lasting GIGA (R5700060).
+    fn drumming_under_giga(menaces: usize) -> Scenario {
+        let field: Vec<Value> = (0..menaces).map(|_| json!(MENACE)).collect();
+        let mut s = scenario(json!({
+            "p1": { "hand": [WARDRUM, REPLENISH, REPLENISH, REPLENISH], "field": field, "library": LIBRARY },
+            "p2": { "hand": [FILLER] },
+        }));
+        crate::hold_lasting_giga(&mut s, P1);
+        s
+    }
+
+    #[test]
+    fn r5966000_under_the_lasting_giga_with_no_fit_it_does_not_glow_and_stays_in_hand() {
+        let mut s = drumming_under_giga(4);
+        play_from_hand(&mut s, REPLENISH, json!({}));
+        play_from_hand(&mut s, REPLENISH, json!({}));
+        assert!(!glows(&s));
+        play_from_hand(&mut s, REPLENISH, json!({}));
+        assert_eq!(wardrum_in(&s), ZoneName::Hand);
+    }
+
+    #[test]
+    fn r5966000_with_a_fit_it_glows_and_lands_giga() {
+        let mut s = drumming_under_giga(3);
+        play_from_hand(&mut s, REPLENISH, json!({}));
+        play_from_hand(&mut s, REPLENISH, json!({}));
+        assert!(glows(&s));
+        play_from_hand(&mut s, REPLENISH, json!({}));
+        let drum = s.unit_at(P1, 4);
+        assert_eq!(drum.def_id, WARDRUM);
+        assert_eq!(drum.giga, Some(true));
     }
 }

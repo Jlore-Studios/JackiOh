@@ -448,10 +448,17 @@ pub fn casts_on_draw(state: &GameState, card: &CardInstance) -> bool {
 }
 
 /// R459 (Classic+ #26): a cast-on-draw Unit goes free into the leftmost open unit zone (R64, R70), or uncast
-/// to the hand, as past R58's cap. Other cards are cast wherever (§10.5, R138).
+/// to the hand, as past R58's cap. Other cards are cast wherever (§10.5, R138). R5966000: one that enters
+/// GIGA needs its whole fit, the four zones its cast takes (R3546000, R5700060).
 fn room_to_cast(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
-    crate::faces::card_type_of(state, card) != CardType::Unit
-        || crate::zones::first_free_zone(state, player, Row::Units).is_some()
+    if crate::faces::card_type_of(state, card) != CardType::Unit {
+        return true;
+    }
+    if crate::giga::enters_giga(state, card) {
+        return crate::giga::first_anchor(player, Row::Units, |slot| crate::zones::is_open(state, slot))
+            .is_some();
+    }
+    crate::zones::first_free_zone(state, player, Row::Units).is_some()
 }
 
 // Drawing across a prompt (§9.3, §10.6, R113, R117, R122)

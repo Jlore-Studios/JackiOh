@@ -12,8 +12,9 @@ use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::config::WIN_RATE_RECORD_MIN_GAMES;
 use jackioh_engine::effects::{cards_in_card_scope, set_cost_mod};
 use jackioh_engine::prelude::{
-    CardScope, CardType, CardZone, EffectContext, GrantKeywordArgs, Keyword, ScopeSide, Script,
-    SetCostModArgs, Tag, TargetSpec, grant_keyword, hook, is_simple, is_starship_piece, param, tags_of,
+    CardScope, CardType, CardZone, ConditionHook, EffectContext, GrantKeywordArgs, Keyword, Row, ScopeSide,
+    Script, SetCostModArgs, Tag, TargetSpec, active_units_of, condition_hook, first_entry_zone,
+    grant_keyword, hook, is_simple, is_starship_piece, opponent_of, param, tags_of,
 };
 use jackioh_engine::{CardDef, CardDefs, CardLists, CardScripts, ShippedCatalog, WinRateTable};
 use serde::Deserialize;
@@ -2160,6 +2161,72 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:old-timer-catboy-s-woozy-comes-with-each-discover-option-1-2",
         crate::scripts::felinors_vs_humans::c081_old_timer_catboy::script_before_5719,
     ),
+    // #5966 (R5966000): under FvH #100's lasting GIGA, one entry zone was room for a summon's GIGA Unit.
+    (
+        crate::scripts::stinkyscape_plus_plus::c001_starpiece_assembler_mk3::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        starpiece_assembler_mk3_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c002_starpiece_assembler_mk4::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        starpiece_assembler_mk4_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c003_starpiece_assembler_mk5::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        starpiece_assembler_mk5_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c006_spacemine_launcher::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        spacemine_launcher_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c036_above_sky_hangar::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        above_sky_hangar_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        drone_assembler_v3_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        drone_assembler_v4_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        drone_assembler_v5_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c136_crawler_assembly_line::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        crawler_assembly_line_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c160_icarus::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        icarus_before_5966,
+    ),
+    (
+        crate::scripts::stinkyscape::c140_rush_token_launcher::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        crate::scripts::stinkyscape::c140_rush_token_launcher::script_kept_5966,
+    ),
+    (
+        c007_the_house::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        c007_the_house::script_kept_5966,
+    ),
+    (
+        c060_bear_honeypot::ID,
+        "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
+        c060_bear_honeypot::script_kept_5966,
+    ),
 ];
 
 pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {
@@ -2395,6 +2462,122 @@ pub(crate) fn kethspiracy_before_simple_level() -> CardScripts {
         base: before(false),
         radiant: before(true),
     }
+}
+
+/// R5966000: the unit row, where a summoned Unit enters (R64, R688).
+const UNIT_ROW: &[Row] = &[Row::Units];
+/// R5966000: either row, for a Flying drone (R2248000).
+const BOTH_ROWS: &[Row] = &[Row::Units, Row::Backrow];
+
+/// R767000, R5966000: an Activate's gate before #5966: one entry zone in `rows`, and an enemy Unit to name
+/// when `aimed` (R430), whether or not the Unit it summons would enter GIGA.
+fn room_before_5966(rows: &'static [Row], aimed: bool) -> ConditionHook {
+    condition_hook(move |c| {
+        rows.iter()
+            .any(|row| first_entry_zone(c.state, c.controller, *row).is_some())
+            && (!aimed || !active_units_of(c.state, opponent_of(c.controller)).is_empty())
+    })
+}
+
+/// R767000, R5966000: `scripts` with every Activate's gate as it stood before #5966. Built here rather than
+/// in the cards' files, so no card's code lines cross a level (R5558000).
+fn activates_before_5966(mut scripts: CardScripts, rows: &'static [Row], aimed: bool) -> CardScripts {
+    for script in [&mut scripts.base, &mut scripts.radiant] {
+        for activation in &mut script.activations {
+            activation.can_activate = Some(room_before_5966(rows, aimed));
+        }
+    }
+    scripts
+}
+
+/// R767000: starpiece assembler mk3's Activate before #5966 (R5966000).
+pub(crate) fn starpiece_assembler_mk3_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus_plus::c001_starpiece_assembler_mk3::script(),
+        UNIT_ROW,
+        true,
+    )
+}
+
+/// R767000: starpiece assembler mk4's Activate before #5966 (R5966000).
+pub(crate) fn starpiece_assembler_mk4_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus_plus::c002_starpiece_assembler_mk4::script(),
+        UNIT_ROW,
+        true,
+    )
+}
+
+/// R767000: starpiece assembler mk5's Activate before #5966 (R5966000).
+pub(crate) fn starpiece_assembler_mk5_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus_plus::c003_starpiece_assembler_mk5::script(),
+        UNIT_ROW,
+        true,
+    )
+}
+
+/// R767000: spacemine launcher's Activate before #5966 (R5966000).
+pub(crate) fn spacemine_launcher_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus_plus::c006_spacemine_launcher::script(),
+        UNIT_ROW,
+        true,
+    )
+}
+
+/// R767000: above sky hangar's Activate before #5966 (R5966000).
+pub(crate) fn above_sky_hangar_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus_plus::c036_above_sky_hangar::script(),
+        UNIT_ROW,
+        false,
+    )
+}
+
+/// R767000: drone assembler v3's Activate before #5966 (R5966000).
+pub(crate) fn drone_assembler_v3_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::script(),
+        BOTH_ROWS,
+        true,
+    )
+}
+
+/// R767000: drone assembler v4's Activate before #5966 (R5966000).
+pub(crate) fn drone_assembler_v4_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::script(),
+        BOTH_ROWS,
+        true,
+    )
+}
+
+/// R767000: drone assembler v5's Activate before #5966 (R5966000).
+pub(crate) fn drone_assembler_v5_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::script(),
+        BOTH_ROWS,
+        true,
+    )
+}
+
+/// R767000: crawler assembly line's Activate before #5966 (R5966000).
+pub(crate) fn crawler_assembly_line_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c136_crawler_assembly_line::script(),
+        UNIT_ROW,
+        false,
+    )
+}
+
+/// R767000: icarus's Activate before #5966 (R5966000).
+pub(crate) fn icarus_before_5966() -> CardScripts {
+    activates_before_5966(
+        crate::scripts::stinkyscape_plus::c160_icarus::script(),
+        UNIT_ROW,
+        false,
+    )
 }
 
 /// A `KEPT_SCRIPTS` row: `ID`, key (a version or a `FRAGMENT_KEY`, R4779000), and the `fn` building

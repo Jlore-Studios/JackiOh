@@ -28,7 +28,8 @@ fn assemble(radiant: bool) -> Script {
         )],
         modes: Vec::new(),
         can_activate: Some(condition_hook(|c| {
-            first_entry_zone(c.state, c.controller, Row::Units).is_some()
+            // R430, R5966000: the piece's whole fit, read for the whole pool before any draw.
+            pool_summon_lands(c.state, c.controller)
                 && !active_units_of(c.state, opponent_of(c.controller)).is_empty()
         })),
         has: None,
@@ -298,5 +299,40 @@ mod tests {
                 assert!(s.card(piece.as_str()).radiant, "{seed}");
             }
         }
+    }
+
+    #[test]
+    fn r5966000_under_the_lasting_giga_with_no_fit_it_is_not_offered_and_with_one_its_unit_lands_giga() {
+        for radiant in [false, true] {
+            let seed = format!("spp-002-r5966000-no-fit-{radiant}");
+            let mut s = board(&seed, json!([assembler(radiant), BODY, BODY, BODY]), json!([TOUGH]));
+            crate::hold_lasting_giga(&mut s, P1);
+            let target = s.unit_at(P2, 1);
+            assert!(s.activations_of(ID).is_empty(), "{seed}");
+            s.expect_refused(|s| s.activate(ID, pick::targets(pick::instance(&target))));
+            assert_eq!(s.count("summoned"), 0, "{seed}");
+
+            let seed = format!("spp-002-r5966000-fit-{radiant}");
+            let mut s = board(&seed, json!([assembler(radiant), BODY, BODY]), json!([TOUGH]));
+            crate::hold_lasting_giga(&mut s, P1);
+            let target = s.unit_at(P2, 1);
+            assert!(!s.activations_of(ID).is_empty(), "{seed}");
+            s.activate(ID, pick::targets(pick::instance(&target)));
+            let (piece, lane, _) = the_piece(&s, &seed);
+            assert_eq!(lane, 4, "{seed}");
+            assert_eq!(s.card(piece.as_str()).giga, Some(true), "{seed}");
+        }
+    }
+
+    #[test]
+    fn r5966000_r767000_the_script_kept_before_5966_offers_it_with_one_open_zone() {
+        crate::under_kept(ID, crate::history::starpiece_assembler_mk4_before_5966(), || {
+            for radiant in [false, true] {
+                let seed = format!("spp-002-r5966000-kept-{radiant}");
+                let mut s = board(&seed, json!([assembler(radiant), BODY, BODY, BODY]), json!([TOUGH]));
+                crate::hold_lasting_giga(&mut s, P1);
+                assert!(!s.activations_of(ID).is_empty(), "{seed}");
+            }
+        });
     }
 }

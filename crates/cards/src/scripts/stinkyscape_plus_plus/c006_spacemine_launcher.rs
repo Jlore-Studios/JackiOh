@@ -27,8 +27,9 @@ fn launch(radiant: bool, uses: i32) -> Script {
             json!({ "side": "enemy", "of": ["unit"] }),
         )],
         modes: Vec::new(),
-        can_activate: Some(condition_hook(|c| {
-            first_entry_zone(c.state, c.controller, Row::Units).is_some()
+        can_activate: Some(condition_hook(move |c| {
+            // R430, R5966000: the Spacemine's whole fit (a GIGA's four zones) and an enemy Unit to name.
+            summon_lands_for(c.state, c.controller, SPACEMINE, radiant)
                 && !active_units_of(c.state, opponent_of(c.controller)).is_empty()
         })),
         has: None,
@@ -258,5 +259,38 @@ mod tests {
         s.activate(ID, pick::targets(pick::instance(&target)));
         let (mine, _) = the_spacemine(&s);
         assert_eq!(attacks(&s), vec![(mine, target.id.clone(), true)]);
+    }
+
+    #[test]
+    fn r5966000_under_the_lasting_giga_with_no_fit_it_is_not_offered_and_with_one_its_unit_lands_giga() {
+        for radiant in [false, true] {
+            let mut s = board("spp-006-r5966000-no-fit", json!([launcher(radiant), BODY, BODY, BODY]), json!([TOUGH]));
+            crate::hold_lasting_giga(&mut s, P1);
+            let target = s.unit_at(P2, 1);
+            assert!(s.activations_of(ID).is_empty(), "radiant {radiant}");
+            s.expect_refused(|s| s.activate(ID, pick::targets(pick::instance(&target))));
+            assert_eq!(s.count("summoned"), 0, "radiant {radiant}");
+
+            let mut s = board("spp-006-r5966000-fit", json!([launcher(radiant), BODY, BODY]), json!([TOUGH]));
+            crate::hold_lasting_giga(&mut s, P1);
+            let target = s.unit_at(P2, 1);
+            assert!(!s.activations_of(ID).is_empty(), "radiant {radiant}");
+            s.activate(ID, pick::targets(pick::instance(&target)));
+            let (mine, lane) = the_spacemine(&s);
+            assert_eq!(lane, 4, "radiant {radiant}");
+            assert_eq!(s.unit_at(P1, 4).id, mine, "radiant {radiant}");
+            assert_eq!(s.card(mine.as_str()).giga, Some(true), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r5966000_r767000_the_script_kept_before_5966_offers_it_with_one_open_zone() {
+        crate::under_kept(ID, crate::history::spacemine_launcher_before_5966(), || {
+            for radiant in [false, true] {
+                let mut s = board("spp-006-r5966000-kept", json!([launcher(radiant), BODY, BODY, BODY]), json!([TOUGH]));
+                crate::hold_lasting_giga(&mut s, P1);
+                assert!(!s.activations_of(ID).is_empty(), "radiant {radiant}");
+            }
+        });
     }
 }

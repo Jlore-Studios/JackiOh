@@ -7,7 +7,8 @@
 //! Evasive, a carrier's Unit) binds nobody (B5 E35, R3551003). Then §7's Rush Token is summoned into the
 //! leftmost open unit zone, else the leftmost empty Locked one (R64, R688), and forced to attack that Unit
 //! (R53), which strikes back, as Core #60's tokens do; one the token may not attack (§4.2 step 2) takes
-//! none. The Activate is offered while such a zone exists, a Locked one included (R1862003).
+//! none. The Activate is offered while such a zone exists, a Locked one included (R1862003), and under
+//! FvH #100's lasting GIGA only while the token's four zones fit (R5966000; `script_kept_5966` before it).
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
@@ -90,6 +91,14 @@ fn launcher(radiant: bool, has_room: fn(&GameState, PlayerId) -> bool) -> Script
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: launcher(false, |state, player| summon_lands_for(state, player, RUSH_TOKEN, false)),
+        radiant: launcher(true, |state, player| summon_lands_for(state, player, RUSH_TOKEN, true)),
+    }
+}
+
+/// R767000: before #5966, one entry zone was room even for a GIGA token (R5966000); `KEPT_SCRIPTS`.
+pub fn script_kept_5966() -> CardScripts {
     CardScripts {
         base: launcher(false, has_entry_zone),
         radiant: launcher(true, has_entry_zone),
@@ -322,5 +331,49 @@ mod tests {
             let view = s.stats(ID);
             assert_eq!((view.attack, view.health), (0, 4));
         }
+    }
+
+    /// Strikes back for 0, so the token outlives its attack.
+    const R5966000_TOUGH: &str = "stand-in (1) 0/30";
+
+    /// The launcher and `bodies` more Units in lanes 1 to `bodies + 1`, the lasting GIGA held (R5700060).
+    fn crowded(radiant: bool, bodies: usize) -> Scenario {
+        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
+        field.extend((0..bodies).map(|_| json!(VANILLA)));
+        let mut s = weapon_board("s140-r5966000", json!({ "field": field }), json!({ "field": [R5966000_TOUGH] }));
+        crate::hold_lasting_giga(&mut s, P1);
+        s
+    }
+
+    #[test]
+    fn r5966000_under_the_lasting_giga_with_no_fit_it_is_not_offered_and_with_one_its_unit_lands_giga() {
+        for radiant in [false, true] {
+            let mut s = crowded(radiant, 3);
+            let target = s.unit_at(P2, 1).id;
+            assert_eq!(activations(&s), 0, "radiant {radiant}");
+            s.expect_refused(|s| s.activate(ID, at(&target)));
+            assert_eq!(s.count("summoned"), 0, "radiant {radiant}");
+
+            let mut s = crowded(radiant, 2);
+            let target = s.unit_at(P2, 1).id;
+            assert_eq!(activations(&s), 1, "radiant {radiant}");
+            s.activate(ID, at(&target));
+            let tokens = summoned(s.last_events());
+            let [(token, lane)] = tokens.as_slice() else {
+                panic!("radiant {radiant}: one Rush Token: {tokens:?}");
+            };
+            assert_eq!(*lane, 4, "radiant {radiant}");
+            assert_eq!(s.card(token.as_str()).giga, Some(true), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r5966000_r767000_the_script_kept_before_5966_offers_it_with_one_open_zone() {
+        crate::under_kept(ID, script_kept_5966(), || {
+            for radiant in [false, true] {
+                let s = crowded(radiant, 3);
+                assert_eq!(activations(&s), 1, "radiant {radiant}");
+            }
+        });
     }
 }

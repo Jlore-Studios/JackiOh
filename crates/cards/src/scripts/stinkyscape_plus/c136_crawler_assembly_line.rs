@@ -14,9 +14,9 @@ const USES: i32 = 1;
 
 const CRAWLER: &str = "stinkyscapeplus-120";
 
-/// R430: "Summon a Crawler" needs a unit zone for it.
-fn has_entry_zone(state: &GameState, player: PlayerId) -> bool {
-    first_entry_zone(state, player, Row::Units).is_some()
+/// R430, R5966000: "Summon a Crawler" needs its whole fit: a unit zone, or a GIGA's four zones.
+fn has_room(state: &GameState, player: PlayerId, radiant: bool) -> bool {
+    summon_lands_for(state, player, CRAWLER, radiant)
 }
 
 fn assembly_line(radiant: bool) -> Script {
@@ -28,7 +28,7 @@ fn assembly_line(radiant: bool) -> Script {
         cost: None,
         targets: Vec::new(),
         modes: Vec::new(),
-        can_activate: Some(condition_hook(|c| has_entry_zone(c.state, c.controller))),
+        can_activate: Some(condition_hook(move |c| has_room(c.state, c.controller, radiant))),
         has: None,
         run: hook(move |_ctx| vec![summon(json_as(json!({ "defId": CRAWLER, "radiant": radiant })))]),
     };
@@ -147,5 +147,40 @@ mod tests {
             let s = assembling(true, json!(vec![STAND_IN; UNIT_ZONES as usize]));
             assert_eq!(activations(&s), 0);
         }
+    }
+
+    /// p1's unit row filled at `lanes`, the lasting GIGA held (R5700060).
+    fn under_giga(radiant: bool, lanes: &[i32]) -> Scenario {
+        let field: Vec<Value> = lanes.iter().map(|lane| json!({ "def": STAND_IN, "lane": lane })).collect();
+        let mut s = assembling(radiant, json!(field));
+        crate::hold_lasting_giga(&mut s, P1);
+        s
+    }
+
+    #[test]
+    fn r5966000_under_the_lasting_giga_with_no_fit_it_is_not_offered_and_with_one_its_unit_lands_giga() {
+        for radiant in [false, true] {
+            let mut s = under_giga(radiant, &[1, 2, 3, 4]);
+            assert_eq!(activations(&s), 0, "radiant {radiant}");
+            s.expect_refused(|s| s.activate(ID, json!({ "ability": "assemble" })));
+            assert!(crawlers(&s).is_empty(), "radiant {radiant}");
+
+            let mut s = under_giga(radiant, &[1, 2, 3]);
+            assert_eq!(activations(&s), 1, "radiant {radiant}");
+            s.activate(ID, json!({ "ability": "assemble" }));
+            let crawler = s.unit_at(P1, 4);
+            assert_eq!(crawler.def_id, CRAWLER, "radiant {radiant}");
+            assert_eq!(crawler.giga, Some(true), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r5966000_r767000_the_script_kept_before_5966_offers_it_with_one_open_zone() {
+        crate::under_kept(ID, crate::history::crawler_assembly_line_before_5966(), || {
+            for radiant in [false, true] {
+                let s = under_giga(radiant, &[1, 2, 3, 4]);
+                assert_eq!(activations(&s), 1, "radiant {radiant}");
+            }
+        });
     }
 }

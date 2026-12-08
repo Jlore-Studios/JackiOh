@@ -160,13 +160,18 @@ pub fn card_keywords(state: &GameState, instance: &CardInstance) -> Vec<Keyword>
     as_set(&with_brittle_count(&all, instance))
 }
 
+/// R5700060: whether player holds FvH #100's lasting GIGA.
+pub(crate) fn holds_lasting_giga(state: &GameState, player: PlayerId) -> bool {
+    state.players[player]
+        .mods
+        .iter()
+        .any(|modifier| modifier.kind == ModifierKind::GigaUnitsAndFieldSpells)
+}
+
 /// R5700060: GIGA, where its controller's `GigaUnitsAndFieldSpells` reaches a Unit or Field Spell card: on
 /// the field, in hand, deck or graveyard, or resolving.
 fn lasting_giga(state: &GameState, instance: &CardInstance) -> Option<Keyword> {
-    let held = state.players[instance.controller]
-        .mods
-        .iter()
-        .any(|modifier| modifier.kind == ModifierKind::GigaUnitsAndFieldSpells);
+    let held = holds_lasting_giga(state, instance.controller);
     let reached = matches!(
         instance.zone,
         Zone::Field { .. }

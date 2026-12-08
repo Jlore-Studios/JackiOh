@@ -1,7 +1,7 @@
 //! #60 Bear Honeypot (SPEC §8.3; §8 Conventions, R277).
 //! Trap window (§4.2 step 4) after play resolves (§10.5; R68, R89); empty zone check (R64, §3.2): an empty
-//! Locked zone is one, since the tokens enter it (R688, R5380002). Tokens attack the played Unit if still on
-//! the field (R174, R350).
+//! Locked zone is one, since the tokens enter it (R688, R5380002); under FvH #100's lasting GIGA a token's
+//! whole fit, its four zones (R5966000). Tokens attack the played Unit if still on the field (R174, R350).
 
 use jackioh_engine::effects::{fill_board, forced_attacks, summon};
 use jackioh_engine::prelude::*;
@@ -20,8 +20,8 @@ struct ResolvedPlay {
     permanent: bool,
 }
 
-/// Where a token would go: `first_entry_zone` (R5380002), or the kept script's `first_free_zone`.
-type Room = fn(&GameState, PlayerId, Row) -> Option<ZoneSlot>;
+/// Whether a token has room: its whole fit (R5966000), or the kept scripts' zone (R5380002, `first_free_zone`).
+type Room = fn(&GameState, PlayerId) -> bool;
 
 /// Returns the play when the trap answers this event and `None` when it must stay armed.
 fn match_(ctx: &EffectContext, event: &GameEvent, any_cost: bool, room: Room) -> Option<ResolvedPlay> {
@@ -42,8 +42,11 @@ fn match_(ctx: &EffectContext, event: &GameEvent, any_cost: bool, room: Room) ->
     if !any_cost && *cost_paid > param(ctx, "costLimit") {
         return None;
     }
-    // R430, R5380002: "if you have an empty unit zone" — an empty, unreserved one, Locked or not (R688).
-    room(ctx.state, ctx.controller, Row::Units)?;
+    // R430, R5380002: "if you have an empty unit zone" — an empty, unreserved one, Locked or not (R688);
+    // R5966000: a GIGA token's four zones.
+    if !room(ctx.state, ctx.controller) {
+        return None;
+    }
     Some(ResolvedPlay {
         instance_id: instance_id.clone(),
         played_as: played_type_of(&*ctx.state, event)?,
@@ -87,10 +90,10 @@ fn honeypot(any_cost: bool, fill: bool, room: Room) -> TriggerDef {
     .with_when(move |ctx, event| match_(ctx, event, any_cost, room).is_some())
 }
 
-/// R662, R430: armed while its controller has an empty unit zone for the tokens.
+/// R662, R430, R5966000: armed while its controller has room for the tokens.
 fn condition_met(room: Room) -> ConditionHook {
     condition_hook(move |ctx| {
-        ctx.zone == ConditionZone::Field && room(ctx.state, ctx.controller, Row::Units).is_some()
+        ctx.zone == ConditionZone::Field && room(ctx.state, ctx.controller)
     })
 }
 
@@ -109,14 +112,20 @@ fn scripts(room: Room) -> CardScripts {
     }
 }
 
+/// Both faces summon base tokens, so the room is a base token's.
 pub fn script() -> CardScripts {
-    scripts(first_entry_zone)
+    scripts(|state, player| summon_lands_for(state, player, RUSH_TOKEN, false))
 }
 
 /// R767000: the scripts before issue #5380, waiting while only a Locked unit zone stood empty;
 /// `KEPT_SCRIPTS` folds those replays under them.
 pub fn script_kept_5380() -> CardScripts {
-    scripts(first_free_zone)
+    scripts(|state, player| first_free_zone(state, player, Row::Units).is_some())
+}
+
+/// R767000: the scripts before issue #5966, one entry zone room even for a GIGA token (R5966000).
+pub fn script_kept_5966() -> CardScripts {
+    scripts(|state, player| first_entry_zone(state, player, Row::Units).is_some())
 }
 
 // #60 Bear Honeypot (SPEC §8.3, §10.3, §5.1; R11, R17, R53, R56, R64, R70, R427, R430, R662, R1136000, #41).
@@ -340,6 +349,54 @@ mod tests {
             assert_eq!(units_of(&g, P1).iter().filter(|def_id| *def_id == "core-t-rush").count(), 1);
             g.expect_in_zone("core-060", "graveyard");
             assert_ne!(def_at(&g, P2, 1).as_deref(), Some("core-015"));
+        }
+
+        /// p2's turn with p1's Units in every lane but `except` and the trap set at backrow 3, then FvH #100's
+        /// lasting GIGA on p1 (R5700060), so the Units standing keep one zone.
+        fn giga_board(radiant: bool, except: &[i32]) -> Scenario {
+            let mut g = scenario(json!({
+                "active": "p2",
+                "p1": { "backrow": [armed(radiant)], "field": row(except) },
+                "p2": merged(spare(), json!({ "hand": ["core-005", "core-011"] })),
+            }));
+            crate::hold_lasting_giga(&mut g, P1);
+            g
+        }
+
+        #[test]
+        fn r5966000_under_the_lasting_giga_with_no_fit_it_stays_set_and_with_one_it_fires_one_giga_token() {
+            for radiant in [false, true] {
+                let mut g = giga_board(radiant, &[5]);
+                g.play("core-005", json!({}));
+                assert_eq!(count_of(&g, "trapFired"), 0, "radiant {radiant}");
+                g.expect_in_zone("core-060", "field");
+                assert_eq!(face_up_at(&g, P1, 3), Some(false), "radiant {radiant}");
+                assert!(!units_of(&g, P1).iter().any(|def_id| def_id == "core-t-rush"), "radiant {radiant}");
+            }
+
+            let mut g = giga_board(false, &[4, 5]);
+            g.play("core-005", json!({}));
+            assert_eq!(count_of(&g, "trapFired"), 1);
+            let token = g.unit(P1, 4).expect("a token at lane 4");
+            assert_eq!(token.def_id, "core-t-rush");
+            assert_eq!(token.giga, Some(true));
+            let tokens = g
+                .events()
+                .iter()
+                .filter(|event| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == "core-t-rush"))
+                .count();
+            assert_eq!(tokens, 1, "one token fits; the other finds no room");
+            g.expect_in_zone("core-060", "graveyard");
+        }
+
+        #[test]
+        fn r5966000_r767000_the_script_kept_before_5966_fires_with_one_open_zone() {
+            let kept = crate::scripts::core::c060_bear_honeypot::script_kept_5966();
+            crate::under_kept("core-060", kept, || {
+                let mut g = giga_board(false, &[5]);
+                g.play("core-005", json!({}));
+                assert_eq!(count_of(&g, "trapFired"), 1);
+            });
         }
 
         #[test]
@@ -695,6 +752,21 @@ mod tests {
             s.play(VANILLA, json!({}));
             assert!(!s.events().iter().any(|event| event.event_type() == GameEventType::TrapFired));
             assert_eq!(s.backrow(P1, 1).map(|card| card.def_id).as_deref(), Some("core-060"));
+        }
+
+        #[test]
+        fn r5966000_under_the_lasting_giga_with_no_fit_it_does_not_glow() {
+            for radiant in [false, true] {
+                let mut s = scenario(json!({
+                    "seed": format!("r5966000-060-{}", face(radiant)),
+                    "active": "p2",
+                    "p1": { "backrow": [{ "def": "core-060", "radiant": radiant }], "field": [VANILLA, VANILLA, VANILLA, VANILLA] },
+                    "p2": { "hand": [VANILLA, "core-010"] },
+                }));
+                assert!(backrow_glows(&s, 1, P1), "radiant {radiant}: one open zone is room without it");
+                crate::hold_lasting_giga(&mut s, P1);
+                assert!(!backrow_glows(&s, 1, P1), "radiant {radiant}");
+            }
         }
 
         #[test]

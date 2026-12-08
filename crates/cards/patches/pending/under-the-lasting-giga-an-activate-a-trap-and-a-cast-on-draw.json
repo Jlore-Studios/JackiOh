@@ -1,0 +1,17 @@
+{
+  "title": "Patch: under the lasting GIGA, an Activate, a Trap and a cast on draw need room for a GIGA Unit's four zones",
+  "sources": "issue #5966",
+  "notes": "R5966000: under FvH #100's lasting GIGA, a summoning Activate, Bear Honeypot, Wardrum's glow and a Unit cast on draw need the Unit's whole fit, a GIGA's four zones, not one open zone; without the lasting GIGA nothing changes. The 13 scripts kept under this fragment's key claim the change (R4844000).",
+  "player": {
+    "title": "Room for GIGA summons",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Under Call to Chaos's lasting GIGA, Activates that summon a Unit, Bear Honeypot and Wardrum's glow wait until there is room for all four zones, so nothing is spent for nothing.",
+      "A Unit cast on draw with no room for its four zones goes to your hand instead."
+    ]
+  },
+  "cards": []
+}

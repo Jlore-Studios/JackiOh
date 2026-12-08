@@ -801,6 +801,19 @@ pub(crate) fn weapon_board(
     s
 }
 
+/// R5700060: puts FvH #100's lasting GIGA on `player`, as Call to Chaos's entry 7 does; what already stands
+/// keeps its size, so push it once the board is laid (R5966000's tests).
+#[cfg(test)]
+pub(crate) fn hold_lasting_giga(s: &mut jackioh_engine::testkit::Scenario, player: jackioh_engine::PlayerId) {
+    s.state_mut().players[player]
+        .mods
+        .push(jackioh_engine::state::PlayerModifier {
+            id: "lasting-giga".to_string(),
+            expiry: jackioh_engine::state::ModifierExpiry::Never,
+            kind: jackioh_engine::state::ModifierKind::GigaUnitsAndFieldSpells,
+        });
+}
+
 /// #3951: C+ #33 Ivory Tower is Indestructible and Tradable since v0.6.4c; this runs `run` on its
 /// older definition for tests of what follows its destruction (R418, R653, R1194000).
 #[cfg(test)]

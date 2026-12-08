@@ -32,8 +32,9 @@ fn summon_radi(radiant: bool) -> ActivationDecl {
         cost: None,
         targets: Vec::new(),
         modes: Vec::new(),
-        can_activate: Some(condition_hook(|c| {
-            first_entry_zone(c.state, c.controller, Row::Units).is_some()
+        can_activate: Some(condition_hook(move |c| {
+            // R430, R5966000: the Radi's whole fit (a GIGA's four zones).
+            summon_lands_for(c.state, c.controller, RADI, radiant)
         })),
         has: None,
         run: hook(move |_ctx| {
@@ -257,5 +258,38 @@ mod tests {
         let body = "stand-in (1) 1/1";
         let full = side(json!({ "field": [ID, body, body, body, body] }));
         assert!(full.activations_of(ID).is_empty());
+    }
+
+    #[test]
+    fn r5966000_under_the_lasting_giga_with_no_fit_it_is_not_offered_and_with_one_its_unit_lands_giga() {
+        let body = "stand-in (1) 1/1";
+        for radiant in [false, true] {
+            let hangar = json!({ "def": ID, "radiant": radiant });
+            let mut s = side(json!({ "field": [hangar, body, body, body] }));
+            crate::hold_lasting_giga(&mut s, P1);
+            assert!(s.activations_of(ID).is_empty(), "radiant {radiant}");
+            s.expect_refused(|s| s.activate(ID, json!({})));
+            assert_eq!(radis_summoned(&s), 0, "radiant {radiant}");
+
+            let mut s = side(json!({ "field": [hangar, body, body] }));
+            crate::hold_lasting_giga(&mut s, P1);
+            assert!(!s.activations_of(ID).is_empty(), "radiant {radiant}");
+            s.activate(ID, json!({}));
+            let radi = s.unit_at(P1, 4);
+            assert_eq!(radi.def_id, RADI, "radiant {radiant}");
+            assert_eq!(radi.giga, Some(true), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r5966000_r767000_the_script_kept_before_5966_offers_it_with_one_open_zone() {
+        crate::under_kept(ID, crate::history::above_sky_hangar_before_5966(), || {
+            let body = "stand-in (1) 1/1";
+            for radiant in [false, true] {
+                let mut s = side(json!({ "field": [{ "def": ID, "radiant": radiant }, body, body, body] }));
+                crate::hold_lasting_giga(&mut s, P1);
+                assert!(!s.activations_of(ID).is_empty(), "radiant {radiant}");
+            }
+        });
     }
 }

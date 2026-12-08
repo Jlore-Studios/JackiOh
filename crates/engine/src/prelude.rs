@@ -26,7 +26,9 @@ pub use crate::float::*;
 pub use crate::geometry::{
     casts_on_both_halves, chain_members, half_of_card, half_of_lane, in_hole, is_void, lane_in_half, reaches,
 };
-pub use crate::giga::{enters_giga, is_giga, lanes_of, occupant_at};
+pub use crate::giga::{
+    card_summon_lands, enters_giga, is_giga, lanes_of, occupant_at, pool_summon_lands, summon_lands_for,
+};
 pub use crate::grants::*;
 pub use crate::graveyard_play::*;
 pub use crate::kill_credit::*;

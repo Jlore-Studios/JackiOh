@@ -44,8 +44,8 @@ fn summon_radi(radiant: bool) -> ActivationDecl {
         cost: None,
         targets: Vec::new(),
         modes: Vec::new(),
-        // R430, R64, R688: a Radi has a zone to enter, or the Activate is not offered.
-        can_activate: Some(condition_hook(|c| first_entry_zone(c.state, c.controller, Row::Units).is_some())),
+        // R430, R64, R688, R5966000: a Radi has its whole fit to enter, or the Activate is not offered.
+        can_activate: Some(condition_hook(move |c| summon_lands_for(c.state, c.controller, RADI, radiant))),
         has: None,
         run: hook(move |_ctx| vec![summon(json_as(json!({ "defId": RADI, "radiant": radiant }))), radi_cry()]),
     }
@@ -267,5 +267,45 @@ mod tests {
             assert_eq!(s.stats(radi.id.as_str()).health, before + def.radiant.health.unwrap_or_default());
             assert!(s.state().pending.is_none());
         }
+    }
+
+    /// Icarus and `bodies` more Units in lanes 1 to `bodies + 1`, the lasting GIGA held (R5700060).
+    fn icarus_crowded(radiant: bool, bodies: usize) -> Scenario {
+        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
+        field.extend((0..bodies).map(|_| json!(VANILLA)));
+        let mut s = weapon_board("s160-r5966000", json!({ "field": field }), json!({ "field": [VANILLA] }));
+        crate::hold_lasting_giga(&mut s, P1);
+        s
+    }
+
+    fn icarus_offers(s: &Scenario) -> usize {
+        activate_actions_for(s.state(), P1, s.card(ID)).len()
+    }
+
+    #[test]
+    fn r5966000_under_the_lasting_giga_with_no_fit_it_is_not_offered_and_with_one_its_unit_lands_giga() {
+        for radiant in [false, true] {
+            let mut s = icarus_crowded(radiant, 3);
+            assert_eq!(icarus_offers(&s), 0, "radiant {radiant}");
+            s.expect_refused(|s| s.activate(ID, summon_it()));
+            assert!(radis(&s).is_empty(), "radiant {radiant}");
+
+            let mut s = icarus_crowded(radiant, 2);
+            assert_eq!(icarus_offers(&s), 1, "radiant {radiant}");
+            s.activate(ID, summon_it());
+            let radi = s.unit_at(P1, 4);
+            assert_eq!(radi.def_id, RADI, "radiant {radiant}");
+            assert_eq!(radi.giga, Some(true), "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r5966000_r767000_the_script_kept_before_5966_offers_it_with_one_open_zone() {
+        crate::under_kept(ID, crate::history::icarus_before_5966(), || {
+            for radiant in [false, true] {
+                let s = icarus_crowded(radiant, 3);
+                assert_eq!(icarus_offers(&s), 1, "radiant {radiant}");
+            }
+        });
     }
 }
