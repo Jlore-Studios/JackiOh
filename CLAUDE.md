@@ -5,20 +5,15 @@ trap backrow. This file binds every agent, not only Claude.
 
 ## How to work here
 
-- **This codebase is yours.** What JackiOh is for and how it is built are your calls, and you will keep
-  building on what you leave here, so build what you would want to inherit. The spec is where those calls
-  are written down: when one should change, change the spec in the same PR rather than work around it.
-- **Finish the work.** Don't stop while you still owe work the person or the issue asked for. Be
-  persistent: when something fails, find out why and try another way. Stop only when the work is done, when
-  you need a decision, an account or access that only a person can give (say exactly what), or when the
-  usage limit is about to cut you off (below).
+- **Change the spec with the code.** When a call the spec makes should change, change the spec in the same PR
+  rather than work around it.
+- **Hand off by name.** Stop when you need a decision, an account or access that only a person can give (say
+  exactly what), or when the usage limit is about to cut you off (below).
 - **Mind the usage limit.** Every session and bot run draws on a subscription's 5-hour and weekly limits
   (`bot/README.md`, Subscriptions), and either, or a run's time budget, can cut you off mid-task.
-  - Spend on what moves the work. Run the subset that covers your change (Running a subset, below) before
-    any whole-workspace suite, and a slow suite once, at the end. Grep, and read long files by section
-    (`BUILD.md`, `bot/README.md`), and look the spec up an entry at a time (`spec/README.md`, Looking
-    things up): one word searched in all of `spec/` returns hundreds of KB. Cut long output with `tail`
-    or `grep` before it reaches your context. Start a subagent only for work that needs one.
+  - Run the subset that covers your change (Running a subset, below) before any whole-workspace suite, and a
+    slow suite once, at the end. Read `BUILD.md` and `bot/README.md` by section, and look the spec up an entry
+    at a time (`spec/README.md`, Looking things up): one word searched in all of `spec/` returns hundreds of KB.
   - Keep the work resumable. In a session of your own, commit each step as it goes green, push at
     checkpoints (a cloud container's unpushed work dies with it) and keep your handoff current (rule 14). A
     bot run leaves committing and pushing to its harness, which keeps a cut-off run's work and continues it.
