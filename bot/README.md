@@ -2109,10 +2109,18 @@ pruned after a week ([`go/internal/controller/`](go/internal/controller/)).
    delivery or housekeeping ends it, which gives the area, the room and the asks back. A survey runs
    on a subscription with a lane spare (`plan.SurveyProvider`, #4026): inside its `start_headroom`,
    and among them the load balancer's order (the most room under its caps, then the fewest runs).
-   A survey goes first to a subscription `suggestions.survey_on` names (#5841): Muse (`muse-1` to
-   `muse-4`), on its medium seat and with no excess-compute rule, and each suggestion it opens is
-   that subscription's (`plan.Own`: it builds it first, and one it cannot take goes to whoever can).
-   Anywhere else it runs on excess compute alone (#5337, `plan.SurveyExcess`, `providers.Excess`): on a
+   While `suggestions.survey_on` names a subscription that is switched on, a survey runs on those it
+   names alone (#5841, #6051, `plan.SurveyLane`): Muse (`muse-1` to `muse-4`), on its medium seat and
+   with no excess-compute rule, and each suggestion it opens is that subscription's (`plan.Own`: it
+   builds it first, and one it cannot take goes to whoever can). There is no fallback: with every
+   Muse lane busy, near a cap or outside its hours, the survey waits for one, and a Claude account's
+   idle lane runs none (until #6051 it fell to any spare strong seat with excess compute, and on
+   2026-12-07 35 of 41 surveys ran on a Claude account). Only with every subscription it names
+   switched off (`enabled: false`) does `survey_on` read as empty. Whatever `survey_on` says, no
+   survey starts on a subscription while the queue holds an item it could take (`plan.QueuedFor`: one
+   of a role it plays, on a seat that meets the item's tier, whatever its headroom; an item held for
+   its owner, `bot:waiting`, counts for that owner alone), so a survey uses only compute nothing else
+   would. With `survey_on` empty, a survey runs on excess compute alone (#5337, `plan.SurveyExcess`, `providers.Excess`): on a
    strong seat (Opus, which its judge reviews on too; no other medium one surveys), in a 5-hour
    window that holds the survey (47%) and, after it, `suggestions.work_reserve` (half, #5841; all
    of it before) of the dearest run queued work could still need there before the reset (a hard
@@ -2544,6 +2552,7 @@ of its own, so the ticks file keeps one row shape):
 | `session` | added: `resumed` (its Claude call went on in the item's kept session), `fresh`, `none` | word | the result's `session` |
 | `handed_off` | added: why its item came to it from another subscription: `cap` (the owner's usage held it, a hold that ran out), `time budget`, `person` (`/harness handoff`), `other` (its hours, its lanes, …), empty when it did not change hands | word | the claim's `owner_why` |
 | `model_calls` | added | count | the result |
+| `approved` | added (#6051): of a `suggest` run, how many of its suggestions its judge would approve (those it opened and those it judged again); empty on every other run | count | the result's `suggestions` and `rejudged` (`usage.JudgeApproved`) |
 
 ## The usage issue
 
@@ -2585,7 +2594,7 @@ then agy, gpt and Muse.
 | 7. Idle with room | per account per day, minutes neither capped nor outside its hours with no run held, stacked by why (`IdleReasons`): nothing queued it may take (`idle`), no lane or runner slot free (`no-runner`), backing off, suspended | `ticks` (`state`, `runs_held`, `suspended`) |
 | 8. Lanes and runners | per hour of the last 7 days, each account's lanes held and allowed, and the GitHub runner slots, the AWS slots and the planning lanes used against their limits | `ticks` (`lanes_held`, `lanes_allowed`), `pools` |
 | 9. The queue | per hour of the last 7 days, the items queued to plan, build, revise and review by difficulty, and the items held for their owner; the holds' count and median length; the median wait to start by kind | `pools` (`queued_<kind>_<difficulty>`, `held_for_owner`), `ticks` (`held_for_it`), `runs` (`queue_wait_min`) |
-| 10. Cost | per account per day, model minutes, tokens (in, out and cached) and reported USD, the last 14 days' totals, and per item approved (an `approved` run turns auto-merge on; the files do not see the merge) by the account that built it, its runs' median minutes and USD | `runs` |
+| 10. Cost | per account per day, model minutes, tokens (in, out and cached) and reported USD, the last 14 days' totals, a line a day of surveys (how many, on which subscriptions, their model minutes and reported USD, and the suggestions their judge approved, #6051), and per item approved (an `approved` run turns auto-merge on; the files do not see the merge) by the account that built it, its runs' median minutes and USD | `runs` |
 | 11. Overshoot | per account, the runs stopped at their 5-hour or weekly cap, the highest and the 90th-percentile points past the cap in force on each one's last reading (`OvershootShare`): what tunes `LastHourSlack`, `HardCapMargin` and `start_headroom` | `runs` (`stop_reason`), `readings` by `run_id` |
 | 12. The shared account | per day, the points the shared account's readings rose while no run of the bot's went: its owner's or bright-bots-harness's use (`SharedAccounts`: claude-1) | `readings` against `runs` |
 | 13. Weekly walls | for each medium subscription (Muse, agy and gpt by `tier`), each of its last 4 closed weeks and this one: its peak, the day and time it reached its weekly cap, and the days it was refused | `weeks` (`first_capped_at`, `days_refused`), `readings` for this week |

@@ -246,6 +246,9 @@ func RunOf(f RunFacts) *Run {
 	}
 	row.PreviousSubscription = py.OrStr(facts.Get("previous_provider"), "")
 	row.HandedOff = HandoffReason(py.OrStr(facts.Get("handed_off"), ""))
+	if row.Kind == "suggest" {
+		row.Approved = N(float64(JudgeApproved(result)))
+	}
 	row.Session = "none"
 	if session := result.Obj("session"); session != nil {
 		row.Session = "fresh"
@@ -254,6 +257,21 @@ func RunOf(f RunFacts) *Run {
 		}
 	}
 	return row
+}
+
+// JudgeApproved is how many suggestions a survey's judge would approve (#6051): of those it opened
+// (`suggestions`) and of those an earlier judge left unanswered (`rejudged`), each one whose `judge` says
+// `approve`, as `deliver.Suggestions` reads it.
+func JudgeApproved(result *pyjson.Object) int {
+	approved := 0
+	for _, key := range []string{"suggestions", "rejudged"} {
+		for _, entry := range py.Each(result.Get(key)) {
+			if judge := pyjson.Obj(pyjson.Obj(entry).Get("judge")); judge != nil && judge.Truthy("approve") {
+				approved++
+			}
+		}
+	}
+	return approved
 }
 
 func ends(readings []*Reading, of func(*Reading) Num) (Num, Num) {

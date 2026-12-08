@@ -357,7 +357,7 @@ func TestFlow_SuggestionsWhenIdleUpToTheCap(t *testing.T) {
 	gh.Runs.Set(ctx.Cfg.RunID, pyjson.New("status", "completed"))
 	assertEqual(t, flowMake(ctx).Get("action"), "suggest")
 	gh.AddIssue(20+ctx.Cfg.SuggestionsMaxOpen-1, fakes.Issue{Labels: flowLabels(config.LabelSuggestion)}) // the last
-	assertTrue(t, plan.SuggestionPlan(ctx, &plan.Lanes{Limit: 3}, true, "") == nil, "suggestion_plan is None")
+	assertTrue(t, plan.SuggestionPlan(ctx, &plan.Lanes{Limit: 3}, true, "", nil) == nil, "suggestion_plan is None")
 }
 
 // An item's own run's approval ships it (#2748): claude-1 builds it, its own reviewer approves,

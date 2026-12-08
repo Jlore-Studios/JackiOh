@@ -155,10 +155,10 @@ func TestRunCosts_ASurveyRunsOnExcessComputeAlone(t *testing.T) {
 	assertTrue(t, plan.SpareTotal(spare) > 0, "lanes are spare")
 	assertIn(t, "a survey spends about 47%, and the work it may not crowd out about 11% more before the "+
 		"reset, 58% in all", plan.SurveyExcess(ctx, state, ctx.Cfg.Pool.Get("claude-3")))
-	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare) == nil, "no survey")
+	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, false, "", spare, nil) == nil, "no survey")
 	idleNow(ctx)
 	assertEqual(t, surveyClaim(ctx, "101").Get("action"), "none")
-	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, true, "", spare) != nil, "a forced survey")
+	assertTrue(t, plan.SurveyProvider(ctx, state, lanes, true, "", spare, nil) != nil, "a forced survey")
 
 	runCostReading(ctx, "claude-3", 0.50, 10*time.Minute, 0, 0)
 	assertEqual(t, plan.SurveyExcess(ctx, ctx.Store.Load(), ctx.Cfg.Pool.Get("claude-3")), "")
@@ -180,11 +180,12 @@ func TestRunCosts_ASurveyLeavesTheWeekOnPace(t *testing.T) {
 
 func TestRunCosts_TheExcessSectionSaysWhereASurveyMayRun(t *testing.T) {
 	ctx := spareNight(20, 6)
+	ctx.Cfg.SuggestionsSurveyOn = nil // the excess rule, which `survey_on` would pass over (#6051)
 	// At 45% with 90 minutes to go, the survey (47%) and half the dearest run (11%) fit no window; at 40%
 	// they fit claude-3's (`suggestions.work_reserve`, #5841).
 	claudeReadings(ctx, 0.45, 90*time.Minute)
 	section := strings.Join(excessSectionOf(ctx), "\n")
-	assertIn(t, "elsewhere on excess compute alone (`run_costs`)", section)
+	assertIn(t, "with none named, on excess compute alone (`run_costs`)", section)
 	assertIn(t, "None has it now (`claude-3`: 5-hour usage is 45% of its 100% cap", section)
 	runCostReading(ctx, "claude-3", 0.40, 90*time.Minute, 0, 0)
 	assertIn(t, "Now on `claude-3`.", strings.Join(excessSectionOf(ctx), "\n"))

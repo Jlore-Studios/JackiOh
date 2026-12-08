@@ -178,22 +178,26 @@ func TestSpare_TheStatusIssueOpensWithTheExcessCompute(t *testing.T) {
 		"`claude-3`, `claude-7`, `claude-1` (a strong model takes either), and **5 medium**, for "+
 		"`muse` (medium models only). Why: 📭 nothing is queued.", section)
 	// Every subscription with a lane free, spare or not, marked not working, and its diagnosis
-	// (#3675, #5731): the accounts past GitHub's room have none, and gpt and agy are off.
+	// (#3675, #5731): the accounts past GitHub's room have none, and gpt and agy are off. Muse, which
+	// `suggestions.survey_on` names, is the only one a survey may use (#6051).
 	assertIn(t, "| Subscription | Working? | Diagnosis | Runs on | Free | Spare | Queued, as it falls "+
 		"for it |\n"+
 		"|---|---|---|---|---|---|---|\n"+
 		"| `claude-3` | ❌ **NOT WORKING** | 📭 **No issue it can pick up**: queue 2 more, 🔴 hard or "+
-		"🟡 medium; 🔍 a survey may run here | GitHub's runners | 2 | 2 | 📭 nothing queued |\n"+
+		"🟡 medium; 🔍 **no survey here**: surveys run only on `muse` (`suggestions.survey_on`) | "+
+		"GitHub's runners | 2 | 2 | 📭 nothing queued |\n"+
 		"| `claude-7` | ❌ **NOT WORKING** | 📭 **No issue it can pick up**: queue 2 more, 🔴 hard or "+
-		"🟡 medium; 🔍 a survey may run here | GitHub's runners | 2 | 2 | 📭 nothing queued |\n"+
+		"🟡 medium; 🔍 **no survey here**: surveys run only on `muse` (`suggestions.survey_on`) | "+
+		"GitHub's runners | 2 | 2 | 📭 nothing queued |\n"+
 		"| `claude-1` | ❌ **NOT WORKING** | 📭 **No issue it can pick up**: queue 1 more, 🔴 hard or "+
-		"🟡 medium; 🚫 no runner room for its other 1; 🔍 a survey may run here | GitHub's runners | 2 | 1 "+
+		"🟡 medium; 🚫 no runner room for its other 1; 🔍 **no survey here**: surveys run only on `muse` (`suggestions.survey_on`) | "+
+		"GitHub's runners | 2 | 1 "+
 		"| 📭 nothing queued |\n"+
 		"| `claude-4` | ❌ **NOT WORKING** | 🚫 **no runner room**: GitHub's runners have no room for it | "+
 		"GitHub's runners | 2 | 0 | — |\n", section)
 	// Whether a survey can put them to work, on the verdict line and on each spare row (#5841).
-	assertIn(t, "Why: 📭 nothing is queued. 🔍 **A survey may use them** at the next run, on `claude-3`, "+
-		"`claude-7`, `claude-1`, `muse`: its suggestions are new work to fill them.", section)
+	assertIn(t, "Why: 📭 nothing is queued. 🔍 **A survey may use them** at the next run, on `muse`: its "+
+		"suggestions are new work to fill them.", section)
 	assertIn(t, "| `muse` | ❌ **NOT WORKING** | 📭 **No issue it can pick up**: queue 5 more, 🟡 medium; "+
 		"🔍 a survey may run here | "+
 		"the night box and the Muse box | 5 | 5 | 📭 nothing queued |\n"+
