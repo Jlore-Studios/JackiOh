@@ -10,7 +10,7 @@
 // focused. R3221000: the question is an `alertdialog` drawn through `Dialog.tsx`, over the preview it
 // opens from: Cancel first and its close, Confirm last, and Escape and Back answer Cancel alone.
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useState, type ReactElement } from "react";
 
 import { earnedOnly } from "../cards/cosmetics.ts";
 import { rereadOwnedCosmetics } from "../cards/ownedFullArt.ts";
@@ -64,12 +64,21 @@ export function coveringTiers(cosmetic: OfferedCosmetic, held: HeldTokens | null
   return OFFERED_TOKENS.filter((tier) => cosmeticTier(cosmetic.rarity) <= cosmeticTier(tier) && heldOf(held, tier) > 0);
 }
 
+/** R5857000: where a read stands: not answered yet, failed, or answered. */
+export type ReadState = "reading" | "failed" | "read";
+
 /**
- * The tokens `token`'s account holds, read once as the screen mounts, and the setter a redemption's
- * answer moves them with. No token, a pending read or a failed one holds none, so nothing is offered.
+ * The tokens `token`'s account holds, read as the screen mounts and again on `retry`, the setter a redemption's
+ * answer moves them with, and where the read stands (R5857000). No token, a pending read or a failed one holds
+ * none, so nothing is offered.
  */
-export function useHeldTokens(token: string | null | undefined): [HeldTokens | null, (held: HeldTokens) => void] {
+export function useHeldTokens(
+  token: string | null | undefined,
+): [HeldTokens | null, (held: HeldTokens) => void, ReadState, () => void] {
   const [held, setHeld] = useState<HeldTokens | null>(null);
+  const [tries, setTries] = useState(0);
+  /** The try whose read failed: the state is "failed" only while no later try has started. */
+  const [failedTry, setFailedTry] = useState<number | null>(null);
   useEffect(() => {
     if (token === null || token === undefined) return undefined;
     let current = true;
@@ -79,13 +88,18 @@ export function useHeldTokens(token: string | null | undefined): [HeldTokens | n
       },
       () => {
         // Nothing is offered: the shop's readout still shows what is held.
+        if (current) setFailedTry(tries);
       },
     );
     return () => {
       current = false;
     };
-  }, [token]);
-  return [held, setHeld];
+  }, [token, tries]);
+  const state: ReadState = held !== null ? "read" : failedTry === tries ? "failed" : "reading";
+  const retry = useCallback((): void => {
+    setTries((count) => count + 1);
+  }, []);
+  return [held, setHeld, state, retry];
 }
 
 /** What the offer spends: a cosmetic token of `tier` on one locked cosmetic, or a card token on one unowned card. */
