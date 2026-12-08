@@ -72,9 +72,15 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   `games`, `versions`, `play-rates` and `hall-of-fame` — carry a query string on every call
   (`?mode=`, `?face=`, `?patch=`), so each visit used to wake the server. With any query string
   they are answered from the data centre's cache when it holds them (`isEdgeCachedRead`,
-  `edgeCachedRead`, the Worker's one Cache API call, keyed by the full URL), and a 200 the
-  server marked `public` is kept for the next read (`CARD_STATS_MAX_AGE_SECONDS` on five
-  routes, `PLAY_RATES_REFRESH_SECONDS` on play-rates). A request carrying `Authorization` —
+  `edgeCachedRead`, the Worker's one Cache API call, keyed by the full URL under the deployed
+  commit, so a deploy's first read, `check-stats` among them, reaches the new server), and a 200
+  the server marked `public` is kept for the next read. #6005: the browser keeps it as the
+  server marked it (`CARD_STATS_MAX_AGE_SECONDS`, five minutes, on five routes;
+  `PLAY_RATES_REFRESH_SECONDS` on play-rates), while the edge's copy is fresh for as long as the
+  server keeps the figures (`STATS_EDGE_FRESH_SECONDS`, six hours; `PLAY_RATES_EDGE_FRESH_SECONDS`,
+  an hour; `config.test.ts` holds them to the server's). A stale copy still answers, however old
+  (the cache holds it `STATS_EDGE_KEEP_SECONDS`), and is refreshed behind the answer only when
+  the container already runs (`Server.fetchIfAwake`): a refresh never wakes it. A request carrying `Authorization` —
   a dev account's answer differs (R4677000) — always reaches the server and is never read
   from the cache nor kept; `/api/stats/loading`, `/api/stats/player`, `/api/stats/players`
   and `/api/stats/ci` are never cached.

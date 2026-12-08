@@ -1,9 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   edgeCachedRead,
   isEdgeCachedRead,
   DAILY_SWEEP_PATH,
+  PLAY_RATES_EDGE_FRESH_SECONDS,
+  STATS_BROWSER_CONTROL_HEADER,
+  STATS_EDGE_FRESH_SECONDS,
+  STATS_EDGE_KEEP_SECONDS,
+  STATS_KEPT_AT_HEADER,
   MODULE_CACHE_CONTROL,
   MODULE_ROUTES,
   SERVER_PORT,
@@ -247,14 +252,22 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
   const SNAPSHOT = "https://jackioh.com/api/catalog/v0.6.9";
   const KEPT = "public, max-age=86400";
 
-  /** A cache over a Map, keyed by URL, as `caches.default` keys a GET. */
+  /**
+   * A cache over a Map, keyed by URL, as `caches.default` keys a GET, and holding each answer for its
+   * `Cache-Control` max-age as the data centre's does (#6005).
+   */
   function mapCache() {
     const held = new Map<string, Response>();
+    const until = new Map<string, number>();
     return {
       held,
-      match: vi.fn((request: Request) => Promise.resolve(held.get(request.url)?.clone())),
+      match: vi.fn((request: Request) =>
+        Promise.resolve(Date.now() < (until.get(request.url) ?? Infinity) ? held.get(request.url)?.clone() : undefined),
+      ),
       put: vi.fn((request: Request, response: Response) => {
         held.set(request.url, response);
+        const maxAge = /max-age=(\d+)/u.exec(response.headers.get("Cache-Control") ?? "")?.[1];
+        if (maxAge !== undefined) until.set(request.url, Date.now() + Number(maxAge) * 1000);
         return Promise.resolve();
       }),
     };
@@ -324,6 +337,167 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
     expect(load).toHaveBeenCalledOnce();
     expect(await first.text()).toBe("{\"cards\":[]}");
     expect(await second.text()).toBe("{\"cards\":[]}");
+  });
+
+  describe("#6005 the edge's own lifetime", () => {
+    const CARDS = "https://jackioh.com/api/stats/cards?mode=all&face=all";
+    const BROWSER = "public, max-age=300";
+    const HOUR_MS = 3_600_000;
+    const START = Date.UTC(2026, 11, 8, 12);
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(START);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** Reads `url` once and settles what it kept. */
+    async function read(
+      cache: ReturnType<typeof mapCache>,
+      url: string,
+      load: () => Promise<Response>,
+      loadIfAwake: () => Promise<Response | undefined>,
+      commit = "abc123",
+    ): Promise<Response> {
+      const pending: Promise<unknown>[] = [];
+      const answer = await edgeCachedRead(
+        new Request(url),
+        cache,
+        load,
+        (promise) => {
+          pending.push(promise);
+        },
+        { commit, loadIfAwake },
+      );
+      await Promise.all(pending);
+      return answer;
+    }
+
+    function figures(body: string, control = BROWSER) {
+      return vi.fn(() => Promise.resolve(new Response(body, { headers: { "Cache-Control": control } })));
+    }
+
+    it("R5365000 keeps a stats copy fresh at the edge for the server's six hours, the browser's Cache-Control unchanged", async () => {
+      const cache = mapCache();
+      const load = figures("first");
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(new Response("unreached")));
+
+      const first = await read(cache, CARDS, load, loadIfAwake);
+      expect(first.headers.get("Cache-Control")).toBe(BROWSER);
+      // The data centre holds its copy a year; the browser's lifetime rides along on it.
+      const [kept] = [...cache.held.values()];
+      expect(kept?.headers.get("Cache-Control")).toBe(`public, max-age=${STATS_EDGE_KEEP_SECONDS}`);
+      expect(kept?.headers.get(STATS_BROWSER_CONTROL_HEADER)).toBe(BROWSER);
+      expect(kept?.headers.get(STATS_KEPT_AT_HEADER)).toBe(String(START));
+
+      vi.setSystemTime(START + STATS_EDGE_FRESH_SECONDS * 1000 - 1);
+      const later = await read(cache, CARDS, load, loadIfAwake);
+
+      expect(load).toHaveBeenCalledOnce();
+      expect(loadIfAwake).not.toHaveBeenCalled();
+      expect(await later.text()).toBe("first");
+      expect(later.headers.get("Cache-Control")).toBe(BROWSER);
+      expect(later.headers.has(STATS_BROWSER_CONTROL_HEADER)).toBe(false);
+      expect(later.headers.has(STATS_KEPT_AT_HEADER)).toBe(false);
+    });
+
+    it("R5365000 answers from a stale stats copy, however old, and wakes no sleeping server to refresh it", async () => {
+      const cache = mapCache();
+      const load = figures("first");
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
+
+      await read(cache, CARDS, load, loadIfAwake);
+      vi.setSystemTime(START + STATS_EDGE_FRESH_SECONDS * 1000);
+      const stale = await read(cache, CARDS, load, loadIfAwake);
+      vi.setSystemTime(START + 30 * 24 * HOUR_MS);
+      const older = await read(cache, CARDS, load, loadIfAwake);
+
+      expect(load).toHaveBeenCalledOnce();
+      expect(loadIfAwake).toHaveBeenCalledTimes(2);
+      expect(await stale.text()).toBe("first");
+      expect(await older.text()).toBe("first");
+      expect(older.headers.get("Cache-Control")).toBe(BROWSER);
+      expect(cache.put).toHaveBeenCalledOnce();
+    });
+
+    it("R5365000 refreshes a stale stats copy behind its answer from a server already awake", async () => {
+      const cache = mapCache();
+      const load = figures("first");
+      const loadIfAwake = vi.fn(() =>
+        Promise.resolve<Response | undefined>(new Response("second", { headers: { "Cache-Control": BROWSER } })),
+      );
+
+      await read(cache, CARDS, load, loadIfAwake);
+      vi.setSystemTime(START + 7 * HOUR_MS);
+      const stale = await read(cache, CARDS, load, loadIfAwake);
+      const refreshed = await read(cache, CARDS, load, loadIfAwake);
+
+      expect(await stale.text()).toBe("first");
+      expect(await refreshed.text()).toBe("second");
+      expect(load).toHaveBeenCalledOnce();
+      // The refreshed copy is fresh again, so the third read asked nothing.
+      expect(loadIfAwake).toHaveBeenCalledOnce();
+    });
+
+    it("R5365000 keeps no refresh the server did not mark public", async () => {
+      const cache = mapCache();
+      const loadIfAwake = vi.fn(() =>
+        Promise.resolve<Response | undefined>(new Response("{}", { headers: { "Cache-Control": "no-store" } })),
+      );
+
+      await read(cache, CARDS, figures("first"), loadIfAwake);
+      vi.setSystemTime(START + 7 * HOUR_MS);
+      await read(cache, CARDS, figures("unreached"), loadIfAwake);
+
+      expect(cache.put).toHaveBeenCalledOnce();
+    });
+
+    it("R5365000 holds the play rates fresh at the edge for their hour alone", async () => {
+      const cache = mapCache();
+      const url = "https://jackioh.com/api/stats/play-rates";
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
+
+      await read(cache, url, figures("rates", "public, max-age=3600"), loadIfAwake);
+      vi.setSystemTime(START + PLAY_RATES_EDGE_FRESH_SECONDS * 1000 - 1);
+      await read(cache, url, figures("unreached"), loadIfAwake);
+      expect(loadIfAwake).not.toHaveBeenCalled();
+      vi.setSystemTime(START + PLAY_RATES_EDGE_FRESH_SECONDS * 1000);
+      await read(cache, url, figures("unreached"), loadIfAwake);
+      expect(loadIfAwake).toHaveBeenCalledOnce();
+    });
+
+    it("R5365000 keys every stats copy by the deployed commit, so a deploy's first read reaches the new server", async () => {
+      const cache = mapCache();
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
+
+      await read(cache, CARDS, figures("old"), loadIfAwake, "old-commit");
+      const load = figures("new");
+      const answer = await read(cache, CARDS, load, loadIfAwake, "new-commit");
+
+      expect(load).toHaveBeenCalledOnce();
+      expect(await answer.text()).toBe("new");
+      expect([...cache.held.keys()]).toEqual([
+        "https://jackioh.com/old-commit/api/stats/cards?mode=all&face=all",
+        "https://jackioh.com/new-commit/api/stats/cards?mode=all&face=all",
+      ]);
+    });
+
+    it("R5365000 counts a copy with no readable time stale", async () => {
+      const cache = mapCache();
+      cache.held.set(
+        "https://jackioh.com/abc123/api/stats/cards?mode=all&face=all",
+        new Response("unmarked", { headers: { [STATS_BROWSER_CONTROL_HEADER]: BROWSER } }),
+      );
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
+
+      const answer = await read(cache, CARDS, figures("unreached"), loadIfAwake);
+
+      expect(await answer.text()).toBe("unmarked");
+      expect(loadIfAwake).toHaveBeenCalledOnce();
+    });
   });
 
   it("R5365000 never reads or keeps when Authorization is present", async () => {

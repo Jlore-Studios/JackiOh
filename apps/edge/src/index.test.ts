@@ -792,6 +792,78 @@ describe("the Worker's routes", () => {
     }
   });
 
+  it("R5365000 #6005 answers a stats read an hour after the first from the edge's cache, the container never started for it", async () => {
+    // Holds each answer for its Cache-Control max-age, as the data centre's cache does.
+    const held = new Map<string, { answer: Response; until: number }>();
+    const cache = {
+      match: vi.fn((request: Request) => {
+        const kept = held.get(request.url);
+        return Promise.resolve(kept !== undefined && Date.now() < kept.until ? kept.answer.clone() : undefined);
+      }),
+      put: vi.fn((request: Request, answer: Response) => {
+        const maxAge = Number(/max-age=(\d+)/u.exec(answer.headers.get("Cache-Control") ?? "")?.[1] ?? 0);
+        held.set(request.url, { answer, until: Date.now() + maxAge * 1000 });
+        return Promise.resolve();
+      }),
+    };
+    vi.stubGlobal("caches", { default: cache });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const start = Date.UTC(2026, 11, 8, 12);
+      vi.setSystemTime(start);
+      const container = { running: false };
+      const sleeping = serverWithCtx({ container, waitUntil: vi.fn() }, SETTINGS);
+      const env = {
+        ...SETTINGS,
+        ASSETS: { fetch: vi.fn() },
+        SERVER: { idFromName: vi.fn((name: string) => name), get: vi.fn(() => sleeping) },
+      } as unknown as Env;
+      const pending: Promise<unknown>[] = [];
+      const ctx = {
+        waitUntil: (promise: Promise<unknown>) => {
+          pending.push(promise);
+        },
+        passThroughOnException: vi.fn(),
+      } as unknown as ExecutionContext;
+      let figures = "first";
+      library.fetch.mockImplementation(() =>
+        Promise.resolve(new Response(figures, { headers: { "Cache-Control": "public, max-age=300" } })),
+      );
+      const read = async (): Promise<string> => {
+        const answer = await worker.fetch(new Request("https://jackioh.com/api/stats/cards?mode=all"), env, ctx);
+        await Promise.all(pending);
+        return answer.text();
+      };
+
+      // The first read wakes the sleeping server, which then goes back to sleep.
+      expect(await read()).toBe("first");
+      expect(library.startAndWaitForPorts).toHaveBeenCalledOnce();
+      container.running = false;
+      library.startAndWaitForPorts.mockClear();
+      library.fetch.mockClear();
+
+      // An hour on, the copy is fresh: nothing reaches the server.
+      vi.setSystemTime(start + 3_600_000);
+      expect(await read()).toBe("first");
+      // Seven hours on it is stale, and the sleeping server is left asleep.
+      vi.setSystemTime(start + 7 * 3_600_000);
+      figures = "second";
+      expect(await read()).toBe("first");
+      expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+      expect(library.fetch).not.toHaveBeenCalled();
+
+      // Once a game wakes it, a stale read is answered at once and refreshed behind it.
+      container.running = true;
+      expect(await read()).toBe("first");
+      expect(library.fetch).toHaveBeenCalledOnce();
+      expect(await read()).toBe("second");
+      expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("answers anything that is neither the server's nor the module's with 404", async () => {
     const env = routedEnv(() => Promise.resolve(new Response("unreached")));
     const answer = await worker.fetch(new Request("https://jackioh.com/login"), env, REQUEST_CTX);

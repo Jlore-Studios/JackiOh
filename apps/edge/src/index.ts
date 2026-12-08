@@ -154,6 +154,15 @@ export class Server extends Container<Env> {
     }
   }
 
+  /**
+   * #6005, R5365000: the server's answer to a stale public statistics copy's refresh, only when its container
+   * already runs; a sleeping one is left asleep (undefined). Public: the Worker calls it over RPC.
+   */
+  async fetchIfAwake(request: Request): Promise<Response | undefined> {
+    if (!this.ctx.container?.running) return undefined;
+    return this.fetch(request);
+  }
+
   override async fetch(request: Request): Promise<Response> {
     await this.ensureImageChecked();
     await this.awaitStart(request.signal);
@@ -314,7 +323,8 @@ export default {
       withSecurityHeaders(headers);
       return new Response("Not found", { status: 404, headers });
     }
-    // #4713, R4691002: a shipped patch's catalog comes from this data centre's cache.
+    // #4713, R4691002: a shipped patch's catalog comes from this data centre's cache, and so do the public
+    // statistics (#5365, #6005, R5365000), refreshed only from a server already awake.
     if (isEdgeCachedRead(request)) {
       return edgeCachedRead(
         request,
@@ -323,6 +333,7 @@ export default {
         (promise) => {
           ctx.waitUntil(promise);
         },
+        { commit: env.DEPLOYED_COMMIT, loadIfAwake: () => server(env).fetchIfAwake(forServer(request)) },
       );
     }
     return server(env).fetch(forServer(request));
