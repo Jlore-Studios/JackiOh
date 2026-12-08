@@ -7857,6 +7857,13 @@
     "5914": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "47988283981",
+        "model": "claude-sonnet-5-5",
+        "provider": "claude-4",
+        "since": "2026-12-08T04:49:32Z",
+        "until": "2026-12-08T05:19:32Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
