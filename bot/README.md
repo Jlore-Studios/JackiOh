@@ -1454,10 +1454,14 @@ before it starts, holding no runner, until it has a slot ([`go/internal/cigate/`
 - **Who starts it.** The status loop, as that reviewer, every 30 seconds (`--gate-every`), and every
   sweep (bot-commands' scheduled one among them), so a stopped loop slows the gate to the sweep's
   pace rather than stopping CI. A tick reads the runs waiting and the runs going (approved, queued
-  or in progress) and approves the waiting ones in order while they have a slot; when the runs
-  going cannot be read, it approves every waiting run, so the gate orders and delays CI and never
-  stops it. Each approval's comment says why. Only the reviewer's process approves: Squishy's sweep
-  skips it.
+  or in progress) and approves the waiting ones in order while they have a slot. GitHub lists some
+  runs whose job waits in `ci-runners` as `pending`, as it lists a run held behind another of its
+  concurrency group, so a tick also reads each gated `pending` run for what it waits on and counts
+  one that waits here as waiting (`cigate.Stalled`): on 2026-12-08 `main`'s CI waited so for eight
+  hours, holding its group, so no later push to `main` ran its CI and staging could not be
+  promoted. When the runs going cannot be read, it approves every waiting run, so the gate orders
+  and delays CI and never stops it. Each approval's comment says why. Only the reviewer's process
+  approves: Squishy's sweep skips it.
 - **Why not GitHub's own queueing.** A workflow's `concurrency` group runs one run at a time, and
   `queue: max` (May 2026) lets up to 100 wait their turn in order, but only one goes per group, it
   cannot be combined with `cancel-in-progress` (which a pull request's newer push needs to replace
