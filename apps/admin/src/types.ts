@@ -85,13 +85,10 @@ export type QuestsResponse = { quests: QuestView[] };
 
 export type WalletResponse = { jlore: number };
 
-/** #6022: one start or stop of the server's container (epoch ms). */
+/** #6022: a start or stop (epoch ms). */
 export type Wake = { kind: "start" | "stop"; at: number };
 
-/**
- * #6022: `GET /api/admin/awake`, answered by the site Worker's `Server` object without waking the server
- * (apps/edge/src/routing.ts `AwakeReport`). `wakes` is newest first.
- */
+/** #6022: apps/edge/src/routing.ts `AwakeReport`. */
 export type AwakeReport = {
   running: boolean;
   startedAt: number | null;

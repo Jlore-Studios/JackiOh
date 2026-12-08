@@ -3,17 +3,13 @@
 /** An exact path or a prefix; `null` method is any. */
 export type Forwarded = { method: string | null; path: string } | { method: null; prefix: string };
 
-/**
- * #6022: answered by the site Worker's `Admin` entrypoint from the `Server` object, never the server, so
- * the server cannot check the caller: the Worker checks Cloudflare Access's token before it forwards
- * (access.ts). The site's own copy of the path is apps/edge/src/routing.ts `AWAKE_PATH`.
- */
+/** #6022: the server never sees it, so access.ts checks the caller (apps/edge's `AWAKE_PATH`). */
 export const AWAKE_PATH = "/api/admin/awake";
 
 /** What src/api.ts calls. */
 export const FORWARDED: readonly Forwarded[] = [
   { method: "GET", path: "/api/auth/me" },
-  // #6022: ahead of the prefix that covers it too, to say it is GET alone.
+  // #6022: GET alone, ahead of its prefix.
   { method: "GET", path: AWAKE_PATH },
   { method: null, prefix: "/api/admin/" },
   { method: null, prefix: "/api/dev/" },

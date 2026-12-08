@@ -1,27 +1,15 @@
-// #6002: what keeps the server's container awake. The container library renews its idle timer on every
-// request it proxies, every socket message, every start and, while anything is in flight, every alarm; its
-// own count and timer are private (`inflightRequests`, `sleepAfterMs`, @cloudflare/containers 0.3.7). So the
-// `Server` object keeps its own count of what it has open with the container (`Activity`), by the class of
-// route it came from, and names the cause each time the timer is renewed (`server.activity.renewed`, at most
-// once per `ACTIVITY_LOG_EVERY_MS` per cause) and each time it runs out (`server.activity.expired`).
+// #6002: what keeps the container awake. The library's count is private, so the `Server` object keeps its
+// own by route class (`Activity`) and logs each renewal's cause and each expiry.
 
 import { DAILY_NEXT_PATH, DAILY_SWEEP_PATH, HEALTH_PATH, READY_PATH } from "./routing.ts";
 
-/**
- * What a request with the container is for: a player's `api` call, a socket by its `/ws/<kind>` route, the
- * crons' `/daily-sweep` and `/readyz` (`cron`), a deploy's `/healthz` (`image-check`), the `/daily-next` ask
- * going to sleep (`next-due`), or `other`. A renewal with nothing open, nor just closed, is `none`: a start,
- * an alarm, or something the library holds that this object does not know of.
- */
+/** A request's route class; `none` is a renewal with nothing open nor just closed. */
 export type ActivityCause = "api" | `ws/${string}` | "cron" | "image-check" | "next-due" | "other" | "none";
 
-/** #6002: least time between two `server.activity.renewed` lines of one cause; one a minute keeps the log small. */
+/** #6002: least time between two renewal lines of one cause. */
 export const ACTIVITY_LOG_EVERY_MS = 60_000;
 
-/**
- * #6002: a renewal this soon after the last request closed, with nothing open, is that request's: the
- * library renews when its own count falls to zero, a moment after the answer is read.
- */
+/** #6002: a renewal this soon after the last close, with nothing open, is that request's. */
 export const ACTIVITY_JUST_CLOSED_MS = 1_000;
 
 /** WebSocket close codes no close frame may carry (1005 none received, 1006 abnormal), and the one sent instead. */
@@ -153,11 +141,7 @@ function closeQuietly(socket: WebSocket, code: number, reason: string): void {
   }
 }
 
-/**
- * Relays the library's end of a socket (`inner`) to a new pair whose client end goes to the player, so the
- * object sees the socket's traffic (`onTraffic`) and its close (`onClosed`, once), as the library itself
- * relays the container's socket.
- */
+/** Relays the library's socket end through a new pair, to see its traffic and its close. */
 export function relaySocket(
   inner: WebSocket,
   runtime: SocketRuntime,
@@ -196,10 +180,7 @@ export function relaySocket(
   return outer;
 }
 
-/**
- * Counts `answer` open in `activity` until it ends: a socket until it closes, a body until it is read to
- * the end, cancelled or fails, and any request once its client aborts. Returns the answer to hand on.
- */
+/** Counts `answer` open until its socket closes, its body ends, or its client aborts. */
 export function track(
   activity: Activity,
   id: number,

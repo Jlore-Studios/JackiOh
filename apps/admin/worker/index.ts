@@ -1,8 +1,8 @@
 // The dev dashboard's Worker (#3074, apps/admin/README.md). Only `/api/*` reaches it: the dashboard's
 // routes (routes.ts) go to the site's Worker via the `SITE` binding, and every other path is a 404, so
 // admin.jackioh.com reaches nothing else of the server. Cloudflare Access guards the hostname, and the
-// server checks the token, `DEV_PROFILE_IDS` and (when strict) aal2 on every route. #6022: `AWAKE_PATH` never
-// reaches the server, so this Worker checks Access's token itself before it forwards that one (access.ts).
+// server checks the token, `DEV_PROFILE_IDS` and (when strict) aal2 on every route. #6022: this Worker checks
+// Access's token for `AWAKE_PATH`, which never reaches the server (access.ts).
 
 import { ACCESS_TOKEN_HEADER, accessVerified, fetchAccessCerts } from "./access.ts";
 import { AWAKE_PATH, forwards } from "./routes.ts";
@@ -12,7 +12,7 @@ export { forwards } from "./routes.ts";
 export interface Env {
   /** wrangler.jsonc `services`. */
   SITE: Fetcher;
-  /** #6022: the Access application's AUD tag, a `wrangler secret` per environment (README.md, Left to a person). */
+  /** #6022: the Access application's AUD tag (a secret). */
   ACCESS_AUD?: string;
 }
 
@@ -35,7 +35,7 @@ export function notFound(): Response {
   );
 }
 
-/** #6022: a request Access did not vouch for, or one this Worker cannot check (no `ACCESS_AUD`). */
+/** #6022: no valid Access token, or no `ACCESS_AUD`. */
 export function refused(configured: boolean): Response {
   const message = configured
     ? "Cloudflare Access did not vouch for this request. Reload the page to sign in to Access again."

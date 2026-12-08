@@ -1,16 +1,13 @@
-// #6022: the Worker's own check of Cloudflare Access's token, for the one route the server cannot check
-// itself: `AWAKE_PATH`, which the site's Worker answers without waking the server, so the server's third
-// lock (apps/admin/README.md, Three locks) never runs on it. Access signs each request it lets through with
-// an RS256 token (`Cf-Access-Jwt-Assertion`); this checks its signature against the team's published keys,
-// its issuer, its audience (the application's AUD tag, the `ACCESS_AUD` secret) and its times.
+// #6022: this Worker's check of Access's RS256 token for `AWAKE_PATH`, which the server never sees:
+// signature, issuer, audience (`ACCESS_AUD`) and times.
 
-/** The Zero Trust team both dashboards' Access applications belong to (docs/deploy-cloudflare.md). */
+/** The Zero Trust team (docs/deploy-cloudflare.md). */
 export const ACCESS_TEAM = "https://jackioh.cloudflareaccess.com";
 
-/** Where the team publishes the keys it signs with, as a JWK set. */
+/** The team's JWK set. */
 export const ACCESS_CERTS_URL = `${ACCESS_TEAM}/cdn-cgi/access/certs`;
 
-/** The header Access puts its token in on every request it lets through. */
+/** Access's token header. */
 export const ACCESS_TOKEN_HEADER = "Cf-Access-Jwt-Assertion";
 
 const MS_PER_SECOND = 1000;
@@ -28,10 +25,7 @@ function claims(part: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-/**
- * True only for a token Access signed for `audience` that is in date now (`nowMs`). `certs` reads the
- * team's JWK set. Anything missing, malformed or unreachable is false, never a throw.
- */
+/** True only for an in-date token Access signed for `audience`; never throws. */
 export async function accessVerified(
   token: string | null,
   audience: string | undefined,
@@ -68,7 +62,7 @@ export async function accessVerified(
   }
 }
 
-/** The team's keys, fresh on every check: the route is a dev's poll, not a player's. */
+/** The team's keys, fresh on every check. */
 export async function fetchAccessCerts(): Promise<unknown> {
   const answer = await fetch(ACCESS_CERTS_URL);
   if (!answer.ok) throw new Error(`Access's keys answered ${String(answer.status)}`);

@@ -40,7 +40,7 @@ export const testids = {
   accountStrict: "admin-account-strict",
   accountSecondFactor: "admin-account-second-factor",
 
-  // #6022 Server: whether it is awake, and its wake rows, each with `data-kind` (start, stop).
+  // #6022 Server: its wake rows carry `data-kind`.
   awake: "admin-awake",
   awakeState: "admin-awake-state",
   awakeLastRequest: "admin-awake-last-request",

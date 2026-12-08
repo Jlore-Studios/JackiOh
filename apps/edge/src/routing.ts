@@ -13,18 +13,10 @@ export function isServerPath(pathname: string): boolean {
   return SERVER_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
-/**
- * #6003, R6003000: a path a scanner probes for a secret or a script: one holding `/.` (a dotfile, `.env`,
- * `.git/config`) or ending in `.php`, `.env`, `.git` or `.sql`, in any case. No route of the server's
- * serves one, and it is refused even where a route's `:name` segment would take it (`/api/catalog/.env`).
- */
+/** #6003, R6003000: a scanner's probe for a dotfile or a script, refused even under a `:name` segment. */
 export const PROBE_PATH = /\/\.|\.(?:php|env|git|sql)$/iu;
 
-/**
- * R6003000: whether a server route's `pattern` names `pathname`, as the server's router reads it
- * (crates/server/src/api/http.rs, `match_path`): the same number of `/`-separated segments, each equal,
- * where a `:name` segment is any one non-empty segment.
- */
+/** R6003000: `match_path`'s rule (crates/server/src/api/http.rs): equal segments, `:name` any one. */
 export function matchesRoute(pattern: string, pathname: string): boolean {
   const want = pattern.split("/");
   const got = pathname.split("/");
@@ -32,12 +24,7 @@ export function matchesRoute(pattern: string, pathname: string): boolean {
   return want.every((segment, at) => (segment.startsWith(":") ? got[at] !== "" : segment === got[at]));
 }
 
-/**
- * R6003000: whether the server answers this request with a route of its own (serverRoutes.ts, written from
- * its router), so the Worker hands it on; anything else the Worker answers 404 itself and starts no
- * container. A CORS preflight (`OPTIONS`) counts on any routed path, since the server answers it before
- * its routes. A `PROBE_PATH` never counts.
- */
+/** R6003000: whether a server route takes the request (`OPTIONS` on any routed path), never a `PROBE_PATH`. */
 export function isRoutedRequest(method: string, pathname: string): boolean {
   if (PROBE_PATH.test(pathname)) return false;
   return SERVER_ROUTE_TABLE.some(
@@ -58,12 +45,7 @@ export function newRefusedTally(): RefusedTally {
   return { window: Number.NEGATIVE_INFINITY, count: 0 };
 }
 
-/**
- * R6003000: once the hour has turned, logs the last hour's refusals as one `edge.probes_refused` line, a
- * count and the hour it began, never a path, and starts the new hour at none. The tally lives in the
- * isolate, so each isolate writes at most one line an hour, when it next runs, and the lines of an hour
- * add up to its refusals; an isolate evicted first takes its count with it.
- */
+/** R6003000: once the hour turns, logs its refusals as one `edge.probes_refused` line, no path, and resets. */
 export function flushRefused(tally: RefusedTally, now: number): void {
   const window = Math.floor(now / REFUSED_TALLY_WINDOW_MS);
   if (window === tally.window) return;
@@ -161,27 +143,16 @@ export interface EdgeCache {
   put(request: Request, response: Response): Promise<void>;
 }
 
-/**
- * #6005, R5365000: how long the edge's copy of a public statistics read stays fresh: as long as the
- * server keeps the figures (crates/server's `CARD_STATS_CACHE_TTL_SECONDS`, six hours), where the
- * browser keeps them `CARD_STATS_MAX_AGE_SECONDS` (five minutes). config.test.ts holds the two alike.
- */
+/** #6005, R5365000: the edge copy's lifetime, the server's `CARD_STATS_CACHE_TTL_SECONDS` (config.test.ts). */
 export const STATS_EDGE_FRESH_SECONDS = 21_600;
 
-/**
- * #6005, R5365000: the play rates' edge lifetime, the hour the server keeps them and the browser too
- * (crates/server's `PLAY_RATES_REFRESH_SECONDS`; config.test.ts holds the two alike).
- */
+/** #6005: the play rates' edge lifetime, the server's `PLAY_RATES_REFRESH_SECONDS` (config.test.ts). */
 export const PLAY_RATES_EDGE_FRESH_SECONDS = 3_600;
 
 /** The one public statistics read the server keeps `PLAY_RATES_EDGE_FRESH_SECONDS`. */
 const PLAY_RATES_PATH = "/api/stats/play-rates";
 
-/**
- * #6005, R5365000: how long the data centre may hold a statistics copy at all, fresh or not: a stale one
- * answers a read while the server sleeps, however old, so the cache's own lifetime is a year. A deploy
- * starts fresh all the same, since every copy is keyed by the deployed commit (`statsKey`).
- */
+/** #6005: how long the cache holds a copy, stale or not; a deploy starts fresh (`statsKey`). */
 export const STATS_EDGE_KEEP_SECONDS = 31_536_000;
 
 /** #6005: on a kept statistics copy, when it was kept (epoch ms); never sent on. */
@@ -194,19 +165,16 @@ const MS_PER_SECOND = 1000;
 
 /** What `edgeCachedRead` needs for a public statistics read beyond the catalog's (#6005, R5365000). */
 export interface StatsEdge {
-  /** The commit the Worker was deployed from (`DEPLOYED_COMMIT`), which keys every statistics copy. */
+  /** `DEPLOYED_COMMIT`, which keys every copy. */
   commit: string | undefined;
-  /** The server's answer only when its container already runs; undefined, waking nothing, when it sleeps. */
+  /** The server's answer if awake, else undefined. */
   loadIfAwake: () => Promise<Response | undefined>;
 }
 
-/** For a caller with no server to ask (a test of the catalog alone): commit-less keys, and a server that sleeps. */
+/** A sleeping server and commit-less keys. */
 const NO_STATS_EDGE: StatsEdge = { commit: undefined, loadIfAwake: () => Promise.resolve(undefined) };
 
-/**
- * #6005, R5365000: a statistics read's key in the cache: the full URL, query string and all, under the
- * deployed commit, so a deploy's first read of each misses and reaches the new server.
- */
+/** #6005: the full URL under the deployed commit. */
 export function statsKey(url: URL, commit: string | undefined): Request {
   return new Request(`${url.origin}/${encodeURIComponent(commit ?? "none")}${url.pathname}${url.search}`);
 }
@@ -226,10 +194,7 @@ function keepIn(waitUntil: (promise: Promise<unknown>) => void, promise: Promise
   );
 }
 
-/**
- * #6005, R5365000: a statistics answer as the data centre keeps it: the cache holds it
- * `STATS_EDGE_KEEP_SECONDS`, and it carries when it was kept and the browser's `Cache-Control`.
- */
+/** #6005: the kept copy, with its time and the browser's `Cache-Control`. */
 function statsCopy(answer: Response, now: number): Response {
   const headers = new Headers(answer.headers);
   headers.set(STATS_BROWSER_CONTROL_HEADER, answer.headers.get("Cache-Control") ?? "");
@@ -238,7 +203,7 @@ function statsCopy(answer: Response, now: number): Response {
   return new Response(answer.body, { status: answer.status, headers });
 }
 
-/** #6005, R5365000: a kept statistics copy as the browser gets it: the server's `Cache-Control`, no marks of the edge's. */
+/** #6005: a kept copy without the edge's marks. */
 function forBrowser(kept: Response): Response {
   const headers = new Headers(kept.headers);
   headers.set("Cache-Control", kept.headers.get(STATS_BROWSER_CONTROL_HEADER) ?? "");
@@ -247,7 +212,7 @@ function forBrowser(kept: Response): Response {
   return new Response(kept.body, { status: kept.status, headers });
 }
 
-/** #6005, R5365000: whether a kept statistics copy is younger than its route's edge lifetime; one with no readable time is stale. */
+/** #6005: younger than its edge lifetime; no readable time is stale. */
 function isFresh(kept: Response, pathname: string, now: number): boolean {
   const keptAt = Number(kept.headers.get(STATS_KEPT_AT_HEADER));
   const lifetime = pathname === PLAY_RATES_PATH ? PLAY_RATES_EDGE_FRESH_SECONDS : STATS_EDGE_FRESH_SECONDS;
@@ -272,11 +237,8 @@ async function matchIn(cache: EdgeCache, key: Request): Promise<Response | undef
  * account's answer differs (R4677000), and one signed-in reader must never be served another's. A
  * cache that fails is passed by: the server answers as it would with no cache.
  *
- * #6005: a public statistics read is kept under the deployed commit (`statsKey`) and is fresh for as
- * long as the server keeps the figures (`STATS_EDGE_FRESH_SECONDS`, `PLAY_RATES_EDGE_FRESH_SECONDS`),
- * while the browser keeps the server's own `Cache-Control`. A stale copy still answers, however old,
- * and is refreshed behind the answer only when the server is already awake (`loadIfAwake`): a refresh
- * never wakes it.
+ * #6005: a statistics copy is fresh as long as the server keeps it; a stale one answers and is refreshed
+ * only from an awake server (`loadIfAwake`).
  */
 export async function edgeCachedRead(
   request: Request,
@@ -352,38 +314,30 @@ export function withSecurityHeaders(headers: Headers): void {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
 }
 
-/**
- * #6022: whether the server is awake, answered by the `Server` object itself (index.ts `awake`), never by
- * the container, so asking never wakes it. Only the `Admin` entrypoint answers it, which only the dev
- * dashboard's Worker reaches (its service binding, behind Access, which it checks first); the public
- * hostnames answer it 404 (apps/admin/README.md, Three locks).
- */
+/** #6022: answered by the `Server` object, never the container, through the `Admin` entrypoint only. */
 export const AWAKE_PATH = "/api/admin/awake";
 
-/** #6022: one start or stop of the container, as `awake` lists them (epoch ms). */
+/** #6022: a start or stop (epoch ms). */
 export interface Wake {
   kind: "start" | "stop";
   at: number;
 }
 
-/** #6022: `GET /api/admin/awake`'s answer: timestamps, counts and a commit, no player data. */
+/** #6022: the awake answer; no player data. */
 export interface AwakeReport {
   running: boolean;
-  /** The last start while it runs, else null. */
   startedAt: number | null;
-  /** The last request this object handed the container since it last started itself (memory only), else null. */
+  /** Memory only. */
   lastRequestAt: number | null;
-  /** When the idle timer stops it, while it runs with nothing in flight; else null. */
+  /** The idle deadline, while nothing is in flight. */
   sleepsAt: number | null;
-  /** Requests and open sockets in flight; null while asleep or when the library's count cannot be read. */
+  /** The library's count; null asleep or unreadable. */
   inFlight: number | null;
-  /** The commit this Worker was deployed with, which the next start runs. */
   deployedCommit: string | null;
-  /** The last `WAKES_KEPT` starts and stops, newest first. */
   wakes: Wake[];
 }
 
-/** #6022: how many starts and stops the object keeps: a day of wakes at a glance. */
+/** #6022: wakes kept. */
 export const WAKES_KEPT = 20;
 
 function isWake(value: unknown): value is Wake {
@@ -392,20 +346,17 @@ function isWake(value: unknown): value is Wake {
   return (kind === "start" || kind === "stop") && typeof at === "number" && Number.isFinite(at);
 }
 
-/** #6022: the stored wakes, newest first, at most `WAKES_KEPT`; whatever is not one is dropped. */
+/** #6022: the valid stored wakes, newest first. */
 export function wakesOf(stored: unknown): Wake[] {
   return Array.isArray(stored) ? stored.filter(isWake).slice(0, WAKES_KEPT) : [];
 }
 
-/** #6022: the stored wakes with `wake` first, at most `WAKES_KEPT`. */
+/** #6022: `wake` first. */
 export function withWake(stored: unknown, wake: Wake): Wake[] {
   return [wake, ...wakesOf(stored)].slice(0, WAKES_KEPT);
 }
 
-/**
- * #4297: the Worker's own 404, with the static headers, for a path that is not the server's (#6003,
- * R6003000: nor one the server routes).
- */
+/** #4297, R6003000: the Worker's own 404. */
 export function notFound(): Response {
   const headers = new Headers();
   withSecurityHeaders(headers);

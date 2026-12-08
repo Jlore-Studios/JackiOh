@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Only the dashboard's routes are forwarded; every other `/api/*` path is a 404. #6022: the awake route only
-// with a token Cloudflare Access signed for this application.
+// with an Access token.
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 

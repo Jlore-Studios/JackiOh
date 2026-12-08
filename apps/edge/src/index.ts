@@ -1,11 +1,9 @@
 // The Worker in front of the site and its game server (wrangler.jsonc, apps/edge/README.md).
-// `run_worker_first` sends only `/api/*`, `/ws/*` and the engine's brotli module here. Of the first two, a
-// request the server routes (#6003, R6003000) goes to one container (crates/server) via the `Server`
-// Durable Object, which sleeps it after `SLEEP_AFTER` idle; an open WebSocket counts as in flight; any
-// other is answered 404 here. #3183: the module is served with its stored `Content-Encoding`.
+// `run_worker_first` sends only `/api/*`, `/ws/*` and the engine's brotli module here. A routed request
+// (R6003000) goes to one container via the `Server` Durable Object, which sleeps it after `SLEEP_AFTER`
+// idle. #3183: the module is served with its stored `Content-Encoding`.
 // #3618: a server that cannot start, or that `/readyz` cannot reach, cannot tell people itself, so the
-// Worker alerts (alerts.ts), at most hourly, from `ctx.waitUntil`. #6022: the `Admin` entrypoint, which only
-// the dev dashboard's Worker binds, also answers `AWAKE_PATH` from the object, without waking the server.
+// Worker alerts (alerts.ts), at most hourly, from `ctx.waitUntil`.
 
 import { Container } from "@cloudflare/containers";
 import { WorkerEntrypoint } from "cloudflare:workers";
@@ -66,14 +64,10 @@ export const DAILY_NEXT_DUE_KEY = "jackioh:daily.sweep:nextDueAt";
 /** R4691000: timeout for the `/daily-next` ask at sleep; past it, nothing is kept. */
 export const DAILY_NEXT_TIMEOUT_MS = 5_000;
 
-/** #6022: storage key for the last `WAKES_KEPT` starts and stops (`Wake[]`, newest first): two writes a wake. */
+/** #6022: the kept wakes. */
 export const WAKES_KEY = "jackioh:server.wakes";
 
-/**
- * #6022: the library's own idle deadline (epoch ms) and in-flight count. Private in its types
- * (@cloudflare/containers 0.3.7, `sleepAfterMs`, `inflightRequests`) but the only true source of either:
- * an open socket holds a request in flight until it closes. A version that renames them reads as null.
- */
+/** #6022: the library's private idle deadline and in-flight count (0.3.7); null if renamed. */
 interface LibraryClock {
   sleepAfterMs?: unknown;
   inflightRequests?: unknown;
@@ -114,14 +108,14 @@ export class Server extends Container<Env> {
   private imageCheck: Promise<void> | undefined;
   /** When the last check began; -Infinity before the first. */
   private imageCheckedAt = Number.NEGATIVE_INFINITY;
-  /** #6022: when this object last handed the container a request; memory only, so a restart forgets it. */
+  /** #6022: memory only. */
   private lastRequestAt: number | null = null;
   /** #3618: `TOLD_AT_KEY`'s value once loaded. */
   private toldAt = Number.NEGATIVE_INFINITY;
   private toldAtLoad: Promise<void> | undefined;
-  /** #6002: what this object has open with the container, by cause; memory only, as the library's own count is. */
+  /** #6002: what is open with the container, by cause. */
   private readonly activity = new Activity();
-  /** #6002: the runtime's sockets; a test hands in a fake pair. */
+  /** #6002: a test hands in a fake pair. */
   protected sockets: SocketRuntime = CLOUDFLARE_SOCKETS;
 
   /**
@@ -137,12 +131,12 @@ export class Server extends Container<Env> {
     await this.rememberWake("start");
   }
 
-  /** #6022: every stop (sleep, retire, crash) joins the wakes. */
+  /** #6022: every stop joins the wakes. */
   override async onStop(): Promise<void> {
     await this.rememberWake("stop");
   }
 
-  /** #6022: a failed write loses one row of history, nothing else; never rejects. */
+  /** #6022: never rejects. */
   private async rememberWake(kind: Wake["kind"]): Promise<void> {
     try {
       const wakes = await this.ctx.storage.get(WAKES_KEY);
@@ -152,10 +146,7 @@ export class Server extends Container<Env> {
     }
   }
 
-  /**
-   * #6022: whether the server is awake, from this object alone: never `containerFetch`, never a start.
-   * Public: the `Admin` entrypoint calls it over Durable Object RPC.
-   */
+  /** #6022: from this object alone, never the container (the `Admin` entrypoint's RPC). */
   async awake(): Promise<AwakeReport> {
     const running = this.ctx.container?.running ?? false;
     let wakes: Wake[] = [];
@@ -180,7 +171,6 @@ export class Server extends Container<Env> {
 
   /** R4691000: going to sleep, asks the server when a sweep is next due and keeps a readable answer. */
   override async onActivityExpired(): Promise<void> {
-    // #6002: what closed last, and anything still open, before the stop.
     this.activity.expired();
     if (this.ctx.container?.running) await this.rememberNextDue();
     await super.onActivityExpired();
@@ -208,11 +198,7 @@ export class Server extends Container<Env> {
     }
   }
 
-  /**
-   * #6002: every request with the container (a player's, a cron's, the image check, the `/daily-next` ask)
-   * passes here, so the object counts it open by its route's class until its answer is read, cancelled or
-   * aborted, or its socket closes (activity.ts `track`).
-   */
+  /** #6002: counts every container request open by cause until it ends (activity.ts `track`). */
   override async containerFetch(
     requestOrUrl: Request | string | URL,
     portOrInit?: number | RequestInit,
@@ -236,7 +222,7 @@ export class Server extends Container<Env> {
     return track(this.activity, id, signal, answer, this.sockets);
   }
 
-  /** #6002: each renewal of the idle timer names its cause (`server.activity.renewed`, rate-limited). */
+  /** #6002: each renewal names its cause. */
   override renewActivityTimeout(): void {
     super.renewActivityTimeout();
     this.activity.renewed();
@@ -269,10 +255,7 @@ export class Server extends Container<Env> {
     }
   }
 
-  /**
-   * #6005, R5365000: the server's answer to a stale public statistics copy's refresh, only when its container
-   * already runs; a sleeping one is left asleep (undefined). Public: the Worker calls it over RPC.
-   */
+  /** #6005, R5365000: the answer only if the container runs; never wakes it. */
   async fetchIfAwake(request: Request): Promise<Response | undefined> {
     if (!this.ctx.container?.running) return undefined;
     return this.fetch(request);
@@ -425,30 +408,27 @@ export class Server extends Container<Env> {
   }
 }
 
-/** R6003000: this isolate's count of the requests it refused, logged once an hour (`flushRefused`). */
+/** R6003000: this isolate's refusals. */
 const refused = newRefusedTally();
 
 function server(env: Env): DurableObjectStub<Server> {
   return env.SERVER.get(env.SERVER.idFromName(INSTANCE), { locationHint: "enam" });
 }
 
-/** #4297: the Worker's own answers carry the static headers themselves. */
+/** #4297: with the static headers. */
 function ownAnswer(body: string, status: number): Response {
   const headers = new Headers();
   withSecurityHeaders(headers);
   return new Response(body, { status, headers });
 }
 
-/**
- * #6022: `AWAKE_PATH` is answered only when `viaAdmin` (the `Admin` entrypoint, which only the dev
- * dashboard's Worker binds), from the object and never the container; the public hostnames answer it 404.
- */
+/** #6022: `AWAKE_PATH` only `viaAdmin`. */
 async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmin: boolean): Promise<Response> {
   const { pathname } = new URL(request.url);
   const now = Date.now();
   flushRefused(refused, now);
   if (isModulePath(pathname)) return precompressedModule(await env.ASSETS.fetch(request));
-  // #6022: answered before #6003's gate, since the server does not route it: through the binding only.
+  // #6022: no server route, so before the gate.
   if (pathname === AWAKE_PATH) {
     if (!viaAdmin) return notFound();
     if (request.method !== "GET") return ownAnswer("Method not allowed", 405);
@@ -456,16 +436,13 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
     answer.headers.set("Cache-Control", "no-store");
     return answer;
   }
-  // #4297: the Worker's own 404 carries the static headers itself.
   if (!isServerPath(pathname)) return notFound();
-  // #6003, R6003000: a path the server does not route (a scanner's probe) is answered here, before the
-  // Durable Object is touched, so it starts no container.
+  // #6003, R6003000: an unrouted path starts no container.
   if (!isRoutedRequest(request.method, pathname)) {
     noteRefused(refused, now);
     return notFound();
   }
-  // #4713, R4691002: a shipped patch's catalog comes from this data centre's cache, and so do the public
-  // statistics (#5365, #6005, R5365000), refreshed only from a server already awake.
+  // R4691002 (catalog) and R5365000 (statistics) from this data centre's cache.
   if (isEdgeCachedRead(request)) {
     return edgeCachedRead(
       request,
@@ -480,11 +457,7 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
   return server(env).fetch(forServer(request));
 }
 
-/**
- * #6022: the entrypoint the dev dashboard's Worker binds (apps/admin/wrangler.jsonc `entrypoint`). A named
- * entrypoint has no public address, so only a service binding reaches it: it answers as the public one
- * does, and `AWAKE_PATH` besides.
- */
+/** #6022: only the dashboard's binding reaches a named entrypoint; it adds `AWAKE_PATH`. */
 export class Admin extends WorkerEntrypoint<Env> {
   override fetch(request: Request): Promise<Response> {
     return handle(request, this.env, this.ctx, true);

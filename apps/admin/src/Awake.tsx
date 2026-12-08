@@ -1,6 +1,4 @@
-// #6022 Server: whether the game server is awake, read from the site Worker's `Server` object, which answers
-// without waking it (apps/admin/README.md, Three locks). Awake since its last start, or asleep since its last
-// stop, then the last starts and stops, newest first. #6021's Overview tab is where this tile belongs.
+// #6022 Server: whether the game server is awake, asked without waking it, and its last wakes.
 
 import { useCallback, useId, type ReactElement } from "react";
 
