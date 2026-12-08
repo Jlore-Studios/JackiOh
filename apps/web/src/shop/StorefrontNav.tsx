@@ -2,7 +2,9 @@
 // arrow-key movement `Tabs` owns (Left/Right/Home/End; the vertical desktop rail keeps that, with no
 // Up/Down). The tab is the URL's (`?c=`, `shopCategoryOf`), so Back and a shared link return to it;
 // a change replaces the address. The panels wrapper keeps the scrolling body's test id, so the page
-// still never scrolls and only the category body does (R1579000).
+// still never scrolls and only the category body does (R1579000). Every category stays mounted, the
+// inactive ones `hidden`: a spend's answer folds into the panels that show it, the token picker's
+// bars among them, with no read on a category's next visit (R3211000).
 
 import type { ReactElement, ReactNode } from "react";
 
@@ -46,6 +48,7 @@ export default function StorefrontNav({
       testId={storefrontNavTestid.nav}
       panelsClassName="storefront-panels"
       panelsTestId={shopTestid.body}
+      keepMounted
       value={category}
       onChange={(next) => {
         navigate(shopPath(next), { replace: true });

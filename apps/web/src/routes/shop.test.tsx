@@ -757,23 +757,17 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
 
   /** The Shop with every panel read, so what is counted from here is what the spends cost. */
   async function shopUp(): Promise<void> {
+    // The spends below start on Card packs; every category stays mounted, so all four have read.
     fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
     await screen.findByTestId(shopTestid.wallet, undefined, SLOW);
+    await screen.findByTestId(shopTestid.unopened, undefined, SLOW);
+    await screen.findByTestId(shopTestid.cardBar, undefined, SLOW);
     await waitFor(() => {
       expect(screen.queryByTestId(packTestid.trayEntry) ?? screen.queryByTestId(packTestid.none)).not.toBeNull();
     }, SLOW);
-    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("cosmetics")));
-    await screen.findByTestId(shopTestid.unopened, undefined, SLOW);
-    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("tokens")));
-    await screen.findByTestId(shopTestid.cardBar, undefined, SLOW);
-    // Back on packs: the spends below start there.
-    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
-    await screen.findByTestId(shopTestid.panel, undefined, SLOW);
   }
 
-  // The settle reads: the cosmetic packs' read with the collection and the owned cosmetics it
-  // shows beside it, and the tokens'. Each fires once, on its tab's first visit after the close.
-  const SETTLE_READS = ["/api/collection", "/api/cosmetic-packs", "/api/cosmetics", "/api/tokens"];
+  const SETTLE_READS = ["/api/cosmetic-packs", "/api/tokens"];
 
   it("R3211000 one buy then one open sends the two spends and at most two reads, after the scene closes", async () => {
     const account = serveSpends(0);
@@ -801,14 +795,10 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     expect(account.reads(), "nothing is read while the scene is open").toEqual([]);
 
     fireEvent.click(screen.getByTestId(packTestid.close));
-    // The close told the token and cosmetic panels to read again; they read on their first visit.
-    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("cosmetics")));
-    await screen.findByTestId(shopTestid.packsPanel, undefined, SLOW);
-    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("tokens")));
-    // The Shop is settled: the reads are as many as they were, and the tokens read brought the held counts.
     await waitFor(() => {
       expect([...account.reads()].sort()).toEqual(SETTLE_READS);
     }, SLOW);
+    // The Shop is settled: the reads are as many as they were, and the tokens read brought the held counts.
     await waitFor(() => {
       expect(screen.getByTestId(shopTestid.heldCard)).toHaveTextContent("Card tokens held: 2");
     }, SLOW);
@@ -848,16 +838,12 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     await waitFor(() => {
       expect(screen.getByTestId(packTestid.none), "the opening folded its count to none").toBeInTheDocument();
       expect(screen.queryByTestId(shopTestid.held("Core")), "none held, no badge").toBeNull();
+      expect(screen.getByTestId(shopTestid.cardBar)).toHaveTextContent("41 / 150");
     }, SLOW);
     // The ledger of owned cosmetics is read again once for the scene, not once for each opening.
     await readOwnedFullArt(TOKEN, fetchOwned);
     expect(fetchOwned, "no opening forgot it yet").toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByTestId(packTestid.close));
-    // The close told the token and cosmetic panels to read again; they read on their first visit.
-    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("cosmetics")));
-    await screen.findByTestId(shopTestid.packsPanel, undefined, SLOW);
-    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("tokens")));
-    expect(await screen.findByTestId(shopTestid.cardBar, undefined, SLOW)).toHaveTextContent("41 / 150");
     await waitFor(() => {
       expect([...account.reads()].sort()).toEqual(SETTLE_READS);
     }, SLOW);
@@ -870,24 +856,15 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
 
   it("R3211000 the panels show the numbers of the answers", async () => {
     // Every read answers the account as it was at the start: only an answer can have moved a panel.
-    // The tokens read then moves with the opening, as the server's would, so the tab's first-visit
-    // read finds what the answer settled.
     const info = { ...packsInfo(), unopened: [{ pack: "Core", count: 2 }] };
-    let bars = tokenBars();
     const server = stubServer((call) => {
       if (call.method === "GET" && call.path === "/api/packs") return { status: 200, body: info };
       // Rich enough for a Buy to be pressed.
       if (call.method === "GET" && call.path === "/api/wallet") return { status: 200, body: { jlore: info.price + 50 } };
-      if (call.method === "GET" && call.path === "/api/tokens") return { status: 200, body: bars };
       if (call.method === "POST" && call.path === "/api/packs/buy") {
         return { status: 200, body: { pack: "Core", jlore: 12, unopened: 3 } };
       }
       if (call.method === "POST" && call.path === "/api/packs/open") {
-        bars = {
-          ...bars,
-          cardBar: { points: OPENING_BARS.card.after, size: OPENING_BARS.card.size },
-          cosmeticBar: { points: OPENING_BARS.cosmetic.after, size: OPENING_BARS.cosmetic.size },
-        };
         return { status: 200, body: { ...openedPack(), unopened: 2, bars: OPENING_BARS } };
       }
       return shopRead(call);
@@ -912,18 +889,19 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     fireEvent.click(screen.getByTestId(packTestid.open("Core")));
     fireEvent.click(screen.getByTestId(packTestid.skipAll));
     await screen.findByTestId(packTestid.stamp(0), undefined, SLOW);
-    // The open's answer holds 2 unopened, and the bars it settled: the shelf and the opening take them with no read.
+    // The open's answer holds 2 unopened, and the bars it settled: the shelf, the opening and the picker take them.
     await waitFor(() => {
       expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("2 owned");
       expect(screen.getByTestId(packTestid.heldRow("Core"))).toHaveTextContent("Core pack: 2 unopened");
+      expect(screen.getByTestId(shopTestid.cardBar)).toHaveTextContent("41 / 150");
+      expect(screen.getByTestId(shopTestid.cosmeticBar)).toHaveTextContent("77 / 150");
     }, SLOW);
-    // The picker takes the bars on its first visit, with its own read; nothing else reads.
+    // The Tokens category shows the folded bars on its next visit, with no read.
     fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("tokens")));
-    expect(await screen.findByTestId(shopTestid.cardBar, undefined, SLOW)).toHaveTextContent("41 / 150");
-    expect(screen.getByTestId(shopTestid.cosmeticBar)).toHaveTextContent("77 / 150");
+    expect(screen.getByTestId(shopTestid.cardBar)).toHaveTextContent("41 / 150");
     fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("packs")));
     expect(screen.getByTestId(shopTestid.wallet), "an opening spends no Jlore").toHaveTextContent("12 Jlore");
-    expect(server.calls.filter((call) => call.method === "GET")).toHaveLength(readsBefore + 1);
+    expect(server.calls.filter((call) => call.method === "GET")).toHaveLength(readsBefore);
   });
 
   it("R3211000 a cosmetic pack's opening folds its bars and reads the tokens once, and neither the packs nor the wallet", async () => {
@@ -943,12 +921,10 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("cosmetics")));
     fireEvent.click(await screen.findByTestId(shopTestid.open, undefined, SLOW));
     await screen.findByTestId(shopTestid.reveal, undefined, SLOW);
-    expect(screen.getByTestId(shopTestid.unopened)).toHaveTextContent("Cosmetic pack: 1 unopened");
-    // The picker takes the folded bars on its first visit.
-    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("tokens")));
     await waitFor(() => {
       expect(screen.getByTestId(shopTestid.cardBar)).toHaveTextContent("7 / 12");
     }, SLOW);
+    expect(screen.getByTestId(shopTestid.unopened)).toHaveTextContent("Cosmetic pack: 1 unopened");
     await act(async () => {
       await new Promise((resolve) => {
         setTimeout(resolve, 0);

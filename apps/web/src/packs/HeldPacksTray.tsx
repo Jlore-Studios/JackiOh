@@ -5,9 +5,9 @@
 // the panel always had (up to `PACKS_OPEN_ALL_MAX`, R3212000), through the same `onOpen` the scene
 // plays exactly as today: the tray sends no request itself (R3211000, R2378000).
 //
-// THE TRAY OUTLIVES TAB SWITCHES: `StorefrontNav` unmounts inactive panels, so the open state and
-// the pack an entry point brought forward live in this module store (`net/spending.ts`' pattern),
-// not in the panel. THE CLIENT DECIDES NOTHING (CLAUDE.md rule 7): every count and label reads the
+// THE TRAY IS OPENED FROM OUTSIDE ITS PANEL: the top bar's badge and the Featured hero's "Open now"
+// open it and bring a pack forward, so the open state and that pack live in this module store
+// (`net/spending.ts`' pattern), not in the panel. THE CLIENT DECIDES NOTHING (CLAUDE.md rule 7): every count and label reads the
 // `info` the server's `GET /api/packs` answered.
 
 import { useSyncExternalStore, type CSSProperties, type ReactElement } from "react";

@@ -350,7 +350,8 @@ describe("#1309 the Jlore shop", () => {
     expect(screen.getByRole("alertdialog")).toHaveTextContent("Buy 5 × Core pack for 500 Jlore?");
     fireEvent.click(screen.getByTestId(T.confirm));
 
-    expect(await screen.findByTestId(T.bought)).toBeInTheDocument();
+    // The confirmation names the count bought, not the one the lowered wallet now covers.
+    expect(await screen.findByTestId(T.bought)).toHaveTextContent("5 × Core pack added to your unopened packs.");
     expect(server.to("POST", "/api/packs/buy")).toHaveLength(1);
     expect(server.to("POST", "/api/packs/buy")[0]?.body).toEqual({ pack: "Core", count: 5 });
     expect(server.to("GET", "/api/packs"), "no pack read follows").toHaveLength(1);

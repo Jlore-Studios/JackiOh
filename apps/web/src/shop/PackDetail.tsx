@@ -67,6 +67,9 @@ export default function PackDetail({
   // `detail` draws the pack, `ask` the question over it, `bought` what the answer left.
   const [phase, setPhase] = useState<"detail" | "ask" | "bought">("detail");
   const [busy, setBusy] = useState(false);
+  // The count the last Confirm sent: the answer lowers the wallet, and with it `qty`, before the
+  // confirmation draws, so the confirmation names what was bought, not what the wallet now covers.
+  const [boughtCount, setBoughtCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
   // How many buys this mounting answered: a new count mounts a new flying copy.
   const [flights, setFlights] = useState(0);
@@ -109,8 +112,10 @@ export default function PackDetail({
   const confirm = (): void => {
     if (busy || spendOutNow()) return;
     setBusy(true);
-    buyPack(token, pack, qty).then(
+    const count = qty;
+    buyPack(token, pack, count).then(
       (bought) => {
+        setBoughtCount(count);
         setFlights((before) => before + 1);
         onBought(bought);
         setPhase("bought");
@@ -275,7 +280,7 @@ export default function PackDetail({
           testid={shopTestid.bought}
           title={t("Bought!")}
           description={t("{count} × {pack} added to your unopened packs.", {
-            count: qty,
+            count: boughtCount,
             pack: packName(pack),
           })}
           onClose={onClose}
