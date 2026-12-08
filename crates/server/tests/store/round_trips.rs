@@ -227,6 +227,32 @@ async fn pins_a_one_row_authenticated_read() {
     admin.close().await;
 }
 
+/// #6128: `GET /api/leaderboard` with no standing: the caller lookup's 4 (as in
+/// `ONE_ROW_READ_ROUND_TRIPS`), then `BEGIN` with the session statement, the standings select, `COMMIT`
+/// and the release ping. Before #6128, 9: the read began as the viewer and every statement in it reads as
+/// nobody, so the standings read sent the session statement again.
+const LEADERBOARD_ROUND_TRIPS: usize = 8;
+
+#[tokio::test]
+async fn pins_the_leaderboard_read() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (_, token) = active_user(&admin, &app).await;
+
+    // The first request opens the connection and prepares the statements.
+    assert_eq!(get(&app, "/api/leaderboard", &token).await.0, 200);
+    settle(&pool).await;
+    let ready = proxy.ready();
+    assert_eq!(get(&app, "/api/leaderboard", &token).await.0, 200);
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, LEADERBOARD_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
 #[tokio::test]
 async fn pins_a_two_method_transaction() {
     let Some(url) = database_url() else { return };
