@@ -10464,7 +10464,7 @@
       "started_at": "2026-12-08T10:17:16Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 2,
       "waiting_comment": 7511161839
     },
     "5963": {
