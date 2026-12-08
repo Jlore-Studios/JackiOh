@@ -48,7 +48,7 @@ import sys
 import zipfile
 from datetime import datetime, timedelta, timezone
 
-# What a fix aims for: every job finishes under this (docs/v0.3.0/README.md, V24).
+# What a fix aims for: every job finishes under this (docs/v0.3.0/SURFACE.md §0, V24).
 TARGET_MINUTES = 8
 # What gets reported: a job whose median is over this. Above the target on purpose: a job that drifts
 # between the two is left alone, and one that trips the alert is fixed back under the target.
