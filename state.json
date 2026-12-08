@@ -9854,7 +9854,9 @@
     "5955": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "ci_early": true,
+      "ci_fixed_head": "fd32418165b26263b53777fb148c6c03c735e000",
       "ci_fixes": 1,
       "ci_on_head": false,
       "ci_reruns": {
@@ -9878,7 +9880,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-08T08:27:37Z",
+      "feedback_since": "2026-12-08T09:55:10Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-08T08:42:54Z",
@@ -9906,7 +9908,7 @@
       "run_id": "48034323892",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-08T09:55:10Z",
       "stop_requested": false,
       "taken_asks": [],
