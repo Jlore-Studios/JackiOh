@@ -9678,6 +9678,14 @@
           "claude": "medium"
         }
       }
+    },
+    "5957": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-08T05:26:04Z",
+      "issue": 5917,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
