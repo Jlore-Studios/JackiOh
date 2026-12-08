@@ -144,8 +144,8 @@ from the embedded `time/tzdata`, so a runner without a zone database behaves the
 from the Actions cache; on a miss it sets up the Go that `go.mod` pins, builds with
 `CGO_ENABLED=0` (a static binary) and saves it. The bot's jobs used to spend a `setup-python` step
 each; a cached binary needs no setup at all. The machines' self-hosted runners use the same action,
-so `bot/machine/setup.sh` is unchanged: the box keeps Python for its training lanes and the
-commands models run, but the harness no longer needs it.
+so `bot/machine/setup.sh` is unchanged: the box keeps Python for the commands models run, but the
+harness no longer needs it.
 
 ### The whole migration in one pull request
 

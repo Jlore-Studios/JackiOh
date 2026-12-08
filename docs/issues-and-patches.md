@@ -115,7 +115,7 @@ A pull request has no type.
 | Any change | `Patch: <what it does>` |
 | A shipped card change | `Patch v<version>: <what it does>`, which `patches-ship.yml` gives its issue and its pull request once the version ships |
 | Part of a change split over several issues | `Patch (part n of m): <what it does>`, a sub-issue of its tracker |
-| A tool's own pull request | `patches ship: v0.3.18`, `patches cut: v0.6.3` (the day's patch, alone or after a ship's versions as `patches ship: v0.6.2c; patches cut: v0.6.3`), `Promote main to production: …`, `AI gen N (lane): …`, `Revert "…"` |
+| A tool's own pull request | `patches ship: v0.3.18`, `patches cut: v0.6.3` (the day's patch, alone or after a ship's versions as `patches ship: v0.6.2c; patches cut: v0.6.3`), `Promote main to production: …`, `Revert "…"` |
 
 "What it does" is a short phrase, such as `Patch: aimed random casts and the Deft keyword`. No title
 names a version before it ships: a card change ships as the next micro, or the next major when it ships
@@ -454,8 +454,8 @@ sample of All Random. The base build needs the flag, so the first such compariso
   (`.github/workflows/pr-title.yml`) fails one that doesn't and runs again when it is edited. Its
   pattern is triage's (`bot/go/internal/triage`, `Convention`), plus the titles tools give their own
   pull requests (`AutomatedPull`): `patches ship: v0.3.1` (`patches-ship.yml`),
-  `Promote main to production: N commit(s) up to abc1234` (`scripts/promote-production.sh`), a
-  training lane's `AI gen N (improve): …`, `AI gen N (unban): …` or `AI gen N (learn): …`, and GitHub's `Revert "…"` of
+  `Promote main to production: N commit(s) up to abc1234` (`scripts/promote-production.sh`) and
+  `patches log: abc1234..def5678` (`promote-production.yml`), and GitHub's `Revert "…"` of
   a title that passes. The bots title theirs from the builder's answer when it follows the
   convention, else from the issue, else as `Patch: <what it does>` with the old prefix dropped,
   as the fix of a workflow's `CI: …` alert is (`triage.PullTitle`), and merge by squash, so

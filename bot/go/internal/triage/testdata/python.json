@@ -44,7 +44,6 @@
   ["Night bot status", false],
   ["Squishy status", false],
   ["patches ship: v0.3.17", true],
-  ["AI gen 13 (improve): in training", true],
   ["Promote main to production: 3 commit(s) up to abc1234", true],
   ["Revert \"Patch v0.3.X: a fix\"", false],
   ["Merging to production in 3 hours", false],
@@ -52,14 +51,11 @@
   ["CI: the learn lane folds an export", false],
   ["CI: a job ran over 7 minutes later", false],
   ["  CI:  daily super   run failed ", false],
-  ["AI gen ١ x", false],
   ["patches ship: v0.3.1, v0.3.2b", true],
   ["patches ship: v0.3.1,v0.3.2", false],
   ["patches log: abc1234..def5678", true],
   ["patches log: abc123..def5678", false],
   ["Promote main to production: 28 commit(s) up to 6d44be2", true],
-  ["AI gen 8 (improve): x", true],
-  ["AI gen 8 (other): x", false],
   ["Revert \"Revert \"Patch: x\"\"", true],
   ["Revert \"Night bot: x\"", false],
   ["Patch:  x", false],
@@ -68,8 +64,7 @@
   ["Patch: ​x", true],
   ["Revert \"Patch: x\"\n", true],
   ["Patch v1.2.3 (part 1 of 2): x", true],
-  ["Patch v1.2 : x", false],
-  ["AI gen 8 (learn):  ", false]
+  ["Patch v1.2 : x", false]
  ],
  "pull_title": [
   ["Patch: a", "CI: b", "Patch: a"],

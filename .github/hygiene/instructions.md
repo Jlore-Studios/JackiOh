@@ -1,5 +1,5 @@
 The weekly hygiene run ([this week's run](<!-- run -->)) asks for one pull request that tightens what agents
-load: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `CONTRIBUTING.md` and `.claude/skills/*/SKILL.md`, held to the
+load: `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md` and `.claude/skills/*/SKILL.md`, held to the
 guidance at the end. A person reviews and merges it (`person merges`), so make each change easy to check.
 Dead files and archives have their own issue this week: delete no file but one these instructions name.
 

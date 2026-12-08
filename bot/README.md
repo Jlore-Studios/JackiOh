@@ -1,8 +1,9 @@
 # The JackiOh night bot
 
 `@jgoetzmann-bot` works through the issues you hand it, on whichever of your subscriptions is
-free: up to eight Claude accounts (Opus at extra-high effort), ChatGPT through the Codex CLI,
-Google through the Antigravity CLI (`agy`) and Meta through Muse Code, each with its own hours
+free: up to eight Claude accounts (Opus at extra-high effort) and Meta through Muse Code (the
+harness also runs ChatGPT through the Codex CLI and Google through the Antigravity CLI, `agy`, but
+no subscription of either is committed since #6053), each with its own hours
 and limits ([Subscriptions](#subscriptions)). Up to eight runs go at once on GitHub's runners
 (the Claude accounts', planning runs too, a pool Squishy shares), however many lanes the accounts
 have, and, apart from those, up to six on the bot's own machines, the AWS boxes: neither waits on
@@ -755,8 +756,6 @@ The bot spends whichever of your subscriptions is free. They are listed in
 | `claude-6` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_6` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-7` | the same as claude-1, with `sonnet` at `xhigh` | the secret `CLAUDE_CODE_OAUTH_TOKEN_7` | any time: 01:00–10:00 up to its cap, and outside it (10:00–01:00) while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
 | `claude-8` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_8` | any time | 85% of 5 hours, no weekly cap |
-| `gpt` | Codex (`codex exec`), `gpt-5.6-sol` at `xhigh` (`gpt-5.6-terra` until 2026-10-20); medium, and weak only from 2026-10-11 to 2026-10-20, on Terra | on the machine, as `agent-gpt` | any time | all of 5 hours (100%), all of the week (Codex reports both; #798); switched off from 2026-12-07 (`enabled: false`, #5734); the machine it logged in on closed with the AWS boxes (#5779), so it needs one again, or a secret login (`CODEX_AUTH_JSON` on `ubuntu-latest`), before `enabled` goes back to true |
-| `agy` | Antigravity (`agy`), `gemini-3.8-flash-high` (Gemini 3.8 Flash) at `high`, medium in every role (plans, builds, reviews); Gemini 4 Argon was tried in #2748 and is not on the owner's Google account (checked on the box on 2026-11-02, agy CLI 1.4.12): a newer model is set only once `agy models` lists it and a headless `agy -p` call answers on it | on the machine, as `agent-agy` | any time | all of 5 hours (100%), all of the week (its own `agy -p /usage`, the Gemini pool's row; #798); switched off from 2026-12-07 (`enabled: false`, #5777); the machine it logged in on closed with the AWS boxes (#5779), so it needs one again before `enabled` goes back to true |
 | `muse-1` to `muse-4` | Muse Code (`muse exec`), `muse-spark-1.3-contributor` at `xhigh`, one lane each: four subscriptions of the one Meta account (Meta's $50 plan since 2026-10-11), each with a login of its own so two runs never refresh one login at once (#5779; until then `muse`, four lanes under one login on the AWS boxes, [`machine/README.md`](machine/README.md#the-muse-box)) | the secrets `MUSE_1` to `MUSE_4`, on GitHub's runners | any time | all of 5 hours (100%), all of the week (its TUI's `/usage` panel; #798), the four together, since they read the one account |
 
 The Claude accounts' model jobs run on GitHub's runners (`ubuntu-latest`), which install their
@@ -907,8 +906,9 @@ once its secret is in `providers.SecretNames` and the workflow's `HARNESS_SECRET
 - `env`: non-secret environment for its CLI.
 - `off_hours` (`{"five_hour": 0.4}`, say): with a `window` schedule, it may also work outside the
   window, but only under these tighter caps; a run there stops once past them.
-- `enabled: false`: turns it off, and `true` turns it back on; nothing else need change. gpt and agy
-  are off this way since 2026-12-07, their logins, runners, tiers and places in `priority` all kept.
+- `enabled: false`: turns it off, and `true` turns it back on; nothing else need change. gpt and agy,
+  off this way from 2026-12-07, left the file with their machine (#5779, #6053): to bring one back,
+  restore its entry, its place in `priority` and its model in `tiers` from the file before #6053.
 - `off_from` (a date) and `off_reason`: from that day, in the bot's time zone, it takes no new
   work, and the planner opens one issue with the reason, asking a person what it should do now.
   The wake still pings it ([The wake](#subscriptions)), since only `enabled: false` and a
@@ -976,7 +976,7 @@ nothing):
 | Tier | Models |
 |---|---|
 | strong | Claude Opus, on every Claude account |
-| medium | Muse, Gemini 3.8 Flash through agy (#2748 tried Gemini 4 Argon, which is not on the owner's Google account), Codex (`gpt`, on GPT-5.6 Sol; weak from 2026-10-11 to 2026-10-20, on Terra), Claude Sonnet at `xhigh` or `high` (on every Claude account, beside its Opus) |
+| medium | Muse, Claude Sonnet at `xhigh` or `high` (on every Claude account, beside its Opus) |
 | weak | none since #2129, and since #2748 a weak seat takes no work: nothing is built at weak |
 
 Every item has a difficulty, from its labels: `difficulty:medium` or `difficulty:hard`
@@ -1648,7 +1648,7 @@ revisions per item and the share with none, runs per item, model minutes and cos
 first approval, and the share of runs a cap cut off. The baseline, all at `xhigh` (255 items to
 11-09): 0.24 revisions an item, 82% with none, 2.7 runs, a median of 40 model minutes and $5.0
 (`usd_reported`, an API-price figure), 1.8 hours to the first approval
-([`reviews/2026-11-09-model-setup.md`](../reviews/2026-11-09-model-setup.md)). With about 100 items
+([`2026-11-09-model-setup.md`](2026-11-09-model-setup.md)). With about 100 items
 a side, set both sides to the winner by editing `extra_models`; a tie goes to `high`, which costs
 less. Squishy has no Sonnet seat (its one Opus account does everything), so the test does not
 reach it.
@@ -1996,7 +1996,7 @@ None of these is an API key: each is the login of one account.
   `claude-1` is the existing `CLAUDE_CODE_OAUTH_TOKEN`; each further account gets its own secret.
   The token reaches only that account's model job, which runs on GitHub's runners, and is
   written only into a private directory for that job.
-- **ChatGPT and Google** (`gpt`, `agy`, both off since the AWS boxes closed, #5779), once, on
+- **ChatGPT and Google** (`gpt`, `agy`, gone from `providers.json` since the AWS boxes closed, #5779, #6053), once, on
   the machine, as each one's own user. Open a shell with `aws ssm start-session --target <instance>` and run:
   - `sudo -iu agent-gpt codex login --device-auth`, then Sign in with ChatGPT;
   - `sudo -iu agent-agy agy`, then sign in with the Google account and quit;
