@@ -503,9 +503,7 @@ fn taunt_wall(auras: &AuraTable<'_>, attacker: &CardInstance, enemy: PlayerId) -
         .collect()
 }
 
-/// R5888001: whether a Unit `enemy`'s foe has yet to summon, sent to attack `target`, obeys Taunt (§4.2 step 3):
-/// `target` is one of `enemy`'s Taunt Units, or none of them stands to be attacked (active, not Dormant, not
-/// carried). No attacker exists yet, so no restriction of one is read (Drone Assemblers, S+ #8 to #10).
+/// R5888001: whether attacking `target` obeys `enemy`'s Taunt (§4.2 step 3), read with no attacker.
 pub fn obeys_taunt_wall(state: &GameState, enemy: PlayerId, target: &CardInstance) -> bool {
     let auras = AuraTable::per_read(state);
     let wall: Vec<&CardInstance> = crate::zones::active_units_of(state, enemy)
