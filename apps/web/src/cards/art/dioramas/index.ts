@@ -24,6 +24,7 @@ import { DIORAMA_CACHE_MAX, matches, motionStyleOf, picturePieces, type PictureP
 import { STINKYSCAPE_DIORAMAS } from "./stinkyscape/index.ts";
 import { INFINITE_ASSAULT_DIORAMAS } from "./infiniteassault/index.ts";
 import { STINKYSCAPEPLUS_DIORAMAS } from "./stinkyscapeplus/index.ts";
+import { STINKYSCAPE_PLUS_PLUS_DIORAMAS } from "./stinkyscapeplusplus/index.ts";
 import { TRAININGGROUNDS_DIORAMAS } from "./traininggrounds/index.ts";
 import type { Diorama, DioramaSlice } from "./types.ts";
 
@@ -42,6 +43,7 @@ export const DIORAMAS: ReadonlyMap<string, Diorama> = new Map(
     ...STINKYSCAPEPLUS_DIORAMAS,
     ...INFINITE_ASSAULT_DIORAMAS,
     ...FELINORS_VS_HUMANS_DIORAMAS,
+    ...STINKYSCAPE_PLUS_PLUS_DIORAMAS,
   ].map((diorama) => [diorama.id, diorama]),
 );
 

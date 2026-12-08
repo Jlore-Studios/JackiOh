@@ -51,6 +51,9 @@
 //!  - Random fuses (R5560000): every card script whose code calls `fuse_random_into(` or `fuse_generated(`
 //!    names `simplest`, set or set off, so the next random fuse says whether it draws its pool's simplest
 //!    cards (CLAUDE.md rule 15).
+//!  - Core comments (#5880): a Core script cites the note of §8 that holds the card it names, no card
+//!    script names a token's only maker (§7's row lists them), and no Core script's header says one
+//!    effect's random picks repeat (R3563000).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -2314,6 +2317,270 @@ fn r5560000_the_scan_flags_a_random_fuse_without_simplest_and_passes_na_tech() {
         random_fuses_without_simplest(root),
         [format!("{CARD_SCRIPTS}/planted/c000.rs")]
     );
+}
+
+/// The Core cards' scripts, one card or token a file (`cNNN_slug.rs`, `cNNN_k_slug.rs`, `t_slug.rs`).
+const CORE_SCRIPTS: &str = "crates/cards/src/scripts/core";
+
+/// The card numbers each Core note of §8 holds, read off the notes' file names
+/// (`8.3-core-51-80.md` holds #51 to #80), never their prose (V23).
+fn core_notes(root: &Path) -> Vec<(char, u32, u32)> {
+    let mut notes = Vec::new();
+    for entry in fs::read_dir(root.join("spec/08-catalog"))
+        .expect("spec/08-catalog")
+        .flatten()
+    {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Some(rest) = name.strip_prefix("8.") else {
+            continue;
+        };
+        let mut parts = rest.trim_end_matches(".md").split('-');
+        let (Some(note), Some("core"), Some(first), Some(last)) =
+            (parts.next(), parts.next(), parts.next(), parts.next())
+        else {
+            continue;
+        };
+        let (Ok(first), Ok(last), Some(digit)) = (first.parse(), last.parse(), note.chars().next()) else {
+            continue;
+        };
+        if note.len() == 1 {
+            notes.push((digit, first, last));
+        }
+    }
+    notes.sort_unstable();
+    notes
+}
+
+/// The leading number of `text` and what follows it.
+fn leading_number(text: &str) -> Option<u32> {
+    let digits: String = text.chars().take_while(char::is_ascii_digit).collect();
+    digits.parse().ok()
+}
+
+/// Each `§8.N` (a Core note) in a Core script that cites a note other than the one holding the card it
+/// names (#5880): the card is the `row K` or `#K` right after it, else the last `#K` before it on its line
+/// that is a Core card, else the file's own card.
+fn misplaced_core_sections(file: &str, text: &str, notes: &[(char, u32, u32)]) -> Vec<String> {
+    let note_of = |card: u32| {
+        notes
+            .iter()
+            .find(|(_, first, last)| (*first..=*last).contains(&card))
+            .map(|n| n.0)
+    };
+    let own = file.strip_prefix('c').and_then(leading_number);
+    let mut found = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        let mut from = 0;
+        while let Some(at) = line[from..].find("§8.") {
+            let start = from + at;
+            let after = &line[start + "§8.".len()..];
+            from = start + "§8.".len();
+            let mut chars = after.chars();
+            let (Some(cited), next) = (chars.next(), chars.next()) else {
+                continue;
+            };
+            if !cited.is_ascii_digit()
+                || next.is_some_and(|c| c.is_ascii_digit())
+                || is_other_set(notes, cited)
+            {
+                continue;
+            }
+            let rest = after[1..].trim_start();
+            let named = rest
+                .strip_prefix("row ")
+                .or_else(|| rest.strip_prefix('#'))
+                .and_then(leading_number)
+                .or_else(|| {
+                    line[..start]
+                        .split('#')
+                        .skip(1)
+                        .filter_map(leading_number)
+                        .filter(|card| note_of(*card).is_some())
+                        .last()
+                })
+                .or(own);
+            if let Some(card) = named
+                && let Some(holder) = note_of(card)
+                && holder != cited
+            {
+                found.push(format!(
+                    "{file}:{}: §8.{cited} for #{card}, which §8.{holder} holds",
+                    index + 1
+                ));
+            }
+        }
+    }
+    found
+}
+
+/// Whether `digit` names no Core note (`§8.6` and on are other sets').
+fn is_other_set(notes: &[(char, u32, u32)], digit: char) -> bool {
+    !notes.iter().any(|(note, _, _)| *note == digit)
+}
+
+fn core_script_texts(root: &Path) -> Vec<(String, String)> {
+    let mut files = Vec::new();
+    rust_sources(&root.join(CORE_SCRIPTS), &mut files);
+    files.sort();
+    files
+        .iter()
+        .map(|path| {
+            let name = path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned();
+            (name, fs::read_to_string(path).expect("a Core script"))
+        })
+        .collect()
+}
+
+/// Fewer Core scripts than this means the scan lost them: 100 cards and their tokens.
+const CORE_SCRIPT_FILES: usize = 100;
+
+#[test]
+fn every_core_script_cites_the_section_note_that_holds_the_card_it_names() {
+    let root = repo();
+    let notes = core_notes(&root);
+    assert_eq!(notes.len(), 5, "the Core notes of spec/08-catalog: {notes:?}");
+    let scripts = core_script_texts(&root);
+    assert!(
+        scripts.len() > CORE_SCRIPT_FILES,
+        "only {} Core scripts",
+        scripts.len()
+    );
+    let found: Vec<String> = scripts
+        .iter()
+        .flat_map(|(file, text)| misplaced_core_sections(file, text, &notes))
+        .collect();
+    assert!(
+        found.is_empty(),
+        "a Core script cites the wrong note of §8 (#5880): {found:?}"
+    );
+}
+
+#[test]
+fn the_section_scan_reads_the_card_after_before_and_of_the_file() {
+    let notes = [('1', 1, 20), ('2', 21, 50), ('4', 81, 95), ('5', 96, 100)];
+    let header = "//! #88 Twisting Nether (SPEC §8.5, §8, R13).\n";
+    assert_eq!(
+        misplaced_core_sections("c088_twisting_nether.rs", header, &notes),
+        ["c088_twisting_nether.rs:1: §8.5 for #88, which §8.4 holds"]
+    );
+    assert!(
+        misplaced_core_sections("c088_twisting_nether.rs", &header.replace("§8.5", "§8.4"), &notes)
+            .is_empty()
+    );
+    let cross =
+        "// a radiant #19 is Taunt (§8.2), and #34 (§8.2 row 34), issue #4154 (§8.4 row 88), §8.10 row 5\n";
+    assert_eq!(
+        misplaced_core_sections("c099_craft_a_card.rs", cross, &notes),
+        ["c099_craft_a_card.rs:1: §8.2 for #19, which §8.1 holds"]
+    );
+    assert_eq!(
+        misplaced_core_sections(
+            "c057_conjure_ky.rs",
+            "(§8.1 #57, #1187)",
+            &[('3', 51, 80), ('1', 1, 20)]
+        ),
+        ["c057_conjure_ky.rs:1: §8.1 for #57, which §8.3 holds"]
+    );
+}
+
+/// Whether a script's line claims a token has one maker or none (#5880): §7's row lists every card that
+/// makes it, and each such claim this replaced was wrong.
+fn claims_a_sole_maker(line: &str) -> bool {
+    let line = line.trim_end();
+    line.contains("No card generates")
+        || line.contains("only generator")
+        || (line.contains("enerated by") && line.ends_with(" only."))
+}
+
+#[test]
+fn no_card_script_claims_a_token_has_one_maker_or_none() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} card scripts",
+        files.len()
+    );
+    let mut found = Vec::new();
+    for path in &files {
+        let text = fs::read_to_string(path).expect("a card script");
+        for (index, _) in text
+            .lines()
+            .enumerate()
+            .filter(|(_, line)| claims_a_sole_maker(line))
+        {
+            found.push(format!(
+                "{}:{}",
+                path.strip_prefix(&root).unwrap_or(path).display(),
+                index + 1
+            ));
+        }
+    }
+    assert!(
+        found.is_empty(),
+        "a script names a token's only maker; §7's row lists them (#5880): {found:?}"
+    );
+}
+
+#[test]
+fn the_maker_scan_flags_each_claim_and_passes_a_pointer_to_section_7() {
+    for claim in [
+        "//! T-sheep Sheep Token (SPEC §7). Generated by #41 Sheepish only.",
+        "//! No card generates it: §2.1 deals one to the seat going second.",
+        "/// §7: the Sheep Token, whose only generator is this card.",
+    ] {
+        assert!(claims_a_sole_maker(claim), "{claim}");
+    }
+    for clean in [
+        "//! T-sheep Sheep Token (SPEC §7). §7's row names the cards that make it.",
+        "//! Generated by #41 Sheepish, among others.",
+        "// only one copy is generated.",
+    ] {
+        assert!(!claims_a_sole_maker(clean), "{clean}");
+    }
+}
+
+/// What a Core script's header said of one effect's random picks before R3563000 made them unique
+/// until the pool runs out (#5880).
+const REPEATING_PICKS: &[&str] = &["repeats allowed", "with replacement"];
+
+/// Whether a script's header (its leading `//!` lines) says one effect's random picks repeat.
+fn header_says_picks_repeat(source: &str) -> bool {
+    source
+        .lines()
+        .take_while(|line| line.starts_with("//!"))
+        .any(|line| REPEATING_PICKS.iter().any(|phrase| line.contains(phrase)))
+}
+
+#[test]
+fn no_core_script_header_says_one_effect_s_random_picks_repeat() {
+    let found: Vec<String> = core_script_texts(&repo())
+        .into_iter()
+        .filter(|(_, text)| header_says_picks_repeat(text))
+        .map(|(file, _)| file)
+        .collect();
+    assert!(
+        found.is_empty(),
+        "one effect's random picks are unique until the pool runs out (R3563000): {found:?}"
+    );
+}
+
+#[test]
+fn the_repeat_scan_reads_each_phrase_in_the_header_alone() {
+    assert!(header_says_picks_repeat(
+        "//! #57 (R60).\n//! Match RNG draws from it (R60, repeats allowed).\n\nuse x;\n"
+    ));
+    assert!(header_says_picks_repeat(
+        "//! #54 (R60).\n//! R60: the two picks are draws with replacement.\n"
+    ));
+    assert!(!header_says_picks_repeat(
+        "//! no repeat until the pool runs out (R3563000).\n\n// repeats allowed, with replacement\nfn f() {}\n"
+    ));
 }
 
 /// The Rust files directly under `crates/shared/tests` that `shared.rs` does not declare (#4610).

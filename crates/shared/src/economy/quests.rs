@@ -1032,6 +1032,7 @@ mod tests {
                     && quest.id != "training-grounds-8"
                     && quest.id != "stinkyscape-plus-8"
                     && quest.id != "felinors-vs-humans-8"
+                    && quest.id != "stinkyscape-plus-plus-8"
             })
             .collect();
         assert_eq!(
@@ -1040,7 +1041,8 @@ mod tests {
                 SetName::Stinkyscape,
                 SetName::TrainingGrounds,
                 SetName::StinkyscapePlus,
-                SetName::FelinorsVsHumans
+                SetName::FelinorsVsHumans,
+                SetName::StinkyscapePlusPlus
             ]
         );
     }

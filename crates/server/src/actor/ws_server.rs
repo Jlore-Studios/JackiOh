@@ -31,6 +31,7 @@ use tokio::sync::mpsc;
 use crate::actor::contracts::SocketHandlers;
 use crate::actor::protocol::{MAX_FRAME_BYTES, SocketErrorCode, encode, error_message};
 use crate::actor::registry::AttachError;
+use crate::api::cors::same_origin;
 use crate::api::http::{
     ApiError, ApiErrorCode, SOCKET_METHOD, assert_active, client_address, lock, rate_limit_address,
     upgrade_profile,
@@ -552,14 +553,8 @@ fn forwarded_headers(headers: &HeaderMap) -> HeaderMap {
     forwarded
 }
 
-/// R162: compare origins matching REST CORS normalization.
-fn same_origin(a: &str, b: &str) -> bool {
-    fn strip(value: &str) -> String {
-        value.trim().trim_end_matches('/').to_lowercase()
-    }
-    strip(a) == strip(b)
-}
-
+/// R162: the WebSocket door compares origins with the REST CORS layer's comparison
+/// (`crate::api::cors::same_origin`), so the two doors cannot diverge.
 fn origin_allowed(allowed: &[String], headers: &HeaderMap) -> bool {
     if allowed.is_empty() {
         return true;
@@ -1015,5 +1010,32 @@ mod tests {
         assert!(log.contains(r#""event":"ws.upgrade.too_many""#), "{log}");
         assert!(log.contains(r#""limit":3"#), "{log}");
         assert!(log.contains(r#""path":"/ws/social""#), "{log}");
+    }
+
+    /// R162: the CORS layer and the WebSocket upgrade compare an origin alike.
+    #[test]
+    fn r162_both_doors_compare_an_origin_alike() {
+        fn ws_allows(allowed: &[String], origin: &str) -> bool {
+            let mut headers = HeaderMap::new();
+            headers.insert("origin", HeaderValue::from_str(origin).expect("header value"));
+            origin_allowed(allowed, &headers)
+        }
+        let table: &[(&str, &str, bool)] = &[
+            ("https://app.example.com", "https://app.example.com", true),
+            ("https://app.example.com/", "https://app.example.com", true),
+            ("https://App.Example.com", "https://app.example.com", true),
+            ("https://App.Example.com/", "https://app.example.com", true),
+            ("https://app.example.com", "https://evil.example", false),
+        ];
+        for (entry, origin, expected) in table {
+            let allowed = vec![entry.to_string()];
+            let cors = crate::api::cors::is_origin_allowed(&allowed, Some(origin));
+            assert_eq!(
+                cors,
+                ws_allows(&allowed, origin),
+                "entry {entry:?}, origin {origin:?}"
+            );
+            assert_eq!(cors, *expected, "entry {entry:?}, origin {origin:?}");
+        }
     }
 }
