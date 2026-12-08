@@ -1,7 +1,8 @@
 // The Worker in front of the site and its game server (wrangler.jsonc, apps/edge/README.md).
-// `run_worker_first` sends only `/api/*`, `/ws/*` and the engine's brotli module here. The first two go to
-// one container (crates/server) via the `Server` Durable Object, which sleeps it after `SLEEP_AFTER` idle;
-// an open WebSocket counts as in flight. #3183: the module is served with its stored `Content-Encoding`.
+// `run_worker_first` sends only `/api/*`, `/ws/*` and the engine's brotli module here. Of the first two, a
+// request the server routes (#6003, R6003000) goes to one container (crates/server) via the `Server`
+// Durable Object, which sleeps it after `SLEEP_AFTER` idle; an open WebSocket counts as in flight; any
+// other is answered 404 here. #3183: the module is served with its stored `Content-Encoding`.
 // #3618: a server that cannot start, or that `/readyz` cannot reach, cannot tell people itself, so the
 // Worker alerts (alerts.ts), at most hourly, from `ctx.waitUntil`. #6022: the `Admin` entrypoint, which only
 // the dev dashboard's Worker binds, also answers `AWAKE_PATH` from the object, without waking the server.
@@ -20,11 +21,16 @@ import {
   SERVER_PORT,
   containerEnv,
   edgeCachedRead,
+  flushRefused,
   forServer,
   isEdgeCachedRead,
   isModulePath,
+  isRoutedRequest,
   isServerPath,
+  newRefusedTally,
   nextDueOf,
+  notFound,
+  noteRefused,
   precompressedModule,
   settingsFingerprint,
   wakesOf,
@@ -378,6 +384,9 @@ export class Server extends Container<Env> {
   }
 }
 
+/** R6003000: this isolate's count of the requests it refused, logged once an hour (`flushRefused`). */
+const refused = newRefusedTally();
+
 function server(env: Env): DurableObjectStub<Server> {
   return env.SERVER.get(env.SERVER.idFromName(INSTANCE), { locationHint: "enam" });
 }
@@ -395,15 +404,25 @@ function ownAnswer(body: string, status: number): Response {
  */
 async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmin: boolean): Promise<Response> {
   const { pathname } = new URL(request.url);
+  const now = Date.now();
+  flushRefused(refused, now);
   if (isModulePath(pathname)) return precompressedModule(await env.ASSETS.fetch(request));
+  // #6022: answered before #6003's gate, since the server does not route it: through the binding only.
   if (pathname === AWAKE_PATH) {
-    if (!viaAdmin) return ownAnswer("Not found", 404);
+    if (!viaAdmin) return notFound();
     if (request.method !== "GET") return ownAnswer("Method not allowed", 405);
     const answer = Response.json(await server(env).awake());
     answer.headers.set("Cache-Control", "no-store");
     return answer;
   }
-  if (!isServerPath(pathname)) return ownAnswer("Not found", 404);
+  // #4297: the Worker's own 404 carries the static headers itself.
+  if (!isServerPath(pathname)) return notFound();
+  // #6003, R6003000: a path the server does not route (a scanner's probe) is answered here, before the
+  // Durable Object is touched, so it starts no container.
+  if (!isRoutedRequest(request.method, pathname)) {
+    noteRefused(refused, now);
+    return notFound();
+  }
   // #4713, R4691002: a shipped patch's catalog comes from this data centre's cache, and so do the public
   // statistics (#5365, #6005, R5365000), refreshed only from a server already awake.
   if (isEdgeCachedRead(request)) {
@@ -441,6 +460,7 @@ export default {
    * `/readyz` is told to people before the run fails.
    */
   async scheduled(controller, env, ctx): Promise<void> {
+    flushRefused(refused, Date.now());
     // #3727: the hourly cron runs the daily games' sweep. R4691000: may leave a sleeping server asleep.
     if (controller.cron === DAILY_SWEEP_CRON) {
       const status = await server(env).sweepDaily();

@@ -18,7 +18,7 @@ compiles it while it downloads. A `_headers` rule could not do it: Cloudflare's 
 `_headers` to a response it built without `encodeBody: "manual"`, so the runtime would compress the
 stored file again. It costs one Worker request per download of the module, which a browser then keeps
 for a year (`MODULE_CACHE_CONTROL`). Those two prefixes reach
-`src/index.ts`, which hands them to the `Server` Durable Object, which runs one container of
+`src/index.ts`, which hands a request the server routes (below) to the `Server` Durable Object, which runs one container of
 `crates/server/Dockerfile`'s image (`jackioh-server release`: migrate, seed the catalog, serve). The
 custom domains and Access are `infra/cloudflare.tf`'s.
 
@@ -107,6 +107,16 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   a restart does not forget. Every send runs under `ctx.waitUntil`, never while a player's request waits. The
   issue names no field, since the repository is public: the cause is in the email and the Worker's logs. A
   request whose client hung up is no alert, and neither is the hourly sweep that fails.
+- **Only the server's own routes wake it** (R6003000, #6003). The server writes every route it answers,
+  method and path pattern, to `src/serverRoutes.ts` (`crates/server/tests/export_routes.rs`, which fails
+  when the file is not the router's: run it and commit the file after changing a route). The Worker hands
+  an `/api/*` or `/ws/*` request to the `Server` object only when a listed route takes it (its method, or
+  a CORS preflight's `OPTIONS`; `isRoutedRequest`); anything else, and a path holding `/.` or ending in
+  `.php`, `.env`, `.git` or `.sql` even under a real route (`PROBE_PATH`), gets the Worker's own 404 and
+  starts nothing. Each isolate counts those 404s and logs an hour's as one `edge.probes_refused` line,
+  `{ hourStart, count }` with no path, when it next runs after the hour turns (`flushRefused`).
+  `AWAKE_PATH` (#6022, above) is no server route: it is answered before this gate, through the `Admin`
+  entrypoint only, and the public entrypoint's 404 for it counts no refusal.
 - **The caller's address.** The Worker replaces `X-Forwarded-For` with the address Cloudflare saw
   (`CF-Connecting-IP`), and `TRUSTED_PROXY_HOPS` is 1 (R190). Calibrate it once after the first
   deploy: the server's `api.forwarded_for` log line shows the entries it received; if the platform

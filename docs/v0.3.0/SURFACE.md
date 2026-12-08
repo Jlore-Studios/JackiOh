@@ -365,6 +365,9 @@ for state, views and events; the server's tests prove it for REST and WebSocket 
   `crates/server/tests/export_config.rs` writes `apps/web/src/wire/serverConfig.ts` (every constant of
   `apps/server/src/config.ts` that a file under `apps/web/src` or `e2e/` imports today; part 18 lists
   them). Each line is `export const NAME = <JSON value>;`. Same diff check.
+- **The site Worker's list of the server's routes is generated** (R6003000): `crates/server/tests/export_routes.rs`
+  writes `apps/edge/src/serverRoutes.ts` from the router's `ROUTES` and `SOCKET_PATHS`, and fails when the
+  committed file differs, so the Worker never wakes the server for a path it does not route.
 
 ### 5.2 The state hash
 

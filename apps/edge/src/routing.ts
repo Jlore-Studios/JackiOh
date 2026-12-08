@@ -1,6 +1,8 @@
 // What the Worker decides without the Workers runtime, so vitest can hold it: which paths are the
 // server's, what the server is told about the caller, and which settings reach the container.
 
+import { SERVER_ROUTE_TABLE } from "./serverRoutes.ts";
+
 /** The paths the Worker hands to the server; wrangler.jsonc's `assets.run_worker_first` names the same, and every other path is a static asset. */
 export const SERVER_ROUTES = ["/api/*", "/ws/*"] as const;
 
@@ -9,6 +11,74 @@ const SERVER_PREFIXES = SERVER_ROUTES.map((route) => route.slice(0, -1));
 
 export function isServerPath(pathname: string): boolean {
   return SERVER_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
+/**
+ * #6003, R6003000: a path a scanner probes for a secret or a script: one holding `/.` (a dotfile, `.env`,
+ * `.git/config`) or ending in `.php`, `.env`, `.git` or `.sql`, in any case. No route of the server's
+ * serves one, and it is refused even where a route's `:name` segment would take it (`/api/catalog/.env`).
+ */
+export const PROBE_PATH = /\/\.|\.(?:php|env|git|sql)$/iu;
+
+/**
+ * R6003000: whether a server route's `pattern` names `pathname`, as the server's router reads it
+ * (crates/server/src/api/http.rs, `match_path`): the same number of `/`-separated segments, each equal,
+ * where a `:name` segment is any one non-empty segment.
+ */
+export function matchesRoute(pattern: string, pathname: string): boolean {
+  const want = pattern.split("/");
+  const got = pathname.split("/");
+  if (want.length !== got.length) return false;
+  return want.every((segment, at) => (segment.startsWith(":") ? got[at] !== "" : segment === got[at]));
+}
+
+/**
+ * R6003000: whether the server answers this request with a route of its own (serverRoutes.ts, written from
+ * its router), so the Worker hands it on; anything else the Worker answers 404 itself and starts no
+ * container. A CORS preflight (`OPTIONS`) counts on any routed path, since the server answers it before
+ * its routes. A `PROBE_PATH` never counts.
+ */
+export function isRoutedRequest(method: string, pathname: string): boolean {
+  if (PROBE_PATH.test(pathname)) return false;
+  return SERVER_ROUTE_TABLE.some(
+    ([routeMethod, pattern]) => (method === routeMethod || method === "OPTIONS") && matchesRoute(pattern, pathname),
+  );
+}
+
+/** R6003000: the span one `edge.probes_refused` line counts over: an hour. */
+export const REFUSED_TALLY_WINDOW_MS = 3_600_000;
+
+/** R6003000: the refusals this isolate counted in the hour `window` (its index since the epoch). */
+export interface RefusedTally {
+  window: number;
+  count: number;
+}
+
+export function newRefusedTally(): RefusedTally {
+  return { window: Number.NEGATIVE_INFINITY, count: 0 };
+}
+
+/**
+ * R6003000: once the hour has turned, logs the last hour's refusals as one `edge.probes_refused` line, a
+ * count and the hour it began, never a path, and starts the new hour at none. The tally lives in the
+ * isolate, so each isolate writes at most one line an hour, when it next runs, and the lines of an hour
+ * add up to its refusals; an isolate evicted first takes its count with it.
+ */
+export function flushRefused(tally: RefusedTally, now: number): void {
+  const window = Math.floor(now / REFUSED_TALLY_WINDOW_MS);
+  if (window === tally.window) return;
+  if (tally.count > 0) {
+    const hourStart = new Date(tally.window * REFUSED_TALLY_WINDOW_MS).toISOString();
+    console.log("edge.probes_refused", { hourStart, count: tally.count });
+  }
+  tally.window = window;
+  tally.count = 0;
+}
+
+/** R6003000: counts one refused request in its hour. */
+export function noteRefused(tally: RefusedTally, now: number): void {
+  flushRefused(tally, now);
+  tally.count += 1;
 }
 
 /**
@@ -262,8 +332,8 @@ export const SERVER_PORT = 8080;
 /**
  * #4297: the static security headers the Worker's own answers carry, copied character-for-character
  * from the `/*` block of `apps/web/public/_headers`. The Worker sets them because those answers are
- * never files Cloudflare serves: `precompressedModule` builds the module's answer and `index.ts`
- * builds its own 404. `Content-Security-Policy` is excluded: its `connect-src` is a per-build
+ * never files Cloudflare serves: `precompressedModule` builds the module's answer and `notFound` the
+ * Worker's own 404. `Content-Security-Policy` is excluded: its `connect-src` is a per-build
  * `%CONNECT_SRC%` placeholder `static-pages.ts` fills, which the edge cannot reproduce, and a
  * hardcoded CSP would drift or break hosts.
  */
@@ -330,6 +400,16 @@ export function wakesOf(stored: unknown): Wake[] {
 /** #6022: the stored wakes with `wake` first, at most `WAKES_KEPT`. */
 export function withWake(stored: unknown, wake: Wake): Wake[] {
   return [wake, ...wakesOf(stored)].slice(0, WAKES_KEPT);
+}
+
+/**
+ * #4297: the Worker's own 404, with the static headers, for a path that is not the server's (#6003,
+ * R6003000: nor one the server routes).
+ */
+export function notFound(): Response {
+  const headers = new Headers();
+  withSecurityHeaders(headers);
+  return new Response("Not found", { status: 404, headers });
 }
 
 /** The server's probes (crates/server/src/api/health.rs): the image check reads liveness's `x-deployed-commit`, the daily cron asks for readiness. */
