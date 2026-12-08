@@ -214,7 +214,9 @@ pub fn is_spent(state: &GameState, trap: &CardInstance) -> bool {
     trap.face_up == Some(true) && !is_field_trap(state, trap)
 }
 
-/// §3.2: to its owner's graveyard as its effect ends, bar a face-up Field Trap (R33); R61: whatever it did.
+/// §3.2, R2618000: to its controller's graveyard, as theirs, as its effect ends: a Trap its owner no longer
+/// controls lands with the player holding it, as `zones::move_to_zone` picks it. A face-up Field Trap stays
+/// (R33); R61: whatever it did.
 pub fn consume_trap(sink: &mut EngineSink<'_>, instance: &CardInstance) {
     let mut card = crate::zones::live_or(sink.state, instance);
     card.face_up = Some(true);
