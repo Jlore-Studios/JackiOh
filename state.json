@@ -10377,6 +10377,13 @@
     "5966": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48030796222",
+        "model": "claude-opus-5-5",
+        "provider": "claude-8",
+        "since": "2026-12-08T10:04:04Z",
+        "until": "2026-12-08T10:34:04Z"
+      },
       "difficulty_by": {
         "at": "2026-12-08T10:03:55Z",
         "difficulty": "hard",
