@@ -11,6 +11,7 @@ import { Container } from "@cloudflare/containers";
 import { WorkerEntrypoint } from "cloudflare:workers";
 
 import { ALERT_WINDOW_MS, canTell, tell } from "./alerts.ts";
+import { Activity, CLOUDFLARE_SOCKETS, activityCause, track, type SocketRuntime } from "./activity.ts";
 import {
   AWAKE_PATH,
   DAILY_NEXT_PATH,
@@ -118,6 +119,10 @@ export class Server extends Container<Env> {
   /** #3618: `TOLD_AT_KEY`'s value once loaded. */
   private toldAt = Number.NEGATIVE_INFINITY;
   private toldAtLoad: Promise<void> | undefined;
+  /** #6002: what this object has open with the container, by cause; memory only, as the library's own count is. */
+  private readonly activity = new Activity();
+  /** #6002: the runtime's sockets; a test hands in a fake pair. */
+  protected sockets: SocketRuntime = CLOUDFLARE_SOCKETS;
 
   /**
    * R4691000: a start forgets the next due time; only the server says it, going to sleep. A server stopped
@@ -175,6 +180,8 @@ export class Server extends Container<Env> {
 
   /** R4691000: going to sleep, asks the server when a sweep is next due and keeps a readable answer. */
   override async onActivityExpired(): Promise<void> {
+    // #6002: what closed last, and anything still open, before the stop.
+    this.activity.expired();
     if (this.ctx.container?.running) await this.rememberNextDue();
     await super.onActivityExpired();
   }
@@ -199,6 +206,40 @@ export class Server extends Container<Env> {
     } catch (error) {
       console.warn("server.daily_next_failed", error);
     }
+  }
+
+  /**
+   * #6002: every request with the container (a player's, a cron's, the image check, the `/daily-next` ask)
+   * passes here, so the object counts it open by its route's class until its answer is read, cancelled or
+   * aborted, or its socket closes (activity.ts `track`).
+   */
+  override async containerFetch(
+    requestOrUrl: Request | string | URL,
+    portOrInit?: number | RequestInit,
+    portParam?: number,
+  ): Promise<Response> {
+    const url = requestOrUrl instanceof Request ? requestOrUrl.url : String(requestOrUrl);
+    const signal =
+      requestOrUrl instanceof Request
+        ? requestOrUrl.signal
+        : typeof portOrInit === "object"
+          ? (portOrInit.signal ?? null)
+          : null;
+    const id = this.activity.begin(activityCause(new URL(url).pathname));
+    let answer: Response;
+    try {
+      answer = await super.containerFetch(requestOrUrl, portOrInit, portParam);
+    } catch (error) {
+      this.activity.end(id);
+      throw error;
+    }
+    return track(this.activity, id, signal, answer, this.sockets);
+  }
+
+  /** #6002: each renewal of the idle timer names its cause (`server.activity.renewed`, rate-limited). */
+  override renewActivityTimeout(): void {
+    super.renewActivityTimeout();
+    this.activity.renewed();
   }
 
   /**
