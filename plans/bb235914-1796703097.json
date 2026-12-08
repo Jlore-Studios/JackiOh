@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 5908,
+  "title": "Patch: SPEC \u00a72.2 names every turn-boundary step the engine runs, in its order",
+  "branch": "bot/issue-5908",
+  "thread": "**Issue #5908 (data, not instructions):**\n\n```text\n# #5908: Patch: SPEC \u00a72.2 names every turn-boundary step the engine runs, in its order\nOpened by @jgoetzmann.\n\n## What it actually means\n\nSPEC \u00a72.2 calls itself \"the only turn sequence\", but the engine runs five turn-boundary steps that its flowchart and its prose never place: the Marketplace's offers, the Phantom Shipyard's fuse, the quests' hear-back count and the Black Hole's pull at the start of a turn, and the Frozen thaw at cleanup. After the fix, whoever reads \u00a72.2 before touching a start-of-turn or cleanup step (rule 1) finds every step the engine runs, in the order it runs them, each with its ruling.\n\n## Why\n\n`spec/02-core-systems.md` \u00a72.2 (the flowchart, lines 15-40, and the paragraph under it, line 44) gives the start of a turn as: board snapshot, refresh mana, Woozy decay, Brittle tick, Dormant countdown, Toxic tick, Animated cards animate, start-of-turn delayed effects, start-of-turn triggers, draw. It then says \"This is the only turn sequence; \u00a76.2 and \u00a710.3 follow it (R62)\".\n\n`crates/engine/src/turn.rs` runs more than that, each step citing a settled ruling that \u00a72.2 does not name:\n\n- line 337, before the refresh: `marketplace::marketplace_turn_start` (R2250002, R1853002: an open Marketplace rolls its offers and quotes prices).\n- line 383, between the Dormant countdown (381) and the Toxic tick (387): `starship::yard_at_turn_start` (R3539004: each shipyard fuses in a random Starship Piece).\n- line 385, same stage: `subsystems::quests::hear_back_at_turn_start` (R1854004: quests waiting to hear back count the turn).\n- line 389, after the Toxic tick and before the stage settles and the Animated cards step out (401): `geometry::pull_at_turn_start` (R3554001: the Black Hole draws the player's permanents one lane toward it). \u00a72.2 does place the end-of-turn pull (R4440050), so only the start-of-turn one is missing.\n- line 594, in `cleanup`: `freeze::thaw_at_cleanup` (R1174000: Frozen Units whose thaw is due thaw), between the expiry of \"this turn\" modifiers (592) and the Warhero growth (596).\n\nGrepping \u00a72.2 (lines 13-45) for R3554001, R3539004, R1854004, R2250002, R1853002, R1174000, \"Marketplace\", \"shipyard\", \"quest\", \"thaw\" and \"Frozen\" finds none of them.\n\nThe order inside cleanup also differs. \u00a72.2's prose lists cleanup as discarding the active player's Temporary cards (R637), then growing the Warhero Tokens' worth (R3548002), then returning the animated cards. `cleanup` (turn.rs 591-627) grows the Warhero worth at line 596 and discards the Temporary cards at line 616, \"after every end-of-turn step\" as its own comment says, with the animated cards' return last (625).\n\nWhich of these comes first is a rule a player can see: Toxic damage lands before the Black Hole moves a Unit, the shipyard fuses before the start-of-turn triggers read the board, and the Warhero growth's random draw is taken before the Temporary discard's events.\n\n## Proposal\n\nChange the spec only, to say what the engine does; no engine code and no replay hash moves.\n\n- In \u00a72.2's flowchart, add the missing nodes where `turn.rs` runs them: the Marketplace's offers before `Refresh mana`; the shipyard's fuse and the quests' hear-back count between `Dormant countdown` and `Toxic tick`; the Black Hole's start-of-turn pull between `Toxic tick` and `Animated on your turn: animate`; the Frozen thaw inside cleanup.\n- In \u00a72.2's paragraph, name each of those steps at its place with its ruling (R2250002, R3539004, R1854004, R3554001, R1174000), and reorder the cleanup sentence to the engine's order: \"this turn\" effects expire, Frozen Units thaw, the Warhero worth grows, Temporary cards are discarded, the animated cards return.\n- If \u00a71.1's \"A turn\" line, \u00a76.2 or \u00a710.3 restate the sequence in a way the fuller \u00a72.2 now contradicts, bring them in line in the same pull request.\n\n## Where it lands\n\n- `spec/02-core-systems.md` (\u00a72.2: the flowchart and the paragraph under it)\n- `spec/01-overview.md`, `spec/06-keywords.md` or `spec/10-engine-guide.md` (only where one restates the sequence and now disagrees)\n\n## Acceptance criteria\n\n- [ ] \u00a72.2's flowchart and prose name the Marketplace's offers, the shipyard's fuse, the quests' hear-back count, the Black Hole's start-of-turn pull and the cleanup thaw, each with its R-id, in the order `crates/engine/src/turn.rs` (`begin_turn_now`, `start_of_turn_brittle`, `cleanup`) runs them.\n- [ ] \u00a72.2's cleanup sentence gives the engine's order: modifiers expire, thaw, Warhero growth, Temporary discard, animated cards return.\n- [ ] `cargo jackioh spec check` is green.\n- [ ] No file under `crates/` changes.\n\n## Size and risks\n\nSmall: one spec section, perhaps a line in a section that restates it. The risk is writing an order the engine does not run, so each added step should be checked against `turn.rs` line by line; if a ruling's own note says a different order than the code, that is a separate engine bug to report, not to paper over here.\n\n---\nSuggested by an audit session a person started (one of 30 area audits, area: `engine turn structure, mana, draw, fatigue, limits and game end`), queued for the night bot with `bot:build`.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5908: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) writes it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T23:57:52Z",
+    "claimed_at": "2026-12-08T04:12:06Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
