@@ -99,7 +99,16 @@ It keeps nothing between builds itself: both deploys build on GitHub's runners, 
 restores `target/`, so cargo rebuilds only what changed.
 
 `apps/web/src/wasm/index.ts` is the only caller: `loadWasm()` (or `loadWasmSync(bytes)` under jsdom)
-and one typed function per binding, named as the TypeScript engine named it. `apps/web/src/wire/`
+and one typed function for each binding the client calls, named as the TypeScript engine named it.
+Seven bindings are bound with no wrapper in `index.ts`: `find_instance` (the engine's read helper:
+`CardInstance` JSON, or `"null"` when no card has that id), `run_fight_report` (the dungeon run's
+`FightOver`-to-action report, which the client receives through the practice machine behind `host`,
+so only `assault_fight_report` is wrapped), and `series`, `loadout`, `ranked`, `bot_decide` and
+`economy` (one call each of `jackioh-shared`'s Conquest series rules, loadout rule, ranked ladder,
+ladder-bot move and collection economy, which the server calls natively; they stay bound in both
+wasm modules so `tests/export_parity.rs` holds and non-JavaScript hosts such as the Roblox port in
+#2898 can call them). `bots`, the practice persona, is wrapped; `bot_decide`, the ladder bot's move,
+is not. `apps/web/src/wire/`
 maps the client's `@jackioh/*` imports onto those functions and the generated types
 (`apps/web/README.md`).
 
