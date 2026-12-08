@@ -9593,6 +9593,18 @@
     "5955": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "claude-sonnet-5-5",
+          "provider": "claude-3",
+          "tier": "medium"
+        },
+        "at": "2026-12-08T06:16:47Z",
+        "built_by": "claude-4",
+        "by": "`claude` (medium)",
+        "sha": "a184405c94fb979bc20ef0ebcdadac7e02b40bf3"
+      },
       "cross_rounds": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -9609,6 +9621,7 @@
       "issue": 5914,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-08T05:52:16Z",
