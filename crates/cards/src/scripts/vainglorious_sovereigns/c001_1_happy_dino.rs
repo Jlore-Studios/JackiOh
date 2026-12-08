@@ -21,7 +21,7 @@ mod tests {
 
     fn stands(radiant: bool) -> (Vec<Keyword>, i32, i32) {
         let s = scenario(json!({ "p1": { "field": [{ "def": ID, "radiant": radiant }] } }));
-        let stats = s.stats(&s.unit_at(P1, 1));
+        let stats = s.stats(s.unit_at(P1, 1));
         (stats.keywords, stats.attack, stats.health)
     }
 
