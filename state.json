@@ -11218,6 +11218,99 @@
       "feedback_since": "2026-12-08T10:17:16Z",
       "issue": 5962,
       "kind": "revise",
+      "own_review": {
+        "from_run": "48038139694",
+        "gates": [
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "rustfmt",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo fmt --check",
+            "seconds": 9.8,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "catalog",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo jackioh catalog check",
+            "seconds": 0.3,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "patches",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo jackioh patches check",
+            "seconds": 10.3,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "rulings",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo jackioh spec check",
+            "seconds": 6.6,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "clippy",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo clippy --workspace --all-targets -- -D warnings",
+            "seconds": 0.6,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 124,
+            "inconclusive": true,
+            "name": "cargo tests",
+            "ok": false,
+            "pre_existing": false,
+            "run": "cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+            "seconds": 1800.0,
+            "skipped": "",
+            "tail": "jackioh-cards v0.5.0 (/home/runner/work/_temp/work/item-5962/crates/cards)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-ai v0.5.0 (/home/runner/work/_temp/work/item-5962/crates/ai)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-run v0.5.0 (/home/runner/work/_temp/work/item-5962/crates/run)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-wasm-core v0.5.0 (/home/runner/work/_temp/work/item-5962/crates/wasm/core)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-server v0.5.0 (/home/runner/work/_temp/work/item-5962/crates/server)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-wasm v0.5.0 (/home/runner/work/_temp/work/item-5962/crates/wasm)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-tools v0.5.0 (/home/runner/work/_temp/work/item-5962/crates/tools)\n\u001b[1m\u001b[92m   Compiling\u001b[0m jackioh-wasm-c v0.5.0 (/home/runner/work/_temp/work/item-5962/crates/wasm/c)\n\u001b[1m\u001b[92m    Finished\u001b[0m `test` profile [unoptimized] target(s) in 24m 37s\n\u001b[1m\u001b[92m     Running\u001b[0m unittests src/lib.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh_ai-c7aed76ab8f80fb4)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/ai.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/ai-b40c3379fe16e77d)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/ai_slow.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/ai_slow-36975224f5a5028c)\n\u001b[1m\u001b[92m     Running\u001b[0m unittests src/lib.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh_cards-3a7be67bd231ee5f)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/cards.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/cards-07999dc736ee9355)\n\u001b[1m\u001b[92m     Running\u001b[0m unittests src/lib.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh_engine-22be45e52c4334dc)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/export_config.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/export_config-be79721f1f95dd2f)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/golden.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/golden-a0a277d8517c2a58)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/rules.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/rules-b11811a9621adb5e)\n\n(timed out after 1800s)"
+          },
+          {
+            "exit_code": 124,
+            "inconclusive": true,
+            "name": "web tests",
+            "ok": false,
+            "pre_existing": false,
+            "run": "sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'",
+            "seconds": 1200.0,
+            "skipped": "",
+            "tail": " made without VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY. Set both in the web app's .env (see its .env.example) and rebuild.\n\n\u001b[90mstderr\u001b[2m | src/stats/versions.test.tsx\u001b[2m > \u001b[22m\u001b[2mR4680000 the Experimental tab's Versions view\u001b[2m > \u001b[22m\u001b[2mR5479000 Versions sorts Iteration by number then spreadsheet letters in both directions\n\u001b[22m\u001b[39mThe catalog of v0.1.6 did not load ApiRequestError: the server answered 404\n    at send \u001b[90m(/home/runner/work/_temp/work/item-5962/\u001b[39mapps/web/src/net/api.ts:213:27\u001b[90m)\u001b[39m {\n  status: \u001b[33m404\u001b[39m,\n  code: \u001b[32m'internal'\u001b[39m,\n  details: \u001b[90mundefined\u001b[39m\n}\nThe catalog of v0.1.5 did not load ApiRequestError: the server answered 404\n    at send \u001b[90m(/home/runner/work/_temp/work/item-5962/\u001b[39mapps/web/src/net/api.ts:213:27\u001b[90m)\u001b[39m {\n  status: \u001b[33m404\u001b[39m,\n  code: \u001b[32m'internal'\u001b[39m,\n  details: \u001b[90mundefined\u001b[39m\n}\nThe catalog of v0.1.3 did not load ApiRequestError: the server answered 404\n    at send \u001b[90m(/home/runner/work/_temp/work/item-5962/\u001b[39mapps/web/src/net/api.ts:213:27\u001b[90m)\u001b[39m {\n  status: \u001b[33m404\u001b[39m,\n  code: \u001b[32m'internal'\u001b[39m,\n  details: \u001b[90mundefined\u001b[39m\n}\nThe catalog of v0.1.2 did not load ApiRequestError: the server answered 404\n    at send \u001b[90m(/home/runner/work/_temp/work/item-5962/\u001b[39mapps/web/src/net/api.ts:213:27\u001b[90m)\u001b[39m {\n  status: \u001b[33m404\u001b[39m,\n  code: \u001b[32m'internal'\u001b[39m,\n  details: \u001b[90mundefined\u001b[39m\n}\nThe catalog of v0.1.1 did not load ApiRequestError: the server answered 404\n    at send \u001b[90m(/home/runner/work/_temp/work/item-5962/\u001b[39mapps/web/src/net/api.ts:213:27\u001b[90m)\u001b[39m {\n  status: \u001b[33m404\u001b[39m,\n  code: \u001b[32m'internal'\u001b[39m,\n  details: \u001b[90mundefined\u001b[39m\n}\nThe catalog of v0.1.7 did not load ApiRequestError: the server answered 404\n    at send \u001b[90m(/home/runner/work/_temp/work/item-5962/\u001b[39mapps/web/src/net/api.ts:213:27\u001b[90m)\u001b[39m {\n  status: \u001b[33m404\u001b[39m,\n  code: \u001b[32m'internal'\u001b[39m,\n  details: \u001b[90mundefined\u001b[39m\n}\n\n\n(timed out after 1200s)"
+          }
+        ],
+        "head": "74eb349ba837432771a984bfa0871e7e526533be",
+        "kind": "build",
+        "model": "claude-opus-5-5",
+        "provider": "claude-7",
+        "round_tier": "strong",
+        "rounds_on": 5962,
+        "rounds_used": 0,
+        "since": "2026-12-08T13:33:10Z",
+        "source": "build",
+        "until": "2026-12-08T14:03:10Z"
+      },
+      "queued_at": "2026-12-08T13:33:10Z",
       "self_check_findings": [],
       "votes": {
         "approvals": [],
