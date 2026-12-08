@@ -6774,9 +6774,10 @@
       "started_at": "2026-12-08T02:10:43Z",
       "stop_requested": false,
       "strike_log": [
-        "CI still failed after 1 fix(es)"
+        "CI still failed after 1 fix(es)",
+        "CI still failed after 2 fix(es)"
       ],
-      "strikes": 1,
+      "strikes": 2,
       "taken_asks": [],
       "tree": {
         "adopted": true,
