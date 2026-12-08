@@ -229,6 +229,24 @@ describe("R3944002 GitHub releases of a daily history", () => {
       sites: SITES,
     });
 
+  it("R3944001 a major that rolls micros up opens its line with the line's summary, though the micros it holds are older", () => {
+    const first: Release = { id: "first", name: "First line", summary: "The first set.", technical: [] };
+    const second: Release = { id: "second", name: "Second line", summary: "The second set.", technical: ["A second screen."] };
+    const patches = DAILY_PATCHES.map((patch) => (patch.version === DP ? { ...patch, tier: "major" as const } : patch));
+    const { releases } = githubReleases({
+      patches,
+      shipped,
+      technical: [],
+      snapshot: (version) => DAILY_SNAPSHOTS[version] ?? null,
+      live: new Set([V1, DM1, DM2, DP, DM3]),
+      sites: SITES,
+      releases: [first, second],
+    });
+    const body = release(releases, DP).body;
+    expect(body).toContain("## Second line\n\n_The second set._\n\n**Technical changes**\n\n- A second screen.\n\n---");
+    expect(release(releases, V1).body).toContain("## First line");
+  });
+
   it("R3944002 give no micro a release of its own: a daily patch's lists them as its snapshots, and its cards are theirs", () => {
     const { latest, releases } = daily([V1, DM1, DM2, DP, DM3]);
     // DM1 and DM2 are DP's, and DM3 waits for the next daily patch.
