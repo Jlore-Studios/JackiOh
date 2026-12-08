@@ -783,28 +783,30 @@ func handedOff(c *queue.Candidate, assignment *Assignment, own *Ownership) {
 }
 
 // SurveyProvider is the subscription a survey runs on (#4026): one with a lane spare (`spare`, from `Spare`),
-// the ones `suggestions.survey_on` names first (#5841), then a strong seat's before a medium one's, then the
-// one with the most room and the fewest runs (`Balance_`), then the pool's order. Only a forced one (`/harness suggest --force`) still takes the pool's first.
+// then a strong seat's before a medium one's, then the one with the most room and the fewest runs
+// (`Balance_`), then the pool's order. Only a forced one (`/harness suggest --force`) still takes the pool's
+// first, and passes over every rule below.
 //
-// A survey runs on excess compute alone (#5337): on a subscription whose survey seat is strong, and whose
-// 5-hour window holds the survey and, after it, the dearest run work could still need there before the reset,
-// with its week at or under its even pace (`providers.Excess`).
+// Where it runs (#6051): when `suggestions.survey_on` names subscriptions, a survey runs on them alone, with no
+// fallback to any other lane when they are all busy: it waits for one of them (`SurveyLane`; only with every
+// one named switched off does it read as empty). With no `survey_on`, it runs on excess compute alone (#5337): on a subscription whose survey seat is strong, and
+// whose 5-hour window holds the survey and, after it, the dearest run work could still need there before the
+// reset, with its week at or under its even pace (`providers.Excess`). Either way, never on a subscription
+// while the queue (`q`) holds an item it could take, whatever its headroom (`QueuedFor`): a survey uses
+// compute nothing else would.
 func SurveyProvider(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force bool, quietOK string,
-	spare []SpareLanes) *providers.Provider {
+	spare []SpareLanes, q []*queue.Candidate) *providers.Provider {
 	spread := Balance_(ctx, state, lanes)
-	surveyOn := ctx.Cfg.SuggestionsSurveyOn
 	ranked := py.SortedBy(spare, func(s SpareLanes) []any {
-		tier := 2
-		if slices.Contains(surveyOn, s.Provider.ID) {
-			tier = 0 // the subscriptions `suggestions.survey_on` names survey first (#5841)
-		} else if s.Hard {
-			tier = 1
+		tier := 1
+		if s.Hard {
+			tier = 0
 		}
 		return []any{tier, spread.place(s.Provider.ID)}
 	})
 	for _, s := range ranked {
 		if Usable(ctx, state, s.Provider, lanes, "suggest", force, quietOK) &&
-			(force || SurveyExcess(ctx, state, s.Provider) == "") {
+			(force || SurveyNot(ctx, state, s.Provider, q) == "") {
 			return s.Provider
 		}
 	}
@@ -814,6 +816,73 @@ func SurveyProvider(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, force
 	for _, provider := range ctx.Cfg.Pool.Ordered() {
 		if Usable(ctx, state, provider, lanes, "suggest", force, quietOK) {
 			return provider
+		}
+	}
+	return nil
+}
+
+// SurveyNot is why `provider` may not run an unforced survey now, or "" when it may (#6051): it is not a lane
+// `suggestions.survey_on` names, or has no excess compute (`SurveyRoom`), or the queue holds an item it could
+// take (`QueuedFor`).
+func SurveyNot(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider, q []*queue.Candidate) string {
+	if why := SurveyRoom(ctx, state, provider); why != "" {
+		return why
+	}
+	if c := QueuedFor(ctx.Cfg.Pool, provider, q); c != nil {
+		return fmt.Sprintf("#%d is queued to %s, which it could take: work goes before a survey", c.Number, c.Kind)
+	}
+	return ""
+}
+
+// SurveyRoom is `SurveyNot` without the queue, for the status issue's spare lanes, which no queued item can
+// start on: `SurveyLane`, then `SurveyExcess`.
+func SurveyRoom(ctx *hctx.Context, state *pyjson.Object, provider *providers.Provider) string {
+	if why := SurveyLane(ctx.Cfg, provider); why != "" {
+		return why
+	}
+	return SurveyExcess(ctx, state, provider)
+}
+
+// SurveyLane is why a survey may not run on `provider` by `suggestions.survey_on`, or "" when it may (#6051):
+// while a subscription named there is switched on (`enabled` in providers.json), only those named survey, and
+// one of them busy or near a cap leaves the survey to wait for it, never to another lane. With none named, or
+// every one named switched off, any may (on its excess compute, `SurveyExcess`).
+func SurveyLane(cfg *config.Config, provider *providers.Provider) string {
+	on := SurveyOn(cfg)
+	if len(on) == 0 || slices.Contains(on, "`"+provider.ID+"`") {
+		return ""
+	}
+	return "surveys run only on " + strings.Join(on, ", ") + " (`suggestions.survey_on`)"
+}
+
+// SurveyOn is the subscriptions `suggestions.survey_on` names that are switched on, in its order (#6051).
+func SurveyOn(cfg *config.Config) []string {
+	var on []string
+	for _, id := range cfg.SuggestionsSurveyOn {
+		if p := cfg.Pool.Get(id); p != nil && p.Enabled {
+			on = append(on, "`"+id+"`")
+		}
+	}
+	return on
+}
+
+// QueuedFor is the first item of `q` that `provider` could take, whatever its headroom now, or nil (#6051): one
+// whose role it plays on a seat that meets the item's tier (`cannotTake`, without `build_last`, which orders the
+// builders and keeps none out). An item held for its owner (`bot:waiting`) counts for that owner alone, and an
+// after-merge spot-check never for the subscription that built it, and a change's own review run for its
+// builder alone.
+func QueuedFor(pool *providers.Pool, provider *providers.Provider, q []*queue.Candidate) *queue.Candidate {
+	anyOrder := *provider
+	anyOrder.BuildLast = false
+	for _, c := range q {
+		if c.Waiting && c.Owner != "" && c.Owner != provider.ID {
+			continue
+		}
+		if (c.SpotCheck && c.BuiltBy == provider.ID) || (c.OwnReview && c.Owner != provider.ID) {
+			continue
+		}
+		if cannotTake(pool, &anyOrder, c) == "" {
+			return c
 		}
 	}
 	return nil

@@ -162,7 +162,7 @@ func TestUsage_EachFileHasTheIssuesColumnsFirstAndItsOwnLast(t *testing.T) {
 	assertEqual(t, usage.Runs.Header(), []string{"ended_at", "run_id", "subscription", "models", "kind", "item",
 		"difficulty", "outcome", "stop_reason", "model_minutes", "tokens_in", "tokens_out", "tokens_cached",
 		"usd_reported", "util_5h_start", "util_5h_end", "util_7d_start", "util_7d_end", "queue_wait_min",
-		"previous_subscription", "session", "handed_off", "model_calls"})
+		"previous_subscription", "session", "handed_off", "model_calls", "approved"})
 	assertEqual(t, usage.Weeks.Path(usageAt), filepath.Join("usage", "weeks.csv"))
 	assertEqual(t, usage.Pools.Path(usageAt), filepath.Join("usage", "pools-2026-11.csv"))
 }
@@ -235,11 +235,11 @@ func TestUsage_ARunRowFromADeliveredResult(t *testing.T) {
 		Models: []string{"sonnet", "opus"}, Plan: planned, Result: result, Readings: readings})
 	assertEqual(t, usage.Encode(run), []string{"2026-11-02T12:00:00Z", "777", "claude-4", "sonnet+opus", "build",
 		"42", "hard", "interrupted", "5-hour cap", "40", "10", "20", "305", "1.2346", "31", "71", "10", "10", "89",
-		"claude-3", "resumed", "cap", "3"})
+		"claude-3", "resumed", "cap", "3", ""})
 	run = usage.RunOf(usage.RunFacts{At: usageAt, RunID: "778", Subscription: "muse", Models: []string{"muse-spark"},
 		Plan: pyjson.New("action", "plan", "number", 7), Result: pyjson.New("status", "planned", "minutes", 2.9)})
 	assertEqual(t, usage.Encode(run), []string{"2026-11-02T12:00:00Z", "778", "muse", "muse-spark", "plan", "7", "",
-		"planned", "", "2.9", "", "", "", "", "", "", "", "", "", "", "none", "", ""})
+		"planned", "", "2.9", "", "", "", "", "", "", "", "", "", "", "none", "", "", ""})
 }
 
 func TestUsage_WhyARunStoppedAndWhyAnItemChangedHands(t *testing.T) {
@@ -679,13 +679,13 @@ func TestUsage_TheBackfillReadsTheJournalsOldAndNewSections(t *testing.T) {
 	}
 	assertEqual(t, shown, [][]string{
 		{"2026-10-06T01:32:00Z", "101", "claude-4", "opus", "build", "900", "", "interrupted", "5-hour cap", "48.8",
-			"", "", "", "", "", "50", "", "", "", "claude-1", "none", "", "4"},
+			"", "", "", "", "", "50", "", "", "", "claude-1", "none", "", "4", ""},
 		{"2026-10-16T05:37:00Z", "102", "claude-3", "sonnet+opus", "build", "900", "", "interrupted", "refusal",
-			"11.7", "16", "4585", "385955", "0.26", "", "", "", "", "", "claude-4", "resumed", "", "1"},
+			"11.7", "16", "4585", "385955", "0.26", "", "", "", "", "", "claude-4", "resumed", "", "1", ""},
 		{"2026-10-30T16:40:00Z", "103", "muse", "muse-spark-1.3-contributor", "plan", "900", "", "interrupted",
-			"weekly cap", "0", "", "", "", "", "", "", "", "100", "", "claude-3", "none", "", "0"},
+			"weekly cap", "0", "", "", "", "", "", "", "", "100", "", "claude-3", "none", "", "0", ""},
 		{"2026-10-30T16:41:00Z", "103", "muse", "muse-spark-1.3-contributor", "plan", "900", "", "interrupted",
-			"weekly cap", "", "", "", "", "", "", "", "", "100", "", "muse", "none", "", ""},
+			"weekly cap", "", "", "", "", "", "", "", "", "100", "", "muse", "none", "", "", ""},
 	})
 	shown = nil
 	for _, r := range readings {

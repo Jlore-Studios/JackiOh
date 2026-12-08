@@ -128,9 +128,9 @@ var (
 	SurveyNot = "🔍 **no survey here**"
 )
 
-// SurveyHere is a spare lane's word on surveys (#5841): it may run one, or why not (`plan.SurveyExcess`).
+// SurveyHere is a spare lane's word on surveys (#5841): it may run one, or why not (`plan.SurveyRoom`).
 func SurveyHere(ctx *hctx.Context, state *pyjson.Object, p *providers.Provider) string {
-	if why := plan.SurveyExcess(ctx, state, p); why != "" {
+	if why := plan.SurveyRoom(ctx, state, p); why != "" {
 		return SurveyNot + ": " + why
 	}
 	return SurveyMay
@@ -151,7 +151,7 @@ func SurveyVerdict(ctx *hctx.Context, state *pyjson.Object, spare []plan.SpareLa
 	var may []string
 	first := ""
 	for _, s := range spare {
-		if why := plan.SurveyExcess(ctx, state, s.Provider); why == "" {
+		if why := plan.SurveyRoom(ctx, state, s.Provider); why == "" {
 			may = append(may, "`"+s.Provider.ID+"`")
 		} else if first == "" {
 			first = "`" + s.Provider.ID + "`: " + why
@@ -166,7 +166,7 @@ func SurveyVerdict(ctx *hctx.Context, state *pyjson.Object, spare []plan.SpareLa
 
 // surveysNow is what the survey note adds where `run_costs` prices a survey (#5337): that it runs
 // on excess compute alone, and which spare subscriptions have it now, or why not
-// (`plan.SurveyExcess`).
+// (`plan.SurveyRoom`).
 func surveysNow(ctx *hctx.Context, state *pyjson.Object, spare []plan.SpareLanes) string {
 	pool := ctx.Cfg.Pool
 	text := ""
@@ -176,12 +176,15 @@ func surveysNow(ctx *hctx.Context, state *pyjson.Object, spare []plan.SpareLanes
 		if _, priced := pool.RunCosts.Of(s.Provider, "suggest", providers.RunCostAny); !priced {
 			continue
 		}
-		text = " A survey runs first on the subscriptions `suggestions.survey_on` names, which own and " +
-			"build what they suggest; elsewhere on excess compute alone (`run_costs`): on a strong seat " +
+		text = " A survey runs only on the subscriptions `suggestions.survey_on` names, which own and " +
+			"build what they suggest; with none named, on excess compute alone (`run_costs`): on a strong seat " +
 			"(Opus), in a 5-hour window that holds it and, after it, the share `suggestions.work_reserve` " +
 			"keeps of the dearest run work could still need there before the reset, with its week at or " +
 			"under its even pace."
-		if why := plan.SurveyExcess(ctx, state, s.Provider); why == "" {
+		if plan.SurveyLane(ctx.Cfg, s.Provider) != "" {
+			continue // the verdict line names where a survey may run instead
+		}
+		if why := plan.SurveyRoom(ctx, state, s.Provider); why == "" {
 			may = append(may, "`"+s.Provider.ID+"`")
 		} else if first == "" {
 			first = "`" + s.Provider.ID + "`: " + why
