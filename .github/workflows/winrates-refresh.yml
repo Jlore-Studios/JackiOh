@@ -21,6 +21,18 @@
 # BOT_GITHUB_TOKEN, as patches-ship.yml's are, because one opened with GITHUB_TOKEN starts no
 # workflow and the required checks would never report. From #3049 to #3882 the command it called
 # did not exist, so every run failed at the refresh step.
+#
+# The one step that reads production's database runs production's own build: `jackioh-server
+# stats-cards` is built from the `_production` branch, the build production runs, since main's asks
+# for whatever main's newest migration made and production has it only once promoted (#6017: from
+# 2026-12-02 to 12-07 main's build asked production for card_thin_tallies, migration 0107, and failed
+# every day). The refresh itself reads only that JSON and writes a fragment in main's tree, so it stays
+# main's build in main's checkout.
+#
+# A scheduled day that ends with no refresh run, a failed run, is counted: when this day's and the
+# previous scheduled day's runs both failed, it opens one issue for a person, labelled `human` and
+# assigned to the logins HUMAN_ALERT_ASSIGNEES lists (#6078), and adds nothing while it is open. Both
+# stretches #6017 counted were silent, and the tier cards simply stopped refreshing.
 name: winrates refresh
 
 on:
@@ -35,12 +47,20 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # The issue two failed scheduled days in a row open, found again by its exact title (#6017).
+  WINRATES_STALLED_TITLE: "Win rates: the refresh has failed two scheduled days in a row"
+
 jobs:
   refresh:
     name: refresh the win-rate table when it is due
     runs-on: ubuntu-latest
-    # Two release builds (the server's and the CLI's) on a warm dependency cache, then one read.
-    timeout-minutes: 30
+    # Two release builds (production's server and main's CLI) on a warm dependency cache, then one read.
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+      issues: write
     steps:
       - id: db
         name: the stats database
@@ -77,11 +97,23 @@ jobs:
           fi
           echo "url=$open" >> "$GITHUB_OUTPUT"
 
+      # #6017: the build production runs, in a worktree of `_production` beside main's checkout. It
+      # shares main's target/, so the dependencies both lock alike are built once.
+      - name: production's server
+        if: ${{ steps.db.outputs.set == 'true' && steps.open.outputs.url == '' }}
+        run: |
+          set -euo pipefail
+          git fetch -q --depth 1 origin _production
+          git worktree add -q --detach "$RUNNER_TEMP/production" FETCH_HEAD
+          echo "Production's build: _production at $(git -C "$RUNNER_TEMP/production" rev-parse --short HEAD), $(find "$RUNNER_TEMP/production/crates/server/migrations" -name "*.sql" | wc -l) migrations." >> "$GITHUB_STEP_SUMMARY"
+          (cd "$RUNNER_TEMP/production" && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" cargo build --release -q -p jackioh-server)
+          cp target/release/jackioh-server "$RUNNER_TEMP/production-server"
+
       - name: the windowed card figures
         if: ${{ steps.db.outputs.set == 'true' && steps.open.outputs.url == '' }}
         env:
           DATABASE_URL: ${{ secrets.STATS_DATABASE_URL }}
-        run: cargo run --release -q -p jackioh-server -- stats-cards --window --json > "$RUNNER_TEMP/window.json"
+        run: '"$RUNNER_TEMP/production-server" stats-cards --window --json > "$RUNNER_TEMP/window.json"'
 
       - name: refresh, when it is due
         if: ${{ steps.db.outputs.set == 'true' && steps.open.outputs.url == '' }}
@@ -124,3 +156,39 @@ jobs:
           gh pr merge "$url" --auto --squash
           echo "### $title" >> "$GITHUB_STEP_SUMMARY"
           echo "$url" >> "$GITHUB_STEP_SUMMARY"
+
+      # #6017: two scheduled days in a row with no refresh tell a person, once. A dispatch is not a day.
+      - name: tell a person the refresh has stalled
+        if: ${{ failure() && github.event_name == 'schedule' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
+        run: |
+          set -euo pipefail
+          previous=$(gh api -X GET "repos/$REPO/actions/workflows/winrates-refresh.yml/runs" -f event=schedule -f per_page=10 \
+            --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID)][0] | \"\(.conclusion) \(.html_url)\"")
+          if [ "${previous%% *}" != failure ]; then
+            echo "The previous scheduled day's run ended ${previous%% *}, so one day without a refresh opens nothing yet." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          open=$(TITLE=$WINRATES_STALLED_TITLE gh issue list --repo "$REPO" --state open --label human \
+            --search "in:title \"$WINRATES_STALLED_TITLE\"" --json number,title \
+            --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')
+          if [ -n "$open" ]; then
+            echo "The stall is already open as #$open." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          body=$(printf '%s\n' \
+            "The win-rate refresh failed on two scheduled days in a row: [run $GITHUB_RUN_NUMBER]($SERVER/$REPO/actions/runs/$GITHUB_RUN_ID) and [the day before](${previous#* })." \
+            "" \
+            "Until it runs, the win rates of record that the tier pools and KPIs read stop refreshing. Each run's log says which step failed. Close this once a scheduled run is green again." \
+            "" \
+            "---" \
+            "_Opened by \`.github/workflows/winrates-refresh.yml\` (#6017)._")
+          assign=()
+          [ -n "$ASSIGNEES" ] && assign=(--assignee "$ASSIGNEES")
+          [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so the issue opens assigned to nobody (#6078)."
+          url=$(gh issue create --repo "$REPO" --title "$WINRATES_STALLED_TITLE" --label human "${assign[@]}" --body "$body")
+          echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"

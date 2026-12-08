@@ -78,3 +78,4 @@ GitHub's runners have no IPv6.
 | --- | --- | --- |
 | `CI_GATE_ENVIRONMENT` | `ci-runners`, the environment the runner gate holds CI in ([bot/README.md](../bot/README.md), The runner gate). Deleting it turns the gate off | ci, super |
 | `GATHER_ON_PATCH` | `false` turns the gather lane off | gather |
+| `HUMAN_ALERT_ASSIGNEES` | The logins, comma-separated, that an issue a workflow opens for a person is assigned to (#6078). Unset, such an issue opens assigned to nobody and its run warns | winrates-refresh |
