@@ -86,6 +86,8 @@ pub const ASKER: &str = "sp-asker";
 pub const ECHO_BOLT: &str = "sp-echo-bolt";
 pub const BODY: &str = "sp-body";
 pub const PAWN: &str = "sp-pawn";
+/// Meditative #86's random targets (R1200).
+pub const MAYOR: &str = "sp-mayor";
 
 pub fn catalog() -> CardDefs {
     [
@@ -126,6 +128,7 @@ pub fn catalog() -> CardDefs {
         def(11820, "echo-bolt", "Spell", json!({})),
         unit(11821, "body", 1, 9, json!([])),
         unit(11822, "pawn", 1, 1, json!([])),
+        unit(11823, "mayor", 2, 2, json!([])),
     ]
     .into_iter()
     .map(|card| (card.id.clone(), card))
@@ -341,6 +344,13 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         ),
         (BODY, Script::default()),
         (PAWN, Script::default()),
+        (
+            MAYOR,
+            Script {
+                static_flags: flags(json!({ "randomTargets": true })),
+                ..Script::default()
+            },
+        ),
     ];
     entries
         .into_iter()
