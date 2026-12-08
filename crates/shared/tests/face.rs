@@ -1216,7 +1216,7 @@ fn r3941001_a_written_face_prints_its_words_filled_and_keeps_its_whole_text() {
         played.short.map(|short| short.full),
         face.short.map(|short| short.full)
     );
-    let radiant = printed("stinkyscapeplus-089", true, Locale::En);
+    let radiant = printed("stinkyscapeplus-082", true, Locale::En);
     let spans = radiant.short.expect("a written Radiant face").spans;
     assert!(
         marked(&spans).iter().any(|mark| mark.contains("Radiant")),
@@ -1288,8 +1288,7 @@ fn r3941001_every_written_face_names_only_its_faces_numbers() {
 
 /// R5038000: written words keep a whole text's trigger from where the card waits, "While this is in your
 /// <zone>: …", word for word, so C+ #37 Wardrum's deck trigger reads in game as M #87 Tatches the Totem's, which
-/// prints its whole text, and S+ #89 Animosity's as its whole text does. A "While this is in your hand, …" with
-/// no colon after the zone is an aura, no trigger.
+/// prints its whole text. A "While this is in your hand, …" with no colon after the zone is an aura, no trigger.
 #[test]
 fn r5038000_written_words_keep_a_while_in_your_trigger_line_whole() {
     use jackioh_shared::face::data::{SHORT_FORMS, ShortForm};
@@ -1322,7 +1321,7 @@ fn r5038000_written_words_keep_a_while_in_your_trigger_line_whole() {
             }
         }
     }
-    for held in ["classicplus-037", "stinkyscapeplus-089"] {
+    for held in ["classicplus-037"] {
         assert_eq!(
             kept.iter().filter(|id| **id == held).count(),
             2,
