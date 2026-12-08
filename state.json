@@ -8915,6 +8915,7 @@
     "5945": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -8930,16 +8931,19 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-08T03:24:06Z",
+      "feedback_since": "2026-12-08T05:04:21Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5905,
       "kind": "revise",
+      "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-08T04:51:00Z",
+      "round_tier": "medium",
       "run_id": "47991369107",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
@@ -8960,10 +8964,11 @@
         "provider": "claude-1",
         "run": "47978515184"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-08T05:04:21Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [
           "claude"
