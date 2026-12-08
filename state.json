@@ -9867,15 +9867,10 @@
     "what": "revise #5940 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-08T06:53:52Z",
+    "at": "2026-12-08T07:05:41Z",
     "notes": [
-      "delivered review #5959 on muse-3 (run 48004825154): approved",
-      "delivered review #5958 on claude-7 (run 48003226751): approved",
-      "delivered review #5957 on claude-8 (run 48003125975): approved",
-      "started revise #5940 on claude-7 (run 48006666011)",
-      "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 0 of 23 waiting run(s); 23 wait for a slot"
+      "#5938: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 22 waiting run(s); 22 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10581,7 +10576,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T06:53:52Z",
+  "loop_tick": "2026-12-08T07:05:41Z",
   "machine_disk": {
     "issue": null,
     "reading": {
