@@ -35264,6 +35264,14 @@
         "title": "Patch: under Call to Chaos's lasting GIGA, a Unit cast on draw and the Activates and Traps that summon a Unit need room for all four of its zones",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-08T08:59:49Z",
+        "number": 5967,
+        "reason": "The chore is real: e2e/support/playthrough.ts:215 and spec 19's line 359 were each hand-edited in seven set releases, and playthrough's list leaves out infiniteassault. But the proposed isDealtCard ('not a token and in SHIPPED_SETS') would accept stinkyscape-t-dormant-starship, which the catalog marks token:false in the shipped Stinkyscape set, and that card is the one today's -\\d{3}$ check in 19-",
+        "title": "Patch: the tests that spot card ids read the sets from the catalog, so a set release edits no hand-kept list",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -36257,6 +36265,13 @@
         "number": 5921,
         "reason": "The stale copy is real (crates/shared/README.md:655-711 repeats the cosmetics and economy sections, lists only 4 of the 11 calls in crates/shared/src/economy/boundary.rs:76-152 and still says the rest 'moves in its second part'), but acceptance item 1 can never pass: `### The boundary` heads seven sections (lines 148, 357, 530, 592, 642, 694, 760), not two, so `uniq -d` still prints it after the d",
         "title": "Patch: the shared logic's README keeps one copy of its cosmetics and economy sections, dropping the stale copy that says game and quest pay have not moved in yet",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-08T08:59:49Z",
+        "number": 5967,
+        "reason": "The chore is real: e2e/support/playthrough.ts:215 and spec 19's line 359 were each hand-edited in seven set releases, and playthrough's list leaves out infiniteassault. But the proposed isDealtCard ('not a token and in SHIPPED_SETS') would accept stinkyscape-t-dormant-starship, which the catalog marks token:false in the shipped Stinkyscape set, and that card is the one today's -\\d{3}$ check in 19-",
+        "title": "Patch: the tests that spot card ids read the sets from the catalog, so a set release edits no hand-kept list",
         "why": "rejected by the judge"
       }
     ],
