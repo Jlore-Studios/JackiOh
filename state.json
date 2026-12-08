@@ -28869,6 +28869,10 @@
         {
           "at": "2026-12-08T05:01:07Z",
           "minutes": 10.6
+        },
+        {
+          "at": "2026-12-08T05:23:03Z",
+          "minutes": 2.8
         }
       ],
       "usage": {
@@ -28876,10 +28880,10 @@
           "resets_at": "2026-12-08T08:30:00Z",
           "utilization": 0.0
         },
-        "observed_at": "2026-12-08T05:01:07Z",
+        "observed_at": "2026-12-08T05:23:03Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
-          "utilization": 0.01
+          "utilization": 0.02
         },
         "status": "allowed"
       }
@@ -34902,7 +34906,8 @@
       "2026-12-08T04:19:00Z,claude-8,stream,call,47984532655,47,2026-12-08T04:40:00Z,,,allowed,100,,",
       "2026-12-08T05:03:48Z,claude-8,stream,call,47984532655,5,2026-12-08T09:40:00Z,,,allowed,85,,",
       "2026-12-08T05:18:16Z,claude-8,ping,before,47992619280,8,2026-12-08T09:40:00Z,,,allowed,85,,",
-      "2026-12-08T05:18:34Z,claude-8,stream,call,47992619280,9,2026-12-08T09:40:00Z,,,allowed,85,,"
+      "2026-12-08T05:18:34Z,claude-8,stream,call,47992619280,9,2026-12-08T09:40:00Z,,,allowed,85,,",
+      "2026-12-08T05:09:42Z,muse-3,usage-command,before,47991271590,0,2026-12-08T08:30:00Z,2,2026-12-14T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-08T05:08:17Z,47984532655,claude-8,claude-sonnet-5-5+claude-opus-5-5,review,5944,medium,approved,,10.1,38,11418,696796,0.9448,46,5,,,1,,fresh,,4",
