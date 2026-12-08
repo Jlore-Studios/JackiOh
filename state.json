@@ -10019,6 +10019,14 @@
         "sha": "320c61ad77e807038546f7997e114e23b4138282",
         "tiers": {}
       }
+    },
+    "5959": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-08T05:42:00Z",
+      "issue": 5919,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
