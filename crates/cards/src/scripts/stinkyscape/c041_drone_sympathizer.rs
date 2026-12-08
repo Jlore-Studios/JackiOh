@@ -1,6 +1,6 @@
 //! S #41 Drone Sympathizer (SPEC §8.10 row 41, R1420).
 //! `add_random_from_catalog` over the Drone Core tag (S #27-#36, non-token, R380), one draw of the match
-//! rng per card, repeats allowed, every tier as likely (R60), each on its base face at its printed cost; a
+//! rng per card, unique until the pool runs out (R3563000), every tier as likely (R60), each on its base face at its printed cost; a
 //! full hand burns the overflow (§2.4). The count is the declared `cards` (R386). The pool names no set,
 //! so it reaches the set's Drone Cores because the set ships (R1420).
 
@@ -78,6 +78,17 @@ mod tests {
         seen.sort();
         seen.dedup();
         assert_eq!(seen, tiers());
+    }
+
+    #[test]
+    fn r3563000_the_two_cores_differ_on_either_face() {
+        for radiant in [false, true] {
+            for n in 0..20 {
+                let added = cores(&played(&format!("sympathizer-unique-{n}"), radiant, 1));
+                assert_eq!(added.len(), 2);
+                assert_ne!(added[0].0, added[1].0, "seed {n}, radiant {radiant}");
+            }
+        }
     }
 
     /// Held, its pool of the set's own Drone Cores was empty; shipping, they arrive with no preview.

@@ -1,8 +1,7 @@
 //! SPEC §8.13 IA #109 Revenant Process (R4577000).
 //! S T-Drone Corvette's `arrived` shape on `Summoned`: fires only when the event names its own id
 //! and the live card came back by Reborn (`returned_by_reborn`, R4589004; `Summoned.via` never
-//! reaches a trigger, R2783001). The return sets 1 Health first, so a 4/2 comes back with 7 Attack
-//! and 4 of 5 Health.
+//! reaches a trigger, R2783001). The return sets 1 Health first, then the buff lands on top of it.
 
 use jackioh_engine::effects::buff;
 use jackioh_engine::prelude::*;

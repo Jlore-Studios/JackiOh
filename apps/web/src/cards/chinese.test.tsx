@@ -181,8 +181,8 @@ describe("R1301 a Chinese card in a match", () => {
     const chinese = glossaryOf(inPlay(card({ defId: "core-003", cost: 4, radiant: true, chinese: true })));
     // The terms are found in the English text.
     expect(chinese.map((entry) => entry.id)).toEqual(english.map((entry) => entry.id));
-    // R4747000: core-003's keyword line prints Can't Defend first, in both locales.
-    expect(chinese.map((entry) => entry.id)).toEqual(["Can't Defend", "Taunt", "Divine Shield", "Reborn", "Death"]);
+    // R5722000: Can't attack and Can't Defend print bold and have no line, in both locales.
+    expect(chinese.map((entry) => entry.id)).toEqual(["Taunt", "Divine Shield", "Reborn", "Death"]);
     for (const entry of chinese) {
       expect({ label: entry.label, rule: entry.rule }, entry.id).toEqual(CHINESE_TERMS.glossary[entry.id]);
     }

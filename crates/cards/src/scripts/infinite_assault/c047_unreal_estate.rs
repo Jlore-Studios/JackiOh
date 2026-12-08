@@ -150,8 +150,31 @@ mod tests {
         }
     }
 
+    /// How many dice the one attack's roll threw (R987: Lucky adds dice, the better kept).
+    fn dice_rolled(radiant: bool) -> usize {
+        let mut s = armed(radiant, "estate-dice");
+        s.attack(ATTACKER, VANILLA);
+        s.events()
+            .iter()
+            .find_map(|event| match event {
+                GameEvent::Rolled { rolls, .. } => rolls.first().map(|roll| roll.faces.len()),
+                _ => None,
+            })
+            .expect("the Trap rolled")
+    }
+
+    #[test]
+    fn r987_the_base_face_throws_one_die() {
+        assert_eq!(dice_rolled(false), 1);
+    }
+
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r987_lucky_1_throws_a_second_die() {
+            assert_eq!(dice_rolled(true), 2, "Lucky 1: one more die, the better kept");
+        }
 
         #[test]
         fn r4586010_the_radiant_face_rolls_with_lucky_1() {

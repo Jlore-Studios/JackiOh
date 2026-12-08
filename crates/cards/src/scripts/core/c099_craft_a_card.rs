@@ -597,7 +597,7 @@ mod tests {
         #[test]
         fn r23_with_an_immutable_target_the_fusion_is_refused_and_the_target_keeps_its_identity() {
             crate::register_all();
-            // A radiant #19 is Taunt + Immutable (§8.2), and R23 blocks Fuse-onto.
+            // A radiant #19 is Taunt + Immutable (§8.1), and R23 blocks Fuse-onto.
             let mut s = scenario(json!({
                 "p1": { "field": [{ "def": MENACE, "radiant": true }, TIMMY], "hand": [SPARE] },
             }));

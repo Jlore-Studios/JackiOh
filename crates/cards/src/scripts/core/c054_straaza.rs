@@ -1,6 +1,6 @@
 //! #54 Straaza (SPEC §8.3, §5.1, §6.3 Add to hand; R4, R60, R65, R78, R215, R275; §8).
 //! The pool is §5.1's one query: tokens left out automatically, `excludeDefId: ID` explicitly, the cost
-//! read out of play (R65). R60: the two picks are draws with replacement. R65/R78: the price is
+//! read out of play (R65). R3563000: the two picks differ while the pool holds two. R65/R78: the price is
 //! `cost_override` on each created instance, kept in every zone; §5.2: the radiant face sets each one's flag
 //! as it is made. R4: `add_to_hand` owns the hand cap (§2.4). R215: a burnt card reaches the graveyard at its
 //! printed price. `add_random_from_catalog` picks with `ctx.rng`.
@@ -197,9 +197,7 @@ mod tests {
         }
 
         #[test]
-        fn r60_the_two_picks_may_repeat_nothing_here_asks_for_different_cards() {
-            crate::register_all();
-            // With replacement a pair of the same def is legal; this pins the reading, not a seed.
+        fn r3563000_the_two_picks_are_different_cards() {
             let mut s = scenario(json!({ "seed": "straaza-repeat", "p1": { "hand": ["core-054"] } }));
 
             s.play("core-054", json!({}));
@@ -208,6 +206,7 @@ mod tests {
             assert_eq!(def_ids.len(), 2);
             let pool = pool_ids();
             assert!(def_ids.iter().all(|id| pool.contains(id)));
+            assert_ne!(def_ids[0], def_ids[1], "one effect's random cards are unique (R3563000)");
         }
 
         #[test]
@@ -319,7 +318,7 @@ mod tests {
         }
 
         #[test]
-        fn s5_2_the_radiant_body_is_a_16_16() {
+        fn s5_2_the_radiant_body_is_a_12_12() {
             crate::register_all();
             let mut s = radiant_straaza("straaza-radiant", &[]);
 

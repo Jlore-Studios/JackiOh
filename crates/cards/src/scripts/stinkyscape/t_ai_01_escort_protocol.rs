@@ -29,7 +29,11 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
+
+
     const ESCORT: &str = "stinkyscape-t-ai-01";
+    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
+    const TRAP: &str = "stand-in (1) Trap";
 
     fn played(radiant: bool, field: Value, lane: i32) -> Scenario {
         let mut s = scenario(json!({
@@ -58,6 +62,26 @@ mod tests {
         let s = played(false, json!(vec![VANILLA; 4]), 5);
         let drone = s.backrow(P1, 1).expect("the Interceptor in backrow lane 1");
         assert_eq!(drone.def_id, INTERCEPTOR);
+    }
+
+    #[test]
+    fn r64_r2248000_with_both_rows_full_nothing_is_summoned() {
+        let mut s = scenario(json!({
+            "seed": "escort-protocol-full",
+            "p1": {
+                "hand": [ESCORT, FILLER],
+                "field": vec![VANILLA; 4],
+                "backrow": vec![TRAP; 5],
+                "library": filler(4),
+            },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }));
+        s.play(ESCORT, json!({ "zone": 5 }));
+        s.expect_in_zone(ESCORT, "field");
+        let drones = s.last_events().iter().any(|event| {
+            matches!(event, GameEvent::Summoned { def_id, .. } if def_id == INTERCEPTOR)
+        });
+        assert!(!drones, "no zone open, no Interceptor");
     }
 
     #[test]

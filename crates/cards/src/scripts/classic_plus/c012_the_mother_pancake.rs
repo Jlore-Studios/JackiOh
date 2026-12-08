@@ -1,5 +1,5 @@
-//! C+ #12 The Mother Pancake (SPEC §8.7 row 12, R4, R60, R97, §5.1, §2.4).
-//! The pool is the eight Pancake tokens, C+ #12.1–#12.8, on their base faces, repeats allowed (R60); a
+//! C+ #12 The Mother Pancake (SPEC §8.7 row 12, R4, R60, R97, R3563000, §5.1, §2.4).
+//! The pool is the eight Pancake tokens, C+ #12.1–#12.8, on their base faces, no repeat until the pool runs out (R3563000); a
 //! full hand burns what doesn't fit.
 
 use jackioh_engine::effects::add_random_from_catalog;
@@ -94,11 +94,12 @@ mod tests {
         }
 
         #[test]
-        fn r60_the_pool_is_exactly_the_eight_pancake_tokens_repeats_allowed_never_mother_pancake_or_mommy_barker() {
+        fn r60_r3563000_the_pool_is_exactly_the_eight_pancake_tokens_never_mother_pancake_or_mommy_barker_no_repeat_in_one_turn() {
             let mut seen: IndexSet<String> = IndexSet::new();
             for i in 0..40 {
                 let (_s, added) = at_end_of_turn(true, Some(format!("mp-{i}")), None);
                 assert_eq!(added.len(), 2);
+                assert_ne!(added[0], added[1], "seed mp-{i}: one end of turn's two Pancakes repeat");
                 seen.extend(added);
             }
             let mut seen: Vec<String> = seen.into_iter().collect();

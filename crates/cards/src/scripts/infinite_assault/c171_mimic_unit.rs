@@ -29,6 +29,18 @@ mod tests {
     use crate::testing::*;
 
     const TAUNT_UNIT: &str = "core-019"; // Midrange Menace: Taunt
+    const RUSH_UNIT: &str = "core-032"; // Prem Panther: Rush
+
+    /// A Taunt enemy and a Rush enemy: which of the two keywords the Mimic gained.
+    fn mimicked_from_two(radiant: bool) -> (bool, bool) {
+        let mut s = board(
+            radiant,
+            json!([{ "def": TAUNT_UNIT, "lane": 1 }, { "def": RUSH_UNIT, "lane": 2 }]),
+        );
+        s.play(ID, json!({ "zone": 1 }));
+        let keywords = s.stats(s.unit_at(P1, 1)).keywords;
+        (has_keyword(&keywords, KeywordKind::Taunt), has_keyword(&keywords, KeywordKind::Rush))
+    }
 
     fn board(radiant: bool, enemy_field: Value) -> Scenario {
         scenario(json!({
@@ -50,6 +62,12 @@ mod tests {
         }
 
         #[test]
+        fn r4592006_of_two_enemy_units_takes_one_units_keywords() {
+            let (taunt, rush) = mimicked_from_two(false);
+            assert!(taunt != rush, "one random enemy Unit's keywords, not both: taunt {taunt}, rush {rush}");
+        }
+
+        #[test]
         fn with_no_enemy_units_cry_does_nothing() {
             let mut s = board(false, json!([]));
             s.play(ID, json!({ "zone": 1 }));
@@ -67,6 +85,11 @@ mod tests {
             let unit = s.unit_at(P1, 1);
             s.expect_stats(&unit, json!({ "attack": 6, "health": 6 }));
             assert!(has_keyword(&s.stats(&unit).keywords, KeywordKind::Taunt));
+        }
+
+        #[test]
+        fn r4592006_radiant_takes_every_enemy_units_keywords() {
+            assert_eq!(mimicked_from_two(true), (true, true), "Taunt and Rush both");
         }
     }
 }

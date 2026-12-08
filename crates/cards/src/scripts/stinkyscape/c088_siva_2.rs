@@ -77,6 +77,15 @@ mod tests {
     }
 
     #[test]
+    fn r923_a_unit_granted_the_human_tag_has_poisonous() {
+        let mut s = board(false);
+        let menace = s.unit_at(P1, 2);
+        s.card_mut(&menace).granted_tags = Some(vec![Tag::Human]);
+        s.play(ID, json!({ "zone": 3 }));
+        assert!(poisonous(&s, &s.unit_at(P1, 2)), "a granted Human");
+    }
+
+    #[test]
     fn s10_4_the_poisonous_ends_as_it_leaves_the_field() {
         let mut s = board(false);
         s.play(ID, json!({ "zone": 3 }));

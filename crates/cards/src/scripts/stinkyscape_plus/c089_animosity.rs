@@ -5,15 +5,20 @@
 //! after the opening shuffle, several such cards shuffled among themselves (R3558006); `cast_from_deck_when`
 //! casts it from the deck, wherever it lies, at the first settled check where its owner's exile holds at
 //! least `card` cards (R3558007), its Cry resolving as a cast's and the card ending in the graveyard; a cast
-//! and no play (R3920001).
+//! and no play (R3920001). Since #5888 it is a Quickdraw card (`StaticFlags.quickdraw` beside the catalog's
+//! tag, R640) and no longer starts at the bottom: `script_before_5888` keeps `startsAtBottom` (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-089";
 
-fn animosity(radiant: bool) -> Script {
+fn animosity(radiant: bool, at_bottom: bool) -> Script {
     Script {
-        static_flags: Some(json_as(json!({ "startsAtBottom": true }))),
+        static_flags: Some(if at_bottom {
+            json_as(json!({ "startsAtBottom": true }))
+        } else {
+            json_as(json!({ "quickdraw": true }))
+        }),
         cast_from_deck_when: Some(read_hook(|args| {
             // R3569007: "When your exile has {card} cards": at least that many.
             zone_count(args.state, args.self_.owner, OffFieldZone::Exile) >= param(&args, "card")
@@ -30,8 +35,16 @@ fn animosity(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: animosity(false),
-        radiant: animosity(true),
+        base: animosity(false, false),
+        radiant: animosity(true, false),
+    }
+}
+
+/// R767000: before #5888 it always started at the bottom of its owner's deck (R3558006).
+pub fn script_before_5888() -> CardScripts {
+    CardScripts {
+        base: animosity(false, true),
+        radiant: animosity(true, true),
     }
 }
 
@@ -189,26 +202,53 @@ mod tests {
             assert!(s.pile(P1, "graveyard").iter().any(|card| card.def_id == ID));
         }
 
+        /// R767000: the script kept from before #5888 sank it to the bottom.
         #[test]
-        fn r3558006_it_starts_on_the_bottom_of_its_owners_deck() {
-            for face in [&script().base, &script().radiant] {
+        fn r3558006_the_kept_script_starts_on_the_bottom_of_its_owners_deck() {
+            let kept = script_before_5888();
+            for face in [&kept.base, &kept.radiant] {
                 assert_eq!(face.flags().starts_at_bottom, Some(true));
+                assert_eq!(face.flags().quickdraw, None);
             }
-            crate::register_all();
-            let others = [
-                "core-002", "core-005", "core-006", "core-008", "core-011", "core-012", "core-013", "core-015",
-                "core-016", "core-019", "core-020", "core-025", "core-026", "core-032", "core-036", "core-043",
-                "core-044", "core-053", "core-055", "core-001", "core-003", "core-004", "core-009", "core-010",
-            ];
+            crate::under_kept(ID, kept, opening_libraries_end_with_it);
+        }
+
+        /// #5888: Quickdraw (R640) and no longer sunk to the bottom.
+        #[test]
+        fn r640_it_is_quickdraw_and_starts_in_the_opening_hand() {
+            for face in [&script().base, &script().radiant] {
+                assert_eq!(face.flags().quickdraw, Some(true));
+                assert_eq!(face.flags().starts_at_bottom, None);
+            }
+            assert!(crate::card_def(ID).tags.contains(&Tag::Quickdraw));
             for n in 0..6 {
-                let mut deck: Vec<String> = others.iter().map(|id| id.to_string()).collect();
-                deck.insert(n, ID.to_string());
-                let created = create_game(&CreateGameOptions {
-                    seed: format!("animosity-bottom-{n}"),
-                    decks: (deck.clone(), deck),
-                    ..CreateGameOptions::default()
-                });
-                let state = begin_game(&created).state;
+                let state = opening(n);
+                assert!(state.players.p1.hand.iter().any(|card| card.def_id == ID), "seed {n}: in hand");
+            }
+        }
+
+        const OTHERS: [&str; 24] = [
+            "core-002", "core-005", "core-006", "core-008", "core-011", "core-012", "core-013", "core-015",
+            "core-016", "core-019", "core-020", "core-025", "core-026", "core-032", "core-036", "core-043",
+            "core-044", "core-053", "core-055", "core-001", "core-003", "core-004", "core-009", "core-010",
+        ];
+
+        /// The opening state of a game whose decks hold it at place `n` among `OTHERS`.
+        fn opening(n: usize) -> GameState {
+            crate::register_all();
+            let mut deck: Vec<String> = OTHERS.iter().map(|id| id.to_string()).collect();
+            deck.insert(n, ID.to_string());
+            let created = create_game(&CreateGameOptions {
+                seed: format!("animosity-bottom-{n}"),
+                decks: (deck.clone(), deck),
+                ..CreateGameOptions::default()
+            });
+            begin_game(&created).state
+        }
+
+        fn opening_libraries_end_with_it() {
+            for n in 0..6 {
+                let state = opening(n);
                 let last = state.players.p1.library.last().map(|card| card.def_id.as_str());
                 assert_eq!(last, Some(ID), "seed {n}: it lies at the bottom");
             }

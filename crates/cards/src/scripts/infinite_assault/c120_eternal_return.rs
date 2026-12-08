@@ -1,7 +1,8 @@
 //! SPEC §8.13 IA #120 Eternal Return (R4577000).
-//! Every `played_this_game` entry (R4589000) but this card's own (R4589002) is shuffled in with
-//! `shuffleInto`'s `costMod` of `discount`, a fresh copy on the face played (R4577002), up to the
-//! library cap (R80, R316); then the draw (§2.4). The discount is R65's floor: never below (0).
+//! Every `played_this_game` entry (R4589000) but this cast's own, the newest with its id
+//! (R4589002), is shuffled in with `shuffleInto`'s `costMod` of `discount`, a fresh copy on the
+//! face played (R4577002), up to the library cap (R80, R316); then the draw (§2.4). The discount is
+//! R65's floor: never below (0).
 
 use jackioh_engine::prelude::*;
 
@@ -10,14 +11,21 @@ pub const ID: &str = "infiniteassault-120";
 const DRAW: i32 = 3;
 const RADIANT_DRAW: i32 = 4;
 
-fn eternal_return(draws: i32) -> Script {
+fn eternal_return(draws: i32, every_own: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let view: &EffectContext = ctx;
-            let discount = param(view, "discount");
-            let mut effects: Vec<Effect> = played_this_game(&*view.state, view.controller)
+            let discount = param(&*ctx, "discount");
+            let mut played = played_this_game(&*ctx.state, ctx.controller);
+            // "But itself" is this cast, the newest entry with its id: an earlier one stays in.
+            if let Some(own) = played.iter().rposition(|record| record.def_id == ID) {
+                played.remove(own);
+            }
+            if every_own {
+                // The kept script (before #5874): every Eternal Return left out.
+                played.retain(|record| record.def_id != ID);
+            }
+            let mut effects: Vec<Effect> = played
                 .into_iter()
-                .filter(|record| record.def_id != ID)
                 .map(|record| {
                     shuffle_into(json_as(json!({
                         "defId": record.def_id,
@@ -35,11 +43,20 @@ fn eternal_return(draws: i32) -> Script {
     }
 }
 
-pub fn script() -> CardScripts {
+fn faces(every_own: bool) -> CardScripts {
     CardScripts {
-        base: eternal_return(DRAW),
-        radiant: eternal_return(RADIANT_DRAW),
+        base: eternal_return(DRAW, every_own),
+        radiant: eternal_return(RADIANT_DRAW, every_own),
     }
+}
+
+pub fn script() -> CardScripts {
+    faces(false)
+}
+
+/// R767000: `KEPT_SCRIPTS` folds replays from before #5874 (every Eternal Return left out) under it.
+pub fn script_kept_5874() -> CardScripts {
+    faces(true)
 }
 
 #[cfg(test)]
@@ -92,6 +109,29 @@ mod tests {
                 "never itself"
             );
             assert_eq!(s.hand(P1).len(), 3, "spent, then drew three");
+        }
+
+        #[test]
+        fn r4589002_an_earlier_eternal_return_is_a_logged_play_shuffled_back() {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [SPELL, ID, ID],
+                    "library": ["infiniteassault-097", FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER],
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            }));
+            s.play(SPELL, json!({}));
+            s.play(ID, json!({}));
+            s.play(ID, json!({}));
+            let returned: Vec<CardInstance> = s
+                .pile(P1, "library")
+                .into_iter()
+                .chain(s.hand(P1))
+                .filter(|card| card.def_id == ID)
+                .collect();
+            assert_eq!(returned.len(), 1, "the first cast is shuffled back, only the second is itself");
+            assert_eq!(returned[0].cost_mod, -1, "it costs (1) less too");
         }
     }
 

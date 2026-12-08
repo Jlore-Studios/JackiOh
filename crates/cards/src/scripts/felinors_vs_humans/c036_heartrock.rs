@@ -193,6 +193,15 @@ mod tests {
             s.end_turn();
             assert!(asteroids(&s).is_empty());
         }
+
+        #[test]
+        fn r5382014_a_trigger_with_no_open_zone_still_counts() {
+            let mut s = heartrock("fvh-036-full-counts", false, 0, json!([BODY, BODY, BODY, BODY, BODY]));
+            assert_eq!(s.card(ID).memory.get(TRIGGERS), None);
+            s.end_turn();
+            assert!(asteroids(&s).is_empty());
+            assert_eq!(s.card(ID).memory.get(TRIGGERS), Some(&json!(1)), "the summonless trigger grew the pool");
+        }
     }
 
     mod radiant {

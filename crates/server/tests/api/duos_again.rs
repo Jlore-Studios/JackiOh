@@ -16,17 +16,10 @@ use jackioh_server::duos::registry::registry;
 use jackioh_server::duos::store::DuosMatch;
 use jackioh_server::seats::Seat;
 
-use crate::support::deps::{add_user, call, empty_test_app};
+use crate::support::common::{api, millis};
+use crate::support::deps::{add_user, empty_test_app};
 use crate::support::engine::playable;
 use crate::support::store::{advance, fake, from, store, to_json, uuid};
-
-fn millis<T>(value: T) -> u64
-where
-    u64: TryFrom<T>,
-    <u64 as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    u64::try_from(value).expect("a duration fits a u64")
-}
 
 struct Account {
     id: String,
@@ -46,11 +39,6 @@ async fn account(app: &Arc<App>, n: u32, base: &str) -> Account {
     }));
     let token = add_user(app, &user_id, &format!("{user_id}@example.test"), true);
     Account { id, token }
-}
-
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
 }
 
 async fn settle() {
@@ -115,25 +103,11 @@ async fn finished_row(app: &Arc<App>, id: &str, a1: &str, a2: &str, extra: Value
 }
 
 async fn offer(app: &Arc<App>, token: &str, match_id: &str, body: Value) -> (u16, Value) {
-    api(
-        app,
-        "POST",
-        &format!("/api/duos/matches/{match_id}/again"),
-        token,
-        body,
-    )
-    .await
+    api(app, "POST", &format!("/api/duos/matches/{match_id}/again"), token, body).await
 }
 
 async fn status(app: &Arc<App>, token: &str, match_id: &str) -> (u16, Value) {
-    api(
-        app,
-        "GET",
-        &format!("/api/duos/matches/{match_id}/again"),
-        token,
-        Value::Null,
-    )
-    .await
+    api(app, "GET", &format!("/api/duos/matches/{match_id}/again"), token, Value::Null).await
 }
 
 async fn live_duos(app: &Arc<App>) -> Vec<String> {
@@ -149,27 +123,15 @@ async fn new_match(app: &Arc<App>, id: &str) -> DuosMatch {
 }
 
 async fn room(app: &Arc<App>, host: &Account) -> String {
-    let (status, body) = api(
-        app,
-        "POST",
-        "/api/duos/rooms",
-        &host.token,
-        json!({ "difficulty": "easy", "random": true }),
-    )
-    .await;
+    let (status, body) =
+        api(app, "POST", "/api/duos/rooms", &host.token, json!({ "difficulty": "easy", "random": true }))
+            .await;
     assert_eq!(status, 201, "{body}");
     body["code"].as_str().expect("a room code").to_string()
 }
 
 async fn join(app: &Arc<App>, who: &Account, code: &str) -> (u16, Value) {
-    api(
-        app,
-        "POST",
-        &format!("/api/duos/rooms/{code}/join"),
-        &who.token,
-        json!({ "random": true }),
-    )
-    .await
+    api(app, "POST", &format!("/api/duos/rooms/{code}/join"), &who.token, json!({ "random": true })).await
 }
 
 #[tokio::test(start_paused = true)]
@@ -178,22 +140,13 @@ async fn r2092000_both_seats_offering_starts_one_match_with_the_same_seats_diffi
     let finished_id = uuid(100);
     let finished = finished_row(&app, &finished_id, &a1.id, &a2.id, json!({})).await;
 
-    assert_eq!(
-        offer(&app, &a1.token, &finished_id, json!({})).await.1["matchId"],
-        Value::Null
-    );
+    assert_eq!(offer(&app, &a1.token, &finished_id, json!({})).await.1["matchId"], Value::Null);
     let (_, created) = offer(&app, &a2.token, &finished_id, json!({})).await;
     let new_id = created["matchId"].as_str().expect("a match id").to_string();
 
     // The second offer's answer and both seats' GET give the new game's id.
-    assert_eq!(
-        status(&app, &a1.token, &finished_id).await.1["matchId"],
-        json!(new_id)
-    );
-    assert_eq!(
-        status(&app, &a2.token, &finished_id).await.1["matchId"],
-        json!(new_id)
-    );
+    assert_eq!(status(&app, &a1.token, &finished_id).await.1["matchId"], json!(new_id));
+    assert_eq!(status(&app, &a2.token, &finished_id).await.1["matchId"], json!(new_id));
 
     let new = new_match(&app, &new_id).await;
     assert_eq!(new.a1, a1.id);
@@ -204,10 +157,7 @@ async fn r2092000_both_seats_offering_starts_one_match_with_the_same_seats_diffi
 
     assert_eq!(live_duos(&app).await, vec![new_id.clone()]);
     assert!(registry(&app).has(&new_id));
-    assert_eq!(
-        offer(&app, &a1.token, &finished_id, json!({})).await.1["matchId"],
-        json!(new_id)
-    );
+    assert_eq!(offer(&app, &a1.token, &finished_id, json!({})).await.1["matchId"], json!(new_id));
 }
 
 #[tokio::test(start_paused = true)]
@@ -216,10 +166,7 @@ async fn r2092000_one_offer_answers_null_and_each_side_sees_its_own_offer() {
     let finished_id = uuid(101);
     finished_row(&app, &finished_id, &a1.id, &a2.id, json!({})).await;
 
-    assert_eq!(
-        offer(&app, &a1.token, &finished_id, json!({})).await.1["matchId"],
-        Value::Null
-    );
+    assert_eq!(offer(&app, &a1.token, &finished_id, json!({})).await.1["matchId"], Value::Null);
 
     let (_, seen_by_a1) = status(&app, &a1.token, &finished_id).await;
     assert_eq!(seen_by_a1["youOffered"], true);
@@ -265,10 +212,7 @@ async fn r2092000_a_dealt_seat_is_dealt_afresh_on_its_latest_lean() {
     let seed = new["seed"].as_str().expect("a seed").to_string();
     assert_eq!(
         new["options"]["decks"]["a2"],
-        json!(deal_random_deck(
-            &format!("{seed}:a2-deck"),
-            lean_of(Some(LeanPick::Newest))
-        ))
+        json!(deal_random_deck(&format!("{seed}:a2-deck"), lean_of(Some(LeanPick::Newest))))
     );
 }
 
@@ -280,10 +224,7 @@ async fn r2092000_a_stranger_an_unknown_id_and_a_live_match_get_the_replay_answe
     finished_row(&app, &finished_id, &a1.id, &a2.id, json!({})).await;
 
     let unknown_id = uuid(904);
-    for (token, id) in [
-        (&third.token, finished_id.as_str()),
-        (&a1.token, unknown_id.as_str()),
-    ] {
+    for (token, id) in [(&third.token, finished_id.as_str()), (&a1.token, unknown_id.as_str())] {
         let (code, refused) = offer(&app, token, id, json!({})).await;
         assert_eq!(code, 404, "{refused}");
         assert_eq!(refused["error"]["message"], "no such co-op match");
@@ -312,10 +253,7 @@ async fn r2092000_an_offer_past_the_window_makes_nothing_and_answers_null() {
     // `a1`'s offer lapses with the window: `a2`'s later offer finds no pair and answers null.
     offer(&app, &a1.token, &finished_id, json!({})).await;
     advance(millis(REMATCH_OFFER_TTL_MS) + 1).await;
-    assert_eq!(
-        offer(&app, &a2.token, &finished_id, json!({})).await.1["matchId"],
-        Value::Null
-    );
+    assert_eq!(offer(&app, &a2.token, &finished_id, json!({})).await.1["matchId"], Value::Null);
     assert!(live_duos(&app).await.is_empty());
     let (_, seen) = status(&app, &a1.token, &finished_id).await;
     assert_eq!(seen["youOffered"], false);
@@ -329,14 +267,8 @@ async fn r2092000_an_offer_past_the_window_makes_nothing_and_answers_null() {
     let (_, created) = offer(&app, &a2.token, &late_id, json!({})).await;
     let new_id = created["matchId"].as_str().expect("a match id").to_string();
     advance(millis(REMATCH_OFFER_TTL_MS) + 1).await;
-    assert_eq!(
-        offer(&app, &a1.token, &late_id, json!({})).await.1["matchId"],
-        json!(new_id)
-    );
-    assert_eq!(
-        status(&app, &a2.token, &late_id).await.1["matchId"],
-        json!(new_id)
-    );
+    assert_eq!(offer(&app, &a1.token, &late_id, json!({})).await.1["matchId"], json!(new_id));
+    assert_eq!(status(&app, &a2.token, &late_id).await.1["matchId"], json!(new_id));
 }
 
 #[tokio::test(start_paused = true)]
@@ -351,10 +283,7 @@ async fn r2092000_a_stale_catalog_answers_update_required_and_makes_nothing() {
         let (code, refused) = offer(&app, token, &finished_id, json!({})).await;
         assert_eq!(code, 409, "{refused}");
         assert_eq!(refused["error"]["code"], "update_required");
-        assert_eq!(
-            refused["error"]["details"]["expected"],
-            json!(app.catalog.version)
-        );
+        assert_eq!(refused["error"]["details"]["expected"], json!(app.catalog.version));
         assert_eq!(refused["error"]["details"]["received"], json!("0.0.0-stale"));
     }
     assert!(live_duos(&app).await.is_empty());
@@ -389,10 +318,7 @@ async fn r2092000_a_seat_in_another_game_is_refused_with_no_details() {
         assert!(!refused.to_string().contains("match-elsewhere"), "{refused}");
     }
     assert!(live_duos(&app).await.is_empty());
-    assert_eq!(
-        status(&app, &a2.token, &finished_id).await.1["matchId"],
-        Value::Null
-    );
+    assert_eq!(status(&app, &a2.token, &finished_id).await.1["matchId"], Value::Null);
 }
 
 #[tokio::test(start_paused = true)]
@@ -416,10 +342,7 @@ async fn r2092000_two_offers_racing_make_exactly_one_match() {
     let finished_id = uuid(110);
     finished_row(&app, &finished_id, &a1.id, &a2.id, json!({})).await;
 
-    assert_eq!(
-        offer(&app, &a1.token, &finished_id, json!({})).await.1["matchId"],
-        Value::Null
-    );
+    assert_eq!(offer(&app, &a1.token, &finished_id, json!({})).await.1["matchId"], Value::Null);
     let (second, retry) = tokio::join!(
         offer(&app, &a2.token, &finished_id, json!({})),
         offer(&app, &a1.token, &finished_id, json!({})),
@@ -443,14 +366,8 @@ async fn r2092000_teammate_here_follows_the_teammates_socket() {
 
     let (socket_a1, _frames_a1) = Socket::channel();
     let (socket_a2, _frames_a2) = Socket::channel();
-    registry(&app)
-        .attach(&app, &live_id, &a1.id, socket_a1.clone())
-        .await
-        .expect("a1 attaches");
-    registry(&app)
-        .attach(&app, &live_id, &a2.id, socket_a2.clone())
-        .await
-        .expect("a2 attaches");
+    registry(&app).attach(&app, &live_id, &a1.id, socket_a1.clone()).await.expect("a1 attaches");
+    registry(&app).attach(&app, &live_id, &a2.id, socket_a2.clone()).await.expect("a2 attaches");
     settle().await;
 
     assert_eq!(status(&app, &a1.token, &live_id).await.1["teammateHere"], true);
@@ -475,10 +392,7 @@ async fn r2092000_an_emptied_seat_refuses_the_remaining_seats_offer() {
 
     let (code, refused) = offer(&app, &a2.token, &finished_id, json!({})).await;
     assert_eq!(code, 409, "{refused}");
-    assert_eq!(
-        refused["error"]["message"],
-        "that co-op game cannot be played again"
-    );
+    assert_eq!(refused["error"]["message"], "that co-op game cannot be played again");
     assert!(live_duos(&app).await.is_empty());
 }
 

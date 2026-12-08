@@ -60,6 +60,9 @@ mod tests {
             s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 6, "health": 8 }));
             let hand = s.hand(P1);
             assert_eq!(hand.iter().filter(|c| c.def_id == SPELL).count(), 2);
+            for copy in hand.iter().filter(|c| c.def_id == SPELL) {
+                assert_eq!(copy.cost_mod, 0, "the discount is the Radiant face's alone");
+            }
         }
     }
 

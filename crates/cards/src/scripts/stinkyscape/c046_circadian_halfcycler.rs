@@ -3,7 +3,8 @@
 //! engages R1183002's autopilot as the turn begins, which plays its first 3 actions (R456's plays and
 //! attacks, never an answer) and hands the turn back for good; one arriving mid-turn waits for the next
 //! turn. End of turn (R62): one draw of the match rng (R60) picks 1 Interceptor two times in three and 2 one
-//! time in three (R3951002), each into their leftmost open unit zone (R64); with no open zone nothing.
+//! time in three (R3951002), each into their leftmost open unit zone (R64), or, the
+//! unit row full, the leftmost open backrow zone, since it flies (R2248000); with neither, nothing.
 //! Through v0.6.4c it summoned one (`script_v0_6_4c`, kept, R767000).
 
 use jackioh_engine::prelude::*;
@@ -192,10 +193,12 @@ mod tests {
     }
 
     #[test]
-    fn r64_a_full_unit_row_summons_nothing() {
+    fn r64_r2248000_a_full_unit_row_puts_the_interceptors_in_the_backrow() {
         let mut s = fielded(false, "p1", json!([FILLER]), json!(vec![VANILLA; 5]));
         s.end_turn();
         assert_eq!(units(&s, P1), vec![(VANILLA.to_string(), false); 5]);
+        let drone = s.backrow(P1, 2).expect("an Interceptor beside the Halfcycler");
+        assert_eq!(drone.def_id, INTERCEPTOR);
     }
 
     #[test]

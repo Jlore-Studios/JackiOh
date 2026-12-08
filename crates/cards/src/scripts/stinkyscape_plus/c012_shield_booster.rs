@@ -1,6 +1,6 @@
 //! SPEC §8.12 S+ #12 Shield Booster (R1420, R3535000).
 //! Every word is a catalog keyword the engine plays, so there is nothing to run. Played onto a Unit it
-//! fuses into it (R1086), which gains the Divine Shield (R1852000, §6.1).
+//! fuses into it (R1086), which gains the Divine Shield (R1852000, §6.1). It prints Armor 1, Radiant Armor 2.
 
 use jackioh_engine::prelude::*;
 
@@ -8,7 +8,7 @@ pub const ID: &str = "stinkyscapeplus-012";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // The Radiant face only doubles the stats: catalog data.
+    // The Radiant face doubles the stats and prints Armor 2: catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -18,9 +18,14 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use crate::testing::*;
+    use jackioh_engine::wire::armor_of;
+
 
     const HOST: &str = "stand-in (1) 4/4 R12/12";
     const POKER: &str = "stand-in (1) 2/30";
+    /// Row 12: Armor 1, Radiant Armor 2.
+    const ARMOR: i32 = 1;
+    const RADIANT_ARMOR: i32 = 2;
 
     fn shielded(s: &Scenario, id: &str) -> bool {
         s.stats(id).keywords.iter().any(|keyword| keyword.kind() == KeywordKind::DivineShield)
@@ -55,6 +60,12 @@ mod tests {
         }
 
         #[test]
+        fn it_prints_armor_1() {
+            let s = played(false);
+            assert_eq!(armor_of(&s.stats(ID).keywords), ARMOR);
+        }
+
+        #[test]
         fn r1086_an_equipped_host_gains_the_divine_shield() {
             let mut s = weapon_board(
                 "s012-equip",
@@ -77,6 +88,12 @@ mod tests {
             let s = played(true);
             assert!(shielded(&s, ID));
             assert_eq!((s.stats(ID).attack, s.stats(ID).health), (2, 2));
+        }
+
+        #[test]
+        fn it_prints_armor_2() {
+            let s = played(true);
+            assert_eq!(armor_of(&s.stats(ID).keywords), RADIANT_ARMOR);
         }
 
         #[test]

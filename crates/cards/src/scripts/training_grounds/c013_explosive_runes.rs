@@ -47,10 +47,14 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
+
     const RUNES: &str = super::ID;
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
+    /// A Divine Shield attacker (#5888 gave Core #3 Right-house defender "Can't attack").
+    const SHIELDED: &str = "stand-in (1) 1/1 Divine Shield";
     const FILLER: &str = "core-010";
+    const STOCKPILE: &str = "core-005";
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({
@@ -271,12 +275,12 @@ mod tests {
 
         #[test]
         fn r2199001_a_divine_shield_still_stops_a_pierced_hit() {
-            let mut s = setup(json!({}), json!({ "field": [DEFENDER] }), true);
+            let mut s = setup(json!({}), json!({ "field": [SHIELDED] }), true);
             let attacker = s.unit(P2, 1).unwrap();
             s.attack(&attacker, "hero");
 
             s.expect_health(P1, 29);
-            s.expect_in_zone(DEFENDER, "field");
+            s.expect_in_zone(&attacker, "field");
         }
     }
 }

@@ -647,7 +647,7 @@ mod tests {
     }
 
     #[test]
-    fn r1865000_sending_sets_the_resume_aside_and_hears_back_in_2_to_6() {
+    fn r1865000_r4154204_sending_sets_the_resume_aside_and_hears_back_in_1_to_2() {
         let mut s = setup("ja-send", false, &[]);
         let me = played(&mut s, None);
         let resume = send(&mut s, VANILLA);
@@ -699,7 +699,7 @@ mod tests {
     }
 
     #[test]
-    fn r1865001_an_ikwzki_resume_always_hears_back_in_6() {
+    fn r1865001_r4154204_an_ikwzki_resume_always_hears_back_in_2() {
         for seed in 0..10 {
             let mut s = setup(&format!("ja-ikwzki-{seed}"), false, &[IKWZKI]);
             played(&mut s, None);

@@ -3,7 +3,6 @@
 //! from this crate, which does not depend on `jackioh-ai`.
 
 use jackioh_cards::{CATALOG, card_def, register_all};
-use jackioh_engine::collect_events;
 use jackioh_engine::testkit::*;
 
 use super::{scenario, targets_of};
@@ -57,8 +56,9 @@ const GRAPES: [&str; 5] =
 const METEOR_DAMAGE: i32 = 12;
 const STAR_CHART_NODES: i32 = 2;
 const RADIANT_STAR_CHART_NODES: i32 = 4;
-/// B36: the two new tags' census: the six Resources, the Warhero Token and S #89 Spice (R5524000).
-const RESOURCE_CARDS: usize = 8;
+/// B36: the two new tags' census: the six Resources, the Warhero Token, S #89 Spice (R5524000) and the two
+/// Stinkyscape++ Waters (R5677000).
+const RESOURCE_CARDS: usize = 10;
 const FACTION_CARDS: usize = 5;
 
 // Shared helpers
@@ -943,7 +943,13 @@ fn at(s: &Scenario) -> i32 {
 }
 
 fn traveled(events: &[GameEvent]) -> Vec<(i32, StarscapeReward)> {
-    collect_events!(events, GameEvent::StarscapeTravelled { player: PlayerId::P1, node, reward } => (*node, *reward))
+    events
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::StarscapeTravelled { player: PlayerId::P1, node, reward } => Some((*node, *reward)),
+            _ => None,
+        })
+        .collect()
 }
 
 #[test]
@@ -1196,7 +1202,7 @@ fn b35_fruit_launcher_casts_nothing_but_a_fruit_of_a_set_that_ships() {
     }
 }
 
-const RESOURCES: [&str; 8] = [
+const RESOURCES: [&str; 10] = [
     "stinkyscape-t-reknite",
     "stinkyscape-t-korrelite",
     "stinkyscape-t-gellium",
@@ -1207,13 +1213,20 @@ const RESOURCES: [&str; 8] = [
     "stinkyscapeplus-t-warhero-token",
     // R5524000: S #89 Spice carries the tag though it is no Resource: it pays Credits as one does.
     "stinkyscape-089",
+    // R5677000: the Stinkyscape++ Waters, Resources the Ice Miners make, since the set ships (R5680002).
+    "stinkyscapeplusplus-t-water",
+    "stinkyscapeplusplus-t-heavy-water",
 ];
 const FACTIONS: [&str; 5] =
     ["stinkyscape-159", "stinkyscape-161", "stinkyscape-095", "stinkyscape-160", "stinkyscape-162"];
 
+/// The shipped entries carrying `tag` (R1420).
 fn carrying(tag: Tag) -> Vec<String> {
-    let mut ids: Vec<String> =
-        CATALOG.iter().filter(|(_, def)| def.tags.contains(&tag)).map(|(id, _)| id.clone()).collect();
+    let mut ids: Vec<String> = CATALOG
+        .iter()
+        .filter(|(_, def)| def.tags.contains(&tag) && set_ships(def.set))
+        .map(|(id, _)| id.clone())
+        .collect();
     ids.sort();
     ids
 }
@@ -1245,14 +1258,14 @@ fn b36_the_two_tags_sit_after_swarm_and_before_token_in_that_order() {
 }
 
 #[test]
-fn b36_the_census_counts_eight_resources_and_five_factions() {
+fn b36_the_census_counts_ten_resources_and_five_factions() {
     assert_eq!(carrying(Tag::Resource).len(), RESOURCE_CARDS);
     assert_eq!(carrying(Tag::Faction).len(), FACTION_CARDS);
 }
 
 #[test]
 fn b36_no_other_card_carries_either_tag() {
-    assert_eq!(carrying(Tag::Resource), sorted(&RESOURCES), "only the seven Resources and Spice");
+    assert_eq!(carrying(Tag::Resource), sorted(&RESOURCES), "only the Resources and Spice");
     assert_eq!(carrying(Tag::Faction), sorted(&FACTIONS), "only the five Faction cards");
     for id in RESOURCES {
         assert!(!card_def(id).tags.contains(&Tag::Faction), "{id} is no Faction card");

@@ -72,6 +72,15 @@ mod tests {
         );
     }
 
+    /// R2179002: a cast on draw counts as no play, so no play count moves.
+    #[test]
+    fn r2179002_the_cast_on_draw_counts_as_no_play() {
+        let mut s = scraps_on_top(false);
+        s.start_turn();
+        s.expect_in_zone(ID, "graveyard");
+        assert_eq!(s.state().players[P1].turn_log.cards_played, 0);
+    }
+
     #[test]
     fn radiant_a_radiant_resource() {
         let mut s = scraps_on_top(true);

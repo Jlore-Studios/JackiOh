@@ -32,9 +32,13 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
+    use jackioh_engine::config::HAND_CAP;
     use crate::testing::*;
 
+
+
     const SALVAGE: &str = "stinkyscape-t-ai-10";
+    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
 
     fn killed(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
@@ -71,6 +75,23 @@ mod tests {
             seen.insert(added[0].def_id.clone());
         }
         assert!(seen.len() > 1, "{seen:?}");
+    }
+
+    #[test]
+    fn r2250000_into_a_full_hand_the_piece_burns() {
+        let mut hand = vec![json!(HIT_JOB)];
+        hand.extend(vec![json!(FILLER); HAND_CAP as usize]);
+        let mut s = scenario(json!({
+            "seed": "salvage-full",
+            "p1": { "field": [SALVAGE], "hand": hand, "mana": 10 },
+        }));
+        let id = s.unit_at(P1, 1).id;
+        s.play(HIT_JOB, json!({ "targets": pick::id(&id) }));
+        assert!(salvaged(&s).is_empty(), "no piece in the hand");
+        let burned = s.last_events().iter().any(|event| {
+            matches!(event, GameEvent::Burned { def_id, .. } if prints_piece(def_id))
+        });
+        assert!(burned, "the piece burns");
     }
 
     #[test]

@@ -67,7 +67,10 @@ mod tests {
 
     use super::{ID, script_v0_5_11o};
 
+
     const HANGER: &str = "stinkyscape-168";
+    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
+    const TRAP: &str = "stand-in (1) Trap";
 
     fn fielded(radiant: bool, field: Value) -> Scenario {
         scenario(json!({
@@ -123,6 +126,22 @@ mod tests {
         assert_eq!(units(&s, P1), vec![(VANILLA.to_string(), false); 5]);
         let drone = s.backrow(P1, 2).expect("the Interceptor beside the Hanger");
         assert_eq!(drone.def_id, INTERCEPTOR);
+    }
+
+    #[test]
+    fn r384_with_both_rows_full_nothing_is_summoned_and_the_use_is_spent() {
+        let mut backrow = vec![json!({ "def": HANGER, "faceUp": true })];
+        backrow.extend(vec![json!(TRAP); 4]);
+        let mut s = scenario(json!({
+            "p1": { "hand": [FILLER], "backrow": backrow, "field": vec![VANILLA; 5], "library": filler(6) },
+            "p2": { "hand": [FILLER], "library": filler(6) },
+        }));
+        s.activate(HANGER, json!({}));
+        let drones = s.last_events().iter().any(|event| {
+            matches!(event, GameEvent::Summoned { def_id, .. } if def_id == INTERCEPTOR)
+        });
+        assert!(!drones, "no zone open, no Interceptor");
+        s.expect_refused(|s| s.activate(HANGER, json!({})));
     }
 
     #[test]

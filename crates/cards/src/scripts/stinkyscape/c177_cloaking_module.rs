@@ -1,5 +1,6 @@
 //! S #177 Cloaking Module (SPEC §8.10 row 177; §6.1; R1086, R77, R1852001, R783004–R783006, R23, R4353001, R1852000, R2521000, R767000).
-//! Keywords only, empty script. Equip fuses it into a played-onto Unit (Starship Piece only into a piece).
+//! Keywords only, empty script. It prints no Equip (R4285001): an Equip pick, a lent Equip (S #16) or a granted one
+//! fuses it into a Unit (Starship Piece only into a piece); random-piece pools offer it (R1878000).
 //! Immutable bars no targeting, so a Spell may aim at it. Played alone, its death fuses its base version
 //! into its owner's Dormant Starship. Immune to Spells (E35).
 

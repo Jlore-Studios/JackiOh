@@ -1,6 +1,5 @@
 //! T-coin The Coin (SPEC §7, §2.1, §2.3; R244, R245). Radiant changes only the number (§8 Conventions).
-//! No card generates it: §2.1 deals one to the seat going second (R244), the engine's setup
-//! (`dealCoins`). The mana is §2.3's temporary mana, on `mana.current` and never `max` (or a
+//! §2.1 deals one to the seat going second (R244), the engine's setup (`dealCoins`); §7's row names the cards that make it. The mana is §2.3's temporary mana, on `mana.current` and never `max` (or a
 //! handicapped seat's `manaCap`, R181); `gainMana` defaults `player` to "self" (§6.3). Token-ness is
 //! data (§7): it keeps the card out of every deck (§2.6, §9.4 L3, R184), pool and Discover (§5.1);
 //! `isUnitToken` is false for a Spell, so it goes to the graveyard (R11).

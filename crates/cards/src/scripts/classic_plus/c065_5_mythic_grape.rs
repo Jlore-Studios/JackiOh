@@ -1,8 +1,8 @@
-//! C+ #65.5 Mythic Grape (SPEC §8.7 row 65.5, R11, R380, R60, R387, R129, R97, §5).
+//! C+ #65.5 Mythic Grape (SPEC §8.7 row 65.5, R11, R380, R60, R387, R129, R97, R3563000, §5).
 //! The Grape is resolving, so "each other card" is the whole hand. `replaceHandWithRandom` MOVES each card to
 //! the graveyard (a unit-token card ceases to exist, R11), not a discard, so nothing that answers a discard
 //! sees it; then adds as many random non-token Mythics of every set (R380, #76 Field of Dreams' reading),
-//! repeats allowed (R60). A token's rarity never feeds a pool (§5), this Grape included (R387). An empty hand
+//! no repeat until the pool runs out (R3563000). A token's rarity never feeds a pool (§5), this Grape included (R387). An empty hand
 //! moves nothing and draws nothing from the rng (R129).
 
 use jackioh_engine::effects::replace_hand_with_random;
@@ -161,6 +161,20 @@ mod tests {
             let mythic = s.hand(P1).first().map(|card| card.id.clone()).unwrap_or_else(|| "?".to_string());
             assert!(!serde_json::to_string(&theirs).unwrap().contains(&mythic));
         }
+
+        #[test]
+        fn r3563000_one_cast_hands_out_distinct_mythics() {
+            for i in 0..20 {
+                let mut s = scenario(json!({
+                    "seed": format!("distinct-{i}"),
+                    "p1": { "hand": [MYTHIC_GRAPE, FILLER, FILLER, FILLER, FILLER, FILLER] },
+                    "p2": { "hand": [FILLER] }
+                }));
+                s.play(MYTHIC_GRAPE, json!({}));
+                let ids: IndexSet<String> = s.hand(P1).into_iter().map(|card| card.def_id).collect();
+                assert_eq!(ids.len(), 5, "seed distinct-{i}: a Mythic repeats");
+            }
+        }
     }
 
     mod radiant {
@@ -177,6 +191,20 @@ mod tests {
             assert_eq!(hand.len(), 2);
             assert!(hand.iter().all(|card| card.radiant && card.cost_override == Some(0)));
             assert!(hand.iter().all(|card| def_of(Some(s.state()), &card.def_id).rarity == Rarity::Mythic));
+        }
+
+        #[test]
+        fn r3563000_one_cast_hands_out_distinct_radiant_mythics() {
+            for i in 0..20 {
+                let mut s = scenario(json!({
+                    "seed": format!("distinct-r-{i}"),
+                    "p1": { "hand": [{ "def": MYTHIC_GRAPE, "radiant": true }, FILLER, FILLER, FILLER, FILLER, FILLER] },
+                    "p2": { "hand": [FILLER] }
+                }));
+                s.play(MYTHIC_GRAPE, json!({}));
+                let ids: IndexSet<String> = s.hand(P1).into_iter().map(|card| card.def_id).collect();
+                assert_eq!(ids.len(), 5, "seed distinct-r-{i}: a Mythic repeats");
+            }
         }
 
         #[test]

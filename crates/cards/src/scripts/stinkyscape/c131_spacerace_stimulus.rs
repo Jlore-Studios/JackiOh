@@ -102,6 +102,36 @@ mod tests {
         assert!(s.last_events().iter().any(|event| event.event_type() == GameEventType::Animated));
     }
 
+    /// "Either player": its own controller's launch reveals it too.
+    #[test]
+    fn r1859003_its_own_controllers_launch_reveals_it() {
+        let (mut s, ship) = built_starship(
+            "r1859003-own-launch",
+            json!([{ "def": AP_ROUNDS, "lane": 1 }]),
+            json!({ "backrow": [{ "def": ID, "lane": 3, "faceUp": false }] }),
+            json!({}),
+        );
+        let id = s.backrow(P1, 3).expect("p1's set Stimulus").id;
+        launch_starship(&mut s, &ship);
+        let card = s.card(id.as_str()).clone();
+        assert!(matches!(card.zone, Zone::Field { player: P1, row: Row::Units, .. }), "{:?}", card.zone);
+    }
+
+    /// "Either player": on the Radiant face, its own controller's piece played reveals it too.
+    #[test]
+    fn r1859003_radiant_its_own_controllers_piece_played_reveals_it() {
+        let (mut s, _ship) = built_starship(
+            "r1859003-own-piece",
+            json!([{ "def": AP_ROUNDS, "lane": 1 }]),
+            json!({ "hand": [AP_ROUNDS], "backrow": [{ "def": ID, "lane": 3, "faceUp": false, "radiant": true }] }),
+            json!({}),
+        );
+        let id = s.backrow(P1, 3).expect("p1's set Stimulus").id;
+        s.play(AP_ROUNDS, json!({ "zone": 4 }));
+        let card = s.card(id.as_str()).clone();
+        assert!(matches!(card.zone, Zone::Field { player: P1, row: Row::Units, .. }), "{:?}", card.zone);
+    }
+
     #[test]
     fn r1859003_its_death_as_a_unit_fuses_into_its_owners_starship() {
         let (mut s, ship, id) = setup("r1859003-fuses", false, json!([HIT_JOB]));

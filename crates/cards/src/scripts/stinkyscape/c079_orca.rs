@@ -44,13 +44,20 @@ mod tests {
     use jackioh_engine::effects::EQUIP_PICK_STEP;
     use crate::testing::*;
 
-    /// R3869002: the Miner pool, S #62 to S #66, pinned so a change to it is deliberate.
-    const MINERS: [&str; 5] = [
+    /// R5680001, R5677000: the Miner pool, S #62 to S #66 and, since Stinkyscape++ ships, S++ #13 to #18, pinned
+    /// so a change to it is deliberate.
+    const MINERS: [&str; 11] = [
         "stinkyscape-062",
         "stinkyscape-063",
         "stinkyscape-064",
         "stinkyscape-065",
         "stinkyscape-066",
+        "stinkyscapeplusplus-013",
+        "stinkyscapeplusplus-014",
+        "stinkyscapeplusplus-015",
+        "stinkyscapeplusplus-016",
+        "stinkyscapeplusplus-017",
+        "stinkyscapeplusplus-018",
     ];
 
     fn played(radiant: bool, embiggened: bool) -> (Scenario, String) {

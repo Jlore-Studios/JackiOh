@@ -160,6 +160,24 @@ mod tests {
         s.expect_health(P1, 30);
     }
 
+    /// R1086: equipped by an Equip given it, its text runs on its host and reads the host's Attack.
+    #[test]
+    fn r1086_equipped_it_splits_its_hosts_attack() {
+        let mut s = scenario(json!({
+            "seed": "missile-pod-equipped",
+            "p1": { "hand": [POD, FILLER], "field": [{ "def": VANILLA, "lane": 1 }], "library": filler(6), "mana": 10 },
+            "p2": { "hand": [FILLER], "field": [{ "def": BIG, "lane": 2 }], "library": filler(6) },
+        }));
+        let host = s.unit(P1, 1).expect("the host").id;
+        crate::give_equip(&mut s, POD);
+        s.play(POD, json!({ "zone": 1, "equip": true, "embiggen": false }));
+        assert_eq!(s.unit(P1, 1).expect("the fused host").id, host);
+        let attack = s.stats(host.as_str()).attack;
+        s.end_turn();
+        let hits = hits(&s);
+        assert_eq!(hits.len() as i32, attack * ATTACK_MULTIPLE, "{hits:?}");
+    }
+
     #[test]
     fn r4285002_end_of_turn_splits_its_attack_one_point_at_a_time_among_enemies() {
         splits(false, 2);

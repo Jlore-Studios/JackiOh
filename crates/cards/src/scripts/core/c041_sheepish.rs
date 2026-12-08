@@ -13,7 +13,7 @@ use jackioh_engine::query::left_field_since_resolved;
 
 pub const ID: &str = "core-041";
 
-/// §7: the Sheep Token, whose only generator is this card.
+/// §7: the Sheep Token.
 const SHEEP_TOKEN: &str = "core-t-sheep";
 /// #55 Lava Golem: the radiant text adds it at cost 0 (`costOverride`, R65; `setCost`, R386).
 const LAVA_GOLEM: &str = "core-055";

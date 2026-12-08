@@ -161,6 +161,15 @@ mod tests {
         clear_overrides();
     }
 
+    /// Row 95's Radiant effect, "Summon {radiant} Radiant Jlarna; no mana lost": the Radiant text ends at the
+    /// summon, with none of the base face's "for the rest of the game" (#5875).
+    #[test]
+    fn radiant_text_ends_at_the_summon() {
+        let text = crate::card_def(ID).radiant.text;
+        assert!(text.ends_with("Summon {radiant} Radiant Jlarna."), "{text}");
+        assert!(!text.contains("rest of the game"), "{text}");
+    }
+
     #[test]
     fn r3538006_radiant_summons_radiant_jlarna_and_keeps_its_mana() {
         crate::register_all();

@@ -27,7 +27,7 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // Same script: the Radiant +4 is its declared `buff`.
+    // Same script: the Radiant +5 (R5700001) is its declared `buff`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

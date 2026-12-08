@@ -4,7 +4,7 @@ import type { Row } from "@jackioh/shared";
 
 import { ACTIVATE_ABILITY_ATTRIBUTE, ACTIVATE_FOR_ATTRIBUTE } from "../ActivateControl.tsx";
 import type { ClickTarget, Side } from "../contract.ts";
-import type { DragPlan, DropSpot } from "./model.ts";
+import { TRADE_DROP_TESTID, type DragPlan, type DropSpot } from "./model.ts";
 
 const HAND_CARD = /^hand-card-(.+)$/;
 const CARD = /^card-(.+)$/;
@@ -111,6 +111,8 @@ export function pickDropSpot(stack: readonly Element[], allowed: ReadonlySet<str
   for (const element of stack) {
     const hit = targetFromElement(element);
     if (hit !== null && allowed.has(hit.testid)) return { at: "target", target: hit.target, testid: hit.testid };
+    // R5705000: the viewer's own Deck pile, offered only to a lifted card with a Trade.
+    if (allowed.has(TRADE_DROP_TESTID) && element.closest(`[data-testid="${TRADE_DROP_TESTID}"]`) !== null) return { at: "deck" };
   }
   const top = stack[0];
   if (top === undefined) return { at: "outside" };

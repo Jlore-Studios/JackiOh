@@ -13,7 +13,10 @@ const FACE_DOWN: &str = "faceDown";
 const DRAWS: i32 = 1;
 
 fn targets(count: i32) -> Vec<TargetDecl> {
-    vec![TargetDecl::target(count, count, json!({ "side": "enemy", "of": ["backrow"], "check": FACE_DOWN }))]
+    vec![TargetDecl {
+        aim: Some(TargetAim::Harm),
+        ..TargetDecl::target(count, count, json!({ "side": "enemy", "of": ["backrow"], "check": FACE_DOWN }))
+    }]
 }
 
 fn breach(count: i32) -> Script {
@@ -64,6 +67,15 @@ mod tests {
 
     fn offered(s: &Scenario) -> Vec<String> {
         pick::instance_ids(&s.play_targets(ID))
+    }
+
+    /// The row's "aimed to harm": the first target declares it on both faces, as the aim queries read it.
+    #[test]
+    fn r3869003_the_backrow_pick_is_aimed_to_harm() {
+        let scripts = super::script();
+        for face in [&scripts.base, &scripts.radiant] {
+            assert_eq!(face.targets[0].aim, Some(TargetAim::Harm));
+        }
     }
 
     mod base {

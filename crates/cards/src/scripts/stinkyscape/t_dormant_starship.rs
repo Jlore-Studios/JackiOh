@@ -456,6 +456,23 @@ mod tests {
         }
     }
 
+    /// R77, §5.2: a Radiant hull wears each fused piece's Radiant face.
+    #[test]
+    fn r77_a_radiant_hull_wears_each_pieces_radiant_face() {
+        let (mut s, ship) = built_starship(
+            "r77-radiant-hull",
+            json!([{ "def": AP_ROUNDS, "lane": 1 }, { "def": FLAK_V3, "lane": 2 }]),
+            json!({}),
+            json!({}),
+        );
+        s.card_mut(ship.as_str()).radiant = true;
+        let stats = s.stats(ship.as_str());
+        let (rounds, flak) = (printed(AP_ROUNDS, true), printed(FLAK_V3, true));
+        assert_eq!((stats.attack, stats.health), (rounds.0 + flak.0, rounds.1 + flak.1));
+        let lucky = stats.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Lucky);
+        assert!(lucky, "the Radiant Flak mk3's Lucky 1");
+    }
+
     #[test]
     fn r2521000_a_radiant_piece_fuses_on_its_radiant_face() {
         for radiant in [false, true] {

@@ -7,7 +7,9 @@
 //! (`win_game` for the opponent); a body lost another way (bounce, steal, exile) loses nothing. R5482000:
 //! a cost hook adds `surcharge` per Felinor (`tags_of`) in its owner's deck, and on the base face hand,
 //! wherever it is played from, as C+ #64's discount is read (R63, R65). `script_before_5482` is kept
-//! (R767000): it had no surcharge.
+//! (R767000): it had no surcharge. R5888002: the fill's Felinors are weakened, each with base stats of the
+//! declared `felinor` (a stat override, as M #94's own summon has), so their Deaths shrink from there;
+//! `script_before_5888` keeps the printed 9/9 and 18/18 bodies (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -72,22 +74,28 @@ fn meow_cost(hand: bool) -> CostHook {
     })
 }
 
-fn last_meow(radiant: bool) -> Script {
+fn last_meow(radiant: bool, weakened: bool) -> Script {
     Script {
         // R5482000: the base face counts the hand and the deck, the Radiant face the deck alone.
         cost: Some(meow_cost(!radiant)),
-        ..meow_before_5482(radiant)
+        ..meow_cry(radiant, weakened)
     }
 }
 
-/// The Meow's text before #5482.
-fn meow_before_5482(radiant: bool) -> Script {
+/// The Meow's Cry; `weakened` (R5888002) fills the board with Shrinking Felinors of the declared `felinor`
+/// base stats, and without it (before #5888) with printed ones.
+fn meow_cry(radiant: bool, weakened: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
+        cry: Some(hook(move |ctx| {
+            let mut fill = json!({ "defId": SHRINKING_FELINOR, "radiant": radiant });
+            if weakened {
+                let stats = param(&*ctx, "felinor");
+                fill["statsOverride"] = json!({ "attack": stats, "health": stats });
+            }
             vec![
                 exile_hand(json_as(json!({}))),
                 exile_board(json_as(json!({}))),
-                fill_board(json_as(json!({ "defId": SHRINKING_FELINOR, "radiant": radiant }))),
+                fill_board(json_as(fill)),
                 watch_deaths(WatchDeathsArgs {
                     tag: Tag::Felinor,
                     step: ONE_DIED.to_string(),
@@ -104,16 +112,24 @@ fn meow_before_5482(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: last_meow(false),
-        radiant: last_meow(true),
+        base: last_meow(false, true),
+        radiant: last_meow(true, true),
+    }
+}
+
+/// R767000: before #5888 the fill's Shrinking Felinors had their printed stats (R5888002).
+pub fn script_before_5888() -> CardScripts {
+    CardScripts {
+        base: last_meow(false, false),
+        radiant: last_meow(true, false),
     }
 }
 
 /// R767000: the Meow cost its printed (4) anywhere before #5482; `KEPT_SCRIPTS` folds those replays under it.
 pub fn script_before_5482() -> CardScripts {
     CardScripts {
-        base: meow_before_5482(false),
-        radiant: meow_before_5482(true),
+        base: meow_cry(false, false),
+        radiant: meow_cry(true, false),
     }
 }
 
@@ -171,8 +187,28 @@ mod tests {
         s.expect_in_zone(ID, "graveyard");
     }
 
+    /// R5888002: every Felinor of the fill stands at `stats`/`stats`.
+    fn expect_fill_stats(s: &mut Scenario, stats: i32) {
+        for lane in 1..=5 {
+            s.expect_stats(s.unit_at(P1, lane), json!({ "attack": stats, "health": stats }));
+        }
+    }
+
+    #[test]
+    fn r5888002_the_kept_script_fills_with_the_printed_9_9s_and_18_18s() {
+        for (radiant, stats) in [(false, 9), (true, 18)] {
+            let mut s = crate::under_kept(ID, super::script_before_5888(), || meowed(radiant, json!([])));
+            expect_fill_stats(&mut s, stats);
+        }
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r5888002_the_fill_is_weakened_to_8_8s() {
+            expect_fill_stats(&mut meowed(false, json!([])), 8);
+        }
 
         #[test]
         fn r3539002_exiles_your_hand_and_board_and_fills_your_board_with_shrinking_felinors() {
@@ -186,8 +222,9 @@ mod tests {
             s.play(PLAGUE_NUKE, json!({}));
             assert!(s.state().result.is_none());
             assert_eq!(board(&s), filled(false));
+            // R5888002: 8/8s shrink to 5/5s.
             for lane in 1..=5 {
-                s.expect_stats(s.unit_at(P1, lane), json!({ "attack": 6, "health": 6 }));
+                s.expect_stats(s.unit_at(P1, lane), json!({ "attack": 5, "health": 5 }));
             }
         }
 
@@ -195,12 +232,12 @@ mod tests {
         fn r5260000_you_lose_once_the_last_shrinking_felinor_dies() {
             let mut s = meowed(false, json!([PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE]));
             s.end_turn();
-            // 9/9s to 6/6s, then 6/6s to 3/3s: each death summons the next, so the game goes on.
+            // 8/8s to 5/5s, then 5/5s to 2/2s (R5888002): each death summons the next, so the game goes on.
             nuke_and_pass(&mut s);
             nuke_and_pass(&mut s);
             assert!(s.state().result.is_none());
             assert_eq!(board(&s), filled(false));
-            // The 3/3s summon nothing: the last one's death loses p1 the game.
+            // The 2/2s summon nothing: the last one's death loses p1 the game.
             s.play(PLAGUE_NUKE, json!({}));
             let result = must(s.state().result, "the game is over");
             assert_eq!(result.winner, Winner::P2);
@@ -209,6 +246,11 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r5888002_the_radiant_fill_is_weakened_to_13_13s() {
+            expect_fill_stats(&mut meowed(true, json!([])), 13);
+        }
 
         #[test]
         fn r3539002_fills_your_board_with_radiant_shrinking_felinors() {

@@ -1,6 +1,6 @@
 //! #57 Conjure KY (SPEC §8.3, §5.1; R380, R382, R387, R60, R4, §2.4; #54, #59).
-//! The KY pool is every set's KY cards (R380), no tokens (R382), not #57 (R387). Match RNG draws from it (R60,
-//! repeats allowed); a full hand burns cards (R4, §2.4).
+//! The KY pool is every set's KY cards (R380), no tokens (§5.1), not #57 (R387). Match RNG draws from it (R60),
+//! no repeat until the pool runs out (R3563000); a full hand burns cards (R4, §2.4).
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -46,7 +46,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    /// R380: the KY tag of every set (§8.1 #57, #1187, #1884, #5222), no token, never #57.
+    /// R380: the KY tag of every set (§8.3 #57, #1187, #1884, #5222), no token, never #57.
     const KY_POOL: [&str; 20] = [
         "core-031",
         "core-051",

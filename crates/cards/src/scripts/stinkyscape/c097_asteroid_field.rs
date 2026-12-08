@@ -43,7 +43,8 @@ mod tests {
 
     use super::ID;
 
-    const BODY: &str = "core-019";
+    const BODY: &str = "core-019"; // Midrange Menace
+    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
 
     fn field_on_top(radiant: bool) -> Scenario {
         scenario(json!({
@@ -73,6 +74,25 @@ mod tests {
             3,
             "the draw repeated (R58), beside the one Resource (R2250000)"
         );
+    }
+
+    /// §4.4 step 0: its caster's Spell Damage raises each hit, on either face.
+    #[test]
+    fn spell_damage_raises_each_hit() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [FILLER],
+                    "library": [{ "def": ID, "radiant": radiant }, FILLER, FILLER],
+                    "field": [SOLARIUS],
+                },
+                "p2": { "hand": [FILLER], "library": filler(4), "field": [BODY] },
+            }));
+            let enemy = s.unit_at(P2, 1);
+            s.start_turn();
+            s.expect_health(P2, 26);
+            s.expect_stats(&enemy, json!({ "health": 5 }));
+        }
     }
 
     #[test]

@@ -46,6 +46,8 @@ mod tests {
     const GRAPE: &str = "classicplus-065-1"; // Rotten Grape: a Fruit token
     const TREE: &str = "classicplus-063"; // Fruit Tree: no Fruit
     const PRODUCE: &str = "classicplus-068"; // Organic Produce: no Fruit
+    const SPACEBERRY: &str = "stinkyscapeplus-070"; // Spaceberry: a Fruit cast on draw
+
 
     fn hand_cost(s: &Scenario, player: PlayerId) -> i32 {
         let card = s
@@ -145,6 +147,24 @@ mod tests {
             }
             s.state_mut().rng_cursor = rng.cursor();
             assert_eq!(hand_cost(&s, PlayerId::P1), 4);
+        }
+
+        #[test]
+        fn r2179002_a_fruit_cast_on_draw_is_no_play_and_takes_nothing_off() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [MULCH, FILLER, FILLER], "library": [SPACEBERRY, FILLER, FILLER], "mana": 10 },
+                "p2": { "hand": [FILLER] },
+            }));
+            let stockpile = s
+                .hand(PlayerId::P1)
+                .into_iter()
+                .find(|card| card.def_id == FILLER)
+                .unwrap_or_else(|| panic!("no Stockpile in hand"));
+            s.play(&stockpile, json!({}));
+            assert!(s.last_events().iter().any(
+                |event| matches!(event, GameEvent::CardResolved { def_id, .. } if def_id == SPACEBERRY)
+            ));
+            assert_eq!(hand_cost(&s, PlayerId::P1), 5);
         }
 
         #[test]

@@ -2227,6 +2227,55 @@ mod r5696000_granted_makers {
         }
     }
 
+    /// Every grant any card registers, on either face, worn by a Unit with no text of its own that then dies:
+    /// each card its hook makes names the granter on the grant's face, never the wearer, so no card a grant
+    /// makes (a Scandalous Top Hat, a Book) is filed as the wearer's output (R4679000), whichever card grants
+    /// it later.
+    #[test]
+    fn r5696000_every_registered_grant_credits_what_it_makes_to_its_granter() {
+        register_all();
+        let mut granted_makers = 0;
+        for (def_id, scripts) in jackioh_engine::scripts::registered_scripts() {
+            for (radiant, face) in [(false, &scripts.base), (true, &scripts.radiant)] {
+                for key in face.grants.keys() {
+                    let grant = format!("{def_id}#{key}");
+                    let mut s = scenario(json!({
+                        "seed": "r5696000-sweep",
+                        "p1": {
+                            "hand": [FILLER],
+                            "field": ["stand-in (2) 2/2"],
+                            "library": [FILLER, FILLER, FILLER],
+                        },
+                        "p2": { "hand": [FILLER], "field": ["stand-in (2) 2/2"], "library": [FILLER, FILLER] },
+                    }));
+                    let wearer = s.unit_at(P1, 1).id;
+                    run(
+                        &mut s,
+                        &[grant_ability(json_as(json!({
+                            "instanceId": wearer,
+                            "grant": grant,
+                            "radiant": radiant,
+                        })))],
+                    );
+                    let before = s.state().makers.clone();
+                    kill(&mut s, &wearer);
+                    let made: Vec<(&String, &MadeBy)> =
+                        s.state().makers.iter().filter(|(card, _)| !before.contains_key(*card)).collect();
+                    for (card, maker) in &made {
+                        assert_eq!(
+                            *maker,
+                            &by(&def_id, radiant),
+                            "{grant} (Radiant {radiant}) made {card}, credited to {maker:?}"
+                        );
+                    }
+                    granted_makers += usize::from(!made.is_empty());
+                }
+            }
+        }
+        // Scandalous Top Hat and both Permanent classmen make cards on both faces.
+        assert!(granted_makers >= 6, "only {granted_makers} grant(s) made a card");
+    }
+
     #[test]
     fn r5696000_permanent_underclassmans_and_upperclassmans_grants_credit_their_own_cards() {
         let made = wearer_dies(&[(BOOK_DEATH, false)]);

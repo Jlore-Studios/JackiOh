@@ -3,8 +3,8 @@
 //! as an aura (R1844000), `pilotsTurn`: each of its controller's turns while it stands is R1183002's
 //! autopilot's from its start, first prompts too, within R1183003's bound; a whole turn beats any count,
 //! and one that crumbles as a turn begins leaves that turn to its player. One arriving mid-turn waits for
-//! the next. End of turn (R62): the Corvette into their leftmost open unit zone (R64); with no open zone
-//! nothing.
+//! the next. End of turn (R62): the Corvette into their leftmost open unit zone (R64), or, the
+//! unit row full, the leftmost open backrow zone, since it flies (R2248000); with neither, nothing.
 
 use jackioh_engine::prelude::*;
 
@@ -123,6 +123,22 @@ mod tests {
         assert_eq!(s.state().active, P1);
         assert_eq!(s.state().players[P1].autopilot, None);
         s.expect_in_zone(id.as_str(), "graveyard");
+    }
+
+    #[test]
+    fn r64_r2248000_a_full_unit_row_puts_the_corvette_in_the_backrow() {
+        let mut s = scenario(json!({
+            "active": "p1",
+            "p1": {
+                "backrow": [{ "def": FULLCYCLER, "faceUp": true }],
+                "field": vec![VANILLA; 5],
+                "library": filler(6),
+            },
+            "p2": { "hand": [FILLER], "library": filler(6) },
+        }));
+        s.end_turn();
+        let drone = s.backrow(P1, 2).expect("the Corvette beside the Fullcycler");
+        assert_eq!(drone.def_id, CORVETTE);
     }
 
     #[test]

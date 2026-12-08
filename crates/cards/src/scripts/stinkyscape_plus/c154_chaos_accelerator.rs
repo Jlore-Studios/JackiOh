@@ -1,7 +1,7 @@
 //! SPEC §8.12 S+ #154 Chaos Accelerator (R1420, R3535000, R3552000).
 //! Its death fuses a copy into the Dormant Starship (R1852000); `when_launched` (R1852003) runs only as part
-//! of that Starship, after its fused Cries. R3552000: casts one card from every shipped Call to Chaos, tokens
-//! included (R380, R382, R1420), never this card (R387), via `castRandom` (the Radiant face's Radiant; every
+//! of that Starship, after its fused Cries. R3552000: casts one card from every shipped Call to Chaos, the cards
+//! of `query::call_to_chaos_editions` (R380, R1420, R3869001), never this card (R387), via `castRandom` (the Radiant face's Radiant; every
 //! choice random, so nothing prompts); it is a link of the Call to Chaos chain (R28).
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomCount, cast_random};

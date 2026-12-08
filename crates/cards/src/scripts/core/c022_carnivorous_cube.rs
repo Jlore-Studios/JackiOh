@@ -14,7 +14,7 @@ struct Eaten {
     radiant: bool,
     /// R41, R57: a token's §7 stats.
     stats_override: Option<AttackHealth>,
-    /// §7: a Bread Token's Armor X, half its X/X.
+    /// §7: a Bread Token's Armor X, the same X as its X/X.
     armor_override: Option<i32>,
 }
 

@@ -67,6 +67,14 @@ mod tests {
         }
 
         #[test]
+        fn takes_only_two_of_three() {
+            let mut s = board(false, json!([SPELL1, SPELL2, SPELL3]));
+            s.play(ID, json!({}));
+            assert_eq!(s.hand(P1).len(), 3, "the filler and two copies");
+            assert_eq!(s.state().players[P2].graveyard.len(), 3);
+        }
+
+        #[test]
         fn with_empty_graveyard_adds_nothing() {
             let mut s = board(false, json!([]));
             s.play(ID, json!({}));
@@ -85,6 +93,13 @@ mod tests {
             assert!(hand.iter().any(|c| c.def_id == SPELL1));
             assert!(hand.iter().any(|c| c.def_id == SPELL2));
             assert!(hand.iter().any(|c| c.def_id == SPELL3));
+        }
+
+        #[test]
+        fn takes_only_three_of_four() {
+            let mut s = board(true, json!([SPELL1, SPELL2, SPELL3, FILLER]));
+            s.play(ID, json!({}));
+            assert_eq!(s.hand(P1).len(), 4, "the filler and three copies");
         }
     }
 }

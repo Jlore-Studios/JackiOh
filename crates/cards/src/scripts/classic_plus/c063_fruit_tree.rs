@@ -1,6 +1,6 @@
 //! C+ #63 Fruit Tree (SPEC §8.7 row 63, R62, R382, R387, R60, R1837000, R97, §2.2, §2.4, R4).
 //! Fires for the controller alone at their own start of turn (§2.2, R62). A `tags: ["Fruit"]` query is the
-//! Fruit pool (R382), less this card (R387); repeats allowed (R60); a full hand burns extras (§2.4, R4), and
+//! Fruit pool (R382), less this card (R387); no repeat until the pool runs out (R3563000); a full hand burns extras (§2.4, R4), and
 //! the cost rider lands only on a card that reached the hand. No Fruit since R1837000.
 
 use jackioh_engine::effects::add_random_from_catalog;

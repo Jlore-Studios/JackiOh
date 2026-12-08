@@ -53,7 +53,12 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
+
+
     const PAIN: &str = "stinkyscape-012-2";
+    const MENACE: &str = "core-019";
+    const ROCK: &str = "core-066"; // The Rock: Indestructible
+    const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: your units have +1 Attack
 
     fn stats_override(attack: i32, health: i32) -> Value {
         json!({ "attack": attack, "health": health })
@@ -85,6 +90,32 @@ mod tests {
 
     mod base {
         use super::*;
+
+        #[test]
+        fn r46_an_indestructible_unit_survives() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [PAIN, FILLER] },
+                "p2": { "hand": [FILLER], "field": [{ "def": ROCK, "statsOverride": stats_override(3, 10) }] },
+            }));
+            let survivor = s.unit_at(P2, 1);
+            s.play(PAIN, json!({ "targets": pick::instance(&survivor) }));
+            s.expect_in_zone(&survivor, "field");
+        }
+
+        #[test]
+        fn r1867005_attack_an_aura_gives_counts() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [PAIN, FILLER] },
+                "p2": {
+                    "hand": [FILLER],
+                    "field": [{ "def": VANILLA, "statsOverride": stats_override(3, 4) }],
+                    "backrow": [WEAPONS],
+                },
+            }));
+            let target = s.unit_at(P2, 1);
+            s.expect_stats(&target, json!({ "attack": 4 }));
+            s.expect_refused(|s| s.play(PAIN, json!({ "targets": pick::instance(&target) })));
+        }
 
         #[test]
         fn r1867005_destroys_a_unit_with_3_attack_or_less_a_0_attack_one_included() {

@@ -56,6 +56,14 @@ mod tests {
         }
 
         #[test]
+        fn r4592002_of_two_cards_the_base_face_steals_one() {
+            let mut s = board(false, json!([TARGET1, TARGET2]));
+            s.play(ID, json!({ "zone": 1 }));
+            assert_eq!(s.state().players[P2].library.len(), 1, "one card left behind");
+            assert_eq!(s.hand(P1).len(), 1, "one card stolen");
+        }
+
+        #[test]
         fn with_empty_deck_steals_nothing() {
             let mut s = board(false, json!([]));
             s.play(ID, json!({ "zone": 1 }));

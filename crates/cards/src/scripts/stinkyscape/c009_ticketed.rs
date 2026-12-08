@@ -317,6 +317,27 @@ mod tests {
             assert_eq!(s.unit(P2, 3).map(|top| top.id), Some(sorcerer));
         }
 
+        #[test]
+        fn r4665000_bounced_the_unit_beneath_resumes_keeping_its_damage() {
+            let mut s = board(
+                false,
+                json!([CORE_SYSTEM]),
+                json!([{ "def": VANILLA, "lane": 4, "damage": 2 }]),
+                json!([]),
+            );
+            let vanilla = s.unit_at(P2, 4).id;
+            stack_on(&mut s, &vanilla);
+            assert_eq!(s.card(vanilla.as_str()).damage, 2, "it keeps its damage beneath");
+            s.play(CORE_SYSTEM, json!({}));
+            assert!(
+                s.hand(P2).iter().any(|card| card.def_id == ID),
+                "Ticketed Bounced to its controller's hand (§6.3)"
+            );
+            let back = s.unit(P2, 4).expect("the Vanilla resumes in its zone");
+            assert_eq!(back.id, vanilla);
+            assert_eq!(back.damage, 2, "and keeps its damage");
+        }
+
         /// Named as a backrow card on a unit zone.
         #[test]
         fn r4665000_destroyed_the_unit_beneath_resumes() {

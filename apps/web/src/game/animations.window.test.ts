@@ -128,14 +128,16 @@ type OverflowGame = { label: string; game: () => RealGame; seed: number; prefer:
 
 /**
  * The games (R180 handicaps): p1's extra draws fill its hand and burn, p2's 6-card deck fatigues, and p1's 60-card
- * deck (R80's cap, #33 and #90 in it) plays #33 until its library refuses the copies. The seeds reach them in the caps.
+ * deck (R80's cap, #33 and #90 in it) plays #33 until its library refuses the copies. The seeds reach them in the caps:
+ * since the Stinkyscape++ release (#5677) and Felinors vs Humans Balance Changes III (#5691) moved the cheapest thirty,
+ * hand games 6 and 9 burn where 2 and 3 no longer do.
  */
 function overflowGames(): OverflowGame[] {
   const burner: Handicap = { ...HUMAN_HANDICAP, deckSize: 30, extraOpeningCards: 6, extraDrawsPerTurn: 2 };
   const short: Handicap = { ...HUMAN_HANDICAP, deckSize: 6 };
   const capped: Handicap = { ...HUMAN_HANDICAP, deckSize: LIBRARY_CAP };
   const games: OverflowGame[] = [];
-  for (const seed of [1, 2, 3]) {
+  for (const seed of [1, 6, 9]) {
     games.push({
       label: `hand-${String(seed)}`,
       game: () => realGame(`overflow-hand-${String(seed)}`, [cheapest(30), cheapest(short.deckSize)], { p1: burner, p2: short }),
