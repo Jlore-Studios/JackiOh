@@ -7365,7 +7365,8 @@
     "5925": {
       "owner": "muse-1",
       "owner_since": "2026-12-08T00:06:42Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -32033,6 +32034,13 @@
         "at": "2026-12-08T00:06:04Z",
         "number": 5924,
         "title": "Patch: a pull request that edits an e2e fixture deck runs the specs that play it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-08T00:06:49Z",
+        "number": 5925,
+        "title": "Patch: a failed notification-settings load offers Try again",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
