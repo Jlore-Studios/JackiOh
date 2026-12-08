@@ -335,7 +335,8 @@ describe("R386 R513 a Nerf and a Buff: what changed, marked better or worse", ()
     expect(lines.map((line) => line.getAttribute("data-way"))).toEqual(["better"]);
     expect(lines[0]?.textContent).toBe("▲Damage 4 → 5 (better)");
     expect(within(preview).getByTestId(INSPECT_PRINTED).textContent).toContain("Deal 4 damage to a Unit.");
-    expect(preview.querySelector('[data-glossary-term="Buff"]')).not.toBeNull();
+    // R5722000: Buff prints bold in the ribbon and has no glossary line.
+    expect(preview.querySelector('[data-glossary-term="Buff"]')).toBeNull();
     fireEvent.pointerLeave(handRoot(), { pointerType: "mouse" });
 
     const sheet = sheetOf(handRoot());
@@ -945,7 +946,7 @@ describe("E36 a card's lines of code in the inspect overlays", () => {
 /* the glossary of states */
 
 describe("R512 the glossary beside a face explains the states it wears", () => {
-  it("R512 Brittle, Buff, Nerf, an added keyword, Cast on draw and Animated join the terms its text names", () => {
+  it("R512 Brittle, an added keyword, Cast on draw and Animated join the terms its text names; Buff and Nerf print bold with no line (R5722000)", () => {
     const face = inPlay("core-004", {
       brittle: 1,
       tuning: { attack: 1, health: -1, addKeywords: [{ kind: "Lifesteal" }] },
@@ -953,7 +954,9 @@ describe("R512 the glossary beside a face explains the states it wears", () => {
       animated: {},
     });
     const ids = glossaryFor(face).map((entry) => entry.id);
-    expect(ids).toEqual(expect.arrayContaining(["Cry", "Brittle", "Buff", "Nerf", "Lifesteal", "Cast on draw", "Animated"]));
+    expect(ids).toEqual(expect.arrayContaining(["Cry", "Brittle", "Lifesteal", "Cast on draw", "Animated"]));
+    expect(ids).not.toContain("Buff");
+    expect(ids).not.toContain("Nerf");
     expect(glossaryFor(inPlay("core-004")).map((entry) => entry.id)).toEqual(["Cry"]);
   });
 });

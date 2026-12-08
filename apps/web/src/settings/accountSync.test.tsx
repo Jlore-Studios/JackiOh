@@ -1100,6 +1100,24 @@ describe("R1758000 the sync's phase, as the settings dialog reads it", () => {
       ["/api/settings", "PUT", JSON.stringify({ groups: copy.groups })],
     ]);
   });
+  it("R634 after a failed load, the next change loads again and sends it", async () => {
+    // #5675 (docs/implicit-states.md §22, M4): a change made once the first load has failed, with no
+    // retry and no reconnect, used to wait for one; R634 has the next change send what is owed.
+    const api = fakeApi();
+    api.fail = true;
+    start(api);
+    await settleSyncs();
+    expect(readSettingsSyncState().phase).toBe("error");
+
+    api.fail = false;
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+
+    expect(api.load).toHaveBeenCalledTimes(2);
+    expect(api.account["audio"]?.values).toMatchObject({ master: 0.2 });
+    expect(readSettingsSyncState().phase).toBe("saved");
+  });
 });
 
 describe("R634 a device whose clock runs ahead cannot pin its settings", () => {
@@ -1120,6 +1138,34 @@ describe("R634 a device whose clock runs ahead cannot pin its settings", () => {
     expect(storedClock()["audio"]).toBe(T0 + 60_000);
     await pass(SETTINGS_SYNC_DEBOUNCE_MS * 5);
     expect(api.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("R634 a change made while a write is out reaches the account even when this device's clock runs ahead", async () => {
+    // #5675 (docs/implicit-states.md §22, M8): the first answer used to lower the group to the server's time
+    // although a newer change had stamped it since, so the second write tied with the first and was dropped.
+    const api = fakeApi();
+    // The server's clock moves on between writes: each one is a second after the last.
+    Object.defineProperty(api, "serverNow", { get: () => T0 + 60_000 + api.save.mock.calls.length * 1_000 });
+    start(api);
+    await settleSyncs();
+
+    wallClock = T0 + 86_400_000;
+    let release: () => void = () => undefined;
+    api.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    writeAudioSettings({ master: 0.1 });
+    await tick(SETTINGS_SYNC_DEBOUNCE_MS);
+    expect(api.save).toHaveBeenCalledTimes(1);
+    writeAudioSettings({ master: 0.2 });
+
+    api.gate = null;
+    release();
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(api.account["audio"]?.values).toMatchObject({ master: 0.2 });
+    expect(readAudioSettings().master).toBe(0.2);
   });
 
   /** A device a day ahead changes its audio, and the account answers at its own earlier time with `kept`'s values. */
@@ -1405,6 +1451,23 @@ describe("R634 the hook: one sync for the page, only for an active account", () 
 
     expect(api.load.mock.calls[0]?.[0]).toBe("first");
     expect(api.save.mock.calls[0]?.[0]).toBe("renewed");
+    view.unmount();
+  });
+
+  it("R634 signing out sends nothing, even a change made just before", async () => {
+    // #5675 (docs/implicit-states.md §22, M15): a change whose debounce ran out after signing out, inside
+    // the sync's grace, used to go up with an empty token and show the failure (R1758000: it never shows).
+    const api = fakeApi();
+    const view = render(<Screen account={ready("p1")} api={api} />);
+    await settleSyncs();
+    await pass(1_000);
+    writeAudioSettings({ master: 0.2 });
+    view.rerender(<Screen account={{ kind: "anonymous" } as unknown as Account} api={api} />);
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+
+    expect(api.save).not.toHaveBeenCalled();
+    expect(readSettingsSyncState().phase).not.toBe("error");
+    expect(readAudioSettings().master).toBe(0.2);
     view.unmount();
   });
 

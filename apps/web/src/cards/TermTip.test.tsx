@@ -10,13 +10,14 @@ import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
+import type { CardDef } from "@jackioh/shared";
 
 import { CardFace } from "./CardFace.tsx";
 import { TERM_HOVER_DELAY_MS } from "./constants.ts";
 import { GLOSSARY } from "../test/faceData.ts";
 import { faceModel, type FaceModel } from "./model.ts";
 import { CardDefsProvider, RefsInteractive } from "./refContext.tsx";
-import { TERM_TOOLTIP_TESTID, TermTips } from "./TermTip.tsx";
+import { startsOnTermTip, TERM_TOOLTIP_TESTID, TermTips } from "./TermTip.tsx";
 import { CardDetail } from "./inspect/CardDetail.tsx";
 import { LONG_PRESS_MS, LONG_PRESS_SLOP_PX } from "./inspect/constants.ts";
 import { closeInspect } from "./inspect/store.ts";
@@ -38,6 +39,25 @@ function speciesistFace(): FaceModel {
   return faceModel({ defId: SPECIESIST, def: must(CATALOG[SPECIESIST], "Speciesist in the catalog"), radiant: false });
 }
 
+/** R5722000: a probe card naming Steal, a term with no tooltip, and Taunt, one with. */
+function noTipFace(): FaceModel {
+  const base = must(CATALOG["core-001"], "core-001 in the catalog");
+  const text = "Steal an enemy Unit. Taunt.";
+  const def: CardDef = {
+    ...base,
+    id: "term-probe",
+    name: "Term Probe",
+    base: { ...base.base, text, keywords: [] },
+    radiant: { ...base.radiant, text, keywords: [] },
+  };
+  return faceModel({ defId: "term-probe", def, radiant: false });
+}
+
+/** The term `id` inside `root`. */
+function term(root: ParentNode, id: string): HTMLElement {
+  return must(root.querySelector<HTMLElement>(`.cf-term[data-term="${id}"]`), `the ${id} term`);
+}
+
 /** Speciesist's Cry term inside `root`. */
 function cry(root: ParentNode): HTMLElement {
   const found = root.querySelector<HTMLElement>('.cf-term[data-term="Cry"]');
@@ -51,13 +71,14 @@ function advance(ms: number): void {
 }
 
 /** A card with an inspect trigger, as the board's Card root carries both. */
-function Host({ onClick }: { onClick?: () => void }): ReactElement {
-  const inspect = useInspectTrigger({ key: "term-host", face: speciesistFace() });
+function Host({ onClick, face }: { onClick?: () => void; face?: FaceModel }): ReactElement {
+  const shown = face ?? speciesistFace();
+  const inspect = useInspectTrigger({ key: "term-host", face: shown });
   return (
     <>
       <div data-testid="host" {...inspect.handlers} onClick={onClick}>
         <TermTips>
-          <CardFace face={speciesistFace()} layout="full" />
+          <CardFace face={shown} layout="full" />
         </TermTips>
       </div>
       {inspect.overlay}
@@ -210,6 +231,82 @@ describe("R2098000 a term in a card's text shows its glossary line", () => {
       act(() => term.blur());
       expect(screen.queryByTestId(TERM_TOOLTIP_TESTID)).toBeNull();
       expect(term).not.toHaveAttribute("aria-describedby");
+      unmount();
+    }
+  });
+
+  it("R5722000 on a TermTips surface a no-tip term is a bold .cf-term with no data-tip that opens no tooltip on hover or long press; Taunt, a term with a tip, behaves as before", () => {
+    vi.useFakeTimers();
+    render(<Host face={noTipFace()} />);
+    const host = screen.getByTestId("host");
+    const steal = term(host, "Steal");
+    const taunt = term(host, "Taunt");
+    expect(steal.tagName).toBe("STRONG");
+    expect(steal).not.toHaveAttribute("data-tip");
+    expect(startsOnTermTip(steal)).toBe(false);
+    expect(taunt).toHaveAttribute("data-tip", "pointer");
+    expect(startsOnTermTip(taunt)).toBe(true);
+
+    fireEvent.pointerEnter(steal, { pointerType: "mouse" });
+    advance(PAST_ANY_DELAY_MS);
+    expect(screen.queryByTestId(TERM_TOOLTIP_TESTID)).toBeNull();
+    fireEvent.pointerLeave(steal, { pointerType: "mouse" });
+
+    fireEvent.pointerEnter(taunt, { pointerType: "mouse" });
+    advance(TERM_HOVER_DELAY_MS);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(GLOSSARY.Taunt.rule);
+    fireEvent.pointerLeave(taunt, { pointerType: "mouse" });
+    expect(screen.queryByTestId(TERM_TOOLTIP_TESTID)).toBeNull();
+
+    fireEvent.pointerDown(steal, TOUCH);
+    advance(LONG_PRESS_MS);
+    expect(screen.queryByTestId(TERM_TOOLTIP_TESTID)).toBeNull();
+  });
+
+  it("R5722000 a press on a no-tip term reaches the card: a tap clicks it and a long press opens the card's preview", () => {
+    vi.useFakeTimers();
+    const onClick = vi.fn();
+    render(<Host face={noTipFace()} onClick={onClick} />);
+    const steal = term(screen.getByTestId("host"), "Steal");
+
+    fireEvent.pointerDown(steal, TOUCH);
+    advance(TAP_MS);
+    fireEvent.pointerUp(steal, TOUCH);
+    fireEvent.click(steal);
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    fireEvent.pointerDown(steal, TOUCH);
+    advance(LONG_PRESS_MS);
+    expect(screen.getByTestId(INSPECT_HOVER)).toBeInTheDocument();
+    expect(screen.queryByTestId(TERM_TOOLTIP_TESTID)).toBeNull();
+  });
+
+  it("R5722000 in control mode a no-tip term takes no tab stop and no focus tooltip; Taunt is a tab stop", () => {
+    const trees = [
+      <CardDefsProvider key="refs" defs={CATALOG}>
+        <RefsInteractive>
+          <CardFace face={noTipFace()} layout="full" />
+        </RefsInteractive>
+      </CardDefsProvider>,
+      <TermTips key="tips" focusable>
+        <CardFace face={noTipFace()} layout="full" />
+      </TermTips>,
+    ];
+    for (const tree of trees) {
+      const { unmount } = render(tree);
+      const steal = term(document.body, "Steal");
+      expect(steal).not.toHaveAttribute("tabindex");
+      expect(steal).not.toHaveAttribute("data-tip");
+      act(() => steal.focus());
+      expect(document.activeElement).not.toBe(steal);
+      expect(screen.queryByTestId(TERM_TOOLTIP_TESTID)).toBeNull();
+
+      const taunt = term(document.body, "Taunt");
+      expect(taunt).toHaveAttribute("tabindex", "0");
+      expect(taunt).toHaveAttribute("data-tip", "control");
+      act(() => taunt.focus());
+      expect(screen.getByRole("tooltip")).toHaveTextContent(GLOSSARY.Taunt.rule);
+      act(() => taunt.blur());
       unmount();
     }
   });

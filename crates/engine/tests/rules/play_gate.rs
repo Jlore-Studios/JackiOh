@@ -102,8 +102,7 @@ fn r1851001_r70_a_cast_never_asks_the_gate() {
     let mut state = playing("r1851001-cast");
     let card = in_hand(&mut state, &gated().id, P1, 1).remove(0);
     let before = hero_health(&state, P2);
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(&state);
     {
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         resolve::cast_card(&mut sink, &card, CastOptions::default());
@@ -167,8 +166,7 @@ fn r1851001_r783006_a_set_spells_reveal_waits_for_its_gate() {
 
 /// p1 crafts `def_ids` into hand (Fuse, R77).
 fn craft(state: &mut GameState, def_ids: &[String]) -> CardInstance {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(

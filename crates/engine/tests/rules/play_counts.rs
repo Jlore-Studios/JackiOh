@@ -112,8 +112,7 @@ mod r451_plays_by_type_this_turn_classic_plus_c37 {
             Zone::Hand { player: PlayerId::P2 },
         );
         // The rng from the state's cursor; nothing writes it back.
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             resolve::cast_card(&mut sink, &ping, CastOptions::default());

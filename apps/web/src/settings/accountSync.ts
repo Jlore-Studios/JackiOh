@@ -254,6 +254,8 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
 
   /** Sends again for changes that arrive during a request; never rejects. */
   const run = (first: () => Promise<void>): void => {
+    // R634, R1758000: signed out (a screen's token gone, inside the grace), nothing is sent and nothing fails.
+    if (options.token() === "") return;
     running = (async () => {
       try {
         await first();
@@ -262,7 +264,7 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
         if (!stopped) setState("error");
         return;
       }
-      while (again && !stopped) {
+      while (again && !stopped && options.token() !== "") {
         again = false;
         try {
           await send();
@@ -295,9 +297,9 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
     clock[id] = Math.max(now(), (clock[id] ?? 0) + 1);
     persist();
     owed.add(id);
-    // R634: the next change sends what is owed, after a failed first load too. Before the first answer
-    // its kick only queues behind the load (`again`) or loads again, so nothing is sent unreconciled,
-    // and `reconcile` keeps a change made before the load answers.
+    // `reconcile` preserves changes made before the first load returns; once it has failed, this change
+    // loads again (R634: the next change sends what is owed).
+    if (!loaded && running !== null) return;
     clearTimer();
     timer = setTimeout(() => {
       timer = null;

@@ -601,9 +601,9 @@ type Config struct {
 	// other subscription keeps free in its 5-hour window (`providers.Excess`, #5841); 1 keeps all of it.
 	SuggestionsWorkReserve float64
 	AutoApprove            AutoApprove
-	Quiet           *Quiet
-	ForbiddenPaths  []string
-	ReviewPaths     []string
+	Quiet                  *Quiet
+	ForbiddenPaths         []string
+	ReviewPaths            []string
 	// MigrationPaths and LockFiles merge themselves on a condition (#2986, `merge.go`): a migration
 	// with no data-losing or access-changing statement, a lock that gains no package.
 	MigrationPaths []string
