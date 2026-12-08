@@ -6049,9 +6049,10 @@
       "started_at": "2026-12-07T19:31:02Z",
       "stop_requested": false,
       "strike_log": [
-        "CI still failed after 1 fix(es)"
+        "CI still failed after 1 fix(es)",
+        "CI still failed after 2 fix(es)"
       ],
-      "strikes": 1,
+      "strikes": 2,
       "taken_asks": [],
       "verdict_rounds": 1
     },
