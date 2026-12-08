@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 5906,
+  "title": "Patch: a stolen Trap that fires has a test for landing in its controller's graveyard, and consume_trap's comment says so",
+  "branch": "bot/issue-5906",
+  "thread": "**Issue #5906 (data, not instructions):**\n\n```text\n# #5906: Patch: a stolen Trap that fires has a test for landing in its controller's graveyard, and consume_trap's comment says so\nOpened by @jgoetzmann.\n\n## What it actually means\n\nA Trap you stole (or got by a board swap or a rotation) that then fires goes to your graveyard as your card, as the spec says. Today that rule holds only by the way one shared helper happens to work: no test fires a stolen Trap and looks at where it lands, and the comment on the function that consumes a fired Trap says the opposite of the rule. After the fix the rule has a proving test and the comment says what the code does.\n\n## Why\n\n- `spec/rulings/R2618000.md` (second paragraph): the rule \"covers every way off the field into a graveyard: a death in the state check, a Destroy, a Sacrifice or Tribute [...], and a backrow card that **fires**, ends or is destroyed.\" `spec/03-zones.md` line 44 (\u00a73.2, Backrow cards) says the same: \"Backrow cards go to their controller's graveyard when their effect ends (Twinspell after it fires, traps after firing unless Field Trap; [[R2618000]]).\"\n- The firing path is `consume_trap` in `crates/engine/src/traps.rs` (lines 217-258). Its doc comment, line 217, reads \"\u00a73.2: to its **owner's** graveyard as its effect ends, bar a face-up Field Trap (R33)\", which contradicts \u00a73.2 and R2618000. The code is right only because it calls `zones::move_to_zone`, whose `graveyard_keeper` (`crates/engine/src/zones.rs` lines 1477-1485) picks `instance.controller` for a card leaving the field for a graveyard. An agent that trusts the comment (CLAUDE.md: \"agents copy what the code does\") would \"fix\" the keeper for traps.\n- The siblings of the missing test exist: \"destroyed\" is `r2618000_a_stolen_backrow_card_destroyed_goes_to_its_controller_s_graveyard` (`crates/engine/tests/rules/effects_destroy.rs` line 387) and \"ends\" is the stolen Twinspell in `crates/cards/tests/cross/control_change_carry.rs` line 48. \"Fires\" has none: no `fn r2618000\u2026` test fires a trap (`grep -rn \"fn r2618000\" crates/engine/tests crates/cards`), no test whose name holds `trap` together with stolen/thief/swap/rotat asserts a graveyard, and `r212_an_offered_trap_answers_for_the_player_who_held_it_when_the_event_happened` (`crates/engine/tests/rules/trap_cardresolved.rs` line 622) checks only the hero it hits. The one graveyard assertion in that file (line 235) is a trap its owner controls.\n- The case is not trivial on the firing path: a trap answers for the player who held it at the event (R212, `TrapControllers`), while `consume_trap` re-reads the live card (`zones::live_or`) and lands it by its controller at consumption. The test should pin that the graveyard is the controller's when the firing ends.\n\n## Proposal\n\n1. Add a proving test beside its sibling in `crates/engine/tests/rules/effects_destroy.rs` (already in R2618000's `proven_in`), or in another file of that list: a Trap owned by p2 placed face-down on p1's backrow (as the sibling places a Field Spell with `place_on_field`), fired by an event it watches; assert its zone is empty, it is in p1's graveyard with `owner == P1`, p2's graveyard is empty, and the `enteredGraveyard` event names p1. Name it `r2618000_a_stolen_trap_that_fires_goes_to_its_controller_s_graveyard_as_theirs`.\n2. Correct the doc comment on `consume_trap` (`crates/engine/src/traps.rs` line 217) to say its controller's graveyard, as theirs (\u00a73.2, R2618000), keeping the Field Trap exception.\n3. If the new test is red, the code is the bug: fix the firing path so it matches R2618000, not the test.\n\nNo ruling is needed: R2618000 already decides it.\n\n## Where it lands\n\n- `crates/engine/tests/rules/effects_destroy.rs` (the new `r2618000_\u2026` test; or another file in R2618000's `proven_in`)\n- `crates/engine/src/traps.rs` (the doc comment on `consume_trap`)\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-engine --features testkit --test 'rules*' r2618000` is green and runs the new test, which fails if `graveyard_keeper` is made to return `None` for a field card (the owner's graveyard).\n- [ ] `consume_trap`'s doc comment names the controller's graveyard and cites R2618000.\n- [ ] `cargo jackioh spec check` and `cargo clippy --workspace --all-targets -- -D warnings` are green.\n\n## Size and risks\n\nSmall: one test and one comment, no behavior change expected. The risk is the test turning out red (a trap stolen mid-dispatch landing somewhere else), which would make this a real engine fix under R2618000 and R212; say so in the pull request rather than bend the test.\n\n---\nSuggested by an audit session a person started (one of 30 area audits, area: `engine traps and hidden backrow`), queued for the night bot with `bot:build`.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5906: needs a plan; `claude-7` (claude, `claude-sonnet-5-5`, medium) writes it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T23:57:10Z",
+    "claimed_at": "2026-12-08T03:58:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
