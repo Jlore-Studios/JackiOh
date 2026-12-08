@@ -4959,6 +4959,7 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "muse-4",
       "owner_since": "2026-12-08T14:45:22Z",
@@ -4969,9 +4970,12 @@
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
+      "pr": 5987,
       "provider": "muse-4",
+      "question": "",
       "queued_at": "2026-12-06T05:25:39Z",
       "requested_by": "MaxGoetzmann",
+      "round_tier": "medium",
       "run_id": "48085201661",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -4998,7 +5002,8 @@
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
       ],
       "strikes": 2,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "5722": {
       "action": "build",
