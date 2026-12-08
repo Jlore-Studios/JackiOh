@@ -7246,15 +7246,8 @@
       "taken_asks": []
     },
     "5901": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47968927635",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-08T02:28:33Z",
-        "until": "2026-12-08T02:58:33Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7266,10 +7259,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- /// the connection is dropped.\n- pub const WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS: i64 = 30;\n- ```\n- Type is `i64`: every `*_SECONDS` constant in this file is `i64`.\n- 3. In `crates/server/src/actor/rooms.rs`: delete lines 35-37 (the `/// SPEC \u00a711 R149\u2026` comment plus `const CODE_ATTEMPTS: usize = 8;`); add `ROOM_CODE_MINT_ATTEMPTS` to the `use crate::config::{\u2026}` at line 28; replace `CODE_ATTEMPTS` with `ROOM_CODE_MINT_ATTEMPTS` at lines 390 (`for _attempt in 0..\u2026\n- 4. In `crates/server/src/duos/rooms.rs`: delete lines 40-41 (comment plus const); add `ROOM_CODE_MINT_ATTEMPTS` to the import at line 32; replace at lines 180 and 206. In `crates/server/src/lobby/mod.rs`: delete lines 53-54; add to the import at line 37; replace at lines 550 and 582. Copy the impor\u2026\n- 5. In `crates/server/src/actor/ws_server.rs`: add `WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS` to the `use crate::config::{\u2026}` at lines 40-43, and replace line 91 with the `PING_INTERVAL` pattern from lines 93-94:\n- ```rust\n- const CLOSE_HANDSHAKE_TIMEOUT: Duration =\n- Duration::from_secs(WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS as u64);\n- ```\n- Move the explanatory doc (lines 89-90) to `config.rs` in step 2; leave at most a one-line pointer comment on the local const so the rationale is not stated in two places. Line 266 (`closing.map(|since| since + CLOSE_HANDSHAKE_TIMEOUT)`) is untouched.\n- 6. Run `cargo test -p jackioh-server --test export_config`, then `git status --porcelain -- apps/web/src/wire` and confirm it is clean. Do NOT add either new name to `constants()` in `export_config.rs`: precedent is that `ROOM_CODE_TTL_SECONDS` and `WS_IDLE_TIMEOUT_SECONDS` are config-only and unex\u2026\n- 7. Run the verification commands in Tests, then `cargo fmt --check` and `cargo clippy --workspace --all-targets -- -D warnings`.\n- ## Tests\n- No new tests: every value is unchanged, so existing tests are the proof. Run these exact commands:\n- - `grep -rn \"const CODE_ATTEMPTS\" crates/server/src` \u2014 must print nothing.\n- - `grep -n \"from_secs(30)\" crates/server/src/actor/ws_server.rs` \u2014 must print nothing.\n- - `cargo test -p jackioh-server --test export_config` \u2014 `every_name_is_listed_once`, `export_server_config` and the ruling tests green, with no uncommitted diff under `apps/web/src/wire/`.\n- - `cargo test -p jackioh-server --test server actor::` \u2014 the actor suite green (covers `actor::rooms`, including the `room.code.exhausted` path).\n- - `cargo test -p jackioh-server --test server room` and `cargo test -p jackioh-server --test server lobby` \u2014 substring filters catching the 1v1 room, co-op room (`duos_rooms`) and lobby suites; all green.\n- - `cargo jackioh spec check` \u2014 green (R149/R1441 citations moved, none added or removed).\n- - `cargo fmt --check` and `cargo clippy --workspace --all-targets -- -D warnings` \u2014 green.\n- ## Done when\n- - [ ] No `const CODE_ATTEMPTS` remains under `crates/server/src`, and no `from_secs(30)` remains in `ws_server.rs`.\n- - [ ] `cargo test -p jackioh-server --test export_config` is green with a clean `apps/web/src/wire/`.\n- - [ ] The `server` actor, room, co-op room and lobby tests are green with unchanged values.\n- - [ ] `cargo fmt --check`, workspace clippy with `-D warnings`, and `cargo jackioh spec check` are green.\n- - [ ] No file outside the table above changed; no value changed (both constants still `8` and `30`).\n- ## Risks\n- - Name collision with the unrelated redemption rate-limit constants (`CODE_ATTEMPTS_PER_PROFILE_PER_HOUR`, `CODE_ATTEMPTS_PER_IP_PER_HOUR`): the new name `ROOM_CODE_MINT_ATTEMPTS` is deliberately distinct; the grep check in Tests proves no confusion.\n- - Accidental client export: adding the names to `export_config.rs`'s `constants()` would change `serverConfig.ts` and the `every_name_is_listed_once` count. The plan forbids it; step 6 verifies the file is untouched.\n- - Duplicated rationale comments drifting again: the R149 wording lives in exactly one place after this change (`config.rs`); the three use sites carry no copies.\n- - `usize` vs `i64` mismatch at a use site: the loop bounds and `attempts =` log fields already take `usize`, and the `as u64` cast follows the adjacent `PING_INTERVAL` lines, so clippy stays clean.\n- ## Open questions\n- None. The item is medium under the stated rule: no engine rules, no AI, no cross-crate design (the generated web file is expected to be untouched, not redesigned), no migration, five files. No person-only step is needed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5901 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5901/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-2",
       "owner_since": "2026-12-08T02:12:31Z",
       "owner_why": "it plans it",
@@ -7282,9 +7274,9 @@
       "provider": "muse-2",
       "queued_at": "2026-12-07T23:55:55Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47968927635",
+      "run_id": "pending:75379a9f-1796697149",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T02:12:31Z",
+      "started_at": "2026-12-08T02:33:01Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -8154,9 +8146,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T02:32:14Z",
+    "at": "2026-12-08T02:33:01Z",
     "url": "",
-    "what": "review #5937 on claude-8"
+    "what": "build #5901 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-08T02:19:44Z",
