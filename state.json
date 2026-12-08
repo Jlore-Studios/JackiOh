@@ -11023,24 +11023,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-7",
-            "run": "48097964905",
-            "tier": "strong"
-          }
-        ],
-        "sha": "1559a440a32ec618ef18a0c5228bc3e83c35d5ee",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "f0b7272834ec4b1f45dd0487541b066fd24ef15d",
+        "tiers": {}
       }
     },
     "5981": {
