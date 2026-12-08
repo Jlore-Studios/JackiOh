@@ -2167,7 +2167,65 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:old-timer-catboy-s-woozy-comes-with-each-discover-option-1-2",
         crate::scripts::felinors_vs_humans::c081_old_timer_catboy::script_before_5719,
     ),
+    // #5888 (R5888000 to R5888007): Felinors vs Humans Balance Changes V.
+    (
+        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        drone_assembler_v3_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        drone_assembler_v4_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        drone_assembler_v5_before_5888,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_5888,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c034_half_true_craft_a_card::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::felinors_vs_humans::c034_half_true_craft_a_card::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c089_animosity::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c089_animosity::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c082_endless_expedition::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c082_endless_expedition::script_before_5888,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c087_bakus_bingeing::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::felinors_vs_humans::c087_bakus_bingeing::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c056_impact_reactor::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c056_impact_reactor::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c023_giga_ify::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c023_giga_ify::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c053_laser_drill::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c053_laser_drill::script_before_5888,
+    ),
     // #5966 (R5966000): under FvH #100's lasting GIGA, one entry zone was room for a summon's GIGA Unit.
+    // After #5888's rows: while both fragments are pending their keys tie, the first row wins (`covering_at`),
+    // and #5888 merged first, so it ships first.
     (
         crate::scripts::stinkyscape_plus_plus::c001_starpiece_assembler_mk3::ID,
         "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
@@ -2232,62 +2290,6 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         c060_bear_honeypot::ID,
         "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
         c060_bear_honeypot::script_kept_5966,
-    ),
-    // #5888 (R5888000 to R5888007): Felinors vs Humans Balance Changes V.
-    (
-        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::ID,
-        "fragment:felinors-vs-humans-balance-changes-v",
-        drone_assembler_v3_before_5888,
-    ),
-    (
-        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::ID,
-        "fragment:felinors-vs-humans-balance-changes-v",
-        drone_assembler_v4_before_5888,
-    ),
-    (
-        crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::ID,
-        "fragment:felinors-vs-humans-balance-changes-v",
-        drone_assembler_v5_before_5888,
-    ),
-    (
-        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
-        "fragment:felinors-vs-humans-balance-changes-v",
-        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_5888,
-    ),
-    (
-        crate::scripts::felinors_vs_humans::c034_half_true_craft_a_card::ID,
-        "fragment:felinors-vs-humans-balance-changes-v",
-        crate::scripts::felinors_vs_humans::c034_half_true_craft_a_card::script_before_5888,
-    ),
-    (
-        crate::scripts::stinkyscape_plus::c089_animosity::ID,
-        "fragment:felinors-vs-humans-balance-changes-v",
-        crate::scripts::stinkyscape_plus::c089_animosity::script_before_5888,
-    ),
-    (
-        crate::scripts::stinkyscape_plus::c082_endless_expedition::ID,
-        "fragment:felinors-vs-humans-balance-changes-v",
-        crate::scripts::stinkyscape_plus::c082_endless_expedition::script_before_5888,
-    ),
-    (
-        crate::scripts::felinors_vs_humans::c087_bakus_bingeing::ID,
-        "fragment:felinors-vs-humans-balance-changes-v",
-        crate::scripts::felinors_vs_humans::c087_bakus_bingeing::script_before_5888,
-    ),
-    (
-        crate::scripts::stinkyscape_plus::c056_impact_reactor::ID,
-        "fragment:felinors-vs-humans-balance-changes-v",
-        crate::scripts::stinkyscape_plus::c056_impact_reactor::script_before_5888,
-    ),
-    (
-        crate::scripts::stinkyscape_plus::c023_giga_ify::ID,
-        "fragment:felinors-vs-humans-balance-changes-v",
-        crate::scripts::stinkyscape_plus::c023_giga_ify::script_before_5888,
-    ),
-    (
-        crate::scripts::stinkyscape_plus::c053_laser_drill::ID,
-        "fragment:felinors-vs-humans-balance-changes-v",
-        crate::scripts::stinkyscape_plus::c053_laser_drill::script_before_5888,
     ),
 ];
 
@@ -4479,6 +4481,46 @@ mod tests {
                     kept_row(version, id),
                     Some(at),
                     "{id}: {version} runs the build's script"
+                );
+            }
+        }
+    }
+
+    /// R767000, R4779000, R5966000: #5888's and #5966's fragments both keep each Drone Assembler. While
+    /// both are pending their keys stand for the same version and the first row wins, so #5888's row,
+    /// the script before its Taunt and #5966's gate, must come first: it is what that version ran. Once
+    /// they ship, #5888 first, each row covers the version its own key stands for.
+    #[test]
+    fn r5966000_r767000_a_drone_assembler_folds_5888_s_row_where_both_fragments_stand_for_one_version() {
+        use crate::scripts::stinkyscape_plus::{
+            c008_drone_assembler_v3, c009_drone_assembler_v4, c010_drone_assembler_v5,
+        };
+        crate::register_all();
+        let row = |id: &str, stem: &str| {
+            KEPT_SCRIPTS
+                .iter()
+                .position(|(kept_id, key, _)| *kept_id == id && *key == format!("{FRAGMENT_KEY}{stem}"))
+                .unwrap_or_else(|| panic!("{id}: a row kept under {stem}"))
+        };
+        for id in [
+            c008_drone_assembler_v3::ID,
+            c009_drone_assembler_v4::ID,
+            c010_drone_assembler_v5::ID,
+        ] {
+            let before_5888 = row(id, "felinors-vs-humans-balance-changes-v");
+            let before_5966 = row(id, "under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw");
+            let at_5888 = kept_version(before_5888).expect("#5888's key stands for a version");
+            assert_eq!(
+                kept_row(at_5888, id),
+                Some(before_5888),
+                "{id}: {at_5888} ran the script before #5888"
+            );
+            let at_5966 = kept_version(before_5966).expect("#5966's key stands for a version");
+            if at_5966 != at_5888 {
+                assert_eq!(
+                    kept_row(at_5966, id),
+                    Some(before_5966),
+                    "{id}: {at_5966} ran #5888's script"
                 );
             }
         }
