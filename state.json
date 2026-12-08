@@ -7351,7 +7351,8 @@
     "5924": {
       "owner": "muse-2",
       "owner_since": "2026-12-08T00:05:57Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -32009,6 +32010,13 @@
         "title": "Patch: the shared logic's README keeps one copy of its cosmetics and economy sections, dropping the stale copy that says game and quest pay have not moved in yet",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-08T00:06:04Z",
+        "number": 5924,
+        "title": "Patch: a pull request that edits an e2e fixture deck runs the specs that play it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
