@@ -92,39 +92,154 @@ export interface EdgeCache {
 }
 
 /**
+ * #6005, R5365000: how long the edge's copy of a public statistics read stays fresh: as long as the
+ * server keeps the figures (crates/server's `CARD_STATS_CACHE_TTL_SECONDS`, six hours), where the
+ * browser keeps them `CARD_STATS_MAX_AGE_SECONDS` (five minutes). config.test.ts holds the two alike.
+ */
+export const STATS_EDGE_FRESH_SECONDS = 21_600;
+
+/**
+ * #6005, R5365000: the play rates' edge lifetime, the hour the server keeps them and the browser too
+ * (crates/server's `PLAY_RATES_REFRESH_SECONDS`; config.test.ts holds the two alike).
+ */
+export const PLAY_RATES_EDGE_FRESH_SECONDS = 3_600;
+
+/** The one public statistics read the server keeps `PLAY_RATES_EDGE_FRESH_SECONDS`. */
+const PLAY_RATES_PATH = "/api/stats/play-rates";
+
+/**
+ * #6005, R5365000: how long the data centre may hold a statistics copy at all, fresh or not: a stale one
+ * answers a read while the server sleeps, however old, so the cache's own lifetime is a year. A deploy
+ * starts fresh all the same, since every copy is keyed by the deployed commit (`statsKey`).
+ */
+export const STATS_EDGE_KEEP_SECONDS = 31_536_000;
+
+/** #6005: on a kept statistics copy, when it was kept (epoch ms); never sent on. */
+export const STATS_KEPT_AT_HEADER = "x-jackioh-kept-at";
+
+/** #6005: on a kept statistics copy, the server's own `Cache-Control`, which the browser gets back; never sent on. */
+export const STATS_BROWSER_CONTROL_HEADER = "x-jackioh-browser-cache-control";
+
+const MS_PER_SECOND = 1000;
+
+/** What `edgeCachedRead` needs for a public statistics read beyond the catalog's (#6005, R5365000). */
+export interface StatsEdge {
+  /** The commit the Worker was deployed from (`DEPLOYED_COMMIT`), which keys every statistics copy. */
+  commit: string | undefined;
+  /** The server's answer only when its container already runs; undefined, waking nothing, when it sleeps. */
+  loadIfAwake: () => Promise<Response | undefined>;
+}
+
+/** For a caller with no server to ask (a test of the catalog alone): commit-less keys, and a server that sleeps. */
+const NO_STATS_EDGE: StatsEdge = { commit: undefined, loadIfAwake: () => Promise.resolve(undefined) };
+
+/**
+ * #6005, R5365000: a statistics read's key in the cache: the full URL, query string and all, under the
+ * deployed commit, so a deploy's first read of each misses and reaches the new server.
+ */
+export function statsKey(url: URL, commit: string | undefined): Request {
+  return new Request(`${url.origin}/${encodeURIComponent(commit ?? "none")}${url.pathname}${url.search}`);
+}
+
+/** Whether the server marked an answer for keeping: a 200 marked `public` (a 404, or `no-store`, never). */
+function keepable(answer: Response): boolean {
+  // Stryker disable next-line StringLiteral: the ?? "" stands in only for a missing Cache-Control, and any stand-in without the word public keeps nothing, as "" does.
+  return answer.status === 200 && /\bpublic\b/u.test(answer.headers.get("Cache-Control") ?? "");
+}
+
+/** Keeps `promise`'s write through `waitUntil`; a cache that fails is passed by. */
+function keepIn(waitUntil: (promise: Promise<unknown>) => void, promise: Promise<void>): void {
+  waitUntil(
+    promise.catch((error: unknown) => {
+      console.warn("edge.cache_unwritten", error);
+    }),
+  );
+}
+
+/**
+ * #6005, R5365000: a statistics answer as the data centre keeps it: the cache holds it
+ * `STATS_EDGE_KEEP_SECONDS`, and it carries when it was kept and the browser's `Cache-Control`.
+ */
+function statsCopy(answer: Response, now: number): Response {
+  const headers = new Headers(answer.headers);
+  headers.set(STATS_BROWSER_CONTROL_HEADER, answer.headers.get("Cache-Control") ?? "");
+  headers.set(STATS_KEPT_AT_HEADER, String(now));
+  headers.set("Cache-Control", `public, max-age=${STATS_EDGE_KEEP_SECONDS}`);
+  return new Response(answer.body, { status: answer.status, headers });
+}
+
+/** #6005, R5365000: a kept statistics copy as the browser gets it: the server's `Cache-Control`, no marks of the edge's. */
+function forBrowser(kept: Response): Response {
+  const headers = new Headers(kept.headers);
+  headers.set("Cache-Control", kept.headers.get(STATS_BROWSER_CONTROL_HEADER) ?? "");
+  headers.delete(STATS_BROWSER_CONTROL_HEADER);
+  headers.delete(STATS_KEPT_AT_HEADER);
+  return new Response(kept.body, { status: kept.status, headers });
+}
+
+/** #6005, R5365000: whether a kept statistics copy is younger than its route's edge lifetime; one with no readable time is stale. */
+function isFresh(kept: Response, pathname: string, now: number): boolean {
+  const keptAt = Number(kept.headers.get(STATS_KEPT_AT_HEADER));
+  const lifetime = pathname === PLAY_RATES_PATH ? PLAY_RATES_EDGE_FRESH_SECONDS : STATS_EDGE_FRESH_SECONDS;
+  return Number.isFinite(keptAt) && keptAt > 0 && now - keptAt < lifetime * MS_PER_SECOND;
+}
+
+/** `cache.match`, with a cache that fails read as one that holds nothing. */
+async function matchIn(cache: EdgeCache, key: Request): Promise<Response | undefined> {
+  try {
+    return await cache.match(key);
+  } catch (error) {
+    console.warn("edge.cache_unreadable", error);
+    return undefined;
+  }
+}
+
+/**
  * #4713, R4691002, #5365, R5365000: a read `isEdgeCachedRead` names, from `cache` when this data
  * centre holds it, so it never reaches the server; else from `load` (the server), kept through
  * `waitUntil` when the server marked it `public` (a 404, or the live catalog's `no-store`, is never
  * kept). A request carrying `Authorization` is never read from the cache and never kept: a dev
  * account's answer differs (R4677000), and one signed-in reader must never be served another's. A
  * cache that fails is passed by: the server answers as it would with no cache.
+ *
+ * #6005: a public statistics read is kept under the deployed commit (`statsKey`) and is fresh for as
+ * long as the server keeps the figures (`STATS_EDGE_FRESH_SECONDS`, `PLAY_RATES_EDGE_FRESH_SECONDS`),
+ * while the browser keeps the server's own `Cache-Control`. A stale copy still answers, however old,
+ * and is refreshed behind the answer only when the server is already awake (`loadIfAwake`): a refresh
+ * never wakes it.
  */
 export async function edgeCachedRead(
   request: Request,
   cache: EdgeCache,
   load: () => Promise<Response>,
   waitUntil: (promise: Promise<unknown>) => void,
+  stats: StatsEdge = NO_STATS_EDGE,
 ): Promise<Response> {
   // #5365, R5365000: fail closed — an authed request bypasses the cache both ways (above).
-  const authed = request.headers.has("Authorization");
-  try {
-    if (!authed) {
-      const kept = await cache.match(request);
-      if (kept !== undefined) return kept;
+  if (request.headers.has("Authorization")) return load();
+  const url = new URL(request.url);
+  if (!STATS_CACHED_READ.test(url.pathname)) {
+    const kept = await matchIn(cache, request);
+    if (kept !== undefined) return kept;
+    const answer = await load();
+    if (keepable(answer)) keepIn(waitUntil, cache.put(request, answer.clone()));
+    return answer;
+  }
+  const key = statsKey(url, stats.commit);
+  const kept = await matchIn(cache, key);
+  if (kept !== undefined) {
+    if (!isFresh(kept, url.pathname, Date.now())) {
+      keepIn(
+        waitUntil,
+        stats.loadIfAwake().then(async (answer) => {
+          if (answer !== undefined && keepable(answer)) await cache.put(key, statsCopy(answer, Date.now()));
+        }),
+      );
     }
-  } catch (error) {
-    console.warn("edge.cache_unreadable", error);
+    return forBrowser(kept);
   }
   const answer = await load();
-  const control = answer.headers.get("Cache-Control");
-  // Stryker disable next-line StringLiteral: the ?? "" stands in only for a missing Cache-Control, and any stand-in without the word public keeps nothing, as "" does.
-  if (!authed && answer.status === 200 && /\bpublic\b/u.test(control ?? "")) {
-    waitUntil(
-      cache.put(request, answer.clone()).catch((error: unknown) => {
-        console.warn("edge.cache_unwritten", error);
-      }),
-    );
-  }
+  if (keepable(answer)) keepIn(waitUntil, cache.put(key, statsCopy(answer.clone(), Date.now())));
   return answer;
 }
 
