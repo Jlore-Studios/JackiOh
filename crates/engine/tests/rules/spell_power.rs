@@ -18,7 +18,7 @@ use jackioh_engine::testkit::*;
 use crate::rules::fixtures::harness::sink_for;
 use crate::rules::fixtures::spell_power::{
     AMP, AMP_DECLARED, AMP_OWN, ASKER, BLOOM, BLOOM_ECHO, BODY, BOLT, DISCOUNT, DOUBLER, ECHO_BOLT,
-    FIELD_ZAP, MAGE, MEND, MOON, NOTHING, PAWN, PILER, POTION, TRAP, WIZARD, XBOLT, ZAP, register,
+    FIELD_ZAP, MAGE, MAYOR, MEND, MOON, NOTHING, PAWN, PILER, POTION, TRAP, WIZARD, XBOLT, ZAP, register,
 };
 
 const P1: PlayerId = PlayerId::P1;
@@ -672,6 +672,74 @@ mod r1180005_after_a_spell_targeting_an_enemy {
         s.answer(pick::hero(P2));
         assert_eq!(hits_on(&s, "hero-p2"), vec![1, 2]);
         assert_eq!(graveyard_count(&s, P1, PILER), 1);
+    }
+
+    /// P2 holds only a body (1/9) and its hero, so every legal pick is an enemy that outlives a hit of 3; `p1`
+    /// gets a stocked library.
+    fn sturdy_enemies(seed: &str, mut p1: Value) -> Scenario {
+        register();
+        p1["library"] = json!([PAWN, PAWN, PAWN, PAWN]);
+        scenario(json!({
+            "seed": seed,
+            "p1": p1,
+            "p2": { "field": [BODY], "library": [PAWN, PAWN, PAWN, PAWN] },
+        }))
+    }
+
+    /// The enemy the asker's 1 hit.
+    fn asked_pick(s: &Scenario, body: &CardInstance) -> Selection {
+        if hits_on(s, &body.id).first() == Some(&1) {
+            Selection::Instance {
+                instance_id: body.id.clone(),
+            }
+        } else {
+            Selection::Hero { player: P2 }
+        }
+    }
+
+    #[test]
+    fn r1180005_a_randomly_answered_target_prompt_is_targeted_too() {
+        let mut s = sturdy_enemies(
+            "sp-pile-mayor",
+            json!({ "hand": [ASKER, PILER], "field": [MAYOR] }),
+        );
+        let body = s.unit_at(P2, 1);
+        let piler = hand_card(&s, P1, PILER);
+        // R1200: the Mayor answers the asker's own `target` prompt at random.
+        s.play(ASKER, json!({}));
+        assert!(s.state().pending.is_none(), "the Mayor asked no one");
+        let at = asked_pick(&s, &body);
+        let named = answers(&s);
+        assert_eq!(named.len(), 1);
+        assert_eq!(named[0].1.by, piler.id);
+        assert_eq!(named[0].1.at, at);
+        assert_eq!(graveyard_count(&s, P1, PILER), 1);
+    }
+
+    #[test]
+    fn r1180005_a_random_casts_prompt_pick_is_targeted_too() {
+        let mut s = sturdy_enemies("sp-pile-random-cast", json!({ "hand": [ASKER, PILER] }));
+        let body = s.unit_at(P2, 1);
+        let asker = hand_card(&s, P1, ASKER);
+        let hero_before = health(&s, P2);
+        // R452: a random cast's own `target` prompt is answered at random; `apply_as` keeps no events.
+        apply_as(
+            &mut s,
+            Some(&asker),
+            P1,
+            &[effects::cast(json_as(
+                json!({ "target": { "of": "self" }, "random": true }),
+            ))],
+        );
+        assert!(s.state().pending.is_none(), "the random cast asked no one");
+        assert_eq!(graveyard_count(&s, P1, PILER), 1, "the answering card was cast");
+        let body_hit = find_instance(s.state(), &body.id).map_or(0, |card| card.damage);
+        let hero_hit = hero_before - health(&s, P2);
+        // The asker's 1 and the answer's 2 land on the one enemy picked.
+        assert!(
+            matches!((body_hit, hero_hit), (3, 0) | (0, 3)),
+            "body took {body_hit}, hero {hero_hit}"
+        );
     }
 
     #[test]

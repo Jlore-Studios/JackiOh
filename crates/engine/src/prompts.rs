@@ -610,14 +610,19 @@ pub fn answer_prompt(sink: &mut EngineSink<'_>, answer: &AnswerInput) -> Result<
     }
 
     let targeted = take_answer(sink, &pending, answer)?;
-    // R1180005: a `target` prompt a resolving Spell's own script opened targets what it picks.
-    if pending.kind == PromptKind::Target
-        && let Some(asking) = pending.resume.instance_id.as_deref()
-    {
-        crate::targeted::note_spell_targets(sink.state, asking, &targeted);
-    }
+    note_prompt_targets(sink.state, pending.kind, &pending.resume, &targeted);
     continue_answer(sink, &pending, &targeted);
     Ok(())
+}
+
+/// R1180005: a `target` prompt a resolving Spell's own script opened targets what it picks, whether its
+/// player answers it (`answer_prompt`) or it is answered at random (`answer_at_random`: R1200, R452).
+fn note_prompt_targets(state: &mut GameState, kind: PromptKind, resume: &Resume, picks: &[Selection]) {
+    if kind == PromptKind::Target
+        && let Some(asking) = resume.instance_id.as_deref()
+    {
+        crate::targeted::note_spell_targets(state, asking, picks);
+    }
 }
 
 /// After the prompt closes: re-enter the step with the picks, then drain (R113, R122); also R450's cost path.
@@ -1440,6 +1445,7 @@ fn answer_at_random(sink: &mut EngineSink<'_>, args: &OpenPromptArgs, luck: i32)
             .and_then(|id| find_instance(state, id));
         crate::testkit::seams::record_target_draw(state, source, args.player, by, &targets);
     }
+    note_prompt_targets(sink.state, args.kind, &args.resume, &targets);
     let chosen_from = crate::stays::exit_mark(sink.state);
     run_resume(
         sink,
