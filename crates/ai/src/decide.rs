@@ -281,13 +281,6 @@ fn fat_width(probe: &GameState, candidates: usize) -> usize {
 /// figure above the caller's own, so a solver the caller gave nothing keeps nothing, and the share's
 /// product saturates, so a field at any value overflows nothing. The search's shape is unchanged.
 /// R4788000: `plan` lets the solver's walk reach past that share while it is closing on a lethal.
-/// Step 6's split of the `remaining` nodes: `(beam, reserve)`. The reserve is what the finalists need
-/// (`need`), capped at `remaining / AI_FINALIST_RESERVE_DIVISOR`; the beam gets the rest.
-fn beam_split(remaining: usize, need: usize) -> (usize, usize) {
-    let reserve = (remaining / AI_FINALIST_RESERVE_DIVISOR).min(need);
-    (remaining - reserve, reserve)
-}
-
 fn scaled_budget(budget: SearchBudget, fat: usize) -> SearchBudget {
     let reference = AI_SEARCH.fat_reference.max(1) as usize;
     if fat <= reference {
@@ -309,6 +302,13 @@ fn scaled_budget(budget: SearchBudget, fat: usize) -> SearchBudget {
         lethal_nodes,
         ..budget
     }
+}
+
+/// Step 6's split of the `remaining` nodes: `(beam, reserve)`. The reserve is what the finalists need
+/// (`need`), capped at `remaining / AI_FINALIST_RESERVE_DIVISOR`; the beam gets the rest.
+fn beam_split(remaining: usize, need: usize) -> (usize, usize) {
+    let reserve = (remaining / AI_FINALIST_RESERVE_DIVISOR).min(need);
+    (remaining - reserve, reserve)
 }
 
 /// R4788000: the lethal solver's reach on a decision `scaled_budget` gave `scaled` of the caller's `budget`,
