@@ -89,7 +89,7 @@
   "usage_history": false,
   "install": { "run": "rustup toolchain install && pnpm install --frozen-lockfile", "timeout_minutes": 20 },
   "gates": [
-    { "name": "rustfmt", "run": "cargo fmt --check", "timeout_minutes": 5 },
+    { "name": "rustfmt", "run": "cargo fmt --check", "timeout_minutes": 5, "scope": "clippy" },
     { "name": "catalog", "run": "cargo jackioh catalog check", "timeout_minutes": 20 },
     { "name": "patches", "run": "cargo jackioh patches check", "timeout_minutes": 10 },
     { "name": "rulings", "run": "cargo jackioh spec check", "timeout_minutes": 10 },
@@ -97,19 +97,22 @@
       "name": "clippy",
       "run": "cargo clippy --workspace --all-targets -- -D warnings",
       "timeout_minutes": 30,
-      "machine": false
+      "machine": false,
+      "scope": "clippy"
     },
     {
       "name": "cargo tests",
       "run": "cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
       "timeout_minutes": 30,
-      "machine": false
+      "machine": false,
+      "scope": "rust"
     },
     {
       "name": "web tests",
       "run": "sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'",
       "timeout_minutes": 20,
-      "machine": false
+      "machine": false,
+      "scope": "web"
     }
   ],
   "resolvers": [

@@ -198,7 +198,7 @@ func (x *Deliverer) pullBody(number int, approved bool, chained bool) string {
 		builder := c.Obj("builder")
 		var red []string
 		for _, g := range objList(c.Get("gates")) {
-			if !g.Truthy("ok") && !g.Truthy("pre_existing") && !g.Truthy("inconclusive") {
+			if !g.Truthy("ok") && !g.Truthy("pre_existing") {
 				red = append(red, py.Str(g.Get("name")))
 			}
 		}
@@ -223,15 +223,14 @@ func (x *Deliverer) pullBody(number int, approved bool, chained bool) string {
 	var results []*gates.GateResult
 	for _, g := range objList(x.Result.Get("gates")) {
 		results = append(results, &gates.GateResult{
-			Name:         py.Str(g.Get("name")),
-			Run:          py.Str(g.Get("run")),
-			OK:           g.Truthy("ok"),
-			ExitCode:     g.Int("exit_code"),
-			Seconds:      g.Float("seconds"),
-			Tail:         py.OrStr(g.Get("tail"), ""),
-			PreExisting:  g.Truthy("pre_existing"),
-			Skipped:      py.OrStr(g.Get("skipped"), ""),
-			Inconclusive: g.Truthy("inconclusive"),
+			Name:        py.Str(g.Get("name")),
+			Run:         py.Str(g.Get("run")),
+			OK:          g.Truthy("ok"),
+			ExitCode:    g.Int("exit_code"),
+			Seconds:     g.Float("seconds"),
+			Tail:        py.OrStr(g.Get("tail"), ""),
+			PreExisting: g.Truthy("pre_existing"),
+			Skipped:     py.OrStr(g.Get("skipped"), ""),
 		})
 	}
 	parts = append(parts, "", "<details><summary>Rounds and checks</summary>", "")

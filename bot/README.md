@@ -2188,9 +2188,16 @@ pruned after a week ([`go/internal/controller/`](go/internal/controller/)).
      untouched `main` marked as not this change's fault: `cargo fmt --check`, `cargo clippy`,
      the `cargo jackioh` catalog, patches and spec checks, the cargo tests, and the web's unit
      tests the change can affect (`vitest run --project web --changed origin/main`, after the
-     WASM module is built, without the audio, fx and asset tests, which run daily). A check that
-     runs out of time is inconclusive: it neither blocks the change nor runs again on `main`, and
-     CI decides. On the bot's machine a run skips the checks marked `"machine": false` (clippy and
+     WASM module is built, without the audio, fx and asset tests, which run daily). A check with a
+     `scope` runs only for what the change touches (#6045): `scripts/ci-scope.sh` says which of its
+     lines the diff turns on (rustfmt and clippy run on `clippy`, the web's tests on `web`), and the
+     cargo tests and clippy run with one `-p` per crate the change touches and every crate that
+     builds on it (`cargo metadata`), a change confined to card scripts testing `jackioh-cards`
+     alone, a diff outside the crates the crates of the `rust_<group>` lines it turns on
+     (`.github/ci/rust-test.toml`); a docs-only change runs none of them, only the `cargo jackioh`
+     checks. Whatever the harness cannot read runs everything. A check that runs out of time fails,
+     with its last lines in the run's summary, and never runs again on `main`: a limit nothing can
+     meet is a bug in the limit. On the bot's machine a run skips the checks marked `"machine": false` (clippy and
      the tests), which CI on the pull request runs anyway, and its builder and reviewer are told
      to check only what they changed: every job there shares two vCPUs, so the heavy suites run
      on GitHub's runners instead;

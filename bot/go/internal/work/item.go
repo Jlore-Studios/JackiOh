@@ -508,6 +508,12 @@ func (x *Worker) GateList() string {
 	for _, g := range x.Gates {
 		lines = append(lines, "- "+g.Name+": `"+g.Run+"`")
 	}
+	if gates.AnyScoped(x.Gates) {
+		lines = append(lines, "A check with a scope runs only when the change touches what it reads "+
+			"(`scripts/ci-scope.sh`), and its `--workspace` becomes one `-p` per crate the change touches "+
+			"and every crate that builds on it (a card script alone tests `jackioh-cards`). A check that runs "+
+			"out of time fails.")
+	}
 	lines = append(lines, "CI on the pull request also runs 200 fuzz seeds, the web's typecheck, "+
 		"eslint and unit tests, the e2e smoke specs and, when the change touches the "+
 		"database, the Postgres suites before anything merges; the AI gates, "+
@@ -826,7 +832,11 @@ func (x *Worker) checks() []*gates.GateResult {
 			return results
 		}
 	}
-	results = append(results, gates.RunAll(x.Gates, x.Wt.Cwd, x.Env, x.SecondsLeft)...)
+	x.ScopedGates = x.Gates
+	if gates.AnyScoped(x.Gates) {
+		x.ScopedGates = gates.ForChange(x.Gates, gates.ReadChange(x.Wt.Cwd, x.BaseSHA, x.Env))
+	}
+	results = append(results, gates.RunAll(x.ScopedGates, x.Wt.Cwd, x.Env, x.SecondsLeft)...)
 	x.readMemory() // the install and the typecheck are what a machine job's memory goes on
 	x.MarkPreExisting(results)
 	x.checksStep(results)
@@ -858,21 +868,20 @@ func (x *Worker) checksStep(results []*gates.GateResult) {
 	x.checkpoint()
 }
 
-// MarkPreExisting runs each gate this change left red again on the untouched base. A gate that timed out is
-// not: it is inconclusive (`gates.mark_inconclusive`), and on the base it would only spend its whole timeout
-// again.
+// MarkPreExisting runs each gate this change left red again on the untouched base, as the change ran it
+// (`ScopedGates`). A gate that timed out is not: it stays this change's failure (#6045), and on the base it
+// would only spend its whole timeout again and pass as pre-existing.
 func (x *Worker) MarkPreExisting(results []*gates.GateResult) {
-	names := map[string]bool{}
-	for _, g := range x.Gates {
-		names[g.Name] = true
+	ran := x.ScopedGates
+	if ran == nil {
+		ran = x.Gates
 	}
-	gates.MarkInconclusive(results, names)
 	for _, result := range results {
-		if result.OK || result.Skipped != "" || result.Inconclusive || result.Name == x.Cfg.Install.Name {
+		if result.OK || result.Skipped != "" || result.TimedOutRun() || result.Name == x.Cfg.Install.Name {
 			continue
 		}
 		var gate *config.Gate
-		for _, g := range x.Gates {
+		for _, g := range ran {
 			if g.Name == result.Name {
 				gate = g
 				break
@@ -881,16 +890,17 @@ func (x *Worker) MarkPreExisting(results []*gates.GateResult) {
 		if gate == nil {
 			continue
 		}
-		if !x.BaseGateCache.Has(result.Name) {
+		key := gate.Name + "\x00" + gate.Run // a scoped gate's command follows the change
+		if !x.BaseGateCache.Has(key) {
 			base := x.baseWorktree()
 			if base == nil {
 				return
 			}
 			timeout := int(x.SecondsLeft())
 			again := gates.RunGate(gate, base.Cwd, x.Env, &timeout)
-			x.BaseGateCache.Set(result.Name, !again.OK)
+			x.BaseGateCache.Set(key, !again.OK)
 		}
-		result.PreExisting = x.BaseGateCache.Bool(result.Name)
+		result.PreExisting = x.BaseGateCache.Bool(key)
 	}
 }
 
@@ -1433,8 +1443,7 @@ func (x *Worker) builtGates() []*gates.GateResult {
 		out = append(out, &gates.GateResult{
 			Name: py.Str(g.Get("name")), Run: py.Str(g.Get("run")), OK: g.Truthy("ok"),
 			ExitCode: g.Int("exit_code"), Seconds: g.Float("seconds"), Tail: py.OrStr(g.Get("tail"), ""),
-			PreExisting: g.Truthy("pre_existing"), Skipped: py.OrStr(g.Get("skipped"), ""),
-			Inconclusive: g.Truthy("inconclusive")})
+			PreExisting: g.Truthy("pre_existing"), Skipped: py.OrStr(g.Get("skipped"), "")})
 	}
 	return out
 }

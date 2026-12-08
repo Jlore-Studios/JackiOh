@@ -31,7 +31,7 @@ func results() []*GateResult {
 	return []*GateResult{
 		{Name: "unit", Run: "pnpm test", OK: true, ExitCode: 0, Seconds: 12.5, Tail: "fine"},
 		{Name: "lint", Run: "eslint", ExitCode: 1, Seconds: 2.5, Tail: "boom", PreExisting: true},
-		{Name: "e2e", Run: "cypress", ExitCode: 124, Seconds: 3.5, Tail: "slow", Inconclusive: true},
+		{Name: "e2e", Run: "cypress", ExitCode: 124, Seconds: 3.5, Tail: "slow"},
 		{Name: "fmt", Run: "cargo fmt", ExitCode: 2, Seconds: 0.4},
 		{Name: "late", Run: "x", ExitCode: -1, Seconds: 0.0, Skipped: "no time left"},
 	}
@@ -57,21 +57,47 @@ func TestReportsAsPython(t *testing.T) {
 	if Green(rs) {
 		t.Error("a gate this change turned red is not green")
 	}
-	if !Green(rs[:3]) {
-		t.Error("passed, pre-existing and inconclusive are green")
+	if !Green(rs[:2]) {
+		t.Error("passed and pre-existing are green")
+	}
+	if Green(rs[2:3]) {
+		t.Error("a gate that timed out is red (#6045)")
 	}
 }
 
-func TestMarkInconclusiveOnlyTheGatesThatTimedOut(t *testing.T) {
+func TestATimedOutRunIsOnlyAGateThatRanOutOfTime(t *testing.T) {
 	rs := []*GateResult{
 		{Name: "unit", ExitCode: TimedOut},
-		{Name: "install", ExitCode: TimedOut},
 		{Name: "lint", ExitCode: 1},
 		{Name: "late", ExitCode: TimedOut, Skipped: "no time left"},
 	}
-	MarkInconclusive(rs, map[string]bool{"unit": true, "lint": true, "late": true})
-	if !rs[0].Inconclusive || rs[1].Inconclusive || rs[2].Inconclusive || rs[3].Inconclusive {
-		t.Errorf("inconclusive: %v %v %v %v", rs[0].Inconclusive, rs[1].Inconclusive, rs[2].Inconclusive, rs[3].Inconclusive)
+	if !rs[0].TimedOutRun() || rs[1].TimedOutRun() || rs[2].TimedOutRun() {
+		t.Errorf("timed out: %v %v %v", rs[0].TimedOutRun(), rs[1].TimedOutRun(), rs[2].TimedOutRun())
+	}
+}
+
+func TestATimedOutGateShowsItsLastLines(t *testing.T) {
+	saved := TimeoutLines
+	TimeoutLines = 2
+	defer func() { TimeoutLines = saved }()
+	table := Table([]*GateResult{{Name: "cargo tests", Run: "cargo test", ExitCode: TimedOut,
+		Seconds: 1800, Tail: "compiling a\ncompiling b\ncompiling c\n(timed out after 1800s)\n"}})
+	want := "**cargo tests** timed out after 1800s; its last lines:\n\n```\ncompiling c\n(timed out after 1800s)\n```"
+	if !strings.Contains(table, want) || strings.Contains(table, "compiling b") {
+		t.Errorf("table:\n%s", table)
+	}
+}
+
+func TestRunAllRecordsAScopedOutGateAsPassingWithoutRunningIt(t *testing.T) {
+	saved := RunGate
+	defer func() { RunGate = saved }()
+	RunGate = func(*config.Gate, string, map[string]string, *int) *GateResult {
+		t.Fatal("a scoped-out gate ran")
+		return nil
+	}
+	rs := RunAll([]*config.Gate{{Name: "clippy", Run: "cargo clippy", Skip: "the change touches no Rust crate"}}, "", nil, nil)
+	if len(rs) != 1 || !rs[0].OK || rs[0].Skipped != "the change touches no Rust crate" || !Green(rs) {
+		t.Errorf("results: %+v", rs[0])
 	}
 }
 

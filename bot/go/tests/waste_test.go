@@ -44,22 +44,16 @@ func wasteTimedOut(name string) *gates.GateResult {
 }
 
 // `pnpm test` never finished inside its 40 minutes on GitHub's runners; the harness then ran it
-// again on a copy of main, which timed out too, and called it "also red on main".
+// again on a copy of main, which timed out too, and called it "also red on main". Then it called a
+// timeout inconclusive and let it through, which the workspace's `cargo test` was in 188 of 211
+// builds (#6045): a timeout now fails, with its last lines in the summary.
 
-func TestWaste_ATimedOutGateIsInconclusiveAndDoesNotBlock(t *testing.T) {
+func TestWaste_ATimedOutGateFails(t *testing.T) {
 	results := []*gates.GateResult{wasteTimedOut("unit")}
-	gates.MarkInconclusive(results, setOf("unit"))
-	assertTrue(t, results[0].Inconclusive)
-	assertTrue(t, gates.Green(results))
-	assertEqual(t, gates.FailuresText(results), "")
-	assertIn(t, "timed out: inconclusive, left to CI", gates.Table(results))
-}
-
-func TestWaste_ATimedOutInstallStillFails(t *testing.T) {
-	results := []*gates.GateResult{wasteTimedOut("install")}
-	gates.MarkInconclusive(results, setOf("unit"))
-	assertFalse(t, results[0].Inconclusive)
 	assertFalse(t, gates.Green(results))
+	assertIn(t, "(timed out after 2400s)", gates.FailuresText(results))
+	assertIn(t, "**timed out**", gates.Table(results))
+	assertIn(t, "**unit** timed out after 2400s; its last lines:", gates.Table(results))
 }
 
 func TestWaste_ATimedOutGateIsNeverRunAgainOnMain(t *testing.T) {
@@ -72,8 +66,8 @@ func TestWaste_ATimedOutGateIsNeverRunAgainOnMain(t *testing.T) {
 		runner.NewFakeRunner(nil), clone, filepath.Join(root, "work"), filepath.Join(root, "out"))
 	results := []*gates.GateResult{wasteTimedOut("unit")}
 	worker.MarkPreExisting(results)
-	assertTrue(t, results[0].Inconclusive)
-	assertFalse(t, results[0].PreExisting)
+	assertFalse(t, results[0].PreExisting) // so it stays this change's failure
+	assertFalse(t, gates.Green(results))
 	assertTrue(t, worker.BaseWt == nil) // no copy of main was installed or run
 }
 

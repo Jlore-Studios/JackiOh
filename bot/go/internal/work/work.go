@@ -360,9 +360,11 @@ type Worker struct {
 	ApprovedSHA   string
 	BaseWt        *git.Git
 	BaseGateCache *pyjson.Object
-	PutBack       []string
-	WipUsed       string
-	Resolved      []*resolve.Resolution
+	// ScopedGates are the gates as the last check ran them (`gates.ForChange`), which the base runs too.
+	ScopedGates []*config.Gate
+	PutBack     []string
+	WipUsed     string
+	Resolved    []*resolve.Resolution
 	// CarryBuild and CarryReview: for a conflict revision of a cleared change: what its builder and its reviewer
 	// are told (`_cleared_notes`).
 	CarryBuild  string
