@@ -8340,6 +8340,13 @@
       "action": "plan",
       "asks": [],
       "audit_tier": "",
+      "build_next": {
+        "from_run": "48123213745",
+        "model": "claude-opus-5-5",
+        "provider": "claude-1",
+        "since": "2026-12-08T18:12:51Z",
+        "until": "2026-12-08T18:42:51Z"
+      },
       "died": 0,
       "difficulty_by": {
         "at": "2026-12-08T18:12:40Z",
