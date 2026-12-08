@@ -8559,6 +8559,8 @@
       }
     },
     "6137": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T20:56:49Z",
@@ -8572,8 +8574,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124; head -c 1500 .bot-notes.md; git status --short | head; cat apps/web/src/stats/TierChip.tsx | head -60; grep -n \\\"Math.round\\\\|import\\\" apps/web\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124/apps/web/src; sed -n 180,196p stats/CardStatsBlock.tsx; grep -n \\\"not enough games\\\" i18n/*.json stats/*.tsx | head; cat game/deckbuilder/useCar\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124/apps/web/src/game/deckbuilder; grep -n \\\"PoolItem\\\\|samePoolItem\\\\|poolCard\\\\|db-held\\\\|^import\\\\|PoolGridBaseProps\\\" PoolGrid.tsx; grep -n \\\"db\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124/apps/web/src/game/deckbuilder; sed -n 84,135p PoolGrid.tsx; sed -n 195,215p PoolGrid.tsx; sed -n 262,330p PoolGrid.tsx; sed -n 360,395p PoolGrid\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124/apps/web/src && python3 - <<'EOF'\\nimport re\\ndef sub(path, old, new, count=1):\\n s=open(path).read()\\n assert old in s, (path, old)\\n s=s.repla\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(path, old, new):\\n s=open(path).read(); assert old in s; open(path,'w').write(s.replace(old,new,1))\\nc='CardBrowser.tsx'\\nsub(c,''' const detailDef = detail ==\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124/apps/web; sed -n 39,50p src/game/deckbuilder/browse.test.tsx; sed -n 54,60p src/game/deckbuilder/browse.test.tsx\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(path, old, new):\\n s=open(path).read(); assert old in s; open(path,'w').write(s.replace(old,new,1))\\nt='src/game/deckbuilder/browse.test.tsx'\\nsub(t,'''import \u2026\n- said: Meanwhile, the Almanac test and PoolGrid render test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124/apps/web/src; grep -n \\\"stats/cards\\\\|DB_SORT\\\\|shownIds\\\\|SLOW\\\\|^import\\\\|function mount\\\\|^describe\\\\|winRate\\\" routes/almanac.test.tsx | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124/apps/web/src; sed -n 12,60p game/deckbuilder/PoolGrid.render.test.tsx; sed -n 50,60p routes/almanac.test.tsx; sed -n 88,104p routes/almanac.test\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124/apps/web/src; grep -n \\\"shownIds\\\" -B2 -A8 test/ui.ts | head -30; sed -n 56,86p routes/almanac.test.tsx; sed -n 25,41p routes/almanac.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124/apps/web/src; python3 - <<'EOF'\\ndef sub(path, old, new):\\n s=open(path).read(); assert old in s; open(path,'w').write(s.replace(old,new,1))\\na=\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124/apps/web; ls /tmp/claude-1001/*/*/tasks/; node -e \\\"1\\\" ; grep -c '\\\"core-001\\\"' ../../crates/cards/*.json 2>/dev/null | head -2; ls src/wasm/pk\u2026\n- Bash: {\"command\": \"cd /tmp/claude-1001/*/*/tasks/; wc -c *; tail -c 600 bmi9lk7b7.output; pgrep -fa \\\"pnpm|vitest|wasm|cargo\\\" | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124; cat spec/rulings/R0377.md | head -30; ls spec/pending | head -5; f=$(ls spec/pending/*.md | head -1); cat \\\"$f\\\" | head -8; ls spec/rulings | g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124; tail -5 spec/rulings/R0377.md | cut -c1-200; tail -c 300 spec/rulings/R0377.md | od -c | tail -3; grep -l \\\"cargo jackioh\\\\|spec next\\\" spec/RE\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124; printf '\\\\nAmended by [[R6124000]]: the deck builder'\\\"'\\\"'s and the Almanac'\\\"'\\\"'s Win %% sort prints each card'\\\"'\\\"'s win rate on the card.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124; until ! pgrep -f \\\"pnpm test src/game/deckbuilder/browse\\\" >/dev/null; do sleep 5; done 2>/dev/null; tail -c 2500 /tmp/claude-1001/*/*/tasks/bm\u2026\n- Bash: {\"command\": \"tail -c 3000 /tmp/claude-1001/*/*/tasks/bmi9lk7b7.output | tail -40 | cut -c1-200\"}\n- said: Browse passes. Run the remaining tests directly with vitest, plus typecheck, eslint and spec check.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124/apps/web; timeout 580 pnpm exec vitest run src/game/deckbuilder/PoolGrid.render.test.tsx src/game/deckbuilder/PoolGrid.virtual.test.tsx src/stat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124; (timeout 500 pnpm --dir apps/web typecheck 2>&1 | tail -8) ; pnpm exec eslint apps/web/src/game/deckbuilder apps/web/src/stats apps/web/src/rou\u2026\n- said: Typecheck and eslint are clean. Now spec check and fmt.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6124; (timeout 590 cargo jackioh spec check 2>&1 | tail -15); cargo fmt --check 2>&1 | tail -3; git diff --stat -- apps/web/src/i18n apps/web/src/wir\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the deck builder and the Almanac show each card's win rate while sorted by it\"} --> While the pool is sorted by Win percent and the rates have loaded, every pool card in the deck editor and the Almanac now wears a small win-rate badge. - **Rate badge:**\u2026\n- said: The notification is about a background wait loop I started earlier and the harness stopped at its time limit. It was only a poll for the browse test run to finish, and that run had already completed (86 passed). Nothing is left to restart and the work isn't affected. The earlier report stands: the \u2026"
       },
       "issue": 6124,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T22:19:09Z",
         "from_run": "48159560934",
         "gates": [
           {
@@ -8665,7 +8670,11 @@
         "source": "build",
         "until": "2026-12-08T22:45:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-08T22:15:59Z",
+      "run_id": "pending:eebc953d-1796768318",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -8684,6 +8693,9 @@
         "provider": "claude-8",
         "run": "48159560934"
       },
+      "started_at": "2026-12-08T22:19:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -8697,9 +8709,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T22:18:25Z",
+    "at": "2026-12-08T22:19:09Z",
     "url": "",
-    "what": "review #6136 on claude-4"
+    "what": "review #6137 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-08T22:01:30Z",
