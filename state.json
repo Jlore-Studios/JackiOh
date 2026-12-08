@@ -9034,7 +9034,16 @@
       "feedback_since": "2026-12-08T03:58:03Z",
       "issue": 5903,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "0c77dd16e0c0793ba20d0593f993274887bd6f7c",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
