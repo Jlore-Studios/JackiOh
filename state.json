@@ -11373,6 +11373,14 @@
           "muse": "medium"
         }
       }
+    },
+    "6119": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-08T18:17:01Z",
+      "issue": 5924,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
