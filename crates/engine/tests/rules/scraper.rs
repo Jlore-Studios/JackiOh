@@ -18,7 +18,9 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::{CardType, HandView, Keyword, SetName};
 
 use crate::rules::fixtures::damage_combat::{bolt, gambit, grunt, playing};
-use crate::rules::fixtures::harness::{by, in_hand, live, live_mut, put_at, run_effect, sink_for, slot};
+use crate::rules::fixtures::harness::{
+    Bench, by, in_hand, live, live_mut, put, put_at, run_effect, set_library, sink_for, slot,
+};
 
 fn first(cards: Vec<CardInstance>) -> CardInstance {
     cards.into_iter().next().expect("at least one card")
@@ -211,6 +213,107 @@ fn r4592003_a_revealed_hand_is_in_the_view_and_breaks_no_invariant() {
         violations_after.is_empty(),
         "violations after: {violations_after:?}"
     );
+}
+
+/// The newest `drawn` event of `drawer` in `viewer`'s view, as its `(instanceId, defId)`.
+fn newest_draw(state: &GameState, viewer: PlayerId, drawer: PlayerId) -> (String, String) {
+    view_for(state, viewer)
+        .events
+        .iter()
+        .rev()
+        .find_map(|event| match event {
+            GameEvent::Drawn {
+                player,
+                instance_id,
+                def_id,
+                ..
+            } if *player == drawer => Some((instance_id.clone(), def_id.clone())),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no {drawer} draw in {viewer}'s view"))
+}
+
+#[test]
+fn r4592003_r5909000_an_event_names_a_card_in_a_revealed_hand_until_the_reveal_ends() {
+    let _open = preview_sets(&[SetName::InfiniteAssault]);
+    let mut state = playing("scraper-revealed-events");
+
+    // A spy on P1's field that reveals the opponent's hand.
+    let _spy = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), json!({}));
+    let mut scripts = registered_scripts().clone();
+    scripts.insert(
+        grunt.id.clone(),
+        CardScripts {
+            base: Script {
+                static_flags: Some(StaticFlags {
+                    reveals_opponents_hand: Some(true),
+                    ..StaticFlags::default()
+                }),
+                ..Script::default()
+            },
+            radiant: Script::default(),
+        },
+    );
+    register_scripts(scripts);
+
+    // A plain spell on top of each library, so the draws trigger nothing.
+    let mine = set_library(&mut state, P1, &[bolt.id.as_str(), bolt.id.as_str()]).remove(0);
+    let theirs = set_library(&mut state, P2, &[bolt.id.as_str(), bolt.id.as_str()]).remove(0);
+
+    let mut bench = Bench::new(&state);
+    bench.run(&mut state, |sink| {
+        jackioh_engine::draw::draw(sink, P1, 1);
+        jackioh_engine::draw::draw(sink, P2, 1);
+    });
+    state.rng_cursor = bench.rng.cursor();
+    state.applied.push(AppliedAction {
+        nonce: "scraper-revealed-events".to_string(),
+        events: bench.events,
+    });
+    assert!(state.players.p2.hand.iter().any(|card| card.id == theirs.id));
+
+    // While the spy stands, P1's view names the opponent's draw as its hand lists the card.
+    let view = view_for(&state, P1);
+    match &view.opponent.hand {
+        HandView::Cards(cards) => assert!(
+            cards
+                .iter()
+                .any(|card| card.instance_id == theirs.id && card.def_id == theirs.def_id)
+        ),
+        HandView::Count { .. } => panic!("expected HandView::Cards while Ground Truth acts"),
+    }
+    assert_eq!(
+        newest_draw(&state, P1, P2),
+        (theirs.id.clone(), theirs.def_id.clone())
+    );
+    assert_eq!(
+        newest_draw(&state, P1, P1),
+        (mine.id.clone(), mine.def_id.clone())
+    );
+
+    // P2 reads P1's hand and its draw exactly as before.
+    assert!(matches!(
+        view_for(&state, P2).opponent.hand,
+        HandView::Count { .. }
+    ));
+    assert_eq!(
+        newest_draw(&state, P2, P1),
+        (HIDDEN_ID.to_string(), HIDDEN_ID.to_string())
+    );
+
+    let violations = hidden_information_violations(&state, P1, &view, &legal_actions(&state, P1));
+    assert!(violations.is_empty(), "violations: {violations:?}");
+
+    // The reveal ends: the same draw reads as a card back again.
+    state.players.p1.units[0] = None;
+    assert_eq!(
+        newest_draw(&state, P1, P2),
+        (HIDDEN_ID.to_string(), HIDDEN_ID.to_string())
+    );
+    assert!(matches!(
+        view_for(&state, P1).opponent.hand,
+        HandView::Count { .. }
+    ));
 }
 
 #[test]

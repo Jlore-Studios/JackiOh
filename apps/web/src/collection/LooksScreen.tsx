@@ -18,7 +18,7 @@
 // drawn through `Dialog.tsx`, over the preview it may open from, and Buy's question an `alertdialog` over the screen,
 // Cancel first and its close, Confirm last: Escape and Back close the top one alone.
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import { MAX_COPIES } from "@jackioh/engine/config";
 import type { CardDef } from "@jackioh/shared";
@@ -36,7 +36,7 @@ import { spendOutNow } from "../net/spending.ts";
 import { REGISTRY, type RegistryCosmetic } from "../shop/shop.ts";
 import { NO_FULL_ART_ID, cardLadders, collectionTestid as T, equippedRung, type Rung } from "./collection.ts";
 import { LookHoverPanel, useLookHover, type LookHoverTrigger } from "./LookHover.tsx";
-import { coveringTiers, heldOf, useHeldTokens, type HeldTokens } from "./TokenOffer.tsx";
+import { coveringTiers, heldOf, useHeldTokens, type HeldTokens, type ReadState } from "./TokenOffer.tsx";
 import { RungPicture } from "./VariantLadders.tsx";
 
 /** R3016001: one way to pay for a level: a held cosmetic token of a tier, or the full Chase Shard bar. */
@@ -92,9 +92,14 @@ function questionWords(way: PayWay, name: string): string {
   }
 }
 
-/** The Chase Shard bar `token`'s account fills, read once; null with no token, while unread, or after a failed read. */
-function useShardBar(token: string | null): [TokenBarState | null, (bar: TokenBarState) => void] {
+/**
+ * The Chase Shard bar `token`'s account fills, read once and again on `retry`, and where the read stands (R5857000);
+ * null with no token, while unread, or after a failed read.
+ */
+function useShardBar(token: string | null): [TokenBarState | null, (bar: TokenBarState) => void, ReadState, () => void] {
   const [bar, setBar] = useState<TokenBarState | null>(null);
+  const [tries, setTries] = useState(0);
+  const [failedTry, setFailedTry] = useState<number | null>(null);
   useEffect(() => {
     if (token === null) return undefined;
     let current = true;
@@ -104,13 +109,28 @@ function useShardBar(token: string | null): [TokenBarState | null, (bar: TokenBa
       },
       () => {
         // No bar read, so no chase is offered: the Shop still shows the bar.
+        if (current) setFailedTry(tries);
       },
     );
     return () => {
       current = false;
     };
-  }, [token]);
-  return [bar, setBar];
+  }, [token, tries]);
+  const state: ReadState = bar !== null ? "read" : failedTry === tries ? "failed" : "reading";
+  const retry = useCallback((): void => {
+    setTries((count) => count + 1);
+  }, []);
+  return [bar, setBar, state, retry];
+}
+
+/**
+ * R5857000: where the reads a next level's Buy waits on stand: the held tokens, and for a chase the bar too. A
+ * failed read is "failed" whatever the other does; else one not answered is "reading".
+ */
+export function payRead(cosmetic: RegistryCosmetic | undefined, tokens: ReadState, bar: ReadState): ReadState {
+  const reads = cosmetic?.chase === true ? [tokens, bar] : [tokens];
+  if (reads.includes("failed")) return "failed";
+  return reads.includes("reading") ? "reading" : "read";
 }
 
 type Asking = { id: string; way: PayWay };
@@ -172,6 +192,8 @@ function RungRow({
   copies,
   asking,
   held,
+  read,
+  retry,
   busy,
   error,
   hover,
@@ -189,6 +211,9 @@ function RungRow({
   copies: number;
   asking: Asking | null;
   held: HeldTokens | null;
+  /** R5857000: where the reads this level's Buy waits on stand (`payRead`), and how to read them again. */
+  read: ReadState;
+  retry: () => void;
   busy: boolean;
   error: string | null;
   hover: LookHoverTrigger;
@@ -235,8 +260,17 @@ function RungRow({
         </button>
         {first === undefined ? (
           <span id={missingId} className="collection-looks__missing" data-testid={T.looksMissing(rung.id)}>
-            {missingWords(cosmetic, copies)}
+            {copies < MAX_COPIES || read === "read"
+              ? missingWords(cosmetic, copies)
+              : read === "reading"
+                ? t("Checking your tokens…")
+                : t("Your tokens could not be read.")}
           </span>
+        ) : null}
+        {first === undefined && copies >= MAX_COPIES && read === "failed" ? (
+          <button type="button" className="button-secondary" data-testid={T.looksRetry(rung.id)} onClick={retry}>
+            {t("Try again")}
+          </button>
         ) : null}
       </span>
     );
@@ -296,8 +330,8 @@ export default function LooksScreen({
   const cosmeticOf = (id: string): RegistryCosmetic | undefined => REGISTRY.find((cosmetic) => cosmetic.id === id);
   const nexts = ladders.flatMap((ladder) => ladder.rungs).filter((rung) => rung.next);
   const buying = token !== null && copies >= MAX_COPIES && nexts.length > 0;
-  const [held, setHeld] = useHeldTokens(buying ? token : null);
-  const [shard, setShard] = useShardBar(buying && nexts.some((rung) => cosmeticOf(rung.id)?.chase === true) ? token : null);
+  const [held, setHeld, heldRead, retryHeld] = useHeldTokens(buying ? token : null);
+  const [shard, setShard, shardRead, retryShard] = useShardBar(buying && nexts.some((rung) => cosmeticOf(rung.id)?.chase === true) ? token : null);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ id: string; message: string } | null>(null);
@@ -400,6 +434,11 @@ export default function LooksScreen({
                 copies={copies}
                 asking={asking}
                 held={held}
+                read={buying ? payRead(cosmeticOf(rung.id), heldRead, shardRead) : "read"}
+                retry={() => {
+                  if (heldRead === "failed") retryHeld();
+                  if (shardRead === "failed") retryShard();
+                }}
                 busy={busy}
                 error={error?.id === rung.id ? error.message : null}
                 hover={hover.trigger(rung.id)}

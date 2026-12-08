@@ -18,6 +18,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/events"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/gh"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
@@ -116,7 +117,7 @@ func TestEvac_ARedBuildAtTheFrontLeavesTheQueueAtOnce(t *testing.T) {
 	assertIn(t, "the bot stopped run 77 itself", strings.Join(done, " "))
 	assertEqual(t, len(w.gh.BotComments(9)), before)
 	assertEqual(t, dig(t, w.ctx.Store.Load(), "items", "9", "ci_fixes"), 1)
-	w.gh.Patch.QueueOrder = func(string) []int { t.Fatal("read the queue with nothing red"); return nil }
+	w.gh.Patch.BranchSHA = func(string) string { t.Fatal("walked the queue with nothing red or unbuilt"); return "" }
 	assertEqual(t, events.EvacQueue(w.ctx), []string(nil))
 }
 
@@ -374,4 +375,81 @@ func TestEvac_ABuildThatEndedRedWithItsCheckUnreportedGoesOutAsARedOne(t *testin
 	assertEqual(t, dig(t, w.ctx.Store.Load(), "items", "9", "ci_early"), false)
 	assertIn(t, "failed `rust (test engine)`, and the queue kept this in it after the build ended",
 		lastOf(t, w.gh.BotComments(9)))
+}
+
+// A build GitHub never started (#5789's on 2026-12-07): the first pull request's queue ref has
+// stood `EvacUnbuiltAfter` with no CI run of it. It goes out and back in at the back of the queue,
+// once for each commit `main` is at, as a stuck build's does, whether or not anything else in the
+// queue is red or stuck (the build behind it passed, or there is none); a ref younger than that,
+// or none (an entry the queue is not building yet), waits, and so does one whose run CI has but
+// lists no longer among its newest.
+func TestEvac_AQueueEntryWhoseBuildNeverStartedGoesOutAndBackIn(t *testing.T) {
+	setup := func(age time.Duration) *evacWorld {
+		w := newEvacWorld()
+		w.gh.AddPull(10, "people/x", fakes.Pull{SHA: "p1"})
+		w.queue(9, 10)
+		if age > 0 {
+			w.gh.MergeQueueRefs = map[string]gh.QueueEntry{"PR_9": {Head: "bbbb", Built: w.ctx.Now().Add(-age)}}
+		}
+		w.build(78, 10, "bbbb", "cccc", "completed", "success")
+		return w
+	}
+	w := setup(events.EvacUnbuiltAfter)
+	assertEqual(t, events.EvacQueue(w.ctx), []string{"#9: its queue build on aaaa never started, no CI run of " +
+		"it 5m0s after its ref was made; took it out of the merge queue and put it back at the back of it"})
+	assertEqual(t, w.gh.AutoMergeHeads["PR_9"], "s1")
+	assertEqual(t, dig(t, w.ctx.Store.Load(), "items", "9", "requeued", "s1"), evacMain)
+	assertEqual(t, w.queued(), []string{"PR_10"})
+	assertEqual(t, w.gh.BotComments(9), []string{})
+
+	alone := setup(events.EvacUnbuiltAfter)
+	alone.queue(9)
+	alone.gh.Runs.Pop("78")
+	assertIn(t, "#9: its queue build on aaaa never started", strings.Join(events.EvacQueue(alone.ctx), " "))
+	assertEqual(t, alone.queued(), []string{})
+
+	listed := setup(time.Hour)
+	listed.build(77, 9, evacMain, "bbbb", "in_progress", "", evacGoing(1, "rust (test engine)"))
+	listed.gh.Patch.ListRuns = func(workflow, status string, limit int, cached bool) []*pyjson.Object {
+		return []*pyjson.Object{listed.gh.GetRun(78)} // 77 left CI's newest runs
+	}
+	for _, waits := range []*evacWorld{setup(events.EvacUnbuiltAfter - time.Second), setup(0), listed} {
+		assertEqual(t, events.EvacQueue(waits.ctx), []string(nil))
+		assertEqual(t, waits.queued(), []string{"PR_10", "PR_9"})
+		assertNotIn(t, "PR_9", waits.gh.AutoMerge)
+	}
+
+	person := setup(0)
+	person.queue(10)
+	person.gh.MergeQueueRefs = map[string]gh.QueueEntry{"PR_10": {Head: "eeee", Built: person.ctx.Now().Add(-time.Hour)}}
+	person.gh.Runs.Pop("78")
+	flowUpdateItem(person.ctx, 10, pyjson.New("requeued", pyjson.New("p1", evacMain)))
+	assertIn(t, "#10: its queue build on aaaa never started", strings.Join(events.EvacQueue(person.ctx), " "))
+	assertEqual(t, person.queued(), []string{})
+	assertIn(t, "with this on top never started (GitHub ran no CI for it), which would have held the queue",
+		lastOf(t, person.gh.BotComments(10)))
+}
+
+// With nothing red or stuck, the queue's order (a GraphQL query) is read only when a queue ref has
+// no run among CI's newest: an idle queue (no refs), a queue whose refs all have their builds, and
+// an entry the queue is not building yet (no ref) read only the refs, which cost nothing unchanged.
+func TestEvac_AQuietQueueReadsOnlyItsRefs(t *testing.T) {
+	quiet := func(w *evacWorld) {
+		w.gh.Patch.QueueOrder = func(string) []gh.QueueEntry { t.Fatal("read the queue's order"); return nil }
+		read := 0
+		w.gh.Patch.QueueRefs = func(branch string) []string { read++; return w.gh.Own().QueueRefs(branch) }
+		assertEqual(t, events.EvacQueue(w.ctx), []string(nil))
+		assertEqual(t, read, 1)
+	}
+	idle := newEvacWorld()
+	idle.queue()
+	quiet(idle)
+
+	built := newEvacWorld()
+	built.gh.MergeQueueRefs = map[string]gh.QueueEntry{"PR_9": {Head: "bbbb", Built: built.ctx.Now().Add(-time.Hour)}}
+	built.build(77, 9, evacMain, "bbbb", "in_progress", "", evacGoing(1, "rust (test engine)"))
+	quiet(built)
+
+	waiting := newEvacWorld()
+	quiet(waiting)
 }

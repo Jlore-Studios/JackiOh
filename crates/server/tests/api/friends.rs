@@ -8,7 +8,8 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{FRIEND_REQUESTS_PER_HOUR, MAX_FRIENDS, PRESENCE_TTL_MS, TERMS_VERSION};
 use jackioh_server::db::store::StartMatchInput;
 
-use crate::support::deps::{TEST_CATALOG_VERSION, add_user, call, empty_test_app, json_request, send};
+use crate::support::common::{api, block, code_is, millis, record_store_calls, seeded};
+use crate::support::deps::{TEST_CATALOG_VERSION, call, empty_test_app, json_request, send};
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::store::{Account, account, advance, befriend, fake, uuid};
 
@@ -26,61 +27,8 @@ where
     usize::try_from(value).expect("a count fits a usize")
 }
 
-fn millis<T>(value: T) -> u64
-where
-    u64: TryFrom<T>,
-    <u64 as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    u64::try_from(value).expect("a duration fits a u64")
-}
-
-/// An account seeded with `status`, username `base#n`.
-async fn seeded(app: &Arc<App>, n: u32, base: &str, status: &str) -> Account {
-    let id = uuid(n);
-    let user_id = format!("user-{n}");
-    let tag = i64::from(n);
-    fake(app).lock().await.seed_profile(json!({
-        "id": id,
-        "userId": user_id,
-        "status": status,
-        "username": base,
-        "usernameTag": tag,
-        "usernamePrompted": true,
-    }));
-    let token = add_user(app, &user_id, &format!("{user_id}@example.test"), true);
-    Account {
-        id,
-        name: format!("{base}#{tag}"),
-        token,
-    }
-}
-
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
-
-/// Whether a refusal's body carries `code`: S7's `{code}`, or the repo's envelope.
-fn code_is(body: &Value, code: &str) -> bool {
-    [
-        &body["code"],
-        &body["error"]["code"],
-        &body["error"]["details"]["code"],
-        &body["error"]["details"]["reason"],
-    ]
-    .iter()
-    .any(|value| value.as_str() == Some(code))
-}
-
 async fn request(app: &Arc<App>, from: &Account, username: &str) -> (u16, Value) {
-    api(
-        app,
-        "POST",
-        "/api/friends/requests",
-        &from.token,
-        json!({ "username": username }),
-    )
-    .await
+    api(app, "POST", "/api/friends/requests", &from.token, json!({ "username": username })).await
 }
 
 async fn requested(app: &Arc<App>, from: &Account, to: &Account) -> String {
@@ -94,42 +42,14 @@ async fn requested(app: &Arc<App>, from: &Account, to: &Account) -> String {
 async fn requested_from_own_address(app: &Arc<App>, from: &Account, to: &Account, friend: u32) -> String {
     let ip = format!("198.51.{}.{}", friend / 256, friend % 256);
     let body = json!({ "username": to.name });
-    let (status, _headers, body) = send(
-        app,
-        json_request(
-            "POST",
-            "/api/friends/requests",
-            &body,
-            Some(&from.token),
-            Some(&ip),
-        ),
-    )
-    .await;
+    let (status, _headers, body) =
+        send(app, json_request("POST", "/api/friends/requests", &body, Some(&from.token), Some(&ip))).await;
     assert_eq!(status, 201, "{body}");
     body["requestId"].as_str().expect("a request id").to_string()
 }
 
 async fn accept(app: &Arc<App>, who: &Account, request_id: &str) -> (u16, Value) {
-    api(
-        app,
-        "POST",
-        &format!("/api/friends/requests/{request_id}/accept"),
-        &who.token,
-        Value::Null,
-    )
-    .await
-}
-
-async fn block(app: &Arc<App>, who: &Account, whom: &Account) {
-    let (status, body) = api(
-        app,
-        "POST",
-        "/api/blocks",
-        &who.token,
-        json!({ "profileId": whom.id }),
-    )
-    .await;
-    assert_eq!(status, 204, "{body}");
+    api(app, "POST", &format!("/api/friends/requests/{request_id}/accept"), &who.token, Value::Null).await
 }
 
 async fn heartbeat(app: &Arc<App>, who: &Account) {
@@ -150,10 +70,7 @@ fn len(list: &Value) -> usize {
 fn profile_ids(list: &Value) -> Vec<String> {
     list.as_array()
         .map(|entries| {
-            entries
-                .iter()
-                .filter_map(|entry| entry["profileId"].as_str().map(str::to_string))
-                .collect()
+            entries.iter().filter_map(|entry| entry["profileId"].as_str().map(str::to_string)).collect()
         })
         .unwrap_or_default()
 }
@@ -161,12 +78,7 @@ fn profile_ids(list: &Value) -> Vec<String> {
 fn friend_entry(lists: &Value, profile_id: &str) -> Value {
     lists["friends"]
         .as_array()
-        .and_then(|friends| {
-            friends
-                .iter()
-                .find(|friend| friend["profileId"] == profile_id)
-                .cloned()
-        })
+        .and_then(|friends| friends.iter().find(|friend| friend["profileId"] == profile_id).cloned())
         .unwrap_or_else(|| panic!("{profile_id} is not among the friends: {lists}"))
 }
 
@@ -189,15 +101,10 @@ async fn live_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: &Account, 
         ],
     }))
     .expect("a StartMatchInput");
-    app.matches
-        .start(app, input)
-        .await
-        .expect("the registry starts the match");
+    app.matches.start(app, input).await.expect("the registry starts the match");
     for profile_id in [&p1.id, &p2.id] {
         let mut tx = app.db.begin(None).await.expect("a store transaction");
-        tx.profiles_set_in_match(profile_id, Some(match_id))
-            .await
-            .expect("profiles.setInMatch");
+        tx.profiles_set_in_match(profile_id, Some(match_id)).await.expect("profiles.setInMatch");
         tx.commit().await.expect("commit");
     }
 }
@@ -205,24 +112,14 @@ async fn live_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: &Account, 
 /// S6: a Duos room hosted by `host` and joined by `guest`; answers the match id.
 async fn duos_match(app: &Arc<App>, host: &Account, guest: &Account) -> String {
     jackioh_cards::register_all();
-    let (status, created) = api(
-        app,
-        "POST",
-        "/api/duos/rooms",
-        &host.token,
-        json!({ "difficulty": "easy", "random": true }),
-    )
-    .await;
+    let (status, created) =
+        api(app, "POST", "/api/duos/rooms", &host.token, json!({ "difficulty": "easy", "random": true }))
+            .await;
     assert_eq!(status, 201, "{created}");
     let code = created["code"].as_str().expect("a room code").to_string();
-    let (status, joined) = api(
-        app,
-        "POST",
-        &format!("/api/duos/rooms/{code}/join"),
-        &guest.token,
-        json!({ "random": true }),
-    )
-    .await;
+    let (status, joined) =
+        api(app, "POST", &format!("/api/duos/rooms/{code}/join"), &guest.token, json!({ "random": true }))
+            .await;
     assert_eq!(status, 200, "{joined}");
     joined["matchId"].as_str().expect("a match id").to_string()
 }
@@ -536,14 +433,9 @@ mod b45_accept_decline_cancel_and_unfriend {
         let bea = account(&app, 2, "Bea").await;
         let request_id = requested(&app, &ada, &bea).await;
 
-        let (status, body) = api(
-            &app,
-            "DELETE",
-            &format!("/api/friends/requests/{request_id}"),
-            &ada.token,
-            Value::Null,
-        )
-        .await;
+        let (status, body) =
+            api(&app, "DELETE", &format!("/api/friends/requests/{request_id}"), &ada.token, Value::Null)
+                .await;
 
         assert_eq!(status, 204, "{body}");
         assert_eq!(len(&lists(&app, &ada).await["outgoing"]), 0);
@@ -559,14 +451,8 @@ mod b45_accept_decline_cancel_and_unfriend {
         let bea = account(&app, 2, "Bea").await;
         befriend(&app, &ada, &bea).await;
 
-        let (status, body) = api(
-            &app,
-            "DELETE",
-            &format!("/api/friends/{}", bea.id),
-            &ada.token,
-            Value::Null,
-        )
-        .await;
+        let (status, body) =
+            api(&app, "DELETE", &format!("/api/friends/{}", bea.id), &ada.token, Value::Null).await;
 
         assert_eq!(status, 204, "{body}");
         assert_eq!(len(&lists(&app, &ada).await["friends"]), 0);
@@ -591,11 +477,7 @@ mod b46_blocks {
 
         let blocker = lists(&app, &ada).await;
         assert_eq!(len(&blocker["friends"]), 0, "{blocker}");
-        assert_eq!(
-            profile_ids(&blocker["blocked"]),
-            vec![bea.id.clone()],
-            "{blocker}"
-        );
+        assert_eq!(profile_ids(&blocker["blocked"]), vec![bea.id.clone()], "{blocker}");
         assert_player_ref(&blocker["blocked"][0], &bea);
         let blocked = lists(&app, &bea).await;
         assert_eq!(len(&blocked["friends"]), 0, "{blocked}");
@@ -630,14 +512,8 @@ mod b46_blocks {
         assert_eq!(request(&app, &ada, &bea.name).await.0, 404);
         assert_eq!(request(&app, &bea, &ada.name).await.0, 404);
 
-        let (status, body) = api(
-            &app,
-            "DELETE",
-            &format!("/api/blocks/{}", ada.id),
-            &bea.token,
-            Value::Null,
-        )
-        .await;
+        let (status, body) =
+            api(&app, "DELETE", &format!("/api/blocks/{}", ada.id), &bea.token, Value::Null).await;
 
         assert_eq!(status, 204, "{body}");
         assert_eq!(len(&lists(&app, &bea).await["blocked"]), 0);
@@ -654,13 +530,7 @@ mod r3732001_a_friends_row_says_more {
 
     async fn seen(app: &Arc<App>, who: &Account, ago_ms: i64) -> i64 {
         let at = now_ms() - ago_ms;
-        fake(app)
-            .lock()
-            .await
-            .tables
-            .social
-            .presence
-            .insert(who.id.clone(), at);
+        fake(app).lock().await.tables.social.presence.insert(who.id.clone(), at);
         at
     }
 
@@ -676,23 +546,13 @@ mod r3732001_a_friends_row_says_more {
         }
         let at = seen(&app, &bea, millis(PRESENCE_TTL_MS) as i64 + 5_000).await;
         seen(&app, &cyd, 1_000).await;
-        fake(&app)
-            .lock()
-            .await
-            .tables
-            .social
-            .presence
-            .shift_remove(&dov.id);
+        fake(&app).lock().await.tables.social.presence.shift_remove(&dov.id);
 
         let listed = lists(&app, &ada).await;
 
         let offline = friend_entry(&listed, &bea.id);
         assert_eq!(offline["status"], "offline", "{offline}");
-        assert_eq!(
-            offline["lastSeenAt"],
-            json!(jackioh_server::social::iso(at)),
-            "{offline}"
-        );
+        assert_eq!(offline["lastSeenAt"], json!(jackioh_server::social::iso(at)), "{offline}");
         let online = friend_entry(&listed, &cyd.id);
         assert_eq!(online["status"], "online", "{online}");
         assert!(online.get("lastSeenAt").is_none(), "{online}");
@@ -722,12 +582,7 @@ mod r3732001_a_friends_row_says_more {
 
         let duel = friend_entry(&listed, &bea.id);
         assert_eq!(duel["status"], "inMatch", "{duel}");
-        let turn = app
-            .matches
-            .get(&match_id)
-            .expect("the live match")
-            .snapshot()
-            .turn;
+        let turn = app.matches.get(&match_id).expect("the live match").snapshot().turn;
         assert_eq!(duel["turn"], json!(turn), "{duel}");
         let coop = friend_entry(&listed, &eli.id);
         assert_eq!(coop["status"], "inMatch", "{coop}");
@@ -748,14 +603,9 @@ mod r3732001_a_friends_row_says_more {
         }
         let mut codes = Vec::new();
         for host in [&bea, &cyd, &dov] {
-            let (status, body) = api(
-                &app,
-                "POST",
-                "/api/lobbies",
-                &host.token,
-                json!({ "format": "duel", "mode": "random" }),
-            )
-            .await;
+            let (status, body) =
+                api(&app, "POST", "/api/lobbies", &host.token, json!({ "format": "duel", "mode": "random" }))
+                    .await;
             assert_eq!(status, 201, "{body}");
             codes.push(body["code"].as_str().expect("a lobby code").to_string());
         }
@@ -775,14 +625,8 @@ mod r3732001_a_friends_row_says_more {
 
         // Cyd's seat is taken (by Ada, who holds the code), Dov's lobby has started, and Bea
         // drops off: only an online friend's lobby with an empty seat is named.
-        let (status, body) = api(
-            &app,
-            "POST",
-            &format!("/api/lobbies/{}/enter", codes[1]),
-            &ada.token,
-            Value::Null,
-        )
-        .await;
+        let (status, body) =
+            api(&app, "POST", &format!("/api/lobbies/{}/enter", codes[1]), &ada.token, Value::Null).await;
         assert_eq!(status, 200, "{body}");
         fake(&app)
             .lock()
@@ -810,40 +654,21 @@ mod r3732001_a_friends_row_says_more {
         let dov = account(&app, 4, "Dov").await;
         let eli = account(&app, 5, "Eli").await;
         befriend(&app, &ada, &bea).await;
-        let (status, body) = api(
-            &app,
-            "POST",
-            "/api/lobbies",
-            &bea.token,
-            json!({ "format": "2v2" }),
-        )
-        .await;
+        let (status, body) = api(&app, "POST", "/api/lobbies", &bea.token, json!({ "format": "2v2" })).await;
         assert_eq!(status, 201, "{body}");
         let code = body["code"].as_str().expect("a lobby code").to_string();
         heartbeat(&app, &bea).await;
 
         for who in [&cyd, &dov] {
-            let (status, body) = api(
-                &app,
-                "POST",
-                &format!("/api/lobbies/{code}/enter"),
-                &who.token,
-                Value::Null,
-            )
-            .await;
+            let (status, body) =
+                api(&app, "POST", &format!("/api/lobbies/{code}/enter"), &who.token, Value::Null).await;
             assert_eq!(status, 200, "{body}");
             let entry = friend_entry(&lists(&app, &ada).await, &bea.id);
             assert_eq!(entry["lobbyCode"], json!(code), "{entry}");
         }
 
-        let (status, body) = api(
-            &app,
-            "POST",
-            &format!("/api/lobbies/{code}/enter"),
-            &eli.token,
-            Value::Null,
-        )
-        .await;
+        let (status, body) =
+            api(&app, "POST", &format!("/api/lobbies/{code}/enter"), &eli.token, Value::Null).await;
         assert_eq!(status, 200, "{body}");
         let entry = friend_entry(&lists(&app, &ada).await, &bea.id);
         assert!(entry.get("lobbyCode").is_none(), "{entry}");
@@ -878,26 +703,17 @@ mod b47_status {
         befriend(&app, &ada, &bea).await;
 
         heartbeat(&app, &bea).await;
-        assert_eq!(
-            friend_entry(&lists(&app, &ada).await, &bea.id)["status"],
-            "online"
-        );
+        assert_eq!(friend_entry(&lists(&app, &ada).await, &bea.id)["status"], "online");
 
         advance(millis(PRESENCE_TTL_MS) - 1).await;
-        assert_eq!(
-            friend_entry(&lists(&app, &ada).await, &bea.id)["status"],
-            "online"
-        );
+        assert_eq!(friend_entry(&lists(&app, &ada).await, &bea.id)["status"], "online");
 
         advance(2).await;
         let friend = friend_entry(&lists(&app, &ada).await, &bea.id);
         assert_eq!(friend["status"], "offline", "{friend}");
 
         heartbeat(&app, &bea).await;
-        assert_eq!(
-            friend_entry(&lists(&app, &ada).await, &bea.id)["status"],
-            "online"
-        );
+        assert_eq!(friend_entry(&lists(&app, &ada).await, &bea.id)["status"], "online");
     }
 
     #[tokio::test]
@@ -907,43 +723,19 @@ mod b47_status {
         let bea = account(&app, 2, "Bea").await;
         // The terms changed since Bea agreed: she holds no agreement to the version in force. Taken
         // before she befriends, since every signed-in request counts as presence (R3210000).
-        fake(&app)
-            .lock()
-            .await
-            .tables
-            .terms_acceptances
-            .retain(|row| row.profile_id != bea.id);
+        fake(&app).lock().await.tables.terms_acceptances.retain(|row| row.profile_id != bea.id);
         befriend(&app, &ada, &bea).await;
 
         heartbeat(&app, &bea).await;
-        assert_eq!(
-            friend_entry(&lists(&app, &ada).await, &bea.id)["status"],
-            "offline"
-        );
-        assert!(
-            !fake(&app)
-                .lock()
-                .await
-                .tables
-                .social
-                .presence
-                .contains_key(&bea.id)
-        );
+        assert_eq!(friend_entry(&lists(&app, &ada).await, &bea.id)["status"], "offline");
+        assert!(!fake(&app).lock().await.tables.social.presence.contains_key(&bea.id));
 
-        let (status, body) = api(
-            &app,
-            "POST",
-            "/api/account/consent",
-            &bea.token,
-            json!({ "termsVersion": TERMS_VERSION }),
-        )
-        .await;
+        let (status, body) =
+            api(&app, "POST", "/api/account/consent", &bea.token, json!({ "termsVersion": TERMS_VERSION }))
+                .await;
         assert_eq!(status, 200, "{body}");
         heartbeat(&app, &bea).await;
-        assert_eq!(
-            friend_entry(&lists(&app, &ada).await, &bea.id)["status"],
-            "online"
-        );
+        assert_eq!(friend_entry(&lists(&app, &ada).await, &bea.id)["status"], "online");
     }
 
     #[tokio::test]
@@ -987,14 +779,9 @@ mod b47_status {
         let bea = account(&app, 2, "Bea").await;
         let rex = account(&app, 3, "Rex").await;
         befriend(&app, &ada, &bea).await;
-        let (status, body) = api(
-            &app,
-            "PUT",
-            "/api/settings",
-            &bea.token,
-            json!({ "groups": {}, "allowSpectators": false }),
-        )
-        .await;
+        let (status, body) =
+            api(&app, "PUT", "/api/settings", &bea.token, json!({ "groups": {}, "allowSpectators": false }))
+                .await;
         assert_eq!(status, 200, "{body}");
         let match_id = uuid(502);
 
@@ -1063,28 +850,10 @@ mod b47_status {
         }
     }
 
-    async fn record_store_calls(app: &App) -> Arc<std::sync::Mutex<Vec<String>>> {
-        let calls = Arc::new(std::sync::Mutex::new(Vec::new()));
-        let sink = Arc::clone(&calls);
-        let hook: jackioh_server::db::fake::OnCall = Arc::new(move |method: &str| {
-            sink.lock().expect("the call log").push(method.to_string());
-            Ok(())
-        });
-        fake(app).lock().await.on_call = Some(hook);
-        calls
-    }
-
     /// The store methods one `GET /api/friends` of `who`'s asked for, the social ones only.
     async fn friends_list_reads(app: &Arc<App>, who: &Account) -> (Value, Vec<String>) {
-        const SOCIAL: [&str; 7] = [
-            "friends.",
-            "blocks.",
-            "presence.",
-            "profiles.",
-            "series.",
-            "duos.matches.liveFor",
-            "lobbies.",
-        ];
+        const SOCIAL: [&str; 7] =
+            ["friends.", "blocks.", "presence.", "profiles.", "series.", "duos.matches.liveFor", "lobbies."];
         let calls = record_store_calls(app).await;
         let listed = lists(app, who).await;
         fake(app).lock().await.on_call = None;
@@ -1118,13 +887,7 @@ mod b47_status {
             befriend(&app, &ada, friend).await;
         }
         // R3210000: Fay's accept counted; she has said nothing for longer than the TTL.
-        fake(&app)
-            .lock()
-            .await
-            .tables
-            .social
-            .presence
-            .insert(fay.id.clone(), now_ms() - PRESENCE_TTL_MS - 1);
+        fake(&app).lock().await.tables.social.presence.insert(fay.id.clone(), now_ms() - PRESENCE_TTL_MS - 1);
         live_match(&app, &uuid(510), &cyd, &rex, false).await;
         let trio = json!({
             "name": "T",
@@ -1164,12 +927,7 @@ mod b47_status {
             five_friends, one_friend,
             "the same reads for five friends as for one: no read per friend"
         );
-        for per_friend in [
-            "series.active",
-            "duos.matches.liveFor",
-            "friends.get",
-            "blocks.between",
-        ] {
+        for per_friend in ["series.active", "duos.matches.liveFor", "friends.get", "blocks.between"] {
             assert!(
                 !five_friends.iter().any(|method| method == per_friend),
                 "{per_friend}: {five_friends:?}"
@@ -1232,11 +990,7 @@ mod r4039000_friend_feed {
             .iter()
             .map(|row| {
                 let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
-                (
-                    text(&row["kind"]),
-                    text(&row["actor"]["profileId"]),
-                    text(&row["subject"]),
-                )
+                (text(&row["kind"]), text(&row["actor"]["profileId"]), text(&row["subject"]))
             })
             .collect()
     }
@@ -1333,31 +1087,19 @@ mod r4039000_friend_feed {
         let beas = rows(&app, &bea).await;
         assert!(!adas.iter().any(|(_, actor, _)| actor == &bea.id), "{adas:?}");
         assert!(!beas.iter().any(|(_, actor, _)| actor == &ada.id), "{beas:?}");
-        assert!(
-            adas.iter()
-                .any(|(kind, actor, _)| kind == "friendRequest" && actor == &cy.id),
-            "{adas:?}"
-        );
+        assert!(adas.iter().any(|(kind, actor, _)| kind == "friendRequest" && actor == &cy.id), "{adas:?}");
         assert_eq!(feed(&app, &ada).await["unread"].as_i64().unwrap_or_default(), 1);
         assert_eq!(feed(&app, &bea).await["unread"].as_i64().unwrap_or_default(), 0);
 
-        let (status, body) = api(
-            &app,
-            "DELETE",
-            &format!("/api/blocks/{}", ada.id),
-            &bea.token,
-            Value::Null,
-        )
-        .await;
+        let (status, body) =
+            api(&app, "DELETE", &format!("/api/blocks/{}", ada.id), &bea.token, Value::Null).await;
         assert_eq!(status, 204, "{body}");
         let beas = rows(&app, &bea).await;
         assert!(!beas.iter().any(|(_, actor, _)| actor == &ada.id), "{beas:?}");
         assert_eq!(feed(&app, &ada).await["unread"].as_i64().unwrap_or_default(), 1);
         let request_id = requested(&app, &ada, &bea).await;
         assert!(
-            rows(&app, &bea)
-                .await
-                .contains(&("friendRequest".to_string(), ada.id.clone(), request_id)),
+            rows(&app, &bea).await.contains(&("friendRequest".to_string(), ada.id.clone(), request_id)),
             "the request after the unblock tells Bea"
         );
     }
@@ -1375,13 +1117,7 @@ mod r4233000_read_on_open {
             .expect("a page of rows")
             .iter()
             .filter(|row| row["kind"] == "friendRequest")
-            .map(|row| {
-                (
-                    row["actor"]["profileId"].clone(),
-                    row["subject"].clone(),
-                    row["read"].clone(),
-                )
-            })
+            .map(|row| (row["actor"]["profileId"].clone(), row["subject"].clone(), row["read"].clone()))
             .collect()
     }
 
@@ -1395,21 +1131,13 @@ mod r4233000_read_on_open {
         let from_cy = requested(&app, &cy, &bea).await;
         assert_eq!(feed(&app, &bea).await["unread"], 2);
 
-        let (status, body) = api(
-            &app,
-            "POST",
-            &format!("/api/friends/requests/{from_cy}/decline"),
-            &bea.token,
-            Value::Null,
-        )
-        .await;
+        let (status, body) =
+            api(&app, "POST", &format!("/api/friends/requests/{from_cy}/decline"), &bea.token, Value::Null)
+                .await;
         assert!((200..300).contains(&status), "{status}: {body}");
         assert_eq!(
             requests(&app, &bea).await,
-            vec![
-                (json!(cy.id), json!(from_cy), json!(true)),
-                (json!(ada.id), json!(from_ada), json!(false)),
-            ]
+            vec![(json!(cy.id), json!(from_cy), json!(true)), (json!(ada.id), json!(from_ada), json!(false)),]
         );
         assert_eq!(feed(&app, &bea).await["unread"], 1);
 
@@ -1417,10 +1145,7 @@ mod r4233000_read_on_open {
         assert_eq!(status, 200, "{body}");
         assert_eq!(
             requests(&app, &bea).await,
-            vec![
-                (json!(cy.id), json!(from_cy), json!(true)),
-                (json!(ada.id), json!(from_ada), json!(true)),
-            ]
+            vec![(json!(cy.id), json!(from_cy), json!(true)), (json!(ada.id), json!(from_ada), json!(true)),]
         );
         assert_eq!(feed(&app, &bea).await["unread"], 0);
     }
@@ -1433,10 +1158,7 @@ mod r4233000_read_on_open {
         let from_ada = requested(&app, &ada, &bea).await;
         let (status, body) = request(&app, &bea, &ada.name).await;
         assert!((200..300).contains(&status), "{status}: {body}");
-        assert_eq!(
-            requests(&app, &bea).await,
-            vec![(json!(ada.id), json!(from_ada), json!(true))]
-        );
+        assert_eq!(requests(&app, &bea).await, vec![(json!(ada.id), json!(from_ada), json!(true))]);
         assert_eq!(feed(&app, &bea).await["unread"], 0);
     }
 
@@ -1457,19 +1179,10 @@ mod r4233000_read_on_open {
         let first = requested(&app, &ada, &bea).await;
         assert_eq!(feed(&app, &bea).await["unread"], 1);
         assert_eq!(social_unread(&app, &bea).await, json!(1));
-        let (status, body) = api(
-            &app,
-            "DELETE",
-            &format!("/api/friends/requests/{first}"),
-            &ada.token,
-            Value::Null,
-        )
-        .await;
+        let (status, body) =
+            api(&app, "DELETE", &format!("/api/friends/requests/{first}"), &ada.token, Value::Null).await;
         assert_eq!(status, 204, "{body}");
-        assert_eq!(
-            requests(&app, &bea).await,
-            vec![(json!(ada.id), json!(first), json!(false))]
-        );
+        assert_eq!(requests(&app, &bea).await, vec![(json!(ada.id), json!(first), json!(false))]);
         assert_eq!(feed(&app, &bea).await["unread"], 0);
         assert_eq!(social_unread(&app, &bea).await, json!(0));
 
@@ -1481,10 +1194,7 @@ mod r4233000_read_on_open {
         assert_eq!(status, 200, "{body}");
         assert_eq!(
             requests(&app, &bea).await,
-            vec![
-                (json!(ada.id), json!(again), json!(true)),
-                (json!(ada.id), json!(first), json!(false)),
-            ]
+            vec![(json!(ada.id), json!(again), json!(true)), (json!(ada.id), json!(first), json!(false)),]
         );
         assert_eq!(feed(&app, &bea).await["unread"], 0);
         assert_eq!(social_unread(&app, &bea).await, json!(0));
@@ -1494,33 +1204,19 @@ mod r4233000_read_on_open {
     async fn friend_request_refuses_nul_username_with_bad_request() {
         let app = empty_test_app().await;
         let ada = account(&app, 1, "Ada").await;
-        let (status, body) = api(
-            &app,
-            "POST",
-            "/api/friends/requests",
-            &ada.token,
-            json!({ "username": "a\u{0000}" }),
-        )
-        .await;
+        let (status, body) =
+            api(&app, "POST", "/api/friends/requests", &ada.token, json!({ "username": "a\u{0000}" })).await;
         assert_eq!(status, 400);
-        assert_eq!(
-            body["error"]["message"],
-            "a request value may not contain a NUL character"
-        );
+        assert_eq!(body["error"]["message"], "a request value may not contain a NUL character");
     }
 
     #[tokio::test]
     async fn block_refuses_uppercase_self_block_with_bad_request() {
         let app = empty_test_app().await;
         let ada = account(&app, 1, "Ada").await;
-        let (status, body) = api(
-            &app,
-            "POST",
-            "/api/blocks",
-            &ada.token,
-            json!({ "profileId": ada.id.to_ascii_uppercase() }),
-        )
-        .await;
+        let (status, body) =
+            api(&app, "POST", "/api/blocks", &ada.token, json!({ "profileId": ada.id.to_ascii_uppercase() }))
+                .await;
         assert_eq!(status, 400);
         assert_eq!(body["error"]["message"], "you cannot block yourself");
     }

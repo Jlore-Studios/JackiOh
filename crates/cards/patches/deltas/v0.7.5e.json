@@ -1,0 +1,5 @@
+{
+  "set": {
+    "stinkyscapeplus-095": {"id":"stinkyscapeplus-095","index":"95","name":"JC Backed","set":"Stinkyscape+","type":"Spell","tags":[],"rarity":"Legendary","token":false,"cost":4,"loc":45,"base":{"keywords":[],"text":"Fill your hand with random S tier cards (or A tier if none exist). Summon {jlarna} Jlarna and lose {mana} mana for the rest of the game."},"radiant":{"keywords":[],"text":"Fill your hand with random S tier cards (or A tier if none exist). Summon {radiant} Radiant Jlarna."},"params":[{"key":"jlarna","base":2,"radiant":2,"better":"up","step":1,"min":1,"tunedOn":"base"},{"key":"mana","base":1,"radiant":1,"better":"up","step":1,"min":1,"tunedOn":"base"},{"key":"radiant","base":2,"radiant":2,"better":"up","step":1,"min":1,"tunedOn":"radiant"}],"refs":["meditative-089"]}
+  }
+}

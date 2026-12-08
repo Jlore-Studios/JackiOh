@@ -156,9 +156,8 @@ export function createCrowdDirector(options: CrowdDirectorOptions): CrowdDirecto
     reactionTimers.clear();
   };
 
-  // §10.11 Autoplay: the crowd bus only while its context runs, read afresh at each sound so the
-  // crowd follows a context the engine rebuilt. A murmur or reaction that comes due on a suspended,
-  // interrupted or closed context is dropped, never saved up to burst out when it resumes.
+  // §10.11 Autoplay: read the crowd bus afresh per sound (the engine may rebuild it); a sound due on a
+  // stopped context is dropped, never saved to burst out on resume.
   const live = (): CrowdOutput | null => {
     const output = (options.engine as Partial<CrowdCapableEngine>).crowdOutput?.() ?? null;
     return output !== null && output.context.state === "running" ? output : null;
@@ -186,9 +185,7 @@ export function createCrowdDirector(options: CrowdDirectorOptions): CrowdDirecto
     schedulePatron();
   };
 
-  // Reactions begin one after another as the animation queue reaches them. Resetting this quiet period
-  // makes one resolution settle on its strongest moment (its largest hit, its heaviest landing)
-  // rather than reacting midway.
+  // Resetting this quiet period per reaction makes a resolution settle on its strongest moment.
   const observe = (kind: CrowdReaction, tails: boolean): void => {
     if (!running || ending || live() === null) return;
     if (pending === null || REACTION_RANK[kind] > REACTION_RANK[pending.kind] || (REACTION_RANK[kind] === REACTION_RANK[pending.kind] && tails)) {
