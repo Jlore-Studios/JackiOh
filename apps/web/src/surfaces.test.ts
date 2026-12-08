@@ -279,6 +279,7 @@ const PILL_RULES: string[] = [
   "game/deckbuilder/deckbuilder.css: .db-drag-ghost",
   "game/deckbuilder/deckbuilder.css: .db-held",
   "game/deckbuilder/deckbuilder.css: .db-new",
+  "game/deckbuilder/deckbuilder.css: .db-rate",
   "game/deckbuilder/deckbuilder.css: .db-search",
   "game/deckbuilder/deckbuilder.css: .deckbuilder.app-shell .db-chip",
   "game/deckbuilder/deckbuilder.css: .deckbuilder.app-shell .db-deck-fold",
