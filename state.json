@@ -11507,7 +11507,8 @@
     "6127": {
       "owner": "muse-2",
       "owner_since": "2026-12-08T20:16:08Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -36563,6 +36564,13 @@
         "at": "2026-12-08T20:15:33Z",
         "number": 6125,
         "title": "Patch: a short buzz when your own turn clock enters its last seconds",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-08T20:32:11Z",
+        "number": 6127,
+        "title": "Patch: the public catalog stops broadcasting the issue-filing token's health",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
