@@ -133,7 +133,7 @@ export const RELEASES: readonly Release[] = [
     id: "stinkyscapeplusplus",
     name: "Stinkyscape++",
     summary:
-      "The Stinkyscape++ set, 43 cards and 2 tokens, Water and Heavy Water, shipped in v0.8.0, with a new tag, Miner, on its six Miners and on Stinkyscape's Miner mk1 to mk5.",
+      "The Stinkyscape++ set, 43 cards and 2 tokens, Water and Heavy Water, shipped in v0.8.0, with Starship Pieces, launchers, Jelly Beans and six new Miners among them, and a new tag, Miner, on every Miner of the game.",
     technical: ["Every Legendary and Mythic of the set opens its play with a few bars of its own."],
   },
 ];

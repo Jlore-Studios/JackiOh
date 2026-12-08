@@ -249,6 +249,23 @@ describe("R3944002 GitHub releases of a daily history", () => {
     expect(release(releases, V1).body).not.toContain("Snapshots");
   });
 
+  it("R1369000 a major that rolls up older micros still opens its line (v0.8.0 after v0.7.5b to v0.7.5e)", () => {
+    const first: Release = { id: "first", name: "First line", summary: "The first set.", technical: [] };
+    const second: Release = { id: "second", name: "Second line", summary: "The second set.", technical: [] };
+    const patches = DAILY_PATCHES.map((patch) => (patch.version === DP ? { ...patch, tier: "major" as const } : patch));
+    const { releases } = githubReleases({
+      patches,
+      shipped,
+      technical: [],
+      snapshot: (version) => DAILY_SNAPSHOTS[version] ?? null,
+      live: new Set([V1, DM1, DM2, DP, DM3]),
+      sites: SITES,
+      releases: [first, second],
+    });
+    expect(releases.map((entry) => entry.tag)).toEqual([V1, DP]);
+    expect(release(releases, DP).body).toContain("## Second line\n\n_The second set._");
+  });
+
   it("R3944002 a daily patch only staging has is a pre-release, and Latest stays the newest production holds", () => {
     const { latest, releases } = daily([V1, DM1]);
     expect(releases.map((entry) => [entry.tag, entry.prerelease])).toEqual([
@@ -350,27 +367,5 @@ describe("the workflow that publishes them (.github/workflows/releases.yml)", ()
     expect(workflow).toContain('--add-assignee "$BOT_LOGIN" --add-label "$BOT_QUEUE"');
     expect(workflow).not.toMatch(/squishy-squooby|squishy:build/u);
     expect(workflow).toContain("needs.publish.result == 'failure' || needs.publish.result == 'success'");
-  });
-});
-
-describe("a major that rolls up micros shipped before it (v0.8.0)", () => {
-  it("R3944001 opens its line at the major, not at the oldest micro it holds", () => {
-    const patches: readonly Patch[] = TIERED_PATCHES.map((patch) => (patch.version === V3 ? { ...patch, tier: "major" as const, includes: [M1, M2] } : patch));
-    const lines: readonly Release[] = [
-      { id: "first", name: "First line", summary: "The first set.", technical: [] },
-      { id: "second", name: "Second line", summary: "The second set.", technical: [] },
-    ];
-    const { releases } = githubReleases({
-      patches,
-      shipped: SHIPPED,
-      technical: TECHNICAL,
-      snapshot: (version) => TIERED_SNAPSHOTS[version] ?? null,
-      live: new Set([V1, V2, M1, M2, V3]),
-      sites: SITES,
-      releases: lines,
-    });
-    const opened = releases.filter((entry) => entry.body.includes("\n## ")).map((entry) => entry.tag);
-    expect(opened).toEqual([V1, V3]);
-    expect(releases.find((entry) => entry.tag === V3)?.body).toContain("## Second line");
   });
 });
