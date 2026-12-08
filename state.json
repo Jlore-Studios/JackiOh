@@ -11192,6 +11192,9 @@
       "question": "",
       "queued_at": "2026-12-08T20:10:46Z",
       "requested_by": "jgoetzmann-bot",
+      "requeued": {
+        "7b420e964a33c7779b89d2fd1c67c5693b7a8ebe": "48a9bf1495842fa6872b5c459f59f958fea2986e"
+      },
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
