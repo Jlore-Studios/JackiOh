@@ -7725,6 +7725,14 @@
         "sha": "5f637b57ebb3140248bfe6b62068d0cbb9ca35b4",
         "tiers": {}
       }
+    },
+    "5932": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-08T00:23:53Z",
+      "issue": 5916,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
