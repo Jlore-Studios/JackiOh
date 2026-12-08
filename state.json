@@ -10470,7 +10470,7 @@
     "5963": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "ci_early": true,
       "ci_fixed_head": "b26d6c98b1cee823a08af168f781a6bd583e83ba",
       "ci_fixes": 1,
@@ -10493,25 +10493,12 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-08T11:52:00Z",
+      "feedback_since": "2026-12-08T14:23:17Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5787,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The revise commit b26d6c98b1 adds a player-facing Stinkyscape++ release-line entry to RELEASES. That has nothing to do with #5787 (CI shard time), and neither the plan nor the PR body mentions it.",
-          "evidence": "`git show --stat b26d6c98b1` touches only apps/web/src/patches/{github.ts,github.test.ts,releases.ts}. The issue's plan says 'Do not touch \u2026 apps/'. The PR body still says 'No web file changed.' Near-identical copies of this change sit on other branches: 3672933515 'bot: revise pass 1 for #5960' (origin/bot/issue-5924), e1423e1a7c, 6318fcec40 and 5d98423561 on three claude/* branches. Whichever lands second will conflict, or will add a second `stinkyscapeplusplus` entry. None of these is on origin/main (ed1c2bab).",
-          "severity": "blocking",
-          "where": "apps/web/src/patches/releases.ts:132"
-        },
-        {
-          "claim": "The same out-of-scope commit changes how githubReleases picks the release that opens a line: the first major instead of the oldest patch. That changes the published GitHub release bodies, ships in a CI-sharding PR without any recorded decision, and the PR body hides it.",
-          "evidence": "The diff replaces `const oldest = group.patches.at(-1)?.version` with `const opener = group.patches.find(... === \"major\")?.version ?? ...` and adds `it(\"R3944001 open a major's line at the major \u2026\")` to github.test.ts. R3944001's proven_in lists only releases.test.ts and PatchNotes.test.tsx, and nothing in #5787 or its plan asks for a release-notes change. Fix: revert b26d6c98b1's three files to the merge base 4d4783db, so the release-notes change lands through its own PR (one of #5960 or the claude/* branches).",
-          "severity": "blocking",
-          "where": "apps/web/src/patches/github.ts:269"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "merge_owner": "claude-1",
       "pending_request": false,
@@ -10542,7 +10529,7 @@
         "provider": "claude-1",
         "run": "48053905363"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-08T14:23:17Z",
       "stop_requested": false,
       "taken_asks": [],
