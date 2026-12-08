@@ -9,6 +9,7 @@ import { readerName } from "../cards/chinese.ts";
 import { currentCatalog } from "../game/currentCatalog.ts";
 import { almanacShelf } from "../game/deckbuilder/shelf.ts";
 import { t } from "../i18n/i18n.ts";
+import { foldForSearch } from "../i18n/searchFold.ts";
 import {
   dailyIdOf,
   duosIdOf,
@@ -92,11 +93,12 @@ export function commandCards(cards: CardDefs = currentCatalog().cards): CommandE
   });
 }
 
+/** Every word of `query` is in `label`, however its case, accents and apostrophes are typed (`foldForSearch`, R2118000). */
 export function matchesQuery(label: string, query: string): boolean {
-  const words = query.toLocaleLowerCase().split(/\s+/u).filter((word) => word.length > 0);
+  const words = foldForSearch(query).split(/\s+/u).filter((word) => word.length > 0);
   if (words.length === 0) return true;
-  const lowered = label.toLocaleLowerCase();
-  return words.every((word) => lowered.includes(word));
+  const folded = foldForSearch(label);
+  return words.every((word) => folded.includes(word));
 }
 
 export function commandEntries(query: string, cards: CardDefs = currentCatalog().cards): CommandEntry[] {

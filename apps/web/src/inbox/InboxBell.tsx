@@ -23,7 +23,7 @@ import { INBOX_TICK_MS } from "./config.ts";
 import { useInvites } from "./invites.ts";
 import { InboxPanel } from "./InboxPanel.tsx";
 import { inboxBadge, inboxItems } from "./order.ts";
-import { useInboxPoll, useInboxReads } from "./store.ts";
+import { inboxStatus, useInboxPoll, useInboxReads } from "./store.ts";
 import { inboxTestid } from "./testids.ts";
 import { useHiddenTitleCount } from "./title.ts";
 
@@ -113,7 +113,7 @@ export function InboxBell(): ReactElement | null {
       {open
         ? createPortal(
             <div className="tavern lobby together-screen inbox-layer">
-              <InboxPanel id={panelId} items={items} now={now} onClose={closePanel} />
+              <InboxPanel id={panelId} items={items} now={now} status={inboxStatus(inbox)} onClose={closePanel} />
             </div>,
             document.body,
           )

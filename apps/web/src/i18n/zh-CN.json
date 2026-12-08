@@ -4899,5 +4899,11 @@
   "Discover an enemy tile": "发现一个敌方格子",
   "Look at your opponent's hand and choose a card secretly": "查看你对手的手牌并秘密选择一张牌",
   "Trade offer: give your opponent a card from your hand": "交易提议：从你的手牌中给你的对手一张牌",
-  "Trade offer: Discover a card in your hand to give your opponent": "交易提议：从你的手牌中发现一张牌交给你的对手"
+  "Trade offer: Discover a card in your hand to give your opponent": "交易提议：从你的手牌中发现一张牌交给你的对手",
+  "your daily games": "你的每日对局",
+  "your friend requests": "你的好友请求",
+  "your shared replays": "好友分享给你的回放",
+  "Could not check {lists}.": "无法检查{lists}。",
+  "Checking your tokens…": "正在检查你的代币…",
+  "Your tokens could not be read.": "无法读取你的代币。"
 }

@@ -153,6 +153,8 @@ export const collectionTestid = {
   looksEquip: (id: string) => `collection-looks-equip-${id}`,
   looksBuy: (id: string) => `collection-looks-buy-${id}`,
   looksMissing: (id: string) => `collection-looks-missing-${id}`,
+  /** R5857000: a next level's Try again, when the reads its Buy waits on failed. */
+  looksRetry: (id: string) => `collection-looks-retry-${id}`,
   looksNeeds: (id: string) => `collection-looks-needs-${id}`,
   looksError: (id: string) => `collection-looks-error-${id}`,
   looksDialog: (id: string) => `collection-looks-dialog-${id}`,
