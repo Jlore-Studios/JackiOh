@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::targets::{PlayerSpec, player_of};
-use crate::catalog::{CatalogQueryArgs, def_of, excluding_def_id, query};
+use crate::catalog::{CatalogQueryArgs, DrawTally, def_of, excluding_def_id, query};
 use crate::config::DISCOVER_OPTIONS;
 use crate::faces::card_type_of;
 use crate::mana::effective_cost;
@@ -16,6 +16,7 @@ use crate::prompts::{
     ANSWER_KEY, ANSWER_STOP_KEY, OpenPromptArgs, answer_key_of, cell_option_label, hero_option_label,
     open_prompt, resume_self,
 };
+use crate::resources::roll_resource_unique;
 use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, GameState, PromptOption, Resume};
 use crate::wire::{
@@ -1354,6 +1355,61 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
                 args.prompt
                     .clone()
                     .unwrap_or_else(|| "Discover a card".to_string()),
+                options,
+                resume,
+            ),
+        );
+    })
+}
+
+/// `discover_resource`'s arguments.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct DiscoverResourceArgs {
+    pub step: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: StepData,
+}
+
+/// R5681001: Discover `count` (`DISCOVER_OPTIONS`) different Resources, each rolled as R1840002's on the
+/// offer's own tally (R3563000); the pick is `discovered_card`.
+pub fn discover_resource(args: DiscoverResourceArgs) -> Effect {
+    Effect::new("discoverResource", move |ctx| {
+        let count = args.count.unwrap_or(DISCOVER_OPTIONS).max(0);
+        let mut offer_tally = DrawTally::new();
+        let mut offered: Vec<String> = Vec::new();
+        for _ in 0..count {
+            let rolled = roll_resource_unique(&*ctx.sink.state, ctx.sink.rng, None, &mut offer_tally);
+            let Some(id) = rolled.filter(|id| !offered.contains(id)) else {
+                break;
+            };
+            offered.push(id);
+        }
+        if offered.is_empty() {
+            return;
+        }
+        let options: Vec<PromptOption> = offered
+            .iter()
+            .map(|id| {
+                let name = crate::catalog::find_def(Some(&*ctx.state), id).map(|def| def.name.clone());
+                mode_option(id, name.as_deref().unwrap_or(id))
+            })
+            .collect();
+        let player = ctx.controller;
+        let resume = resume_self(ctx, &args.step, args.data.clone().unwrap_or_default());
+        open_prompt(
+            ctx,
+            ask(
+                player,
+                PromptKind::Discover,
+                args.prompt
+                    .clone()
+                    .unwrap_or_else(|| "Discover a Resource".to_string()),
                 options,
                 resume,
             ),

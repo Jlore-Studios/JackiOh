@@ -98,11 +98,12 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  # The fuzz wave's size (README §7); `fuzz` splits it evenly over its matrix. 19600 since the pool
-  # reached 1236 cards with the Felinors vs Humans set (#5222), when the per-pull-request top-up test
-  # (#5265) asked for at least 19282; 16800 from 1039 cards (#4984). At 13200 a shard's plain quarter of
-  # 3300 seeds ran about 12 of its 90 minutes, so 4900 a quarter stays well inside them.
-  FUZZ_SEEDS: "19600"
+  # The fuzz wave's size (README §7); `fuzz` splits it evenly over its matrix. 20000 since the pool
+  # reached 1279 cards with the held Stinkyscape++ set's entries (#5680), which the fuzz previews, when the
+  # per-pull-request top-up test (#5265) asked for at least 19953; 19600 from 1236 cards with the Felinors
+  # vs Humans set (#5222); 16800 from 1039 cards (#4984). At 13200 a shard's plain quarter of 3300 seeds
+  # ran about 12 of its 90 minutes, so 5000 a quarter stays well inside them.
+  FUZZ_SEEDS: "20000"
   # The Duos wave's (§13, #936 B25), ten times `fuzz --duos`'s 200: a Duos game is four seats and a
   # pool, several times a 1v1 game's work. Split the same way.
   DUOS_FUZZ_SEEDS: "2000"
