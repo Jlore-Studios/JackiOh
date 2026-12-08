@@ -9,7 +9,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::damage_combat::{gambit, playing};
-use crate::rules::fixtures::harness::{new_game, put, slot};
+use crate::rules::fixtures::harness::{new_game, put_at, slot};
 
 fn game(seed: &str) -> GameState {
     new_game(seed, None)
@@ -98,7 +98,7 @@ fn r5183000_a_hit_that_pierces_wears_nothing() {
 #[test]
 fn r5183000_a_hit_a_lethal_replacement_moves_wears_nothing_on_the_hero_it_left() {
     let mut state = playing("r5183000-moved");
-    put(&mut state, &gambit.id, slot(P2, Row::Backrow, 1), json!({}));
+    put_at(&mut state, &gambit.id, slot(P2, Row::Backrow, 1));
     state.players.p2.hero.armor = 3;
     state.players.p2.hero.health = 5;
     state.players.p1.hero.armor = 1;

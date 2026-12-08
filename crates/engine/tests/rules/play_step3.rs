@@ -7,10 +7,11 @@
 //! ceases to exist; the new one makes its own choices as a cast does, before the announce, so a Counter
 //! reads them, and takes its zone at step 4 by R64.
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    Bench, events_json, in_hand, matches_object, new_game, next_nonce, put, slot,
+    Bench, events_json, in_hand, matches_object, new_game, next_nonce, put_at, slot,
 };
 use crate::rules::fixtures::play_pipeline_a::{PA, with_play_a};
 
@@ -57,18 +58,13 @@ fn one(state: &mut GameState, player: PlayerId, def_id: &str, radiant: bool) -> 
         .expect("the card is in the hand")
 }
 
-const ENEMY_HERO: Selection = Selection::Hero { player: PlayerId::P2 };
+const ENEMY_HERO: Selection = Selection::Hero { player: P2 };
 
 /// p1 has played a Devil's Pact this turn (its modifier live): the state after.
 fn pacted(seed: &str, radiant: bool) -> GameState {
     let mut state = game(seed);
-    let pact = one(&mut state, PlayerId::P1, &PA.pact.id, radiant);
-    reduce_ok(
-        &state,
-        PlayerId::P1,
-        json!({ "type": "play", "instanceId": pact.id }),
-    )
-    .state
+    let pact = one(&mut state, P1, &PA.pact.id, radiant);
+    reduce_ok(&state, P1, json!({ "type": "play", "instanceId": pact.id })).state
 }
 
 /// The field of the first event of a type, `Null` if none.
@@ -107,12 +103,12 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
     #[test]
     fn r449_the_card_played_becomes_the_named_card_which_asks_its_target_and_resolves_as_that_play() {
         let mut state = pacted("r449-replace", false);
-        let crier = one(&mut state, PlayerId::P1, &PA.crier.id, false);
+        let crier = one(&mut state, P1, &PA.crier.id, false);
         let mana = state.players.p1.mana.current;
 
         let played = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": crier.id, "zone": { "row": "units", "lane": 3 } }),
         );
         let (asked, events) = (played.state, played.events);
@@ -155,7 +151,7 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
 
         let answered = reduce_ok(
             &asked,
-            PlayerId::P1,
+            P1,
             json!({ "type": "answer", "choiceId": pending_id(&asked), "selection": [ENEMY_HERO] }),
         );
         let (after, resolved) = (answered.state, answered.events);
@@ -182,7 +178,7 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
             .collect();
         assert_eq!(Value::Array(played), json!([[book_id, 1]]));
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH - 4);
-        assert!(zones::card_at(&after, slot(PlayerId::P1, Row::Units, 3)).is_none());
+        assert!(zones::card_at(&after, slot(P1, Row::Units, 3)).is_none());
         assert_eq!(
             json!(after.players.p1.turn_log.played_by_type),
             json!({ "Spell": 2 })
@@ -194,33 +190,22 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
     #[test]
     fn r449_r177_the_other_player_never_reads_the_card_that_was_replaced_in_the_hand() {
         let mut state = pacted("r449-hidden", false);
-        let crier = one(&mut state, PlayerId::P1, &PA.crier.id, false);
-        let asked = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": crier.id }),
-        )
-        .state;
-        let theirs = view_for(&asked, PlayerId::P2).events;
+        let crier = one(&mut state, P1, &PA.crier.id, false);
+        let asked = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": crier.id })).state;
+        let theirs = view_for(&asked, P2).events;
         assert_eq!(first_field(&theirs, "transformed", "fromDefId"), json!(HIDDEN_ID));
-        let text =
-            serde_json::to_string(&view_for(&asked, PlayerId::P2).events).expect("the events serialize");
+        let text = serde_json::to_string(&view_for(&asked, P2).events).expect("the events serialize");
         assert!(!text.contains(PA.crier.id.as_str()), "{text}");
     }
 
     #[test]
     fn r449_the_radiant_modifier_replaces_with_the_radiant_card() {
         let mut state = pacted("r449-radiant", true);
-        let ping = one(&mut state, PlayerId::P1, &PA.ping.id, false);
-        let asked = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": ping.id }),
-        )
-        .state;
+        let ping = one(&mut state, P1, &PA.ping.id, false);
+        let asked = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": ping.id })).state;
         let after = reduce_ok(
             &asked,
-            PlayerId::P1,
+            P1,
             json!({ "type": "answer", "choiceId": pending_id(&asked), "selection": [ENEMY_HERO] }),
         )
         .state;
@@ -237,12 +222,7 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
     #[test]
     fn r449_r70_a_cast_is_a_play_and_is_replaced_too() {
         let mut state = pacted("r449-cast", false);
-        let ping = new_instance(
-            &mut state,
-            &PA.ping.id,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let ping = new_instance(&mut state, &PA.ping.id, P1, Zone::Hand { player: P1 });
         let events = cast_and_settle(&mut state, &ping);
         assert_eq!(first_field(&events, "transformed", "toDefId"), json!(PA.book.id));
         assert!(
@@ -253,7 +233,7 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
         );
         let after = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "answer", "choiceId": pending_id(&state), "selection": [ENEMY_HERO] }),
         )
         .state;
@@ -263,10 +243,10 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
     #[test]
     fn r449_the_named_card_itself_is_not_replaced_by_itself() {
         let mut state = pacted("r449-self", false);
-        let book = one(&mut state, PlayerId::P1, &PA.book.id, false);
+        let book = one(&mut state, P1, &PA.book.id, false);
         let played = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": book.id, "targets": [ENEMY_HERO] }),
         );
         assert_eq!(events_json(&played.events, "transformed"), Vec::<Value>::new());
@@ -280,7 +260,7 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
     #[test]
     fn r449_r64_a_replacement_that_is_a_permanent_takes_the_leftmost_open_zone_at_step_4() {
         let mut state = game("r449-permanent");
-        put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({}));
+        put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
         let turn = state.turn;
         state.players.p1.mods.push(PlayerModifier {
             id: "m-test".to_string(),
@@ -290,15 +270,10 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
                 radiant: false,
             },
         });
-        let ping = one(&mut state, PlayerId::P1, &PA.ping.id, false);
-        let after = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": ping.id }),
-        )
-        .state;
+        let ping = one(&mut state, P1, &PA.ping.id, false);
+        let after = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": ping.id })).state;
         assert_eq!(
-            zones::card_at(&after, slot(PlayerId::P1, Row::Units, 2)).map(|card| card.def_id.clone()),
+            zones::card_at(&after, slot(P1, Row::Units, 2)).map(|card| card.def_id.clone()),
             Some(PA.crier.id.clone())
         );
         assert_eq!(after.players.p2.hero.health, HERO_HEALTH - 3);
@@ -307,15 +282,11 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
     #[test]
     fn r449_the_modifier_lasts_this_turn_only() {
         let state = pacted("r449-expiry", false);
-        let mut after = reduce_ok(&state, PlayerId::P1, json!({ "type": "endTurn" })).state;
-        after = reduce_ok(&after, PlayerId::P2, json!({ "type": "endTurn" })).state;
+        let mut after = reduce_ok(&state, P1, json!({ "type": "endTurn" })).state;
+        after = reduce_ok(&after, P2, json!({ "type": "endTurn" })).state;
         after.players.p1.mana.current = 8;
-        let ping = one(&mut after, PlayerId::P1, &PA.ping.id, false);
-        let played = reduce_ok(
-            &after,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": ping.id }),
-        );
+        let ping = one(&mut after, P1, &PA.ping.id, false);
+        let played = reduce_ok(&after, P1, json!({ "type": "play", "instanceId": ping.id }));
         assert_eq!(events_json(&played.events, "transformed"), Vec::<Value>::new());
         assert!(
             !after
@@ -333,13 +304,8 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
         /// state's answer.
         fn run() -> (String, String, String) {
             let mut state = pacted("r449-pause", false);
-            let crier = one(&mut state, PlayerId::P1, &PA.crier.id, false);
-            let asked = reduce_ok(
-                &state,
-                PlayerId::P1,
-                json!({ "type": "play", "instanceId": crier.id }),
-            )
-            .state;
+            let crier = one(&mut state, P1, &PA.crier.id, false);
+            let asked = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": crier.id })).state;
             let action: Action = json_as(json!({
                 "type": "answer",
                 "choiceId": pending_id(&asked),
@@ -367,23 +333,13 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
     #[test]
     fn r449_a_counter_reads_the_replacements_announce_and_cancels_it() {
         let mut state = pacted("r449-counter", false);
-        put(
-            &mut state,
-            &PA.refusal.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
-        let mine = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let ping = one(&mut state, PlayerId::P1, &PA.ping.id, false);
-        let asked = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": ping.id }),
-        )
-        .state;
+        put_at(&mut state, &PA.refusal.id, slot(P2, Row::Backrow, 1));
+        let mine = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+        let ping = one(&mut state, P1, &PA.ping.id, false);
+        let asked = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": ping.id })).state;
         let answered = reduce_ok(
             &asked,
-            PlayerId::P1,
+            P1,
             json!({
                 "type": "answer",
                 "choiceId": pending_id(&asked),
@@ -395,7 +351,7 @@ mod r449_a_play_replaced_at_step_3_classic_c23_devils_pact {
             json!(PA.book.id)
         );
         assert_eq!(
-            zones::card_at(&answered.state, slot(PlayerId::P2, Row::Units, 1)).map(|card| card.damage),
+            zones::card_at(&answered.state, slot(P2, Row::Units, 1)).map(|card| card.damage),
             Some(0)
         );
     }
@@ -407,48 +363,30 @@ mod r449_r213_by_tag_plays_made_radiant_at_step_3_classic_plus_c68_organic_produ
     #[test]
     fn r449_every_fruit_its_controller_plays_becomes_radiant_as_it_is_played_and_nothing_else_does() {
         let mut state = game("r213-produce");
-        put(
-            &mut state,
-            &PA.produce.id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let pear = one(&mut state, PlayerId::P1, &PA.pear.id, false);
-        let ping = one(&mut state, PlayerId::P1, &PA.ping.id, false);
+        put_at(&mut state, &PA.produce.id, slot(P1, Row::Backrow, 1));
+        let pear = one(&mut state, P1, &PA.pear.id, false);
+        let ping = one(&mut state, P1, &PA.ping.id, false);
 
-        let first = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": pear.id }),
-        );
+        let first = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": pear.id }));
         assert_eq!(
             pluck(&events_json(&first.events, "radiantSet"), "instanceId"),
             vec![json!(pear.id)]
         );
         assert_eq!(
-            zones::card_at(&first.state, slot(PlayerId::P1, Row::Units, 1)).map(|card| card.radiant),
+            zones::card_at(&first.state, slot(P1, Row::Units, 1)).map(|card| card.radiant),
             Some(true)
         );
-        let second = reduce_ok(
-            &first.state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": ping.id }),
-        );
+        let second = reduce_ok(&first.state, P1, json!({ "type": "play", "instanceId": ping.id }));
         assert_eq!(events_json(&second.events, "radiantSet"), Vec::<Value>::new());
     }
 
     #[test]
     fn r449_r214_step_1_reads_the_radiant_face_so_the_play_carries_that_faces_choices() {
         let mut state = game("r214-produce");
-        put(
-            &mut state,
-            &PA.produce.id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let apple = one(&mut state, PlayerId::P1, &PA.apple.id, false);
-        assert!(play_choices::resolving_face(&state, PlayerId::P1, &apple, 1).radiant);
-        let plays = play_choices::play_actions_for(&state, PlayerId::P1, &apple);
+        put_at(&mut state, &PA.produce.id, slot(P1, Row::Backrow, 1));
+        let apple = one(&mut state, P1, &PA.apple.id, false);
+        assert!(play_choices::resolving_face(&state, P1, &apple, 1).radiant);
+        let plays = play_choices::play_actions_for(&state, P1, &apple);
         assert!(
             plays
                 .iter()
@@ -456,10 +394,10 @@ mod r449_r213_by_tag_plays_made_radiant_at_step_3_classic_plus_c68_organic_produ
         );
         let wanted: ActionBody =
             json_as(json!({ "type": "play", "instanceId": apple.id, "targets": [ENEMY_HERO] }));
-        assert!(legal_actions(&state, PlayerId::P1).contains(&wanted));
+        assert!(legal_actions(&state, P1).contains(&wanted));
         let after = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": apple.id, "targets": [ENEMY_HERO] }),
         )
         .state;
@@ -469,36 +407,16 @@ mod r449_r213_by_tag_plays_made_radiant_at_step_3_classic_plus_c68_organic_produ
     #[test]
     fn r449_r70_the_opponents_organic_produce_does_nothing_for_this_player_and_a_cast_fruit_is_radiant_too() {
         let mut state = game("r213-produce-theirs");
-        put(
-            &mut state,
-            &PA.produce.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
-        let pear = one(&mut state, PlayerId::P1, &PA.pear.id, false);
-        let mut after = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": pear.id }),
-        )
-        .state;
+        put_at(&mut state, &PA.produce.id, slot(P2, Row::Backrow, 1));
+        let pear = one(&mut state, P1, &PA.pear.id, false);
+        let mut after = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": pear.id })).state;
         assert_eq!(
-            zones::card_at(&after, slot(PlayerId::P1, Row::Units, 1)).map(|card| card.radiant),
+            zones::card_at(&after, slot(P1, Row::Units, 1)).map(|card| card.radiant),
             Some(false)
         );
 
-        put(
-            &mut after,
-            &PA.produce.id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
-        let cast = new_instance(
-            &mut after,
-            &PA.pear.id,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        put_at(&mut after, &PA.produce.id, slot(P1, Row::Backrow, 2));
+        let cast = new_instance(&mut after, &PA.pear.id, P1, Zone::Hand { player: P1 });
         let events = cast_and_settle(&mut after, &cast);
         assert_eq!(
             pluck(&events_json(&events, "radiantSet"), "instanceId"),

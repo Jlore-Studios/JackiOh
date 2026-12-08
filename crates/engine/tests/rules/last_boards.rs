@@ -8,7 +8,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::catalog::vanilla_deck;
-use crate::rules::fixtures::harness::{act_logged, json_of, matches_object, put, slot};
+use crate::rules::fixtures::harness::{act_logged, json_of, matches_object, put, put_at, slot};
 use crate::rules::fixtures::last_boards::{
     FIELD_TRAP, LB_DECKS, PORTAL, PORTAL_RADIANT_CARDS, TRAP, portal_game, register_last_boards,
 };
@@ -160,7 +160,7 @@ mod b5_e30_the_reader_the_server_calls_as_a_game_ends_r417 {
             slot(P1, Row::Units, 1),
             json!({ "radiant": true }),
         );
-        put(&mut state, "fx-2", slot(P1, Row::Units, 2), Default::default());
+        put_at(&mut state, "fx-2", slot(P1, Row::Units, 2));
         // A Stack pile: the dormant card beneath is off the field (R13).
         let mut top = new_instance(&mut state, "fx-3", P1, Zone::Hand { player: P1 });
         assert!(
@@ -172,7 +172,7 @@ mod b5_e30_the_reader_the_server_calls_as_a_game_ends_r417 {
             ),
             "stack"
         );
-        put(&mut state, TRAP, slot(P1, Row::Backrow, 1), Default::default());
+        put_at(&mut state, TRAP, slot(P1, Row::Backrow, 1));
         // A Unit carried on p1's trap (R446).
         let mut carried = new_instance(&mut state, "fx-4", P1, Zone::Hand { player: P1 });
         assert!(
@@ -184,19 +184,14 @@ mod b5_e30_the_reader_the_server_calls_as_a_game_ends_r417 {
             ),
             "carry"
         );
-        put(&mut state, "fx-21", slot(P2, Row::Units, 3), Default::default());
+        put_at(&mut state, "fx-21", slot(P2, Row::Units, 3));
         put(
             &mut state,
             TRAP,
             slot(P2, Row::Backrow, 2),
             json!({ "radiant": true }),
         );
-        let fired = put(
-            &mut state,
-            FIELD_TRAP,
-            slot(P2, Row::Backrow, 3),
-            Default::default(),
-        );
+        let fired = put_at(&mut state, FIELD_TRAP, slot(P2, Row::Backrow, 3));
         find_instance_mut(&mut state, &fired.id)
             .expect("the fired Field Trap")
             .face_up = Some(true);

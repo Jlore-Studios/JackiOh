@@ -8,7 +8,7 @@ use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::generation::playing;
-use crate::rules::fixtures::harness::{live, put, sink_for, slot};
+use crate::rules::fixtures::harness::{live, put_at, sink_for, slot};
 
 /// A vanilla Unit of a held set.
 fn sg_held_def() -> CardDef {
@@ -97,12 +97,7 @@ fn run_with_self(sink: &mut EngineSink<'_>, effect: Effect, self_: Option<&CardI
 fn r4593000_a_single_player_sets_plays_are_counted_by_set() {
     let mut run = playing("sg-count");
     register_sg();
-    let card = put(
-        &mut run.state,
-        &sg_held_def().id,
-        slot(P1, Row::Units, 1),
-        json!({}),
-    );
+    let card = put_at(&mut run.state, &sg_held_def().id, slot(P1, Row::Units, 1));
     record_play(&mut run.state, P1, &card);
     assert_eq!(
         played_this_game_from_set(&run.state, P1, SetName::InfiniteAssault),
@@ -119,12 +114,7 @@ fn r4593000_a_single_player_sets_plays_are_counted_by_set() {
 fn r4593000_a_shipped_cards_play_writes_no_set_count() {
     let mut run = playing("sg-shipped");
     register_sg();
-    let card = put(
-        &mut run.state,
-        &sg_core_def().id,
-        slot(P1, Row::Units, 1),
-        json!({}),
-    );
+    let card = put_at(&mut run.state, &sg_core_def().id, slot(P1, Row::Units, 1));
     record_play(&mut run.state, P1, &card);
     let log = run.state.players[P1]
         .game_log
@@ -150,22 +140,12 @@ fn r4593001_turns_started_of_counts_the_current_turn() {
 fn r4593007_transform_into_copy_makes_the_sources_copy_in_place() {
     let mut run = playing("sg-copy");
     register_sg();
-    let source = put(
-        &mut run.state,
-        &sg_held_def().id,
-        slot(P1, Row::Units, 1),
-        json!({}),
-    );
+    let source = put_at(&mut run.state, &sg_held_def().id, slot(P1, Row::Units, 1));
     must(find_instance_mut(&mut run.state, &source.id), "the source").buffs =
         AttackHealth { attack: 2, health: 1 };
     must(find_instance_mut(&mut run.state, &source.id), "the source").radiant = true;
     let source = live(&run.state, &source);
-    let target = put(
-        &mut run.state,
-        &sg_core_def().id,
-        slot(P1, Row::Units, 2),
-        json!({}),
-    );
+    let target = put_at(&mut run.state, &sg_core_def().id, slot(P1, Row::Units, 2));
     let events = {
         let mut sink = sink_for(&mut run.state);
         run_with_self(
@@ -209,25 +189,10 @@ fn r4593007_transform_into_copy_makes_the_sources_copy_in_place() {
 fn r4593007_transform_into_copy_passes_an_immutable_or_dormant_card_by() {
     let mut run = playing("sg-copy-pass");
     register_sg();
-    let source = put(
-        &mut run.state,
-        &sg_held_def().id,
-        slot(P1, Row::Units, 1),
-        json!({}),
-    );
+    let source = put_at(&mut run.state, &sg_held_def().id, slot(P1, Row::Units, 1));
     let source = live(&run.state, &source);
-    let stone = put(
-        &mut run.state,
-        &sg_immutable_def().id,
-        slot(P1, Row::Units, 2),
-        json!({}),
-    );
-    let sleepy = put(
-        &mut run.state,
-        &sg_core_def().id,
-        slot(P1, Row::Units, 3),
-        json!({}),
-    );
+    let stone = put_at(&mut run.state, &sg_immutable_def().id, slot(P1, Row::Units, 2));
+    let sleepy = put_at(&mut run.state, &sg_core_def().id, slot(P1, Row::Units, 3));
     must(find_instance_mut(&mut run.state, &sleepy.id), "the sleeper").slumber =
         Some(Slumber { turns: Some(2) });
     let events = {
