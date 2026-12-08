@@ -8611,6 +8611,14 @@
         "sha": "2273c676c86c702cefa30b161e8e7d44383b7ddf",
         "tiers": {}
       }
+    },
+    "5942": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-08T02:33:01Z",
+      "issue": 5901,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
