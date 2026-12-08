@@ -9258,6 +9258,8 @@
       "question": "",
       "queued_at": "2026-12-08T11:30:21Z",
       "requested_by": "jgoetzmann-bot",
+      "review_floor": "",
+      "review_notes": "",
       "round_tier": "medium",
       "run_id": "48051027294",
       "runs_on": "ubuntu-latest",
