@@ -10857,10 +10857,12 @@
       "planned_by_id": "claude-6",
       "planned_model": "claude-sonnet-5-5",
       "planned_tier": "medium",
+      "pr": 5983,
       "provider": "muse-1",
-      "question": "This turn ends while the run continues; the next run picks it up from the journal and .bot-notes.md. No person decision is needed.",
+      "question": "",
       "queued_at": "2026-12-08T14:37:06Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "medium",
       "run_id": "48084834979",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-08T14:43:34Z",
@@ -10870,7 +10872,8 @@
       ],
       "strikes": 1,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "5970": {
       "action": "build",
