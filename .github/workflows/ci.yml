@@ -26,10 +26,14 @@
 #              the server (apps/edge) too;
 #              the web's and the Worker's unit tests in quarters, without the audio, fx and asset
 #              tests; and promote-production.test.ts in a job of its own, only when what it tests
-#              changed. None of these jobs runs Cypress, so none downloads its binary.
+#              changed, as the audio tests and the fx and art convention tests are each when their
+#              folder changed (`web (audio)`, `web (fx, art)`, #6013). None of these jobs runs
+#              Cypress, so none downloads its binary.
 #   e2e smoke  Chrome only, specs 01, 06, 10, 13, 19, 46 and 47 (e2e/scripts/shard-specs.mjs SMOKE)
 #              against the release jackioh-server, in shards (scripts/ci-shards.toml's [e2e] smoke,
-#              four since #3764) that each boot their own server.
+#              four since #3764) that each boot their own server, plus the specs the change reaches
+#              within a budget; and the component specs the change edits or e2e/scripts/spec-map.json
+#              lists for a folder it changes, in one job (`e2e component (changed)`, #6013).
 #   db         sql, the store contract and the deploy rehearsal against a real Postgres, each
 #              only when the pull request touches what it tests (scripts/ci-scope.sh's `db_sql`,
 #              `db_store` and `db_deploy`); a skip passes.
@@ -203,6 +207,8 @@ jobs:
       rust_tools_wasm: ${{ steps.scope.outputs.rust_tools_wasm }}
       web: ${{ steps.scope.outputs.web }}
       web_promote: ${{ steps.scope.outputs.web_promote }}
+      web_audio: ${{ steps.scope.outputs.web_audio }}
+      web_fx: ${{ steps.scope.outputs.web_fx }}
       e2e: ${{ steps.scope.outputs.e2e }}
       infra: ${{ steps.scope.outputs.infra }}
       bot: ${{ steps.scope.outputs.bot }}
@@ -1132,9 +1138,68 @@ jobs:
       - name: vitest
         run: pnpm exec vitest run --project web src/net/promote-production.test.ts src/net/promote-staging.test.ts
 
+  # The tests the shards leave out (above) that super.yml's `web-extra` runs daily, each per pull request
+  # only when scripts/ci-scope.sh's line says its folder changed (#6013): `web (audio)` the audio layer's,
+  # `web (fx, art)` the fx layer's and the art convention test. As the daily job does, with JACKIOH_DAILY=1.
+  # Not the tutorial sweeps, which stay daily: the whole daily job ran 6 to 8 minutes.
+  web-left-out:
+    name: web (${{ matrix.part }})
+    needs: [changes, web-build]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.web == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CYPRESS_INSTALL_BINARY: "0"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: audio
+            line: web_audio
+            paths: src/audio/
+          - part: fx, art
+            line: web_fx
+            paths: src/fx/ src/cards/art/convention.test.ts
+    steps:
+      # Anything but an exact `false` runs it, as the db suites' lines do.
+      - id: scope
+        name: whether anything these tests read changed (scripts/ci-scope.sh)
+        env:
+          LINE: ${{ matrix.line }}
+          VALUE: ${{ needs.changes.outputs[matrix.line] }}
+        run: |
+          if [ "$VALUE" = false ]; then
+            echo "$LINE=false: nothing these tests read changed, so they are skipped; super.yml runs them daily"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: ${{ steps.scope.outputs.run == 'true' }}
+        uses: actions/checkout@v4
+      - if: ${{ steps.scope.outputs.run == 'true' }}
+        uses: ./.github/actions/setup
+        with:
+          rust: "false"
+      - if: ${{ steps.scope.outputs.run == 'true' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: web-build
+          path: ${{ runner.temp }}
+      - name: unpack the WASM modules
+        if: ${{ steps.scope.outputs.run == 'true' }}
+        run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
+      - name: vitest
+        if: ${{ steps.scope.outputs.run == 'true' }}
+        env:
+          JACKIOH_DAILY: "1"
+          PATHS: ${{ matrix.paths }}
+        run: |
+          # shellcheck disable=SC2086 # PATHS is several arguments on purpose.
+          pnpm exec vitest run --project web $PATHS
+
   web:
     name: web
-    needs: [changes, wasm, wasm-c, web-build, web-check, web-unit, web-promote]
+    needs: [changes, wasm, wasm-c, web-build, web-check, web-unit, web-promote, web-left-out]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1151,8 +1216,9 @@ jobs:
           UNIT: ${{ needs.web-unit.result }}
           WEB_PROMOTE: ${{ needs.changes.outputs.web_promote }}
           PROMOTE: ${{ needs.web-promote.result }}
+          LEFT_OUT: ${{ needs.web-left-out.result }}
         run: |
-          echo "full=$FULL web=$WEB e2e=$E2E wasm=$WASM wasm-c=$WASM_C build=$BUILD check=$CHECK unit=$UNIT web_promote=$WEB_PROMOTE promote=$PROMOTE"
+          echo "full=$FULL web=$WEB e2e=$E2E wasm=$WASM wasm-c=$WASM_C build=$BUILD check=$CHECK unit=$UNIT web_promote=$WEB_PROMOTE promote=$PROMOTE left-out=$LEFT_OUT"
           if [ "$FULL" = false ]; then
             echo "only files no job reads changed (scripts/ci-scope.sh)"
             exit 0
@@ -1171,6 +1237,8 @@ jobs:
           fi
           test "$CHECK" = success
           test "$UNIT" = success
+          # Each part skips its own steps when its line says false (#6013), so the job itself succeeds.
+          test "$LEFT_OUT" = success
           if [ "$WEB_PROMOTE" = false ]; then
             echo "nothing promote-production.test.ts runs or reads changed: it is skipped (scripts/ci-scope.sh)"
           else
@@ -1333,12 +1401,56 @@ jobs:
           path: e2e/artifacts/component/screenshots
           if-no-files-found: warn
 
+  # A pull request's component specs (#6013): those it edits and those e2e/scripts/spec-map.json lists for
+  # a folder it changes, lightest first within shard-specs.mjs's COMPONENT_CHANGED_BUDGET_S, in one job.
+  # With none (a push, a merge queue's commit, or a change no spec's list names) it plays nothing and
+  # passes; super.yml plays every component spec daily.
+  e2e-component-changed:
+    name: e2e component (changed)
+    needs: [changes, web-build]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.e2e == 'true' && inputs.e2e != 'all' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - id: specs
+        name: the component specs the change edits or the map lists for it
+        env:
+          JACKIOH_SMOKE_DIFF: "1"
+        run: |
+          specs=$(cd e2e && node scripts/shard-specs.mjs --component-changed)
+          echo "specs=$specs" >> "$GITHUB_OUTPUT"
+      - if: ${{ steps.specs.outputs.specs != '' }}
+        uses: ./.github/actions/setup
+        with:
+          rust: "false"
+      - if: ${{ steps.specs.outputs.specs != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: web-build
+          path: ${{ runner.temp }}
+      - name: unpack the WASM modules
+        if: ${{ steps.specs.outputs.specs != '' }}
+        run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
+      - name: the component specs, in a browser
+        if: ${{ steps.specs.outputs.specs != '' }}
+        env:
+          SPECS: ${{ steps.specs.outputs.specs }}
+        run: pnpm --dir e2e exec cypress run --component --browser chrome --spec "$SPECS"
+      - name: keep the evidence when it fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-component-changed
+          path: e2e/artifacts/component/screenshots
+          if-no-files-found: warn
+
   # A dispatch with `e2e: all` reports as `e2e all`, never under the required check's name: its
   # result lands on the branch's head commit, which is a pull request's head too, and must not stand
   # in for (or turn red) that pull request's own `e2e smoke`.
   e2e-smoke:
     name: ${{ inputs.e2e == 'all' && 'e2e all' || 'e2e smoke' }}
-    needs: [changes, e2e-smoke-shard, e2e-component]
+    needs: [changes, e2e-smoke-shard, e2e-component, e2e-component-changed]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1349,9 +1461,10 @@ jobs:
           E2E: ${{ needs.changes.outputs.e2e }}
           SHARDS: ${{ needs.e2e-smoke-shard.result }}
           COMPONENT: ${{ needs.e2e-component.result }}
+          CHANGED: ${{ needs.e2e-component-changed.result }}
           ALL: ${{ inputs.e2e == 'all' }}
         run: |
-          echo "full=$FULL e2e=$E2E shards=$SHARDS component=$COMPONENT (every spec: $ALL)"
+          echo "full=$FULL e2e=$E2E shards=$SHARDS component=$COMPONENT changed=$CHANGED (every spec: $ALL)"
           if [ "$FULL" = false ]; then
             echo "only files no job reads changed (scripts/ci-scope.sh)"
             exit 0
@@ -1363,6 +1476,8 @@ jobs:
           test "$SHARDS" = success
           if [ "$ALL" = true ]; then
             test "$COMPONENT" = success
+          else
+            test "$CHANGED" = success
           fi
 
   # ------------------------------------------------------------------------------------------------
