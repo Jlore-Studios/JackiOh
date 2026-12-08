@@ -10520,6 +10520,9 @@
       "question": "",
       "queued_at": "2026-12-08T18:14:46Z",
       "requested_by": "jgoetzmann-bot",
+      "requeued": {
+        "3afec5ab798b0ce2254f3f5983e636a49ba21e4f": "31973a03d623c917f2a585a39b3332ecb089d1a8"
+      },
       "round_tier": "medium",
       "run_id": "48128153793",
       "runs_on": "ubuntu-latest",
