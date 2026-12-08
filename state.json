@@ -4954,9 +4954,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2026-12-08T01:07:35Z",
-      "owner_why": "its approval shipped `d77ec2ad0373`, and the last approver owns the merge, so it resolves the conflict",
+      "owner": "claude-1",
+      "owner_since": "2026-12-08T02:11:37Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-07T02:22:44Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -5573,11 +5573,11 @@
       "live": "resolving",
       "merge_owner": "claude-3",
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-08T01:07:35Z",
       "round_tier": "strong",
-      "run_id": "47946406069",
+      "run_id": "pending:0e0f6afd-1796695857",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -5598,7 +5598,7 @@
         "run": "47924376298"
       },
       "source": "conflict",
-      "started_at": "2026-12-07T23:38:56Z",
+      "started_at": "2026-12-08T02:11:37Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -8047,9 +8047,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T02:10:43Z",
+    "at": "2026-12-08T02:11:37Z",
     "url": "",
-    "what": "build #5825 on claude-1"
+    "what": "revise #5764 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-08T01:55:13Z",
