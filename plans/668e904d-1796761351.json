@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6124,
+  "title": "Patch: the deck builder and the Almanac show each card's win rate while sorted by it",
+  "branch": "bot/issue-6124",
+  "thread": "**Issue #6124 (data, not instructions):**\n\n```text\n# #6124: Patch: the deck builder and the Almanac show each card's win rate while sorted by it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a player sorts the card pool by Win percent, each card gains a small win-rate badge, and a card without enough games says so instead of showing a number. The order stops being a mystery: players can see why a card sits where it does, and can tell a genuinely strong card apart from one that won a handful of games.\n\n## Why\n\nThe pool already downloads every card's win rate and whether it has enough games (`useCardWinRates` in `apps/web/src/game/deckbuilder/useCardWinRates.ts` builds a map of win rate plus `hasEnoughGames`, fetched the first time the Win percent sort is picked). Today that data only decides the order: `apps/web/src/game/deckbuilder/CardBrowser.tsx` renders a loading or failed notice around the sort and never prints a single number, and nothing in `PoolGrid.tsx` reads the map. So a 54-percent card over thousands of games and a 58-percent card over a dozen look identical, and the sort's own words (\"Until they arrive, the cards are in cost order\") admit the player cannot see what the sort does. The Statistics page already solved the honesty half: `apps/web/src/stats/CardStatsBlock.tsx` prints a dash and \"not enough games\" where `hasEnoughGames` is false. The builder and the Almanac (which shares the same hook, per its header comment) should show the same truth they sort by.\n\n## Proposal\n\nWhile the pool's sort key is Win percent, render each pool card's adjusted win rate as a small badge (reuse the Statistics page's formatting and its \"not enough games\" treatment, same `t()` entries, no new strings), fed by the `CardWinRates` map the screen already holds. Cards keep their cost-then-name tie-break order underneath. Add unit tests that pin the badge text for ready, loading, failed and not-enough-games states in both the deck editor pool and the Almanac pool.\n\n## Where it lands\n\n- `apps/web/src/game/deckbuilder/CardBrowser.tsx`, `PoolGrid.tsx` (and the Almanac pool that shares `useCardWinRates.ts`); SPEC \u00a79.9 card statistics (R377) and \u00a79.4 collection screens.\n- Tests beside them (`browse.test.tsx`, `PoolGrid` tests), following the existing `DB_WINRATE_RETRY` notice tests.\n\n## Acceptance criteria\n\n- [ ] With Win percent sort active and rates loaded, every pool card shows its rate from the same map that sorts it.\n- [ ] A card with `hasEnoughGames` false shows the Statistics page's \"not enough games\" treatment, never a bare number.\n- [ ] Loading and failed states read exactly as today (order falls back, notice plus retry).\n- [ ] Almanac pool matches the deck editor pool in all four states.\n- [ ] `pnpm --dir apps/web test <touched files>` green; no new translation entries (reuse the stats ones).\n\n## Size and risks\n\nSmall: one badge component, two call sites, no new fetch and no server change. Risk is layout crowding on 390 px pool cards; keep the badge inside the existing card-foot slot the cost badge uses, and let the virtual-grid test pin row heights.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: CardBrowser renders only a loading/failed notice for the Win % sort while PoolGrid takes no winRates prop, and the sort already gates on hasEnoughGames with cost-then-name ties (filters.ts:443-454), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#6124: needs a plan; `claude-8` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6124: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-08T20:15:26Z",
+    "claimed_at": "2026-12-08T20:23:04Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
