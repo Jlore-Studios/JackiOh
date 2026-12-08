@@ -33799,6 +33799,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-08T02:15:55Z,claude-1,ping,before,47968805709,46,2026-12-08T03:10:00Z,,,allowed,40,,"
+    ],
+    "runs": [
+      "2026-12-08T02:15:55Z,47968805709,claude-1,claude-opus-5-5,revise,5764,hard,interrupted,5-hour cap,0,0,0,0,,46,46,,,64,claude-3,none,other,0"
     ]
   },
   "version": 1
