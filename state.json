@@ -10230,15 +10230,15 @@
     "what": "review #5963 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-08T07:56:56Z",
+    "at": "2026-12-08T08:07:02Z",
     "notes": [
-      "#5950: `web (unit 2/8)`, `web (unit 8/8)` red in CI run 47993983276; stopped the rest of it; queued a CI fix",
-      "#5947: `rust`, `web`, `e2e smoke`, `db` red in CI run 47987787576; its other early jobs have until 2026-12-08T07:58:20Z to report",
-      "started revise #5950 on claude-3 (run 48015351710)",
-      "started revise #5947 on claude-8 (run 48015467599)",
+      "delivered revise #5947 on claude-8 (run 48015467599): blocked",
+      "delivered build #5787 on claude-1 (run 47996207764): built",
+      "started review #5963 on claude-1 (run 48017082278)",
       "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 18 waiting run(s); 18 wait for a slot"
+      "#5949: closed, so `bot:merging` is off",
+      "#5944: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 17 waiting run(s); 17 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10944,7 +10944,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T07:56:56Z",
+  "loop_tick": "2026-12-08T08:07:02Z",
   "machine_disk": {
     "issue": null,
     "reading": {
