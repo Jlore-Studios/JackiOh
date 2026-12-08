@@ -3,15 +3,15 @@
 The catalog entries of every set, Core (spec §8.1–§8.5), Classic (§8.6, and Glitch, a
 hidden token), Classic+ (§8.7), Meditative (§8.8), Meditative+ (§8.9, shipped in v0.3.15 by #1187),
 Stinkyscape (§8.10, the Dormant Starship among its cards, shipped by #1884, R1857000), Training
-Grounds (§8.11, shipped by #2204, R2194000), Stinkyscape+ (§8.12, shipped by #3573, R3535000) and Felinors vs
-Humans (§8.14, shipped by #5222, R5222000), and the single-player Infinite Assault (§8.13, 240 cards, held on a
-stage of its own by R4577000 and open since #4597: in no deck and no pool that names no set, though an `everySet`
-pool does reach it, R1846001, and in no census total or tag count), each set's counts written once in
-`src/census.rs` (#2581).
+Grounds (§8.11, shipped by #2204, R2194000), Stinkyscape+ (§8.12, shipped by #3573, R3535000), Felinors vs
+Humans (§8.14, shipped by #5222, R5222000) and Stinkyscape++ (§8.15, shipped by #5677, R5677000), and the
+single-player Infinite Assault (§8.13, 240 cards, held on a stage of its own by R4577000 and open since #4597:
+in no deck and no pool that names no set, though an `everySet` pool does reach it, R1846001, and in no census
+total or tag count), each set's counts written once in `src/census.rs` (#2581).
 A set the catalog holds before it ships, as Meditative was while issue #496 built it, Meditative+
 while issue #1173 did (R1178000), Stinkyscape while issue #1836 did, Training Grounds while tracker
-#2193 did, Stinkyscape+ while tracker #3533 did (R3535000), and Felinors vs Humans while tracker #5220 did
-(R5235000), is in no pool that names no set, no deck and no random deck until the patch that lists it in `SHIPPED_SETS`
+#2193 did, Stinkyscape+ while tracker #3533 did (R3535000), Felinors vs Humans while tracker #5220 did
+(R5235000), and Stinkyscape++ while tracker #5676 did (R5680000), is in no pool that names no set, no deck and no random deck until the patch that lists it in `SHIPPED_SETS`
 (R1420), counts toward none of the census's totals, and a test opens it with the testkit's `preview_sets`; one script file per entry with its tests inside it; the catalog query every random pool goes through; and the
 catalog's patch history. This file is the contract between the card files. The spec (`spec/08-catalog/`,
 a note a set, for every card, `spec/07-tokens.md` for the tokens) is the only source of card text; when it and this
@@ -67,6 +67,7 @@ crates/cards
 │   ├── training_grounds/ one Training Grounds card or token per file (shipped by #2204, R2194000)
 │   ├── stinkyscape_plus/ one Stinkyscape+ card or token per file (shipped by #3573, R3535000)
 │   ├── felinors_vs_humans/ one Felinors vs Humans card or token per file (shipped by #5222, R5222000)
+│   ├── stinkyscape_plus_plus/ one Stinkyscape++ card or token per file (shipped by #5677, R5677000)
 │   └── infinite_assault/ one Infinite Assault card or token per file (R4577000; the single-player set, 255 files)
 └── tests/cards.rs      the cross-card tests: tests/cross/<x>.rs (catalog, query, references, radiant
                         standard, flavour, condition_active, preview, invariants, …)
