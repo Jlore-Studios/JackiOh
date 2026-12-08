@@ -10612,15 +10612,6 @@
       "failures": 0,
       "feedback_since": "2026-12-08T16:59:58Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-08T18:06:38Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "## State\n\nConflict revision on `bot/issue-5936`: harness merged `origin/main` (`50923fc0da`, Felinors vs Humans Balance Changes V #5946) into head `19d362a9c6`, leaving one conflict in `spec/08-catalog/8.12-stinkyscape-plus.md`. Resolved: row 106 keeps this branch's #5936 text (no Flexible, R5936000 sentence); row 107 keeps main's #5888 sentence (Cleave note, R5888009). No markers remain. Branch's own changes verified intact (Spectre keywords/text, R5936000 note, pending/5936, fragment, catalog.rs check); main's `stinkyscapeplusplus` RELEASES fix is present. Running gates: fmt clean; catalog/patches/spec check, clippy, tools/cards tests, and the two failing web files next.\n\n## Log\n\n- Resolved the 8.12 conflict (row 106 ours + row 107 main's #5888 sentence); confirmed no `<<<<<<<` markers anywhere.\n- Verified merged tree: `stinkyscapeplus-106` has no Flexible in keywords or text; `R5936000.md`, `pending/5936.md`, fragment all present; `releases.ts` has the `stinkyscapeplusplus` line.\n- `cargo fmt --check` clean. `catalog check` + `patches check` running (release build).\n",
-        "provider": "muse-2",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5968 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5968/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
-      },
       "interruptions": 0,
       "issue": 5936,
       "kind": "review",
