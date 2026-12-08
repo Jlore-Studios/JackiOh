@@ -10218,6 +10218,9 @@
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-08T07:14:38Z",
+      "requeued": {
+        "c98e2eab053e24ac731a4026f3288914db2682ef": "cfc78bd12f3abd1386ac05f99082438eceaf2716"
+      },
       "run_id": "48009272670",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
