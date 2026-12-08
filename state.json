@@ -11296,6 +11296,13 @@
     "5984": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48143194196",
+        "model": "claude-opus-5-5",
+        "provider": "claude-6",
+        "since": "2026-12-08T20:12:30Z",
+        "until": "2026-12-08T20:42:30Z"
+      },
       "failures": 1,
       "handoff": {
         "at": "2026-12-08T19:26:29Z",
