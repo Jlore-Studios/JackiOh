@@ -33015,15 +33015,6 @@
         "rejudge": [],
         "run_id": "47946629788",
         "taken_asks": []
-      },
-      "4": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-07T23:41:05Z",
-        "provider": "claude-8",
-        "rejudge": [],
-        "run_id": "47946742007",
-        "taken_asks": []
       }
     },
     "taken_asks": []
