@@ -1,31 +1,26 @@
-// The Mindustrial family's card intros (R5829000): a factory. A square lead stutters the tune over
-// a metal pad and a synth bass while anvils ring a seven-eighth ostinato (3+2+2) across the 4/4
-// bars; a steam-hiss riser opens it and a piston hit ends it. No timpani, no cymbal roll, no
-// orchestra hit and no brass: the orchestral wrapper is not used.
+// The Mindustrial family's card intros (R5829000): a factory with a 3+2+2 anvil ostinato.
 
 import { DR, DRUMS, GM, KIT, bass, comp, createSong, instrument, melodic, note, pad, roots, section } from "../../compose.mjs";
 import { key } from "../../theory.mjs";
 import { mythicBars, octaveFor, pickup, setGlint } from "../gestures.mjs";
 
-/** R5829000: the factory's opening, steam hissing up into the first downbeat. */
+/** R5829000: the opening, a steam-hiss riser. */
 export const STEAM_OPENING = "steam-hiss-riser";
-/** R5829000: the factory's ending, a piston struck and let go. */
+/** R5829000: the ending, a piston hit. */
 export const PISTON_ENDING = "piston-hit";
 
-/** R5829000: the ostinato's cycle in beats, seven eighth notes grouped 3+2+2, which drifts across the 4/4 bar line. */
+/** The ostinato's cycle in beats: seven eighths, 3+2+2. */
 const OSTINATO_BEATS = 3.5;
-/** R5829000: where each anvil of the cycle falls, in beats from its start. */
 const OSTINATO_ANVILS = [0, 1.5, 2.5];
-/** R5829000: the steam riser's length and the piston ending's, in beats (the ending fills the bar the riser began). */
+/** Opening and ending lengths, in beats. */
 const STEAM_BEATS = 1;
 const PISTON_BEATS = 3;
-/** R5829000: a stuttered lead note's second strike, in beats after the first at most, and its velocity share. */
+/** The stutter's gap in beats and its velocity share. */
 const STUTTER_BEATS = 0.25;
 const STUTTER_VEL = 0.55;
-/** R5829000: the Mythic's furnace chorus climbs these chords, a bar each, and starts over past the last. */
+/** The Mythic's chords, a bar each. */
 const FURNACE_PROG = ["i", "VI", "iv", "V+"];
 
-// The channels: a lead, a pad, a bass, an anvil ring, the pistons, the set's glint.
 const LEAD = 0;
 const PAD = 1;
 const BASS = 2;
@@ -33,7 +28,7 @@ const RING = 3;
 const PISTON = 4;
 const GLINT = 6;
 
-/** Anvils on the drum channel across the section, the 3+2+2 cycle running from its top. */
+/** Anvils across the section in the 3+2+2 cycle. */
 function anvils(sec, { vel = 84, double = false }) {
   for (let cycle = 0; cycle * OSTINATO_BEATS < sec.beats - 1e-9; cycle += 1) {
     OSTINATO_ANVILS.forEach((offset, i) => {
@@ -47,7 +42,7 @@ function anvils(sec, { vel = 84, double = false }) {
   }
 }
 
-/** The steam: a shaker and an open hat hissing in sixteenths and swelling louder over `beats`. */
+/** Shaker and open hat swelling over `beats`. */
 function steam(sec, { from = 0, beats, lo = 14, hi = 90, step = 0.125 }) {
   for (let t = 0; t < beats - 1e-9; t += step) {
     const v = lo + ((hi - lo) * t) / beats;
@@ -56,7 +51,7 @@ function steam(sec, { from = 0, beats, lo = 14, hi = 90, step = 0.125 }) {
   }
 }
 
-/** The melody on the square lead, each note struck twice: the machine's stutter (a short stab, then the note itself). */
+/** The melody with each note struck twice. */
 function stutter(sec, s, { vel = 90 } = {}) {
   let t = 0;
   for (const [degree, beats] of s.melody) {
@@ -84,12 +79,10 @@ export const FAMILY = {
     instrument(song, GLINT, s.glint, { volume: 64, pan: 30, reverb: 40 });
     instrument(song, DRUMS, KIT.electronic, { volume: 92, reverb: 20 });
 
-    // The opening: steam hissing up under the pad, a beat long, into the first downbeat.
     const hiss = pickup(song, STEAM_BEATS, "V");
     steam(hiss, { beats: STEAM_BEATS });
     comp(hiss, { ch: PAD, hits: [[0, STEAM_BEATS - 0.05, 0.7]], center: 55, vel: 60 });
 
-    // A Mythic's furnace chorus: doubled anvils, a piston on every beat and the bass on the roots, a step higher each bar.
     if (s.mythic) {
       const bars = mythicBars(s, STEAM_BEATS, PISTON_BEATS);
       const furnace = section(song, "intro", bars, Array.from({ length: bars }, (_, bar) => FURNACE_PROG[bar % FURNACE_PROG.length]));
@@ -100,7 +93,6 @@ export const FAMILY = {
       comp(furnace, { ch: LEAD, hits: [[0, 0.4, 1], [1.5, 0.4, 0.8], [2.5, 0.4, 0.8]], center: 64, vel: 84 });
     }
 
-    // The melody: the square lead stuttering over the metal pad, the bass on its roots, the anvils' 3+2+2.
     const sec = section(song, "intro", s.bars, s.prog);
     stutter(sec, s);
     pad(sec, { ch: PAD, center: 55, vel: 62 });
@@ -112,7 +104,6 @@ export const FAMILY = {
     setGlint(sec);
     s.extra?.(sec, s);
 
-    // The ending: the piston struck, the steam let go, the piston settling, the metal chord held to the bar line.
     const end = pickup(song, PISTON_BEATS, "I");
     const tonic = s.melody[s.melody.length - 1][0];
     note(end, LEAD, 0, PISTON_BEATS - 0.05, melodic(end, tonic, 0, s.leadOctave), 90, { exact: true });

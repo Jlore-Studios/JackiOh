@@ -1,52 +1,41 @@
-// The quickdraw family's card intros (R1352, R5827000, R5832000).
-// ../README.md says who owns this file.
-//
-// A western showdown, not a fanfare (R5832000): a whistle call and a whip-crack for the
-// opening, a root-and-fifth trot under the lead with off-beat steel strums and block
-// hooves, and a showdown unison for the ending. No timpani, cymbal riser, brass, choir or
-// orchestra hit anywhere, and the motif is never played: the lead's western arc repeats a
-// note or leaps inside every run of six, so it steps out none of INTRO_CONTOURS.
+// The quickdraw family's card intros (R1352, R5827000, R5832000): a western showdown. ../README.md says who owns this file.
 
 import { DR, DRUMS, GM, KIT, bass, comp, createSong, drums, instrument, line, note, section } from "../../compose.mjs";
 import { key, pitch } from "../../theory.mjs";
 import { glintRun, holdCadence, lastBarOf, mythicBars, octaveFor, pickup } from "../gestures.mjs";
 
-/** R5832000: the opening this family declares, a whistle call answered by a whip-crack. */
+/** R5832000: the opening. */
 export const QUICKDRAW_OPENING = "whistle-call-and-whip-crack";
-/** R5832000: the ending this family declares, the whole band striking the tonic in unison. */
+/** R5832000: the ending. */
 export const QUICKDRAW_ENDING = "showdown-unison";
-/** R5832000: the accompaniment this family declares, a root-and-fifth trot with steel strums. */
+/** R5832000: the accompaniment. */
 export const QUICKDRAW_ACCOMPANIMENT = "trot";
-/** R5832000: the whistle call's length in beats (the opening, before the body). */
+/** R5832000: the whistle call's length in beats. */
 export const QUICKDRAW_OPEN_BEATS = 2;
-/** R5832000: the meter every quickdraw intro plays in (the trot is written in four). */
+/** R5832000: the meter. */
 export const QUICKDRAW_BEATS_PER_BAR = 4;
-/**
- * R5832000: the showdown unison's length in beats (the ending, after the body or a Mythic's
- * restatement): what the whistle call left of its bar, so the music hands off on a bar line
- * (R631); its gesture is struck where it always was and the rest of the bar held.
- */
+/** R5832000, R631: the unison's length in beats, filling the bar. */
 export const QUICKDRAW_END_BEATS = QUICKDRAW_BEATS_PER_BAR - (QUICKDRAW_OPEN_BEATS % QUICKDRAW_BEATS_PER_BAR) || QUICKDRAW_BEATS_PER_BAR;
-/** R5832000: the channels, past the drums. */
+/** R5832000: the channels. */
 export const QUICKDRAW_CH = { lead: 0, steel: 1, bass: 2, banjo: 3, glint: 6 };
 
-/** R5832000: the whistle call, degrees of the key and beats, answered by the whip-crack. */
+/** R5832000: the whistle call, as [degree, beats]. */
 const QUICKDRAW_CALL = [[7, 0.5], [4, 0.5], [5, 1]];
-/** R5832000: the whip-crack's beat in the opening, just ahead of the downbeat. */
+/** R5832000: the whip-crack's beat. */
 const QUICKDRAW_CRACK_AT = 1.75;
-/** R5832000: the set's glint into the cadence: its notes, and where its sweep starts in the last bar. */
+/** R5832000: the set's glint. */
 const QUICKDRAW_GLINT_NOTES = 5;
 const QUICKDRAW_GLINT_LEAD_BEATS = 0.625;
 const QUICKDRAW_GLINT_CENTER = 70;
 
-/** R5832000: the opening: the whistle's call on the lead, cracked shut by the whip. */
+/** The opening: a whistle call and a whip-crack. */
 function whistleCall(song, s) {
   const sec = pickup(song, QUICKDRAW_OPEN_BEATS, "V");
   line(sec, { ch: QUICKDRAW_CH.lead, notes: QUICKDRAW_CALL, octave: s.leadOctave, vel: 84 });
   note(sec, DRUMS, QUICKDRAW_CRACK_AT, 0.2, DR.stick, 92, { exact: true });
 }
 
-/** R5832000: the trot under the lead: root-and-fifth bass, off-beat steel strums, block hooves. */
+/** The trot under the lead. */
 function trotBody(sec) {
   const last = lastBarOf(sec);
   comp(sec, { ch: QUICKDRAW_CH.steel, hits: [[1, 0.3, 0.8], [3, 0.3, 0.75]], center: 60, vel: 52, until: last });
@@ -58,12 +47,12 @@ function trotBody(sec) {
   });
 }
 
-/** R5832000: the set's glint, swept up the chord the cadence leaves, five notes of `s.glint`. */
+/** The set's glint into the cadence. */
 function quickdrawGlint(sec) {
   glintRun(sec, QUICKDRAW_CH.glint, lastBarOf(sec) - QUICKDRAW_GLINT_LEAD_BEATS, { count: QUICKDRAW_GLINT_NOTES, center: QUICKDRAW_GLINT_CENTER, vel: 46 });
 }
 
-/** The first `beats` beats of a melody, cycled from its start, for a Mythic's restatement. */
+/** A melody's first `beats` beats, cycled. */
 function restateMelody(melody, beats) {
   const out = [];
   let total = 0;
@@ -78,11 +67,7 @@ function restateMelody(melody, beats) {
   return out;
 }
 
-/**
- * R5832000: a Mythic's growth: it restates the tune. As many extra bars as hold its file
- * to the limits' Mythic minimum, the lead stating the melody again with the banjo doubling
- * it an octave up, over the same trot. Bigger in its own western voice, not an orchestra.
- */
+/** A Mythic's growth: extra bars restating the tune, a banjo doubling it. */
 function quickdrawRestatement(song, s, bars) {
   const sec = section(song, "intro", bars, s.prog);
   const notes = restateMelody(s.melody, bars * s.bpb);
@@ -91,7 +76,7 @@ function quickdrawRestatement(song, s, bars) {
   trotBody(sec);
 }
 
-/** R5832000: the ending: the tonic struck in unison, a last whip-crack and a crash. */
+/** The ending: the tonic in unison, a whip-crack and a crash. */
 function showdownHold(song, s) {
   const sec = pickup(song, QUICKDRAW_END_BEATS, "I");
   const hold = QUICKDRAW_END_BEATS - 0.05;
@@ -102,7 +87,7 @@ function showdownHold(song, s) {
   note(sec, DRUMS, 0, 0.25, DR.crash, 90, { exact: true });
 }
 
-/** A quickdraw intro: the whistle call, the trot under the lead, a Mythic's restatement, the showdown (R5832000). */
+/** R5832000: builds a quickdraw intro. */
 export function quickdrawBuild(s) {
   if (s.bpb !== QUICKDRAW_BEATS_PER_BAR) throw new Error(`intro ${s.card.card}: the quickdraw family plays in ${QUICKDRAW_BEATS_PER_BAR}, not ${s.bpb}`);
   const song = createSong({ id: s.track, bpm: s.bpm, beatsPerBar: s.bpb, key: key(s.tonic, s.mode) });

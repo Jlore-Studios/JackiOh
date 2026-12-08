@@ -1,6 +1,4 @@
-// The card intros' gestures (R1352, R2722000, R5827000): the riser, the Mythic motif, the full
-// ensemble, the ending and the set glint, as helpers a family may use if it wants to. See
-// README.md for who owns what.
+// The card intros' gestures (R1352, R2722000, R5827000), helpers a family may use.
 
 import {
   DR, DRUMS, GM,
@@ -10,15 +8,12 @@ import {
 } from "../compose.mjs";
 import { pitch, rng, seedOf, voicing } from "../theory.mjs";
 
-/** R2722000: a Legendary's riser, in beats: a pickup into the melody's first downbeat. */
+/** R2722000: a Legendary's riser, in beats. */
 export const INTRO_LEGENDARY_RISER_BEATS = 1;
-/** R2722000: about how long a Mythic's riser runs, in seconds, rounded to whole beats of its tempo. */
+/** R2722000: about how long a Mythic's riser runs, in seconds. */
 export const INTRO_MYTHIC_RISER_S = 1.2;
 
-/**
- * R2722000: the contours a Mythic's own motif takes, in degrees of the key from its chord's root:
- * wide leaps through the chord, the way a hero's theme climbs, each its own shape.
- */
+/** R2722000: the contours a Mythic's own motif takes, in degrees from its chord's root. */
 export const MYTHIC_MOTIF_CONTOURS = [
   [0, 4, 7, 9, 7],
   [0, -3, 4, 7, 11],
@@ -26,7 +21,7 @@ export const MYTHIC_MOTIF_CONTOURS = [
   [0, 2, 4, 9, 7],
   [7, 4, 0, 4, 11],
 ];
-/** R2722000: one bar's rhythm for a Mythic motif's five notes, by beats in the bar. */
+/** R2722000: one bar's rhythm for a Mythic motif, by meter. */
 export const MYTHIC_MOTIF_RHYTHMS = {
   4: [[1, 0.5, 0.5, 1, 1], [0.75, 0.25, 1, 1, 1], [0.5, 0.5, 1, 0.5, 1.5], [1.5, 0.5, 0.5, 0.5, 1]],
   3: [[0.5, 0.5, 0.5, 0.5, 1], [1, 0.5, 0.5, 0.5, 0.5], [0.75, 0.25, 1, 0.5, 0.5]],
@@ -35,31 +30,21 @@ export const MYTHIC_MOTIF_RHYTHMS = {
 /** R2722000: the tutti's velocity, a Legendary's and a Mythic's. */
 export const INTRO_TUTTI_VEL = { legendary: 84, mythic: 104 };
 
-/** R2722000: the channels the full ensemble adds, past the ones every intro already uses (0–8, 10). */
+/** R2722000: the channels the full ensemble adds. */
 export const TUTTI_CH = { brass: 11, choir: 12, tremolo: 13, hit: 14, trombone: 15 };
 
-/**
- * The set's glint into the cadence (a set not listed here takes Classic+'s). The Meditative set's is a
- * kalimba, a plucked run that rings like the set's East-Asian colors (compose.mjs's GM table names no
- * koto or shamisen); the Meditative+ set's is a music box, the kalimba's plucked comb wound up; the
- * Stinkyscape set's is a crystal, a glassy synth bell like a star's glint (R1883000); the Training
- * Grounds set's is a xylophone, wood struck like the yard's practice swords (R2202001); the
- * Stinkyscape+ set's is a glockenspiel, a bright steel chime over the Stinkyscape set's crystal (R3572000);
- * the single-player Infinite Assault set's is the synth "brightness", a glassy digital bell for the cards a
- * machine writes (R4596000); the Felinors vs Humans set's is a vibraphone, a cool struck bar that purrs on
- * its motor (R5222001); the Stinkyscape++ set's tubular bells (#5689).
- */
+/** Each set's glint into the cadence; an unlisted set takes Classic+'s (R1883000, R2202001, R3572000, R4596000, R5222001). */
 export const INTRO_SET_GLINT = {
   Core: GM.harp, Classic: GM.dulcimer, "Classic+": GM.celesta, Meditative: GM.kalimba, "Meditative+": GM.musicBox, Stinkyscape: GM.crystal,
   "Training Grounds": GM.xylophone, "Stinkyscape+": GM.glock, "Infinite Assault": GM.brightness,
   "Felinors vs Humans": GM.vibes, "Stinkyscape++": GM.bells,
 };
 
-/** R5827000: the opening every family declares, the timpani-and-cymbal riser into the downbeat. */
+/** R5827000: the orchestral opening, a timpani-and-cymbal riser. */
 export const RISER_OPENING = "timpani-cymbal-riser";
-/** R5827000: the ending every family declares, the tonic struck by everything and held. */
+/** R5827000: the orchestral ending, the tonic struck by all and held. */
 export const TUTTI_ENDING = "tutti-hold";
-/** R5827000: the set's glint swept up into the cadence (INTRO_SET_GLINT's instrument). */
+/** R5827000: the set's glint swept up into the cadence. */
 export function setGlint(sec) {
   glintRun(sec, 6, lastBarOf(sec) - 0.625, { count: 5, center: 70, vel: 46 });
 }
@@ -72,7 +57,7 @@ export function holdCadence(sec, ch, center, vel) {
   comp(sec, { ch, hits: [[0, sec.song.beatsPerBar, 1]], center, vel, from: lastBarOf(sec) });
 }
 
-/** A quick run up (or down) the chord sounding at `at`: a harp's glissando, a celesta's glint. */
+/** A quick run up (or down) the chord sounding at `at`. */
 export function glintRun(sec, ch, at, { count = 6, step = 0.125, center = 72, vel = 52, down = false } = {}) {
   const voiced = voicing(chordPitches(sec.k, chordAt(sec, at)), center);
   const ext = [...voiced, ...voiced.map((n) => n + 12), ...voiced.map((n) => n + 24)];
@@ -84,7 +69,7 @@ export function glintRun(sec, ch, at, { count = 6, step = 0.125, center = 72, ve
   }
 }
 
-/** A timpani roll on the coming chord's root, from `at` for `beats`, into a stroke where it lands. */
+/** A timpani roll on the coming chord's root, into a stroke. */
 export function timpaniRoll(sec, ch, at, beats, vel = 70) {
   const land = Math.min(at + beats, sec.beats - 0.01);
   const c = chordAt(sec, land);
@@ -93,23 +78,20 @@ export function timpaniRoll(sec, ch, at, beats, vel = 70) {
   if (at + beats < sec.beats - 1e-9) note(sec, ch, at + beats, 1.5, n, vel, { exact: true });
 }
 
-/** A drum part of one bar's pattern, bounded to the meter (a 4/4 pattern in a 3/4 bar loses its fourth beat). */
+/** A drum part of one bar's pattern, bounded to the meter. */
 export function introDrums(sec, pattern, opts = {}) {
   drums(sec, { pattern: pattern.filter(([t]) => t < sec.song.beatsPerBar - 1e-9), ...opts });
 }
 
-/** A drum part's `skip` that keeps only bar `n` (`drums` skips every bar it returns true for). */
+/** A drum part's `skip` that keeps only bar `n`. */
 export const onlyBar = (n) => (bar) => bar !== n;
 export const onLastBar = (sec) => onlyBar(sec.bars - 1);
-/** A drum part's `skip` that keeps every bar but the last, which the cadence holds. */
+/** A drum part's `skip` that keeps every bar but the last. */
 export const beforeLastBar = (sec) => (bar) => bar === sec.bars - 1;
 
 /* ----- R2722000: the fanfare around the melody ----- */
 
-/**
- * A section of `beats` beats on one chord, appended to the intro the way `section` appends bars: a
- * riser before the first downbeat, or the ending after the cadence (neither need be a whole bar).
- */
+/** A section of `beats` beats on one chord, appended to the intro. */
 export function pickup(song, beats, token) {
   const part = song.parts.intro;
   const sec = { song, part, start: part.beats, bars: 1, beats, spans: [{ chord: chord(token), t: 0, beats, bar: 0 }], k: song.key, rng: song.rng };
@@ -123,7 +105,7 @@ export function octaveFor(k, notes, center) {
   return Math.round((center - mean) / 12);
 }
 
-/** The downbeat the riser lands on: an orchestra hit on the chord, a timpani stroke, a crash and a bass drum. */
+/** The downbeat the riser lands on. */
 export function downbeat(sec, vel) {
   comp(sec, { ch: TUTTI_CH.hit, hits: [[0, 0.8, 1]], center: 60, vel, until: 0.01 });
   const c = chordAt(sec, 0);
@@ -132,10 +114,7 @@ export function downbeat(sec, vel) {
   note(sec, DRUMS, 0, 0.25, DR.kick, vel * 0.9);
 }
 
-/**
- * The riser: `beats` on the dominant, a timpani roll and a cymbal roll swelling into the first
- * downbeat, the tremolo strings swelling under them (expression from 40 to full).
- */
+/** The riser: timpani and cymbal rolls on the dominant, swelling into the downbeat. */
 export function introRiser(song, s, beats, vel) {
   const sec = pickup(song, beats, "V");
   pad(sec, { ch: TUTTI_CH.tremolo, center: 55, vel: vel * 0.7 });
@@ -145,7 +124,7 @@ export function introRiser(song, s, beats, vel) {
   for (let t = 0; t < beats - 1e-9; t += 0.125) note(sec, DRUMS, t, 0.125, DR.crash2, 18 + ((vel - 18) * t) / beats, { exact: true });
 }
 
-/** How many bars of its own motif hold a Mythic's file to INTRO_MYTHIC_MIN_S at least: one or more. */
+/** How many motif bars bring a Mythic's file up to INTRO_MYTHIC_MIN_S. */
 export function mythicBars(s, riser, ending) {
   const spb = 60 / s.bpm;
   const fixed = riser + s.bars * s.bpb + ending;
@@ -154,10 +133,7 @@ export function mythicBars(s, riser, ending) {
   return n;
 }
 
-/**
- * A Mythic's own motif, picked by its id: one bar's contour and rhythm, stated by the brass and the
- * choir an octave apart over timpani, tremolo strings and the trombone, a step higher each bar.
- */
+/** A Mythic's own motif, picked by its id, a step higher each bar. */
 export function mythicMotif(song, s, bars, vel) {
   const r = rng(seedOf(`mythic:${s.card.card}`));
   const contour = r.pick(MYTHIC_MOTIF_CONTOURS);
@@ -176,10 +152,7 @@ export function mythicMotif(song, s, bars, vel) {
   downbeat(sec, vel);
 }
 
-/**
- * The full ensemble under the melody: the brass doubling the tune, the tremolo strings (and a
- * Mythic's choir) holding the chords, the trombone doubling the bass, the riser's downbeat.
- */
+/** The full ensemble under the melody. */
 export function introTutti(sec, s, vel) {
   line(sec, { ch: TUTTI_CH.brass, notes: s.melody, octave: octaveFor(sec.k, s.melody, 62), vel: vel * 0.8 });
   pad(sec, { ch: TUTTI_CH.tremolo, center: 55, vel: vel * 0.55 });
@@ -188,11 +161,7 @@ export function introTutti(sec, s, vel) {
   downbeat(sec, vel);
 }
 
-/**
- * The ending: the tonic struck by everything (the lead on the melody's last degree, the brass, the
- * tremolo strings and a Mythic's choir, the bass and the trombone, the orchestra hit, a second crash
- * and the bass drum) and held to the bar line, under a timpani roll that dies away with it.
- */
+/** The ending: the tonic struck by everything and held to the bar line. */
 export function introEnding(song, s, beats, vel) {
   const sec = pickup(song, beats, "I");
   const hold = beats - 0.05;
@@ -213,7 +182,7 @@ export function introEnding(song, s, beats, vel) {
 
 /* ----- hand-tuned gestures ----- */
 
-/** A theremin's wobble on `ch`: a slow vibrato in pitch bends across the whole intro, back to rest at its end. */
+/** A theremin's wobble on `ch` across the whole intro. */
 export function wobble(sec, ch, { depth = 1100, perBeat = 2 } = {}) {
   for (let t = 0; t < sec.beats - 1e-9; t += 1 / 16) bend(sec, ch, t, depth * Math.sin(2 * Math.PI * perBeat * t));
   bend(sec, ch, sec.beats, 0);
@@ -226,11 +195,11 @@ export function droop(sec, ch, at) {
   bend(sec, ch, sec.beats + 0.5, 0);
 }
 
-/** The League of Losers' tune, which each Loser plays in their own lane's colors and lets fall flat. */
+/** The League of Losers' tune. */
 export const LEAGUE_MOTIF = [[0, 0.5], [4, 0.5], [7, 1.5], [6, 0.5], [4, 0.5], [3, 0.5]];
 export const LOSER_MELODY = [...LEAGUE_MOTIF, [2, 0.5], [1, 0.5], [0, 1], [-3, 2]];
 export const LOSER_PROG = [["i", "VI"], ["iv", "i"]];
 
-/** The motif from the fifth, as the menu theme states it and the Mythic themes did. */
+/** The motif from the fifth, as the menu theme states it. */
 export const THEME_MOTIF = MOTIF_CELL.map(([step, beats]) => [4 + step, beats]);
 

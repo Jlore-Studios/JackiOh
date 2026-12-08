@@ -1,8 +1,4 @@
 // R5828000: the AI family's card intros, built without rendering (issue #5828).
-//
-// The family's 44 intros are an electronic stinger in three sub-styles, not the orchestral fanfare:
-// this file builds every one of them and checks the style they claim. It imports the scripts the way
-// `intro-scores.test.ts` does, through `pathToFileURL`.
 
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -14,9 +10,8 @@ import { MUSIC_INTRO_LEGENDARY_MAX_S, MUSIC_INTRO_MAX_S, MUSIC_INTRO_MIN_S } fro
 const HERE = dirname(fileURLToPath(import.meta.url));
 const INTROS = join(HERE, "../../scripts/music/intros");
 
-/** Onsets closer than this, in beats, merge into one (a chord's spread). */
+/** Onsets closer than this, in beats, form one chord. */
 const CHORD_SPREAD_BEATS = 0.03;
-/** The notes of a motif quote. */
 const MOTIF_NOTES = 6;
 /** The boot's beat, less the jitter the body's first notes may start early by. */
 const BOOT_SLACK_BEATS = 0.9;

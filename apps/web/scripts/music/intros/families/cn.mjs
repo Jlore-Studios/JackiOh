@@ -1,36 +1,25 @@
-// The cn family's card intros (R1352, R5827000, R5833001): pentatonic heterophony over
-// opera percussion. One line in three voices, an erhu sliding in, a dizi gracing behind
-// it and a koto doubling an octave below the beat, over a pipa tremolo, a bell drone and
-// woodblocks rushing into cymbals. No timpani, cymbal-roll riser, brass, choir, orchestra
-// hit or trombone anywhere, and no crash2: the cymbals are crash and splash.
+// The cn family's card intros (R1352, R5827000, R5833001): pentatonic heterophony over opera percussion.
 
 import { DR, DRUMS, GM, KIT, bend, createSong, instrument, melodic, note, section } from "../../compose.mjs";
 import { octaveFor } from "../gestures.mjs";
 import { key, pitch, rng, seedOf } from "../../theory.mjs";
 import { mythicBars, pickup } from "../gestures.mjs";
 
-/** R5833001: the opening this family declares, woodblocks rushing into cymbals. */
+/** R5833001: the opening this family declares */
 export const CN_OPENING = "cn-percussion-accelerando";
-/** R5833001: the ending this family declares, the erhu sliding down into a gong stroke. */
+/** R5833001: the ending this family declares */
 export const CN_ENDING = "cn-erhu-slide-gong";
-/** R5833001: the accompaniment this family declares, one pentatonic line in several voices. */
+/** R5833001: the accompaniment this family declares */
 export const CN_ACCOMPANIMENT = "cn-pentatonic-heterophony";
 
-/**
- * R5833001: the accelerando's and the slide-and-gong's lengths in seconds (CLAUDE.md rule 9);
- * the gong then rings on to the next bar line (heldToBar, R631).
- */
+/** R5833001: the opening's and the ending's lengths in seconds. */
 export const CN_OPEN_S = 1.2;
 export const CN_END_S = 1.2;
 
 /** R5833001: the channels, one voice each. */
 export const CN_CH = { erhu: 0, dizi: 1, koto: 2, pipa: 3, suona: 4, gong: 5 };
 
-/**
- * R5833001: the General MIDI programs compose.mjs's table does not name (0-based), kept
- * local so the parallel parts need not touch that shared table: the koto for the glissando
- * voice and the shamisen standing in for the pipa.
- */
+/** R5833001: the General MIDI programs compose.mjs's table does not name (0-based). */
 const KOTO = 107;
 const SHAMISEN = 106;
 
@@ -62,16 +51,11 @@ const ACCEL_MIN_GAP = 0.125;
 /** R5833001: the seconds of the opening and the ending, in beats of the card's tempo. */
 const beatsFor = (seconds, bpm) => Math.max(1, Math.round((seconds * bpm) / 60));
 
-/** R5833001: a whole file's seconds, its ending `end` beats and a Mythic's preface counted, ring-out included. */
+/** R5833001: a whole file's seconds, ring-out included. */
 const fileSeconds = (s, open, end) =>
   ((open + (s.mythic ? mythicBars(s, open, end) * s.bpb : 0) + s.bars * s.bpb + end) * 60) / s.bpm + s.limits.tailS;
 
-/**
- * R5833001, R631: the ending's length in beats, its `natural` beats held to the next bar line so
- * the music hands off on one, or cut back to the bar line before when holding would push the
- * file past its cap (a Legendary's INTRO_LEGENDARY_MAX_S, a Mythic's INTRO_MAX_S, its preface
- * counted for the ending it closes).
- */
+/** R5833001, R631: the ending's length in beats, held to a bar line within the file's cap. */
 function heldToBar(s, open, natural) {
   const up = natural + ((s.bpb - ((open + natural) % s.bpb)) % s.bpb);
   const cap = s.mythic ? s.limits.maxS : s.limits.legendaryMaxS;
@@ -81,11 +65,7 @@ function heldToBar(s, open, natural) {
 /** R5833001: the pentatonic's degree at index j, up and down the octaves. */
 const ep = (j) => PENTA[((j % 5) + 5) % 5] + 7 * Math.floor(j / 5);
 
-/**
- * R5833001: the family's own melody, a walk of -2 to +2 steps along the extended
- * pentatonic over one of four rhythm templates, forced onto the mode's final tone at the
- * close. Every degree stays in the pentatonic, so the erhu never leaves it.
- */
+/** R5833001: the family's own melody, a pentatonic walk closing on the mode's final tone. */
 function ownMelody(s) {
   const tune = s.tune ?? {};
   const r = rng(seedOf(`cn:${s.card.card}:melody`));
@@ -110,12 +90,7 @@ function erhuNote(sec, t, beats, deg, octave, vel) {
   note(sec, CN_CH.erhu, t, beats * 0.95, melodic(sec, deg, t, octave), vel);
 }
 
-/**
- * R5833001: the body, one pentatonic line in three voices with a tremolo, a drone and
- * opera percussion. The dizi plays the line late with a grace note before long notes,
- * the koto later still with an octave doubling and a glissando bridging the bars, the
- * pipa tremolos on the long notes, and the gong bells drone the final tone with its fifth.
- */
+/** R5833001: the body, one pentatonic line in three voices over a tremolo, a drone and percussion. */
 function cnBody(sec, s, melody, final, octave, mythic) {
   melody.forEach(([deg, beats], i) => {
     const t = melody.slice(0, i).reduce((sum, [, b]) => sum + b, 0);
@@ -131,7 +106,6 @@ function cnBody(sec, s, melody, final, octave, mythic) {
       }
     }
   });
-  // The glissando bridging the bars: four sixteenths running up the pentatonic.
   const j0 = 5 + PENTA.indexOf(((melody[0][0] % 7) + 7) % 7);
   for (let i = 1; i <= 4; i += 1) {
     note(sec, CN_CH.koto, s.bpb - 1 + (i - 1) * 0.25, 0.2, melodic(sec, ep(j0 + i), s.bpb - 1, octave), 56);
@@ -159,10 +133,7 @@ function cnAccelerando(song, openBeats) {
   }
 }
 
-/**
- * R5833001: a Mythic's preface of as many bars as hold its file past every Legendary's:
- * a gong roll swelling under the erhu sliding up the pentatonic.
- */
+/** R5833001: a Mythic's preface, a gong roll under the erhu sliding up. */
 function cnPreface(song, s, bars, penta, octave) {
   const sec = section(song, "intro", bars, Array.from({ length: bars }, () => "I"));
   for (let b = 0; b < bars * s.bpb - 1e-9; b += 0.5) {
@@ -176,11 +147,7 @@ function cnPreface(song, s, bars, penta, octave) {
   }
 }
 
-/**
- * R5833001: the ending, the erhu sliding down into the final tone, then a gong stroke
- * that is the only attack. A Mythic's gong is doubled. The slide keeps CN_END_S's timing
- * and the gong rings on to the bar line `held` beats in (R631).
- */
+/** R5833001, R631: the ending, the erhu sliding down into a gong that rings to the bar line. */
 function cnEnding(song, s, penta, final, octave, held) {
   const e = Math.min(beatsFor(CN_END_S, song.bpm), held);
   const sec = pickup(song, held, "I");

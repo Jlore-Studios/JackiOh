@@ -1,4 +1,4 @@
-// The human rogue's sub-style: a bandoneon's tango over contrabass and claves (R5831000).
+// The human rogue's sub-style (R5831000): a bandoneon's tango.
 
 import {
   DR, DRUMS, GM, KIT,
@@ -7,7 +7,7 @@ import {
 import { octaveFor } from "../../gestures.mjs";
 import { pitch } from "../../../theory.mjs";
 
-/** The tune's first bar, the material the Mythic version grows from. */
+/** The tune's first bar, which the Mythic grows from. */
 function firstBar(melody, bpb) {
   const out = [];
   let t = 0;
@@ -34,7 +34,6 @@ export const SUB = {
     instrument(song, DRUMS, KIT.standard, { volume: 84, reverb: 45 });
   },
   open(sec) {
-    // Claves marking the beat, a short bandoneon stab under a rising bend.
     note(sec, DRUMS, 0, 0.25, DR.claves, 72, { exact: true });
     note(sec, DRUMS, 0.75, 0.25, DR.claves, 60, { exact: true });
     note(sec, 0, 1.5, 0.4, melodic(sec, 0, 1.5, 0), 84, { exact: true });
@@ -54,7 +53,6 @@ export const SUB = {
     bass(sec, { ch: 2, pattern: [[0, "R", 0.9, 1], [2, "R", 0.9, 0.9]], vel: 72 });
   },
   close(sec, s) {
-    // Three staccato stabs, ta-ta-TA with the last held, and claves on the last.
     const oct = s.leadOctave;
     note(sec, 0, 0, 0.3, melodic(sec, 0, 0, oct), 88, { exact: true });
     note(sec, 0, 0.5, 0.3, melodic(sec, 0, 0.5, oct), 84, { exact: true });
@@ -63,8 +61,6 @@ export const SUB = {
     note(sec, DRUMS, 1, 0.25, DR.claves, 70, { exact: true });
   },
   grow(sec, s) {
-    // Bandoneon and piano trade the tune's first bar in call and response over
-    // claves, with a rising violin bend across it.
     const first = firstBar(s.melody, sec.song.beatsPerBar);
     const oct = s.leadOctave ?? octaveFor(sec.k, first, s.palette.center);
     const bpb = sec.song.beatsPerBar;

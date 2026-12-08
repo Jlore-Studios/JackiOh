@@ -1,5 +1,4 @@
-// The human scholar's sub-style: chamber strings over a harpsichord continuo (R5831000).
-// It plays no drums: the only sub-style without a kit.
+// The human scholar's sub-style (R5831000): chamber strings over a harpsichord, no drums.
 
 import {
   GM,
@@ -7,7 +6,7 @@ import {
 } from "../../../compose.mjs";
 import { glintRun, octaveFor } from "../../gestures.mjs";
 
-/** The tune's first bar, the material the Mythic version grows from. */
+/** The tune's first bar, which the Mythic grows from. */
 function firstBar(melody, bpb) {
   const out = [];
   let t = 0;
@@ -33,7 +32,6 @@ export const SUB = {
     instrument(song, 7, s.palette.extra ?? GM.warmPad, { volume: 70, pan: 76, reverb: 60 });
   },
   open(sec) {
-    // Viola and cello on an open fifth swelling under a quick harpsichord run.
     note(sec, 2, 0, 1.95, melodic(sec, 0, 0, -1), 62, { exact: true });
     note(sec, 1, 0, 1.95, melodic(sec, 4, 0, -1), 60, { exact: true });
     for (let i = 0; i <= 4; i += 1) {
@@ -56,7 +54,6 @@ export const SUB = {
     });
   },
   close(sec, s) {
-    // One beat of Isus4 resolving to one of I, the strings holding under it.
     pad(sec, { ch: 1, center: 66, vel: 50 });
     bass(sec, { ch: 2, pattern: [[0, "R", 1.9, 1]], vel: 64 });
     note(sec, 0, 0, 1.95, melodic(sec, 0, 0, s.leadOctave), 88, { exact: true });
@@ -64,7 +61,6 @@ export const SUB = {
     note(sec, 3, 1, 0.95, melodic(sec, 2, 1, 1), 52, { exact: true });
   },
   grow(sec, s) {
-    // A canon: the viola enters the tune's first bar one bar late over the continuo.
     arp(sec, { ch: 3, step: 0.25, pattern: [0, 1, 2, 3, 2, 1], center: 60, vel: 44 });
     bass(sec, {
       ch: 2,

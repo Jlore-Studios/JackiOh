@@ -1,8 +1,4 @@
-// The doctrine family's card intros: a snare-drum cadence with a bugle call (R5831003).
-//
-// A bugle triad over a drum corps: snare ruffs open, a dense cadence drives, and a
-// rim-shot cuts the ending off. Each domain lends its own color to the bugle's held
-// note. The Mythic version runs toms into every bar line with the fife an octave up.
+// The doctrine family's card intros (R5831003): a snare-drum cadence with a bugle call.
 
 import {
   DR, DRUMS, GM, KIT,
@@ -20,7 +16,7 @@ const CALLS = [
   [[7, 0.5], [4, 0.5], [2, 0.5], [0, 0.5], [2, 1], [4, 1], [4, 0.5], [2, 0.5], [0, 1], [0, 2]],
 ];
 
-/** The tune's first bar, the material the Mythic version grows from. */
+/** The tune's first bar, which the Mythic grows from. */
 function firstBar(melody, bpb) {
   const out = [];
   let t = 0;
@@ -46,7 +42,6 @@ function setup(song, s) {
 }
 
 function open(sec) {
-  // Four snare ruffs with rising accents, kicks on the strong beats.
   for (let i = 0; i < 4; i += 1) {
     const t = i * 0.5;
     const tap = 62 + 10 * i;
@@ -64,13 +59,11 @@ function accompany(sec, s) {
   drums(sec, { pattern: bar, fill: [[0, DR.snare, 70], [1, DR.snare, 50], [2, DR.snare, 62], [3, DR.snare, 50]] });
   drums(sec, { pattern: [[0, DR.kick, 80], [2, DR.kick, 76]] });
   bass(sec, { ch: 2, pattern: [[0, "R", 0.9, 1], [1, "5", 0.4, 0.8], [2, "R", 0.9, 0.9], [3, "5", 0.4, 0.8]], vel: 74 });
-  // The domain's color holds the bugle's last note an octave up.
   const call = callNotes(s);
   note(sec, 3, 0, 7.95, melodic(sec, call[call.length - 1][0], 0, s.leadOctave + 1), 44, { exact: true });
 }
 
 function grow(sec, s) {
-  // Tom runs into every bar line, the fife on the call an octave up.
   const first = firstBar(callNotes(s), sec.song.beatsPerBar);
   const bpb = sec.song.beatsPerBar;
   for (let bar = 0; bar < sec.bars; bar += 1) {

@@ -1,7 +1,4 @@
-// The racket family's card intros (R5835005): the Field Spells that are a scheme run for money, a till, a
-// vault, a vending machine, a job to apply for, scored as a street band. A clarinet over an accordion's
-// oom-pah, a tuba, bells for the register; a shutter's snare clatter and a coin open it, a till's ring
-// and one band hit close it. No timpani, riser, crash or tutti.
+// The racket family's card intros (R5835005): Field Spells run for money, a street band.
 // ../../README.md says who owns this file.
 
 import { DR, DRUMS, GM, KIT, bass, comp, line, note, section } from "../../../compose.mjs";
@@ -9,13 +6,13 @@ import { pitch } from "../../../theory.mjs";
 import { holdCadence, introDrums, lastBarOf, mythicBars, onLastBar, pickup, setGlint } from "../../gestures.mjs";
 import { barOf, endingBeats, setup, strike } from "./_craft.mjs";
 
-/** R5835005: the opening this family declares, a shutter's snare clatter and a coin dropped. */
+/** R5835005: the opening, a snare clatter and a coin. */
 export const RACKET_OPENING = "shutter-clatter";
-/** R5835005: the ending this family declares, the till's bell and one band hit. */
+/** R5835005: the ending, the till's bell and one band hit. */
 export const RACKET_ENDING = "till-ring";
-/** R5835005: the accompaniment this family declares, the hustle: accordion oom-pah, a tuba, a shuffling kit. */
+/** R5835005: the accompaniment, accordion oom-pah and a tuba. */
 export const RACKET_ACCOMPANIMENT = "hustle";
-/** The clatter's length in beats, its snare strokes and the coin's two glock notes (when, degree). */
+/** The clatter's length, snare strokes and coin notes. */
 const RACKET_PICKUP_BEATS = 1;
 const RACKET_CLATTER = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75];
 const RACKET_COIN = [[0.75, 9], [0.875, 11]];
@@ -32,13 +29,11 @@ export const FAMILY = {
       voices: { 0: [s.palette.lead, 98, 60, 30], 1: [s.palette.second, 80, 44, 30], 2: [s.palette.bass, 86, 66, 18], 3: [s.palette.color, 70, 88, 40], 6: [s.glint, 58, 30, 40], [RACKET_COIN_CH]: [GM.glock, 70, 94, 50] },
       kit: KIT.standard,
     });
-    // The shutter rattles up and a coin drops: a snare roll of thirty-seconds, then two glock notes.
     const open = pickup(song, RACKET_PICKUP_BEATS, "V");
     RACKET_CLATTER.forEach((at, i) => note(open, DRUMS, at, 0.1, DR.snare, 30 + 6 * i, { exact: true }));
     for (const [at, degree] of RACKET_COIN) note(open, RACKET_COIN_CH, at, 0.3, pitch(open.k, degree, 1), 72, { exact: true });
     const ending = endingBeats(s, RACKET_PICKUP_BEATS);
 
-    // A Mythic's preface: the clarinet plays the melody bar by bar with the accordion doubling it an octave down, the band stomping under.
     if (s.mythic) {
       const n = mythicBars(s, RACKET_PICKUP_BEATS, ending);
       const sec = section(song, "intro", n, s.prog);
@@ -60,7 +55,6 @@ export const FAMILY = {
     introDrums(sec, [[0, DR.kick, 74], [1, DR.snare, 62], [2, DR.kick, 70], [3, DR.snare, 62], [0.5, DR.hat, 36], [1.5, DR.hat, 30], [2.5, DR.hat, 36], [3.5, DR.hat, 30]], { skip: onLastBar(sec) });
     setGlint(sec);
 
-    // The till rings: a bell on the tonic, the accordion and tuba hitting the chord once with the kick and snare, held to the bar line.
     const till = pickup(song, ending, "I");
     note(till, 0, 0, ending - 0.05, pitch(till.k, s.melody[s.melody.length - 1][0], s.leadOctave), 90, { exact: true });
     note(till, 3, 0, ending - 0.05, pitch(till.k, 7, 1), RACKET_BELL_VEL, { exact: true });

@@ -1,6 +1,4 @@
-// The cosmos family's card intros (R5835003): the Spells that end a map, step off it or answer from the
-// dark, scored as the void. A synth voice over a halo pad, a deep synth pulse and a crystal's glint, a
-// sparse electronic kit; a signal bleeds in for the opening and the lights cut for the ending.
+// The cosmos family's card intros (R5835003): Spells scored as the void.
 // ../../README.md says who owns this file.
 
 import { DR, DRUMS, GM, KIT, arp, bend, cc, line, note, pad, pulse, section } from "../../../compose.mjs";
@@ -8,20 +6,20 @@ import { pitch } from "../../../theory.mjs";
 import { introDrums, lastBarOf, mythicBars, onLastBar, pickup, setGlint } from "../../gestures.mjs";
 import { endingBeats, setup } from "./_craft.mjs";
 
-/** R5835003: the opening this family declares, a sweep rising out of static. */
+/** R5835003: the opening, a sweep rising out of static. */
 export const COSMOS_OPENING = "signal-bleed";
-/** R5835003: the ending this family declares, everything cut to one low pulse that dies. */
+/** R5835003: the ending, one low pulse that dies. */
 export const COSMOS_ENDING = "blackout";
-/** R5835003: the accompaniment this family declares, the void: a halo pad, a deep pulse, a crystal's shimmer. */
+/** R5835003: the accompaniment, a halo pad and a deep pulse. */
 export const COSMOS_ACCOMPANIMENT = "void";
-/** The bleed's length in beats, the sweep's bend range (of 8192) and the crystal's rising steps. */
+/** The bleed's length, sweep range and crystal steps. */
 const COSMOS_PICKUP_BEATS = 1;
 const COSMOS_SWEEP_FROM = -6144;
 const COSMOS_SWEEP_TO = 2048;
 const COSMOS_SWEEP_STEPS = 12;
 const COSMOS_SHIMMER_STEP = 0.125;
 const COSMOS_SWEEP_CH = 7;
-/** How many beats the blackout's pulse lasts, and how many times it beats, softer each time. */
+/** The blackout pulse's length and beat count. */
 const COSMOS_PULSE_BEATS = 1.5;
 const COSMOS_PULSE_STEP = 0.5;
 
@@ -35,7 +33,6 @@ export const FAMILY = {
       voices: { 0: [s.palette.lead, 94, 62, 75], 1: [s.palette.second, 68, 44, 80], 2: [s.palette.bass, 90, 64, 20], 3: [s.palette.color, 62, 90, 80], 6: [s.glint, 56, 30, 80], [COSMOS_SWEEP_CH]: [GM.sweepPad, 64, 70, 70] },
       kit: KIT.electronic,
     });
-    // The signal bleeds in: a sweep pad bending up from below its pitch, a crystal climbing chromatically.
     const open = pickup(song, COSMOS_PICKUP_BEATS, "V");
     pad(open, { ch: COSMOS_SWEEP_CH, center: 60, vel: 60 });
     for (let i = 0; i <= COSMOS_SWEEP_STEPS; i += 1) {
@@ -47,7 +44,6 @@ export const FAMILY = {
     for (let i = 0; i < 6; i += 1) note(open, 3, 0.5 + i * COSMOS_SHIMMER_STEP * 0.5, 0.2, pitch(open.k, 7, 1) + i, 34 + 8 * i, { exact: true });
     const ending = endingBeats(s, COSMOS_PICKUP_BEATS);
 
-    // A Mythic's preface: the voice sings the melody at half speed, bar after bar of it, over the deep pulse and a crystal shimmer.
     if (s.mythic) {
       const n = mythicBars(s, COSMOS_PICKUP_BEATS, ending);
       const sec = section(song, "intro", n, s.prog);
@@ -69,7 +65,6 @@ export const FAMILY = {
     introDrums(sec, [[0, DR.kick, 72], [2.5, DR.tomLo, 44]], { skip: onLastBar(sec) });
     setGlint(sec);
 
-    // The blackout: the voice stops, the pad stops, one low pulse beats on and fades into the dark.
     const dark = pickup(song, ending, "I");
     for (let t = 0; t < COSMOS_PULSE_BEATS - 1e-9; t += COSMOS_PULSE_STEP) note(dark, 2, t, 0.4, pitch(dark.k, 0, -3), 84 * (1 - t / COSMOS_PULSE_BEATS), { exact: true });
     note(dark, DRUMS, 0, 0.25, DR.kick, 90, { exact: true });

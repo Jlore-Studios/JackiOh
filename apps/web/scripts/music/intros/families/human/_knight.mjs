@@ -1,4 +1,4 @@
-// The human knight's sub-style: heraldic brass over timpani and a snare roll (R5831000).
+// The human knight's sub-style (R5831000): heraldic brass over timpani.
 
 import {
   DR, DRUMS, GM, KIT,
@@ -7,7 +7,7 @@ import {
 import { octaveFor } from "../../gestures.mjs";
 import { pitch } from "../../../theory.mjs";
 
-/** The tune's first bar, the material the Mythic version grows from. */
+/** The tune's first bar, which the Mythic grows from. */
 function firstBar(melody, bpb) {
   const out = [];
   let t = 0;
@@ -35,7 +35,6 @@ export const SUB = {
     instrument(song, DRUMS, KIT.standard, { volume: 84, reverb: 45 });
   },
   open(sec) {
-    // Horns on a stacked fifth swelling over a snare-roll crescendo and one timpani stroke.
     note(sec, 1, 0, 1.95, pitch(sec.k, 0, -1), 70, { exact: true });
     note(sec, 1, 0, 1.95, pitch(sec.k, 4, -1), 70, { exact: true });
     for (let i = 0; i <= 8; i += 1) cc(sec, 1, (2 * i) / 8, 11, 50 + ((127 - 50) * i) / 8);
@@ -59,7 +58,6 @@ export const SUB = {
     drums(sec, { pattern: [[0, DR.crash, 78]] });
   },
   grow(sec, s) {
-    // Horn and trombone state the tune's first bar a step higher each bar.
     const first = firstBar(s.melody, sec.song.beatsPerBar);
     const oct = s.leadOctave ?? octaveFor(sec.k, first, s.palette.center);
     const bpb = sec.song.beatsPerBar;

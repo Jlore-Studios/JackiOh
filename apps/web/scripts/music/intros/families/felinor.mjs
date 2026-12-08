@@ -1,54 +1,42 @@
-// The felinor family's card intros (R1352, R5827000, R5832001).
-// ../README.md says who owns this file.
-//
-// A sneaking pizzicato, not a fanfare (R5832001): a pizz fragment sneaking in with a
-// triangle for the opening, off-beat violin comping with a walking bass and claves under
-// the lead, and a cheeky glockenspiel tag for the ending. No timpani, cymbal riser,
-// brass, choir or orchestra hit anywhere, and the motif is never played: the lead moves
-// by step and pounces, repeating a note or leaping inside every run of six, so it steps
-// out none of INTRO_CONTOURS.
+// The felinor family's card intros (R1352, R5827000, R5832001): a sneaking pizzicato. ../README.md says who owns this file.
 
 import { DR, DRUMS, GM, KIT, bass, comp, createSong, drums, instrument, line, note, section } from "../../compose.mjs";
 import { key, pitch } from "../../theory.mjs";
 import { glintRun, holdCadence, lastBarOf, mythicBars, octaveFor, pickup } from "../gestures.mjs";
 
-/** R5832001: the opening this family declares, a pizzicato fragment sneaking in. */
+/** R5832001: the opening. */
 export const FELINOR_OPENING = "pizz-sneak-in";
-/** R5832001: the ending this family declares, the tonic held with a cheeky glockenspiel tag. */
+/** R5832001: the ending. */
 export const FELINOR_ENDING = "cheeky-tag";
-/** R5832001: the accompaniment this family declares, sneaking comping with a pouncing bass. */
+/** R5832001: the accompaniment. */
 export const FELINOR_ACCOMPANIMENT = "sneak-and-pounce";
-/** R5832001: the sneak-in's length in beats (the opening, before the body). */
+/** R5832001: the sneak-in's length in beats. */
 export const FELINOR_OPEN_BEATS = 1;
-/** R5832001: the meter every felinor intro plays in (the sneak is written in four). */
+/** R5832001: the meter. */
 export const FELINOR_BEATS_PER_BAR = 4;
-/**
- * R5832001: the cheeky tag's length in beats (the ending, after the body or a Mythic's
- * restatement): what the sneak-in left of its bar, so the music hands off on a bar line (R631);
- * its gesture is struck where it always was and the rest of the bar held.
- */
+/** R5832001, R631: the tag's length in beats, filling the bar. */
 export const FELINOR_END_BEATS = FELINOR_BEATS_PER_BAR - (FELINOR_OPEN_BEATS % FELINOR_BEATS_PER_BAR) || FELINOR_BEATS_PER_BAR;
-/** R5832001: the channels, past the drums. */
+/** R5832001: the channels. */
 export const FELINOR_CH = { lead: 0, violin: 1, bass: 2, glock: 3, glint: 6 };
 
-/** R5832001: the sneak-in, degrees of the key and beats, landing on the tonic's downbeat. */
+/** R5832001: the sneak-in, as [degree, beats]. */
 const FELINOR_SNEAK = [[4, 0.25], [2, 0.25], [0, 0.5]];
-/** R5832001: the set's glint into the cadence: its notes, and where its sweep starts in the last bar. */
+/** R5832001: the set's glint. */
 const FELINOR_GLINT_NOTES = 5;
 const FELINOR_GLINT_LEAD_BEATS = 0.625;
 const FELINOR_GLINT_CENTER = 70;
-/** R5832001: the cheeky tag, degrees above the held tonic and beats, struck exact. */
+/** R5832001: the cheeky tag. */
 const FELINOR_TAG = [[0, 0.5], [2, 0.5]];
 const FELINOR_TAG_AT = 0.5;
 
-/** R5832001: the opening: the pizzicato's fragment on the lead, a triangle marking the prowl. */
+/** The opening: a pizzicato fragment and a triangle. */
 function sneakIn(song, s) {
   const sec = pickup(song, FELINOR_OPEN_BEATS, "V");
   line(sec, { ch: FELINOR_CH.lead, notes: FELINOR_SNEAK, octave: s.leadOctave, vel: 70 });
   note(sec, DRUMS, 0, 0.25, DR.triOpen, 46, { exact: true });
 }
 
-/** R5832001: the sneak under the lead: off-beat violin, a walking bass of eighths, claves. */
+/** The sneak under the lead. */
 function sneakBody(sec) {
   const last = lastBarOf(sec);
   comp(sec, { ch: FELINOR_CH.violin, hits: [[1, 0.3, 0.8], [3, 0.3, 0.7]], center: 62, vel: 50, until: last });
@@ -61,12 +49,12 @@ function sneakBody(sec) {
   drums(sec, { pattern: [[0.5, DR.claves, 26], [1.5, DR.claves, 22], [2.5, DR.claves, 26], [3.5, DR.claves, 22]] });
 }
 
-/** R5832001: the set's glint, swept up the chord the cadence leaves, five notes of `s.glint`. */
+/** The set's glint into the cadence. */
 function felinorGlint(sec) {
   glintRun(sec, FELINOR_CH.glint, lastBarOf(sec) - FELINOR_GLINT_LEAD_BEATS, { count: FELINOR_GLINT_NOTES, center: FELINOR_GLINT_CENTER, vel: 46 });
 }
 
-/** The first `beats` beats of a melody, cycled from its start, for a Mythic's restatement. */
+/** A melody's first `beats` beats, cycled. */
 function restateMelody(melody, beats) {
   const out = [];
   let total = 0;
@@ -81,12 +69,7 @@ function restateMelody(melody, beats) {
   return out;
 }
 
-/**
- * R5832001: a Mythic's growth: it pounces higher. As many extra bars as hold its file to
- * the limits' Mythic minimum, the lead restating the tune a third higher with an octave-up
- * grace on its first note, the glockenspiel doubling it above. Bigger by height, not an
- * orchestra.
- */
+/** A Mythic's growth: extra bars restating the tune a third higher. */
 function felinorRestatement(song, s, bars) {
   const sec = section(song, "intro", bars, s.prog);
   const notes = restateMelody(s.melody, bars * s.bpb).map(([degree, length]) => [degree + 3, length]);
@@ -96,7 +79,7 @@ function felinorRestatement(song, s, bars) {
   sneakBody(sec);
 }
 
-/** R5832001: the ending: the tonic held, the glockenspiel's cheeky third-up tag over it. */
+/** The ending: the tonic held under a glockenspiel tag. */
 function cheekyTag(song, s) {
   const sec = pickup(song, FELINOR_END_BEATS, "I");
   const hold = FELINOR_END_BEATS - 0.05;
@@ -108,7 +91,7 @@ function cheekyTag(song, s) {
   }
 }
 
-/** A felinor intro: the sneak-in, the sneak under the lead, a Mythic's higher restatement, the cheeky tag (R5832001). */
+/** R5832001: builds a felinor intro. */
 export function felinorBuild(s) {
   if (s.bpb !== FELINOR_BEATS_PER_BAR) throw new Error(`intro ${s.card.card}: the felinor family plays in ${FELINOR_BEATS_PER_BAR}, not ${s.bpb}`);
   const song = createSong({ id: s.track, bpm: s.bpm, beatsPerBar: s.bpb, key: key(s.tonic, s.mode) });

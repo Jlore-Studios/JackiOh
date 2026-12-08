@@ -1,6 +1,4 @@
-// The workshop family's card intros (R5835002): the Spells that craft, assemble or open a box, scored
-// at a workbench. A music box over xylophone ticks, a bouncing acoustic bass and a glockenspiel's
-// sparkle, woodblocks keeping the beat; a toolbox's rattle opens it and a lid shuts it.
+// The workshop family's card intros (R5835002): Spells that craft, scored at a workbench.
 // ../../README.md says who owns this file.
 
 import { DR, DRUMS, GM, KIT, arp, bass, comp, line, note, section } from "../../../compose.mjs";
@@ -8,13 +6,13 @@ import { pitch } from "../../../theory.mjs";
 import { holdCadence, introDrums, lastBarOf, mythicBars, onLastBar, pickup, setGlint } from "../../gestures.mjs";
 import { barOf, endingBeats, setup } from "./_craft.mjs";
 
-/** R5835002: the opening this family declares, a toolbox's rattle of woodblocks. */
+/** R5835002: the opening, a woodblock rattle. */
 export const WORKSHOP_OPENING = "toolbox-rattle";
-/** R5835002: the ending this family declares, two glock notes falling and a wooden lid shut. */
+/** R5835002: the ending, two falling glock notes and a lid. */
 export const WORKSHOP_ENDING = "lid-shut";
-/** R5835002: the accompaniment this family declares, the tinker: xylophone ticks, a bouncing bass, woodblock beats. */
+/** R5835002: the accompaniment, xylophone ticks and a bouncing bass. */
 export const WORKSHOP_ACCOMPANIMENT = "tinker";
-/** The rattle's length in beats and where its woodblocks fall. */
+/** The rattle's length and woodblock times. */
 const WORKSHOP_PICKUP_BEATS = 1;
 const WORKSHOP_RATTLE = [[0, DR.blockLo, 54], [0.25, DR.blockHi, 46], [0.5, DR.blockLo, 58], [0.625, DR.blockHi, 44], [0.75, DR.blockHi, 52], [0.875, DR.claves, 62]];
 const WORKSHOP_COUNTER_CH = 7;
@@ -33,7 +31,6 @@ export const FAMILY = {
     for (const [at, drum, vel] of WORKSHOP_RATTLE) note(open, DRUMS, at, 0.1, drum, vel, { exact: true });
     const ending = endingBeats(s, WORKSHOP_PICKUP_BEATS);
 
-    // A Mythic's preface: the music box and the glockenspiel (an octave up) state the melody bar by bar, a marimba answering in contrary motion.
     if (s.mythic) {
       const n = mythicBars(s, WORKSHOP_PICKUP_BEATS, ending);
       const sec = section(song, "intro", n, s.prog);
@@ -57,7 +54,6 @@ export const FAMILY = {
     introDrums(sec, [[0, DR.blockLo, 48], [1, DR.blockHi, 38], [2, DR.blockLo, 44], [3, DR.blockHi, 38], [3.5, DR.claves, 32]], { skip: onLastBar(sec) });
     setGlint(sec);
 
-    // The lid shuts: two glock notes falling, a block and a stick, the music box's tonic left ringing.
     const lid = pickup(song, ending, "I");
     note(lid, 0, 0, ending - 0.05, pitch(lid.k, s.melody[s.melody.length - 1][0], s.leadOctave), 80, { exact: true });
     note(lid, 3, 0.5, 0.4, pitch(lid.k, 4, s.leadOctave + 1), 60, { exact: true });

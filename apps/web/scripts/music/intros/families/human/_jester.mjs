@@ -1,5 +1,4 @@
-// The human jester's sub-style: a bassoon's oom-pah with a xylophone's pratfall (R5831000).
-// This is Silly Silas's own palette.
+// The human jester's sub-style (R5831000): a bassoon's oom-pah, Silly Silas's palette.
 
 import {
   DR, DRUMS, GM, KIT,
@@ -8,7 +7,7 @@ import {
 import { droop, glintRun, octaveFor } from "../../gestures.mjs";
 import { pitch } from "../../../theory.mjs";
 
-/** The tune's first bar, the material the Mythic version grows from. */
+/** The tune's first bar, which the Mythic grows from. */
 function firstBar(melody, bpb) {
   const out = [];
   let t = 0;
@@ -35,7 +34,6 @@ export const SUB = {
     instrument(song, DRUMS, KIT.standard, { volume: 84, reverb: 45 });
   },
   open(sec) {
-    // A xylophone glissando, woodblocks and a short snare roll.
     glintRun(sec, 3, 0, { count: 6, step: 0.125 });
     note(sec, DRUMS, 0, 0.25, DR.blockHi, 62, { exact: true });
     note(sec, DRUMS, 0.5, 0.25, DR.blockLo, 62, { exact: true });
@@ -51,7 +49,6 @@ export const SUB = {
     drums(sec, { pattern: [[0, DR.kick, 70], [1, DR.snare, 50], [2, DR.kick, 70], [3, DR.snare, 50]] });
   },
   close(sec, s) {
-    // Bassoon and tuba on the tonic with a droop, then a ba-dum-tss.
     note(sec, 0, 0, 1, melodic(sec, 0, 0, s.leadOctave), 88, { exact: true });
     note(sec, 2, 0, 1, pitch(sec.k, 0, -2), 84, { exact: true });
     droop(sec, 0, 0.25);
@@ -60,7 +57,6 @@ export const SUB = {
     note(sec, DRUMS, 1.5, 0.25, DR.crash, 76, { exact: true });
   },
   grow(sec, s) {
-    // Double-time oom-pah with a clarinet doubling the call in parallel thirds.
     bass(sec, {
       ch: 2,
       pattern: [

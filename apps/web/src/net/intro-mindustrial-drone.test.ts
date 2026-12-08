@@ -1,9 +1,4 @@
 // R5829000, R5829001: the Mindustrial and Drone Core families' card intros (issue #5829, part of #5825).
-//
-// Mindustrial is a factory: a stuttering square lead, anvils in a seven-eighth ostinato, a steam-hiss
-// riser and a piston ending. Drone Core is a swarm: detuned saws, a rising whine and a cut to silence.
-// Neither uses the orchestral wrapper. This file builds each family's scores and checks the style they
-// claim. It imports the scripts the way `intro-scores.test.ts` does, through `pathToFileURL`.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -16,15 +11,13 @@ import { MUSIC_INTRO_MIN_S } from "../audio/constants.ts";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const INTROS = join(HERE, "../../scripts/music/intros");
 
-/** Onsets closer than this, in beats, merge into one (a chord's spread), as the sameness check reads them. */
+/** Onsets closer than this, in beats, form one chord. */
 const CHORD_SPREAD_BEATS = 0.03;
-/** The notes of a motif quote. */
 const MOTIF_NOTES = 6;
-/** The Drone Core ending's silence: nothing sounds in the last this many beats of the music. */
+/** Drone Core's silent tail, in beats. */
 const SILENCE_BEATS = 2.5;
-/** The Mindustrial ending's length in beats, and the Drone Core's. */
+/** Both families' ending length, in beats. */
 const ENDING_BEATS = 3;
-/** The melody's length: two bars of 4/4. */
 const MELODY_BEATS = 8;
 
 interface IntroRow {
@@ -79,7 +72,7 @@ interface Index {
 interface Built {
   card: IntroRow;
   song: Song;
-  /** The file's length in seconds, the ring-out included. */
+  /** Seconds, ring-out included. */
   file: number;
 }
 
@@ -153,11 +146,10 @@ function onPrograms(song: Song, programs: number[]): Set<number> {
   );
 }
 
-/** The pitched notes of one channel, in order. */
 const channelNotes = (song: Song, ch: number): Note[] =>
   song.parts.intro.notes.filter((n) => n.ch === ch).sort((a, b) => a.t - b.t);
 
-/** What the sameness check reads: six onsets in a row on one channel that step out one of the contours. */
+/** Six onsets on one channel stepping out a contour. */
 function quotesMotif(song: Song, seen: World): boolean {
   const perChannel = new Map<number, Note[]>();
   for (const n of song.parts.intro.notes) {
@@ -187,7 +179,7 @@ function quotesMotif(song: Song, seen: World): boolean {
   return false;
 }
 
-/** The orchestral wrapper's forces: crash-2, a timpani, an orchestra hit, brass, a choir, tremolo strings or a trombone. */
+/** The orchestral wrapper's forces present in a score. */
 function wrapperForces(song: Song, seen: World): string[] {
   const found: string[] = [];
   if (song.parts.intro.notes.some((n) => n.ch === seen.drums && n.note === seen.dr.crash2)) found.push("crash-2");
@@ -203,11 +195,11 @@ function wrapperForces(song: Song, seen: World): string[] {
   return found;
 }
 
-/** The notes of the file's intro that sound in beats [from, to) of it. */
+/** Notes in beats [from, to). */
 const between = (song: Song, from: number, to: number): Note[] =>
   song.parts.intro.notes.filter((n) => n.t >= from - 1e-9 && n.t < to - 1e-9);
 
-/** The family's scores fit the limits and outlast one another as a rarity says. */
+/** The scores fit the limits and rarity order. */
 function expectLimits(seen: World, built: Built[]): void {
   const legendary = built.filter((b) => b.card.rarity === "Legendary");
   const mythic = built.filter((b) => b.card.rarity === "Mythic");
@@ -238,14 +230,13 @@ const codeOf = (file: string): string =>
     .filter((line) => !/^\s*(\/\/|\/?\*)/.test(line))
     .join("\n");
 
-/** The one element of `list` at `i`, which a test has already counted in. */
+/** The element at `i`, known to exist. */
 function at<T>(list: T[], i: number): T {
   const found = list[i < 0 ? list.length + i : i];
   if (found === undefined) throw new Error(`no element ${i} of ${list.length}`);
   return found;
 }
 
-/** A family of the index by its id. */
 function familyOf(seen: World, id: string): { id: string; descriptors: Descriptors } {
   const family = seen.index.INTRO_FAMILIES[id];
   if (family === undefined) throw new Error(`no family ${id}`);
@@ -283,7 +274,7 @@ describe("R5829000 the Mindustrial family's factory", () => {
       expect(quotesMotif(song, seen), card.card).toBe(false);
       expect(song.channels[seen.drums]?.program, card.card).toBe(24);
 
-      // The riser: the steam, a shaker swelling louder through the first beat, nothing pitched but the pad.
+      // Riser: a swelling shaker, nothing pitched but the pad.
       const steam = between(song, 0, 1).filter((n) => n.ch === seen.drums && n.note === seen.dr.shaker);
       expect(steam.length, card.card).toBeGreaterThanOrEqual(8);
       expect(at(steam, -1).vel, card.card).toBeGreaterThan(at(steam, 0).vel * 2);
@@ -292,7 +283,7 @@ describe("R5829000 the Mindustrial family's factory", () => {
         card.card,
       ).toEqual([]);
 
-      // The body: the lead is a square, and every one of its notes is struck twice (the stutter).
+      // Body: a square lead, each note struck twice.
       expect(song.channels[0]?.program, card.card).toBe(seen.gm.square);
       const melodyAt = song.parts.intro.beats - ENDING_BEATS - MELODY_BEATS;
       const lead = channelNotes(song, 0).filter((n) => n.t >= melodyAt - 0.05 && n.t < melodyAt + MELODY_BEATS - 0.05);
@@ -300,7 +291,7 @@ describe("R5829000 the Mindustrial family's factory", () => {
       expect(lead.length, card.card).toBeGreaterThanOrEqual(2 * 8);
       for (let i = 0; i < lead.length; i += 2) expect(at(lead, i + 1).note, card.card).toBe(at(lead, i).note);
 
-      // The anvils: bells and a block on the drum channel in the seven-eighth cycle (3.5 beats after the riser).
+      // Anvils: bells in a 3.5-beat cycle.
       const anvils = all.filter((n) => n.ch === seen.drums && n.note === seen.dr.rideBell);
       expect(anvils.length, card.card).toBeGreaterThanOrEqual(3);
       const first = anvils.find((n) => n.t >= 1 - 1e-9);
@@ -310,7 +301,7 @@ describe("R5829000 the Mindustrial family's factory", () => {
         card.card,
       ).toBe(true);
 
-      // The ending: a piston struck on the kick and the taiko as the last bar's pickup begins, no cymbal after it.
+      // Ending: a kick-and-taiko piston, no cymbal after.
       const endAt = song.parts.intro.beats - ENDING_BEATS;
       const taiko = onPrograms(song, [seen.gm.taiko]);
       expect(
@@ -362,7 +353,7 @@ describe("R5829001 the Drone Core family's swarm", () => {
       forces: "detuned-saws",
     });
     expect(triple(family.descriptors)).not.toBe(triple(familyOf(seen, "mindustrial").descriptors));
-    // Its three, and the Drone Battleship's three layers, which #5834 filed under it (R5834000).
+    // Includes three Drone Battleship layers (R5834000).
     expect(seen.drone.length).toBe(6);
     expectLimits(seen, seen.drone);
 
@@ -374,7 +365,7 @@ describe("R5829001 the Drone Core family's swarm", () => {
       expect(wrapperForces(song, seen), card.card).toEqual([]);
       expect(quotesMotif(song, seen), card.card).toBe(false);
 
-      // The swarm: two saws (a Mythic's three) playing the same notes at the same moments, the twin bent off true.
+      // Swarm: two saws (a Mythic's three) in unison, the twin detuned.
       expect(song.channels[0]?.program, card.card).toBe(seen.gm.saw);
       expect(song.channels[1]?.program, card.card).toBe(seen.gm.saw);
       const saw = channelNotes(song, 0).map((n) => [n.t, n.note, n.dur]);
@@ -387,14 +378,14 @@ describe("R5829001 the Drone Core family's swarm", () => {
       expect(twin.length, card.card).toBeGreaterThan(8);
       expect(new Set(twin.map((b) => b.value)).size, card.card).toBeGreaterThan(1);
 
-      // The opening: the saws whine up a whole tone through the first beat, over hats.
+      // Opening: the saws bend up a whole tone over hats.
       const sweep = song.parts.intro.bends.filter((b) => b.ch === 0 && b.t < 1 - 1e-9);
       expect(sweep.length, card.card).toBeGreaterThanOrEqual(8);
       for (let i = 1; i < sweep.length; i += 1) expect(at(sweep, i).value, card.card).toBeGreaterThan(at(sweep, i - 1).value);
       expect(at(sweep, -1).value - at(sweep, 0).value, card.card).toBeGreaterThan(8000);
       expect(between(song, 0, 1).filter((n) => n.ch === seen.drums).length, card.card).toBeGreaterThanOrEqual(3);
 
-      // The ending: one stab as the last pickup begins, and then nothing at all to the bar line.
+      // Ending: one stab, then silence.
       const endAt = song.parts.intro.beats - ENDING_BEATS;
       expect(
         all.filter((n) => n.t >= endAt - 1e-9 && n.ch === 0).length,

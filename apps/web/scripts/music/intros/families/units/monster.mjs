@@ -1,29 +1,25 @@
-// The monster family's card intros (R1352, R5834002): low brass and taiko. It stomps in on a taiko and
-// a contrabass growl, lurches along on halting trombone stabs and toms under its own low phrase, and ends
-// in one crushing unison hit whose lead sags, after which nothing starts. A Mythic restates its phrase an
-// octave down with a tuba doubling it and the taiko on every beat.
+// The monster family's card intros (R1352, R5834002): low brass and taiko.
 
 import { DR, DRUMS, GM, KIT, bass, comp, createSong, drums, instrument, line, note, roots, section } from "../../../compose.mjs";
 import { key, pitch, rng, seedOf } from "../../../theory.mjs";
 import { droop, mythicBars, octaveFor, pickup } from "../../gestures.mjs";
 
-/** The stomp's length and the crush's, in beats: together one bar, so the music ends on a bar line. */
+/** The stomp's and crush's lengths in beats, one bar together. */
 const OPEN_BEATS = 1;
 const END_BEATS = 3;
-/** The contours, rhythms and anchors a monster's phrase takes: it sinks, where the other families rise. */
+/** The phrase's contours, rhythms and anchors; it sinks. */
 const CONTOURS = [[0, -3, -5, -4, -3, 0], [0, -2, -5, -3, -2, 0]];
 const RHYTHMS = [[1, 0.5, 0.5, 0.5, 0.5, 1], [0.5, 0.5, 1, 1, 0.5, 0.5]];
 const ANCHORS = [4, 3, 5];
-/** The closing bar: heaves back down onto the tonic. */
+/** The closing bar. */
 const ANSWER = [[1, 1], [-1, 0.5], [-3, 0.5], [0, 2]];
-/** A Mythic's bars climb through these chords, a step higher in the phrase each bar. */
+/** A Mythic's chords, a step higher each bar. */
 const CLIMB = ["I", "III", "IV", "V"];
-/** The lurch's tom figure: a floor tom, then toms that arrive a beat's half late. */
+/** The lurch's tom figure. */
 const LURCH = [[0, DR.floorTom, 92], [1.5, DR.tomLo, 76], [2.25, DR.tomMid, 70], [3.5, DR.floorTom, 80]];
-/** A Mythic's toms drive every beat. */
 const LURCH_HEAVY = [...LURCH, [1, DR.floorTom, 70], [2, DR.floorTom, 84], [3, DR.tomLo, 70]];
 
-/** The card's own phrase: a bar of its contour and rhythm, then the answer. */
+/** The card's own phrase and its answer. */
 function phrase(s) {
   const r = rng(seedOf(`intro:${s.card.card}:monster`));
   const contour = r.pick(CONTOURS);
@@ -47,7 +43,6 @@ export function monsterIntro(s) {
   instrument(song, DRUMS, KIT.room, { volume: 90, reverb: 55 });
   if (s.mythic) instrument(song, 5, GM.tuba, { volume: 86, pan: 58, reverb: 45 });
 
-  // Stomp: two taiko hits on the root, a contrabass growl and a floor tom, no cymbal.
   const stomp = pickup(song, OPEN_BEATS, "I");
   const root = pitch(stomp.k, 0, -2);
   note(stomp, 4, 0, 0.5, root, 100, { exact: true });
@@ -68,7 +63,6 @@ export function monsterIntro(s) {
     drums(sec, { pattern: LURCH_HEAVY });
   }
 
-  // The lurch: halting low-brass stabs, a bass that drags, a bass synth's drone and a tom figure.
   const body = section(song, "intro", s.bars, s.prog);
   line(body, { ch: 0, notes, octave, vel: 94 });
   comp(body, { ch: 1, hits: [[0, 0.6, 1], [1.5, 0.3, 0.7], [2.25, 0.3, 0.7], [3.5, 0.4, 0.6]], center: 52, vel: 62 });
@@ -76,7 +70,6 @@ export function monsterIntro(s) {
   roots(body, { ch: 3, octave: -2, vel: 38 });
   drums(body, { pattern: LURCH });
 
-  // Crush: one unison hit on the lead, the bass, the taiko and the kick, the lead sagging, then nothing.
   const crush = pickup(song, END_BEATS, "I");
   note(crush, 0, 0, 2.5, pitch(crush.k, 0, octave), 98, { exact: true });
   note(crush, 2, 0, 2.5, root, 92, { exact: true });

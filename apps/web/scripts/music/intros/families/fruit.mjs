@@ -1,50 +1,39 @@
-// The fruit family's card intros (R1352, R5827000, R5832003).
-// ../README.md says who owns this file.
-//
-// A calypso, not a fanfare (R5832003): a marimba roll over the sunrise for the opening, a
-// kalimba off-beat with a syncopated bass and hand drums under the lead, and a sunset
-// ring with a kalimba third for the ending. No timpani, cymbal riser, crash, brass,
-// choir or orchestra hit anywhere, and the motif is never played: the lead sways in
-// thirds and repeated notes, so it steps out none of INTRO_CONTOURS.
+// The fruit family's card intros (R1352, R5827000, R5832003): a calypso. ../README.md says who owns this file.
 
 import { DR, DRUMS, GM, KIT, bass, chordAt, createSong, drums, instrument, line, melodic, note, section } from "../../compose.mjs";
 import { key, pitch } from "../../theory.mjs";
 import { glintRun, holdCadence, lastBarOf, mythicBars, octaveFor, pickup } from "../gestures.mjs";
 
-/** R5832003: the opening this family declares, a marimba roll over the sunrise. */
+/** R5832003: the opening. */
 export const FRUIT_OPENING = "marimba-roll-in";
-/** R5832003: the ending this family declares, the tonic rung out like a sunset. */
+/** R5832003: the ending. */
 export const FRUIT_ENDING = "sunset-ring";
-/** R5832003: the accompaniment this family declares, a kalimba calypso with hand drums. */
+/** R5832003: the accompaniment. */
 export const FRUIT_ACCOMPANIMENT = "calypso";
-/** R5832003: the sunrise roll's length in beats (the opening, before the body). */
+/** R5832003: the sunrise roll's length in beats. */
 export const FRUIT_OPEN_BEATS = 2;
-/** R5832003: the meter every fruit intro plays in (the calypso is written in four). */
+/** R5832003: the meter. */
 export const FRUIT_BEATS_PER_BAR = 4;
-/**
- * R5832003: the sunset ring's length in beats (the ending, after the body or a Mythic's
- * restatement): what the sunrise roll left of its bar, so the music hands off on a bar line
- * (R631); its gesture is struck where it always was and the rest of the bar held.
- */
+/** R5832003, R631: the sunset ring's length in beats, filling the bar. */
 export const FRUIT_END_BEATS = FRUIT_BEATS_PER_BAR - (FRUIT_OPEN_BEATS % FRUIT_BEATS_PER_BAR) || FRUIT_BEATS_PER_BAR;
-/** R5832003: the channels, past the drums. */
+/** R5832003: the channels. */
 export const FRUIT_CH = { lead: 0, kalimba: 1, bass: 2, vibes: 3, glint: 6 };
 
-/** R5832003: the sunrise roll: repeated tonics, eighth notes, struck exact. */
+/** R5832003: the sunrise roll. */
 const FRUIT_ROLL_STEP = 0.25;
 const FRUIT_ROLL_NOTES = 8;
-/** R5832003: the kalimba's off-beats, in beats, and the degrees above the chord's root it sways on. */
+/** R5832003: the kalimba's off-beats and degrees. */
 const FRUIT_OFFBEATS = [1, 3];
 const FRUIT_SWAY = [4, 2];
-/** R5832003: the set's glint into the cadence: its notes, and where its sweep starts in the last bar. */
+/** R5832003: the set's glint. */
 const FRUIT_GLINT_NOTES = 5;
 const FRUIT_GLINT_LEAD_BEATS = 0.625;
 const FRUIT_GLINT_CENTER = 70;
-/** R5832003: the sunset's kalimba third, degrees above the held tonic and beats, struck exact. */
+/** R5832003: the sunset's kalimba third. */
 const FRUIT_TAG = [[0, 0.5], [2, 0.5]];
 const FRUIT_TAG_AT = 1;
 
-/** R5832003: the opening: the marimba's repeated-tonic roll over shaker and conga. */
+/** The opening: a marimba roll over shaker and conga. */
 function sunriseRoll(song, s) {
   const sec = pickup(song, FRUIT_OPEN_BEATS, "V");
   for (let i = 0; i < FRUIT_ROLL_NOTES; i += 1) {
@@ -56,7 +45,7 @@ function sunriseRoll(song, s) {
   note(sec, DRUMS, 1.5, 0.25, DR.congaMute, 42, { exact: true });
 }
 
-/** R5832003: the calypso under the lead: kalimba off-beats, a syncopated bass, hand drums. */
+/** The calypso under the lead. */
 function calypsoBody(sec) {
   const last = lastBarOf(sec);
   for (let bar = 0; bar < sec.bars; bar += 1) {
@@ -73,12 +62,12 @@ function calypsoBody(sec) {
   });
 }
 
-/** R5832003: the set's glint, swept up the chord the cadence leaves, five notes of `s.glint`. */
+/** The set's glint into the cadence. */
 function fruitGlint(sec) {
   glintRun(sec, FRUIT_CH.glint, lastBarOf(sec) - FRUIT_GLINT_LEAD_BEATS, { count: FRUIT_GLINT_NOTES, center: FRUIT_GLINT_CENTER, vel: 46 });
 }
 
-/** The first `beats` beats of a melody, cycled from its start, for a Mythic's restatement. */
+/** A melody's first `beats` beats, cycled. */
 function restateMelody(melody, beats) {
   const out = [];
   let total = 0;
@@ -93,11 +82,7 @@ function restateMelody(melody, beats) {
   return out;
 }
 
-/**
- * R5832003: a Mythic's growth: it rings again. As many extra bars as hold its file to the
- * limits' Mythic minimum, the lead restating the tune with the vibraphone doubling it in
- * unison over the same calypso. Bigger by ringing longer, not an orchestra.
- */
+/** A Mythic's growth: extra bars restating the tune, vibes doubling it. */
 function fruitRestatement(song, s, bars) {
   const sec = section(song, "intro", bars, s.prog);
   const notes = restateMelody(s.melody, bars * s.bpb);
@@ -106,7 +91,7 @@ function fruitRestatement(song, s, bars) {
   calypsoBody(sec);
 }
 
-/** R5832003: the ending: the marimba and the vibes ringing the tonic, the kalimba's third over them. */
+/** The ending: the tonic rung, the kalimba's third over it. */
 function sunsetRing(song, s) {
   const sec = pickup(song, FRUIT_END_BEATS, "I");
   const hold = FRUIT_END_BEATS - 0.05;
@@ -119,7 +104,7 @@ function sunsetRing(song, s) {
   }
 }
 
-/** A fruit intro: the sunrise roll, the calypso under the lead, a Mythic's ringing restatement, the sunset (R5832003). */
+/** R5832003: builds a fruit intro. */
 export function fruitBuild(s) {
   if (s.bpb !== FRUIT_BEATS_PER_BAR) throw new Error(`intro ${s.card.card}: the fruit family plays in ${FRUIT_BEATS_PER_BAR}, not ${s.bpb}`);
   const song = createSong({ id: s.track, bpm: s.bpm, beatsPerBar: s.bpb, key: key(s.tonic, s.mode) });

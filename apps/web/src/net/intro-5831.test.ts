@@ -1,11 +1,5 @@
 // R5831000–R5831004: the Human, Acclaimed, Jlockeed, War Doctrine and Weapon
 // intros' own styles (issue #5831).
-//
-// Each family builds its intros without the orchestral wrapper's riser and tutti
-// hold (Acclaimed keeps the riser), in a style of its own. This file builds every
-// score from `scripts/music/intros/` and holds each family to what its ruling
-// claims. It imports the scripts the way `e2e-smoke-selection.test.ts` does,
-// through `pathToFileURL`.
 
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -15,11 +9,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const INTROS = join(HERE, "../../scripts/music/intros");
 
-/** The cymbal-roll strokes of the riser, in beats from the intro's top. */
+/** The riser's strokes, in beats. */
 const RISER_STROKES = [0, 0.125, 0.25, 0.375];
-/** Onsets closer than this, in beats, merge into one (a chord's spread). */
+/** Onsets closer than this, in beats, form one chord. */
 const CHORD_SPREAD_BEATS = 0.03;
-/** The notes of a motif quote. */
 const MOTIF_NOTES = 6;
 /** The five families this issue defines. */
 const FIVE = ["human", "acclaimed", "jlockeed", "doctrine", "weapon"] as const;
@@ -126,32 +119,29 @@ async function load(): Promise<World> {
   return next;
 }
 
-/** Every channel program the song uses. */
 function programs(song: Song): Set<number> {
   return new Set(Object.values(song.channels).map((channel) => channel.program));
 }
 
-/** The song's drum notes. */
 function drumNotes(song: Song): Note[] {
   const seen = world as World;
   return song.parts.intro.notes.filter((n) => n.ch === seen.drums);
 }
 
-/** Every channel program's GM name in the song. */
 function programNames(seen: World, song: Song): Set<string> {
   const names = new Map<number, string>();
   for (const [name, program] of Object.entries(seen.gm)) names.set(program, name);
   return new Set([...programs(song)].map((program) => names.get(program) ?? `kit:${program}`));
 }
 
-/** A family's descriptors, failing the test when it has none. */
+/** A family, failing when missing. */
 function familyOf(seen: World, id: string): Family {
   const family = seen.index.INTRO_FAMILIES[id];
   if (family === undefined) throw new Error(`no family ${id}`);
   return family;
 }
 
-/** The first of rows, failing the test when there is none. */
+/** The first row, failing when empty. */
 function firstRow(rows: IntroRow[]): IntroRow {
   const card = rows[0];
   if (card === undefined) throw new Error("no rows");
@@ -170,25 +160,23 @@ function leadDegrees(song: Song): (number | null)[] {
     });
 }
 
-/** A built intro's whole file, in seconds. */
 function fileSeconds(result: { song: Song; tail: number }): number {
   return (result.song.parts.intro.beats * 60) / result.song.bpm + result.tail;
 }
 
-/** The family's opening/ending/accompaniment triple. */
 function ownTriple(seen: World, id: string): string {
   const family = familyOf(seen, id);
   return [family.descriptors.opening, family.descriptors.ending, family.descriptors.accompaniment].join(" / ");
 }
 
-/** The triple is this family's own: no other of the five shares it. */
+/** No other of the five shares the triple. */
 function expectOwnTriple(seen: World, id: string): void {
   expect(FIVE.map((other) => ownTriple(seen, other)).filter((triple) => triple === ownTriple(seen, id))).toEqual([
     ownTriple(seen, id),
   ]);
 }
 
-/** At each riser stroke a crash-2 drum note and a timpani note land together. */
+/** Each riser stroke has a crash-2 and a timpani note. */
 function opensWithRiser(song: Song, seen: World): boolean {
   const hits = song.parts.intro.notes.filter((n) => n.ch === seen.drums && n.note === seen.crash2);
   const timpani = new Set(
@@ -262,7 +250,7 @@ describe("R5831000 the Human intros' five sub-styles", () => {
 
   it("R5831000 builds every Human intro by its sub-style, five of them, none in the orchestral wrapper", () => {
     const rows = humanRows();
-    // Its thirty, and the two Units #5834 filed under it (R5834000).
+    // Includes two Units filed by R5834000.
     expect(rows.length).toBe(32);
     const subs = new Set(rows.map((card) => card.sub));
     expect([...subs].sort()).toEqual(["jester", "knight", "peasant", "rogue", "scholar"]);

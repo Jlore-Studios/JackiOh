@@ -1,59 +1,48 @@
-// The book family's card intros (R1352, R5827000, R5833003): two-voice harpsichord
-// counterpoint. A subject stated alone, a sixteenth-note countersubject against its answer
-// a fifth up over a walking bassoon, opened by a trill flourish and closed by a spread
-// tonic with a Picardy third. No timpani, cymbal riser, brass, choir, orchestra hit,
-// trombone or crash2 anywhere: the loudest stroke is a quill plucking twice.
+// The book family's card intros (R1352, R5827000, R5833003): two-voice harpsichord counterpoint.
 
 import { GM, chordAt, createSong, instrument, melodic, note, section } from "../../compose.mjs";
 import { key, pitch, rng, seedOf } from "../../theory.mjs";
 import { mythicBars, octaveFor, pickup } from "../gestures.mjs";
 
-/** R5833003: the opening this family declares, a rising scale into a trill. */
+/** R5833003: the opening. */
 export const BOOK_OPENING = "book-trill-flourish";
-/** R5833003: the ending this family declares, a spread tonic with a Picardy third. */
+/** R5833003: the ending. */
 export const BOOK_ENDING = "book-picardy-spread";
-/** R5833003: the accompaniment this family declares, subject against answer over bass. */
+/** R5833003: the accompaniment. */
 export const BOOK_ACCOMPANIMENT = "book-two-voice-counterpoint";
 
-/** R5833003: the flourish's and the spread's lengths in seconds (CLAUDE.md rule 9). */
+/** R5833003: the flourish's and the spread's lengths in seconds. */
 export const BOOK_OPEN_S = 1.2;
 export const BOOK_END_S = 1.2;
 
-/** R5833003: the channels, one voice each. */
+/** R5833003: the channels. */
 export const BOOK_CH = { lead: 0, answer: 1, bass: 2, organ: 3 };
 
-/**
- * R5833003: the subjects, four beats each of [degree, beats]. No six of their onsets in a
- * row match an INTRO_CONTOURS shape, and the answer is the same shape a fifth up.
- */
+/** R5833003: the subjects, as [degree, beats]. */
 const SUBJECTS = [
   [[0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [5, 1], [4, 0.5], [3, 0.5]],
   [[4, 1], [3, 0.5], [2, 0.5], [1, 0.5], [2, 0.5], [0, 1]],
   [[0, 0.25], [1, 0.25], [2, 0.25], [3, 0.25], [4, 0.5], [0, 0.5], [4, 0.5], [2, 0.5], [0, 1]],
   [[0, 1], [4, 0.5], [3, 0.5], [2, 0.5], [1, 0.5], [2, 0.5], [0, 0.5]],
 ];
-/** R5833003: the countersubject, sixteen sixteenths cadencing on the tonic. */
+/** R5833003: the countersubject. */
 const COUNTERSUBJECT = [7, 6, 5, 6, 4, 5, 3, 4, 2, 3, 1, 2, 3, 1, 2, 0];
 
-/** R5833003: the seconds of the opening and the ending, in beats of the card's tempo. */
+/** Seconds to beats at the card's tempo. */
 const beatsFor = (seconds, bpm) => Math.max(1, Math.round((seconds * bpm) / 60));
 
-/** R5833003: a whole file's seconds, its ending `end` beats and a Mythic's preface counted, ring-out included. */
+/** The whole file's seconds. */
 const fileSeconds = (s, open, end) =>
   ((open + (s.mythic ? mythicBars(s, open, end) * s.bpb : 0) + s.bars * s.bpb + end) * 60) / s.bpm + s.limits.tailS;
 
-/**
- * R5833003, R631: the ending's length in beats, its `natural` beats held on to the next bar line so
- * the music hands off on one, or cut back to the bar line before when holding would push the file
- * past its cap (a Legendary's INTRO_LEGENDARY_MAX_S, a Mythic's INTRO_MAX_S).
- */
+/** R631: the ending's beats, held to the next bar line unless that passes the file's cap. */
 function heldToBar(s, open, natural) {
   const up = natural + ((s.bpb - ((open + natural) % s.bpb)) % s.bpb);
   const cap = s.mythic ? s.limits.maxS : s.limits.legendaryMaxS;
   return up - s.bpb >= 1 && fileSeconds(s, open, up) > cap + 1e-9 ? up - s.bpb : up;
 }
 
-/** R5833003: one voice stating notes of [degree, beats] from beat `at`. */
+/** One voice playing [degree, beats] notes from beat `at`. */
 function voice(sec, ch, notes, octave, vel, at = 0) {
   let t = at;
   for (const [deg, beats] of notes) {
@@ -62,7 +51,7 @@ function voice(sec, ch, notes, octave, vel, at = 0) {
   }
 }
 
-/** R5833003: the opening, a rising thirty-second scale into a trill on the tonic. */
+/** The opening, a scale into a trill. */
 function bookFlourish(song, octave) {
   const beats = beatsFor(BOOK_OPEN_S, song.bpm);
   const sec = pickup(song, beats, "I");
@@ -75,11 +64,7 @@ function bookFlourish(song, octave) {
   }
 }
 
-/**
- * R5833003: the body, the subject alone in bar 0, then the countersubject against the
- * answer a fifth up (an octave lower) over a walking bassoon of eighths ending on the
- * tonic. A Mythic's organ holds the subject in augmentation through both bars.
- */
+/** The body: the subject, then the countersubject against its answer. */
 function bookBody(sec, s, subject, octave, mythic) {
   voice(sec, BOOK_CH.lead, subject, octave, 90);
   voice(sec, BOOK_CH.lead, COUNTERSUBJECT.map((deg) => [deg, 0.25]), octave, 70, s.bpb);
@@ -96,10 +81,7 @@ function bookBody(sec, s, subject, octave, mythic) {
   }
 }
 
-/**
- * R5833003: a Mythic's preface of as many bars as hold its file past every Legendary's, a
- * fugue exposition: the voice alone, then the answer a fifth up.
- */
+/** A Mythic's preface, a fugue exposition. */
 function bookPreface(song, s, bars, subject, octave) {
   const sec = section(song, "intro", bars, Array.from({ length: bars }, () => "I"));
   for (let bar = 0; bar < bars; bar += 1) {
@@ -108,10 +90,7 @@ function bookPreface(song, s, bars, subject, octave) {
   }
 }
 
-/**
- * R5833003: the ending, a spread arpeggiated tonic with a Picardy third in a minor key,
- * over a pedal tonic when Mythic, held on to the bar line `e` beats in (R631).
- */
+/** The ending, a spread tonic with a Picardy third (R631). */
 function bookEnding(song, s, octave, e) {
   const sec = pickup(song, e, "I");
   const minor = sec.k.mode !== "major";
@@ -123,7 +102,7 @@ function bookEnding(song, s, octave, e) {
   if (s.mythic) note(sec, BOOK_CH.bass, 0, e - 0.05, pitch(sec.k, 0, -1), 66);
 }
 
-/** R5833003: a book intro, counterpoint stated, answered, and closed with a Picardy third. */
+/** R5833003: builds a book intro. */
 export function bookBuild(s) {
   if (s.bpb !== 4) throw new Error(`intro ${s.card.card}: the book family plays in 4, not ${s.bpb}`);
   const song = createSong({ id: s.track, bpm: s.bpm, beatsPerBar: s.bpb, key: key(s.tonic, s.mode) });

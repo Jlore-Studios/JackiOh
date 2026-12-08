@@ -1,9 +1,4 @@
-// The human family's card intros: five sub-styles by what the card is (R5831000).
-//
-// A knight's brass, a peasant's folk fiddle, a scholar's chamber strings, a rogue's
-// tango and a jester's oom-pah. The knight keeps orchestral forces; none of the five
-// uses the orchestral wrapper's riser or tutti hold. Each row names its sub-style in
-// its `sub` field, and the Mythic version grows in its own sub-style.
+// The human family's card intros (R5831000): five sub-styles, named in each row's `sub` field.
 
 import { createSong, line, section } from "../../compose.mjs";
 import { key } from "../../theory.mjs";
@@ -31,7 +26,7 @@ function build(s) {
   if (sub === undefined) throw new Error(`intro ${s.card.card}: no human sub-style ${s.card.sub}`);
   const song = createSong({ id: s.track, bpm: s.bpm, beatsPerBar: 4, key: key(s.tonic, s.mode) });
   sub.setup(song, s);
-  // The lead's octave is set before the opening so the Mythic growth voices with it.
+  // Set before the opening so the Mythic growth voices with it.
   s.leadOctave = octaveFor(song.key, s.melody, s.palette.center);
   sub.open(pickup(song, OPEN_BEATS, "i"), s);
   if (s.mythic) {

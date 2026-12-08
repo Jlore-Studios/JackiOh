@@ -1,16 +1,11 @@
-// The orchestral wrapper's accompaniment (R1352, R2722000, R5825000): the epic station's string
-// ostinato, ending on the cadence held. The wrapper adds the rest. Every other family writes its own
-// accompaniment in its family file. See README.md for who owns what.
+// The orchestral wrapper's accompaniment (R1352, R2722000, R5825000). See README.md.
 
 import { DR, KIT, arp, bass, pad, roots } from "../compose.mjs";
 import { holdCadence, introDrums, lastBarOf, onLastBar, timpaniRoll } from "./gestures.mjs";
 
-/**
- * The accompaniment under the lead, by the palette's style: channel 1 the second, 2 the bass, 3 the
- * color, 4 timpani, and the drum kit the style names (`kit`). It ends on the cadence held.
- */
+/** The accompaniment under the lead, by the palette's style; ends on the cadence held. */
 export const INTRO_STYLES = {
-  /** The orchestra: a string ostinato, the choir held, timpani strokes and a roll into the cadence. */
+  /** The orchestra: string ostinato, choir, timpani and a roll. */
   orchestral: {
     kit: KIT.orchestra,
     build(sec, _s) {

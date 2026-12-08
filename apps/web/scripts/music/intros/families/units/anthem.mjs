@@ -1,30 +1,25 @@
-// The anthem family's card intros (R1352, R5834004): a brass band and a snare, a stadium's. It calls with a
-// referee's whistle over a snare pickup, plays its own phrase over an oom-pah tuba, brass chicks on the
-// off-beats and a kick-and-snare terrace chant, and ends on the full-time whistle with one unison brass
-// stab and a kick, then silence. A Mythic restates its phrase a step higher each bar with a piccolo
-// doubling it an octave up.
+// The anthem family's card intros (R1352, R5834004): a stadium's brass band and snare.
 
 import { DR, DRUMS, GM, KIT, bass, comp, createSong, drums, instrument, line, note, section } from "../../../compose.mjs";
 import { key, pitch, rng, seedOf } from "../../../theory.mjs";
 import { mythicBars, octaveFor, pickup } from "../../gestures.mjs";
 
-/** The whistle-call's length and full-time's, in beats: together one bar, so the music ends on a bar line. */
+/** The whistle-call's and full-time's lengths in beats, one bar together. */
 const OPEN_BEATS = 1;
 const END_BEATS = 3;
-/** The contours, rhythms and anchors an anthem's phrase takes: up the scale to the sixth and home. */
+/** The phrase's contours, rhythms and anchors. */
 const CONTOURS = [[0, 2, 4, 5, 4, 2], [0, 1, 2, 4, 2, 1]];
 const RHYTHMS = [[0.5, 0.5, 1, 0.5, 0.5, 1], [1, 1, 0.5, 0.5, 0.5, 0.5]];
 const ANCHORS = [2, 4, 0];
-/** The closing bar: a ringing climb to the tonic's octave, held. */
+/** The closing bar. */
 const ANSWER = [[4, 0.5], [5, 0.5], [6, 1], [7, 2]];
-/** A Mythic's bars climb through these chords, a step higher in the phrase each bar. */
+/** A Mythic's chords, a step higher each bar. */
 const CLIMB = ["I", "IV", "V", "I"];
-/** The terrace chant: kick on one and three, snare on two and four. */
+/** The terrace chant. */
 const CHANT = [[0, DR.kick, 88], [1, DR.snare, 72], [2, DR.kick, 82], [3, DR.snare, 74]];
-/** A Mythic's snare doubles up between the same beats. */
 const CHANT_FULL = [...CHANT, [1.5, DR.snare, 46], [3.5, DR.snare, 50], [0.5, DR.tamb, 44], [2.5, DR.tamb, 44]];
 
-/** The card's own phrase: a bar of its contour and rhythm, then the answer. */
+/** The card's own phrase and its answer. */
 function phrase(s) {
   const r = rng(seedOf(`intro:${s.card.card}:anthem`));
   const contour = r.pick(CONTOURS);
@@ -47,7 +42,6 @@ export function anthemIntro(s) {
   instrument(song, 4, GM.whistle, { volume: 78, pan: 76, reverb: 40 });
   instrument(song, DRUMS, KIT.standard, { volume: 88, reverb: 30 });
 
-  // Whistle-call: the whistle's two short blasts and a long one over a snare pickup, no cymbal.
   const call = pickup(song, OPEN_BEATS, "V");
   const blast = pitch(call.k, 4, 1);
   note(call, 4, 0, 0.2, blast, 94, { exact: true });
@@ -67,13 +61,11 @@ export function anthemIntro(s) {
     drums(sec, { pattern: CHANT_FULL });
   }
 
-  // The terrace chant: the phrase over an oom-pah tuba and brass chicks, kick and snare.
   const body = section(song, "intro", s.bars, s.prog);
   line(body, { ch: 0, notes, octave, vel: 92 });
   terrace(body);
   drums(body, { pattern: CHANT });
 
-  // Full-time: the whistle, one unison brass stab with the lead, the tuba and a kick, then silence.
   const stab = pickup(song, END_BEATS, "I");
   note(stab, 4, 0, 1.5, pitch(stab.k, 0, 1), 98, { exact: true });
   comp(stab, { ch: 1, hits: [[0, 0.6, 1]], center: 60, vel: 84 });
@@ -84,7 +76,7 @@ export function anthemIntro(s) {
   return { song };
 }
 
-/** The band's body: oom on the tuba (root, then fifth), pah on the brass on two and four. */
+/** Oom on the tuba, pah on the brass. */
 function terrace(sec) {
   bass(sec, { ch: 2, pattern: [[0, "R", 0.8, 1], [2, "5", 0.8, 0.9]], vel: 78, octave: -2 });
   comp(sec, { ch: 1, hits: [[1, 0.4, 1], [3, 0.4, 0.9]], center: 62, vel: 60 });

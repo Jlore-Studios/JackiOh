@@ -1,9 +1,4 @@
 // R5830000: the Starship card intros' own style (issue #5830).
-//
-// Builds every Starship intro's score from `scripts/music/intros/` and checks the style the
-// ruling claims: an arpeggiated launch over gated toms, a hard cut at the bar line, a Mythic's
-// second stage, and none of the orchestral wrapper. It imports the scripts the way
-// `intro-scores.test.ts` does, through `pathToFileURL`.
 
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -13,7 +8,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const INTROS = join(HERE, "../../scripts/music/intros");
 const FAMILY = "starship";
-/** Rows the ruling's family holds today: its ten, and the three Units #5834 filed under it (R5834000). */
+/** The family's rows, Units filed by R5834000 included. */
 const ROWS = 15;
 /** Slack past a bar line that a humanized start may put a note's end at, in beats. */
 const END_SLACK = 0.05;

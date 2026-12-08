@@ -1,12 +1,5 @@
 // R5834000–R5834004: the card intros of the Units no tag gives a family (issue #5834).
-//
-// Three families of this part's own (monster, robot and anthem, under
-// `scripts/music/intros/families/units/`), and the spells' heist and hymn, which its stealing and
-// singing Units share since the tree's reconcile (issue #5825) kept one heist and one hymn.
-// Each family's test builds its cards' scores through `index.mjs` and checks the style it claims:
-// the opening, the ending and the accompaniment in the notes, not only in the descriptors. The
-// Units it gave an existing family (terminus, human, starship, drone) are filed in that family's
-// own card file, whose test holds them to its style.
+// Each family's style is checked in the built notes, not only in its descriptors.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -23,20 +16,18 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const INTROS = join(HERE, "../../scripts/music/intros");
 
-/** The opening and the ending every family of this part plays, in beats: together one bar. */
+/** Opening and ending lengths, in beats. */
 const OPEN_BEATS = 1;
 const END_BEATS = 3;
-/** How far an onset may drift from its beat, in beats (the humanize of a hand-played part). */
+/** Onset drift allowed, in beats. */
 const SLACK_BEATS = 0.05;
-/** Onsets closer than this, in beats, merge into one (a chord's spread). */
+/** Onsets closer than this, in beats, form one chord. */
 const CHORD_SPREAD_BEATS = 0.03;
-/** The cymbal-roll strokes of the orchestral riser, in beats from the intro's top. */
+/** The orchestral riser's strokes, in beats. */
 const RISER_STROKES = [0, 0.125, 0.25, 0.375];
-/** The notes of a motif quote. */
 const MOTIF_NOTES = 6;
-/** A Mythic of these families plays on this many channels at most (the orchestral wrapper's takes fifteen). */
+/** Most channels a Mythic of these families plays. */
 const MYTHIC_CHANNELS_MAX = 8;
-/** The main channels the families in this part share: the lead, the second, the bass and the color. */
 const LEAD = 0;
 const BASS = 2;
 const COLOR = 3;
@@ -158,9 +149,9 @@ interface World {
   probe: (row: IntroRow) => Song;
 }
 
-/** The families this part's rows name, in ruling order: the spells' heist and hymn, and its own three. */
+/** The families this part's rows name, in ruling order. */
 const NOVEL = ["heist", "hymn", "monster", "robot", "anthem"];
-/** The Units this part gave a family another part owns, and the family each is filed under. */
+/** Units filed under another part's family. */
 const FILED_ELSEWHERE: Record<string, string> = {
   "core-100": "terminus",
   "felinorsvshumans-046": "human",
@@ -216,11 +207,9 @@ async function load(): Promise<World> {
   return world;
 }
 
-/** The score of a card that is not in the file: a row of the family under a rarity (a probe of its Mythic). */
+/** A probe score of a row under another rarity. */
 const probeOf = (seen: World, row: IntroRow, rarity: string): Song =>
   seen.probe({ ...row, card: `${row.card}-${rarity.toLowerCase()}-probe`, rarity });
-
-/* ----- reading a score ----- */
 
 const intro = (song: Song): Note[] => song.parts.intro.notes;
 const fileSeconds = (song: Song): number => (song.parts.intro.beats * 60) / song.bpm + INTRO_TAIL_S;
@@ -234,15 +223,14 @@ function onProgram(song: Song, program: number): Set<number> {
   );
 }
 
-/** Where the ending begins, in beats from the intro's top. */
 const endingAt = (song: Song): number => song.parts.intro.beats - END_BEATS;
 
-/** The notes that start inside [from, to) beats of the intro, drums included unless `drumsToo` is false. */
+/** Notes starting in [from, to) beats. */
 function within(song: Song, world: World, from: number, to: number, drumsToo = true): Note[] {
   return intro(song).filter((n) => n.t >= from - SLACK_BEATS && n.t < to - SLACK_BEATS && (drumsToo || n.ch !== world.drums));
 }
 
-/** At each riser stroke a crash-2 drum note and a timpani note land together. */
+/** Each riser stroke has a crash-2 and a timpani note. */
 function opensWithRiser(song: Song, seen: World): boolean {
   const hits = intro(song).filter((n) => n.ch === seen.drums && n.note === seen.dr.crash2);
   const timpani = onProgram(song, seen.gm.timpani as number);
@@ -295,7 +283,7 @@ function quotesMotif(song: Song, seen: World): boolean {
   return false;
 }
 
-/** A family's cards from the file, and a Legendary and a Mythic probe of it (the family may print no Mythic yet). */
+/** A family's cards plus a Legendary and a Mythic probe. */
 function scoresOf(seen: World, id: string): { card: IntroRow; rarity: string; song: Song }[] {
   const rows = seen.rows.filter((row) => row.family === id);
   const first = rows[0] as IntroRow;
@@ -305,7 +293,7 @@ function scoresOf(seen: World, id: string): { card: IntroRow; rarity: string; so
   ];
 }
 
-/** What every family of this part is held to: the limits, the meter, no orchestral fanfare, no motif, no timpani. */
+/** The limits and bans every family of this part is held to. */
 function expectFamily(seen: World, id: string): void {
   const family = seen.families[id] as Family;
   const scores = scoresOf(seen, id);
@@ -333,11 +321,11 @@ function expectFamily(seen: World, id: string): void {
   const legendary = scores.filter((score) => score.rarity !== "Mythic");
   const mythic = scores.filter((score) => score.rarity === "Mythic");
   for (const long of mythic) for (const short of legendary) expect(fileSeconds(long.song), `${id} ${long.card.card}`).toBeGreaterThan(fileSeconds(short.song));
-  // A Mythic grows in the family's own style: it adds a voice or two, not an orchestra's twelve.
+  // A Mythic adds a voice or two, not an orchestra.
   for (const { card, song } of mythic) expect(Object.keys(song.channels).length, `${id} ${card.card}`).toBeLessThanOrEqual(MYTHIC_CHANNELS_MAX);
 }
 
-/** The kit a family plays its drums on (the program on the drum channel), or undefined when it plays none. */
+/** The drum channel's program, if any. */
 const kitOf = (song: Song, seen: World): number | undefined => programOf(song, seen.drums);
 
 describe("R5834000–R5834004 the units' families", () => {
@@ -348,15 +336,13 @@ describe("R5834000–R5834004 the units' families", () => {
   });
 
   it("R5834000 the Units that steal take the heist family's caper, held to what every family of this part is", () => {
-    // The heist family's own gestures (the blip, the skulk, the slammed door) are held over all its rows,
-    // these included, by intro-spell-themes.test.ts (R5835000).
+    // intro-spell-themes.test.ts (R5835000) checks the heist gestures.
     expect(seen.rows.filter((row) => row.family === "heist").length).toBe(6);
     expectFamily(seen, "heist");
   });
 
   it("R5834001 the Units that sing take the hymn family's chorale, held to what every family of this part is", () => {
-    // The hymn family's own gestures (one bell and a swelling choir, the chorale, the plagal amen) are held over
-    // all its rows, these included, by intro-spell-themes.test.ts (R5835001).
+    // intro-spell-themes.test.ts (R5835001) checks the hymn gestures.
     expect(seen.rows.filter((row) => row.family === "hymn").length).toBe(4);
     expectFamily(seen, "hymn");
   });
@@ -372,12 +358,12 @@ describe("R5834000–R5834004 the units' families", () => {
       expect(taiko.size, label).toBeGreaterThan(0);
       expect(open.filter((n) => taiko.has(n.ch)).length, label).toBe(2);
       expect(open.some((n) => n.ch === seen.drums && n.note === seen.dr.floorTom), label).toBe(true);
-      // Lurch: halting stabs, off the grid of the beat, over toms.
+      // Lurch: off-beat stabs over toms.
       const body = within(song, seen, OPEN_BEATS, endingAt(song));
       const stabs = body.filter((n) => n.ch === 1);
       expect(stabs.some((n) => Math.abs((n.t - OPEN_BEATS) % 1) > 0.2), label).toBe(true);
       expect(body.some((n) => n.ch === seen.drums && n.note === seen.dr.tomLo), label).toBe(true);
-      // Crush: one unison hit, its lead sagging, and nothing starts after it.
+      // Crush: one unison hit, lead sagging, then silence.
       const crush = within(song, seen, endingAt(song), song.parts.intro.beats);
       expect(Math.max(...crush.map((n) => n.t)) - endingAt(song), label).toBeLessThan(SLACK_BEATS * 2);
       for (const ch of [LEAD, BASS, EXTRA]) expect(crush.some((n) => n.ch === ch), `${label} ch ${ch}`).toBe(true);
@@ -390,18 +376,18 @@ describe("R5834000–R5834004 the units' families", () => {
     for (const { card, song } of scoresOf(seen, "robot")) {
       const label = `robot ${card.card}`;
       expect(kitOf(song, seen), label).toBe(seen.kit.tr808);
-      // Boot-up: a sixteenth arpeggio swelling over a kick inside the first beat.
+      // Boot-up: a swelling arpeggio over a kick.
       const open = within(song, seen, 0, OPEN_BEATS);
       const blips = open.filter((n) => n.ch === COLOR).sort((a, b) => a.t - b.t);
       expect(blips.length, label).toBe(4);
       expect(blips[3]?.vel, label).toBeGreaterThan(blips[0]?.vel as number);
       expect(open.some((n) => n.ch === seen.drums && n.note === seen.dr.kick), label).toBe(true);
-      // Servo: the arpeggio in sixteenths, a pulse and four kicks a bar under the phrase.
+      // Servo: sixteenths, a pulse and four kicks a bar.
       const body = within(song, seen, OPEN_BEATS, endingAt(song));
       expect(body.filter((n) => n.ch === COLOR).length, label).toBeGreaterThanOrEqual(16);
       expect(body.filter((n) => n.ch === BASS).length, label).toBeGreaterThanOrEqual(8);
       expect(body.filter((n) => n.ch === seen.drums && n.note === seen.dr.kick).length, label).toBeGreaterThanOrEqual(8);
-      // Power-down: eight blips falling, then one stab on the lead and the bass, and silence.
+      // Power-down: eight falling blips, one stab, silence.
       const down = within(song, seen, endingAt(song), song.parts.intro.beats);
       const run = down.filter((n) => n.ch === COLOR).sort((a, b) => a.t - b.t);
       expect(run.length, label).toBe(8);
@@ -410,7 +396,6 @@ describe("R5834000–R5834004 the units' families", () => {
       expect(stab.some((n) => n.ch === LEAD), label).toBe(true);
       expect(stab.some((n) => n.ch === BASS), label).toBe(true);
       expect(Math.max(...down.map((n) => n.t)) - endingAt(song), label).toBeLessThan(2 + SLACK_BEATS);
-      // Its Mythic's arpeggio runs at double time: thirty-second notes of a beat's quarter.
     }
     const mythic = scoresOf(seen, "robot").filter((score) => score.rarity === "Mythic");
     expect(mythic.length).toBeGreaterThan(1);
@@ -427,12 +412,11 @@ describe("R5834000–R5834004 the units' families", () => {
       expect(kitOf(song, seen), label).toBe(seen.kit.standard);
       const whistle = onProgram(song, seen.gm.whistle as number);
       expect(whistle.has(EXTRA), label).toBe(true);
-      // Whistle-call: three whistle blasts and a snare pickup, no cymbal.
+      // Whistle-call: three blasts and a snare pickup.
       const open = within(song, seen, 0, OPEN_BEATS);
       expect(open.filter((n) => whistle.has(n.ch)).length, label).toBe(3);
       expect(open.filter((n) => n.ch === seen.drums && n.note === seen.dr.snare).length, label).toBe(2);
-      // Terrace chant: oom-pah, kick on one and three, snare on two and four.
-      // (the last two bars: a Mythic's bars before them double the snare)
+      // Terrace chant, last two bars: kick on one and three, snare on two and four.
       const body = within(song, seen, endingAt(song) - 2 * song.beatsPerBar, endingAt(song));
       const beat = (n: Note): number => (((Math.round(n.t - endingAt(song)) % song.beatsPerBar) + song.beatsPerBar) % song.beatsPerBar);
       const kicks = body.filter((n) => n.ch === seen.drums && n.note === seen.dr.kick);
@@ -441,7 +425,7 @@ describe("R5834000–R5834004 the units' families", () => {
       expect(snares.every((n) => beat(n) % 2 === 1), label).toBe(true);
       expect(snares.length, label).toBeGreaterThanOrEqual(4);
       expect(body.filter((n) => n.ch === 1).every((n) => beat(n) % 2 === 1), label).toBe(true);
-      // Full-time: the whistle and one unison stab with a kick, and nothing starts after.
+      // Full-time: whistle and one stab with a kick, then silence.
       const stab = within(song, seen, endingAt(song), song.parts.intro.beats);
       expect(Math.max(...stab.map((n) => n.t)) - endingAt(song), label).toBeLessThan(SLACK_BEATS * 2);
       expect(stab.some((n) => whistle.has(n.ch)), label).toBe(true);

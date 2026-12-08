@@ -1,8 +1,4 @@
-// The acclaimed family's card intro: a red-carpet award-show sting (R5831001).
-//
-// The one place besides the wrapper that opens with the timpani-and-cymbal riser:
-// a trumpet lead with brass in parallel thirds, contrabass, harp and applause. The
-// Mythic version restates the call over a snare roll as the applause comes in early.
+// The acclaimed family's card intro (R5831001): a red-carpet award-show sting.
 
 import {
   DR, DRUMS, GM, KIT,
@@ -13,7 +9,7 @@ import {
   RISER_OPENING, glintRun, introRiser, mythicBars, octaveFor, pickup,
 } from "../gestures.mjs";
 
-/** General MIDI 126: applause. */
+/** GM 126: applause. */
 export const APPLAUSE = 126;
 
 const OPEN_BEATS = 1;
@@ -24,7 +20,7 @@ const CALLS = [
   [[7, 0.75], [7, 0.25], [9, 1], [11, 1], [9, 1], [7, 0.5], [9, 0.5], [11, 0.5], [14, 0.5], [14, 2]],
 ];
 
-/** The tune's first bar, the material the Mythic version grows from. */
+/** The tune's first bar, which the Mythic grows from. */
 function firstBar(melody, bpb) {
   const out = [];
   let t = 0;
@@ -57,14 +53,12 @@ function accompany(sec) {
   arp(sec, { ch: 3, step: 0.5, pattern: [0, 1, 2, 3, 2, 1, 2, 3], center: 67, vel: 48, until: last });
   comp(sec, { ch: 1, hits: [[0, 0.4, 1], [2, 0.4, 0.85]], center: 62, vel: 60, until: last });
   comp(sec, { ch: 1, hits: [[0, 1.9, 1]], center: 62, vel: 62, from: last });
-  // A snare roll through beat 4 of bar 1.
   for (let t = 7; t < 8 - 1e-9; t += 0.125) {
     note(sec, DRUMS, t, 0.2, DR.snare, 40 + (50 * (t - 7)), { exact: true });
   }
 }
 
 function grow(sec, s) {
-  // The call's first bar restated by trumpet and brass over a snare roll, applause entering.
   const first = firstBar(callNotes(s), sec.song.beatsPerBar);
   const bpb = sec.song.beatsPerBar;
   for (let bar = 0; bar < sec.bars; bar += 1) {

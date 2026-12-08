@@ -1,11 +1,5 @@
 // R5827000, R5825000: the check against sameness (issues #5827 and #5825).
-//
-// It fails when the intros become alike again: when two families share their gestures, when
-// the orchestral wrapper or the motif spreads past its share, or when a family the ruling does
-// not list appears. It must never be loosened to get green: a family that drifts toward another
-// is changed instead. It reads the scores, not the declarations, wherever it can: the riser in
-// the events, the motif quotes in the melody.
-// It imports the scripts the way `e2e-smoke-selection.test.ts` does, through `pathToFileURL`.
+// Never loosen it to get green: change the family that drifts instead.
 
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -15,13 +9,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const INTROS = join(HERE, "../../scripts/music/intros");
 
-/** The cymbal-roll strokes of the riser, in beats from the intro's top. */
+/** The riser's strokes, in beats. */
 const RISER_STROKES = [0, 0.125, 0.25, 0.375];
-/** Onsets closer than this, in beats, merge into one (a chord's spread). */
+/** Onsets closer than this, in beats, form one chord. */
 const CHORD_SPREAD_BEATS = 0.03;
 /** How late past the last crash an ending's notes may start, in beats. */
 const ENDING_SLACK_BEATS = 0.05;
-/** The notes of a motif quote. */
 const MOTIF_NOTES = 6;
 /** R5825000: the families the ruling lists, each with its idiom. */
 const RULED_FAMILIES = [

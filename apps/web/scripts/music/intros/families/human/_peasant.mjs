@@ -1,4 +1,4 @@
-// The human peasant's sub-style: a folk fiddle over accordion, pizz bass and stomps (R5831000).
+// The human peasant's sub-style (R5831000): a folk fiddle over accordion.
 
 import {
   DR, DRUMS, GM, KIT,
@@ -6,7 +6,7 @@ import {
 } from "../../../compose.mjs";
 import { octaveFor } from "../../gestures.mjs";
 
-/** The tune's first bar, the material the Mythic version grows from. */
+/** The tune's first bar, which the Mythic grows from. */
 function firstBar(melody, bpb) {
   const out = [];
   let t = 0;
@@ -34,7 +34,6 @@ export const SUB = {
     instrument(song, DRUMS, KIT.standard, { volume: 84, reverb: 45 });
   },
   open(sec) {
-    // Two foot stomps, a tambourine shake and an accordion pickup chord.
     note(sec, DRUMS, 0, 0.25, DR.kick, 88, { exact: true });
     note(sec, DRUMS, 1, 0.25, DR.kick, 84, { exact: true });
     for (let t = 1; t < 2 - 1e-9; t += 0.25) note(sec, DRUMS, t, 0.2, DR.tamb, 44, { exact: true });
@@ -49,7 +48,6 @@ export const SUB = {
     drums(sec, { pattern: [[0, DR.kick, 64], [2, DR.kick, 64]] });
   },
   close(sec, s) {
-    // The fiddle tonic held with an accordion and banjo chord, stomps and a clap.
     note(sec, 0, 0, 1.95, melodic(sec, 0, 0, s.leadOctave), 90, { exact: true });
     comp(sec, { ch: 1, hits: [[0, 1.9, 1]], center: 62, vel: 56 });
     comp(sec, { ch: 3, hits: [[0, 1.9, 1]], center: 64, vel: 50 });
@@ -58,7 +56,6 @@ export const SUB = {
     note(sec, DRUMS, 1.5, 0.25, DR.clap, 70, { exact: true });
   },
   grow(sec, s) {
-    // A second fiddle a third above, claps on 2 and 4, doubled stomps.
     const first = firstBar(s.melody, sec.song.beatsPerBar);
     const oct = s.leadOctave ?? octaveFor(sec.k, first, s.palette.center);
     const bpb = sec.song.beatsPerBar;

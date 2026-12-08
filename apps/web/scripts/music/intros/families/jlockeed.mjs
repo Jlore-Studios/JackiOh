@@ -1,6 +1,4 @@
-// The jlockeed family's card intros: a corporate military-industrial march on
-// synth brass (R5831002). A sonic-logo chime opens, an approval stamp closes, and
-// the Mythic version grows a second synth-brass voice a fifth below.
+// The jlockeed family's card intros (R5831002): a corporate march on synth brass.
 
 import {
   DR, DRUMS, GM, KIT,
@@ -18,7 +16,7 @@ const CALLS = [
   [[0, 0.75], [0, 0.25], [4, 1], [0, 1], [2, 1], [4, 1], [5, 0.5], [4, 0.5], [0, 2]],
 ];
 
-/** The tune's first bar, the material the Mythic version grows from. */
+/** The tune's first bar, which the Mythic grows from. */
 function firstBar(melody, bpb) {
   const out = [];
   let t = 0;
@@ -45,7 +43,6 @@ function setup(song, s) {
 }
 
 function open(sec) {
-  // A sonic logo: three rising color notes under a held synth-brass fifth.
   line(sec, { ch: 3, notes: [[0, 0.5], [2, 0.5], [4, 1]], octave: 1, vel: 80 });
   for (const t of [0, 0.5, 1]) note(sec, DRUMS, t, 0.2, DR.hat, t === 1 ? 66 : 60, { exact: true });
   note(sec, 0, 0, 1.95, pitch(sec.k, 0, 0), 72, { exact: true });
@@ -69,7 +66,6 @@ function accompany(sec) {
 }
 
 function grow(sec, s) {
-  // A second synth-brass voice a fifth below, and the ticker an octave up.
   const first = firstBar(callNotes(s), sec.song.beatsPerBar);
   const oct = s.leadOctave ?? octaveFor(sec.k, first, s.palette.center);
   const bpb = sec.song.beatsPerBar;

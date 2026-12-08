@@ -1,10 +1,4 @@
 // R5835000–R5835007: the card intros of the Spells, Field Spells and Traps, built without rendering (issue #5835).
-//
-// The 64 Legendary and Mythic Spells, Field Spells, Traps and Field Traps that no tag gave a family (63 of
-// issue #5835's and Stinkyscape++'s Coercive Compute Build Out) each
-// belong to one of eight families of a theme: heist, hymn, workshop, cosmos, sanctum, racket, snare and
-// tripwire. This file builds every one of their scores and checks the style each family claims in its
-// ruling. It imports the scripts the way `intro-scores.test.ts` does, through `pathToFileURL`.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -15,18 +9,16 @@ import { beforeAll, describe, expect, it } from "vitest";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const INTROS = join(HERE, "../../scripts/music/intros");
 
-/** Onsets closer than this, in beats, merge into one (a chord's spread). */
+/** Onsets closer than this, in beats, form one chord. */
 const CHORD_SPREAD_BEATS = 0.03;
-/** The notes of a motif quote. */
 const MOTIF_NOTES = 6;
-/** How far a note may start from where a gesture puts it, in beats. */
+/** Onset drift allowed, in beats. */
 const SLACK_BEATS = 0.06;
-/** The scale degrees a degree search covers, to read a MIDI note back as a degree. */
+/** Degrees searched to map a MIDI note back. */
 const DEGREE_RANGE = [-40, 70] as const;
-/** The lead's playable range, in MIDI notes. */
 const LEAD_RANGE = [36, 108] as const;
 
-/** The eight families and how many cards each holds: the 63 of this part, the ten Units #5834 filed under heist and hymn (R5834000), and Stinkyscape++'s Coercive Compute Build Out under racket (R5835005). */
+/** Each family's card count, Units filed by R5834000 included. */
 const FAMILIES = {
   heist: 13,
   hymn: 12,
@@ -38,9 +30,8 @@ const FAMILIES = {
   tripwire: 1,
 } as const;
 type FamilyId = keyof typeof FAMILIES;
-/** The four generic families these eight replaced: no card names them, and none exists any more. */
+/** The generic families these replaced. */
 const RETIRED = ["spell", "field-spell", "trap", "field-trap"];
-/** The four card files the rows live in. */
 const CARD_FILES = ["spell", "field-spell", "trap", "field-trap"];
 
 interface IntroRow {
@@ -143,7 +134,7 @@ async function load(): Promise<World> {
 const rowsOf = (seen: World, family: FamilyId): IntroRow[] => seen.rows.filter((card) => card.family === family);
 const songOf = (seen: World, card: IntroRow): Song => seen.songs.get(card.card) as Song;
 
-/** The family's opening and ending, in beats: a pickup (none for the snare) and what is left of its bar (a whole bar for the snare). */
+/** The family's opening and ending, in beats. */
 function shape(song: Song, family: FamilyId): { open: number; end: number; bodyStart: number; endStart: number } {
   const open = family === "snare" ? 0 : 1;
   const end = song.beatsPerBar - (open % song.beatsPerBar) || song.beatsPerBar;
@@ -156,7 +147,7 @@ const between = (notes: Note[], from: number, to: number): Note[] =>
   notes.filter((n) => n.t >= from - SLACK_BEATS && n.t < to - SLACK_BEATS);
 const programOn = (song: Song, ch: number): number | undefined => song.channels[String(ch)]?.program;
 
-/** A Mythic's score for a family that ships none: its first row printed Mythic. */
+/** A Mythic probe: the first row printed Mythic. */
 function mythicOf(seen: World, family: FamilyId): { card: IntroRow; song: Song } {
   const shipped = rowsOf(seen, family).find((card) => card.rarity === "Mythic");
   if (shipped !== undefined) return { card: shipped, song: songOf(seen, shipped) };
@@ -165,17 +156,17 @@ function mythicOf(seen: World, family: FamilyId): { card: IntroRow; song: Song }
   return { card, song: seen.index.cardIntro(card).song };
 }
 
-/** The file's length in seconds: its music and its ring-out. */
+/** Seconds, ring-out included. */
 const fileSeconds = (seen: World, song: Song): number =>
   (song.parts.intro.beats * 60) / song.bpm + seen.index.INTRO_TAIL_S;
 
-/** How many beats a Mythic's preface runs: what the score holds past the opening, melody and ending. */
+/** Beats of a Mythic's preface. */
 const prefaceBeats = (song: Song, family: FamilyId, bars: number): number => {
   const { open, end } = shape(song, family);
   return song.parts.intro.beats - open - end - bars * song.beatsPerBar;
 };
 
-/** Six notes in a row on one channel that step out a contour of the motif from their first. */
+/** Six onsets on one channel stepping out a contour. */
 function quotesMotif(seen: World, song: Song): boolean {
   const perChannel = new Map<number, Note[]>();
   for (const n of song.parts.intro.notes) {
@@ -205,14 +196,13 @@ function quotesMotif(seen: World, song: Song): boolean {
   return false;
 }
 
-/** The element at `i` of a list a test has just checked holds one (a negative `i` counts from the end). */
+/** The element at `i`, known to exist; negative counts from the end. */
 function at<T>(list: T[], i: number): T {
   const found = list[i < 0 ? list.length + i : i];
   if (found === undefined) throw new Error(`no element ${i} of ${list.length}`);
   return found;
 }
 
-/** The programs of the channels a family names, in channel order. */
 function programs(song: Song, chs: number[]): (number | undefined)[] {
   return chs.map((ch) => programOn(song, ch));
 }
@@ -371,14 +361,14 @@ describe("R5835001 the hymn family's intros are a hymn", () => {
       expect(programs(song, [0, 1, 2, 3]), card.card).toEqual([seen.GM.choir, seen.GM.churchOrgan, seen.GM.cello, seen.GM.harp]);
       expect(song.channels[String(seen.DRUMS)], card.card).toBeUndefined();
       expect(onChannel(song, seen.DRUMS), card.card).toEqual([]);
-      // The candle: a single bell on its channel, a choir's expression swelling from soft to loud.
+      // Candle: one bell and a swelling choir.
       const bell = programOn(song, 5);
       expect(bell, card.card).toBe(seen.GM.bells);
       expect(onChannel(song, 5).length, card.card).toBe(1);
       const swell = song.parts.intro.ccs.filter((c) => c.ch === 7 && c.cc === 11 && c.t < 1 + 1e-9).sort((a, b) => a.t - b.t);
       expect(at(swell, 0).value, card.card).toBeLessThan(40);
       expect(at(swell, swell.length - 1).value, card.card).toBeGreaterThan(100);
-      // The amen: the cello on IV for a beat, then on the tonic, to the bar line.
+      // Amen: the cello on IV, then the tonic.
       const { endStart, end } = shape(song, "hymn");
       const cello = between(onChannel(song, 2), endStart, song.parts.intro.beats);
       expect(cello.length, card.card).toBe(2);
@@ -585,7 +575,7 @@ describe("R5835006 the snare family's intros are a horror sting", () => {
       expect(stab.some((n) => stab.includes(n + 6)), card.card).toBe(true);
       expect(Math.max(...between(onChannel(song, 1), 0, 0.1).map((n) => n.vel)), card.card).toBeGreaterThan(100);
       const { endStart, end } = shape(song, "snare");
-      // The cut is a whole bar, so the sting hands off on a bar line (R631): a thud a beat long, then silence.
+      // A whole-bar cut (R631): a one-beat thud, then silence.
       expect(end, card.card).toBe(song.beatsPerBar);
       const cut = song.parts.intro.notes.filter((n) => n.t >= endStart - SLACK_BEATS);
       expect(cut.length, card.card).toBeGreaterThan(0);

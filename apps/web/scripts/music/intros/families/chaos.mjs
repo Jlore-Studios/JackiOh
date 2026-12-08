@@ -1,46 +1,38 @@
-// The chaos family's card intros (R1352, R5827000, R5832004).
-// ../README.md says who owns this file.
-//
-// An out-of-tune 5/4 calliope, not a fanfare (R5832004): a xylophone tuning up against
-// itself for the opening, a wobbly march a beat short of steady under the lead (the
-// fourth beat of every other bar gone, the xylophone doubling the tune a breath sharp),
-// and an ending that falls apart. No timpani, cymbal riser, brass, choir or orchestra
-// hit anywhere, and the motif is never played: the lead lurches in fifths and wrong
-// notes, so it steps out none of INTRO_CONTOURS.
+// The chaos family's card intros (R1352, R5827000, R5832004): an out-of-tune 5/4 calliope. ../README.md says who owns this file.
 
 import { DR, DRUMS, GM, KIT, bass, bend, createSong, drums, instrument, line, melodic, note, section } from "../../compose.mjs";
 import { key, pitch } from "../../theory.mjs";
 import { glintRun, lastBarOf, mythicBars, octaveFor, pickup } from "../gestures.mjs";
 
-/** R5832004: the opening this family declares, the calliope tuning up against itself. */
+/** R5832004: the opening. */
 export const CHAOS_OPENING = "calliope-tune-up";
-/** R5832004: the ending this family declares, the band falling apart on the tonic. */
+/** R5832004: the ending. */
 export const CHAOS_ENDING = "fall-apart";
-/** R5832004: the accompaniment this family declares, a wobbly march missing its fourth beat. */
+/** R5832004: the accompaniment. */
 export const CHAOS_ACCOMPANIMENT = "wobbly-march";
-/** R5832004: the tune-up's length in beats (the opening, before the body). */
+/** R5832004: the tune-up's length in beats. */
 export const CHAOS_OPEN_BEATS = 2;
-/** R5832004: the fall-apart's length in beats (the ending, after the body or a Mythic's march). */
+/** R5832004: the fall-apart's length in beats. */
 export const CHAOS_END_BEATS = 3;
-/** R5832004: the meter every chaos intro plays in (the wobble is written in five). */
+/** R5832004: the meter. */
 export const CHAOS_BEATS_PER_BAR = 5;
-/** R5832004: the channels, past the drums. */
+/** R5832004: the channels. */
 export const CHAOS_CH = { lead: 0, xylophone: 1, bass: 2, glock: 3, glint: 6 };
 
-/** R5832004: how sharp the xylophone doubles the lead, in bend units (about thirty cents). */
+/** R5832004: how sharp the xylophone doubles the lead, in bend units. */
 const CHAOS_SHARP_BEND = 1200;
-/** R5832004: the tuba's wobble: beat, tone, beats and scale, the fourth beat of the bar gone. */
+/** R5832004: the tuba's wobble. */
 const CHAOS_TUBA = [[0, "R", 0.9, 1], [2, "5", 0.9, 0.8], [3, "R", 0.45, 0.9], [4, "5", 0.45, 0.8]];
-/** R5832004: the set's glint into the cadence: its notes, and where its sweep starts in the last bar. */
+/** R5832004: the set's glint. */
 const CHAOS_GLINT_NOTES = 5;
 const CHAOS_GLINT_LEAD_BEATS = 0.625;
 const CHAOS_GLINT_CENTER = 70;
-/** R5832004: the fall-apart's held beats, its descending bend's steps, and the wrong note's degree. */
+/** R5832004: the fall-apart's beats, bend steps and wrong note. */
 const CHAOS_HOLD_BEATS = 2;
 const CHAOS_DROOP_STEPS = 8;
 const CHAOS_WRONG_DEGREE = 1;
 
-/** R5832004: the opening: the xylophone's tonic, its semitone up, its tonic, over a snare drag. */
+/** The opening: the xylophone tuning up over a snare drag. */
 function tuneUp(song) {
   const sec = pickup(song, CHAOS_OPEN_BEATS, "V");
   const tonic = pitch(sec.k, 0, 0);
@@ -52,7 +44,7 @@ function tuneUp(song) {
   }
 }
 
-/** R5832004: the wobble under the lead: the tuba's lurch, the xylophone doubling sharp, kick and snare. */
+/** The wobble under the lead. */
 function wobbleMarch(sec, s) {
   bass(sec, { ch: CHAOS_CH.bass, pattern: CHAOS_TUBA, vel: 78 });
   let t = 0;
@@ -67,12 +59,12 @@ function wobbleMarch(sec, s) {
   drums(sec, { pattern: [[0, DR.kick, 88], [2, DR.snare, 72], [3, DR.kick, 84]] });
 }
 
-/** R5832004: the set's glint, swept up the chord the cadence leaves, five notes of `s.glint`. */
+/** The set's glint into the cadence. */
 function chaosGlint(sec) {
   glintRun(sec, CHAOS_CH.glint, lastBarOf(sec) - CHAOS_GLINT_LEAD_BEATS, { count: CHAOS_GLINT_NOTES, center: CHAOS_GLINT_CENTER, vel: 46 });
 }
 
-/** The first `beats` beats of a melody, cycled from its start, for a Mythic's march. */
+/** A melody's first `beats` beats, cycled. */
 function restateMelody(melody, beats) {
   const out = [];
   let total = 0;
@@ -87,11 +79,7 @@ function restateMelody(melody, beats) {
   return out;
 }
 
-/**
- * R5832004: a Mythic's growth: it marches twice more. As many extra bars as hold its file
- * to the limits' Mythic minimum, the tuba's wobble under the lead again, the second pass
- * quieter, before the same fall-apart. Bigger by collapsing twice, not an orchestra.
- */
+/** A Mythic's growth: extra bars marching again, quieter. */
 function chaosMarch(song, s, bars) {
   const sec = section(song, "intro", bars, s.prog);
   const notes = restateMelody(s.melody, bars * s.bpb);
@@ -109,7 +97,7 @@ function chaosMarch(song, s, bars) {
   drums(sec, { pattern: [[0, DR.kick, 80], [2, DR.snare, 64], [3, DR.kick, 76]] });
 }
 
-/** R5832004: the ending: the tonic held and sagging flat, the tuba's low fifth, one soft wrong note. */
+/** The ending: the tonic sagging flat, a low fifth, one wrong note. */
 function fallApart(song, s) {
   const sec = pickup(song, CHAOS_END_BEATS, "I");
   const hold = CHAOS_HOLD_BEATS - 0.05;
@@ -122,7 +110,7 @@ function fallApart(song, s) {
   note(sec, CHAOS_CH.glock, CHAOS_HOLD_BEATS, 0.7, pitch(sec.k, CHAOS_WRONG_DEGREE, 1), 44, { exact: true });
 }
 
-/** A chaos intro: the tune-up, the wobbly march under the lead, a Mythic's double collapse, the fall-apart (R5832004). */
+/** R5832004: builds a chaos intro. */
 export function chaosBuild(s) {
   if (s.bpb !== CHAOS_BEATS_PER_BAR) throw new Error(`intro ${s.card.card}: the chaos family plays in ${CHAOS_BEATS_PER_BAR}, not ${s.bpb}`);
   const song = createSong({ id: s.track, bpm: s.bpm, beatsPerBar: s.bpb, key: key(s.tonic, s.mode) });

@@ -1,37 +1,7 @@
-/* ------------------------------------------------------------------------------------------- *
- * Card intros (R1352; docs/meditative-set.md M8, MN04; R5827000, R5825000)
- *
- * Every Legendary and Mythic card, and every token printed Legendary or Mythic, opens its play with a
- * few bars of its own, after Hearthstone's legendary music: src/audio/music-cards.json's `intro`
- * names each card's track, and the client plays it once over the board's music (R1350, R1351).
- *
- * Each card's row names its family (`family`), and the family is the sound: R5825000 lists every
- * family with its forces, its form, how it starts and how it ends. Families sound unlike each other
- * on purpose (a theme of its own matters more than the intros hanging together), and
- * src/net/intro-sameness.test.ts fails when they drift together again. No family has to quote the
- * JackiOh motif or wear R2722000's orchestral fanfare (the riser, the tutti, the orchestra hit and
- * the timpani ending); only the epic station builds with that wrapper (orchestral.mjs), and the
- * Acclaimed sting keeps its riser.
- *
- * What every intro shares is only what the derivation below gives its family to build from:
- *   - its id seeds every choice the card does not make for itself: the key, the tempo, the meter,
- *     a melody (the motif varied, which a family may play, rewrite or ignore), the progression and
- *     a family's alternates;
- *   - its set's glint (`s.glint`: Core a harp, Classic a dulcimer, Classic+ a celesta, Meditative a
- *     kalimba, Meditative+ a music box, Stinkyscape a crystal, Training Grounds a xylophone,
- *     Stinkyscape+ a glockenspiel, the Infinite Assault a digital bell, Felinors vs Humans a
- *     vibraphone), which a family may sweep into its cadence or leave out (R5825000);
- *   - the length limits cardIntro holds it to: its music runs INTRO_SPAN_S at its core, a
- *     Legendary's file at most INTRO_LEGENDARY_MAX_S and a Mythic's from INTRO_MYTHIC_MIN_S to
- *     INTRO_MAX_S, so every Mythic outlasts every Legendary, growing in its family's own idiom; and
- *     it rings out for INTRO_TAIL_S, the last INTRO_FADE_S faded.
- *
- * The Mythics and the best-known Legendaries are hand-tuned, and every card no tag gave a family has
- * one chosen by hand from its name, art and text, its row's comment saying why: `tune` holds what a
- * card sets for itself, and the derivation fills in the rest. A card's facts are written down as the
- * catalog printed them when its intro was composed, so a later change to a card's tags moves no
- * rendered file without a new render.
- * ------------------------------------------------------------------------------------------- */
+/*
+ * Card intros (R1352, R5827000, R5825000): each Legendary and Mythic card opens its play with a few bars
+ * of its own, built by the family its row names. A card's `tune` overrides the derivation below.
+ */
 
 import { MOTIF_CELL } from "../compose.mjs";
 import { TONIC, rng, seedOf } from "../theory.mjs";
@@ -56,7 +26,7 @@ import { FAMILY as starshipFamily } from "./families/starship.mjs";
 import { FAMILY as mindustrialFamily } from "./families/mindustrial.mjs";
 import { FAMILY as epicFamily } from "./families/epic.mjs";
 import { FAMILY as plagiarizedFamily } from "./families/plagiarized.mjs";
-// R5835000–R5835007: the eight families of the Spells, Field Spells and Traps no family claimed.
+// R5835000–R5835007: the spell, field spell and trap families.
 import { FAMILY as heistFamily } from "./families/spells/heist.mjs";
 import { FAMILY as hymnFamily } from "./families/spells/hymn.mjs";
 import { FAMILY as workshopFamily } from "./families/spells/workshop.mjs";
@@ -65,7 +35,7 @@ import { FAMILY as sanctumFamily } from "./families/spells/sanctum.mjs";
 import { FAMILY as racketFamily } from "./families/spells/racket.mjs";
 import { FAMILY as snareFamily } from "./families/spells/snare.mjs";
 import { FAMILY as tripwireFamily } from "./families/spells/tripwire.mjs";
-// R5834002–R5834004: the families of the Units no family claimed (their heist and hymn rows take the spells' heist and hymn).
+// R5834002–R5834004: the unit families.
 import { FAMILY as monsterFamily } from "./families/units/monster.mjs";
 import { FAMILY as robotFamily } from "./families/units/robot.mjs";
 import { FAMILY as anthemFamily } from "./families/units/anthem.mjs";
@@ -94,26 +64,20 @@ import { CARDS as trapCards } from "./cards/trap.mjs";
 import { CARDS as fieldTrapCards } from "./cards/field-trap.mjs";
 import { CARDS as plagiarizedCards } from "./cards/plagiarized.mjs";
 
-/**
- * R1352, R2722000: seconds of ring-out kept after an intro's last bar line, the last INTRO_FADE_S of
- * them faded (raised from 1 s and 0.6 s for the ending's held chord and its hall).
- */
+/** R1352, R2722000: seconds of ring-out after an intro's last bar line, the last INTRO_FADE_S faded. */
 export const INTRO_TAIL_S = 1.2;
 export const INTRO_FADE_S = 0.8;
-/**
- * R1352: how long an intro's melody runs, in seconds (MUSIC_INTRO_MIN_S in src/audio/constants.ts
- * holds every file's music to its low end at least).
- */
+/** R1352: how long an intro's melody runs, in seconds. */
 export const INTRO_SPAN_S = [3, 5];
 
-/** R2722000: a Legendary's whole file, ring-out included, runs at most this (MUSIC_INTRO_LEGENDARY_MAX_S). */
+/** R2722000: a Legendary's whole file runs at most this. */
 export const INTRO_LEGENDARY_MAX_S = 9;
-/** R2722000: a Mythic's whole file runs at least this, so it outlasts every Legendary's, and at most INTRO_MAX_S. */
+/** R2722000: a Mythic's whole file runs at least this. */
 export const INTRO_MYTHIC_MIN_S = 9.25;
-/** R2722000: no intro's file runs longer than this (MUSIC_INTRO_MAX_S). */
+/** R2722000: no intro's file runs longer than this. */
 export const INTRO_MAX_S = 12;
 
-/** R5827000: the length limits every intro is held to, which cardIntro enforces. */
+/** R5827000: the length limits cardIntro enforces. */
 export const INTRO_LIMITS = Object.freeze({
   tailS: INTRO_TAIL_S,
   fadeS: INTRO_FADE_S,
@@ -132,10 +96,10 @@ const INTRO_FEELS = { slow: [4.2, 4.95], mid: [3.7, 4.6], fast: [3.2, 4.1] };
 const INTRO_TONICS = Object.keys(TONIC);
 const INTRO_SETS = ["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Infinite Assault", "Felinors vs Humans", "Stinkyscape++"];
 
-/** The catalog and manifest order: every intro's set, in the order the manifest lists them in. */
+/** Every intro's set, in manifest order. */
 const INTRO_CARD_SETS = ["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++", "Infinite Assault"];
 
-/** The motif's contour as MOTIF_CELL steps it (rise 0–1–3, fall back by step), and its variants. */
+/** The motif's contour and its variants. */
 export const INTRO_CONTOURS = [
   MOTIF_CELL.map(([step]) => step),
   [0, -1, -3, -2, -1, 0],
@@ -143,12 +107,12 @@ export const INTRO_CONTOURS = [
   [0, 1, 4, 3, 1, 0],
   [0, 1, 3, 4, 3, 2],
 ];
-/** Rhythms for the motif's six notes: a bar of 4/4, or a bar of 3/4. */
+/** Rhythms for the motif's six notes, by meter. */
 const INTRO_CELLS = {
   4: [MOTIF_CELL.map(([, beats]) => beats), [0.75, 0.25, 1.5, 0.5, 0.5, 0.5], [0.5, 0.5, 1, 0.5, 0.5, 1], [0.25, 0.25, 2, 0.5, 0.5, 0.5]],
   3: [[0.5, 0.5, 1, 0.5, 0.25, 0.25], [0.25, 0.25, 1.5, 0.5, 0.25, 0.25], [0.5, 0.25, 0.25, 1, 0.5, 0.5]],
 };
-/** The answer, a closing bar that lands on the tonic (or its octave), in degrees of the key. */
+/** The answer: a closing bar landing on the tonic, in degrees. */
 const INTRO_ANSWERS = {
   4: [
     [[4, 0.5], [3, 0.5], [2, 0.5], [1, 0.5], [0, 2]],
@@ -164,7 +128,7 @@ const INTRO_ANSWERS = {
     [[4, 0.5], [6, 0.5], [7, 2]],
   ],
 };
-/** Cadencing progressions, one entry per bar, by mode and meter. Harmonic minor's V is major already. */
+/** Cadencing progressions, one entry per bar, by mode and meter. */
 const INTRO_PROGRESSIONS = {
   major: { 4: ["I", ["V", "I"]], alt4: [[["I", "IV"], ["V", "I"]], [["I", "vi"], ["IV", "I"]], [["vi", "IV"], ["V", "I"]]], 3: [["I", "IV", ["V", "I"]], ["I", "vi", ["V", "I"]], ["I", "V", "I"]] },
   minor: { 4: ["i", ["V+", "i"]], alt4: [[["i", "VI"], ["V+", "i"]], [["i", "iv"], ["V+", "i"]], [["VI", "iv"], ["V+", "i"]]], 3: [["i", "iv", ["V+", "i"]], ["i", "VI", ["V+", "i"]], ["i", "VII", "i"]] },
@@ -174,13 +138,13 @@ const INTRO_PROGRESSIONS = {
   lydian: { 4: ["I", ["II", "I"]], alt4: [[["I", "V"], ["II", "I"]], [["I", "vi"], ["II", "I"]]], 3: [["I", "II", "I"], ["I", "vi", ["II", "I"]]] },
   phrygian: { 4: ["i", ["II", "i"]], alt4: [[["i", "vii"], ["II", "i"]], [["i", "iv"], ["II", "i"]]], 3: [["i", "II", "i"], ["i", "iv", ["II", "i"]]] },
 };
-/** The styles that may take a waltz's three bars of 3/4, and how often a derived intro does. */
+/** The styles that may waltz in 3/4, and how often. */
 const INTRO_WALTZ_STYLES = new Set(["pizz", "carnival", "sparkle", "swell", "baroque", "bounce", "chime"]);
 const INTRO_WALTZ_CHANCE = 0.3;
 
 export const introTrack = (card) => `intro-${card}`;
 
-/** The motif's bar and its answer (two bars of 4/4), or the motif, its sequence a step up and a close (3/4). */
+/** A derived melody: the motif and its answer. */
 function introMelody(r, bpb) {
   const anchor = r.pick([4, 4, 0, 2]);
   const contour = r.pick(INTRO_CONTOURS);
@@ -193,15 +157,15 @@ function introMelody(r, bpb) {
   return [...motif, ...contour.map((step, i) => [anchor + lift + step, again[i]]), ...answer];
 }
 
-/** The beats of the voices in a melody, which must fill its bars exactly. */
+/** A melody's total beats. */
 const beatsOf = (notes) => notes.reduce((sum, [, beats]) => sum + beats, 0);
 
-/** Every family of card intros (R5827000, R5825000): the tag families, the epic station, the families of the cards no tag claims, and plagiarized last. */
+/** R5827000, R5825000: every family of card intros. */
 export const INTRO_FAMILIES = Object.fromEntries(
   [humanFamily, felinorFamily, kyFamily, cnFamily, bookFamily, chaosFamily, aiFamily, pancakeFamily, fruitFamily, quickdrawFamily, jlockeedFamily, acclaimedFamily, droneFamily, weaponFamily, doctrineFamily, terminusFamily, starshipFamily, mindustrialFamily, epicFamily, heistFamily, hymnFamily, workshopFamily, cosmosFamily, sanctumFamily, racketFamily, snareFamily, tripwireFamily, monsterFamily, robotFamily, anthemFamily, plagiarizedFamily].map((f) => [f.id, f]),
 );
 
-/** Everything an intro is built from: the derivation, with the card's own `tune` laid over it. */
+/** Everything an intro is built from, `tune` laid over the derivation. */
 export function introSpec(card) {
   const family = INTRO_FAMILIES[card.family];
   if (family === undefined) throw new Error(`intro ${card.card}: no family ${card.family}`);
@@ -216,7 +180,6 @@ export function introSpec(card) {
   const setAt = Math.max(0, INTRO_SETS.indexOf(card.set));
   const preferred = palette.modes[setAt % palette.modes.length];
   const mode = tune.mode ?? (r.chance(0.65) ? preferred : r.pick(palette.modes));
-  // A card that sets its own tempo sets its meter with it (4/4 unless it says otherwise).
   const waltz = INTRO_WALTZ_STYLES.has(palette.style) && r.chance(INTRO_WALTZ_CHANCE) && tune.bpm === undefined;
   const bpb = tune.beatsPerBar ?? (waltz ? 3 : 4);
   const bars = tune.bars ?? (bpb === 3 ? 3 : 2);
@@ -239,7 +202,7 @@ export function introSpec(card) {
   return spec;
 }
 
-/** An intro's score and ring-out: the family's build, held to the length limits (R5827000). */
+/** R5827000: an intro's score and ring-out, held to the length limits. */
 export function cardIntro(card) {
   const s = introSpec(card);
   const { song } = INTRO_FAMILIES[card.family].build(s);
@@ -253,7 +216,7 @@ export function cardIntro(card) {
   return { song, tail: INTRO_TAIL_S };
 }
 
-/** Catalog order: the set's place in the manifest, then the card id (INTRO_CARD_SETS). */
+/** Catalog order: the set, then the card id. */
 function byCatalogOrder(a, b) {
   const set = INTRO_CARD_SETS.indexOf(a.set) - INTRO_CARD_SETS.indexOf(b.set);
   if (set !== 0) return set;
@@ -273,7 +236,7 @@ function byCatalogOrder(a, b) {
   return 0;
 }
 
-/** Every card intro's row, filed under the family it names, in catalog order (R5827000). */
+/** R5827000: every card intro's row, in catalog order. */
 export const INTRO_CARDS = [humanCards, felinorCards, kyCards, cnCards, chaosCards, aiCards, pancakeCards, fruitCards, quickdrawCards, jlockeedCards, acclaimedCards, droneCards, weaponCards, doctrineCards, terminusCards, starshipCards, mindustrialCards, epicCards, unitCards, spellCards, fieldSpellCards, trapCards, fieldTrapCards, plagiarizedCards].flat().sort(byCatalogOrder);
 for (const card of INTRO_CARDS) {
   if (!INTRO_CARD_SETS.includes(card.set)) throw new Error(`intro ${card.card}: no set ${card.set}`);

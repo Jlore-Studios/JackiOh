@@ -1,6 +1,4 @@
-// The weapon family's card intros: a trailer-style hybrid hit risen by a gun-cock
-// or a sword-draw (R5831004). Each row names its riser in its `riser` field; the
-// Mythic version stacks the riser, bar by bar, under taiko rolls.
+// The weapon family's card intros (R5831004): a hybrid hit risen by a gun-cock or a sword-draw.
 
 import {
   DR, DRUMS, GM, KIT,
@@ -9,7 +7,7 @@ import {
 import { key, pitch, rng, seedOf } from "../../theory.mjs";
 import { mythicBars, octaveFor, pickup } from "../gestures.mjs";
 
-/** The sound effects: a fret scrape, a reverse cymbal and a gunshot. */
+/** The sound effects. */
 export const SFX = { fretNoise: 120, reverseCymbal: 119, gunshot: 127 };
 
 const OPEN_BEATS = 2;
@@ -37,7 +35,6 @@ function setup(song, s) {
 }
 
 function open(sec, s) {
-  // The sweep pad swells on the dominant under either riser.
   pad(sec, { ch: 1, center: 58, vel: 60 });
   for (let i = 0; i <= 8; i += 1) cc(sec, 1, (2 * i) / 8, 11, 40 + (87 * i) / 8);
   if (s.card.riser === "cock") {
@@ -53,7 +50,6 @@ function open(sec, s) {
 
 function accompany(sec) {
   const bpb = sec.song.beatsPerBar;
-  // The hit on bar 1 beat 0: taiko, kick, crash, gunshot and a low lead note.
   note(sec, 3, 0, 1, pitch(sec.k, 0, -2), 96, { exact: true });
   note(sec, DRUMS, 0, 0.25, DR.kick, 96, { exact: true });
   note(sec, DRUMS, 0, 0.25, DR.crash, 80, { exact: true });
@@ -68,8 +64,6 @@ function accompany(sec) {
 }
 
 function grow(sec) {
-  // The riser stacked: bar k repeats the swell with k + 1 clicks, taiko rolls,
-  // and the pulse in sixteenths.
   pad(sec, { ch: 1, center: 58, vel: 58 });
   const steps = 16;
   for (let i = 0; i <= steps; i += 1) cc(sec, 1, (sec.beats * i) / steps, 11, 40 + (87 * i) / steps);
@@ -84,7 +78,6 @@ function grow(sec) {
 }
 
 function close(sec, s) {
-  // A tonic chord struck with taiko, kick and crash, silent from beat 1 but the echo.
   note(sec, 0, 0, 1, melodic(sec, 0, 0, s.leadOctave), 92, { exact: true });
   comp(sec, { ch: 1, hits: [[0, 1, 1]], center: 58, vel: 64 });
   note(sec, 3, 0, 0.8, pitch(sec.k, 0, -2), 92, { exact: true });
