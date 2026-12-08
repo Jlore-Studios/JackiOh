@@ -9942,32 +9942,6 @@
         "sha": "fd32418165b26263b53777fb148c6c03c735e000"
       },
       "cross_rounds": 0,
-      "decision": {
-        "asked_at": "2026-12-08T11:50:49Z",
-        "assigned": [
-          "jgoetzmann",
-          "MaxGoetzmann"
-        ],
-        "default": 2,
-        "ends": "2026-12-09T11:50:49Z",
-        "hours": 24,
-        "kind": "revise",
-        "model": "muse-spark-1.3-contributor",
-        "options": [
-          {
-            "change": "Add the Stinkyscape++ RELEASES entry on this branch",
-            "tradeoff": "Unblocks this PR immediately (the #5384 precedent carried v0.7.0's missing line the same way), but breaks the issue's docs-only scope and the plan's 'only e2e/README.md changed' gate"
-          },
-          {
-            "change": "Land the entry on main (or its own patch PR) and re-run this PR's CI after",
-            "tradeoff": "Keeps this PR exactly as the issue asked, but this PR stays red until that fix merges"
-          }
-        ],
-        "problem": "CI's web (unit 4/8) job fails on this head (PatchNotes.test.tsx:510 and github.test.ts:309), but the failure is not this branch's doing: main shipped major v0.8.0 (Stinkyscape++) without the matching RELEASES entry, so the Patch notes page and GitHub releases fall back to an unnamed line. I reproduced both failures locally and changed nothing, since this PR is docs-only by issue, plan, and acceptance criteria.",
-        "provider": "muse-1",
-        "question": "Where should the missing v0.8.0 release-line fix land so this PR can merge?",
-        "why": "the ci-lane rules say a breakage already on main means changing nothing on the branch, and everything governing this PR restricts it to e2e/README.md"
-      },
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
