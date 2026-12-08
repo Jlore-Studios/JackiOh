@@ -239,30 +239,15 @@ fn on_top_of_library(state: &mut GameState, player: PlayerId, def_ids: &[String]
 }
 
 fn drawn_by(events: &[GameEvent], player: PlayerId) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Drawn {
-                player: drawer,
-                instance_id,
-                ..
-            } if *drawer == player => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::Drawn { player: drawer, instance_id, .. } if *drawer == player => instance_id.clone(),
+    )
 }
 
 /// Each `damage` amount on the hero `target` (`hero-p2`).
 fn hero_hits(events: &[GameEvent], target: &str) -> Vec<i32> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                target_id, amount, ..
-            } if target_id == target => Some(*amount),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Damage { target_id, amount, .. } if target_id == target => *amount)
 }
 
 struct Live {
@@ -359,7 +344,6 @@ fn options(seed: &str, decks: (Vec<String>, Vec<String>), handicaps: Handicaps) 
     }
 }
 
-/// A handicap as JSON with one field replaced.
 fn with_field(handicap: &Handicap, field: &str, value: Value) -> Value {
     let mut json = serde_json::to_value(handicap).expect("a handicap serializes");
     json[field] = value;
@@ -374,7 +358,6 @@ fn handicap_refused(value: Value, label: &str) -> bool {
     }
 }
 
-/// Each of `pieces` is in `text`, in order.
 fn in_order(text: &str, pieces: &[&str]) -> bool {
     let mut rest = text;
     for piece in pieces {
@@ -2076,8 +2059,7 @@ mod r290_the_tutorial_handicap_ai_tutorial {
     fn r290_20_is_where_the_tutorial_hero_starts_not_a_cap_a_heal_takes_it_past_20_and_a_heal_up_to_30_lifts_it_to_30()
      {
         let mut state = started("r290-heal", Some(on_p2(AI_TUTORIAL)), None);
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         // §3: a hero has no maximum health.
         assert_eq!(damage::heal_hero(&mut sink, PlayerId::P2, 5), 5);
@@ -2831,8 +2813,7 @@ mod r3582000_fewer_opening_cards_and_draw_every {
         state = pass_turn(&state).state;
         assert_eq!(state.players.p2.turns_started, 1);
         {
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
-            let mut events = Vec::new();
+            let (mut events, mut rng) = events_and_rng(&state);
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             subsystems::glitch::reset_match(&mut sink);
         }

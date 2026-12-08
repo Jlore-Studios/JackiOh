@@ -2,7 +2,6 @@
 
 use jackioh_engine::effects::{alt_win, win_game};
 use jackioh_engine::resolve::{HookOptions, make_context};
-use jackioh_engine::rng::Rng;
 use jackioh_engine::script::{Effect, EngineSink};
 use jackioh_engine::testkit::*;
 use jackioh_engine::triggers::{SettleOptions, settle};
@@ -11,8 +10,7 @@ use crate::rules::fixtures::harness::{new_game, put, slot};
 
 /// Apply, drain prompts, run the state check to its game-end point.
 fn run_settled(state: &mut GameState, effects: &[Effect], controller: PlayerId) {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         {
@@ -139,8 +137,7 @@ mod r850_the_game_end_point {
     fn r850_two_winners_draw() {
         // Both hold a met win at one check: a draw. The grants run back to back, as one list.
         let mut state = new_game("alt-win-draw-both", None);
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             for controller in [PlayerId::P1, PlayerId::P2] {

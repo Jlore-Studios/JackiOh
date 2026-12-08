@@ -9,3 +9,11 @@ export function openQueuePanel(mode: QueueMode): void {
   cy.get(ts(playModeId(mode)), { timeout: timeouts.view }).should("not.be.disabled").click();
   cy.get(ts(PLAY_QUEUE_PANEL), { timeout: timeouts.view }).should("have.attr", "data-mode", mode);
 }
+
+/** Waits up to `timeout` for the pathname to match `pattern`, and yields its first group. */
+export function landedOn(pattern: RegExp, timeout: number): Cypress.Chainable<string> {
+  return cy
+    .location("pathname", { timeout })
+    .should("match", pattern)
+    .then((pathname) => pattern.exec(pathname)?.[1] ?? "");
+}

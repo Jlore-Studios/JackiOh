@@ -13,6 +13,7 @@ import { previewHeight } from "../../../apps/web/src/cards/inspect/placement.ts"
 import { BOARD_CARD_BUDGET } from "../../../apps/web/src/game/config.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
 import { card, fullBoardView } from "../../../apps/web/src/test/fixtures.ts";
+import { ts } from "../../support/testids.ts";
 
 type View = Parameters<typeof Game>[0]["view"];
 
@@ -76,10 +77,6 @@ function cardHeight(budget: Before, box: { w: number; h: number }): number {
   const byHeight = (box.h - budget.fixedPx) / budget.rows;
   const byWidth = budget.widthFixedPx === undefined || budget.widthRows === undefined ? Infinity : (box.w - budget.widthFixedPx) / budget.widthRows;
   return Math.min(budget.maxPx, Math.max(budget.minPx, Math.min(byHeight, byWidth)));
-}
-
-function ts(testid: string): string {
-  return `[data-testid="${testid}"]`;
 }
 
 function mountGame(view: View): void {

@@ -17,8 +17,7 @@ fn game(seed: &str) -> GameState {
 
 /// One sourceless `amount` hit on `player`'s hero in its own sink: what it dealt, its events.
 fn hit_hero(state: &mut GameState, player: PlayerId, amount: i32, flags: Option<Value>) -> (i32, Vec<Value>) {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     let dealt = deal_damage(
         &mut sink,

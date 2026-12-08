@@ -1,11 +1,12 @@
 // #3225: the board's gaps, paddings and margins take their lengths from one scale, spacing.css; no
 // stylesheet gains a fixed length of its own unless this file says so.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { files, tokenLines } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
@@ -27,14 +28,6 @@ function rawSpacing(css: string): string[] {
     for (const length of value.matchAll(FIXED)) if (Number(length[1]) !== 0) found.push(`${match[1] ?? ""}: ${length[0]} (${value})`);
   }
   return found;
-}
-
-function files(dir: string, ending: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "test" ? [] : files(path, ending);
-    return name.endsWith(ending) ? [path] : [];
-  });
 }
 
 const SHEETS = files(SRC, ".css").map((path) => relative(SRC, path).replaceAll("\\", "/")).sort();
@@ -112,19 +105,6 @@ const UNMIGRATED: Record<string, number> = {
   "tutorial/tutorial.css": 104,
   "undo/undo.css": 3,
 };
-
-/**
- * A token line's captures (#4009: `/^\s*--…$/gm` line patterns rescan newline runs from every line
- * start); `pattern` is the line without its `m` flag.
- */
-function tokenLines(text: string, pattern: RegExp): [string, string][] {
-  const out: [string, string][] = [];
-  for (const line of text.split("\n")) {
-    const match = pattern.exec(line);
-    if (match !== null) out.push([match[1] ?? "", match[2] ?? ""]);
-  }
-  return out;
-}
 
 const STEPS = tokenLines(read("spacing.css"), /^\s*--space-(\d+):\s*(\d+)px;$/).map(([name, px]) => ({ name: Number(name), px: Number(px) }));
 

@@ -233,7 +233,6 @@ pub fn asker_answers() -> Vec<String> {
     })
 }
 
-/// Clears `asker_answers`.
 pub fn clear_asker_answers() {
     ASKER_ANSWERS.with(|answers| answers.set(Vec::new()));
 }
