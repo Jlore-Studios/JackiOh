@@ -716,7 +716,7 @@ pub enum Keyword {
     Unlucky {
         n: i32,
     },
-    /// R5865000: an X% chance that each hit it deals critically strikes, doubled and Pierced (`crit.rs`).
+    /// R5865000: an X% crit chance.
     Crit {
         n: i32,
     },
@@ -793,7 +793,7 @@ string_union! {
         Fragile = "Fragile",
         /// R5236020: less Lucky on each luck roll (net luck may go below 0).
         Unlucky = "Unlucky",
-        /// R5865000: the chance, in percent, that a hit it deals is a critical strike.
+        /// R5865000: the crit chance in percent.
         Crit = "Crit",
     }
 }

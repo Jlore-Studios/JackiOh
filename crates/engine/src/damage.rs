@@ -64,12 +64,10 @@ pub struct DamageFlags {
     /// R3554007: a chain's own hit, which never chains again; never serialized (D14).
     #[serde(skip)]
     pub chain_hit: bool,
-    /// R5865002: a sure crit, critting without a roll (Vainglorious #28). After the roll, whether the hit
-    /// crit. Only `Some(true)`.
+    /// R5865002: a sure crit; after the roll, whether it crit. Only `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub crit: Option<bool>,
-    /// R5865000: the hit's crit is settled, so its continuations (Trample's excess, a chain's hits, a
-    /// redirect) carry it and never roll again; engine-set, never serialized (D14).
+    /// R5865000: the crit is settled; never serialized (D14).
     #[serde(skip)]
     pub crit_rolled: bool,
 }
@@ -514,9 +512,7 @@ fn land(
         return Landed::default();
     }
 
-    // R5865000, §4.4 step 0: a hit that may crit settles it once, before anything moves or splits it, and
-    // lands again carrying the result, so its continuations (a redirect, a chain's hits, Trample's excess)
-    // never roll and a crit is doubled once.
+    // R5865000, §4.4 step 0: settle the crit once, then land again carrying it.
     if crate::crit::settles_crit(sink.state, source, flags) {
         let crit = crate::crit::rolls_crit(sink, source, flags);
         let mut rolled = args.flags.unwrap_or_default();

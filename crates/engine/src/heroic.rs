@@ -1,18 +1,12 @@
-//! Heroic (Vainglorious, tracker #5865; `docs/vainglorious-set.md` E3, R5865020): a card offering three or
-//! four Heroic options, a mode declaration (R81) holding `MIGHTY` beside them. Played at its normal price its
-//! player picks one option; played Mighty, its dearer price (the card's Embiggen price, §2.3), the declaration
-//! offers `MIGHTY` alone and the card runs every option, in the order printed. A premium other than mana
-//! (Overload, a card given away) is the Mighty script's own effect, paid as it resolves, at a Mighty price equal
-//! to the normal one.
+//! Heroic (R5865020): a mode declaration (R81) of options and `MIGHTY`, Mighty at the Embiggen price.
 
 use crate::script::EffectContext;
 use crate::state::CardInstance;
 use crate::wire::{ModeDecl, PromptKind};
 
-/// R5865020: the mode option a Mighty play declares.
 pub const MIGHTY: &str = "mighty";
 
-/// R5865020: a Heroic card's mode declaration: its options, then `MIGHTY`.
+/// The options, then `MIGHTY`.
 pub fn heroic_modes(options: &[&str]) -> ModeDecl {
     ModeDecl {
         kind: PromptKind::Mode,
@@ -24,8 +18,7 @@ pub fn heroic_modes(options: &[&str]) -> ModeDecl {
     }
 }
 
-/// R5865020: a declaration holding `MIGHTY` as the play sees it: `MIGHTY` alone at the Mighty (embiggened)
-/// price, every other option at the normal price. Any other declaration is unchanged.
+/// `MIGHTY` alone when embiggened, the rest otherwise; a declaration without it is unchanged.
 pub fn as_declared(decl: ModeDecl, card: &CardInstance) -> ModeDecl {
     if !decl.options.iter().any(|option| option == MIGHTY) {
         return decl;
@@ -41,14 +34,12 @@ pub fn as_declared(decl: ModeDecl, card: &CardInstance) -> ModeDecl {
     }
 }
 
-/// R5865020: whether the card resolves Mighty: Embiggened, by its dearer price or Mountaintop Garden's stamp
-/// (R5109000); a cast never is.
+/// Embiggened, Mountaintop Garden's stamp included (R5109000).
 pub fn mighty(ctx: &EffectContext<'_>) -> bool {
     ctx.embiggened
 }
 
-/// R5865020: the Heroic options this play runs, in the order printed: every one when Mighty, else the one
-/// declared.
+/// Every option when Mighty, else the one declared, in printed order.
 pub fn heroic_options(ctx: &EffectContext<'_>, options: &[&str]) -> Vec<String> {
     let mighty = mighty(ctx);
     options

@@ -1,6 +1,4 @@
-//! Cast on Discard (Vainglorious, tracker #5865; `docs/vainglorious-set.md` VG2 "Cast on Discard", E2;
-//! R5865010), on `vg-cod-` fixtures (from 5865210) through `scenario()`: a discarded card with the flag is cast
-//! from its graveyard once the discard has resolved, for its owner, as no play.
+//! Cast on Discard (R5865010) on `vg-cod-` fixtures.
 
 use jackioh_engine::config::{CAST_ON_DISCARD_ACTION_CAP, UNIT_ZONES};
 use jackioh_engine::effects;
@@ -213,7 +211,7 @@ fn in_pile(s: &Scenario, player: PlayerId, pile: &str, def: &str) -> usize {
 mod r5865010_cast_on_discard {
     use super::*;
 
-    /// R5865010: the discarded Spell is cast from the graveyard, free, as no play, and lands back there.
+    /// R5865010: cast free from the graveyard, as no play.
     #[test]
     fn r5865010_a_discarded_spell_casts_from_the_graveyard_as_no_play() {
         let mut s = board(json!([TOSS, FLARE]), json!([]), json!([]));
@@ -272,7 +270,7 @@ mod r5865010_cast_on_discard {
         assert_eq!(casts(&s), vec![(TOSS.to_string(), None)]);
     }
 
-    /// R5865010: a whole hand discarded casts each card in the order it was discarded, after the discard.
+    /// R5865010: a hand discarded casts in discard order.
     #[test]
     fn r5865010_a_discarded_hand_casts_in_discard_order() {
         let mut s = board(json!([DUMP, SPARK, PLAIN, FLARE]), json!([]), json!([]));
@@ -321,8 +319,7 @@ mod r5865010_cast_on_discard {
         assert_eq!(s.state().players[P2].turn_log.cards_played, 0);
     }
 
-    /// R5865010: a card that discards itself again is cast at most `CAST_ON_DISCARD_ACTION_CAP` times an
-    /// action, and the action ends.
+    /// R5865010: at most `CAST_ON_DISCARD_ACTION_CAP` casts an action.
     #[test]
     fn r5865010_a_discard_loop_stops_at_the_cap() {
         let mut s = board(json!([DUMP, LOOP]), json!([]), json!([]));

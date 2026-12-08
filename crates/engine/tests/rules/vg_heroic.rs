@@ -1,6 +1,4 @@
-//! Heroic (Vainglorious, tracker #5865; `docs/vainglorious-set.md` VG2 "Heroic", E3; R5865020), on
-//! `vg-heroic-` fixtures (from 5865220) through `scenario()`: a Heroic card's options are a mode declaration
-//! holding `MIGHTY`; its Embiggen price is its Mighty price.
+//! Heroic (R5865020) on `vg-heroic-` fixtures.
 
 use jackioh_engine::effects;
 use jackioh_engine::heroic::{MIGHTY, heroic_modes, heroic_options};
@@ -178,7 +176,7 @@ fn mana(s: &Scenario) -> i32 {
 mod r5865020_heroic {
     use super::*;
 
-    /// R5865020: the normal price offers each option and never Mighty; the Mighty price offers Mighty alone.
+    /// R5865020: each option at the normal price, Mighty alone at the Mighty price.
     #[test]
     fn r5865020_each_price_offers_its_own_options() {
         let s = board("vg-heroic", json!([HERO]));
@@ -218,7 +216,7 @@ mod r5865020_heroic {
         assert_eq!(mana(&s), MANA - MIGHTY_PRICE);
     }
 
-    /// R5865020: Mighty at the normal price, an option at the Mighty price and no option are refused.
+    /// R5865020: a choice that does not match its price is refused.
     #[test]
     fn r5865020_a_choice_not_matching_its_price_is_refused() {
         let mut s = board("vg-heroic", json!([HERO]));

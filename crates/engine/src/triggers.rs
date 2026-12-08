@@ -585,8 +585,7 @@ pub fn queue_deck_cast(sink: &mut EngineSink<'_>, card: &CardInstance) {
     });
 }
 
-/// R5865010: queue a Cast on Discard of `card`, now in its owner's graveyard, behind everything queued (R68);
-/// a graveyard is public, so its entry takes a sequence number.
+/// R5865010: queue a Cast on Discard behind everything queued (R68).
 pub fn queue_discard_cast(sink: &mut EngineSink<'_>, card: &CardInstance) -> QueuedTrigger {
     let (id, seq) = next_entry_id(sink.state, false, "t");
     let mut data: IndexMap<String, Value> = IndexMap::new();
@@ -949,7 +948,6 @@ fn dispatch_event_at(sink: &mut EngineSink<'_>, event: &GameEvent, at: Option<us
     queued.extend(offer_to_launch_watches(sink, event));
     // R5237000: and the summon watchers', each card their owner puts onto the field.
     queued.extend(offer_to_summon_watches(sink, event));
-    // R5865010: and a discarded Cast on Discard card, its own cast.
     queued.extend(crate::discard_cast::offer_discard_cast(sink, event));
     // R212: this event's removal, if any, is answered (`stays::note_reported`).
     crate::stays::note_reported(sink.state, event);
@@ -1509,7 +1507,7 @@ pub struct Frontier {
     pub cast_on_draw_casts: i32,
     /// R3558007: deck casts this action has queued, held to `DECK_CAST_ACTION_CAP`.
     pub deck_casts: i32,
-    /// R5865010: Cast on Discard casts this action has queued, held to `CAST_ON_DISCARD_ACTION_CAP`.
+    /// R5865010: Cast on Discard casts this action.
     pub discard_casts: i32,
     /// R2783001: the keyword behind a Unit's coming death (Poisonous or First Strike, first kept), the
     /// check's `destroyed` `via`; a client cue, not game state, boxed as it is empty outside combat.

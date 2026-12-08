@@ -1,30 +1,23 @@
-//! Cast on Discard (Vainglorious, tracker #5865; `docs/vainglorious-set.md` E2, R5865010): a card with
-//! `castOnDiscard` that is discarded from a hand is cast from the graveyard it reached, as a queued entry once
-//! the discarding effect has resolved: a cast, not a play (R2179002's rule for cast on draw), costing nothing.
-//! A Unit needs an open unit zone (R459's rule) and with none stays where it is. No rng; the per-action cap
-//! stops endless discard loops.
+//! Cast on Discard (R5865010): cast from the graveyard by a queued entry, no play (R2179002).
 
 use crate::config::CAST_ON_DISCARD_ACTION_CAP;
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, QueuedTrigger, find_instance, find_instance_mut};
 use crate::wire::{CardType, GameEvent, Row, ZoneName};
 
-/// R5865010: a queued Cast on Discard's entry `hook`.
 pub const DISCARD_CAST: &str = "@discardCast";
 
-/// R5865010: whether the card casts itself when discarded: its running face's flag.
 pub fn casts_on_discard(state: &GameState, card: &CardInstance) -> bool {
     crate::scripts::script_of(state, card).flags().cast_on_discard == Some(true)
 }
 
-/// R5865010, R459: a Unit is cast only into an open unit zone of its owner's.
+/// R459: a Unit needs an open unit zone.
 fn room_to_cast(state: &GameState, card: &CardInstance) -> bool {
     crate::faces::card_type_of(state, card) != CardType::Unit
         || crate::zones::first_free_zone(state, card.owner, Row::Units).is_some()
 }
 
-/// Whether the card may be cast from its graveyard now: still there, casting on discard, its owner free to
-/// cast (R452's random-cast chain) and not barred from playing it (R2533000), with room for a Unit.
+/// Still in the graveyard, its owner free to cast (R452) and not barred (R2533000).
 fn castable(state: &GameState, card: &CardInstance) -> bool {
     card.zone.z() == ZoneName::Graveyard
         && casts_on_discard(state, card)
@@ -33,8 +26,7 @@ fn castable(state: &GameState, card: &CardInstance) -> bool {
         && room_to_cast(state, card)
 }
 
-/// R5865010: offer one event: a `discarded` card that reached a graveyard and casts on discard queues its own
-/// cast, at most `CAST_ON_DISCARD_ACTION_CAP` an action. A unit token ceased to exist (R11) and reaches none.
+/// Queues the cast of a discarded card in a graveyard, up to the action's cap.
 pub fn offer_discard_cast(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<QueuedTrigger> {
     let GameEvent::Discarded { instance_id, .. } = event else {
         return Vec::new();
@@ -52,7 +44,6 @@ pub fn offer_discard_cast(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Q
     vec![crate::triggers::queue_discard_cast(sink, &card)]
 }
 
-/// R5865010: run a queued Cast on Discard if the card is still castable from its graveyard, for its owner.
 pub fn run_discard_cast(sink: &mut EngineSink<'_>, entry: &QueuedTrigger) {
     let Some(card) = find_instance(sink.state, &entry.instance_id).cloned() else {
         return;

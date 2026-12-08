@@ -1,6 +1,4 @@
-//! Crit X (Vainglorious, tracker #5865; `docs/vainglorious-set.md` VG2 "Crit X", E1; R5865000 to R5865003),
-//! on `vg-crit-` fixtures (from 5865200) through `scenario()` and the match rng. Crit is printed as a
-//! `Keyword` value; a hit is dealt by an attack or straight through `deal_damage`.
+//! Crit X (R5865000 to R5865003) on `vg-crit-` fixtures.
 
 use jackioh_engine::crit::{crit_chance, crit_on};
 use jackioh_engine::damage::{DamageArgs, DamageFlags, DamageTarget, deal_damage};
@@ -185,8 +183,7 @@ fn crits_on(events: &[GameEvent], target: &str) -> Vec<Option<bool>> {
         .collect()
 }
 
-/// One hit of `amount` from `source` (or none) onto `target` under `flags`, the rng read from and written
-/// back to `state`; its events.
+/// One hit onto `target`, the rng read from and written back to `state`; its events.
 fn hit(
     state: &mut GameState,
     source: Option<&str>,
@@ -214,7 +211,7 @@ fn hit(
     events
 }
 
-/// `QUARTER`'s, `HALF`'s or `HALF_LUCKY`'s board: the Field Spell in p1's backrow, p2's wall facing it.
+/// The Field Spell in p1's backrow, p2's wall facing it.
 fn pinger(seed: &str, def: &str) -> (Scenario, String, String) {
     let s = board(seed, json!([]), json!([def]), json!([attacking(WALL)]));
     let source = s.state().players[P1].backrow[0]
@@ -225,7 +222,7 @@ fn pinger(seed: &str, def: &str) -> (Scenario, String, String) {
     (s, source, wall)
 }
 
-/// The first cursor from 0 at which `source`'s first ping onto `wall` lands as `crit`, and the state after.
+/// The first cursor at which the first ping lands as `crit`, and the state after.
 fn first_cursor_where(s: &Scenario, source: &str, wall: &str, crit: bool) -> (u32, GameState) {
     (0..SEARCH)
         .find_map(|cursor| {

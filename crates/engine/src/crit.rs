@@ -1,8 +1,4 @@
-//! Crit X (Vainglorious, tracker #5865; `docs/vainglorious-set.md` E1). A hit whose source reads Crit above 0
-//! rolls once, at §4.4 step 0, to critically strike: `CRIT_MULTIPLIER` times the damage, with Pierce, and
-//! `crit` on its `damage` event (R5865000). Bad Luck Protection lowers the bottom of the chance with each
-//! miss (R5865001), a sure crit skips the roll (R5865002), and Lucky rolls again (R5865003). No draw is taken
-//! at Crit 0 or on a sure crit, so a game with no Crit replays as before.
+//! Crit X, §4.4 step 0 (R5865000 to R5865003). No draw at Crit 0 or on a sure crit.
 
 use crate::config::{CRIT_MULTIPLIER, CRIT_SURE_AT};
 use crate::damage::DamageFlags;
@@ -10,8 +6,7 @@ use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
 use crate::wire::{KeywordKind, ZoneName};
 
-/// R5865000: the card's Crit X now, every entry it reads through the layers summed (printed, given, an
-/// aura's), 0 without.
+/// R5865000: the card's Crit X through the layers, 0 without.
 pub fn crit_on(state: &GameState, card: &CardInstance) -> i32 {
     let keywords = crate::layers::unit_view(state, card).keywords;
     crate::tuning::numbered_sum(&keywords, KeywordKind::Crit)
@@ -19,7 +14,7 @@ pub fn crit_on(state: &GameState, card: &CardInstance) -> i32 {
         .max(0)
 }
 
-/// R5865001: what the card's misses have taken off the bottom of its chance, read where it stands now.
+/// R5865001: what its misses took off the bottom of its chance.
 pub fn crit_spent_of(state: &GameState, card: &CardInstance) -> i32 {
     find_instance(state, &card.id)
         .unwrap_or(card)
@@ -27,8 +22,7 @@ pub fn crit_spent_of(state: &GameState, card: &CardInstance) -> i32 {
         .unwrap_or(0)
 }
 
-/// R5865001: the chance of the card's next roll, out of 1: X over `CRIT_SURE_AT` less what its misses spent,
-/// 1 once X reaches that bottom number, 0 at Crit 0.
+/// R5865001: the next roll's chance, out of 1.
 pub fn crit_chance(state: &GameState, card: &CardInstance) -> f64 {
     let x = crit_on(state, card);
     if x <= 0 {
@@ -41,19 +35,17 @@ pub fn crit_chance(state: &GameState, card: &CardInstance) -> f64 {
     f64::from(x) / f64::from(bottom)
 }
 
-/// R5865000: whether a hit rolls at all: it has a source and is no Burn or Toxic tick (R3540001's `via`).
+/// No Burn or Toxic tick rolls (R3540001's `via`).
 fn may_crit(flags: Option<&DamageFlags>) -> bool {
     !flags.is_some_and(|flags| matches!(flags.via, Some(KeywordKind::Burn | KeywordKind::Toxic)))
 }
 
-/// R5865001: the roller keeps its count only where it acts: on the field or resolving.
+/// R5865001: the count is kept on the field or resolving.
 fn keeps_count(card: &CardInstance) -> bool {
     matches!(card.zone.z(), ZoneName::Field | ZoneName::Resolving)
 }
 
-/// R5865000: whether a hit's crit is still to settle: not yet settled, and either a sure crit (R5865002) or
-/// from a source that reads Crit above 0. A hit from any other source is untouched, so its flags and every
-/// game without Crit stay as they were.
+/// Whether a hit's crit is still to settle: a sure crit (R5865002) or a source with Crit above 0.
 pub(crate) fn settles_crit(
     state: &GameState,
     source: Option<&CardInstance>,
@@ -68,9 +60,7 @@ pub(crate) fn settles_crit(
     may_crit(flags) && source.is_some_and(|source| crit_on(state, source) > 0)
 }
 
-/// §4.4 step 0 (R5865000): whether a hit `settles_crit` holds for crits, drawing from the match rng only for a
-/// chance strictly between 0 and 1. A sure crit (R5865002) crits and leaves the count; a roll's miss adds X
-/// to it, a crit clears it (R5865001); Lucky keeps any crit of its extra rolls, Unlucky any miss (R5865003).
+/// Whether the hit crits, drawing only for a chance strictly between 0 and 1 (R5865001, R5865003).
 pub(crate) fn rolls_crit(
     sink: &mut EngineSink<'_>,
     source: Option<&CardInstance>,
@@ -102,7 +92,7 @@ pub(crate) fn rolls_crit(
     crit
 }
 
-/// R5865000: a crit's amount.
+/// A crit's amount.
 pub fn crit_amount(amount: i32) -> i32 {
     amount.saturating_mul(CRIT_MULTIPLIER)
 }
