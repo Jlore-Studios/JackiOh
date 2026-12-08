@@ -266,10 +266,11 @@ export function githubReleases(input: {
   const keep = new Set([...bases.values()].map((basis) => basis.before));
   const kept = new Map<string, Snapshot>();
   for (const group of releaseGroups(patches, input.releases ?? RELEASES)) {
-    // R3944001: a major that holds micros as snapshots has them in its line, older than itself, and they have no release to open it.
-    const oldest = group.patches.findLast((patch) => !rolled.has(patch.version))?.version;
+    // R1369000, R3944001: the line opens at its oldest patch that is no micro, its major; micros a major
+    // rolls up join its line but are older than it and get no release of their own.
+    const opener = group.patches.findLast((patch) => tierOf.get(patch.version) !== "micro")?.version ?? group.patches.at(-1)?.version;
     for (const patch of group.patches) {
-      placed.set(patch.version, { release: group.release, major: patch.version === oldest, art: tierOf.get(patch.version) !== "micro" });
+      placed.set(patch.version, { release: group.release, major: patch.version === opener, art: tierOf.get(patch.version) !== "micro" });
     }
   }
 
