@@ -164,19 +164,25 @@ The names, argument shapes and fields below are what every card script codes aga
 helpers; it may not rename these. "Exists" points at code on `main` today. Every new state field is an
 `Option` skipped when `None`, so no game without a Vainglorious card hashes differently.
 
-### E1. Crit (#5865)
+### E1. Crit (#5865) — done on this branch (R5865000 to R5865003)
 
 - `Keyword::Crit { n: i32 }`, `KeywordKind::Crit = "Crit"`; catalog `{ "kind": "Crit", "n": X }`. Numbered
-  (`NumberedKey::Crit`, more is better), summed across sources as Armor and Lucky are (`tuning::summed`), in
-  the tuning tables and `PRINTED_NUMBERED`.
-- `pub fn crit_on(state: &GameState, card: &CardInstance) -> i32` in `query.rs` (the summed Crit through the
-  layers, 0 without), in the prelude.
-- `CardInstance.crit_spent: Option<i32>`, cleared by `zones::reset_instance`.
-- `DamageFlags.crit: Option<bool>`: a sure crit (only `Some(true)`).
-- `GameEvent::Damage.crit: Option<bool>` (only `Some(true)`), and the same on the view's damage numbers.
-- `damage.rs`: the roll (`crit::roll`) at step 0 of a hit's first landing, never on a re-entry.
-- `CRIT_SURE_AT: i32 = 100` and `CRIT_MULTIPLIER: i32 = 2` in `config.rs`.
-- The glossary row, the AI's keyword cost, the client's keyword mark and the "!" on a crit's damage number.
+  (`NumberedKey::Crit`, more is better), summed across sources as Armor and Lucky are
+  (`tuning::sums_across_sources`), in `LAYERED_NUMBERED_KEYWORDS` and `PRINTED_NUMBERED`, the catalog
+  check's numbered list and the keyword line order (after Pierce).
+- `crit.rs`: `crit_on` (the summed Crit through the layers, 0 without), `crit_chance`, and the crate's
+  `settles_crit` and `rolls_crit`; `CardInstance.crit_spent: Option<i32>` (Bad Luck Protection's count),
+  cleared by `zones::reset_instance`.
+- `DamageFlags.crit: Option<bool>`: a sure crit (only `Some(true)`); `DamageFlags.crit_rolled` (not
+  serialized) marks a settled hit so its continuations never roll again.
+- `damage.rs` `land`: the roll after the no-instance checks and before the own-turn redirect, re-entering
+  with the result (twice the amount, `ignore_armor`).
+- `GameEvent::Damage.crit: Option<bool>` (only `Some(true)`), a client cue `as_rules_read` drops.
+- `CRIT_SURE_AT: i32 = 100` and `CRIT_MULTIPLIER: i32 = 2` in `config.rs`; the glossary row.
+- Owed by the set's look-and-sound part, as earlier held sets' were: the client's keyword mark, visual and
+  glyph (`keywordMarks.ts`, `keywordVisuals.ts`, `KeywordFx.tsx`, the hand-written `Keyword` union in
+  `wire/catalog.ts`) and the "!" on a crit's damage number. Owed by the first Crit card: the AI's keyword
+  weight (`KeywordWeights::of` names no Crit, so the AI prices it at nothing) and its scene tests.
 
 ### E2. Cast on Discard (#5865) — done on this branch (R5865010)
 
@@ -250,9 +256,9 @@ found by grepping both names (history left alone: `crates/cards/patches/`, `crat
   `def_of(Some(&*ctx.state), ID).name` (ADDING_CARDS §3), which needs no kept script, and give
   `apps/web/src/i18n/zh-CN.json` the new sentences (R711000); the script file keeps its name or moves to
   `c065_anguish_amulet.rs` with the README's slug rule.
-- Churnwalker's intro: `apps/web/scripts/music/tracks.mjs` `INTRO_CARDS` prints its name and tags, and the
-  Human tag moves an intro to the `human` family (`INTRO_TAG_FAMILIES`), a new tune; pin its present
-  family or re-render it (`gen:music`, FluidSynth and ffmpeg) with `assets/music/LICENSES.md`'s row.
+- Churnwalker's intro stays as composed: `apps/web/scripts/music/tracks.mjs` `INTRO_CARDS` writes a card's
+  facts as the catalog printed them when its intro was composed, "so a later change to a card's tags moves
+  no rendered file without a new render" (the Human tag would move it to the `human` family).
 - The e2e: `e2e/support/cards.ts` finds #65 by its name; the deck fixtures' descriptions name it.
 - A card that counts Humans now counts Blood Bonder: `cargo jackioh classify` names them for `--plays`.
 
