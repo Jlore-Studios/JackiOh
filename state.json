@@ -37510,6 +37510,9 @@
     "readings": [
       "2026-12-08T17:21:10Z,claude-1,ping,before,48115703303,18,2026-12-08T18:50:00Z,,,allowed,40,,",
       "2026-12-08T17:21:43Z,claude-1,stream,call,48115703303,20,2026-12-08T18:50:00Z,,,allowed,40,,"
+    ],
+    "runs": [
+      "2026-12-08T18:23:44Z,48115703303,claude-1,claude-opus-5-5,revise,5943,hard,built,,8,14,2256,758535,5.2706,18,20,,,1.8,claude-1,resumed,,1"
     ]
   },
   "version": 1
