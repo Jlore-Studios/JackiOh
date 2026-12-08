@@ -1628,7 +1628,8 @@ pub async fn serve(env: Env) -> anyhow::Result<()> {
         .await
         .map_err(|error| anyhow!("the seat ledger could not boot: {error}"))?;
 
-    // Whether GitHub takes the `bug_reports.rs` token, which `GET /api/catalog` reports.
+    // Whether GitHub takes the `bug_reports.rs` token: the probe logs `bug.reports.ready` or raises the
+    // alert `bug.reports.refused`.
     let probing = Arc::clone(&app);
     tokio::spawn(async move { probing.bug_reports.probe().await });
 

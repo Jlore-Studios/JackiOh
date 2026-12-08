@@ -17,7 +17,7 @@ use jackioh_engine::{CardDefs, validator};
 use jackioh_server::api::catalog::{self as catalog_api, Catalog, DEPLOYED_COMMIT_HEADER};
 use jackioh_server::api::http::AuthLevel;
 use jackioh_server::app::{self, App};
-use jackioh_server::bug_reports::BUG_REPORTS_HEADER;
+use jackioh_server::bug_reports::{BugReports, Readiness};
 use jackioh_server::config::API_REQUESTS_PER_MINUTE;
 use jackioh_server::env::load_env;
 
@@ -663,12 +663,39 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
         assert_eq!(known.text, unknown.text);
     }
 
-    /// `bug_reports.rs`: whether the server can file a match its log does not reproduce, beside the
-    /// commit, so the live check after a deploy shows it. A server with no token says `off`.
+    /// The issue-filing token's health is logged and alerted by the boot probe in `bug_reports.rs`,
+    /// never served: a public answer does not say whether an admin credential works.
     #[tokio::test]
-    async fn reports_whether_bug_reports_can_be_filed_in_a_header() {
-        let answer = get(&test_app().await, "/api/catalog", None).await;
-        assert_eq!(BUG_REPORTS_HEADER, "x-bug-reports");
-        assert_eq!(answer.headers.get(BUG_REPORTS_HEADER).and_then(|value| value.to_str().ok()), Some("off"));
+    async fn catalog_sends_no_bug_reports_header_when_filing_is_off() {
+        let app = test_app().await;
+        assert_eq!(app.bug_reports.readiness(), Readiness::Off);
+        let answer = get(&app, "/api/catalog", None).await;
+        assert_eq!(answer.status, 200);
+        assert!(answer.headers.get("x-bug-reports").is_none());
+        assert_eq!(
+            answer.headers.get("cache-control").and_then(|value| value.to_str().ok()),
+            Some("no-store")
+        );
+        assert_eq!(
+            answer.headers.get("content-type").and_then(|value| value.to_str().ok()),
+            Some("application/json; charset=utf-8")
+        );
+    }
+
+    #[tokio::test]
+    async fn catalog_sends_no_bug_reports_header_while_the_token_is_being_checked() {
+        let built = Arc::try_unwrap(test_app().await)
+            .ok()
+            .expect("app::build keeps no second handle on the App it returns");
+        let mut env = built.env.clone();
+        env.e2e = false;
+        env.github_issues_token = Some("test-token".to_string());
+        // `from_env` makes no request until `probe` runs, which this test never calls.
+        let app = Arc::new(App { bug_reports: BugReports::from_env(&env), ..built });
+        assert_eq!(app.bug_reports.readiness(), Readiness::Checking);
+
+        let answer = get(&app, "/api/catalog", None).await;
+        assert_eq!(answer.status, 200);
+        assert!(answer.headers.get("x-bug-reports").is_none());
     }
 }

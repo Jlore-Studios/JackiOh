@@ -258,10 +258,7 @@ impl Filed {
     }
 }
 
-/// The response header `GET /api/catalog` says whether reports can be filed in (`Readiness::as_str`),
-/// beside `x-deployed-commit`, so the live check after a deploy shows it.
-pub const BUG_REPORTS_HEADER: &str = "x-bug-reports";
-
+/// What the boot probe found of the issue-filing token. Logged and alerted by `probe`, never served.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Readiness {
     Off,
@@ -269,18 +266,6 @@ pub enum Readiness {
     Ready,
     Refused,
     Unreachable,
-}
-
-impl Readiness {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Readiness::Off => "off",
-            Readiness::Checking => "checking",
-            Readiness::Ready => "ready",
-            Readiness::Refused => "refused",
-            Readiness::Unreachable => "unreachable",
-        }
-    }
 }
 
 pub struct BugReports {
@@ -929,6 +914,6 @@ mod tests {
     async fn probes_nothing_without_a_token() {
         let reports = BugReports::with(Sink::Off);
         reports.probe().await;
-        assert_eq!(reports.readiness().as_str(), "off");
+        assert_eq!(reports.readiness(), Readiness::Off);
     }
 }
