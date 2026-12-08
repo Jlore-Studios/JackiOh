@@ -11503,6 +11503,7 @@
           }
         ],
         "head": "996ac47d8c22dbad11b623ddb36e7b7751956a59",
+        "interruptions": 0,
         "kind": "build",
         "model": "claude-sonnet-5-5",
         "provider": "claude-4",
