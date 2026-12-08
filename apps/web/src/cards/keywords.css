@@ -388,7 +388,7 @@
 
 /* R5865000: Crit's chance on a red one. */
 .cf .kw-fx[data-keyword-fx="Crit"]::after {
-  background: #a8231b;
+  background: var(--pal-red-600);
 }
 
 /* R5264500: Fragile's pane lies over the portrait like glass, its glint crossing it now and then. */
