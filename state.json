@@ -9697,6 +9697,8 @@
       }
     },
     "5957": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T05:26:04Z",
@@ -9710,8 +9712,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"three random Starship Pieces fused\\\" spec/08-catalog/8.10-stinkyscape.md | cut -c1-80; cat spec/rulings/R1882008.md; tail -5 spec/rulings/R3135001\u2026\n- Bash: {\"command\": \"sed -i \\\"187s/(7) three random Starship Pieces fused into its caster's Dormant Starship/(7) two random Starship Pieces fused into its caster's Dormant Starship/\\\" spec/08-catalog/8.10-st\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; git status --short; grep -rn \\\"CHAOS_SCAPE_FUSED_PIECES\\\" spec/rulings | cut -c1-160\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: spec row for Call to Chaos (Scape Edition) and R1882008 say two fused Starship Pieces, as the engine does\"} --> The spec now says two fused Starship Pieces for Call to Chaos (Scape Edition) wherever it gives the current count. That matches `CHAOS_SCAPE_\u2026"
       },
       "issue": 5917,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T06:32:49Z",
         "from_run": "47994234550",
         "gates": [
           {
@@ -9803,7 +9808,11 @@
         "source": "build",
         "until": "2026-12-08T06:59:39Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-08T06:29:39Z",
+      "run_id": "pending:53c4dd06-1796711540",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -9822,6 +9831,9 @@
         "provider": "claude-8",
         "run": "47994234550"
       },
+      "started_at": "2026-12-08T06:32:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -9971,9 +9983,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T06:21:03Z",
+    "at": "2026-12-08T06:32:49Z",
     "url": "",
-    "what": "plan #5925 on muse-1"
+    "what": "review #5957 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-08T06:13:54Z",
