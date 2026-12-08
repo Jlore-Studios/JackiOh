@@ -33,6 +33,14 @@ function sameView(before: LogView, after: LogView): boolean {
   return sameLogWindow(before, after) && before.head === after.head && before.tail === after.tail;
 }
 
+/** A divider's place in the list is its box and its vertical margins, which `getBoundingClientRect` leaves out. */
+function verticalMargins(element: HTMLElement): number {
+  const style = getComputedStyle(element);
+  const top = Number.parseFloat(style.marginTop);
+  const bottom = Number.parseFloat(style.marginBottom);
+  return (Number.isFinite(top) ? top : 0) + (Number.isFinite(bottom) ? bottom : 0);
+}
+
 /**
  * The measured height of each mounted row, by line key, dividers included: a divider is its
  * line's own `li`, so a row's place is the row's height plus its divider's.
@@ -45,8 +53,8 @@ function readRowHeights(list: HTMLElement, known: ReadonlyMap<string, number>): 
     if (!(divider instanceof HTMLElement)) continue;
     const key = divider.dataset.logDivider;
     if (key === undefined || key === "") continue;
-    const height = divider.getBoundingClientRect().height;
-    if (height > 0) dividers.set(key, height);
+    const box = divider.getBoundingClientRect().height;
+    if (box > 0) dividers.set(key, box + verticalMargins(divider));
   }
   let changed = false;
   const next = new Map(known);
