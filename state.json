@@ -10741,7 +10741,7 @@
     "5971": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "ci_early": false,
       "ci_fixed_head": "a5e5636b8b42962691e8c363eaad430cdbceab05",
       "ci_fixes": 1,
@@ -10764,31 +10764,12 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-08T12:25:26Z",
+      "feedback_since": "2026-12-08T18:01:45Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5925,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The branch changes how GitHub release lines pick their opening patch, which has nothing to do with #5925 (a Try again button on the notification settings).",
-          "evidence": "`git show 2777333e17 --stat` and `git show a5e5636b8b --stat` (the two 'fix pass 2' commits) touch only `apps/web/src/patches/github.ts`, `github.test.ts` and `releases.ts`. In `github.ts` the `opener` now comes from `findLast(tierOf !== 'micro')` instead of the oldest patch in the group. That alters which patch gets `major: true` for every release line, so it changes what the release-publishing code outputs. The diff adds a test, 'R1369000 a major that rolls up older micros\u2026', to cover it. The issue's 'Where it lands' lists only NotificationSettings.tsx, its test file and one test id, and says nothing about patch notes or releases.",
-          "severity": "blocking",
-          "where": "apps/web/src/patches/github.ts:269"
-        },
-        {
-          "claim": "The branch adds a hand-written `RELEASES` entry, 'Stinkyscape++', with player-facing summary and technical text. The task did not ask for it, and the builder invented the text.",
-          "evidence": "The diff adds `{ id: 'stinkyscapeplusplus', name: 'Stinkyscape++', summary: 'The Stinkyscape++ set, 43 cards and 2 tokens, \u2026 shipped in v0.8.0 \u2026', technical: ['Every Legendary and Mythic of the set opens its play with a few bars of its own.'] }`. Release copy is owner-authored data. The card counts and the music claim appear nowhere in the issue, and the builder gave no source for them. The commit was made to turn the gate's web-test run green, and no ruling or decision records it.",
-          "severity": "blocking",
-          "where": "apps/web/src/patches/releases.ts:132"
-        },
-        {
-          "claim": "The PR description misstates the diff. It says the branch touches only three files and that pass 2 'made no code edits'.",
-          "evidence": "The PR body says 'this branch touches only the three files above' and 'Made no code edits in pass 2'. The actual diff has six files, and pass 2 made two commits that edited `apps/web/src/patches/*`. Another branch, `bot/fix pass 3 for #5974`, also touched `github.ts` (`git log -- apps/web/src/patches/github.ts`), so this change risks conflicting with it. The maintainer reading the PR would not learn that release-line logic changed. The `patches/*` edits should be dropped from this branch. If a real test on main needs the fix, it should go in its own issue with a ruling or a Decisions entry.",
-          "severity": "blocking",
-          "where": "task"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "merge_owner": "muse-1",
       "pending_request": false,
@@ -10798,7 +10779,7 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "medium",
+      "round_tier": "",
       "run_id": "48125302282",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
@@ -10819,11 +10800,11 @@
         "provider": "claude-8",
         "run": "48080648968"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-08T18:01:45Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 3,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
