@@ -7597,6 +7597,14 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "5931": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-08T00:24:38Z",
+      "issue": 5899,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
