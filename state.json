@@ -7355,15 +7355,8 @@
       "stop_requested": false
     },
     "5911": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47951264063",
-        "model": "claude-opus-5-5",
-        "provider": "claude-8",
-        "since": "2026-12-08T00:45:10Z",
-        "until": "2026-12-08T01:15:10Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7375,10 +7368,9 @@
         "reason": "planned on claude-opus-5-5",
         "trail": "rules/blueprint.rs\"}\n- Bash: {\"command\": \"grep -n \\\"^pub fn declare\\\\|^fn declare\\\\|fn act_ok\\\" -A8 crates/engine/tests/rules/blueprint.rs crates/engine/tests/rules/fixtures/harness.rs | head -30; grep -n \\\"any enemy\\\\|across\\\\|\u2026\n- Bash: {\"command\": \"grep -rn \\\"Keyword::Lifesteal\\\\b\\\" crates/engine/tests/rules/*.rs | head -3; grep -rn \\\"r176_a_lifesteal_strike_back_heals_all\\\" -A40 crates/cards/tests/cross/combat_windows.rs | grep -n\u2026\n- Bash: {\"command\": \"grep -n \\\"members\\\\|exclude\\\" -A12 Cargo.toml | head -30; grep -n \\\"\\\\.\\\\./\\\\|include_str\\\\|CARGO_MANIFEST_DIR\\\" crates/cards/build.rs | head -10; ls -a | head -40\"}\n- Bash: {\"command\": \"sed -n 80,110p crates/cards/build.rs; ls rust-toolchain* 2>/dev/null; du -sh crates spec 2>/dev/null\"}\n- Bash: {\"command\": \"set -e; rm -rf /tmp/v5911 && mkdir -p /tmp/v5911 && git archive HEAD Cargo.toml Cargo.lock .cargo crates rust-toolchain.toml clippy.toml spec 2>/dev/null | tar -x -C /tmp/v5911 || git ar\u2026\n- Bash: {\"command\": \"cd /tmp/v5911 && python3 - <<'EOF'\\np='crates/engine/tests/rules/lethal.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"use crate::rules::fixtures::board_geometry::{FUSE, register_geometry_fixt\u2026\n- Bash: {\"command\": \"cd /tmp/v5911 && sed -i 's/fn lane_strike_lifesteal_board(seed: &str, lane: u8)/fn lane_strike_lifesteal_board(seed: \\\\&str, lane: i32)/' crates/engine/tests/rules/lethal.rs && grep -n \\\u2026\n- Bash: {\"command\": \"cd /tmp/v5911 && CARGO_TARGET_DIR=/tmp/v5911-target timeout 3000 cargo test --offline -p jackioh-engine --features testkit --test rules r4156000 > /tmp/v5911-run1.log 2>&1; echo \\\"exit $\u2026\n- said: While that builds: checking whether any real card has both lane strike and Lifesteal, since that decides whether golden replays or AI fixtures could move.\n- Bash: {\"command\": \"grep -rln \\\"lane_multiplier\\\" crates/cards/src/scripts/ | head; grep -rn \\\"lane_multiplier\\\" crates/engine/src --include=*.rs | grep -v \\\"^crates/engine/src/combat.rs\\\" | head\"}\n- Bash: {\"command\": \"tail -30 /tmp/v5911-run1.log\"}\n- Bash: {\"command\": \"echo \\\"CARGO_HOME=$CARGO_HOME\\\"; ls ~/.cargo/registry 2>/dev/null; ls ${CARGO_HOME:-~/.cargo}/registry/cache 2>/dev/null | head; cat ~/.cargo/config.toml 2>/dev/null | head\"}\n- Bash: {\"command\": \"ls /home/runner/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f | wc -l; ls /home/runner/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f | grep -i indexmap\"}\n- Bash: {\"command\": \"cargo metadata --offline --format-version 1 >/dev/null 2>/tmp/v5911-meta.err; echo $?; tail -3 /tmp/v5911-meta.err; cd /tmp/v5911 && diff <(cd /home/runner/work/_temp/work/item-5911 && g\u2026\n- said: Offline resolution fails in the real worktree too, so I'll rerun the scratch build without `--offline` (it only fetches crates from crates.io).\n- Bash: {\"command\": \"cd /tmp/v5911 && CARGO_TARGET_DIR=/tmp/v5911-target timeout 3000 cargo test -p jackioh-engine --features testkit --test rules r4156000 > /tmp/v5911-run1.log 2>&1; echo \\\"exit $?\\\" >> /tm\u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/cards/src/scripts/meditative/c097_5_bunker.rs; grep -rn \\\"Lifesteal\\\" crates/cards/src/scripts/meditative/c097_5_bunker.rs | head\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5911/.bot-plan.md\", \"content\": \"# Draft plan for #5911 (planner notes)\\n\\n## Found\\n- Bug confirmed: `crates/engine/src/subsystems/lethal.rs` `strike_\u2026\n- Bash: {\"command\": \"tail -5 /tmp/v5911-run1.log\"}\n- Bash: {\"command\": \"cat rustfmt.toml 2>/dev/null || cat .rustfmt.toml 2>/dev/null\"}\n- Bash: {\"command\": \"sleep 240; tail -5 /tmp/v5911-run1.log\", \"timeout\": 300000}\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: tail -5 /tmp/v5911-run1.log. To wait for a condition, use Monitor with an until-loop (e.g. `until <check>; do sleep 2; done`). To wait for a command yo\u2026\n- said: Waiting on the scratch build (cards and engine compiling); the planned test and fix are drafted.\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/v5911-run1.log; do sleep 10; done; grep -E \\\"^test |test result|panicked|assert|exit |error\\\" /tmp/v5911-run1.log | head -30\", \"description\": \"Wait for the \u2026\n- Bash: {\"command\": \"cd /tmp/v5911 && python3 - <<'EOF'\\np='crates/engine/src/subsystems/lethal.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" let on_attacker = DamageTarget::Unit {\\n instance: attacker.clone(),\\n };\\n p\u2026\n- Bash: {\"command\": \"cd /tmp/v5911 && CARGO_TARGET_DIR=/tmp/v5911-target timeout 3000 sh -c 'cargo test -p jackioh-engine --features testkit --test \\\"rules*\\\" r4156000 2>&1 | grep -E \\\"^test result|FAILED|pa\u2026\n- Bash: {\"command\": \"grep -rn \\\"strike_back_heal\\\\|strike back heal\\\\|Lifesteal strike back\\\" crates/engine/README.md docs/v0.3.0/SURFACE.md spec/04-combat.md 2>/dev/null | head\"}\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/v5911-run2.log; do sleep 10; done; cat /tmp/v5911-run2.log\", \"description\": \"Wait for the fixed scratch run and show results\", \"timeout\": 600000}\n- said: Verified in the scratch copy: with the fix, both new tests pass, along with every `r4156000` and `lethal` rule test (7 and 65 passing). Pulling the exact diff for the plan.\n- Bash: {\"command\": \"cd /tmp/v5911 && diff -u /home/runner/work/_temp/work/item-5911/crates/engine/tests/rules/lethal.rs crates/engine/tests/rules/lethal.rs; diff -u /home/runner/work/_temp/work/item-5911/cr\u2026\n- Bash: {\"command\": \"rm -rf /tmp/v5911 /tmp/v5911-target /tmp/v5911-run1.log /tmp/v5911-run2.log /tmp/v5911-meta.err; ls /tmp | grep -c v5911\", \"description\": \"Remove the scratch copy and its build directory\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5911/.bot-plan.md\", \"content\": \"## Goal\\n\\nMy Pawn's lethal projection (`is_lethal`, which also drives its glow, the forecast's `kills` and the AI's m\u2026\n- said: ## Goal My Pawn's lethal projection (`is_lethal`, which also drives its glow, the forecast's `kills` and the AI's model of the reply) has to count a lane-strike Lifesteal defender's strike-back heal at the multiplied attack, the same way combat deals it (R4156000, R1283, R176). After the fix: - A T\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-08T00:10:09Z",
       "owner_why": "it plans it",
@@ -7391,9 +7383,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-07T23:58:23Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47951264063",
+      "run_id": "pending:223c8f4c-1796690932",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T00:10:09Z",
+      "started_at": "2026-12-08T00:49:25Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -7568,9 +7560,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T00:48:40Z",
+    "at": "2026-12-08T00:49:25Z",
     "url": "",
-    "what": "build #5907 on claude-7"
+    "what": "build #5911 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-08T00:31:27Z",
