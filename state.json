@@ -10378,11 +10378,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-08T09:30:37Z",
+        "at": "2026-12-08T10:03:55Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Engine rules: the fix changes the resolution loop in crates/engine/src (draw.rs room_to_cast, new giga.rs room helpers)"
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "Engine rules: room_to_cast (crates/engine/src/draw.rs) and new GIGA read helpers in crates/engine/src/giga.rs, plus kept scripts and a ruling across engine and cards"
       },
       "failures": 0,
       "forced": false,
