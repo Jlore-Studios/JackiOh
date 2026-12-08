@@ -9084,16 +9084,10 @@
     "what": "plan #5915 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-08T04:20:25Z",
+    "at": "2026-12-08T04:39:26Z",
     "notes": [
-      "#5787 needs a plan",
-      "delivered review #5943 on claude-1 (run 47982799836): approved",
-      "delivered build #5905 on claude-1 (run 47978515184): built",
-      "started review #5945 on claude-1 (run 47986250721)",
-      "started plan #5787 on claude-1 (run 47986345835)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 8 plan file(s) older than 7 days",
-      "runner gate: started 0 of 27 waiting run(s); 27 wait for a slot"
+      "started a night run, as a lane was free: #5917 (medium) is queued to build, for `claude-1`: plan on `claude-1` (claude, `claude-sonnet-5-5`, medium)",
+      "runner gate: started 1 of 25 waiting run(s) (run 47963743039 on patches/ship-06c25c36fe); 24 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
