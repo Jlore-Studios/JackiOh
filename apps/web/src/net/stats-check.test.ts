@@ -1,11 +1,6 @@
-// #5174: what holds the card statistics' check in place. `/stats` stopped loading three times in four days
-// (#5129, #5174), each time found by a person, because no deploy asked for a statistics route.
-// .github/actions/check-stats asks for the page's first read within the client's timeout, and both deploys
-// run it once their server reports its commit, while the deploy has the container awake. No schedule runs
-// it: a scheduled check would wake each sleeping server, and the owners asked that the check add no cost.
-// The action's own script runs here too, under `bash -e` as GitHub runs it, against a stand-in curl: a
-// request curl gave up on once ended the step with no message and no second attempt (deploy-staging run
-// 46066268550).
+// #5174: `/stats` broke unnoticed (#5129, #5174), so both deploys run .github/actions/check-stats while
+// the container is awake. No schedule: it would wake sleeping servers at a cost. Its script runs here
+// under `bash -e` against a stand-in curl, since a request curl gave up on once ended the step silently.
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -29,10 +24,7 @@ function setting(name: string): string {
   return new RegExp(`^ {8}${name}: "?([^"\\n]+)"?$`, "mu").exec(ACTION)?.[1] ?? "";
 }
 
-/**
- * #5300: the stand-in's answers to `GET /api/stats/loading`, typed by the client's own `StatsLoading`, which
- * holds the server's camelCase names, so the check cannot be tested against a field the server never sends.
- */
+/** #5300: typed by `StatsLoading`, so no test uses a field the server never sends. */
 const PROBE: Record<"idle" | "true" | "done", StatsLoading> = {
   idle: { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null, loadedAgoMs: null },
   true: { loading: true, step: 2, steps: 3, elapsedMs: 4000, expectedMs: null, loadedAgoMs: null },
@@ -91,15 +83,9 @@ afterEach(() => {
 });
 
 /**
- * The action's script run as GitHub runs a composite step's `shell: bash` (`-e`, `-o pipefail`), with a
- * stand-in curl that answers each request for the statistics with the next of `answers`: `gave-up` as curl
- * answers a request it gave up on (its -w line with status 000, an error, exit 52), or an HTTP status,
- * with one card for 200 and none for any other. It answers each ask of `/api/stats/loading` (R5186000)
- * with the next of `loading`, `false` once they run out: `true` (a load under way), `false` (none, one
- * finished since the server started) or `idle` (none, none finished) as the server's JSON, `down` as the
- * Worker's plain 500 for a container it cannot reach, `gave-up` as a request curl gave up on, and `missing`
- * as a server without the route. An ask for the statistics that lets go (`-o /dev/null`) is counted in
- * `kicked`, and takes none of `answers`.
+ * The script under `-e -o pipefail` with a stand-in curl: statistics requests take the next of `answers`
+ * (`gave-up` is curl's status 000, exit 52). `/api/stats/loading` (R5186000) takes the next of `loading`,
+ * then `false`; `down` is the Worker's 500, `missing` no route. A fire-and-forget ask counts in `kicked`.
  */
 function check(
   answers: string[],
@@ -210,8 +196,7 @@ describe("the card statistics' check, run as GitHub runs it (bash -e)", () => {
   });
 
   it("waits out a server that does not answer the probe, as a rollout's draining container does, until it says the load is done", () => {
-    // deploy-staging run 46126109815: the first attempt reached the old image as Cloudflare rolled it, and the
-    // probe's plain 500 ended the wait, so the second attempt waited on the new server's first load.
+    // The first attempt hit the old image mid-rollout; its 500 ended the wait.
     const { status, out, loadingAsks } = check(["500", "200"], ["down", "gave-up", "true", "false"]);
     expect(status).toBe(0);
     expect(out).toContain(
@@ -224,8 +209,7 @@ describe("the card statistics' check, run as GitHub runs it (bash -e)", () => {
   });
 
   it("asks a server that has loaded nothing since it started for the statistics, then follows the load it starts", () => {
-    // deploy-staging run 46133467395: the first attempt got the Worker's 500 from a server still starting, and
-    // the fresh server's `{"loading": false}` sent the second attempt into its first load.
+    // A server still starting answered 500, then `{"loading": false}`.
     const { status, out, loadingAsks, kicked } = check(["500", "200"], ["idle", "true", "false"]);
     expect(status).toBe(0);
     expect(out).toContain(
@@ -238,8 +222,7 @@ describe("the card statistics' check, run as GitHub runs it (bash -e)", () => {
   });
 
   it("R5186000 ends its wait once the server says a load finished, read by the names the server answers with", () => {
-    // #5300: the check read `expected_ms`, which the server (`StatsLoading`, camelCase) never sends, so a finished
-    // load read as none: every poll asked for the statistics again, and the wait ran its whole LOAD_WAIT_SECONDS.
+    // #5300: a misnamed field read a finished load as none, so the wait ran its whole LOAD_WAIT_SECONDS.
     expect(SCRIPT).toContain('elif .expectedMs != null then "done"');
     expect(SCRIPT).not.toMatch(/expected_ms|elapsed_ms/u);
     const { status, out, loadingAsks, kicked } = check(["500", "200"], ["true", "done"]);

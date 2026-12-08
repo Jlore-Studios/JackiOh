@@ -17,12 +17,7 @@ import {
 } from "./progress.ts";
 import { tutorialTestid } from "./testids.ts";
 import { TutorialPath } from "./TutorialPath.tsx";
-
-function lesson(number: number): TutorialLesson {
-  const found = TUTORIAL_LESSONS.find((candidate) => candidate.number === number);
-  if (found === undefined) throw new Error(`no lesson ${String(number)}`);
-  return found;
-}
+import { lesson } from "../test/lookups.ts";
 
 function node(each: TutorialLesson): HTMLElement {
   return screen.getByTestId(tutorialTestid.lesson(each.id));

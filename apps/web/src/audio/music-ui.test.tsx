@@ -1,6 +1,5 @@
-// R631 (SPEC §10.11 "Music" and "Settings"): the music's controls in the audio panel, and the music
-// a mounted board takes over from the main menu theme and hands back. R1350, R1351: a mounted board
-// plays a card's intro through the page's player, under Reduce motion too, and cuts it as it leaves.
+// R631 (SPEC §10.11 "Music", "Settings"): the music controls, and a board taking the music from the menu
+// and handing it back. R1350, R1351: a board plays intros (under Reduce motion too) and cuts them on leaving.
 
 import type { GameEvent } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -69,8 +68,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   cleanup();
-  // R4606000: a leaving board's hand-back lands on a microtask; run it now, against this test's
-  // player, so none leaks into the next test.
+  // R4606000: flush the hand-back's microtask now, so none leaks into the next test.
   await act(async () => {});
   for (const release of releases.splice(0)) release();
   setMusicPlayerForTests(null);
@@ -124,8 +122,7 @@ describe("R631 the menu theme and the board's music", () => {
 
     const { unmount } = render(<Game view={baseView({ turn: 1, phase: "mulligan" })} legal={[]} onAction={() => undefined} />);
     expect(gameMusicClaims()).toBe(1);
-    // The board's first request opens on the sting; later ones (the same track) carry none, and the
-    // player ignores a request for the track it already wants.
+    // The first request opens on the sting; later same-track ones carry none and are ignored.
     expect(player.requests.find((r) => r.track !== "menu")).toEqual({ track: "tavern-1", intro: "tavern-start", opponentTurn: false });
     expect(player.requests.at(-1)?.track).toBe("tavern-1");
 

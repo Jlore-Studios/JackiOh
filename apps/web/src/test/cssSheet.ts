@@ -102,3 +102,23 @@ export function keyframeBodies(sheet: Sheet): Map<string, string> {
   }
   return out;
 }
+
+/**
+ * A sheet's innermost `selector { body }` pairs (#4009: `/([^{}]+)\{([^{}]*)\}/g` scans super-linearly on a long
+ * brace-free run); `keepEmpty` keeps a pair whose selector is empty.
+ */
+export function rulePairs(css: string, keepEmpty = false): [string, string][] {
+  const out: [string, string][] = [];
+  const chunks = css.split("}");
+  if (!css.endsWith("}")) chunks.pop();
+  for (const chunk of chunks) {
+    const open = chunk.lastIndexOf("{");
+    if (open === -1) continue;
+    const before = chunk.slice(0, open);
+    const selector = before.slice(before.lastIndexOf("{") + 1);
+    const body = chunk.slice(open + 1);
+    if ((!keepEmpty && selector === "") || body.includes("{")) continue;
+    out.push([selector, body]);
+  }
+  return out;
+}

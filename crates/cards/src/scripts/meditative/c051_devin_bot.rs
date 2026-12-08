@@ -313,7 +313,17 @@ mod tests {
 
             #[test]
             fn cry_summons_radiant_1_1s() {
-                let s = played("devin-radiant", true);
+                // #5663: a summoned Unit with an Aura moves the Bot's stats, so the deal is one where every
+                // summoned Unit stands at its printed Radiant face (the pool probe, R380, moves which are picked).
+                let seed = seed_where("devin-radiant", |seed| {
+                    let s = played(seed, true);
+                    units_of(&s, P1).iter().filter(|unit| unit.id != s.card(BOT).id).all(|unit| {
+                        let printed = &crate::card_def(&unit.def_id).radiant;
+                        let stats = s.stats(unit.id.as_str());
+                        (Some(stats.attack), Some(stats.health)) == (printed.attack, printed.health)
+                    })
+                });
+                let s = played(&seed, true);
 
                 let units = units_of(&s, P1);
                 assert_eq!(units.len(), 5);

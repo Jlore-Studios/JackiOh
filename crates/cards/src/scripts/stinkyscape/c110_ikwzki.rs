@@ -2,7 +2,7 @@
 //! Cry: `duo_radiant` on a declared permanent of its own side, face-down or not, carrying the public
 //! gold `duo` mark (R437), made Radiant at its marker's next turn unless it left the field (R174), even
 //! after this card left (R76). Radiant: `squad_radiant` over every permanent, unit tops in lane order
-//! then the backrow, skipping Dormant ones (this card among them, ST-S17-10).
+//! then the backrow, passing by a Radiant face-up card (this card among them) or a Dormant one (ST-S17-10).
 
 use jackioh_engine::prelude::*;
 
@@ -46,6 +46,7 @@ mod tests {
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a Field Spell
     const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
     const FILLER: &str = "core-005";
+    const TRAP: &str = "core-041"; // Sheepish: a Trap, to set face-down
 
     fn board(radiant: bool, p2_hand: Value) -> Scenario {
         scenario(json!({
@@ -121,6 +122,37 @@ mod tests {
     }
 
     #[test]
+    fn r76_made_radiant_even_after_this_card_has_left() {
+        let mut s = board(false, json!([HIT_JOB, FILLER]));
+        let mine = s.unit_at(P1, 2);
+        s.play(ID, pick(&mine));
+        s.end_turn();
+        let ikwzki = s.card(ID).id.clone();
+        s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": ikwzki }] }));
+        s.expect_in_zone(ID, "graveyard");
+        s.end_turn();
+        assert!(s.card(&mine).radiant);
+    }
+
+    #[test]
+    fn r1850001_a_face_down_permanent_of_yours_may_be_chosen() {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [ID, FILLER],
+                "backrow": [{ "def": TRAP, "faceUp": false }],
+                "library": filler(6),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": filler(6), "mana": 10 },
+        }));
+        let trap = s.backrow(P1, 1).expect("the face-down Trap");
+        s.play(ID, pick(&trap));
+        s.end_turn();
+        s.end_turn();
+        assert!(s.card(&trap).radiant);
+    }
+
+    #[test]
     fn r174_one_that_left_the_field_meanwhile_is_not_made_radiant() {
         let mut s = board(false, json!([HIT_JOB, FILLER]));
         let mine = s.unit_at(P1, 2);
@@ -147,5 +179,16 @@ mod tests {
         assert!(s.card(&mine).radiant && s.card(&armor).radiant);
         assert!(!s.card(&theirs).radiant);
         s.expect_stats(ID, json!({ "attack": 12, "health": 12 }));
+    }
+
+    #[test]
+    fn radiant_a_dormant_permanent_is_passed_by() {
+        let mut s = board(true, json!([FILLER]));
+        let sleeper = s.unit_at(P1, 2);
+        s.card_mut(&sleeper).slumber = Some(Slumber { turns: Some(3) });
+        s.play(ID, json!({ "zone": 1 }));
+        assert!(!duo_marked(&s, &sleeper), "Dormant, passed by");
+        let armor = s.backrow(P1, 1).expect("the Field Spell");
+        assert!(duo_marked(&s, &armor));
     }
 }

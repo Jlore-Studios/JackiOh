@@ -54,7 +54,8 @@ it that came from the opponent or that it was never shown (R312), what changed o
 as its owner's list shows it, by the definition and face it went in with and its Created mark, unless its own
 prompt offers it (R2691000), the seed, the event history, how many ids the game has handed out (its id counter restarts one past the highest id the redaction names, R4824000), every card's hidden Nerfs, its own
 hand's too (R1845000), what the opponent bought at the Marketplace (R1853004), the opponent's Created cards' generators (R1956001), every Created card's maker, the game record's alone (R4672001), and what the opponent's play counts say of their face-down plays: a hidden card on their backrow takes its tags and its set off their counts and counts as a Trap among this turn's plays (R4804000)), and strips from the events its queues keep (an interrupted trap firing's under `data.firing` among them) what `view_for` strips of a
-hidden card. Every simulation runs on a `determinize`d copy whose hidden cards are resampled from the
+hidden card. It keeps a match-made definition (a fused, crafted or past-version card's) while a string
+left in the redacted state names it, as `view_for` ships them (R243, R5666000). Every simulation runs on a `determinize`d copy whose hidden cards are resampled from the
 non-token cards of every set their own side has not shown (R185, R380, R2826000: the opponent's hidden
 cards and a card of the seat's library from the opponent's deck, R73, against what the opponent shows,
 every other hidden card of its library against what the seat shows), a hidden backrow card from the
@@ -623,7 +624,8 @@ Stinkyscape set from its release (issue #1884) until issue #1885 measured the AI
 ships before the AI is trained on it is listing it there. It held the Stinkyscape+ set from its release
 (issue #3573) until fullsend 2's sweep of record measured the AI on it (issue #3574, R3574000), and the
 Felinors vs Humans set from its release (issue #5222, R5222000) until wave 2's sweep of record measured the
-AI on it (issue #5223, R5223002); the list is empty. No deal is shaped: the unban lane's dealt-quality table and the option that read it are
+AI on it (issue #5223, R5223002), and it holds the Stinkyscape++ set alone from its release (issue #5677,
+R5677000) until wave 2's sweep of record measures the AI on it (issue #5678). No deal is shaped: the unban lane's dealt-quality table and the option that read it are
 removed (R4702001), so practice, the quality gates and both seats of an arena deal by one rule (R976000).
 A sweep timeout counts a decision re-timed over `AI_SWEEP.decision_ms` × `retime_margin` (1.25, 2,500 ms)
 and, apart in `capped_games`, a game past `max_actions` (R5248000); the reason prints the two apart.

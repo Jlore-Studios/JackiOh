@@ -879,10 +879,6 @@ impl OfferTally {
         self.offered.add(&other.offered);
         self.picked.add(&other.picked);
     }
-
-    pub fn is_empty(&self) -> bool {
-        self.offered.is_empty() && self.picked.is_empty()
-    }
 }
 
 /// R4707001: a count split by a card's face, as `FaceTally` splits a tally.

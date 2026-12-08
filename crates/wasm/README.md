@@ -44,6 +44,7 @@ hands back on every call; a run's `RunState` crosses the same way, as plain JSON
 | `run_fight_setup(state, content)` | the fight being played (`RunFightSetup`), or `null` outside one |
 | `run_fight_report(game, human)` | the `FightOver` a finished fight sends: `{ action }` |
 | `run_score(state, content)`, `run_embers(score)`, `run_max_hp(state, content)`, `run_shop_prices(state, content)` | the run's score, the Embers a score pays, the run's max HP, what a shop's services cost |
+| `run_slot_fill(starter, level, content)` | R5737000: each slot's count of the deck's cards, from Common to Anything, as the run places them; the start screen's meter |
 | `run_level_cost(level)`, `run_constants()` | the Embers one level costs (or `null` at the top), and the run's numbers the screens show |
 | `run_seed(source)`, `run_daily_seed(date, n)` | a seed of capital letters, or the daily run's seed |
 | `assault_day_seed(date)` | `"2026-11-23"` -> `"assault-2026-11-23"`, or refused |

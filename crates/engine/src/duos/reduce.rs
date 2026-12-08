@@ -3,11 +3,12 @@
 //! A step is a duel action (to its duel's `reduce` under the action's nonce; End turn only marks its seat
 //! ended, B5), a pass (B20) or a concede (B11). Then the settle, in order, until nothing moves
 //! (`DUOS_SETTLE_CAP`):
-//!   1. the judge (B16);
+//!   1. the judge (B16), unless this pass closes the round (4);
 //!   2. round 1 opens once all mulligans resolved and both first turns began (B2, B7);
 //!   3. a round seat with only End turn left and no pass is ended (B9, R82's rule);
-//!   4. once both round seats ended, End turn reaches duel 0, then duel 1 (B5, `round_end_nonce`), then one
-//!      judge (B16, §13.4);
+//!   4. once both round seats ended, however the last one did (End turn, an effect, R456, or 3), End turn
+//!      reaches each duel it has not reached, duel 0 then duel 1 (B5, `round_end_nonce`), then one judge
+//!      (B16, §13.4);
 //!   5. once both duels' turns moved on, the next round opens (B5, B8).
 //!
 //! Every duel change re-equalizes the pools (B15, `duel_changed`).
@@ -209,7 +210,15 @@ fn carry_match_defs(state: &mut DuosState, from: usize, to: usize, def_id: &str)
 /// After every step, until nothing moves, in the header's order.
 fn settle(state: &mut DuosState, nonce: &str, events: &mut Vec<DuosEvent>) {
     for _pass in 0..DUOS_SETTLE_CAP {
-        if judge(state, events) {
+        // R82's auto-ends due this pass: `auto_end_due` reads only its own duel's `ended`, so both are known
+        // before either is applied.
+        let idle: [bool; DUOS_DUELS] = std::array::from_fn(|duel| auto_end_due(state, duel));
+        // §13.4: a pass that closes the round, however its last seat ended (End turn, an effect, R82), is judged
+        // only once both End turns are applied, below.
+        let closing = state.result.is_none()
+            && state.round > 0
+            && state.ended.iter().zip(idle).all(|(ended, due)| *ended || due);
+        if !closing && judge(state, events) {
             return;
         }
         if state.round == 0 {
@@ -221,8 +230,8 @@ fn settle(state: &mut DuosState, nonce: &str, events: &mut Vec<DuosEvent>) {
         }
 
         let mut moved = false;
-        for duel in 0..DUOS_DUELS {
-            if auto_end_due(state, duel) {
+        for (duel, due) in idle.into_iter().enumerate() {
+            if due {
                 state.ended[duel] = true;
                 moved = true;
             }

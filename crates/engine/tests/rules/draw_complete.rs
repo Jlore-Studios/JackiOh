@@ -144,8 +144,7 @@ fn fired_of(id: &str) -> impl Fn(&GameEvent) -> bool + '_ {
 
 /// One events list and one rng across `draw` and `settle`.
 fn draw_and_settle(state: &mut GameState) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     draw(&mut sink, PlayerId::P1, 1);
     settle(&mut sink, Default::default());

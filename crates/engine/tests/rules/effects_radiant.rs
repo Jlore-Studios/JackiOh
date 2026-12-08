@@ -10,7 +10,6 @@ use jackioh_engine::config::HERO_HEALTH;
 use jackioh_engine::effects::{damage, set_radiant, set_radiant_random};
 use jackioh_engine::layers::{unit_has, unit_view};
 use jackioh_engine::resolve::{HookOptions, make_context};
-use jackioh_engine::rng::Rng;
 use jackioh_engine::script::{CardScripts, Effect, EngineSink, Script, hook};
 use jackioh_engine::scripts::registered_scripts;
 use jackioh_engine::state::{CardInstance, GameState, find_instance_mut, new_instance};
@@ -125,8 +124,7 @@ fn run(
     self_: Option<&CardInstance>,
     hook: HookOptions,
 ) -> Vec<GameEvent> {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(&mut sink, self_, hook);

@@ -97,8 +97,7 @@ fn entry(name: &str) -> Effect {
 /// Runs `effect` as p1 with `self_` (fresh if `None`), then the check.
 fn run(state: &mut GameState, effect: Effect, self_: Option<CardInstance>) -> Vec<GameEvent> {
     let self_ = self_.unwrap_or_else(|| med_card(state, false, None));
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(&mut *state, &mut events, &mut rng);
         let options = HookOptions {
@@ -496,8 +495,7 @@ mod r1241_the_rest_of_game_entry {
         state.players.p2.auto_end_turn = Some(false);
         let caster = state.active;
         // Resolved on the caster's turn: nothing cast yet.
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let options = HookOptions {

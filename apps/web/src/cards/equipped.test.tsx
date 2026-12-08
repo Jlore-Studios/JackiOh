@@ -7,25 +7,19 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import type { CardDef } from "@jackioh/shared";
 
 import { CardFace } from "./CardFace.tsx";
 import { faceModel } from "./model.ts";
 import { CardDefsProvider } from "./refContext.tsx";
 import { EQUIPPED_GEAR_TESTID, STARSHIP_PIECES_TESTID } from "./StarshipPieces.tsx";
 import { fusedDef } from "../test/fixtures.ts";
+import { def } from "../test/catalog.ts";
 
 afterEach(cleanup);
 
 const RADI = "stinkyscapeplus-060";
 const REPEATER = "stinkyscape-051";
 const BEAM = "stinkyscape-050";
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`no ${id}`);
-  return found;
-}
 
 describe("R5050000: a unit holding gear is drawn as a Starship is", () => {
   it("R5050000 Radi with two Weapons equipped keeps its name and text and lists them oldest first", () => {

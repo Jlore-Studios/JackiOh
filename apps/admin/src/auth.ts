@@ -1,8 +1,6 @@
-// The account's own sign-in, against its Supabase project directly (as apps/web/src/net/auth.ts does):
-// email and password, or a code mailed to the address (so an account that signs in with Google alone
-// can sign in here too), then the authenticator app's code when the account has one. None of this is
-// the lock: the server checks the token, `DEV_PROFILE_IDS` and, when strict, aal2 on every route.
-// The provider's own words are never shown (R160): each refusal is one of this module's sentences.
+// Sign-in against Supabase directly (as apps/web/src/net/auth.ts): password, or a mailed code (so a
+// Google-only account can sign in too), then TOTP when the account has one. Not the lock: the server checks
+// the token, `DEV_PROFILE_IDS` and, when strict, aal2 on every route. R160: never the provider's own words.
 
 import { AUTH_PROVIDER_TIMEOUT_SECONDS, MS_PER_SECOND } from "./wire.ts";
 
@@ -36,7 +34,7 @@ export const AUTH_MESSAGES: Readonly<Record<AuthFailure, string>> = {
     "Sign-in isn't set up in this build: it was built without VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.",
 };
 
-/** R192: the same notice for every address, so the form tells no one which addresses have accounts. */
+/** R192: the same notice for every address. */
 export const EMAIL_CODE_SENT =
   "If that address has an account, an email with a sign-in code is on its way. Type the code below.";
 
@@ -52,16 +50,14 @@ export class AuthError extends Error {
 
 export type AuthConfig = { url: string; publishableKey: string };
 
-/**
- * `url` without its trailing slashes (#4009: `/\/+$/` scans super-linearly on a long slash run).
- */
+/** #4009: `/\/+$/` scans super-linearly on a long slash run. */
 function stripTrailingSlashes(url: string): string {
   let end = url.length;
   while (end > 0 && url.charCodeAt(end - 1) === 0x2f) end--;
   return url.slice(0, end);
 }
 
-/** The build's Supabase project (.env.production, .env.staging); `null` in a build without one. */
+/** `null` in a build without a Supabase project. */
 export function authConfig(): AuthConfig | null {
   const url: unknown = import.meta.env.VITE_SUPABASE_URL;
   const publishableKey: unknown = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -87,7 +83,7 @@ const FORBIDDEN = 403;
 
 const isSuccess = (status: number): boolean => status >= 200 && status < 300;
 
-/** One call to the provider, bounded by the server's `AUTH_PROVIDER_TIMEOUT_SECONDS` even when a fetch ignores abort. */
+/** Bounded by `AUTH_PROVIDER_TIMEOUT_SECONDS` even when a fetch ignores abort. */
 async function send(config: AuthConfig, request: ProviderRequest): Promise<{ status: number; json: unknown }> {
   const headers: Record<string, string> = {
     apikey: config.publishableKey,
@@ -129,21 +125,21 @@ async function send(config: AuthConfig, request: ProviderRequest): Promise<{ sta
   }
 }
 
-/** A refusal as one of this module's failures: `refused` is what a 4xx means on that endpoint. */
+/** `refused` is what a 4xx means on that endpoint. */
 function refusal(status: number, refused: AuthFailure): AuthError {
   if (status === TOO_MANY_REQUESTS) return new AuthError("rateLimited");
   if (status >= FIRST_SERVER_ERROR) return new AuthError("service");
   return new AuthError(refused);
 }
 
-/** On a call made with the session's own token, a 401 or 403 means the provider no longer honors it. */
+/** With the session's own token, a 401/403 means the provider no longer honors it. */
 function sessionRefusal(status: number, refused: AuthFailure): AuthError {
   return status === UNAUTHORIZED || status === FORBIDDEN ? new AuthError("sessionEnded") : refusal(status, refused);
 }
 
 type TokenResponse = { access_token?: unknown; refresh_token?: unknown; expires_in?: unknown; expires_at?: unknown };
 
-/** The session a token answer holds, `expires_in` read against this device's clock; `null` without a token. */
+/** `expires_in` read against this device's clock. */
 export function sessionFromTokens(body: unknown, fallbackRefreshToken: string | null, now = Date.now()): Session | null {
   const tokens = (typeof body === "object" && body !== null ? body : {}) as TokenResponse;
   if (typeof tokens.access_token !== "string" || tokens.access_token.length === 0) return null;
@@ -160,7 +156,6 @@ export function sessionFromTokens(body: unknown, fallbackRefreshToken: string | 
 
 // Signing in
 
-/** Email and password (`grant_type=password`). */
 export async function signInWithPassword(email: string, password: string): Promise<Session> {
   const { status, json } = await send(requireConfig(), {
     method: "POST",
@@ -173,10 +168,7 @@ export async function signInWithPassword(email: string, password: string): Promi
   return session;
 }
 
-/**
- * Mails a sign-in code to an existing account (`create_user: false`). Every answer but a rate limit or a
- * fault reads as sent (R192), so the form is no way to learn which addresses have accounts.
- */
+/** R192: every answer but a rate limit or fault reads as sent. */
 export async function requestEmailCode(email: string): Promise<void> {
   const { status } = await send(requireConfig(), {
     method: "POST",
@@ -191,7 +183,6 @@ export function normalizeCode(raw: string): string {
   return raw.replace(/[\s-]/gu, "");
 }
 
-/** The mailed code (`POST /auth/v1/verify`, type `email`). */
 export async function verifyEmailCode(email: string, code: string): Promise<Session> {
   const { status, json } = await send(requireConfig(), {
     method: "POST",
@@ -206,10 +197,10 @@ export async function verifyEmailCode(email: string, code: string): Promise<Sess
 
 // The second step: an authenticator app (TOTP)
 
-/** Base64 encodes in blocks of this many characters, which `atob` wants whole (a JWT drops the padding). */
+/** `atob` wants whole blocks; a JWT drops the padding. */
 const BASE64_BLOCK = 4;
 
-/** The assurance level an access token's own payload claims (`aal`), read and never verified. */
+/** The token's claimed `aal`, never verified. */
 export function assuranceLevel(accessToken: string): string | null {
   const payload = accessToken.split(".")[1];
   if (payload === undefined || payload.length === 0) return null;
@@ -226,10 +217,7 @@ export function assuranceLevel(accessToken: string): string | null {
   }
 }
 
-/**
- * The verified TOTP factor an `aal1` session must still complete, or `null` when it need not: the
- * session is past `aal1`, or the account has none. The factors are the user object's (`GET /auth/v1/user`).
- */
+/** The verified TOTP factor an `aal1` session must still complete, else `null`. */
 export async function pendingSecondFactor(session: Session): Promise<string | null> {
   if (assuranceLevel(session.accessToken) !== "aal1") return null;
   const { status, json } = await send(requireConfig(), {
@@ -252,7 +240,7 @@ function factorPath(factorId: string, suffix: "/challenge" | "/verify"): string 
   return `/auth/v1/factors/${encodeURIComponent(factorId)}${suffix}`;
 }
 
-/** Challenges the factor and verifies the app's code: the answer is the session at `aal2`. */
+/** Resolves the session at `aal2`. */
 export async function verifySecondFactor(session: Session, factorId: string, code: string): Promise<Session> {
   const config = requireConfig();
   const challenge = await send(config, {
@@ -277,10 +265,10 @@ export async function verifySecondFactor(session: Session, factorId: string, cod
 
 // Keeping and ending a session
 
-/** One renewal per refresh token at a time: the provider rotates it, so two would race (R194). */
+/** R194: the provider rotates refresh tokens, so two renewals would race. */
 const renewing = new Map<string, Promise<Session>>();
 
-/** `grant_type=refresh_token`; an `aal2` session stays `aal2`. Throws `sessionEnded` when the provider refuses it. */
+/** An `aal2` session stays `aal2`. */
 export function refreshSession(refreshToken: string): Promise<Session> {
   const running = renewing.get(refreshToken);
   if (running !== undefined) return running;
@@ -301,13 +289,13 @@ export function refreshSession(refreshToken: string): Promise<Session> {
   return request;
 }
 
-/** Best effort: revokes this session alone (`scope=local`), so the dev's other sign-ins stay. Never throws. */
+/** Best effort, this session alone, so the dev's other sign-ins stay. */
 export async function revokeSession(session: Session): Promise<void> {
   const config = authConfig();
   if (config === null) return;
   try {
     await send(config, { method: "POST", path: "/auth/v1/logout?scope=local", bearer: session.accessToken });
   } catch {
-    // The device's copy is gone already; an unrevoked token expires on its own.
+    // An unrevoked token expires on its own.
   }
 }
