@@ -1514,7 +1514,7 @@ mod the_retime_margin_and_capped_games_r5248000 {
             first_sim_panic: None,
             played: jackioh_engine::PerPlayer::new(vec![], vec![]),
         };
-        assert_eq!(record_counts(&record), (0, 1));
+        assert_eq!(record_counts(&record, PlayerId::P1), (0, 1));
 
         let capped = results(&[result(spread(
             quiet(),
@@ -1535,6 +1535,40 @@ mod the_retime_margin_and_capped_games_r5248000 {
             sweep_verdict(&slow, &[]).reason.as_deref(),
             Some("timeout: easy: 2 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions")
         );
+    }
+
+    /// R5679004: sweep:easy:stinkyscapeplusplus-034:4's error was the greedy seat's Play of a Last Meow
+    /// its guessed deck priced at (4) and its true deck at (5).
+    #[test]
+    fn r5679004_the_sweep_charges_the_ai_seats_refusals_and_not_the_greedy_seats() {
+        let refused = |seat| RejectedAction {
+            seat,
+            action: ActionBody::EndTurn,
+            error: "The Last Meow costs 5, more than your mana".to_string(),
+        };
+        let record = MatchRecord {
+            result: Some(GameResult {
+                winner: Winner::P1,
+                reason: GameOverReason::Concede,
+            }),
+            log: vec![],
+            hash: String::new(),
+            turns: 0,
+            rejected: vec![
+                refused(PlayerId::P1),
+                refused(PlayerId::P2),
+                refused(PlayerId::P2),
+            ],
+            thrown: vec![],
+            fallbacks: 0,
+            decisions: 0,
+            nodes: 0,
+            sim_panics: 0,
+            first_sim_panic: None,
+            played: jackioh_engine::PerPlayer::new(vec![], vec![]),
+        };
+        assert_eq!(record_counts(&record, PlayerId::P1), (1, 0));
+        assert_eq!(record_counts(&record, PlayerId::P2), (2, 0));
     }
 
     #[test]
@@ -2152,13 +2186,53 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
         }
     }
 
+    /// R5678002: wave 2's sweep of record banned 6 of the Stinkyscape++ set's 43 cards, within its fifth,
+    /// and the gate holds none of it.
+    #[test]
+    fn r5678002_the_shadow_ban_holds_at_most_a_fifth_of_the_stinkyscape_plus_plus_cards() {
+        jackioh_cards::register_all();
+        let cards = non_token_cards(SetName::StinkyscapePlusPlus);
+        assert_eq!(cards, 43, "the set's numbered cards");
+        let ceiling =
+            shadow_ban_ceiling(SetName::StinkyscapePlusPlus, cards).expect("Stinkyscape++ takes bans");
+        assert_eq!(ceiling, 8, "a fifth of its {cards} cards (R3114001)");
+        let banned = banned_in(SetName::StinkyscapePlusPlus);
+        assert!(
+            banned <= ceiling,
+            "{banned} Stinkyscape++ cards banned, more than {ceiling} (R5678002)"
+        );
+        assert!(!AI_DECK_GATED_SETS.contains(&SetName::StinkyscapePlusPlus));
+    }
+
+    /// R5679005: wave 3 lifts S++ #5, #16, #18 and #37 through the unban lane, each `neverPlayed` at Hard
+    /// on one face alone in the sweep of record of 2026-12-08, so the shadow ban holds no Stinkyscape++ card.
+    #[test]
+    fn r5679005_the_unban_lane_lifts_the_four_stinkyscape_plus_plus_cards_never_played_at_hard() {
+        jackioh_cards::register_all();
+        for def_id in [
+            "stinkyscapeplusplus-005",
+            "stinkyscapeplusplus-016",
+            "stinkyscapeplusplus-018",
+            "stinkyscapeplusplus-037",
+        ] {
+            assert_eq!(def_of(None, def_id).set, SetName::StinkyscapePlusPlus, "{def_id}");
+            assert!(
+                SHADOW_UNBANNED.contains(&def_id),
+                "{def_id}: lifted by the unban lane"
+            );
+            assert!(!SHADOW_BAN_IDS.contains(&def_id), "{def_id}: out of SHADOW_BAN");
+        }
+        assert_eq!(banned_in(SetName::StinkyscapePlusPlus), 0, "{SHADOW_BAN_IDS:?}");
+    }
+
     #[test]
     fn r732000_the_gate_is_lifted_and_generation_json_counts_the_table() {
         // Generation 9 lifted R1390's gate on the table (#1884, #1885); the Stinkyscape+ release (#3573)
         // gated that set alone until fullsend 2's sweep lifted it (#3574, R3574000), the Felinors vs
         // Humans release (#5222, R5222000) that set alone until wave 2's sweep lifted it (#5223, R5223002),
-        // and the Stinkyscape++ release (#5677, R5677000) gates that set alone until wave 2 (#5678).
-        assert_eq!(AI_DECK_GATED_SETS.to_vec(), vec![SetName::StinkyscapePlusPlus]);
+        // and the Stinkyscape++ release (#5677, R5677000) that set alone until wave 2's sweep lifted it
+        // (#5678, R5678002).
+        assert!(AI_DECK_GATED_SETS.is_empty());
         let record: Value = serde_json::from_str(GENERATION_JSON).expect("generation.json is JSON");
         assert_eq!(record["shadowBan"].as_u64(), Some(SHADOW_BAN.len() as u64));
         assert!(record["generation"].as_i64().unwrap_or_default() >= 9, "{record}");
