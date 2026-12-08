@@ -429,6 +429,8 @@ for file in $files; do
   case "$file" in
     crates/server/Cargo.toml | crates/tools/Cargo.toml) on web ;;
     crates/server/src/env.rs | crates/server/src/app.rs | crates/server/Dockerfile | crates/server/tests/deploy/* | crates/engine/tests/fixtures/*) on web ;;
+    # apps/edge's alerts.test.ts holds the Worker's alert constants to the server's (#5318).
+    crates/server/src/config.rs) on web ;;
     # i18n.test.ts reads the engine's Call to Chaos labels and modifier labels (R711000).
     crates/engine/src/view_for.rs | crates/engine/src/subsystems/*) on web ;;
     crates/server/tests/fixtures/practice-claim.json) on web ;;

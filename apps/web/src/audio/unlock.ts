@@ -1,8 +1,6 @@
-// The autoplay unlock (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "unlock.ts"; B2). Browsers keep Web Audio silent until a
-// user gesture, and iOS wants the context resumed and a sound started inside it. The HTML standard's
-// activation-triggering events are keydown, mousedown, pointerdown (mouse only), pointerup (non-mouse)
-// and touchend, so a touch pointerdown alone does not unlock iOS. The listeners stay for the hook's
-// lifetime: iOS can suspend the context again after a call or a backgrounding.
+// The autoplay unlock (docs/polish/2-sound.md, "unlock.ts"; B2). iOS wants a resume and a sound inside a
+// gesture; activation events are keydown, mousedown, pointerdown (mouse), pointerup (non-mouse) and
+// touchend, so touch pointerdown alone fails. Listeners stay: iOS can suspend again after a call.
 
 import type { AudioEngine } from "./types.ts";
 
