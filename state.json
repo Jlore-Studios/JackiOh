@@ -8156,6 +8156,13 @@
     "5924": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-08T06:15:10Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "None of rules 1-5 holds: the change is confined to the tools crate's changed.rs, the e2e shard script, one web test file and a README row, about 100 lines, with no engine, AI, migration or cross-crate contract."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
