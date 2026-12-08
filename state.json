@@ -7545,15 +7545,8 @@
       "taken_asks": []
     },
     "5906": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47982959813",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-7",
-        "since": "2026-12-08T04:06:55Z",
-        "until": "2026-12-08T04:36:55Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7565,10 +7558,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "y.rs\", \"offset\": 60, \"limit\": 280}\n- Grep: {\"pattern\": \"^(fn| fn|mod| mod) |^use |^ use \", \"path\": \"/home/runner/work/_temp/work/item-5906/crates/engine/tests/rules/trap_cardresolved.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5906/crates/engine/tests/rules/trap_cardresolved.rs\", \"offset\": 1, \"limit\": 240}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5906/crates/engine/tests/rules/trap_cardresolved.rs\", \"offset\": 395, \"limit\": 300}\n- Grep: {\"pattern\": \"pub fn (settle|dispatch_to_traps|offer_event_to_traps|resume_event_to_traps)\\\\b|pub struct SettleOptions\", \"path\": \"/home/runner/work/_temp/work/item-5906/crates/engine/src\", \"output_mod\u2026\n- Grep: {\"pattern\": \"pub (fn|struct) (Bench|new_game|put|both|events_of_type|ids|live|live_mut|slot|apply_now|in_hand)\\\\b|impl Bench\", \"path\": \"/home/runner/work/_temp/work/item-5906/crates/engine/tests/rule\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5906/crates/engine/tests/rules/fixtures/harness.rs\", \"limit\": 340}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5906/crates/engine/src/traps.rs\", \"offset\": 296, \"limit\": 420}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5906/crates/engine/src/traps.rs\", \"offset\": 1, \"limit\": 150}\n- Grep: {\"pattern\": \"fire_trap|traps_watching|offer_event_to_traps|consume_trap|settle|SettleOptions|TrapControllers|LaterMoves\", \"path\": \"/home/runner/work/_temp/work/item-5906/crates/engine/src/testkit.rs\"\u2026\n- tool error: Path does not exist: /home/runner/work/_temp/work/item-5906/crates/engine/src/testkit.rs. Note: your current working directory is /home/runner/work/_temp/work/item-5906.\n- Grep: {\"pattern\": \"pub fn report_graveyard_landing\", \"path\": \"/home/runner/work/_temp/work/item-5906/crates/engine/src/zones.rs\", \"output_mode\": \"content\", \"-n\": true, \"-A\": 40}\n- Glob: {\"pattern\": \"crates/engine/src/testkit*\"}\n- Bash: {\"command\": \"grep -rn \\\"mod testkit\\\" crates/engine/src | head; ls crates/engine/src/testkit 2>/dev/null | head\", \"description\": \"Locate engine testkit module\"}\n- Bash: {\"command\": \"cd crates/engine/src/testkit && grep -n \\\"traps::\\\\|triggers::\\\\|zones::\\\\|pub use\\\" mod.rs | head -80\", \"description\": \"List testkit re-exports for traps, triggers, zones\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5906 && grep -rn '\\\"7[5-6][0-9]\\\"\\\\|, 75[0-9],\\\\|, 76[0-9],' crates/engine/tests/rules | head -20; grep -rn \\\"fixture.*index\\\\|index.*collid\\\\|duplic\u2026\n- Bash: {\"command\": \"sed -n 1636,1720p crates/engine/src/triggers.rs\", \"description\": \"Read settle and SettleOptions\"}\n- Bash: {\"command\": \"grep -n \\\"proven_in\\\\|cited\\\\|R-id\\\" spec/README.md | head -40\", \"description\": \"Look up spec check rules in spec README\"}\n- Bash: {\"command\": \"grep -rn \\\"Summoned {\\\" crates/engine/src/wire/events.rs | head -3; grep -n \\\"Summoned\\\" crates/engine/src/wire/events.rs | head\", \"description\": \"Find Summoned event definition\"}\n- Bash: {\"command\": \"grep -rln \\\"TrapFired\\\\|trapFired\\\\|settle(\\\" crates/engine/tests/rules | head -20; echo ---; grep -n \\\"Trap\\\" crates/engine/tests/rules/effects_steal.rs crates/engine/tests/rules/effect\u2026\n- Bash: {\"command\": \"grep -n \\\"tests/rules\\\\|fixtures/harness\\\" crates/tools/tests/acceptance.rs | head -30; grep -rn '\\\"755\\\"\\\\|755,' crates/engine/tests/rules | head -5\", \"description\": \"Check acceptance s\u2026\n- Bash: {\"command\": \"sed -n 15,60p crates/engine/tests/rules/effects_steal.rs; grep -n \\\"Trap\\\\|trap\\\" crates/engine/tests/rules/effects_steal.rs | sed -n 1,30p\", \"description\": \"Read steal test's trap fixtu\u2026\n- Bash: {\"command\": \"sed -n 1385,1470p crates/tools/tests/acceptance.rs\", \"description\": \"Read acceptance scan definitions for rules tests\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn place_on_field\\\" -A 60 crates/engine/src/zones.rs | grep -n \\\"controller\\\\|face_up\\\\|owner\\\" | head -20\", \"description\": \"Check place_on_field sets controller and face s\u2026\n- Bash: {\"command\": \"cat .gitignore | head -20; ls -d target ../jackioh-wt 2>&1 | head; git status --short | head\", \"description\": \"Check gitignore, target dir and git status\"}\n- Bash: {\"command\": \"grep -n \\\"fn place_on_field\\\" crates/engine/src/*.rs | head; \", \"description\": \"Locate place_on_field definition\"}\n- Bash: {\"command\": \"sed -n 560,780p crates/engine/src/zones.rs | grep -n \\\"controller\\\\|face_up\\\\|fn \\\\|owner\\\" | head -30\", \"description\": \"Scan place_on_field internals for controller handling\"}\n- Bash: {\"command\": \"sed -n 700,860p crates/engine/src/zones.rs\", \"description\": \"Read place_with body for controller and face handling\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn active_first\\\" -A 12 crates/engine/src/state.rs; grep -n \\\"fn dispatch_event_at\\\" -A 60 crates/engine/src/triggers.rs | grep -n \\\"trap\\\\|phase\\\\|result\\\" | head\", \"descr\u2026\n- Bash: {\"command\": \"grep -n \\\"fn offer_to_traps\\\" -A 45 crates/engine/src/triggers.rs\", \"description\": \"Read offer_to_traps for gating\"}\n- Bash: {\"command\": \"ls patches 2>/dev/null | head; ls patches/pending 2>/dev/null | head -5; grep -n \\\"fragment\\\" docs/issues-and-patches.md | head -15; cat rustfmt.toml 2>/dev/null\", \"description\": \"Check \u2026\n- Bash: {\"command\": \"sed -n 120,135p docs/issues-and-patches.md; sed -n 175,190p docs/issues-and-patches.md; git log -3 --stat --format='%h %s' -- crates/engine/tests/rules/effects_destroy.rs | head -20\", \"d\u2026\n- Bash: {\"command\": \"grep -rn \\\"owner's graveyard\\\" crates/engine/src | head -10\", \"description\": \"Search engine source for other owner's graveyard comments\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5906/.bot-plan.md\", \"content\": \"# Draft plan #5906 (planner notes)\\n\\nRead: traps.rs consume_trap (l.217-258), zones.rs graveyard_keeper (l.1480) + re\u2026\n- said: # Plan for #5906: a stolen Trap that fires lands in its controller's graveyard ## Goal Add a proving test that fires a Trap its owner no longer controls and checks where it lands. It lands in its controller's graveyard as that player's own card, and the `enteredGraveyard` event names that player. C\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-08T03:58:44Z",
       "owner_why": "it plans it",
@@ -7581,9 +7573,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-07T23:57:10Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47982959813",
+      "run_id": "pending:ecc14a08-1796703055",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T03:58:44Z",
+      "started_at": "2026-12-08T04:11:24Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -8838,9 +8830,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T04:10:42Z",
+    "at": "2026-12-08T04:11:24Z",
     "url": "",
-    "what": "review #5944 on claude-8"
+    "what": "build #5906 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-08T03:53:11Z",
