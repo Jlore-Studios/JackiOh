@@ -7040,24 +7040,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-4",
+        "built_by": "muse-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "47968540673",
-            "tier": "medium"
-          }
-        ],
-        "sha": "7cec794091c4277bfe8f6d4c79e7047bdf12915f",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "4ea26e20205f9672642f2bd0cd10c753476221fa",
+        "tiers": {}
       }
     },
     "5845": {
