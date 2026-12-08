@@ -67,6 +67,18 @@
 # step 3). After the deploy it fetches the live site and checks it, then waits for the server to
 # report the commit. The server's own secrets are the Worker's (`wrangler secret put`,
 # apps/edge/README.md), never this repository's.
+#
+# A deploy that breaks the site rolls itself back (#6018, scripts/deploy-rollback.sh's header says
+# what decides). Before the deploy the job records what is live (the commit the server reports, the
+# Worker's version, the container's image) and runs the card statistics' check against it. When the
+# server never reports the deployed commit, or the statistics fail after the deploy having passed
+# before it, the job deploys the recorded commit again and opens "CI: production deploy rolled back"
+# for people (`human`, `priority:high`), which holds every promotion until a person closes it
+# (scripts/promote-production.sh, the hold): `_production` is not moved back, so the branch and the
+# site differ until then. Statistics failing before and after are the database's load, and a deploy
+# that carries a migration (a new file under crates/server/migrations/, which `release` applies
+# forward-only) is never rolled back by itself: either opens "CI: production deploy failed its live
+# check" instead, and the promotion's pull request names the migrations it carries.
 name: promote production
 
 # No `schedule` of its own: the daily promotion runs off super.yml's daily run on staging, whose
@@ -265,8 +277,10 @@ jobs:
     # An hour, for the rare deploy whose server image neither the registry nor CI has: a release
     # build of crates/server/Dockerfile on CI's layer cache, which compiles the workspace's crates and
     # the thin-LTO link at least (CI's deploy rehearsal splits the same build into three jobs). Then
-    # the web's build, the image's upload, and the wait for the server (LIVE_SECONDS).
-    timeout-minutes: 60
+    # the web's build, the image's upload, and the wait for the server (LIVE_SECONDS). Twice as long
+    # again for a deploy that rolls back (#6018): the card statistics' check before the deploy and
+    # after it, and the rollback's own build and wait.
+    timeout-minutes: 120
     env:
       # The install covers the whole workspace, e2e/ included; no browser is needed here.
       CYPRESS_INSTALL_BINARY: "0"
@@ -341,6 +355,33 @@ jobs:
           fi
           node apps/web/scripts/check-production-bundle.mjs
 
+      # #6018: what is live, so a deploy whose check shows the build broke the site can put it back:
+      # the commit the server reports, the Worker's version, the container's image, and the migrations
+      # this deploy carries (scripts/deploy-rollback.sh's header). The script is this workflow's
+      # commit's, as server-image.sh is, since production's own may predate it.
+      - name: what is live before the deploy
+        id: before
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WORKER: jackioh
+          CONTAINER: jackioh-server
+        run: |
+          set -euo pipefail
+          git fetch -q --depth 1 origin "$GITHUB_SHA"
+          git show FETCH_HEAD:scripts/deploy-rollback.sh > "$RUNNER_TEMP/deploy-rollback.sh"
+          NEW=$(git rev-parse HEAD) bash "$RUNNER_TEMP/deploy-rollback.sh" record
+
+      # #6018: the card statistics, against the build this deploy replaces, so a failure after the
+      # deploy can be told the build's (it passed here) from the database's (it failed here too). A
+      # failure here fails nothing.
+      - name: the card statistics load, before the deploy
+        id: stats_before
+        if: steps.before.outputs.previous != '' && hashFiles('.github/actions/check-stats/action.yml') != ''
+        continue-on-error: true
+        uses: ./.github/actions/check-stats
+        with:
+          site: ${{ env.SITE }}
+
       # The Worker, the site's files and the server's container in one deploy, so the site and its
       # server never run apart. `--env=""` names the top level, production, which wrangler otherwise
       # warns is left implicit in a file that has environments.
@@ -391,6 +432,7 @@ jobs:
           done
 
       - name: wait for the server on this commit
+        id: live
         uses: ./.github/actions/poll-live
         with:
           site: ${{ env.SITE }}
@@ -401,6 +443,7 @@ jobs:
       # whose card statistics do not load fails, and `report` hands it on. A production from before the
       # check has no action to run.
       - name: the card statistics load
+        id: stats_after
         if: hashFiles('.github/actions/check-stats/action.yml') != ''
         uses: ./.github/actions/check-stats
         with:
@@ -434,6 +477,118 @@ jobs:
           SHA: ${{ steps.deploy.outputs.sha }}
         run: |
           echo "### production is live at $SITE, its server on \`${SHA:0:12}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # #6018: a check after the deploy went live failed. Whether that shows the build broke the site,
+      # and so whether it rolls back, is scripts/deploy-rollback.sh's (its header: the server not on
+      # the commit, or the card statistics failing after and not before; never with a migration).
+      - name: whether the build broke the site
+        id: verdict
+        if: failure() && steps.deploy.outcome == 'success' && steps.before.outcome == 'success'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WORKER: jackioh
+          NEW: ${{ steps.deploy.outputs.sha }}
+          PREVIOUS: ${{ steps.before.outputs.previous }}
+          MIGRATIONS: ${{ steps.before.outputs.migrations }}
+          LIVE: ${{ steps.live.outcome }}
+          STATS_BEFORE: ${{ steps.stats_before.outcome }}
+          STATS_AFTER: ${{ steps.stats_after.outcome }}
+        run: bash "$RUNNER_TEMP/deploy-rollback.sh" decide
+
+      # The rollback: the commit that was live, deployed again as any deploy is, from its own checkout
+      # (its web build, and the image server-image.sh names by its inputs, the one that was live), and
+      # waited for. `_production` is not moved back: the issue below says so and holds promotions.
+      - name: "roll back: check out what was live"
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.before.outputs.previous }}
+          fetch-depth: 2
+      - name: "roll back: the WASM module, if cached"
+        id: wasm_back
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        uses: actions/cache/restore@v4
+        with:
+          path: apps/web/src/wasm/pkg
+          key: ${{ env.WASM_CACHE }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates/**', 'scripts/build-wasm.sh') }}
+      - name: "roll back: setup"
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        uses: ./.github/actions/setup
+        with:
+          rust: ${{ steps.wasm_back.outputs.cache-hit == 'true' && 'false' || 'true' }}
+      - name: "roll back: the server's image"
+        id: image_back
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          IMAGE_COMMIT=$(git rev-parse --verify -q HEAD^2 || git rev-parse HEAD)
+          export IMAGE_COMMIT
+          bash "$RUNNER_TEMP/server-image.sh" use jackioh-server
+      - name: "roll back: build the web app"
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        env:
+          WASM_CACHED: ${{ steps.wasm_back.outputs.cache-hit }}
+        run: |
+          if [ "$WASM_CACHED" = true ]; then
+            pnpm --dir apps/web exec vite build
+          else
+            pnpm --filter @jackioh/web build
+          fi
+      - name: "roll back: refuse a bundle that cannot sign in or reach the server"
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        run: node apps/web/scripts/check-production-bundle.mjs
+      - name: "roll back: deploy what was live"
+        id: deploy_back
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PREVIOUS: ${{ steps.before.outputs.previous }}
+        run: |
+          set -o pipefail
+          pnpm --dir apps/edge exec wrangler deploy --config ../../wrangler.jsonc --env="" --var "DEPLOYED_COMMIT:$PREVIOUS" 2>&1 | tee "$RUNNER_TEMP/rollback.log"
+          echo "version=$(sed -n 's/.*Current Version ID: *//p' "$RUNNER_TEMP/rollback.log" | head -n 1)" >> "$GITHUB_OUTPUT"
+      - name: "roll back: wait for the server on that commit"
+        id: live_back
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        uses: ./.github/actions/poll-live
+        with:
+          site: ${{ env.SITE }}
+          commit: ${{ steps.before.outputs.previous }}
+          seconds: ${{ env.LIVE_SECONDS }}
+
+      # One issue for people (`human`, `priority:high`, assigned): CHECK_TITLE when nothing rolled back,
+      # ROLLBACK_TITLE when it did, which holds production's promotions until it is closed
+      # (scripts/promote-production.sh's HOLD_TITLE). The run stays red either way, and `report` below
+      # hands the failure to the night bot to fix as before.
+      - name: say what came of it, on an issue
+        if: failure() && steps.verdict.outputs.action != '' && steps.verdict.outputs.action != 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SITE_NAME: production
+          BRANCH: _production
+          PRIORITY: "true"
+          ASSIGNEES: jgoetzmann,MaxGoetzmann
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ACTION: ${{ steps.verdict.outputs.action }}
+          WHY: ${{ steps.verdict.outputs.why }}
+          NEW: ${{ steps.deploy.outputs.sha }}
+          PREVIOUS: ${{ steps.before.outputs.previous }}
+          MIGRATIONS: ${{ steps.before.outputs.migrations }}
+          VERSION_BEFORE: ${{ steps.before.outputs.version }}
+          VERSION_AFTER: ${{ steps.verdict.outputs.version }}
+          VERSION_ROLLBACK: ${{ steps.deploy_back.outputs.version }}
+          IMAGE_BEFORE: ${{ steps.before.outputs.image }}
+          IMAGE_AFTER: ${{ steps.image.outputs.tag }}
+          IMAGE_ROLLBACK: ${{ steps.image_back.outputs.tag }}
+          ROLLED_BACK: ${{ steps.live_back.outcome }}
+          STATS_BEFORE_RESULT: ${{ steps.stats_before.outputs.result }}
+          STATS_AFTER_RESULT: ${{ steps.stats_after.outputs.result }}
+        run: bash "$RUNNER_TEMP/deploy-rollback.sh" report
 
   # A promotion that failed after a super run (the daily promotion, or a merge once a promotion's run
   # passed) or a deploy that failed: production waits on it, so it is handed to the night bot as

@@ -208,7 +208,7 @@
 #    it; only the daily dashboard spec builds and previews it, spec 49, whose one dashboard read is
 #    apps/admin/src/testids.ts, #4371), the lint and unit-test configs, and the scripts no build runs (scripts/browse.sh,
 #    scripts/promote-production.sh, scripts/promote-staging.sh, scripts/server-image.sh,
-#    scripts/worktree.sh).
+#    scripts/deploy-rollback.sh, scripts/worktree.sh).
 #
 # apps/web/src/net/ci-scope.test.ts holds every line both ways, and holds `web` and `e2e` to every
 # repository path the web's, the Worker's and the dashboard's sources name (apps/web, apps/edge,
@@ -462,7 +462,7 @@ for file in $files; do
     docs/* | spec/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
     crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | apps/admin/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;
-    scripts/browse.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/server-image.sh | scripts/worktree.sh) ;;
+    scripts/browse.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/server-image.sh | scripts/deploy-rollback.sh | scripts/worktree.sh) ;;
     scripts/fuzz-slice.sh | scripts/comments-go.go) ;;
     crates/tools/src/main.rs | crates/tools/src/replay.rs | crates/tools/src/catalog.rs | crates/tools/src/patches.rs) on e2e ;;
     crates/tools/src/* | crates/tools/fuzz-corpus/* | crates/tools/perf-corpus/*) ;;

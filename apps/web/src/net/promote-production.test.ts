@@ -36,7 +36,7 @@ const st = JSON.parse(fs.readFileSync(file, "utf8"));
 const argv = process.argv.slice(2);
 const VALUE = new Set(["--title", "--label", "--body-file", "--body", "--base", "--head", "--state", "--limit", "--json", "--jq",
   "--reason", "--comment", "--color", "--description", "--workflow", "--branch", "--event", "--status", "--commit",
-  "--match-head-commit", "--assignee", "-X", "-f"]);
+  "--match-head-commit", "--assignee", "-X", "-f", "--search"]);
 const pos = [];
 const flag = {};
 for (let i = 0; i < argv.length; i++) {
@@ -89,7 +89,10 @@ if (a === "run" && b === "list" && f("--workflow") === "super.yml" && f("--commi
 } else if (a === "label") {
   if (!st.labels.includes(pos[2])) st.labels.push(pos[2]);
 } else if (a === "issue" && b === "list") {
-  out(st.issues.filter((i) => i.state === "open" && i.labels.includes(f("--label"))).map((i) => ({ number: i.number })));
+  // By label (the production issue), or by a phrase in the title (the hold's, #6018).
+  const phrase = /^in:title "(.+)"$/.exec(f("--search") || "");
+  out(st.issues.filter((i) => i.state === "open" && (phrase ? i.title.includes(phrase[1]) : i.labels.includes(f("--label"))))
+    .map((i) => ({ number: i.number, title: i.title })));
 } else if (a === "issue" && b === "view") {
   out({ body: issue(pos[2]).body, title: issue(pos[2]).title, createdAt: issue(pos[2]).createdAt });
 } else if (a === "issue" && b === "create") {
@@ -1046,6 +1049,85 @@ describe("a catalog bump", () => {
     expect(WORKFLOW).toContain('pnpm --dir apps/edge exec wrangler deploy --config ../../wrangler.jsonc --env="" --var "DEPLOYED_COMMIT:$sha"');
     expect(WORKFLOW).not.toContain("--containers-rollout");
     expect(WORKFLOW).toMatch(/uses: \.\/\.github\/actions\/poll-live\n {8}with:\n {10}site: \$\{\{ env\.SITE \}\}\n {10}commit: \$\{\{ steps\.deploy\.outputs\.sha \}\}\n/u);
+  });
+});
+
+describe("the hold after a deploy rolled back (#6018)", () => {
+  const HOLD = "CI: production deploy rolled back";
+  /** The issue scripts/deploy-rollback.sh opens after a rollback, #50. */
+  const rolledBack = (w: World, title = HOLD): void =>
+    edit(w, (s) => {
+      s.issues.push({ number: 50, title, body: "", labels: ["human", "architecture", "priority:high"], state: "open", reason: "", comments: [] });
+    });
+  const closeHold = (w: World): void =>
+    edit(w, (s) => {
+      const hold = s.issues.find((i) => i.number === 50);
+      if (hold !== undefined) hold.state = "closed";
+    });
+
+  it("holds the daily promotion while the issue is open, and promotes the run it held once a person closes it", () => {
+    const w = started();
+    rolledBack(w);
+    stagingRun(w, w.sha.c3 as string, 501);
+    const r = ok(run(w, "workflow_run"));
+    expect(r.output).not.toContain("promoted=true");
+    expect(r.text).toContain("Production is held: #50 says its last deploy rolled back");
+    expect(gh(w).prs).toEqual([]);
+    expect(daily(issue(w, 1))).toBe("-");
+    closeHold(w);
+    expect(ok(run(w, "workflow_run")).output).toContain("promoted=true");
+    expect(tree(w, "_production")).toBe(tree(w, w.sha.c3 as string));
+    expect(daily(issue(w, 1))).toBe("501");
+  });
+
+  it("refuses /promote, /skip-super and a manual run while held, saying why", () => {
+    const w = started();
+    rolledBack(w);
+    const promote = say(w, "/promote");
+    ok(promote.run);
+    expect(reactions(w, promote.id)).toEqual(["confused"]);
+    expect(lastReply(w)).toContain("Production is held: #50");
+    const skip = say(w, "/skip-super the fix is urgent");
+    ok(skip.run);
+    expect(reactions(w, skip.id)).toEqual(["confused"]);
+    expect(gh(w).prs).toEqual([]);
+    const manual = run(w, "workflow_dispatch");
+    expect(manual.status).toBe(1);
+    expect(manual.text).toContain("Production is held: #50");
+    expect(production(w)).toBe(w.sha.c1);
+  });
+
+  it("leaves a promotion whose super run passed unmerged while held, and merges it after", () => {
+    const w = promoted();
+    rolledBack(w);
+    superRun(w, head(w, pr(w, 2)), "success");
+    expect(ok(run(w, "workflow_run")).output).not.toContain("promoted=true");
+    expect(pr(w, 2).state).toBe("open");
+    closeHold(w);
+    expect(ok(run(w, "workflow_run")).output).toContain("promoted=true");
+    expect(pr(w, 2).merged).toBe(true);
+  });
+
+  it("is held only by the issue of that exact title", () => {
+    const w = started();
+    rolledBack(w, `Re: ${HOLD}`);
+    stagingRun(w, w.sha.c3 as string, 501);
+    expect(ok(run(w, "workflow_run")).output).toContain("promoted=true");
+  });
+
+  it("lists in the promotion's pull request the migrations it carries, which are never rolled back by themselves", () => {
+    // MIGRATIONS_DIR is the server's migrations; deploy-rollback.test.ts holds the two scripts to one.
+    const w = world();
+    commit(w, "c4", { "schema/0200_new.sql": "create table t ();\n" });
+    const migrations = { MIGRATIONS_DIR: "schema" };
+    ok(run(w, "workflow_run", migrations));
+    comment(w, "/promote");
+    ok(run(w, "issue_comment", migrations));
+    expect(pr(w, 2).body).toContain(
+      "- Migrations: schema/0200_new.sql. Migrations are forward-only, so if this deploy's live check fails it is not rolled back by itself: a person decides (scripts/deploy-rollback.sh).\n",
+    );
+    const plain = promoted();
+    expect(pr(plain, 2).body).not.toContain("- Migrations:");
   });
 });
 
