@@ -7,10 +7,11 @@
 # summary job runs `if: !cancelled()`, never on plain `needs`: a required check SKIPPED because a
 # piece failed would count as passing. The pieces run side by side and each aims to finish under
 # eight minutes (ci-duration.yml opens an issue past ten, #73, #3785); a piece that grows is split further
-# (a higher count in scripts/ci-shards.toml, a new test binary, or a group of its own in
-# .github/ci/rust-test.toml, #3072), never folded back into one long job.
+# (a higher count in scripts/ci-shards.toml, a new test binary, or a group or build of its own in
+# .github/ci/rust-test.toml, #3072, #6040), never folded back into one long job.
 #
-#   rust       fmt and clippy; cargo test with the generated-types diff (V20); the release builds of
+#   rust       fmt and clippy; the test binaries built once per build, then run, with the
+#              generated-types diff (V20); the release builds of
 #              jackioh and jackioh-server, side by side, each made once for the run; the catalog,
 #              patches and spec checks and 200 fuzz seeds on that build of jackioh; on a pull
 #              request, the classifier (#1360, R1365000, R1370000): its kind and tier as labels, and
@@ -70,7 +71,8 @@
 # `true`, so that job runs on the pull request that adds it. ci-scope.test.ts and acceptance.rs
 # test the pull request's copy.
 # fmt and clippy run on `clippy`; each `rust (test …)` group on its own `rust_<scope>` line, which
-# follows the crate graph (a server-only change runs `rust (test server)` alone); the WASM modules
+# follows the crate graph (a server-only change builds `rust (build tests server)` and runs the
+# server's `rust (test …)` jobs alone); the WASM modules
 # and the client build on `web` or `e2e`; the web's typecheck, lint and unit tests on `web`; e2e
 # smoke on `e2e`; each db suite on its own `db_<suite>` line;
 # infra/'s terraform steps, inside `rust (checks, fuzz 200)`, on `infra`. The release build, the
@@ -206,6 +208,7 @@ jobs:
       e2e: ${{ steps.scope.outputs.e2e }}
       infra: ${{ steps.scope.outputs.infra }}
       bot: ${{ steps.scope.outputs.bot }}
+      rust_test_build: ${{ steps.matrix.outputs.rust_test_build }}
       rust_test: ${{ steps.matrix.outputs.rust_test }}
       web_unit_shards: ${{ steps.matrix.outputs.web_unit_shards }}
       e2e_smoke_shards: ${{ steps.matrix.outputs.e2e_smoke_shards }}
@@ -359,19 +362,21 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
 
   # Every crate's tests: the engine's rules and golden replay, every card, the AI's units, the server
-  # on the fake store, the tools. The groups are .github/ci/rust-test.toml's, whose header says how
-  # each is split and why (one job compiling the whole workspace took 14 minutes); the `changes`
-  # job's `matrix` step expands them (.github/ci/matrix.py, #3072), one job for each test target a
-  # group's pattern matches (the engine's `rules*`) and, in each, one job for each shard of
-  # scripts/ci-shards.toml's count. Both can grow with no edit under .github/, so the night bot splits
-  # a slow group on its own: a new `rules_<n>` binary, or a higher count. A sharded group's jobs run
-  # the tests whose names hash to each (`matrix.py shard`), every test in exactly one of them.
+  # on the fake store, the tools. The groups and builds are .github/ci/rust-test.toml's, whose header
+  # says how each is split and why; the `changes` job's `matrix` step expands them
+  # (.github/ci/matrix.py, #3072). Each build compiles its groups' test binaries once, runs their doc
+  # tests and uploads the binaries (#6040: before, every job compiled its group again, 96 of 151
+  # runner-minutes); each `rust (test …)` job downloads its build's and runs its groups, or one
+  # shard of a group of scripts/ci-shards.toml's count, compiling nothing
+  # (.github/ci/rust_tests.py). Both files can grow with no edit under .github/, so the night bot
+  # splits a slow group on its own: a new `rules_<n>` binary, or a higher count.
   # Each group runs only when scripts/ci-scope.sh's `rust_<scope>` line says a crate it tests, a
   # crate those build on, or a file its tests read changed (the crate graph, which acceptance.rs
-  # holds the script's map to). A job-level `if:` cannot see `matrix`, so the job's first step reads
-  # the line and every other step runs on it: a skipped group is a green job that compiled nothing.
-  rust-test:
-    name: rust (test ${{ matrix.group }})
+  # holds the script's map to). A job-level `if:` cannot see `matrix`, so a job's first step reads
+  # its groups' lines and every other step runs on them: a job whose groups all skip is a green job
+  # that compiled or ran nothing, and the scripts skip each group whose own line is `false`.
+  rust-test-build:
+    name: rust (build tests ${{ matrix.build }})
     needs: changes
     if: ${{ needs.changes.outputs.full == 'true' }}
     runs-on: ubuntu-latest
@@ -379,24 +384,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The groups' jobs, from .github/ci/rust-test.toml and scripts/ci-shards.toml (the
-        # `changes` job's `matrix` step): each entry's group, scope, cache, test, doc, binaries,
-        # shard and shards, the last two 1 for a group its count does not split.
-        include: ${{ fromJSON(needs.changes.outputs.rust_test) }}
+        # Each entry's build, artifact, cache, lines and parts (each part's name, scope, test, doc
+        # and binaries), from the `changes` job's `matrix` step.
+        include: ${{ fromJSON(needs.changes.outputs.rust_test_build) }}
     steps:
       # Anything but an exact `false` runs the group, so an empty line (a doubt) never skips it.
       - id: scope
-        name: whether anything this group tests changed (scripts/ci-scope.sh)
+        name: whether anything these groups test changed (scripts/ci-scope.sh)
         env:
-          LINE: rust_${{ matrix.scope }}
-          VALUE: ${{ needs.changes.outputs[format('rust_{0}', matrix.scope)] }}
+          LINES: ${{ matrix.lines }}
+          SCOPES: ${{ toJSON(needs.changes.outputs) }}
         run: |
-          if [ "$VALUE" = false ]; then
-            echo "$LINE=false: nothing this group's tests read changed, so it is skipped"
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
+          run=false
+          for line in $LINES; do
+            if [ "$(jq -r --arg line "$line" '.[$line] // ""' <<< "$SCOPES")" = false ]; then
+              echo "$line=false: nothing its groups' tests read changed"
+            else
+              run=true
+            fi
+          done
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - if: ${{ steps.scope.outputs.run == 'true' }}
         uses: actions/checkout@v4
       - if: ${{ steps.scope.outputs.run == 'true' }}
@@ -405,57 +412,78 @@ jobs:
           node: "false"
           # A cache key may not hold a comma.
           cache-key: test-${{ matrix.cache }}
-      - name: the crate's test binaries are the ones its groups run
-        if: ${{ steps.scope.outputs.run == 'true' && matrix.binaries }}
-        env:
-          BINARIES: ${{ matrix.binaries }}
-        run: |
-          # shellcheck disable=SC2086 # BINARIES is several words on purpose.
-          set -- $BINARIES
-          crate=$1
-          shift
-          named=$(printf '%s\n' "$@" | sort | tr '\n' ' ')
-          found=$(cargo metadata --no-deps --format-version 1 | jq -r --arg crate "$crate" '.packages[] | select(.name == $crate) | .targets[] | select(.kind != ["lib"] and .kind != ["custom-build"]) | .name' | sort | tr '\n' ' ')
-          if [ "$found" != "$named" ]; then
-            echo "::error::$crate has the test binaries $found but .github/ci/rust-test.toml's groups run $named: give a new one a group, or a name its group's pattern matches"
-            exit 1
-          fi
-      # A sharded group lists its tests with its own filters (cargo prints the build to stderr, the
-      # list to stdout), keeps the names that hash to this shard, and runs those by exact name, so the
-      # filters' `--skip`s hold as they do unsharded and every test runs in exactly one shard. Its doc
-      # tests run whole, in shard 1 and with its filters, when it has any: cargo splits what it hands
-      # rustdoc on spaces, which a doc test's name holds (`src/lib.rs - f (line 3)`), so none can be
-      # named exactly, and `matrix.py shard` leaves them out.
-      - name: cargo test
+      - id: build
+        name: cargo test --no-run, the doc tests and the binaries check
         if: ${{ steps.scope.outputs.run == 'true' }}
         env:
-          TEST: ${{ matrix.test }}
-          DOC: ${{ matrix.doc }}
-          SHARD: ${{ matrix.shard }}
-          SHARDS: ${{ matrix.shards }}
+          PARTS: ${{ toJSON(matrix.parts) }}
+          SCOPES: ${{ toJSON(needs.changes.outputs) }}
+        run: python3 .github/ci/rust_tests.py build "$RUNNER_TEMP/rust-tests.tar.zst"
+      # One day: the run's `rust (test …)` jobs read it within the hour, as the WASM module and the
+      # release binaries are read. Already zstd, so the upload stores it as it is; a re-run of the
+      # build replaces it.
+      - if: ${{ steps.build.outputs.built == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-tests-${{ matrix.artifact }}
+          path: ${{ runner.temp }}/rust-tests.tar.zst
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: true
+
+  # A build that failed leaves its jobs no artifact, so they fail at the download, under the red build.
+  rust-test:
+    name: rust (test ${{ matrix.group }})
+    needs: [changes, rust-test-build]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.full == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each entry's group (the job's name), build, artifact, lines and parts (each part's name,
+        # scope, test, shard and shards), from the `changes` job's `matrix` step.
+        include: ${{ fromJSON(needs.changes.outputs.rust_test) }}
+    steps:
+      - id: scope
+        name: whether anything these groups test changed (scripts/ci-scope.sh)
+        env:
+          LINES: ${{ matrix.lines }}
+          SCOPES: ${{ toJSON(needs.changes.outputs) }}
         run: |
-          # shellcheck disable=SC2086 # TEST, its cargo half and its filters are several arguments on purpose.
-          if [ "$SHARDS" -gt 1 ]; then
-            cargo_args=${TEST%% -- *}
-            filters=
-            case "$TEST" in *" -- "*) filters=${TEST#* -- } ;; esac
-            cargo test $cargo_args -- $filters --list --format terse > "$RUNNER_TEMP/tests.txt"
-            python3 .github/ci/matrix.py shard "$SHARD" "$SHARDS" < "$RUNNER_TEMP/tests.txt" > "$RUNNER_TEMP/shard.txt"
-            mapfile -t names < "$RUNNER_TEMP/shard.txt"
-            echo "shard $SHARD of $SHARDS: ${#names[@]} of the group's $(grep -c ': test$' "$RUNNER_TEMP/tests.txt") tests, doc tests included"
-            if [ "${#names[@]}" -gt 0 ]; then
-              cargo test $cargo_args -- --exact "${names[@]}"
+          run=false
+          for line in $LINES; do
+            if [ "$(jq -r --arg line "$line" '.[$line] // ""' <<< "$SCOPES")" = false ]; then
+              echo "$line=false: nothing its groups' tests read changed"
+            else
+              run=true
             fi
-            if [ "$SHARD" = 1 ] && sed -n 's/: test$//p' "$RUNNER_TEMP/tests.txt" | grep -q ' '; then
-              cargo test $cargo_args --doc -- $filters
-            fi
-          else
-            cargo test $TEST
-          fi
-          if [ -n "$DOC" ]; then
-            # shellcheck disable=SC2086 # and so is DOC.
-            cargo test --doc $DOC
-          fi
+          done
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - if: ${{ steps.scope.outputs.run == 'true' }}
+        uses: actions/checkout@v4
+      # The toolchain without the Rust cache: nothing here compiles the workspace, but the tools'
+      # tests run cargo itself (acceptance.rs's clippy fixture and `cargo metadata`).
+      - if: ${{ steps.scope.outputs.run == 'true' }}
+        uses: ./.github/actions/setup
+        with:
+          node: "false"
+          rust-cache: "false"
+      - if: ${{ steps.scope.outputs.run == 'true' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: rust-tests-${{ matrix.artifact }}
+          path: ${{ runner.temp }}
+      - name: the build's test binaries, where it compiled them
+        if: ${{ steps.scope.outputs.run == 'true' }}
+        run: zstd -dc "$RUNNER_TEMP/rust-tests.tar.zst" | tar -xf -
+      - name: the tests
+        if: ${{ steps.scope.outputs.run == 'true' }}
+        env:
+          PARTS: ${{ toJSON(matrix.parts) }}
+          SCOPES: ${{ toJSON(needs.changes.outputs) }}
+        run: python3 .github/ci/rust_tests.py run
       - name: the web's generated types and constants are what the Rust exports (V20)
         if: ${{ steps.scope.outputs.run == 'true' }}
         run: |
@@ -879,7 +907,7 @@ jobs:
 
   rust:
     name: rust
-    needs: [changes, rust-lint, rust-test, rust-build, rust-checks, rust-fuzz-slice, rust-classify]
+    needs: [changes, rust-lint, rust-test-build, rust-test, rust-build, rust-checks, rust-fuzz-slice, rust-classify]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -889,6 +917,7 @@ jobs:
           FULL: ${{ needs.changes.outputs.full }}
           CLIPPY: ${{ needs.changes.outputs.clippy }}
           LINT: ${{ needs.rust-lint.result }}
+          TEST_BUILD: ${{ needs.rust-test-build.result }}
           TEST: ${{ needs.rust-test.result }}
           BUILD: ${{ needs.rust-build.result }}
           CHECKS: ${{ needs.rust-checks.result }}
@@ -898,17 +927,19 @@ jobs:
           EVENT: ${{ github.event_name }}
           PULL: ${{ github.event_name == 'pull_request' && github.base_ref != '_production' }}
         run: |
-          echo "full=$FULL clippy=$CLIPPY lint=$LINT test=$TEST build=$BUILD checks=$CHECKS slice=$SLICE classify=$CLASSIFY"
+          echo "full=$FULL clippy=$CLIPPY lint=$LINT test_build=$TEST_BUILD test=$TEST build=$BUILD checks=$CHECKS slice=$SLICE classify=$CLASSIFY"
           if [ "$FULL" = false ]; then
             echo "only files no job reads changed (scripts/ci-scope.sh)"
             exit 0
           fi
-          # Each rust-test group skips its own steps on its own line, so the matrix is green either way.
+          # Each rust-test-build and rust-test job skips its own steps on its groups' lines, so both
+          # matrices are green either way.
           if [ "$CLIPPY" = false ]; then
             echo "no Rust source, manifest or lint setting changed: fmt and clippy skipped (scripts/ci-scope.sh)"
           else
             test "$LINT" = success
           fi
+          test "$TEST_BUILD" = success
           test "$TEST" = success
           test "$BUILD" = success
           test "$CHECKS" = success

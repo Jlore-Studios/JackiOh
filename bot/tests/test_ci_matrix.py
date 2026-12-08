@@ -5,8 +5,11 @@ drop a test, and what it may not (a group's flags) stays under .github/."""
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import io
+import json
+import os
 import shutil
 import subprocess
 import sys
@@ -22,16 +25,29 @@ _spec = importlib.util.spec_from_file_location("ci_matrix", SCRIPT)
 matrix = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(matrix)
 
-#: ci.yml's `rust (test <group>)` jobs as #2964 left them, in order: the move to the generator kept
-#: every one, under its name; `server api` is four shards since #3585 and `tools, wasm` eight since
-#: #4721 (scripts/ci-shards.toml).
+RUNNER = REPO_ROOT / ".github" / "ci" / "rust_tests.py"
+_spec = importlib.util.spec_from_file_location("ci_rust_tests", RUNNER)
+rust_tests = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(rust_tests)
+
+#: ci.yml's `rust (build tests <build>)` jobs since #6040, in order: each compiles its groups' test
+#: binaries once.
+BUILDS = ["engine", "cards, ai", "server", "tools"]
+
+#: ci.yml's `rust (test <job>)` jobs since #6040, in order: the 26 jobs before it, each compiling its
+#: group again, ran these groups' parts; `server api` is two shards and `tools, wasm` six
+#: (scripts/ci-shards.toml).
 JOBS = [
+    "engine", "cards, ai", "server", "server api 1/2", "server api 2/2", "tools",
+    "tools, wasm 1/6", "tools, wasm 2/6", "tools, wasm 3/6", "tools, wasm 4/6", "tools, wasm 5/6",
+    "tools, wasm 6/6",
+]
+
+#: Every part of every group, in order: the 26 jobs' groups before #6040, the unsharded ones by name.
+PARTS = [
     "engine rules", "engine rules 2", "engine rules 3", "engine", "engine golden", "cards lib",
-    "cards", "server", "server api 1/4", "server api 2/4", "server api 3/4", "server api 4/4",
-    "server practice", "server practice rulings", "ai", "ai slow",
-    "tools fuzz", "tools duos, selfplay",
-    "tools, wasm 1/8", "tools, wasm 2/8", "tools, wasm 3/8", "tools, wasm 4/8",
-    "tools, wasm 5/8", "tools, wasm 6/8", "tools, wasm 7/8", "tools, wasm 8/8",
+    "cards", "server", "server api", "server practice", "server practice rulings", "ai", "ai slow",
+    "tools fuzz", "tools duos, selfplay", "tools, wasm",
 ]
 
 RULES = ("-p jackioh-engine --features jackioh-engine/testkit --test {} "
@@ -71,54 +87,101 @@ class MatrixTests(unittest.TestCase):
     def jobs(self):
         return {job["group"]: job for job in self.repo.outputs()["rust_test"]}
 
+    def builds(self):
+        return {build["build"]: build for build in self.repo.outputs()["rust_test_build"]}
+
     def test_the_committed_files_give_todays_jobs(self):
         out = matrix.outputs()
+        self.assertEqual([build["build"] for build in out["rust_test_build"]], BUILDS)
         self.assertEqual([job["group"] for job in out["rust_test"]], JOBS)
         self.assertEqual(out["web_unit_shards"], [1, 2, 3, 4, 5, 6, 7, 8])
         self.assertEqual(out["e2e_smoke_shards"], [1, 2, 3, 4])
         self.assertEqual(out["fuzz_slice_shards"], [1, 2, 3, 4])
-        jobs = {job["group"]: job for job in out["rust_test"]}
+        parts = {part["name"]: part for build in out["rust_test_build"] for part in build["parts"]}
+        self.assertEqual(sorted(parts), sorted(PARTS))
         for n, name in enumerate(["rules", "rules_2", "rules_3"]):
-            self.assertEqual(jobs[JOBS[n]]["test"], RULES.format(name))
-        self.assertEqual(jobs["engine"]["binaries"], "jackioh-engine export_config golden rules rules_2 rules_3")
-        self.assertEqual(jobs["cards"]["binaries"], "jackioh-cards cards")
-        self.assertEqual(jobs["ai"]["binaries"], "jackioh-ai ai ai_slow")
-        self.assertEqual({name for name, job in jobs.items() if job["doc"]}, {"engine", "cards", "ai"})
-        self.assertEqual({(job["shard"], job["shards"]) for job in jobs.values()},
-                         {(1, 1), (1, 4), (2, 4), (3, 4), (4, 4),
-                          (1, 8), (2, 8), (3, 8), (4, 8), (5, 8), (6, 8), (7, 8), (8, 8)})
-        self.assertEqual(jobs["tools, wasm 1/8"]["test"].split(" -- ")[1],
-                         "--skip fuzz:: --skip selfplay::")
+            self.assertEqual(parts[PARTS[n]]["test"], RULES.format(name))
+        self.assertEqual(parts["engine"]["binaries"], "jackioh-engine export_config golden rules rules_2 rules_3")
+        self.assertEqual(parts["cards"]["binaries"], "jackioh-cards cards")
+        self.assertEqual(parts["ai"]["binaries"], "jackioh-ai ai ai_slow")
+        self.assertEqual({name for name, part in parts.items() if part["doc"]}, {"engine", "cards", "ai"})
+        self.assertEqual(parts["tools, wasm"]["test"].split(" -- ")[1], "--skip fuzz:: --skip selfplay::")
+        # Every part runs: once in a job of count 1, or in each of its shards.
+        ran = {}
+        for job in out["rust_test"]:
+            build = next(b for b in out["rust_test_build"] if b["build"] == job["build"])
+            self.assertEqual(job["artifact"], build["artifact"])
+            for part in job["parts"]:
+                self.assertIn(part["name"], [p["name"] for p in build["parts"]])
+                ran.setdefault(part["name"], []).append((part["shard"], part["shards"]))
+        self.assertEqual(sorted(ran), sorted(PARTS))
+        self.assertEqual(ran["server api"], [(1, 2), (2, 2)])
+        self.assertEqual(ran["tools, wasm"], [(k, 6) for k in range(1, 7)])
+        self.assertEqual({tuple(v) for name, v in ran.items() if name not in ("server api", "tools, wasm")},
+                         {((1, 1),)})
+        self.assertEqual([build["artifact"] for build in out["rust_test_build"]],
+                         ["engine", "cards-ai", "server", "tools"])
+        self.assertEqual([build["cache"] for build in out["rust_test_build"]],
+                         ["engine", "ai", "server", "tools-wasm"])
+        self.assertEqual(self.jobs()["engine"]["lines"], "rust_engine_rules rust_engine rust_cards_lib")
 
-    def test_a_new_rules_binary_gets_a_job_and_the_binaries_check_by_itself(self):
+    def test_a_new_rules_binary_is_built_and_run_by_itself(self):
         self.repo.edit("crates/engine/Cargo.toml", '[[test]]\nname = "golden"',
                        '[[test]]\nname = "rules_4"\npath = "tests/rules_4.rs"\nrequired-features = ["testkit"]\n\n'
                        '[[test]]\nname = "golden"')
-        jobs = self.jobs()
-        self.assertEqual(jobs["engine rules 4"]["test"], RULES.format("rules_4"))
-        self.assertEqual(jobs["engine rules 4"]["scope"], "engine_rules")
-        self.assertEqual(jobs["engine rules 4"]["cache"], "engine-rules")
-        self.assertEqual(jobs["engine"]["binaries"],
+        parts = {part["name"]: part for part in self.builds()["engine"]["parts"]}
+        self.assertEqual(parts["engine rules 4"]["test"], RULES.format("rules_4"))
+        self.assertEqual(parts["engine rules 4"]["scope"], "engine_rules")
+        self.assertEqual(parts["engine"]["binaries"],
                          "jackioh-engine export_config golden rules rules_2 rules_3 rules_4")
+        self.assertIn("engine rules 4", [part["name"] for part in self.jobs()["engine"]["parts"]])
 
     def test_a_count_splits_a_group_into_that_many_jobs(self):
         self.repo.edit(matrix.COUNTS, '"tools fuzz" = 1', '"tools fuzz" = 2')
         self.repo.edit(matrix.COUNTS, '"ai" = 1', '"ai" = 3')
         jobs = self.jobs()
-        self.assertNotIn("tools fuzz", jobs)
-        self.assertEqual([(jobs[f"tools fuzz {k}/2"]["shard"], jobs[f"tools fuzz {k}/2"]["shards"]) for k in (1, 2)],
-                         [(1, 2), (2, 2)])
-        self.assertEqual(jobs["tools fuzz 1/2"]["test"], jobs["tools fuzz 2/2"]["test"])
-        # The doc tests and the binaries check run once, in the first shard.
-        self.assertEqual([jobs[f"ai {k}/3"]["doc"] for k in (1, 2, 3)], ["-p jackioh-ai", "", ""])
-        self.assertEqual([jobs[f"ai {k}/3"]["binaries"] for k in (1, 2, 3)], ["jackioh-ai ai ai_slow", "", ""])
-        self.assertEqual(len(jobs), len(JOBS) + 1 + 2)
+        self.assertNotIn("tools fuzz", [part["name"] for part in jobs["tools"]["parts"]])
+        self.assertEqual([part["name"] for part in jobs["tools"]["parts"]], ["tools duos, selfplay"])
+        self.assertEqual([(jobs[f"tools fuzz {k}/2"]["parts"][0]["shard"], jobs[f"tools fuzz {k}/2"]["parts"][0]["shards"])
+                          for k in (1, 2)], [(1, 2), (2, 2)])
+        self.assertEqual(jobs["tools fuzz 1/2"]["artifact"], "tools")
+        self.assertEqual(jobs["ai 2/3"]["build"], "cards, ai")
+        # The build still compiles each part once, its doc tests and binaries check with it.
+        parts = [part["name"] for part in self.builds()["cards, ai"]["parts"]]
+        self.assertEqual(parts, ["engine golden", "cards", "ai", "ai slow"])
+        self.assertEqual(len(jobs), len(JOBS) + 2 + 3)
 
-    def test_a_count_on_a_fanned_out_group_shards_each_of_its_binaries(self):
+    def test_a_count_on_a_fanned_out_group_shards_each_of_its_parts(self):
         self.repo.edit(matrix.COUNTS, '"engine rules" = 1', '"engine rules" = 2')
-        names = [job["group"] for job in self.repo.outputs()["rust_test"]][:6]
+        names = [job["group"] for job in self.repo.outputs()["rust_test"]][:7]
         self.assertEqual(names, ["engine rules 1/2", "engine rules 2/2", "engine rules 2 1/2", "engine rules 2 2/2",
-                                 "engine rules 3 1/2", "engine rules 3 2/2"])
+                                 "engine rules 3 1/2", "engine rules 3 2/2", "engine"])
+        self.assertEqual([part["name"] for part in self.jobs()["engine"]["parts"]], ["engine", "cards lib"])
+
+    def test_a_job_runs_one_builds_parts(self):
+        self.repo.edit(matrix.GROUPS, 'group = "ai slow"\nbuild = "cards, ai"\njob = "cards, ai"',
+                       'group = "ai slow"\nbuild = "cards, ai"\njob = "server"')
+        with self.assertRaisesRegex(matrix.Bad, "the job server runs parts of two builds"):
+            self.repo.outputs()
+
+    def test_a_group_names_a_build_that_exists_and_every_build_is_named(self):
+        self.repo.edit(matrix.GROUPS, 'group = "ai slow"\nbuild = "cards, ai"', 'group = "ai slow"\nbuild = "ai"')
+        with self.assertRaisesRegex(matrix.Bad, "`build` names no"):
+            self.repo.outputs()
+        repo = Repo()
+        try:
+            repo.edit(matrix.GROUPS, '[[build]]\nbuild = "tools"', '[[build]]\nbuild = "idle"\ncache = "x"\n\n[[build]]\nbuild = "tools"')
+            with self.assertRaisesRegex(matrix.Bad, "no group names the build idle"):
+                repo.outputs()
+        finally:
+            repo.close()
+
+    def test_a_sharded_job_shares_its_name_with_no_other(self):
+        self.repo.edit(matrix.COUNTS, '"tools fuzz" = 1', '"tools fuzz" = 2')
+        self.repo.edit(matrix.GROUPS, 'group = "tools duos, selfplay"\nbuild = "tools"\njob = "tools"',
+                       'group = "tools duos, selfplay"\nbuild = "tools"\njob = "tools fuzz 1/2"')
+        with self.assertRaisesRegex(matrix.Bad, "two jobs would have the name tools fuzz 1/2"):
+            self.repo.outputs()
 
     def test_the_web_e2e_and_fuzz_counts_come_from_the_file(self):
         self.repo.edit(matrix.COUNTS, "unit = 8", "unit = 5")
@@ -212,19 +275,165 @@ class ShardTests(unittest.TestCase):
     def test_the_matrix_command_prints_one_output_a_line(self):
         run = subprocess.run([sys.executable, str(SCRIPT), "matrix"], text=True, capture_output=True, check=True)
         self.assertEqual([line.split("=", 1)[0] for line in run.stdout.splitlines()],
-                         ["rust_test", "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards"])
-        self.assertIn("rust (test engine rules 3)", run.stderr)
+                         ["rust_test_build", "rust_test", "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards"])
+        self.assertIn("rust (build tests engine)", run.stderr)
+        self.assertIn("rust (test tools, wasm 6/6)", run.stderr)
+
+
+#: A stand-in for a libtest binary: it lists its tests (`--list --format terse`), or appends its
+#: arguments, its directory and the variables cargo sets to $FAKE_LOG, one JSON line a run, and fails
+#: when told to.
+FAKE_TEST = """#!/usr/bin/env python3
+import json, os, sys
+names = [f"zone_{n}::r{n}_moves" for n in range(40)]
+args = sys.argv[1:]
+if "--list" in args:
+    skips = [args[i + 1] for i, a in enumerate(args) if a == "--skip"]
+    for name in names:
+        if not any(skip in name for skip in skips):
+            print(f"{name}: test")
+    sys.exit(0)
+with open(os.environ["FAKE_LOG"], "a") as log:
+    log.write(json.dumps({"args": args, "cwd": os.getcwd(),
+                          "env": {k: v for k, v in os.environ.items() if k.startswith("CARGO_")}}) + "\\n")
+sys.exit(1 if os.environ.get("FAKE_FAIL") == os.path.basename(sys.argv[0]) else 0)
+"""
+
+
+class RunnerTests(unittest.TestCase):
+    """.github/ci/rust_tests.py: what a build packs and how a `rust (test …)` job runs it (#6040)."""
+
+    def test_a_parts_test_splits_at_its_double_dash(self):
+        self.assertEqual(rust_tests.split("-p a --lib -- api:: --skip api::x"),
+                         (["-p", "a", "--lib"], ["api::", "--skip", "api::x"]))
+        self.assertEqual(rust_tests.split("-p a --test rules"), (["-p", "a", "--test", "rules"], []))
+
+    def test_only_an_exact_false_skips_a_part(self):
+        parts = [{"name": "a", "scope": "x"}, {"name": "b", "scope": "y"}, {"name": "c", "scope": "z"}]
+        self.assertEqual([p["name"] for p in rust_tests.wanted(parts, {"rust_x": "false", "rust_y": "true"})],
+                         ["b", "c"])
+
+    def test_a_part_that_picks_no_target_runs_its_doc_tests(self):
+        self.assertFalse(rust_tests.selects_targets("--workspace --exclude a".split()))
+        self.assertFalse(rust_tests.selects_targets(["-p", "jackioh-server", "--config", "x=1"]))
+        for flag in ("--lib", "--test", "--bin", "--tests"):
+            self.assertTrue(rust_tests.selects_targets(["-p", "a", flag, "b"]), flag)
+
+    def test_the_build_keeps_every_test_binary_and_the_bins_they_start(self):
+        def artifact(kind, name, test, exe):
+            return json.dumps({"reason": "compiler-artifact", "package_id": "p#a@0.5.0",
+                               "manifest_path": "/w/crates/a/Cargo.toml", "target": {"name": name, "kind": [kind]},
+                               "profile": {"test": test}, "executable": exe})
+        lines = [
+            artifact("lib", "a", True, "/w/target/debug/deps/a-1"),
+            artifact("bin", "jackioh", False, "/w/target/debug/jackioh"),
+            artifact("lib", "serde", False, None),
+            json.dumps({"reason": "build-finished", "success": True}),
+            "not json",
+        ]
+        tests, others = rust_tests.artifacts(lines)
+        self.assertEqual([(t["kind"], t["target"], t["executable"]) for t in tests],
+                         [("lib", "a", "/w/target/debug/deps/a-1")])
+        self.assertEqual(others, ["/w/target/debug/jackioh"])
+
+    def run_parts(self, parts, fail=""):
+        root = Path(tempfile.mkdtemp(prefix="ci-runner-"))
+        try:
+            crate = root / "crates" / "a"
+            crate.mkdir(parents=True)
+            deps = root / "target" / "debug" / "deps"
+            deps.mkdir(parents=True)
+            tests = []
+            for name in ("a-1", "rules-2"):
+                exe = deps / name
+                exe.write_text(FAKE_TEST, encoding="utf-8")
+                exe.chmod(0o755)
+                tests.append({"executable": str(exe), "manifest_path": str(crate / "Cargo.toml"),
+                              "package": "p#jackioh-a@0.5.0", "target": name.split("-")[0],
+                              "kind": "lib" if name == "a-1" else "test"})
+            manifest = root / rust_tests.MANIFEST
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps({"parts": {"a": tests},
+                                            "packages": {"p#jackioh-a@0.5.0": {"name": "jackioh-a", "version": "0.5.0"}}}))
+            log = root / "log"
+            env = {"FAKE_LOG": str(log), "FAKE_FAIL": fail, "PARTS": json.dumps(parts), "SCOPES": "{}"}
+            old = rust_tests.ROOT
+            rust_tests.ROOT = root
+            saved = {k: os.environ.get(k) for k in env}
+            os.environ.update(env)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    ok = rust_tests.run(parts, {})
+            finally:
+                rust_tests.ROOT = old
+                for k, v in saved.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+            runs = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+            return ok, runs, crate
+        finally:
+            shutil.rmtree(root)
+
+    def test_a_binary_runs_as_cargo_test_runs_it(self):
+        ok, runs, crate = self.run_parts([{"name": "a", "scope": "a", "test": "-p jackioh-a -- api:: --skip api::x",
+                                          "shard": 1, "shards": 1}])
+        self.assertTrue(ok)
+        self.assertEqual([run["args"] for run in runs], [["api::", "--skip", "api::x"]] * 2)
+        self.assertEqual({run["cwd"] for run in runs}, {str(crate)})
+        env = runs[0]["env"]
+        self.assertEqual(env["CARGO_MANIFEST_DIR"], str(crate))
+        self.assertEqual(env["CARGO_PKG_NAME"], "jackioh-a")
+        self.assertEqual(env["CARGO_PKG_VERSION"], "0.5.0")
+        self.assertEqual(env["CARGO_CRATE_NAME"], "a")
+
+    def test_every_test_lands_in_exactly_one_shard(self):
+        names = []
+        for k in (1, 2, 3):
+            ok, runs, _ = self.run_parts([{"name": "a", "scope": "a", "test": "-p jackioh-a -- --skip zone_3",
+                                          "shard": k, "shards": 3}])
+            self.assertTrue(ok)
+            for run in runs:
+                self.assertEqual(run["args"][0], "--exact")
+                names += run["args"][1:]
+        expected = [f"zone_{n}::r{n}_moves" for n in range(40) if "zone_3" not in f"zone_{n}::r{n}_moves"]
+        self.assertEqual(sorted(names), sorted(expected * 2))  # two binaries, the same names in each
+
+    def test_a_failing_binary_fails_the_job_after_the_rest_run(self):
+        ok, runs, _ = self.run_parts([{"name": "a", "scope": "a", "test": "-p jackioh-a", "shard": 1, "shards": 1}],
+                                     fail="a-1")
+        self.assertFalse(ok)
+        self.assertEqual(len(runs), 2)
+
+    def test_a_part_off_its_line_runs_nothing(self):
+        part = {"name": "a", "scope": "a", "test": "-p jackioh-a", "shard": 1, "shards": 1}
+        old, rust_tests.ROOT = rust_tests.ROOT, Path(tempfile.mkdtemp(prefix="ci-runner-"))
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertTrue(rust_tests.run([part], {"rust_a": "false"}))  # with no archive to read
+            self.assertIn("rust_a=false", out.getvalue())
+        finally:
+            shutil.rmtree(rust_tests.ROOT)
+            rust_tests.ROOT = old
 
 
 class WorkflowTests(unittest.TestCase):
     def test_ci_yml_reads_every_output_and_names_no_group_itself(self):
         text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-        for output in ("rust_test", "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards"):
+        for output in ("rust_test_build", "rust_test", "web_unit_shards", "e2e_smoke_shards", "fuzz_slice_shards"):
             self.assertIn(f"${{{{ steps.matrix.outputs.{output} }}}}", text)
             self.assertIn(f"needs.changes.outputs.{output}", text)
         self.assertNotIn("- group: ", text)
         self.assertIn("python3 .github/ci/matrix.py matrix", text)
-        self.assertIn('python3 .github/ci/matrix.py shard "$SHARD" "$SHARDS"', text)
+        self.assertIn('python3 .github/ci/rust_tests.py build "$RUNNER_TEMP/rust-tests.tar.zst"', text)
+        self.assertIn("python3 .github/ci/rust_tests.py run", text)
+        self.assertIn("name: rust-tests-${{ matrix.artifact }}", text)
+        # No `rust (test …)` job compiles: none restores the Rust cache, and none runs cargo test.
+        job = text[text.index("\n  rust-test:\n"):text.index("\n  rust-build:\n")]
+        self.assertIn('rust-cache: "false"', job)
+        self.assertNotIn("run: cargo", job)
+        self.assertNotIn("cargo test $", job)
 
 
 if __name__ == "__main__":
