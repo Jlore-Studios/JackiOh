@@ -7627,15 +7627,8 @@
       "verdict_rounds": 1
     },
     "5908": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47984714346",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-08T04:35:15Z",
-        "until": "2026-12-08T05:05:15Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7647,10 +7640,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- ## Goal\n- After this change, `spec/02-core-systems.md` \u00a72.2 names every turn-boundary step the engine runs, in the order `crates/engine/src/turn.rs` runs it: the Marketplace's offers and quotes before the mana refresh, the shipyard's fuse and the quests' hear-back count between the Dormant countdown and the \u2026\n- ## Files to touch\n- | File | New / change | What changes there |\n- | --- | --- | --- |\n- | `spec/02-core-systems.md` | change | \u00a72.2 flowchart: 5 new nodes in engine order; \u00a72.2 paragraph: the same 5 steps with rulings, plus the cleanup sentence reordered |\n- | `spec/06-keywords/6.2-triggers-and-timing.md` | change | \"Start of turn\" row's engine-semantics cell only: extend its after-refresh enumeration with the 5 steps |\n- The builder touches nothing else. Do not touch any file under `crates/` (acceptance criterion), `apps/`, `e2e/`, `.github/`, `.harness/`, `.squishy/` or `bot/`; no new ruling note and no `spec/pending/` file, because every ruling cited already exists. Governing sections and rulings: \u00a72.2 with R62, \u2026\n- ## Steps\n- 1. In `spec/02-core-systems.md`, \u00a72.2 flowchart (lines 15\u201340), insert five nodes and rewire only their edges, keeping every existing node and its label untouched. New nodes with short labels in the existing style: `MO[Marketplace offers]` between `A2` and `B` (`A2 --> MO`, `MO --> B`); `SY[Shipyard\u2026\n- 2. In the same file's \u00a72.2 paragraph (line 44), start-of-turn part, make three insertions in place, copying the sentence style around them: after the Rollback-snapshot clause, add that the Marketplace rolls its offers and quotes prices ([[R2250002]], [[R1853002]]); after the Dormant-countdown claus\u2026\n- 3. In the same paragraph, replace the cleanup clause and fold the trailing \"Cleanup expires every\u2026\" sentence into it so one sentence gives the engine's order, keeping each existing link: \"this turn\" effects expire ([[R30]]), Frozen Units whose thaw is due thaw ([[R1174000]]), every Warhero Token's \u2026\n- 4. In `spec/06-keywords/6.2-triggers-and-timing.md`, \"Start of turn\" row, replace the engine-semantics cell's \"After the mana refresh, the Brittle tick (and the Dormant countdown, [[R1839001]]) and the \"Animated on your turn\" step\" with the same fuller enumeration: after the Marketplace's offers ([\u2026\n- 5. Verify order line by line against `crates/engine/src/turn.rs` (`begin_turn_now` marketplace 337 before refresh; `start_of_turn_brittle` Dormant 381, shipyard 383, quests 385, Toxic 387, pull 389; `cleanup` expiry 592, thaw 594, Warhero 596, Temporary discard 616, animated return 625) and run the\u2026\n- ## Tests\n- No new proving tests: all six rulings already have running tests in their `proven_in` files, and a spec-only patch needs none. The builder runs `cargo jackioh spec check` and expects green, plus a grep proving each id now appears in \u00a72.2: `grep -n 'R2250002\\|R1853002\\|R3539004\\|R1854004\\|R3554001\\|\u2026\n- ## Done when\n- - [ ] \u00a72.2's flowchart holds the five new nodes in engine order.\n- - [ ] \u00a72.2's prose names all five steps, each with its R-id, at its engine-ordered place.\n- - [ ] \u00a72.2's cleanup sentence gives the order expiry, thaw, Warhero growth, Temporary discard, animated return.\n- - [ ] The \u00a76.2 \"Start of turn\" row matches the fuller order; \u00a71.1, the \"End of turn\" row and \u00a710.3 are unchanged for the reasons above.\n- - [ ] `cargo jackioh spec check` is green.\n- - [ ] No file under `crates/` changed (`git status --porcelain -- crates` empty).\n- ## Risks\n- The only risk the issue names is writing an order the engine does not run; step 5 guards it by checking each insertion against the cited `turn.rs` lines. Determinism, replay hashes, hidden information and client contracts are untouched: no code, event, state field or view changes, so no hash can mo\u2026\n- ## Open questions\n- None. The task is fully specified and needs no person-only action.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5908 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5908/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-1",
       "owner_since": "2026-12-08T04:12:06Z",
       "owner_why": "it plans it",
@@ -7663,9 +7655,9 @@
       "provider": "muse-1",
       "queued_at": "2026-12-07T23:57:52Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47984714346",
+      "run_id": "pending:f0a31fa9-1796704637",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T04:12:06Z",
+      "started_at": "2026-12-08T04:37:46Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -9079,9 +9071,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T04:37:01Z",
+    "at": "2026-12-08T04:37:46Z",
     "url": "",
-    "what": "review #5947 on claude-8"
+    "what": "build #5908 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-08T04:20:25Z",
