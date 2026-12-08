@@ -33931,6 +33931,10 @@
       "5969": {
         "at": "2026-12-08T09:12:50Z",
         "why": "The re-calibration is owed and nobody has run it: BOT_CALIBRATION_GENERATION is still 13 (crates/shared/src/config.rs:505) while crates/ai/generation.json is 14, the newest result in docs/bot-calibration.md is the generation 13 run of 2026-10-28 (line 152), and R4921000 leaves the new calibration as the follow-on that docs/bot-calibration.md:91-113 and training/README.md:178-185 assign to 'a perso"
+      },
+      "5970": {
+        "at": "2026-12-08T09:12:52Z",
+        "why": "\u00a79.9 still describes things R4702000 removed: a promotion that fails on unclean games and the `positions` command (9.9-practice-ai.md line 23), and the lanes' promotion gate citing R1679000, whose own title says 'retired by R4702000' (line 24); it also still calls gate_needed 'proposed, pending the user's acceptance' even though crates/ai/src/gate.rs:178-182 applies it, R4513000 set its rates by t"
       }
     },
     "auto_approved": [
