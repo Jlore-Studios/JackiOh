@@ -7394,15 +7394,8 @@
       "stop_requested": false
     },
     "5909": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47951143036",
-        "model": "claude-opus-5-5",
-        "provider": "claude-8",
-        "since": "2026-12-08T00:33:30Z",
-        "until": "2026-12-08T01:03:30Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7414,10 +7407,9 @@
         "reason": "planned on claude-opus-5-5",
         "trail": "/events.rs; sed -n 64,74p crates/engine/tests/rules/fixtures/harness.rs; grep -n \\\"pub fn playing\\\" -A 15 crates/engine/tests/rules/fixtu\u2026\n- Bash: {\"command\": \"grep -n \\\"R4592003\\\\|only for its owner\\\\|its owner alone\\\\|Ground Truth\\\" spec/10-engine-guide/10.8-viewfor.md | cut -c1-600; grep -rln \\\"R4592003\\\" spec --include=*.md | head\", \"descri\u2026\n- Bash: {\"command\": \"grep -n \\\"event\\\\b\\\\|events\\\" spec/10-engine-guide/10.8-viewfor.md | cut -c1-400 | head -20; grep -rn \\\"hand\\\" spec/10-engine-guide/10.8-viewfor.md | grep -in \\\"event\\\" | cut -c1-300 | h\u2026\n- Bash: {\"command\": \"sed -n 3p spec/10-engine-guide/10.8-viewfor.md | grep -o \\\".\\\\{300\\\\}R97.\\\\{300\\\\}\\\"; grep -rn \\\"R97\\\\]\\\\]\\\" spec/09-*.md spec/09*/ 2>/dev/null | cut -c1-300 | head -5; ls spec | head -3\u2026\n- Bash: {\"command\": \"grep -rln \\\"\\\\[\\\\[R97\\\\]\\\\]\\\" spec --include=*.md | grep -v \\\"rulings/\\\\|history/\\\\|INDEX\\\" ; grep -rn \\\"\\\\[\\\\[R97\\\\]\\\\]\\\" spec/10-engine-guide spec/09-architecture spec/09-architecture.\u2026\n- Bash: {\"command\": \"grep -rln \\\"R639\\\" apps/web/src | head; \", \"description\": \"Find web card statistics code\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn unreadable_by\\\" -A 25 crates/engine/src/effects/card_scope.rs | head -40\", \"description\": \"Read unreadable_by emit-time judge\"}\n- Bash: {\"command\": \"grep -rh \\\"^cards:.*Felinors\\\\|^cards:.*FvH\\\" spec/rulings | head -3; grep -rn \\\"147\\\" spec/08-catalog/8.14-felinors-vs-humans.md | grep -i \\\"ground truth\\\" | cut -c1-300\", \"description\"\u2026\n- Bash: {\"command\": \"cat spec/pending/5664.md | cut -c1-700; ls spec/rulings | grep -c .; grep -n \\\"fn r4592003\\\\|fn r5909\\\" -r crates | head\", \"description\": \"Read a pending paragraph example\"}\n- Bash: {\"command\": \"cat rustfmt.toml 2>/dev/null; cat .rustfmt.toml 2>/dev/null; cat crates/engine/README.md | grep -n \\\"view_for\\\\|may_read\\\\|R97\\\" | head\", \"description\": \"Check rustfmt config and engine \u2026\n- Bash: {\"command\": \"grep -n \\\"classify\\\" crates/tools/README.md | cut -c1-500 | head -8\", \"description\": \"Read classify docs in tools README\"}\n- Bash: {\"command\": \"sed -n 30p crates/tools/README.md | cut -c500-2500\", \"description\": \"Read rest of classify docs\"}\n- Bash: {\"command\": \"sed -n 1286,1300p crates/engine/tests/rules/fixtures/damage_combat.rs; grep -n \\\"pub fn draw\\\" -B3 -A30 crates/engine/src/draw.rs | sed -n 1,45p\", \"description\": \"Read playing tail and d\u2026\n- Bash: {\"command\": \"grep -rn \\\"only for its owner\\\\|only to its holder\\\\|hand only\\\" docs/v0.3.0/SURFACE.md docs/architecture.md apps/web/README.md crates/engine/README.md 2>/dev/null | cut -c1-300 | head; \u2026\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\nFindings: AI observe clears `applied` (no events) and already unhides revealed hand (observe.rs:209) -> no AI change. Other may_read callers: prompt_source (\u2026\n- Bash: {\"command\": \"sed -n 875,882p crates/engine/src/draw.rs; grep -n \\\"fn acting_with_flag\\\" -A 12 crates/engine/src/query.rs | head -16; grep -n \\\"pub fn register_scripts\\\" -A 8 crates/engine/src/testkit\u2026\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-engine --features testkit --test 'rules*' r4592003 2>&1 | tail -15\", \"description\": \"Run baseline R4592003 engine tests\", \"run_in_background\": true}\n- Bash: {\"command\": \"grep -rn \\\"may_read\\\\|fn redact_event\\\" crates apps/web/src --include=*.rs --include=*.ts | grep -v \\\"crates/engine/src/view_for.rs\\\" | head\", \"description\": \"Check for mirrors of may_re\u2026\n- Bash: {\"command\": \"grep -rln \\\"HIDDEN_ID\\\\|\\\\\\\"hidden\\\\\\\"\\\" crates/shared/src crates/ai/src | head; grep -n \\\"mirror\\\" crates/ai/tests/ai/redact_view_mirror.rs | head -5\", \"description\": \"Check shared log \u2026\n- Bash: {\"command\": \"sed -n 1,25p crates/ai/tests/ai/redact_view_mirror.rs; sed -n 155,230p crates/ai/tests/ai/redact_view_mirror.rs\", \"description\": \"Read AI redact/view mirror test\"}\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\nAI: observe.rs scrub of queued events uses hidden_instance_ids (already excludes revealed hand) -> after fix view and AI agree better (redact_view_mirror.rs)\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-5909/b6b93351-69ce-4827-9ff6-de03fe30f006/tasks/bjmp09cs6.output | tail -5; grep -n \\\"^title\\\" spec/rulings/R0097.md\", \"description\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5909/.bot-plan.md\", \"content\": \"## Goal\\n\\nWhile the viewer's Ground Truth (IA #191, or its frozen copy FvH #147) reveals the opponent's hand (R459200\u2026\n- Bash: {\"command\": \"ls crates/ai/tests/ | head; grep -n \\\"^\\\\[\\\\[test\\\\]\\\\]\\\" -A 3 crates/ai/Cargo.toml | head; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-5909/b6b93351-69ce-4827-9ff6-de03fe\u2026\n- Bash: {\"command\": \"grep -n \\\"dev-dependencies\\\" -A 6 crates/ai/Cargo.toml; grep -n \\\"fn r4592003\\\" -B2 -A30 crates/ai/tests/ai/scraper.rs | head -45\", \"description\": \"Check AI dev-deps and AI scraper test\"}\n- Bash: {\"command\": \"sleep 1; ls -la /tmp/claude-1001/-home-runner-work--temp-work-item-5909/b6b93351-69ce-4827-9ff6-de03fe30f006/tasks/bjmp09cs6.output; ps aux | grep -c \\\"[r]ustc\\\"\", \"description\": \"Check \u2026\n- Bash: {\"command\": \"ls spec/rulings/R2646000.md spec/rulings/R2739000.md spec/rulings/R0177.md spec/rulings/R0098.md\", \"description\": \"Verify cited ruling notes exist\"}\n- Bash: {\"command\": \"timeout 500 bash -c 'while [ ! -s /tmp/claude-1001/-home-runner-work--temp-work-item-5909/b6b93351-69ce-4827-9ff6-de03fe30f006/tasks/bjmp09cs6.output ]; do sleep 10; done'; tail -15 /tmp\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" In the doc comment above `fn may_read`, change `/// R97: may the viewer read an event's card where it\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5909/.bot-plan.md\"}\n- said: ## Goal While the viewer's Ground Truth (IA #191, or its frozen copy FvH #147) shows them the opponent's hand (R4592003), every event in that viewer's `PlayerView` that names a card now in that hand must carry the card's real `instanceId` and `defId`. A `buffed` event keeps its size and a `costChan\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-08T00:09:24Z",
       "owner_why": "it plans it",
@@ -7430,9 +7422,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-07T23:58:02Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47951143036",
+      "run_id": "pending:52eec1d0-1796690092",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T00:09:24Z",
+      "started_at": "2026-12-08T00:35:34Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -7647,9 +7639,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T00:24:38Z",
+    "at": "2026-12-08T00:35:34Z",
     "url": "",
-    "what": "build #5899 on muse-3"
+    "what": "build #5909 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-08T00:19:06Z",
