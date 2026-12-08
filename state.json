@@ -5607,25 +5607,26 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-3",
+        "built_by": "claude-6",
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "apps/web/src/fx/cards/stinkyscape/ikwzki.test.ts"
+            "apps/web/src/settings/accountSync.test.tsx",
+            "apps/web/src/settings/accountSync.ts"
           ],
-          "from": "0719ea34341673ee9eb5e82f5aec2292f1d152d7",
-          "main": "6dfb18c0f939db7ee350d469fd4defd644cbfd4a"
+          "from": "d77ec2ad0373d93559815eb0b139dd0d7852c5d6",
+          "main": "d76bef19bf663358ee15c19772c18023bcf4c398"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-3",
-            "run": "47946406069",
+            "provider": "claude-6",
+            "run": "47979766625",
             "tier": "strong"
           }
         ],
-        "sha": "d77ec2ad0373d93559815eb0b139dd0d7852c5d6",
+        "sha": "c05f77423162a7a267199e7b350d423fcf66c21e",
         "tiers": {
           "claude": "strong"
         }
