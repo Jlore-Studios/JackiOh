@@ -10000,18 +10000,16 @@
     "what": "review #5958 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-08T06:13:54Z",
+    "at": "2026-12-08T06:28:00Z",
     "notes": [
-      "delivered plan #5924 on claude-1 (run 47999576612): planned",
-      "delivered plan #5920 on claude-6 (run 47999473862): planned",
-      "delivered review #5955 on claude-3 (run 47999376828): reviewed",
-      "delivered review #5953 on muse-1 (run 47999256665): reviewed",
-      "started build #5920 on claude-6 (run 48001183285)",
-      "started build #5924 on claude-1 (run 48001285555)",
-      "started revise #5937 on claude-3 (run 48001399165)",
-      "started plan #5925 on muse-1 (run 48001506694)",
+      "delivered build #5917 on claude-8 (run 47994234550): built",
+      "delivered revise #5943 on claude-8 (run 47989923923): approved",
+      "delivered build #5912 on claude-7 (run 47988200519): built",
+      "started review #5957 on claude-8 (run 48003125975)",
+      "started review #5958 on claude-7 (run 48003226751)",
       "nothing more to start: nothing is queued",
       "pruned 2 plan file(s) older than 7 days",
+      "#5935: closed, so `bot:merging` is off",
       "runner gate: started 0 of 23 waiting run(s); 23 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -10718,7 +10716,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T06:13:54Z",
+  "loop_tick": "2026-12-08T06:28:00Z",
   "machine_disk": {
     "issue": null,
     "reading": {
