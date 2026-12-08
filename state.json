@@ -8929,6 +8929,8 @@
       }
     },
     "5947": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T03:23:25Z",
@@ -8942,8 +8944,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 1,14p crates/run/README.md; sed -n 86,92p crates/run/README.md; sed -n 122,134p crates/run/README.md; sed -n 1,5p crates/run/src/config.rs; sed -n 1,\u2026\n- Bash: {\"command\": \"sed -n 180,196p crates/run/src/assault/attempt.rs; sed -n 254,290p crates/run/src/assault/fight_tests.rs; grep -n \\\"16.9\\\" -A12 spec/16-infinite-assault.md | head -40\"}\n- said: Plan matches the code. Applying edits.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='crates/run/README.md'\\ns=open(p).read()\\nold=\\\"\\\"\\\"the engine's `duos` wraps two of them. No card and no rule of a game knows about a run. This file is\\n\u2026\n- Bash: {\"command\": \"sleep 240; tail -c 400 /tmp/claude-1001/-home-runner-work--temp-work-item-5904/9973f525-135f-46b4-a8f1-a7dda9222d05/tasks/bsq1gnvqn.output\", \"timeout\": 300000}\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: tail -c 400 /tmp/claude-1001/-home-runner-work--temp-work-item-5904/9973f525-135f-46b4-a8f1-a7dda9222d05/tasks/bsq1gnvqn.output. To wait for a conditio\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5904/9973f525-135f-46b4-a8f1-a7dda9222d05/tasks/bsq1gnvqn.output; do sleep 5; done; grep \\\"test result\\\" \u2026\n- Bash: {\"command\": \"until [ \\\"$(grep -c 'test result' /tmp/claude-1001/-home-runner-work--temp-work-item-5904/9973f525-135f-46b4-a8f1-a7dda9222d05/tasks/bsq1gnvqn.output)\\\" -ge 3 ]; do sleep 5; done; grep \\\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: point the run crate's README and headers at spec \u00a715 and \u00a716, and drop its stale \\\"Assault cards cannot start a game\\\" paragraph\"} --> The run crate's README and its two module headers now name spec \u00a715 and \u00a716 as the source of the rules. The stale \"not\u2026"
       },
       "issue": 5904,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T04:37:01Z",
         "from_run": "47978426596",
         "gates": [
           {
@@ -9035,7 +9040,11 @@
         "source": "build",
         "until": "2026-12-08T05:06:02Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-08T04:36:02Z",
+      "run_id": "pending:0bc3daf4-1796704595",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -9054,6 +9063,9 @@
         "provider": "claude-8",
         "run": "47978426596"
       },
+      "started_at": "2026-12-08T04:37:01Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -9067,9 +9079,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T04:24:40Z",
+    "at": "2026-12-08T04:37:01Z",
     "url": "",
-    "what": "plan #5787 on claude-1"
+    "what": "review #5947 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-08T04:20:25Z",
