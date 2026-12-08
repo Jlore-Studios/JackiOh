@@ -1,11 +1,7 @@
-//! Every route that writes under an account's economy lock for a press takes the account's turn
-//! first (SPEC §14.11, R2378000, issue #2610): `PUT /api/card-picks`, `POST /api/card-picks/upload`,
-//! `POST /api/practice/seeds`, `DELETE /api/practice/seeds/:seed`,
-//! `POST /api/quests/:questId/replace`, `POST /api/news/:newsId/claim` (R2875000),
-//! `POST /api/news/claim-all` (R3191000) and `PUT /api/proficiency/stamp` (R3013001). The tests hold the
-//! turns with claims of their own, as
-//! `tests/api/tokens.rs` does. A fake transaction holds the fake store's mutex, so a free mutex while
-//! a request waits shows it holds no transaction.
+//! Every route that writes under the economy lock for a press takes the account's turn first (SPEC §14.11,
+//! R2378000, #2610): card picks and their upload, practice seeds, quest replace, news claim (R2875000) and
+//! claim-all (R3191000), and the proficiency stamp (R3013001). Tests hold turns with their own claims, as
+//! `tests/api/tokens.rs` does; a free fake-store mutex while a request waits shows it holds no transaction.
 
 use std::sync::Arc;
 
@@ -28,15 +24,10 @@ const YIELDS: usize = 1_000;
 /// The test app with the economy on (R1302006), and the caller's profile id.
 async fn setup() -> (Arc<App>, String) {
     let mut app = built_app().await;
-    Arc::get_mut(&mut app)
-        .expect("the test app has no second handle yet")
-        .economy_live = true;
+    Arc::get_mut(&mut app).expect("the test app has no second handle yet").economy_live = true;
     let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let profile = tx
-        .profiles_get_by_user_id(USER)
-        .await
-        .expect("profiles.getByUserId")
-        .expect("e2e-p1's profile");
+    let profile =
+        tx.profiles_get_by_user_id(USER).await.expect("profiles.getByUserId").expect("e2e-p1's profile");
     tx.commit().await.expect("commit");
     (app, profile.id)
 }
@@ -56,12 +47,7 @@ async fn issue_seed(app: &Arc<App>) -> String {
 
 fn routes(seed: &str) -> Vec<(&'static str, String, Value, u16)> {
     vec![
-        (
-            "PUT",
-            "/api/card-picks".into(),
-            json!({ "cardId": "core-008", "fullArt": false }),
-            200,
-        ),
+        ("PUT", "/api/card-picks".into(), json!({ "cardId": "core-008", "fullArt": false }), 200),
         (
             "POST",
             "/api/card-picks/upload".into(),
@@ -71,23 +57,13 @@ fn routes(seed: &str) -> Vec<(&'static str, String, Value, u16)> {
         ("POST", "/api/practice/seeds".into(), seed_request(), 201),
         ("DELETE", format!("/api/practice/seeds/{seed}"), Value::Null, 200),
         // No pool entry has this id, so the replace answers 404 whatever the top-up drew.
-        (
-            "POST",
-            "/api/quests/no-such-quest/replace".into(),
-            Value::Null,
-            404,
-        ),
+        ("POST", "/api/quests/no-such-quest/replace".into(), Value::Null, 404),
         // Nor does any news entry, so the claim answers 404 (R2875000).
         ("POST", "/api/news/no-such-entry/claim".into(), Value::Null, 404),
         // With no entry live, Claim all claims nothing and answers the empty board (R3191000).
         ("POST", "/api/news/claim-all".into(), json!({}), 200),
         // Clearing a stamp the card never wore writes nothing and answers 200 (R3013001).
-        (
-            "PUT",
-            "/api/proficiency/stamp".into(),
-            json!({ "cardId": "core-008", "stamp": null }),
-            200,
-        ),
+        ("PUT", "/api/proficiency/stamp".into(), json!({ "cardId": "core-008", "stamp": null }), 200),
     ]
 }
 
@@ -98,10 +74,7 @@ async fn until_claims(app: &App, profile_id: &str, claims: usize) {
         }
         tokio::task::yield_now().await;
     }
-    panic!(
-        "{profile_id} has {} requests, not {claims}",
-        app.spends.claims(profile_id)
-    );
+    panic!("{profile_id} has {} requests, not {claims}", app.spends.claims(profile_id));
 }
 
 async fn hold_turns(app: &Arc<App>, profile_id: &str, count: usize) -> watch::Sender<()> {
@@ -124,16 +97,8 @@ fn full() -> usize {
 fn assert_busy(what: &str, status: u16, body: &Value) {
     assert_eq!(status, 429, "{what}: {body}");
     assert_eq!(body["error"]["code"], json!("rate_limited"), "{what}: {body}");
-    assert_eq!(
-        body["error"]["message"],
-        json!(SPEND_BUSY_MESSAGE),
-        "{what}: {body}"
-    );
-    assert_eq!(
-        body["error"]["details"]["retryAfterMs"],
-        json!(SPEND_BUSY_RETRY_AFTER_MS),
-        "{what}: {body}"
-    );
+    assert_eq!(body["error"]["message"], json!(SPEND_BUSY_MESSAGE), "{what}: {body}");
+    assert_eq!(body["error"]["details"]["retryAfterMs"], json!(SPEND_BUSY_RETRY_AFTER_MS), "{what}: {body}");
 }
 
 #[tokio::test]
@@ -150,10 +115,7 @@ async fn r2378000_each_route_on_the_economy_lock_waits_its_turn_holding_no_trans
         };
         until_claims(&app, &p1, ECONOMY_SPENDS_RUNNING_MAX + 1).await;
         assert!(!request.is_finished(), "{method} {path} waits its turn");
-        assert!(
-            fake_ref(&app).try_lock().is_ok(),
-            "{method} {path} waits holding no transaction"
-        );
+        assert!(fake_ref(&app).try_lock().is_ok(), "{method} {path} waits holding no transaction");
 
         drop(release);
         let (status, _, answer) = request.await.expect("the request's task");
@@ -173,25 +135,12 @@ async fn r2378000_each_route_on_the_economy_lock_is_refused_past_the_waiting_tur
         let (status, _, answer) = call(&app, method, &path, Some(TOKEN), body).await;
         assert_busy(&format!("{method} {path}"), status, &answer);
     }
-    assert_eq!(
-        fake_lock(&app).await.tables.economy,
-        before,
-        "a refused request writes nothing"
-    );
+    assert_eq!(fake_lock(&app).await.tables.economy, before, "a refused request writes nothing");
     assert_eq!(app.spends.claims(&p1), full(), "and takes no place");
 
     drop(release);
     until_claims(&app, &p1, 0).await;
-    let (status, _, answer) = call(
-        &app,
-        "DELETE",
-        &format!("/api/practice/seeds/{seed}"),
-        Some(TOKEN),
-        Value::Null,
-    )
-    .await;
-    assert_eq!(
-        status, 200,
-        "the seed the refused give-back left behind: {answer}"
-    );
+    let (status, _, answer) =
+        call(&app, "DELETE", &format!("/api/practice/seeds/{seed}"), Some(TOKEN), Value::Null).await;
+    assert_eq!(status, 200, "the seed the refused give-back left behind: {answer}");
 }

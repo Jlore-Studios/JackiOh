@@ -148,14 +148,8 @@ async fn the_reaper_alerts_once_while_the_store_keeps_failing_and_again_after_a_
 
     let passes = alerting + 5;
     assert_eq!(
-        alerts_after_each_pass(
-            &logs,
-            "matches.reaper.failing",
-            interval + interval / 2,
-            interval,
-            passes
-        )
-        .await,
+        alerts_after_each_pass(&logs, "matches.reaper.failing", interval + interval / 2, interval, passes)
+            .await,
         expected_alerts(alerting, passes)
     );
     let alerts = logs.named("matches.reaper.failing");
@@ -201,14 +195,7 @@ async fn the_matchmaker_alerts_when_the_queue_cannot_be_read() {
 
     let passes = alerting + 3;
     assert_eq!(
-        alerts_after_each_pass(
-            &logs,
-            "matchmaker.failing",
-            interval + interval / 2,
-            interval,
-            passes
-        )
-        .await,
+        alerts_after_each_pass(&logs, "matchmaker.failing", interval + interval / 2, interval, passes).await,
         expected_alerts(alerting, passes)
     );
     assert_eq!(
@@ -222,9 +209,7 @@ async fn the_matchmaker_alerts_when_the_queue_cannot_be_read() {
 /// A live match of `players`, started past the ceiling and not answering, as a crashed actor leaves it.
 async fn stuck_match(app: &Arc<App>, id: &str, players: (&str, &str)) {
     for player in [players.0, players.1] {
-        fake_lock(app)
-            .await
-            .seed_profile(json!({ "id": player, "inMatchId": id }));
+        fake_lock(app).await.seed_profile(json!({ "id": player, "inMatchId": id }));
     }
     let started_at = now_ms() - (MATCH_CEILING_MINUTES + 1) * MINUTE_MS;
     let row: MatchRow = from(json!({
@@ -273,14 +258,8 @@ async fn the_reaper_alerts_for_one_wedged_match_among_healthy_ones() {
 
     let passes = alerting + 3;
     assert_eq!(
-        alerts_after_each_pass(
-            &logs,
-            "matches.reaper.failing",
-            interval + interval / 2,
-            interval,
-            passes
-        )
-        .await,
+        alerts_after_each_pass(&logs, "matches.reaper.failing", interval + interval / 2, interval, passes)
+            .await,
         expected_alerts(alerting, passes)
     );
     let results = fake_read(&app, |data| to_json(&data.tables.results)).await;
@@ -324,11 +303,7 @@ async fn the_open_room_reap_alerts_once_while_the_store_keeps_failing_and_again_
         "{:?}",
         alerts[0]
     );
-    assert_eq!(
-        failing_alerts(&logs),
-        ["matches.open_reaper.failing"],
-        "no other step alerts"
-    );
+    assert_eq!(failing_alerts(&logs), ["matches.open_reaper.failing"], "no other step alerts");
     assert_eq!(
         logs.named("matches.open_reaper_failed").len(),
         usize::try_from(passes).expect("a count"),
@@ -376,25 +351,15 @@ async fn stuck_duos_match(app: &Arc<App>, id: &str, people: (&str, &str)) {
         at: created_at,
     };
     let mut tx = app.db.begin(None).await.expect("a store transaction begins");
-    tx.duos_matches_create(&row)
-        .await
-        .expect("the match row is written");
-    tx.duos_actions_append(&unreadable)
-        .await
-        .expect("the unreadable row is written");
+    tx.duos_matches_create(&row).await.expect("the match row is written");
+    tx.duos_actions_append(&unreadable).await.expect("the unreadable row is written");
     tx.commit().await.expect("the store commits");
 }
 
 async fn duos_match_ended(app: &Arc<App>, id: &str) -> bool {
     let id = id.to_string();
     fake_read(app, move |data| {
-        json!(
-            data.tables
-                .duos
-                .matches
-                .iter()
-                .any(|row| row.id == id && row.ended_at.is_some())
-        )
+        json!(data.tables.duos.matches.iter().any(|row| row.id == id && row.ended_at.is_some()))
     })
     .await
         == json!(true)
@@ -420,14 +385,8 @@ async fn the_co_op_sweeper_alerts_once_for_one_wedged_match_among_healthy_ones()
 
     let passes = alerting + 3;
     assert_eq!(
-        alerts_after_each_pass(
-            &logs,
-            "duos.sweeper.failing",
-            interval + interval / 2,
-            interval,
-            passes
-        )
-        .await,
+        alerts_after_each_pass(&logs, "duos.sweeper.failing", interval + interval / 2, interval, passes)
+            .await,
         expected_alerts(alerting, passes)
     );
     let alerts = logs.named("duos.sweeper.failing");
@@ -438,38 +397,22 @@ async fn the_co_op_sweeper_alerts_once_for_one_wedged_match_among_healthy_ones()
         "{:?}",
         alerts[0]
     );
-    assert!(
-        duos_match_ended(&app, "duos-2-healthy").await,
-        "the healthy match ended"
-    );
-    assert!(
-        !duos_match_ended(&app, "duos-1-wedged").await,
-        "the wedged one did not"
-    );
+    assert!(duos_match_ended(&app, "duos-2-healthy").await, "the healthy match ended");
+    assert!(!duos_match_ended(&app, "duos-1-wedged").await, "the wedged one did not");
     assert_eq!(
         logs.named("duos.abandoned.failed").len(),
         usize::try_from(passes).expect("a count"),
         "the wedged match fails on every pass"
     );
-    assert_eq!(
-        logs.named("duos.abandoned.ended").len(),
-        1,
-        "the healthy one ended once"
-    );
-    assert!(
-        logs.named("duos.sweep_failed").is_empty(),
-        "the sweep itself answered"
-    );
+    assert_eq!(logs.named("duos.abandoned.ended").len(), 1, "the healthy one ended once");
+    assert!(logs.named("duos.sweep_failed").is_empty(), "the sweep itself answered");
 
     stop_failing(&app).await;
     sleep_settled(interval).await;
     let recovered = logs.named("duos.sweeper.recovered");
     assert_eq!(recovered.len(), 1);
     assert_eq!(recovered[0].level, "info");
-    assert!(
-        duos_match_ended(&app, "duos-1-wedged").await,
-        "the wedged match ended once the store did"
-    );
+    assert!(duos_match_ended(&app, "duos-1-wedged").await, "the wedged match ended once the store did");
     sleep_settled(3 * interval).await;
     assert_eq!(logs.named("duos.sweeper.recovered").len(), 1);
     sweeper.abort();
@@ -519,12 +462,7 @@ async fn r5368000_a_roll_up_that_keeps_failing_alerts_on_its_own_streak() {
     let app = empty_test_app().await;
     let interval = ms(RETENTION_PURGE_INTERVAL_SECONDS);
     let alerting = alerting_pass(interval);
-    fail_on(
-        &app,
-        "statsTotals.patchesHeld",
-        "the roll-up cannot list its versions",
-    )
-    .await;
+    fail_on(&app, "statsTotals.patchesHeld", "the roll-up cannot list its versions").await;
     let purge = tokio::spawn(retention::run_purge(app.clone()));
 
     let passes = alerting + 2;
@@ -554,9 +492,7 @@ async fn r4390001_a_share_purge_that_keeps_failing_alerts_on_its_own_streak_and_
             "createdAt": now_ms() - (IDEMPOTENCY_KEY_TTL_HOURS + 1) * 60 * MINUTE_MS,
         }));
         let mut tx = app.db.begin(None).await.expect("begin");
-        tx.economy_idempotency_put(&key)
-            .await
-            .expect("economy.idempotencyKeys.put");
+        tx.economy_idempotency_put(&key).await.expect("economy.idempotencyKeys.put");
         tx.commit().await.expect("commit");
     }
     let purge = tokio::spawn(retention::run_purge(app.clone()));
@@ -567,11 +503,7 @@ async fn r4390001_a_share_purge_that_keeps_failing_alerts_on_its_own_streak_and_
         expected_alerts(alerting, passes)
     );
     assert_eq!(failing_alerts(&logs), ["shares.purge.failing"]);
-    assert_eq!(
-        logs.named("idempotency.swept").len(),
-        1,
-        "the steps after the failing one still ran"
-    );
+    assert_eq!(logs.named("idempotency.swept").len(), 1, "the steps after the failing one still ran");
     purge.abort();
 }
 
@@ -593,9 +525,7 @@ async fn r4446000_a_ticket_purge_that_keeps_failing_alerts_on_its_own_streak_and
             "createdAt": now_ms() - (IDEMPOTENCY_KEY_TTL_HOURS + 1) * 60 * MINUTE_MS,
         }));
         let mut tx = app.db.begin(None).await.expect("begin");
-        tx.economy_idempotency_put(&key)
-            .await
-            .expect("economy.idempotencyKeys.put");
+        tx.economy_idempotency_put(&key).await.expect("economy.idempotencyKeys.put");
         tx.commit().await.expect("commit");
     }
     let purge = tokio::spawn(retention::run_purge(app.clone()));
@@ -606,15 +536,8 @@ async fn r4446000_a_ticket_purge_that_keeps_failing_alerts_on_its_own_streak_and
         expected_alerts(alerting, passes)
     );
     assert_eq!(failing_alerts(&logs), ["tickets.purge.failing"]);
-    assert_eq!(
-        logs.named("tickets.purge_failed").len(),
-        usize::try_from(passes).expect("a count")
-    );
-    assert_eq!(
-        logs.named("idempotency.swept").len(),
-        1,
-        "the steps after the failing one still ran"
-    );
+    assert_eq!(logs.named("tickets.purge_failed").len(), usize::try_from(passes).expect("a count"));
+    assert_eq!(logs.named("idempotency.swept").len(), 1, "the steps after the failing one still ran");
     purge.abort();
 }
 
@@ -715,14 +638,8 @@ async fn a_route_that_throws_on_every_request_alerts_once_past_the_count_and_the
     assert_eq!(route_alerts(&logs), 0);
     advance(ROUTE_FAILING_ALERT_MS - 1).await;
     // Another method of the same pattern is another route, and it ends no run of `GET`'s.
-    let (refused, _, _) = call(
-        &app,
-        "PUT",
-        "/api/tutorial",
-        Some(&ana.token),
-        json!({ "completed": "bad" }),
-    )
-    .await;
+    let (refused, _, _) =
+        call(&app, "PUT", "/api/tutorial", Some(&ana.token), json!({ "completed": "bad" })).await;
     assert!((400..500).contains(&refused), "{refused}");
     assert_eq!(get_tutorial(&app, &ana.token).await, 500);
     failures += 1;
@@ -738,28 +655,13 @@ async fn a_route_that_throws_on_every_request_alerts_once_past_the_count_and_the
     let data = &alerts[0].data["data"];
     assert_eq!(data["method"], json!("GET"));
     assert_eq!(data["pattern"], json!("/api/tutorial"));
+    assert!(data["failures"].as_u64().is_some_and(|n| n >= u64::from(ROUTE_FAILING_ALERT_COUNT)), "{data}");
+    assert!(data["failingForMs"].as_i64().is_some_and(|ms| ms >= ROUTE_FAILING_ALERT_MS), "{data}");
     assert!(
-        data["failures"]
-            .as_u64()
-            .is_some_and(|n| n >= u64::from(ROUTE_FAILING_ALERT_COUNT)),
+        data["message"].as_str().is_some_and(|message| message.contains("the tutorial cannot be read")),
         "{data}"
     );
-    assert!(
-        data["failingForMs"]
-            .as_i64()
-            .is_some_and(|ms| ms >= ROUTE_FAILING_ALERT_MS),
-        "{data}"
-    );
-    assert!(
-        data["message"]
-            .as_str()
-            .is_some_and(|message| message.contains("the tutorial cannot be read")),
-        "{data}"
-    );
-    assert!(
-        !alerts[0].data.to_string().contains(&ana.id),
-        "the alert names no profile: {alerts:?}"
-    );
+    assert!(!alerts[0].data.to_string().contains(&ana.id), "the alert names no profile: {alerts:?}");
 
     for _ in 0..5 {
         assert_eq!(get_tutorial(&app, &ana.token).await, 500);
@@ -802,10 +704,7 @@ async fn a_route_that_succeeds_between_failures_raises_no_alert() {
         advance(ROUTE_FAILING_ALERT_MS).await;
     }
     assert_eq!(route_alerts(&logs), 0);
-    assert!(
-        logs.named("api.route.recovered").is_empty(),
-        "a run that never alerted recovers nothing"
-    );
+    assert!(logs.named("api.route.recovered").is_empty(), "a run that never alerted recovers nothing");
     assert_eq!(app.route_health.failing_routes(), 0);
 }
 

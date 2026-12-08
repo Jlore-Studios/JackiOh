@@ -12,16 +12,10 @@ use jackioh_server::actor::engine::{
 
 fn random_turn_starts(seed: &str) -> Vec<GameState> {
     jackioh_cards::register_all();
-    let decks = (
-        deal_random_deck(&format!("{seed}-a"), None),
-        deal_random_deck(&format!("{seed}-b"), None),
-    );
+    let decks = (deal_random_deck(&format!("{seed}-a"), None), deal_random_deck(&format!("{seed}-b"), None));
     let mut state = begin_game(
         Pinned::default(),
-        &create_game(
-            Pinned::default(),
-            &create_game_args(seed, &decks, None, None, None, None),
-        ),
+        &create_game(Pinned::default(), &create_game_args(seed, &decks, None, None, None, None)),
     )
     .state;
     let mut rng = Rng::new(seed, 0);
@@ -42,11 +36,8 @@ fn random_turn_starts(seed: &str) -> Vec<GameState> {
             .collect();
         let at = (rng.next() * legal.len() as f64) as usize;
         let Some(body) = legal.get(at) else { break };
-        let result = reduce(
-            Pinned::default(),
-            &state,
-            &Action::new(body.clone(), seat, format!("random-{step}")),
-        );
+        let result =
+            reduce(Pinned::default(), &state, &Action::new(body.clone(), seat, format!("random-{step}")));
         if result.error.is_none() {
             state = result.state;
         }
@@ -65,10 +56,7 @@ struct MissTally {
 fn miss_tally(game: usize) -> MissTally {
     const DRAWS: usize = 2;
     let mut tally = MissTally::default();
-    for (at, state) in random_turn_starts(&format!("r2214000-rates-{game}"))
-        .iter()
-        .enumerate()
-    {
+    for (at, state) in random_turn_starts(&format!("r2214000-rates-{game}")).iter().enumerate() {
         let seat = state.active;
         let position = format!("r2214000-rates-{game}-{at}");
         let has_play = legal_actions(Pinned::default(), state, seat)
@@ -116,15 +104,10 @@ fn r2214000_a_strength_zero_miss_makes_far_fewer_beginners_mistakes_than_random(
     // Each game runs on a thread of its own: one after another they took most of a minute. Each count is a
     // sum over the games, the same in any order.
     let tallies: Vec<MissTally> = std::thread::scope(|scope| {
-        let games: Vec<_> = (0..GAMES)
-            .map(|game| scope.spawn(move || miss_tally(game)))
-            .collect();
+        let games: Vec<_> = (0..GAMES).map(|game| scope.spawn(move || miss_tally(game))).collect();
         games
             .into_iter()
-            .map(|game| {
-                game.join()
-                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
-            })
+            .map(|game| game.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
             .collect()
     });
     let mut total = MissTally::default();
@@ -138,12 +121,7 @@ fn r2214000_a_strength_zero_miss_makes_far_fewer_beginners_mistakes_than_random(
         total.idle_of += tally.idle_of;
         total.bad_of += tally.bad_of;
     }
-    let MissTally {
-        idle,
-        idle_of,
-        bad_attacks,
-        bad_of,
-    } = total;
+    let MissTally { idle, idle_of, bad_attacks, bad_of } = total;
     assert!(idle_of >= 500, "PREMISE: {idle_of} picks with a card to play");
     assert!(bad_of >= 150, "PREMISE: {bad_of} picks with a bad attack to make");
     let rate = |count: usize, of: usize| count as f64 / of as f64;
