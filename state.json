@@ -10163,14 +10163,10 @@
     "what": "revise #5939 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-08T07:24:59Z",
+    "at": "2026-12-08T07:37:42Z",
     "notes": [
-      "delivered review #5961 on claude-6 (run 48009382403): approved",
-      "delivered revise #5937 on claude-3 (run 48001399165): built",
-      "started review #5937 on claude-3 (run 48010975510)",
-      "started revise #5947 on claude-8 (run 48011089906)",
-      "started revise #5939 on muse-3 (run 48011224072)",
-      "nothing more to start: nothing is queued",
+      "delivered revise #5947 on claude-8 (run 48011089906): built",
+      "delivered review #5960 on claude-1 (run 48009272670): approved",
       "runner gate: started 0 of 20 waiting run(s); 20 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -10877,7 +10873,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T07:24:59Z",
+  "loop_tick": "2026-12-08T07:37:42Z",
   "machine_disk": {
     "issue": null,
     "reading": {
