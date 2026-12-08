@@ -9204,6 +9204,7 @@
       "died": 0,
       "difficulty": "medium",
       "feedback_since": "2026-12-08T07:29:35Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-08T07:36:22Z",
         "family": "claude",
@@ -9217,6 +9218,7 @@
       "issue": 5904,
       "last_findings": [],
       "live": "fixing-ci",
+      "pending_request": false,
       "provider": "claude-8",
       "question": "Open the `what the change touches` job (the `changes` job) of CI run 47987787576 on PR #5947 and read why it failed. The log would show whether it timed out, whether the runner gate (`ci-runners` environment) was never approved or was rejected, or whether a step errored. Fix that cause or re-run the run; if the log shows a step erroring on this branch, tell the bot which step. The bot cannot read GitHub or Actions logs, and the fix is likely under `.github/`, which it may not edit.",
       "run_id": "48015467599",
