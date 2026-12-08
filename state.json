@@ -6294,12 +6294,16 @@
       "taken_asks": [],
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-6",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
-        "sha": "4798a707c68e35eb109850cf67295d159107c2be",
-        "tiers": {}
+        "sha": "ff29baea1e9a5cdf33b60381b94426388922b8a5",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 7496216880
     },
