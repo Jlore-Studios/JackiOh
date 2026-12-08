@@ -7014,6 +7014,7 @@
       "provider": "muse-1",
       "question": "",
       "queued_at": "2026-12-08T03:43:14Z",
+      "rebuilt": true,
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
       "run_id": "47981245640",
