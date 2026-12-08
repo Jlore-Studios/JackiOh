@@ -4,10 +4,11 @@
 //! scripts; the real card's test repeats them.
 
 use jackioh_engine::subsystems::twice_forward::{TWICE_FORWARD_PLAYS_KEY, twice_forward_plays};
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    act, act_ok, events_of_type, hand_ids, in_hand, live, live_mut, new_game, put, round_trip, slot,
+    act, act_ok, events_of_type, hand_ids, in_hand, live, live_mut, new_game, put_at, round_trip, slot,
 };
 use crate::rules::fixtures::twice_forward::{
     CRIER_DAMAGE, TURNER_DAMAGE, TWICE_FORWARD_SCRIPTS, caster, crier, forward, self_exiler, spell, trap,
@@ -28,7 +29,7 @@ fn opponents_turn(seed: &str, radiant: bool) -> OpponentsTurn {
         registry.insert(id, script);
     }
     register_scripts(registry);
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         state = act(
             &state,
             json!({ "type": "mulligan", "keep": hand_ids(&state, player), "playerId": player }),
@@ -36,7 +37,7 @@ fn opponents_turn(seed: &str, radiant: bool) -> OpponentsTurn {
     }
     state.players.p1.auto_end_turn = Some(false);
     state.players.p2.auto_end_turn = Some(false);
-    let held = in_hand(&mut state, &forward().id, PlayerId::P1, 1)
+    let held = in_hand(&mut state, &forward().id, P1, 1)
         .into_iter()
         .next()
         .expect("no trap");
@@ -138,7 +139,7 @@ mod c_plus_c74s_field_trap_r425 {
     #[test]
     fn r425_r99_counts_the_opponents_1st_play_and_stays_face_down_unfired() {
         let OpponentsTurn { state, trap_id } = opponents_turn("first", false);
-        let after = play(state, PlayerId::P2, &spell().id, None);
+        let after = play(state, P2, &spell().id, None);
         assert_eq!(twice_forward_plays(&live(&after.state, &trap_id)), 1);
         assert!(live(&after.state, &trap_id).face_up != Some(true));
         assert!(events_of_type(&after.events, GameEventType::TrapFired).is_empty());
@@ -148,8 +149,8 @@ mod c_plus_c74s_field_trap_r425 {
     fn r425_r77_r831011_on_the_2nd_after_it_resolves_a_copy_of_a_unit_on_the_field_is_fused_into_this_the_unit_staying_still_a_field_trap_1_brittle_face_up_animated()
      {
         let OpponentsTurn { state, trap_id } = opponents_turn("unit", false);
-        let first = play(state, PlayerId::P2, &spell().id, None);
-        let second = play(first.state, PlayerId::P2, "fx-5", Some((Row::Units, 1)));
+        let first = play(state, P2, &spell().id, None);
+        let second = play(first.state, P2, "fx-5", Some((Row::Units, 1)));
         let kept = &live(&second.state, &trap_id);
         // R831011: the Unit stays; a copy of its def is fused in.
         assert_eq!(
@@ -171,7 +172,7 @@ mod c_plus_c74s_field_trap_r425 {
         assert_eq!(
             kept.zone,
             Zone::Field {
-                player: PlayerId::P1,
+                player: P1,
                 row: Row::Units,
                 lane: 2,
             }
@@ -188,12 +189,7 @@ mod c_plus_c74s_field_trap_r425 {
     #[test]
     fn r831011_a_copy_of_a_spell_is_fused_in_the_spell_staying_in_its_owners_graveyard() {
         let OpponentsTurn { state, trap_id } = opponents_turn("spell", false);
-        let second = play(
-            play(state, PlayerId::P2, &spell().id, None).state,
-            PlayerId::P2,
-            &spell().id,
-            None,
-        );
+        let second = play(play(state, P2, &spell().id, None).state, P2, &spell().id, None);
         assert!(
             second
                 .state
@@ -215,8 +211,8 @@ mod c_plus_c74s_field_trap_r425 {
     fn r831011_a_copy_of_a_trap_is_fused_in_the_trap_staying_set_in_its_owners_backrow() {
         let OpponentsTurn { state, trap_id } = opponents_turn("trap", false);
         let second = play(
-            play(state, PlayerId::P2, &spell().id, None).state,
-            PlayerId::P2,
+            play(state, P2, &spell().id, None).state,
+            P2,
             &trap().id,
             Some((Row::Backrow, 1)),
         );
@@ -240,8 +236,8 @@ mod c_plus_c74s_field_trap_r425 {
     fn r589_r831011_an_exiled_spell_still_has_a_copy_fused_in_it_reveals_and_gains_1_brittle() {
         let OpponentsTurn { state, trap_id } = opponents_turn("gone", false);
         let second = play(
-            play(state, PlayerId::P2, &spell().id, None).state,
-            PlayerId::P2,
+            play(state, P2, &spell().id, None).state,
+            P2,
             &self_exiler().id,
             None,
         );
@@ -266,7 +262,7 @@ mod c_plus_c74s_field_trap_r425 {
         );
         assert_eq!(active_brittle_count(kept), Some(3));
         // Revealed: the opponent reads it now.
-        let theirs = serde_json::to_string(&view_for(&second.state, PlayerId::P2)).expect("serializes");
+        let theirs = serde_json::to_string(&view_for(&second.state, P2)).expect("serializes");
         assert!(theirs.contains(&trap_id));
         assert!(theirs.contains(&forward().id));
     }
@@ -275,7 +271,7 @@ mod c_plus_c74s_field_trap_r425 {
     fn r70_r425_a_card_a_play_casts_is_the_later_play_the_cast_is_the_2nd_and_is_fused_not_the_card_that_cast_it()
      {
         let OpponentsTurn { state, trap_id } = opponents_turn("nested", false);
-        let first = play(state, PlayerId::P2, &caster().id, None);
+        let first = play(state, P2, &caster().id, None);
         let played = plays_logged(&first.events);
         assert_eq!(
             played
@@ -310,8 +306,8 @@ mod c_plus_c74s_field_trap_r425 {
         let OpponentsTurn { state, trap_id } = opponents_turn("own", false);
         let mut next = act(&state, json!({ "type": "endTurn", "playerId": "p2" }));
         next.players.p1.mana.current = 10;
-        next = play(next, PlayerId::P1, &spell().id, None).state;
-        next = play(next, PlayerId::P1, &spell().id, None).state;
+        next = play(next, P1, &spell().id, None).state;
+        next = play(next, P1, &spell().id, None).state;
         assert_eq!(twice_forward_plays(&live(&next, &trap_id)), 0);
         assert!(live(&next, &trap_id).face_up != Some(true));
     }
@@ -319,8 +315,8 @@ mod c_plus_c74s_field_trap_r425 {
     #[test]
     fn r102_a_fused_end_of_turn_line_runs_for_its_controller_a_fused_cry_never_runs() {
         let OpponentsTurn { state, trap_id } = opponents_turn("texts", false);
-        let mut next = play(state, PlayerId::P2, &turner().id, Some((Row::Units, 1))).state;
-        next = play(next, PlayerId::P2, &turner().id, Some((Row::Units, 2))).state;
+        let mut next = play(state, P2, &turner().id, Some((Row::Units, 1))).state;
+        next = play(next, P2, &turner().id, Some((Row::Units, 2))).state;
         // The second Turner's copy fuses into p1's trap; both stay p2's (R831011).
         assert_ne!(live(&next, &trap_id).def_id, forward().id);
         let p2_before = next.players.p2.hero.health;
@@ -333,8 +329,8 @@ mod c_plus_c74s_field_trap_r425 {
 
         let cry = opponents_turn("cry", false);
         let crier_fused = play(
-            play(cry.state, PlayerId::P2, &spell().id, None).state,
-            PlayerId::P2,
+            play(cry.state, P2, &spell().id, None).state,
+            P2,
             &crier().id,
             Some((Row::Units, 1)),
         );
@@ -352,7 +348,7 @@ mod c_plus_c74s_field_trap_r425 {
         let OpponentsTurn { state, trap_id } = opponents_turn("again", false);
         let mut next = state;
         for _ in 0..4 {
-            next = play(next, PlayerId::P2, &spell().id, None).state;
+            next = play(next, P2, &spell().id, None).state;
         }
         assert_eq!(twice_forward_plays(&live(&next, &trap_id)), 4);
         assert_eq!(active_brittle_count(&live(&next, &trap_id)), Some(4));
@@ -362,27 +358,21 @@ mod c_plus_c74s_field_trap_r425 {
     fn r386_the_every_n_step_reads_through_param_an_upgrades_plays_never_goes_below_2_a_degrade_makes_it_3() {
         let OpponentsTurn { mut state, trap_id } = opponents_turn("params", false);
         step_param(live_mut(&mut state, &trap_id), "plays", -1);
-        let mut next = play(
-            play(state, PlayerId::P2, &spell().id, None).state,
-            PlayerId::P2,
-            &spell().id,
-            None,
-        )
-        .state;
+        let mut next = play(play(state, P2, &spell().id, None).state, P2, &spell().id, None).state;
         assert_eq!(live(&next, &trap_id).face_up, Some(true));
 
         let mut slow = opponents_turn("params-slow", false);
         step_param(live_mut(&mut slow.state, &slow.trap_id), "plays", 1);
         step_param(live_mut(&mut slow.state, &slow.trap_id), "brittleGain", 1);
         next = play(
-            play(slow.state, PlayerId::P2, &spell().id, None).state,
-            PlayerId::P2,
+            play(slow.state, P2, &spell().id, None).state,
+            P2,
             &spell().id,
             None,
         )
         .state;
         assert!(live(&next, &slow.trap_id).face_up != Some(true));
-        next = play(next, PlayerId::P2, &spell().id, None).state;
+        next = play(next, P2, &spell().id, None).state;
         assert_eq!(live(&next, &slow.trap_id).face_up, Some(true));
         assert_eq!(active_brittle_count(&live(&next, &slow.trap_id)), Some(4));
     }
@@ -392,8 +382,8 @@ mod c_plus_c74s_field_trap_r425 {
     {
         let OpponentsTurn { state, trap_id } = opponents_turn("json", false);
         let mut fused = play(
-            play(state, PlayerId::P2, &spell().id, None).state,
-            PlayerId::P2,
+            play(state, P2, &spell().id, None).state,
+            P2,
             "fx-5",
             Some((Row::Units, 1)),
         )
@@ -404,12 +394,8 @@ mod c_plus_c74s_field_trap_r425 {
             live(&round, &trap_id).memory.get(TWICE_FORWARD_PLAYS_KEY),
             Some(&json!(2))
         );
-        let a = in_hand(&mut fused, &spell().id, PlayerId::P2, 1)
-            .into_iter()
-            .next();
-        let b = in_hand(&mut round, &spell().id, PlayerId::P2, 1)
-            .into_iter()
-            .next();
+        let a = in_hand(&mut fused, &spell().id, P2, 1).into_iter().next();
+        let b = in_hand(&mut round, &spell().id, P2, 1).into_iter().next();
         let played = act(
             &fused,
             json!({
@@ -437,8 +423,8 @@ mod c_plus_c74s_field_trap_r425 {
         fn r469_a_radiant_copy_of_the_played_card_is_fused_in_and_the_card_stays_where_it_is() {
             let OpponentsTurn { state, trap_id } = opponents_turn("radiant", true);
             let second = play(
-                play(state, PlayerId::P2, &spell().id, None).state,
-                PlayerId::P2,
+                play(state, P2, &spell().id, None).state,
+                P2,
                 "fx-5",
                 Some((Row::Units, 1)),
             );
@@ -463,8 +449,8 @@ mod c_plus_c74s_field_trap_r425 {
         fn r425_a_card_that_left_still_has_its_copy_fused_the_radiant_face_always_fuses() {
             let OpponentsTurn { state, trap_id } = opponents_turn("radiant-gone", true);
             let second = play(
-                play(state, PlayerId::P2, &spell().id, None).state,
-                PlayerId::P2,
+                play(state, P2, &spell().id, None).state,
+                P2,
                 &self_exiler().id,
                 None,
             );
@@ -485,19 +471,9 @@ mod c_plus_c74s_field_trap_r425 {
     #[test]
     fn r3693000_a_trap_taken_off_the_field_by_an_earlier_trigger_is_not_revealed_by_a_later_one() {
         let OpponentsTurn { mut state, .. } = opponents_turn("twin", false);
-        let twin_trap = put(
-            &mut state,
-            &twin().id,
-            slot(PlayerId::P1, Row::Backrow, 3),
-            json!({}),
-        );
+        let twin_trap = put_at(&mut state, &twin().id, slot(P1, Row::Backrow, 3));
         live_mut(&mut state, &twin_trap.id).face_up = Some(false);
-        let second = play(
-            play(state, PlayerId::P2, &spell().id, None).state,
-            PlayerId::P2,
-            &spell().id,
-            None,
-        );
+        let second = play(play(state, P2, &spell().id, None).state, P2, &spell().id, None);
         // Its first trigger exiled it.
         let gone = &live(&second.state, &twin_trap.id);
         assert_eq!(gone.zone.z(), ZoneName::Exile);
@@ -509,14 +485,9 @@ mod c_plus_c74s_field_trap_r425 {
     #[test]
     fn put_places_it_face_down_too_a_set_trap_counts_from_when_it_arrived() {
         let OpponentsTurn { mut state, .. } = opponents_turn("placed", false);
-        let placed = put(
-            &mut state,
-            &forward().id,
-            slot(PlayerId::P1, Row::Backrow, 4),
-            json!({}),
-        );
+        let placed = put_at(&mut state, &forward().id, slot(P1, Row::Backrow, 4));
         live_mut(&mut state, &placed.id).face_up = Some(false);
-        let next = play(state, PlayerId::P2, &spell().id, None).state;
+        let next = play(state, P2, &spell().id, None).state;
         assert_eq!(twice_forward_plays(&live(&next, &placed.id)), 1);
     }
 }

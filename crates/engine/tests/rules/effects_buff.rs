@@ -4,10 +4,11 @@
 use jackioh_engine::effects::{
     buff, buff_all_units, grant_keyword, grant_random_keywords, random_pool_keywords,
 };
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{indestructible, plain, shielded, spikey_pillow, taunter, zero_attack};
-use crate::rules::fixtures::harness::{Bench, events_of_type, live, live_mut, new_game, put, slot};
+use crate::rules::fixtures::harness::{Bench, events_of_type, live, live_mut, new_game, put_at, slot};
 
 /// A unit holding all of R21's pool, so the pool can run dry.
 fn pool_keywords() -> Value {
@@ -110,12 +111,7 @@ mod buff_s10_4_layer_4_m3_t1 {
     #[test]
     fn adds_to_buffs_attack_and_buffs_health_permanently_and_emits_the_change() {
         let mut state = game("buff-basic");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        ); // 3/3
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // 3/3
         let mut b = Bench::new(&state);
 
         run(
@@ -164,12 +160,7 @@ mod buff_s10_4_layer_4_m3_t1 {
     #[test]
     fn is_layer_4_so_an_aura_adds_on_top_of_it_without_touching_the_stored_buff_s10_4_layer_5() {
         let mut state = game("buff-layers");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        ); // 3/3
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // 3/3
         let mut b = Bench::new(&state);
 
         let me = Some(live(&state, &unit.id));
@@ -185,22 +176,12 @@ mod buff_s10_4_layer_4_m3_t1 {
         assert_eq!(view(&state, &unit.id).attack, 6);
 
         // Spikey Pillow's aura: your units have −2 attack, after the buff.
-        put(
-            &mut state,
-            &spikey_pillow.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        put_at(&mut state, &spikey_pillow.id, slot(P1, Row::Units, 2));
         assert_eq!(view(&state, &unit.id).attack, 4);
         assert_eq!(live(&state, &unit.id).buffs.attack, 3);
 
         // §10.4: attack floors at 0 in the aura layer; the buff below stays on the instance.
-        let weakling = put(
-            &mut state,
-            &zero_attack.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        ); // 0/8
+        let weakling = put_at(&mut state, &zero_attack.id, slot(P1, Row::Units, 3)); // 0/8
         let me = Some(live(&state, &weakling.id));
         run(
             &mut b,
@@ -216,12 +197,7 @@ mod buff_s10_4_layer_4_m3_t1 {
     #[test]
     fn r78_a_buff_is_dropped_when_the_card_leaves_the_field() {
         let mut state = game("buff-leaves");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let mut b = Bench::new(&state);
 
         let me = Some(live(&state, &unit.id));
@@ -247,24 +223,9 @@ mod buff_s10_4_layer_4_m3_t1 {
     #[test]
     fn buffs_every_unit_you_control_in_lane_order_and_leaves_the_enemy_board_alone() {
         let mut state = game("buff-all");
-        let first = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let third = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
-        let enemy = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let first = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let third = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
+        let enemy = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let mut b = Bench::new(&state);
 
         run(
@@ -272,7 +233,7 @@ mod buff_s10_4_layer_4_m3_t1 {
             &mut state,
             buff_all_units(json_as(json!({ "attack": 1, "health": 1 }))),
             None,
-            as_player(PlayerId::P1),
+            as_player(P1),
         );
 
         let buffed_ids: Vec<String> = collect_events!(
@@ -290,7 +251,7 @@ mod buff_s10_4_layer_4_m3_t1 {
             &mut state,
             buff_all_units(json_as(json!({ "side": "enemy", "attack": 2 }))),
             None,
-            as_player(PlayerId::P1),
+            as_player(P1),
         );
         assert_eq!(
             live(&state, &enemy.id).buffs,
@@ -305,12 +266,7 @@ mod buff_s10_4_layer_4_m3_t1 {
     #[test]
     fn does_nothing_to_a_hero_target_and_a_0_0_buff_emits_nothing() {
         let mut state = game("buff-fizzle");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let mut b = Bench::new(&state);
 
         run(
@@ -320,7 +276,7 @@ mod buff_s10_4_layer_4_m3_t1 {
                 json!({ "target": { "of": "enemyHero" }, "attack": 5, "health": 5 }),
             )),
             None,
-            as_player(PlayerId::P1),
+            as_player(P1),
         );
         run(
             &mut b,
@@ -345,10 +301,7 @@ mod buff_s10_4_layer_4_m3_t1 {
 
         assert_eq!(b.events.len(), 0);
         assert_eq!(live(&state, &unit.id).buffs, NO_BUFF);
-        assert_eq!(
-            state.players[PlayerId::P2].hero,
-            HeroState { health: 30, armor: 0 }
-        );
+        assert_eq!(state.players[P2].hero, HeroState { health: 30, armor: 0 });
     }
 }
 
@@ -358,12 +311,7 @@ mod grant_keyword_s6_1_s10_4_m3_t1 {
     #[test]
     fn adds_to_granted_keywords_shows_in_the_view_and_emits_keyword_granted() {
         let mut state = game("grant-basic");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let mut b = Bench::new(&state);
 
         run(
@@ -410,12 +358,7 @@ mod grant_keyword_s6_1_s10_4_m3_t1 {
     #[test]
     fn armor_sums_across_sources_so_a_granted_armor_1_adds_to_printed_armor_and_defense() {
         let mut state = game("grant-armor");
-        let unit = put(
-            &mut state,
-            &taunter.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &taunter.id, slot(P1, Row::Units, 1));
         let mut b = Bench::new(&state);
 
         let me = Some(live(&state, &unit.id));
@@ -456,12 +399,7 @@ mod grant_keyword_s6_1_s10_4_m3_t1 {
     #[test]
     fn granting_divine_shield_to_a_unit_whose_shield_was_spent_makes_the_shield_work_again_s10_4() {
         let mut state = game("grant-shield");
-        let unit = put(
-            &mut state,
-            &shielded.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        ); // 2/2, Divine Shield
+        let unit = put_at(&mut state, &shielded.id, slot(P2, Row::Units, 1)); // 2/2, Divine Shield
         let mut b = Bench::new(&state);
 
         assert_eq!(hit_unit(&mut b, &mut state, &unit.id, 5), 0);
@@ -497,12 +435,7 @@ mod grant_keyword_s6_1_s10_4_m3_t1 {
     #[test]
     fn granting_reborn_to_a_unit_that_already_used_it_makes_reborn_available_again_s10_4() {
         let mut state = game("grant-reborn");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         find_instance_mut(&mut state, &unit.id)
             .expect("the unit")
             .reborn_spent = Some(true);
@@ -532,12 +465,7 @@ mod r21_random_keywords_m3_t1 {
         // R3551004: Frenzy is the pool's fifteenth entry; a full-pool grant lands it.
         assert!(random_pool_keywords().contains(&Keyword::Frenzy));
         let mut state = game("random-kw-frenzy");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let mut b = Bench::new(&state);
         run(
             &mut b,
@@ -558,12 +486,7 @@ mod r21_random_keywords_m3_t1 {
     #[test]
     fn r21_draws_from_the_pool_never_repeats_within_one_grant_and_is_seeded() {
         let mut state = game("random-kw");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let mut b = Bench::new(&state);
 
         run(
@@ -596,12 +519,7 @@ mod r21_random_keywords_m3_t1 {
 
         // Same seed, same draws: the effect touches only ctx.rng (§9.3).
         let mut replay = game("random-kw");
-        let same = put(
-            &mut replay,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let same = put_at(&mut replay, &plain.id, slot(P1, Row::Units, 1));
         let mut replay_bench = Bench::new(&replay);
         let me = Some(live(&replay, &same.id));
         run(
@@ -620,12 +538,7 @@ mod r21_random_keywords_m3_t1 {
     #[test]
     fn r21_never_grants_a_keyword_the_unit_already_has_from_any_source() {
         let mut state = game("random-kw-held");
-        let unit = put(
-            &mut state,
-            &taunter.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        ); // printed Taunt
+        let unit = put_at(&mut state, &taunter.id, slot(P1, Row::Units, 1)); // printed Taunt
         // Defense grants Taunt and Armor 1 (§4.1).
         find_instance_mut(&mut state, &unit.id)
             .expect("the unit")
@@ -653,12 +566,7 @@ mod r21_random_keywords_m3_t1 {
     #[test]
     fn r21_r1025000_a_grant_of_the_whole_pool_never_gives_armor_or_spell_damage() {
         let mut state = game("random-kw-no-numbered");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let mut b = Bench::new(&state);
 
         // Drawn dry on a keywordless unit: every entry, never Armor 1 or Spell Damage +1.
@@ -689,12 +597,7 @@ mod r21_random_keywords_m3_t1 {
     #[test]
     fn r21_r1615000_a_grant_of_the_whole_pool_never_gives_charge_or_indestructible() {
         let mut state = game("random-kw-no-charge");
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let mut b = Bench::new(&state);
 
         // Drawn dry on a keywordless unit: all fifteen (R3551004), Taunt too, never Charge or Indestructible.
@@ -720,12 +623,7 @@ mod r21_random_keywords_m3_t1 {
     #[test]
     fn r781004_r1615000_an_indestructible_unit_is_offered_every_pool_keyword_but_taunt() {
         let mut state = game("random-kw-indestructible");
-        let unit = put(
-            &mut state,
-            &indestructible.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &indestructible.id, slot(P1, Row::Units, 1));
         let mut b = Bench::new(&state);
 
         // Its printed Indestructible, no pool entry, still keeps Taunt out (R347); the roll is its own
@@ -749,12 +647,7 @@ mod r21_random_keywords_m3_t1 {
     #[test]
     fn r21_a_unit_holding_the_whole_pool_gets_nothing_and_emits_nothing() {
         let mut state = game("random-kw-full");
-        let unit = put(
-            &mut state,
-            EVERY_KEYWORD,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, EVERY_KEYWORD, slot(P1, Row::Units, 1));
         let mut b = Bench::new(&state);
 
         let me = Some(live(&state, &unit.id));
@@ -822,7 +715,7 @@ mod r3778000_combat_keywords_follow_their_number {
 
     fn placed(seed: &str) -> (GameState, String) {
         let mut state = aura_game(seed);
-        let id = put(&mut state, AURA, slot(PlayerId::P1, Row::Units, 1), json!({})).id;
+        let id = put_at(&mut state, AURA, slot(P1, Row::Units, 1)).id;
         (state, id)
     }
 
@@ -978,13 +871,7 @@ mod r3778000_combat_keywords_follow_their_number {
         let (mut state, id) = placed("aura-quiet");
         let mut b = Bench::new(&state);
         top_up(&mut b, &mut state, &id);
-        let other = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        )
-        .id;
+        let other = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2)).id;
         let (seq, cursor) = (state.next_seq, state.rng_cursor);
 
         apply_now(&mut state, set_radiant(json_as(on(&other))));

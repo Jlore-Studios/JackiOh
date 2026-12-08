@@ -3,11 +3,12 @@
 //! (BUILD §0).
 
 use jackioh_engine::effects::{SwapArgs, swap, swap_library};
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::catalog as catalog_fx;
 use super::fixtures::combat as combat_fx;
-use super::fixtures::harness::{events_of_type, ids_of, json_of, new_game, put, set_library, slot};
+use super::fixtures::harness::{events_of_type, ids_of, json_of, new_game, put_at, set_library, slot};
 use crate::rules::fixtures::harness::{live, live_mut, matches_object};
 
 /// A face-down Trap for R33 (#87 swaps the backrow).
@@ -27,7 +28,7 @@ fn game() -> GameState {
     catalog.insert(trap.id.clone(), trap);
     register_catalog(catalog);
     state.turn = 3;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state
 }
 
@@ -36,7 +37,7 @@ fn run(state: &mut GameState, effect: Effect, options: HookOptions) -> Vec<GameE
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let options = HookOptions {
-            controller: options.controller.or(Some(PlayerId::P1)),
+            controller: options.controller.or(Some(P1)),
             ..options
         };
         let mut ctx = make_context(&mut sink, None, options);
@@ -107,12 +108,7 @@ mod swap_s6_3_r73_m3_t1 {
     fn r73_swaps_board_contents_lane_by_lane_in_both_rows_with_control_moving_and_nothing_left_behind() {
         let mut state = game();
         let turn = state.turn;
-        let mine = put(
-            &mut state,
-            &combat_fx::plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let mine = put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 2));
         {
             let card = live_mut(&mut state, &mine.id);
             card.damage = 1;
@@ -130,24 +126,9 @@ mod swap_s6_3_r73_m3_t1 {
                 attacks: None,
             };
         }
-        let my_back = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P1, Row::Backrow, 4),
-            json!({}),
-        );
-        let theirs = put(
-            &mut state,
-            &combat_fx::plain.id,
-            slot(PlayerId::P2, Row::Units, 5),
-            json!({}),
-        );
-        let their_back = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
+        let my_back = put_at(&mut state, &trap().id, slot(P1, Row::Backrow, 4));
+        let theirs = put_at(&mut state, &combat_fx::plain.id, slot(P2, Row::Units, 5));
+        let their_back = put_at(&mut state, &trap().id, slot(P2, Row::Backrow, 1));
 
         let events = run(
             &mut state,
@@ -162,22 +143,16 @@ mod swap_s6_3_r73_m3_t1 {
         assert_eq!(where_is(&state, &my_back), "p2 backrow 4");
         assert_eq!(where_is(&state, &theirs), "p1 units 5");
         assert_eq!(where_is(&state, &their_back), "p1 backrow 1");
-        assert!(card_at(&state, slot(PlayerId::P1, Row::Units, 2)).is_none());
-        assert!(card_at(&state, slot(PlayerId::P2, Row::Units, 5)).is_none());
+        assert!(card_at(&state, slot(P1, Row::Units, 2)).is_none());
+        assert!(card_at(&state, slot(P2, Row::Units, 5)).is_none());
 
         let mine_now = live(&state, &mine.id);
         let my_back_now = live(&state, &my_back.id);
         let theirs_now = live(&state, &theirs.id);
         let their_back_now = live(&state, &their_back.id);
         // Control moves, ownership does not (R12).
-        assert_eq!(
-            [mine_now.controller, my_back_now.controller],
-            [PlayerId::P2, PlayerId::P2]
-        );
-        assert_eq!(
-            [theirs_now.controller, their_back_now.controller],
-            [PlayerId::P1, PlayerId::P1]
-        );
+        assert_eq!([mine_now.controller, my_back_now.controller], [P2, P2]);
+        assert_eq!([theirs_now.controller, their_back_now.controller], [P1, P1]);
         assert_eq!(
             [
                 mine_now.owner,
@@ -185,7 +160,7 @@ mod swap_s6_3_r73_m3_t1 {
                 theirs_now.owner,
                 their_back_now.owner
             ],
-            [PlayerId::P1, PlayerId::P1, PlayerId::P2, PlayerId::P2]
+            [P1, P1, P2, P2]
         );
 
         // No R78 reset: damage, buffs, counters, position came.
@@ -235,18 +210,8 @@ mod swap_s6_3_r73_m3_t1 {
     fn r12_r2618000_a_swapped_card_changes_controller_but_never_owner_so_it_leaves_to_its_owners_exile_and_its_controllers_graveyard()
      {
         let mut state = game();
-        let card = put(
-            &mut state,
-            &combat_fx::plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let other = put(
-            &mut state,
-            &combat_fx::plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let card = put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 1));
+        let other = put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 2));
 
         run(
             &mut state,
@@ -256,21 +221,21 @@ mod swap_s6_3_r73_m3_t1 {
             HookOptions::default(),
         );
         let mut now = live(&state, &card.id);
-        assert_eq!(now.controller, PlayerId::P2);
-        assert_eq!(now.owner, PlayerId::P1);
+        assert_eq!(now.controller, P2);
+        assert_eq!(now.owner, P1);
 
         // An exile goes to the owner's pile (R12, §3.2); R78 returns control.
         move_to_zone(&mut state, &mut now, OffFieldZone::Exile, Default::default());
         assert_eq!(ids_of(&state.players.p1.exile), vec![card.id.clone()]);
         assert!(state.players.p2.exile.is_empty());
-        assert_eq!(live(&state, &card.id).controller, PlayerId::P1);
+        assert_eq!(live(&state, &card.id).controller, P1);
 
         // The controller's graveyard; the card theirs from then on (R2618000).
         let mut then = live(&state, &other.id);
         move_to_zone(&mut state, &mut then, OffFieldZone::Graveyard, Default::default());
         assert_eq!(ids_of(&state.players.p2.graveyard), vec![other.id.clone()]);
         assert!(state.players.p1.graveyard.is_empty());
-        assert_eq!(live(&state, &other.id).owner, PlayerId::P2);
+        assert_eq!(live(&state, &other.id).owner, P2);
     }
 
     #[test]
@@ -278,21 +243,9 @@ mod swap_s6_3_r73_m3_t1 {
         let mut state = game();
         let units: Vec<CardInstance> = [1, 3, 4]
             .iter()
-            .map(|lane| {
-                put(
-                    &mut state,
-                    &combat_fx::plain.id,
-                    slot(PlayerId::P1, Row::Units, *lane),
-                    json!({}),
-                )
-            })
+            .map(|lane| put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, *lane)))
             .collect();
-        let back = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P1, Row::Backrow, 5),
-            json!({}),
-        );
+        let back = put_at(&mut state, &trap().id, slot(P1, Row::Backrow, 5));
 
         let events = run(
             &mut state,
@@ -312,11 +265,7 @@ mod swap_s6_3_r73_m3_t1 {
         assert_eq!(where_is(&state, &back), "p2 backrow 5");
         assert!(state.players.p1.units.iter().all(|pile| pile.is_none()));
         assert!(state.players.p1.backrow.iter().all(|card| card.is_none()));
-        assert!(
-            units
-                .iter()
-                .all(|card| live(&state, &card.id).controller == PlayerId::P2)
-        );
+        assert!(units.iter().all(|card| live(&state, &card.id).controller == P2));
         assert_eq!(events_of_type(&events, GameEventType::ControlChanged).len(), 4);
         assert!(events_of_type(&events, GameEventType::Bounced).is_empty());
         assert!(state.players.p1.hand.is_empty());
@@ -325,14 +274,9 @@ mod swap_s6_3_r73_m3_t1 {
     #[test]
     fn r73_leaves_locks_with_their_zones_so_a_lock_never_travels_with_the_card_that_sat_under_it() {
         let mut state = game();
-        let card = put(
-            &mut state,
-            &combat_fx::plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let card = put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 1));
         // §3.2: the lock spares the occupant and outlasts it.
-        lock_zone(&mut state, slot(PlayerId::P1, Row::Units, 1));
+        lock_zone(&mut state, slot(P1, Row::Units, 1));
 
         run(
             &mut state,
@@ -359,24 +303,14 @@ mod swap_s6_3_r73_m3_t1 {
     fn r5380000_a_card_whose_destination_is_locked_lands_there_with_its_damage_and_buffs_kept() {
         // R5380000 (over R88's Locked clause): a Lock refuses only plays (R688).
         let mut state = game();
-        let blocked = put(
-            &mut state,
-            &combat_fx::plain.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
+        let blocked = put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 3));
         {
             let card = live_mut(&mut state, &blocked.id);
             card.damage = 2;
             card.buffs = AttackHealth { attack: 1, health: 1 };
         }
-        let other = put(
-            &mut state,
-            &combat_fx::plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
-        lock_zone(&mut state, slot(PlayerId::P2, Row::Units, 3));
+        let other = put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 2));
+        lock_zone(&mut state, slot(P2, Row::Units, 3));
 
         let events = run(
             &mut state,
@@ -391,7 +325,7 @@ mod swap_s6_3_r73_m3_t1 {
         let landed = live(&state, &blocked.id);
         assert_eq!(landed.damage, 2);
         assert_eq!(landed.buffs, AttackHealth { attack: 1, health: 1 });
-        assert_eq!(landed.controller, PlayerId::P2);
+        assert_eq!(landed.controller, P2);
         assert!(bounced_ids(&events).is_empty());
         assert_eq!(where_is(&state, &other), "p2 units 2");
         assert_eq!(
@@ -399,31 +333,21 @@ mod swap_s6_3_r73_m3_t1 {
             vec![other.id.clone(), blocked.id.clone()]
         );
         // The Lock stayed with its zone (R73).
-        assert!(is_locked(&state, slot(PlayerId::P2, Row::Units, 3)));
+        assert!(is_locked(&state, slot(P2, Row::Units, 3)));
     }
 
     #[test]
     fn r88_a_card_whose_destination_is_reserved_still_bounces_to_its_controllers_hand() {
         // R88: a zone held for a Reborn return (R64) takes nothing; the card goes home.
         let mut state = game();
-        let blocked = put(
-            &mut state,
-            &combat_fx::plain.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
+        let blocked = put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 3));
         {
             let card = live_mut(&mut state, &blocked.id);
             card.damage = 2;
             card.buffs = AttackHealth { attack: 1, health: 1 };
         }
-        let other = put(
-            &mut state,
-            &combat_fx::plain.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
-        reserve_zone(&mut state, slot(PlayerId::P2, Row::Units, 3));
+        let other = put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 2));
+        reserve_zone(&mut state, slot(P2, Row::Units, 3));
 
         let events = run(
             &mut state,
@@ -435,7 +359,7 @@ mod swap_s6_3_r73_m3_t1 {
 
         assert_eq!(where_is(&state, &blocked), "hand");
         assert!(ids_of(&state.players.p1.hand).contains(&blocked.id));
-        assert!(card_at(&state, slot(PlayerId::P2, Row::Units, 3)).is_none());
+        assert!(card_at(&state, slot(P2, Row::Units, 3)).is_none());
         assert_eq!(
             json_of(events_of_type(&events, GameEventType::Bounced)),
             json!([{ "type": "bounced", "instanceId": blocked.id, "defId": combat_fx::plain.id, "owner": "p1" }])
@@ -444,7 +368,7 @@ mod swap_s6_3_r73_m3_t1 {
         let blocked_now = live(&state, &blocked.id);
         assert_eq!(blocked_now.damage, 0);
         assert_eq!(blocked_now.buffs, AttackHealth { attack: 0, health: 0 });
-        assert_eq!(blocked_now.controller, PlayerId::P1);
+        assert_eq!(blocked_now.controller, P1);
         assert_eq!(where_is(&state, &other), "p2 units 2");
         assert_eq!(control_changed_ids(&events), vec![other.id.clone()]);
     }
@@ -452,20 +376,15 @@ mod swap_s6_3_r73_m3_t1 {
     #[test]
     fn r33_a_swapped_face_down_trap_stays_face_down_and_is_readable_by_its_new_controller_only() {
         let mut state = game();
-        let hidden = put(
-            &mut state,
-            &trap().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
+        let hidden = put_at(&mut state, &trap().id, slot(P1, Row::Backrow, 2));
         assert_eq!(live(&state, &hidden.id).face_up, None);
         // Before the swap p2 sees a face-down marker (§3, R33).
         assert!(matches_object(
-            &json_of(view_for(&state, PlayerId::P1))["you"]["backrow"][1],
+            &json_of(view_for(&state, P1))["you"]["backrow"][1],
             &json!({ "defId": trap().id, "faceDown": false }),
         ));
         assert_eq!(
-            json_of(view_for(&state, PlayerId::P2))["opponent"]["backrow"][1],
+            json_of(view_for(&state, P2))["opponent"]["backrow"][1],
             json!({ "faceDown": true, "cost": 1 })
         );
 
@@ -479,20 +398,20 @@ mod swap_s6_3_r73_m3_t1 {
 
         assert_eq!(where_is(&state, &hidden), "p2 backrow 2");
         let hidden_now = live(&state, &hidden.id);
-        assert_eq!(hidden_now.controller, PlayerId::P2);
-        assert_eq!(hidden_now.owner, PlayerId::P1);
+        assert_eq!(hidden_now.controller, P2);
+        assert_eq!(hidden_now.owner, P1);
         // No flip: `controller` decides who reads it (R33).
         assert_eq!(hidden_now.face_up, None);
         assert!(matches_object(
-            &json_of(view_for(&state, PlayerId::P2))["you"]["backrow"][1],
+            &json_of(view_for(&state, P2))["you"]["backrow"][1],
             &json!({ "defId": trap().id, "faceDown": false }),
         ));
         assert_eq!(
-            json_of(view_for(&state, PlayerId::P1))["opponent"]["backrow"][1],
+            json_of(view_for(&state, P1))["opponent"]["backrow"][1],
             json!({ "faceDown": true, "cost": 1 })
         );
         assert!(
-            !serde_json::to_string(&view_for(&state, PlayerId::P1))
+            !serde_json::to_string(&view_for(&state, P1))
                 .expect("serializes")
                 .contains(&trap().id)
         );
@@ -507,14 +426,9 @@ mod swap_s6_3_r73_m3_t1 {
     #[test]
     fn s3_2_a_stack_pile_swaps_whole_and_keeps_the_same_card_on_top() {
         let mut state = game();
-        let under = put(
-            &mut state,
-            &combat_fx::plain.id,
-            slot(PlayerId::P1, Row::Units, 5),
-            json!({}),
-        );
+        let under = put_at(&mut state, &combat_fx::plain.id, slot(P1, Row::Units, 5));
         live_mut(&mut state, &under.id).damage = 1;
-        let top = stack_onto(&mut state, &combat_fx::stacker.id, PlayerId::P1, 5);
+        let top = stack_onto(&mut state, &combat_fx::stacker.id, P1, 5);
 
         let events = run(
             &mut state,
@@ -524,19 +438,19 @@ mod swap_s6_3_r73_m3_t1 {
             HookOptions::default(),
         );
 
-        assert!(pile_at(&state, slot(PlayerId::P1, Row::Units, 5)).is_none());
+        assert!(pile_at(&state, slot(P1, Row::Units, 5)).is_none());
         assert_eq!(
-            pile_at(&state, slot(PlayerId::P2, Row::Units, 5)).map(|pile| ids_of(pile)),
+            pile_at(&state, slot(P2, Row::Units, 5)).map(|pile| ids_of(pile)),
             Some(vec![top.id.clone(), under.id.clone()])
         );
         assert_eq!(
-            card_at(&state, slot(PlayerId::P2, Row::Units, 5)).map(|card| card.id.clone()),
+            card_at(&state, slot(P2, Row::Units, 5)).map(|card| card.id.clone()),
             Some(top.id.clone())
         );
         // The dormant card came along, damaged, controlled with the zone (§3.2, R73).
         assert_eq!(live(&state, &under.id).damage, 1);
-        assert_eq!(live(&state, &top.id).controller, PlayerId::P2);
-        assert_eq!(live(&state, &under.id).controller, PlayerId::P2);
+        assert_eq!(live(&state, &top.id).controller, P2);
+        assert_eq!(live(&state, &under.id).controller, P2);
         assert_eq!(
             control_changed_ids(&events),
             vec![top.id.clone(), under.id.clone()]
@@ -555,9 +469,9 @@ mod swap_s6_3_r73_m3_t1 {
     #[test]
     fn r11_a_unit_token_that_cannot_land_ceases_to_exist_instead_of_reaching_a_hand() {
         let mut state = game();
-        let token = put(&mut state, TOKEN_ID, slot(PlayerId::P1, Row::Units, 4), json!({}));
+        let token = put_at(&mut state, TOKEN_ID, slot(P1, Row::Units, 4));
         // R88: a reserved destination bounces it (a Locked one takes it, R5380000).
-        reserve_zone(&mut state, slot(PlayerId::P2, Row::Units, 4));
+        reserve_zone(&mut state, slot(P2, Row::Units, 4));
 
         let events = run(
             &mut state,
@@ -582,10 +496,10 @@ mod swap_s6_3_r73_m3_t1 {
         let trap_id = trap().id;
         let mine = set_library(
             &mut state,
-            PlayerId::P1,
+            P1,
             &owned(&[plain_id.as_str(), stacker_id.as_str(), plain_id.as_str()]),
         );
-        let theirs = set_library(&mut state, PlayerId::P2, &owned(&[trap_id.as_str(), TOKEN_ID]));
+        let theirs = set_library(&mut state, P2, &owned(&[trap_id.as_str(), TOKEN_ID]));
         state.players.p1.fatigue_count = 2;
         state.players.p2.fatigue_count = 0;
 
@@ -601,23 +515,23 @@ mod swap_s6_3_r73_m3_t1 {
         assert!(
             theirs_now
                 .iter()
-                .all(|card| card.owner == PlayerId::P1 && card.controller == PlayerId::P1)
+                .all(|card| card.owner == P1 && card.controller == P1)
         );
         assert!(
             mine_now
                 .iter()
-                .all(|card| card.owner == PlayerId::P2 && card.controller == PlayerId::P2)
+                .all(|card| card.owner == P2 && card.controller == P2)
         );
         assert_eq!(
             theirs_now
                 .iter()
                 .map(|card| card.zone.clone())
                 .collect::<Vec<_>>(),
-            vec![Zone::Library { player: PlayerId::P1 }; theirs.len()]
+            vec![Zone::Library { player: P1 }; theirs.len()]
         );
         assert_eq!(
             mine_now.iter().map(|card| card.zone.clone()).collect::<Vec<_>>(),
-            vec![Zone::Library { player: PlayerId::P2 }; mine.len()]
+            vec![Zone::Library { player: P2 }; mine.len()]
         );
 
         // R73: fatigue is the player's: counters stay.
@@ -627,7 +541,7 @@ mod swap_s6_3_r73_m3_t1 {
         // R11 (decision): a unit-token card stays in the library, now p1's.
         assert_eq!(
             find_instance(&state, &theirs[1].id).map(|card| card.zone.clone()),
-            Some(Zone::Library { player: PlayerId::P1 })
+            Some(Zone::Library { player: P1 })
         );
 
         assert_eq!(
