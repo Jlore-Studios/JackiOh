@@ -38,8 +38,8 @@ use crate::api::http::{
 use crate::api::rematch::in_rematch_window;
 use crate::app::{App, browser_origins, now_ms};
 use crate::config::{
-    DEFAULT_TRUSTED_PROXY_HOPS, SHUTDOWN_SOCKETS_POLL_MS, WS_IDLE_TIMEOUT_SECONDS,
-    WS_MAX_CONNECTIONS_PER_ADDRESS, WS_OUTBOX_MAX_FRAMES, WS_PING_INTERVAL_SECONDS,
+    DEFAULT_TRUSTED_PROXY_HOPS, SHUTDOWN_SOCKETS_POLL_MS, WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS,
+    WS_IDLE_TIMEOUT_SECONDS, WS_MAX_CONNECTIONS_PER_ADDRESS, WS_OUTBOX_MAX_FRAMES, WS_PING_INTERVAL_SECONDS,
 };
 use crate::db::store::{MatchStatus, Profile};
 
@@ -86,9 +86,8 @@ pub const CLOSE_NORMAL: u16 = 1000;
 
 pub const CLOSE_GOING_AWAY: u16 = 1001;
 
-/// How long a socket the server closed waits for the peer's half of the closing handshake before
-/// the connection is dropped.
-const CLOSE_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long a server-closed socket waits for the peer's half (`WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS`).
+const CLOSE_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS as u64);
 
 /// R1441: how often the pump pings its peer.
 const PING_INTERVAL: Duration = Duration::from_secs(WS_PING_INTERVAL_SECONDS as u64);
