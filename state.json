@@ -37593,7 +37593,8 @@
       "2026-12-08T19:50:45Z,claude-8,stream,call,48115882464,3,2026-12-09T00:40:00Z,,,allowed,85,,"
     ],
     "runs": [
-      "2026-12-08T19:57:28Z,48128340117,claude-1,claude-opus-5-5,build,5924,hard,built,,57.4,4,1897,85813,1.4643,38,2,,,30.8,claude-1,fresh,,1"
+      "2026-12-08T19:57:28Z,48128340117,claude-1,claude-opus-5-5,build,5924,hard,built,,57.4,4,1897,85813,1.4643,38,2,,,30.8,claude-1,fresh,,1",
+      "2026-12-08T19:50:46Z,48115882464,claude-8,claude-opus-5-5,revise,5977,hard,approved,,72,134,35244,6255538,15.4626,17,3,,,2.5,claude-8,resumed,,4"
     ]
   },
   "version": 1
