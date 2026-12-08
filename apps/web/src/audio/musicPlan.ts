@@ -1,7 +1,5 @@
-// The music's priority stack (SPEC §10.11 "Music", R631): a pure choice of what plays, from the
-// viewer's own situation. Highest wins: the result, low health, then the station's in-game track
-// (`chooseMusic`'s order). No card plays a theme (R822000): a Legendary's or Mythic's intro plays over
-// the stack (R1350).
+// The music's priority stack (SPEC §10.11 "Music", R631): result, low health, then the station's track.
+// No themes (R822000); intros play over the stack (R1350).
 
 import { MENU_TRACK, RESULT_TRACKS, dangerTrack, stationTracks } from "./musicData.ts";
 import type { MusicManifest, MusicStation } from "./types.ts";

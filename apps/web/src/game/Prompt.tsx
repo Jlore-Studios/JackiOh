@@ -92,7 +92,7 @@ import {
   type CardLookup,
 } from "./catalog.ts";
 import { CraftEditor } from "./craft/CraftEditor.tsx";
-import { useSequenceSecondsLeft } from "./sequenceClock.ts";
+import { closeSequence, useSequenceSecondsLeft } from "./sequenceClock.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
 import { liveFace } from "./faces.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, sideOf, testid } from "./contract.ts";
@@ -2048,6 +2048,15 @@ export default function Prompt(props: PromptProps) {
   const boardTestids: string[] = readOnly ? [] : [...highlightFor(props.view, props.legal ?? [], interaction).legal].sort();
   const pending = props.view.pending;
   const mulligan = props.view.mulligan;
+
+  // R1563006: whether the view carries a question of a sequence (an answer with a streak, as
+  // `pickerForPending` marks it): the host's clock input (`MatchClock::sync_sequence`). Anything
+  // else forgets the open sequence, as it does.
+  const sequenceOpen = pending !== null && pending.forYou && pending.kind === "answer" && pending.streak !== undefined;
+  useEffect(() => {
+    if (!sequenceOpen) closeSequence();
+    return () => closeSequence();
+  }, [sequenceOpen]);
 
   // R265: the viewer's own answer is in and the opponent's is not; that is not "a choice is open
   // somewhere", it is the viewer's hand waiting to be dealt.

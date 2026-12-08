@@ -11,13 +11,8 @@ struct SharedHelpers {
 }
 
 /// The test trees that the general server integration-test binary compiles with `tests/support/`.
-const SERVER_SUPPORT_READERS: &[&str] = &[
-    "tests/actor",
-    "tests/api",
-    "tests/bots",
-    "tests/loops",
-    "tests/support",
-];
+const SERVER_SUPPORT_READERS: &[&str] =
+    &["tests/actor", "tests/api", "tests/bots", "tests/loops", "tests/support"];
 
 /// Fewer Rust files than this under `SERVER_SUPPORT_READERS` means the scan lost them.
 const SERVER_SUPPORT_SOURCE_FLOOR: usize = 80;
@@ -45,13 +40,30 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
         ],
     },
     SharedHelpers {
-        home: "tests/support/socket.rs",
-        names: &["read_frame_now"],
+        home: "tests/support/common.rs",
+        names: &[
+            "api",
+            "everything",
+            "code_is",
+            "record_store_calls",
+            "millis",
+            "json_rows",
+            "event_of",
+            "own_portraits",
+            "grant_item",
+            "economy_app",
+            "hand_holds",
+            "with_ban",
+            "now_ms",
+            "three_cards",
+            "seat_of",
+            "price",
+            "wall_ms",
+            "to",
+        ],
     },
-    SharedHelpers {
-        home: "tests/support/engine.rs",
-        names: &["playable"],
-    },
+    SharedHelpers { home: "tests/support/socket.rs", names: &["read_frame_now"] },
+    SharedHelpers { home: "tests/support/engine.rs", names: &["playable"] },
 ];
 
 fn rust_sources(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -80,9 +92,7 @@ fn shared_helper_definitions(text: &str, names: &[&str]) -> Vec<usize> {
             code.windows(2).any(|pair| {
                 pair[0] == "fn"
                     && names.iter().any(|name| {
-                        pair[1]
-                            .strip_prefix(name)
-                            .is_some_and(|rest| rest.starts_with(['(', '<']))
+                        pair[1].strip_prefix(name).is_some_and(|rest| rest.starts_with(['(', '<']))
                     })
             })
         })
@@ -103,9 +113,7 @@ fn shared_helper_copies(root: &Path) -> Vec<String> {
             for file in files.iter().filter(|file| file.as_path() != home) {
                 let text = fs::read_to_string(file).unwrap_or_default();
                 copies.extend(
-                    shared_helper_definitions(&text, row.names)
-                        .into_iter()
-                        .map(|line| at(file, line)),
+                    shared_helper_definitions(&text, row.names).into_iter().map(|line| at(file, line)),
                 );
             }
         }
@@ -173,10 +181,7 @@ fn helpers_the_check_refuses_a_copy_in_the_server_tests() {
     write("tests/api/planted.rs", from);
     // tests/store/ builds without tests/support/, so its own copy is not one.
     write("tests/store/planted.rs", from);
-    write(
-        "tests/bots/planted.rs",
-        "use super::*;\nfn playable() -> Vec<String> {\n    Vec::new()\n}\n",
-    );
+    write("tests/bots/planted.rs", "use super::*;\nfn playable() -> Vec<String> {\n    Vec::new()\n}\n");
     let mut copies = shared_helper_copies(root);
     drop(scratch);
     copies.sort();

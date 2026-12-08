@@ -1,7 +1,5 @@
-// The shared noise buffer (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "sfx.ts"): 1 s of mono white noise, cached
-// per context (WeakMap), filled from a fixed-seed mulberry32 so every run is identical. It lives
-// here, not in `sfx.ts`, so the crowd (`crowd.ts`) reads it without pulling the recipes into the
-// entry chunk (#4428); `sfx.ts` re-exports it, so its Cypress and unit imports keep working.
+// The shared noise buffer (docs/polish/2-sound.md, "sfx.ts"). Here, not in `sfx.ts`, so `crowd.ts` reads
+// it without pulling the recipes into the entry chunk (#4428); `sfx.ts` re-exports it.
 
 import { createRng } from "../fx/rng.ts";
 

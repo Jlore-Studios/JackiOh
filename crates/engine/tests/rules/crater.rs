@@ -366,13 +366,7 @@ mod r4693000_giga_craters {
     }
 
     fn locked_events(events: &[GameEvent]) -> Vec<ZoneSlot> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Locked { player, row, lane } => Some(slot(*player, *row, *lane)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Locked { player, row, lane } => slot(*player, *row, *lane))
     }
 
     fn assert_span_locked(state: &GameState, lane: i32, what: &str) {

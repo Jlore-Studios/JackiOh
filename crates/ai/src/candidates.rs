@@ -16,13 +16,13 @@ use jackioh_engine::{
     effective_cost, effective_life, find_def, find_instance, find_instance_mut, flags_of, half_of_lane,
     has_keyword, is_locked, lane_multiplier_for, legal_actions, midlane_lanes_of, occupant_at,
     pays_credits_like_a_resource, pierces, position_after_switch, riders_of, row_size, slot_of,
-    strike_back_multiplier_for, subsystems, unit_damage_cap, unit_view,
+    strike_back_multiplier_for, subsystems, unit_damage_cap, unit_view, units_on_field_of,
 };
 use serde_json::Value;
 
 use crate::config::{
     AI_EVAL, AI_HELD_UNSUPPORTED, AI_HELD_WHILE_DOOMED, AI_LAST_RESORT, AI_LAST_RESORT_DIRE_LIFE,
-    AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN, AI_SAME_CARD_PLAYS_PER_TURN, AI_SEARCH,
+    AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN, AI_SAME_CARD_PLAYS_PER_TURN, AI_SEARCH, AI_TRADED_UNFREED,
 };
 use crate::evaluate::{
     Prices, afflicted_before_swing, can_swing, crumbles_before_swing, dead_in_hand, deft_in_defense,
@@ -1000,14 +1000,34 @@ fn sell_owed_first(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) ->
         .collect()
 }
 
-/// R5691020, R4783040, R5691021: `legal` less the plays the AI holds back, in this order, so each hold's
-/// "other play" counts none a hold before it dropped: a card that would Tribute itself at its next start of
-/// turn (`hold_doomed`), a last-resort card (`hold_last_resorts`), then a body that would stand alone
-/// (`hold_unsupported`), the play left when the others are held.
+/// R5691020, R4783040, R5888008, R5691021: `legal` less the plays the AI holds back, in this order, so each
+/// hold's "other play" counts none a hold before it dropped.
 fn hold_back(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     let legal = hold_doomed(state, seat, legal);
     let legal = hold_last_resorts(state, seat, legal);
+    let legal = hold_traded_unfreed(state, seat, legal);
     hold_unsupported(state, seat, legal)
+}
+
+/// R5888008: `legal` less the plays of an `AI_TRADED_UNFREED` card while `legal` holds its Trade and nothing
+/// frees it (`frees_held`).
+fn hold_traded_unfreed(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
+    if !holds_any(state, seat, AI_TRADED_UNFREED) || frees_held(state, seat) {
+        return legal;
+    }
+    let tradable: Vec<String> = legal
+        .iter()
+        .filter_map(|action| match action {
+            ActionBody::Trade { instance_id } => Some(instance_id.clone()),
+            _ => None,
+        })
+        .collect();
+    legal
+        .into_iter()
+        .filter(|action| {
+            !held_play(state, action, AI_TRADED_UNFREED).is_some_and(|card| tradable.contains(&card.id))
+        })
+        .collect()
 }
 
 /// R4783040, R5691020, R5691021: the card `action` plays, from the hand or the graveyard, when it is a card
@@ -1058,8 +1078,8 @@ fn hold_doomed(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec
 
 /// R5691021: `legal` less the plays of the cards the AI holds back while they would stand alone
 /// (`AI_HELD_UNSUPPORTED`, Felinors vs Humans #37 Old Grum), unless a card of `seat`'s hand would give a Unit
-/// Taunt or more stats (`supports_in_hand`) or `legal` plays no other card, so there is nothing else to spend
-/// the mana on. That holds at any point of the turn, so once the other plays are made the card may take what
+/// Taunt or more stats (`supports_in_hand`), a card of its hand or field frees it (`frees_held`, R5888008) or
+/// `legal` plays no other card, so there is nothing else to spend the mana on. That holds at any point of the turn, so once the other plays are made the card may take what
 /// mana is left. It reads the seat's own hand and its legal actions, so every world a determinization
 /// samples keeps or drops the same plays (R185). Every other action stays.
 fn hold_unsupported(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
@@ -1070,10 +1090,33 @@ fn hold_unsupported(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -
     let other_play = legal
         .iter()
         .any(|action| matches!(action, ActionBody::Play { .. }) && !held(action));
-    if !other_play || supports_in_hand(state, seat) {
+    if !other_play || supports_in_hand(state, seat) || frees_held(state, seat) {
         return legal;
     }
     legal.into_iter().filter(|action| !held(action)).collect()
+}
+
+/// R5888008: the texts that free a held Unit: they vanilla one or make one attack.
+const FREEING_PHRASES: &[&str] = &[
+    "vanilla a unit",
+    "vanilla a permanent",
+    "your unit, it attacks",
+    "each of your units attacks",
+];
+
+/// R5888008: whether a card of `seat`'s own hand or field, the held ones aside, frees a held Unit (R185).
+pub(crate) fn frees_held(state: &GameState, seat: PlayerId) -> bool {
+    let side = &state.players[seat];
+    side.hand
+        .iter()
+        .chain(units_on_field_of(state, seat))
+        .chain(side.backrow.iter().flatten())
+        .any(|card| {
+            !AI_TRADED_UNFREED.contains(&card.def_id.as_str()) && {
+                let text = running_text(state, card);
+                FREEING_PHRASES.iter().any(|phrase| text.contains(phrase))
+            }
+        })
 }
 
 /// R5691021: how a card's text names a Unit it gives something to, when the Unit may be any of its

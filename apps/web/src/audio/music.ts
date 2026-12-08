@@ -1,10 +1,7 @@
-// The music player (SPEC §10.11 "Music", R631) keeps requests idempotent and changes tracks on bar
-// lines; stings hand off there and station tracks resume where they left off. The opponent's turn is
-// a mix, not a track; focus, mute or zero volume prevent new playback.
-// Card intros (R1350, R1351) play above and duck the bed, take precedence over every track, and use their
-// own cache. Nothing fetches or decodes during animation (B58); failures retry on a later request.
-// R3332002: a card's sting is its intro's opening, cut to MUSIC_STING_S, on the effects bus beside the
-// music, never ducking it; it shares the intros' cache, and a newer sting cuts the last.
+// The music player (SPEC §10.11 "Music", R631): idempotent requests, track changes on bar lines,
+// station tracks resume where they left off. The opponent's turn is a mix, not a track.
+// Card intros (R1350, R1351) duck the bed and take precedence. No fetch or decode during animation (B58).
+// R3332002: a card's sting is its intro's opening cut to MUSIC_STING_S, on the effects bus, never ducking.
 
 import {
   MUSIC_BAR_WAIT_MAX_S,
@@ -50,19 +47,13 @@ export type MusicLogEntry = { kind: "start" | "stop" | "sting"; track: string; a
 
 export type MusicPlayer = {
   request(request: MusicRequest): void;
-  /**
-   * R1350: plays a card's intro over the music, ducking it until the intro's music ends; a second one
-   * cuts the first (R1351). Ignored muted, at zero, or while the context is not running.
-   */
+  /** R1350: a card's intro, ducking the music; a second cuts the first (R1351). Ignored muted, at zero or stopped. */
   playIntro(id: string): void;
   /** R1351: cuts the intro playing (or about to) short with MUSIC_INTRO_CUT_FADE_S, and lets the bed back up. */
   stopIntro(): void;
-  /**
-   * R3332002: plays a card's intro cut to its first MUSIC_STING_S, the card's sting, on the effects bus;
-   * a second one cuts the first. Ignored muted, with the effects at zero, or while the context is not running.
-   */
+  /** R3332002: a card's sting on the effects bus; a second cuts the first. Ignored muted, at zero or stopped. */
   playSting(id: string): void;
-  /** R3332002: fades a sting sounding out with MUSIC_INTRO_CUT_FADE_S and calls off one still loading; the board leaving asks for it. */
+  /** R3332002: fades the sting (MUSIC_INTRO_CUT_FADE_S) and cancels a loading one; for a leaving board. */
   stopSting(): void;
   preloadIntros(ids: readonly string[]): void;
   intro(): string | null;
@@ -246,7 +237,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
     return !s.muted && s.music > 0;
   }
 
-  /** R3332002: a sting plays on the effects bus, so it follows the effects' volume, not the music's. */
+  /** R3332002: a sting follows the effects' volume, not the music's. */
   function stingAudible(): boolean {
     const s = settings();
     return !s.muted && s.sfx > 0;
@@ -258,8 +249,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
     const out = engine().musicOutput();
     if (out === null) return null;
     if (graph !== null && graph.ctx === out.context) return graph;
-    // A new context (a test swapped the engine): the old one's voices went with it, and buffers
-    // decoded by the dead context must be re-decoded on the new one.
+    // A new context: buffers decoded by the dead one must be re-decoded.
     const rebuilt = graph !== null;
     voices = [];
     clip = null;
@@ -283,8 +273,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
     focus.connect(out.input);
     graph = { ctx, bed, filter, turn, focus };
     appliedTurn = opponent;
-    // A rebuilt graph re-issues the focus ramp on the next sync even when the wanted level equals
-    // the cached one; a first graph starts at its level with no ramp to issue.
+    // A rebuilt graph re-issues the focus ramp on the next sync even at the cached level.
     appliedFocus = rebuilt ? null : focus.gain.value;
     return graph;
   }
@@ -304,8 +293,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
     const target = focusTarget();
     if (target === appliedFocus) return;
     appliedFocus = target;
-    // The resume is always a ramp from silence over MUSIC_FOCUS_TC_S: cancel first so nothing
-    // scheduled while hidden jumps or tears on return, and never jump straight to the target.
+    // Always ramp from silence: cancel first so nothing scheduled while hidden jumps or tears on return.
     const now = graph.ctx.currentTime;
     graph.focus.gain.cancelScheduledValues(now);
     graph.focus.gain.setTargetAtTime(target, now, MUSIC_FOCUS_TC_S);
@@ -494,7 +482,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
         if (busy) return;
         for (const id of missing) {
           void decode(id).then((buffer) => {
-            // A sting that cannot be had is skipped, so the track it leads into still plays.
+            // An unavailable sting is skipped; its track still plays.
             if (buffer === null) failed.add(id);
             if (buffer === null && id === want.intro) want = { ...want, intro: null };
             if (buffer !== null || id === intro) sync();
@@ -523,8 +511,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
         const introBuffer = intro === null ? undefined : decoded.get(intro);
         const started = intro === null || introBuffer === undefined ? null : startVoice(intro, introBuffer, at, 0, MUSIC_HANDOFF_FADE_S);
         if (intro !== null) want = { ...want, intro: null };
-        // The target may be the very track fading out from `at` (a change undone before it landed):
-        // the new copy then starts exactly where the old one is, so the two crossfade into one.
+        // The target may be the track fading out (a change undone): start where it is, so they crossfade as one.
         const fading = voices.find((v) => v.stopping && v.id === target && Math.abs(v.fade.t0 - at) < 1e-6 && v.startAt < at);
         if (started !== null && started.track.handoff !== null) {
           at += started.track.handoff;
@@ -673,10 +660,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
     s.source.stop(from + MUSIC_INTRO_CUT_FADE_S + STOP_GRACE_S);
   }
 
-  /**
-   * The intro's first MUSIC_STING_S on the effects bus: held at MUSIC_STING_GAIN, faded out over the
-   * last MUSIC_STING_FADE_S and stopped. Unlike an intro it ducks nothing: it is an effect among effects.
-   */
+  /** The intro's first MUSIC_STING_S at MUSIC_STING_GAIN, faded over MUSIC_STING_FADE_S; it ducks nothing. */
   function startSting(id: string, buffer: AudioBuffer): void {
     const g = graph;
     const out = engine().sfxOutput();
@@ -718,8 +702,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
       if (turn !== opponent) {
         opponent = turn;
         quietly(applyTurn);
-        // A turn boundary is when a track that failed to load (a passing network error) is tried
-        // again: often enough to recover within a match, rarely enough to cost nothing.
+        // Retry failed tracks at turn boundaries: often enough to recover, rarely enough to cost nothing.
         retry = failed.size > 0;
         failed.clear();
       }
@@ -786,10 +769,10 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
       }
       quietly(() => {
         if (!isClip(id) || !stingAudible() || pendingSting?.id === id) return;
-        // Nothing waits for a resume, as no intro does: a sting asked for on a stopped context is dropped.
+        // A sting on a stopped context is dropped, as an intro is.
         if (ensureGraph() === null || !running() || graph === null) return;
         const c = graph.ctx;
-        // As R1351 keeps an intro: a sting still sounding is not restarted by its own card again.
+        // As R1351: a sounding sting is not restarted by its own card.
         if (sting !== null && !sting.stopping && sting.id === id && c.currentTime < sting.fade.t1) return;
         const ready = introDecoded.get(id);
         if (ready !== undefined) {

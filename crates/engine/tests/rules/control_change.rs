@@ -87,8 +87,7 @@ fn playing(seed: &str) -> GameState {
 }
 
 fn rotate(state: &mut GameState, direction: RotationDirection, radiant: bool) -> Vec<GameEvent> {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let perspective = state.active;
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
@@ -603,8 +602,7 @@ mod r171_a_change_of_control_is_an_entry_s4_1 {
         run_effect(&mut state, steal(json_as(json!({ "instanceId": victim.id }))), P1);
         assert!(is_sick(&state, &live(&state, &victim)));
 
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let attacker = live(sink.state, &victim);
@@ -643,8 +641,7 @@ mod r172_a_stolen_unit_dies_as_its_controller_s {
         find_instance_mut(&mut state, &body.id)
             .expect("on the field")
             .damage = max_health;
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         state_check(&mut EngineSink::new(&mut state, &mut events, &mut rng));
 
         // It died as p1's into p1's GY (R2618000) and returned there.
@@ -683,8 +680,7 @@ mod r172_a_stolen_unit_dies_as_its_controller_s {
         find_instance_mut(&mut state, &body.id)
             .expect("on the field")
             .damage = max_health;
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         state_check(&mut EngineSink::new(&mut state, &mut events, &mut rng));
 
         // "Summon a token" for "you": p1's leftmost free zone, the Reborn body holding lane 2.

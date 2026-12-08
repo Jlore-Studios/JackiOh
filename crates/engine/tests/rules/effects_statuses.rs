@@ -45,8 +45,7 @@ mod e35_go_berserk {
             slot(PlayerId::P1, Row::Units, 2),
             json!({}),
         );
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             {
@@ -109,8 +108,7 @@ mod e35_go_berserk {
             slot(PlayerId::P1, Row::Units, 2),
             json!({}),
         );
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let mut ctx = make_context(&mut sink, None, controlled_by(PlayerId::P1));
@@ -204,8 +202,7 @@ mod e35_may_attack_again {
             .expect("the guard")
             .position = Some(Position::Def);
         let guard_now = live(&state, &guard.id).clone();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let mut ctx = make_context(&mut sink, Some(&guard_now), HookOptions::default());
