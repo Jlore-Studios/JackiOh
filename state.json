@@ -8981,15 +8981,6 @@
       "failures": 0,
       "feedback_since": "2026-12-08T14:24:13Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-08T15:28:59Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-3",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Back Breaker's script file proves its Taunt on both faces\", \"ci_local\": \"passed\"} -->\n- CI's two `web (unit 4/8)` failures are not this branch's doing, and both failing files pass locally on this head, so I changed nothing.\n- - `src/patches/github.test.ts` (\"open each release line\u2026\", expects the majors list to end at `v0.8.0`) and `src/patches/PatchNotes.test.tsx` (expects the release-line sets including the new `stinkyscapeplusplus` line) fail only in the CI shard log from 13:03 UTC. This branch touches exactly one fil\u2026\n- - Local rerun on this merged head, after `sh scripts/build-wasm.sh`: `pnpm exec vitest run --project web src/patches/github.test.ts src/patches/PatchNotes.test.tsx` \u2014 2 files, 60 tests, all green. The head already contains `main`'s fix; the CI run predates the merge.\n- - Card tests were re-run: `cargo test -p jackioh-cards c051_back_breaker` \u2014 green (run launched to confirm the branch's own tests on the merged head).\n- No code change needed; CI can be re-run on this head.\n- Confirmed: `cargo test -p jackioh-cards c051_back_breaker` finished exit 0 on this head \u2014 both new Taunt tests pass (`base::s6_1_taunt_is_printed_on_the_base_face_so_the_enemy_must_come_through_it` and `radiant::s6_1_the_radiant_face_keeps_taunt_too` listed ok). No change to the report above: the C\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5939 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5939/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 5900,
       "kind": "review",
