@@ -7902,7 +7902,16 @@
       "feedback_since": "2026-12-08T00:36:20Z",
       "issue": 5918,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "2382ebc8037f959c0c86ab1f677f2b17dc2da7ca",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
