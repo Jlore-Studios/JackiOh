@@ -2,14 +2,26 @@
 // CI, as one comma-separated `--spec` list (.github/actions/e2e-shard). The daily super run
 // (.github/workflows/super.yml) splits every spec over K jobs; a pull request's `e2e smoke`
 // (.github/workflows/ci.yml) runs SMOKE plus the specs its changed cards reach (#5099) and the
-// specs it adds or code-changes (#5562), with `--smoke`. Each job boots its own client and
-// server, so R144's reseed at boot still gives every shard a fresh server.
+// specs it adds or code-changes (#5562) and the specs SPEC_MAP lists for a folder it changes (#6013), with
+// `--smoke`. Each job boots its own client and server, so R144's reseed at boot still gives every shard a
+// fresh server. `--component-changed` (no k and K) prints the component specs a pull request plays in
+// ci.yml's `e2e component (changed)`: those it edits and those SPEC_MAP lists for a folder it changes,
+// within COMPONENT_CHANGED_BUDGET_S, or nothing (#6013).
 //
 // The split balances measured time: longest spec first, each to the shard with the least so far
 // (WEIGHTS, seconds per spec on a CI runner; a spec not listed counts DEFAULT_WEIGHT). Within a shard
 // the specs keep their numeric order, as a full run would play them. Every spec lands in exactly one
 // shard for any K, so a new spec is never left out; refresh WEIGHTS when the timings drift. `--component` splits
 // cypress/component/*.cy.tsx by COMPONENT_WEIGHTS the same way, for the super run's component jobs (#3439).
+//
+// SPEC_MAP (scripts/spec-map.json) lists, for every e2e and component spec, the paths whose change plays it
+// on a pull request: a path ending in `/` is a folder and covers the files directly in it, any other path
+// one file. Each spec's list holds at least the folders of the apps/web/src files it imports and the
+// e2e/support files it imports, those files' own imports followed, and may name more by hand;
+// apps/web/src/net/e2e-smoke-selection.test.ts holds the map to the tree, every spec in it once. The
+// changed paths come from JACKIOH_CHANGED_PATHS (one a line), or with JACKIOH_SMOKE_DIFF=1 from the diff
+// of the pull request's merge commit against its first parent, as `jackioh changed-cards` reads it; with
+// neither, the map adds nothing.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -18,6 +30,7 @@ import { fileURLToPath } from "node:url";
 
 const SPEC_DIR = "cypress/e2e";
 const COMPONENT_DIR = "cypress/component";
+const SPEC_MAP = "scripts/spec-map.json";
 const DECK_DIR = "fixtures/decks";
 const JACKIOH_BIN = "target/release/jackioh";
 const CHANGED_CARDS_TIMEOUT_MS = 60_000;
@@ -38,6 +51,14 @@ export const SMOKE = ["01", "06", "10", "13", "19", "51"];
  */
 export const SMOKE_EXTRA_BUDGET_S = 120;
 const NEVER_ADDED = ["46", "47"];
+
+/**
+ * Seconds of COMPONENT_WEIGHTS a pull request's `e2e component (changed)` job may play (#6013): with its
+ * setup and the component dev server's first compile, about two to three minutes, the job stays well
+ * inside ci.yml's eight. A spec heavier than the whole budget, and the first past it with all after it,
+ * are left to the daily run.
+ */
+export const COMPONENT_CHANGED_BUDGET_S = 180;
 
 /**
  * Seconds per spec on ubuntu-latest, Chrome and Electron's slower: CI run 36973335249 (main at
@@ -129,8 +150,50 @@ export function reachedSpecs(ids, specs, { sources, decks, names }) {
   return reached;
 }
 
-/** SMOKE, then the edited specs (#5562), then the reached specs, "names" before "deals", each lightest first (ties by file name), while their weights total at most SMOKE_EXTRA_BUDGET_S * count. The first spec past the budget and all after it are `left` to the daily run, as is an edited spec heavier than one shard's SMOKE_EXTRA_BUDGET_S. */
-export function smokeSelection(every, ids, edited, count, world) {
+/** True when `path` is `entry`, or sits directly in `entry`, a folder (ending in `/`). */
+function covers(entry, path) {
+  return entry.endsWith("/") ? path.startsWith(entry) && !path.slice(entry.length).includes("/") : path === entry;
+}
+
+/** Spec -> the entries of its list in `map` (one kind of SPEC_MAP) that a changed path in `paths` touches, for the specs it touches (#6013). */
+export function mappedSpecs(map, paths) {
+  const mapped = new Map();
+  for (const [spec, entries] of Object.entries(map)) {
+    const hit = entries.filter((entry) => paths.some((path) => covers(entry, path)));
+    if (hit.length > 0) mapped.set(spec, hit);
+  }
+  return mapped;
+}
+
+/** SPEC_MAP, `{ e2e, component }`, from `root` (e2e/). */
+export function readSpecMap(root) {
+  return JSON.parse(readFileSync(join(root, SPEC_MAP), "utf8"));
+}
+
+/** The component specs `--component-changed` plays: those among `every` that `paths` edits, then those `mapped` lists, each lightest first (ties by file name), while their weights total at most COMPONENT_CHANGED_BUDGET_S; the rest are `left` to the daily run. */
+export function componentSelection(every, paths, mapped) {
+  const edited = every.filter((spec) => paths.includes(`e2e/${COMPONENT_DIR}/${spec}`));
+  const byWeight = (a, b) => componentWeight(a) - componentWeight(b) || (a < b ? -1 : 1);
+  const order = [
+    ...edited.sort(byWeight),
+    ...[...mapped.keys()].filter((spec) => every.includes(spec) && !edited.includes(spec)).sort(byWeight),
+  ];
+  const specs = [];
+  const left = [];
+  let load = 0;
+  for (const spec of order) {
+    if (left.length === 0 && load + componentWeight(spec) <= COMPONENT_CHANGED_BUDGET_S) {
+      specs.push(spec);
+      load += componentWeight(spec);
+    } else {
+      left.push(spec);
+    }
+  }
+  return { specs, edited, left, load, budget: COMPONENT_CHANGED_BUDGET_S };
+}
+
+/** SMOKE, then the edited specs (#5562), then the specs SPEC_MAP lists for a changed folder (`mapped`, #6013), then the reached specs, "names" before "deals", each lightest first (ties by file name), while their weights total at most SMOKE_EXTRA_BUDGET_S * count. The first spec past the budget and all after it are `left` to the daily run, as is an edited spec heavier than one shard's SMOKE_EXTRA_BUDGET_S. */
+export function smokeSelection(every, ids, edited, count, world, mapped = new Map()) {
   const smoke = smokeSpecs(every);
   const reached = reachedSpecs(ids, every.filter((spec) => !smoke.includes(spec)), world);
   const known = new Set(every);
@@ -138,10 +201,13 @@ export function smokeSelection(every, ids, edited, count, world) {
     if (!known.has(spec) || smoke.includes(spec) || NEVER_ADDED.includes(spec.slice(0, 2))) continue;
     reached.set(spec, { how: "edited", cards: [] });
   }
-  const rank = (spec) => {
-    const how = reached.get(spec).how;
-    return how === "edited" ? 0 : how === "names" ? 1 : 2;
-  };
+  for (const [spec, entries] of mapped) {
+    if (!known.has(spec) || smoke.includes(spec) || NEVER_ADDED.includes(spec.slice(0, 2))) continue;
+    if (reached.get(spec)?.how === "edited") continue;
+    reached.set(spec, { how: "mapped", cards: entries });
+  }
+  const RANKS = { edited: 0, mapped: 1, names: 2, deals: 3 };
+  const rank = (spec) => RANKS[reached.get(spec).how];
   const order = [...reached.keys()].sort((a, b) => rank(a) - rank(b) || specWeight(a) - specWeight(b) || (a < b ? -1 : 1));
   const overweight = order.filter((spec) => reached.get(spec).how === "edited" && specWeight(spec) > SMOKE_EXTRA_BUDGET_S);
   const heavy = new Set(overweight);
@@ -203,6 +269,33 @@ function changedCards(root) {
   }
 }
 
+/** The paths the pull request changes (#6013): JACKIOH_CHANGED_PATHS, one a line, else with JACKIOH_SMOKE_DIFF=1 the diff of `HEAD`, a pull request's merge commit, against its first parent (fetched alone when the clone is shallow), else undefined. */
+function changedPaths(root) {
+  const listed = process.env.JACKIOH_CHANGED_PATHS;
+  if (listed !== undefined) return listed.split("\n").map((line) => line.trim()).filter((line) => line !== "");
+  if (process.env.JACKIOH_SMOKE_DIFF !== "1") return undefined;
+  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  try {
+    const parents = git("cat-file", "-p", "HEAD")
+      .split("\n")
+      .filter((line) => line.startsWith("parent "))
+      .map((line) => line.slice("parent ".length));
+    if (parents.length !== 2) {
+      log("HEAD is no pull request's merge commit; SPEC_MAP adds nothing");
+      return undefined;
+    }
+    try {
+      git("cat-file", "-e", `${parents[0]}^{commit}`);
+    } catch {
+      git("fetch", "--no-tags", "--depth=1", "origin", parents[0]);
+    }
+    return git("diff", "--no-renames", "--name-only", parents[0], "HEAD").split("\n").filter((line) => line !== "");
+  } catch (error) {
+    log(`could not read the pull request's diff (${error.message}); SPEC_MAP adds nothing`);
+    return undefined;
+  }
+}
+
 function logSelection(changed, { added, left, load, budget, reached }) {
   log(`${changed.ids.length} changed cards: ${changed.ids.join(", ")}`);
   for (const spec of added) {
@@ -219,6 +312,20 @@ function logSelection(changed, { added, left, load, budget, reached }) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+  if (args[0] === "--component-changed") {
+    if (args.length !== 1) {
+      process.stderr.write("usage: node scripts/shard-specs.mjs --component-changed\n");
+      process.exit(2);
+    }
+    const every = readdirSync(join(root, COMPONENT_DIR)).filter((name) => name.endsWith(".cy.tsx"));
+    const paths = changedPaths(root) ?? [];
+    const { specs, left, load, budget } = componentSelection(every, paths, mappedSpecs(readSpecMap(root).component, paths));
+    log(`component specs the change edits or SPEC_MAP lists for it: ${specs.join(", ") || "none"} (${load} of ${budget} s)`);
+    if (left.length > 0) log(`left to the daily run: ${left.join(", ")}`);
+    process.stdout.write(specs.map((spec) => `${COMPONENT_DIR}/${spec}`).join(","));
+    process.exit(0);
+  }
   const smoke = args[0] === "--smoke";
   const component = args[0] === "--component";
   const flagged = smoke || component;
@@ -228,7 +335,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.stderr.write("usage: node scripts/shard-specs.mjs [--smoke | --component] <k> <K>, 1 <= k <= K\n");
     process.exit(2);
   }
-  const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   const dir = component ? COMPONENT_DIR : SPEC_DIR;
   const every = readdirSync(join(root, dir)).filter((name) => name.endsWith(component ? ".cy.tsx" : ".cy.ts"));
   let specs = every;
@@ -241,10 +347,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     const changed = changedCards(root);
     const specsEdited = Array.isArray(changed?.specs) ? changed.specs : [];
-    if (changed !== undefined && (changed.ids.length > 0 || specsEdited.length > 0)) {
-      const selection = smokeSelection(every, changed.ids, specsEdited, count, readWorld(root, changed.ids));
+    const paths = changedPaths(root);
+    const mapped = paths === undefined ? new Map() : mappedSpecs(readSpecMap(root).e2e, paths);
+    const ids = changed?.ids ?? [];
+    if (ids.length > 0 || specsEdited.length > 0 || mapped.size > 0) {
+      const selection = smokeSelection(every, ids, specsEdited, count, readWorld(root, ids), mapped);
       specs = selection.specs;
-      logSelection(changed, selection);
+      logSelection({ ids }, selection);
     } else if (changed !== undefined) {
       const why = changed.warning ? [...changed.notes, changed.warning] : changed.notes;
       log(`no changed cards${why.map((note) => `; ${note}`).join("")}`);

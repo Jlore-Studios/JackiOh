@@ -25,6 +25,10 @@
 #   web_promote        `web (promote-production)`, ci.yml's run of
 #                      apps/web/src/net/promote-production.test.ts, which the shards leave out (the
 #                      daily super run runs it whatever changed)
+#   web_audio          `web (audio)`, ci.yml's run of the audio layer's tests (apps/web/src/audio/), which the
+#                      shards leave out and super.yml's `web-extra` runs daily whatever changed (#6013)
+#   web_fx             `web (fx, art)`, the same for the fx layer's tests (apps/web/src/fx/) and the card art
+#                      convention test (apps/web/src/cards/art/convention.test.ts, #6013)
 #   e2e                `e2e smoke`
 #   infra              `rust (checks, fuzz 200)`'s terraform steps over infra/ (#1708): fmt, init
 #                      without the backend, validate, and the lock file
@@ -196,6 +200,14 @@
 #    and for what any web test runs on (the root and the web's package.json, the lockfile, the pnpm
 #    workspace, .nvmrc, both vitest configs and apps/web/src/test/). It turns `web` on too, so the
 #    job that runs it runs.
+#  - web_audio and web_fx run for their own folders (#6013), as `web_promote` does for its tests: web_audio
+#    for apps/web/src/audio/ (its tests, the sound tables and the voice, music and card-audio manifests
+#    in it) and apps/web/public/audio/ (the recorded voice and music those tests hold to the manifests),
+#    web_fx for apps/web/src/fx/ and apps/web/src/cards/art/ (the convention test reads the art's
+#    manifest and recipes there), each for the workflows (under .github/, so every job runs), this script,
+#    and what any web test runs on (the list `web_promote` names). Each turns `web` on too, so the job that
+#    runs it runs. Nothing else does: a new card's catalog entry, which breaks the asset tests on Linux
+#    until its assets are rendered, leaves both off, so a card's pull request is not held to its art.
 #  - e2e runs for everything but what neither the client, the server, the `jackioh` binary (of whose
 #    commands it runs two: `replay`, whose specs 01 and 13 fold the browser's game, and `catalog-version`,
 #    which the shard action runs to boot the server) nor a spec reads: every crate's tests (except the
@@ -237,7 +249,7 @@ head=$2
 # a glob.
 set -f
 
-LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm web web_promote e2e infra wasm_c"
+LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm web web_promote web_audio web_fx e2e infra wasm_c"
 RUST="rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm"
 
 # Every line, set to $1.
@@ -371,7 +383,7 @@ for file in $files; do
   case "$file" in
     Cargo.toml | Cargo.lock | rust-toolchain.toml | .cargo/* | .github/* | scripts/ci-scope.sh)
       echo "ci-scope: $file runs every job" >&2
-      on clippy $RUST web web_promote e2e wasm_c
+      on clippy $RUST web web_promote web_audio web_fx e2e wasm_c
       ;;
   esac
 
@@ -464,8 +476,14 @@ for file in $files; do
   case "$file" in
     scripts/promote-production.sh | apps/web/src/net/promote-production.test.ts) on web web_promote ;;
     scripts/promote-staging.sh | apps/web/src/net/promote-staging.test.ts) on web web_promote ;;
-    package.json | apps/web/package.json | pnpm-lock.yaml | pnpm-workspace.yaml | .nvmrc) on web web_promote ;;
-    vitest.config.ts | apps/web/vitest.config.ts | apps/web/src/test/*) on web web_promote ;;
+    package.json | apps/web/package.json | pnpm-lock.yaml | pnpm-workspace.yaml | .nvmrc) on web web_promote web_audio web_fx ;;
+    vitest.config.ts | apps/web/vitest.config.ts | apps/web/src/test/*) on web web_promote web_audio web_fx ;;
+  esac
+
+  # The web's tests the shards leave out, each on its own folder (#6013).
+  case "$file" in
+    apps/web/src/audio/* | apps/web/public/audio/*) on web web_audio ;;
+    apps/web/src/fx/* | apps/web/src/cards/art/*) on web web_fx ;;
   esac
 
   # e2e runs two commands of the `jackioh` binary (header, #4219): the four tools sources they run keep it

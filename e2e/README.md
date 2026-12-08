@@ -72,6 +72,17 @@ under the same budget. An edit that only touches comments, or one under `support
 46 and 47 never join; an edited spec heavier than one shard's `SMOKE_EXTRA_BUDGET_S` stays
 daily-only, and the log names it with the `ci.yml` `e2e: all` dispatch as the way to prove one on
 a branch.
+`scripts/spec-map.json` lists, for every e2e and component spec once, the paths whose change plays it on
+a pull request (#6013): a path ending in `/` is a folder and covers the files directly in it, any other
+path one file. A spec's list holds at least the folders of the `apps/web/src` files it imports and the
+`support/` files it imports (theirs followed), and may name more by hand; a new spec, or a new import,
+fails `apps/web/src/net/e2e-smoke-selection.test.ts` until its list says so. `--smoke` adds the e2e
+specs the map lists for a changed path ahead of the card-reached ones (edits, then mapped, then names,
+then deals) under the same budget, and `--component-changed` prints the component specs the change edits
+and then those the map lists, lightest first within `COMPONENT_CHANGED_BUDGET_S` (180 s), for
+`ci.yml`'s `e2e component (changed)`. The changed paths come from `JACKIOH_CHANGED_PATHS` (one a line),
+or with `JACKIOH_SMOKE_DIFF=1`, as CI sets it, from the pull request's merge commit against its first
+parent; with neither, as locally, the map adds nothing.
 Specs 46, 47 and 51, and 38's block on the menus' shell, run the menus at each of `MENU_SIZES`
 (`support/config.ts`), issue #3728's device sizes from a 1440x900 desktop to a 390x844 phone (R3728000).
 47 measures the board at BUILD M5-T1's phone alone, and over 600 px emulates touch, as an iPad is held.

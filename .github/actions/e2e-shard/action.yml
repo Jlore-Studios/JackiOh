@@ -98,6 +98,8 @@ runs:
       shell: bash
       env:
         E2E: "1"
+        # `--smoke` adds the specs e2e/scripts/spec-map.json lists for a folder the pull request changes (#6013).
+        JACKIOH_SMOKE_DIFF: "1"
         SPECS: ${{ inputs.specs }}
         SHARD: ${{ inputs.shard }}
         SHARDS: ${{ inputs.shards }}

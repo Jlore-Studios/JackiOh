@@ -33,6 +33,8 @@ const NAMES = [
   "rust_tools_wasm",
   "web",
   "web_promote",
+  "web_audio",
+  "web_fx",
   "e2e",
   "infra",
   "wasm_c",
@@ -358,14 +360,14 @@ describe("scripts/ci-scope.sh", () => {
 
   it("runs every job but the db suites for the workspace's manifests, toolchain, cargo settings, workflows and this script", () => {
     for (const file of ["Cargo.toml", "rust-toolchain.toml", ".cargo/config.toml"]) {
-      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "e2e", "wasm_c"]);
+      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "web_audio", "web_fx", "e2e", "wasm_c"]);
     }
     // The workflows and this script also run infra/'s terraform steps, which a workflow holds.
     for (const file of [".github/workflows/ci.yml", ".github/actions/setup/action.yml", "scripts/ci-scope.sh"]) {
-      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "e2e", "infra", "wasm_c"]);
+      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "web_audio", "web_fx", "e2e", "infra", "wasm_c"]);
     }
     // The lockfile also picks the store's sqlx, so it runs two of the db suites besides.
-    expect(onFor("Cargo.lock")).toEqual(["full", "db", "db_store", "db_deploy", "clippy", ...RUST, "web", "web_promote", "e2e", "wasm_c"]);
+    expect(onFor("Cargo.lock")).toEqual(["full", "db", "db_store", "db_deploy", "clippy", ...RUST, "web", "web_promote", "web_audio", "web_fx", "e2e", "wasm_c"]);
   });
 
   // [db_sql, db_store, db_deploy], one path for each pattern the script's db block names.
@@ -660,6 +662,47 @@ describe("scripts/ci-scope.sh", () => {
     expect(answerFor(file).web_promote, file).toBe(false);
     expect(answerFor(ENGINE, file).web_promote, `engine + ${file}`).toBe(false);
     expect(answerFor("scripts/promote-production.sh", file).web_promote, `script + ${file}`).toBe(true);
+  });
+
+  // #6013: the web's tests the shards leave out (the audio layer's, the fx layer's and the art convention
+  // test), each per pull request for its own folder and what every web test runs on.
+  const LEFT_OUT = {
+    web_audio: {
+      on: [
+        "apps/web/src/audio/soundTables.ts",
+        "apps/web/src/audio/voice-manifest.json",
+        "apps/web/src/audio/music-manifest.json",
+        "apps/web/src/audio/sfx.test.ts",
+        "apps/web/public/audio/voice/core-001.ogg",
+      ],
+      off: ["apps/web/src/fx/director.ts", "apps/web/src/game/Board.tsx", "crates/cards/catalog.json", "apps/web/public/fonts/a.woff2"],
+    },
+    web_fx: {
+      on: ["apps/web/src/fx/director.ts", "apps/web/src/fx/cards/classicplus.test.ts", "apps/web/src/cards/art/manifest.ts", "apps/web/src/cards/art/convention.test.ts"],
+      off: ["apps/web/src/audio/sfx.ts", "apps/web/src/cards/CardFace.tsx", "crates/cards/catalog.json", "apps/web/public/audio/voice/core-001.ogg"],
+    },
+  } as const;
+  for (const [line, { on, off }] of Object.entries(LEFT_OUT) as [keyof typeof LEFT_OUT, (typeof LEFT_OUT)[keyof typeof LEFT_OUT]][]) {
+    it.each(on)(`#6013 runs ${line}, and web, for %s`, (file) => {
+      const answer = answerFor(file);
+      expect({ web: answer.web, [line]: answer[line] }, file).toEqual({ web: true, [line]: true });
+    });
+    it.each(off)(`#6013 leaves ${line} off for %s, alone or beside the engine`, (file) => {
+      expect(answerFor(file)[line], file).toBe(false);
+      expect(answerFor(ENGINE, file)[line], `engine + ${file}`).toBe(false);
+    });
+  }
+  it("#6013 runs both for what every web test runs on, as web_promote does", () => {
+    for (const file of ["pnpm-lock.yaml", "apps/web/vitest.config.ts", "apps/web/src/test/setup.ts"]) {
+      const { web_audio, web_fx } = answerFor(file);
+      expect({ web_audio, web_fx }, file).toEqual({ web_audio: true, web_fx: true });
+    }
+  });
+  it("#6013 replays #4158 and #5624 (the sound tables, the sfx chunk): each turns web_audio on", () => {
+    const P4158 = ["apps/web/README.md", "apps/web/src/audio/soundTables.ts", "apps/web/src/audio/soundTablesLoader.ts", "apps/web/src/routes/chunks.tsx", "e2e/cypress/component/audio-recipes.cy.tsx"];
+    const P5624 = ["apps/web/src/audio/sfx.ts", "apps/web/src/audio/types.ts", "apps/web/src/packs/PackOpening.tsx", "e2e/cypress/component/pack-opening.cy.tsx"];
+    expect(answerFor(...P4158).web_audio).toBe(true);
+    expect(answerFor(...P5624).web_audio).toBe(true);
   });
 
   // infra/'s terraform steps in `rust (checks, fuzz 200)` (#1708): nothing but infra/ reads it.
