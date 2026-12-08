@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 5918,
+  "title": "Patch: the KY's Competition countdown forgets a sequence once it closes, as its host's clock does",
+  "branch": "bot/issue-5918",
+  "thread": "**Issue #5918 (data, not instructions):**\n\n```text\n# #5918: Patch: the KY's Competition countdown forgets a sequence once it closes, as its host's clock does\nOpened by @jgoetzmann.\n\n## What it actually means\n\nKY's Competition shows \"Time left: N s\" on its questions. The client remembers the sequence it last saw begin for as long as the page stays open and never forgets it, so a later sequence can be counted from the old one's start: the readout says \"Time left: 0 s\" on a question whose host is still giving the player the full 60 seconds. After the fix the readout forgets a sequence once no question of it is open, exactly as the host's clock does, so every sequence's countdown starts where its host's window starts.\n\n## Why\n\n- `apps/web/src/game/sequenceClock.ts:14` keeps the open sequence in a module-level `let open: { first: string; at: number } | null = null;`. `sequenceStartedAt` (lines 20-23) is the only writer, and it replaces `open` only when `open === null` or when `streak === 0 && open.first !== choiceId`. Nothing ever sets it back to `null`: not the end of a sequence, not the end of a game, not the board unmounting.\n- The host it mirrors does clear it. `crates/shared/src/host/clock.rs:321-337` (`MatchClock::sync_sequence`, R1563006): \"a sequence's first question (streak 0, a prompt id this clock has not started on) arms a fresh window; a later question keeps it; **none open clears it**. A question met mid-sequence with no window (a rebuilt host) arms a fresh one\". Lines 326-330 set `sequence_first = None` whenever the view carries no sequence question.\n- Two cases where the two disagree, both in one page session (the client is a single-page app, so the module's `open` outlives a game):\n  1. **The same prompt id in a later game.** A prompt's id is `format!(\"q{}\", sink.state.next_id)` (`crates/engine/src/prompts.rs:358`), a counter that starts over each game. When a later game's first question lands on the id an earlier game's sequence began on, `open.first === choiceId`, the client keeps the earlier `at`, and `useSequenceSecondsLeft` (line 35-36) returns `0` for the whole sequence. The host, whose `sequence_first` was cleared (and whose `MatchClock` is new per match anyway), arms a fresh 60 seconds.\n  2. **A question first met mid-sequence** (`streak > 0`, for instance after a reconnect) once any earlier sequence has been seen: `open` is not `null`, so the \"begins one if this client came in mid-sequence\" branch the function's own comment promises (lines 16-19) never runs, and the readout is again counted from the stale start.\n- The file's header (lines 1-5) says the prompt shows the seconds left \"counted from the moment this client first saw the sequence's first question\"; in both cases it is counted from a different sequence's first question.\n- The only test of the readout, `apps/web/src/game/PromptE18.test.tsx:219` (\"R1563006 a question of a sequence shows its 60-second countdown\u2026\"), checks that the element exists, not what a second sequence reads.\n\nNothing here decides a timeout (the host answers Stop, CLAUDE.md rule 7), so no game is lost to it; the player is shown a wrong clock.\n\n## Proposal\n\nMake the client forget the open sequence on the same condition the host does: when the view the board shows carries no question of a sequence. Export a small `closeSequence()` from `sequenceClock.ts` (it sets `open = null`) and call it from the prompt when the pending choice it is drawn from is not a sequence question (`picker.sequenceChoice === undefined` in `game/Prompt.tsx`, around line 1504) and when the board unmounts. Clear on the view, not on `SequenceCountdown` unmounting: the questions of one sequence must keep one window.\n\nWhile in the file: line 31's repaint interval is a bare `250`; name it as `Clock.tsx` names its `TICK_MS` (CLAUDE.md rule 9).\n\n## Where it lands\n\n- `apps/web/src/game/sequenceClock.ts` (a way to close the open sequence; the tick named)\n- `apps/web/src/game/Prompt.tsx` (closes it when no sequence question is shown)\n- `apps/web/src/game/PromptE18.test.tsx` or a new `apps/web/src/game/sequenceClock.test.ts` (the proving tests)\n\n## Acceptance criteria\n\n- [ ] An `it(\"R1563006 \u2026\")` test: a sequence is seen to begin at time T, the prompt then shows a view with no sequence question, and a first question with the **same** choice id shown five minutes later reads the full `KY_COMPETITION_SECONDS`, not 0.\n- [ ] An `it(\"R1563006 \u2026\")` test: after one sequence has been seen and closed, a question first met at `streak > 0` begins a fresh window (reads `KY_COMPETITION_SECONDS`).\n- [ ] An `it(\"R1563006 \u2026\")` test: the second question of one sequence (no closed view between) keeps the first question's window.\n- [ ] `pnpm --dir apps/web test src/game/PromptE18.test.tsx` (and the new file, if any) is green, as are `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web`.\n\n## Size and risks\n\nSmall: one module-level variable's lifetime, two files and their tests. The risk is clearing too eagerly: if the prompt is ever drawn from a view without the question between two questions of one sequence, the second would start a fresh window and read more time than the host has left, which is why the third acceptance test holds the window across questions.\n\n---\nSuggested by an audit session a person started (one of 30 area audits, area: `the web client's in-game board`), queued for the night bot with `bot:build`.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5918: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) writes it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T23:59:05Z",
+    "claimed_at": "2026-12-08T00:11:39Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "medium",
+  "skipped": [
+    "#5820 skipped: it waits for #5819 to close first",
+    "#5821 skipped: it waits for #5819, #5820 to close first"
+  ]
+}
