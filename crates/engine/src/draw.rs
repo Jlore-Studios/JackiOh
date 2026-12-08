@@ -849,6 +849,9 @@ pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkO
         // `damageAbsorbed` from no source (R1361), no instance (R63), where R240's `damage` of 0 stood in
         // R68's order.
         let before = sink.events.len();
+        // R5928000: the hit is no card's in the fuzz monitor's run record, though a Spell's draw dealt it.
+        #[cfg(feature = "testkit")]
+        let run_from = crate::testkit::seams::open_span(sink);
         let dealt = crate::damage::deal_damage(
             sink,
             crate::damage::DamageArgs {
@@ -858,6 +861,8 @@ pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkO
                 flags: None,
             },
         );
+        #[cfg(feature = "testkit")]
+        crate::testkit::seams::close_source_span(sink, run_from, None);
         // The hit's report is its last event (`damage::land_hit`) but the `armorWorn` after it (R5183000).
         let at = (before..sink.events.len())
             .rev()

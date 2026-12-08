@@ -5735,6 +5735,61 @@ mod i21 {
         only(&i21(&state, &punished, &state), &id, &["I21", "damage", SPELL]);
     }
 
+    /// R5928000 (fuzz seed 14243): a Spell draws from an empty library, and the fatigue hit (§2.4, from no
+    /// source) is redirected onto an immune Shield Layer. The record names no card for the hit, so I21 never
+    /// reads it as the Spell's; the `fatigue` before it is still the Spell's list's.
+    #[test]
+    fn r5928000_a_fatigue_hit_a_spell_s_draw_deals_is_no_card_s_in_the_run_record() {
+        use jackioh_engine::effects::{DrawArgs, draw};
+        use jackioh_engine::testkit::seams::{
+            SpanBy, close_stream, open_stream, start_run_record, take_run_record,
+        };
+
+        let mut state = playing("r5928000");
+        state.players[P1].library.clear();
+        let spell = put(&mut state, SPELL, slot(P1, Row::Backrow, 1), json!({}));
+        let mut events: Vec<GameEvent> = Vec::new();
+        let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+        start_run_record();
+        let depth = open_stream(&state.seed.clone(), &raw const events);
+        {
+            let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
+            let options = HookOptions {
+                controller: Some(P1),
+                ..Default::default()
+            };
+            let mut ctx = make_context(&mut sink, Some(&spell), options);
+            (draw(DrawArgs {
+                count: 1,
+                player: None,
+            })
+            .apply)(&mut ctx);
+        }
+        close_stream(depth, &events, true);
+        let record = take_run_record().expect("the record opened above");
+        let log = record.log_for(&state.seed, &events);
+        let by_of = |at: usize| log.span_at(at).map(|span| &log.spans[span].by);
+        let fatigue = events
+            .iter()
+            .position(|event| matches!(event, GameEvent::Fatigue { .. }))
+            .expect("the empty library's fatigue");
+        assert!(
+            matches!(by_of(fatigue), Some(SpanBy::Card(card)) if card.def_id == SPELL),
+            "{:?}",
+            by_of(fatigue)
+        );
+        let hit = events
+            .iter()
+            .position(|event| matches!(event, GameEvent::Damage { .. }))
+            .expect("the fatigue hit");
+        assert!(
+            matches!(by_of(hit), Some(SpanBy::Card(card))
+                if card.instance_id.is_none() && card.def_id.is_empty()),
+            "{:?}",
+            by_of(hit)
+        );
+    }
+
     #[test]
     fn r4604004_a_burn_tick_on_a_divine_shield_and_an_exile_aura_arriving_by_a_transform_are_no_spell_s() {
         use crate::rules::fixtures::card_on_card::{register_card_on_card, tag_exiler};
