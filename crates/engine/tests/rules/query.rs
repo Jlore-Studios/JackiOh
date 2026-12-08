@@ -12,7 +12,7 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    act, ids, in_hand, input, live, new_game, put, set_library, sink_for, slot,
+    act, ids, in_hand, input, live, new_game, put, put_at, set_library, sink_for, slot,
 };
 use crate::rules::fixtures::scripts::stockpile;
 
@@ -160,7 +160,7 @@ mod the_card_facing_read_surface_build_m3_t1_spec_s10_9 {
         assert_eq!(zone_count(&state, P1, OffFieldZone::Hand), 3);
 
         // All four zone names answer: what #83 walks and #70's exile term counts.
-        let unit = put(&mut state, "fx-5", slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, "fx-5", slot(P1, Row::Units, 1));
         let mut now = live(&state, &unit);
         move_to_zone(&mut state, &mut now, OffFieldZone::Graveyard, Default::default());
         assert_eq!(zone_count(&state, P1, OffFieldZone::Graveyard), 1);
@@ -418,8 +418,8 @@ mod r361_r42_killer_of_the_unit_that_destroyed_a_card_as_its_death_hook_reads_it
     #[test]
     fn r361_names_the_unit_whose_hit_was_lethal_while_that_unit_stands_on_the_field() {
         let mut state = board("killer-unit");
-        let killer = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
-        let victim = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let killer = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let victim = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         hit(&mut state, &killer, &victim, 3);
         let dying = snapshot_of(&state, &victim);
         state_check(&mut sink_for(&mut state));
@@ -433,14 +433,14 @@ mod r361_r42_killer_of_the_unit_that_destroyed_a_card_as_its_death_hook_reads_it
     #[test]
     fn r361_names_nobody_for_a_hit_that_was_not_lethal_a_spell_s_hit_or_no_card_at_all() {
         let mut state = board("killer-none");
-        let striker = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
-        let survivor = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let striker = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let survivor = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         hit(&mut state, &striker, &survivor, 1);
         assert!(killer_of(&state, Some(&snapshot_of(&state, &survivor))).is_none());
 
         let spell = new_instance(&mut state, &stockpile().id, P2, Zone::Resolving { player: P2 });
         state.players.p2.resolving.push(spell.clone());
-        let burnt = put(&mut state, &plain.id, slot(P1, Row::Units, 3), json!({}));
+        let burnt = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
         hit(&mut state, &spell, &burnt, 3);
         assert!(killer_of(&state, Some(&snapshot_of(&state, &burnt))).is_none());
 
@@ -450,8 +450,8 @@ mod r361_r42_killer_of_the_unit_that_destroyed_a_card_as_its_death_hook_reads_it
     #[test]
     fn r361_r13_r78_names_nobody_once_the_killer_has_left_the_field_or_lies_dormant_under_a_stack() {
         let mut state = board("killer-gone");
-        let killer = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
-        let victim = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let killer = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let victim = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         hit(&mut state, &killer, &victim, 3);
         let dying = snapshot_of(&state, &victim);
 
@@ -496,7 +496,7 @@ mod r901_highest_permanent_cost_meditative_30 {
     fn r901_highest_permanent_cost_is_none_for_a_side_with_no_permanent() {
         let mut state = board("highest-none");
         assert_eq!(highest_permanent_cost(&state, P1), None);
-        put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         assert_eq!(highest_permanent_cost(&state, P1), None);
         assert_eq!(highest_permanent_cost(&state, P2), Some(1));
     }
@@ -505,8 +505,8 @@ mod r901_highest_permanent_cost_meditative_30 {
     fn r901_reads_every_unit_top_and_backrow_card_at_its_cost_now_cost_mod_included() {
         let mut state = board("highest-reads");
         register_generation();
-        let unit = put(&mut state, &big_body.id, slot(P1, Row::Units, 2), json!({}));
-        let trap = put(&mut state, &plain_trap.id, slot(P1, Row::Backrow, 4), json!({}));
+        let unit = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 2));
+        let trap = put_at(&mut state, &plain_trap.id, slot(P1, Row::Backrow, 4));
         assert_eq!(highest_permanent_cost(&state, P1), Some(3));
         // A face-down Trap counts at the cost R351 shows both: here its override.
         must(find_instance_mut(&mut state, &trap.id), "the trap").cost_override = Some(5);
@@ -514,7 +514,7 @@ mod r901_highest_permanent_cost_meditative_30 {
         must(find_instance_mut(&mut state, &unit.id), "the unit").cost_mod = 4;
         assert_eq!(highest_permanent_cost(&state, P1), Some(7));
         // The other side's cards never count.
-        let big = put(&mut state, &big_body.id, slot(P2, Row::Units, 1), json!({}));
+        let big = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 1));
         must(find_instance_mut(&mut state, &big.id), "p2's unit").cost_override = Some(9);
         assert_eq!(highest_permanent_cost(&state, P1), Some(7));
         assert_eq!(highest_permanent_cost(&state, P2), Some(9));
@@ -524,7 +524,7 @@ mod r901_highest_permanent_cost_meditative_30 {
     fn r901_r396_an_x_card_counts_at_the_x_it_was_played_for_and_0_without_one() {
         let mut state = board("highest-x");
         register_generation();
-        let card = put(&mut state, &x_unit.id, slot(P1, Row::Units, 1), json!({}));
+        let card = put_at(&mut state, &x_unit.id, slot(P1, Row::Units, 1));
         assert_eq!(highest_permanent_cost(&state, P1), Some(0));
         must(find_instance_mut(&mut state, &card.id), "the X unit").x = Some(4);
         assert_eq!(highest_permanent_cost(&state, P1), Some(4));
@@ -538,7 +538,7 @@ mod r1181_base_stats_of_meditative_94 {
     #[test]
     fn r1181_base_stats_of_is_the_printed_face_the_card_wears() {
         let mut state = board("base-stats-printed");
-        let base = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let base = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let radiant = put(
             &mut state,
             &plain.id,
@@ -558,7 +558,7 @@ mod r1181_base_stats_of_meditative_94 {
     #[test]
     fn r1181_a_stats_override_is_layer_1_and_buffs_damage_and_tuning_are_not() {
         let mut state = board("base-stats-override");
-        let unit = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let card = must(find_instance_mut(&mut state, &unit.id), "the unit");
         card.stats_override = Some(AttackHealth { attack: 2, health: 5 });
         card.buffs = AttackHealth { attack: 4, health: 4 };
@@ -589,8 +589,8 @@ mod r1064_armor_on_field {
         let mut state = board("r1064-armor");
         state.players.p1.hero.armor = 2;
         state.players.p2.hero.armor = 1;
-        put(&mut state, &armored.id, slot(P2, Row::Units, 1), json!({}));
-        let plain_card = put(&mut state, &plain.id, slot(P1, Row::Units, 2), json!({}));
+        put_at(&mut state, &armored.id, slot(P2, Row::Units, 1));
+        let plain_card = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         must(find_instance_mut(&mut state, &plain_card.id), "the plain unit").position = Some(Position::Def);
         assert_eq!(armor_on_field(&state), 11);
     }

@@ -17,7 +17,7 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::copied_text::{CT, with_copied_text};
 use crate::rules::fixtures::harness::{
-    Bench, act_ok, act_result, events_of_type, ids, in_hand, json_of, matches_object, new_game, put,
+    Bench, act_ok, act_result, events_of_type, ids, in_hand, json_of, matches_object, new_game, put_at,
     round_trip, set_library, slot,
 };
 
@@ -151,7 +151,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
     #[test]
     fn r399_it_declares_the_copied_spells_targets_and_legal_actions_offers_exactly_the_copied_spells() {
         let mut state = play_spell(game("ct-declare", 9), &CT.bolt.id, false, P1);
-        put(&mut state, &CT.dummy.id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &CT.dummy.id, slot(P2, Row::Units, 1));
         let echo = hand(&mut state, P1, &CT.echo.id, false);
         let bolt = hand(&mut state, P1, &CT.bolt.id, false);
         assert_eq!(
@@ -497,7 +497,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
     fn r546_a_prompt_in_the_copied_text_resumes_into_the_copied_definition_after_a_json_round_trip_with_its_declared_number()
      {
         let mut state = game("ct-prompt", 9);
-        let dummy = put(&mut state, &CT.dummy.id, slot(P2, Row::Units, 1), json!({}));
+        let dummy = put_at(&mut state, &CT.dummy.id, slot(P2, Row::Units, 1));
         let asker = hand(&mut state, P1, &CT.asker.id, true);
         state = act_as(&state, P1, json!({ "type": "play", "instanceId": asker.id })).state;
         assert_eq!(
@@ -582,7 +582,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
     #[test]
     fn r546_radiant_echo_1_repeats_the_copied_text_asking_a_fresh_pick_for_the_repeat() {
         let mut state = play_spell(game("ct-repeat", 9), &CT.bolt.id, false, P1);
-        let dummy = put(&mut state, &CT.dummy.id, slot(P2, Row::Units, 1), json!({}));
+        let dummy = put_at(&mut state, &CT.dummy.id, slot(P2, Row::Units, 1));
         let echo = hand(&mut state, P1, &CT.echo.id, true);
         state = act_as(
             &state,
@@ -627,7 +627,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
     #[test]
     fn r399_b5_e1_a_countered_spell_is_never_recorded_so_it_is_not_copied_nor_is_a_countered_copier() {
         let mut state = play_spell(game("ct-countered", 9), &CT.ping.id, false, P1);
-        put(&mut state, &CT.counter.id, slot(P1, Row::Backrow, 1), json!({}));
+        put_at(&mut state, &CT.counter.id, slot(P1, Row::Backrow, 1));
         state = act_as(&state, P1, json!({ "type": "endTurn" })).state;
         state.players.p2.mana.current = 9;
         let bolt = hand(&mut state, P2, &CT.bolt.id, false);
@@ -642,7 +642,7 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
             json!({ "defId": CT.ping.id, "radiant": false })
         );
         // The trap spent, a second counters p2's copier, recording nothing.
-        put(&mut state, &CT.counter.id, slot(P1, Row::Backrow, 2), json!({}));
+        put_at(&mut state, &CT.counter.id, slot(P1, Row::Backrow, 2));
         let echo = hand(&mut state, P2, &CT.echo.id, false);
         assert_eq!(
             json_of(copied_text_of(&state, &echo)),
