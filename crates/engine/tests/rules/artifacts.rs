@@ -376,6 +376,41 @@ mod r6063200_the_artifact_type {
     }
 }
 
+mod r6063201_the_zone {
+    use super::*;
+
+    /// More artifacts than a hand may hold (`HAND_CAP`), so a limit would show.
+    const MANY: usize = jackioh_engine::config::HAND_CAP as usize + 2;
+    /// Turns the zone is watched over, two of each seat's.
+    const TURNS: usize = 4;
+
+    #[test]
+    fn r6063201_each_seat_holds_its_own_artifacts_with_no_limit_for_the_whole_game() {
+        let many: Vec<(&str, bool)> = std::iter::repeat_n((AURA, false), MANY).collect();
+        let options = options("r6063201-zone", &many, &[]);
+        let mut log = Vec::new();
+        let mut state = begun(&options, &mut log);
+        let ids = artifact_ids(&state, P1);
+        assert_eq!(ids.len(), MANY);
+        assert!(artifacts_of(&state, P2).is_empty(), "a seat holds only its own");
+        for _ in 0..TURNS {
+            let active = state.active;
+            state = act_logged(
+                &state,
+                input(json!({ "type": "endTurn", "playerId": active })),
+                &mut log,
+            )
+            .state;
+        }
+        assert_eq!(artifact_ids(&state, P1), ids, "no card left or joined the zone");
+        assert!(
+            artifacts_of(&state, P1)
+                .iter()
+                .all(|card| card.zone == Zone::Artifacts { player: P1 })
+        );
+    }
+}
+
 mod r6063202_setup_lays_the_artifacts {
     use super::*;
 
