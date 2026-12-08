@@ -3920,10 +3920,34 @@ fn statics_the_check_refuses_an_unlisted_static_in_each_pure_crate() {
     assert_eq!(problems, with_list);
 }
 
+/// One retired thing that stays retired, as its ruling's proving test checks it: files that must not
+/// exist, words a file must not hold again, words no source under a directory names (with the floor of
+/// source files that proves the scan found its directory), and words a file must still hold.
+struct Gone {
+    /// The ruling's proving test, the wrapper that checks this row.
+    test: &'static str,
+    /// What is back if the row fails, with its ruling.
+    what: &'static str,
+    absent: &'static [&'static str],
+    not_in: &'static [(&'static str, &'static [&'static str])],
+    unnamed: &'static [(&'static str, usize, &'static [&'static str])],
+    kept: &'static [(&'static str, &'static str)],
+}
+
+/// A row's fields left empty.
+const NOTHING: Gone = Gone {
+    test: "",
+    what: "",
+    absent: &[],
+    not_in: &[],
+    unnamed: &[],
+    kept: &[],
+};
+
 /// The names that only the retired learned evaluation and policy prior used (R4159000): the weights files,
 /// the build script's generated code, the feature layout a network read, the two switches and the parity
 /// export.
-const RETIRED_NETWORK_NAMES: [&str; 6] = [
+const RETIRED_NETWORK_NAMES: &[&str] = &[
     "weights.json",
     "OUT_DIR",
     "FEATURES_READ_SINCE",
@@ -3932,216 +3956,343 @@ const RETIRED_NETWORK_NAMES: [&str; 6] = [
     "learned_parity",
 ];
 
-/// R4702000: the commands only the retired training lanes ran are gone (#4702). The promotion gate,
-/// `promote`, and CI's replay of it (R732001, R1012000, R1679000) go first.
+/// The unban lane's deck shaping and its refit's names (R4702001).
+const DEALT_SHAPING_NAMES: &[&str] = &[
+    concat!("DEALT", "_Q"),
+    concat!("shaped", "_weight"),
+    concat!("UNBANNED", "_PREFER"),
+    concat!("DEAL_SHAPE", "_"),
+    concat!("pub shape", ": bool"),
+    concat!("Fit", "Dealt"),
+    concat!("fit", "-dealt"),
+    concat!("dealt", "_fit"),
+];
+
+/// What `row` finds back in the tree under `root`, one line each.
+fn gone_problems(root: &Path, row: &Gone) -> Vec<String> {
+    let read =
+        |rel: &str| fs::read_to_string(root.join(rel)).unwrap_or_else(|error| panic!("{rel}: {error}"));
+    let mut problems: Vec<String> = Vec::new();
+    for rel in row.absent {
+        if root.join(rel).exists() {
+            problems.push(format!("{rel} is back"));
+        }
+    }
+    for (rel, words) in row.not_in {
+        let text = read(rel);
+        problems.extend(
+            words
+                .iter()
+                .filter(|w| text.contains(*w))
+                .map(|w| format!("{rel}: `{w}`")),
+        );
+    }
+    for (dir, floor, words) in row.unnamed {
+        let mut files = Vec::new();
+        sources(&root.join(dir), &mut files);
+        assert!(
+            files.len() > *floor,
+            "{dir}: only {} source files found",
+            files.len()
+        );
+        for file in &files {
+            let text = fs::read_to_string(file).unwrap_or_default();
+            let shown = file.strip_prefix(root).unwrap_or(file).display().to_string();
+            problems.extend(
+                words
+                    .iter()
+                    .filter(|w| text.contains(*w))
+                    .map(|w| format!("{shown}: `{w}`")),
+            );
+        }
+    }
+    for (rel, word) in row.kept {
+        if !read(rel).contains(word) {
+            problems.push(format!("{rel} lost `{word}`, which stays"));
+        }
+    }
+    problems
+}
+
+/// Every retired thing an "is gone" ruling holds gone, by its proving test's name (#6030 folded ten tests
+/// into this table, one wrapper each below).
+const GONE: &[Gone] = &[
+    // R4702000: the commands only the retired training lanes ran are gone (#4702). The promotion gate,
+    // `promote`, and CI's replay of it (R732001, R1012000, R1679000) go first.
+    Gone {
+        test: "r4702000_r732001_r1012000_r1679000_the_tools_have_no_promotion_gate",
+        what: "a training lane's promotion gate (R4702000)",
+        absent: &["crates/tools/src/promote.rs"],
+        not_in: &[
+            ("crates/tools/src/main.rs", &["mod promote", "Promote("]),
+            (".github/workflows/ci.yml", &["training-gate", "jackioh promote"]),
+        ],
+        ..NOTHING
+    },
+    // R4702000: no `positions` command folds self-play logs into training rows (R1006003, R1006004,
+    // R1006006, R1171000, R3112002, R4070000), and no `stats from-selfplay` files them. `selfplay` stays:
+    // `classify` plays it on two builds (R1365000).
+    Gone {
+        test: "r4702000_r1006003_r1006004_r1006006_r1171000_r3112002_r4070000_no_positions_command",
+        what: "the `positions` command (R4702000)",
+        absent: &[
+            "crates/tools/src/positions.rs",
+            "crates/tools/src/selfplay_records.rs",
+        ],
+        not_in: &[(
+            "crates/tools/src/main.rs",
+            &["mod positions", "Positions(", "mod selfplay_records"],
+        )],
+        kept: &[("crates/tools/src/main.rs", "mod selfplay;")],
+        ..NOTHING
+    },
+    // R4702000: the AI extracts no features: the learned evaluation they fed is retired (R4159000), and
+    // `positions` was their last reader (R1006000, R1012004, R3112000).
+    Gone {
+        test: "r4702000_r1006000_r1012004_r3112000_the_ai_extracts_no_features",
+        what: "the AI's feature extraction (R4702000)",
+        absent: &["crates/ai/src/features.rs"],
+        not_in: &[("crates/ai/src/lib.rs", &["mod features"])],
+        ..NOTHING
+    },
+    // R4702001: the retired unban lane's deck shaping is gone with the command that fitted its table: no
+    // source of the AI or of the tools names the table, its weight, its option or `stats fit-dealt`.
+    Gone {
+        test: "r4702001_the_unban_lanes_deck_shaping_and_its_refit_are_gone",
+        what: "the unban lane's deck shaping (R4702001)",
+        absent: &[concat!("crates/tools/src/dealt", "_fit.rs")],
+        unnamed: &[
+            ("crates/ai/src", 15, DEALT_SHAPING_NAMES),
+            ("crates/tools/src", 30, DEALT_SHAPING_NAMES),
+        ],
+        ..NOTHING
+    },
+    // R4702003: the evaluation's two terms that shipped at weight 0 are gone: no source of the AI names
+    // either weight or the read only they used.
+    Gone {
+        test: "r4702003_the_evaluations_zero_weight_terms_are_gone",
+        what: "a zero-weight term of the evaluation (R4702003)",
+        unnamed: &[(
+            "crates/ai/src",
+            15,
+            &[
+                concat!("enemy_face_down", "_per_cost"),
+                concat!("fatigue", "_draw:"),
+                concat!("fn shown", "_cost("),
+            ],
+        )],
+        ..NOTHING
+    },
+    // R4608000: the lone-win rule ships with no switch (#5027): no source of the AI names one.
+    Gone {
+        test: "r4608000_the_lone_win_switch_is_gone",
+        what: "the lone-win switch (R4608000)",
+        unnamed: &[(
+            "crates/ai/src",
+            15,
+            &[concat!("confirm", "_lone_win"), concat!("confirm", ": bool")],
+        )],
+        ..NOTHING
+    },
+    // R4515000: the spread order of the reply's visible tries ships with no switch (#5027).
+    Gone {
+        test: "r4515000_the_spread_switch_is_gone",
+        what: "the spread switch (R4515000)",
+        unnamed: &[(
+            "crates/ai/src",
+            15,
+            &[concat!("spread", "_activations"), concat!("spread", ": bool")],
+        )],
+        ..NOTHING
+    },
+    // R5027000: the reply's open lethal ships on with no switch (#5027): no source of the AI names one.
+    Gone {
+        test: "r5027000_the_open_lethal_switch_is_gone",
+        what: "the open-lethal switch (R5027000)",
+        unnamed: &[(
+            "crates/ai/src",
+            15,
+            &[concat!("open", "_lethal"), concat!("simulate_reply", "_with")],
+        )],
+        ..NOTHING
+    },
+    // R4159000, R1010000, R1010001, R1011000, R1171001, R3112001: the AI compiles no network and no prior.
+    // `crates/ai` has no build script, no `learned` or `policy` module and no weights file, and no source of
+    // the AI or of the three WebAssembly crates names what only they used.
+    Gone {
+        test: "r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior",
+        what: "the retired network (R4159000)",
+        absent: &[
+            "crates/ai/build.rs",
+            "crates/ai/src/learned.rs",
+            "crates/ai/src/learned",
+            "crates/ai/src/policy.rs",
+            "crates/ai/src/policy",
+        ],
+        not_in: &[
+            ("crates/ai/Cargo.toml", &["[build-dependencies]", "build ="]),
+            ("crates/ai/src/lib.rs", &["mod learned", "mod policy"]),
+        ],
+        unnamed: &[
+            ("crates/ai/src", 15, RETIRED_NETWORK_NAMES),
+            ("crates/wasm/src", 0, RETIRED_NETWORK_NAMES),
+            ("crates/wasm/c/src", 0, RETIRED_NETWORK_NAMES),
+            ("crates/wasm/core/src", 0, RETIRED_NETWORK_NAMES),
+        ],
+        ..NOTHING
+    },
+    // R4702002, R1085: the engine's verbs, reads and tables that no card, rule or other crate reached are
+    // gone, Keenus's old verb among them: no source of the engine defines one.
+    Gone {
+        test: "r4702002_r1085_the_engines_unreached_verbs_reads_and_tables_are_gone",
+        what: "an item nothing reaches in the engine (R4702002)",
+        unnamed: &[(
+            "crates/engine/src",
+            100,
+            &[
+                "fn convert_healing(",
+                "fn lock_own_zone(",
+                "fn grant_keywords_random_unit(",
+                "fn swap_health(",
+                "fn swap_board(",
+                "fn steal_all(",
+                "fn shuffle_copies_of_self(",
+                "fn consume_modifier(",
+                "fn drop_delayed(",
+                "fn peek_work(",
+                "fn is_owed(",
+                "fn unpark_work(",
+                "fn enchantments_of_kind(",
+                "fn trigger_holders_for_event(",
+                "fn grade_name_of(",
+                "fn chaos_effect_by_name(",
+                "fn card_drills_of(",
+                "fn hand_leftmost(",
+                "fn hand_rightmost(",
+                "fn hand_neighbor(",
+                "fn is_rightmost_in_hand(",
+                "fn clone_state(",
+                "fn ky_test_script(",
+                "fn papaya_begin(",
+                "fn papaya_answered(",
+                "fn into_owned(",
+                concat!("const ", "PORTRAITS:"),
+                concat!("struct ", "PortraitEntry"),
+                concat!("type ", "VoiceEmoteId"),
+                concat!("const ", "PARAM_PLACEHOLDER"),
+            ],
+        )],
+        ..NOTHING
+    },
+];
+
+/// The ruling's proving test: its row of `GONE` finds nothing back.
+fn stays_gone(test: &str) {
+    let row = GONE
+        .iter()
+        .find(|row| row.test == test)
+        .unwrap_or_else(|| panic!("no GONE row {test}"));
+    let problems = gone_problems(&repo(), row);
+    assert!(problems.is_empty(), "{} is back: {problems:?}", row.what);
+}
+
 #[test]
 fn r4702000_r732001_r1012000_r1679000_the_tools_have_no_promotion_gate() {
-    let root = repo();
-    assert!(
-        !root.join("crates/tools/src/promote.rs").exists(),
-        "crates/tools/src/promote.rs is back"
-    );
-    let main = fs::read_to_string(root.join("crates/tools/src/main.rs")).expect("crates/tools/src/main.rs");
-    assert!(
-        !main.contains("mod promote") && !main.contains("Promote("),
-        "crates/tools/src/main.rs mounts `promote` again"
-    );
-    let ci = fs::read_to_string(root.join(".github/workflows/ci.yml")).expect(".github/workflows/ci.yml");
-    assert!(
-        !ci.contains("training-gate") && !ci.contains("jackioh promote"),
-        "ci.yml replays a training lane's promotion again"
-    );
+    stays_gone("r4702000_r732001_r1012000_r1679000_the_tools_have_no_promotion_gate");
 }
 
-/// R4702000: no `positions` command folds self-play logs into training rows (R1006003, R1006004,
-/// R1006006, R1171000, R3112002, R4070000), and no `stats from-selfplay` files them. `selfplay` stays:
-/// `classify` plays it on two builds (R1365000).
 #[test]
 fn r4702000_r1006003_r1006004_r1006006_r1171000_r3112002_r4070000_no_positions_command() {
-    let root = repo();
-    for gone in [
-        "crates/tools/src/positions.rs",
-        "crates/tools/src/selfplay_records.rs",
-    ] {
-        assert!(!root.join(gone).exists(), "{gone} is back");
-    }
-    let main = fs::read_to_string(root.join("crates/tools/src/main.rs")).expect("crates/tools/src/main.rs");
-    for mounted in ["mod positions", "Positions(", "mod selfplay_records"] {
-        assert!(!main.contains(mounted), "crates/tools/src/main.rs: `{mounted}`");
-    }
-    assert!(
-        main.contains("mod selfplay;"),
-        "`selfplay` is gone, and `classify` plays it"
-    );
+    stays_gone("r4702000_r1006003_r1006004_r1006006_r1171000_r3112002_r4070000_no_positions_command");
 }
 
-/// R4702000: the AI extracts no features: the learned evaluation they fed is retired (R4159000), and
-/// `positions` was their last reader (R1006000, R1012004, R3112000).
 #[test]
 fn r4702000_r1006000_r1012004_r3112000_the_ai_extracts_no_features() {
-    let root = repo();
-    assert!(
-        !root.join("crates/ai/src/features.rs").exists(),
-        "crates/ai/src/features.rs is back"
-    );
-    let lib = fs::read_to_string(root.join("crates/ai/src/lib.rs")).expect("crates/ai/src/lib.rs");
-    assert!(
-        !lib.contains("mod features"),
-        "crates/ai/src/lib.rs: `mod features`"
-    );
+    stays_gone("r4702000_r1006000_r1012004_r3112000_the_ai_extracts_no_features");
 }
 
-/// The sources of the AI (`crates/ai/src`) that name one of `names`, each as "path: `name`".
-fn ai_sources_naming(names: &[&str]) -> Vec<String> {
-    sources_naming("crates/ai/src", 15, names)
-}
-
-/// The sources under `dir`, more than `floor` of them, that name one of `names`, each as "path: `name`".
-fn sources_naming(dir: &str, floor: usize, names: &[&str]) -> Vec<String> {
-    let root = repo();
-    let mut files = Vec::new();
-    sources(&root.join(dir), &mut files);
-    assert!(
-        files.len() > floor,
-        "{dir}: only {} source files found",
-        files.len()
-    );
-    let mut found: Vec<String> = Vec::new();
-    for file in &files {
-        let text = fs::read_to_string(file).unwrap_or_default();
-        for name in names {
-            if text.contains(name) {
-                found.push(format!(
-                    "{}: `{name}`",
-                    file.strip_prefix(&root).unwrap_or(file).display()
-                ));
-            }
-        }
-    }
-    found
-}
-
-/// R4702001: the retired unban lane's deck shaping is gone with the command that fitted its table: no
-/// source of the AI or of the tools names the table, its weight, its option or `stats fit-dealt`.
 #[test]
 fn r4702001_the_unban_lanes_deck_shaping_and_its_refit_are_gone() {
-    let names = [
-        concat!("DEALT", "_Q"),
-        concat!("shaped", "_weight"),
-        concat!("UNBANNED", "_PREFER"),
-        concat!("DEAL_SHAPE", "_"),
-        concat!("pub shape", ": bool"),
-        concat!("Fit", "Dealt"),
-        concat!("fit", "-dealt"),
-        concat!("dealt", "_fit"),
-    ];
-    let mut found = ai_sources_naming(&names);
-    found.extend(sources_naming("crates/tools/src", 30, &names));
-    assert!(
-        found.is_empty(),
-        "the unban lane's deck shaping is back (R4702001): {found:?}"
-    );
-    assert!(
-        !repo().join(concat!("crates/tools/src/dealt", "_fit.rs")).exists(),
-        "crates/tools/src: the refit's file is back (R4702001)"
-    );
+    stays_gone("r4702001_the_unban_lanes_deck_shaping_and_its_refit_are_gone");
 }
 
-/// R4702003: the evaluation's two terms that shipped at weight 0 are gone: no source of the AI names
-/// either weight or the read only they used.
 #[test]
 fn r4702003_the_evaluations_zero_weight_terms_are_gone() {
-    let found = ai_sources_naming(&[
-        concat!("enemy_face_down", "_per_cost"),
-        concat!("fatigue", "_draw:"),
-        concat!("fn shown", "_cost("),
-    ]);
-    assert!(
-        found.is_empty(),
-        "a zero-weight term of the evaluation is back (R4702003): {found:?}"
-    );
+    stays_gone("r4702003_the_evaluations_zero_weight_terms_are_gone");
 }
 
-/// R4608000: the lone-win rule ships with no switch (#5027): no source of the AI names one.
 #[test]
 fn r4608000_the_lone_win_switch_is_gone() {
-    let found = ai_sources_naming(&[concat!("confirm", "_lone_win"), concat!("confirm", ": bool")]);
-    assert!(
-        found.is_empty(),
-        "the lone-win switch is back (R4608000): {found:?}"
-    );
+    stays_gone("r4608000_the_lone_win_switch_is_gone");
 }
 
-/// R4515000: the spread order of the reply's visible tries ships with no switch (#5027).
 #[test]
 fn r4515000_the_spread_switch_is_gone() {
-    let found = ai_sources_naming(&[concat!("spread", "_activations"), concat!("spread", ": bool")]);
-    assert!(
-        found.is_empty(),
-        "the spread switch is back (R4515000): {found:?}"
-    );
+    stays_gone("r4515000_the_spread_switch_is_gone");
 }
 
-/// R5027000: the reply's open lethal ships on with no switch (#5027): no source of the AI names one.
 #[test]
 fn r5027000_the_open_lethal_switch_is_gone() {
-    let found = ai_sources_naming(&[concat!("open", "_lethal"), concat!("simulate_reply", "_with")]);
-    assert!(
-        found.is_empty(),
-        "the open-lethal switch is back (R5027000): {found:?}"
+    stays_gone("r5027000_the_open_lethal_switch_is_gone");
+}
+
+#[test]
+fn r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior() {
+    stays_gone(
+        "r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior",
     );
 }
 
-/// R4159000, R1010000, R1010001, R1011000, R1171001, R3112001: the AI compiles no network and no prior.
-/// `crates/ai` has no build script, no `learned` or `policy` module and no weights file, and no source of
-/// the AI or of the three WebAssembly crates names what only they used.
 #[test]
-fn r4159000_r1010000_r1010001_r1011000_r1171001_r3112001_the_ai_compiles_no_network_and_no_prior() {
-    let root = repo();
-    for gone in [
-        "crates/ai/build.rs",
-        "crates/ai/src/learned.rs",
-        "crates/ai/src/learned",
-        "crates/ai/src/policy.rs",
-        "crates/ai/src/policy",
-    ] {
-        assert!(!root.join(gone).exists(), "{gone} is back");
-    }
-    let manifest = fs::read_to_string(root.join("crates/ai/Cargo.toml")).expect("crates/ai/Cargo.toml");
-    assert!(
-        !manifest.contains("[build-dependencies]") && !manifest.contains("build ="),
-        "crates/ai builds a script again"
-    );
-    let lib = fs::read_to_string(root.join("crates/ai/src/lib.rs")).expect("crates/ai/src/lib.rs");
-    for module in ["mod learned", "mod policy"] {
-        assert!(!lib.contains(module), "crates/ai/src/lib.rs: `{module}`");
-    }
-    let mut files = Vec::new();
-    for dir in [
-        "crates/ai/src",
-        "crates/wasm/src",
-        "crates/wasm/c/src",
-        "crates/wasm/core/src",
-    ] {
-        sources(&root.join(dir), &mut files);
-    }
-    assert!(files.len() > 20, "only {} source files found", files.len());
-    let mut found: Vec<String> = Vec::new();
-    for file in &files {
-        let text = fs::read_to_string(file).unwrap_or_default();
-        for name in RETIRED_NETWORK_NAMES {
-            if text.contains(name) {
-                found.push(format!(
-                    "{}: `{name}`",
-                    file.strip_prefix(&root).unwrap_or(file).display()
-                ));
-            }
+fn r4702002_r1085_the_engines_unreached_verbs_reads_and_tables_are_gone() {
+    stays_gone("r4702002_r1085_the_engines_unreached_verbs_reads_and_tables_are_gone");
+}
+
+/// Every row of `GONE` has its wrapper above and finds a planted copy of what it holds gone (#6030): a row
+/// whose scan broke would pass empty.
+#[test]
+fn every_gone_row_has_its_test_and_finds_what_is_back() {
+    let this = fs::read_to_string(repo().join("crates/tools/tests/acceptance.rs")).expect("acceptance.rs");
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-gone-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.clone();
+    let plant = |rel: &str, text: &str| {
+        let path = root.join(rel);
+        fs::create_dir_all(path.parent().expect("a parent")).expect("a dir");
+        let old = fs::read_to_string(&path).unwrap_or_default();
+        fs::write(&path, old + text + "\n").expect("planted");
+    };
+    let squeezed = this.split_whitespace().collect::<String>().replace(",)", ")");
+    for row in GONE {
+        let test = row.test;
+        let wrapper = format!("#[test]fn{test}(){{stays_gone(\"{test}\");}}");
+        assert!(
+            squeezed.contains(&wrapper),
+            "GONE row {test} has no test of its own"
+        );
+        let _ = fs::remove_dir_all(&root);
+        for rel in row.absent {
+            plant(rel, "");
         }
+        for (rel, words) in row.not_in {
+            plant(rel, words[0]);
+        }
+        for (dir, floor, words) in row.unnamed {
+            for i in 0..=*floor {
+                plant(&format!("{dir}/filler{i}.rs"), "");
+            }
+            plant(&format!("{dir}/planted.rs"), words[0]);
+        }
+        for (rel, _) in row.kept {
+            plant(rel, "");
+        }
+        let problems = gone_problems(&root, row);
+        let planted = row.absent.len() + row.not_in.len() + row.unnamed.len() + row.kept.len();
+        assert_eq!(problems.len(), planted, "{test}: {problems:?}");
     }
-    assert!(
-        found.is_empty(),
-        "the retired network is named again (R4159000): {found:?}"
-    );
 }
 
 /// The crates among `jackioh-run` and `jackioh-shared` that the manifest's `[dev-dependencies]` do not
@@ -4261,70 +4412,6 @@ fn ts_the_dev_dependency_scan_finds_a_dropped_feature() {
     assert_eq!(
         dev_dependencies_missing_ts("[package]\nname = \"x\"\n"),
         ["jackioh-run", "jackioh-shared"]
-    );
-}
-
-/// R4702002, R1085: the engine's verbs, reads and tables that no card, rule or other crate reached are
-/// gone, Keenus's old verb among them: no source of the engine defines one.
-#[test]
-fn r4702002_r1085_the_engines_unreached_verbs_reads_and_tables_are_gone() {
-    let root = repo();
-    let mut files = Vec::new();
-    sources(&root.join("crates/engine/src"), &mut files);
-    assert!(files.len() > 100, "only {} source files found", files.len());
-    let functions = [
-        "convert_healing",
-        "lock_own_zone",
-        "grant_keywords_random_unit",
-        "swap_health",
-        "swap_board",
-        "steal_all",
-        "shuffle_copies_of_self",
-        "consume_modifier",
-        "drop_delayed",
-        "peek_work",
-        "is_owed",
-        "unpark_work",
-        "enchantments_of_kind",
-        "trigger_holders_for_event",
-        "grade_name_of",
-        "chaos_effect_by_name",
-        "card_drills_of",
-        "hand_leftmost",
-        "hand_rightmost",
-        "hand_neighbor",
-        "is_rightmost_in_hand",
-        "clone_state",
-        "ky_test_script",
-        "papaya_begin",
-        "papaya_answered",
-        "into_owned",
-    ];
-    let mut gone: Vec<String> = functions.iter().map(|name| format!("fn {name}(")).collect();
-    gone.extend(
-        [
-            concat!("const ", "PORTRAITS:"),
-            concat!("struct ", "PortraitEntry"),
-            concat!("type ", "VoiceEmoteId"),
-            concat!("const ", "PARAM_PLACEHOLDER"),
-        ]
-        .map(String::from),
-    );
-    let mut found: Vec<String> = Vec::new();
-    for file in &files {
-        let text = fs::read_to_string(file).unwrap_or_default();
-        for name in &gone {
-            if text.contains(name.as_str()) {
-                found.push(format!(
-                    "{}: `{name}`",
-                    file.strip_prefix(&root).unwrap_or(file).display()
-                ));
-            }
-        }
-    }
-    assert!(
-        found.is_empty(),
-        "an item nothing reaches is back in the engine (R4702002): {found:?}"
     );
 }
 
