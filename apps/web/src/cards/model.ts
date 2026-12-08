@@ -8,7 +8,7 @@
 // (R243). The language is the reader's (R711000): a face is rebuilt where it is drawn, never kept across a
 // language switch. Type definitions are the generated ones (`wire/generated`, ts-rs).
 
-import { getLocale, type Locale } from "../i18n/i18n.ts";
+import { getLocale } from "../i18n/i18n.ts";
 import { face } from "../wasm/index.ts";
 import type { FaceModel } from "../wire/generated/FaceModel.ts";
 import type { FaceSource } from "../wire/generated/FaceSource.ts";
@@ -39,8 +39,8 @@ function faceOf(answer: ReturnType<typeof face>): FaceModel {
  * stands when it has. `def` is the card's definition; without it the module's catalog, then the match's,
  * then nothing (the card is drawn by its id).
  */
-export function faceModel(source: FaceSource, locale: Locale = getLocale()): FaceModel {
-  return faceOf(face({ call: "card", source, locale }));
+export function faceModel(source: FaceSource): FaceModel {
+  return faceOf(face({ call: "card", source, locale: getLocale() }));
 }
 
 /** Words from the engine or a card with their glossary terms in bold, as spans (a prompt's detail, a quest's text). */

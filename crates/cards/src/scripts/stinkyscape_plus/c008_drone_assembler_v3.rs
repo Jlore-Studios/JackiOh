@@ -4,7 +4,8 @@
 //! R3537000: the target is a declared enemy Unit, never a hero (R1862000). R3537001: the Interceptor
 //! is summoned by R64's zone order and makes one forced attack on that Unit, so it has no summoning
 //! sickness; the Activate is offered while it has a zone to enter and an enemy Unit stands. Its extra turn
-//! cooldown: R3996001, R5691000.
+//! cooldown: R3996001, R5691000. R5888001: the Unit obeys Taunt (`obeying_taunt`, which mk4 and mk5 share);
+//! `script_before_5888` keeps the Activate that named any enemy Unit (R767000).
 
 use jackioh_engine::effects::{forced_attacks, summon};
 use jackioh_engine::prelude::*;
@@ -69,7 +70,38 @@ pub(crate) fn assemble(radiant: bool, cooldown: bool) -> Script {
     }
 }
 
+/// R5888001: the name of the check every Drone Assembler's target obeys.
+const OBEYS_TAUNT: &str = "obeysTaunt";
+
+/// R5888001: `script` with each Activate's declared enemy Unit one the drone may attack under Taunt
+/// (`combat::obeys_taunt_wall`): one of the enemy's Taunt Units while any stands.
+pub(crate) fn obeying_taunt(mut script: Script) -> Script {
+    for activation in &mut script.activations {
+        for target in &mut activation.targets {
+            if let Some(filter) = target.filter.as_mut() {
+                filter.check = Some(OBEYS_TAUNT.to_string());
+            }
+        }
+    }
+    script.target_checks.insert(
+        OBEYS_TAUNT,
+        target_check(|args| {
+            args.candidate
+                .is_some_and(|unit| obeys_taunt_wall(args.state, opponent_of(args.player), unit))
+        }),
+    );
+    script
+}
+
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: obeying_taunt(assemble(false, true)),
+        radiant: obeying_taunt(assemble(true, true)),
+    }
+}
+
+/// R767000: before #5888 the Activate named any enemy Unit, Taunt or not; `KEPT_SCRIPTS` folds them.
+pub fn script_before_5888() -> CardScripts {
     CardScripts {
         base: assemble(false, true),
         radiant: assemble(true, true),
@@ -88,6 +120,7 @@ mod tests {
     const P2: PlayerId = PlayerId::P2;
 
     const TOUGH: &str = "stand-in (1) 2/30";
+    const TAUNT: &str = "stand-in (1) 2/30 Taunt";
     const FIELD_SPELL: &str = "core-006"; // Mana Well
 
     const DRONE_ATTACK: i32 = 2;
@@ -123,6 +156,26 @@ mod tests {
 
     fn activations(s: &Scenario) -> usize {
         activate_actions_for(s.state(), P1, s.card(ID)).len()
+    }
+
+    /// R5888001: with an enemy Taunt Unit up, only a Taunt Unit may be named, on both faces; the kept script
+    /// names any.
+    #[test]
+    fn r5888001_the_drone_obeys_taunt() {
+        for radiant in [false, true] {
+            let mut s = assembler(radiant, json!({ "field": [TOUGH, TAUNT] }));
+            let tough = s.unit_at(P2, 1).id;
+            let taunt = s.unit_at(P2, 2).id;
+            assert_eq!(activations(&s), 1, "only the Taunt Unit, Radiant {radiant}");
+            s.expect_refused(|s| s.activate(ID, at(&tough)));
+            s.activate(ID, at(&taunt));
+            let struck = hits(s.last_events());
+            assert_eq!(struck.first().map(|(id, _)| id.clone()), Some(taunt), "{struck:?}");
+        }
+        crate::under_kept(ID, script_before_5888(), || {
+            let s = assembler(false, json!({ "field": [TOUGH, TAUNT] }));
+            assert_eq!(activations(&s), 2, "the kept script names either");
+        });
     }
 
     mod base {

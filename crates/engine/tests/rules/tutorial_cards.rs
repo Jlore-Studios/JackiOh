@@ -507,8 +507,7 @@ mod r2533000_a_seat_that_plays_only_the_tutorials_cards {
             let mut state = playing(&format!("r2533000-on-draw-{def}"), true);
             let card = state::new_instance(&mut state, def, BARRED, Zone::Library { player: BARRED });
             state.players[BARRED].library.insert(0, card.clone());
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
-            let mut events = Vec::new();
+            let (mut events, mut rng) = events_and_rng(&state);
             {
                 let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
                 jackioh_engine::draw::draw(&mut sink, BARRED, 1);
@@ -527,8 +526,7 @@ mod r2533000_a_seat_that_plays_only_the_tutorials_cards {
         // A cast out of the hand: nothing moves, nothing is played.
         let mut state = playing("r2533000-cast", true);
         let spell = to_hand(&mut state, BARRED, CORE_SPELL);
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             cast_card(&mut sink, &spell, CastOptions::default());

@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #69 Exotic Jellybean (R1420, R3535000).
+//! SPEC §8.12 S+ #69 Exotic Jelly Bean (renamed in #5691, R5691005; R1420, R3535000).
 //! One `add_to_hand` of S+ #69.1, Radiant on the Radiant face; a named card, so no pool.
 
 use jackioh_engine::prelude::*;

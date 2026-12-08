@@ -81,6 +81,9 @@ type FakeGitHub struct {
 	MergeQueue map[string]bool
 	// The queue's order, by node id (`GitHub.QueueOrder`); one queued and not named comes after.
 	MergeQueueOrder []string
+	// The head commit of each one's build ref and when the queue made it, by node id
+	// (`gh.QueueEntry`'s Head and Built); none named: no ref yet.
+	MergeQueueRefs map[string]gh.QueueEntry
 	// How the queue last took a pull request out, by node id (`GitHub.queue_removal`).
 	QueueRemovals map[string]map[string]string
 	Blockers      map[int][]int
@@ -716,19 +719,32 @@ func (o *Own) Dequeue(nodeID string) {
 	delete(o.MergeQueue, nodeID)
 }
 
-func (o *Own) QueueOrder(branch string) []int {
+func (o *Own) QueueOrder(branch string) []gh.QueueEntry {
 	ids := append([]string{}, o.MergeQueueOrder...)
 	rest := []string{}
 	for id := range o.MergeQueue {
 		rest = append(rest, id)
 	}
 	sort.Strings(rest)
-	out := []int{}
+	out := []gh.QueueEntry{}
 	seen := map[string]bool{}
 	for _, id := range append(ids, rest...) {
 		if o.MergeQueue[id] && !seen[id] {
 			seen[id] = true
-			out = append(out, py.MustInt(o.self().pullByNode(id).Get("number")))
+			ref := o.MergeQueueRefs[id]
+			out = append(out, gh.QueueEntry{Number: py.MustInt(o.self().pullByNode(id).Get("number")),
+				Head: ref.Head, Built: ref.Built})
+		}
+	}
+	return out
+}
+
+// QueueRefs is the heads of the queued pull requests' refs (`MergeQueueRefs`), in the queue's order.
+func (o *Own) QueueRefs(branch string) []string {
+	out := []string{}
+	for _, entry := range o.QueueOrder(branch) {
+		if entry.Head != "" {
+			out = append(out, entry.Head)
 		}
 	}
 	return out

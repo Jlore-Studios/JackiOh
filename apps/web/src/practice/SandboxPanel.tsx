@@ -12,7 +12,8 @@ import {
 } from "@jackioh/engine/config";
 import { opponentOf, type CardDef, type CardDefs, type PlayerId, type PlayerView, type SandboxOp, type SpawnZone } from "@jackioh/shared";
 
-import { CardFace, faceModel } from "../cards/index.ts";
+import { CardFace } from "../cards/index.ts";
+import { faceModelIn } from "../game/faces.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { searchCards, spawnableDefs, visibleCards, type VisibleCard } from "./sandbox.ts";
@@ -78,7 +79,7 @@ function SeatPicker({ value, onChange, testid }: { value: Seat; onChange(seat: S
 function ResultCard({ def, radiant, picked, onPick }: { def: CardDef; radiant: boolean; picked: boolean; onPick(): void }): ReactElement {
   // A face is worded in the reader's language, so a switch of language makes it again.
   const locale = useLocale();
-  const face = useMemo(() => faceModel({ defId: def.id, def, radiant }, locale), [def, radiant, locale]);
+  const face = useMemo(() => faceModelIn({ defId: def.id, def, radiant }, locale), [def, radiant, locale]);
   return (
     <li className="sandbox-panel__result">
       <button

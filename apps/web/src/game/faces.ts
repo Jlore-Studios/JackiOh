@@ -64,6 +64,13 @@ export function liveFace(info: CardInfo, card: CardView, facts: LiveFacts = {}, 
   return answer.face;
 }
 
+/** `faceModel` in the reader's language `locale`, for a memo that lists the locale it draws in (R711000). */
+export function faceModelIn(source: FaceSource, locale: Locale): FaceModel {
+  const answer = face({ call: "card", source, locale });
+  if (answer.answer !== "face") throw new Error(`the face model answered ${answer.answer} for a card`);
+  return answer.face;
+}
+
 /**
  * #4511: `faceModel` for a printed card memoized on exactly the inputs it takes, as `useLiveFace`
  * does for a card in play: a `FaceSource` is a fresh object per render, so the memo keys on its
@@ -82,7 +89,7 @@ export function useFaceModel(source: FaceSource): FaceModel {
   const live = useKept(source.live, sameJson);
   const inPlay = useKept(source.inPlay, sameJson);
   return useMemo(
-    () => faceModel({ defId, def, name, type, radiant, liveCost, liveEmbiggenCost, fixedX, live, inPlay, chinese, tags }, locale),
+    () => faceModelIn({ defId, def, name, type, radiant, liveCost, liveEmbiggenCost, fixedX, live, inPlay, chinese, tags }, locale),
     [def, defId, name, type, radiant, liveCost, liveEmbiggenCost, fixedX, live, inPlay, chinese, tags, locale],
   );
 }

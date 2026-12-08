@@ -34,47 +34,21 @@ fn end_turn(player: PlayerId) -> Value {
     json!({ "type": "endTurn", "playerId": player })
 }
 
-/// Every `attackDeclared`, as (attacker, target, forced, instead_of).
 fn declared_attacks(events: &[GameEvent]) -> Vec<(String, String, bool, Option<String>)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::AttackDeclared {
-                attacker_id,
-                target_id,
-                forced,
-                instead_of,
-            } => Some((
-                attacker_id.clone(),
-                target_id.clone(),
-                *forced,
-                instead_of.clone(),
-            )),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::AttackDeclared { attacker_id, target_id, forced, instead_of } => {
+            (attacker_id.clone(), target_id.clone(), *forced, instead_of.clone())
+        },
+    )
 }
 
 fn damaged(events: &[GameEvent]) -> Vec<(String, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                target_id, amount, ..
-            } => Some((target_id.clone(), *amount)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
 }
 
 fn redirected(events: &[GameEvent]) -> Vec<(String, String)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Redirected { from_id, to_id, .. } => Some((from_id.clone(), to_id.clone())),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Redirected { from_id, to_id, .. } => (from_id.clone(), to_id.clone()))
 }
 
 fn on_field(state: &GameState, id: &str) -> bool {
@@ -944,19 +918,10 @@ fn r1202_r2248000_a_flying_unit_in_hand_makes_the_attack_from_the_backrow_of_a_f
         declared[0].0, flier.id,
         "the flier fought, summoned into the backrow"
     );
-    let summoned: Vec<(Row, i32)> = result
-        .events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned {
-                instance_id,
-                row,
-                lane,
-                ..
-            } if *instance_id == flier.id => Some((*row, *lane)),
-            _ => None,
-        })
-        .collect();
+    let summoned: Vec<(Row, i32)> = collect_events!(
+        result.events,
+        GameEvent::Summoned { instance_id, row, lane, .. } if *instance_id == flier.id => (*row, *lane),
+    );
     assert_eq!(summoned, vec![(Row::Backrow, 1)]);
     assert_eq!(result.state.players[P2].hero.health, HERO_HEALTH - 1);
 }

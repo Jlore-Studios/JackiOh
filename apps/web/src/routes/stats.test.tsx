@@ -17,6 +17,7 @@ import type { CardTrait } from "../wire/generated/CardTrait.ts";
 import type { FaceCall } from "../wire/generated/FaceCall.ts";
 import { readCardSettings, writeCardSettings } from "../cards/settings.ts";
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { press } from "../test/ui.ts";
 
 /** Every `face` call the page made since the calls were last cleared, in order. */
 const faceCalls = vi.hoisted(() => [] as FaceCall[]);
@@ -297,11 +298,6 @@ async function waitOn(ms: number): Promise<void> {
   });
 }
 
-/** A key pressed wherever the focus is: the drill-down reads Escape and Tab at the window (ConfirmConcede.test.tsx). */
-function press(key: string, options: { shiftKey?: boolean } = {}): void {
-  fireEvent.keyDown(document.activeElement ?? document.body, { key, ...options });
-}
-
 beforeEach(() => {
   window.localStorage.clear();
   resetPlayerStats();
@@ -521,6 +517,28 @@ describe("R654 public statistics route", () => {
     });
     expect(await screen.findByTestId(statsTestid.playersTable, undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByText("Loading players…")).toBeNull();
+  });
+
+  it("R654 a players read that fails says so, and Retry reads them again behind the skeleton", async () => {
+    const held = holdFetch((url) => url.pathname === "/api/stats/players");
+    render(<StatsRoute />);
+
+    fireEvent.click(await screen.findByTestId(statsTestid.tabPlayers, undefined, SLOW));
+    await waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await act(async () => {
+      held[0]!.answer({ error: "boom" }, 500);
+    });
+    const retry = await screen.findByRole("button", { name: "Retry" }, SLOW);
+    expect(screen.getByText("The player stats didn't load.")).toBeInTheDocument();
+
+    fireEvent.click(retry);
+    expectSkeleton(await screen.findByText("Loading players…", undefined, SLOW), "table");
+    await waitFor(() => expect(held).toHaveLength(2), SLOW);
+    await act(async () => {
+      held[1]!.answer(MOCK_PLAYERS);
+    });
+    expect(await screen.findByTestId(statsTestid.playersTable, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText("The player stats didn't load.")).toBeNull();
   });
 
   it("R1436 players tab shows usernames, isolated, never a profile id nor any slice of one, and searches by username", async () => {

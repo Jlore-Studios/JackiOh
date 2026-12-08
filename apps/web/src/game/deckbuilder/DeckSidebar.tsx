@@ -13,7 +13,8 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement, t
 import type { CardDef } from "@jackioh/shared";
 import type { CatalogSnapshot, Collection, LoadoutError } from "@jackioh/validator";
 
-import { CardArt, faceModel, isInspectKey, useInspectTrigger, type FaceModel } from "../../cards/index.ts";
+import { CardArt, isInspectKey, useInspectTrigger, type FaceModel } from "../../cards/index.ts";
+import { faceModelIn } from "../faces.ts";
 import { cosmeticAttributes, useCosmeticAppearance } from "../../cards/cosmetics.ts";
 import { useOwnCopy } from "../../cards/fullArt.ts";
 import { readerName } from "../../cards/chinese.ts";
@@ -111,7 +112,7 @@ function DeckTile({ deckName, cardId, def, owned, conflict, issue, onRemove, onI
   const worn = useOwnCopy() && owned;
   const name = def === undefined ? cardId : readerName(def);
   const face = useMemo(
-    () => (def === undefined ? null : faceModel({ defId: cardId, def, radiant: false }, locale)),
+    () => (def === undefined ? null : faceModelIn({ defId: cardId, def, radiant: false }, locale)),
     [cardId, def, locale],
   );
   const inspect = useInspectTrigger(face === null ? null : { key: deckCardId(cardId), face }, {

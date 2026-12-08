@@ -650,7 +650,11 @@ export function PackScene({
     // Only a drag that tracked far enough to tick feedback swallows its synthetic click: a tap
     // with pointer jitter never reaches the first step, so its click still opens the pack.
     const tracked = feedbackStep.current > 0;
-    if (!committed.current) resetTear();
+    // A drag the scene spent elsewhere (Reveal all) or answered keeps the request state it did not set.
+    if (!committed.current) {
+      if (busy || spendOut || opened !== null) abandonDrag();
+      else resetTear();
+    }
     if (tracked) suppressClick.current = true;
     releasePackPointer(event);
   };
@@ -659,7 +663,8 @@ export function PackScene({
     if (drag.current?.pointerId !== event.pointerId) return;
     suppressClick.current = false;
     releasePackPointer(event);
-    resetTear();
+    if (busy || spendOut || opened !== null) abandonDrag();
+    else resetTear();
   };
 
   const onPackClick = (event: MouseEvent<HTMLButtonElement>): void => {
@@ -1048,7 +1053,10 @@ export default function PackOpening({
   const [openError, setOpenError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [reading, setReading] = useState(true);
+  // The read in flight is the one for this token, revision and attempt until it answers.
+  const readKey = JSON.stringify([token, revision, attempt]);
+  const [readDone, setReadDone] = useState<string | null>(null);
+  const reading = readDone !== readKey;
   // A swipe's pointerup is followed by a click, and both ask to open: the ref answers the second at once.
   const inFlight = useRef(false);
   // Whether the scene has opened a pack since it began, so closing it tells the page once (R3211000).
@@ -1066,18 +1074,17 @@ export default function PackOpening({
 
   useEffect(() => {
     let canceled = false;
-    setReading(true);
     getPacks(token).then(
       (response) => {
         if (!canceled) {
           setInfo(response);
           setLoadError(null);
-          setReading(false);
+          setReadDone(readKey);
         }
       },
       (cause: unknown) => {
         if (!canceled) {
-          setReading(false);
+          setReadDone(readKey);
           // R2125000: a read that fails behind kept packs leaves them and says nothing; only a first visit says why.
           const kept = cachedRead<PacksResponse>(token, keptPaths.packs);
           if (kept === undefined) {
@@ -1092,13 +1099,17 @@ export default function PackOpening({
     return () => {
       canceled = true;
     };
-  }, [token, revision, attempt]);
+  }, [token, readKey]);
 
-  // R3211000: a buy's answer holds the count it left; the panel shows it with no read.
-  useEffect(() => {
-    if (bought === undefined || bought === null) return;
-    setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));
-  }, [bought]);
+  // R3211000: a buy's answer holds the count it left; the panel shows it with no read. Folded in
+  // during render, once per answer (the first render's included).
+  const [folded, setFolded] = useState<BoughtPackResponse | null | undefined>(undefined);
+  if (bought !== folded) {
+    setFolded(bought);
+    if (bought !== undefined && bought !== null) {
+      setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));
+    }
+  }
 
   const begin = (next: SceneState | null): void => {
     setScene(next);

@@ -7,7 +7,8 @@ import { useMemo, type ReactElement } from "react";
 import type { CardDef, CardDefs } from "@jackioh/shared";
 
 import { TryAgainButton } from "../auth/AccountError.tsx";
-import { faceModel, useInspectTrigger } from "../cards/index.ts";
+import { useInspectTrigger } from "../cards/index.ts";
+import { faceModelIn } from "../game/faces.ts";
 import { readerName } from "../cards/chinese.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
@@ -111,7 +112,7 @@ function PreviewRow({ card }: { card: PreviewCard }): ReactElement {
   const def = card.def;
   const locale = useLocale();
   const face = useMemo(
-    () => (def === undefined ? null : faceModel({ defId: card.id, def, radiant: false }, locale)),
+    () => (def === undefined ? null : faceModelIn({ defId: card.id, def, radiant: false }, locale)),
     [card.id, def, locale],
   );
   const inspect = useInspectTrigger(face === null ? null : { key: `deck-preview-${card.id}`, face });

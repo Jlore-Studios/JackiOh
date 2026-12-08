@@ -13,7 +13,7 @@
 // card whose hold opens its text (touch, R3893000) or its full-screen art (a mouse, R3345000) reaches that preview by
 // a Preview on the text view and on the hover panel, so a card token is spent on a Mythic as on any card.
 
-import { useMemo, useRef, useState, type ReactElement } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { CATALOG } from "@jackioh/cards";
 import { setShips, type CardDef } from "@jackioh/shared";
@@ -193,7 +193,9 @@ export default function OwnedCards({
   // Clear filters changes the filter and the ownership view in one press, as two calls: each patches the state the
   // one before it left, never the render's.
   const latest = useRef(now);
-  latest.current = now;
+  useLayoutEffect(() => {
+    latest.current = now;
+  });
   const patchBrowse = (patch: Partial<CardsBrowse>): void => {
     latest.current = { ...latest.current, ...patch };
     (onBrowse ?? setOwn)(latest.current);

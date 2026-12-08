@@ -608,3 +608,35 @@ describe("R1410 R5222000 a trio's decks carry the Felinors vs Humans set's numbe
     expect(before.slots[0]?.dropped.unknown).toEqual([8197, 8001]);
   });
 });
+
+describe("R1410 R5677000 a trio's decks carry the Stinkyscape++ set's numbers, 9000 + n (the release, issue #5677)", () => {
+  const base = catalog.cards[fixtureCardId(1)] as CardDef;
+  const inSet = (id: string, set: CardDef["set"], index: string): CardDef => ({ ...base, id, index, name: id, set });
+  const tenSets: CatalogSnapshot = {
+    version: catalog.version,
+    cards: {
+      ...catalog.cards,
+      "felinorsvshumans-064": inSet("felinorsvshumans-064", "Felinors vs Humans", "64"),
+      "stinkyscapeplusplus-001": inSet("stinkyscapeplusplus-001", "Stinkyscape++", "1"),
+      "stinkyscapeplusplus-043": inSet("stinkyscapeplusplus-043", "Stinkyscape++", "43"),
+    },
+  };
+  const withoutSet: CatalogSnapshot = {
+    version: catalog.version,
+    cards: Object.fromEntries(Object.entries(tenSets.cards).filter(([, def]) => def.set !== "Stinkyscape++")),
+  };
+
+  it("R1410 R5677000 writes a Stinkyscape++ card in a trio's deck and reads it back from its own set", () => {
+    const slots: readonly TrioCodeSlot[] = [
+      { name: "Miners", cards: ["stinkyscapeplusplus-043", fixtureCardId(1), "felinorsvshumans-064", "stinkyscapeplusplus-001"] },
+      null,
+      null,
+    ];
+    const code = encodeTrioCode("Stinkyscape++", slots, tenSets);
+    const decoded = expectOk(decodeTrioCode(code, tenSets, null));
+    expect(decoded.slots[0]?.cards).toEqual(["stinkyscapeplusplus-043", fixtureCardId(1), "felinorsvshumans-064", "stinkyscapeplusplus-001"]);
+    const before = expectOk(decodeTrioCode(code, withoutSet, null));
+    expect(before.slots[0]?.cards).toEqual([fixtureCardId(1), "felinorsvshumans-064"]);
+    expect(before.slots[0]?.dropped.unknown).toEqual([9043, 9001]);
+  });
+});
