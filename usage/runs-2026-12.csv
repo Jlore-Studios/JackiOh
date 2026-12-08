@@ -570,3 +570,9 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-08T05:31:27Z,47988030860,muse-1,muse-spark-1.3-contributor,build,5908,medium,built,,7.3,0,0,0,,0,0,2,2,279.9,muse-1,none,,1
 2026-12-08T05:29:57Z,47986345835,claude-1,claude-opus-5-5,plan,5787,hard,planned,,61.9,164,86918,9398871,5.1484,7,19,,,8,claude-4,fresh,other,1
 2026-12-08T05:29:53Z,47984627186,claude-7,claude-sonnet-5-5+claude-opus-5-5,build,5906,medium,built,,37.2,4,61,44157,0.2197,12,16,,,254.2,claude-7,fresh,,1
+2026-12-08T05:37:39Z,47989833978,claude-1,claude-sonnet-5-5+claude-opus-5-5,build,5915,medium,built,,4.2,6,1599,88769,0.1075,14,14,,,293.2,claude-1,fresh,,1
+2026-12-08T05:39:33Z,47989745759,claude-4,claude-sonnet-5-5+claude-opus-5-5,build,5914,medium,built,,0.4,10,3432,175061,0.1611,17,18,,,292.9,claude-4,fresh,,1
+2026-12-08T05:56:30Z,47997653216,claude-1,claude-sonnet-5-5+claude-opus-5-5,review,5954,medium,approved,,0.5,6,2725,96720,0.292,20,21,,,2,,none,,1
+2026-12-08T05:52:47Z,47996112498,muse-1,muse-spark-1.3-contributor,review,5952,medium,approved,,6.9,0,0,0,,0,0,2,2,3.6,,none,,1
+2026-12-08T05:51:26Z,47994142816,claude-3,claude-opus-5-5,review,5950,hard,approved,,21.8,4,1061,135780,1.8978,6,10,,,1,,none,,1
+2026-12-08T05:59:03Z,47991369107,claude-6,claude-sonnet-5-5+claude-opus-5-5,revise,5945,medium,approved,,6.9,30,5060,562447,0.5162,7,11,,,13.3,claude-1,fresh,other,2
