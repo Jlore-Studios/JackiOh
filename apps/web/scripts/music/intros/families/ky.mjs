@@ -17,7 +17,7 @@ export const KY_ACCOMPANIMENT = "ky-chime-echo";
 
 /** R5833000: the wind-up's length in seconds (CLAUDE.md rule 9; always two beats of a slow burning fuse). */
 export const KY_OPEN_S = 1.3;
-/** R5833000: the ring-out's length in seconds (always two beats; a Mythic's rings an extra beat). */
+/** R5833000: the ring-out's length in seconds (two beats; a Mythic's rings an extra beat), rung on to the bar line (R631). */
 export const KY_END_S = 1.2;
 
 /** R5833000: the channels past the lead (the wind-up has its own celesta so its tail never joins the echo's head into a motif quote). */
@@ -30,11 +30,28 @@ const ECHO_VEL = 0.55;
 /** R5833000: the ring-out's falling notes (degrees above the tonic) and their velocities. */
 const RING_OUT_DEGREES = [4, 2, 0];
 const RING_OUT_VELS = [64, 56, 48];
+/** R5833000: the ring-out's beats a Mythic needs for its slower fall. */
+const KY_MYTHIC_FALL_BEATS = 3;
 /** R5833000: the Mythic preface's climbing chords, a bell tower rising. */
 const TOWER_CLIMB = ["I", "II", "III", "IV"];
 
 /** R5833000: the seconds of the opening and the ending, in beats of the card's tempo. */
 const beatsFor = (seconds, bpm) => Math.max(1, Math.round((seconds * bpm) / 60));
+
+/** R5833000: a whole file's seconds, its ending `end` beats and a Mythic's tower counted, ring-out included. */
+const fileSeconds = (s, open, end) =>
+  ((open + (s.mythic ? mythicBars(s, open, end) * s.bpb : 0) + s.bars * s.bpb + end) * 60) / s.bpm + s.limits.tailS;
+
+/**
+ * R5833000, R631: the ring-out's length in beats, its `natural` beats rung on to the next bar line
+ * so the music hands off on one, or cut back to the bar line before when ringing on would push the
+ * file past its cap (a Legendary's INTRO_LEGENDARY_MAX_S, a Mythic's INTRO_MAX_S).
+ */
+function ringToBar(s, open, natural) {
+  const up = natural + ((s.bpb - ((open + natural) % s.bpb)) % s.bpb);
+  const cap = s.mythic ? s.limits.maxS : s.limits.legendaryMaxS;
+  return up - s.bpb >= 1 && fileSeconds(s, open, up) > cap + 1e-9 ? up - s.bpb : up;
+}
 
 /**
  * R5833000: the family's own melody, a gentle seeded walk of quarters and halves that ends
@@ -120,15 +137,15 @@ function kyTower(song, s, bars) {
 
 /**
  * R5833000: the ring-out, one tonic stroke on bells and celesta, then falling music-box
- * notes at fading velocity. A Mythic's rings an extra beat, falling twice. No chord hit.
+ * notes at fading velocity, rung on to the bar line `beats` in (R631). A Mythic's, given the
+ * room, falls more slowly. No chord hit.
  */
-function kyRingOut(song, s, last) {
-  const extra = s.mythic ? 1 : 0;
-  const sec = pickup(song, beatsFor(KY_END_S, song.bpm) + extra, "I");
+function kyRingOut(song, s, last, beats) {
+  const sec = pickup(song, beats, "I");
   const tonic = pitch(sec.k, 0, 1);
   note(sec, KY_CH.bells, 0, 1.5, tonic, 80, { exact: true });
   note(sec, KY_CH.echo, 0, 1.5, tonic, 72, { exact: true });
-  const gaps = s.mythic ? [0.5, 0.75, 1] : [0.5, 0.5, 0.5];
+  const gaps = s.mythic && beats >= KY_MYTHIC_FALL_BEATS ? [0.5, 0.75, 1] : [0.5, 0.5, 0.5];
   let at = 0;
   RING_OUT_DEGREES.forEach((deg, i) => {
     at += gaps[i];
@@ -150,13 +167,13 @@ export function kyBuild(s) {
 
   kyWindUp(song);
   const openBeats = beatsFor(KY_OPEN_S, s.bpm);
-  const endBeats = beatsFor(KY_END_S, s.bpm);
-  if (s.mythic) kyTower(song, s, mythicBars(s, openBeats, endBeats + 1));
+  const endBeats = ringToBar(s, openBeats, beatsFor(KY_END_S, s.bpm) + (s.mythic ? 1 : 0));
+  if (s.mythic) kyTower(song, s, mythicBars(s, openBeats, endBeats));
   const melody = s.tune.melody ?? ownMelody(s);
   const octave = octaveFor(song.key, melody, s.palette.center);
   const sec = section(song, "intro", s.bars, s.prog);
   kyBody(sec, s, melody, octave, s.mythic);
-  kyRingOut(song, s, octave);
+  kyRingOut(song, s, octave, endBeats);
   return { song };
 }
 

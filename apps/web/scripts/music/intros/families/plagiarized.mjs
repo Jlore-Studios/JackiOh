@@ -52,6 +52,21 @@ const DROOP_STEPS = 12;
 /** R5833002: the seconds of the opening and the ending, in beats of the card's tempo. */
 const beatsFor = (seconds, bpm) => Math.max(1, Math.round((seconds * bpm) / 60));
 
+/** R5833002: a whole file's seconds, its ending `end` beats and a Mythic's preface counted, ring-out included. */
+const fileSeconds = (s, open, end) =>
+  ((open + (s.mythic ? mythicBars(s, open, end) * s.bpb : 0) + s.bars * s.bpb + end) * 60) / s.bpm + s.limits.tailS;
+
+/**
+ * R5833002, R631: the droop's length in beats, its `natural` beats held on to the next bar line so
+ * the music hands off on one, or cut back to the bar line before when holding would push the file
+ * past its cap (a Legendary's INTRO_LEGENDARY_MAX_S, a Mythic's INTRO_MAX_S).
+ */
+function droopToBar(s, open, natural) {
+  const up = natural + ((s.bpb - ((open + natural) % s.bpb)) % s.bpb);
+  const cap = s.mythic ? s.limits.maxS : s.limits.legendaryMaxS;
+  return up - s.bpb >= 1 && fileSeconds(s, open, up) > cap + 1e-9 ? up - s.bpb : up;
+}
+
 /** R5833002: the hardcoded progression under the theft, major or minor by the song's key. */
 const theftProg = (mode) => (mode === "minor" ? ["i", ["V+", "i"]] : ["I", ["V", "I"]]);
 
@@ -114,16 +129,18 @@ function plagPreface(song, bars, phrase, voice, octave) {
 
 /**
  * R5833002: the ending, the trombone holding the tonic and sagging a semitone down
- * where the theft gives out, ending soft. A Mythic's droop is twice as long.
+ * where the theft gives out, ending soft. A Mythic's droop is twice as long. The sag
+ * takes its `natural` beats (or all of `held`, when that is shorter) and the low note
+ * holds on to the bar line `held` beats in (R631).
  */
-function plagDroop(song, s, last, octave) {
-  const beats = beatsFor(PLAG_END_S, song.bpm) * (s.mythic ? 2 : 1);
-  const sec = pickup(song, beats, "I");
-  note(sec, PLAG_CH.trombone, 0, beats - 0.05, pitch(sec.k, last, octave - 1), 78);
+function plagDroop(song, last, octave, natural, held) {
+  const sag = Math.min(natural, held);
+  const sec = pickup(song, held, "I");
+  note(sec, PLAG_CH.trombone, 0, held - 0.05, pitch(sec.k, last, octave - 1), 78);
   for (let i = 0; i <= DROOP_STEPS; i += 1) {
-    bend(sec, PLAG_CH.trombone, (beats * i) / DROOP_STEPS, (DROOP_BEND * i) / DROOP_STEPS);
+    bend(sec, PLAG_CH.trombone, (sag * i) / DROOP_STEPS, (DROOP_BEND * i) / DROOP_STEPS);
   }
-  bend(sec, PLAG_CH.trombone, beats + 0.5, 0);
+  bend(sec, PLAG_CH.trombone, held + 0.5, 0);
 }
 
 /** R5833002: a plagiarized intro, stealing a tune in borrowed voices and getting caught. */
@@ -144,17 +161,18 @@ export function plagBuild(s) {
 
   plagStutter(song, phrase[0][0], octave, s.mythic);
   const openBeats = beatsFor(PLAG_OPEN_S, s.bpm);
-  const endBeats = beatsFor(PLAG_END_S, s.bpm);
+  const droopBeats = beatsFor(PLAG_END_S, s.bpm) * (s.mythic ? 2 : 1);
+  const endBeats = droopToBar(s, openBeats, droopBeats);
   let second = -1;
   if (s.mythic) {
     second = (first + 1 + r.int(0, STOLEN.length - 2)) % STOLEN.length;
     let voice = BORROWED[(second + 1 + r.int(0, BORROWED.length - 2)) % BORROWED.length];
     if (voice === song.channels[PLAG_CH.double].program) voice = BORROWED[(BORROWED.indexOf(voice) + 1) % BORROWED.length];
-    plagPreface(song, mythicBars(s, openBeats, endBeats * 2), STOLEN[second].notes, voice, octave);
+    plagPreface(song, mythicBars(s, openBeats, endBeats), STOLEN[second].notes, voice, octave);
   }
   const sec = section(song, "intro", s.bars, theftProg(s.mode));
   plagBody(sec, s, phrase, octave, second !== -1);
-  plagDroop(song, s, phrase[phrase.length - 1][0], octave);
+  plagDroop(song, phrase[phrase.length - 1][0], octave, droopBeats, endBeats);
   return { song };
 }
 

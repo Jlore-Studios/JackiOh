@@ -1416,7 +1416,7 @@ src/tutorial/
 
 The music is composed as code (R631): `scripts/music/tracks.mjs` holds every track's score (card intros live in `scripts/music/intros/`), built
 on the toolkit in `compose.mjs` and `theory.mjs`. That means keys, tempos, progressions,
-arrangements, and melodies on one shared motif. `scripts/gen-music.mjs` turns each score into MIDI,
+arrangements, and melodies, the station tracks' on one shared motif. `scripts/gen-music.mjs` turns each score into MIDI,
 renders it with FluidSynth and the FluidR3 GM SoundFont, and encodes it with ffmpeg to stereo AAC at
 44.1 kHz and 80 kbps. The tracks are committed with `src/audio/music-manifest.json`, so CI never
 renders. After editing a score, run `pnpm --filter @jackioh/web gen:music` on a machine with
@@ -1441,10 +1441,10 @@ fluid-soundfont-gm ffmpeg`); with any of them missing it exits 2.
   first `MUSIC_STING_S` play on the effects bus instead, and the shared `entrance` sting plays only for one with no intro.
 - A card's intro (R1352, R5827000) is a score in `scripts/music/intros/`'s `INTRO_CARDS`: the card's facts as the catalog printed them, its `family` and
   its `tune`, from which `introSpec` derives the rest (key, tempo, meter, motif and answer from the id; instruments,
-  accompaniment and modes from the family; the set's glint; a Mythic's shimmer). R2722000 makes it an orchestral
-  fanfare: a riser into the first downbeat, a Mythic's own motif (brass and choir, picked by its id), the melody under
-  brass, tremolo strings, trombone and an orchestra hit, and an ending held to the bar line, all FluidR3's (no other
-  SoundFont). A Legendary's file runs at most 9 s and every Mythic's longer, to 12 s at most. It renders as a sting
+  accompaniment and modes from the family; the set's glint; a Mythic's shimmer). Each family builds it in an idiom
+  of its own, its forces, opening and ending listed in R5825000 (the shared orchestral fanfare of R2722000 survives
+  only in the epic station's family), its music ending on a bar line (R631), all FluidR3's (no other SoundFont).
+  `scripts/music/intros/README.md` says how to add a family. A Legendary's file runs at most 9 s and every Mythic's longer, to 12 s at most. It renders as a sting
   with a 1.2 s faded tail (`tail`, `post.fadeOutS`), its loudness measured over the file it keeps
   (`post.loudnessOverFile`); a track without those fields renders exactly as before. A Legendary or Mythic added to a
   set that ships needs its row in `intros/cards/<family>.mjs`, its `intro` in `music-cards.json`, a render and a license row:

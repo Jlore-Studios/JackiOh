@@ -38,6 +38,21 @@ const COUNTERSUBJECT = [7, 6, 5, 6, 4, 5, 3, 4, 2, 3, 1, 2, 3, 1, 2, 0];
 /** R5833003: the seconds of the opening and the ending, in beats of the card's tempo. */
 const beatsFor = (seconds, bpm) => Math.max(1, Math.round((seconds * bpm) / 60));
 
+/** R5833003: a whole file's seconds, its ending `end` beats and a Mythic's preface counted, ring-out included. */
+const fileSeconds = (s, open, end) =>
+  ((open + (s.mythic ? mythicBars(s, open, end) * s.bpb : 0) + s.bars * s.bpb + end) * 60) / s.bpm + s.limits.tailS;
+
+/**
+ * R5833003, R631: the ending's length in beats, its `natural` beats held on to the next bar line so
+ * the music hands off on one, or cut back to the bar line before when holding would push the file
+ * past its cap (a Legendary's INTRO_LEGENDARY_MAX_S, a Mythic's INTRO_MAX_S).
+ */
+function heldToBar(s, open, natural) {
+  const up = natural + ((s.bpb - ((open + natural) % s.bpb)) % s.bpb);
+  const cap = s.mythic ? s.limits.maxS : s.limits.legendaryMaxS;
+  return up - s.bpb >= 1 && fileSeconds(s, open, up) > cap + 1e-9 ? up - s.bpb : up;
+}
+
 /** R5833003: one voice stating notes of [degree, beats] from beat `at`. */
 function voice(sec, ch, notes, octave, vel, at = 0) {
   let t = at;
@@ -95,10 +110,9 @@ function bookPreface(song, s, bars, subject, octave) {
 
 /**
  * R5833003: the ending, a spread arpeggiated tonic with a Picardy third in a minor key,
- * over a pedal tonic when Mythic.
+ * over a pedal tonic when Mythic, held on to the bar line `e` beats in (R631).
  */
-function bookEnding(song, s, octave) {
-  const e = beatsFor(BOOK_END_S, song.bpm);
+function bookEnding(song, s, octave, e) {
   const sec = pickup(song, e, "I");
   const minor = sec.k.mode !== "major";
   const tones = [pitch(sec.k, 0, octave), pitch(sec.k, 2, octave) + (minor ? 1 : 0), pitch(sec.k, 4, octave), pitch(sec.k, 7, octave)];
@@ -124,11 +138,11 @@ export function bookBuild(s) {
 
   bookFlourish(song, octave);
   const openBeats = beatsFor(BOOK_OPEN_S, s.bpm);
-  const endBeats = beatsFor(BOOK_END_S, s.bpm);
+  const endBeats = heldToBar(s, openBeats, beatsFor(BOOK_END_S, s.bpm));
   if (s.mythic) bookPreface(song, s, mythicBars(s, openBeats, endBeats), subject, octave);
   const sec = section(song, "intro", s.bars, s.prog);
   bookBody(sec, s, subject, octave, s.mythic);
-  bookEnding(song, s, octave);
+  bookEnding(song, s, octave, endBeats);
   return { song };
 }
 

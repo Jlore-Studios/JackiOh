@@ -129,6 +129,20 @@ describe("R5827000 the card intros' scores", () => {
     }
   });
 
+  it("R631 R5825000 ends every intro's music on a bar line, a Legendary and a Mythic of every family included, so its sting hands off on one", () => {
+    // music-assets.test.ts holds the rendered files to it; this holds the scores, before any render.
+    const firsts = new Map<string, IntroRow>();
+    for (const card of index.INTRO_CARDS) if (!firsts.has(card.family)) firsts.set(card.family, card);
+    const probes = [...firsts.values()].flatMap((row) =>
+      ["Legendary", "Mythic"].map((rarity) => ({ ...row, card: `${row.card}-${rarity.toLowerCase()}-probe`, rarity })),
+    );
+    for (const card of [...index.INTRO_CARDS, ...probes]) {
+      const { song } = index.cardIntro(card);
+      const bars = song.parts.intro.beats / song.beatsPerBar;
+      expect(Math.abs(bars - Math.round(bars)), `${card.card}: ${bars} bars`).toBeLessThan(1e-9);
+    }
+  });
+
   it("R5827000 files each card's row under the family it names, a Plagiarized card under plagiarized, and has a module for every family", async () => {
     // A family's module is `families/<id>.mjs`, or `families/<folder>/<id>.mjs` for a part that keeps its own
     // folder; a module whose name starts with an underscore is a helper of its folder, no family.

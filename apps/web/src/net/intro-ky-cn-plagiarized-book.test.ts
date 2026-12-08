@@ -143,6 +143,18 @@ async function load(): Promise<World> {
   return next;
 }
 
+function familyOf(seen: World, id: string): Family {
+  const family = seen.index.INTRO_FAMILIES[id];
+  if (family === undefined) throw new Error(`no family ${id}`);
+  return family;
+}
+
+function moduleOf(seen: World, id: string): FamilyModule {
+  const module = seen.families[id];
+  if (module === undefined) throw new Error(`no module for ${id}`);
+  return module;
+}
+
 function songOf(seen: World, card: IntroRow): Song {
   const built = seen.songs.get(card.card);
   if (built === undefined) throw new Error(`no score for ${card.card}`);
@@ -225,7 +237,7 @@ describe("R5833000 the KY family's intros are a music box winding up and ringing
   it("R5833000 builds every KY intro in the music-box style: music box, celesta and bells, no drums, no orchestral wrapper", () => {
     const rows = seen.cards.get("ky") as IntroRow[];
     expect(rows.length).toBe(10);
-    const family = seen.index.INTRO_FAMILIES.ky;
+    const family = familyOf(seen, "ky");
     expect(family.descriptors).toEqual({
       opening: "ky-wind-up",
       ending: "ky-ring-out",
@@ -264,7 +276,7 @@ describe("R5833001 the CN family's intros are pentatonic heterophony over opera 
   it("R5833001 builds every CN intro in a pentatonic heterophony: a note of the song only on degrees of a pentatonic mode, the line shared by erhu, dizi and koto", () => {
     const rows = seen.cards.get("cn") as IntroRow[];
     expect(rows.length).toBe(14);
-    const family = seen.index.INTRO_FAMILIES.cn;
+    const family = familyOf(seen, "cn");
     expect(family.descriptors).toEqual({
       opening: "cn-percussion-accelerando",
       ending: "cn-erhu-slide-gong",
@@ -273,7 +285,7 @@ describe("R5833001 the CN family's intros are pentatonic heterophony over opera 
       forces: "erhu, dizi, koto, pipa and opera percussion",
     });
     expect(family.build).not.toBe(seen.orchestral.orchestralIntro);
-    const channels = (seen.families.cn.CN_CH ?? { erhu: 0, dizi: 1, koto: 2, pipa: 3, suona: 4, gong: 5 }) as {
+    const channels = (moduleOf(seen, "cn").CN_CH ?? { erhu: 0, dizi: 1, koto: 2, pipa: 3, suona: 4, gong: 5 }) as {
       erhu: number;
       dizi: number;
       koto: number;
@@ -309,7 +321,7 @@ describe("R5833001 the CN family's intros are pentatonic heterophony over opera 
         .map((note) => note.t)
         .sort((a, b) => a - b);
       expect(drums.length, card.card).toBeGreaterThanOrEqual(5);
-      const gaps = drums.slice(0, 5).map((t, i, all) => (i === 0 ? null : t - all[i - 1]));
+      const gaps = drums.slice(0, 5).map((t, i, all) => (i === 0 ? null : t - (all[i - 1] as number)));
       for (let i = 2; i <= 4; i += 1) {
         expect((gaps[i] as number) < (gaps[i - 1] as number), `${card.card} gap ${i}`).toBe(true);
       }
@@ -336,7 +348,7 @@ describe("R5833002 the Plagiarized family's intros quote a tune and get caught",
   it("R5833002 builds every Plagiarized intro from a public-domain phrase in a borrowed voice and cuts it with a whistle", () => {
     const rows = seen.cards.get("plagiarized") as IntroRow[];
     expect(rows.length).toBe(10);
-    const family = seen.index.INTRO_FAMILIES.plagiarized;
+    const family = familyOf(seen, "plagiarized");
     expect(family.descriptors).toEqual({
       opening: "plagiarized-copy-stutter",
       ending: "plagiarized-caught-droop",
@@ -345,7 +357,7 @@ describe("R5833002 the Plagiarized family's intros quote a tune and get caught",
       forces: "borrowed voices and a police whistle",
     });
     expect(family.build).not.toBe(seen.orchestral.orchestralIntro);
-    const channels = (seen.families.plagiarized.PLAG_CH ?? { lead: 0, double: 1, bass: 2, whistle: 3, trombone: 4 }) as {
+    const channels = (moduleOf(seen, "plagiarized").PLAG_CH ?? { lead: 0, double: 1, bass: 2, whistle: 3, trombone: 4 }) as {
       lead: number;
       double: number;
       bass: number;
@@ -365,8 +377,9 @@ describe("R5833002 the Plagiarized family's intros quote a tune and get caught",
       // The sample stutter: the first note three times in under half a beat.
       const lead = song.parts.intro.notes.filter((n) => n.ch === channels.lead).sort((a, b) => a.t - b.t);
       expect(lead.length, card.card).toBeGreaterThanOrEqual(3);
-      expect(new Set(lead.slice(0, 3).map((n) => n.note))).toEqual(new Set([lead[0].note]));
-      expect(lead[2].t - lead[0].t, card.card).toBeLessThan(STUTTER_SPAN_BEATS);
+      const [first, , third] = lead as [Note, Note, Note];
+      expect(new Set(lead.slice(0, 3).map((n) => n.note))).toEqual(new Set([first.note]));
+      expect(third.t - first.t, card.card).toBeLessThan(STUTTER_SPAN_BEATS);
       // The caught droop: the trombone bends down, then back to rest.
       const bends = song.parts.intro.bends.filter((b) => b.ch === channels.trombone);
       expect(Math.min(...bends.map((b) => b.value)), card.card).toBeLessThan(0);
@@ -387,7 +400,7 @@ describe("R5833003 the Book family's intros are two-voice harpsichord counterpoi
   it("R5833003 builds a Book test card in two-voice harpsichord counterpoint", () => {
     const legendary: IntroRow = { card: "book-test", family: "book", name: "Book Test", set: "Core", type: "Unit", tags: ["Book"], rarity: "Legendary" };
     const mythic: IntroRow = { ...legendary, card: "book-test-2", rarity: "Mythic" };
-    const family = seen.index.INTRO_FAMILIES.book;
+    const family = familyOf(seen, "book");
     expect(family.descriptors).toEqual({
       opening: "book-trill-flourish",
       ending: "book-picardy-spread",
@@ -396,7 +409,7 @@ describe("R5833003 the Book family's intros are two-voice harpsichord counterpoi
       forces: "harpsichord, bassoon and organ",
     });
     expect(family.build).not.toBe(seen.orchestral.orchestralIntro);
-    const channels = (seen.families.book.BOOK_CH ?? { lead: 0, answer: 1, bass: 2, organ: 3 }) as {
+    const channels = (moduleOf(seen, "book").BOOK_CH ?? { lead: 0, answer: 1, bass: 2, organ: 3 }) as {
       lead: number;
       answer: number;
       bass: number;
@@ -440,7 +453,7 @@ describe("R5833000 the four families hold distinct gestures", () => {
   it("R5833000 R5833001 R5833002 R5833003 hold four distinct opening, ending and accompaniment triples", () => {
     const triples = new Map<string, string[]>();
     for (const id of ["ky", "cn", "plagiarized", "book"]) {
-      const d = seen.index.INTRO_FAMILIES[id].descriptors;
+      const d = familyOf(seen, id).descriptors;
       expect(d.meters, id).toEqual([4]);
       expect(d.opening, id).not.toBe(seen.gestures.RISER_OPENING);
       expect(d.ending, id).not.toBe(seen.gestures.TUTTI_ENDING);

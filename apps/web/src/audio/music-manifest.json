@@ -387,16 +387,16 @@
       "handoff": 5.454545
     },
     "intro-core-085": {
-      "hash": "6dd10186e65d7a60",
-      "bytes": 65568,
+      "hash": "ad92fbdb31856fdf",
+      "bytes": 81906,
       "bpm": 104,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 5.192308,
-      "duration": 6.392308,
+      "intro": 6.923077,
+      "duration": 8.123077,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 5.192308
+      "handoff": 6.923077
     },
     "intro-core-087": {
       "hash": "97a3cd6a07f7111e",
@@ -447,16 +447,16 @@
       "handoff": 6.428571
     },
     "intro-core-096": {
-      "hash": "7fae2089bcf671c4",
-      "bytes": 109060,
+      "hash": "c324f6a38daf6dad",
+      "bytes": 102930,
       "bpm": 108,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.444444,
-      "duration": 10.644444,
+      "intro": 8.888889,
+      "duration": 10.088889,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.444444
+      "handoff": 8.888889
     },
     "intro-core-097": {
       "hash": "ca243b8024d1f996",
@@ -471,16 +471,16 @@
       "handoff": 9.6
     },
     "intro-core-098": {
-      "hash": "42a438e911d6cb22",
-      "bytes": 96754,
+      "hash": "5ae924aa4d2fa29a",
+      "bytes": 106238,
       "bpm": 132,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 8.181818,
-      "duration": 9.381818,
+      "intro": 9.090909,
+      "duration": 10.290909,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 8.181818
+      "handoff": 9.090909
     },
     "intro-core-099": {
       "hash": "2ea7e2bc5fb20288",
@@ -531,16 +531,16 @@
       "handoff": 6.923077
     },
     "intro-classic-009": {
-      "hash": "860564561e5ff2a8",
-      "bytes": 60067,
+      "hash": "4cf90ba54893a0a1",
+      "bytes": 74795,
       "bpm": 116,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 4.655172,
-      "duration": 5.855172,
+      "intro": 6.206897,
+      "duration": 7.406897,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 4.655172
+      "handoff": 6.206897
     },
     "intro-classic-028": {
       "hash": "f28dea1290d1a593",
@@ -627,136 +627,136 @@
       "handoff": 6.428571
     },
     "intro-classic-090": {
-      "hash": "b04ff19ae50ebfb4",
-      "bytes": 98953,
+      "hash": "f031958b7a352e4f",
+      "bytes": 108430,
       "bpm": 128,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 8.4375,
-      "duration": 9.6375,
+      "intro": 9.375,
+      "duration": 10.575,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 8.4375
+      "handoff": 9.375
     },
     "intro-classicplus-012": {
-      "hash": "912141cbde7116b4",
-      "bytes": 86521,
+      "hash": "c56dd7bcbd7102f6",
+      "bytes": 81055,
       "bpm": 108,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 7.222222,
-      "duration": 8.422222,
+      "intro": 6.666667,
+      "duration": 7.866667,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 7.222222
+      "handoff": 6.666667
     },
     "intro-classicplus-012-1": {
-      "hash": "2f30290c6f07698e",
-      "bytes": 83824,
+      "hash": "90544015c17a5fef",
+      "bytes": 78343,
       "bpm": 112,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 6.964286,
-      "duration": 8.164286,
+      "intro": 6.428571,
+      "duration": 7.628571,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 6.964286
+      "handoff": 6.428571
     },
     "intro-classicplus-012-2": {
-      "hash": "012660cf0e8d2113",
-      "bytes": 81407,
+      "hash": "e4d0bc728736ced0",
+      "bytes": 76186,
       "bpm": 116,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 6.724138,
-      "duration": 7.924138,
+      "intro": 6.206897,
+      "duration": 7.406897,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 6.724138
+      "handoff": 6.206897
     },
     "intro-classicplus-012-3": {
-      "hash": "85c852100be308a8",
-      "bytes": 79094,
+      "hash": "daeafb0189feb812",
+      "bytes": 74077,
       "bpm": 120,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 6.5,
-      "duration": 7.7,
+      "intro": 6,
+      "duration": 7.2,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 6.5
+      "handoff": 6
     },
     "intro-classicplus-012-4": {
-      "hash": "9e93337a6dc2fe70",
-      "bytes": 77414,
+      "hash": "61fe21606fcb8833",
+      "bytes": 72039,
       "bpm": 124,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 6.290323,
-      "duration": 7.490323,
+      "intro": 5.806452,
+      "duration": 7.006452,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 6.290323
+      "handoff": 5.806452
     },
     "intro-classicplus-012-5": {
-      "hash": "864393f29ce0b2b5",
-      "bytes": 74927,
+      "hash": "a3af7c07cd44366f",
+      "bytes": 70215,
       "bpm": 128,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 6.09375,
-      "duration": 7.29375,
+      "intro": 5.625,
+      "duration": 6.825,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 6.09375
+      "handoff": 5.625
     },
     "intro-classicplus-012-6": {
-      "hash": "43e0e02a7d307195",
-      "bytes": 89282,
+      "hash": "67fba1bdefe2f990",
+      "bytes": 83447,
       "bpm": 104,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 7.5,
-      "duration": 8.7,
+      "intro": 6.923077,
+      "duration": 8.123077,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 7.5
+      "handoff": 6.923077
     },
     "intro-classicplus-012-7": {
-      "hash": "1ae012c705a809a3",
-      "bytes": 73202,
+      "hash": "88756f9bd684b29e",
+      "bytes": 68500,
       "bpm": 132,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 5.909091,
-      "duration": 7.109091,
+      "intro": 5.454545,
+      "duration": 6.654545,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 5.909091
+      "handoff": 5.454545
     },
     "intro-classicplus-012-8": {
-      "hash": "47e72f09a59c21c8",
-      "bytes": 71764,
+      "hash": "dd93d1ec5bc48a2f",
+      "bytes": 66833,
       "bpm": 136,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 5.735294,
-      "duration": 6.935294,
+      "intro": 5.294118,
+      "duration": 6.494118,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 5.735294
+      "handoff": 5.294118
     },
     "intro-classicplus-013": {
-      "hash": "382c6f5d2af0ddb8",
-      "bytes": 69625,
+      "hash": "c5edef9f62a50575",
+      "bytes": 65284,
       "bpm": 140,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 5.571429,
-      "duration": 6.771429,
+      "intro": 5.142857,
+      "duration": 6.342857,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 5.571429
+      "handoff": 5.142857
     },
     "intro-classicplus-019": {
       "hash": "058487a4d599aaae",
@@ -915,28 +915,28 @@
       "handoff": 5.625
     },
     "intro-classicplus-046": {
-      "hash": "bd7af53b17a93aac",
-      "bytes": 63536,
+      "hash": "86706db1e0b65e8a",
+      "bytes": 67924,
       "bpm": 132,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 5,
-      "duration": 6.2,
+      "intro": 5.454545,
+      "duration": 6.654545,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 5
+      "handoff": 5.454545
     },
     "intro-classicplus-046-1": {
-      "hash": "c3e82942cc796156",
-      "bytes": 61985,
+      "hash": "caa2a0f438a97c4d",
+      "bytes": 66245,
       "bpm": 136,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 4.852941,
-      "duration": 6.052941,
+      "intro": 5.294118,
+      "duration": 6.494118,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 4.852941
+      "handoff": 5.294118
     },
     "intro-classicplus-047": {
       "hash": "f85dfbaf9c1c2c24",
@@ -963,28 +963,28 @@
       "handoff": 6.728972
     },
     "intro-classicplus-065-4": {
-      "hash": "de6f1c51f30bb1ef",
-      "bytes": 83707,
+      "hash": "42286b1249cb2277",
+      "bytes": 74350,
       "bpm": 120,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 7,
-      "duration": 8.2,
+      "intro": 6,
+      "duration": 7.2,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 7
+      "handoff": 6
     },
     "intro-classicplus-065-5": {
-      "hash": "7051de7cb4f3b700",
-      "bytes": 110185,
+      "hash": "76447ad9677fd028",
+      "bytes": 100008,
       "bpm": 112,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.642857,
-      "duration": 10.842857,
+      "intro": 8.571429,
+      "duration": 9.771429,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.642857
+      "handoff": 8.571429
     },
     "intro-classicplus-073": {
       "hash": "511daf26f65ed438",
@@ -1071,16 +1071,16 @@
       "handoff": 7.058824
     },
     "intro-meditative-008": {
-      "hash": "f8948265e28c42a2",
-      "bytes": 109337,
+      "hash": "57c35bb777e96a7e",
+      "bytes": 100716,
       "bpm": 140,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.428571,
-      "duration": 10.628571,
+      "intro": 8.571429,
+      "duration": 9.771429,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.428571
+      "handoff": 8.571429
     },
     "intro-meditative-011": {
       "hash": "89b982e5611a76c6",
@@ -1107,16 +1107,16 @@
       "handoff": 9.836066
     },
     "intro-meditative-020": {
-      "hash": "58b0b1169bd5c378",
-      "bytes": 112351,
+      "hash": "120e705f0d5d655f",
+      "bytes": 103341,
       "bpm": 136,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.705882,
-      "duration": 10.905882,
+      "intro": 8.823529,
+      "duration": 10.023529,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.705882
+      "handoff": 8.823529
     },
     "intro-meditative-026": {
       "hash": "e24164361b40f96e",
@@ -1191,16 +1191,16 @@
       "handoff": 5.950413
     },
     "intro-meditative-045-1": {
-      "hash": "2d13cd068ededbd2",
-      "bytes": 79610,
+      "hash": "51272d7c36ede490",
+      "bytes": 89270,
       "bpm": 129,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 6.511628,
-      "duration": 7.711628,
+      "intro": 7.44186,
+      "duration": 8.64186,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 6.511628
+      "handoff": 7.44186
     },
     "intro-meditative-047": {
       "hash": "ebd5d3fd891869d0",
@@ -1227,16 +1227,16 @@
       "handoff": 10
     },
     "intro-meditative-049-1": {
-      "hash": "a3aff8915372fd6a",
-      "bytes": 109841,
+      "hash": "9f7ecf20aa669417",
+      "bytes": 100945,
       "bpm": 140,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.428571,
-      "duration": 10.628571,
+      "intro": 8.571429,
+      "duration": 9.771429,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.428571
+      "handoff": 8.571429
     },
     "intro-meditative-049-2": {
       "hash": "e4ae0a87d5a535ee",
@@ -1371,16 +1371,16 @@
       "handoff": 6.666667
     },
     "intro-meditative-087": {
-      "hash": "714de88318581c46",
-      "bytes": 81282,
+      "hash": "785e60a40c99e001",
+      "bytes": 90943,
       "bpm": 126,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 6.666667,
-      "duration": 7.866667,
+      "intro": 7.619048,
+      "duration": 8.819048,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 6.666667
+      "handoff": 7.619048
     },
     "intro-meditative-095": {
       "hash": "0263ee6847974a32",
@@ -1395,16 +1395,16 @@
       "handoff": 6.25
     },
     "intro-meditative-095-1": {
-      "hash": "80ea87a91c19525b",
-      "bytes": 80169,
+      "hash": "6fce6742fefe6f93",
+      "bytes": 89829,
       "bpm": 128,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 6.5625,
-      "duration": 7.7625,
+      "intro": 7.5,
+      "duration": 8.7,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 6.5625
+      "handoff": 7.5
     },
     "intro-meditative-097": {
       "hash": "045ca60275d6da76",
@@ -1443,16 +1443,16 @@
       "handoff": 8.807339
     },
     "intro-meditativeplus-001": {
-      "hash": "3cebd5084f2b36ef",
-      "bytes": 106729,
+      "hash": "b6d3f53a263a85a7",
+      "bytes": 98066,
       "bpm": 144,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.166667,
-      "duration": 10.366667,
+      "intro": 8.333333,
+      "duration": 9.533333,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.166667
+      "handoff": 8.333333
     },
     "intro-meditativeplus-024": {
       "hash": "68df8dc3c865cecc",
@@ -1503,16 +1503,16 @@
       "handoff": 9.411765
     },
     "intro-stinkyscape-004-2": {
-      "hash": "c404f0dad5b15030",
-      "bytes": 105761,
+      "hash": "a20e0351b0600626",
+      "bytes": 121849,
       "bpm": 112,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.107143,
-      "duration": 10.307143,
+      "intro": 10.714286,
+      "duration": 11.914286,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.107143
+      "handoff": 10.714286
     },
     "intro-stinkyscape-004-3": {
       "hash": "03ba84620d003fe9",
@@ -1587,16 +1587,16 @@
       "handoff": 5.373134
     },
     "intro-stinkyscape-016": {
-      "hash": "bb4b260413bd011f",
-      "bytes": 109707,
+      "hash": "b8979924d36cd19e",
+      "bytes": 100787,
       "bpm": 140,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.428571,
-      "duration": 10.628571,
+      "intro": 8.571429,
+      "duration": 9.771429,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.428571
+      "handoff": 8.571429
     },
     "intro-stinkyscape-018": {
       "hash": "ef65055b417c7812",
@@ -1719,16 +1719,16 @@
       "handoff": 5.806452
     },
     "intro-stinkyscape-044": {
-      "hash": "49c993fe63290258",
-      "bytes": 111859,
+      "hash": "6a9504fc9d0d9448",
+      "bytes": 102917,
       "bpm": 136,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.705882,
-      "duration": 10.905882,
+      "intro": 8.823529,
+      "duration": 10.023529,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.705882
+      "handoff": 8.823529
     },
     "intro-stinkyscape-058": {
       "hash": "c0ed4852cc8a5e61",
@@ -1875,16 +1875,16 @@
       "handoff": 8.888889
     },
     "intro-stinkyscape-087": {
-      "hash": "fd0c48377f798f4f",
-      "bytes": 60649,
+      "hash": "0755e6d8fc69ae71",
+      "bytes": 64833,
       "bpm": 140,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 4.714286,
-      "duration": 5.914286,
+      "intro": 5.142857,
+      "duration": 6.342857,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 4.714286
+      "handoff": 5.142857
     },
     "intro-stinkyscape-088": {
       "hash": "b2c0b2e87ad7902f",
@@ -1971,16 +1971,16 @@
       "handoff": 6.153846
     },
     "intro-stinkyscape-116": {
-      "hash": "ccb6fe66786ab25d",
-      "bytes": 77768,
+      "hash": "d1820a5d1bb9c510",
+      "bytes": 68677,
       "bpm": 132,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 6.363636,
-      "duration": 7.563636,
+      "intro": 5.454545,
+      "duration": 6.654545,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 6.363636
+      "handoff": 5.454545
     },
     "intro-stinkyscape-137": {
       "hash": "2057dde6259b2ce8",
@@ -2079,16 +2079,16 @@
       "handoff": 5.901639
     },
     "intro-stinkyscape-148": {
-      "hash": "2b97b57e0ce336f8",
-      "bytes": 109427,
+      "hash": "18b363afd790b1d9",
+      "bytes": 100684,
       "bpm": 140,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.428571,
-      "duration": 10.628571,
+      "intro": 8.571429,
+      "duration": 9.771429,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.428571
+      "handoff": 8.571429
     },
     "intro-stinkyscape-148-1": {
       "hash": "8a230b502438f2be",
@@ -2175,16 +2175,16 @@
       "handoff": 6
     },
     "intro-stinkyscape-154": {
-      "hash": "d963ee0324899b29",
-      "bytes": 103867,
+      "hash": "2d3c993bc23ce6c1",
+      "bytes": 96319,
       "bpm": 148,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 8.918919,
-      "duration": 10.118919,
+      "intro": 8.108108,
+      "duration": 9.308108,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 8.918919
+      "handoff": 8.108108
     },
     "intro-stinkyscape-176": {
       "hash": "5a4a390cf24246f2",
@@ -2331,16 +2331,16 @@
       "handoff": 7.128713
     },
     "intro-traininggrounds-040": {
-      "hash": "9fd2c843fbfc78e1",
-      "bytes": 106664,
+      "hash": "9947343db9c6bcb1",
+      "bytes": 98280,
       "bpm": 144,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.166667,
-      "duration": 10.366667,
+      "intro": 8.333333,
+      "duration": 9.533333,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.166667
+      "handoff": 8.333333
     },
     "intro-stinkyscapeplus-003": {
       "hash": "a41375c0ee974af7",
@@ -2355,28 +2355,28 @@
       "handoff": 6.923077
     },
     "intro-stinkyscapeplus-004": {
-      "hash": "b9e618ad01c64d9d",
-      "bytes": 65078,
+      "hash": "1251d2b8df0524d2",
+      "bytes": 69609,
       "bpm": 128,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 5.15625,
-      "duration": 6.35625,
+      "intro": 5.625,
+      "duration": 6.825,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 5.15625
+      "handoff": 5.625
     },
     "intro-stinkyscapeplus-004-1": {
-      "hash": "f69d6d4b21bdf2fc",
-      "bytes": 63497,
+      "hash": "4c4bd879736bd3f6",
+      "bytes": 67837,
       "bpm": 132,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 5,
-      "duration": 6.2,
+      "intro": 5.454545,
+      "duration": 6.654545,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 5
+      "handoff": 5.454545
     },
     "intro-stinkyscapeplus-005": {
       "hash": "f5ab33b6d9de3878",
@@ -2595,16 +2595,16 @@
       "handoff": 9.230769
     },
     "intro-stinkyscapeplus-082": {
-      "hash": "4a6e999ab85177eb",
-      "bytes": 110888,
+      "hash": "8b06b4069be15609",
+      "bytes": 102035,
       "bpm": 138,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.565217,
-      "duration": 10.765217,
+      "intro": 8.695652,
+      "duration": 9.895652,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.565217
+      "handoff": 8.695652
     },
     "intro-stinkyscapeplus-084": {
       "hash": "f56959078a15c7da",
@@ -2775,16 +2775,16 @@
       "handoff": 5.454545
     },
     "intro-stinkyscapeplus-132": {
-      "hash": "a65ee91377e1cc5b",
-      "bytes": 108212,
+      "hash": "8f22d9371398aac0",
+      "bytes": 99219,
       "bpm": 142,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.295775,
-      "duration": 10.495775,
+      "intro": 8.450704,
+      "duration": 9.650704,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.295775
+      "handoff": 8.450704
     },
     "intro-stinkyscapeplus-133": {
       "hash": "e7b7d38cb91e08ce",
@@ -3291,28 +3291,28 @@
       "handoff": 5.454545
     },
     "intro-felinorsvshumans-070": {
-      "hash": "2f9a9c04a6192564",
-      "bytes": 59318,
+      "hash": "9246f69c43a81d70",
+      "bytes": 63355,
       "bpm": 144,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 4.583333,
-      "duration": 5.783333,
+      "intro": 5,
+      "duration": 6.2,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 4.583333
+      "handoff": 5
     },
     "intro-felinorsvshumans-073": {
-      "hash": "300efdfd08aa4966",
-      "bytes": 105344,
+      "hash": "e8779d1c96ed6aa9",
+      "bytes": 96651,
       "bpm": 146,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.041096,
-      "duration": 10.241096,
+      "intro": 8.219178,
+      "duration": 9.419178,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.041096
+      "handoff": 8.219178
     },
     "intro-felinorsvshumans-074": {
       "hash": "c6ecfa551de2d045",
@@ -3411,40 +3411,40 @@
       "handoff": 7.346939
     },
     "intro-felinorsvshumans-092": {
-      "hash": "ed0ecaa5794ba7a9",
-      "bytes": 114862,
+      "hash": "903283f633a6d443",
+      "bytes": 108921,
       "bpm": 102,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 10,
-      "duration": 11.2,
+      "intro": 9.411765,
+      "duration": 10.611765,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 10
+      "handoff": 9.411765
     },
     "intro-felinorsvshumans-098": {
-      "hash": "878d012ab47382fb",
-      "bytes": 62032,
+      "hash": "5b8a459f533dee06",
+      "bytes": 66324,
       "bpm": 136,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 4.852941,
-      "duration": 6.052941,
+      "intro": 5.294118,
+      "duration": 6.494118,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 4.852941
+      "handoff": 5.294118
     },
     "intro-felinorsvshumans-098-1": {
-      "hash": "926b839b167e9684",
-      "bytes": 60670,
+      "hash": "0b869a902ca102fd",
+      "bytes": 64782,
       "bpm": 140,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 4.714286,
-      "duration": 5.914286,
+      "intro": 5.142857,
+      "duration": 6.342857,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 4.714286
+      "handoff": 5.142857
     },
     "intro-felinorsvshumans-098-2": {
       "hash": "3881031d709f233c",
@@ -3483,16 +3483,16 @@
       "handoff": 6.617647
     },
     "intro-felinorsvshumans-100-1": {
-      "hash": "53c659bcfea6d3aa",
-      "bytes": 66795,
+      "hash": "520bbf563683782d",
+      "bytes": 71451,
       "bpm": 124,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 5.322581,
-      "duration": 6.522581,
+      "intro": 5.806452,
+      "duration": 7.006452,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 5.322581
+      "handoff": 5.806452
     },
     "intro-felinorsvshumans-100-2": {
       "hash": "0e5b86a0e5a449a8",
@@ -3507,16 +3507,16 @@
       "handoff": 6.428571
     },
     "intro-felinorsvshumans-107": {
-      "hash": "933af9a8ab32c427",
-      "bytes": 110988,
+      "hash": "e8c90f42c79ddbe2",
+      "bytes": 105274,
       "bpm": 106,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.622642,
-      "duration": 10.822642,
+      "intro": 9.056604,
+      "duration": 10.256604,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.622642
+      "handoff": 9.056604
     },
     "intro-felinorsvshumans-109": {
       "hash": "d1dd778f09457bc3",
@@ -3735,16 +3735,16 @@
       "handoff": 5.217391
     },
     "intro-felinorsvshumans-147": {
-      "hash": "f38fc8bb2ac72dfb",
-      "bytes": 81259,
+      "hash": "d3b630b70262a8f6",
+      "bytes": 90971,
       "bpm": 126,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 6.666667,
-      "duration": 7.866667,
+      "intro": 7.619048,
+      "duration": 8.819048,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 6.666667
+      "handoff": 7.619048
     },
     "intro-felinorsvshumans-167": {
       "hash": "2072a55d838c5733",
@@ -3759,16 +3759,16 @@
       "handoff": 6.26087
     },
     "intro-felinorsvshumans-173": {
-      "hash": "9184528546a2e5fd",
-      "bytes": 113615,
+      "hash": "96ef45626bf6e4fa",
+      "bytes": 102412,
       "bpm": 109,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.908257,
-      "duration": 11.108257,
+      "intro": 8.807339,
+      "duration": 10.007339,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.908257
+      "handoff": 8.807339
     },
     "intro-felinorsvshumans-185": {
       "hash": "d06304de002f7aa6",
@@ -3783,16 +3783,16 @@
       "handoff": 6.315789
     },
     "intro-felinorsvshumans-188": {
-      "hash": "3451bf223a1cf396",
-      "bytes": 112776,
+      "hash": "5e3acaf2590c3f02",
+      "bytes": 108071,
       "bpm": 129,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.767442,
-      "duration": 10.967442,
+      "intro": 9.302326,
+      "duration": 10.502326,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.767442
+      "handoff": 9.302326
     },
     "intro-felinorsvshumans-189": {
       "hash": "7af1cdcff1cc2c10",
@@ -3831,9 +3831,513 @@
       "handoff": 6.545455
     },
     "intro-felinorsvshumans-194": {
-      "hash": "713f3504c1957c60",
-      "bytes": 115486,
+      "hash": "fe83ad196a234ebc",
+      "bytes": 110408,
       "bpm": 126,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.52381,
+      "duration": 10.72381,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.52381
+    },
+    "intro-felinorsvshumans-196": {
+      "hash": "532925bac85945b6",
+      "bytes": 120719,
+      "bpm": 114,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 10.526316,
+      "duration": 11.726316,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 10.526316
+    },
+    "intro-infiniteassault-023": {
+      "hash": "5cfd71eb6f18e6f1",
+      "bytes": 67174,
+      "bpm": 134,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.373134,
+      "duration": 6.573134,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.373134
+    },
+    "intro-infiniteassault-024": {
+      "hash": "a97ab30de8ffeb48",
+      "bytes": 68405,
+      "bpm": 132,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.454545,
+      "duration": 6.654545,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.454545
+    },
+    "intro-infiniteassault-046": {
+      "hash": "ec0314778dc74b1e",
+      "bytes": 69861,
+      "bpm": 131,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.496183,
+      "duration": 6.696183,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.496183
+    },
+    "intro-infiniteassault-047": {
+      "hash": "859118a9fa7a7c54",
+      "bytes": 69513,
+      "bpm": 131,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.496183,
+      "duration": 6.696183,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.496183
+    },
+    "intro-infiniteassault-048": {
+      "hash": "c80dc1e5ba7136da",
+      "bytes": 116213,
+      "bpm": 121,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.917355,
+      "duration": 11.117355,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.917355
+    },
+    "intro-infiniteassault-070": {
+      "hash": "f13bf562b1f03ed5",
+      "bytes": 70817,
+      "bpm": 126,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.714286,
+      "duration": 6.914286,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.714286
+    },
+    "intro-infiniteassault-071": {
+      "hash": "6b2939033ece723f",
+      "bytes": 70041,
+      "bpm": 127,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.669291,
+      "duration": 6.869291,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.669291
+    },
+    "intro-infiniteassault-072": {
+      "hash": "1c22c04b36d6fcc5",
+      "bytes": 95609,
+      "bpm": 119,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.067227,
+      "duration": 9.267227,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.067227
+    },
+    "intro-infiniteassault-094": {
+      "hash": "81bc47b9bb46a57f",
+      "bytes": 69514,
+      "bpm": 129,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.581395,
+      "duration": 6.781395,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.581395
+    },
+    "intro-infiniteassault-095": {
+      "hash": "4442ce3cec499d7e",
+      "bytes": 69143,
+      "bpm": 130,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.538462,
+      "duration": 6.738462,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.538462
+    },
+    "intro-infiniteassault-096": {
+      "hash": "089f1fdcaa4ecea5",
+      "bytes": 105696,
+      "bpm": 132,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.090909,
+      "duration": 10.290909,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.090909
+    },
+    "intro-infiniteassault-118": {
+      "hash": "40dc5cd6c8cec358",
+      "bytes": 72887,
+      "bpm": 122,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.901639,
+      "duration": 7.101639,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.901639
+    },
+    "intro-infiniteassault-119": {
+      "hash": "15ed11d9d00e7a5b",
+      "bytes": 74909,
+      "bpm": 119,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 6.05042,
+      "duration": 7.25042,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 6.05042
+    },
+    "intro-infiniteassault-120": {
+      "hash": "7a42a8de04b86865",
+      "bytes": 98337,
+      "bpm": 146,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.219178,
+      "duration": 9.419178,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.219178
+    },
+    "intro-infiniteassault-142": {
+      "hash": "0dd6dd27c0012a86",
+      "bytes": 71103,
+      "bpm": 128,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.625,
+      "duration": 6.825,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.625
+    },
+    "intro-infiniteassault-143": {
+      "hash": "335e795bca6aeac2",
+      "bytes": 70968,
+      "bpm": 129,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.581395,
+      "duration": 6.781395,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.581395
+    },
+    "intro-infiniteassault-144": {
+      "hash": "19cf2b02e8f62bc0",
+      "bytes": 112945,
+      "bpm": 124,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.677419,
+      "duration": 10.877419,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.677419
+    },
+    "intro-infiniteassault-166": {
+      "hash": "3219820079431f68",
+      "bytes": 62521,
+      "bpm": 147,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 4.897959,
+      "duration": 6.097959,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 4.897959
+    },
+    "intro-infiniteassault-167": {
+      "hash": "84a1bb1422c6735b",
+      "bytes": 68404,
+      "bpm": 132,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.454545,
+      "duration": 6.654545,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.454545
+    },
+    "intro-infiniteassault-168": {
+      "hash": "446c742bdfb44c41",
+      "bytes": 107925,
+      "bpm": 129,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.302326,
+      "duration": 10.502326,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.302326
+    },
+    "intro-infiniteassault-190": {
+      "hash": "492193879b36fabe",
+      "bytes": 72154,
+      "bpm": 123,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.853659,
+      "duration": 7.053659,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.853659
+    },
+    "intro-infiniteassault-191": {
+      "hash": "1aff27e25a271de7",
+      "bytes": 61337,
+      "bpm": 150,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 4.8,
+      "duration": 6,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 4.8
+    },
+    "intro-infiniteassault-192": {
+      "hash": "c0a44b76e09581e8",
+      "bytes": 95227,
+      "bpm": 119,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.067227,
+      "duration": 9.267227,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.067227
+    },
+    "intro-infiniteassault-214": {
+      "hash": "7c2acef9277a4fc4",
+      "bytes": 66862,
+      "bpm": 137,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.255474,
+      "duration": 6.455474,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.255474
+    },
+    "intro-infiniteassault-215": {
+      "hash": "b907d4ec32bd0043",
+      "bytes": 72611,
+      "bpm": 124,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.806452,
+      "duration": 7.006452,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.806452
+    },
+    "intro-infiniteassault-216": {
+      "hash": "c7880fff2569571b",
+      "bytes": 98764,
+      "bpm": 143,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.391608,
+      "duration": 9.591608,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.391608
+    },
+    "intro-infiniteassault-217": {
+      "hash": "b29491d59506d0e9",
+      "bytes": 73016,
+      "bpm": 123,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.853659,
+      "duration": 7.053659,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.853659
+    },
+    "intro-infiniteassault-219": {
+      "hash": "3dbb6fb4d97c7d93",
+      "bytes": 71762,
+      "bpm": 124,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.806452,
+      "duration": 7.006452,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.806452
+    },
+    "intro-infiniteassault-221": {
+      "hash": "5deb926315a42dfc",
+      "bytes": 72264,
+      "bpm": 122,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.901639,
+      "duration": 7.101639,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.901639
+    },
+    "intro-infiniteassault-223": {
+      "hash": "52ebcd967749f69d",
+      "bytes": 62668,
+      "bpm": 150,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 4.8,
+      "duration": 6,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 4.8
+    },
+    "intro-infiniteassault-225": {
+      "hash": "5b6fc93424b71507",
+      "bytes": 62877,
+      "bpm": 148,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 4.864865,
+      "duration": 6.064865,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 4.864865
+    },
+    "intro-infiniteassault-227": {
+      "hash": "c0923da12a5b85d4",
+      "bytes": 61806,
+      "bpm": 149,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 4.832215,
+      "duration": 6.032215,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 4.832215
+    },
+    "intro-infiniteassault-229": {
+      "hash": "a52d866f3a6a2925",
+      "bytes": 114079,
+      "bpm": 121,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.917355,
+      "duration": 11.117355,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.917355
+    },
+    "intro-infiniteassault-230": {
+      "hash": "f8bb434d35a235e1",
+      "bytes": 69766,
+      "bpm": 128,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.625,
+      "duration": 6.825,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.625
+    },
+    "intro-infiniteassault-231": {
+      "hash": "169def4f78422dbe",
+      "bytes": 99143,
+      "bpm": 143,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.391608,
+      "duration": 9.591608,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.391608
+    },
+    "intro-infiniteassault-232": {
+      "hash": "24e780dd610d7531",
+      "bytes": 65652,
+      "bpm": 140,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.142857,
+      "duration": 6.342857,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.142857
+    },
+    "intro-infiniteassault-233": {
+      "hash": "08539720e1f27668",
+      "bytes": 104913,
+      "bpm": 135,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.888889,
+      "duration": 10.088889,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.888889
+    },
+    "intro-infiniteassault-234": {
+      "hash": "65f0b9544ffca9bb",
+      "bytes": 76125,
+      "bpm": 118,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 6.101695,
+      "duration": 7.301695,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 6.101695
+    },
+    "intro-infiniteassault-235": {
+      "hash": "b99762cdfa015843",
+      "bytes": 101099,
+      "bpm": 139,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.633094,
+      "duration": 9.833094,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.633094
+    },
+    "intro-infiniteassault-236": {
+      "hash": "fb34de75cc92fd1d",
+      "bytes": 67794,
+      "bpm": 133,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.413534,
+      "duration": 6.613534,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.413534
+    },
+    "intro-infiniteassault-237": {
+      "hash": "9470ec743e4f120e",
+      "bytes": 115597,
+      "bpm": 120,
       "beatsPerBar": 4,
       "loop": false,
       "intro": 10,
@@ -3842,545 +4346,41 @@
       "loopEnd": null,
       "handoff": 10
     },
-    "intro-felinorsvshumans-196": {
-      "hash": "bc2f8456636cbf8d",
-      "bytes": 110145,
-      "bpm": 114,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 9.473684,
-      "duration": 10.673684,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 9.473684
-    },
-    "intro-infiniteassault-023": {
-      "hash": "1422f4b5ec6c7a12",
-      "bytes": 58564,
-      "bpm": 134,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.477612,
-      "duration": 5.677612,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.477612
-    },
-    "intro-infiniteassault-024": {
-      "hash": "0968641ebc31a804",
-      "bytes": 59576,
-      "bpm": 132,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.545455,
-      "duration": 5.745455,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.545455
-    },
-    "intro-infiniteassault-046": {
-      "hash": "dcddcb4bcdac46ed",
-      "bytes": 60859,
-      "bpm": 131,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.580153,
-      "duration": 5.780153,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.580153
-    },
-    "intro-infiniteassault-047": {
-      "hash": "a27ef1aeb11e5ae7",
-      "bytes": 60715,
-      "bpm": 131,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.580153,
-      "duration": 5.780153,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.580153
-    },
-    "intro-infiniteassault-048": {
-      "hash": "d21b566050dc8be8",
-      "bytes": 106332,
-      "bpm": 121,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 8.92562,
-      "duration": 10.12562,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 8.92562
-    },
-    "intro-infiniteassault-070": {
-      "hash": "321be6db934ded37",
-      "bytes": 61695,
-      "bpm": 126,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.761905,
-      "duration": 5.961905,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.761905
-    },
-    "intro-infiniteassault-071": {
-      "hash": "2dec6b12563fcb01",
-      "bytes": 61019,
-      "bpm": 127,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.724409,
-      "duration": 5.924409,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.724409
-    },
-    "intro-infiniteassault-072": {
-      "hash": "85a0578f33bcbaf8",
-      "bytes": 106544,
-      "bpm": 119,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 9.07563,
-      "duration": 10.27563,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 9.07563
-    },
-    "intro-infiniteassault-094": {
-      "hash": "8c88bf57e70d2a01",
-      "bytes": 60378,
-      "bpm": 129,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.651163,
-      "duration": 5.851163,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.651163
-    },
-    "intro-infiniteassault-095": {
-      "hash": "a1f8541172914d5a",
-      "bytes": 60044,
-      "bpm": 130,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.615385,
-      "duration": 5.815385,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.615385
-    },
-    "intro-infiniteassault-096": {
-      "hash": "8750a2347a280342",
-      "bytes": 96828,
-      "bpm": 132,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 8.181818,
-      "duration": 9.381818,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 8.181818
-    },
-    "intro-infiniteassault-118": {
-      "hash": "92d784c722619471",
-      "bytes": 64362,
-      "bpm": 122,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.918033,
-      "duration": 6.118033,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.918033
-    },
-    "intro-infiniteassault-119": {
-      "hash": "3d0a3cb731c9f911",
-      "bytes": 65279,
-      "bpm": 119,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 5.042017,
-      "duration": 6.242017,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 5.042017
-    },
-    "intro-infiniteassault-120": {
-      "hash": "794feb41015e3195",
-      "bytes": 107506,
-      "bpm": 146,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 9.041096,
-      "duration": 10.241096,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 9.041096
-    },
-    "intro-infiniteassault-142": {
-      "hash": "7ece8051de451f4e",
-      "bytes": 61470,
-      "bpm": 128,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.6875,
-      "duration": 5.8875,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.6875
-    },
-    "intro-infiniteassault-143": {
-      "hash": "e3dc52e161ed5795",
-      "bytes": 61915,
-      "bpm": 129,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.651163,
-      "duration": 5.851163,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.651163
-    },
-    "intro-infiniteassault-144": {
-      "hash": "4022da4ee494136e",
-      "bytes": 103640,
-      "bpm": 124,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 8.709677,
-      "duration": 9.909677,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 8.709677
-    },
-    "intro-infiniteassault-166": {
-      "hash": "c44fd10b58cb5fd4",
-      "bytes": 54555,
-      "bpm": 147,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.081633,
-      "duration": 5.281633,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.081633
-    },
-    "intro-infiniteassault-167": {
-      "hash": "41c1461a000bf730",
-      "bytes": 59362,
-      "bpm": 132,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.545455,
-      "duration": 5.745455,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.545455
-    },
-    "intro-infiniteassault-168": {
-      "hash": "59572100c1d6b3ce",
-      "bytes": 98772,
-      "bpm": 129,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 8.372093,
-      "duration": 9.572093,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 8.372093
-    },
-    "intro-infiniteassault-190": {
-      "hash": "fa10f5bb514ca688",
-      "bytes": 62681,
-      "bpm": 123,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.878049,
-      "duration": 6.078049,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.878049
-    },
-    "intro-infiniteassault-191": {
-      "hash": "b324fafab9a96d9b",
-      "bytes": 53395,
-      "bpm": 150,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4,
-      "duration": 5.2,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4
-    },
-    "intro-infiniteassault-192": {
-      "hash": "d040eb301b39be24",
-      "bytes": 105973,
-      "bpm": 119,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 9.07563,
-      "duration": 10.27563,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 9.07563
-    },
-    "intro-infiniteassault-214": {
-      "hash": "43013a8690fddea8",
-      "bytes": 58446,
-      "bpm": 137,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.379562,
-      "duration": 5.579562,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.379562
-    },
-    "intro-infiniteassault-215": {
-      "hash": "7a96cfc599a447d0",
-      "bytes": 62933,
-      "bpm": 124,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.83871,
-      "duration": 6.03871,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.83871
-    },
-    "intro-infiniteassault-216": {
-      "hash": "c218ef501efe5065",
-      "bytes": 107476,
-      "bpm": 143,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 9.230769,
-      "duration": 10.430769,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 9.230769
-    },
-    "intro-infiniteassault-217": {
-      "hash": "bad8d7d58973d2a7",
-      "bytes": 63628,
-      "bpm": 123,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.878049,
-      "duration": 6.078049,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.878049
-    },
-    "intro-infiniteassault-219": {
-      "hash": "da906634a81396da",
-      "bytes": 62569,
-      "bpm": 124,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.83871,
-      "duration": 6.03871,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.83871
-    },
-    "intro-infiniteassault-221": {
-      "hash": "7150b9d3fd804e83",
-      "bytes": 62889,
-      "bpm": 122,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.918033,
-      "duration": 6.118033,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.918033
-    },
-    "intro-infiniteassault-223": {
-      "hash": "dd17fac4de91ee11",
-      "bytes": 54790,
-      "bpm": 150,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4,
-      "duration": 5.2,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4
-    },
-    "intro-infiniteassault-225": {
-      "hash": "1e22e2cf6b05dd81",
-      "bytes": 55540,
-      "bpm": 148,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.054054,
-      "duration": 5.254054,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.054054
-    },
-    "intro-infiniteassault-227": {
-      "hash": "297c057b55ed455c",
-      "bytes": 53977,
-      "bpm": 149,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.026846,
-      "duration": 5.226846,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.026846
-    },
-    "intro-infiniteassault-229": {
-      "hash": "6f66e9012ad7097c",
-      "bytes": 104272,
-      "bpm": 121,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 8.92562,
-      "duration": 10.12562,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 8.92562
-    },
-    "intro-infiniteassault-230": {
-      "hash": "02e4310212268141",
-      "bytes": 60898,
-      "bpm": 128,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.6875,
-      "duration": 5.8875,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.6875
-    },
-    "intro-infiniteassault-231": {
-      "hash": "0fc5bea305a53281",
-      "bytes": 107787,
-      "bpm": 143,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 9.230769,
-      "duration": 10.430769,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 9.230769
-    },
-    "intro-infiniteassault-232": {
-      "hash": "ca128357b7c8660a",
-      "bytes": 57278,
-      "bpm": 140,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.285714,
-      "duration": 5.485714,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.285714
-    },
-    "intro-infiniteassault-233": {
-      "hash": "d90623702a2ef287",
-      "bytes": 114718,
-      "bpm": 135,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 9.777778,
-      "duration": 10.977778,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 9.777778
-    },
-    "intro-infiniteassault-234": {
-      "hash": "ccdbb2ff80a05ee9",
-      "bytes": 66605,
-      "bpm": 118,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 5.084746,
-      "duration": 6.284746,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 5.084746
-    },
-    "intro-infiniteassault-235": {
-      "hash": "e0a52caead0d7793",
-      "bytes": 110109,
-      "bpm": 139,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 9.496403,
-      "duration": 10.696403,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 9.496403
-    },
-    "intro-infiniteassault-236": {
-      "hash": "9c14923d45c75e1d",
-      "bytes": 59022,
-      "bpm": 133,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 4.511278,
-      "duration": 5.711278,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 4.511278
-    },
-    "intro-infiniteassault-237": {
-      "hash": "d4f832f83176fbad",
-      "bytes": 105881,
-      "bpm": 120,
-      "beatsPerBar": 4,
-      "loop": false,
-      "intro": 9,
-      "duration": 10.2,
-      "loopStart": null,
-      "loopEnd": null,
-      "handoff": 9
-    },
     "intro-infiniteassault-238": {
-      "hash": "ffa078d61dcf4dad",
-      "bytes": 56788,
+      "hash": "124c7c5ee91898d3",
+      "bytes": 65239,
       "bpm": 141,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 4.255319,
-      "duration": 5.455319,
+      "intro": 5.106383,
+      "duration": 6.306383,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 4.255319
+      "handoff": 5.106383
     },
     "intro-infiniteassault-239": {
-      "hash": "e13551fe2d53a23c",
-      "bytes": 109527,
+      "hash": "082f1f0f8b341776",
+      "bytes": 99682,
       "bpm": 143,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 9.230769,
-      "duration": 10.430769,
+      "intro": 8.391608,
+      "duration": 9.591608,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 9.230769
+      "handoff": 8.391608
     },
     "intro-infiniteassault-240": {
-      "hash": "7a1630d36b60c349",
-      "bytes": 60198,
+      "hash": "0affd4a294d561d3",
+      "bytes": 68905,
       "bpm": 133,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 4.511278,
-      "duration": 5.711278,
+      "intro": 5.413534,
+      "duration": 6.613534,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 4.511278
+      "handoff": 5.413534
     }
   }
 }

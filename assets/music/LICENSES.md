@@ -12,8 +12,9 @@ and needs no outside license:
 
 - **Composition.** The implementing agent (Claude, Anthropic's model, working as this repository's
   builder) composed every track as code, in `apps/web/scripts/music/tracks.mjs` (card intros in `apps/web/scripts/music/intros/`), on the toolkit in
-  `compose.mjs` and `theory.mjs`: keys, tempos, chord progressions, arrangements, and melodies built
-  on one shared motif. No melody, recording or sample was taken from another work. A melody's
+  `compose.mjs` and `theory.mjs`: keys, tempos, chord progressions, arrangements, and melodies, the
+  station tracks' on one shared motif. No recording or sample was taken from another work, and no
+  melody either, save the five public-domain phrases the Plagiarized card intros quote (below). A melody's
   ornaments and fills come from a seeded generator, so the same score always renders the same
   music.
 - **Instruments.** FluidSynth renders the scores with the FluidR3 General MIDI SoundFont (license
@@ -30,6 +31,12 @@ and needs no outside license:
   a trombone on the bass, an orchestra hit and a crash), and an ending, the tonic struck by everything and held. A
   Mythic adds its own motif, picked by its id and stated by the brass and a choir, so it runs longer than every
   Legendary's. Every instrument is FluidR3's: no new SoundFont or sample set.
+  R5825000 (issue #5825) retires that shared fanfare: each intro is now composed in its family's own idiom (a
+  western, a music box, a horror sting, a church hymn and the rest, `apps/web/scripts/music/intros/families/`),
+  and only the families that call for it quote the motif or use the orchestra. The Plagiarized family (R5833002)
+  quotes, as notes written into its score, an eight-beat phrase of one of five public-domain works: Beethoven's
+  "Ode to Joy" and the opening of his Fifth Symphony, "Twinkle, Twinkle, Little Star", "Frère Jacques" and the
+  ground of Pachelbel's Canon. All five are centuries old and out of copyright; no recording of them was used.
 - **Further station tracks.** Past each station's first track, the in-game tracks were auditioned:
   the agent composed candidates from different corners of each station's genre
   (`gen-music.mjs --candidates`), the owner kept some and asked for changes to others, and the kept
