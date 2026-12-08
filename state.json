@@ -11532,12 +11532,13 @@
     "what": "build #5927 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-08T18:25:37Z",
+    "at": "2026-12-08T18:35:42Z",
     "notes": [
-      "delivered revise #5943 on claude-1 (run 48115703303): built",
-      "started review #5943 on claude-1 (run 48130600053)",
+      "delivered review #5971 on muse-4 (run 48128553777): reviewed",
+      "delivered plan #5927 on claude-8 (run 48110590368): planned",
+      "started build #5927 on claude-8 (run 48132760516)",
       "nothing more to start: nothing is queued",
-      "runner gate: started 0 of 31 waiting run(s); 31 wait for a slot"
+      "runner gate: started 0 of 3 waiting run(s); 3 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12243,7 +12244,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T18:25:37Z",
+  "loop_tick": "2026-12-08T18:35:42Z",
   "machine_disk": {
     "issue": null,
     "reading": {
