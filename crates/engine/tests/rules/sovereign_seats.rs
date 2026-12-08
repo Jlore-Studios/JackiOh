@@ -47,7 +47,7 @@ fn created(seed: &str, handicaps: PerPlayerOpt<Handicap>) -> GameState {
     create_game(&options(seed, handicaps))
 }
 
-fn input(player: PlayerId, body: ActionBody) -> ActionInput {
+fn seat_input(player: PlayerId, body: ActionBody) -> ActionInput {
     ActionInput {
         body,
         player_id: player,
@@ -60,9 +60,9 @@ fn mulliganed(dealt: GameState, p2_returns: usize) -> GameState {
     state.players.p1.auto_end_turn = Some(false);
     state.players.p2.auto_end_turn = Some(false);
     let keep = ids(&state.players.p1.hand);
-    state = act(&state, input(P1, ActionBody::Mulligan { keep }));
+    state = act(&state, seat_input(P1, ActionBody::Mulligan { keep }));
     let keep = ids(state.players.p2.hand.iter().skip(p2_returns));
-    act(&state, input(P2, ActionBody::Mulligan { keep }))
+    act(&state, seat_input(P2, ActionBody::Mulligan { keep }))
 }
 
 fn started(seed: &str, handicaps: PerPlayerOpt<Handicap>) -> GameState {
@@ -70,7 +70,7 @@ fn started(seed: &str, handicaps: PerPlayerOpt<Handicap>) -> GameState {
 }
 
 fn pass_turn(state: &GameState) -> GameState {
-    act(state, input(state.active, ActionBody::EndTurn))
+    act(state, seat_input(state.active, ActionBody::EndTurn))
 }
 
 fn advance_to(state: GameState, seat: PlayerId, turns: i32) -> GameState {

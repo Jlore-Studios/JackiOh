@@ -522,8 +522,7 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub contained: Option<ContainedUntil>,
-    /// R6063205: an artifact disabled for the rest of the game (`effects::disable_artifact`): it stays in its
-    /// zone and no hook of it answers. Never `false`; absent on every other card.
+    /// R6063205: an artifact disabled for the rest of the game; never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub disabled: Option<bool>,
@@ -1559,9 +1558,7 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_cap_bonus: Option<i32>,
-    /// R6063005 (VS3): a regenerating library's starting cards as dealt (deck marks applied, R2702000), each
-    /// `id` naming the copy that stands for it in the library now (`regenerating::regenerate`); set from the
-    /// handicap's `regeneratingDeck` (R6063000's `Handicap`), so no other game stores it (D14).
+    /// R6063005: a regenerating library's starting cards as dealt, each `id` naming its copy in the library now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub regenerating: Option<Vec<CardInstance>>,
@@ -1650,8 +1647,7 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub once_a_game: Option<Vec<String>>,
-    /// R6063201: this seat's artifact zone (§3), its Artifacts in the order setup laid them, public and there
-    /// for the whole game; absent with none, so every other game hashes as before.
+    /// R6063201: this seat's artifact zone (§3), in the order setup laid them; absent with none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub artifacts: Option<Vec<CardInstance>>,
@@ -2459,8 +2455,7 @@ pub struct CreateGameOptions {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub deck_sets: Option<PerPlayerOpt<Vec<SetName>>>,
-    /// R6063202: per seat, the Artifacts it holds for the game, laid in its artifact zone at setup before the
-    /// shuffle (`replay::ReplayInput.artifacts`); omitted or empty, none.
+    /// R6063202: per seat, the Artifacts laid in its artifact zone at setup; omitted or empty, none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub artifacts: Option<PerPlayerOpt<Vec<ArtifactSeed>>>,
@@ -3274,8 +3269,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
     state
 }
 
-/// R6063202: each seat's Artifacts into its artifact zone, seat by seat in the order given, numbered after both
-/// decks, before §2.1's shuffle; a seat given none keeps no zone, so its game hashes as before.
+/// R6063202: each seat's Artifacts into its zone before §2.1's shuffle; a seat given none keeps no zone.
 fn lay_artifacts(state: &mut GameState, options: &CreateGameOptions) {
     let Some(seeds) = &options.artifacts else {
         return;

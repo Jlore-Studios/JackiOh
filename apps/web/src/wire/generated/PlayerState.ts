@@ -129,9 +129,7 @@ stolenManaCrystals?: number,
  */
 manaCapBonus?: number, 
 /**
- * R6063005 (VS3): a regenerating library's starting cards as dealt (deck marks applied, R2702000), each
- * `id` naming the copy that stands for it in the library now (`regenerating::regenerate`); set from the
- * handicap's `regeneratingDeck` (R6063000's `Handicap`), so no other game stores it (D14).
+ * R6063005: a regenerating library's starting cards as dealt, each `id` naming its copy in the library now.
  */
 regenerating?: Array<CardInstance>, 
 /**
@@ -219,7 +217,6 @@ tipsy?: WoozyCounter,
  */
 onceAGame?: Array<string>, 
 /**
- * R6063201: this seat's artifact zone (§3), its Artifacts in the order setup laid them, public and there
- * for the whole game; absent with none, so every other game hashes as before.
+ * R6063201: this seat's artifact zone (§3), in the order setup laid them; absent with none.
  */
 artifacts?: Array<CardInstance>, };

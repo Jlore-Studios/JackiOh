@@ -448,28 +448,23 @@ pub struct Handicap {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub draw_every: Option<i32>,
-    /// R6063000: the seat's max mana by its own turn (`ManaCurve`) in place of §2.3's turns started plus
-    /// `manaBonus` capped at `manaCap`, a Boss Aura's (VS2); absent, hashes as before.
+    /// R6063000: the seat's max mana by its own turn, in place of §2.3's; absent, hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<i32>>", optional))]
     pub mana_curve: Option<ManaCurve>,
-    /// R6063002: The Coins dealt after the mulligans in place of OPENING_COINS' entry (the Weak Aura's 0);
-    /// absent, hashes as before.
+    /// R6063002: the Coins dealt after the mulligans, in place of OPENING_COINS'.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub opening_coins: Option<i32>,
-    /// R6063003: the seat's hand size in place of HAND_CAP, held to HAND_CAP_MAX; a size a card sets later
-    /// wins (R1143); absent, hashes as before.
+    /// R6063003: the seat's hand size in place of HAND_CAP.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub hand_cap: Option<i32>,
-    /// R6063004: crystals on the seat's maximum at its first turn only (TURN_ONE_MANA_TURN), a campfire's
-    /// Prepare (VS5); absent or 0, hashes as before.
+    /// R6063004: crystals added at the seat's first turn only (Prepare).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub turn_one_mana: Option<i32>,
-    /// R6063005, R6063006: the seat's library keeps its starting cards, each regenerated as it leaves and
-    /// immutable there, the Regenerating Deck (VS3); absent, hashes as before.
+    /// R6063005, R6063006: the Regenerating Deck.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub regenerating_deck: Option<bool>,

@@ -1,6 +1,4 @@
-//! The Regenerating Deck (VS3; R6063005, R6063006). `PlayerState.regenerating` records each starting card
-//! as dealt; a removal from the library refills it (`zones::move_to_zone`, `remove_from_any_zone`,
-//! `take_from_library`, held there by `acceptance.rs`), and `settle` is the backstop.
+//! The Regenerating Deck (R6063005, R6063006): a removal from the library refills it; `settle` is the backstop.
 
 use crate::config::LIBRARY_CAP;
 use crate::rng::Rng;
@@ -49,8 +47,7 @@ pub fn take_from_library(state: &mut GameState, player: PlayerId, index: usize) 
     Some(card)
 }
 
-/// R6063005: a fresh copy, as dealt under the next number, for each starting card missing from the library,
-/// silently; a full library (R80) waits.
+/// R6063005: a fresh copy for each starting card missing from the library, silently.
 pub fn regenerate(state: &mut GameState, player: PlayerId) {
     let Some(starting) = state.players[player].regenerating.as_ref() else {
         return;

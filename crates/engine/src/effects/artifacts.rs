@@ -1,6 +1,4 @@
-//! Artifacts' verbs (R6063205): disabling one, disabling a side's, and the Discover over a side's artifacts
-//! answered by whichever seat a card names (A18.1 Honest Work, A18.2 Bootstraps). An artifact is otherwise out
-//! of every verb's reach (`crate::artifacts`).
+//! Artifacts' verbs (R6063205): disabling them, and the Discover over a side's artifacts.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -24,8 +22,7 @@ pub struct DisableArtifactArgs {
     pub instance_id: Option<String>,
 }
 
-/// R6063205: disable an artifact for the rest of the game: it stays in its zone, shown, and no hook of it
-/// answers again. Anything but an artifact, or one already disabled, is passed by.
+/// R6063205: disable an artifact for the rest of the game; anything else is passed by.
 pub fn disable_artifact(args: DisableArtifactArgs) -> Effect {
     Effect::new("disableArtifact", move |ctx| {
         let ids: Vec<String> = match &args.instance_id {
@@ -88,9 +85,7 @@ pub struct DiscoverArtifactArgs {
     pub data: Option<IndexMap<String, Value>>,
 }
 
-/// R6063205: a Discover over a side's live artifacts (§6.3: up to `count` at random, without replacement),
-/// asked of `by`, the step resumed as the running card's controller; `chosen_artifact` reads the pick. A side
-/// with no live artifact asks nothing.
+/// R6063205: a Discover over a side's live artifacts asked of `by`; `chosen_artifact` reads the pick.
 pub fn discover_artifact(args: DiscoverArtifactArgs) -> Effect {
     Effect::new("discoverArtifact", move |ctx| {
         let of = player_of(ctx, args.of.unwrap_or(PlayerSpec::Enemy));

@@ -59,7 +59,6 @@ winRates?: WinRateTable,
  */
 deckSets?: PerPlayerOpt<Array<SetName>>, 
 /**
- * R6063202: per seat, the Artifacts it holds for the game, laid in its artifact zone at setup before the
- * shuffle (`replay::ReplayInput.artifacts`); omitted or empty, none.
+ * R6063202: per seat, the Artifacts laid in its artifact zone at setup; omitted or empty, none.
  */
 artifacts?: PerPlayerOpt<Array<ArtifactSeed>>, };

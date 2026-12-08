@@ -1,13 +1,4 @@
-//! Artifacts (§3, §5.1, R6063200–R6063209): a dungeon run's cards that sit in a per-seat zone for the whole
-//! game, `PlayerState.artifacts`, laid at setup (`state::lay_artifacts`). Their scripts' hooks answer as a
-//! permanent's do, for their seat, but nothing else reaches them: no target, choice, move, copy, count or
-//! random pool of the field holds one, since none of those walks the zone.
-//!
-//! The readers that ask a card's lasting text walk `hook_sources` (the side's acting cards, then its live
-//! artifacts); the aura layer (`layers::aura_sources`), the trigger registry (`triggers::holder_sites`), the
-//! start-of-game walk (`setup::finish_setup`) and the Activate listing (`reduce::each_legal_action`) each add
-//! `live_artifacts_of` in one place. A disabled artifact (`CardInstance.disabled`, R6063205) stays in the zone,
-//! shown, and answers nothing.
+//! Artifacts (§3, §5.1, R6063200–R6063209): cards in a per-seat zone for the whole game whose hooks answer as a permanent's do; nothing else walks the zone, so nothing else reaches them.
 
 use crate::state::{CardInstance, GameState};
 use crate::wire::{PlayerId, ZoneName};
@@ -35,9 +26,7 @@ pub fn live_artifacts_of(state: &GameState, player: PlayerId) -> impl Iterator<I
         .filter(|card| !is_disabled(card))
 }
 
-/// R6063203: the cards whose lasting text answers on `player`'s side: `zones::acting_on`'s, then the side's
-/// live artifacts. A rule that reads a card's text (a cost rule, a draw limit, a hero guard, a multiplier, a
-/// static flag) walks this; a rule that reads permanents (a count, a target, a pool) walks `acting_on`.
+/// R6063203: the cards whose lasting text answers on `player`'s side: `zones::acting_on`'s, then its live artifacts.
 pub fn hook_sources(state: &GameState, player: PlayerId, standing: StandingAt) -> Vec<&CardInstance> {
     let mut out = acting_on(state, player, standing);
     out.extend(live_artifacts_of(state, player));
