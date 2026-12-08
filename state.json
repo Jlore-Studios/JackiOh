@@ -31987,6 +31987,14 @@
         "title": "Patch: the AI prices doubling start-of-turn growth past one firing, so Hard plays Exponent",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-08T00:04:48Z",
+        "number": 5921,
+        "reason": "The stale copy is real (crates/shared/README.md:655-711 repeats the cosmetics and economy sections, lists only 4 of the 11 calls in crates/shared/src/economy/boundary.rs:76-152 and still says the rest 'moves in its second part'), but acceptance item 1 can never pass: `### The boundary` heads seven sections (lines 148, 357, 530, 592, 642, 694, 760), not two, so `uniq -d` still prints it after the d",
+        "title": "Patch: the shared logic's README keeps one copy of its cosmetics and economy sections, dropping the stale copy that says game and quest pay have not moved in yet",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -32973,6 +32981,13 @@
         "number": 5898,
         "reason": "The pass-2 and Thirty-turn claim is wrong \u2014 felinorsvshumans-172 has only a pass-1 entry with hard 14 playable never played at crates/ai/src/shadow_ban.rs:718-720 \u2014 and the proposal admits the pricing cause is untested, so the AI gain is unmeasured",
         "title": "Patch: the AI prices doubling start-of-turn growth past one firing, so Hard plays Exponent",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-08T00:04:48Z",
+        "number": 5921,
+        "reason": "The stale copy is real (crates/shared/README.md:655-711 repeats the cosmetics and economy sections, lists only 4 of the 11 calls in crates/shared/src/economy/boundary.rs:76-152 and still says the rest 'moves in its second part'), but acceptance item 1 can never pass: `### The boundary` heads seven sections (lines 148, 357, 530, 592, 642, 694, 760), not two, so `uniq -d` still prints it after the d",
+        "title": "Patch: the shared logic's README keeps one copy of its cosmetics and economy sections, dropping the stale copy that says game and quest pay have not moved in yet",
         "why": "rejected by the judge"
       }
     ],
