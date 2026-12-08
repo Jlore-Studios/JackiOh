@@ -10572,15 +10572,8 @@
       "taken_asks": []
     },
     "5970": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48028304277",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-1",
-        "since": "2026-12-08T09:28:26Z",
-        "until": "2026-12-08T09:58:26Z"
-      },
       "difficulty_by": {
         "at": "2026-12-08T09:28:17Z",
         "difficulty": "medium",
@@ -10599,10 +10592,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5970; grep -nE 'pending the user|Until the user accepts|promotion|positions|R1679000|R976000' spec/09-architecture/9.9-practice-ai.md | cut -c1-200; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5970; sed -n 23,24p spec/09-architecture/9.9-practice-ai.md | fold -w 220; sed -n 100,115p crates/ai/src/gate.rs; sed -n 165,185p crates/ai/src/gate.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5970; grep -n 'proposed\\\\|brief' spec/09-architecture/9.9-practice-ai.md | cut -c1-80; grep -rn 'gate_needed' crates/ai/src crates/ai/tests 2>/dev/nu\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Wording only in one spec note and one README phrase; no engine, AI code or cross-crate change (rule 2 does not apply: crates/ai/README.md is docs, crates/ai/src is untouched).\"} --> ## Goal Bring SPEC \u00a79.9 (`spec/09-architecture/9.9-practice-ai.md`, Qualit\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-08T09:19:54Z",
       "owner_why": "it plans it",
@@ -10615,9 +10607,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-08T09:13:07Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48028304277",
+      "run_id": "pending:d3e1b5c4-1796722381",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T09:19:54Z",
+      "started_at": "2026-12-08T09:33:34Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -10680,9 +10672,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T09:32:48Z",
+    "at": "2026-12-08T09:33:34Z",
     "url": "",
-    "what": "build #5969 on claude-6"
+    "what": "build #5970 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-08T09:10:39Z",
