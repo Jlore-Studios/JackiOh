@@ -8621,6 +8621,8 @@
       }
     },
     "5942": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T02:33:01Z",
@@ -8634,8 +8636,11 @@
         "trail": "- Pause here: `cargo jackioh spec check` plus `cargo fmt --check` are still running in the background, with workspace clippy after them. I'll finish verification and write the pull request description once those results arrive.<!-- bot: {\"status\": \"done\", \"title\": \"Patch: the room-code retry bound an\u2026\n- ## What changed\n- Two tuned server numbers moved into `crates/server/src/config.rs` with no value changes, per CLAUDE.md rule 9:\n- - `ROOM_CODE_MINT_ATTEMPTS: usize = 8` added beside `ROOM_CODE_TTL_SECONDS`, carrying the canonical R149 comment moved verbatim from `actor/rooms.rs`. The private `const CODE_ATTEMPTS: usize = 8` was deleted from `crates/server/src/actor/rooms.rs`, `crates/server/src/duos/rooms.rs`, and `crates/ser\u2026\n- - `WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS: i64 = 30` added beside `WS_IDLE_TIMEOUT_SECONDS`, carrying the doc comment moved from `ws_server.rs`. `CLOSE_HANDSHAKE_TIMEOUT` in `crates/server/src/actor/ws_server.rs` is now built from it with the same `as u64` cast pattern as the adjacent `PING_INTERVAL`/`\u2026\n- No new exports: neither name was added to `tests/export_config.rs`'s `constants()`, matching the precedent that `ROOM_CODE_TTL_SECONDS` and `WS_IDLE_TIMEOUT_SECONDS` are config-only, and `apps/web/src/wire/` has no diff. No spec changes: values and semantics are unchanged, so R149's `proven_in` sti\u2026\n- ## How it was tested\n- - `grep -rn \"const CODE_ATTEMPTS\" crates/server/src` \u2014 only the two pre-existing, unrelated redemption rate-limit constants (`CODE_ATTEMPTS_PER_PROFILE_PER_HOUR`, `CODE_ATTEMPTS_PER_IP_PER_HOUR`) match as substrings; no private `CODE_ATTEMPTS` remains. `grep -n \"from_secs(30)\" crates/server/src/act\u2026\n- - `cargo test -p jackioh-server --test export_config` \u2014 8 passed, `git status --porcelain -- apps/web/src/wire` clean.\n- - `cargo test -p jackioh-server --test server` subsets, re-run post-fmt: `room` 134 passed (includes 42 `duos_rooms` tests), `lobby` 24 passed, `actor::ws_server` 23 passed, `actor::rooms` 50 passed. Full `actor::` suite (475 passed) was run pre-fmt; the fmt pass only reflowed line wrapping.\n- - `cargo jackioh spec check` \u2014 ok (3075 rulings, 7302 proofs, 85184 citations). `cargo fmt --check` clean. `cargo clippy --workspace --all-targets -- -D warnings` clean.\n- ## Decisions\n- - Deleted the three duplicated comments outright instead of leaving pointer comments at the use sites: the plan requires the R149 wording to live in exactly one place (`config.rs`), and the constant name is self-explanatory at each loop. Rejected alternative: `/// R149's bound, see config` pointers\u2026\n- - Left the one-line pointer on `CLOSE_HANDSHAKE_TIMEOUT` (allowed by the plan) because the local name no longer carries its own rationale.\n- - Did not touch `CODE_ATTEMPTS_PER_*` redemption names despite the substring collision with the acceptance grep: renaming them is out of scope and would churn unrelated rate-limit code.\n- Reviewers may want a second look at the `duos/rooms.rs` `tracing::error!` reflow (rustfmt expanded it to multi-line after the rename) \u2014 semantics unchanged.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5901 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5901/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5901,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T03:45:42Z",
         "from_run": "47971731323",
         "gates": [
           {
@@ -8727,8 +8732,15 @@
         "source": "build",
         "until": "2026-12-08T04:14:00Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-08T03:44:00Z",
+      "run_id": "pending:7263300b-1796701515",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "started_at": "2026-12-08T03:45:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -8742,9 +8754,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T03:45:02Z",
+    "at": "2026-12-08T03:45:42Z",
     "url": "",
-    "what": "review #5838 on muse-1"
+    "what": "review #5942 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-08T03:31:00Z",
