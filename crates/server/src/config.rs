@@ -181,6 +181,9 @@ pub use jackioh_shared::config::{
 pub const ROOM_CODE_LENGTH: usize = 6;
 /// R79, §9.5 (research C §10): how long an unjoined room stays open, in seconds (fifteen minutes).
 pub const ROOM_CODE_TTL_SECONDS: i64 = 15 * 60;
+/// SPEC §11 R149: bounded retries against the codes in use; eight is far more than a 30-bit space (R104)
+/// needs against the codes R110 has not released.
+pub const ROOM_CODE_MINT_ATTEMPTS: usize = 8;
 /// R890000, §9.5: how many unclaimed unexpired rooms one host may hold open; `create` refuses a fourth
 /// with 409. Three bounds how far a host's rooms amplify a seat race. Advisory: the seat compare-and-set
 /// is what stops a double seat.
@@ -635,6 +638,9 @@ pub const WS_PING_INTERVAL_SECONDS: i64 = 15;
 /// R1441: how long a match socket may send no frame (a pong counts) before the server drops it, which is a
 /// disconnect and starts the seat's grace (§9.5, R79). Three ping intervals, so a slow mobile link stays.
 pub const WS_IDLE_TIMEOUT_SECONDS: i64 = 45;
+/// How long a socket the server closed waits for the peer's half of the closing handshake before
+/// the connection is dropped.
+pub const WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS: i64 = 30;
 /// R1441, §9.8: how many frames a match socket's outgoing queue holds before the socket is closed for not
 /// reading; views are full snapshots, so a reconnect loses nothing.
 pub const WS_OUTBOX_MAX_FRAMES: usize = 256;

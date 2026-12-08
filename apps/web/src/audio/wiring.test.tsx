@@ -1,8 +1,6 @@
-// Audio as the integration branch wires it into Game (https://github.com/Jlore-Studios/JackiOh/blob/2c11d3a71f9472aadf1f5d75be0ef3a601e8dc3b/docs/polish/reference.md, "audio x cards"): the
-// board's `CatalogContext` reaches the sound director (a card behind the sentinel keeps plain sounds, R203), and a voice line holding the channel marks the
-// board `data-speaking`, the attribute practice's pacing holds the AI on (SPEC §9.9). R3332002: a
-// Legendary's or Mythic's sting is its own intro (every one in the catalog has one), played whole or cut
-// to its opening, so the board's catalog reaches the director in each card's thud instead.
+// Audio wired into Game (docs/polish/reference.md, "audio x cards"): `CatalogContext` reaches the director
+// (a sentinel card keeps plain sounds, R203); a speaking line marks `data-speaking` (SPEC §9.9). R3332002:
+// a Legendary's or Mythic's sting is its intro, so the catalog shows in each card's thud instead.
 
 import type { ActionBody, GameEvent, PlayerView } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -69,7 +67,7 @@ function play(events: GameEvent[], withCatalog = true): void {
   });
 }
 
-/** The sfx cues the mounted boards' scopes accepted (R5633000: the director sends through the board's scope, never straight to the engine). */
+/** The sfx cues the boards' scopes accepted (R5633000: never straight to the engine). */
 function boardSfx(engine: SpeakingEngine, id: SfxId): (SfxParams | undefined)[] {
   return engine.scope.mock.results.flatMap((result) => {
     const scope = result.value as ReturnType<typeof fakeScope> | undefined;
@@ -91,7 +89,7 @@ const summoned = (defId: string, instanceId = "u9"): GameEvent => ({
 const LEGENDARY_UNIT = "core-052";
 const MYTHIC_UNIT = "core-100";
 
-/** R3332002: a music player that records the intros and stings the board's music director asks for, and plays nothing. */
+/** R3332002: a silent music player recording the intros and stings asked for. */
 function recordingMusic(): MusicPlayer & { intros: string[]; stings: string[] } {
   const intros: string[] = [];
   const stings: string[] = [];

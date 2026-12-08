@@ -447,3 +447,122 @@ mod r2386001_a_held_game_ranks_no_legendary_or_mythic_card {
         );
     }
 }
+
+mod r2201001_the_pareto_hint_scores_under_the_hold {
+    use super::*;
+
+    use jackioh_engine::subsystems::pareto::judge_play;
+
+    /// A cost-0 Spell summoning a random one of `HINT_POOL`, both 9/9 Charge Units.
+    const HINT_SUMMON: &str = "ph-hint-summon";
+    const HINT_POOL: [(&str, &str); 2] = [("ph-hint-legendary", "Legendary"), ("ph-hint-mythic", "Mythic")];
+    /// Below a 9/9 Charge's hit: the summon is lethal whenever its pool is in reach.
+    const ENEMY_HEALTH: i32 = 5;
+
+    fn register_hint() {
+        let mut catalog = registered_catalog().clone();
+        for (n, (id, rarity)) in HINT_POOL.iter().enumerate() {
+            let unit = unit_def(
+                3130 + n as i32,
+                json!({
+                    "id": id,
+                    "rarity": rarity,
+                    "cost": 8,
+                    "attack": 9,
+                    "health": 9,
+                    "keywords": [{ "kind": "Charge" }],
+                }),
+            );
+            catalog.insert(unit.id.clone(), unit);
+        }
+        catalog.insert(HINT_SUMMON.to_string(), spell(HINT_SUMMON, 3132, "Common", 0));
+        register_catalog(catalog);
+        let mut scripts = registered_scripts().clone();
+        scripts.insert(
+            HINT_SUMMON.to_string(),
+            both(Script {
+                cry: Some(hook(|_| {
+                    vec![summon_random(json_as(json!({
+                        "query": { "defId": HINT_POOL.map(|(id, _)| id) },
+                    })))]
+                })),
+                ..Script::default()
+            }),
+        );
+        register_scripts(scripts);
+    }
+
+    /// `playing`'s game with `HINT_SUMMON` in p1's hand, p2 at `ENEMY_HEALTH` and p1's hint on; its id.
+    fn hinting(seed: &str, hold: bool) -> (GameState, String) {
+        let mut state = playing(seed, hold);
+        register_hint();
+        let card = state::new_instance(
+            &mut state,
+            HINT_SUMMON,
+            PlayerId::P1,
+            Zone::Hand { player: PlayerId::P1 },
+        );
+        state.players.p1.hand.push(card.clone());
+        state.players.p2.hero.health = ENEMY_HEALTH;
+        state.players.p1.pareto_hint = Some(state.turn);
+        (state, card.id)
+    }
+
+    /// The hand cards p1's view marks, in hand order.
+    fn marked(state: &GameState) -> Vec<String> {
+        let HandView::Cards(hand) = view_for(state, PlayerId::P1).you.hand else {
+            panic!("p1's own hand is full cards");
+        };
+        hand.into_iter()
+            .filter(|card| card.pareto_optimal == Some(true))
+            .map(|card| card.instance_id)
+            .collect()
+    }
+
+    /// The playable hand cards `judge_play` calls optimal under the game's hold, in hand order.
+    fn judged(state: &GameState) -> Vec<String> {
+        let playable: Vec<String> = legal_actions(state, PlayerId::P1)
+            .into_iter()
+            .filter_map(|action| match action {
+                ActionBody::Play { instance_id, .. } => Some(instance_id),
+                _ => None,
+            })
+            .collect();
+        state
+            .players
+            .p1
+            .hand
+            .iter()
+            .map(|card| card.id.clone())
+            .filter(|id| playable.contains(id))
+            .filter(|id| with_pool_hold(state, || judge_play(state, PlayerId::P1, id)))
+            .collect()
+    }
+
+    #[test]
+    fn r2201001_the_pareto_hint_read_outside_any_step_marks_what_the_judge_calls_optimal_under_the_hold() {
+        // Unheld, the dry run summons a 9/9 Charge: lethal, so the Spell alone is optimal.
+        let (unheld, summon) = hinting("r2201001-hint", false);
+        assert_eq!(
+            judged(&unheld),
+            vec![summon.clone()],
+            "the pool card makes it lethal"
+        );
+        assert_eq!(marked(&unheld), vec![summon]);
+
+        // Held, its pool is empty and the vanilla Units outscore it.
+        let (held, summon) = hinting("r2201001-hint", true);
+        assert!(state::holds_pools(&held));
+        let optimal = judged(&held);
+        assert!(!optimal.is_empty(), "a vanilla Unit is playable");
+        assert!(!optimal.contains(&summon), "the held judge finds no lethal");
+        assert!(!pool_held(), "outside every call");
+        assert_eq!(marked(&held), optimal, "the hint scores under its game's hold");
+        assert!(!pool_held(), "and puts it back");
+        // Inside an unheld game's call, the view still reads its own game's hold.
+        with_pool_hold(&unheld, || {
+            assert_eq!(marked(&held), optimal);
+            assert!(!pool_held(), "the outer call's hold is put back");
+        });
+    }
+}

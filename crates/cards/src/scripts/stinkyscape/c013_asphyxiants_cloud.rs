@@ -79,6 +79,8 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const WHIRLWIND: &str = "classicplus-021"; // Whirlwind: 1 damage to all Units
     const FILLER: &str = "core-005";
+    const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a Field Spell
+    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
 
     fn hero_health(s: &Scenario, player: PlayerId) -> i32 {
         s.state().players[player].hero.health
@@ -199,6 +201,24 @@ mod tests {
             s.play(CLOUD, json!({}));
 
             s.play(VANILLA, json!({ "zone": 2 }));
+            s.play(WHIRLWIND, json!({}));
+
+            s.expect_in_zone(&greaser, "graveyard");
+        }
+
+        #[test]
+        fn r3041000_a_field_spell_and_a_trap_played_between_leave_it_waiting() {
+            let mut s = cloud_board(
+                false,
+                json!([ARMOR, SHEEPISH, WHIRLWIND, FILLER]),
+                json!([{ "def": GREASER, "lane": 1 }]),
+                json!([]),
+            );
+            let greaser = s.unit_at(P1, 1);
+            s.play(CLOUD, json!({}));
+
+            s.play(ARMOR, json!({}));
+            s.play(SHEEPISH, json!({}));
             s.play(WHIRLWIND, json!({}));
 
             s.expect_in_zone(&greaser, "graveyard");

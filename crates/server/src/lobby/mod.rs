@@ -34,7 +34,10 @@ use crate::api::http::{
 };
 use crate::api::queue::{new_seed, new_uuid, seat_coin_p1_first, seed_override_of};
 use crate::app::{App, now_ms};
-use crate::config::{DUOS_ROOM_TTL_MS, MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_LENGTH, ROOM_CODE_TTL_SECONDS};
+use crate::config::{
+    DUOS_ROOM_TTL_MS, MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_LENGTH, ROOM_CODE_MINT_ATTEMPTS,
+    ROOM_CODE_TTL_SECONDS,
+};
 use crate::db::store::QueueMode;
 use crate::duos::rooms::{
     CoopStart, CoopStartOutcome, CoopTeamB, code_of, duos_choice_of, read_choice, read_difficulty,
@@ -49,9 +52,6 @@ use crate::social::presence::{Standing, standings};
 use crate::social::{PlayerRef, no_content, not_found};
 use jackioh_engine::config::Difficulty;
 use store::{Lobby, LobbyMember, LobbyPick, LobbySettings};
-
-/// R149's bound, as a room's: codes tried before the create gives up.
-const CODE_ATTEMPTS: usize = 8;
 
 // ---- Reading a request and a lobby ----
 
@@ -547,7 +547,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
             "you have too many lobbies open; close one or let one expire",
         ));
     }
-    for _attempt in 0..CODE_ATTEMPTS {
+    for _attempt in 0..ROOM_CODE_MINT_ATTEMPTS {
         let code = random_code(ROOM_CODE_LENGTH);
         let lobby = Lobby {
             code: code.clone(),
@@ -579,7 +579,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
         tracing::info!(event = "lobby.created", code = %code, hostProfileId = %profile.id, format = settings.format());
         return Ok(json_response(201, json!({ "code": code })));
     }
-    tracing::error!(event = "lobby.code.exhausted", attempts = CODE_ATTEMPTS);
+    tracing::error!(event = "lobby.code.exhausted", attempts = ROOM_CODE_MINT_ATTEMPTS);
     Err(ApiError::new(
         ApiErrorCode::Unavailable,
         "could not allocate a lobby code; try again",

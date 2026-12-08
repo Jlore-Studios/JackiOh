@@ -1,7 +1,5 @@
-// Client-side auth requests under SPEC §9.2; the server verifies returned tokens.
-// `net/session.ts` owns storage (M8 e2e contract, A6); a verified account stays pending until §9.4's invite.
-// Emailed links use PKCE when possible (R323, R324); the client never exposes provider text (R160).
-// BUILD M6-T1's server-only scope leaves client sign-in to this module.
+// Client auth requests (SPEC §9.2); the server verifies tokens. Storage is `net/session.ts`'s (M8, A6);
+// a verified account stays pending until §9.4's invite. PKCE when possible (R323, R324); no provider text (R160).
 
 import {
   AUTH_EMAIL_RESEND_COOLDOWN_SECONDS,
@@ -24,7 +22,7 @@ import {
 
 // Failures
 
-/** Which provider call a refusal came from; the same answer means different things on each. */
+/** The provider call a refusal came from: the same answer means different things on each. */
 export type AuthEndpoint =
   | "signIn"
   | "signUp"
@@ -36,16 +34,16 @@ export type AuthEndpoint =
   /** R664: mail a sign-in link and code. */
   | "otp"
   | "verifyOtp"
-  /** R665: an authenticator app's code (enrolling, or signing in). */
+  /** R665: an authenticator app's code. */
   | "mfaVerify"
-  /** R665: enrolling, listing or removing a factor. */
+  /** R665: managing a factor. */
   | "mfa"
   | "identities";
 
 export type AuthFailure =
   | "credentials"
   | "usernameCredentials"
-  /** R1443, R192: a sign-in by username, refused for going too fast, by name or by address. */
+  /** R1443, R192: a username sign-in rate-limited. */
   | "usernameRateLimited"
   | "signUpRefused"
   | "rateLimited"
@@ -71,9 +69,9 @@ export type AuthFailure =
   | "mfaUnavailable"
   | "oauthUnavailable"
   | "oauthFailed"
-  /** R3025000: the project does not allow linking, or the provider's account is another JackiOh account's. */
+  /** R3025000: linking off, or the provider's account is another's. */
   | "linkRefused"
-  /** R3025000: the account's only way in is not removed. */
+  /** R3025000: the only way in stays. */
   | "lastIdentity";
 
 /** R160: account-dependent sign-in and sign-up outcomes use one refusal per endpoint. */
@@ -84,7 +82,7 @@ export const SIGN_UP_FAILED_MESSAGE = "Could not create that account.";
 
 export const AUTH_UNCONFIGURED_MESSAGE = "Sign-in isn't available on this site right now.";
 
-/** For the console only, never shown on the page. */
+/** Console only. */
 const AUTH_UNCONFIGURED_DETAIL =
   "No auth provider configured: this build was made without VITE_SUPABASE_URL and " +
   "VITE_SUPABASE_PUBLISHABLE_KEY. Set both in the web app's .env (see its .env.example) and rebuild.";
@@ -307,7 +305,7 @@ const MFA_DISABLED_CODES: ReadonlySet<string> = new Set([
 export function classifyProviderRefusal(endpoint: AuthEndpoint, status: number, body: unknown): AuthFailure {
   const code = providerCode(body);
 
-  // R192: a rate limit is reported as a rate limit, never as the identical sign-in error.
+  // R192: a rate limit is reported as such.
   if (status === 429) {
     const mails = endpoint === "signUp" || endpoint === "changeEmail";
     return mails && code === "over_email_send_rate_limit" ? "emailRateLimited" : "rateLimited";
@@ -321,7 +319,7 @@ export function classifyProviderRefusal(endpoint: AuthEndpoint, status: number, 
     return genericRefusal(endpoint);
   }
   if (endpoint === "identities") {
-    // R3025000: a token the provider refuses ended the session; anything else is the service's.
+    // R3025000: a refused token ended the session.
     if (status === 401 || status === 403 || (code !== null && SESSION_CODES.has(code))) return "sessionEnded";
     return genericRefusal(endpoint);
   }
@@ -374,8 +372,6 @@ export function providerRefusal(endpoint: AuthEndpoint, status: number, body: un
   return new AuthError(failure, reasons.slice(1));
 }
 
-// Configuration
-
 export type AuthConfig = { url: string; publishableKey: string };
 
 export function authConfig(): AuthConfig | null {
@@ -415,8 +411,6 @@ async function pkceFields(flow: PkceFlow, reuse = false): Promise<PkceChallenge 
   }
 }
 
-// One request
-
 type ProviderRequest = {
   method: "GET" | "POST" | "PUT" | "DELETE";
   path: string;
@@ -425,7 +419,7 @@ type ProviderRequest = {
   keepalive?: boolean;
 };
 
-/** Never expose provider text; bound requests even when a fetch ignores abort. */
+/** No provider text; bounded even when a fetch ignores abort. */
 async function send(config: AuthConfig, request: ProviderRequest): Promise<{ status: number; json: unknown }> {
   const headers: Record<string, string> = {
     apikey: config.publishableKey,
@@ -483,7 +477,7 @@ function secondFactorIn(body: TokenResponse, accessToken: string): string | null
   return factorsOf(body.user).find((factor) => factor.verified)?.id ?? null;
 }
 
-/** Use `expires_in` against this device's clock; provider epoch time is only a fallback. */
+/** `expires_in` on this device's clock; the provider's epoch time is only a fallback. */
 function sessionFromTokens(body: TokenResponse, fallbackRefreshToken: string | null): Session | null {
   const accessToken = body.access_token;
   if (typeof accessToken !== "string" || accessToken.length === 0) return null;
@@ -507,11 +501,11 @@ function sessionFromTokens(body: TokenResponse, fallbackRefreshToken: string | n
 export type SignInResult = {
   session: Session;
   emailVerified: boolean;
-  /** R665: the authenticator app whose code is still needed before the session may be kept. */
+  /** R665: the factor whose code is still needed. */
   secondFactor: string | null;
 };
 
-/** Password grant; the server, not this client, decides account status. */
+/** Password grant; the server decides account status. */
 export async function signIn(email: string, password: string): Promise<SignInResult> {
   const config = requireConfig();
   const { status, json } = await send(config, {
@@ -536,14 +530,13 @@ export async function signIn(email: string, password: string): Promise<SignInRes
   };
 }
 
-/** `POST /api/auth/username-signin`'s answer (`crates/server/src/api/auth.rs`, R1443). */
+/** `POST /api/auth/username-signin`'s answer (R1443). */
 type UsernameSignInResponse = {
   session?: { accessToken?: unknown; refreshToken?: unknown; expiresIn?: unknown } | null;
   emailVerified?: unknown;
   secondFactor?: unknown;
 };
 
-/** Our own sentences, never the server's text. */
 function usernameRefusal(cause: unknown): AuthFailure {
   if (!(cause instanceof ApiRequestError)) return "network";
   if (cause.status === 401) return "usernameCredentials";
@@ -552,9 +545,8 @@ function usernameRefusal(cause: unknown): AuthFailure {
 }
 
 /**
- * R1443: the provider signs in by email alone and this client never learns another player's address,
- * so our server makes the password grant for the name's account and answers only the session, which
- * is then the provider's, renewed and ended against it as a password sign-in's.
+ * R1443: the client never learns another player's address, so our server makes the password grant
+ * and answers only the session, which is then the provider's like any password sign-in's.
  */
 export async function signInWithUsername(username: string, password: string): Promise<SignInResult> {
   requireConfig();
@@ -643,7 +635,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
 /** GoTrue's answer when a verifier is not the one the code's challenge was made from. */
 const BAD_CODE_VERIFIER = "bad_code_verifier";
 
-/** A GoTrue auth code is a UUID; anything else in `?code=` is not one, and is never sent. */
+/** A GoTrue auth code is a UUID; anything else is never sent. */
 const AUTH_CODE_PATTERN = /^[A-Za-z0-9-]{1,128}$/u;
 
 export function isAuthCode(code: string): boolean {
@@ -654,7 +646,7 @@ export type CodeExchange =
   | { kind: "session"; session: Session; flow: PkceFlow; secondFactor: string | null }
   /** R324: a code without a local verifier came from elsewhere. */
   | { kind: "elsewhere" }
-  /** The provider refused the code itself: spent, expired, or never real. */
+  /** The provider refused the code itself. */
   | { kind: "refused" };
 
 /** R323, R324: try local verifiers newest first without spending a refused code. */
@@ -686,7 +678,7 @@ export async function exchangeAuthCode(code: string): Promise<CodeExchange> {
 
 // An emailed link that waits for a press (R3024000)
 
-/** The links a template mails. An invite is the dashboard's, and goes straight to the provider. */
+/** The links a template mails (an invite goes straight to the provider). */
 const EMAIL_LINK_TYPES: ReadonlySet<string> = new Set(["signup", "recovery", "magiclink", "email_change"]);
 
 export type EmailLinkType = "signup" | "recovery" | "magiclink" | "email_change";
@@ -695,24 +687,21 @@ export function isEmailLinkType(type: string): type is EmailLinkType {
   return EMAIL_LINK_TYPES.has(type);
 }
 
-/** GoTrue's token hash: hex, with `pkce_` before it on a PKCE link. Anything else is never sent. */
+/** GoTrue's token hash: hex, `pkce_`-prefixed on a PKCE link. Anything else is never sent. */
 const EMAIL_LINK_TOKEN_PATTERN = /^[A-Za-z0-9_-]{1,128}$/u;
 
 export function isEmailLinkToken(token: string): boolean {
   return EMAIL_LINK_TOKEN_PATTERN.test(token);
 }
 
-/**
- * R3024000: the provider's own link, which confirms on arrival. It is built here from the link's token
- * and type alone, on this site's project, so a link cannot send the player anywhere else (B35).
- */
+/** R3024000: the provider's link, built from token and type on this project only, so it cannot redirect (B35). */
 export function emailLinkUrl(token: string, type: EmailLinkType): string {
   const config = requireConfig();
   const params = new URLSearchParams({ token, type, redirect_to: authRedirectUrl() });
   return `${config.url}/auth/v1/verify?${params.toString()}`;
 }
 
-/** R3024000: the player pressed the button. A navigation, as R666's is; R323's code comes back to `/login`. */
+/** R3024000: a navigation, as R666's is; R323's code comes back to `/login`. */
 export function followEmailLink(token: string, type: EmailLinkType): void {
   window.location.assign(emailLinkUrl(token, type));
 }
@@ -731,7 +720,7 @@ export async function requestEmailChange(accessToken: string, email: string): Pr
   if (!isSuccess(status)) throw providerRefusal("changeEmail", status, json);
 }
 
-/** Set a new password with the recovery link's access token (`/reset-password`). */
+/** With the recovery link's access token (`/reset-password`). */
 export async function updatePassword(accessToken: string, password: string): Promise<void> {
   const config = requireConfig();
   const { status, json } = await send(config, {
@@ -797,7 +786,7 @@ export function adoptSession(next: Session): void {
   if (previous !== null && previous.accessToken !== next.accessToken) void revokeSignedOutSession(previous);
 }
 
-/** R194: a session this close to expiring (or past it) is renewed before it is used. */
+/** R194: renew a session this close to expiring before use. */
 export function sessionNearExpiry(session: Session, now: number): boolean {
   const expiresAt = session.expiresAt;
   if (typeof expiresAt !== "number" || !Number.isFinite(expiresAt)) return false;
@@ -846,10 +835,10 @@ export async function requestEmailSignIn(email: string): Promise<void> {
   if (refusal !== null) throw refusal;
 }
 
-/** GoTrue's sign-in codes are digits; anything else is never sent. */
+/** Digits only; anything else is never sent. */
 const EMAIL_CODE_PATTERN = /^[0-9]{6,10}$/u;
 
-/** Spaces and dashes go: a code is often pasted as `123 456`. */
+/** A code is often pasted as `123 456`. */
 export function normalizeOneTimeCode(raw: string): string {
   return raw.replace(/[\s-]/gu, "");
 }
@@ -879,7 +868,7 @@ export async function verifyEmailCode(
 
 export type TotpFactor = { id: string; verified: boolean };
 
-/** The assurance level an access token's own payload claims (`aal`), read and never verified. */
+/** The token's claimed `aal`, never verified. */
 export function assuranceLevel(accessToken: string): string | null {
   const aal = claimsOf(accessToken)?.["aal"];
   return typeof aal === "string" ? aal : null;
@@ -897,7 +886,7 @@ function factorsOf(body: unknown): TotpFactor[] {
   });
 }
 
-/** The account's TOTP factors (R665). Throws `sessionEnded` for a token the provider refuses. */
+/** R665: TOTP factors. Throws `sessionEnded` for a refused token. */
 export async function listTotpFactors(accessToken: string): Promise<TotpFactor[]> {
   const config = requireConfig();
   const { status, json } = await send(config, { method: "GET", path: "/auth/v1/user", bearer: accessToken });
@@ -912,7 +901,7 @@ export async function secondFactorFor(session: Session): Promise<string | null> 
   return factors.find((factor) => factor.verified)?.id ?? null;
 }
 
-/** A factor id is GoTrue's UUID; anything else is never put in a path. */
+/** A UUID; anything else never goes in a path. */
 const FACTOR_ID_PATTERN = /^[A-Za-z0-9-]{1,128}$/u;
 
 function factorPath(factorId: string, suffix = ""): string {
@@ -920,7 +909,7 @@ function factorPath(factorId: string, suffix = ""): string {
   return `/auth/v1/factors/${encodeURIComponent(factorId)}${suffix}`;
 }
 
-/** R4669000: a two-step code is six digits; the shape is `TOTP_CODE_FORMAT`, so the two cannot disagree. */
+/** R4669000: shape from `TOTP_CODE_FORMAT`, so client and server agree. */
 const TOTP_CODE_PATTERN = new RegExp(`^[${TOTP_CODE_FORMAT.alphabet}]{${TOTP_CODE_FORMAT.length}}$`, "u");
 
 /** R665: verify a factor's challenge and replace the session with its `aal2` tokens. */
@@ -954,16 +943,13 @@ export type TotpEnrolment = { factorId: string; qrCode: string | null; secret: s
 
 const TOTP_ISSUER = "JackiOh";
 
-/** What may come before an SVG's root: an XML declaration, comments and a doctype. */
+/** An XML declaration, comments and a doctype. */
 const SVG_PROLOG = /^\s*(?:<\?xml[^?]*\?>\s*)?(?:(?:<!--[\s\S]*?-->|<!DOCTYPE[^>]*>)\s*)*/iu;
 
 /**
- * R665: the provider's QR code as an image the page may draw, or `null` (the key alone is shown).
- * The auth server's REST answer is the SVG's own text, starting `<?xml version="1.0"?>` and a
- * comment (supabase/auth's mfa.go draws it with svgo); supabase-js wraps the same text in a
- * `data:image/svg+xml;utf-8,` URI. Either is taken, its prolog dropped, and it must then be an
- * `<svg>`. It is drawn only as an `<img>`, where an SVG runs no script, and re-encoded, since a raw
- * `#` would end the data URI.
+ * R665: the QR code as a drawable image, or `null` (the key alone is shown). Takes raw SVG text or
+ * supabase-js's `data:` URI, prolog dropped. Drawn only as an `<img>`, where SVG runs no script, and
+ * re-encoded, since a raw `#` would end the data URI.
  */
 function qrImage(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
@@ -981,7 +967,7 @@ function qrImage(raw: unknown): string | null {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-/** R665: remove unfinished factors before enrolment; they count only after verification. */
+/** R665: drop unfinished factors before enrolment. */
 export async function enrollTotp(session: Session): Promise<TotpEnrolment> {
   const config = requireConfig();
   for (const factor of await listTotpFactors(session.accessToken)) {
@@ -1015,11 +1001,11 @@ export async function removeFactor(session: Session, factorId: string): Promise<
 
 // OAuth providers (R666)
 
-/** Providers this client can name; unknown configuration is ignored. */
+/** Providers this client can name; others are ignored. */
 export const OAUTH_PROVIDER_LABELS = {
   apple: "Apple",
   azure: "Microsoft",
-  // R3147000: Roblox, a custom OIDC provider in each Supabase project, named as the dashboard names it.
+  // R3147000: a custom OIDC provider, named as the dashboard names it.
   "custom:roblox": "Roblox",
   discord: "Discord",
   facebook: "Facebook",
@@ -1035,7 +1021,7 @@ function isOAuthProvider(name: string): name is OAuthProvider {
   return Object.hasOwn(OAUTH_PROVIDER_LABELS, name);
 }
 
-/** A provider's label, or null for a name this client does not know (`email`, a provider it never offers). */
+/** A provider's label, or null for one this client does not offer. */
 export function oauthProviderLabel(name: string | null): string | null {
   return name !== null && isOAuthProvider(name) ? OAUTH_PROVIDER_LABELS[name] : null;
 }
@@ -1053,7 +1039,7 @@ export function oauthProviders(raw: unknown = import.meta.env.VITE_AUTH_OAUTH_PR
 /** R2983000: a Google web client ID, which is public; its `GOCSPX-…` secret stays in Supabase. */
 export const GOOGLE_CLIENT_ID_PATTERN = /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/u;
 
-/** R2983000: the public client ID Google's own button signs in with, only when the build offers Google (R666). */
+/** R2983000: Google's button's client ID, when the build offers Google (R666). */
 export function googleClientId(raw: unknown = import.meta.env.VITE_GOOGLE_CLIENT_ID): string | null {
   if (typeof raw !== "string" || !oauthProviders().includes("google")) return null;
   const id = raw.trim();
@@ -1078,19 +1064,16 @@ export async function oauthAuthorizeUrl(provider: OAuthProvider): Promise<string
   return `${config.url}/auth/v1/authorize?${params.toString()}`;
 }
 
-/** R666: leave for the provider's sign-in page. A navigation, so the CSP's `connect-src` is not involved. */
+/** R666: a navigation, so the CSP's `connect-src` is not involved. */
 export async function startOAuthSignIn(provider: OAuthProvider): Promise<void> {
   const url = await oauthAuthorizeUrl(provider);
   window.location.assign(url);
 }
 
-/** A JWT's three base64url parts; anything else from GIS is not an ID token, and is never sent. */
+/** A JWT's three base64url parts; anything else is never sent. */
 const ID_TOKEN_PATTERN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/u;
 
-/**
- * R2983000: GIS's ID token with the raw nonce whose SHA-256 GIS was given; no token in a URL. Every
- * refusal is `oauthFailed`, but for a rate limit and a fault (R192), as an OAuth code's is.
- */
+/** R2983000: GIS's ID token with the raw nonce; no token in a URL. Refusals are `oauthFailed` but rate limits and faults (R192). */
 export async function signInWithGoogleIdToken(
   idToken: string,
   nonce: string,
@@ -1114,23 +1097,19 @@ export async function signInWithGoogleIdToken(
 
 // Linking a provider to the signed-in account (R3025000)
 
-/**
- * R3507000: a linked Roblox account's username, display name and headshot, for the account screen's wording
- * alone (they come from `identity_data`, which decides nothing); the other providers' identities carry none.
- */
+/** R3507000: a linked Roblox account's names and headshot, for wording alone (`identity_data` decides nothing). */
 export type LinkedIdentity = { id: string; provider: string; username?: string; displayName?: string; avatarUrl?: string };
 
-/** R3507000: the one host Roblox's headshots (the `picture` claim) are served from, and the one `public/_headers`' `img-src` names. */
+/** R3507000: Roblox's headshot host, the one `public/_headers`' `img-src` names. */
 export const ROBLOX_AVATAR_IMAGE_HOST = "tr.rbxcdn.com";
 
-/** R3507000: a non-empty string, trimmed, or nothing. */
 function shown(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-/** R3507000: an `https:` URL on Roblox's image host as written, or nothing (a malformed one included). */
+/** R3507000: an `https:` URL on that host, or nothing. */
 function robloxAvatar(value: unknown): string | undefined {
   const written = shown(value);
   if (written === undefined) return undefined;
@@ -1142,7 +1121,7 @@ function robloxAvatar(value: unknown): string | undefined {
   }
 }
 
-/** R3507000: Roblox's `profile`-scope claims (R3147000) in an identity's `identity_data`, each kept only when usable. */
+/** R3507000: Roblox's `profile`-scope claims (R3147000), each kept only when usable. */
 function robloxDisplay(data: unknown): Pick<LinkedIdentity, "username" | "displayName" | "avatarUrl"> {
   if (typeof data !== "object" || data === null) return {};
   const claims = data as Record<string, unknown>;
@@ -1170,7 +1149,7 @@ function identitiesOf(body: unknown): LinkedIdentity[] {
   });
 }
 
-/** R3025000: the account's ways in (`email` among them). Throws `sessionEnded` for a token the provider refuses. */
+/** R3025000: the account's ways in. Throws `sessionEnded` for a refused token. */
 export async function listIdentities(accessToken: string): Promise<LinkedIdentity[]> {
   const config = requireConfig();
   const { status, json } = await send(config, { method: "GET", path: "/auth/v1/user", bearer: accessToken });
@@ -1181,10 +1160,7 @@ export async function listIdentities(accessToken: string): Promise<LinkedIdentit
 /** GoTrue's answers when the project does not allow linking, or the account is someone else's already. */
 const LINK_REFUSED_CODES: ReadonlySet<string> = new Set(["manual_linking_disabled", "identity_already_exists"]);
 
-/**
- * R3025000, R323: the provider's page that links it to this session's account. Asked for with the session
- * (so it is never a URL anyone could start), with a PKCE challenge of its own flow, and back to `/login`.
- */
+/** R3025000, R323: asked for with the session (never a URL anyone could start), its own PKCE flow, back to `/login`. */
 export async function identityLinkUrl(provider: OAuthProvider, accessToken: string): Promise<string> {
   const config = requireConfig();
   let challenge: PkceChallenge;
@@ -1219,13 +1195,13 @@ export async function identityLinkUrl(provider: OAuthProvider, accessToken: stri
   return url;
 }
 
-/** R3025000: leave for the provider's page. A navigation, as R666's sign-in is. */
+/** R3025000: a navigation, as R666's sign-in is. */
 export async function startIdentityLink(provider: OAuthProvider, accessToken: string): Promise<void> {
   const url = await identityLinkUrl(provider, accessToken);
   window.location.assign(url);
 }
 
-/** R3025000: takes a provider off the account. The provider refuses the account's last way in. */
+/** R3025000: the provider refuses the last way in. */
 export async function unlinkIdentity(accessToken: string, identityId: string): Promise<void> {
   const config = requireConfig();
   const { status, json } = await send(config, {
