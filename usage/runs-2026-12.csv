@@ -645,3 +645,5 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-08T12:30:29Z,48057569669,claude-4,claude-opus-5-5,plan,5974,medium,planned,,11.9,110,88635,6742756,2.351,3,10,,,1.8,,fresh,,1
 2026-12-08T12:32:24Z,48057441370,claude-7,claude-opus-5-5,review,5937,hard,approved,,13.9,14,3140,272757,0.3947,16,18,,,1.1,claude-7,none,,1
 2026-12-08T12:35:18Z,48059336334,muse-2,muse-spark-1.3-contributor,review,5951,medium,approved,,2.1,0,0,0,,,,,,1,muse-2,none,,1
+2026-12-08T13:02:35Z,48053905363,claude-1,claude-opus-5-5,revise,5963,hard,built,,23.6,62,16417,3440383,3.142,41,45,,,3.7,claude-1,resumed,,1
+2026-12-08T13:18:45Z,48036458953,claude-8,claude-opus-5-5,build,5966,hard,built,,150,6,237,424294,6.2372,20,34,,,68.3,claude-8,fresh,,1
