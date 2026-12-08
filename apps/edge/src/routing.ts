@@ -71,9 +71,10 @@ export const EDGE_CACHED_READ = /^\/api\/catalog\/[^/]+$/u;
  * extending R4691002's catalog rule: `GET /api/stats/cards`, one card's drill-down
  * (`/api/stats/cards/:id`), `games`, `versions`, `play-rates` and `hall-of-fame`, with any query
  * string, since every one of them carries one (`?mode=`, `?face=`, `?patch=`). The cache keys a `GET`
- * on the full URL, so the query string is the key. Never `loading`, `player`, `players` or `ci`.
+ * on the full URL, so the query string is the key. #6128, R6128000: also `players`, the public players
+ * list, the same for every reader and marked `public` by the server. Never `loading`, `player` or `ci`.
  */
-export const STATS_CACHED_READ = /^\/api\/stats\/(?:cards(?:\/[^/]+)?|games|versions|play-rates|hall-of-fame)$/u;
+export const STATS_CACHED_READ = /^\/api\/stats\/(?:cards(?:\/[^/]+)?|games|versions|play-rates|hall-of-fame|players)$/u;
 
 export function isEdgeCachedRead(request: Request): boolean {
   if (request.method !== "GET") return false;

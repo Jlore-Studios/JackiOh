@@ -792,6 +792,52 @@ describe("the Worker's routes", () => {
     }
   });
 
+  it("R6128000 answers a repeated public players list read from the edge's cache, and an authed one from the server", async () => {
+    const held = new Map<string, Response>();
+    const cache = {
+      match: vi.fn((request: Request) => Promise.resolve(held.get(request.url)?.clone())),
+      put: vi.fn((request: Request, response: Response) => {
+        held.set(request.url, response);
+        return Promise.resolve();
+      }),
+    };
+    vi.stubGlobal("caches", { default: cache });
+    try {
+      const fetch = vi.fn((_request: Request) =>
+        Promise.resolve(new Response("{\"players\":[]}", { headers: { "Cache-Control": "public, max-age=60" } })),
+      );
+      const env = routedEnv(fetch);
+      const pending: Promise<unknown>[] = [];
+      const ctx = {
+        waitUntil: (promise: Promise<unknown>) => {
+          pending.push(promise);
+        },
+        passThroughOnException: vi.fn(),
+      } as unknown as ExecutionContext;
+
+      for (let n = 0; n < 3; n += 1) {
+        const answer = await worker.fetch(new Request("https://jackioh.com/api/stats/players?search=ann&page=2"), env, ctx);
+        expect(await answer.text()).toBe("{\"players\":[]}");
+        await worker.fetch(new Request("https://jackioh.com/api/stats/player", { headers: { authorization: "test-session" } }), env, ctx);
+        await Promise.all(pending);
+      }
+
+      // Three reads of the list reach the server once; the caller's own statistics every time.
+      const reached = fetch.mock.calls.map(([request]) => {
+        const url = new URL(request.url);
+        return `${url.pathname}${url.search}`;
+      });
+      expect(reached).toEqual([
+        "/api/stats/players?search=ann&page=2",
+        "/api/stats/player",
+        "/api/stats/player",
+        "/api/stats/player",
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("answers anything that is neither the server's nor the module's with 404", async () => {
     const env = routedEnv(() => Promise.resolve(new Response("unreached")));
     const answer = await worker.fetch(new Request("https://jackioh.com/login"), env, REQUEST_CTX);

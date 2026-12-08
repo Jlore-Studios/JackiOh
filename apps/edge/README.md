@@ -76,8 +76,10 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   server marked `public` is kept for the next read (`CARD_STATS_MAX_AGE_SECONDS` on five
   routes, `PLAY_RATES_REFRESH_SECONDS` on play-rates). A request carrying `Authorization` —
   a dev account's answer differs (R4677000) — always reaches the server and is never read
-  from the cache nor kept; `/api/stats/loading`, `/api/stats/player`, `/api/stats/players`
-  and `/api/stats/ci` are never cached.
+  from the cache nor kept; `/api/stats/loading`, `/api/stats/player` and `/api/stats/ci` are
+  never cached. The public players list, `GET /api/stats/players`, is kept the same way: its
+  answer is the same for every reader, and the server marks it `public` for
+  `PLAYER_STATS_CACHE_TTL_SECONDS` (R6128000, #6128).
 - **When it cannot reach the server** (#3618). A server that cannot boot, or that the Worker cannot reach,
   tells nobody itself, so the Worker raises `server.unreachable` (`src/alerts.ts`) when a request's start
   threw or outran `START_WAIT_MS`, and when the daily `/readyz` fails. It tells people as the server's own

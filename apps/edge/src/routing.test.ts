@@ -269,7 +269,7 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
     expect(isEdgeCachedRead(new Request(`${SNAPSHOT}?poison=1`))).toBe(false);
   });
 
-  it("R5365000 names the six public stats reads with any query string, never the excluded four", () => {
+  it("R5365000 names the six public stats reads with any query string, never the excluded three", () => {
     for (const path of [
       "/api/stats/cards?mode=all&face=all",
       "/api/stats/cards/x?patch=v0.6.9",
@@ -285,8 +285,6 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       "/api/stats/loading?patch=v0.6.9",
       "/api/stats/player",
       "/api/stats/player?x=1",
-      "/api/stats/players",
-      "/api/stats/players?x=1",
       "/api/stats/ci",
       "/api/stats/ci?x=1",
       "/api/stats/cards/x/y",
@@ -306,6 +304,18 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
     // The catalog rule is unchanged: queryless alone.
     expect(isEdgeCachedRead(new Request("https://jackioh.com/api/catalog/v0.6.9"))).toBe(true);
     expect(isEdgeCachedRead(new Request("https://jackioh.com/api/catalog/v0.6.9?poison=1"))).toBe(false);
+  });
+
+  it("R6128000 names the public players list with any query string, and never with Authorization nor the caller's own statistics", () => {
+    for (const path of ["/api/stats/players", "/api/stats/players?search=ann&page=2"]) {
+      expect(isEdgeCachedRead(new Request(`https://jackioh.com${path}`)), path).toBe(true);
+      const authed = new Request(`https://jackioh.com${path}`, { headers: { Authorization: "Bearer a-token" } });
+      expect(isEdgeCachedRead(authed), path).toBe(false);
+    }
+    for (const path of ["/api/stats/player", "/api/stats/players/x", "/api/stats/playersx"]) {
+      expect(isEdgeCachedRead(new Request(`https://jackioh.com${path}`)), path).toBe(false);
+    }
+    expect(isEdgeCachedRead(new Request("https://jackioh.com/api/stats/players", { method: "POST" }))).toBe(false);
   });
 
   it("R5365000 answers a repeated public stats read with a query string from the cache", async () => {

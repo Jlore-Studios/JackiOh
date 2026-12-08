@@ -144,9 +144,10 @@ describe("#4011 nothing in front caches /api/*", () => {
     expect(routing).not.toMatch(/\bcaches\b/);
     // #4713: the catalog read it may keep is a versioned catalog, never /api/catalog or anything else.
     expect(EDGE_CACHED_READ.source).toBe(String.raw`^\/api\/catalog\/[^/]+$`);
-    // #5365: the stats reads it may keep are the six public ones, never loading, player, players or ci.
+    // #5365, #6128: the stats reads it may keep are the six public ones and the players list (R6128000),
+    // never loading, player or ci.
     expect(STATS_CACHED_READ.source).toBe(
-      String.raw`^\/api\/stats\/(?:cards(?:\/[^/]+)?|games|versions|play-rates|hall-of-fame)$`,
+      String.raw`^\/api\/stats\/(?:cards(?:\/[^/]+)?|games|versions|play-rates|hall-of-fame|players)$`,
     );
     expect(`${index}\n${routing}`).not.toMatch(/cacheTtl|cacheEverything/i);
   });
