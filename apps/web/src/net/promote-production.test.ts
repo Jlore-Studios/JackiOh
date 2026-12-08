@@ -161,7 +161,7 @@ interface Comment { id: number; login: string; type: string; assoc: string; at: 
 interface Issue { number: number; title: string; body: string; labels: string[]; assignees?: string[]; state: "open" | "closed"; reason: string; comments: Comment[]; createdAt?: string }
 interface Pr { number: number; head: string; base: string; title: string; body: string; labels: string[]; assignees?: string[]; state: string; merged: boolean; comments: string[]; locked?: boolean }
 interface SuperRun { databaseId: number; attempt: number; status: string; conclusion: string | null; url: string }
-interface StagingSuperRun { databaseId: number; headSha: string; conclusion: string; url: string }
+interface StagingSuperRun { databaseId: number; headSha: string; conclusion: string; url: string; displayTitle: string }
 /** A GitHub deployment (deploy-staging.yml's job records one a deploy), its latest status's state. */
 interface Deploy { id: number; environment: string; sha: string; state: string }
 interface Gh {
