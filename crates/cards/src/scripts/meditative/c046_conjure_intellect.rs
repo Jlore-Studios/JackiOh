@@ -1,6 +1,6 @@
 //! M #46 Conjure Intellect (SPEC §8.8 row 46, §2.4, §5.1; R4, R60, R65, R81, R380, R382, R387).
 //! Three independent `add_random_from_catalog` draws (`tags: [KY]`, `[CN]`, `[Book]`): non-token cards of every
-//! set (R380, R382), never this card (R387), repeats allowed (R60). `costOverride` is `setCost` when the embiggen
+//! set (R380, R382), never this card (R387), no repeat until the pool runs out (R3563000). `costOverride` is `setCost` when the embiggen
 //! price was paid (`ctx.embiggened`, R81, R65); `radiant` on the Radiant face. The hand cap burns extras (§2.4, R4).
 
 use jackioh_engine::effects::add_random_from_catalog;

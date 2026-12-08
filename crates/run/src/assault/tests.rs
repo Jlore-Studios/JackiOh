@@ -402,16 +402,23 @@ fn r4579000_nothing_falls_from_one_level_to_the_next_over_a_year() {
     }
 }
 
-/// R4597002: the re-tune, written out: a Commander level's health base is 65, 90, 115 and 140 at levels
-/// 5, 10, 15 and 20, and it takes two upgrades after its card step.
+/// R4597002: the re-tune, written out: a Commander level's health base starts from 40, and it takes two
+/// upgrades after its card step. Its five a level is R5156001's six since #5156.
 #[test]
 fn r4597002_the_commanders_health_and_upgrades_are_the_retunes() {
+    assert_eq!(ASSAULT_COMMANDER_HEALTH.0, 40);
+    assert_eq!(ASSAULT_COMMANDER_UPGRADES, 2);
+}
+
+/// R5156001: the re-tune's numbers, written out: a Commander level's health base is 40 and six a level,
+/// 70, 100, 130 and 160 at levels 5, 10, 15 and 20.
+#[test]
+fn r5156001_a_commanders_health_is_forty_and_six_a_level() {
     let bases: Vec<i32> = ASSAULT_COMMANDER_LEVELS
         .iter()
         .map(|level| ASSAULT_COMMANDER_HEALTH.0 + ASSAULT_COMMANDER_HEALTH.1 * i32::from(*level))
         .collect();
-    assert_eq!(bases, vec![65, 90, 115, 140]);
-    assert_eq!(ASSAULT_COMMANDER_UPGRADES, 2);
+    assert_eq!(bases, vec![70, 100, 130, 160]);
 }
 
 /// A level's health base: a Commander's is a peak, the next level returns to the normal base and keeps

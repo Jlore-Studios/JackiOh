@@ -34,15 +34,16 @@ use jackioh_engine::{
     credit_lapsing, damage_pool_of, deal_damage, death_hook_of, effective_cost, effective_life, exit_mark,
     face_of, find_def, find_instance, find_instance_mut, first_entry_zone, flags_of, freed_by_tribute,
     frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of, hero_armor_of, hero_burn_of,
-    hero_toxic_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card, is_giga, is_locked, is_open,
-    is_sick, is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card, is_tradable,
-    lasting_text_dormant, left_field_after, legal_actions, lost_refreshes_left, modifier_is_live,
-    new_instance, outcome_for, owed_mana_of, own_cost, params_of, pays_credits_like_a_resource, pierces,
-    pile_at, plague_on, playable_from_graveyard, query_cost, queue_hook, reborn_body_of, reset_instance,
-    riders_of, script_of, settle, slots_of, start_slumber_on_field, stats_with_buffs, stays_sick,
-    stolen_mana_crystals_of, subsystems, sync_fused_scripts, takes_move, takes_strike_back, toxic_on,
-    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
-    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    hero_toxic_of, hull_def_of, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card, is_giga,
+    is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card,
+    is_tradable, lasting_text_dormant, left_field_after, legal_actions, lost_refreshes_left,
+    modifier_is_live, new_instance, outcome_for, owed_mana_of, own_cost, params_of,
+    pays_credits_like_a_resource, pierces, pile_at, plague_on, playable_from_graveyard, query_cost,
+    queue_hook, reborn_body_of, reset_instance, riders_of, script_of, settle, slots_of,
+    start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems,
+    sync_fused_scripts, takes_move, takes_strike_back, toxic_on, tribute_cost_of, trigger_holders_with_hook,
+    unit_damage_cap, unit_has, unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold,
+    yard_at_turn_start,
 };
 use serde::{Deserialize, Serialize};
 
@@ -373,11 +374,46 @@ impl TurnHookPrice {
     }
 
     fn is_for(&self, card: &CardInstance) -> bool {
-        self.def_id == card.def_id
-            && self.radiant == card.radiant
+        self.def_id == card.def_id && self.same_but_def(card)
+    }
+}
+
+impl HullKeyed for TurnHookPrice {
+    fn def_id(&self) -> &str {
+        &self.def_id
+    }
+
+    fn same_but_def(&self, card: &CardInstance) -> bool {
+        self.radiant == card.radiant
             && self.controller == card.controller
             && self.grants.iter().eq(end_of_turn_grants(card))
     }
+}
+
+/// R5156000: a root price keyed by a card's definition, which a Starship hull's fuse rewrites (R3539004):
+/// its definition, and every other part of its key (`same_but_def`).
+trait HullKeyed {
+    fn def_id(&self) -> &str;
+    fn same_but_def(&self, card: &CardInstance) -> bool;
+}
+
+/// R5156000: the entry of `entries` priced for `card`: its exact definition's first, then, for a Starship
+/// hull holding fused pieces (R3539004) that none keys, the first whose definition maps to the same hull,
+/// its other keys alike. So a shipyard whose piece fused in at a turn start the reply played still reads
+/// its root's prices. Every other card reads its exact entry or none.
+fn priced_entry<'a, T: HullKeyed>(state: &GameState, entries: &'a [T], card: &CardInstance) -> Option<&'a T> {
+    let exact = |entry: &&T| entry.def_id() == card.def_id && entry.same_but_def(card);
+    if let Some(entry) = entries.iter().find(exact) {
+        return Some(entry);
+    }
+    card.starship.as_ref()?;
+    let hull = hull_def_of(state, &card.def_id);
+    if hull == card.def_id {
+        return None;
+    }
+    entries
+        .iter()
+        .find(|entry| entry.same_but_def(card) && hull_def_of(state, entry.def_id()) == hull)
 }
 
 /// R2424000, R2477000, R2564000, R2688000, R3064000, R4648000, R5247000: the root's probed prices, passed
@@ -456,7 +492,7 @@ fn turn_hook_price(state: &GameState, card: &CardInstance, w: &EvalWeights, pric
     if w.turn_hook == 0.0 {
         return 0.0;
     }
-    let Some(entry) = prices.turn_hooks.iter().find(|entry| entry.is_for(card)) else {
+    let Some(entry) = priced_entry(state, &prices.turn_hooks, card) else {
         return 0.0;
     };
     if !runs_turn_hook(state, card) {
@@ -491,8 +527,17 @@ impl ActivationPrice {
     }
 
     fn is_for(&self, card: &CardInstance) -> bool {
-        self.def_id == card.def_id
-            && self.radiant == card.radiant
+        self.def_id == card.def_id && self.same_but_def(card)
+    }
+}
+
+impl HullKeyed for ActivationPrice {
+    fn def_id(&self) -> &str {
+        &self.def_id
+    }
+
+    fn same_but_def(&self, card: &CardInstance) -> bool {
+        self.radiant == card.radiant
             && self.controller == card.controller
             && self.power.as_deref() == held_power(card)
     }
@@ -512,15 +557,16 @@ pub type AttackHookPrice = ActivationPrice;
 /// R2564000, R2603000: one use of `unit`'s Activate by `prices` (`keyed_price`) while it has an ability and,
 /// with Durability, a use left (R5223001: at 0 its Activates are refused and a Unit stands on, R5236001).
 fn activation_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    keyed_price(w.activation, &prices.activations, unit, || {
+    keyed_price(state, w.activation, &prices.activations, unit, || {
         !subsystems::abilities_of(state, unit).is_empty()
             && subsystems::durability_left(state, unit).is_none_or(|left| left > DURABILITY_SPENT_OUT)
     })
 }
 
-/// The price `entries` hold for `unit` while `live` says its face still earns it, else 0 (0 too at a zero
-/// `weight`).
+/// The price `entries` hold for `unit` (`priced_entry`, R5156000) while `live` says its face still earns
+/// it, else 0 (0 too at a zero `weight` and for a card its root did not price).
 fn keyed_price(
+    state: &GameState,
     weight: f64,
     entries: &[ActivationPrice],
     unit: &CardInstance,
@@ -529,7 +575,7 @@ fn keyed_price(
     if weight == 0.0 {
         return 0.0;
     }
-    match entries.iter().find(|entry| entry.is_for(unit)) {
+    match priced_entry(state, entries, unit) {
         Some(entry) if live() => entry.price,
         _ => 0.0,
     }
@@ -544,7 +590,7 @@ fn has_attack_hook(state: &GameState, card: &CardInstance) -> bool {
 
 /// R2688000: `unit`'s next attack through its attack hooks, by `prices`, while `has_attack_hook`.
 fn attack_hook_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    keyed_price(w.attack_hook, &prices.attack_hooks, unit, || {
+    keyed_price(state, w.attack_hook, &prices.attack_hooks, unit, || {
         has_attack_hook(state, unit)
     })
 }
@@ -564,7 +610,7 @@ fn has_wake_trigger(state: &GameState, card: &CardInstance) -> bool {
 
 /// R3064000: `unit`'s awakening by `prices` while `has_wake_trigger` (`keyed_price`).
 fn awaken_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    keyed_price(w.awaken, &prices.awakenings, unit, || {
+    keyed_price(state, w.awaken, &prices.awakenings, unit, || {
         has_wake_trigger(state, unit)
     })
 }
@@ -655,7 +701,7 @@ fn has_staged_trigger(state: &GameState, card: &CardInstance) -> bool {
 
 /// R5247000: what the events `unit`'s text answers give, by `prices`, while `has_staged_trigger`.
 fn trigger_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    keyed_price(w.trigger, &prices.triggers, unit, || {
+    keyed_price(state, w.trigger, &prices.triggers, unit, || {
         has_staged_trigger(state, unit)
     })
 }
@@ -1587,11 +1633,7 @@ fn yard_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &
     if w.turn_hook == 0.0 || !yard_fires(state, unit) || has_turn_hook(state, unit) {
         return 0.0;
     }
-    prices
-        .turn_hooks
-        .iter()
-        .find(|entry| entry.is_for(unit))
-        .map_or(0.0, |entry| entry.price)
+    priced_entry(state, &prices.turn_hooks, unit).map_or(0.0, |entry| entry.price)
 }
 
 /// R3822000: the life `player`'s hero loses to its Burn and Toxic over the next `AI_AFFLICTION_TICKS` turn
@@ -3745,7 +3787,9 @@ fn rekeyed_activation_prices(
             return;
         };
         // R3575400: keyed by the card as the seat would play it, its own definition, never the one the two
-        // turns made of it (a shipyard that fused a piece in, R3539004), which no line holds.
+        // turns made of it (a shipyard that fused a piece in, R3539004). A line whose reply runs the seat's
+        // turn start holds that fused card, which reads this entry through its hull (`priced_entry`,
+        // R5156000).
         if let Some(price) = price {
             priced.push(ActivationPrice {
                 price,
