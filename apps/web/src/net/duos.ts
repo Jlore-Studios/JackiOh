@@ -1,7 +1,5 @@
-// The client's door onto the Duos co-op routes (#936 SPEC S6): one fetch wrapper per route, and the
-// ping vocabulary the `/ws/duos` socket carries (S8). CLAUDE.md rule 7: nothing here decides a rule;
-// a refusal is the server's, thrown as the repo's `ApiRequestError` with its status and code. The
-// wrappers take no token (S8's signatures): `withSession` reads the tab's session at each call (R194).
+// Duos co-op routes (#936 S6) and the `/ws/duos` ping vocabulary (S8). Rule 7: no rule decided here;
+// refusals are the server's. No token (S8): `withSession` reads the session at each call (R194).
 
 import type { LeanPick } from "@jackioh/shared";
 
@@ -12,10 +10,7 @@ import { withSession } from "./gate.ts";
 
 // Rooms and matches (S6)
 
-/**
- * S6: exactly one of `deckId` and `random: true`; a random deal may carry the player's "More cards
- * from" pick for their own deck (`leanSet`, R924000, R2031000), absent for none.
- */
+/** S6: exactly one of `deckId` and `random: true`; a random deal may carry `leanSet` (R924000, R2031000). */
 export type DuosDeckChoice = { deckId?: string; random?: boolean; leanSet?: LeanPick };
 
 /** `POST /api/duos/rooms/:code/join`: the match it starts, or 404, or 409 `full` / `own_room`. */
@@ -30,7 +25,7 @@ export function getDuosLive(): Promise<{ matchId: string | null }> {
   return withSession((token) => apiRequest<{ matchId: string | null }>("/api/duos/live", { token }));
 }
 
-/** `GET /api/duos/matches/:matchId/replay` (B41): the caller's seat's view after each step; 404 to anyone else. */
+/** `GET /api/duos/matches/:matchId/replay` (B41): the caller's seat's views; 404 to anyone else. */
 export function getDuosReplay(matchId: string): Promise<{ seat: DuosSeat; steps: DuosView[] }> {
   return withSession((token) =>
     apiRequest<{ seat: DuosSeat; steps: DuosView[] }>(`/api/duos/matches/${encodeURIComponent(matchId)}/replay`, {
@@ -51,7 +46,7 @@ export type DuosAgainStatus = {
   unavailable?: boolean;
 };
 
-/** R2092000: record this seat's Play again offer, carrying the device's lean pick for a dealt seat (`leanSet`, R924000, R2031000). */
+/** R2092000, with `leanSet` for a dealt seat (R924000, R2031000). */
 export function offerDuosAgain(matchId: string, lean: LeanPick | null): Promise<DuosAgainOffer> {
   return withSession((token) =>
     apiRequest<DuosAgainOffer>(`/api/duos/matches/${encodeURIComponent(matchId)}/again`, {
@@ -74,14 +69,13 @@ export type PingKind = "thumbsUp" | "thumbsDown" | "portal" | "careful" | "killT
 export const PING_KINDS: readonly PingKind[] = ["thumbsUp", "thumbsDown", "portal", "careful", "killThis"];
 
 /**
- * What a ping points at, in one of the two duels: a hero, a unit or backrow zone (`lane` 0-based,
- * 0..4, where the board's zone testids count 1..5), or a card in a hand by its index. A hand target
- * names the sender's own team's side, whose hands the team can see (`p1` for team A).
+ * A hero, a zone (`lane` 0-based; testids count 1..5) or a hand card by index. A hand target is the
+ * sender's own team's side, whose hands it can see.
  */
 export type PingTarget =
   | { duel: 0 | 1; at: "hero"; side: "p1" | "p2" }
   | { duel: 0 | 1; at: "unit" | "backrow"; side: "p1" | "p2"; lane: number }
   | { duel: 0 | 1; at: "hand"; side: "p1" | "p2"; index: number };
 
-/** A ping as the board shows it; `at` is when it landed (epoch ms, `Date.now()`). */
+/** `at`: epoch ms it landed. */
 export type ReceivedPing = { from: DuosSeat; ping: PingKind; target: PingTarget; at: number };

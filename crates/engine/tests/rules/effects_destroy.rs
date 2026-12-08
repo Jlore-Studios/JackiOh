@@ -70,12 +70,25 @@ fn field_spell() -> CardDef {
     )
 }
 
+/// A face-down Trap that answers a `summoned` by pinging the enemy hero, so a firing shows (R2618000).
+fn watcher() -> CardDef {
+    unit_def_of(
+        "watcher",
+        755,
+        json!({
+            "type": "Trap",
+            "base": { "keywords": [], "text": "watcher" },
+            "radiant": { "keywords": [], "text": "watcher" },
+        }),
+    )
+}
+
 fn rush_token() -> CardDef {
     token_def("rush", [Tag::Token])
 }
 
 fn defs() -> Vec<CardDef> {
-    vec![dier(), warded_dier(), rememberer(), field_spell()]
+    vec![dier(), warded_dier(), rememberer(), field_spell(), watcher()]
 }
 
 fn ping_enemy_hero() -> Script {
@@ -109,6 +122,21 @@ fn scripts() -> IndexMap<String, CardScripts> {
                     None => vec![],
                 }
             })),
+            ..Script::default()
+        }),
+    );
+    scripts.insert(
+        watcher().id,
+        both(Script {
+            triggers: vec![TriggerDef::new(
+                "ds-watcher",
+                &[GameEventType::Summoned],
+                |_ctx, _event| {
+                    vec![damage(json_as(
+                        json!({ "to": { "of": "enemyHero" }, "amount": 3 }),
+                    ))]
+                },
+            )],
             ..Script::default()
         }),
     );
@@ -181,6 +209,18 @@ fn chosen() -> Value {
 
 fn id_at(state: &GameState, at: ZoneSlot) -> Option<String> {
     card_at(state, at).map(|card| card.id.clone())
+}
+
+/// A hand-built `summoned` for `card`, which a Trap watching it wakes (R17).
+fn summoned(card: &CardInstance) -> GameEvent {
+    json_as(json!({
+        "type": "summoned",
+        "player": card.controller,
+        "instanceId": card.id,
+        "defId": card.def_id,
+        "row": "units",
+        "lane": 1,
+    }))
 }
 
 fn pluck<T: serde::Serialize>(events: &T, key: &str) -> Vec<Value> {
@@ -417,6 +457,56 @@ mod destroy_m3_t1 {
         );
         assert_eq!(state.players[PlayerId::P1].graveyard[0].owner, PlayerId::P1);
         assert_eq!(state.players[PlayerId::P2].graveyard.len(), 0);
+    }
+
+    #[test]
+    fn r2618000_a_stolen_trap_that_fires_goes_to_its_controller_s_graveyard_as_theirs() {
+        let mut state = default_game();
+        // p2's Trap, face-down on p1's backrow as a steal, a swap or a rotation leaves it (R33).
+        let mut theirs = new_instance(
+            &mut state,
+            &watcher().id,
+            PlayerId::P2,
+            Zone::Hand { player: PlayerId::P2 },
+        );
+        assert!(place_on_field(
+            &mut state,
+            &mut theirs,
+            slot(PlayerId::P1, Row::Backrow, 2),
+            Default::default()
+        ));
+        let theirs = live(&state, &theirs.id).clone();
+        assert_eq!((theirs.owner, theirs.controller), (PlayerId::P2, PlayerId::P1));
+        // The unit whose arrival wakes it.
+        let arrival = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
+        let p2_health = state.players[PlayerId::P2].hero.health;
+        let mut run = Bench::new(&state);
+        run.events.push(summoned(&arrival));
+
+        settle(&mut run.sink(&mut state), SettleOptions::default());
+
+        // It fired once, answering for p1 (R212), and hit p2's hero.
+        assert_eq!(
+            pluck(
+                &events_of_type(&run.events, GameEventType::TrapFired),
+                "instanceId"
+            ),
+            vec![json!(theirs.id)]
+        );
+        assert_eq!(state.players[PlayerId::P2].hero.health, p2_health - 3);
+        // Spent: its zone is empty, and it is in p1's graveyard as p1's own card; p2's holds nothing.
+        assert_eq!(id_at(&state, slot(PlayerId::P1, Row::Backrow, 2)), None);
+        assert_eq!(
+            ids(&state.players[PlayerId::P1].graveyard),
+            vec![theirs.id.clone()]
+        );
+        let buried = &state.players[PlayerId::P1].graveyard[0];
+        assert_eq!((buried.owner, buried.controller), (PlayerId::P1, PlayerId::P1));
+        assert_eq!(state.players[PlayerId::P2].graveyard.len(), 0);
+        // The event names p1.
+        let landed = events_of_type(&run.events, GameEventType::EnteredGraveyard);
+        assert_eq!(pluck(&landed, "instanceId"), vec![json!(theirs.id)]);
+        assert_eq!(pluck(&landed, "owner"), vec![json!("p1")]);
     }
 
     #[test]

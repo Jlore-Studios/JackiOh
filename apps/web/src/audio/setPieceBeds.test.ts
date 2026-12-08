@@ -1,8 +1,6 @@
-// R2800000: a board clear's set piece sounds a bed of `sfx.ts` recipes across its hold (setPieceBeds.ts,
-// #2785's sound hook), sent as its held entry starts, and its wipe's removals sound once, condensed, as
-// the hold ends. Twisting Nether's cast keeps its own "alien" voice and "rumble" (card-audio.json5).
-// R3338000: each Terminus card's bed opens with an organ chord of its own and ends in a Mythic's choir,
-// and its signature run sounds once, condensed, after the hold.
+// R2800000 (#2785): a set piece's bed spans its hold, sent as the entry starts; the wipe sounds once, as
+// the hold ends. Twisting Nether keeps its own cast sounds. R3338000: a Terminus bed opens on its own
+// organ chord and ends in a Mythic's choir; its run sounds once, condensed, after the hold.
 
 import { CATALOG } from "@jackioh/cards";
 import type { GameEvent, PlayerView, UnitView } from "@jackioh/shared";
@@ -158,7 +156,7 @@ describe("R2801000 a Starship launch's sound bed", () => {
   const HULL = "stinkyscape-t-dormant-starship";
   const PIECES = ["stinkyscape-140", "stinkyscape-141"];
 
-  /** p1's Starship launching, or two pieces fusing into it, voiced by a director as Game's board voices it. */
+  /** p1's Starship launching, or two pieces fusing into it, voiced by a director. */
   function voiceStarship(events: GameEvent[], bigMoments: FxBigMoments = "full") {
     const view = baseView({ you: emptySide("p1", { units: [null, null, dormantStarship("p1", PIECES, { instanceId: "ship" }), null, null] }) });
     const before = withEvents(view, START);
@@ -187,8 +185,7 @@ describe("R2801000 a Starship launch's sound bed", () => {
     const holdMs = STARSHIP_LAUNCH_HOLD_MS;
     const motionMs = ANIMATIONS.starshipLaunched.durationMs;
     const bed = setPieceBed({ setPiece: { key: STARSHIP_SET_PIECE, holdMs }, durationMs: holdMs + motionMs });
-    // The engines ignite as the cinematic lights them, the roar as the ship climbs out, and, after the
-    // hold, the landing's heavy thud.
+    // Ignition, the roar, and after the hold the landing's thud.
     expect(bed).toEqual([
       { kind: "sfx", id: "starshipIgnite", delayMs: Math.round(STARSHIP_CINEMATIC.enginesFrom * holdMs) },
       { kind: "sfx", id: "starshipRoar", delayMs: Math.round(STARSHIP_CINEMATIC.climbAt * holdMs) },
