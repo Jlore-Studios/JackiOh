@@ -8943,7 +8943,7 @@
         "by": "`muse` (medium)",
         "sha": "dc8e75ceb57efe0cdb3adedf46c1c58421397b93"
       },
-      "died": 1,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T18:03:02Z",
