@@ -8974,17 +8974,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-6",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/cards/README.md"
+          ],
+          "from": "d240748b79befbd1e286a637c0e4abbb5fe1b6bb",
+          "main": "5c3caba1365b46563d565982829fa97b7c416e32"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-1",
-            "run": "47986250721",
+            "provider": "claude-6",
+            "run": "47991369107",
             "tier": "strong"
           }
         ],
-        "sha": "d240748b79befbd1e286a637c0e4abbb5fe1b6bb",
+        "sha": "2c059fe8805dd607cc2b66f40e88b928bc29b8b5",
         "tiers": {
           "claude": "strong"
         }
