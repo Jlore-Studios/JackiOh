@@ -11524,14 +11524,16 @@
     "what": "revise #5977 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-08T16:56:53Z",
+    "at": "2026-12-08T17:07:46Z",
     "notes": [
-      "#5968: `web (unit 4/8)` red in CI run 48073404279; its other early jobs have until 2026-12-08T16:59:28Z to report",
-      "delivered review #5943 on claude-1 (run 48105965007): approved",
-      "started revise #5968 on muse-2 (run 48112870756)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "#5945: closed, so `bot:merging` is off",
+      "delivered revise #5960 on claude-6 (run 48103456070): built",
+      "delivered review #5981 on claude-4 (run 48097617328): interrupted",
+      "delivered review #5971 on claude-8 (run 48080648968): built",
+      "started review #5960 on claude-6 (run 48115499658)",
+      "started revise #5943 on claude-1 (run 48115703303)",
+      "started revise #5977 on claude-8 (run 48115882464)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-08T20:30:00Z; it can start a build or a plan again in 2h 14m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 3 plan file(s) older than 7 days",
       "runner gate: started 0 of 15 waiting run(s); 15 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -12238,7 +12240,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T16:56:53Z",
+  "loop_tick": "2026-12-08T17:07:46Z",
   "machine_disk": {
     "issue": null,
     "reading": {
