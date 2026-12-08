@@ -1679,3 +1679,48 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | infiniteassault-238 | Critical Temperature | Meets | The Start of turn's 2 damage, growing 1 each turn on the field, hits only the enemy hero on Radiant instead of each hero: it spares your hero, a lighter drawback which R275 counts as the upgrade. |
 | infiniteassault-239 | Zero-Day | Meets | Stats double 6/12 → 12/24, Immune to Spells and the same scramble Aura on both faces, and the Cry Steals every (3) Cost or less enemy Unit instead of every (2) one: a wider cast, so it meets R275. |
 | infiniteassault-240 | Unpatched | Meets | The same counter-and-cast of an opponent's Spell on both faces, and the Radiant face also adds a copy of it to your hand: an added rider, so it meets R275. |
+| stinkyscapeplusplus-001 | Starpiece Assembler mk3 | Meets | Stats double 0/2 → 0/4 and the summoned piece is Radiant (twice its stats): about 2×, so it meets R275. |
+| stinkyscapeplusplus-002 | Starpiece Assembler mk4 | Meets | Stats double 0/3 → 0/6 and the summoned piece is Radiant (twice its stats): about 2×, so it meets R275. |
+| stinkyscapeplusplus-003 | Starpiece Assembler mk5 | Meets | Stats double 0/4 → 0/8 and the summoned piece is Radiant (twice its stats): about 2×, so it meets R275. |
+| stinkyscapeplusplus-004 | Axnit Launcher | Meets | Stats double 0/3 → 0/6 and the Axnit cast is Radiant, which adds its Echo 1 (two hits): about 2×, so it meets R275. |
+| stinkyscapeplusplus-005 | Mineral Launcher | Meets | Stats double 0/2 → 0/4 and the Mineral cast is Radiant: about 2×, so it meets R275. |
+| stinkyscapeplusplus-006 | Spacemine Launcher | Meets | Stats double 0/4 → 0/8, the Spacemine is Radiant (twice its stats and two Death targets) and the Activate runs twice a turn: well past 2×, so it meets R275. |
+| stinkyscapeplusplus-007 | Moonmelon | Meets | The same three Other-Origins cards, Radiant (twice their numbers) and each (1) cheaper: past 2×, so it meets R275. |
+| stinkyscapeplusplus-008 | Catalyst Conference | Meets | The same three Catalyst Units summoned, each Radiant (twice its stats and its Radiant Cry): about 2×, so it meets R275. |
+| stinkyscapeplusplus-009 | Circle Back Next Q | Meets | The same Dormancy, but only the enemy's permanents: it no longer stalls your own board, a one-sided wipe, so it meets R275. |
+| stinkyscapeplusplus-010 | Wax Rager | Meets | Stats double 5/1 → 10/2 and the Wax Rager it summons is Radiant (twice its stats, Radiant again): about 2×, so it meets R275. |
+| stinkyscapeplusplus-011 | Snomflake | Meets | Stats double 6/6 → 12/12 and it gains Divine Shield, which turns aside the first hit Fragile would die to: past 2×, so it meets R275. |
+| stinkyscapeplusplus-012 | Psy Op | Meets | The same sweep at Brittle 2 instead of 3: every Unit it reaches dies a turn sooner, a harsher count, which R275 counts as the upgrade. |
+| stinkyscapeplusplus-013 | Precision Miner mk4 | Meets | Stats double 0/3 → 0/6 and the Resource it Discovers is Radiant (twice its worth and effect): about 2×, so it meets R275. |
+| stinkyscapeplusplus-014 | Precision Miner mk5 | Meets | Stats double 0/4 → 0/8 and each Resource it Discovers is Radiant (twice its worth and effect): about 2×, so it meets R275. |
+| stinkyscapeplusplus-015 | Strip Miner mk4 | Meets | Stats double 0/3 → 0/6 and the four Resources are Radiant (twice their worth and effect): about 2×, so it meets R275. |
+| stinkyscapeplusplus-016 | Strip Miner mk5 | Meets | Stats double 0/4 → 0/8 and the Resources are Radiant (twice their worth and effect): about 2×, so it meets R275. |
+| stinkyscapeplusplus-017 | Ice Miner mk4 | Meets | Stats double 0/3 → 0/6 and the Water or Heavy Water is Radiant (twice its Credits, and Radiant Water bounces the Units beside too): past 2×, so it meets R275. |
+| stinkyscapeplusplus-018 | Ice Miner mk5 | Meets | Stats double 0/4 → 0/8 and the Water or Heavy Water is Radiant (twice its Credits and a wider bounce): past 2×, so it meets R275. |
+| stinkyscapeplusplus-019 | Icy Heart | Meets | The same two modes, usable twice a turn instead of once: twice the uses, so it meets R275. |
+| stinkyscapeplusplus-020 | Zubron | Meets | Stats double 2/6 → 4/12 and each Spice is Radiant: about 2×, so it meets R275. |
+| stinkyscapeplusplus-021 | Hydrax | Meets | Stats double 3/17 → 6/34 and every Spice is Radiant: about 2×, so it meets R275. |
+| stinkyscapeplusplus-022 | Research Station | Meets | The same four uses, each probe Radiant (a Radiant mk1 gains Lucky 1, a Radiant mk2 Lucky 3): luckier rolls on every probe, so it meets R275. |
+| stinkyscapeplusplus-023 | Probe Swarm | Meets | The same X casts, each a Radiant Scanning Probe mk1 (Lucky 1, so each roll is taken twice and the better kept): a better probe every cast, so it meets R275. |
+| stinkyscapeplusplus-024 | Jelly Bean Jar | Meets | The same cast each turn, of a Radiant Jelly Bean (twice its effect): about 2×, so it meets R275. |
+| stinkyscapeplusplus-025 | Jelly Bean Crumb | Meets | The same effect on a card costing up to (2) instead of (1): a wider reach, which R275 counts as the upgrade. |
+| stinkyscapeplusplus-026 | Infiltrator | Meets | Stats double 5/1 → 10/2 and it gains Divine Shield: past 2×, so it meets R275. |
+| stinkyscapeplusplus-027 | Padding | Meets | A vanilla Starship Piece whose stats double 2/2 → 4/4: 2×, so it meets R275. |
+| stinkyscapeplusplus-028 | More Padding | Meets | A vanilla Starship Piece whose stats double 3/3 → 6/6: 2×, so it meets R275. |
+| stinkyscapeplusplus-029 | Even More Padding | Meets | A vanilla Starship Piece whose stats double 6/6 → 12/12: 2×, so it meets R275. |
+| stinkyscapeplusplus-030 | Evenner More Padding | Meets | A vanilla Starship Piece whose stats double 9/9 → 18/18: 2×, so it meets R275. |
+| stinkyscapeplusplus-031 | Evennist More Padding | Meets | A vanilla Starship Piece whose stats double 12/12 → 24/24: 2×, so it meets R275. |
+| stinkyscapeplusplus-032 | Reality Stabilizer | Meets | Stats double 5/9 → 10/18 and it gains Immune to Spells: past 2×, so it meets R275. |
+| stinkyscapeplusplus-033 | Navigation Unit | Meets | Stats double 9/5 → 18/10 and it gains Pierce: past 2×, so it meets R275. |
+| stinkyscapeplusplus-034 | Anchor | Meets | Stats double 10/10 → 20/20 and its Armor doubles 5 → 10: 2×, so it meets R275. |
+| stinkyscapeplusplus-035 | Broadside-Ready | Meets | Stats double 8/2 → 16/4 and it gains Rush: past 2×, so it meets R275. |
+| stinkyscapeplusplus-036 | Above Sky Hangar | Meets | Stats double 1/6 → 2/12 and each Radi is Radiant (twice its stats, an Epic Weapon for a Rare): past 2×, so it meets R275. |
+| stinkyscapeplusplus-037 | Splicing Matrix | Meets | Stats double 2/2 → 4/4 and the launch summons two Radiant Splicing Matrices instead of one plain: past 2×, so it meets R275. |
+| stinkyscapeplusplus-038 | Chancemaker | Meets | Stats double 2/2 → 4/4, the gain doubles to +2X/+2X and Lucky 2 keeps a higher roll: past 2×, so it meets R275. |
+| stinkyscapeplusplus-039 | Coda Aeterna | Meets | Stats double 10/10 → 20/20 and it gains an Activate that Tributes it, firing its Death when you choose: past 2×, so it meets R275. |
+| stinkyscapeplusplus-040 | Mencion Stronghold | Meets | The same four stances, chosen by you instead of at random: the right stance when it matters, which R275 counts as the upgrade. |
+| stinkyscapeplusplus-041 | Coercive Compute Build Out | Meets | A Radiant Claude's Datacenter (Radiant AI generated cards) and no Overload (2): a better summon with its drawback gone, so it meets R275. |
+| stinkyscapeplusplus-042 | 5 Year Plan | Meets | Every year's card is Radiant (twice its effect) and Year 4 fuses dearer Units: about 2×, so it meets R275. |
+| stinkyscapeplusplus-043 | CN C35 Fighter | Meets | Stats double 4/1 → 8/2 and it gains Divine Shield: past 2×, so it meets R275. |
+| stinkyscapeplusplus-t-water | Water | Meets | The same bounce, also of the Units adjacent to it, and twice the Credits (7 → 14): past 2×, so it meets R275. |
+| stinkyscapeplusplus-t-heavy-water | Heavy Water | Meets | A bounce of the permanent and those adjacent to it, each (1) more with no cap, and twice the Credits (11 → 22): past 2×, so it meets R275. |

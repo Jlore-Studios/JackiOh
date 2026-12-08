@@ -25,7 +25,7 @@ module, the `jackioh` tools, and this crate's tests (dev-dependency).
 
 Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AI_SEARCH`,
 `AI_DETERMINIZE`, `AI_MULLIGAN`, `AI_MULLIGAN_CURVE`, `AI_MULLIGAN_TRIBUTE_ALLOWANCE`, `AI_DEATH_PROBE_NODES`, `AI_TURN_HOOK_PROBE_NODES`
-and `AI_ACTIVATION_PROBE_NODES` in `src/config.rs`, and
+and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE` and `AI_FINALIST_RESERVE_DIVISOR` in `src/config.rs`, and
 the deck, gate, sweep and development-run numbers in their modules (`AI_DECK` in `deck.rs`, `AI_GATE` in `gate.rs`,
 `AI_SWEEP` in `sweep.rs`, `AI_DEV_RUN` in `dev_run.rs`), with the Duos gate's `DUOS_GATE_GAMES_SMOKE`,
 `DUOS_GATE_WIN_FLOOR` and `DUOS_GATE_GREEDY_WIN_FLOOR` in `src/config.rs`. The tiers are the engine's (`AI_DIFFICULTY`, `AI_TUTORIAL`
@@ -604,6 +604,13 @@ back beside each other world's reserve. It ships at 3 (R4697000), so `decide` ke
 `AI_BUDGET`'s 1,200 nodes back from the beam (21 for each of three finalists on two other worlds); at 0 a
 cut replay ends its turn where it stands and a decision is node for node what it was before R4447000.
 
+`decide` splits the nodes left after the lethal solver in two (step 6, `beam_split`). The reserve is what
+the finalists need (each one's replies and its scores on the other determinizations, R4447000's fill
+slice included), capped at `1 / AI_FINALIST_RESERVE_DIVISOR` of the nodes left (`AI_FINALIST_RESERVE_DIVISOR`,
+2, an integer division); the beam's slice is what is left after the reserve. At `AI_BUDGET` the finalists
+need 240 of 1,200 nodes, under the cap, so the cap is idle; it binds on a budget scaled down for a wide
+state (R2575000), where it decides how many nodes the beam gets and how many the replies get.
+
 ## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000)
 
 `build_ai_deck(rng, size, &AiDeckOptions)` deals `size` distinct non-token ids from every set by
@@ -624,7 +631,8 @@ Stinkyscape set from its release (issue #1884) until issue #1885 measured the AI
 ships before the AI is trained on it is listing it there. It held the Stinkyscape+ set from its release
 (issue #3573) until fullsend 2's sweep of record measured the AI on it (issue #3574, R3574000), and the
 Felinors vs Humans set from its release (issue #5222, R5222000) until wave 2's sweep of record measured the
-AI on it (issue #5223, R5223002); the list is empty. No deal is shaped: the unban lane's dealt-quality table and the option that read it are
+AI on it (issue #5223, R5223002), and it holds the Stinkyscape++ set alone from its release (issue #5677,
+R5677000) until wave 2's sweep of record measures the AI on it (issue #5678). No deal is shaped: the unban lane's dealt-quality table and the option that read it are
 removed (R4702001), so practice, the quality gates and both seats of an arena deal by one rule (R976000).
 A sweep timeout counts a decision re-timed over `AI_SWEEP.decision_ms` × `retime_margin` (1.25, 2,500 ms)
 and, apart in `capped_games`, a game past `max_actions` (R5248000); the reason prints the two apart.

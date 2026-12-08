@@ -1,5 +1,5 @@
-// Client-side online-game follow (SPEC §9.5, R765); the server's `/api/auth/me` decides it (CLAUDE.md rule 7;
-// `currentSeriesId`, R259). Queue follow is per-tab session storage; a storage failure means no follow, never a failed queue.
+// Online-game follow (§9.5, R765); `/api/auth/me` decides it (rule 7; R259). Queue follow is per-tab
+// storage; a storage failure means no follow, never a failed queue.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
@@ -21,10 +21,9 @@ import { attempt } from "./errors.ts";
 /** Unit conversion, not configuration. */
 const MS_PER_SECOND = 1000;
 
-/** What a screen says the moment a pairing lands, before it takes the player there. */
 export const MATCH_FOUND_STATUS = "Match found! Taking you to your game…";
 
-/** R330 calls wire mode `bo3` Conquest. `/play` names its modes by it, and the shell's queue banner (R3728002). */
+/** R330: wire mode `bo3` is Conquest (R3728002). */
 export const MODE_LABEL: Readonly<Record<QueueMode, string>> = {
   bo1: "Best of 1",
   bo3: "Conquest",
@@ -34,10 +33,7 @@ export const MODE_LABEL: Readonly<Record<QueueMode, string>> = {
 /** A running match, a Conquest series between games, or a live co-op game (R1566000). */
 export type LiveGame = { kind: "match" | "series" | "duos"; id: string; path: string };
 
-/**
- * The board, else (between a series' games) the series screen, else nowhere. A co-op game is no
- * pairing (R1566000): what a queue or the hub follows leaves it out.
- */
+/** The board, else the series screen, else nowhere. A co-op game is no pairing (R1566000). */
 export function liveGameOf(me: { currentMatchId: string | null; currentSeriesId?: string | null }): LiveGame | null {
   if (typeof me.currentMatchId === "string" && me.currentMatchId.length > 0) {
     return { kind: "match", id: me.currentMatchId, path: paths.match(me.currentMatchId) };
@@ -62,7 +58,7 @@ export function bannerGameOf(me: {
   return null;
 }
 
-/** R765, R3207001: the live game `account` names (a co-op one included), read again every `LIVE_GAME_POLL_SECONDS` while there is one. */
+/** R765, R3207001: re-read every `LIVE_GAME_POLL_SECONDS` while there is one. */
 export function useLiveGame(account: Account, read: (token: string) => Promise<MeResponse> = getMe): LiveGame | null {
   const token = account.kind === "ready" ? account.token : null;
   const me = account.kind === "ready" ? account.me : null;
@@ -74,10 +70,8 @@ export function useLiveGame(account: Account, read: (token: string) => Promise<M
   const game = me === null ? null : polled !== null && polled.after === me ? polled.game : bannerGameOf(me);
   const watched = game?.path ?? null;
 
-  // R5489000: the game this hook last returned for the signed-in account. When a later account read no
-  // longer names it — no game, another match, or the series screen between Conquest games — the game has
-  // paid (a series forfeited between games pays nothing, so a series-kind game leaving announces nothing),
-  // and the menus read the wallet, the ranks and the proficiency again (`announceGamePaid`, once per id).
+  // R5489000: once a read no longer names the last game, it has paid: `announceGamePaid` once per id
+  // (a series leaving announces nothing, as a forfeit between games pays nothing).
   const last = useRef<{ token: string; game: LiveGame | null } | null>(null);
   useEffect(() => {
     if (token === null) {
@@ -103,7 +97,7 @@ export function useLiveGame(account: Account, read: (token: string) => Promise<M
   useEffect(() => {
     if (token === null || me === null || watched === null) return;
     let canceled = false;
-    // A wake while a read is out would only repeat it; each effect run counts its own.
+    // A wake while a read is out would only repeat it.
     let reading = false;
     const check = (): void => {
       if (reading) return;
@@ -119,8 +113,7 @@ export function useLiveGame(account: Account, read: (token: string) => Promise<M
           reading = false;
         });
     };
-    // R3205000: the banner holds no place the server expires, so a hidden tab reads nothing; a throttled
-    // tab's interval stalls, and showing the tab (or the network coming back) reads the account again at once.
+    // R3205000: nothing expires, so a hidden tab reads nothing; showing it or reconnecting reads at once.
     const stopPolling = pollWhileVisible(check, LIVE_GAME_POLL_SECONDS * MS_PER_SECOND);
     return () => {
       canceled = true;
@@ -131,16 +124,14 @@ export function useLiveGame(account: Account, read: (token: string) => Promise<M
   return game;
 }
 
-/** Where this tab remembers the mode it queued in, while it waits to be paired. */
 export const QUEUE_STORAGE_KEY = "jackioh.play.queued";
 
-/** R3729001: where this tab remembers when it queued, in epoch milliseconds, for the banner's clock. */
+/** R3729001: epoch ms, for the banner's clock. */
 export const QUEUE_SINCE_KEY = "jackioh.play.queuedSince";
 
 /** Fired for this tab's writes, which `storage` events do not cover. */
 const QUEUE_CHANGED = "jackioh:queue-changed";
 
-/** The mode this tab is queued in, or null. */
 export function readQueued(): QueueMode | null {
   const raw = getStored(QUEUE_STORAGE_KEY, sessionStorageOrNull());
   return isQueueMode(raw) ? raw : null;
@@ -150,7 +141,7 @@ function changed(): void {
   window.dispatchEvent(new Event(QUEUE_CHANGED));
 }
 
-/** R3729001: the moment this tab queued (`QUEUE_SINCE_KEY`), or null when none is kept or the value is no moment. */
+/** R3729001: when this tab queued, or null. */
 export function readQueuedSince(): number | null {
   const raw = getStored(QUEUE_SINCE_KEY, sessionStorageOrNull());
   if (raw === null || !/^\d+$/u.test(raw)) return null;
@@ -158,7 +149,7 @@ export function readQueuedSince(): number | null {
   return Number.isSafeInteger(since) ? since : null;
 }
 
-/** R765: remember this tab's queue, and when it began (R3729001), so a pairing can follow it. */
+/** R765, R3729001 */
 export function rememberQueued(mode: QueueMode, now: number = Date.now()): void {
   // Blocked storage: only `/play` follows the queue (R765).
   const store = sessionStorageOrNull();
@@ -181,16 +172,14 @@ function subscribeQueued(onChange: () => void): () => void {
   };
 }
 
-/** The mode this tab is queued in, re-rendering the caller whenever it changes. */
 export function useQueued(): QueueMode | null {
   return useSyncExternalStore(subscribeQueued, readQueued, readQueued);
 }
 
 /**
- * R765: while this tab is queued and away from `/play`, follow the account until it names a game, then
- * forget the queue and announce the pairing for `MATCH_FOUND_NAV_DELAY_MS` before going there. R897000:
- * `QUEUE_ENDED_AFTER_READS` reads in a row of `queued: false` forget the queue, so an expired ticket ends
- * the wait. R1754000: unsaved work may hold the move; nothing waits on it, and the banner still offers it.
+ * R765: queued away from `/play`, follow the account until it names a game, then announce and go.
+ * R897000: `QUEUE_ENDED_AFTER_READS` reads of `queued: false` end the wait. R1754000: unsaved work may
+ * hold the move; the banner still offers it.
  */
 export function useQueueFollow(path: string, read: (token: string) => Promise<MeResponse> = getMe): LiveGame | null {
   const queued = useQueued();
@@ -198,12 +187,12 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
   const reader = useRef(read);
   reader.current = read;
   const watching = queued !== null && path !== paths.play && found === null;
-  /** R897000: consecutive reads saying the ticket is gone. */
+  /** R897000 */
   const endedReads = useRef(0);
 
   useEffect(() => {
     if (!watching) return;
-    // R897000: each wait counts its own reads in a row from nothing, as /play's watch does.
+    // R897000: each wait counts from zero.
     endedReads.current = 0;
     let canceled = false;
     let reading = false;
@@ -233,7 +222,7 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
               setFound(game);
               return;
             }
-            // Explicit `false` only: `undefined` (an older server, or a test stub) never ends a wait.
+            // `undefined` (an older server) never ends a wait.
             if (answer.value.queued === false) {
               endedReads.current += 1;
               if (endedReads.current >= QUEUE_ENDED_AFTER_READS) {

@@ -1351,10 +1351,12 @@ twenty minutes on and mostly spent waiting for runners. The harness does not wai
   loop, and every sweep, so a stopped loop slows it to the sweep's pace), the night bot's process
   (Squishy's skips it, as it skips the gate) reads CI's newest runs (`EvacRuns`, 100) and the jobs
   of the queue's builds still going, by conditional requests that cost no rate limit while a
-  build's jobs are unchanged, and the queue's order (one GraphQL query). Only when a required job
-  (as [Stopping red CI early](#stopping-red-ci-early) counts them) has failed in one, a build
-  ended without passing between a minute and the queue's check timeout ago, or a queue entry's ref
-  is old enough to be a build that never started (all below), does it walk the queue.
+  build's jobs are unchanged, and the queue's `gh-readonly-queue/main/*` refs the same way. Only
+  when a required job (as [Stopping red CI early](#stopping-red-ci-early) counts them) has failed
+  in one, a build ended without passing between a minute and the queue's check timeout ago, or a
+  queue ref has no run among those (a build that may never have started, below) does it read the
+  queue's order (one GraphQL query), so an idle queue costs nothing; and it walks the queue only
+  then, or when an entry's ref is old enough to be such a build.
 - **The current build.** The queue builds each pull request on top of every one ahead of it, on
   `gh-readonly-queue/main/pr-<n>-<sha>`, where `<sha>` is the commit the build stands on: the head
   of the build ahead of it, or `main`'s for the first (a group that lands fast-forwards `main` to

@@ -42,7 +42,7 @@ use crate::evaluate::{
 use crate::lethal::{deft_ready_switch, ready_gap};
 use crate::simulate::{
     AnswersTried, LineStatus, SimStep, best_auto_answer, charge_announced, line_status, note_sim_panic,
-    simulate, surcharge_nodes,
+    ranks_every_card, simulate, surcharge_nodes,
 };
 use crate::types::NodeCounter;
 
@@ -540,7 +540,8 @@ fn one_guess_per_card(state: &GameState, seat: PlayerId, plays: Vec<ActionBody>)
 /// Step 1: best play of a known hand card not in `hidden` if beating standing still. R3696001: a card
 /// guessing an unrevealed secret of the seat's is tried with one guess (`one_guess_per_card`), and while
 /// a known card would be discarded at the end of `opp`'s turn (`doomed_known_card`), every play and
-/// standing still are compared after that end.
+/// standing still are compared after that end. R5679002: a play that ranks every shipped card
+/// (`ranks_every_card`) is held back as a hidden card's is.
 fn known_play(
     state: &GameState,
     seat: PlayerId,
@@ -552,9 +553,10 @@ fn known_play(
     let opp = seat.opponent();
     let plays: Vec<ActionBody> = candidate_actions_in(state, opp, legal.to_vec(), prices)
         .into_iter()
-        .filter(
-            |action| matches!(action, ActionBody::Play { instance_id, .. } if !hidden.contains(instance_id)),
-        )
+        .filter(|action| {
+            matches!(action, ActionBody::Play { instance_id, .. } if !hidden.contains(instance_id))
+                && !ranks_every_card(state, action)
+        })
         .collect();
     let plays: Vec<ActionBody> = one_guess_per_card(state, seat, plays)
         .into_iter()
@@ -605,6 +607,20 @@ fn best_try(
     counter: &dyn NodeCounter,
     prices: &Prices,
 ) -> Known {
+    best_try_answering(state, opp, tries, at_close, false, counter, prices)
+}
+
+/// `best_try`, and with `answer_own` (R5678000) a try that leaves `opp`'s own prompt open is judged at
+/// its best answer (`best_auto_answer`, one node an answer).
+fn best_try_answering(
+    state: &GameState,
+    opp: PlayerId,
+    tries: &[ActionBody],
+    at_close: bool,
+    answer_own: bool,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Known {
     if tries.is_empty() {
         return Known::Nothing;
     }
@@ -624,6 +640,19 @@ fn best_try(
             None => return Known::Cut,
             Some(Err(_)) => continue,
             Some(Ok(next)) => next,
+        };
+        let own_prompt = next
+            .pending
+            .as_ref()
+            .is_some_and(|pending| pending.player_id == opp);
+        let next = if answer_own && own_prompt {
+            match best_auto_answer(&next, opp, AnswersTried::Drawn, counter, "probe", prices) {
+                None => return Known::Cut,
+                Some(Err(_)) => continue,
+                Some(Ok(answered)) => answered,
+            }
+        } else {
+            next
         };
         if next
             .result
@@ -830,6 +859,20 @@ pub(crate) fn visible_activation(
 ) -> Known {
     let tries = visible_tries(state, seat, legal, hidden, prices);
     best_try(state, seat.opponent(), &tries, false, counter, prices)
+}
+
+/// R5678000: `visible_activation` for `evaluate::price_uses`, a use's own Discover judged at its best
+/// answer (`best_try_answering`).
+pub(crate) fn answered_activation(
+    state: &GameState,
+    seat: PlayerId,
+    legal: &[ActionBody],
+    hidden: &IndexSet<String>,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Known {
+    let tries = visible_tries(state, seat, legal, hidden, prices);
+    best_try_answering(state, seat.opponent(), &tries, false, true, counter, prices)
 }
 
 /// Step 3, R49: the opponent's Deft units in Defense Position may switch to Attack and still attack.
