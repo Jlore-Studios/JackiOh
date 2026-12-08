@@ -1329,11 +1329,11 @@ describe("the glossary (B26)", () => {
 
   it("B26 a keyword the text already names is listed once", () => {
     const def = defOf("core-003");
-    // R4747000: the keyword line prints Can't Defend first.
-    expect(def.base.text).toBe("Can't Defend, Taunt, Divine Shield, Reborn");
+    // R4747000: the keyword line prints Can't attack and Can't Defend first.
+    expect(def.base.text).toBe("Can't attack, Can't Defend, Taunt, Divine Shield, Reborn");
     render(<Trigger id="a" subject={{ key: "b26-once", face: faceOf("core-003") }} />);
     hover(screen.getByTestId("a"));
-    // R5722000: Can't Defend prints bold and has no line.
+    // R5722000: Can't attack and Can't Defend print bold and have no line.
     expect(glossaryTerms(screen.getByTestId(INSPECT_HOVER))).toEqual(["Taunt", "Divine Shield", "Reborn"]);
   });
 

@@ -22,14 +22,16 @@
 //! `$OUT_DIR/catalog.json` is `catalog.json` without inter-token whitespace (the browser module's
 //! size cap, `apps/web/src/wasm/size.test.ts`).
 //!
-//! R767000, R388: `$OUT_DIR/history.json` holds `{ order, patches, winRates, versions }` for replays
-//! and `GET /api/catalog/:version`. `order` is every shipped version, oldest first; each of `versions`
+//! R767000, R388: `$OUT_DIR/history.json` holds
+//! `{ order, patches, winRates, cardLists, versions, aliases, marked, fragments }` for replays and
+//! `GET /api/catalog/:version`. `order` is every shipped version, oldest first; each of `versions`
 //! has the catalog ids its snapshot (the fold of `patches/deltas/`, R5268000) lacks (`absent`), an
 //! index into `patches` per id whose entry differs (`changed`), and indexes into `winRates` for its
 //! win-rate table (R1329000) and its records (`records`, R3882000) and into `cardLists` for its BUSTED
 //! and complicated lists (R2173000). Each patch is `{ set, unset }`: the snapshot's top-level keys
 //! whose value differs, and the keys only `catalog.json` has. R4779000: `fragments` holds, by version,
-//! the stem of the pending fragment `patches ship` recorded, which a kept script's key names.
+//! the stem of the pending fragment `patches ship` recorded, which a kept script's key names. `aliases` and
+//! `marked` are the version retcon's maps (R1371000, R2532000).
 //! `src/history.rs` reads it.
 //!
 //! The browser's module (`wasm32`) carries only the versions from `BROWSER_CARRIED_FROM` on: it folds

@@ -70,9 +70,7 @@ impl Reply {
     }
 
     fn retry_after(&self) -> Option<&str> {
-        self.headers
-            .get("retry-after")
-            .map(|value| value.to_str().expect("an ASCII header"))
+        self.headers.get("retry-after").map(|value| value.to_str().expect("an ASCII header"))
     }
 }
 
@@ -93,33 +91,19 @@ async fn send(
         request = request.header("authorization", format!("Bearer {token}"));
     }
     let body = body.map_or_else(Body::empty, Body::from);
-    let response = app::router(app.clone())
-        .oneshot(request.body(body).expect("request"))
-        .await
-        .expect("answers");
+    let response =
+        app::router(app.clone()).oneshot(request.body(body).expect("request")).await.expect("answers");
     let status = response.status().as_u16();
     let headers = response.headers().clone();
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-        .await
-        .expect("body");
-    Reply {
-        status,
-        headers,
-        text: String::from_utf8_lossy(&bytes).into_owned(),
-    }
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body");
+    Reply { status, headers, text: String::from_utf8_lossy(&bytes).into_owned() }
 }
 
 async fn read_response(response: axum::response::Response) -> Reply {
     let status = response.status().as_u16();
     let headers = response.headers().clone();
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-        .await
-        .expect("body");
-    Reply {
-        status,
-        headers,
-        text: String::from_utf8_lossy(&bytes).into_owned(),
-    }
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body");
+    Reply { status, headers, text: String::from_utf8_lossy(&bytes).into_owned() }
 }
 
 /// §9.4's address hash as the server takes it, peppered as `index.ts` peppers it (`${CODE_PEPPER}:ip`):
@@ -135,17 +119,12 @@ impl Hashes {
 }
 
 fn hashes(app: &App) -> Hashes {
-    Hashes {
-        pepper: app.env.code_pepper.clone(),
-    }
+    Hashes { pepper: app.env.code_pepper.clone() }
 }
 
 async fn mint(app: &App, max_uses: Option<i32>, expires_at: Option<i64>) -> (String, String) {
     let minted = mint_invite_code(
-        MintDeps {
-            db: &app.db,
-            code_pepper: &app.env.code_pepper,
-        },
+        MintDeps { db: &app.db, code_pepper: &app.env.code_pepper },
         MintInput { max_uses, expires_at },
     )
     .await
@@ -165,25 +144,12 @@ struct Caller {
 async fn seed_caller(app: &App, id: &str) -> Caller {
     let user_id = format!("user-{id}");
     let token = add_user(app, &user_id, &format!("{id}@example.test"), true);
-    fake_lock(app)
-        .await
-        .seed_profile(json!({ "id": id, "userId": user_id, "status": "pending" }));
-    Caller {
-        token,
-        profile_id: id.to_string(),
-    }
+    fake_lock(app).await.seed_profile(json!({ "id": id, "userId": user_id, "status": "pending" }));
+    Caller { token, profile_id: id.to_string() }
 }
 
 async fn redeem(app: &Arc<App>, token: &str, code: &str, ip: &str) -> Reply {
-    send(
-        app,
-        "POST",
-        "/api/codes/redeem",
-        Some(token),
-        ip,
-        Some(json!({ "code": code }).to_string()),
-    )
-    .await
+    send(app, "POST", "/api/codes/redeem", Some(token), ip, Some(json!({ "code": code }).to_string())).await
 }
 
 async fn code_status(app: &Arc<App>, token: &str) -> Value {
@@ -233,14 +199,7 @@ mod r192_b7_get_api_codes_status_reports_the_tries_left_in_the_window {
         let app = code_app().await;
         let caller = seed_caller(&app, "counted").await;
         let made = 2;
-        log_attempts(
-            &app,
-            made,
-            Some(&caller.profile_id),
-            &hashes(&app).ip(DEFAULT_IP),
-            now_ms(),
-        )
-        .await;
+        log_attempts(&app, made, Some(&caller.profile_id), &hashes(&app).ip(DEFAULT_IP), now_ms()).await;
 
         let status = code_status(&app, &caller.token).await;
 
@@ -290,14 +249,8 @@ mod r192_b7_get_api_codes_status_reports_the_tries_left_in_the_window {
         let app = code_app().await;
         let caller = seed_caller(&app, "yesterday").await;
         let at = now_ms() - window_ms() - 1;
-        log_attempts(
-            &app,
-            per_profile() + 1,
-            Some(&caller.profile_id),
-            &hashes(&app).ip(DEFAULT_IP),
-            at,
-        )
-        .await;
+        log_attempts(&app, per_profile() + 1, Some(&caller.profile_id), &hashes(&app).ip(DEFAULT_IP), at)
+            .await;
 
         let status = code_status(&app, &caller.token).await;
 
@@ -332,9 +285,7 @@ mod r192_b7_get_api_codes_status_reports_the_tries_left_in_the_window {
 
         assert_eq!(remaining(&status), 0);
         let expected = window_ms() - age;
-        let wait = status["attemptsRetryAfterMs"]
-            .as_i64()
-            .expect("attemptsRetryAfterMs");
+        let wait = status["attemptsRetryAfterMs"].as_i64().expect("attemptsRetryAfterMs");
         assert!(wait <= expected, "{wait} > {expected}");
         assert!(wait > expected - 5_000, "{wait} <= {expected} - 5000");
     }
@@ -343,14 +294,8 @@ mod r192_b7_get_api_codes_status_reports_the_tries_left_in_the_window {
     async fn r192_b7_states_no_wait_while_the_account_has_tries_left() {
         let app = code_app().await;
         let caller = seed_caller(&app, "not-waiting").await;
-        log_attempts(
-            &app,
-            per_profile(),
-            Some(&caller.profile_id),
-            &hashes(&app).ip(DEFAULT_IP),
-            now_ms(),
-        )
-        .await;
+        log_attempts(&app, per_profile(), Some(&caller.profile_id), &hashes(&app).ip(DEFAULT_IP), now_ms())
+            .await;
 
         let status = code_status(&app, &caller.token).await;
 
@@ -407,10 +352,7 @@ mod r192_b8_refusals_at_9_4_steps_2_and_3 {
         let response = redeem(&app, &caller.token, UNMINTED_CODE, DEFAULT_IP).await;
 
         assert_eq!(response.status, 429);
-        assert_eq!(
-            response.retry_after(),
-            Some(retry_after_header_for(window_ms()).as_str())
-        );
+        assert_eq!(response.retry_after(), Some(retry_after_header_for(window_ms()).as_str()));
         let body = response.json();
         assert_eq!(body["error"]["code"], json!("rate_limited"));
         assert_eq!(body["error"]["details"], json!({ "retryAfterMs": window_ms() }));
@@ -423,22 +365,12 @@ mod r192_b8_refusals_at_9_4_steps_2_and_3 {
     async fn r192_b8_step_3_answers_the_same_way_for_a_flooded_address() {
         let app = code_app().await;
         let caller = seed_caller(&app, "step-three").await;
-        flood_address(
-            &app,
-            per_ip() + 1,
-            "neighbour",
-            &hashes(&app).ip(DEFAULT_IP),
-            now_ms(),
-        )
-        .await;
+        flood_address(&app, per_ip() + 1, "neighbour", &hashes(&app).ip(DEFAULT_IP), now_ms()).await;
 
         let response = redeem(&app, &caller.token, UNMINTED_CODE, DEFAULT_IP).await;
 
         assert_eq!(response.status, 429);
-        assert_eq!(
-            response.retry_after(),
-            Some(retry_after_header_for(window_ms()).as_str())
-        );
+        assert_eq!(response.retry_after(), Some(retry_after_header_for(window_ms()).as_str()));
         let body = response.json();
         assert_eq!(body["error"]["code"], json!("rate_limited"));
         assert_eq!(body["error"]["details"], json!({ "retryAfterMs": window_ms() }));
@@ -450,14 +382,7 @@ mod r192_b8_refusals_at_9_4_steps_2_and_3 {
         let app = code_app().await;
         let caller = seed_caller(&app, "pinned-at-zero").await;
         let seeded = per_profile() + 1;
-        log_attempts(
-            &app,
-            seeded,
-            Some(&caller.profile_id),
-            &hashes(&app).ip(DEFAULT_IP),
-            now_ms(),
-        )
-        .await;
+        log_attempts(&app, seeded, Some(&caller.profile_id), &hashes(&app).ip(DEFAULT_IP), now_ms()).await;
 
         let first = redeem(&app, &caller.token, UNMINTED_CODE, DEFAULT_IP).await;
         let second = redeem(&app, &caller.token, UNMINTED_CODE, DEFAULT_IP).await;
@@ -471,19 +396,9 @@ mod r192_b8_refusals_at_9_4_steps_2_and_3 {
     async fn r192_b8_step_3_can_refuse_a_profile_that_still_has_tries_left_and_says_so_as_a_rate_limit() {
         let app = code_app().await;
         let caller = seed_caller(&app, "shared-network").await;
-        flood_address(
-            &app,
-            per_ip() + 1,
-            "stranger",
-            &hashes(&app).ip(DEFAULT_IP),
-            now_ms(),
-        )
-        .await;
+        flood_address(&app, per_ip() + 1, "stranger", &hashes(&app).ip(DEFAULT_IP), now_ms()).await;
 
-        assert_eq!(
-            remaining(&code_status(&app, &caller.token).await),
-            per_profile() + 1
-        );
+        assert_eq!(remaining(&code_status(&app, &caller.token).await), per_profile() + 1);
         let response = redeem(&app, &caller.token, UNMINTED_CODE, DEFAULT_IP).await;
 
         assert_eq!(response.status, 429);
@@ -509,12 +424,7 @@ mod r192_b8_refusals_at_9_4_steps_2_and_3 {
                 .expect("the revoked code was stored");
             row.revoked = true;
         }
-        assert_eq!(
-            redeem(&app, &consumer.token, &exhausted, "198.51.100.80")
-                .await
-                .status,
-            200
-        );
+        assert_eq!(redeem(&app, &consumer.token, &exhausted, "198.51.100.80").await.status, 200);
 
         let kinds = [
             ("missing", UNMINTED_CODE.to_string()),
@@ -558,10 +468,7 @@ mod r192_b8_refusals_at_9_4_steps_2_and_3 {
         let caller = seed_caller(&app, "paused").await;
         let (_, minted) = mint(&app, None, None).await;
 
-        assert_eq!(
-            code_status(&app, &caller.token).await["redemptionEnabled"],
-            json!(true)
-        );
+        assert_eq!(code_status(&app, &caller.token).await["redemptionEnabled"], json!(true));
         assert_eq!(redeem(&app, &caller.token, &minted, DEFAULT_IP).await.status, 503);
 
         let paused = code_status(&app, &caller.token).await;
@@ -571,10 +478,7 @@ mod r192_b8_refusals_at_9_4_steps_2_and_3 {
         assert!(wait <= pause_mirror_ms());
 
         assert_eq!(redeem(&app, &caller.token, &minted, DEFAULT_IP).await.status, 503);
-        assert_eq!(
-            remaining(&code_status(&app, &caller.token).await),
-            remaining(&paused)
-        );
+        assert_eq!(remaining(&code_status(&app, &caller.token).await), remaining(&paused));
     }
 }
 
@@ -605,10 +509,7 @@ mod r192_b8_rate_limited_and_error_response {
         ];
         for (ms, header) in cases {
             let response = error_response(&rate_limited("wait", ms));
-            let found = response
-                .headers()
-                .get("retry-after")
-                .map(|value| value.to_str().expect("ASCII"));
+            let found = response.headers().get("retry-after").map(|value| value.to_str().expect("ASCII"));
             assert_eq!(found, Some(header.as_str()), "{ms}");
         }
     }
@@ -677,9 +578,7 @@ mod r192_b9_the_api_limiter_s_429_r109 {
     async fn sign_in(app: &App, id: &str) -> String {
         let user_id = format!("user-{id}");
         let token = add_user(app, &user_id, &format!("{id}@example.test"), true);
-        fake_lock(app)
-            .await
-            .seed_profile(json!({ "id": id, "userId": user_id, "status": "active" }));
+        fake_lock(app).await.seed_profile(json!({ "id": id, "userId": user_id, "status": "active" }));
         token
     }
 
@@ -769,13 +668,7 @@ mod b13_a_request_body_larger_than_api_max_body_bytes {
         let app = code_app().await;
         let caller = seed_caller(&app, "big-body").await;
 
-        let response = raw_redeem(
-            &app,
-            &caller.token,
-            code_body_of_bytes(cap() + 1),
-            "198.51.100.91",
-        )
-        .await;
+        let response = raw_redeem(&app, &caller.token, code_body_of_bytes(cap() + 1), "198.51.100.91").await;
 
         assert_eq!(response.status, 400);
         let body = response.json();
@@ -783,12 +676,8 @@ mod b13_a_request_body_larger_than_api_max_body_bytes {
         assert_eq!(body["error"]["message"], json!(TOO_LARGE_MESSAGE));
         assert_eq!(attempts_logged(&app).await, 0);
         let data = fake_lock(&app).await;
-        let row = data
-            .tables
-            .profiles
-            .iter()
-            .find(|row| row.id == caller.profile_id)
-            .expect("the caller's row");
+        let row =
+            data.tables.profiles.iter().find(|row| row.id == caller.profile_id).expect("the caller's row");
         assert_eq!(to_json(&row.status), json!("pending"));
     }
 
