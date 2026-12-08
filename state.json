@@ -33859,16 +33859,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-08T02:15:05Z,claude-8,ping,before,47968420566,39,2026-12-08T04:40:00Z,,,allowed,85,,",
-      "2026-12-08T02:15:44Z,claude-8,stream,call,47968420566,40,2026-12-08T04:40:00Z,,,allowed,85,,",
-      "2026-12-08T02:31:08Z,claude-8,stream,call,47968420566,40,2026-12-08T04:40:00Z,,,allowed,85,,"
-    ],
-    "runs": [
-      "2026-12-08T02:42:23Z,47971826401,muse-1,muse-spark-1.3-contributor,plan,5821,medium,planned,,3,0,0,0,,3,3,1,1,383.1,,none,,1",
-      "2026-12-08T02:31:13Z,47968420566,claude-8,claude-opus-5-5,review,5935,hard,approved,,15.9,36,7018,946485,0.8063,39,40,,,1.4,,none,,1"
-    ]
-  },
   "version": 1
 }
