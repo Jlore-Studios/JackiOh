@@ -947,13 +947,19 @@ func (x *Worker) usageStop(usage *pyjson.Object) string {
 // (`providers.last_hour_of`) lifts the 5-hour cap for the rest of the run, until that session resets: the
 // run's own spending past the cap must not stop it.
 func (x *Worker) refusal(usage *pyjson.Object, starting bool /* = False */) string {
+	return x.refusalOf(x.Provider, usage, starting)
+}
+
+// refusalOf is `refusal` against `provider`: the worker's own, or as a planning run sees it
+// (`providers.Provider.ForPlan`, #6047).
+func (x *Worker) refusalOf(provider *providers.Provider, usage *pyjson.Object, starting bool) string {
 	now := x.Now()
 	reading := usage.Copy()
 	reading.Set("observed_at", clock.ISO(now))
-	if found := providers.LastHourOf(x.Provider, reading, now, x.Cfg.Timezone); !found.IsZero() {
+	if found := providers.LastHourOf(provider, reading, now, x.Cfg.Timezone); !found.IsZero() {
 		x.LastHour = found
 	}
-	return providers.Refusal(x.Provider, pyjson.New("usage", reading), now, x.Cfg.Timezone,
+	return providers.Refusal(provider, pyjson.New("usage", reading), now, x.Cfg.Timezone,
 		starting, x.LastHour)
 }
 
@@ -971,14 +977,18 @@ func (x *Worker) callHeadroom() {
 }
 
 // The fresh reading taken just before the run: a run over its cap, or a build, revision or plan without
-// `start_headroom` under it, ends here before any model work. Without it a run started from whatever reading
+// `start_headroom` under it (a plan's own `plan` windows where they are smaller, #6047), ends here before any model work. Without it a run started from whatever reading
 // the last run left.
 func (x *Worker) startCheck() {
 	if x.StartUsage.Len() == 0 {
 		return
 	}
 	x.LastUsage = x.StartUsage
-	reason := x.refusal(x.StartUsage, x.planIn("action", LongActions...))
+	provider := x.Provider
+	if x.planIn("action", "plan") {
+		provider = provider.ForPlan() // a plan may start closer to a cap than a build (#6047)
+	}
+	reason := x.refusalOf(provider, x.StartUsage, x.planIn("action", LongActions...))
 	source := "ping" // a Claude account's Haiku turn (`cmd_work`)
 	if x.polls() {
 		source = "usage-command"

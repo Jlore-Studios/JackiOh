@@ -3,8 +3,11 @@
   "machine_parallel": 0,
   "plan_lanes": 0,
   "start_headroom": {
-    "five_hour": 0.05,
-    "seven_day": 0.05
+    "five_hour": 0.10,
+    "seven_day": 0.05,
+    "plan": {
+      "five_hour": 0.05
+    }
   },
   "priority": [
     "claude-squishy"

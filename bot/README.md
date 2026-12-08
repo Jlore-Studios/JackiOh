@@ -833,9 +833,15 @@ once its secret is in `providers.SecretNames` and the workflow's `HARNESS_SECRET
     go to 100%. agy's and Muse's calls stream none, so their `/usage` is read every ten minutes
     during a call (`PollSeconds`) and once after it.
   - **Headroom to start.** A build, a revision or a plan starts only `start_headroom` under
-    each cap (top level: 5 points of the 5-hour window, 5 of the week); a review, which is
-    short, goes up to the cap. A subscription's own `start_headroom` replaces the top level's
-    for the windows it names: Muse's week has none, and neither has Squishy's (#682), so their
+    each cap (top level: 10 points of the 5-hour window, 5 of the week); a review, which is
+    short, goes up to the cap. A plan, also short, has its own `start_headroom.plan` for the
+    windows it names (top level: 5 points of the 5-hour window), never more than a build's
+    (`Provider.ForPlan`): the planning lane and a planning run's own reading before it starts
+    use it, while a build that plans first in its own run keeps a build's. The 5-hour window's
+    went from 5 to 10 points in #6047: in the 30 days to 2026-12-08, 58 of the 60 runs that
+    started within 5% of a cap were cut within ten minutes, each paying its checkout and first
+    reads for nothing. A subscription's own `start_headroom` replaces the top level's
+    for the windows it names (its `plan` too): Muse's week has none, and neither has Squishy's (#682), so their
     builds and plans start right up to the weekly cap. A run the cap cuts off keeps its work,
     and the subscription waits for its reset. A plan went up to the cap too until #37, whose planner on
     `claude-4` started just under its 70% cap and was stopped four minutes in. A subscription
@@ -2095,7 +2101,7 @@ pruned after a week ([`go/internal/controller/`](go/internal/controller/)).
    cancelled; each claim starts the next, and six lanes fill in a few minutes.) Once a lane is
    spare (`suggestions.spare_lanes`, 1 since #3740, 3 from #3659: the excess compute, `plan.Spare`, free
    on subscriptions that may start a build or a plan now, which leaves out one inside its
-   `start_headroom` of a cap, 5%, with a runner free where it runs and nothing in the queue they can
+   `start_headroom` of a cap, 10% of the 5-hour window and 5% of the week, with a runner free where it runs and nothing in the queue they can
    start; work held back behind a dependency or waiting for another subscription does not count),
    it runs a suggestion survey, and more beside it while lanes stay spare, until twenty are open
    (`suggestions.max_open`, #797; ten until #5841). Several run at once (#4026), one an area of the repository

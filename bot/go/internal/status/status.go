@@ -160,7 +160,10 @@ func WindowNotes(ctx *hctx.Context, provider *providers.Provider, entry *pyjson.
 	}
 	if capped {
 		start := providers.StartUnder(provider, window, cap_)
-		if start < cap_ {
+		if plan := providers.StartUnder(provider.ForPlan(), window, cap_); plan > start {
+			notes = append(notes, fmt.Sprintf("builds start under %s, plans under %s", py.Percent(start, 0),
+				py.Percent(plan, 0))) // `start_headroom.plan` (#6047)
+		} else if start < cap_ {
 			notes = append(notes, "builds and plans start under "+py.Percent(start, 0))
 		}
 	}

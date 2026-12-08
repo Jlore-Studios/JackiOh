@@ -296,7 +296,8 @@ func BuilderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty
 // medium or unrated item goes to a medium planner first (#2748), a hard item to a strong one only. A planning
 // run takes none of its subscription's lanes, but it takes a runner (`machine_full`, `Lanes.free`, #1455). A
 // plan is no short call (an Opus planner spent 20 minutes on #37), so it starts only `start_headroom` under
-// each cap.
+// each cap: its `plan` windows where it names them (`Provider.ForPlan`, #6047), since a plan is shorter than
+// a build.
 func LanePlanners(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, forced bool, quietOK string) []*providers.Seat {
 	if lanes.PlanFree() <= 0 {
 		return nil
@@ -326,7 +327,7 @@ func LanePlanners(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, forced 
 		if quietHolds(cfg, provider, forced, quietOK) {
 			continue
 		}
-		if providers.Availability(provider, state, ctx.Now(), cfg.Timezone, cfg.Secrets,
+		if providers.Availability(provider.ForPlan(), state, ctx.Now(), cfg.Timezone, cfg.Secrets,
 			forced, true) == "" {
 			seats = append(seats, own...)
 		}

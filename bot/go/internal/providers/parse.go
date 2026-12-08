@@ -72,19 +72,27 @@ func schedule(raw any, where string) *Schedule {
 }
 
 // headroom is `start_headroom`, the pool's or one subscription's: a share of each window, 0
-// included (a build, revision or plan may start right up to that cap).
-func headroom(raw any, where string) *pyjson.Object {
+// included (a build, revision or plan may start right up to that cap). Its optional `plan` (#6047),
+// the same shape, is a planning run's own, for the windows it names: a plan is short, so it may start
+// closer to a cap than a build.
+func headroom(raw any, where string) (shares, plan *pyjson.Object) {
 	if noneOrEmpty(raw) {
-		return pyjson.New()
+		return pyjson.New(), pyjson.New()
 	}
 	obj, ok := mapping(raw)
 	if !ok {
 		configError(`%s: expected an object such as {"five_hour": 0.15}`, where)
 	}
+	plan = pyjson.New()
+	if obj.Has(PlanHeadroomKey) {
+		plan, _ = headroom(windowsOnly(obj.Get(PlanHeadroomKey), where+"."+PlanHeadroomKey), where+"."+PlanHeadroomKey)
+		obj = obj.Copy()
+		obj.Delete(PlanHeadroomKey)
+	}
 	if unknown := unknownKeys(obj, windowOrder); len(unknown) > 0 {
 		configError("%s: unknown windows %s", where, strings.Join(unknown, ", "))
 	}
-	shares := pyjson.New()
+	shares = pyjson.New()
 	obj.Items(func(window string, share any) bool {
 		number := py.MustFloat(share)
 		if !(0.0 <= number && number < 1.0) {
@@ -93,7 +101,15 @@ func headroom(raw any, where string) *pyjson.Object {
 		shares.Set(window, number)
 		return true
 	})
-	return shares
+	return shares, plan
+}
+
+// windowsOnly is `start_headroom.plan`, refused when it nests a `plan` of its own.
+func windowsOnly(raw any, where string) any {
+	if obj, ok := mapping(raw); ok && obj.Has(PlanHeadroomKey) {
+		configError("%s: unknown windows %s", where, PlanHeadroomKey)
+	}
+	return raw
 }
 
 func limits(raw any, where string) *Limits {
@@ -103,7 +119,7 @@ func limits(raw any, where string) *Limits {
 	}
 	mode := py.Str(obj.GetOr("mode", ""))
 	if mode == "none" {
-		return &Limits{Mode: "none", Headroom: pyjson.New()}
+		return &Limits{Mode: "none", Headroom: pyjson.New(), PlanHeadroom: pyjson.New()}
 	}
 	if mode != "caps" {
 		configError("%s.mode: %s is not caps or none", where, py.Repr(mode))
@@ -124,7 +140,8 @@ func limits(raw any, where string) *Limits {
 	fiveHourMinutes := minutes("five_hour_minutes")
 	sevenDayMinutes := minutes("seven_day_minutes")
 	found := &Limits{Mode: "caps", FiveHour: fiveHour, SevenDay: sevenDay,
-		FiveHourMinutes: fiveHourMinutes, SevenDayMinutes: sevenDayMinutes, Headroom: pyjson.New()}
+		FiveHourMinutes: fiveHourMinutes, SevenDayMinutes: sevenDayMinutes, Headroom: pyjson.New(),
+		PlanHeadroom: pyjson.New()}
 	if found.Stops().Len() == 0 && found.Budgets().Len() == 0 {
 		configError("%s: caps needs at least one of five_hour, seven_day, "+
 			"five_hour_minutes, seven_day_minutes", where)
@@ -388,7 +405,7 @@ func provider(name string, raw any) *Provider {
 	p.Secret = secret
 	p.Schedule = schedule(obj.Get("schedule"), where+".schedule")
 	withHeadroom := *found
-	withHeadroom.Headroom = headroom(obj.Get("start_headroom"), where+".start_headroom")
+	withHeadroom.Headroom, withHeadroom.PlanHeadroom = headroom(obj.Get("start_headroom"), where+".start_headroom")
 	p.Limits = &withHeadroom
 	p.QuietCheck = pyjson.Truthy(obj.GetOr("quiet_check", false))
 	p.Roles = roles
@@ -435,7 +452,7 @@ func Parse(raw any) *Pool {
 			return true
 		})
 	}
-	poolHeadroom := headroom(obj.Get("start_headroom"), ProvidersPath+".start_headroom")
+	poolHeadroom, poolPlan := headroom(obj.Get("start_headroom"), ProvidersPath+".start_headroom")
 	// A subscription's own `start_headroom` wins, window by window, over the pool's.
 	merged := pyjson.New()
 	providers.Items(func(k string, v any) bool {
@@ -443,6 +460,7 @@ func Parse(raw any) *Pool {
 		if p.Limits.Stops().Len() > 0 {
 			l := *p.Limits
 			l.Headroom = poolHeadroom.Copy().Update(p.Limits.Headroom)
+			l.PlanHeadroom = poolPlan.Copy().Update(p.Limits.PlanHeadroom)
 			c := *p
 			c.Limits = &l
 			p = &c

@@ -3,7 +3,7 @@
   "machine_parallel": 6,
   "plan_lanes": 6,
   "lanes_by_cap": { "cli": "claude", "line": 0.5, "low": 1, "high": 2, "note": "The Claude accounts' lanes (#2748), decided when a run starts from the 5-hour cap in force at that moment: above 50% up to 2, at 50% or under 1, and 2 with no 5-hour cap or in a session's last hour while last_hour lifts the cap. A run already going is never stopped when the count drops; the account starts nothing more until its runs fit the lanes in force. Each run takes its own reading before it starts and watches it during every call, so two runs pass a cap by at most one reading's worth. No Claude account names its own lanes." },
-  "start_headroom": { "five_hour": 0.05, "seven_day": 0.05 },
+  "start_headroom": { "five_hour": 0.10, "seven_day": 0.05, "plan": { "five_hour": 0.05 } },
   "run_costs": {
     "cli": "claude",
     "note": "What each kind of run spends of a Claude account's 5-hour window (#5337): the 75th percentile of the November 2026 runs that ran alone on their account and were not cut off, from _bot-usage (runs-2026-11.csv: util_5h_end - util_5h_start, model_minutes). A run starts only where its window has the share it spends before the reset (all of it when it ends before the reset, the part before the reset when it outlasts it); a survey only where the window holds it and, after it, the dearest run work could still need, with its week on pace. The usage issue suggests new values when the history moves away from these.",
