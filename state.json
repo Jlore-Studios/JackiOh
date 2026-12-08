@@ -11288,9 +11288,11 @@
         "by": "`muse` (medium)",
         "sha": "1b1d50a4bcde5696a211dafd93fe16f9ec57e066"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T14:45:22Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-08T17:40:24Z",
         "family": "muse",
@@ -11300,6 +11302,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: retire the Can't be attacked glossary term (Evasive replaced it)\"} -->\n- \"Can't be attacked\" is no longer a glossary term. Both glossary entries are gone, so every face prints the words as plain text with no bold and no tooltip, in English and Chinese, and Evasive is the one printed term for it. The engine's `cant_be_attacked` flag and its restriction check are untouche\u2026\n- **What changed:** removed the term from [glossary.json](/home/runner/work/_temp/work/item-5721/crates/shared/data/glossary.json), [chinese-terms.json](/home/runner/work/_temp/work/item-5721/crates/cards/chinese-terms.json) and the `GlossaryTermId` union in [faceData.ts](/home/runner/work/_temp/work\u2026\n- **How tested (all observed in this session):** `cargo jackioh spec check` ok (3114 rulings, 7357 proofs); `catalog check` and `patches check` ok; `cargo fmt --check` clean; `cargo test -p jackioh-shared --features jackioh-engine/testkit` 338+716 passed; `cargo test -p jackioh-cards card_text` 38 pa\u2026\n- **Decisions:** the one addition beyond the issue text is the `RULES_ONLY_ROWS[\"\u00a76.1\"]` entry, which the B11 table test requires (the \u00a76.1 row stays as engine vocabulary per R3134002's precedent). The Chinese side is proven by the ZhCn-locale face sweep plus the existing table-consistency test, rath\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5721 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5721/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 5721,
       "kind": "review",
       "live": "reviewing",
