@@ -78,8 +78,7 @@ fn cast_from_box(state: &mut GameState) {
         PlayerId::P1,
         Zone::Resolving { player: PlayerId::P1 },
     );
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(
@@ -143,8 +142,7 @@ mod r452_r471_placements_inside_a_random_cast {
             PlayerId::P1,
             Zone::Resolving { player: PlayerId::P1 },
         );
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let mut ctx = make_context(
@@ -226,8 +224,7 @@ fn immune(state: &mut GameState, id: &str) {
 
 /// `place_plague_tokens` by `self_` for P1 outside a random cast (R471): the prompt it opens, if any.
 fn place_by(state: &mut GameState, self_: &CardInstance) -> Option<PendingChoice> {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(

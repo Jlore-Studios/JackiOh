@@ -28,10 +28,10 @@ import { CardFace, faceText } from "./CardFace.tsx";
 import { PREVIEW_TEXT_LIMIT } from "./constants.ts";
 import { overLimit } from "./fit.ts";
 import { questFaceText, questProgress, questWords, stageWords } from "../test/faceWords.ts";
-import { HOVER_DELAY_MS } from "./inspect/constants.ts";
 import { closeInspect } from "./inspect/store.ts";
-import { INSPECT_EXTENDED, INSPECT_FACE, INSPECT_HOVER, INSPECT_SHEET, INSPECT_STATES } from "./inspect/testids.ts";
+import { INSPECT_EXTENDED, INSPECT_FACE, INSPECT_SHEET, INSPECT_STATES } from "./inspect/testids.ts";
 import { faceModel } from "./model.ts";
+import { hover } from "../test/ui.ts";
 
 afterEach(() => {
   act(() => {
@@ -99,14 +99,6 @@ function boardWith(entry: BackrowView, side: "you" | "opponent" = "you"): Player
 
 function badges(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>('.cf-state[data-state="quest"]'));
-}
-
-function hover(element: HTMLElement): HTMLElement {
-  fireEvent.pointerEnter(element, { pointerType: "mouse" });
-  act(() => {
-    vi.advanceTimersByTime(HOVER_DELAY_MS * 2);
-  });
-  return screen.getByTestId(INSPECT_HOVER);
 }
 
 /** The I key on `element` opens its inspect sheet (a touch hold shows the preview, R2617000), and the sheet. */

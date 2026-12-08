@@ -72,11 +72,7 @@ fn test_def(id: &str, index: i32, text: &str) -> CardDef {
 /// fillers `fake_deck` deals from.
 pub fn test_card_defs() -> Vec<CardDef> {
     let mut defs = vec![
-        test_def(
-            TEST_PROMPT_SELF,
-            FIRST_TEST_INDEX,
-            "Quickdraw. Choose one: keep or pass.",
-        ),
+        test_def(TEST_PROMPT_SELF, FIRST_TEST_INDEX, "Quickdraw. Choose one: keep or pass."),
         json_as(json!({
             "id": TEST_HEARS_EMOTES,
             "index": (FIRST_TEST_INDEX + 4).to_string(),
@@ -90,37 +86,17 @@ pub fn test_card_defs() -> Vec<CardDef> {
             "base": { "keywords": [], "text": "Quickdraw. Hears emotes." },
             "radiant": { "keywords": [], "text": "Quickdraw. Hears emotes." },
         })),
-        test_def(
-            TEST_PROMPT_ENEMY,
-            FIRST_TEST_INDEX + 1,
-            "Quickdraw. Your opponent chooses: keep or pass.",
-        ),
-        test_def(
-            TEST_LETHAL,
-            FIRST_TEST_INDEX + 2,
-            "Quickdraw. Your opponent loses the game.",
-        ),
-        test_def(
-            TEST_MUTUAL_LETHAL,
-            FIRST_TEST_INDEX + 3,
-            "Quickdraw. Both heroes die.",
-        ),
+        test_def(TEST_PROMPT_ENEMY, FIRST_TEST_INDEX + 1, "Quickdraw. Your opponent chooses: keep or pass."),
+        test_def(TEST_LETHAL, FIRST_TEST_INDEX + 2, "Quickdraw. Your opponent loses the game."),
+        test_def(TEST_MUTUAL_LETHAL, FIRST_TEST_INDEX + 3, "Quickdraw. Both heroes die."),
     ];
     let fillers = FIRST_TEST_INDEX + defs.len() as i32;
     for n in 0..DECK_SIZE {
-        defs.push(test_def(
-            &format!("{FILLER_PREFIX}{n}"),
-            fillers + n,
-            "Does nothing.",
-        ));
+        defs.push(test_def(&format!("{FILLER_PREFIX}{n}"), fillers + n, "Does nothing."));
     }
     let glitches = fillers + DECK_SIZE;
     defs.push(test_def(TEST_GLITCH_SWAP, glitches, "Quickdraw. Glitch: swap."));
-    defs.push(test_def(
-        TEST_GLITCH_VOID,
-        glitches + 1,
-        "Quickdraw. Glitch: void.",
-    ));
+    defs.push(test_def(TEST_GLITCH_VOID, glitches + 1, "Quickdraw. Glitch: void."));
     defs.push(test_def(
         TEST_FLEE,
         glitches + 2,
@@ -130,10 +106,7 @@ pub fn test_card_defs() -> Vec<CardDef> {
 }
 
 fn quickdraw() -> Option<StaticFlags> {
-    Some(StaticFlags {
-        quickdraw: Some(true),
-        ..StaticFlags::default()
-    })
+    Some(StaticFlags { quickdraw: Some(true), ..StaticFlags::default() })
 }
 
 /// A scripted prompt (`choose_mode`, §6.3) answered by `by`.
@@ -161,10 +134,7 @@ fn glitch_script(outcome: GlitchOutcome) -> Script {
         static_flags: quickdraw(),
         cry: Some(hook(move |_ctx| {
             vec![Effect::new("test-glitch", move |ctx| {
-                ctx.sink.events.push(GameEvent::Glitched {
-                    player: ctx.controller,
-                    outcome,
-                });
+                ctx.sink.events.push(GameEvent::Glitched { player: ctx.controller, outcome });
                 match outcome {
                     GlitchOutcome::Swap => {
                         ctx.sink.state.seat_swaps = Some(ctx.sink.state.seat_swaps.unwrap_or(0) + 1);
@@ -201,9 +171,7 @@ fn test_card_scripts() -> Vec<(String, Script)> {
             Script {
                 static_flags: quickdraw(),
                 cry: Some(hook(move |_ctx| {
-                    vec![lose_health(json_as(
-                        json!({ "player": "enemy", "amount": lethal }),
-                    ))]
+                    vec![lose_health(json_as(json!({ "player": "enemy", "amount": lethal })))]
                 })),
                 ..Script::default()
             },
@@ -250,13 +218,7 @@ pub fn test_catalog() -> CardDefs {
 pub fn test_scripts() -> IndexMap<String, CardScripts> {
     let mut scripts = jackioh_cards::scripts_of();
     for (id, script) in test_card_scripts() {
-        scripts.insert(
-            id,
-            CardScripts {
-                base: script.clone(),
-                radiant: script,
-            },
-        );
+        scripts.insert(id, CardScripts { base: script.clone(), radiant: script });
     }
     scripts
 }
@@ -286,11 +248,7 @@ pub struct FoldGate {
 }
 
 impl FoldGate {
-    pub fn new() -> (
-        Arc<FoldGate>,
-        mpsc::Sender<()>,
-        tokio::sync::oneshot::Receiver<()>,
-    ) {
+    pub fn new() -> (Arc<FoldGate>, mpsc::Sender<()>, tokio::sync::oneshot::Receiver<()>) {
         let (release, released) = mpsc::channel();
         let (parked, parks) = tokio::sync::oneshot::channel();
         let gate = Arc::new(FoldGate {
@@ -308,17 +266,11 @@ impl FoldGate {
     }
 
     pub fn note(&self, step: &'static str) {
-        self.order
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .push(step);
+        self.order.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push(step);
     }
 
     pub fn order(&self) -> Vec<&'static str> {
-        self.order
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .clone()
+        self.order.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone()
     }
 
     /// #2213: how many plays of `TEST_FOLD_GATE` have run, armed or not.
@@ -331,18 +283,11 @@ impl FoldGate {
         if !self.armed.swap(false, Ordering::SeqCst) {
             return;
         }
-        let parked = self
-            .parked
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .take();
+        let parked = self.parked.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).take();
         if let Some(parked) = parked {
             let _ = parked.send(());
         }
-        let release = self
-            .release
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let release = self.release.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let _ = release.recv_timeout(FOLD_GATE_WAIT);
         drop(release);
         self.note("fold");
@@ -354,10 +299,7 @@ pub fn install_gated_test_cards(gate: Arc<FoldGate>) {
     jackioh_cards::register_all();
     let mut defs = test_catalog();
     let index = FIRST_TEST_INDEX + test_card_defs().len() as i32;
-    defs.insert(
-        TEST_FOLD_GATE.to_string(),
-        test_def(TEST_FOLD_GATE, index, "Quickdraw. Parks a fold."),
-    );
+    defs.insert(TEST_FOLD_GATE.to_string(), test_def(TEST_FOLD_GATE, index, "Quickdraw. Parks a fold."));
     register_catalog(defs);
     let script = Script {
         static_flags: quickdraw(),
@@ -368,13 +310,7 @@ pub fn install_gated_test_cards(gate: Arc<FoldGate>) {
         ..Script::default()
     };
     let mut scripts = test_scripts();
-    scripts.insert(
-        TEST_FOLD_GATE.to_string(),
-        CardScripts {
-            base: script.clone(),
-            radiant: script,
-        },
-    );
+    scripts.insert(TEST_FOLD_GATE.to_string(), CardScripts { base: script.clone(), radiant: script });
     register_scripts(scripts);
 }
 
@@ -391,10 +327,7 @@ pub fn install_panicking_test_cards(runs: Arc<AtomicUsize>) {
     jackioh_cards::register_all();
     let mut defs = test_catalog();
     let index = FIRST_TEST_INDEX + test_card_defs().len() as i32 + 1;
-    defs.insert(
-        TEST_PANICS.to_string(),
-        test_def(TEST_PANICS, index, "Quickdraw. Panics."),
-    );
+    defs.insert(TEST_PANICS.to_string(), test_def(TEST_PANICS, index, "Quickdraw. Panics."));
     defs.insert(
         TEST_PANICS_AT_TURN_END.to_string(),
         json_as(json!({
@@ -424,20 +357,10 @@ pub fn install_panicking_test_cards(runs: Arc<AtomicUsize>) {
         ),
         (
             TEST_PANICS_AT_TURN_END,
-            Script {
-                static_flags: quickdraw(),
-                end_of_turn: Some(panicking(runs)),
-                ..Script::default()
-            },
+            Script { static_flags: quickdraw(), end_of_turn: Some(panicking(runs)), ..Script::default() },
         ),
     ] {
-        scripts.insert(
-            id.to_string(),
-            CardScripts {
-                base: script.clone(),
-                radiant: script,
-            },
-        );
+        scripts.insert(id.to_string(), CardScripts { base: script.clone(), radiant: script });
     }
     register_scripts(scripts);
 }
@@ -450,11 +373,7 @@ pub fn tech_test_catalog() -> CardDefs {
     let index = FIRST_TEST_INDEX + test_card_defs().len() as i32 + 3;
     defs.insert(
         TEST_TECH.to_string(),
-        test_def(
-            TEST_TECH,
-            index,
-            "Quickdraw. Add the card with the highest win rate to your hand.",
-        ),
+        test_def(TEST_TECH, index, "Quickdraw. Add the card with the highest win rate to your hand."),
     );
     defs
 }
@@ -473,13 +392,7 @@ pub fn install_tech_test_cards() {
         ..Script::default()
     };
     let mut scripts = test_scripts();
-    scripts.insert(
-        TEST_TECH.to_string(),
-        CardScripts {
-            base: script.clone(),
-            radiant: script,
-        },
-    );
+    scripts.insert(TEST_TECH.to_string(), CardScripts { base: script.clone(), radiant: script });
     register_scripts(scripts);
 }
 
@@ -543,11 +456,7 @@ pub fn playable() -> Vec<String> {
 }
 
 pub fn new_game(seed: &str, decks: (Vec<String>, Vec<String>)) -> GameState {
-    create_game(&CreateGameOptions {
-        seed: seed.to_string(),
-        decks,
-        ..CreateGameOptions::default()
-    })
+    create_game(&CreateGameOptions { seed: seed.to_string(), decks, ..CreateGameOptions::default() })
 }
 
 pub fn begun_game(seed: &str, decks: (Vec<String>, Vec<String>)) -> GameState {
@@ -579,10 +488,7 @@ pub fn decks_the_engine_accepts(pool: &[String], seed: &str) -> (GameState, (Vec
         }
         size += 1;
     }
-    panic!(
-        "the real engine refused every deck size built from the catalog:\n  {}",
-        refusals.join("\n  ")
-    );
+    panic!("the real engine refused every deck size built from the catalog:\n  {}", refusals.join("\n  "));
 }
 
 /// `decks_the_engine_accepts`, narrowed to decks opening straight onto both mulligans (§2.1, R265):
@@ -605,38 +511,21 @@ pub fn decks_that_open_on_the_mulligans(pool: &[String], seed: &str) -> (Vec<Str
 }
 
 pub fn hand_ids(state: &GameState, seat: PlayerId) -> Vec<String> {
-    state.players[seat]
-        .hand
-        .iter()
-        .map(|card| card.id.clone())
-        .collect()
+    state.players[seat].hand.iter().map(|card| card.id.clone()).collect()
 }
 
 pub fn hand_card(state: &GameState, seat: PlayerId, def_id: &str) -> Option<String> {
-    state.players[seat]
-        .hand
-        .iter()
-        .find(|card| card.def_id == def_id)
-        .map(|card| card.id.clone())
+    state.players[seat].hand.iter().find(|card| card.def_id == def_id).map(|card| card.id.clone())
 }
 
 pub fn keep_whole_hand(state: &GameState, seat: PlayerId, nonce: &str) -> Action {
-    Action::new(
-        ActionBody::Mulligan {
-            keep: hand_ids(state, seat),
-        },
-        seat,
-        nonce,
-    )
+    Action::new(ActionBody::Mulligan { keep: hand_ids(state, seat) }, seat, nonce)
 }
 
 /// Both mulligans answered by keeping the whole hand, p1 first: the start of turn 1.
 pub fn past_the_mulligans(state: &GameState) -> GameState {
     let mut state = state.clone();
-    for (seat, nonce) in [
-        (PlayerId::P1, "test-mulligan-p1"),
-        (PlayerId::P2, "test-mulligan-p2"),
-    ] {
+    for (seat, nonce) in [(PlayerId::P1, "test-mulligan-p1"), (PlayerId::P2, "test-mulligan-p2")] {
         if !mulligan_owed(&state).contains(&seat) {
             continue;
         }

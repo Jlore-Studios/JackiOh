@@ -47,6 +47,7 @@ import { expectOnePageTitle } from "../test/pageTitle.ts";
 import AlmanacRoute, { almanacMeta, almanacTestid } from "./almanac.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
 import { useAlmanacOwnCopies } from "./almanacOwnership.ts";
+import { shownIds } from "../test/ui.ts";
 
 const { canonicalUrlFor, documentTitleFor } = await import("../main.tsx");
 await loadFlavour();
@@ -64,11 +65,6 @@ function cardOf(id: string): CardDef {
   const def = currentCatalog().cards[id];
   if (def === undefined) throw new Error(`the catalog has no ${id}`);
   return def;
-}
-
-/** The ids the grid shows, in its order. */
-function shownIds(): string[] {
-  return [...screen.getByTestId(CARD_POOL).querySelectorAll<HTMLElement>(".db-card")].map((card) => card.dataset.card ?? "");
 }
 
 beforeEach(() => {

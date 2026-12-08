@@ -208,8 +208,7 @@ fn r963_a_marked_unit_that_left_the_field_is_not_taken() {
         card
     };
     {
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let mut ctx = make_context(
@@ -304,8 +303,7 @@ fn run_full_row_steal(state: &mut GameState, victim_id: &str) -> Vec<GameEvent> 
         card.radiant = false;
         card
     };
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(
@@ -356,8 +354,7 @@ fn r963_r4205000_a_plain_steal_with_no_room_destroys() {
 
 /// Apply `effect` for `controller` with no card running it, then settle.
 fn apply_settled(state: &mut GameState, controller: PlayerId, effect: Effect) -> Vec<GameEvent> {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         {

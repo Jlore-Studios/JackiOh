@@ -53,6 +53,7 @@ import { delayCues, planFx, planHandover, planLethal, planResult, playTrauma, so
 import { createFxMemory } from "./memory.ts";
 import { entranceEchoMs } from "./takeover.ts";
 import type { FxAnchor, FxCardFacts, FxCue, FxPlanEnv, FxPoint } from "./types.ts";
+import { stable } from "../test/fxPlan.ts";
 
 /* Fixture ids, read off the M5-T1 board rather than guessed */
 
@@ -171,20 +172,6 @@ function shape(cue: FxCue): Loose {
   }
   if (cue.kind === "shake") return { ...cue, trauma: round6(cue.trauma) };
   return { ...cue };
-}
-
-/** A key-sorted JSON string that ignores undefined fields, used only to order cues. */
-function stable(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
-  if (value !== null && typeof value === "object") {
-    const record = value as Record<string, unknown>;
-    return `{${Object.keys(record)
-      .filter((key) => record[key] !== undefined)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stable(record[key])}`)
-      .join(",")}}`;
-  }
-  return JSON.stringify(value);
 }
 
 function sortCues(cues: readonly Loose[]): Loose[] {

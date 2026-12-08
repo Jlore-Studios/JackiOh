@@ -14,6 +14,7 @@ import {
   pendingFor,
   unit,
 } from "../../../apps/web/src/test/fixtures.ts";
+import { ts } from "../../support/testids.ts";
 
 type GameProps = Parameters<typeof Game>[0];
 type View = GameProps["view"];
@@ -30,10 +31,6 @@ const TOUCH_PX = 44;
 const EPSILON = 0.5;
 
 const BOARD = '[data-testid="board"]';
-
-function ts(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 function mountGame(view: View, legal: Legal = []): void {
   cy.mount(

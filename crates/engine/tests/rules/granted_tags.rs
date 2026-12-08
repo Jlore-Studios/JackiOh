@@ -65,13 +65,10 @@ mod r923_granted_tags_md_b15 {
                 json!({ "scope": { "side": "any", "zones": ["field"], "tags": ["CN"] }, "times": 1 }),
             )),
         );
-        let upgraded: Vec<String> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let upgraded: Vec<String> = collect_events!(
+            events,
+            GameEvent::Upgraded { instance_id, .. } => instance_id.clone(),
+        );
         assert_eq!(upgraded, vec![granted.id.clone()]);
     }
 
@@ -177,8 +174,7 @@ mod r923_granted_tags_md_b15 {
         let mut other = new_instance(&mut state, &body.id, P1, Zone::Gone { player: P1 });
         other.granted_tags = Some(vec![Tag::Felinor]);
         let fuse_with = |state: &mut GameState, args: FuseArgs| -> Option<CardInstance> {
-            let mut events = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(state);
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             fuse(&mut sink, args)
         };

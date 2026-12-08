@@ -260,6 +260,18 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
       detail: "Summon the Tools of Cremation: after you play the leftmost card in your hand, give random cards in your graveyard Flashback.",
     },
   },
+  // S++ #19 Icy Heart's Activate (#5689).
+  "stinkyscapeplusplus-019": {
+    "Freeze a Unit": { label: "Freeze", detail: "Freeze a Unit." },
+    "Allure a Frozen enemy Unit": { label: "Allure", detail: "Allure a Frozen enemy Unit." },
+  },
+  // S++ #40 Mencion Stronghold (radiant): the stance your Units take as it is played and at the start of each turn.
+  "stinkyscapeplusplus-040": {
+    "Immune to Spells": { label: "Immune to Spells", detail: "Your Units have Immune to Spells." },
+    "Armor 10": { label: "Armor 10", detail: "Your Units have Armor 10." },
+    Indestructible: { label: "Indestructible", detail: "Your Units have Indestructible." },
+    Evasive: { label: "Evasive", detail: "Your Units have Evasive." },
+  },
   // S+ #132 Great Paperclip Theory II: its base face's paths, which since issue #5347 (R5347004) a coin takes
   // and a replay of the versions before still chooses (`script_kept_5347`).
   "stinkyscapeplus-132": {

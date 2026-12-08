@@ -53,13 +53,7 @@ fn beauties(state: &GameState, player: PlayerId) -> Vec<CardInstance> {
 }
 
 fn jade_changed(events: &[GameEvent]) -> Vec<(PlayerId, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::JadeChanged { player, value } => Some((*player, *value)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::JadeChanged { player, value } => (*player, *value))
 }
 
 #[test]
@@ -165,13 +159,10 @@ fn r962_crossing_10_makes_every_jade_beauty_radiant() {
     let ascended = beauties(&state, PlayerId::P1);
     assert_eq!(ascended.len(), 3);
     assert!(ascended.iter().all(|card| card.radiant));
-    let radiant_set: Vec<String> = events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::RadiantSet { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect();
+    let radiant_set: Vec<String> = collect_events!(
+        events,
+        GameEvent::RadiantSet { instance_id, .. } => instance_id.clone(),
+    );
     assert!(radiant_set.contains(&first.id));
     assert!(radiant_set.contains(&second.id));
 }
@@ -185,8 +176,7 @@ fn r962_crossing_10_with_none_summons_a_radiant_one() {
     let beauty = beauties(&state, PlayerId::P1)[0].clone();
     let spell = resolving(&mut state, "fx-mana-well", PlayerId::P1);
     {
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let mut ctx = make_context(
@@ -225,14 +215,11 @@ fn r962_0_to_10_in_one_add_summons_then_makes_it_radiant() {
     let summoned = beauties(&state, PlayerId::P1);
     assert_eq!(summoned.len(), 1);
     assert!(summoned[0].radiant);
-    let order: Vec<&str> = events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { def_id, .. } if def_id == JADE_BEAUTY_DEF_ID => Some("summoned"),
-            GameEvent::RadiantSet { .. } => Some("radiantSet"),
-            _ => None,
-        })
-        .collect();
+    let order: Vec<&str> = collect_events!(
+        events,
+        GameEvent::Summoned { def_id, .. } if def_id == JADE_BEAUTY_DEF_ID => "summoned",
+        GameEvent::RadiantSet { .. } => "radiantSet",
+    );
     assert_eq!(order, vec!["summoned", "radiantSet"]);
 }
 

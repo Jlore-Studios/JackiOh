@@ -433,7 +433,10 @@ fn may_read(state: &GameState, viewer: PlayerId, instance_id: &str, replaced: &R
     };
     match &card.zone {
         Zone::Library { .. } => false,
-        Zone::Hand { player } => *player == viewer,
+        // R5909000: a hand revealed to the viewer (R4592003) reads as the hand view lists it.
+        Zone::Hand { player } => {
+            *player == viewer || crate::revealed_hand::hand_revealed_to(state, *player, viewer)
+        }
         Zone::Field {
             row: Row::Backrow, ..
         } => backrow_is_public(state, card, viewer),

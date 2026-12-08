@@ -16,6 +16,7 @@ import { dailyConstants } from "../wasm/index.ts";
 import { DAILY_REREAD_MS } from "./config.ts";
 import DailyRoute from "./DailyRoute.tsx";
 import { dailyKindTestid, dailyModeTestid, dailyTestid } from "./testids.ts";
+import { flush } from "../test/flush.ts";
 
 const SLOW = { timeout: 5_000 } as const;
 
@@ -126,12 +127,6 @@ afterEach(() => {
 
 function sectionNames(): (string | null)[] {
   return screen.getAllByTestId(dailyTestid.section).map((section) => section.getAttribute("data-section"));
-}
-
-async function flush(): Promise<void> {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
 }
 
 function rowOf(matchId: string): HTMLElement {

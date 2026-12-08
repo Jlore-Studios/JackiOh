@@ -232,16 +232,14 @@ fn shown_to_p2(state: &GameState) -> (i32, Vec<(i32, i32)>) {
 
 fn draw_from_empty(state: &mut GameState) -> DrawOutcome {
     state.players[P1].library.clear();
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     draw_one(&mut EngineSink::new(state, &mut events, &mut rng), P1, None)
 }
 
 /// Cards reaching p2's hand from two draws.
 fn two_draws(state: &mut GameState) -> usize {
     let before = state.players[P2].hand.len();
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     draw(&mut EngineSink::new(state, &mut events, &mut rng), P2, 2);
     state.players[P2].hand.len() - before
 }
@@ -315,8 +313,7 @@ mod r1487000_a_face_down_cards_lasting_text_sleeps_until_it_is_revealed_or_face_
             .next()
             .expect("no ingredient");
         let on = find_instance(&state, &trap.id).cloned();
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let fused = fuse(
             &mut EngineSink::new(&mut state, &mut events, &mut rng),
             FuseArgs {

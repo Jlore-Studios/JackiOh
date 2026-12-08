@@ -40,6 +40,7 @@ import { faceModel } from "./model.ts";
 import { ViewerFullArt, ownedCardCosmetics, readOwnedFullArt, resetOwnedFullArtForTests } from "./ownedFullArt.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
 import { defaultLookOf, isFullBleed } from "./versions.ts";
+import { base64url } from "../test/lookups.ts";
 
 const ANCHOR = { left: 600, top: 200, width: 100, height: 140 };
 
@@ -341,10 +342,6 @@ describe("R1313000 the full-art faces are owned cosmetics", () => {
     expect(failing).toHaveBeenCalledTimes(2);
   });
 });
-
-function base64url(text: string): string {
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/(?:==?)?$/, "");
-}
 
 /** A token of one provider session: `session_id` is what tells a renewal from a new sign-in. */
 function sessionToken(sessionId: string, tag: string): string {

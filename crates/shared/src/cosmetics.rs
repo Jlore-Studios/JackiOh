@@ -5742,6 +5742,18 @@ mod tests {
         assert_eq!(fvh.iter().filter(|def| !def.is_token()).count(), 197);
     }
 
+    // R5677000: wave 1's release (#5677) ships the Stinkyscape++ set, so `shipped_defs` holds its 43 cards
+    // and two Waters since then (a token still gets no version offer, `offered`) (CLAUDE.md rule 3).
+    #[test]
+    fn r5677000_shipped_defs_holds_the_stinkyscape_plus_plus_set_since_it_shipped() {
+        let spp: Vec<&CardDef> = shipped_defs()
+            .values()
+            .filter(|def| def.set == SetName::StinkyscapePlusPlus)
+            .collect();
+        assert_eq!(spp.len(), 45, "every entry of the shipped set is in shipped_defs");
+        assert_eq!(spp.iter().filter(|def| !def.is_token()).count(), 43);
+    }
+
     #[test]
     fn r3343001_prismatic_is_a_full_art_at_both_its_levels() {
         let levels = ladder(registry(), "prismatic");

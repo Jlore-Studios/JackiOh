@@ -17,6 +17,7 @@ use jackioh_server::app::App;
 use jackioh_server::config::{GLITCH_BOARDS_SAMPLED, MATCH_VOIDED_CLOSE_CODE};
 use jackioh_server::db::store::{ProfileKind, QueueMode};
 
+use crate::support::common::{event_of, hand_holds};
 use crate::support::deps::{add_user, call, empty_test_app};
 use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::socket::{FakeSocket, create_fake_socket};
@@ -75,28 +76,13 @@ impl Logs {
 
     fn entries(&self) -> Vec<Value> {
         let bytes = self.0.lock().expect("the log buffer").clone();
-        String::from_utf8_lossy(&bytes)
-            .lines()
-            .filter_map(|line| serde_json::from_str(line).ok())
-            .collect()
+        String::from_utf8_lossy(&bytes).lines().filter_map(|line| serde_json::from_str(line).ok()).collect()
     }
 
     /// The lines that name `event` (SURFACE §11.3 keeps the event names), in whichever field.
     fn of(&self, event: &str) -> Vec<Value> {
-        self.entries()
-            .into_iter()
-            .filter(|entry| event_of(entry) == Some(event))
-            .collect()
+        self.entries().into_iter().filter(|entry| event_of(entry) == Some(event)).collect()
     }
-}
-
-fn event_of(entry: &Value) -> Option<&str> {
-    ["event", "message"].iter().find_map(|key| {
-        entry
-            .get(*key)
-            .or_else(|| entry.get("fields").and_then(|fields| fields.get(*key)))
-            .and_then(Value::as_str)
-    })
 }
 
 struct World {
@@ -112,12 +98,6 @@ struct WorldOptions {
     p1_deck: Option<Vec<&'static str>>,
     p2_deck: Option<Vec<&'static str>>,
     boards: Vec<(&'static str, &'static str, Vec<Value>)>,
-}
-
-fn hand_holds(view: &Value, def_id: &str) -> bool {
-    view["you"]["hand"]
-        .as_array()
-        .is_some_and(|cards| cards.iter().any(|card| card["defId"] == def_id))
 }
 
 /// The first seed `<prefix>-<k>` whose opening deal puts each `(seat, card)` in that seat's hand (the
@@ -146,11 +126,7 @@ async fn open_turn_one(actor: &MatchActor) -> usize {
         let keep = hand_ids(&to_json(&actor.view_for(*seat)));
         let reply = to_json(
             &actor
-                .submit(
-                    *seat,
-                    format!("keep-{seat}"),
-                    from(json!({ "type": "mulligan", "keep": keep })),
-                )
+                .submit(*seat, format!("keep-{seat}"), from(json!({ "type": "mulligan", "keep": keep })))
                 .await,
         );
         assert_eq!(reply["type"], "ack", "the opening mulligan was refused: {reply}");
@@ -162,10 +138,7 @@ fn hand_ids(view: &Value) -> Vec<String> {
     view["you"]["hand"]
         .as_array()
         .map(|cards| {
-            cards
-                .iter()
-                .filter_map(|card| card["instanceId"].as_str().map(str::to_string))
-                .collect()
+            cards.iter().filter_map(|card| card["instanceId"].as_str().map(str::to_string)).collect()
         })
         .unwrap_or_default()
 }
@@ -194,9 +167,7 @@ async fn world(options: WorldOptions) -> World {
         store!(app, t => t.last_boards_put(profile, from(json!(kind)), &board, BOARD_AT as _).await.expect("lastBoards.put"));
     }
 
-    let p1_extras = options
-        .p1_deck
-        .unwrap_or_else(|| vec!["test-glitch-swap", "test-lethal"]);
+    let p1_extras = options.p1_deck.unwrap_or_else(|| vec!["test-glitch-swap", "test-lethal"]);
     let p2_extras = options.p2_deck.unwrap_or_default();
     let decks = (fake_deck(&p1_extras), fake_deck(&p2_extras));
     let wanted: Vec<(PlayerId, &str)> = p1_extras.iter().map(|card| (PlayerId::P1, *card)).collect();
@@ -218,41 +189,20 @@ async fn world(options: WorldOptions) -> World {
         .await
         .expect("the registry starts the match");
 
-    let actor = app
-        .matches
-        .actor_for(&app, MATCH_ID)
-        .await
-        .expect("the match's actor");
+    let actor = app.matches.actor_for(&app, MATCH_ID).await.expect("the match's actor");
     let opening = open_turn_one(&actor).await;
     let a = create_fake_socket();
     let b = create_fake_socket();
-    app.matches
-        .attach(&app, MATCH_ID, P1, a.socket())
-        .await
-        .expect("P1 attaches");
-    app.matches
-        .attach(&app, MATCH_ID, P2, b.socket())
-        .await
-        .expect("P2 attaches");
+    app.matches.attach(&app, MATCH_ID, P1, a.socket()).await.expect("P1 attaches");
+    app.matches.attach(&app, MATCH_ID, P2, b.socket()).await.expect("P2 attaches");
     actor.idle().await;
-    World {
-        app,
-        a,
-        b,
-        opening,
-        _engine: engine,
-    }
+    World { app, a, b, opening, _engine: engine }
 }
 
 /// One client frame, the actor's queue drained behind it until its reply (the `ack` or `error`
 /// carrying `nonce`) is in, up to `REPLY_WITHIN`.
 async fn frame(w: &World, socket: &FakeSocket, nonce: &str, body: Value) -> Option<Value> {
-    let actor = w
-        .app
-        .matches
-        .actor_for(&w.app, MATCH_ID)
-        .await
-        .expect("the match's actor");
+    let actor = w.app.matches.actor_for(&w.app, MATCH_ID).await.expect("the match's actor");
     socket.clear();
     let mut action = body;
     action["nonce"] = json!(nonce);
@@ -273,29 +223,16 @@ async fn frame(w: &World, socket: &FakeSocket, nonce: &str, body: Value) -> Opti
 }
 
 fn last_view(socket: &FakeSocket) -> Value {
-    socket
-        .of_type("view")
-        .last()
-        .map(|frame| frame["view"].clone())
-        .expect("no view was sent")
+    socket.of_type("view").last().map(|frame| frame["view"].clone()).expect("no view was sent")
 }
 
 async fn stamped(w: &World) -> Vec<Value> {
     let rows = table(&w.app, |data| json!(data.tables.match_actions)).await;
-    rows.iter()
-        .skip(w.opening)
-        .map(|row| row["action"]["playerId"].clone())
-        .collect()
+    rows.iter().skip(w.opening).map(|row| row["action"]["playerId"].clone()).collect()
 }
 
 async fn idle(w: &World) {
-    w.app
-        .matches
-        .actor_for(&w.app, MATCH_ID)
-        .await
-        .expect("the match's actor")
-        .idle()
-        .await;
+    w.app.matches.actor_for(&w.app, MATCH_ID).await.expect("the match's actor").idle().await;
 }
 
 async fn match_row(app: &Arc<App>, match_id: &str) -> Option<Value> {
@@ -313,20 +250,15 @@ mod glitchs_swap {
         assert_eq!(last_view(&w.a)["viewer"], "p1");
 
         let glitch = hand_card(&last_view(&w.a), "test-glitch-swap");
-        let played = frame(&w, &w.a, "n1", json!({ "type": "play", "instanceId": glitch }))
-            .await
-            .expect("a reply");
+        let played =
+            frame(&w, &w.a, "n1", json!({ "type": "play", "instanceId": glitch })).await.expect("a reply");
         assert_eq!(played["type"], "ack");
         assert_eq!(last_view(&w.a)["viewer"], "p2");
         assert_eq!(last_view(&w.b)["viewer"], "p1");
         // The legal actions travel with the view of the seat played now: P2 (p1, the active seat)
         // may play p1's hand, P1 (p2) only concede.
         let legal_of = |socket: &FakeSocket| -> Value {
-            socket
-                .of_type("view")
-                .last()
-                .map(|frame| frame["legal"].clone())
-                .unwrap_or_else(|| json!([]))
+            socket.of_type("view").last().map(|frame| frame["legal"].clone()).unwrap_or_else(|| json!([]))
         };
         let lethal = hand_card(&last_view(&w.b), "test-lethal");
         assert!(
@@ -340,15 +272,11 @@ mod glitchs_swap {
         assert_eq!(legal_of(&w.a), json!([{ "type": "concede" }]));
 
         // An action from P1 is stamped p2 now (not p2's turn), the same from P2 is p1's.
-        let refused = frame(&w, &w.a, "n2", json!({ "type": "endTurn" }))
-            .await
-            .expect("a reply");
+        let refused = frame(&w, &w.a, "n2", json!({ "type": "endTurn" })).await.expect("a reply");
         assert_eq!(refused["type"], "error");
         assert_eq!(refused["code"], "illegal_action");
         assert_eq!(stamped(&w).await, vec![json!("p1")]);
-        let ended = frame(&w, &w.b, "n3", json!({ "type": "endTurn" }))
-            .await
-            .expect("a reply");
+        let ended = frame(&w, &w.b, "n3", json!({ "type": "endTurn" })).await.expect("a reply");
         assert_eq!(ended["type"], "ack");
         assert_eq!(stamped(&w).await, vec![json!("p1"), json!("p1")]);
         assert_eq!(last_view(&w.a)["active"], "p2");
@@ -369,9 +297,8 @@ mod glitchs_swap {
 
         frame(&w, &w.b, "x2", json!({ "type": "endTurn" })).await;
         let glitch = hand_card(&last_view(&w.a), "test-glitch-swap");
-        let played = frame(&w, &w.a, "x3", json!({ "type": "play", "instanceId": glitch }))
-            .await
-            .expect("a reply");
+        let played =
+            frame(&w, &w.a, "x3", json!({ "type": "play", "instanceId": glitch })).await.expect("a reply");
         assert_eq!(played["type"], "ack");
         assert_eq!(last_view(&w.a)["viewer"], "p2");
         w.a.receive_json(json!({
@@ -396,9 +323,8 @@ mod glitchs_swap {
         let glitch = hand_card(&last_view(&w.a), "test-glitch-swap");
         frame(&w, &w.a, "n1", json!({ "type": "play", "instanceId": glitch })).await;
         let lethal = hand_card(&last_view(&w.b), "test-lethal");
-        let played = frame(&w, &w.b, "n2", json!({ "type": "play", "instanceId": lethal }))
-            .await
-            .expect("a reply");
+        let played =
+            frame(&w, &w.b, "n2", json!({ "type": "play", "instanceId": lethal })).await.expect("a reply");
         assert_eq!(played["type"], "ack");
 
         let results = table(&w.app, |data| json!(data.tables.results)).await;
@@ -420,12 +346,7 @@ mod glitchs_swap {
         let w = world(WorldOptions::default()).await;
         let glitch = hand_card(&last_view(&w.a), "test-glitch-swap");
         frame(&w, &w.a, "n1", json!({ "type": "play", "instanceId": glitch })).await;
-        let actor = w
-            .app
-            .matches
-            .actor_for(&w.app, MATCH_ID)
-            .await
-            .expect("the match's actor");
+        let actor = w.app.matches.actor_for(&w.app, MATCH_ID).await.expect("the match's actor");
         actor.detach(PlayerId::P1); // P1's connection: the account that began in p1
         actor.idle().await;
         let clocks = to_json(&actor.clocks());
@@ -469,9 +390,7 @@ mod glitchs_swap {
                 row.mode = Some(QueueMode::Bo1);
             }
         }
-        let record = refile_live_game(&w.app, MATCH_ID)
-            .await
-            .expect("the game is filed");
+        let record = refile_live_game(&w.app, MATCH_ID).await.expect("the game is filed");
         assert_eq!(to_json(&record.pilots), json!({ "p1": "ai", "p2": "human" }));
     }
 }
@@ -512,11 +431,7 @@ mod glitchs_boards {
         let row = match_row(&w.app, MATCH_ID).await.expect("the match row");
         let frozen = row["glitchBoards"].as_array().cloned().unwrap_or_default();
         assert_eq!(frozen.len(), 2);
-        let others = [
-            json!(board(OTHER_5)),
-            json!(board(OTHER_6)),
-            json!(board(OTHER_7)),
-        ];
+        let others = [json!(board(OTHER_5)), json!(board(OTHER_6)), json!(board(OTHER_7))];
         for entry in &frozen {
             assert!(others.contains(entry), "{entry} is not another player's board");
         }
@@ -524,29 +439,13 @@ mod glitchs_boards {
 
         // A rebuild folds with the same boards (§9.3): the rebuilt state holds exactly them and folds
         // to the same game.
-        let actor = w
-            .app
-            .matches
-            .actor_for(&w.app, MATCH_ID)
-            .await
-            .expect("the match's actor");
+        let actor = w.app.matches.actor_for(&w.app, MATCH_ID).await.expect("the match's actor");
         let live = actor.engine_state();
         w.app.matches.stop(MATCH_ID).await;
-        let rebuilt = w
-            .app
-            .matches
-            .actor_for(&w.app, MATCH_ID)
-            .await
-            .expect("the rebuilt actor")
-            .engine_state();
-        assert_eq!(
-            to_json(&rebuilt)["glitchBoards"],
-            json!({ "p1": frozen[0], "p2": frozen[1] })
-        );
-        assert_eq!(
-            jackioh_engine::hash_state(&rebuilt),
-            jackioh_engine::hash_state(&live)
-        );
+        let rebuilt =
+            w.app.matches.actor_for(&w.app, MATCH_ID).await.expect("the rebuilt actor").engine_state();
+        assert_eq!(to_json(&rebuilt)["glitchBoards"], json!({ "p1": frozen[0], "p2": frozen[1] }));
+        assert_eq!(jackioh_engine::hash_state(&rebuilt), jackioh_engine::hash_state(&live));
     }
 
     #[tokio::test]
@@ -559,16 +458,11 @@ mod glitchs_boards {
         let row = match_row(&one.app, MATCH_ID).await.expect("the match row");
         assert_eq!(row["glitchBoards"], json!([board(OTHER_5), []]));
 
-        let none = world(WorldOptions {
-            boards: vec![(P1, "server", board(OWN_1))],
-            ..WorldOptions::default()
-        })
-        .await;
+        let none =
+            world(WorldOptions { boards: vec![(P1, "server", board(OWN_1))], ..WorldOptions::default() })
+                .await;
         let row = match_row(&none.app, MATCH_ID).await.expect("the match row");
-        assert!(
-            row.get("glitchBoards").is_none_or(Value::is_null),
-            "no other board, no field: {row}"
-        );
+        assert!(row.get("glitchBoards").is_none_or(Value::is_null), "no other board, no field: {row}");
     }
 }
 
@@ -578,10 +472,7 @@ mod glitchs_void {
     use crate::support::engine::playable;
 
     fn void_decks() -> WorldOptions {
-        WorldOptions {
-            p1_deck: Some(vec!["test-glitch-void"]),
-            ..WorldOptions::default()
-        }
+        WorldOptions { p1_deck: Some(vec!["test-glitch-void"]), ..WorldOptions::default() }
     }
 
     async fn play_the_void(w: &World) {
@@ -594,40 +485,19 @@ mod glitchs_void {
         let w = world(void_decks()).await;
         play_the_void(&w).await;
 
-        assert_eq!(
-            table(&w.app, |data| json!(data.tables.results)).await,
-            Vec::<Value>::new()
-        );
-        assert_eq!(
-            table(&w.app, |data| json!(data.tables.game_records)).await,
-            Vec::<Value>::new()
-        );
-        assert_eq!(
-            table(&w.app, |data| json!(data.tables.last_boards)).await,
-            Vec::<Value>::new()
-        );
-        assert_eq!(
-            table(&w.app, |data| json!(data.tables.rated_games)).await,
-            Vec::<Value>::new()
-        );
+        assert_eq!(table(&w.app, |data| json!(data.tables.results)).await, Vec::<Value>::new());
+        assert_eq!(table(&w.app, |data| json!(data.tables.game_records)).await, Vec::<Value>::new());
+        assert_eq!(table(&w.app, |data| json!(data.tables.last_boards)).await, Vec::<Value>::new());
+        assert_eq!(table(&w.app, |data| json!(data.tables.rated_games)).await, Vec::<Value>::new());
         let profiles = table(&w.app, |data| json!(data.tables.profiles)).await;
         assert_eq!(
-            profiles
-                .iter()
-                .map(|row| row["rating"].as_f64())
-                .collect::<Vec<_>>(),
+            profiles.iter().map(|row| row["rating"].as_f64()).collect::<Vec<_>>(),
             vec![Some(1000.0), Some(1000.0)]
         );
         assert_eq!(match_row(&w.app, MATCH_ID).await, None);
+        assert_eq!(table(&w.app, |data| json!(data.tables.match_actions)).await, Vec::<Value>::new());
         assert_eq!(
-            table(&w.app, |data| json!(data.tables.match_actions)).await,
-            Vec::<Value>::new()
-        );
-        assert_eq!(
-            profiles
-                .iter()
-                .map(|row| row["inMatchId"].clone())
-                .collect::<Vec<_>>(),
+            profiles.iter().map(|row| row["inMatchId"].clone()).collect::<Vec<_>>(),
             vec![Value::Null, Value::Null]
         );
         assert!(!w.app.matches.has(MATCH_ID));
@@ -641,22 +511,14 @@ mod glitchs_void {
             assert!(!socket.is_open());
             assert_eq!(socket.close_code(), Some(MATCH_VOIDED_CLOSE_CODE));
         }
-        assert_eq!(
-            last_view(&w.b)["result"],
-            json!({ "winner": "draw", "reason": "voided" })
-        );
-        let late = w
-            .app
-            .matches
-            .attach(&w.app, MATCH_ID, P1, create_fake_socket().socket())
-            .await;
+        assert_eq!(last_view(&w.b)["result"], json!({ "winner": "draw", "reason": "voided" }));
+        let late = w.app.matches.attach(&w.app, MATCH_ID, P1, create_fake_socket().socket()).await;
         let refusal = late.expect_err("a voided match takes no socket");
         assert!(format!("{refusal:?}").contains("no such match"), "{refusal:?}");
     }
 
-    /// #3678 (`docs/implicit-states.md`, S11): a handle taken before the void (as `Registry::attach`
-    /// holds one between finding the actor and handing it the socket) still reaches the voided
-    /// actor; the socket hears only the void's close, never a view.
+    /// #3678 (`docs/implicit-states.md`, S11): a handle taken before the void (as `Registry::attach` holds
+    /// one) still reaches the voided actor; the socket hears only the void's close.
     #[tokio::test]
     async fn a_socket_handed_to_the_actor_it_held_across_the_void_hears_only_the_void() {
         let w = world(void_decks()).await;
@@ -671,19 +533,15 @@ mod glitchs_void {
         assert_eq!(late.of_type("view"), Vec::<Value>::new());
     }
 
-    /// #4114 (`docs/implicit-states.md`, A12): `on_void`'s promise. A void whose delete the store
-    /// failed leaves the row live, so the next socket rebuilds the actor, which folds to the same
-    /// void, closes the socket and forgets the match again, for good.
+    /// #4114 (`docs/implicit-states.md`, A12): `on_void`'s promise. A void whose delete failed leaves the row
+    /// live; the next socket rebuilds the actor, which voids again and forgets the match for good.
     #[tokio::test]
     async fn r679_a_void_the_store_failed_to_forget_is_voided_again_by_the_next_socket() {
         let w = world(void_decks()).await;
         fail_on(&w.app, "matches.forgetVoided", "down").await;
         play_the_void(&w).await;
         assert!(!w.app.matches.has(MATCH_ID));
-        assert!(
-            match_row(&w.app, MATCH_ID).await.is_some(),
-            "the failed delete leaves the row live"
-        );
+        assert!(match_row(&w.app, MATCH_ID).await.is_some(), "the failed delete leaves the row live");
         stop_failing(&w.app).await;
 
         let late = create_fake_socket();
@@ -692,22 +550,13 @@ mod glitchs_void {
             .attach(&w.app, MATCH_ID, P1, late.socket())
             .await
             .expect("the live row rebuilds its actor");
-        w.app
-            .matches
-            .get(MATCH_ID)
-            .expect("the rebuilt actor, until its void runs")
-            .idle()
-            .await;
+        w.app.matches.get(MATCH_ID).expect("the rebuilt actor, until its void runs").idle().await;
         assert_eq!(late.close_code(), Some(MATCH_VOIDED_CLOSE_CODE));
         assert_eq!(late.of_type("view"), Vec::<Value>::new());
         assert!(!w.app.matches.has(MATCH_ID));
         assert_eq!(match_row(&w.app, MATCH_ID).await, None);
 
-        let again = w
-            .app
-            .matches
-            .attach(&w.app, MATCH_ID, P1, create_fake_socket().socket())
-            .await;
+        let again = w.app.matches.attach(&w.app, MATCH_ID, P1, create_fake_socket().socket()).await;
         let refusal = again.expect_err("the voided match is gone");
         assert!(format!("{refusal:?}").contains("no such match"), "{refusal:?}");
     }
@@ -739,12 +588,7 @@ mod glitchs_void {
                 "status": "active",
                 "rating": 1000,
             }));
-            tokens.push(add_user(
-                &app,
-                &format!("user-{id}"),
-                &format!("{id}@example.test"),
-                true,
-            ));
+            tokens.push(add_user(&app, &format!("user-{id}"), &format!("{id}@example.test"), true));
         }
         let pool = playable();
         let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
@@ -803,24 +647,16 @@ mod glitchs_void {
         assert_eq!(after["status"], "playing");
         assert_eq!(after["games"], before["games"]);
         assert_eq!(after["nextMatchId"], MATCH_ID);
-        assert_eq!(
-            table(&app, |data| json!(data.tables.results)).await,
-            Vec::<Value>::new()
-        );
+        assert_eq!(table(&app, |data| json!(data.tables.results)).await, Vec::<Value>::new());
         assert_eq!(logs.of("match.started").len(), 2);
-        let again = match_row(&app, MATCH_ID)
-            .await
-            .expect("the game's match, started again");
+        let again = match_row(&app, MATCH_ID).await.expect("the game's match, started again");
         for field in ["id", "seed", "players", "decks", "catalogVersion", "ranked"] {
             assert_eq!(again[field], first_start[field], "{field}");
         }
         assert_eq!(again["status"], "live");
         let profiles = table(&app, |data| json!(data.tables.profiles)).await;
         assert_eq!(
-            profiles
-                .iter()
-                .map(|row| row["inMatchId"].clone())
-                .collect::<Vec<_>>(),
+            profiles.iter().map(|row| row["inMatchId"].clone()).collect::<Vec<_>>(),
             vec![json!(MATCH_ID), json!(MATCH_ID)]
         );
     }

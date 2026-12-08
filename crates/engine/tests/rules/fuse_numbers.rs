@@ -316,7 +316,6 @@ mod r5359003_a_fusions_tribute_x_sums {
         (s, kept, other)
     }
 
-    /// Tribute counts of each of `id`'s listed plays.
     fn tribute_counts(s: &Scenario, id: &str) -> Vec<usize> {
         s.plays_of(id)
             .into_iter()

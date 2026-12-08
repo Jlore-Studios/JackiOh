@@ -469,8 +469,7 @@ mod r69_and_r46_the_exception_invariant_2_carves_out {
         assert_eq!(view.health, -2);
         assert_eq!(view.max_health, 4);
 
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         state_check(&mut EngineSink::new(&mut state, &mut events, &mut rng));
         let active: Vec<String> = active_units_of(&state, P1)
             .iter()
@@ -493,8 +492,7 @@ mod r69_and_r46_the_exception_invariant_2_carves_out {
             .health = -4;
         assert_eq!(unit_view(&state, &live(&state, &unit.id)).max_health, 0);
 
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         state_check(&mut EngineSink::new(&mut state, &mut events, &mut rng));
 
         assert!(active_units_of(&state, P1).is_empty());
@@ -524,8 +522,7 @@ mod r69_and_r46_the_exception_invariant_2_carves_out {
             held.marked_destroyed = Some(true);
         }
 
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         state_check(&mut EngineSink::new(&mut state, &mut events, &mut rng));
 
         let active: Vec<String> = active_units_of(&state, P1)
@@ -578,8 +575,7 @@ mod r69_and_r46_the_exception_invariant_2_carves_out {
         let attacker = put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({})); // 5/10
         let defender = put(&mut state, &indestructible.id, slot(P2, Row::Units, 1), json!({})); // 4/4 Indestructible
 
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let _ = declare_attack(

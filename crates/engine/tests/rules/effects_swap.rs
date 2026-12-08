@@ -31,10 +31,8 @@ fn game() -> GameState {
     state
 }
 
-/// One effect's events, rng at the state's cursor.
 fn run(state: &mut GameState, effect: Effect, options: HookOptions) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let options = HookOptions {
@@ -73,23 +71,11 @@ fn owned(ids: &[&str]) -> Vec<String> {
 }
 
 fn control_changed_ids(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::ControlChanged { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::ControlChanged { instance_id, .. } => instance_id.clone())
 }
 
 fn bounced_ids(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Bounced { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Bounced { instance_id, .. } => instance_id.clone())
 }
 
 mod swap_s6_3_r73_m3_t1 {
