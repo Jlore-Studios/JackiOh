@@ -24,11 +24,7 @@ fn r2575000_the_middle_ladder_strengths_keep_the_budget_their_ratings_were_calib
     assert_eq!(BOT_MID_STRENGTH_BUDGET, BEFORE);
     assert_eq!(BOT_STRENGTHS[2].budget, BOT_MID_STRENGTH_BUDGET);
     assert_eq!(BOT_STRENGTHS[3].budget, BOT_MID_STRENGTH_BUDGET);
-    assert_ne!(
-        jackioh_ai::AI_BUDGET,
-        BEFORE,
-        "the practice AI's own budget moved on"
-    );
+    assert_ne!(jackioh_ai::AI_BUDGET, BEFORE, "the practice AI's own budget moved on");
 }
 
 #[test]
