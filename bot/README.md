@@ -1107,8 +1107,10 @@ starts nothing the caps would not: it only orders the subscriptions that may sta
 - **Conflicts the harness resolves itself.** Before any builder sees a merge of `main`, the
   work job settles what it can mechanically (#2948, section 3,
   [`go/internal/resolve/`](go/internal/resolve/)). First **Mergiraf**, a syntax-aware merge driver,
-  merges the TypeScript, TSX, JavaScript, JSON and YAML files the root `.gitattributes` gives it
-  (`merge=mergiraf`; lockfiles and generated files keep git's own merge) during the merge itself:
+  merges the Rust, Markdown, TypeScript, TSX, JavaScript, JSON and YAML files the root
+  `.gitattributes` gives it (`merge=mergiraf`; lockfiles and generated files keep git's own merge)
+  during the merge itself, and a Rust file it merged then goes through `rustfmt`
+  (`resolve.Format`, #6050), since Mergiraf does not keep the layout of what it merged:
   when a test-merge shows such a file would conflict, the work job registers the pinned release in
   that worktree's own config (the one on PATH at that version, else the one in the machine user's
   cache, else built now from its source on crates.io, its checksum held to the pinned one;

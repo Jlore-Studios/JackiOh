@@ -2,7 +2,11 @@
 # needlessly (#2948; bot/go/internal/resolve/mergiraf.go). Git runs a driver only where
 # `merge.mergiraf.driver` is configured: the night bot's work job registers the pinned release in
 # each worktree it merges `main` into, and a clone without it (a person's) merges these files with
-# git's own text merge, as before.
+# git's own text merge, as before. Rust and Markdown joined in #6050: re-merging the bots' 535 merges
+# of `main` over the month to 2026-12-08 with them settled 78 of 268 conflicted Rust files and 37 of
+# 241 Markdown ones; a Rust file Mergiraf merged goes through rustfmt (`resolve.Format`).
+*.rs merge=mergiraf
+*.md merge=mergiraf
 *.ts merge=mergiraf
 *.tsx merge=mergiraf
 *.js merge=mergiraf
@@ -22,3 +26,6 @@ apps/web/src/wire/serverConfig.ts !merge
 crates/cards/patches/** !merge
 crates/ai/generation.json !merge
 crates/engine/tests/golden/** !merge
+spec/INDEX.md !merge
+spec/CARDS.md !merge
+spec/history/** !merge
