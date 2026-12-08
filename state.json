@@ -31305,12 +31305,6 @@
       }
     },
     "muse-3": {
-      "infra": {
-        "at": "2026-12-08T18:00:18Z",
-        "issue": 5991,
-        "reason": "the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled",
-        "streak": 1
-      },
       "spent": [
         {
           "at": "2026-12-07T23:26:30Z",
