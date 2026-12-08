@@ -10463,15 +10463,6 @@
       "failures": 0,
       "feedback_since": "2026-12-08T10:39:28Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-08T13:36:15Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State (pass 3)\n- #5924 built and green. Code unchanged this pass. src/patches: 144 pass. almanac.test.tsx alone: 27 pass in 331s (~12s/test, slow; the harness gate's 30s timeouts are load on the gate's runner, SIGABRT worker).\n- The v0.8.0 RELEASES line + github.ts opener fix stay: origin/main (ed1c2bab8f) still lacks the line, and CI's patches tests need it.\n## Log\n- pass 3: reran patches + almanac alone: pass. No edits.\n",
-        "provider": "claude-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -60; git diff 4d4783db2920655c0cdc4f99f229fcd0d7101dd1...HEAD -- apps/web/src/patches; git log --oneline -3 origin/main 2>/dev/null\"}\n- Bash: {\"command\": \"git status --short | head; git fetch origin main 2>&1 | tail -1; git log --oneline -3 origin/main; (pnpm --dir apps/web exec vitest run src/patches 2>&1 | tail -15)\", \"timeout\": 600000}\n- Bash: {\"command\": \"git diff HEAD origin/main --stat | tail -5; git show origin/main:apps/web/src/patches/releases.ts | grep -n \\\"stinkyscapeplus\\\"; git log -3 --format='%h %s' origin/main -- apps/web/src/p\u2026\n- Bash: {\"command\": \"(time pnpm --dir apps/web exec vitest run src/routes/almanac.test.tsx 2>&1 | tail -12); nproc; free -g | head -2\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State (pass 3)\\n- #5924 built and green. Code unchanged this pass. src/patches: 144 pass. almanac.test.tsx alone: 27 pass in 331s (~12s/test, slow; the ha\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a pull request that edits an e2e fixture deck runs the specs that play it\"} --> Closes #5924 A pull request that edits a file in `e2e/fixtures/decks/` now also runs the specs that quote that deck's id. Before, it ran only the six smoke specs. This pass \u2026"
-      },
       "interruptions": 0,
       "issue": 5924,
       "kind": "review",
