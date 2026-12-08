@@ -10637,24 +10637,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-4",
+        "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "48073777847",
-            "tier": "medium"
-          }
-        ],
-        "sha": "19d362a9c64e793e7dc0289c899a1d76dfb0710f",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "3afec5ab798b0ce2254f3f5983e636a49ba21e4f",
+        "tiers": {}
       }
     },
     "5969": {
