@@ -10267,15 +10267,6 @@
       "failures": 0,
       "feedback_since": "2026-12-08T16:14:27Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-08T17:06:40Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-6",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5960; git status --short | head; git fetch -q origin main 2>&1|tail -1; git diff origin/main --stat | tail -6; pnpm --dir apps/web test src/patches/g\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a pull request that edits an e2e fixture deck runs the specs that play it\", \"ci_local\": \"passed\"} --> I changed nothing in this pass: the failing check passes locally on the current head. **What failed.** The CI log is run 48036016581, the same run as t\u2026"
-      },
       "interruptions": 0,
       "issue": 5924,
       "kind": "review",
