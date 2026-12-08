@@ -8943,19 +8943,15 @@
     "what": "plan #5787 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-08T04:05:42Z",
+    "at": "2026-12-08T04:20:25Z",
     "notes": [
-      "delivered plan #5906 on claude-7 (run 47982959813): planned",
-      "delivered review #5942 on muse-2 (run 47981339453): approved",
-      "delivered review #5838 on muse-1 (run 47981245640): approved",
-      "delivered build #5902 on claude-8 (run 47976461901): built",
-      "started review #5944 on claude-8 (run 47984532655)",
-      "started build #5906 on claude-7 (run 47984627186)",
-      "started plan #5908 on muse-1 (run 47984714346)",
-      "started plan #5913 on muse-2 (run 47984805810)",
-      "started plan #5912 on claude-7 (run 47984899790)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` is busy; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 1 plan file(s) older than 7 days",
+      "#5787 needs a plan",
+      "delivered review #5943 on claude-1 (run 47982799836): approved",
+      "delivered build #5905 on claude-1 (run 47978515184): built",
+      "started review #5945 on claude-1 (run 47986250721)",
+      "started plan #5787 on claude-1 (run 47986345835)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 8 plan file(s) older than 7 days",
       "runner gate: started 0 of 27 waiting run(s); 27 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -9662,7 +9658,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T04:05:42Z",
+  "loop_tick": "2026-12-08T04:20:25Z",
   "machine_disk": {
     "issue": null,
     "reading": {
