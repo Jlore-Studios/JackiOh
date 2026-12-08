@@ -10869,9 +10869,14 @@
     "what": "revise #5963 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-08T11:40:55Z",
+    "at": "2026-12-08T11:48:46Z",
     "notes": [
-      "runner gate: started 0 of 9 waiting run(s); 9 wait for a slot"
+      "delivered review #5945 on muse-4 (run 48051027294): reviewed",
+      "delivered revise #5955 on muse-1 (run 48050758903): blocked",
+      "started revise #5963 on claude-1 (run 48053905363)",
+      "nothing more to start: nothing is queued",
+      "pruned 5 plan file(s) older than 7 days",
+      "runner gate: started 0 of 8 waiting run(s); 8 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11577,7 +11582,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T11:40:55Z",
+  "loop_tick": "2026-12-08T11:48:46Z",
   "machine_disk": {
     "issue": null,
     "reading": {
