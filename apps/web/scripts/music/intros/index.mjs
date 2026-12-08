@@ -130,10 +130,10 @@ export const INTRO_MOTIF_MAX_SHARE = 1 / 4;
 /** Where in INTRO_SPAN_S a derived intro's tempo lands, by its family's feel. */
 const INTRO_FEELS = { slow: [4.2, 4.95], mid: [3.7, 4.6], fast: [3.2, 4.1] };
 const INTRO_TONICS = Object.keys(TONIC);
-const INTRO_SETS = ["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Infinite Assault", "Felinors vs Humans"];
+const INTRO_SETS = ["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Infinite Assault", "Felinors vs Humans", "Stinkyscape++"];
 
 /** The catalog and manifest order: every intro's set, in the order the manifest lists them in. */
-const INTRO_CARD_SETS = ["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Infinite Assault"];
+const INTRO_CARD_SETS = ["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++", "Infinite Assault"];
 
 /** The motif's contour as MOTIF_CELL steps it (rise 0–1–3, fall back by step), and its variants. */
 export const INTRO_CONTOURS = [

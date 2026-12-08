@@ -1,6 +1,7 @@
 // R5835000–R5835007: the card intros of the Spells, Field Spells and Traps, built without rendering (issue #5835).
 //
-// The 63 Legendary and Mythic Spells, Field Spells, Traps and Field Traps that no tag gave a family each
+// The 64 Legendary and Mythic Spells, Field Spells, Traps and Field Traps that no tag gave a family (63 of
+// issue #5835's and Stinkyscape++'s Coercive Compute Build Out) each
 // belong to one of eight families of a theme: heist, hymn, workshop, cosmos, sanctum, racket, snare and
 // tripwire. This file builds every one of their scores and checks the style each family claims in its
 // ruling. It imports the scripts the way `intro-scores.test.ts` does, through `pathToFileURL`.
@@ -25,14 +26,14 @@ const DEGREE_RANGE = [-40, 70] as const;
 /** The lead's playable range, in MIDI notes. */
 const LEAD_RANGE = [36, 108] as const;
 
-/** The eight families and how many cards each holds: the 63 of this part, and the ten Units #5834 filed under heist and hymn (R5834000). */
+/** The eight families and how many cards each holds: the 63 of this part, the ten Units #5834 filed under heist and hymn (R5834000), and Stinkyscape++'s Coercive Compute Build Out under racket (R5835005). */
 const FAMILIES = {
   heist: 13,
   hymn: 12,
   workshop: 13,
   cosmos: 7,
   sanctum: 9,
-  racket: 15,
+  racket: 16,
   snare: 3,
   tripwire: 1,
 } as const;
@@ -223,7 +224,7 @@ describe("R5835000 the eight spell families' intros share what the issue asks of
     seen = await load();
   });
 
-  it("R5835000 files the 73 cards under eight families, none under the four generic ones, which are gone", () => {
+  it("R5835000 files the 74 cards under eight families, none under the four generic ones, which are gone", () => {
     expect(seen.rows.length).toBe(Object.values(FAMILIES).reduce((a, b) => a + b, 0));
     for (const [id, count] of Object.entries(FAMILIES)) expect(rowsOf(seen, id as FamilyId).length, id).toBe(count);
     for (const card of seen.index.INTRO_CARDS) expect(RETIRED, card.card).not.toContain(card.family);
@@ -266,12 +267,12 @@ describe("R5835000 the eight spell families' intros share what the issue asks of
     expect(offenders).toEqual([]);
   });
 
-  it("R5835000 quotes the motif in none of the 73: no six notes in a row step out one of its contours", () => {
+  it("R5835000 quotes the motif in none of the 74: no six notes in a row step out one of its contours", () => {
     const quoting = seen.rows.filter((card) => quotesMotif(seen, songOf(seen, card)));
     expect(quoting.map((card) => card.card)).toEqual([]);
   });
 
-  it("R5835000 gives each card an intro of its own: no two of the 73 share a melody or a score", () => {
+  it("R5835000 gives each card an intro of its own: no two of the 74 share a melody or a score", () => {
     const melodies = new Set(seen.rows.map((card) => JSON.stringify((card.tune?.melody ?? []).map(([d, b]) => [d, b]))));
     expect(melodies.size).toBe(seen.rows.length);
     const scores = new Set(

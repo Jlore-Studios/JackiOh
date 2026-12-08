@@ -1,7 +1,7 @@
 // R5833000-R5833003: the KY, CN, Plagiarized and Book families' card intros, built without
 // rendering (issue #5833).
 //
-// The families' 10 KY, 14 CN and 10 Plagiarized intros are each built in a style of their
+// The families' 10 KY, 15 CN and 10 Plagiarized intros are each built in a style of their
 // own, and the book style builds a test card: this file builds every one of those scores
 // and checks the style they claim. It imports the scripts the way `intro-scores.test.ts`
 // does, through `pathToFileURL`.
@@ -275,7 +275,7 @@ describe("R5833001 the CN family's intros are pentatonic heterophony over opera 
 
   it("R5833001 builds every CN intro in a pentatonic heterophony: a note of the song only on degrees of a pentatonic mode, the line shared by erhu, dizi and koto", () => {
     const rows = seen.cards.get("cn") as IntroRow[];
-    expect(rows.length).toBe(14);
+    expect(rows.length).toBe(15);
     const family = familyOf(seen, "cn");
     expect(family.descriptors).toEqual({
       opening: "cn-percussion-accelerando",

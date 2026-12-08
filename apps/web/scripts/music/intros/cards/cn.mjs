@@ -44,4 +44,6 @@ export const CARDS = [
   { card: "meditative-071-1", family: "cn", name: "The Cane", set: "Meditative", type: "Field Spell", tags: ["CN", "Token"], rarity: "Mythic" },
   { card: "meditative-087", family: "cn", name: "Tatches the Totem", set: "Meditative", type: "Unit", tags: ["Human", "Felinor", "KY", "CN", "Jlockeed"], rarity: "Legendary" },
   { card: "meditative-095-1", family: "cn", name: "CN Golem", set: "Meditative", type: "Unit", tags: ["CN", "Token"], rarity: "Legendary" },
+  // ---- Stinkyscape++ (#5689): derived ----
+  { card: "stinkyscapeplusplus-042", family: "cn", name: "5 Year Plan", set: "Stinkyscape++", type: "Spell", tags: ["CN", "Quickdraw"], rarity: "Legendary" },
 ];

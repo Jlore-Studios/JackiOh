@@ -220,4 +220,11 @@ export const CARDS = [
   { card: "felinorsvshumans-112-12", family: "robot", name: "Debuff Module", set: "Felinors vs Humans", type: "Unit", tags: ["Token"], rarity: "Mythic" },
   // A Module of Jilliax Deluxe, in the robot family with it: its own score by its id.
   { card: "felinorsvshumans-112-13", family: "robot", name: "Indestructible Module", set: "Felinors vs Humans", type: "Unit", tags: ["Token"], rarity: "Mythic" },
+  // ---- Stinkyscape++ (#5689): derived ----
+  // A mining machine, mk5, the Stinkyscape set's Miner mk5 made precise: the robot family's servo, as Miner mk5's.
+  { card: "stinkyscapeplusplus-014", family: "robot", name: "Precision Miner mk5", set: "Stinkyscape++", type: "Unit", tags: ["Miner"], rarity: "Legendary" },
+  // A mining machine, mk5, that strips the field: the robot family's servo, as Miner mk5's.
+  { card: "stinkyscapeplusplus-016", family: "robot", name: "Strip Miner mk5", set: "Stinkyscape++", type: "Unit", tags: ["Miner"], rarity: "Legendary" },
+  // A mining machine, mk5, that cuts ice: the robot family's servo, as Miner mk5's.
+  { card: "stinkyscapeplusplus-018", family: "robot", name: "Ice Miner mk5", set: "Stinkyscape++", type: "Unit", tags: ["Miner"], rarity: "Legendary" },
 ];

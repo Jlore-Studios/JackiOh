@@ -17,7 +17,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const INTROS = join(HERE, "../../scripts/music/intros");
 const FAMILY = "terminus";
 /** Rows the ruling's family holds today: its fifteen, and Ceaseless Void, which #5834 filed under it (R5834000). */
-const ROWS = 16;
+const ROWS = 17;
 /** Slack past a note's end that a humanized start may add, in beats. */
 const END_SLACK = 0.05;
 /** The drone is alone before this beat. */

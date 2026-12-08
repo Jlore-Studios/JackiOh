@@ -7,4 +7,7 @@ export const CARDS = [
     card: "classic-080", family: "acclaimed", name: "BOOM! Big Max", set: "Classic", type: "Unit", tags: ["Acclaimed"], rarity: "Legendary",
     tune: { tonic: "D", mode: "major", bpm: 120 },
   },
+  // ---- Stinkyscape++ (#5689): a Spell no tag gave a family, themed by hand ----
+  // A keynote whose three speakers, the Catalyst cards, take the stage at once: the acclaimed family's red carpet and applause.
+  { card: "stinkyscapeplusplus-008", family: "acclaimed", name: "Catalyst Conference", set: "Stinkyscape++", type: "Spell", tags: [], rarity: "Legendary" },
 ];

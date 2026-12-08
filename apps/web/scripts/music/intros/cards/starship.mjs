@@ -21,4 +21,9 @@ export const CARDS = [
   { card: "stinkyscapeplus-156", family: "starship", name: "Horizon Breaker", set: "Stinkyscape+", type: "Unit", tags: [], rarity: "Mythic" },
   // A yard that builds and launches starships.
   { card: "stinkyscapeplus-157", family: "starship", name: "Phantom Shipyard", set: "Stinkyscape+", type: "Unit", tags: [], rarity: "Legendary" },
+  // ---- Stinkyscape++ (#5689): Units no tag gave a family, themed by hand ----
+  // A Starship Piece, a hangar whose doors open on the flight deck: the starship family's launch.
+  { card: "stinkyscapeplusplus-036", family: "starship", name: "Above Sky Hangar", set: "Stinkyscape++", type: "Unit", tags: [], rarity: "Legendary" },
+  // A Starship Piece that copies itself when it launches: the starship family's launch.
+  { card: "stinkyscapeplusplus-037", family: "starship", name: "Splicing Matrix", set: "Stinkyscape++", type: "Unit", tags: [], rarity: "Legendary" },
 ];

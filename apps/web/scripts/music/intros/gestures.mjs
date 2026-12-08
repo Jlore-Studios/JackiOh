@@ -47,12 +47,12 @@ export const TUTTI_CH = { brass: 11, choir: 12, tremolo: 13, hit: 14, trombone: 
  * Stinkyscape+ set's is a glockenspiel, a bright steel chime over the Stinkyscape set's crystal (R3572000);
  * the single-player Infinite Assault set's is the synth "brightness", a glassy digital bell for the cards a
  * machine writes (R4596000); the Felinors vs Humans set's is a vibraphone, a cool struck bar that purrs on
- * its motor (R5222001).
+ * its motor (R5222001); the Stinkyscape++ set's tubular bells (#5689).
  */
 export const INTRO_SET_GLINT = {
   Core: GM.harp, Classic: GM.dulcimer, "Classic+": GM.celesta, Meditative: GM.kalimba, "Meditative+": GM.musicBox, Stinkyscape: GM.crystal,
   "Training Grounds": GM.xylophone, "Stinkyscape+": GM.glock, "Infinite Assault": GM.brightness,
-  "Felinors vs Humans": GM.vibes,
+  "Felinors vs Humans": GM.vibes, "Stinkyscape++": GM.bells,
 };
 
 /** R5827000: the opening every family declares, the timpani-and-cymbal riser into the downbeat. */

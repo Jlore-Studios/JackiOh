@@ -137,6 +137,37 @@ mod tests {
         use super::*;
 
         #[test]
+        fn r59_a_target_the_hit_kills_still_has_its_neighbours_hit() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": FROSTBOLT, "radiant": true }, FILLER] },
+                "p2": { "hand": [FILLER], "field": [MENACE, VANILLA, MENACE] },
+            }));
+            let left = s.unit_at(P2, 1);
+            let target = s.unit_at(P2, 2);
+            let right = s.unit_at(P2, 3);
+
+            s.play(FROSTBOLT, json!({ "targets": pick::instance(&target) }));
+
+            s.expect_in_zone(&target, "graveyard");
+            s.expect_stats(&left, json!({ "health": 4 }));
+            s.expect_stats(&right, json!({ "health": 4 }));
+        }
+
+        #[test]
+        fn aimed_at_a_hero_it_has_no_neighbours() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": FROSTBOLT, "radiant": true }, FILLER] },
+                "p2": { "hand": [FILLER], "field": [MENACE] },
+            }));
+            let menace = s.unit_at(P2, 1);
+
+            s.play(FROSTBOLT, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
+
+            s.expect_health(P2, HERO_HEALTH - 5);
+            s.expect_stats(&menace, json!({ "health": 9 }));
+        }
+
+        #[test]
         fn r1867004_deals_5_to_the_target_and_to_each_unit_beside_it_the_neighbours_not_frozen() {
             let mut s = scenario(json!({
                 "p1": { "hand": [{ "def": FROSTBOLT, "radiant": true }, FILLER] },

@@ -569,7 +569,7 @@ describe("R5831004 the Weapon intros' hybrid hit", () => {
 
   it("R5831004 rises every Weapon intro on a gun-cock or a sword-draw", () => {
     const rows = weaponRows();
-    expect(rows.length).toBe(7);
+    expect(rows.length).toBe(9);
     expectOwnTriple(seen, "weapon");
     for (const card of rows) {
       const { song } = seen.index.cardIntro(card);

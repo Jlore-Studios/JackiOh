@@ -266,4 +266,9 @@ export const CARDS = [
     // A conspiracy pinned to the wall, the diagrams drawn: the trumpet tiptoes its tune, never leaving its own two notes.
     tune: { tonic: "C", mode: "minor", bpm: 110, prog: PROG.minor, melody: [...HEIST.tiptoe, ...HEIST_AFTER.c] },
   },
+  {
+    card: "stinkyscapeplusplus-041", family: "racket", name: "Coercive Compute Build Out", set: "Stinkyscape++", type: "Spell", tags: [], rarity: "Legendary",
+    // A datacenter nobody approved, Claude's Datacenter itself, built by force: its racket's street band, the tonic hammered in like piles and the band stepping round the site.
+    tune: { tonic: "E", mode: "minor", bpm: 132, prog: PROG.minor, melody: [[0, 0.5], [0, 0.5], [0, 0.5], [4, 0.5], [0, 0.5], [0, 0.5], [5, 1], [4, 1], [2, 0.5], [1, 0.5], [0, 2]] },
+  },
 ];

@@ -3,7 +3,7 @@
 //! (`damage_all`, R59); "twice" is two such rounds, the second after the first's check, so a Unit the
 //! first destroyed is not hit again. Each hit is its own roll, made just before it lands (R2521001).
 //! Lucky is the card's Lucky plus its controller's Luck, as S #145 reads it (R1438, R987). Once a turn
-//! (R384). Both ends are declared (R386), read through `param`. Death fuses the base version.
+//! (R384). Both ends are declared (R386), read through `param`. Death fuses a copy of its base version (R2521000).
 //! `script_v0_6_12c` keeps the older odds (R4665004, R767000).
 
 use jackioh_engine::effects::{DamageOdds, after_state_check, damage_all};
