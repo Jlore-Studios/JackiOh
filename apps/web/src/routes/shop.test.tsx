@@ -193,6 +193,7 @@ describe("#1577 the shop screen", () => {
     for (const testid of [shopTestid.panel, packTestid.panel]) {
       expect(within(body).getByTestId(testid), testid).toBeInTheDocument();
     }
+    fireEvent.click(await screen.findByTestId(shopTestid.tile("Core"), undefined, SLOW));
     expect(await screen.findByTestId(shopTestid.buy("Core"), undefined, SLOW)).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("cosmetics")));
@@ -236,7 +237,9 @@ describe("#1577 the shop screen", () => {
     expect(await screen.findByTestId(packTestid.none, undefined, SLOW)).toHaveTextContent("No unopened packs.");
     await screen.findByTestId(shopTestid.wallet, undefined, SLOW);
 
+    fireEvent.click(await screen.findByTestId(shopTestid.tile("Core"), undefined, SLOW));
     fireEvent.click(await screen.findByTestId(shopTestid.buy("Core"), undefined, SLOW));
+    fireEvent.click(await screen.findByTestId(shopTestid.confirm, undefined, SLOW));
     expect(
       await screen.findByTestId(packTestid.open("Core"), undefined, SLOW),
       "the opening holds the bought pack",
@@ -476,7 +479,7 @@ describe("#5818 the storefront frame", () => {
     expect(screen.getByTestId(featuredHeroTestid.shortfall)).toBeInTheDocument();
   });
 
-  it("the hero Buy spends one pack and folds the answer", async () => {
+  it("the hero Buy opens the featured pack's detail, whose Confirm spends one pack and folds the answer", async () => {
     // The session's token is the route's: the wallet pill and the panels share one account's reads.
     signIn(TOKEN);
     const featured = newestShippedSet();
@@ -496,6 +499,10 @@ describe("#5818 the storefront frame", () => {
     expect(await screen.findByTestId(storefrontTopBarTestid.badge, undefined, SLOW)).toHaveTextContent("3");
 
     fireEvent.click(screen.getByTestId(featuredHeroTestid.buy(featured)));
+    expect(await screen.findByTestId(shopTestid.detail, undefined, SLOW)).toHaveTextContent(packName(featured));
+    expect(server.to("POST", "/api/packs/buy"), "opening the detail spends nothing").toHaveLength(0);
+    fireEvent.click(screen.getByTestId(shopTestid.buy(featured)));
+    fireEvent.click(screen.getByTestId(shopTestid.confirm));
     expect(server.to("POST", "/api/packs/buy")).toHaveLength(1);
     expect(server.to("POST", "/api/packs/buy")[0]?.body).toEqual({ pack: featured, count: 1 });
     // The buy's answer folds: the badge rises, the wallet moves, and no pack is read again.
@@ -691,11 +698,13 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     await shopUp();
     account.mark();
 
+    fireEvent.click(screen.getByTestId(shopTestid.tile("Core")));
     fireEvent.click(screen.getByTestId(shopTestid.buy("Core")));
+    fireEvent.click(screen.getByTestId(shopTestid.confirm));
     await waitFor(() => {
       expect(screen.getByTestId(shopTestid.wallet)).toHaveTextContent("12 Jlore");
     }, SLOW);
-    expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("Core pack: 1 unopened");
+    expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("1 owned");
     await waitFor(() => {
       expect(screen.getByTestId(packTestid.heldRow("Core"))).toHaveTextContent("Core pack: 1 unopened");
     }, SLOW);
@@ -752,7 +761,7 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     expect(account.reads(), "no read while the scene is open").toEqual([]);
     await waitFor(() => {
       expect(screen.getByTestId(packTestid.none), "the opening folded its count to none").toBeInTheDocument();
-      expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("Core pack: 0 unopened");
+      expect(screen.queryByTestId(shopTestid.held("Core")), "none held, no badge").toBeNull();
     }, SLOW);
     // The ledger of owned cosmetics is read again once for the scene, not once for each opening.
     await readOwnedFullArt(TOKEN, fetchOwned);
@@ -801,11 +810,13 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     await shopUp();
     const readsBefore = server.calls.filter((call) => call.method === "GET").length;
 
+    fireEvent.click(screen.getByTestId(shopTestid.tile("Core")));
     fireEvent.click(screen.getByTestId(shopTestid.buy("Core")));
+    fireEvent.click(screen.getByTestId(shopTestid.confirm));
     await waitFor(() => {
       expect(screen.getByTestId(shopTestid.wallet)).toHaveTextContent("12 Jlore");
     }, SLOW);
-    expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("Core pack: 3 unopened");
+    expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("3 owned");
     await waitFor(() => {
       expect(screen.getByTestId(packTestid.heldRow("Core"))).toHaveTextContent("Core pack: 3 unopened");
     }, SLOW);
@@ -815,7 +826,7 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     await screen.findByTestId(packTestid.stamp(0), undefined, SLOW);
     // The open's answer holds 2 unopened, and the bars it settled: the shelf and the opening take them with no read.
     await waitFor(() => {
-      expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("Core pack: 2 unopened");
+      expect(screen.getByTestId(shopTestid.held("Core"))).toHaveTextContent("2 owned");
       expect(screen.getByTestId(packTestid.heldRow("Core"))).toHaveTextContent("Core pack: 2 unopened");
     }, SLOW);
     // The picker takes the bars on its first visit, with its own read; nothing else reads.

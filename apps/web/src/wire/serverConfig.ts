@@ -54,6 +54,7 @@ export const MAX_SAVED_TRIOS = 5;
 export const MIN_ACCOUNT_AGE_YEARS = 13;
 export const MULLIGAN_CLOCK_MS = 45000;
 export const NEWS_TTL_DAYS = 14;
+export const PACKS_BUY_MAX = 20;
 export const PACKS_OPEN_ALL_MAX = 20;
 export const PACK_FLOOR_RARITY = "Rare";
 export const PACK_PRICE_JLORE = 100;

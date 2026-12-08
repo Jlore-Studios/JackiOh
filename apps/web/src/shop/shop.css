@@ -4,12 +4,12 @@
    slot hooks (`packs.css` draws the rarity glow), and the cosmetic previews draw `CardFace` at a
    hand size.
 
-   The shelf (#1667) stands each pack kind as a `PackObject` beside its count, price and Buy; a bought
-   pack's copy flies from the pack toward the count. The only keyframes here move transform and
-   opacity, and they sit in the one gate below: with the system's reduced motion or the settings'
-   Reduce motion on <html> (`data-reduce-motion`) nothing flies (economy.css's gate), and the
-   component draws no copy then. The flight's length comes from `SHOP_FLY_MS` in shop.ts through
-   `--shop-fly-ms`. The Chase Shard bar's burst is economy.css's `fill-bar__burst`, placed here. */
+   The Card Packs grid and its product detail live in `pack-grid.css` (#5819): the grid's tiles, the
+   detail's quantity stepper and the bought copy's flight up toward the top bar's badge. The only
+   keyframes here move transform and opacity, and they sit in the one gate below: with the system's
+   reduced motion or the settings' Reduce motion on <html> (`data-reduce-motion`) nothing bursts
+   (economy.css's gate). The Chase Shard bar's burst is economy.css's `fill-bar__burst`, placed
+   here. */
 
 .shop-panel,
 .token-panel,
@@ -34,7 +34,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.shop-row,
 .token-row {
   display: flex;
   flex-wrap: wrap;
@@ -48,44 +47,6 @@
 
 .token-row > span:first-child {
   flex: 1 1 12rem;
-}
-
-/* A shelf row: the pack, then its count, price and Buy stacked from the count's line, which is the
-   pack's top, so the flying copy's way to the count is a slide along the row. */
-.shop-row {
-  --shop-row-gap: 12px;
-  align-items: flex-start;
-  gap: var(--shop-row-gap);
-}
-
-.shop-row__pack {
-  position: relative;
-  flex: none;
-}
-
-.shop-row__info {
-  display: flex;
-  flex: 1 1 8rem;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.shop-row__info > p {
-  margin: 0;
-}
-
-/* The copy of a bought pack, over the pack it was bought from, invisible until it flies. */
-.shop-fly {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: block;
-  opacity: 0;
-  pointer-events: none;
-  transform-origin: 0 0;
 }
 
 .token-bar,
@@ -198,25 +159,6 @@
 .tavern.app-shell .shop-body > * {
   flex-shrink: 0;
   margin-top: 0;
-}
-
-@keyframes shop-pack-fly {
-  from {
-    transform: translate(0, 0) scale(1);
-    opacity: 1;
-  }
-
-  to {
-    transform: translate(calc(100% + var(--shop-row-gap)), 0) scale(0.2);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-reduce-motion="true"]) .shop-fly {
-    will-change: transform, opacity;
-    animation: shop-pack-fly var(--shop-fly-ms) ease-in both;
-  }
 }
 
 /* The card-token pick (#2251): the deck builder's browse pane inside the token panel keeps its own

@@ -61,6 +61,10 @@ import {
   PLAY_QUEUE,
   PLAY_STATUS,
   QUESTS_QUEST,
+  SHOP_BOUGHT,
+  SHOP_CONFIRM,
+  SHOP_DETAIL,
+  SHOP_KEEP_SHOPPING,
   SHOP_WALLET,
   TOKEN_HELD_CARD,
   collectionCardId,
@@ -77,6 +81,7 @@ import {
   packsOpenId,
   poolCardId,
   shopBuyId,
+  shopTileId,
   ts,
 } from "../../support/testids.ts";
 
@@ -388,14 +393,24 @@ function buyAndOpenAGlobalPack(loop: Loop): void {
   cy.then(() => {
     cy.get(ts(SHOP_WALLET), { timeout: timeouts.view }).should("have.text", `${String(loop.jlore)} Jlore`);
   });
+  // #5819: the tile opens the pack's product detail, whose Buy asks first and whose Confirm
+  // sends the one buy; the loop buys one pack, so the question names a count of one.
+  cy.get(ts(shopTileId(GLOBAL_PACK_NAME))).should("be.visible").click();
+  cy.get(ts(SHOP_DETAIL), { timeout: timeouts.view }).should("be.visible");
   cy.get(ts(shopBuyId(GLOBAL_PACK_NAME))).should("not.be.disabled").click();
+  cy.get(ts(SHOP_CONFIRM), { timeout: timeouts.view }).should("be.visible").click();
+  cy.get(ts(SHOP_BOUGHT), { timeout: timeouts.view }).should("be.visible");
   cy.wait("@buy").then((interception) => {
+    expect(interception.request.body, "one buy of one pack").to.deep.eq({ pack: GLOBAL_PACK_NAME, count: 1 });
     expect(interception.response?.statusCode, "POST /api/packs/buy").to.eq(200);
     const bought = interception.response?.body as BoughtBody;
     expect(bought.pack).to.eq(GLOBAL_PACK_NAME);
     expect(bought.jlore, "§14.3: the pack costs PACK_PRICE_JLORE").to.eq(loop.jlore - PACK_PRICE_JLORE);
     loop.jlore = bought.jlore;
   });
+  // The bought state overlays the screen: keep shopping to reach the opening.
+  cy.get(ts(SHOP_KEEP_SHOPPING)).click();
+  cy.get(ts(SHOP_DETAIL)).should("not.exist");
   cy.then(() => {
     read<WalletBody>(econ(), "/api/wallet").its("jlore").should("eq", loop.jlore);
   });

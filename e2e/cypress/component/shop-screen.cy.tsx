@@ -13,16 +13,31 @@ import {
 import { packsInfo } from "../../../apps/web/src/packs/fixtures.ts";
 import { packTestid } from "../../../apps/web/src/packs/packs.ts";
 import ShopRoute, { shopRouteTestid } from "../../../apps/web/src/routes/shop.tsx";
-import { shopTestid } from "../../../apps/web/src/shop/shop.ts";
+import { shopPacks, shopTestid } from "../../../apps/web/src/shop/shop.ts";
 import { featuredHeroTestid } from "../../../apps/web/src/shop/FeaturedHero.tsx";
 import { storefrontTopBarTestid } from "../../../apps/web/src/shop/StorefrontTopBar.tsx";
 import { newestShippedSet } from "../../../apps/web/src/wire/catalog.ts";
 import {
+  SHOP_ASK,
+  SHOP_BOUGHT,
+  SHOP_CANCEL,
   SHOP_CATEGORY_COSMETICS,
   SHOP_CATEGORY_FEATURED,
   SHOP_CATEGORY_PACKS,
   SHOP_CATEGORY_TOKENS,
+  SHOP_CONFIRM,
+  SHOP_DETAIL,
+  SHOP_DETAIL_OBJECT,
+  SHOP_DETAIL_ODDS,
+  SHOP_GRID,
+  SHOP_KEEP_SHOPPING,
+  SHOP_QTY,
   SHOP_STOREFRONT,
+  SHOP_TOTAL,
+  shopBuyId,
+  shopHeldId,
+  shopPriceId,
+  shopTileId,
 } from "../../support/testids.ts";
 
 const VIEWPORTS = [
@@ -49,16 +64,17 @@ function byTestid(testid: string): string {
 }
 
 /** Answers each read the screen makes; other requests go on to the network. */
-function serveFixtures(): void {
+function serveFixtures(over: { wallet?: unknown; buy?: unknown } = {}): void {
   const bodies: Record<string, unknown> = {
     "/api/packs": packsInfo(),
-    "/api/wallet": walletInfo(),
+    "/api/wallet": over.wallet ?? walletInfo(),
     "/api/tokens": tokenBars(),
     "/api/collection": collectionOf(),
     "/api/cosmetics": ownedCosmeticsOf(),
     "/api/cosmetic-packs": cosmeticPacksInfo(),
     "/api/cosmetic-packs/open": openedCosmeticPack(),
   };
+  if (over.buy !== undefined) bodies["/api/packs/buy"] = over.buy;
   cy.window({ log: false }).then((win) => {
     const passThrough = win.fetch.bind(win);
     cy.stub(win, "fetch").callsFake((input: RequestInfo | URL, init?: RequestInit) => {
@@ -166,6 +182,81 @@ describe("R1580000 the Shop fits one screen", () => {
           expect(rect.height, `its height over ${size}`).to.be.closeTo(win.innerHeight, EDGE_TOLERANCE_PX);
         });
       });
+    });
+  }
+});
+
+/** #5819: the grid and the detail at a desktop and a phone size. */
+const GRID_VIEWPORTS = [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+] as const;
+
+describe("#5819 the Card Packs grid and its product detail", () => {
+  for (const viewport of GRID_VIEWPORTS) {
+    const size = `${String(viewport.width)}x${String(viewport.height)}`;
+    const phone = viewport.width <= 600;
+
+    it(`#5819 the grid shows one tile per shipped pack kind at ${size}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      serveFixtures();
+      cy.mount(<ShopRoute token="token-1" />);
+
+      waitForPacks();
+      cy.get(byTestid(SHOP_GRID)).should("exist");
+      for (const pack of shopPacks()) {
+        cy.get(byTestid(shopTileId(pack))).should("have.attr", "type", "button");
+        cy.get(byTestid(shopPriceId(pack))).should("contain.text", `${String(packsInfo().price)} Jlore`);
+      }
+      for (const entry of packsInfo().unopened) {
+        cy.get(byTestid(shopHeldId(entry.pack))).should("contain.text", `${String(entry.count)} owned`);
+      }
+      expectNoHorizontalOverflow(viewport);
+    });
+
+    it(`#5819 tapping a tile opens its product detail at ${size}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      serveFixtures();
+      cy.mount(<ShopRoute token="token-1" />);
+
+      waitForPacks();
+      cy.get(byTestid(shopTileId("Core"))).click();
+      cy.get(byTestid(SHOP_DETAIL)).should("exist");
+      cy.get(byTestid(SHOP_DETAIL_OBJECT)).should("exist");
+      cy.get(byTestid(SHOP_DETAIL)).should(
+        "contain.text",
+        `${String(packsInfo().slots)} cards, at least one Rare or better`,
+      );
+      cy.get(byTestid(SHOP_DETAIL_ODDS)).should("exist");
+      cy.get(byTestid(SHOP_QTY)).should("have.text", "1");
+      cy.get(byTestid(SHOP_TOTAL)).should("contain.text", `${String(packsInfo().price)} Jlore`);
+      if (phone) {
+        cy.get(byTestid(SHOP_DETAIL)).closest("[data-sheet]").should("exist");
+      } else {
+        cy.get(byTestid(SHOP_DETAIL)).closest("[data-sheet]").should("not.exist");
+      }
+      expectNoHorizontalOverflow(viewport);
+    });
+
+    it(`#5819 the detail's Buy asks first at ${size}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      serveFixtures({ wallet: { jlore: 250 }, buy: { pack: "Core", jlore: 150, unopened: 3 } });
+      // Another account than the earlier tests': its reads are fresh, not their kept 37 Jlore.
+      cy.mount(<ShopRoute token="token-ask" />);
+
+      waitForPacks();
+      cy.get(byTestid(shopTestid.wallet)).should("contain.text", "250 Jlore");
+      cy.get(byTestid(shopTileId("Core"))).click();
+      cy.get(byTestid(shopBuyId("Core"))).click();
+      cy.get(byTestid(SHOP_ASK)).should("exist");
+      cy.get(byTestid(SHOP_CANCEL)).click();
+      cy.get(byTestid(SHOP_ASK)).should("not.exist");
+      cy.get(byTestid(shopBuyId("Core"))).click();
+      cy.get(byTestid(SHOP_CONFIRM)).click();
+      cy.get(byTestid(SHOP_BOUGHT)).should("exist");
+      cy.get(byTestid(SHOP_KEEP_SHOPPING)).click();
+      cy.get(byTestid(SHOP_DETAIL)).should("not.exist");
+      expectNoHorizontalOverflow(viewport);
     });
   }
 });

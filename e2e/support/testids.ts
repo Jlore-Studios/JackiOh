@@ -476,6 +476,38 @@ export const DEV_TOOLS_STATUS = "dev-tools-status";
 export const SHOP_PANEL = "shop-panel";
 export const SHOP_WALLET = "shop-wallet";
 
+/** #5819: the Card Packs grid, one tile per shipped pack kind, mirroring the web's `shopTestid`. */
+export const SHOP_GRID = "shop-grid";
+export const SHOP_DETAIL = "shop-detail";
+export const SHOP_DETAIL_OBJECT = "shop-detail-object";
+export const SHOP_DETAIL_ODDS = "shop-detail-odds";
+export const SHOP_QTY = "shop-qty";
+export const SHOP_QTY_DEC = "shop-qty-dec";
+export const SHOP_QTY_INC = "shop-qty-inc";
+export const SHOP_TOTAL = "shop-total";
+export const SHOP_ASK = "shop-ask";
+export const SHOP_CONFIRM = "shop-confirm";
+export const SHOP_CANCEL = "shop-cancel";
+export const SHOP_BOUGHT = "shop-bought";
+export const SHOP_OPEN_NOW = "shop-open-now";
+export const SHOP_KEEP_SHOPPING = "shop-keep-shopping";
+
+export function shopTileId(pack: string): string {
+  return `shop-tile-${pack}`;
+}
+
+export function shopPriceId(pack: string): string {
+  return `shop-price-${pack}`;
+}
+
+export function shopHeldId(pack: string): string {
+  return `shop-held-${pack}`;
+}
+
+export function shopQuickId(count: number): string {
+  return `shop-quick-${count}`;
+}
+
 /** #5818: the storefront frame, and one category tab each, mirroring the web's `storefrontNavTestid`. */
 export const SHOP_STOREFRONT = "shop-screen";
 export const SHOP_CATEGORY_FEATURED = "storefront-tab-featured";

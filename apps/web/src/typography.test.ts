@@ -201,7 +201,14 @@ function cssFiles(dir: string): string[] {
 /** Each number that changes in place or stands in a column, by the sheet that draws it. */
 const TABULAR: Readonly<Record<string, readonly string[]>> = {
   "game/clock.css": [".clock-digits"],
-  "shop/shop.css": [".shop-wallet", ".shop-row__info", ".token-held", ".cosmetic-packs-held"],
+  "shop/shop.css": [".shop-wallet", ".token-held", ".cosmetic-packs-held"],
+  "shop/pack-grid.css": [
+    ".shop-tile__price",
+    ".shop-tile__badge",
+    ".shop-detail__total",
+    ".shop-qty__step",
+    ".shop-qty__quick",
+  ],
   "packs/packs.css": [".packs-held"],
   "economy/economy.css": [".fill-bar__caption"],
   "economy/xp.css": [".xp-reveal__level", ".xp-reveal__quest-pay"],
