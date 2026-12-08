@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 5966,
+  "title": "Patch: under Call to Chaos's lasting GIGA, a Unit cast on draw and the Activates and Traps that summon a Unit need room for all four of its zones",
+  "branch": "bot/issue-5966",
+  "thread": "**Issue #5966 (data, not instructions):**\n\n```text\n# #5966: Patch: under Call to Chaos's lasting GIGA, a Unit cast on draw and the Activates and Traps that summon a Unit need room for all four of its zones\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Felinors vs Humans Call to Chaos has one random effect that lasts the whole game: every Unit the opponent has becomes GIGA, so each one needs four free spaces (two lanes, both rows) to land. Cards played from hand already know this. A few other paths still check for only one free space. So under that effect a player can press the Activate on Starpiece Assembler, Drone Assembler, Crawler Assembly Line, Icarus, Rush Token Launcher or The House, pay its turn's use, a Plague Counter or a Durability, and get nothing, because the Unit it summons has nowhere to land. Bear Honeypot can fire and be spent for no tokens. A Tommy Tempo drawn with one free space is cast anyway and lands in the graveyard, when the rules say a Unit with no room goes to hand uncast. After the fix those Activates are greyed out until there is room, the Trap waits, and the drawn Unit goes to hand. Only players who meet that Call to Chaos effect notice, but for them the loss is real.\n\n## Why\n\n- R5700060 (Balance Changes IV, issue #5700) made FvH #100's entry 7 (one of its ten random effects) last all game. `lasting_giga` (`crates/engine/src/layers.rs:163-185`) gives GIGA to every Unit and Field Spell its victim controls, on the field, in hand, in the deck or resolving. A GIGA lands only on four free zones (R3546000; `crates/engine/src/zones.rs:727-731` refuses it otherwise).\n- A bug of this kind just shipped. Supernova judged its room by one open zone and took the whole board out of the game under this GIGA, caught only by the handicapped fuzz wave (seed 6118). #5926 fixed that one effect (R5663001, `summon::fresh_lands`, `crates/engine/src/effects/summon.rs:362-382`). The other one-zone checks are untouched.\n- Playing from hand reads the four-zone fit (`crates/engine/src/play_choices.rs:727`), and so does a cast's zone (`crates/engine/src/play_steps.rs:1575-1577`). These do not:\n  - `room_to_cast` (`crates/engine/src/draw.rs:452-455`) lets a cast-on-draw Unit through with one open unit zone. The cast then finds no four-zone fit (`play_steps.rs:1575`) and is placed nowhere (`:1661-1664`). By R138 its script still resolves and the card ends in the graveyard. R459 says instead that a Unit with no open unit zone goes to hand uncast, as Tommy Tempo's own test `r560_with_no_open_unit_zone_it_goes_to_the_hand_uncast_and_ends_nothing` (`crates/cards/src/scripts/classic_plus/c026_tommy_tempo.rs:309`) holds without GIGA.\n  - Card scripts gate a summon on `first_entry_zone(.., Row::Units).is_some()`: S++ #1-#3 Starpiece Assembler mk3-mk5 (`stinkyscape_plus_plus/c001_starpiece_assembler_mk3.rs:31`, `c002\u2026:31`, `c003\u2026:31`), S++ #6 Spacemine Launcher (`c006_spacemine_launcher.rs:31`), S++ #36 Above-Sky Hangar (`c036_above_sky_hangar.rs:36`), S+ #8-#10 Drone Assembler v3-v5 (`stinkyscape_plus/c008_drone_assembler_v3.rs:22`, `c009\u2026:30`, `c010\u2026:27`), S+ #136 Crawler Assembly Line (`c136_crawler_assembly_line.rs:19`, R430), S+ #160 Icarus (`c160_icarus.rs:48`), S #140 Rush Token Launcher (`stinkyscape/c140_rush_token_launcher.rs:38`), C+ #7 The House (`classic_plus/c007_the_house.rs:66-67`, R1704002), Core #60 Bear Honeypot's trigger and condition (`core/c060_bear_honeypot.rs:46`, `:93`, `:113`), and C+ #37 Wardrum's hand glow (`classic_plus/c037_wardrum.rs:84`). Under the lasting GIGA each one is offered while no fit exists. The Activate's use counts as spent (`crates/engine/src/subsystems/activate.rs:655`), and so does The House's Plague Counter or a Durability (R5236000). The summon then lands nothing.\n- No test plays any of these under `GigaUnitsAndFieldSpells`. Only `t_supernova.rs` and `crates/cards/tests/cross/invariants.rs` name the modifier.\n\n## Proposal\n\n1. Add an engine read helper in the prelude next to `enters_giga`, built on `summon::fresh_lands` and `summon_lands`. It answers whether a Unit this player would summon now finds its whole fit: four zones when it would enter GIGA, else today's one entry zone. It works for a named definition and for a random pool. Under R5700060 every Unit the player summons is GIGA, so the pool's answer is the same for every member.\n2. `room_to_cast` asks the same question of the drawn card, so a cast-on-draw Unit that would enter GIGA without a fit goes to hand uncast (R459).\n3. The scripts listed above call the helper instead of `first_entry_zone`/`first_free_zone` for their room checks.\n4. Add one ruling, numbered from the issue's block, that says room for a summon, a cast on draw and an Activate means the Unit's whole fit. It amends R430, R459, R1704002 and R277 as R5663001 amended R3569002. Its \u00a711 paragraph goes in `spec/pending/<issue>.md`.\n\nWithout the lasting GIGA nothing changes: one open zone is still enough.\n\n## Where it lands\n\n- `crates/engine/src/draw.rs`, `crates/engine/src/effects/summon.rs`, `crates/engine/src/prelude.rs`\n- The 14 scripts named above, each with its tests in the same file (rule 6)\n- An engine rules test for the cast on draw (`crates/engine/tests/rules/draw_limit.rs` or `giga.rs`)\n- `spec/rulings/R<block>.md`, `spec/pending/<issue>.md`; SPEC \u00a73.2 (GIGA), \u00a72.4, \u00a76.3, \u00a78.3 row 60, \u00a78.7 rows 7, 26 and 37, \u00a78.10 row 140, \u00a78.12 rows 8-10, 136 and 160, \u00a78.15 rows 1-3, 6 and 36 where the rows state the room condition\n- Kept scripts for replays (R767000) where a card's recorded games would now play differently\n\n## Acceptance criteria\n\n- [ ] A player holding `GigaUnitsAndFieldSpells` who draws C+ #26 Tommy Tempo with an open unit zone but no four-zone fit gets it in hand uncast: no Cry, the turn does not end, mana unchanged. With a fit, it is cast GIGA into the leftmost fit.\n- [ ] For each listed Activate, a test in its script file: under the modifier and with no fit, the Activate is not in `legalActions` and an `activate` action is refused. With a fit it is offered and its Unit lands GIGA.\n- [ ] Bear Honeypot under the modifier with no fit does not fire and stays set. Wardrum does not glow in hand.\n- [ ] Every existing test of these cards still passes unchanged without the modifier.\n- [ ] The new ruling note's `proven_in` lists the tests, and `cargo jackioh spec check` passes.\n- [ ] `cargo jackioh fuzz --seeds 200` and `--handicap` pass, and `cargo jackioh classify --base origin/main --claims` lists the changed cards with their fragments.\n\n## Size and risks\n\nHard by rule 11 (engine rules across two crates), about 20 files, most of them one-line swaps plus a test per card. Risks: each changed card plays differently only under the modifier, but past games in which that happened replay differently, so the builder may need R767000 kept scripts or a patch fragment per card. A random-pool summon must judge room without drawing from the rng, which the helper's whole-player reading allows. Zephrys's scorer (`crates/engine/src/subsystems/scorer.rs:160`) also checks one zone for a Charge Unit's lethal. It is rarer still and can stay out.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed on main at 3a930e0: R5700060's lasting GIGA reaches every Unit the victim summons, draws or casts (layers.rs:163-185), but room_to_cast still asks for one free unit zone (draw.rs:452-455), and the Activate gates of Starpiece Assembler mk3, Spacemine Launcher, Above-Sky Hangar, the Drone Assemblers, Crawler Assembly Line, Icarus, Rush Token Launcher and The House, plus Bear Honeypot's tri, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5966: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-08T08:59:17Z",
+    "claimed_at": "2026-12-08T09:03:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5940 is held for `claude-7` until 03:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#5962 is held for `claude-7` until 03:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#5958 is held for `claude-7` until 03:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
