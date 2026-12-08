@@ -9002,9 +9002,11 @@
         "by": "`muse` (medium)",
         "sha": "0c77dd16e0c0793ba20d0593f993274887bd6f7c"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T03:58:03Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-08T04:55:37Z",
         "family": "muse",
@@ -9014,6 +9016,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the server README names the replay share the unread count leaves out\"} -->\n- ## What changed and why\n- One sentence in [crates/server/README.md](/home/runner/work/_temp/work/item-5903/crates/server/README.md): the `Tx::notifications_unread` sentence in the notification-feed paragraph now names all four row kinds the bell's count leaves out. It gained the fourth case \u2014 a `replayShared` whose share is\u2026\n- No code changes: `pg::unread` and the fake's `subject_open` in `crates/server/src/notifications/store.rs` plus the store contract test already implement the rule, and the method's doc comment already stated it. The doc was the bug, per the spec-wins rule.\n- ## How it was tested\n- - `cargo jackioh spec check` \u2014 green: `spec check: 3075 rulings, 7302 proofs, 85189 citations in 5427 files, 36149 links: ok` (the new R5604000 cite resolves).\n- - `cargo test -p jackioh-server --test server_store r5604000` \u2014 green: 2 passed, 0 failed (`r5604000_unread_counts_a_share_only_while_it_is_held` in both the postgres and memory contract suites; no behavior changed).\n- - `cargo fmt --check` \u2014 clean.\n- - `git status` confirms only `crates/server/README.md` changed (4 insertions, 3 deletions).\n- ## Decisions and reviewer notes\n- No decision the issue left open: the plan gave the exact replacement sentence and I applied it verbatim, so there was no wording to choose and no alternative to reject. Worth a second look: the README now cites R5604000 in the count sentence while lines 573/588 already cite it for the `notification\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5903 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5903/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 5903,
       "kind": "review",
       "live": "reviewing",
