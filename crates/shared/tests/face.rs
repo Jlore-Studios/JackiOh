@@ -715,11 +715,11 @@ fn r3941002_a_fused_face_prints_its_ingredients_keyword_lines_as_one() {
         .join("\n");
     assert_eq!(
         face_of_def(&def, false, Locale::En, json!({})).text.full,
-        "Can't Defend, Rush, Taunt, First Strike, Divine Shield, Reborn\nCry: Destroy an enemy non-Human Unit."
+        "Can't attack, Can't Defend, Rush, Taunt, First Strike, Divine Shield, Reborn\nCry: Destroy an enemy non-Human Unit."
     );
     assert_eq!(
         printed("core-003", false, Locale::En).text.full,
-        "Can't Defend, Taunt, Divine Shield, Reborn"
+        "Can't attack, Can't Defend, Taunt, Divine Shield, Reborn"
     );
 }
 
@@ -1469,8 +1469,11 @@ fn r4747000_a_face_sorts_arriving_keywords_into_line_order() {
     assert_eq!(chinese.keyword_words, vec!["无法守备", "飞行", "远程"]);
     // Core #3's rewritten Chinese face prints its line in the order too.
     let core = printed("core-003", false, Locale::ZhCn);
-    assert_eq!(core.text.full, "无法守备，嘲讽，圣盾，复生");
-    assert_eq!(core.keyword_words, vec!["无法守备", "嘲讽", "圣盾", "复生"],);
+    assert_eq!(core.text.full, "无法攻击，无法守备，嘲讽，圣盾，复生");
+    assert_eq!(
+        core.keyword_words,
+        vec!["无法攻击", "无法守备", "嘲讽", "圣盾", "复生"],
+    );
 }
 
 #[test]

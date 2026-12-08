@@ -45,7 +45,7 @@ const EXPECTED_RESULT: GameResult = GameResult {
     winner: Winner::P1,
     reason: GameOverReason::HeroDeath,
 };
-const EXPECTED_ACTIONS: usize = 39;
+const EXPECTED_ACTIONS: usize = 36;
 
 fn read(path: &str, text: &str) -> Recording {
     let parsed: Value =
