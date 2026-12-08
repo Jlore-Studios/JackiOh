@@ -8070,7 +8070,16 @@
       "feedback_since": "2026-12-08T01:37:37Z",
       "issue": 5910,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "e8cd613d534111012a914a14ba2708e8cad975ac",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
