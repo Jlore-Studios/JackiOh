@@ -217,12 +217,23 @@ jobs:
     timeout-minutes: 350
     permissions:
       contents: read         # the model job may read; it may not write anything to GitHub
+    # What a plan run's checkout leaves out, as bot-night.yml's work job (#6049): the game's audio,
+    # which a planner never reads; a build, a revision and a review run the checks, which do.
+    env:
+      SPARSE: ${{ needs.plan.outputs.action == 'plan' && 'true' || '' }}
+      SPARSE_PATTERNS: |
+        /*
+        !/apps/web/public/audio/
     steps:
+      # Every commit but only the tip's files, as bot-night.yml's checkouts (#6049).
       - name: Checkout the default branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch || 'main' }}
           fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: ${{ env.SPARSE == 'true' && env.SPARSE_PATTERNS || '' }}
+          sparse-checkout-cone-mode: false
           persist-credentials: false
 
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
@@ -306,11 +317,13 @@ jobs:
       pull-requests: write
       actions: write         # start the next run; run CI again after a CI fix's local pass
     steps:
+      # Every commit but only the tip's files, as bot-night.yml's deliver (#6049).
       - name: Checkout the default branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch || 'main' }}
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - uses: ./.github/actions/harness
