@@ -348,6 +348,9 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5419001: unscreened (training/improve.md, A screen): only a listed card's line that answers its own
     // prompts changes, and discount_lines.rs's r5419001_ test settles it.
     discount_answer_lines: 9,
+    // R5858000: its deal screen, 400 games on improve-dev, 200-200, edge 0.000 (0.000 to 0.000), 0 decided
+    // (0–0), 0 diverged vs control 50923fc0: inconclusive (R4319000), no dev deal reaching a line that casts a
+    // listed card, so dark_skies.rs's r5858000_ tests settle it (training/improve.md, A screen).
     clear_lines: 1,
     clear_def_ids: &["felinorsvshumans-104"],
     // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened as above, and
