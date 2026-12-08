@@ -35071,23 +35071,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6124": {
-        "at": "2026-12-08T20:15:05Z",
-        "why": "CardBrowser renders only a loading/failed notice for the Win % sort while PoolGrid takes no winRates prop, and the sort already gates on hasEnoughGames with cost-then-name ties (filters.ts:443-454)."
-      },
-      "6125": {
-        "at": "2026-12-08T20:15:11Z",
-        "why": "The rope already beats 30s/10s through the audio bus (constants.ts:253-256) with no HapticMoment for the clock (haptics.ts:14-33), while Clock.tsx:424 feeds the viewer's own running clock, so one gated buzz fixes a timer that runs out in silence."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-07T10:08:45Z",
-      "2026-12-07T10:23:37Z",
-      "2026-12-07T12:50:12Z",
-      "2026-12-07T12:50:12Z",
-      "2026-12-07T19:03:36Z",
-      "2026-12-07T19:15:52Z",
       "2026-12-07T21:57:00Z",
       "2026-12-07T21:57:00Z",
       "2026-12-07T21:58:16Z",
@@ -35097,7 +35082,9 @@
       "2026-12-08T00:06:46Z",
       "2026-12-08T08:59:11Z",
       "2026-12-08T09:12:54Z",
-      "2026-12-08T09:12:54Z"
+      "2026-12-08T09:12:54Z",
+      "2026-12-08T20:15:20Z",
+      "2026-12-08T20:15:20Z"
     ],
     "decided": [
       {
