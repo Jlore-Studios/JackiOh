@@ -6251,7 +6251,7 @@
       "stop_requested": false
     },
     "5814": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -6277,13 +6277,13 @@
           "where": "apps/web/src/wire/generated/RunPassiveDef.ts"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-08T00:03:59Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "47948583819",
+      "run_id": "pending:b47c2cbf-1796688440",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -6304,7 +6304,7 @@
         "run": "47936363792"
       },
       "source": "cross-review",
-      "started_at": "2026-12-07T23:52:52Z",
+      "started_at": "2026-12-08T00:07:56Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -7379,9 +7379,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-07T23:55:08Z",
+    "at": "2026-12-08T00:07:56Z",
     "url": "",
-    "what": "plan #5899 on muse-3"
+    "what": "revise #5814 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-07T23:49:04Z",
