@@ -9675,9 +9675,11 @@
         "by": "`claude` (strong)",
         "sha": "36b1560d1a4d2423927f8d14f21cbcba358b3778"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T05:26:04Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-08T06:17:40Z",
         "family": "claude",
@@ -9687,6 +9689,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"three random Starship Pieces fused\\\" spec/08-catalog/8.10-stinkyscape.md | cut -c1-80; cat spec/rulings/R1882008.md; tail -5 spec/rulings/R3135001\u2026\n- Bash: {\"command\": \"sed -i \\\"187s/(7) three random Starship Pieces fused into its caster's Dormant Starship/(7) two random Starship Pieces fused into its caster's Dormant Starship/\\\" spec/08-catalog/8.10-st\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; git status --short; grep -rn \\\"CHAOS_SCAPE_FUSED_PIECES\\\" spec/rulings | cut -c1-160\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: spec row for Call to Chaos (Scape Edition) and R1882008 say two fused Starship Pieces, as the engine does\"} --> The spec now says two fused Starship Pieces for Call to Chaos (Scape Edition) wherever it gives the current count. That matches `CHAOS_SCAPE_\u2026"
       },
+      "interruptions": 0,
       "issue": 5917,
       "kind": "review",
       "live": "reviewing",
