@@ -1,10 +1,5 @@
-//! `cli/seed_catalog.rs` (`seed-catalog`), in two halves.
-//!
-//! First (every `cargo test`): `read_catalog` on the real `crates/cards/catalog.json`, keyed by card id, its
-//! tags held to `Tag::ALL` by `check_tags`. Second (`test:db` only): `seed_catalog` writes it into
-//! `public.cards`. Both count `SHIPPED_SETS`, so they hold across the patches that ship each set (R1420).
-//!
-//! The table keeps no tag list (R5435000): the seed checks tags before it connects.
+//! `seed-catalog`: `read_catalog` and `check_tags` on the real catalog (every `cargo test`), and
+//! `seed_catalog` into `public.cards` (`test:db` only). Both count `SHIPPED_SETS` (R1420).
 
 use std::path::PathBuf;
 
@@ -116,8 +111,7 @@ mod read_catalog_ {
     }
 }
 
-/// The seed checks tags against `Tag::ALL` before writing (R5435000), so an unknown tag fails `cargo test`,
-/// not a deploy. `test:sql` CHECK 18 and `test:db` prove the table takes it.
+/// R5435000: a tag the engine does not name fails `cargo test`, not a deploy.
 mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
     use super::*;
 
@@ -252,6 +246,21 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
         assert_eq!(Tag::Losecon.as_str(), "Losecon");
         check_tags(&[entry_tagged(&["Losecon"])]).expect("the seed admits Losecon");
     }
+
+    /// R5680001: Miner sits after Losecon, Token still last, with no migration (R5435000).
+    #[test]
+    fn r5680001_the_engine_names_miner_after_losecon_and_the_seed_admits_it() {
+        let at = |wanted: Tag| {
+            Tag::ALL
+                .iter()
+                .position(|tag| *tag == wanted)
+                .unwrap_or_else(|| panic!("the engine names {wanted}"))
+        };
+        assert_eq!(at(Tag::Miner), at(Tag::Losecon) + 1);
+        assert_eq!(Tag::ALL.last(), Some(&Tag::Token));
+        assert_eq!(Tag::Miner.as_str(), "Miner");
+        check_tags(&[entry_tagged(&["Miner"])]).expect("the seed admits Miner");
+    }
 }
 
 /// `test:db` only: the real catalog into a real Postgres.
@@ -294,7 +303,12 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         if set_ships(SetName::FelinorsVsHumans) { n } else { 0 }
     }
 
-    /// Truncates every table but `public.cards` and the three that reference it.
+    /// R5680000: `n` once the Stinkyscape++ set ships, else 0.
+    fn stinkyscape_plus_plus(n: usize) -> usize {
+        if set_ships(SetName::StinkyscapePlusPlus) { n } else { 0 }
+    }
+
+    /// The harness's truncate: every table but `public.cards`, including the three that reference it.
     const TRUNCATE: &str = "truncate
   public.series, public.results, public.match_actions, public.tickets, public.matches,
   public.trios, public.decks,
@@ -432,23 +446,27 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
                 "{tag}"
             );
         }
-        // R1411: Wincon is on the held sets' cards alone.
+        // R1411: Wincon is on the held sets' cards alone, and S++ #39.
         assert_eq!(rows_tagged("Wincon"), tagged("Wincon"));
         assert_eq!(
             tagged("Wincon"),
-            meditative(2) + stinkyscape(2) + stinkyscape_plus(1) + felinors_vs_humans(1)
+            meditative(2)
+                + stinkyscape(2)
+                + stinkyscape_plus(1)
+                + felinors_vs_humans(1)
+                + stinkyscape_plus_plus(1)
         );
         // R1178000: a potion #16 crafts is made in play (R882), no catalog entry.
         assert_eq!(rows_tagged("Potion"), tagged("Potion"));
         assert_eq!(tagged("Potion"), meditative_plus(3) + felinors_vs_humans(2));
-        // R1837000: Training Grounds' Jelly Beans are Legacy (R2195003); Stinkyscape+ #69.1 lost the tag
-        // (R5691005).
-        for (tag, count, stinky, grounds, stinky_plus, fvh) in [
-            ("Terminus", 1, 6, 0, 9, 1),
-            ("Quest", 1, 2, 0, 0, 0),
-            ("Otherworldly", 1, 3, 0, 0, 2),
-            ("Other-Origins", 3, 9, 0, 0, 9),
-            ("Jelly Bean", 4, 0, 2, 1, 0),
+        // R1837000: Training Grounds' Jelly Beans are Legacy cards (R2195003); Stinkyscape+ #69.1 lost the
+        // tag (R5691005).
+        for (tag, count, stinky, grounds, stinky_plus, fvh, stinky_plus_plus) in [
+            ("Terminus", 1, 6, 0, 9, 1, 1),
+            ("Quest", 1, 2, 0, 0, 0, 0),
+            ("Otherworldly", 1, 3, 0, 0, 2, 0),
+            ("Other-Origins", 3, 9, 0, 0, 9, 0),
+            ("Jelly Bean", 4, 0, 2, 1, 0, 1),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
@@ -457,49 +475,62 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
                     + stinkyscape(stinky)
                     + training_grounds(grounds)
                     + stinkyscape_plus(stinky_plus)
-                    + felinors_vs_humans(fvh),
+                    + felinors_vs_humans(fvh)
+                    + stinkyscape_plus_plus(stinky_plus_plus),
                 "{tag}"
             );
         }
         // R1857000: Classic+ #49 Jay Fungus is a Swarm card since S01.
-        for (tag, other, count, stinky_plus, fvh) in [
-            ("Drone Core", 0, 10, 0, 0),
-            ("Weapon", 0, 16, 9, 0),
-            ("War Doctrine", 0, 4, 0, 0),
-            ("Swarm", 1, 2, 16, 1),
+        for (tag, other, count, stinky_plus, fvh, stinky_plus_plus) in [
+            ("Drone Core", 0, 10, 0, 0, 0),
+            ("Weapon", 0, 16, 9, 0, 6),
+            ("War Doctrine", 0, 4, 0, 0, 0),
+            ("Swarm", 1, 2, 16, 1, 0),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
                 tagged(tag),
-                other + stinkyscape(count) + stinkyscape_plus(stinky_plus) + felinors_vs_humans(fvh),
+                other
+                    + stinkyscape(count)
+                    + stinkyscape_plus(stinky_plus)
+                    + felinors_vs_humans(fvh)
+                    + stinkyscape_plus_plus(stinky_plus_plus),
                 "{tag}"
             );
         }
         // R2511000: Legacy is on the Training Grounds set's Legacy cards alone.
         assert_eq!(rows_tagged("Legacy"), tagged("Legacy"));
         assert_eq!(tagged("Legacy"), training_grounds(20));
-        // Resource: Stinkyscape's six tokens and S #89 Spice (R5524000), and Stinkyscape+'s Warhero Token.
-        for (tag, count, stinky_plus) in [("Resource", 7, 1), ("Faction", 5, 0)] {
+        // Resource: S's six tokens and #89 Spice (R5524000), S+'s Warhero Token, S++'s two Waters.
+        for (tag, count, stinky_plus, stinky_plus_plus) in [("Resource", 7, 1, 2), ("Faction", 5, 0, 0)] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
-            assert_eq!(tagged(tag), stinkyscape(count) + stinkyscape_plus(stinky_plus), "{tag}");
+            assert_eq!(
+                tagged(tag),
+                stinkyscape(count) + stinkyscape_plus(stinky_plus) + stinkyscape_plus_plus(stinky_plus_plus),
+                "{tag}"
+            );
         }
         // R3038000: Stinkyscape's Dormant Starship and Stinkyscape+'s ten Terminus Starships.
         assert_eq!(rows_tagged("Starship"), tagged("Starship"));
         assert_eq!(tagged("Starship"), stinkyscape(1) + stinkyscape_plus(10));
         // R3535002: the Stinkyscape+ family tags (SPEC §8.12), and Paperclip on Stinkyscape #44 since S01.
-        for (tag, stinky, count) in [
-            ("Mindustrial", 0, 77),
-            ("Mineral", 0, 7),
-            ("Automa-α", 0, 5),
-            ("Automa-β", 0, 5),
-            ("Automa-γ", 0, 3),
-            ("Automa-δ", 0, 6),
-            ("Automa-Ω", 0, 6),
-            ("Automa-ζ", 0, 5),
-            ("Paperclip", 1, 2),
+        for (tag, stinky, count, stinky_plus_plus) in [
+            ("Mindustrial", 0, 77, 1),
+            ("Mineral", 0, 7, 0),
+            ("Automa-α", 0, 5, 0),
+            ("Automa-β", 0, 5, 0),
+            ("Automa-γ", 0, 3, 0),
+            ("Automa-δ", 0, 6, 0),
+            ("Automa-Ω", 0, 6, 0),
+            ("Automa-ζ", 0, 5, 0),
+            ("Paperclip", 1, 2, 0),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
-            assert_eq!(tagged(tag), stinkyscape(stinky) + stinkyscape_plus(count), "{tag}");
+            assert_eq!(
+                tagged(tag),
+                stinkyscape(stinky) + stinkyscape_plus(count) + stinkyscape_plus_plus(stinky_plus_plus),
+                "{tag}"
+            );
         }
         // R5235002: FvH's 82 Plagiarized reprints and its #19 and #20 (SPEC §8.14).
         for (tag, count) in [("Plagiarized", 82), ("Roblox-Tool", 2)] {
@@ -524,6 +555,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             stinkyscape(1) + stinkyscape_plus(1) + felinors_vs_humans(1),
             "Losecon"
         );
+        assert_eq!(rows_tagged("Miner"), tagged("Miner"), "Miner");
+        assert_eq!(tagged("Miner"), stinkyscape(5) + stinkyscape_plus_plus(6), "Miner");
         // The shared tags Felinors vs Humans adds to.
         for (tag, theirs) in [
             ("Human", 48),
@@ -776,8 +809,7 @@ mod r1857000_the_four_stinkyscape_tags_are_the_engine_s_and_the_seed_admits_them
     }
 }
 
-/// R5435000: no tag list in the table. `seed-catalog` refuses a tag `Tag::ALL` lacks before connecting,
-/// naming card and tag (R278's promise), so a new engine tag needs no migration.
+/// R5435000: `seed-catalog` refuses a tag `Tag::ALL` lacks before it connects, naming the card and tag.
 mod r5435000_the_cards_table_keeps_no_tag_list {
     use super::*;
     use jackioh_server::cli::seed_catalog::seed_catalog;
@@ -949,9 +981,7 @@ mod db_seed_catalog_writes_the_cosmetics_registry {
     }
 }
 
-/// `test:db` only: R1310001 ends R1300001's dev-account pass by ending the grant. A starter card's new
-/// version grants no active account it; `seed-catalog` writes starters (R1310000) and later activations get
-/// it.
+/// `test:db` only, R1310001: a new version of a starter card grants neither active account it.
 mod r1310001_r1300001_db_a_new_version_grants_nobody {
     use super::*;
     use jackioh_server::cli::seed_catalog::seed_catalog;

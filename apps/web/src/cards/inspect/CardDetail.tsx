@@ -1,4 +1,5 @@
-// Detail shows both faces, meta (lines of code last, E36), glossary and caller actions (B29); it is
+// Detail shows both faces, meta (lines of code last, E36), a shorthand card's long description (R5693000),
+// glossary and caller actions (B29); it is
 // the sole inspect slot, closed by its ✕ (R3221000), scrim or Escape (B25). Card-text refs are controls and Radiant
 // differences are gold (R279, R277). Flavour then History follow the glossary (R660, R388).
 
@@ -35,6 +36,7 @@ import {
   INSPECT_DETAIL,
   INSPECT_FACE_BASE,
   INSPECT_FACE_RADIANT,
+  INSPECT_LONG,
   INSPECT_SCRIM,
 } from "./testids.ts";
 import "./inspect.css";
@@ -111,6 +113,37 @@ function DetailRules({ base, radiant }: { base: FaceModel; radiant: FaceModel })
         </p>
       )}
     </div>
+  );
+}
+
+/** R5693000: a card's long description, its rules in whole sentences, under its faces on every screen; its
+ * Radiant face's on a line of its own only where it differs. A card without one renders nothing. */
+function DetailLong({ base, radiant }: { base: FaceModel; radiant: FaceModel }): ReactElement | null {
+  const baseLine = base.long;
+  const radiantLine = radiant.long !== undefined && radiant.long.full !== baseLine?.full ? radiant.long : undefined;
+  if (baseLine === undefined && radiantLine === undefined) return null;
+  return (
+    <section className="inspect-long" data-testid={INSPECT_LONG} aria-labelledby={`${INSPECT_LONG}-title`}>
+      <h3 className="inspect-long-title" id={`${INSPECT_LONG}-title`}>
+        {t("The rules in full")}
+      </h3>
+      {baseLine === undefined ? null : (
+        <p className="inspect-long-line">
+          <span className="inspect-rules-label">{t("Base")}</span>
+          <span className="inspect-long-text">
+            <RulesText rich={baseLine} />
+          </span>
+        </p>
+      )}
+      {radiantLine === undefined ? null : (
+        <p className="inspect-long-line inspect-long-line--radiant">
+          <span className="inspect-rules-label">{t("Radiant")}</span>
+          <span className="inspect-long-text">
+            <RulesText rich={radiantLine} />
+          </span>
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -196,6 +229,7 @@ export function CardDetail({
               </p>
               <FullScreenButton card={base} worn={own} />
               <DetailRules base={base} radiant={radiant} />
+              <DetailLong base={base} radiant={radiant} />
               <Glossary entries={glossary} />
               <Flavour defId={def.id} easter={easter} />
               {showStats ? <CardStatsBlock key={`stats-${def.id}`} cardId={def.id} /> : null}

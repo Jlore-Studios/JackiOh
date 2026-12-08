@@ -459,6 +459,9 @@ pub struct BounceArgs {
     /// or burned card (§2.4, R4).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_mod: Option<i32>,
+    /// R5681002: the price `cost_mod` raises to at most (R1704003's cap).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost_mod_up_to: Option<i32>,
 }
 
 /// §6.3 Bounce to the controller's hand (R747).
@@ -469,6 +472,13 @@ pub fn bounce(args: BounceArgs) -> Effect {
         };
         bounce_card(ctx, &card);
         if let Some(amount) = args.cost_mod {
+            let amount = match (args.cost_mod_up_to, find_instance(ctx.state, &card.id)) {
+                (Some(cap), Some(live)) => {
+                    let own = crate::numbers::own_cost(ctx.state, live).map(|own| own + amount);
+                    amount - crate::effects::add_to_hand::raise_past_cap(own, amount, cap)
+                }
+                _ => amount,
+            };
             crate::effects::cost::price_in_hand(ctx, &card.id, amount);
         }
     })

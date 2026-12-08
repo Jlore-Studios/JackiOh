@@ -77,6 +77,8 @@ mod tests {
     use super::{ID, SACK};
 
     const FILLER: &str = "core-005"; // Stockpile: a Spell, so no turn ends by itself
+    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: a unit token
+    const BLOCKER: &str = "stand-in (1) 4/4";
     const SORCERER: &str = "core-068"; // Twisted Sorcerer
     const LAR: &str = "classicplus-076"; // Brother Lar
     const HIT_JOB: &str = "core-016"; // Hit Job
@@ -113,6 +115,39 @@ mod tests {
 
     mod base {
         use super::*;
+
+        /// R64's leftmost open zone, the one the Unit left counted among them.
+        #[test]
+        fn r64_the_zone_the_unit_left_counts_as_open() {
+            let mut s = crate::scenario(json!({
+                "seed": "sacked-zone",
+                "p1": {
+                    "hand": [SORCERER, FILLER],
+                    "field": [{ "def": BLOCKER, "lane": 1 }],
+                    "library": crate::filler(6),
+                    "mana": 10,
+                },
+                "p2": {
+                    "hand": [HIT_JOB, FILLER],
+                    "backrow": [{ "def": ID, "lane": 1 }],
+                    "library": crate::filler(6),
+                },
+            }));
+            s.play(SORCERER, json!({ "zone": 2, "targets": [{ "pick": "hero", "player": "p2" }] }));
+            let sack = s.unit(P1, 2).expect("a Unit in lane 2");
+            assert_eq!(sack.def_id, SACK);
+        }
+
+        #[test]
+        fn r11_a_unit_token_stuffed_in_ceases_to_exist() {
+            let mut s = trapped(false, json!([RUSH_TOKEN, FILLER]));
+            s.play(RUSH_TOKEN, json!({ "zone": 3 }));
+            assert!(sack_of(&s, P1).is_some(), "the Sack is summoned");
+            assert!(held_ids(&s).is_empty(), "nothing waits beneath it");
+            let gone = |cards: &[CardInstance]| cards.iter().all(|card| card.def_id != RUSH_TOKEN);
+            assert!(gone(&s.state().players[P1].graveyard), "no grave for a token");
+            assert!(gone(&s.hand(P1)), "nor a hand");
+        }
 
         #[test]
         fn r1875004_after_its_cry_the_unit_is_stuffed_into_a_sack_its_controller_controls() {
