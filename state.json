@@ -34141,7 +34141,8 @@
       "2026-12-08T02:46:54Z,47964142397,claude-3,claude-opus-5-5,build,5910,hard,built,,26,24,7674,511123,0.5545,20,22,,,99.5,claude-3,fresh,,1",
       "2026-12-08T03:03:34Z,47974968887,claude-8,claude-opus-5-5,plan,5902,medium,planned,,0.7,8,4916,113949,0.1926,44,44,,,180.8,,fresh,,1",
       "2026-12-08T03:02:56Z,47973543254,claude-8,claude-sonnet-5-5+claude-opus-5-5,build,5821,medium,part,,11.7,68,20834,2720864,0.9008,41,44,,,395.9,muse-1,fresh,other,1",
-      "2026-12-08T02:55:01Z,47950921208,claude-4,claude-opus-5-5,revise,5814,hard,built,,121.7,70,11735,2669923,1.3779,20,2,,,4,claude-4,fresh,,1"
+      "2026-12-08T02:55:01Z,47950921208,claude-4,claude-opus-5-5,revise,5814,hard,built,,121.7,70,11735,2669923,1.3779,20,2,,,4,claude-4,fresh,,1",
+      "2026-12-08T03:15:52Z,47976637683,claude-1,claude-opus-5-5,plan,5905,medium,planned,,0.7,14,5960,250392,0.2161,0,1,,,193,,fresh,,1"
     ]
   },
   "version": 1
