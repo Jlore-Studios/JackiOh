@@ -11382,20 +11382,14 @@
     "what": "plan #5984 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-08T19:16:55Z",
+    "at": "2026-12-08T19:28:18Z",
     "notes": [
-      "delivered revise #5939 on muse-1 (run 48125557157): built",
-      "started review #5939 on muse-1 (run 48140864864)",
+      "delivered plan #5984 on claude-6 (run 48110763994): failed",
+      "delivered review #5950 on claude-3 (run 48094594704): approved",
+      "started plan #5984 on claude-6 (run 48143194196)",
       "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "#5987: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
-      "#5983: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
-      "#5981: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
-      "#5972: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
-      "#5957: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
-      "#5951: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
-      "#5805: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
-      "runner gate: started 0 of 24 waiting run(s); 24 wait for a slot"
+      "pruned 2 plan file(s) older than 7 days",
+      "runner gate: started 0 of 27 waiting run(s); 27 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12101,7 +12095,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T19:16:55Z",
+  "loop_tick": "2026-12-08T19:28:18Z",
   "machine_disk": {
     "issue": null,
     "reading": {
