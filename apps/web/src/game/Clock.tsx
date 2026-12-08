@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
 import { useTurnClockAlarm } from "../audio/index.ts";
+import { useRopeBuzz } from "../haptics/ropeBuzz.ts";
 
 import {
   DISCONNECT_GRACE_MS,
@@ -421,7 +422,10 @@ export default function Clock(props: ClockProps) {
   const hidden = typeof document === "undefined" ? false : document.visibilityState === "hidden";
   // R439, R506: the viewer's own running turn clock beats in its last 30 seconds (audio/clockAlarm.ts).
   // The kind gate keeps an own-turn prompt's countdown on the prompt hook below, never on both.
-  useTurnClockAlarm(turnRemaining, readout.turn !== null && readout.turn.side === "you" && readout.turn.kind === "turn" && !readout.turn.paused, hidden);
+  // #6125: the same own running turn clock buzzes once as it enters its last 10 seconds (haptics/ropeBuzz.ts).
+  const ownTurnRunning = readout.turn !== null && readout.turn.side === "you" && readout.turn.kind === "turn" && !readout.turn.paused;
+  useTurnClockAlarm(turnRemaining, ownTurnRunning, hidden);
+  useRopeBuzz(turnRemaining, ownTurnRunning);
   const promptRemaining = readout.prompt?.remainingMs ?? null;
   // R4562000: the viewer's own open prompt counts down with the same beats. `side === "you"`
   // is false for the opponent's prompt and for a holderless non-mulligan prompt, so those stay

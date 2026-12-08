@@ -85,6 +85,17 @@ describe("R669 haptics", () => {
     }).not.toThrow();
   });
 
+  it("R6125000 the rope moment buzzes its short pattern through the shared gates", () => {
+    const vibrate = vi.fn((_pattern: number[]) => true);
+    const haptics = createHaptics({ vibrate, now: () => 1000, reducedMotion: () => false });
+    haptics.moment("rope");
+    expect(vibrate.mock.calls).toEqual([[[...HAPTIC_PATTERNS.rope]]]);
+    expect(HAPTIC_PATTERNS.rope).toHaveLength(1);
+    writeHapticsSettings({ vibration: false });
+    createHaptics({ vibrate, now: () => 5000, reducedMotion: () => false }).moment("rope");
+    expect(vibrate).toHaveBeenCalledTimes(1);
+  });
+
   it("R669 a vibrate that throws is swallowed", () => {
     const haptics = createHaptics({
       vibrate: () => {
