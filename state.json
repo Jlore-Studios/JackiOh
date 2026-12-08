@@ -7444,27 +7444,27 @@
     "what": "plan #5918 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-07T23:49:04Z",
+    "at": "2026-12-08T00:02:19Z",
     "notes": [
-      "delivered plan #5819 on muse-3 (run 47944716306): planned",
-      "delivered suggest on muse-4 (run 47942731880): suggested",
-      "delivered review #5814 on claude-6 (run 47936363792): interrupted",
-      "started review #5814 on claude-4 (run 47948583819)",
-      "started build #5819 on muse-4 (run 47948708258)",
-      "started build #5825 on claude-1 (run 47948821109)",
-      "started plan #5899 on muse-3 (run 47948936869)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 53%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-08T00:00:00Z; it can start a build or a plan again in 3m; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-08T03:30:00Z; it can start a build or a plan again in 2h 33m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` is busy; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 2 plan file(s) older than 7 days",
-      "#5909: typed it Task",
-      "#5908: typed it Task",
-      "#5907: typed it Task",
-      "#5906: typed it Task",
-      "#5905: typed it Task",
-      "#5904: typed it Task",
-      "#5903: typed it Task",
-      "#5902: typed it Task",
-      "#5901: typed it Task",
-      "#5900: typed it Task",
+      "#5918 needs a plan",
+      "#5919 needs a plan",
+      "#5920 needs a plan",
+      "delivered review #5814 on claude-4 (run 47948583819): reviewed",
+      "delivered suggest on claude-8 (run 47946864158): suggested",
+      "delivered suggest on claude-8 (run 47946742007): suggested",
+      "delivered suggest on muse-2 (run 47946629788): suggested",
+      "delivered suggest on muse-1 (run 47946516205): suggested",
+      "started revise #5814 on claude-4 (run 47950921208)",
+      "started plan #5907 on claude-7 (run 47951034041)",
+      "started plan #5909 on claude-8 (run 47951143036)",
+      "started plan #5911 on claude-8 (run 47951264063)",
+      "started plan #5916 on muse-1 (run 47951382454)",
+      "started plan #5918 on muse-2 (run 47951499351)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-08T03:30:00Z; it can start a build or a plan again in 2h 17m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` is busy; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 1 plan file(s) older than 7 days",
+      "#5927: typed it Bug",
+      "#5925: typed it Bug",
+      "#5924: typed it Task",
       "runner gate: started 0 of 36 waiting run(s); 36 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -8171,7 +8171,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-07T23:49:04Z",
+  "loop_tick": "2026-12-08T00:02:19Z",
   "machine_disk": {
     "issue": null,
     "reading": {
