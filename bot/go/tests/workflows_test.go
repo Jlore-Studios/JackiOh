@@ -895,7 +895,7 @@ func TestWorkflows_GatherPlaysAndKeepsItsGames(t *testing.T) {
 	assertIn(t, `--from "$from" --games "$slice" --out-every "$GATHER_FILE_GAMES" --out "$dir"`, play)
 	assertNotIn(t, "stats-import", gather)
 	assertNotIn(t, "file-records.sh", gather)
-	assertIn(t, `sh training/file-day.sh target/release/jackioh-server "$day"`, workflowsRead(t, "gather-production.yml"))
+	assertIn(t, `sh "$RUNNER_TEMP/$site/training/file-day.sh" "$RUNNER_TEMP/$site-server" "$day"`, workflowsRead(t, "gather-production.yml"))
 }
 
 var (

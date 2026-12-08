@@ -25,6 +25,13 @@
 # file at a time as the run did (training/file-staging.sh), for a run whose files staging refused in part
 # because its schema was behind main (run 161, #5664). Staging folds only the files it is missing, and
 # production is left alone.
+#
+# Each database is filed by its own site's build (#6017): the `jackioh-server` and the filing scripts
+# for staging come from the `_staging` branch, staging's deploy, and production's from `_production`,
+# its promotion, each in a worktree beside main's checkout. Main's importer asks for whatever main's
+# newest migration made, which a database has only once its site runs that build, so a day filed by
+# main's build failed whenever main was a migration ahead (#5664); and a script calls the binary of its
+# own branch, so the two always agree on its flags (file-day.sh's `--totals-only --batch-name`).
 name: gather filing
 
 on:
@@ -79,8 +86,18 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           node: "false"
-      - name: build
-        run: cargo build --release -q -p jackioh-server
+      # #6017: each site's server and scripts, from that site's branch. Both share main's target/, so
+      # the dependencies they lock alike are built once.
+      - name: build each site's server
+        run: |
+          set -euo pipefail
+          for site in staging production; do
+            git fetch -q --depth 1 origin "_$site"
+            git worktree add -q --detach "$RUNNER_TEMP/$site" FETCH_HEAD
+            (cd "$RUNNER_TEMP/$site" && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" cargo build --release -q -p jackioh-server)
+            cp target/release/jackioh-server "$RUNNER_TEMP/$site-server"
+            echo "- $site's build: _$site at $(git -C "$RUNNER_TEMP/$site" rev-parse --short HEAD), $(find "$RUNNER_TEMP/$site/crates/server/migrations" -name "*.sql" | wc -l) migrations" >> "$GITHUB_STEP_SUMMARY"
+          done
       # R5664000: one gather run from before R5363000 into staging, and nothing else.
       - name: file one gather run into staging again
         if: ${{ inputs.staging_run != '' }}
@@ -103,7 +120,7 @@ jobs:
           fi
           gh run download "$RUN" -R "$REPO" -p 'gather-*' -D "$RUNNER_TEMP/staging-run"
           echo "## gather run $RUN into staging's, a file at a time" >> "$GITHUB_STEP_SUMMARY"
-          sh training/file-staging.sh target/release/jackioh-server "$RUNNER_TEMP/staging-run" | tee -a "$GITHUB_STEP_SUMMARY"
+          sh "$RUNNER_TEMP/staging/training/file-staging.sh" "$RUNNER_TEMP/staging-server" "$RUNNER_TEMP/staging-run" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: wait for the gather run that started this
         if: ${{ inputs.staging_run == '' && inputs.after != '' }}
@@ -176,7 +193,7 @@ jobs:
               echo "- run $number: no record files kept" >> "$GITHUB_STEP_SUMMARY"
               continue
             fi
-            if out=$(sh training/file-production.sh target/release/jackioh-server "$id" "$dir" 2>&1); then
+            if out=$(sh "$RUNNER_TEMP/production/training/file-production.sh" "$RUNNER_TEMP/production-server" "$id" "$dir" 2>&1); then
               echo "- run $number: $out" >> "$GITHUB_STEP_SUMMARY"
             else
               warn "gather run $number ($id) was not filed into production: $out"
@@ -185,14 +202,21 @@ jobs:
             fi
             rm -rf "$dir"
           done < "$RUNNER_TEMP/runs"
+          # Each site's script and build file the day into that site's database alone (#6017).
           while read -r day; do
-            if out=$(sh training/file-day.sh target/release/jackioh-server "$day" "$RUNNER_TEMP/gather-days/$day" 2>&1 < /dev/null); then
-              echo "- day $day: $out" >> "$GITHUB_STEP_SUMMARY"
-            else
-              warn "gather day $day was not filed: $out"
-              echo "- day $day: not filed: $out" >> "$GITHUB_STEP_SUMMARY"
-              failed=$(( failed + 1 ))
-            fi
+            for site in staging production; do
+              staging_url=; production_url=
+              if [ "$site" = staging ]; then staging_url=$STATS_IMPORT_DATABASE_URL; else production_url=$PRODUCTION_STATS_IMPORT_DATABASE_URL; fi
+              [ -n "$staging_url$production_url" ] || continue
+              if out=$(STATS_IMPORT_DATABASE_URL=$staging_url PRODUCTION_STATS_IMPORT_DATABASE_URL=$production_url \
+                sh "$RUNNER_TEMP/$site/training/file-day.sh" "$RUNNER_TEMP/$site-server" "$day" "$RUNNER_TEMP/gather-days/$day" 2>&1 < /dev/null); then
+                echo "- day $day, $site: $out" >> "$GITHUB_STEP_SUMMARY"
+              else
+                warn "gather day $day was not filed into $site's: $out"
+                echo "- day $day, $site: not filed: $out" >> "$GITHUB_STEP_SUMMARY"
+                failed=$(( failed + 1 ))
+              fi
+            done
             rm -rf "$RUNNER_TEMP/gather-days/$day"
           done < <(sort -u "$RUNNER_TEMP/days")
           if [ "$failed" -gt 0 ]; then
