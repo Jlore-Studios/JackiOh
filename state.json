@@ -10090,11 +10090,16 @@
     "what": "plan #5962 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-08T07:37:42Z",
+    "at": "2026-12-08T07:46:57Z",
     "notes": [
-      "delivered revise #5947 on claude-8 (run 48011089906): built",
-      "delivered review #5960 on claude-1 (run 48009272670): approved",
-      "runner gate: started 0 of 20 waiting run(s); 20 wait for a slot"
+      "#5962 needs a plan",
+      "delivered review #5937 on claude-3 (run 48010975510): approved",
+      "started plan #5962 on claude-7 (run 48014017968)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days",
+      "#5962: typed it Task",
+      "#5942: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 18 waiting run(s); 18 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10800,7 +10805,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T07:37:42Z",
+  "loop_tick": "2026-12-08T07:46:57Z",
   "machine_disk": {
     "issue": null,
     "reading": {
