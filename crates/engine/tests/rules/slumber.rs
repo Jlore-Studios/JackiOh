@@ -933,3 +933,37 @@ mod r3556000_a_dormant_field_spell {
         assert_eq!(attack_of(&s, P2, 1), 3, "its aura is off");
     }
 }
+
+/// R6063107: a Charge Unit attacks, falls Dormant and awakens in one turn: sick again (R2259000), its attack
+/// still spent, so it declares no second one, and the monitor's shadow agrees (I2, I4).
+#[test]
+fn r6063107_an_attack_stays_spent_through_a_dormant_spell_and_an_awakening_in_one_turn() {
+    use crate::rules::fixtures::combat::charger;
+    use crate::rules::fixtures::harness::run_as_p1;
+    use jackioh_engine::effects;
+
+    let mut s = board(
+        "p1",
+        json!([]),
+        json!([{ "def": charger.id, "lane": 1 }]),
+        json!([]),
+        json!([]),
+    );
+    let mut monitor = create_invariant_monitor(s.state());
+    let unit = id_at(&s, P1, 1);
+    let from = s.events().len();
+    s.attack(unit.as_str(), "hero");
+    assert_eq!(monitor.after(&s.events()[from..], s.state()), Vec::<String>::new());
+    let target = json!({ "target": { "of": "instance", "instanceId": unit } });
+    let mut events = run_as_p1(
+        s.state_mut(),
+        effects::dormant_target(json_as(json!({ "target": target["target"], "turns": 2 }))),
+    );
+    assert_eq!(slumber_of(&s, &unit), dormant_for(2));
+    events.extend(run_as_p1(s.state_mut(), effects::awaken(json_as(target))));
+    assert_eq!(awakened_ids(&events), vec![unit.clone()]);
+    assert_eq!(s.card(&unit).summoned_turn, Some(s.state().turn), "sick again");
+    assert!(s.card(&unit).exertion.attacked, "its attack stays spent");
+    assert_eq!(monitor.after(&events, s.state()), Vec::<String>::new());
+    assert_eq!(s.attacks_of(unit.as_str()), Vec::<ActionBody>::new());
+}

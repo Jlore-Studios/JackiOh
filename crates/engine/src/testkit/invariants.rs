@@ -4765,8 +4765,8 @@ impl InvariantMonitor {
                     }
                 }
                 GameEvent::Awakened { instance_id, .. } => {
-                    // R2259000: an awakened card is sick this turn (`awaken_card` stamps it).
-                    self.enter(instance_id);
+                    // R2259000: sick this turn (`awaken_card` stamps it), in the same stint (R6063107).
+                    self.entered.insert(instance_id.clone(), self.turn);
                 }
                 GameEvent::Animated {
                     player,
