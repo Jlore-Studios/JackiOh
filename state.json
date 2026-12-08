@@ -10496,6 +10496,9 @@
         "sha": "2203643e4a9ec9fac15cde82189eb151709de0bd",
         "tiers": {}
       }
+    },
+    "5969": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -35348,6 +35351,13 @@
         "title": "Patch: the tests that spot card ids read the sets from the catalog, so a set release edits no hand-kept list",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-08T09:12:56Z",
+        "number": 5969,
+        "title": "Patch: the ladder bots are calibrated again on generation 14, and their seed ratings follow if the strengths moved",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
