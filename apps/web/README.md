@@ -1320,8 +1320,9 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
   (both together start a game at once), `?seat=p1|p2`, and `?pace=fast` for e2e, which a
   production build ignores.
 - `vite.config.ts` sets `worker: { format: "es" }` for the module worker.
-- The setup previews decks from the catalog a short-lived worker sends (`{ type: "catalog" }`), so
-  the page still bundles no card data; an autostarted game (`?difficulty=&deck=`) asks for none.
+- The setup previews decks from the page's own catalog (`currentCatalog()`: `/practice` draws inside
+  `EngineGate`, so the engine's module is already in), opening no worker before a game starts (#6060);
+  a game's worker asks for no catalog either, since `started` brings it.
 - The AI's next step waits while anything on the board carries `data-animating`, while any
   element on the page carries `data-speaking` (Game marks its root while a voice line holds the
   audio engine's channel; a mark that is never cleared holds the AI for at most

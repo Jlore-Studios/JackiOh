@@ -32,7 +32,7 @@ import { FIXTURE_BANNED_IDS } from "@jackioh/ai";
 import { DIFFICULTIES, type Difficulty } from "@jackioh/engine/config";
 import { ECONOMY_LIVE } from "@jackioh/server-config";
 import { LEAN_NEWEST, isLeanPick } from "@jackioh/shared";
-import type { ActionBody, CardDefs, LeanPick, PlayerId, PlayerView, SandboxOp } from "@jackioh/shared";
+import type { ActionBody, LeanPick, PlayerId, PlayerView, SandboxOp } from "@jackioh/shared";
 
 import { deckCosmeticsOf } from "../cards/cosmetics.ts";
 import { FullArtAllowed } from "../cards/fullArt.ts";
@@ -43,6 +43,7 @@ import { reducedMotionNow } from "../game/animations.ts";
 import { getFxSettings } from "../fx/settings.ts";
 import { t } from "../i18n/i18n.ts";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
+import { currentCatalog } from "../game/currentCatalog.ts";
 import { ApiRequestError, ApiUnreachableError, getDecks, getMe, type DecksResponse, type MeResponse } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { PRACTICE_EARNING_API, type PracticeEarningApi } from "../net/practice.ts";
@@ -325,64 +326,6 @@ function useSavedDecks(account: Account, loadDecks: (token: string) => Promise<D
 }
 
 /**
- * The card data the setup previews decks with, asked of a host of its own (no game exists yet) and
- * closed once it answers; a started game brings the same catalog, so a later setup needs no second ask.
- */
-function useLobbyCatalog(
-  wanted: boolean,
-  known: CardDefs | null,
-  factory: () => PracticeHost,
-): { defs: CardDefs | null; failed: boolean; retry: () => void } {
-  const [fetched, setFetched] = useState<CardDefs | null>(null);
-  const [failed, setFailed] = useState(false);
-  const make = useRef(factory);
-  useLayoutEffect(() => {
-    make.current = factory;
-  }, [factory]);
-  const have = known ?? fetched;
-
-  useEffect(() => {
-    if (!wanted || have !== null || failed) return;
-    let opened: PracticeHost;
-    let canceled = false;
-    try {
-      opened = make.current();
-    } catch {
-      // A host that cannot open fails as its ask would, once this run has settled.
-      void Promise.resolve().then(() => {
-        if (!canceled) setFailed(true);
-      });
-      return () => {
-        canceled = true;
-      };
-    }
-    opened.request({ type: "catalog" }).then(
-      (response) => {
-        opened.dispose();
-        if (canceled) return;
-        if (response.type === "catalog") setFetched(response.defs);
-        else setFailed(true);
-      },
-      () => {
-        opened.dispose();
-        if (!canceled) setFailed(true);
-      },
-    );
-    return () => {
-      canceled = true;
-      opened.dispose();
-    };
-  }, [wanted, have, failed]);
-
-  /** #1691: Try again, which asks a host for the catalog once more. */
-  const retry = useCallback((): void => {
-    setFailed(false);
-  }, []);
-
-  return { defs: have, failed: have === null && failed, retry };
-}
-
-/**
  * Whether the board under `root` carries `data-animating`. A voice line (`data-speaking`) is left
  * out on purpose, so the victory line never holds the result dialog back.
  */
@@ -526,9 +469,6 @@ function PracticeScreen({
   const factory = useRef(hostFactory ?? defaultHostFactory);
   const scripts = useRef(coachScript ?? scriptFor);
 
-  /** The last catalog a game brought, so the next setup screen previews decks without asking. */
-  const [gameDefs, setGameDefs] = useState<CardDefs | null>(null);
-  const lobbyCatalog = useLobbyCatalog(game === null, gameDefs, hostFactory ?? defaultHostFactory);
   const pace = useRef(pacing ?? pacingFor(params));
   useLayoutEffect(() => {
     factory.current = hostFactory ?? defaultHostFactory;
@@ -573,8 +513,6 @@ function PracticeScreen({
     resumeAsked.current = false;
     setGame(null);
   }, [failedUnshown, game]);
-  const startedDefs = state.defs;
-  if (startedDefs !== null && startedDefs !== gameDefs) setGameDefs(startedDefs);
   // A callback ref held in state, so the watch starts when the board first renders, not before.
   const [boardRoot, setBoardRoot] = useState<HTMLDivElement | null>(null);
   useBoardBusy(boardRoot, controller);
@@ -1020,9 +958,7 @@ function PracticeScreen({
           <PracticeSetup
             saved={saved}
             initial={initial}
-            defs={lobbyCatalog.defs}
-            defsFailed={lobbyCatalog.failed}
-            onRetryDefs={lobbyCatalog.retry}
+            defs={currentCatalog().cards}
             onStart={onStart}
           />
         </div>

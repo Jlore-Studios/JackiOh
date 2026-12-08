@@ -99,7 +99,7 @@ describe("R433 a dealt deck lists only the cards its owner has been shown", () =
 
   it("R433 before the game, practice's preview of its random deck names no card, however much of the catalog it holds", () => {
     const defs: CardDefs = CATALOG;
-    render(<DeckPreview title="Random deck" identity={RANDOM_DECK_IDENTITY} cards={null} defs={defs} defsFailed={false} />);
+    render(<DeckPreview title="Random deck" identity={RANDOM_DECK_IDENTITY} cards={null} defs={defs} />);
     const preview = screen.getByTestId(practiceTestid.deckPreview);
     expect(preview).toHaveTextContent("Random deck");
     expect(preview).toHaveTextContent(RANDOM_DECK_IDENTITY);

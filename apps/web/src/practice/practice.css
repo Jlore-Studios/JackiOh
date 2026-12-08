@@ -436,13 +436,6 @@
   line-height: 1.35;
 }
 
-.app-shell .deck-preview__status {
-  grid-area: cards;
-  margin: 4px 0 0;
-  color: var(--tavern-text-dim);
-  font-size: var(--type-md);
-}
-
 /* A Hearthstone-style curve: one column per cost, the count above, the cost below. */
 .deck-preview__curve {
   grid-area: curve;

@@ -1,16 +1,13 @@
-// What the chosen deck is, before Start. The card
-// data is the catalog the worker sends (§5.1: the catalog is public), so this page imports none of its own;
-// until it arrives, or when it cannot be read, the preview says so and Start still works.
+// What the chosen deck is, before Start. The card data is the page's own catalog (§5.1: the catalog is
+// public), read from the engine the setup screen already holds (#6060).
 
 import { useMemo, type ReactElement } from "react";
 
 import type { CardDef, CardDefs } from "@jackioh/shared";
 
-import { TryAgainButton } from "../auth/AccountError.tsx";
 import { faceModel, useInspectTrigger } from "../cards/index.ts";
 import { readerName } from "../cards/chinese.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
-import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { practiceTestid } from "./testids.ts";
 import { printedPrice } from "../game/deckbuilder/filters.ts";
 
@@ -42,33 +39,13 @@ export type DeckPreviewProps = {
   identity: string;
   /** The deck's card ids; null for the random deck, which is dealt only when the game starts. */
   cards: readonly string[] | null;
-  /** The worker's catalog; null while it loads or when it could not be read. */
-  defs: CardDefs | null;
-  /** The catalog could not be read, so there is nothing to wait for. */
-  defsFailed: boolean;
-  /** #1691: asks for the catalog again; offered beside the failure when given. */
-  onRetry?: () => void;
+  /** The page's catalog (`currentCatalog()`). */
+  defs: CardDefs;
 };
 
-export function DeckPreview({ title, identity, cards, defs, defsFailed, onRetry }: DeckPreviewProps): ReactElement {
+export function DeckPreview({ title, identity, cards, defs }: DeckPreviewProps): ReactElement {
   let body: ReactElement | null = null;
-  if (cards !== null && defs === null) {
-    body = defsFailed ? (
-      <p className="deck-preview__status">
-        {t("The card list could not be loaded; the deck still plays.")}
-        {onRetry !== undefined ? (
-          <>
-            {" "}
-            <TryAgainButton onRetry={onRetry} testId={practiceTestid.defsRetry} />
-          </>
-        ) : null}
-      </p>
-    ) : (
-      <div className="deck-preview__status">
-        <Skeleton variant="rows" label={t("Loading the card list…")} />
-      </div>
-    );
-  } else if (cards !== null && defs !== null) {
+  if (cards !== null) {
     const list = previewCards(cards, defs);
     const counts = new Map<CurveColumn, number>();
     for (const card of list) counts.set(columnOf(card.cost), (counts.get(columnOf(card.cost)) ?? 0) + 1);
