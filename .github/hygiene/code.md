@@ -1,4 +1,4 @@
-The code audit ([this run](<!-- run -->), every three days while none is open) asks for one pull request
+The code audit ([this run](<!-- run -->), weekly while none is open) asks for one pull request
 that removes dead code, merges duplicated logic and maps the states the code holds without naming them,
 checking each behaves as expected, and proves every change. Its first three parts repeat #900's audit
 (its findings and their proofs are on that issue), whose pull request was #953. A person reviews and
