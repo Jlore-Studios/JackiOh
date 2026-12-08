@@ -10110,15 +10110,6 @@
       "failures": 0,
       "feedback_since": "2026-12-08T10:58:26Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-08T11:50:24Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- Spec edits done; branch merged with main at 4d4783db29 (diff vs origin/main: the 3 markdown files only).\n- CI red (run 48027504281): web unit 4/8 github.test.ts:309 and PatchNotes.test.tsx:510 because main has v0.8.0 (Stinkyscape++, #5956) with no RELEASES line in apps/web/src/patches/releases.ts. Still true on main at 4d4783db29. Not caused by this diff; not fixed (needs player-facing release copy: separate issue).\n",
-        "provider": "claude-8",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5957; git fetch -q origin main; git log --oneline -6 origin/main; git diff origin/main --stat | tail -4; grep -c 'id: \\\"' apps/web/src/patches/releas\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5957; cargo jackioh spec check 2>&1 | tail -1; cargo jackioh patches check 2>&1 | tail -1; printf '## State\\\\n- Spec edits done; branch merged with m\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: spec row for Call to Chaos (Scape Edition) and R1882008 say two fused Starship Pieces, as the engine does\"} --> The three spec edits are done, but the `web (unit 4/8)` check is still red, and the red `web` job follows from it. This diff did not cause it\u2026"
-      },
       "interruptions": 0,
       "issue": 5917,
       "kind": "review",
