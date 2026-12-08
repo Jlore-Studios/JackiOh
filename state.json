@@ -9134,24 +9134,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-7",
-            "run": "48027470839",
-            "tier": "strong"
-          }
-        ],
-        "sha": "a4e035d2deaaba7918d81b343295e9b610333b58",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "e17ad0f75f8b0e038a46ccef37e56af9f4212c89",
+        "tiers": {}
       },
       "waiting_comment": 7511158447
     },
