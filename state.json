@@ -37344,6 +37344,9 @@
     "readings": [
       "2026-12-08T15:27:06Z,claude-7,ping,before,48092241060,0,2026-12-08T20:20:00Z,,,allowed,70,,",
       "2026-12-08T15:27:26Z,claude-7,stream,call,48092241060,1,2026-12-08T20:20:00Z,,,allowed,70,,"
+    ],
+    "runs": [
+      "2026-12-08T15:35:13Z,48092241060,claude-7,claude-opus-5-5,review,5963,hard,approved,,8,20,5128,476423,0.5261,0,1,,,2.1,claude-7,none,,1"
     ]
   },
   "version": 1
