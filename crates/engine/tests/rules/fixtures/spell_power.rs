@@ -86,7 +86,7 @@ pub const ASKER: &str = "sp-asker";
 pub const ECHO_BOLT: &str = "sp-echo-bolt";
 pub const BODY: &str = "sp-body";
 pub const PAWN: &str = "sp-pawn";
-/// "While this acts, every declared, prompted and attack target is random" (Meditative #86, R1200).
+/// Meditative #86's random targets (R1200).
 pub const MAYOR: &str = "sp-mayor";
 
 pub fn catalog() -> CardDefs {

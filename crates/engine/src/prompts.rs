@@ -615,8 +615,7 @@ pub fn answer_prompt(sink: &mut EngineSink<'_>, answer: &AnswerInput) -> Result<
     Ok(())
 }
 
-/// R1180005: a `target` prompt a resolving Spell's own script opened targets what it picks, whether its
-/// player answers it (`answer_prompt`) or it is answered at random (`answer_at_random`: R1200, R452).
+/// R1180005: a Spell's own `target` prompt targets its picks, by hand or at random (R1200, R452).
 fn note_prompt_targets(state: &mut GameState, kind: PromptKind, resume: &Resume, picks: &[Selection]) {
     if kind == PromptKind::Target
         && let Some(asking) = resume.instance_id.as_deref()

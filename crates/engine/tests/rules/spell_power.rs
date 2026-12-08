@@ -674,8 +674,7 @@ mod r1180005_after_a_spell_targeting_an_enemy {
         assert_eq!(graveyard_count(&s, P1, PILER), 1);
     }
 
-    /// P2 holds only a body (1/9) and its hero, so every legal pick is an enemy that outlives a hit of 3; `p1`
-    /// gets a stocked library.
+    /// P2 has only a 1/9 body and its hero: every pick is an enemy that survives 3.
     fn sturdy_enemies(seed: &str, mut p1: Value) -> Scenario {
         register();
         p1["library"] = json!([PAWN, PAWN, PAWN, PAWN]);
@@ -686,7 +685,7 @@ mod r1180005_after_a_spell_targeting_an_enemy {
         }))
     }
 
-    /// The enemy the asker's 1 hit.
+    /// The enemy the asker hit.
     fn asked_pick(s: &Scenario, body: &CardInstance) -> Selection {
         if hits_on(s, &body.id).first() == Some(&1) {
             Selection::Instance {
@@ -705,7 +704,6 @@ mod r1180005_after_a_spell_targeting_an_enemy {
         );
         let body = s.unit_at(P2, 1);
         let piler = hand_card(&s, P1, PILER);
-        // R1200: the Mayor answers the asker's own `target` prompt at random.
         s.play(ASKER, json!({}));
         assert!(s.state().pending.is_none(), "the Mayor asked no one");
         let at = asked_pick(&s, &body);
@@ -722,7 +720,7 @@ mod r1180005_after_a_spell_targeting_an_enemy {
         let body = s.unit_at(P2, 1);
         let asker = hand_card(&s, P1, ASKER);
         let hero_before = health(&s, P2);
-        // R452: a random cast's own `target` prompt is answered at random; `apply_as` keeps no events.
+        // `apply_as` keeps no events.
         apply_as(
             &mut s,
             Some(&asker),
@@ -735,7 +733,6 @@ mod r1180005_after_a_spell_targeting_an_enemy {
         assert_eq!(graveyard_count(&s, P1, PILER), 1, "the answering card was cast");
         let body_hit = find_instance(s.state(), &body.id).map_or(0, |card| card.damage);
         let hero_hit = hero_before - health(&s, P2);
-        // The asker's 1 and the answer's 2 land on the one enemy picked.
         assert!(
             matches!((body_hit, hero_hit), (3, 0) | (0, 3)),
             "body took {body_hit}, hero {hero_hit}"
