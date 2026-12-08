@@ -6,11 +6,12 @@ use serde_json::{Value, json};
 
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{FRIEND_REQUESTS_PER_HOUR, MAX_FRIENDS, PRESENCE_TTL_MS, TERMS_VERSION};
-use jackioh_server::db::store::StartMatchInput;
 
-use crate::support::common::{api, block, code_is, millis, record_store_calls, seeded};
+use crate::support::common::{
+    api, api_expect, app_with_accounts, block, code_is, count, millis, record_store_calls, seeded,
+    start_live_match,
+};
 use crate::support::deps::{TEST_CATALOG_VERSION, call, empty_test_app, json_request, send};
-use crate::support::engine::{fake_deck, install_test_cards};
 use crate::support::store::{Account, account, advance, befriend, fake, uuid};
 
 const MINUTE_MS: u64 = 60_000;
@@ -18,14 +19,6 @@ const HOUR_MS: u64 = 3_600_000;
 
 /// Accepts the cap test makes before §9.8's per-account minute passes.
 const ACCEPTS_PER_MINUTE: usize = 100;
-
-fn count<T>(value: T) -> usize
-where
-    usize: TryFrom<T>,
-    <usize as TryFrom<T>>::Error: std::fmt::Debug,
-{
-    usize::try_from(value).expect("a count fits a usize")
-}
 
 async fn request(app: &Arc<App>, from: &Account, username: &str) -> (u16, Value) {
     api(app, "POST", "/api/friends/requests", &from.token, json!({ "username": username })).await
@@ -53,14 +46,11 @@ async fn accept(app: &Arc<App>, who: &Account, request_id: &str) -> (u16, Value)
 }
 
 async fn heartbeat(app: &Arc<App>, who: &Account) {
-    let (status, body) = api(app, "POST", "/api/presence", &who.token, Value::Null).await;
-    assert_eq!(status, 204, "{body}");
+    api_expect(204, app, "POST", "/api/presence", &who.token, Value::Null).await;
 }
 
 async fn lists(app: &Arc<App>, who: &Account) -> Value {
-    let (status, body) = api(app, "GET", "/api/friends", &who.token, Value::Null).await;
-    assert_eq!(status, 200, "{body}");
-    body
+    api_expect(200, app, "GET", "/api/friends", &who.token, Value::Null).await
 }
 
 fn len(list: &Value) -> usize {
@@ -87,28 +77,6 @@ fn assert_player_ref(value: &Value, account: &Account) {
     assert_eq!(value["username"], json!(account.name), "{value}");
 }
 
-/// A live 1v1 match between `p1` and `p2` on the real registry, both profiles marked in it.
-async fn live_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: &Account, ranked: bool) {
-    install_test_cards();
-    let input: StartMatchInput = serde_json::from_value(json!({
-        "matchId": match_id,
-        "seed": format!("seed-{match_id}"),
-        "catalogVersion": TEST_CATALOG_VERSION,
-        "ranked": ranked,
-        "seats": [
-            { "profileId": p1.id, "player": "p1", "deck": fake_deck(&[]) },
-            { "profileId": p2.id, "player": "p2", "deck": fake_deck(&[]) },
-        ],
-    }))
-    .expect("a StartMatchInput");
-    app.matches.start(app, input).await.expect("the registry starts the match");
-    for profile_id in [&p1.id, &p2.id] {
-        let mut tx = app.db.begin(None).await.expect("a store transaction");
-        tx.profiles_set_in_match(profile_id, Some(match_id)).await.expect("profiles.setInMatch");
-        tx.commit().await.expect("commit");
-    }
-}
-
 /// S6: a Duos room hosted by `host` and joined by `guest`; answers the match id.
 async fn duos_match(app: &Arc<App>, host: &Account, guest: &Account) -> String {
     jackioh_cards::register_all();
@@ -131,9 +99,7 @@ mod b43_a_request_by_name_and_tag {
 
     #[tokio::test]
     async fn b43_a_request_by_exact_name_and_tag_is_pending_on_both_sides() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
 
         let request_id = requested(&app, &ada, &bea).await;
 
@@ -158,9 +124,7 @@ mod b43_a_request_by_name_and_tag {
 
     #[tokio::test]
     async fn b43_an_unknown_name_a_wrong_tag_or_a_missing_tag_answers_404_not_found_and_creates_nothing() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
 
         for typed in ["Nobody#1".to_string(), "Bea#3".to_string(), "Bea".to_string()] {
             let (status, body) = request(&app, &ada, &typed).await;
@@ -173,9 +137,7 @@ mod b43_a_request_by_name_and_tag {
 
     #[tokio::test]
     async fn b43_b46_a_blocked_pair_answers_the_same_404_as_an_unknown_name_in_either_direction() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         let (unknown_status, unknown) = request(&app, &ada, "Nobody#9").await;
         assert_eq!(unknown_status, 404, "{unknown}");
 
@@ -196,8 +158,7 @@ mod b43_a_request_by_name_and_tag {
 
     #[tokio::test]
     async fn b43_a_request_to_oneself_is_409_self() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
+        let (app, [ada]) = app_with_accounts(["Ada"]).await;
 
         let (status, body) = request(&app, &ada, &ada.name).await;
 
@@ -208,9 +169,7 @@ mod b43_a_request_by_name_and_tag {
 
     #[tokio::test]
     async fn b43_a_request_to_a_friend_is_409_already_friends() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
 
         for (from, to) in [(&ada, &bea), (&bea, &ada)] {
@@ -224,9 +183,7 @@ mod b43_a_request_by_name_and_tag {
 
     #[tokio::test]
     async fn b43_a_second_request_to_the_same_player_is_409_already_requested() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         requested(&app, &ada, &bea).await;
 
         let (status, body) = request(&app, &ada, &bea.name).await;
@@ -238,8 +195,7 @@ mod b43_a_request_by_name_and_tag {
 
     #[tokio::test(start_paused = true)]
     async fn b43_a_request_from_a_player_holding_max_friends_is_409_friend_cap() {
-        let app = empty_test_app().await;
-        let hub = account(&app, 1, "Hub").await;
+        let (app, [hub]) = app_with_accounts(["Hub"]).await;
         let cap = count(MAX_FRIENDS);
         for k in 0..cap {
             let n = 1_000 + u32::try_from(k).expect("a small index");
@@ -263,8 +219,7 @@ mod b43_a_request_by_name_and_tag {
 
     #[tokio::test(start_paused = true)]
     async fn b43_past_friend_requests_per_hour_a_request_answers_429_until_the_hour_has_passed() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
+        let (app, [ada]) = app_with_accounts(["Ada"]).await;
         let limit = count(FRIEND_REQUESTS_PER_HOUR);
         let mut targets = Vec::new();
         for k in 0..limit + 2 {
@@ -285,8 +240,7 @@ mod b43_a_request_by_name_and_tag {
 
     #[tokio::test]
     async fn b43_the_friend_routes_turn_away_a_pending_account_and_a_caller_with_no_token() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
+        let (app, [ada]) = app_with_accounts(["Ada"]).await;
         let pending = seeded(&app, 2, "Pen", "pending").await;
 
         let (status, _) = api(&app, "GET", "/api/friends", &pending.token, Value::Null).await;
@@ -306,9 +260,7 @@ mod b44_the_mutual_add {
 
     #[tokio::test]
     async fn b44_a_request_the_other_side_already_sent_makes_them_friends_at_once() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         requested(&app, &ada, &bea).await;
 
         let (status, body) = request(&app, &bea, &ada.name).await;
@@ -330,9 +282,7 @@ mod b45_accept_decline_cancel_and_unfriend {
 
     #[tokio::test]
     async fn b45_accept_makes_a_friendship_answers_the_friend_and_deletes_the_request() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         let request_id = requested(&app, &ada, &bea).await;
 
         let (status, body) = accept(&app, &bea, &request_id).await;
@@ -371,9 +321,7 @@ mod b45_accept_decline_cancel_and_unfriend {
 
     #[tokio::test]
     async fn b45_the_sender_cannot_accept_their_own_request() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         let request_id = requested(&app, &ada, &bea).await;
 
         let (status, body) = accept(&app, &ada, &request_id).await;
@@ -385,9 +333,7 @@ mod b45_accept_decline_cancel_and_unfriend {
 
     #[tokio::test]
     async fn b45_decline_deletes_the_request_and_makes_no_friendship() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         let request_id = requested(&app, &ada, &bea).await;
 
         let (status, body) = api(
@@ -428,9 +374,7 @@ mod b45_accept_decline_cancel_and_unfriend {
 
     #[tokio::test]
     async fn b45_the_sender_cancels_a_request_and_it_is_gone_for_both() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         let request_id = requested(&app, &ada, &bea).await;
 
         let (status, body) =
@@ -446,9 +390,7 @@ mod b45_accept_decline_cancel_and_unfriend {
 
     #[tokio::test]
     async fn b45_removing_a_friend_ends_the_friendship_on_both_sides() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
 
         let (status, body) =
@@ -468,9 +410,7 @@ mod b46_blocks {
 
     #[tokio::test]
     async fn b46_a_block_removes_the_friendship_and_lists_the_blocked_player_for_the_blocker_only() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
 
         block(&app, &ada, &bea).await;
@@ -486,10 +426,7 @@ mod b46_blocks {
 
     #[tokio::test]
     async fn b46_a_block_removes_pending_requests_in_both_directions() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let cy = account(&app, 3, "Cy").await;
+        let (app, [ada, bea, cy]) = app_with_accounts(["Ada", "Bea", "Cy"]).await;
         requested(&app, &ada, &bea).await;
         requested(&app, &cy, &ada).await;
 
@@ -505,9 +442,7 @@ mod b46_blocks {
 
     #[tokio::test]
     async fn b46_a_block_stops_new_requests_both_ways_until_the_blocker_unblocks() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         block(&app, &bea, &ada).await;
         assert_eq!(request(&app, &ada, &bea.name).await.0, 404);
         assert_eq!(request(&app, &bea, &ada.name).await.0, 404);
@@ -536,11 +471,7 @@ mod r3732001_a_friends_row_says_more {
 
     #[tokio::test]
     async fn r3732001_an_offline_friend_carries_when_they_were_last_seen_and_an_online_one_does_not() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let cyd = account(&app, 3, "Cyd").await;
-        let dov = account(&app, 4, "Dov").await;
+        let (app, [ada, bea, cyd, dov]) = app_with_accounts(["Ada", "Bea", "Cyd", "Dov"]).await;
         for friend in [&bea, &cyd, &dov] {
             befriend(&app, &ada, friend).await;
         }
@@ -563,18 +494,13 @@ mod r3732001_a_friends_row_says_more {
 
     #[tokio::test]
     async fn r3732001_a_friend_in_a_1v1_game_carries_its_turn_and_a_co_op_friend_carries_none() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let rex = account(&app, 3, "Rex").await;
-        let eli = account(&app, 4, "Eli").await;
-        let gus = account(&app, 5, "Gus").await;
-        let cyd = account(&app, 6, "Cyd").await;
+        let (app, [ada, bea, rex, eli, gus, cyd]) =
+            app_with_accounts(["Ada", "Bea", "Rex", "Eli", "Gus", "Cyd"]).await;
         for friend in [&bea, &eli, &cyd] {
             befriend(&app, &ada, friend).await;
         }
         let match_id = uuid(530);
-        live_match(&app, &match_id, &bea, &rex, false).await;
+        start_live_match(&app, &match_id, &bea, &rex, false).await;
         duos_match(&app, &eli, &gus).await;
         heartbeat(&app, &cyd).await;
 
@@ -593,11 +519,7 @@ mod r3732001_a_friends_row_says_more {
 
     #[tokio::test]
     async fn r3732001_an_online_friend_with_an_open_lobby_carries_its_code_and_a_full_or_started_one_none() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let cyd = account(&app, 3, "Cyd").await;
-        let dov = account(&app, 4, "Dov").await;
+        let (app, [ada, bea, cyd, dov]) = app_with_accounts(["Ada", "Bea", "Cyd", "Dov"]).await;
         for friend in [&bea, &cyd, &dov] {
             befriend(&app, &ada, friend).await;
         }
@@ -625,9 +547,8 @@ mod r3732001_a_friends_row_says_more {
 
         // Cyd's seat is taken (by Ada, who holds the code), Dov's lobby has started, and Bea
         // drops off: only an online friend's lobby with an empty seat is named.
-        let (status, body) =
-            api(&app, "POST", &format!("/api/lobbies/{}/enter", codes[1]), &ada.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "POST", &format!("/api/lobbies/{}/enter", codes[1]), &ada.token, Value::Null)
+            .await;
         fake(&app)
             .lock()
             .await
@@ -647,29 +568,21 @@ mod r3732001_a_friends_row_says_more {
 
     #[tokio::test]
     async fn r3732001_a_two_v_two_lobby_keeps_its_code_until_every_seat_is_taken() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let cyd = account(&app, 3, "Cyd").await;
-        let dov = account(&app, 4, "Dov").await;
-        let eli = account(&app, 5, "Eli").await;
+        let (app, [ada, bea, cyd, dov, eli]) = app_with_accounts(["Ada", "Bea", "Cyd", "Dov", "Eli"]).await;
         befriend(&app, &ada, &bea).await;
-        let (status, body) = api(&app, "POST", "/api/lobbies", &bea.token, json!({ "format": "2v2" })).await;
-        assert_eq!(status, 201, "{body}");
+        let body =
+            api_expect(201, &app, "POST", "/api/lobbies", &bea.token, json!({ "format": "2v2" })).await;
         let code = body["code"].as_str().expect("a lobby code").to_string();
         heartbeat(&app, &bea).await;
 
         for who in [&cyd, &dov] {
-            let (status, body) =
-                api(&app, "POST", &format!("/api/lobbies/{code}/enter"), &who.token, Value::Null).await;
-            assert_eq!(status, 200, "{body}");
+            api_expect(200, &app, "POST", &format!("/api/lobbies/{code}/enter"), &who.token, Value::Null)
+                .await;
             let entry = friend_entry(&lists(&app, &ada).await, &bea.id);
             assert_eq!(entry["lobbyCode"], json!(code), "{entry}");
         }
 
-        let (status, body) =
-            api(&app, "POST", &format!("/api/lobbies/{code}/enter"), &eli.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "POST", &format!("/api/lobbies/{code}/enter"), &eli.token, Value::Null).await;
         let entry = friend_entry(&lists(&app, &ada).await, &bea.id);
         assert!(entry.get("lobbyCode").is_none(), "{entry}");
     }
@@ -682,9 +595,7 @@ mod b47_status {
 
     #[tokio::test(start_paused = true)]
     async fn b47_a_friend_with_no_heartbeat_within_presence_ttl_is_offline_with_no_match() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
         advance(millis(PRESENCE_TTL_MS) + 1).await;
 
@@ -697,9 +608,7 @@ mod b47_status {
 
     #[tokio::test(start_paused = true)]
     async fn b47_a_heartbeat_shows_a_friend_online_until_presence_ttl_has_passed() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
 
         heartbeat(&app, &bea).await;
@@ -718,9 +627,7 @@ mod b47_status {
 
     #[tokio::test]
     async fn r970002_a_heartbeat_records_nothing_while_the_account_owes_the_terms() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         // The terms changed since Bea agreed: she holds no agreement to the version in force. Taken
         // before she befriends, since every signed-in request counts as presence (R3210000).
         fake(&app).lock().await.tables.terms_acceptances.retain(|row| row.profile_id != bea.id);
@@ -740,14 +647,11 @@ mod b47_status {
 
     #[tokio::test]
     async fn b47_b50_a_friend_in_a_live_unranked_1v1_is_in_match_naming_it_and_watchable() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let rex = account(&app, 3, "Rex").await;
+        let (app, [ada, bea, rex]) = app_with_accounts(["Ada", "Bea", "Rex"]).await;
         befriend(&app, &ada, &bea).await;
         let match_id = uuid(500);
 
-        live_match(&app, &match_id, &bea, &rex, false).await;
+        start_live_match(&app, &match_id, &bea, &rex, false).await;
 
         let friend = friend_entry(&lists(&app, &ada).await, &bea.id);
         assert_eq!(friend["status"], "inMatch", "{friend}");
@@ -757,14 +661,11 @@ mod b47_status {
 
     #[tokio::test]
     async fn b47_b50_a_friend_in_a_ranked_match_is_in_match_and_watchable() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let rex = account(&app, 3, "Rex").await;
+        let (app, [ada, bea, rex]) = app_with_accounts(["Ada", "Bea", "Rex"]).await;
         befriend(&app, &ada, &bea).await;
         let match_id = uuid(501);
 
-        live_match(&app, &match_id, &bea, &rex, true).await;
+        start_live_match(&app, &match_id, &bea, &rex, true).await;
 
         let friend = friend_entry(&lists(&app, &ada).await, &bea.id);
         assert_eq!(friend["status"], "inMatch", "{friend}");
@@ -774,10 +675,7 @@ mod b47_status {
 
     #[tokio::test]
     async fn b47_r2615000_a_friend_is_watchable_whatever_their_settings_say() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let rex = account(&app, 3, "Rex").await;
+        let (app, [ada, bea, rex]) = app_with_accounts(["Ada", "Bea", "Rex"]).await;
         befriend(&app, &ada, &bea).await;
         let (status, body) =
             api(&app, "PUT", "/api/settings", &bea.token, json!({ "groups": {}, "allowSpectators": false }))
@@ -785,7 +683,7 @@ mod b47_status {
         assert_eq!(status, 200, "{body}");
         let match_id = uuid(502);
 
-        live_match(&app, &match_id, &bea, &rex, false).await;
+        start_live_match(&app, &match_id, &bea, &rex, false).await;
 
         let friend = friend_entry(&lists(&app, &ada).await, &bea.id);
         assert_eq!(friend["status"], "inMatch", "{friend}");
@@ -794,10 +692,7 @@ mod b47_status {
 
     #[tokio::test]
     async fn r2881000_a_friend_in_a_duos_match_is_in_match_naming_it_and_watchable() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let gus = account(&app, 3, "Gus").await;
+        let (app, [ada, bea, gus]) = app_with_accounts(["Ada", "Bea", "Gus"]).await;
         befriend(&app, &ada, &bea).await;
 
         let match_id = duos_match(&app, &bea, &gus).await;
@@ -811,9 +706,7 @@ mod b47_status {
 
     #[tokio::test]
     async fn r2881000_a_coop_friend_is_not_watchable_by_their_own_teammate() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
 
         let match_id = duos_match(&app, &bea, &ada).await;
@@ -829,12 +722,7 @@ mod b47_status {
     /// and the friend's teammate, either way, offers no Watch.
     #[tokio::test]
     async fn r2881000_a_coop_friend_is_not_watchable_by_one_standing_blocked_with_their_teammate() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let gus = account(&app, 3, "Gus").await;
-        let cyd = account(&app, 4, "Cyd").await;
-        let dov = account(&app, 5, "Dov").await;
+        let (app, [ada, bea, gus, cyd, dov]) = app_with_accounts(["Ada", "Bea", "Gus", "Cyd", "Dov"]).await;
         for viewer in [&ada, &cyd, &dov] {
             befriend(&app, viewer, &bea).await;
         }
@@ -869,9 +757,7 @@ mod b47_status {
 
     #[tokio::test]
     async fn b47_the_friends_list_reads_the_same_few_set_based_queries_whatever_the_number_of_friends() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         befriend(&app, &ada, &bea).await;
         heartbeat(&app, &bea).await;
         let (_, one_friend) = friends_list_reads(&app, &ada).await;
@@ -888,7 +774,7 @@ mod b47_status {
         }
         // R3210000: Fay's accept counted; she has said nothing for longer than the TTL.
         fake(&app).lock().await.tables.social.presence.insert(fay.id.clone(), now_ms() - PRESENCE_TTL_MS - 1);
-        live_match(&app, &uuid(510), &cyd, &rex, false).await;
+        start_live_match(&app, &uuid(510), &cyd, &rex, false).await;
         let trio = json!({
             "name": "T",
             "decks": [{ "name": "a", "cards": [] }, { "name": "b", "cards": [] }, { "name": "c", "cards": [] }],
@@ -997,10 +883,7 @@ mod r4039000_friend_feed {
 
     #[tokio::test]
     async fn r4039000_a_request_and_its_accept_each_tell_one_account() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let cy = account(&app, 3, "Cy").await;
+        let (app, [ada, bea, cy]) = app_with_accounts(["Ada", "Bea", "Cy"]).await;
         let request_id = requested(&app, &ada, &bea).await;
         assert_eq!(
             rows(&app, &bea).await,
@@ -1032,9 +915,7 @@ mod r4039000_friend_feed {
 
     #[tokio::test]
     async fn r4039000_a_mutual_add_tells_the_first_asker() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         let request_id = requested(&app, &ada, &bea).await;
         let (status, body) = request(&app, &bea, &ada.name).await;
         assert!((200..300).contains(&status), "{status}: {body}");
@@ -1051,9 +932,7 @@ mod r4039000_friend_feed {
 
     #[tokio::test]
     async fn r4039000_a_blocked_account_writes_nothing() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         let request_id = requested(&app, &ada, &bea).await;
         block(&app, &bea, &ada).await;
         // A block deletes the request's row (R4348000) and refuses its accept.
@@ -1067,10 +946,7 @@ mod r4039000_friend_feed {
 
     #[tokio::test]
     async fn r4348000_a_block_deletes_the_notifications_between_the_two_and_unblock_restores_nothing() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let cy = account(&app, 3, "Cy").await;
+        let (app, [ada, bea, cy]) = app_with_accounts(["Ada", "Bea", "Cy"]).await;
         // Ada's ask back takes Bea's request: Bea is told `friendAccepted`, Ada's
         // `friendRequest` row is marked read; Cy's request tells Ada too.
         requested(&app, &bea, &ada).await;
@@ -1091,9 +967,7 @@ mod r4039000_friend_feed {
         assert_eq!(feed(&app, &ada).await["unread"].as_i64().unwrap_or_default(), 1);
         assert_eq!(feed(&app, &bea).await["unread"].as_i64().unwrap_or_default(), 0);
 
-        let (status, body) =
-            api(&app, "DELETE", &format!("/api/blocks/{}", ada.id), &bea.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "DELETE", &format!("/api/blocks/{}", ada.id), &bea.token, Value::Null).await;
         let beas = rows(&app, &bea).await;
         assert!(!beas.iter().any(|(_, actor, _)| actor == &ada.id), "{beas:?}");
         assert_eq!(feed(&app, &ada).await["unread"].as_i64().unwrap_or_default(), 1);
@@ -1123,10 +997,7 @@ mod r4233000_read_on_open {
 
     #[tokio::test]
     async fn r4233000_accepting_or_declining_a_friend_request_marks_only_that_senders_row() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
-        let cy = account(&app, 3, "Cy").await;
+        let (app, [ada, bea, cy]) = app_with_accounts(["Ada", "Bea", "Cy"]).await;
         let from_ada = requested(&app, &ada, &bea).await;
         let from_cy = requested(&app, &cy, &bea).await;
         assert_eq!(feed(&app, &bea).await["unread"], 2);
@@ -1152,9 +1023,7 @@ mod r4233000_read_on_open {
 
     #[tokio::test]
     async fn r4233000_a_mutual_add_marks_the_first_request_row() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         let from_ada = requested(&app, &ada, &bea).await;
         let (status, body) = request(&app, &bea, &ada.name).await;
         assert!((200..300).contains(&status), "{status}: {body}");
@@ -1163,8 +1032,7 @@ mod r4233000_read_on_open {
     }
 
     async fn social_unread(app: &Arc<App>, who: &Account) -> Value {
-        let (status, social) = api(app, "GET", "/api/social", &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{social}");
+        let social = api_expect(200, app, "GET", "/api/social", &who.token, Value::Null).await;
         social["notificationsUnread"].clone()
     }
 
@@ -1173,15 +1041,12 @@ mod r4233000_read_on_open {
     /// that counts until it is answered, and answering it marks only that one.
     #[tokio::test]
     async fn r5535000_a_cancelled_request_stops_counting_beside_a_resent_one() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
-        let bea = account(&app, 2, "Bea").await;
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
         let first = requested(&app, &ada, &bea).await;
         assert_eq!(feed(&app, &bea).await["unread"], 1);
         assert_eq!(social_unread(&app, &bea).await, json!(1));
-        let (status, body) =
-            api(&app, "DELETE", &format!("/api/friends/requests/{first}"), &ada.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "DELETE", &format!("/api/friends/requests/{first}"), &ada.token, Value::Null)
+            .await;
         assert_eq!(requests(&app, &bea).await, vec![(json!(ada.id), json!(first), json!(false))]);
         assert_eq!(feed(&app, &bea).await["unread"], 0);
         assert_eq!(social_unread(&app, &bea).await, json!(0));
@@ -1202,8 +1067,7 @@ mod r4233000_read_on_open {
 
     #[tokio::test]
     async fn friend_request_refuses_nul_username_with_bad_request() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
+        let (app, [ada]) = app_with_accounts(["Ada"]).await;
         let (status, body) =
             api(&app, "POST", "/api/friends/requests", &ada.token, json!({ "username": "a\u{0000}" })).await;
         assert_eq!(status, 400);
@@ -1212,8 +1076,7 @@ mod r4233000_read_on_open {
 
     #[tokio::test]
     async fn block_refuses_uppercase_self_block_with_bad_request() {
-        let app = empty_test_app().await;
-        let ada = account(&app, 1, "Ada").await;
+        let (app, [ada]) = app_with_accounts(["Ada"]).await;
         let (status, body) =
             api(&app, "POST", "/api/blocks", &ada.token, json!({ "profileId": ada.id.to_ascii_uppercase() }))
                 .await;

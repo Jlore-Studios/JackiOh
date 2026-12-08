@@ -1,7 +1,7 @@
 //! The modifier verbs `delay` and `addPlayerModifier` (SPEC §2.2, §2.3, §6.3 Cost/Mana, §10.1, §10.6; R30,
 //! R48, R62, R68, R76, R86, R126; BUILD M3-T1/M3-T5): a card's record lands as the subsystem expects and
-//! comes back at the turn boundary running its own script. A known gap is a `#[should_panic]` test.
-//! Fixtures over the shared catalog (BUILD §0).
+//! returns at the turn boundary running its script. A known gap is a `#[should_panic]` test. Fixtures over
+//! the shared catalog (BUILD §0).
 
 use jackioh_engine::effects::delay::DELAYED_DISCARD_HAND_HOOK;
 use jackioh_engine::effects::{
@@ -15,7 +15,7 @@ use jackioh_engine::{
 };
 
 use super::fixtures::combat::indestructible;
-use super::fixtures::harness::{Bench, events_of_type, ids_of, in_hand, new_game, put, slot};
+use super::fixtures::harness::{Bench, events_of_type, ids_of, in_hand, new_game, put_at, slot};
 use crate::rules::fixtures::harness::{act, act_ok, json_of, matches_object};
 
 fn put_radiant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
@@ -30,7 +30,7 @@ fn put_radiant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstanc
     find_instance(state, &id).cloned().expect("the placed card")
 }
 
-// Fixture cards, indexed above 1500, clear of other files' locals.
+// Fixture cards, indexed above 1500.
 
 fn unit_def_of(name: &str, index: u32) -> CardDef {
     json_as(json!({
@@ -109,8 +109,6 @@ fn dl_scripts() -> IndexMap<String, CardScripts> {
     .collect()
 }
 
-// Harness.
-
 fn end_turns(state: &GameState, count: usize) -> GameState {
     let mut next = state.clone();
     for _ in 0..count {
@@ -120,7 +118,7 @@ fn end_turns(state: &GameState, count: usize) -> GameState {
     next
 }
 
-/// Past the mulligans, p1's main phase of turn 1, local defs folded in.
+/// p1's main phase of turn 1, local defs folded in.
 fn playing(seed: &str) -> GameState {
     let fresh = new_game(seed, None);
     let mut catalog = registered_catalog().clone();
@@ -196,8 +194,6 @@ fn as_scribe(scribe: &CardInstance) -> RunOptions {
     }
 }
 
-// discardHandAtTurnEnd
-
 /// R3134000 (Classic #37 Last Hurrah): the delayed hand discard's optional count; none: all of it (R458).
 mod discard_hand_at_turn_end_r458_r3134000 {
     use super::*;
@@ -211,7 +207,6 @@ mod discard_hand_at_turn_end_r458_r3134000 {
             .collect()
     }
 
-    /// p1 holds `held` cards and schedules a delayed discard with `args`, as itself.
     fn scheduled(seed: &str, held: i32, args: Value) -> GameState {
         let mut state = playing(seed);
         state.players.p1.hand.clear();
@@ -348,8 +343,6 @@ mod discard_hand_at_turn_end_r458_r3134000 {
     }
 }
 
-// delay
-
 mod delay_scheduling_s10_1_s10_6_r62_r68 {
     use super::*;
 
@@ -357,7 +350,7 @@ mod delay_scheduling_s10_1_s10_6_r62_r68 {
     fn r62_stores_one_entry_at_the_named_phase_and_player_owned_by_the_controller_carrying_the_captured_data()
     {
         let mut state = playing("delay-schedule");
-        let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
+        let scribe = put_at(&mut state, &bolt().id, slot(P1, Units, 1));
 
         run(
             &mut state,
@@ -392,7 +385,7 @@ mod delay_scheduling_s10_1_s10_6_r62_r68 {
     #[test]
     fn s10_6_reads_at_player_as_a_player_spec_so_enemy_waits_for_the_opponents_boundary() {
         let mut state = playing("delay-enemy");
-        let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
+        let scribe = put_at(&mut state, &bolt().id, slot(P1, Units, 1));
 
         run(
             &mut state,
@@ -415,7 +408,7 @@ mod delay_scheduling_s10_1_s10_6_r62_r68 {
     fn r350_this_turn_waits_for_the_end_of_the_turn_that_is_running_whoever_s_it_is_and_r241_does_not_drop_it()
      {
         let mut state = playing("delay-this-turn");
-        let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
+        let scribe = put_at(&mut state, &bolt().id, slot(P1, Units, 1));
         assert_eq!(state.active, P1);
 
         // Made by p1 on p2's turn: "the end of this turn" is p2's; p1's own clause would be dropped (R241).
@@ -471,7 +464,7 @@ mod delay_scheduling_s10_1_s10_6_r62_r68 {
     #[test]
     fn r68_keeps_two_delays_scheduled_in_one_effect_list_in_creation_order_by_seq() {
         let mut state = playing("delay-order");
-        let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
+        let scribe = put_at(&mut state, &bolt().id, slot(P1, Units, 1));
 
         run(
             &mut state,
@@ -507,7 +500,7 @@ mod delay_coming_due_s2_2_r62_r76_r86_r126 {
     #[test]
     fn r62_the_hook_delayed_form_round_trips_a_real_end_of_turn_boundary_with_its_captured_data() {
         let mut state = playing("delay-round-trip");
-        let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
+        let scribe = put_at(&mut state, &bolt().id, slot(P1, Units, 1));
         run(
             &mut state,
             vec![delay(json_as(
@@ -529,7 +522,7 @@ mod delay_coming_due_s2_2_r62_r76_r86_r126 {
     #[test]
     fn r126_the_step_table_form_re_enters_too_one_reader_resolves_a_hook_or_a_resume_step() {
         let mut state = playing("delay-step-table");
-        let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
+        let scribe = put_at(&mut state, &bolt().id, slot(P1, Units, 1));
         run(
             &mut state,
             vec![delay(json_as(json!({
@@ -550,7 +543,7 @@ mod delay_coming_due_s2_2_r62_r76_r86_r126 {
     #[test]
     fn r62_a_start_of_turn_delay_fires_at_its_own_controllers_next_start_not_the_opponents() {
         let mut state = playing("delay-start");
-        let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
+        let scribe = put_at(&mut state, &bolt().id, slot(P1, Units, 1));
         run(
             &mut state,
             vec![delay(json_as(
@@ -573,7 +566,7 @@ mod delay_coming_due_s2_2_r62_r76_r86_r126 {
     #[test]
     fn r76_c50_still_fires_after_its_scheduler_has_died_the_continuation_is_found_in_the_graveyard() {
         let mut state = playing("delay-graveyard");
-        let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
+        let scribe = put_at(&mut state, &bolt().id, slot(P1, Units, 1));
         run(
             &mut state,
             vec![delay(json_as(
@@ -600,7 +593,7 @@ mod delay_coming_due_s2_2_r62_r76_r86_r126 {
     #[test]
     fn r86_c39_still_fires_after_its_scheduler_has_exiled_itself_in_the_same_effect_list() {
         let mut state = playing("delay-exile");
-        let scribe = put(&mut state, &bolt().id, slot(P1, Units, 3), json!({}));
+        let scribe = put_at(&mut state, &bolt().id, slot(P1, Units, 3));
         run(
             &mut state,
             vec![delay(json_as(
@@ -680,7 +673,7 @@ mod delay_watching_hand_cards_r1140_r1141 {
     #[test]
     fn r1140_a_hand_watch_marks_and_steals_those_still_held() {
         let mut state = playing("delay-hand-watch");
-        let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
+        let scribe = put_at(&mut state, &bolt().id, slot(P1, Units, 1));
         let ids = ids_of(&in_hand(&mut state, &bolt().id, P2, 2));
         watching(&mut state, &scribe, &ids);
         assert_eq!(only(&state.delayed).hand_watch, Some(ids.clone()));
@@ -719,7 +712,7 @@ mod delay_watching_hand_cards_r1140_r1141 {
     #[test]
     fn r1140_a_watch_left_empty_is_dropped() {
         let mut state = playing("delay-hand-watch-empty");
-        let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
+        let scribe = put_at(&mut state, &bolt().id, slot(P1, Units, 1));
         let ids = ids_of(&in_hand(&mut state, &bolt().id, P2, 1));
         watching(&mut state, &scribe, &ids);
         assert_eq!(state.delayed.len(), 1);
@@ -735,7 +728,7 @@ mod delay_watching_hand_cards_r1140_r1141 {
     #[test]
     fn r1140_no_hand_card_schedules_nothing() {
         let mut state = playing("delay-hand-watch-none");
-        let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
+        let scribe = put_at(&mut state, &bolt().id, slot(P1, Units, 1));
         // A field card is in no hand; an empty list names nothing.
         watching(&mut state, &scribe, std::slice::from_ref(&scribe.id));
         watching(&mut state, &scribe, &[]);
@@ -747,7 +740,7 @@ mod delay_watching_hand_cards_r1140_r1141 {
     fn r1140_an_entry_without_a_hand_watch_runs_as_before() {
         // D14: no `handWatch` key on an entry watching no hand, none in its step's data.
         let mut state = playing("delay-hand-watch-absent");
-        let scribe = put(&mut state, &bolt().id, slot(P1, Units, 1), json!({}));
+        let scribe = put_at(&mut state, &bolt().id, slot(P1, Units, 1));
         run(
             &mut state,
             vec![delay(json_as(
@@ -788,8 +781,6 @@ mod delay_the_remaining_gap_in_effects_delay_ts_not_part_of_this_work {
         assert_eq!(ended.players.p2.hero.health, HERO_HEALTH - 7);
     }
 }
-
-// addPlayerModifier
 
 /// The five shapes the Core cards pass, each named by its card.
 fn five_real_shapes(turn: i32) -> Vec<Effect> {
@@ -888,7 +879,7 @@ mod add_player_modifier_s2_2_s2_3_s6_3_cost_r30_r48_r65 {
                 "echoNextSpell"
             ]
         );
-        // R48: all live now but Curvature's, which covers the controller's NEXT turn.
+        // R48: all live but Curvature's, which covers the controller's NEXT turn.
         let live: Vec<bool> = mods.iter().map(|m| modifier_is_live(&state, m)).collect();
         assert_eq!(live, vec![true, false, true, true, true]);
     }

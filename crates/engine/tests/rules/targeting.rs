@@ -6,21 +6,22 @@
 //! Joro, from hand: summoned, no Cry, sick, takes the pick). A Spell never offers a card Immune to Spells;
 //! filter fields (graveyard, cost range, damaged, Plague Counters, a predicate) narrow the offer.
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    events_json, events_of_type, ids, in_hand, live_mut, matches_object, new_game, next_nonce, put, sink_for,
-    slot,
+    events_json, events_of_type, ids, in_hand, live_mut, matches_object, new_game, next_nonce, put_at,
+    sink_for, slot,
 };
 use crate::rules::fixtures::play_pipeline_a::{PA, with_play_a};
 
 fn game(seed: &str) -> GameState {
     let mut ready = begin_game(&with_play_a(new_game(seed, None))).state;
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep = ids(&ready.players[player].hand);
         ready = reduce_ok(&ready, player, json!({ "type": "mulligan", "keep": keep })).0;
     }
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         ready.players[player].mana.current = 8;
         ready.players[player].mana.max = 8;
         ready.players[player].hand = vec![];
@@ -122,38 +123,35 @@ mod r450_the_v0_2_0_filter_fields_10_6 {
     #[test]
     fn r450_a_graveyard_pick_offers_either_sides_graveyard_cards_the_filter_admits() {
         let mut state = game("r450-graveyard");
-        let mut mine = put(&mut state, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({}));
-        let mut theirs = put(&mut state, "fx-2", slot(PlayerId::P2, Row::Units, 1), json!({}));
+        let mut mine = put_at(&mut state, "fx-1", slot(P1, Row::Units, 1));
+        let mut theirs = put_at(&mut state, "fx-2", slot(P2, Row::Units, 1));
         // Into the graveyards, beside a Spell the type filter refuses.
         state.players.p1.units[0] = None;
         state.players.p2.units[0] = None;
-        mine.zone = Zone::Graveyard { player: PlayerId::P1 };
-        theirs.zone = Zone::Graveyard { player: PlayerId::P2 };
+        mine.zone = Zone::Graveyard { player: P1 };
+        theirs.zone = Zone::Graveyard { player: P2 };
         state.players.p1.graveyard.push(mine.clone());
         state.players.p2.graveyard.push(theirs.clone());
-        let mut spell = one(&mut state, PlayerId::P1, &PA.ping.id);
+        let mut spell = one(&mut state, P1, &PA.ping.id);
         state.players.p1.hand.retain(|card| card.id != spell.id);
-        spell.zone = Zone::Graveyard { player: PlayerId::P1 };
+        spell.zone = Zone::Graveyard { player: P1 };
         state.players.p1.graveyard.push(spell);
-        let raiser = one(&mut state, PlayerId::P1, &PA.grave_raiser.id);
+        let raiser = one(&mut state, P1, &PA.grave_raiser.id);
 
-        assert_eq!(
-            offered(&state, PlayerId::P1, &raiser),
-            vec![at(&mine), at(&theirs)]
-        );
+        assert_eq!(offered(&state, P1, &raiser), vec![at(&mine), at(&theirs)]);
     }
 
     #[test]
     fn r450_a_cost_range_reads_r65s_cost_where_the_card_is_now_and_no_hero_has_a_cost() {
         let mut state = game("r450-cost");
-        let cheap = one(&mut state, PlayerId::P1, "fx-3");
-        let dear = one(&mut state, PlayerId::P1, &PA.ghost.id);
-        let discounted = one(&mut state, PlayerId::P1, &PA.ghost.id);
+        let cheap = one(&mut state, P1, "fx-3");
+        let dear = one(&mut state, P1, &PA.ghost.id);
+        let discounted = one(&mut state, P1, &PA.ghost.id);
         live_mut(&mut state, &discounted).cost_mod = -1;
-        let field = put(&mut state, "fx-4", slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let hunter = one(&mut state, PlayerId::P1, &PA.cheap_hunter.id);
+        let field = put_at(&mut state, "fx-4", slot(P2, Row::Units, 2));
+        let hunter = one(&mut state, P1, &PA.cheap_hunter.id);
 
-        let picks = offered(&state, PlayerId::P1, &hunter);
+        let picks = offered(&state, P1, &hunter);
         assert!(picks.contains(&at(&cheap)));
         assert!(picks.contains(&at(&discounted)));
         assert!(picks.contains(&at(&field)));
@@ -164,48 +162,38 @@ mod r450_the_v0_2_0_filter_fields_10_6 {
     #[test]
     fn r450_damaged_and_plague_counter_filters_offer_only_the_cards_that_match() {
         let mut state = game("r450-damaged");
-        let hurt = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let whole = put(&mut state, "fx-2", slot(PlayerId::P2, Row::Units, 2), json!({}));
+        let hurt = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+        let whole = put_at(&mut state, "fx-2", slot(P2, Row::Units, 2));
         live_mut(&mut state, &hurt).damage = 1;
-        let plagued = put(
-            &mut state,
-            &PA.field.id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
+        let plagued = put_at(&mut state, &PA.field.id, slot(P2, Row::Backrow, 1));
         live_mut(&mut state, &plagued).counters.plague = Some(2);
-        let clean = put(
-            &mut state,
-            &PA.chalice.id,
-            slot(PlayerId::P2, Row::Backrow, 2),
-            json!({}),
-        );
-        let medic = one(&mut state, PlayerId::P1, &PA.medic.id);
-        let hunter = one(&mut state, PlayerId::P1, &PA.plague_hunter.id);
+        let clean = put_at(&mut state, &PA.chalice.id, slot(P2, Row::Backrow, 2));
+        let medic = one(&mut state, P1, &PA.medic.id);
+        let hunter = one(&mut state, P1, &PA.plague_hunter.id);
 
-        assert_eq!(offered(&state, PlayerId::P1, &medic), vec![at(&hurt)]);
-        assert_eq!(offered(&state, PlayerId::P1, &hunter), vec![at(&plagued)]);
-        assert!(!offered(&state, PlayerId::P1, &hunter).contains(&at(&clean)));
-        assert!(!offered(&state, PlayerId::P1, &hunter).contains(&at(&whole)));
+        assert_eq!(offered(&state, P1, &medic), vec![at(&hurt)]);
+        assert_eq!(offered(&state, P1, &hunter), vec![at(&plagued)]);
+        assert!(!offered(&state, P1, &hunter).contains(&at(&clean)));
+        assert!(!offered(&state, P1, &hunter).contains(&at(&whole)));
     }
 
     #[test]
     fn r450_a_named_predicate_is_asked_for_cards_and_zones_and_a_hero_it_does_not_admit_is_not_offered() {
         let mut state = game("r450-check");
-        let lane1 = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let lane2 = put(&mut state, "fx-2", slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let hunter = one(&mut state, PlayerId::P1, &PA.lane_hunter.id);
+        let lane1 = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+        let lane2 = put_at(&mut state, "fx-2", slot(P2, Row::Units, 2));
+        let hunter = one(&mut state, P1, &PA.lane_hunter.id);
 
-        let picks = offered(&state, PlayerId::P1, &hunter);
+        let picks = offered(&state, P1, &hunter);
         assert!(picks.contains(&at(&lane2)));
         assert!(!picks.contains(&at(&lane1)));
         assert!(picks.contains(&Selection::Zone {
-            player: PlayerId::P1,
+            player: P1,
             row: Row::Units,
             lane: 2
         }));
         assert!(picks.contains(&Selection::Zone {
-            player: PlayerId::P1,
+            player: P1,
             row: Row::Backrow,
             lane: 2
         }));
@@ -223,21 +211,16 @@ mod r450_immune_to_spells_e35_a_spells_declarations_never_offer_it {
     #[test]
     fn r450_a_spell_cannot_name_an_immune_unit_and_a_units_cry_can() {
         let mut state = game("r450-immune");
-        let immune = put(
-            &mut state,
-            &PA.immune.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let bolt = one(&mut state, PlayerId::P1, &PA.bolt.id);
-        let zapper = one(&mut state, PlayerId::P1, &PA.zapper.id);
+        let immune = put_at(&mut state, &PA.immune.id, slot(P2, Row::Units, 1));
+        let bolt = one(&mut state, P1, &PA.bolt.id);
+        let zapper = one(&mut state, P1, &PA.zapper.id);
 
-        assert!(!offered(&state, PlayerId::P1, &bolt).contains(&at(&immune)));
-        assert!(offered(&state, PlayerId::P1, &zapper).contains(&at(&immune)));
+        assert!(!offered(&state, P1, &bolt).contains(&at(&immune)));
+        assert!(offered(&state, P1, &zapper).contains(&at(&immune)));
         assert!(
             attempt(
                 &state,
-                PlayerId::P1,
+                P1,
                 json!({ "type": "play", "instanceId": bolt.id, "targets": [at(&immune)] })
             )
             .error
@@ -245,7 +228,7 @@ mod r450_immune_to_spells_e35_a_spells_declarations_never_offer_it {
         );
         let (after, _) = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": zapper.id, "targets": [at(&immune)] }),
         );
         assert_eq!(top(&after.players.p2.units[0]).map(|card| card.damage), Some(1));
@@ -259,18 +242,13 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
     fn r450_r682_a_declared_target_naming_it_lists_one_play_with_no_discards_carried_offered_only_when_payable()
      {
         let mut state = game("r450-ghost-list");
-        let ghost = put(
-            &mut state,
-            &PA.ghost.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let other = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let bolt = one(&mut state, PlayerId::P1, &PA.bolt.id);
-        hand(&mut state, PlayerId::P1, "fx-5", 3);
+        let ghost = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 1));
+        let other = put_at(&mut state, "fx-1", slot(P2, Row::Units, 2));
+        let bolt = one(&mut state, P1, &PA.bolt.id);
+        hand(&mut state, P1, "fx-5", 3);
 
         assert_eq!(targeting_discards_of(&state, &ghost), 2);
-        let plays: Vec<Value> = play_actions_for(&state, PlayerId::P1, &bolt)
+        let plays: Vec<Value> = play_actions_for(&state, P1, &bolt)
             .iter()
             .map(play_json)
             .collect();
@@ -281,24 +259,19 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
         assert_eq!(at_other.len(), 1);
         assert!(at_ghost.iter().all(|play| play.get("discards").is_none()));
         assert!(at_other.iter().all(|play| play.get("discards").is_none()));
-        assert_eq!(plays_in(&state, PlayerId::P1, &bolt.id).len(), plays.len());
+        assert_eq!(plays_in(&state, P1, &bolt.id).len(), plays.len());
     }
 
     #[test]
     fn r682_a_targeting_cost_is_never_a_choice_with_exactly_the_cost_held_the_play_pays_both_with_no_prompt()
     {
         let mut state = game("r640-exact-cost");
-        let ghost = put(
-            &mut state,
-            &PA.ghost.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let bolt = one(&mut state, PlayerId::P1, &PA.bolt.id);
-        let spares = hand(&mut state, PlayerId::P1, "fx-5", 2);
+        let ghost = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 1));
+        let bolt = one(&mut state, P1, &PA.bolt.id);
+        let spares = hand(&mut state, P1, "fx-5", 2);
         let (after, events) = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": bolt.id, "targets": [at(&ghost)] }),
         );
         assert_eq!(after.pending, None);
@@ -316,19 +289,14 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
     #[test]
     fn r450_r682_refuses_a_play_naming_it_when_too_few_other_cards_are_held_and_takes_none_otherwise() {
         let mut state = game("r450-ghost-refuse");
-        let ghost = put(
-            &mut state,
-            &PA.ghost.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let bolt = one(&mut state, PlayerId::P1, &PA.bolt.id);
-        hand(&mut state, PlayerId::P1, "fx-5", 1);
+        let ghost = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 1));
+        let bolt = one(&mut state, P1, &PA.bolt.id);
+        hand(&mut state, P1, "fx-5", 1);
         // Bolt plus one other: one card besides Bolt, short of the two owed: no legal target.
         assert!(
             attempt(
                 &state,
-                PlayerId::P1,
+                P1,
                 json!({ "type": "play", "instanceId": bolt.id, "targets": [at(&ghost)] })
             )
             .error
@@ -337,7 +305,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
         assert_eq!(
             attempt(
                 &state,
-                PlayerId::P1,
+                P1,
                 json!({ "type": "play", "instanceId": bolt.id, "targets": [{ "pick": "hero", "player": "p2" }] })
             )
             .error,
@@ -345,18 +313,13 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
         );
 
         let mut rich = game("r450-ghost-afford");
-        let rich_ghost = put(
-            &mut rich,
-            &PA.ghost.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let rich_bolt = one(&mut rich, PlayerId::P1, &PA.bolt.id);
-        hand(&mut rich, PlayerId::P1, "fx-5", 2);
+        let rich_ghost = put_at(&mut rich, &PA.ghost.id, slot(P2, Row::Units, 1));
+        let rich_bolt = one(&mut rich, P1, &PA.bolt.id);
+        hand(&mut rich, P1, "fx-5", 2);
         assert_eq!(
             attempt(
                 &rich,
-                PlayerId::P1,
+                P1,
                 json!({ "type": "play", "instanceId": rich_bolt.id, "targets": [at(&rich_ghost)] })
             )
             .error,
@@ -367,26 +330,16 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
     #[test]
     fn r450_r682_two_costly_picks_each_payable_alone_but_not_together_are_refused_as_a_cost() {
         let mut state = game("r450-ghost-sum");
-        let first = put(
-            &mut state,
-            &PA.ghost.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let second = put(
-            &mut state,
-            &PA.ghost.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
-        let twin = one(&mut state, PlayerId::P1, &PA.twin.id);
-        hand(&mut state, PlayerId::P1, "fx-5", 3);
+        let first = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 1));
+        let second = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 2));
+        let twin = one(&mut state, P1, &PA.twin.id);
+        hand(&mut state, P1, "fx-5", 3);
         // Each is offered alone (three others pay two); the pair owes four.
-        assert!(offered(&state, PlayerId::P1, &twin).contains(&at(&first)));
-        assert!(offered(&state, PlayerId::P1, &twin).contains(&at(&second)));
+        assert!(offered(&state, P1, &twin).contains(&at(&first)));
+        assert!(offered(&state, P1, &twin).contains(&at(&second)));
         let refused = attempt(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": twin.id, "targets": [at(&first), at(&second)] }),
         );
         assert!(says(&refused.error, "discard"));
@@ -395,16 +348,11 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
     #[test]
     fn r450_with_fewer_than_two_other_cards_in_hand_it_is_no_legal_target() {
         let mut state = game("r450-ghost-few");
-        let ghost = put(
-            &mut state,
-            &PA.ghost.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let bolt = one(&mut state, PlayerId::P1, &PA.bolt.id);
-        hand(&mut state, PlayerId::P1, "fx-5", 1);
-        assert!(!can_pay_to_target(&state, PlayerId::P1, &ghost, Some(&bolt.id)));
-        assert!(!offered(&state, PlayerId::P1, &bolt).contains(&at(&ghost)));
+        let ghost = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 1));
+        let bolt = one(&mut state, P1, &PA.bolt.id);
+        hand(&mut state, P1, "fx-5", 1);
+        assert!(!can_pay_to_target(&state, P1, &ghost, Some(&bolt.id)));
+        assert!(!offered(&state, P1, &bolt).contains(&at(&ghost)));
     }
 
     #[test]
@@ -412,16 +360,11 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
         // #1889: discards are checked once per price, so its zones agree.
         for (others, payable) in [(2, true), (1, false)] {
             let mut state = game("r450-ghost-zones");
-            let ghost = put(
-                &mut state,
-                &PA.ghost.id,
-                slot(PlayerId::P2, Row::Units, 1),
-                json!({}),
-            );
-            let other = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 2), json!({}));
-            let zapper = one(&mut state, PlayerId::P1, &PA.zapper.id);
-            hand(&mut state, PlayerId::P1, "fx-5", others);
-            let plays: Vec<Value> = play_actions_for(&state, PlayerId::P1, &zapper)
+            let ghost = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 1));
+            let other = put_at(&mut state, "fx-1", slot(P2, Row::Units, 2));
+            let zapper = one(&mut state, P1, &PA.zapper.id);
+            hand(&mut state, P1, "fx-5", others);
+            let plays: Vec<Value> = play_actions_for(&state, P1, &zapper)
                 .iter()
                 .map(play_json)
                 .collect();
@@ -447,19 +390,14 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
     #[test]
     fn r450_r682_two_random_other_cards_are_paid_at_step_2_with_the_mana_and_the_play_resolves_at_the_card() {
         let mut state = game("r450-ghost-pay");
-        let ghost = put(
-            &mut state,
-            &PA.ghost.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let bolt = one(&mut state, PlayerId::P1, &PA.bolt.id);
-        let spares = hand(&mut state, PlayerId::P1, "fx-5", 3);
+        let ghost = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 1));
+        let bolt = one(&mut state, P1, &PA.bolt.id);
+        let spares = hand(&mut state, P1, "fx-5", 3);
         let spare_ids = ids(&spares);
 
         let (after, events) = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": bolt.id, "targets": [at(&ghost)] }),
         );
 
@@ -488,7 +426,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
                 .is_some_and(|card| spare_ids.contains(&card.id))
         );
         assert_eq!(
-            card_at(&after, slot(PlayerId::P2, Row::Units, 1)).map(|card| card.damage),
+            card_at(&after, slot(P2, Row::Units, 1)).map(|card| card.damage),
             Some(2)
         );
     }
@@ -496,39 +434,29 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
     #[test]
     fn r450_r682_it_binds_its_own_controller_too() {
         let mut state = game("r450-ghost-own");
-        let ghost = put(
-            &mut state,
-            &PA.ghost.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let bolt = one(&mut state, PlayerId::P1, &PA.bolt.id);
-        hand(&mut state, PlayerId::P1, "fx-5", 1);
+        let ghost = put_at(&mut state, &PA.ghost.id, slot(P1, Row::Units, 1));
+        let bolt = one(&mut state, P1, &PA.bolt.id);
+        hand(&mut state, P1, "fx-5", 1);
         // Bolt plus one other: unpayable for its controller too.
         assert!(
             attempt(
                 &state,
-                PlayerId::P1,
+                P1,
                 json!({ "type": "play", "instanceId": bolt.id, "targets": [at(&ghost)] })
             )
             .error
             .is_some()
         );
-        assert!(!offered(&state, PlayerId::P1, &bolt).contains(&at(&ghost)));
+        assert!(!offered(&state, P1, &bolt).contains(&at(&ghost)));
 
         let mut rich = game("r450-ghost-own-rich");
-        let own_ghost = put(
-            &mut rich,
-            &PA.ghost.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let rich_bolt = one(&mut rich, PlayerId::P1, &PA.bolt.id);
-        hand(&mut rich, PlayerId::P1, "fx-5", 2);
+        let own_ghost = put_at(&mut rich, &PA.ghost.id, slot(P1, Row::Units, 1));
+        let rich_bolt = one(&mut rich, P1, &PA.bolt.id);
+        hand(&mut rich, P1, "fx-5", 2);
         // Payable, and the two random discards still hit its controller.
         let (_, events) = reduce_ok(
             &rich,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": rich_bolt.id, "targets": [at(&own_ghost)] }),
         );
         assert_eq!(events_of_type(&events, GameEventType::Discarded).len(), 2);
@@ -537,21 +465,12 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
     #[test]
     fn r450_r682_a_prompt_answer_naming_it_pays_two_random_discards_at_once_and_goes_on() {
         let mut state = game("r450-ghost-prompt");
-        let ghost = put(
-            &mut state,
-            &PA.ghost.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let chooser = one(&mut state, PlayerId::P1, &PA.chooser.id);
-        let spares = hand(&mut state, PlayerId::P1, "fx-5", 2);
+        let ghost = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 1));
+        let chooser = one(&mut state, P1, &PA.chooser.id);
+        let spares = hand(&mut state, P1, "fx-5", 2);
         let spare_ids = ids(&spares);
 
-        let (asked, _) = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": chooser.id }),
-        );
+        let (asked, _) = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": chooser.id }));
         assert_eq!(
             asked.pending.as_ref().map(|pending| pending.kind),
             Some(PromptKind::Target)
@@ -563,7 +482,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
                 .any(|option| option.selection == at(&ghost))
         }));
 
-        let (done, events) = answer(&asked, PlayerId::P1, vec![at(&ghost)]);
+        let (done, events) = answer(&asked, P1, vec![at(&ghost)]);
         // R682: no hand prompt; the cost is paid at once, at random.
         assert_eq!(done.pending, None);
         assert!(done.work.is_empty());
@@ -576,7 +495,7 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
             assert!(spare_ids.contains(id));
         }
         assert_eq!(
-            card_at(&done, slot(PlayerId::P2, Row::Units, 1)).map(|card| card.damage),
+            card_at(&done, slot(P2, Row::Units, 1)).map(|card| card.damage),
             Some(2)
         );
     }
@@ -584,20 +503,11 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
     #[test]
     fn r450_a_prompt_never_offers_it_to_a_chooser_who_cannot_pay() {
         let mut state = game("r450-ghost-prompt-few");
-        let ghost = put(
-            &mut state,
-            &PA.ghost.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let other = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let chooser = one(&mut state, PlayerId::P1, &PA.chooser.id);
-        hand(&mut state, PlayerId::P1, "fx-5", 1);
-        let (asked, _) = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": chooser.id }),
-        );
+        let ghost = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 1));
+        let other = put_at(&mut state, "fx-1", slot(P2, Row::Units, 2));
+        let chooser = one(&mut state, P1, &PA.chooser.id);
+        hand(&mut state, P1, "fx-5", 1);
+        let (asked, _) = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": chooser.id }));
         let picks: Vec<Selection> = asked
             .pending
             .as_ref()
@@ -616,19 +526,14 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
     #[test]
     fn r450_r682_an_echo_repeats_fresh_pick_of_it_pays_the_discards_too_the_pipelines_own_prompt() {
         let mut state = game("r450-ghost-echo");
-        let ghost = put(
-            &mut state,
-            &PA.ghost.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let other = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let echo = one(&mut state, PlayerId::P1, &PA.echo_bolt.id);
-        hand(&mut state, PlayerId::P1, "fx-5", 2);
+        let ghost = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 1));
+        let other = put_at(&mut state, "fx-1", slot(P2, Row::Units, 2));
+        let echo = one(&mut state, P1, &PA.echo_bolt.id);
+        hand(&mut state, P1, "fx-5", 2);
 
         let (repeat, _) = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": echo.id, "targets": [at(&other)] }),
         );
         assert_eq!(
@@ -638,15 +543,15 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
                 .map(|pending| pending.resume.hook.as_str()),
             Some("play")
         );
-        let (done, events) = answer(&repeat, PlayerId::P1, vec![at(&ghost)]);
+        let (done, events) = answer(&repeat, P1, vec![at(&ghost)]);
         assert_eq!(done.pending, None);
         assert_eq!(events_of_type(&events, GameEventType::Discarded).len(), 2);
         assert_eq!(
-            card_at(&done, slot(PlayerId::P2, Row::Units, 1)).map(|card| card.damage),
+            card_at(&done, slot(P2, Row::Units, 1)).map(|card| card.damage),
             Some(1)
         );
         assert_eq!(
-            card_at(&done, slot(PlayerId::P2, Row::Units, 2)).map(|card| card.damage),
+            card_at(&done, slot(P2, Row::Units, 2)).map(|card| card.damage),
             Some(1)
         );
         assert!(ids(&done.players.p1.graveyard).contains(&echo.id));
@@ -655,22 +560,12 @@ mod r450_a_targeting_cost_classic_89_paul_allens_ghost {
     #[test]
     fn r450_an_answer_whose_picks_cost_more_cards_than_its_chooser_holds_is_refused() {
         let mut state = game("r450-ghost-sum");
-        let first = put(
-            &mut state,
-            &PA.ghost.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let second = put(
-            &mut state,
-            &PA.ghost.id,
-            slot(PlayerId::P2, Row::Units, 2),
-            json!({}),
-        );
-        hand(&mut state, PlayerId::P1, "fx-5", 3);
+        let first = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 1));
+        let second = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 2));
+        hand(&mut state, P1, "fx-5", 3);
         let pending = PendingChoice {
             id: "q-test".to_string(),
-            player_id: PlayerId::P1,
+            player_id: P1,
             kind: PromptKind::Target,
             prompt: "two".to_string(),
             options: vec![],
@@ -701,13 +596,13 @@ mod r450_an_interception_classic_33_joro {
     #[test]
     fn r450_summons_it_from_its_owners_hand_no_cry_summoning_sick_and_moves_the_declared_pick_to_it() {
         let mut state = game("r450-joro");
-        let unit = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let joro = one(&mut state, PlayerId::P2, &PA.joro.id);
-        let bolt = one(&mut state, PlayerId::P1, &PA.bolt.id);
+        let unit = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+        let joro = one(&mut state, P2, &PA.joro.id);
+        let bolt = one(&mut state, P1, &PA.bolt.id);
 
         let (after, events) = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": bolt.id, "targets": [at(&unit)] }),
         );
 
@@ -735,16 +630,11 @@ mod r450_an_interception_classic_33_joro {
             vec![json!(joro.id)]
         );
         assert_eq!(
-            card_at(&after, slot(PlayerId::P2, Row::Units, 1)).map(|card| card.damage),
+            card_at(&after, slot(P2, Row::Units, 1)).map(|card| card.damage),
             Some(0)
         );
         assert_eq!(
-            field_of(
-                &view_for(&after, PlayerId::P1).events,
-                GameEventType::Redirected,
-                "toId"
-            )
-            .first(),
+            field_of(&view_for(&after, P1).events, GameEventType::Redirected, "toId").first(),
             Some(&json!(joro.id))
         );
     }
@@ -752,15 +642,15 @@ mod r450_an_interception_classic_33_joro {
     #[test]
     fn r450_the_interceptor_is_summoning_sick() {
         let mut state = game("r450-joro-sick");
-        let unit = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let joro = one(&mut state, PlayerId::P2, &PA.joro.id);
-        let zapper = one(&mut state, PlayerId::P1, &PA.zapper.id);
+        let unit = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+        let joro = one(&mut state, P2, &PA.joro.id);
+        let zapper = one(&mut state, P1, &PA.zapper.id);
         let (after, _) = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": zapper.id, "targets": [at(&unit)] }),
         );
-        let standing = card_at(&after, slot(PlayerId::P2, Row::Units, 2)).cloned();
+        let standing = card_at(&after, slot(P2, Row::Units, 2)).cloned();
         assert_eq!(
             standing.as_ref().map(|card| card.id.clone()),
             Some(joro.id.clone())
@@ -779,37 +669,37 @@ mod r450_an_interception_classic_33_joro {
     #[test]
     fn r450_nothing_answers_a_hero_target_a_players_own_unit_a_full_row_or_a_declaration_it_does_not_fit() {
         let mut hero = game("r450-joro-hero");
-        put(&mut hero, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
-        one(&mut hero, PlayerId::P2, &PA.joro.id);
-        let bolt = one(&mut hero, PlayerId::P1, &PA.bolt.id);
+        put_at(&mut hero, "fx-1", slot(P2, Row::Units, 1));
+        one(&mut hero, P2, &PA.joro.id);
+        let bolt = one(&mut hero, P1, &PA.bolt.id);
         let to_hero = reduce_ok(
             &hero,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": bolt.id, "targets": [{ "pick": "hero", "player": "p2" }] }),
         );
         assert!(events_of_type(&to_hero.1, GameEventType::Redirected).is_empty());
 
         let mut own = game("r450-joro-own");
-        let mine = put(&mut own, "fx-1", slot(PlayerId::P1, Row::Units, 1), json!({}));
-        one(&mut own, PlayerId::P1, &PA.joro.id);
-        let zap = one(&mut own, PlayerId::P1, &PA.zapper.id);
+        let mine = put_at(&mut own, "fx-1", slot(P1, Row::Units, 1));
+        one(&mut own, P1, &PA.joro.id);
+        let zap = one(&mut own, P1, &PA.zapper.id);
         let zapped = reduce_ok(
             &own,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": zap.id, "targets": [at(&mine)] }),
         );
         assert!(events_of_type(&zapped.1, GameEventType::Redirected).is_empty());
 
         let mut full = game("r450-joro-full");
         let units: Vec<CardInstance> = (1..=5)
-            .map(|lane| put(&mut full, "fx-1", slot(PlayerId::P2, Row::Units, lane), json!({})))
+            .map(|lane| put_at(&mut full, "fx-1", slot(P2, Row::Units, lane)))
             .collect();
-        one(&mut full, PlayerId::P2, &PA.joro.id);
-        let full_bolt = one(&mut full, PlayerId::P1, &PA.bolt.id);
+        one(&mut full, P2, &PA.joro.id);
+        let full_bolt = one(&mut full, P1, &PA.bolt.id);
         let target = units[0].clone();
         let blocked = reduce_ok(
             &full,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": full_bolt.id, "targets": [at(&target)] }),
         );
         assert!(events_of_type(&blocked.1, GameEventType::Redirected).is_empty());
@@ -819,13 +709,13 @@ mod r450_an_interception_classic_33_joro {
         );
 
         let mut unfit = game("r450-joro-unfit");
-        let hurt = put(&mut unfit, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
+        let hurt = put_at(&mut unfit, "fx-1", slot(P2, Row::Units, 1));
         live_mut(&mut unfit, &hurt).damage = 1;
-        one(&mut unfit, PlayerId::P2, &PA.joro.id);
-        let medic = one(&mut unfit, PlayerId::P1, &PA.medic.id);
+        one(&mut unfit, P2, &PA.joro.id);
+        let medic = one(&mut unfit, P1, &PA.medic.id);
         let healed = reduce_ok(
             &unfit,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": medic.id, "targets": [at(&hurt)] }),
         );
         assert!(events_of_type(&healed.1, GameEventType::Redirected).is_empty());
@@ -834,15 +724,15 @@ mod r450_an_interception_classic_33_joro {
     #[test]
     fn r450_one_interceptor_answers_one_targeting_a_play_naming_two_units_redirects_the_first_only() {
         let mut state = game("r450-joro-first");
-        let first = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let second = put(&mut state, "fx-2", slot(PlayerId::P2, Row::Units, 2), json!({}));
-        let joros = hand(&mut state, PlayerId::P2, &PA.joro.id, 2);
+        let first = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+        let second = put_at(&mut state, "fx-2", slot(P2, Row::Units, 2));
+        let joros = hand(&mut state, P2, &PA.joro.id, 2);
         let (joro, spare) = (joros[0].clone(), joros[1].clone());
-        let twin = one(&mut state, PlayerId::P1, &PA.twin.id);
+        let twin = one(&mut state, P1, &PA.twin.id);
 
         let (after, events) = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": twin.id, "targets": [at(&first), at(&second)] }),
         );
 
@@ -865,7 +755,7 @@ mod r450_an_interception_classic_33_joro {
             vec![spare.id.clone()]
         );
         assert_eq!(
-            card_at(&after, slot(PlayerId::P2, Row::Units, 2)).map(|card| card.damage),
+            card_at(&after, slot(P2, Row::Units, 2)).map(|card| card.damage),
             Some(1)
         );
     }
@@ -873,15 +763,11 @@ mod r450_an_interception_classic_33_joro {
     #[test]
     fn r450_answers_a_prompted_pick_too() {
         let mut state = game("r450-joro-prompt");
-        let unit = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let joro = one(&mut state, PlayerId::P2, &PA.joro.id);
-        let chooser = one(&mut state, PlayerId::P1, &PA.chooser.id);
-        let (asked, _) = reduce_ok(
-            &state,
-            PlayerId::P1,
-            json!({ "type": "play", "instanceId": chooser.id }),
-        );
-        let (after, events) = answer(&asked, PlayerId::P1, vec![at(&unit)]);
+        let unit = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+        let joro = one(&mut state, P2, &PA.joro.id);
+        let chooser = one(&mut state, P1, &PA.chooser.id);
+        let (asked, _) = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": chooser.id }));
+        let (after, events) = answer(&asked, P1, vec![at(&unit)]);
         assert_eq!(
             field_of(&events, GameEventType::Redirected, "toId"),
             vec![json!(joro.id)]
@@ -891,7 +777,7 @@ mod r450_an_interception_classic_33_joro {
             vec![json!(joro.id)]
         );
         assert_eq!(
-            card_at(&after, slot(PlayerId::P2, Row::Units, 1)).map(|card| card.damage),
+            card_at(&after, slot(P2, Row::Units, 1)).map(|card| card.damage),
             Some(0)
         );
     }
@@ -899,18 +785,13 @@ mod r450_an_interception_classic_33_joro {
     #[test]
     fn r450_r682_a_cost_already_owed_for_the_first_pick_stays_paid_when_an_interceptor_takes_the_pick() {
         let mut state = game("r450-joro-ghost");
-        let ghost = put(
-            &mut state,
-            &PA.ghost.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
-        let joro = one(&mut state, PlayerId::P2, &PA.joro.id);
-        let bolt = one(&mut state, PlayerId::P1, &PA.bolt.id);
-        hand(&mut state, PlayerId::P1, "fx-5", 2);
+        let ghost = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 1));
+        let joro = one(&mut state, P2, &PA.joro.id);
+        let bolt = one(&mut state, P1, &PA.bolt.id);
+        hand(&mut state, P1, "fx-5", 2);
         let (after, events) = reduce_ok(
             &state,
-            PlayerId::P1,
+            P1,
             json!({ "type": "play", "instanceId": bolt.id, "targets": [at(&ghost)] }),
         );
         assert_eq!(events_of_type(&events, GameEventType::Discarded).len(), 2);
@@ -919,7 +800,7 @@ mod r450_an_interception_classic_33_joro {
             Some(&json!(joro.id))
         );
         assert_eq!(
-            card_at(&after, slot(PlayerId::P2, Row::Units, 1)).map(|card| card.damage),
+            card_at(&after, slot(P2, Row::Units, 1)).map(|card| card.damage),
             Some(0)
         );
     }
@@ -927,13 +808,13 @@ mod r450_an_interception_classic_33_joro {
     #[test]
     fn r450_the_attack_half_calls_the_same_interception_and_reports_an_attack_moved() {
         let mut state = game("r450-joro-attack");
-        let unit = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let joro = one(&mut state, PlayerId::P2, &PA.joro.id);
+        let unit = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+        let joro = one(&mut state, P2, &PA.joro.id);
         let mut sink = sink_for(&mut state);
         let picks = intercept_targeting(
             &mut sink,
             InterceptArgs {
-                chooser: PlayerId::P1,
+                chooser: P1,
                 picks: vec![at(&unit)],
                 targeting: None,
                 accepts: None,

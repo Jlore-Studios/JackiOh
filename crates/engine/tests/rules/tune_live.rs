@@ -9,7 +9,7 @@ use jackioh_engine::effects::{
 use jackioh_engine::testkit::*;
 
 use super::fixtures::catalog::token_def;
-use super::fixtures::harness::{act, both, live, put, slot};
+use super::fixtures::harness::{act, both, live, put_at, slot};
 use super::fixtures::prompt_harness::board;
 
 const P1: PlayerId = PlayerId::P1;
@@ -250,7 +250,7 @@ fn place(state: &mut GameState, def: &CardDef, at: At) -> CardInstance {
             } else {
                 Row::Backrow
             };
-            let card = put(state, &def.id, slot(P1, row, lane), json!({}));
+            let card = put_at(state, &def.id, slot(P1, row, lane));
             let turn = state.turn;
             edit(state, &card.id, |card| card.summoned_turn = Some(turn - 1));
             live(state, card.id.as_str())
@@ -640,7 +640,7 @@ fn r3888000_crater_is_drawn_in_a_deck_and_on_a_face_down_card_never_on_a_face_up
     let crater = TuneItem::Add(KeywordKind::Crater);
     let deck = place(&mut state, &plain(), At::Deck);
     let field = place(&mut state, &plain(), At::Field(1));
-    let set = put(&mut state, &trap().id, slot(P1, Row::Backrow, 1), json!({}));
+    let set = put_at(&mut state, &trap().id, slot(P1, Row::Backrow, 1));
     assert_eq!(
         tune_zone_of(&state, &live(&state, set.id.as_str())),
         Some(TuneZone::FaceDown)

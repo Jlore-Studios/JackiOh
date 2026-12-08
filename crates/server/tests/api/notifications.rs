@@ -12,9 +12,9 @@ use jackioh_server::daily::notify::sweep;
 use jackioh_server::db::store::ReplayShare;
 use jackioh_server::notifications::store::{NewNotification, NotificationKind, NotificationRow};
 
-use crate::support::common::api;
-use crate::support::deps::{call, empty_test_app};
-use crate::support::store::{Account, account, feed, feed_kinds};
+use crate::support::common::{api, api_expect, app_with_accounts};
+use crate::support::deps::call;
+use crate::support::store::{Account, feed, feed_kinds};
 
 /// Writes a `replayShared` row for `to` by `actor` about `subject`, written at `at`, and holds the share
 /// it names (R5604000: only a held share counts as unread).
@@ -57,9 +57,7 @@ fn subjects(body: &Value) -> Vec<String> {
 }
 
 async fn two_people() -> (Arc<App>, Account, Account) {
-    let app = empty_test_app().await;
-    let ana = account(&app, 1, "Ana").await;
-    let bo = account(&app, 2, "Bo").await;
+    let (app, [ana, bo]) = app_with_accounts(["Ana", "Bo"]).await;
     (app, ana, bo)
 }
 
@@ -74,8 +72,7 @@ async fn r4039000_the_page_is_newest_first_and_pages_by_before() {
     write(&app, &bo, &ana, "bos-own", now).await;
 
     let page = feed(&app, &ana).await;
-    let (status, first_page) = api(&app, "GET", "/api/notifications", &ana.token, Value::Null).await;
-    assert_eq!(status, 200, "{first_page}");
+    let first_page = api_expect(200, &app, "GET", "/api/notifications", &ana.token, Value::Null).await;
     let listed = subjects(&first_page);
     assert_eq!(listed.len(), usize::try_from(NOTIFICATIONS_PAGE).expect("a page"), "{first_page}");
     assert_eq!(listed[0], format!("replay-{}", NOTIFICATIONS_PAGE + 2));

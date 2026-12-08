@@ -4,7 +4,7 @@
 
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{act, act_result, apply_now, put, slot};
+use super::fixtures::harness::{act, act_result, apply_now, put_at, slot};
 use super::fixtures::keywords_783::{
     flashback_spell, flashback_unit, picky_wind, plague_field, plain_spell, plain_unit,
     register_keywords_783, second_wind,
@@ -134,7 +134,7 @@ mod r783013_flashback_spent {
     fn r783013_a_permission_play_spends_no_flashback() {
         let mut state = playing("r783013-permission");
         state.players.p1.mana.current = 10;
-        let wind = put(&mut state, &second_wind().id, slot(P1, Row::Units, 1), json!({}));
+        let wind = put_at(&mut state, &second_wind().id, slot(P1, Row::Units, 1));
         let spell = in_graveyard(&mut state, &flashback_spell().id, P1);
 
         // Second Wind allows it: Flashback kept.
@@ -164,7 +164,7 @@ mod r783013_flashback_spent {
         // Radiant Second Wind's (3) floor tops its price: Flashback's play, so spent.
         let mut state = playing("r783013-floor");
         state.players.p1.mana.current = 10;
-        put(&mut state, &picky_wind().id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &picky_wind().id, slot(P1, Row::Units, 1));
         let spell = in_graveyard(&mut state, &flashback_spell().id, P1);
         state = act(
             &state,
@@ -179,12 +179,7 @@ mod r783013_flashback_spent {
         // Corpse Plantation's shape: a mana play is Flashback's and spends it; one paid in Plague Counters is
         // the permission's and keeps it.
         let mut grave = playing("r783013-plague");
-        let field = put(
-            &mut grave,
-            &plague_field().id,
-            slot(P1, Row::Backrow, 2),
-            json!({}),
-        );
+        let field = put_at(&mut grave, &plague_field().id, slot(P1, Row::Backrow, 2));
         find_instance_mut(&mut grave, &field.id)
             .expect("the permission stands")
             .counters
@@ -297,7 +292,7 @@ mod r4285000_flashback_floor {
     #[test]
     fn r4285000_a_play_a_field_permission_covers_takes_no_floor_and_keeps_flashback() {
         let mut state = playing("r4285000-permission");
-        put(&mut state, &second_wind().id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &second_wind().id, slot(P1, Row::Units, 1));
         let spell = in_graveyard(&mut state, &flashback_spell().id, P1);
         discounted(&mut state, &spell.id);
         assert_eq!(price(&state, &spell.id), 0);
@@ -315,12 +310,7 @@ mod r4285000_flashback_floor {
     fn r4285000_a_plague_payment_meets_the_unfloored_price_so_no_counter_pays_for_a_0_flashback_unit() {
         // Corpse Plantation's shape with two counters.
         let mut grave = playing("r4285000-plague");
-        let field = put(
-            &mut grave,
-            &plague_field().id,
-            slot(P1, Row::Backrow, 2),
-            json!({}),
-        );
+        let field = put_at(&mut grave, &plague_field().id, slot(P1, Row::Backrow, 2));
         must(find_instance_mut(&mut grave, &field.id), "the permission")
             .counters
             .plague = Some(2);

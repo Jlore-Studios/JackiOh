@@ -14,10 +14,8 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 
 use crate::rules::fixtures::harness::{
-    in_hand, live, live_mut, new_game, put, set_library, sink_for, slot, spread,
+    in_hand, live, live_mut, new_game, put_at, set_library, sink_for, slot, spread,
 };
-
-// Fixtures
 
 /// Which hook answered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -535,7 +533,7 @@ mod r280_preview_on_the_field {
     #[test]
     fn r280_a_unit_on_top_of_its_pile_carries_it_in_both_seats_views_asked_for_its_own_controller() {
         let mut state = game("r280-unit");
-        let unit = put(&mut state, &pv_unit().id, slot(P1, Row::Units, 2), json!({}));
+        let unit = put_at(&mut state, &pv_unit().id, slot(P1, Row::Units, 2));
 
         let own = view_for(&state, P1);
         let other = view_for(&state, P2);
@@ -554,7 +552,7 @@ mod r280_preview_on_the_field {
     #[test]
     fn r280_a_unit_the_viewer_s_opponent_controls_is_asked_with_that_controller_s_your_turn() {
         let mut state = game("r280-unit-theirs");
-        let theirs = put(&mut state, &pv_unit().id, slot(P2, Row::Units, 1), json!({}));
+        let theirs = put_at(&mut state, &pv_unit().id, slot(P2, Row::Units, 1));
 
         assert!(shown_unit(&view_for(&state, P1).opponent.units[0]).is_some());
         let calls = asked_about(&theirs.id);
@@ -568,18 +566,8 @@ mod r280_preview_on_the_field {
     #[test]
     fn r280_a_field_spell_and_a_fired_field_trap_carry_it_in_both_seats_views() {
         let mut state = game("r280-backrow-public");
-        let field_spell = put(
-            &mut state,
-            &pv_field_spell().id,
-            slot(P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let fired_field_trap = put(
-            &mut state,
-            &pv_field_trap().id,
-            slot(P1, Row::Backrow, 2),
-            json!({}),
-        );
+        let field_spell = put_at(&mut state, &pv_field_spell().id, slot(P1, Row::Backrow, 1));
+        let fired_field_trap = put_at(&mut state, &pv_field_trap().id, slot(P1, Row::Backrow, 2));
         live_mut(&mut state, &fired_field_trap).face_up = Some(true);
 
         for viewer in [P1, P2] {
@@ -610,13 +598,8 @@ mod r280_preview_on_the_field {
     fn r280_a_face_down_trap_or_field_trap_carries_it_for_its_controller_alone_and_is_not_asked_for_the_other_seat()
      {
         let mut state = game("r280-backrow-face-down");
-        let trap = put(&mut state, &pv_trap().id, slot(P1, Row::Backrow, 1), json!({}));
-        let field_trap = put(
-            &mut state,
-            &pv_field_trap().id,
-            slot(P1, Row::Backrow, 2),
-            json!({}),
-        );
+        let trap = put_at(&mut state, &pv_trap().id, slot(P1, Row::Backrow, 1));
+        let field_trap = put_at(&mut state, &pv_field_trap().id, slot(P1, Row::Backrow, 2));
 
         let own = view_for(&state, P1);
         assert_eq!(
@@ -648,7 +631,7 @@ mod r280_preview_on_the_field {
     #[test]
     fn r280_r33_a_face_down_trap_follows_control_a_stolen_one_shows_to_its_new_controller_not_its_owner() {
         let mut state = game("r280-backrow-stolen");
-        let trap = put(&mut state, &pv_trap().id, slot(P2, Row::Backrow, 3), json!({}));
+        let trap = put_at(&mut state, &pv_trap().id, slot(P2, Row::Backrow, 3));
         live_mut(&mut state, &trap).owner = P1;
 
         assert_eq!(
@@ -673,7 +656,7 @@ mod r280_preview_on_the_field {
     #[test]
     fn r280_a_buried_card_is_never_asked_only_the_top_of_its_pile_carries_one() {
         let mut state = game("r280-buried");
-        let buried = put(&mut state, &pv_unit().id, slot(P1, Row::Units, 3), json!({}));
+        let buried = put_at(&mut state, &pv_unit().id, slot(P1, Row::Units, 3));
         let mut top = new_instance(&mut state, &plain_stack().id, P1, Zone::Hand { player: P1 });
         assert!(place_on_field(
             &mut state,
@@ -698,7 +681,7 @@ mod r280_preview_on_the_field {
         assert!(asked_about(&buried.id).is_empty());
 
         // A hooked pile top carries its own, still not asking about the card beneath.
-        let hooked_pile = put(&mut state, &pv_unit().id, slot(P1, Row::Units, 4), json!({}));
+        let hooked_pile = put_at(&mut state, &pv_unit().id, slot(P1, Row::Units, 4));
         let mut hooked_top = new_instance(&mut state, &pv_stack().id, P1, Zone::Hand { player: P1 });
         assert!(place_on_field(
             &mut state,
@@ -761,9 +744,9 @@ mod r280_preview_is_nowhere_else {
     fn r280_preview_of_refuses_without_asking_a_card_its_viewer_may_not_read_where_it_is_asked_about() {
         let mut state = game("r280-direct-refusals");
         let their_hand = one(in_hand(&mut state, &pv_spell().id, P2, 1));
-        let their_trap = put(&mut state, &pv_trap().id, slot(P2, Row::Backrow, 1), json!({}));
+        let their_trap = put_at(&mut state, &pv_trap().id, slot(P2, Row::Backrow, 1));
         let library = set_library(&mut state, P1, &[pv_spell().id]).into_iter().next();
-        let unit = put(&mut state, &pv_unit().id, slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &pv_unit().id, slot(P1, Row::Units, 1));
         let my_hand = one(in_hand(&mut state, &pv_spell().id, P1, 1));
         let library = library.expect("the library card was not made");
 
@@ -804,20 +787,10 @@ mod r280_preview_is_nowhere_else {
             in_hand(&mut state, &unscripted_unit().id, player, 1);
             in_hand(&mut state, &transient_unit().id, player, 1);
         }
-        put(&mut state, &empty_unit().id, slot(P1, Row::Units, 1), json!({}));
-        put(&mut state, &quiet_unit().id, slot(P1, Row::Units, 2), json!({}));
-        put(
-            &mut state,
-            &unscripted_unit().id,
-            slot(P2, Row::Units, 1),
-            json!({}),
-        );
-        put(
-            &mut state,
-            &transient_unit().id,
-            slot(P2, Row::Units, 2),
-            json!({}),
-        );
+        put_at(&mut state, &empty_unit().id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &quiet_unit().id, slot(P1, Row::Units, 2));
+        put_at(&mut state, &unscripted_unit().id, slot(P2, Row::Units, 1));
+        put_at(&mut state, &transient_unit().id, slot(P2, Row::Units, 2));
 
         for viewer in [P1, P2] {
             assert!(
@@ -832,7 +805,7 @@ mod r280_preview_is_nowhere_else {
     #[test]
     fn r280_a_vanilla_card_has_no_text_so_no_preview_s6_3() {
         let mut state = game("r280-vanilla");
-        let unit = put(&mut state, &pv_unit().id, slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &pv_unit().id, slot(P1, Row::Units, 1));
         live_mut(&mut state, &unit).vanilla = true;
 
         assert_eq!(shown_unit(&view_for(&state, P1).you.units[0]), None);
@@ -849,7 +822,7 @@ mod r280_the_hook_is_a_pure_read {
     fn r280_the_hook_is_handed_no_rng_and_no_event_sink_so_it_can_neither_draw_nor_emit() {
         let mut state = game("r280-context");
         one(in_hand(&mut state, &pv_spell().id, P1, 1));
-        put(&mut state, &pv_unit().id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &pv_unit().id, slot(P2, Row::Units, 1));
 
         view_for(&state, P1);
 
@@ -867,8 +840,8 @@ mod r280_the_hook_is_a_pure_read {
     fn r280_building_the_view_with_previews_leaves_the_state_exactly_as_it_was_and_the_view_holds_copies() {
         let mut state = game("r280-unchanged");
         in_hand(&mut state, &pv_spell().id, P1, 1);
-        put(&mut state, &pv_unit().id, slot(P1, Row::Units, 1), json!({}));
-        put(&mut state, &pv_trap().id, slot(P2, Row::Backrow, 1), json!({}));
+        put_at(&mut state, &pv_unit().id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &pv_trap().id, slot(P2, Row::Backrow, 1));
         let before = hash_state(&state);
         let cursor = state.rng_cursor;
 
@@ -958,7 +931,7 @@ mod r280_r102_a_fusion_s_preview_is_its_ingredients_lists_in_ingredient_order {
     #[test]
     fn r280_r77_a_fusion_kept_on_the_field_the_target_shows_the_list_to_both_seats() {
         let mut state = game("r280-fused-field");
-        let target = put(&mut state, &pv_a().id, slot(P1, Row::Units, 2), json!({}));
+        let target = put_at(&mut state, &pv_a().id, slot(P1, Row::Units, 2));
         let ingredient = one(in_hand(&mut state, &pv_b().id, P1, 1));
         let fused = {
             let mut sink = sink_for(&mut state);

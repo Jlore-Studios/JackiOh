@@ -1,12 +1,13 @@
 //! A card's stay, read off the event stream (SPEC §10.3, R174, R212): the readers of `stays.rs`.
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::new_game;
 
 fn summoned(id: &str) -> GameEvent {
     GameEvent::Summoned {
-        player: PlayerId::P1,
+        player: P1,
         instance_id: id.into(),
         def_id: "fx".into(),
         row: Row::Units,
@@ -24,8 +25,8 @@ fn destroyed(id: &str) -> GameEvent {
     GameEvent::Destroyed {
         instance_id: id.into(),
         def_id: "fx".into(),
-        owner: PlayerId::P1,
-        controller: PlayerId::P1,
+        owner: P1,
+        controller: P1,
         attack: 1,
         max_health: 1,
         killer_id: None,
@@ -101,14 +102,10 @@ mod stays_moves_in_r212 {
     #[test]
     fn r212_r171_reads_the_controller_a_card_had_before_the_first_change_of_control_and_a_change_of_control_is_no_move()
      {
-        let events = [
-            stolen("c1", PlayerId::P2),
-            stolen("c1", PlayerId::P1),
-            stolen("c2", PlayerId::P1),
-        ];
+        let events = [stolen("c1", P2), stolen("c1", P1), stolen("c2", P1)];
         let later = moves_in(&events, None);
-        assert_eq!(later.controller_before.get("c1"), Some(&PlayerId::P1));
-        assert_eq!(later.controller_before.get("c2"), Some(&PlayerId::P2));
+        assert_eq!(later.controller_before.get("c1"), Some(&P1));
+        assert_eq!(later.controller_before.get("c2"), Some(&P2));
         assert_eq!(later.moved.len(), 0);
     }
 }
@@ -120,7 +117,7 @@ mod stays_the_landing_of_a_move_is_that_move_r212 {
         GameEvent::Discarded {
             instance_id: id.into(),
             def_id: "fx".into(),
-            owner: PlayerId::P1,
+            owner: P1,
             by_temporary: None,
         }
     }
@@ -129,13 +126,13 @@ mod stays_the_landing_of_a_move_is_that_move_r212 {
         GameEvent::EnteredGraveyard {
             instance_id: id.into(),
             def_id: "fx".into(),
-            owner: PlayerId::P1,
+            owner: P1,
         }
     }
 
     fn added_to_hand(id: &str) -> GameEvent {
         GameEvent::AddedToHand {
-            player: PlayerId::P1,
+            player: P1,
             instance_id: id.into(),
             def_id: "fx".into(),
             creator: None,
@@ -198,7 +195,7 @@ mod stays_a_stack_note_belongs_to_one_removal_r212_s3_2 {
         GameEvent::Exiled {
             instance_id: id.into(),
             def_id: "fx".into(),
-            owner: PlayerId::P1,
+            owner: P1,
         }
     }
 
@@ -251,7 +248,7 @@ mod stays_a_stack_note_belongs_to_one_removal_r212_s3_2 {
     {
         let mut state = new_game("stays-uncovered-again", None);
         note_uncovered(&mut state, "c1", Some("c4"));
-        note_reported(&mut state, &stolen("c1", PlayerId::P2));
+        note_reported(&mut state, &stolen("c1", P2));
         // Stolen off its pile's top, later killed alone on the thief's side.
         note_uncovered(&mut state, "c1", None);
         assert_eq!(uncovered_by(&state, &destroyed("c1")), Vec::<String>::new());

@@ -2,7 +2,7 @@
 // fixture script; the cards' own tests play the real scripts. Ids are `s14-`.
 
 use jackioh_engine::effects;
-use jackioh_engine::testkit::PlayerId::P1;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{run_effect, setup_catalog};
@@ -64,7 +64,7 @@ fn register() {
 fn board(p1: Value) -> Scenario {
     register();
     let mut s = scenario(json!({ "seed": "s14", "p1": p1, "p2": {} }));
-    for player in [P1, PlayerId::P2] {
+    for player in [P1, P2] {
         s.state_mut().players[player].auto_end_turn = Some(false);
     }
     s
