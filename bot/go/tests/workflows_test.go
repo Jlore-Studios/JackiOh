@@ -324,7 +324,9 @@ func TestWorkflows_TheModelJobsInstallTheRustCIInstalls(t *testing.T) {
 	toml := readText(t, filepath.Join(config.RepoRoot, "rust-toolchain.toml"))
 	channel := workflowsSearch(t, `(?m)^channel = "([^"]+)"`, toml, 1)
 	ci := readText(t, filepath.Join(config.RepoRoot, ".github", "actions", "setup", "action.yml"))
-	step := `- uses: dtolnay/rust-toolchain@` + regexp.QuoteMeta(channel) + `\n(?:\s+if: .*\n)?` +
+	// Pinned to the commit of the action's branch named after the channel (#2629): a new channel is
+	// that branch's commit, read off a run's "Download action repository" line or its branch.
+	step := `- uses: dtolnay/rust-toolchain@[0-9a-f]{40} # ` + regexp.QuoteMeta(channel) + `\n(?:\s+if: .*\n)?` +
 		`\s+with:\n\s+components: rustfmt, clippy\n` +
 		`\s+targets: wasm32-unknown-unknown\n`
 	assertRegex(t, ci, step)
@@ -497,7 +499,7 @@ func TestWorkflows_TheBudgetFitsInsideTheJobTimeout(t *testing.T) {
 // from main, with no model and no secret, keyed as the model job keys it, and holding what the
 // gates compile.
 
-const workflowsRustCache = "Swatinem/rust-cache@v2"
+const workflowsRustCache = "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2"
 
 func workflowsInput1(t *testing.T, inputs map[string]string, key string) string {
 	t.Helper()

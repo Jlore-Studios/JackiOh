@@ -21,6 +21,7 @@ use jackioh_server::db::store::{
     FoldedRecords, MatchSeat, StartMatchInput, StoreError, UnreadableGameRecord,
 };
 
+use crate::support::common::real_decks;
 use crate::support::deps::{TestAppOptions, record_logs, test_app, test_app_with};
 use crate::support::store::{fake_lock, from, q, to_json};
 
@@ -61,23 +62,9 @@ impl LogLines {
 
 fn log_lines() -> (LogLines, tracing::subscriber::DefaultGuard) {
     let lines = LogLines::default();
-    let subscriber = tracing_subscriber::fmt()
-        .json()
-        .with_writer(lines.clone())
-        .finish();
+    let subscriber = tracing_subscriber::fmt().json().with_writer(lines.clone()).finish();
     let guard = crate::support::deps::set_log_default(subscriber);
     (lines, guard)
-}
-
-fn real_decks() -> (Vec<String>, Vec<String>) {
-    jackioh_cards::register_all();
-    let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
-    let pool: Vec<String> = jackioh_cards::CATALOG
-        .values()
-        .filter(|def| !def.token)
-        .map(|def| def.id.clone())
-        .collect();
-    (pool[..size].to_vec(), pool[size..size * 2].to_vec())
 }
 
 // A client on the match protocol
@@ -93,13 +80,7 @@ struct Client {
 impl Client {
     fn new(seat: &'static str) -> Client {
         let (socket, frames) = Socket::channel();
-        Client {
-            seat,
-            socket,
-            frames,
-            view: None,
-            sent: 0,
-        }
+        Client { seat, socket, frames, view: None, sent: 0 }
     }
 
     fn absorb(&mut self, text: &str) -> Value {
@@ -136,8 +117,7 @@ impl Client {
         self.sent += 1;
         let nonce = format!("{}-n{}", self.seat, self.sent);
         action["nonce"] = json!(nonce);
-        self.socket
-            .receive(json!({ "type": "action", "action": action }).to_string());
+        self.socket.receive(json!({ "type": "action", "action": action }).to_string());
         loop {
             let frame = self.frame().await;
             let kind = frame["type"].as_str().unwrap_or("");
@@ -240,14 +220,8 @@ async fn live_match_in(app: Arc<App>, mode: Option<&str>, catalog_version: Optio
         .expect("the match starts");
     let p1 = Client::new("p1");
     let p2 = Client::new("p2");
-    app.matches
-        .attach(&app, MATCH_ID, P1, p1.socket.clone())
-        .await
-        .expect("p1 attaches");
-    app.matches
-        .attach(&app, MATCH_ID, P2, p2.socket.clone())
-        .await
-        .expect("p2 attaches");
+    app.matches.attach(&app, MATCH_ID, P1, p1.socket.clone()).await.expect("p1 attaches");
+    app.matches.attach(&app, MATCH_ID, P2, p2.socket.clone()).await.expect("p2 attaches");
     Harness { app, decks, p1, p2 }
 }
 
@@ -255,11 +229,7 @@ async fn live_match_in(app: Arc<App>, mode: Option<&str>, catalog_version: Optio
 async fn wait_finished(app: &App, match_id: &str) {
     for _ in 0..500 {
         let row = q!(app, matches_get(match_id));
-        if row
-            .as_ref()
-            .map(to_json)
-            .is_some_and(|row| row["status"] == "finished")
-        {
+        if row.as_ref().map(to_json).is_some_and(|row| row["status"] == "finished") {
             return;
         }
         tokio::time::sleep(Duration::from_millis(1)).await;
@@ -308,11 +278,7 @@ mod live_game_records {
         let game = &record["game"];
         assert_eq!(game["winner"], "p1");
         assert_eq!(game["reason"], "concede");
-        assert!(
-            game["first"] == "p1" || game["first"] == "p2",
-            "first: {}",
-            game["first"]
-        );
+        assert!(game["first"] == "p1" || game["first"] == "p2", "first: {}", game["first"]);
         assert!(game["turns"].as_i64().is_some(), "turns: {}", game["turns"]);
         assert_eq!(game["seats"]["p1"]["deck"], json!(h.decks.0));
         assert_eq!(game["seats"]["p2"]["deck"], json!(h.decks.1));
@@ -436,10 +402,7 @@ mod live_game_records {
         let list: Vec<Value> =
             serde_json::from_str(include_str!("../../../cards/patches/patches.json")).expect("patches.json");
         // The list's order is the order of versions, never a comparison of the strings (R388).
-        let newest = list
-            .last()
-            .and_then(|entry| entry["version"].as_str())
-            .expect("a newest version");
+        let newest = list.last().and_then(|entry| entry["version"].as_str()).expect("a newest version");
         assert_eq!(jackioh_cards::catalog_version(), newest);
     }
 
@@ -492,22 +455,9 @@ mod live_game_records {
         assert_eq!(records[0]["mode"], "bo1");
         assert_eq!(records[0]["game"]["reason"], "concede");
         // R1367000: the refile names no build: the filing deploy did not play the game.
-        assert!(
-            records[0].get("build").is_none(),
-            "build: {}",
-            records[0]["build"]
-        );
+        assert!(records[0].get("build").is_none(), "build: {}", records[0]["build"]);
         assert!(fake_lock(&h.app).await.tables.game_record_ledger[MATCH_ID].folded);
-        assert_eq!(
-            fake_lock(&h.app)
-                .await
-                .tables
-                .stats_totals
-                .records
-                .values()
-                .sum::<i64>(),
-            1
-        );
+        assert_eq!(fake_lock(&h.app).await.tables.stats_totals.records.values().sum::<i64>(), 1);
     }
 
     #[tokio::test(start_paused = true)]
@@ -523,16 +473,7 @@ mod live_game_records {
 
         assert_eq!(game_records(&h.app).await, filed);
         assert_eq!(logs.count("game.recorded"), 1);
-        assert_eq!(
-            fake_lock(&h.app)
-                .await
-                .tables
-                .stats_totals
-                .records
-                .values()
-                .sum::<i64>(),
-            1
-        );
+        assert_eq!(fake_lock(&h.app).await.tables.stats_totals.records.values().sum::<i64>(), 1);
     }
 
     /// R1715000: a record the fold cannot read is alerted once, after its batch committed, and a
@@ -544,36 +485,20 @@ mod live_game_records {
         let message = "pilots is not an object";
         {
             let mut data = fake_lock(&app).await;
-            data.tables
-                .unreadable_game_records
-                .insert("a-unreadable".to_string(), message.to_string());
+            data.tables.unreadable_game_records.insert("a-unreadable".to_string(), message.to_string());
         }
-        let unreadable = UnreadableGameRecord {
-            id: "a-unreadable".to_string(),
-            message: message.to_string(),
-        };
+        let unreadable =
+            UnreadableGameRecord { id: "a-unreadable".to_string(), message: message.to_string() };
 
         let done = fold_pending(&app.db).await.expect("the fold");
-        assert_eq!(
-            done,
-            FoldedRecords {
-                folded: 0,
-                unreadable: vec![unreadable],
-            }
-        );
+        assert_eq!(done, FoldedRecords { folded: 0, unreadable: vec![unreadable] });
         let alerts = logs.named("game_records.fold_poison");
         assert_eq!(alerts.len(), 1, "{alerts:?}");
         assert_eq!(alerts[0].level, "alert");
-        assert_eq!(
-            alerts[0].data["data"],
-            json!({ "recordId": "a-unreadable", "message": message })
-        );
+        assert_eq!(alerts[0].data["data"], json!({ "recordId": "a-unreadable", "message": message }));
         assert!(fake_lock(&app).await.tables.game_record_ledger["a-unreadable"].folded);
 
-        assert_eq!(
-            fold_pending(&app.db).await.expect("the fold again"),
-            FoldedRecords::default()
-        );
+        assert_eq!(fold_pending(&app.db).await.expect("the fold again"), FoldedRecords::default());
         assert_eq!(logs.named("game_records.fold_poison").len(), 1);
     }
 }

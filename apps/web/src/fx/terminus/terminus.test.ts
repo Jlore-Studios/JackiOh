@@ -22,7 +22,6 @@ import { fullBoardView, withEvents } from "../../test/fixtures.ts";
 import { endOf, envOf } from "../../test/signatures.ts";
 import { CATALOG } from "../../wire/cards.ts";
 import { frac } from "../build.ts";
-import { FX_CARD_TABLE } from "../cards/tables.ts";
 import { FX_MAX_TAIL_MS, FX_TERMINUS_COUNT_AT } from "../constants.ts";
 import { planFx } from "../cues.ts";
 import type { FxBigMoments } from "../settings.ts";
@@ -48,22 +47,17 @@ import {
   FELINORS_VS_HUMANS_TERMINUS_IDS,
   LAST_WORD,
   OLIVIAN_EXPANSE,
+  STINKYSCAPE_PLUS_PLUS_TERMINUS_IDS,
   STINKYSCAPE_PLUS_TERMINUS_IDS,
   TERMINUS_IDS,
 } from "./ids.ts";
 import { TERMINUS_PLANNERS, planTerminus, planTerminusStill } from "./index.ts";
+import { cardOf } from "../../test/fxPlan.ts";
 
 const claimOf: SetPieceClaimer = (entry) => wipeClaim(entry) ?? signatureClaim(entry);
 
 /** Every Terminus set piece: the seven signatures and the two Terminus board clears. */
 const TERMINUS_KEYS: readonly SetPieceKey[] = [...Object.keys(TERMINUS_PLANNERS), "voidFold", "farewell"] as SetPieceKey[];
-
-/** The card whose table entry names `key`. */
-function cardOf(key: SetPieceKey): string {
-  const found = [...FX_CARD_TABLE].find(([, entry]) => entry.kind === "setPiece" && entry.key === key);
-  if (found === undefined) throw new Error(`no card names ${key}`);
-  return found[0];
-}
 
 type Plan = { opts?: { bigMoments?: FxBigMoments; speed?: number; reduced?: boolean } };
 
@@ -348,9 +342,14 @@ describe("R3338000 the Terminus set pieces", () => {
     expect(pieceOf(last?.cues ?? [])).toBeUndefined();
   });
 
-  it("R3338000 TERMINUS_IDS, then Stinkyscape+'s and Felinors vs Humans', are the catalog's Terminus cards, in its order", () => {
+  it("R3338000 TERMINUS_IDS, then Stinkyscape+'s, Felinors vs Humans' and Stinkyscape++'s, are the catalog's Terminus cards, in its order", () => {
     const tagged = Object.keys(CATALOG).filter((id) => CATALOG[id]?.tags.includes("Terminus") === true);
-    expect(tagged).toEqual([...TERMINUS_IDS, ...STINKYSCAPE_PLUS_TERMINUS_IDS, ...FELINORS_VS_HUMANS_TERMINUS_IDS]);
+    expect(tagged).toEqual([
+      ...TERMINUS_IDS,
+      ...STINKYSCAPE_PLUS_TERMINUS_IDS,
+      ...FELINORS_VS_HUMANS_TERMINUS_IDS,
+      ...STINKYSCAPE_PLUS_PLUS_TERMINUS_IDS,
+    ]);
     expect(SET_PIECE_KEYS).toEqual(expect.arrayContaining([...TERMINUS_KEYS]));
   });
 });

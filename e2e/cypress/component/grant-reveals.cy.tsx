@@ -14,6 +14,7 @@ import { openedPack } from "../../../apps/web/src/packs/fixtures.ts";
 import { PackScene } from "../../../apps/web/src/packs/PackOpening.tsx";
 import { GRANT_BEFORE_MS, GRANT_TAKEOVER_SHORT_MS, PACK_TEAR_MS, packTestid } from "../../../apps/web/src/packs/packs.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
+import { ts } from "../../support/testids.ts";
 
 const VIEWPORTS = [
   { label: "desktop", width: 1280, height: 720 },
@@ -27,10 +28,6 @@ const GRANTS: readonly GrantItem[] = [
   { cosmeticId: "version-full-art-signed", cardId: "core-001", rarity: "Mythic", chase: true },
 ];
 const MYTHIC_GRANT: readonly GrantItem[] = [GRANTS[2]!];
-
-function ts(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 /** The scene as every caller holds it (PackOpening, CosmeticPacks, the Collection's views): dropped once it calls `onDone`. */
 function GrantOwner({ items, onDone }: { items: readonly GrantItem[]; onDone: () => void }): ReactElement | null {

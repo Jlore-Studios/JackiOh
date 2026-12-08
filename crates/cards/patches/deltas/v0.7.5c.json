@@ -1,0 +1,5 @@
+{
+  "set": {
+    "felinorsvshumans-081": {"id":"felinorsvshumans-081","index":"81","name":"Old-Timer Catboy","set":"Felinors vs Humans","type":"Unit","tags":["Felinor"],"rarity":"Common","token":false,"cost":2,"loc":122,"base":{"attack":7,"health":6,"keywords":[],"text":"Cry: Discover a combat keyword to gain. The options add 1, 2 and 3 to your Woozy counter."},"radiant":{"attack":14,"health":12,"keywords":[],"text":"Cry: Discover a pair of combat keywords to gain. The options add 1, 2 and 3 to your Woozy counter."}}
+  }
+}

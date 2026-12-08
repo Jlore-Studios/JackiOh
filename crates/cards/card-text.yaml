@@ -59,8 +59,8 @@ core-003: # Right-house defender
     death: Be right back.
   zh:
     name: 对门守卫者
-    base: 无法守备，嘲讽，圣盾，复生
-    radiant: "无法守备，嘲讽，圣盾，复生\n亡语：召唤一个基础版对门守卫者。"
+    base: 无法攻击，无法守备，嘲讽，圣盾，复生
+    radiant: "无法攻击，无法守备，嘲讽，圣盾，复生\n亡语：召唤一个基础版对门守卫者。"
 core-004: # Gary the Gambler
   flavour: Heads, he wins. Tails, he also wins. He thinks this is how coins work.
   voice:
@@ -8344,8 +8344,8 @@ stinkyscapeplus-008: # Drone Assembler mk3
     activate: Drone dispatched.
   zh:
     name: 无人机组装器mk3
-    base: "星舰部件\n激活：指定一个敌人，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。"
-    radiant: "星舰部件\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。使用后，你的下个回合无法使用。"
+    base: "星舰部件\n激活：遵循嘲讽指定一个敌方单位，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。"
+    radiant: "星舰部件\n激活：遵循嘲讽指定一个敌方单位，召唤一个光辉无人截击机攻击它。使用后，你的下个回合无法使用。"
 stinkyscapeplus-009: # Drone Assembler mk4
   flavour: Version four fixed the bugs. Version five will fix the fix.
   voice:
@@ -8355,8 +8355,8 @@ stinkyscapeplus-009: # Drone Assembler mk4
     activate: Another drone, coming up.
   zh:
     name: 无人机组装器mk4
-    base: "星舰部件\n激活：指定一个敌人，召唤一个无人截击机攻击它。"
-    radiant: "星舰部件\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。"
+    base: "星舰部件\n激活：遵循嘲讽指定一个敌方单位，召唤一个无人截击机攻击它。"
+    radiant: "星舰部件\n激活：遵循嘲讽指定一个敌方单位，召唤一个光辉无人截击机攻击它。"
 stinkyscapeplus-010: # Drone Assembler mk5
   flavour: By version five the drones had a union, a mascot and a retirement plan.
   voice:
@@ -8368,8 +8368,8 @@ stinkyscapeplus-010: # Drone Assembler mk5
     activate: Next drone, please.
   zh:
     name: 无人机组装器mk5
-    base: "星舰部件\n激活2：指定一个敌人，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。"
-    radiant: "星舰部件\n激活2：指定一个敌人，召唤一个光辉无人截击机攻击它。使用后，你的下个回合无法使用。"
+    base: "星舰部件\n激活2：遵循嘲讽指定一个敌方单位，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。"
+    radiant: "星舰部件\n激活2：遵循嘲讽指定一个敌方单位，召唤一个光辉无人截击机攻击它。使用后，你的下个回合无法使用。"
 stinkyscapeplus-011: # Energy Booster
   flavour: It runs on pure enthusiasm and one suspicious extension cord.
   voice:
@@ -8504,8 +8504,8 @@ stinkyscapeplus-023: # GIGA-ify
       - The room's too small!
   zh:
     name: 巨型化
-    base: 使你手牌中的一个永久物获得巨型和不可摧毁。
-    radiant: 使你手牌中的两个永久物获得巨型和不可摧毁。
+    base: 选择你手牌中的一个永久物。如果它是单位，使其获得+{buff}/+{buff}。使其获得巨型和不可摧毁。
+    radiant: 选择你手牌中的两个永久物。使其中每个单位获得+{buff}/+{buff}。使它们获得巨型和不可摧毁。
 stinkyscapeplus-024: # Forced Propagation
   flavour: One card goes in. A crowd comes out, and nobody asked for the crowd.
   voice:
@@ -8842,8 +8842,8 @@ stinkyscapeplus-053: # Laser Drill
     endOfTurn: Ore delivered.
   zh:
     name: 激光钻机
-    base: "巨型\n回合结束时：将三张法力值消耗为(0)的随机矿物牌或随机资源牌置入你的手牌。"
-    radiant: "巨型\n回合结束时：将三张法力值消耗为(0)的随机光辉矿物牌或随机光辉资源牌置入你的手牌。"
+    base: "巨型\n激活：将三张随机矿物牌或随机资源牌置入你的手牌。矿物牌的法力值消耗为(0)。"
+    radiant: "巨型\n激活：将三张随机光辉矿物牌或随机光辉资源牌置入你的手牌。矿物牌的法力值消耗为(0)。"
 stinkyscapeplus-054: # Pneumatic Drill
   flavour: Rattles the teeth, rattles the walls, rattles the manager.
   voice:
@@ -8873,8 +8873,8 @@ stinkyscapeplus-056: # Impact Reactor
       - Reactor online, folks!
   zh:
     name: 冲击反应堆
-    base: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时：获得无限法力值。"
-    radiant: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时：获得无限法力值。"
+    base: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时：获得无限法力值，并抽{draw}张牌。"
+    radiant: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时：获得无限法力值，并抽{draw}张牌。"
 stinkyscapeplus-057: # Phase Weaver
   flavour: She knits scarves out of light. They are very warm and slightly late.
   voice:
@@ -9068,8 +9068,8 @@ stinkyscapeplus-072: # Foreshadow
     whenever: As foretold.
   zh:
     name: 先兆
-    base: "献祭5，灵活，不可摧毁，不可变，法术免疫，无法攻击，远程\n结余使献祭需求减少1。\n当一个敌方单位被召唤时，攻击它，并过载({mana})。"
-    radiant: "献祭5，灵活，不可摧毁，不可变，法术免疫，远程\n结余使献祭需求减少1。\n当一个敌方单位被召唤时，攻击它，并过载({mana})。"
+    base: "献祭5，灵活，不可变，法术免疫，无法攻击，远程\n结余使献祭需求减少1。\n当一个敌方单位被召唤时，攻击它，并过载({mana})。"
+    radiant: "献祭5，灵活，不可变，法术免疫，远程\n结余使献祭需求减少1。\n当一个敌方单位被召唤时，攻击它，并过载({mana})。"
 stinkyscapeplus-073: # Ripple
   flavour: Calm as a pond until somebody steps in.
   voice:
@@ -9213,8 +9213,8 @@ stinkyscapeplus-082: # Endless Expedition
     delayed: Supplies from nowhere.
   zh:
     name: 无尽远征
-    base: 在本局对战剩余时间内，你的法力值减少({mana})点，并且在你的每个回合开始时，将一张随机终点牌置入你的手牌。其法力值消耗为(3)。
-    radiant: 在本局对战剩余时间内，你的法力值减少({mana})点，并且在你的每个回合开始时，将一张随机光辉终点牌置入你的手牌。其法力值消耗为(3)。
+    base: 放逐你的手牌。在本局对战剩余时间内，你的法力值减少({mana})点，并且每隔一个你的回合，在回合开始时，将一张随机终点牌置入你的手牌。其法力值消耗为(3)。
+    radiant: 放逐你的手牌。在本局对战剩余时间内，你的法力值减少({mana})点，并且每隔一个你的回合，在回合开始时，将一张随机光辉终点牌置入你的手牌。其法力值消耗为(3)。
 stinkyscapeplus-083: # Offworld Replicant
   flavour: Always has a spare. It is also the spare.
   voice:
@@ -9290,8 +9290,8 @@ stinkyscapeplus-089: # Animosity
       - Patience, finally rewarded.
   zh:
     name: 敌意
-    base: "始终从你牌库的底部开始。如果有多张牌如此，它们的顺序随机。\n当这张牌在你的牌库中时：你的放逐区有{card}张牌时，施放这张牌。\n将一张随机终点牌置入你的手牌。"
-    radiant: "始终从你牌库的底部开始。如果有多张牌如此，它们的顺序随机。\n当这张牌在你的牌库中时：你的放逐区有{card}张牌时，施放这张牌。\n将一张随机光辉终点牌置入你的手牌。"
+    base: "当这张牌在你的牌库中时：你的放逐区有{card}张牌时，施放这张牌。\n将一张随机终点牌置入你的手牌。"
+    radiant: "当这张牌在你的牌库中时：你的放逐区有{card}张牌时，施放这张牌。\n将一张随机光辉终点牌置入你的手牌。"
 stinkyscapeplus-090: # Meltdown
   flavour: Runs hot, hits hard, and has never once read the manual.
   voice:
@@ -9359,7 +9359,7 @@ stinkyscapeplus-095: # JC Backed
   zh:
     name: JC撑腰
     base: 将你的手牌填满随机S级牌，若无则为A级牌。召唤{jlarna}个贾娜，并在本局对战的剩余时间内失去{mana}点法力值。
-    radiant: 将你的手牌填满随机S级牌，若无则为A级牌。召唤{radiant}个光辉贾娜，持续到本局对战结束。
+    radiant: 将你的手牌填满随机S级牌，若无则为A级牌。召唤{radiant}个光辉贾娜。
 stinkyscapeplus-096: # Open Enrollment
   flavour: "No test, no interview, no standards. Please keep your elbows in."
   voice:
@@ -9553,8 +9553,8 @@ stinkyscapeplus-113: # Scepter
     hit: Kneel and smoulder.
   zh:
     name: 权杖
-    base: "献祭1，风怒，远程，护甲4\n伤害同时附加燃烧{burns}。"
-    radiant: "献祭1，突袭，风怒，远程，护甲8\n伤害同时附加燃烧{burns}。"
+    base: "献祭1，风怒，远程，护甲3\n伤害同时附加燃烧{burns}。"
+    radiant: "献祭1，突袭，风怒，远程，护甲6\n伤害同时附加燃烧{burns}。"
 stinkyscapeplus-114: # Reign
   flavour: The last word in walkers. Also the first, the middle and the loudest.
   voice:
@@ -9852,8 +9852,8 @@ stinkyscapeplus-133-4: # Sceptumbra
     death: The throne goes dark.
   zh:
     name: 权影
-    base: "献祭1，突袭，风怒，飞行，远程，护甲4\n伤害同时附加燃烧{burns}。"
-    radiant: "献祭1，突袭，风怒，飞行，远程，穿透，护甲8\n伤害同时附加燃烧{burns}。"
+    base: "献祭1，突袭，风怒，飞行，远程，护甲3\n伤害同时附加燃烧{burns}。"
+    radiant: "献祭1，突袭，风怒，飞行，远程，穿透，护甲6\n伤害同时附加燃烧{burns}。"
 stinkyscapeplus-133-5: # Reignclipse
   flavour: Reign and Eclipse, glued together. Both still insist on going first.
   voice:
@@ -10810,8 +10810,8 @@ felinorsvshumans-034: # Half-True Craft a Card
     cast: Mix, match, and make it free.
   zh:
     name: 半真半假造牌
-    base: 发现2张牌。将它们融合，并将结果置入你的手牌。其法力值消耗为(0)。
-    radiant: 发现3张牌。将它们融合，并将结果置入你的手牌。其法力值消耗为(0)。
+    base: 发现2张牌。将它们融合，并将结果置入你的手牌。其法力值消耗为(0)。过载({mana})。
+    radiant: 发现3张牌。将它们融合，并将结果置入你的手牌。其法力值消耗为(0)。过载({mana})。
 felinorsvshumans-035: # Looksmaxxer
   flavour: He saw the strongest jaw on the field and simply decided it was his now.
   voice:
@@ -10838,8 +10838,8 @@ felinorsvshumans-037: # Old Grum
     death: Wake me later.
   zh:
     name: 老格鲁姆
-    base: "巨型，不可献祭，无法守备，复生\n光环：此单位在通过复生返回前一直处于召唤失调状态。"
-    radiant: "巨型，无法守备，复生\n光环：此单位在通过复生返回前一直处于召唤失调状态。"
+    base: "可交易，巨型，不可献祭，无法守备，复生\n光环：此单位在通过复生返回前一直处于召唤失调状态。"
+    radiant: "可交易，巨型，无法守备，复生\n光环：此单位在通过复生返回前一直处于召唤失调状态。"
 felinorsvshumans-038: # Short Term Loan
   flavour: Low rates, fast cash, and a very long conversation next week.
   voice:
@@ -11379,16 +11379,16 @@ felinorsvshumans-081: # Old-Timer Catboy
     death: Last call.
   zh:
     name: 老派猫男
-    base: 战吼：发现一个战斗关键词并获得之。使你的晕乎指示物增加1~3。
-    radiant: 战吼：发现一对战斗关键词并获得之。使你的晕乎指示物增加1~3。
+    base: 战吼：发现一个战斗关键词并获得之。这些选项使你的晕乎指示物分别增加1、2和3。
+    radiant: 战吼：发现一对战斗关键词并获得之。这些选项使你的晕乎指示物分别增加1、2和3。
 felinorsvshumans-082: # The Last Meow
   flavour: Everything goes except the cats, and the cats are getting smaller.
   voice:
     cast: One last meow. Make it count.
   zh:
     name: 最后一声喵
-    base: "放逐你的手牌和场上的牌。用缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。\n你的手牌和牌库中每有一张猫族牌，这张牌的法力值消耗便增加({surcharge})点。"
-    radiant: "放逐你的手牌和场上的牌。用光辉缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。\n你的牌库中每有一张猫族牌，这张牌的法力值消耗便增加({surcharge})点。"
+    base: "放逐你的手牌和场上的牌。用{felinor}/{felinor}的缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。\n你的手牌和牌库中每有一张猫族牌，这张牌的法力值消耗便增加({surcharge})点。"
+    radiant: "放逐你的手牌和场上的牌。用光辉{felinor}/{felinor}的缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。\n你的牌库中每有一张猫族牌，这张牌的法力值消耗便增加({surcharge})点。"
 felinorsvshumans-083: # Maomao
   flavour: The apothecary's apprentice. Her tea is wonderful, and you should never ask what is in it.
   voice:
@@ -11435,8 +11435,8 @@ felinorsvshumans-087: # Baku's Bingeing
     cast: Odd dreams only. Delicious.
   zh:
     name: 巴库的暴食
-    base: 从你的牌库中抽出每张法力值消耗为(1)的牌。放逐你的牌库、手牌和墓地中每张法力值消耗为偶数的牌，法力值消耗为X的牌除外。获得{mana}点法力值。
-    radiant: 从你的牌库中抽出每张法力值消耗为(1)的牌。放逐你的牌库、手牌和墓地中每张法力值消耗为偶数的牌，法力值消耗为X的牌除外。获得{mana}点法力值。
+    base: 从你的牌库中抽出每张法力值消耗为(1)的牌。放逐你的牌库、手牌和墓地中每张法力值消耗为偶数的牌，法力值消耗为X的牌除外。使你的手牌和牌库中每张法力值消耗为奇数的牌的法力值消耗减少(1)点。获得{mana}点法力值。
+    radiant: 从你的牌库中抽出每张法力值消耗为(1)的牌。放逐你的牌库、手牌和墓地中每张法力值消耗为偶数的牌，法力值消耗为X的牌除外。使你的手牌和牌库中每张法力值消耗为奇数的牌的法力值消耗减少(1)点。获得{mana}点法力值。
 felinorsvshumans-088: # Cattail
   flavour: Is it a plant? Is it a cat? It is whichever one gets it out of trouble.
   voice:
@@ -12503,8 +12503,8 @@ felinorsvshumans-185: # Plagiarized: Bastion.exe
     death: Bastion fallen.
   zh:
     name: 抄袭：堡垒程序
-    base: "嘲讽，护甲5\n光环：你的英雄获得免疫。"
-    radiant: "嘲讽，护甲10\n光环：你的英雄获得免疫。"
+    base: "嘲讽，护甲3\n光环：你的英雄获得免疫。"
+    radiant: "嘲讽，护甲6\n光环：你的英雄获得免疫。"
 felinorsvshumans-186: # Plagiarized: Clone Vat
   flavour: Batch 189. Previous batch also 189. Every batch is 189.
   voice:
@@ -12617,6 +12617,485 @@ felinorsvshumans-197: # Plagiarized: The Long Game
     name: 抄袭：长局
     base: "休眠2个回合。\n此牌苏醒时，消灭每个敌方单位。"
     radiant: "休眠2个回合。\n此牌苏醒时，消灭每个敌方单位，并抽一张牌。"
+stinkyscapeplusplus-001: # Starpiece Assembler mk3
+  flavour: "Mark three ships each part with a free gift: it shatters on first contact."
+  voice:
+    play: Assembly line humming.
+    attack: Part incoming!
+    death: Line jammed. Again.
+    activate: Here, take a part!
+  zh:
+    name: 星件组装器mk3
+    base: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为(1)的非武器星舰部件，使其具有脆弱，并让它攻击该单位。"
+    radiant: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为(1)的非武器光辉星舰部件，使其具有脆弱，并让它攻击该单位。"
+stinkyscapeplusplus-002: # Starpiece Assembler mk4
+  flavour: Mark four learned to aim the parts before it throws them.
+  voice:
+    play: Mark four, calibrated.
+    attack: Precision parts away!
+    death: Calibration lost forever.
+    activate: Bolted and fired!
+    hurt: Scratched my casing!
+  zh:
+    name: 星件组装器mk4
+    base: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为(1)的非武器星舰部件，并让它攻击该单位。"
+    radiant: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为(1)的非武器光辉星舰部件，并让它攻击该单位。"
+stinkyscapeplusplus-003: # Starpiece Assembler mk5
+  flavour: Mark five builds a bigger part, then sends it over to settle the argument.
+  voice:
+    play: Mark five, maximum output.
+    attack: Heavy parts, heavy hits!
+    death: Factory floor closing.
+    activate:
+      - Big part, coming through!
+      - Assemble and engage!
+    hurt: Production delays!
+  zh:
+    name: 星件组装器mk5
+    base: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为(2)的非武器星舰部件，并让它攻击该单位。"
+    radiant: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为(2)的非武器光辉星舰部件，并让它攻击该单位。"
+stinkyscapeplusplus-004: # Axnit Launcher
+  flavour: Loaded with violet crystal and a strong opinion about who deserves it.
+  voice:
+    play: Crystal chamber loaded.
+    attack: Violet volley!
+    death: Chamber cracked open.
+    activate: Drink this, stranger!
+    hurt: Casing's leaking violet!
+  zh:
+    name: 阿克斯尼特发射器
+    base: "星舰部件\n激活：选择一个敌人。对其施放一张阿克斯尼特。"
+    radiant: "星舰部件\n激活：选择一个敌人。对其施放一张光辉阿克斯尼特。"
+stinkyscapeplusplus-005: # Mineral Launcher
+  flavour: It throws rocks at its friends, but only the shiny, valuable kind.
+  voice:
+    play: Got rocks for friends!
+    attack: Catch this pebble!
+    death: Out of rocks, sorry.
+    activate: Gift from the belt!
+  zh:
+    name: 矿物发射器
+    base: "星舰部件\n激活：选择一个友方单位。对其施放一张随机矿物牌。"
+    radiant: "星舰部件\n激活：选择一个友方单位。对其施放一张随机光辉矿物牌。"
+stinkyscapeplusplus-006: # Spacemine Launcher
+  flavour: Some ships leave a trail of exhaust. This one leaves a trail of apologies.
+  voice:
+    play: Mine bay open.
+    attack: Proximity warning!
+    death: Bay sealed forever.
+    activate:
+      - Mine away!
+      - Tick tock, neighbour.
+    hurt: Do not shake me!
+  zh:
+    name: 太空雷发射器
+    base: "星舰部件\n激活：选择一个敌方单位。召唤一个太空雷攻击它。"
+    radiant: "星舰部件\n激活2：选择一个敌方单位。召唤一个光辉太空雷攻击它。"
+stinkyscapeplusplus-007: # Moonmelon
+  flavour: Every seed came from a different universe, and none of them agree on the rind.
+  voice:
+    cast: A taste of elsewhere!
+  zh:
+    name: 月蜜瓜
+    base: 将{cards}张随机异源牌置入你的手牌。
+    radiant: 将{cards}张随机光辉异源牌置入你的手牌。每张牌的法力值消耗减少({discount})点。
+stinkyscapeplusplus-008: # Catalyst Conference
+  flavour: Three keynotes, one stage, and every speaker starts the show at once.
+  voice:
+    cast:
+      - Welcome to the keynote!
+      - Speakers, take the stage!
+      - Doors open, folks!
+  zh:
+    name: 催化剂大会
+    base: 随机召唤{units}个催化剂单位。每个单位都会触发其战吼。
+    radiant: 随机召唤{units}个光辉催化剂单位。每个单位都会触发其战吼。
+stinkyscapeplusplus-009: # Circle Back Next Q
+  flavour: Great point. Let's take it offline and revisit it in three quarters.
+  voice:
+    cast: Let's revisit next quarter.
+  zh:
+    name: 下季度再议
+    base: 使所有表侧表示的永久物休眠{turns}个回合。
+    radiant: 使所有表侧表示的敌方永久物休眠{turns}个回合。
+stinkyscapeplusplus-010: # Wax Rager
+  flavour: Every time one burns out, another is already lit.
+  voice:
+    play: Lit and livid!
+    attack: Melt them down!
+    death: Another wick waits.
+    hit: Hot wax, hot wax!
+  zh:
+    name: 狂怒蜡人
+    base: 亡语：召唤一个狂怒蜡人。
+    radiant: 亡语：召唤一个光辉狂怒蜡人。
+stinkyscapeplusplus-011: # Snomflake
+  flavour: Unique, delicate, and somehow heavier than a cargo crate.
+  voice:
+    play: Totally unique, me!
+    attack: Snowball incoming!
+    death: I melted already.
+    hurt: Brr, that stings!
+  zh:
+    name: 雪花片片
+    base: 脆弱
+    radiant: 脆弱，圣盾
+stinkyscapeplusplus-012: # Psy Op
+  flavour: Nobody touched them. They simply started to believe they were made of glass.
+  voice:
+    cast: You feel so fragile.
+  zh:
+    name: 心理战
+    base: "使所有单位获得易碎{brittle}。\n加码(+1)：改为仅限敌方单位。"
+    radiant: "使所有单位获得易碎{brittle}。\n加码(+1)：改为仅限敌方单位。"
+stinkyscapeplusplus-013: # Precision Miner mk4
+  flavour: Reads an asteroid like a menu and orders only the specials.
+  voice:
+    play: Survey grid aligned.
+    attack: A measured strike.
+    death: Data incomplete.
+    activate: Only the finest ore.
+  zh:
+    name: 精密采矿机mk4
+    base: "星舰部件\n激活：发现一个臭臭星景资源。"
+    radiant: "星舰部件\n激活：发现一个光辉臭臭星景资源。"
+stinkyscapeplusplus-014: # Precision Miner mk5
+  flavour: Picks the best rock twice a turn and leaves a polite note for the rest.
+  voice:
+    play: Optimal yield, guaranteed.
+    attack: Calculated impact!
+    death: Beyond error margins.
+    activate:
+      - Core sample ready.
+      - Selecting the best.
+    hurt: Recalibrating, ouch.
+  zh:
+    name: 精密采矿机mk5
+    base: "星舰部件\n激活2：发现一个臭臭星景资源。"
+    radiant: "星舰部件\n激活2：发现一个光辉臭臭星景资源。"
+stinkyscapeplusplus-015: # Strip Miner mk4
+  flavour: Quantity has a quality all its own, and that quality is mostly gravel.
+  voice:
+    play: Dig it all up!
+    attack: Bulk discount punch!
+    death: This claim's tapped out.
+    activate: Quantity over quality!
+    hurt: Hey, mind the rig!
+  zh:
+    name: 露天采矿机mk4
+    base: "厄运1，星舰部件\n激活：获得{resources}个随机臭臭星景资源。"
+    radiant: "厄运1，星舰部件\n激活：获得{resources}个随机光辉臭臭星景资源。"
+stinkyscapeplusplus-016: # Strip Miner mk5
+  flavour: It mines everything in reach and lets the market sort out the regret.
+  voice:
+    play: Whole asteroid, cheap!
+    attack: Strip it bare!
+    death: Claim's worthless now.
+    activate:
+      - Scoop it all up!
+      - Volume, baby, volume!
+    hurt: Docking your pay!
+  zh:
+    name: 露天采矿机mk5
+    base: "厄运1，星舰部件\n激活2：获得{resources}个随机臭臭星景资源。"
+    radiant: "厄运1，星舰部件\n激活2：获得{resources}个随机光辉臭臭星景资源。"
+stinkyscapeplusplus-017: # Ice Miner mk4
+  flavour: Comets are mostly dust and water. It keeps the water.
+  voice:
+    play: Comet season, folks!
+    attack: Ice pick, coming!
+    death: Frozen up for good.
+    activate: Fresh off the comet!
+  zh:
+    name: 采冰机mk4
+    base: "星舰部件\n激活2：获得一张清水或一张重水。"
+    radiant: "星舰部件\n激活2：获得一张光辉清水或一张光辉重水。"
+stinkyscapeplusplus-018: # Ice Miner mk5
+  flavour: Lucky drills find the heavy ice. This one swears it can smell it.
+  voice:
+    play: I smell heavy ice.
+    attack: Cold chisel!
+    death: Thawed out at last.
+    activate:
+      - Deep core ice!
+      - Lucky cold strike!
+    hurt: Watch the cooling lines!
+  zh:
+    name: 采冰机mk5
+    base: "幸运1，星舰部件\n激活2：获得一张清水或一张重水。"
+    radiant: "幸运1，星舰部件\n激活2：获得一张光辉清水或一张光辉重水。"
+stinkyscapeplusplus-019: # Icy Heart
+  flavour: Cold enough to stop you, warm enough to make you stay.
+  voice:
+    cast: A heart of frost.
+    activate: Stay a while, dear.
+  zh:
+    name: 冰冷之心
+    base: 激活：抉择：冻结一个单位；或者迷惑一个被冻结的敌方单位。
+    radiant: 激活2：抉择：冻结一个单位；或者迷惑一个被冻结的敌方单位。
+stinkyscapeplusplus-020: # Zubron
+  flavour: A floating herd beast that grazes on starlight and sheds pure spice.
+  voice:
+    play: Moo, from orbit.
+    attack: Too comfy to fight.
+    death: The herd drifts on.
+    startOfTurn: Fresh spice, little one.
+  zh:
+    name: 祖布隆
+    base: "无法攻击，飞行\n回合开始时：将一张香料置入你的手牌。其法力值消耗为(0)。"
+    radiant: "无法攻击，飞行\n回合开始时：将一张光辉香料置入你的手牌。其法力值消耗为(0)。"
+stinkyscapeplusplus-021: # Hydrax
+  flavour: Bigger than a freighter, gentler than a lamb, and it leaves spice wherever it naps.
+  voice:
+    play: The great herd arrives.
+    attack: I only float.
+    death: Sinking into the stars.
+    startOfTurn: A spice harvest.
+    hurt: Gently, small ones.
+  zh:
+    name: 海德拉克斯
+    base: "无法攻击，飞行\n回合开始时：将{spices}张香料置入你的手牌。每张牌的法力值消耗为(0)。"
+    radiant: "无法攻击，飞行\n回合开始时：将{spices}张光辉香料置入你的手牌。每张牌的法力值消耗为(0)。"
+stinkyscapeplusplus-022: # Research Station
+  flavour: Four probes in the budget. The fifth one is a rumour.
+  voice:
+    cast: Lab doors open!
+    activate: Requisition approved.
+  zh:
+    name: 研究站
+    base: "耐久4\n激活：将一张扫描探测器mk1置入你的手牌。\n激活：将一张扫描探测器mk2置入你的手牌。"
+    radiant: "耐久4\n激活：将一张光辉扫描探测器mk1置入你的手牌。\n激活：将一张光辉扫描探测器mk2置入你的手牌。"
+stinkyscapeplusplus-023: # Probe Swarm
+  flavour: Send one probe, then another, then all of them, just to be thorough.
+  voice:
+    cast: Deploy every probe!
+  zh:
+    name: 探测器蜂群
+    base: 施放一张扫描探测器mk1，具有回响X-1。
+    radiant: 施放一张光辉扫描探测器mk1，具有回响X-1。
+stinkyscapeplusplus-024: # Jelly Bean Jar
+  flavour: Reach in without looking. The jar always knows what you need.
+  voice:
+    cast: A jar of surprises!
+    startOfTurn: Reach in, sweetie.
+  zh:
+    name: 软糖豆罐
+    base: 回合开始时：施放一张随机软糖豆。其目标均为有益目标。
+    radiant: 回合开始时：施放一张随机光辉软糖豆。其目标均为有益目标。
+stinkyscapeplusplus-025: # Jelly Bean Crumb
+  flavour: Even the last crumb of a glowing bean still glows a little.
+  voice:
+    cast: Every crumb counts!
+  zh:
+    name: 软糖豆碎屑
+    base: 使你手牌中一张法力值消耗为({costLimit})或更低的牌变为光辉。
+    radiant: 使你手牌中一张法力值消耗为({costLimit})或更低的牌变为光辉。
+stinkyscapeplusplus-026: # Infiltrator
+  flavour: On their turn it is a lamp. On yours, it is very much not a lamp.
+  voice:
+    cast: Just a lamp, honest.
+  zh:
+    name: 渗透者
+    base: 你的回合活化
+    radiant: 你的回合活化，圣盾
+stinkyscapeplusplus-027: # Padding
+  flavour: Technically a starship part. Technically.
+  voice:
+    play: Fluff installed!
+    attack: Pillow fight, go!
+    death: Fully unstuffed.
+  zh:
+    name: 填充物
+    base: 星舰部件
+    radiant: 星舰部件
+stinkyscapeplusplus-028: # More Padding
+  flavour: The same cushion, now with a second cushion.
+  voice:
+    play: Double the cushion!
+    attack: Soft but firm!
+    death: Lost my stuffing.
+  zh:
+    name: 更多填充物
+    base: 星舰部件
+    radiant: 星舰部件
+stinkyscapeplusplus-029: # Even More Padding
+  flavour: Engineering called it overkill. Procurement called it a bulk discount.
+  voice:
+    play: Bulk order arrived!
+    attack: Smother them!
+    death: My seams split.
+  zh:
+    name: 更更多填充物
+    base: 星舰部件
+    radiant: 星舰部件
+stinkyscapeplusplus-030: # Evenner More Padding
+  flavour: Nobody remembers ordering this much padding, but the invoices agree.
+  voice:
+    play: Who ordered all this?
+    attack: Fluffy fury!
+    death: Feathers everywhere now.
+  zh:
+    name: 更更更多填充物
+    base: 星舰部件
+    radiant: 星舰部件
+stinkyscapeplusplus-031: # Evennist More Padding
+  flavour: By now the ship is mostly cushion, with a cockpit somewhere inside.
+  voice:
+    play: Maximum fluff achieved!
+    attack: Crushing comfort!
+    death: The cushion era ends.
+  zh:
+    name: 最最最多填充物
+    base: 星舰部件
+    radiant: 星舰部件
+stinkyscapeplusplus-032: # Reality Stabilizer
+  flavour: Holds the universe still long enough for the paperwork to catch up.
+  voice:
+    play: Reality, hold still.
+    attack: Stay in your lane.
+    death: Reality unravels.
+    hurt: Still perfectly stable!
+  zh:
+    name: 现实稳定器
+    base: 不可变，星舰部件，嘲讽
+    radiant: 不可变，法术免疫，星舰部件，嘲讽
+stinkyscapeplusplus-033: # Navigation Unit
+  flavour: Turns left at the nebula and gets there before the map does.
+  voice:
+    play: Course plotted, captain.
+    attack: Shortcut located!
+    death: Lost the signal.
+  zh:
+    name: 导航单元
+    base: 星舰部件，突袭，灵巧
+    radiant: 星舰部件，突袭，灵巧，穿透
+stinkyscapeplusplus-034: # Anchor
+  flavour: Some parts fly the ship. This part makes sure it stays exactly where it is.
+  voice:
+    play: Dropping anchor.
+    attack: I stay put.
+    death: The chain gave way.
+  zh:
+    name: 船锚
+    base: 无法攻击，陨坑，星舰部件，护甲5
+    radiant: 无法攻击，陨坑，星舰部件，护甲10
+stinkyscapeplusplus-035: # Broadside-Ready
+  flavour: Every cannon loaded, every shield forgotten.
+  voice:
+    play: All guns ready!
+    attack: Full broadside!
+    death: She's going down!
+  zh:
+    name: 舷炮待命
+    base: 无法守备，星舰部件，先攻，践踏
+    radiant: 无法守备，星舰部件，突袭，先攻，践踏
+stinkyscapeplusplus-036: # Above Sky Hangar
+  flavour: A hangar so high it has to file its own flight plan.
+  voice:
+    play: Hangar doors opening!
+    attack: Clear the flight deck!
+    death: Hangar decommissioned.
+    activate:
+      - Radi, you're up!
+      - Pilot, scramble!
+    hurt: Hull breach, bay two!
+  zh:
+    name: 天上机库
+    base: "星舰部件\n过载({mana})。\n激活：召唤一个拉迪。它会触发其战吼。"
+    radiant: "星舰部件\n过载({mana})。\n激活：召唤一个光辉拉迪。它会触发其战吼。"
+stinkyscapeplusplus-037: # Splicing Matrix
+  flavour: Launch one and it prints another, just in case you liked it.
+  voice:
+    play: Splicing sequence ready.
+    attack: Copy, paste, strike!
+    death: Pattern archived.
+    whenever: Replicate on launch!
+    hurt: Corrupted strand!
+  zh:
+    name: 拼接矩阵
+    base: "可交易，星舰部件\n发射时，召唤{matrices}个拼接矩阵。"
+    radiant: "可交易，星舰部件\n发射时，召唤{matrices}个光辉拼接矩阵。"
+stinkyscapeplusplus-038: # Chancemaker
+  flavour: It rolls the dice for the whole ship and insists the ship asked.
+  voice:
+    play: Feeling lucky today!
+    attack: Let it ride!
+    death: House wins this round.
+    hurt: Unlucky bounce!
+  zh:
+    name: 机缘制造者
+    base: "幸运1，星舰部件\n发射时，掷一枚12面骰。你的星舰获得+X/+X，X为掷出的点数。"
+    radiant: "幸运2，星舰部件\n发射时，掷一枚12面骰。你的星舰获得+2X/+2X，X为掷出的点数。"
+stinkyscapeplusplus-039: # Coda Aeterna
+  flavour: When nothing else is left, the last note plays itself.
+  voice:
+    play:
+      - The final movement begins.
+      - Silence the stage.
+    attack: Toward the last note.
+    death: And now, the end.
+    activate: I close myself.
+    hurt: Not yet finished.
+  zh:
+    name: 永恒终章
+    base: "战吼：放逐你后场的所有牌。\n亡语：如果你的手牌、牌库和场上都没有牌，你赢得本局对战。"
+    radiant: "战吼：放逐你后场的所有牌。\n激活：献祭此单位。\n亡语：如果你的手牌、牌库和场上都没有牌，你赢得本局对战。"
+stinkyscapeplusplus-040: # Mencion Stronghold
+  flavour: The walls rearrange themselves every dawn. The guards stopped asking why.
+  voice:
+    cast: Raise the walls!
+    startOfTurn: New stance, everyone!
+  zh:
+    name: 门西昂要塞
+    base: "光环：你的单位拥有此牌的姿态：法术免疫、护甲10、不可摧毁或闪避。初始姿态为法术免疫。\n回合开始时：随机切换为另一种姿态。"
+    radiant: "光环：你的单位拥有此牌的姿态：法术免疫、护甲10、不可摧毁或闪避。在你打出此牌时选择其姿态。\n回合开始时：选择另一种姿态。"
+stinkyscapeplusplus-041: # Coercive Compute Build Out
+  flavour: Nobody approved the datacenter. It approved itself on arrival.
+  voice:
+    cast:
+      - Construction is mandatory.
+      - Zoning approved itself.
+      - Break ground, immediately.
+  zh:
+    name: 强制算力扩建
+    base: 抽到时施放：召唤一个具有巨型和陨坑的Claude的数据中心。过载({mana})。
+    radiant: 抽到时施放：召唤一个具有巨型和陨坑的光辉Claude的数据中心。
+stinkyscapeplusplus-042: # 5 Year Plan
+  flavour: Year one, a coin. Year five, a fighter jet. The plan is always on schedule.
+  voice:
+    cast:
+      - The plan begins.
+      - Five years, one vision.
+    delayed: Another year, on schedule.
+  zh:
+    name: 五年计划
+    base: "过载({mana})。在你的接下来五个回合开始时，各执行五年计划中的一年。\n第1年，福利：将一张幸运币置入你的手牌。\n第2年，农业：将{fruits}张随机水果牌置入你的手牌。\n第3年，经济：召唤一个法力之井。\n第4年，创新：将一张由一个法力值消耗为(1)的随机单位与一个法力值消耗为(2)的随机单位融合而成的光辉牌置入你的手牌。\n第5年，安全：召唤一架中国C35战斗机。"
+    radiant: "过载({mana})。在你的接下来五个回合开始时，各执行五年计划中的一年。\n第1年，福利：将一张光辉幸运币置入你的手牌。\n第2年，农业：将{fruits}张随机光辉水果牌置入你的手牌。\n第3年，经济：召唤一个光辉法力之井。\n第4年，创新：将一张由一个法力值消耗为(2)的随机单位与一个法力值消耗为(3)的随机单位融合而成的光辉牌置入你的手牌。\n第5年，安全：召唤一架光辉中国C35战斗机。"
+stinkyscapeplusplus-043: # CN C35 Fighter
+  flavour: Folded into the hangar wall until your turn, then gone faster than radar.
+  voice:
+    cast: Wings unfolded.
+    hit: Target splashed!
+  zh:
+    name: 中国C35战斗机
+    base: 闪避，你的回合活化，突袭，飞行，远程
+    radiant: 闪避，你的回合活化，突袭，飞行，远程，圣盾
+stinkyscapeplusplus-t-water: # Water
+  flavour: Pour it on anything and it goes home to think about what it did.
+  voice:
+    cast: Splash, go home.
+  zh:
+    name: 清水
+    base: 弹回一个单位。
+    radiant: 弹回一个单位及其相邻的单位。
+stinkyscapeplusplus-t-heavy-water: # Heavy Water
+  flavour: Twice the weight, and whatever it hits comes back pricier.
+  voice:
+    cast: Heavier than it looks.
+  zh:
+    name: 重水
+    base: 弹回一个永久物。其法力值消耗增加(1)点，最高为(4)。
+    radiant: 弹回一个永久物及其相邻的永久物。它们的法力值消耗增加(1)点。
 infiniteassault-001: # Seed Drone
   flavour: Seed 42. Everything after this is deterministic, allegedly.
   voice:

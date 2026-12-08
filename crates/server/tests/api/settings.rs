@@ -11,6 +11,7 @@ use jackioh_server::config::{
 };
 use serde_json::{Map, Value, json};
 
+use crate::support::common::wall_ms;
 use crate::support::deps::{call, test_app};
 use crate::support::store::from;
 
@@ -35,12 +36,7 @@ async fn setup() -> Fixture {
     let profile = profile_id_of(&app, USER).await;
     let other = profile_id_of(&app, OTHER_USER).await;
     let pending = profile_id_of(&app, PENDING_USER).await;
-    Fixture {
-        app,
-        profile,
-        other,
-        pending,
-    }
+    Fixture { app, profile, other, pending }
 }
 
 fn count<T>(value: T) -> usize
@@ -51,25 +47,18 @@ where
     usize::try_from(value).expect("a count fits a usize")
 }
 
-fn wall_ms() -> i64 {
-    jackioh_server::app::now_ms()
-}
-
 fn object(entries: impl IntoIterator<Item = (String, Value)>) -> Value {
     Value::Object(entries.into_iter().collect::<Map<String, Value>>())
 }
 
 fn is_match(actual: &Value, expected: &Value) -> bool {
     match (actual, expected) {
-        (Value::Object(actual), Value::Object(expected)) => expected
-            .iter()
-            .all(|(key, value)| actual.get(key).is_some_and(|held| is_match(held, value))),
+        (Value::Object(actual), Value::Object(expected)) => {
+            expected.iter().all(|(key, value)| actual.get(key).is_some_and(|held| is_match(held, value)))
+        }
         (Value::Array(actual), Value::Array(expected)) => {
             actual.len() == expected.len()
-                && actual
-                    .iter()
-                    .zip(expected)
-                    .all(|(held, value)| is_match(held, value))
+                && actual.iter().zip(expected).all(|(held, value)| is_match(held, value))
         }
         _ => actual == expected,
     }
@@ -88,9 +77,7 @@ async fn profile_id_of(app: &App, user_id: &str) -> String {
 
 async fn set_status(app: &App, profile_id: &str, status: &str) {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
-    tx.profiles_set_status(profile_id, from(json!(status)))
-        .await
-        .expect("profiles.setStatus");
+    tx.profiles_set_status(profile_id, from(json!(status))).await.expect("profiles.setStatus");
     tx.commit().await.expect("commit");
 }
 
@@ -98,10 +85,7 @@ async fn stored(fixture: &Fixture) -> Vec<String> {
     let mut held = Vec::new();
     for profile_id in [&fixture.profile, &fixture.other, &fixture.pending] {
         let mut tx = fixture.app.db.begin(None).await.expect("a store transaction");
-        let row = tx
-            .player_settings_get(profile_id)
-            .await
-            .expect("playerSettings.get");
+        let row = tx.player_settings_get(profile_id).await.expect("playerSettings.get");
         tx.commit().await.expect("commit");
         if row.is_some() {
             held.push(profile_id.clone());
@@ -182,10 +166,7 @@ mod r633_the_routes_an_active_account_and_only_about_itself {
             settings_of(get(&f.app, TOKEN).await),
             json!({ "groups": { "audio": { "at": 5, "values": { "master": 0.5 } } } })
         );
-        assert_eq!(
-            settings_of(get(&f.app, OTHER_TOKEN).await),
-            json!({ "groups": {} })
-        );
+        assert_eq!(settings_of(get(&f.app, OTHER_TOKEN).await), json!({ "groups": {} }));
         assert_eq!(stored(&f).await, std::slice::from_ref(&f.profile));
     }
 }
@@ -215,10 +196,7 @@ mod r634_a_write_replaces_a_group_only_with_a_strictly_later_one {
             )
             .await,
         );
-        assert_eq!(
-            later["groups"]["audio"],
-            json!({ "at": t + 1000, "values": { "master": 0.9 } })
-        );
+        assert_eq!(later["groups"]["audio"], json!({ "at": t + 1000, "values": { "master": 0.9 } }));
 
         let older = settings_of(
             put(
@@ -273,30 +251,16 @@ mod r634_a_write_replaces_a_group_only_with_a_strictly_later_one {
             .await,
         );
 
-        assert_eq!(
-            merged["groups"]["audio"],
-            json!({ "at": t + 200, "values": { "master": 0.7 } })
-        );
-        assert_eq!(
-            merged["groups"]["gameplay"],
-            json!({ "at": t + 100, "values": { "dragToPlay": false } })
-        );
+        assert_eq!(merged["groups"]["audio"], json!({ "at": t + 200, "values": { "master": 0.7 } }));
+        assert_eq!(merged["groups"]["gameplay"], json!({ "at": t + 100, "values": { "dragToPlay": false } }));
         let with_fx = settings_of(
-            put(
-                &f.app,
-                json!({ "groups": { "fx": { "at": t, "values": { "speed": 2 } } } }),
-                TOKEN,
-            )
-            .await,
+            put(&f.app, json!({ "groups": { "fx": { "at": t, "values": { "speed": 2 } } } }), TOKEN).await,
         );
         let expected = json!({ "groups": { "audio": { "at": t + 200 }, "gameplay": { "at": t + 100 }, "fx": { "at": t } } });
         assert!(is_match(&with_fx, &expected), "{with_fx}");
         let unchanged = settings_of(put(&f.app, json!({ "groups": {} }), TOKEN).await);
         assert!(
-            is_match(
-                &unchanged,
-                &json!({ "groups": { "audio": {}, "gameplay": {}, "fx": {} } })
-            ),
+            is_match(&unchanged, &json!({ "groups": { "audio": {}, "gameplay": {}, "fx": {} } })),
             "{unchanged}"
         );
     }
@@ -316,14 +280,8 @@ mod r634_a_write_replaces_a_group_only_with_a_strictly_later_one {
         );
         let after = wall_ms();
         let now = ahead["groups"]["audio"]["at"].as_i64().expect("a stored time");
-        assert!(
-            (before..=after).contains(&now),
-            "{now} is the server's now, between {before} and {after}"
-        );
-        assert_eq!(
-            ahead["groups"]["audio"],
-            json!({ "at": now, "values": { "master": 0.1 } })
-        );
+        assert!((before..=after).contains(&now), "{now} is the server's now, between {before} and {after}");
+        assert_eq!(ahead["groups"]["audio"], json!({ "at": now, "values": { "master": 0.1 } }));
 
         while wall_ms() <= now {
             tokio::time::sleep(Duration::from_millis(1)).await;
@@ -337,10 +295,7 @@ mod r634_a_write_replaces_a_group_only_with_a_strictly_later_one {
             )
             .await,
         );
-        assert_eq!(
-            later["groups"]["audio"],
-            json!({ "at": device, "values": { "master": 0.8 } })
-        );
+        assert_eq!(later["groups"]["audio"], json!({ "at": device, "values": { "master": 0.8 } }));
     }
 
     #[tokio::test]
@@ -348,17 +303,9 @@ mod r634_a_write_replaces_a_group_only_with_a_strictly_later_one {
         let f = setup().await;
         let values = json!({ "on": true, "level": 0.25, "station": "lofi", "count": 3, "negative": -2 });
         let answer = settings_of(
-            put(
-                &f.app,
-                json!({ "groups": { "old-store": { "at": 1, "values": values } } }),
-                TOKEN,
-            )
-            .await,
+            put(&f.app, json!({ "groups": { "old-store": { "at": 1, "values": values } } }), TOKEN).await,
         );
-        assert_eq!(
-            answer["groups"]["old-store"],
-            json!({ "at": 1, "values": values })
-        );
+        assert_eq!(answer["groups"]["old-store"], json!({ "at": 1, "values": values }));
     }
 }
 
@@ -392,11 +339,7 @@ mod r633_the_body_is_checked_before_anything_is_stored {
         let group = json!({ "at": 1, "values": {} });
         let too_long = "a".repeat(count(PLAYER_SETTINGS_NAME_MAX_LENGTH) + 1);
         for id in ["Audio", "a b", "1a", "-a", "a--b", "a-", "", too_long.as_str()] {
-            refused(
-                &f.app,
-                json!({ "groups": object([(id.to_string(), group.clone())]) }),
-            )
-            .await;
+            refused(&f.app, json!({ "groups": object([(id.to_string(), group.clone())]) })).await;
         }
         let longest = "a".repeat(count(PLAYER_SETTINGS_NAME_MAX_LENGTH));
         let answer = settings_of(put(&f.app, json!({ "groups": object([(longest, group)]) }), TOKEN).await);
@@ -434,28 +377,14 @@ mod r633_the_body_is_checked_before_anything_is_stored {
      {
         let f = setup().await;
         let too_long = "x".repeat(count(PLAYER_SETTINGS_TEXT_MAX_LENGTH) + 1);
-        for value in [
-            json!(null),
-            json!([]),
-            json!({}),
-            json!([1]),
-            json!({ "a": 1 }),
-            json!(too_long),
-        ] {
-            refused(
-                &f.app,
-                json!({ "groups": { "audio": { "at": 1, "values": { "master": value } } } }),
-            )
-            .await;
+        for value in [json!(null), json!([]), json!({}), json!([1]), json!({ "a": 1 }), json!(too_long)] {
+            refused(&f.app, json!({ "groups": { "audio": { "at": 1, "values": { "master": value } } } }))
+                .await;
         }
         let long_name = "x".repeat(count(PLAYER_SETTINGS_NAME_MAX_LENGTH) + 1);
         for name in ["", "1a", "a b", "a-b", "a.b", "__proto__x!", long_name.as_str()] {
             let values = object([(name.to_string(), json!(1))]);
-            refused(
-                &f.app,
-                json!({ "groups": { "audio": { "at": 1, "values": values } } }),
-            )
-            .await;
+            refused(&f.app, json!({ "groups": { "audio": { "at": 1, "values": values } } })).await;
         }
         let longest = "x".repeat(count(PLAYER_SETTINGS_TEXT_MAX_LENGTH));
         let answer = settings_of(
@@ -478,58 +407,36 @@ mod r633_the_body_is_checked_before_anything_is_stored {
         );
         let message = refused(&f.app, json!({ "groups": many })).await["error"]["message"].clone();
         assert!(
-            message
-                .as_str()
-                .unwrap_or_default()
-                .contains(&PLAYER_SETTINGS_GROUPS_MAX.to_string()),
+            message.as_str().unwrap_or_default().contains(&PLAYER_SETTINGS_GROUPS_MAX.to_string()),
             "{message}"
         );
         let values =
             object((0..count(PLAYER_SETTINGS_KEYS_MAX) + 1).map(|at| (format!("k{at}"), json!(true))));
-        let message = refused(
-            &f.app,
-            json!({ "groups": { "audio": { "at": 1, "values": values } } }),
-        )
-        .await["error"]["message"]
+        let message = refused(&f.app, json!({ "groups": { "audio": { "at": 1, "values": values } } })).await
+            ["error"]["message"]
             .clone();
         assert!(
-            message
-                .as_str()
-                .unwrap_or_default()
-                .contains(&PLAYER_SETTINGS_KEYS_MAX.to_string()),
+            message.as_str().unwrap_or_default().contains(&PLAYER_SETTINGS_KEYS_MAX.to_string()),
             "{message}"
         );
         let fits = object((0..count(PLAYER_SETTINGS_KEYS_MAX)).map(|at| (format!("k{at}"), json!(true))));
         let answer = settings_of(
-            put(
-                &f.app,
-                json!({ "groups": { "audio": { "at": 1, "values": fits } } }),
-                TOKEN,
-            )
-            .await,
+            put(&f.app, json!({ "groups": { "audio": { "at": 1, "values": fits } } }), TOKEN).await,
         );
-        let held = answer["groups"]["audio"]["values"]
-            .as_object()
-            .map_or(0, Map::len);
+        let held = answer["groups"]["audio"]["values"].as_object().map_or(0, Map::len);
         assert_eq!(held, count(PLAYER_SETTINGS_KEYS_MAX));
     }
 
     #[tokio::test]
     async fn r633_answers_a_result_past_the_accounts_caps_with_409_and_writes_nothing() {
         let f = setup().await;
-        let filled = object((0..count(PLAYER_SETTINGS_GROUPS_MAX)).map(|at| {
-            (
-                format!("group-{at}"),
-                json!({ "at": 1, "values": { "on": true } }),
-            )
-        }));
+        let filled = object(
+            (0..count(PLAYER_SETTINGS_GROUPS_MAX))
+                .map(|at| (format!("group-{at}"), json!({ "at": 1, "values": { "on": true } }))),
+        );
         settings_of(put(&f.app, json!({ "groups": filled }), TOKEN).await);
-        let (status, body) = put(
-            &f.app,
-            json!({ "groups": { "one-more": { "at": 1, "values": {} } } }),
-            TOKEN,
-        )
-        .await;
+        let (status, body) =
+            put(&f.app, json!({ "groups": { "one-more": { "at": 1, "values": {} } } }), TOKEN).await;
         assert_eq!(status, 409, "{body}");
         assert_eq!(
             body["error"]["details"],
@@ -548,43 +455,19 @@ mod r633_the_body_is_checked_before_anything_is_stored {
             object((0..count(PLAYER_SETTINGS_KEYS_MAX)).map(|at| (format!("{prefix}{at}"), json!(text))))
         };
         settings_of(
-            put(
-                &f.app,
-                json!({ "groups": { "first": { "at": 1, "values": wide("a") } } }),
-                TOKEN,
-            )
-            .await,
+            put(&f.app, json!({ "groups": { "first": { "at": 1, "values": wide("a") } } }), TOKEN).await,
         );
         settings_of(
-            put(
-                &f.app,
-                json!({ "groups": { "second": { "at": 1, "values": wide("b") } } }),
-                TOKEN,
-            )
-            .await,
+            put(&f.app, json!({ "groups": { "second": { "at": 1, "values": wide("b") } } }), TOKEN).await,
         );
         assert_eq!(
-            put(
-                &f.app,
-                json!({ "groups": { "third": { "at": 1, "values": wide("c") } } }),
-                TOKEN
-            )
-            .await
-            .0,
+            put(&f.app, json!({ "groups": { "third": { "at": 1, "values": wide("c") } } }), TOKEN).await.0,
             409
         );
         let shrunk = settings_of(
-            put(
-                &f.app,
-                json!({ "groups": { "first": { "at": 2, "values": { "a0": true } } } }),
-                TOKEN,
-            )
-            .await,
+            put(&f.app, json!({ "groups": { "first": { "at": 2, "values": { "a0": true } } } }), TOKEN).await,
         );
-        assert_eq!(
-            shrunk["groups"]["first"],
-            json!({ "at": 2, "values": { "a0": true } })
-        );
+        assert_eq!(shrunk["groups"]["first"], json!({ "at": 2, "values": { "a0": true } }));
     }
 }
 
@@ -649,10 +532,7 @@ mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
             )
             .await,
         );
-        assert_eq!(
-            answer["groups"]["cosmetics"]["values"],
-            json!({ "table": "table-marble" })
-        );
+        assert_eq!(answer["groups"]["cosmetics"]["values"], json!({ "table": "table-marble" }));
     }
 
     #[tokio::test]
@@ -669,23 +549,14 @@ mod r1834001_the_cosmetics_group_holds_owned_ids_of_their_kinds {
         )
         .await;
         assert_eq!(status, 200, "{body}");
-        assert_eq!(
-            body["settings"]["groups"]["audio"]["values"],
-            json!({ "master": 0.5 })
-        );
+        assert_eq!(body["settings"]["groups"]["audio"]["values"], json!({ "master": 0.5 }));
         assert_eq!(
             body["settings"]["groups"]["cosmetics"]["values"],
             json!({ "cardBack": "card-back-starfield" })
         );
         let held = settings_of(get(&f.app, TOKEN).await);
-        assert_eq!(
-            held["groups"]["cosmetics"]["values"],
-            json!({ "cardBack": "card-back-starfield" })
-        );
-        assert!(
-            held["groups"]["cosmetics"]["values"].get("table").is_none(),
-            "{held}"
-        );
+        assert_eq!(held["groups"]["cosmetics"]["values"], json!({ "cardBack": "card-back-starfield" }));
+        assert!(held["groups"]["cosmetics"]["values"].get("table").is_none(), "{held}");
     }
 
     #[tokio::test]

@@ -1,7 +1,7 @@
 // News posts: post one, list every one (newest first, as the server sends them), take one down. The
 // server checks a post (its title, its one or two sentences, its lengths) and says what it refused.
 
-import { useId, useState, type ReactElement } from "react";
+import { useCallback, useId, useState, type ReactElement } from "react";
 
 import { useRead, when, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
@@ -10,7 +10,10 @@ export const NO_REWARD_NOTE = "A post pays no reward; a reward goes in crates/se
 
 export function News({ api, revision, working, run }: SectionProps): ReactElement {
   const ids = useId();
-  const read = useRead(() => api.news(), [api, revision]);
+  const read = useRead(
+    useCallback(() => api.news(), [api]),
+    revision,
+  );
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
 

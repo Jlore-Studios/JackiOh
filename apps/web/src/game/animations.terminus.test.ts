@@ -8,7 +8,6 @@ import { CATALOG } from "@jackioh/cards";
 import type { CardType, GameEvent, PlayerId } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
-import { FX_CARD_TABLE } from "../fx/cards/tables.ts";
 import { doomFixture, galleryCardEvents } from "../fx/motifs/gallery.ts";
 import { DOOM_MISS_HOLD_MS, SET_PIECES, hasSetPiece, signatureClaim, signatureRunOf, wipeClaim, type SetPieceKey } from "../fx/setPieces.ts";
 import type { FxBigMoments } from "../fx/settings.ts";
@@ -29,6 +28,7 @@ import {
 } from "./animations.ts";
 import { createPlayTracker } from "./runs.ts";
 import { fullBoardView, withEvents } from "../test/fixtures.ts";
+import { cardOf } from "../test/fxPlan.ts";
 
 /** As Game resolves an entrance: a token by the rarity it prints (R503, `createEntranceResolver`). */
 const resolve: EntranceResolver = (defId) => {
@@ -38,12 +38,6 @@ const resolve: EntranceResolver = (defId) => {
 
 /** The Terminus signatures (the board clears among the Terminus cards are wipes, animations.wipe.test.ts). */
 const SIGNATURE_KEYS = Object.keys(TERMINUS_PLANNERS) as SetPieceKey[];
-
-function cardOf(key: SetPieceKey): string {
-  const found = [...FX_CARD_TABLE].find(([, entry]) => entry.kind === "setPiece" && entry.key === key);
-  if (found === undefined) throw new Error(`no card names ${key}`);
-  return found[0];
-}
 
 const signed = (entries: readonly AnimationEntry[]): AnimationEntry[] => entries.filter((entry) => entry.signature !== undefined);
 

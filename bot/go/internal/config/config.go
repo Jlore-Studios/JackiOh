@@ -597,9 +597,9 @@ type Config struct {
 	// other subscription keeps free in its 5-hour window (`providers.Excess`, #5841); 1 keeps all of it.
 	SuggestionsWorkReserve float64
 	AutoApprove            AutoApprove
-	Quiet           *Quiet
-	ForbiddenPaths  []string
-	ReviewPaths     []string
+	Quiet                  *Quiet
+	ForbiddenPaths         []string
+	ReviewPaths            []string
 	// MigrationPaths and LockFiles merge themselves on a condition (#2986, `merge.go`): a migration
 	// with no data-losing or access-changing statement, a lock that gains no package.
 	MigrationPaths []string
@@ -636,9 +636,9 @@ type Config struct {
 	OwnReviewReserveMinutes int
 	// UsageHistory: the status loop records every subscription's usage over time on the usage branch
 	// (#2749, `usage.go`, `internal/usage`).
-	UsageHistory       bool
-	Pool               *providers.Pool
-	Resolvers          []*Resolver
+	UsageHistory bool
+	Pool         *providers.Pool
+	Resolvers    []*Resolver
 	// Controller: the status loop plans and starts the runs (#1455): bot-night's gate and plan jobs
 	// run only while no loop is going.
 	Controller     bool
@@ -658,12 +658,12 @@ type Config struct {
 
 func NewConfig() *Config {
 	return &Config{
-		Resolvers:          []*Resolver{},
-		Backend:            "cli",
-		CLIBins:            map[string]string{},
-		ServerURL:          "https://github.com",
-		Secrets:            &providers.Secrets{Present: map[string]bool{}, Known: false},
-		ProviderSecrets:    map[string]string{},
+		Resolvers:       []*Resolver{},
+		Backend:         "cli",
+		CLIBins:         map[string]string{},
+		ServerURL:       "https://github.com",
+		Secrets:         &providers.Secrets{Present: map[string]bool{}, Known: false},
+		ProviderSecrets: map[string]string{},
 	}
 }
 

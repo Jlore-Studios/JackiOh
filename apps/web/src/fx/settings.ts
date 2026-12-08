@@ -121,11 +121,39 @@ export function setFxSettings(patch: Partial<FxSettings>): FxSettings {
   return next;
 }
 
-/** Calls `listener` with the chosen settings after every write to this store; Low graphics is the panel store's. */
+let storageHandler: ((event: Event) => void) | null = null;
+
+/** R634: another tab's write reaches this tab's store and its subscribers, as the audio store's does. */
+function installStorageListener(): void {
+  if (storageHandler !== null || typeof window === "undefined") return;
+  storageHandler = (event: Event) => {
+    const key = (event as StorageEvent).key;
+    // A null key is `localStorage.clear()` in another tab; any other key is not ours.
+    if (key != null && key !== FX_SETTINGS_KEY) return;
+    const next = loadFxSettings();
+    current = next;
+    held = null;
+    for (const listener of [...listeners]) listener(next);
+  };
+  window.addEventListener("storage", storageHandler);
+}
+
+function removeStorageListener(): void {
+  if (storageHandler === null) return;
+  window.removeEventListener("storage", storageHandler);
+  storageHandler = null;
+}
+
+/**
+ * Calls `listener` with the chosen settings after every write to this store, this tab's or another's (the
+ * first subscription installs one window "storage" listener); Low graphics is the panel store's.
+ */
 export function subscribeFxSettings(listener: (settings: FxSettings) => void): () => void {
   listeners.add(listener);
+  installStorageListener();
   return () => {
     listeners.delete(listener);
+    if (listeners.size === 0) removeStorageListener();
   };
 }
 
@@ -152,9 +180,10 @@ export function useChosenFxSettings(): FxSettings {
   return useSyncExternalStore(subscribeFxSettings, getChosenFxSettings, getChosenFxSettings);
 }
 
-/** Test seam: drops the in-memory value and listeners so the next read reloads storage. */
+/** Test seam: drops the in-memory value, the listeners and the storage listener so the next read reloads storage. */
 export function resetFxSettingsForTests(): void {
   current = null;
   held = null;
   listeners.clear();
+  removeStorageListener();
 }

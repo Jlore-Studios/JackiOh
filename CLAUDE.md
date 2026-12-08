@@ -73,8 +73,8 @@ trap backrow. This file binds every agent, not only Claude.
    covering base and Radiant behavior per its spec §8 row.
 7. The client sends intent and renders `viewFor` (the engine's `view_for`); it never enforces rules and never
    sees hidden information.
-8. Before claiming a milestone is done, run the paste-in prompt at the end of REVIEW.md as a separate session
-   and attach the report.
+8. Before a set ships (a `tier:major` pull request), a separate session runs `REVIEW.md` and its report is
+   attached to the pull request.
 9. Every number is a named constant: rules numbers in `crates/engine/src/config.rs` (BUILD §2, the "decide"
    rulings included), server numbers in `crates/server/src/config.rs`, the AI's in `crates/ai/src/`
    (`config.rs` and its modules' constants), the dungeon run's in `crates/run/src/config.rs`, the shared logic's in `crates/shared/src/config.rs`

@@ -140,8 +140,7 @@ describe("R3345000 full-screen view", () => {
       cy.get('[data-testid="fullscreen-art"]').click();
       cy.get('[data-testid="fullscreen-art"]').should("have.attr", "data-paused", "true");
 
-      // Tap resumes
-      cy.wait(400);
+      // Tap resumes: a second single tap (its click's detail is 1) toggles back; only a double tap (detail 2) closes.
       cy.get('[data-testid="fullscreen-art"]').click();
       cy.get('[data-testid="fullscreen-art"]').should("not.have.attr", "data-paused");
 
@@ -154,13 +153,17 @@ describe("R3345000 full-screen view", () => {
 
     it(`R3345000 press and hold opens the full-screen view at ${vp.label}`, () => {
       cy.viewport(vp.width, vp.height);
+      // The hold is a FULLSCREEN_HOLD_MS timeout: the spec moves that clock itself.
+      cy.clock(Date.now(), ["setTimeout", "clearTimeout"]);
       cy.mount(<TriggerCard id="core-100" name="The Ceaseless Void" />);
 
       cy.get('[data-testid="fullscreen-art"]').should("not.exist");
 
-      // Press and hold past FULLSCREEN_HOLD_MS
+      // Press and hold: not open a moment short of FULLSCREEN_HOLD_MS, open at it
       cy.get('[data-testid="mythic-card-trigger"]').trigger("pointerdown", { pointerId: 2, clientX: 100, clientY: 100 });
-      cy.wait(FULLSCREEN_HOLD_MS + 50);
+      cy.tick(FULLSCREEN_HOLD_MS - 1);
+      cy.get('[data-testid="fullscreen-art"]').should("not.exist");
+      cy.tick(1);
 
       cy.get('[data-testid="fullscreen-art"]').should("be.visible");
 
@@ -182,6 +185,8 @@ describe("R3351000 a long press opens inspect and the full-screen view from ever
 
   it("R3351000 R3893000 a long press opens inspect from every board face and hand card, and full-screen where R3345000 allows it", () => {
     cy.viewport(390, 844);
+    // Each hold is a LONG_PRESS_MS timeout: the spec moves that clock itself.
+    cy.clock(Date.now(), ["setTimeout", "clearTimeout"]);
     // Own Mythics open the full-screen view; every other face opens inspect; an opponent Mythic
     // opens inspect but never full-screen (R3345000: the board opens it for own cards only).
     const cases = [
@@ -244,7 +249,7 @@ describe("R3351000 a long press opens inspect and the full-screen view from ever
       // A touch held past LONG_PRESS_MS where the card shows (in the ten-card fan each card's neighbour covers its middle,
       // the last card's aside): the hover on a phone (R2617000), or the inspect sheet on a Mythic (R3893000).
       pressCard(press.testid, "pointerdown", { pointerId, pointerType: "touch" });
-      cy.wait(LONG_PRESS_MS + 100);
+      cy.tick(LONG_PRESS_MS);
       if (press.fullscreen) {
         // R3893000: touch hold on a Mythic opens inspect-sheet with full text, where Full screen button is reachable.
         cy.get('[data-testid="inspect-sheet"]').should("be.visible");

@@ -715,11 +715,11 @@ fn r3941002_a_fused_face_prints_its_ingredients_keyword_lines_as_one() {
         .join("\n");
     assert_eq!(
         face_of_def(&def, false, Locale::En, json!({})).text.full,
-        "Can't Defend, Rush, Taunt, First Strike, Divine Shield, Reborn\nCry: Destroy an enemy non-Human Unit."
+        "Can't attack, Can't Defend, Rush, Taunt, First Strike, Divine Shield, Reborn\nCry: Destroy an enemy non-Human Unit."
     );
     assert_eq!(
         printed("core-003", false, Locale::En).text.full,
-        "Can't Defend, Taunt, Divine Shield, Reborn"
+        "Can't attack, Can't Defend, Taunt, Divine Shield, Reborn"
     );
 }
 
@@ -1216,7 +1216,7 @@ fn r3941001_a_written_face_prints_its_words_filled_and_keeps_its_whole_text() {
         played.short.map(|short| short.full),
         face.short.map(|short| short.full)
     );
-    let radiant = printed("stinkyscapeplus-089", true, Locale::En);
+    let radiant = printed("stinkyscapeplus-082", true, Locale::En);
     let spans = radiant.short.expect("a written Radiant face").spans;
     assert!(
         marked(&spans).iter().any(|mark| mark.contains("Radiant")),
@@ -1288,8 +1288,7 @@ fn r3941001_every_written_face_names_only_its_faces_numbers() {
 
 /// R5038000: written words keep a whole text's trigger from where the card waits, "While this is in your
 /// <zone>: …", word for word, so C+ #37 Wardrum's deck trigger reads in game as M #87 Tatches the Totem's, which
-/// prints its whole text, and S+ #89 Animosity's as its whole text does. A "While this is in your hand, …" with
-/// no colon after the zone is an aura, no trigger.
+/// prints its whole text. A "While this is in your hand, …" with no colon after the zone is an aura, no trigger.
 #[test]
 fn r5038000_written_words_keep_a_while_in_your_trigger_line_whole() {
     use jackioh_shared::face::data::{SHORT_FORMS, ShortForm};
@@ -1322,13 +1321,11 @@ fn r5038000_written_words_keep_a_while_in_your_trigger_line_whole() {
             }
         }
     }
-    for held in ["classicplus-037", "stinkyscapeplus-089"] {
-        assert_eq!(
-            kept.iter().filter(|id| **id == held).count(),
-            2,
-            "PREMISE: both of {held}'s written faces hold its deck trigger"
-        );
-    }
+    assert_eq!(
+        kept.iter().filter(|id| **id == "classicplus-037").count(),
+        2,
+        "PREMISE: both of Wardrum's written faces hold its deck trigger"
+    );
     let tatches = printed("meditative-087", false, Locale::En);
     assert!(!tatches.has_short_form, "Tatches the Totem prints its whole text");
     assert!(
@@ -1469,8 +1466,11 @@ fn r4747000_a_face_sorts_arriving_keywords_into_line_order() {
     assert_eq!(chinese.keyword_words, vec!["无法守备", "飞行", "远程"]);
     // Core #3's rewritten Chinese face prints its line in the order too.
     let core = printed("core-003", false, Locale::ZhCn);
-    assert_eq!(core.text.full, "无法守备，嘲讽，圣盾，复生");
-    assert_eq!(core.keyword_words, vec!["无法守备", "嘲讽", "圣盾", "复生"],);
+    assert_eq!(core.text.full, "无法攻击，无法守备，嘲讽，圣盾，复生");
+    assert_eq!(
+        core.keyword_words,
+        vec!["无法攻击", "无法守备", "嘲讽", "圣盾", "复生"],
+    );
 }
 
 #[test]
@@ -1838,4 +1838,313 @@ fn r5050000_a_chinese_face_names_the_host_in_chinese() {
     assert_eq!(face.name, radi_zh.name);
     assert_eq!(face.english_name.as_deref(), Some("Radi"));
     assert_eq!(face.text.full, radi_zh.text.full);
+}
+
+/// R5722000: the terms whose label says what they do, which print bold with no tooltip.
+const NO_TIP: [&str; 18] = [
+    "Can't attack",
+    "Only Units in this lane can attack this",
+    "Untributable",
+    "Choose one",
+    "Once per turn",
+    "Steal",
+    "Set health",
+    "Evolves when",
+    "Awaken",
+    "Unlock",
+    "Trigger a Cry",
+    "Can't Defend",
+    "Start of turn",
+    "End of turn",
+    "Buff",
+    "Nerf",
+    "Transform",
+    "When launched",
+];
+
+#[test]
+fn r5722000_a_self_explanatory_term_is_bold_but_has_no_glossary_line() {
+    use jackioh_shared::face::glossary::{entry, glossary_for, row_of, terms_in};
+    for id in NO_TIP {
+        let row = row_of(id).unwrap_or_else(|| panic!("{id} is a glossary row"));
+        assert!(!row.tip, "{id} has no tooltip");
+        let text: Vec<char> = row.label.chars().collect();
+        assert_eq!(terms_in(&text), vec![id], "{id} is still matched, so bold");
+        for in_chinese in [false, true] {
+            assert!(
+                glossary_for(&text, &[], &[], in_chinese).is_empty(),
+                "{id} has no line"
+            );
+        }
+        assert!(!entry(id).expect("an entry").tip, "{id}");
+    }
+    for kind in [
+        KeywordKind::CantAttack,
+        KeywordKind::Untributable,
+        KeywordKind::CantDefend,
+    ] {
+        assert!(glossary_for(&[], &[kind], &[], false).is_empty(), "{kind:?}");
+    }
+    assert!(glossary_for(&[], &[], &["Buff".into(), "Nerf".into()], true).is_empty());
+}
+
+#[test]
+fn r5722000_every_other_term_keeps_its_line_in_both_languages() {
+    use jackioh_shared::face::glossary::{glossary_for, row_of};
+    let keep = [
+        "Immune to Spells",
+        "When this awakens",
+        "Taunt",
+        "Death",
+        "Exile",
+        "Counter",
+        "Frozen",
+        "Freeze",
+        "Indestructible",
+        "Aura",
+        "Lifesteal",
+        "Windfury",
+        "Discover",
+        "Bounce",
+        "Dormant",
+        "Lock",
+        "Cry",
+    ];
+    for id in keep {
+        let row = row_of(id).unwrap_or_else(|| panic!("{id} is a glossary row"));
+        let text: Vec<char> = row.label.chars().collect();
+        for in_chinese in [false, true] {
+            let entries = glossary_for(&text, &[], &[], in_chinese);
+            assert_eq!(entries.len(), 1, "{id}");
+            assert_eq!(entries[0].id, id);
+            assert!(entries[0].tip, "{id}");
+        }
+    }
+}
+
+#[test]
+fn r5722000_a_card_prints_the_flagged_keyword_bold_and_lists_the_rest() {
+    let face = printed("core-003", false, Locale::En);
+    let keywords: Vec<(&str, bool)> = flatten(&face.text.spans)
+        .into_iter()
+        .filter_map(|span| match span {
+            Span::Keyword { entry, .. } => Some((entry.id.as_str(), entry.tip)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        keywords,
+        vec![
+            ("Can't attack", false),
+            ("Can't Defend", false),
+            ("Taunt", true),
+            ("Divine Shield", true),
+            ("Reborn", true)
+        ]
+    );
+    for locale in [Locale::En, Locale::ZhCn] {
+        let ids: Vec<String> = printed("core-003", false, locale)
+            .glossary
+            .into_iter()
+            .map(|e| e.id)
+            .collect();
+        assert_eq!(ids, ["Taunt", "Divine Shield", "Reborn"], "{locale:?}");
+    }
+}
+
+#[test]
+fn r5722000_an_entry_without_tip_on_the_wire_has_one() {
+    let entry: jackioh_shared::face::types::GlossaryEntry =
+        serde_json::from_value(json!({ "id": "Taunt", "label": "Taunt", "rule": "r", "section": "§6.1" }))
+            .expect("an entry");
+    assert!(entry.tip);
+}
+
+/// R5049000, R1301: a Chinese face fills its parts' Chinese templates with each part's own numbers, as the
+/// English fills its own (#5556): a Smoothie holding Fluffruit and a Radiant Juicy Kumquat Melon prints
+/// "+1/+1" and "减少(2)点", never `{stats}` or `{discount}`, as its gained text and on the fusion's own face.
+#[test]
+fn r5049000_a_chinese_face_fills_each_parts_chinese_template() {
+    let parts = ["felinorsvshumans-066", "meditative-004"].map(catalog_def);
+    let forced = [false, true];
+    let def = fused_text(5556, &parts, &forced);
+    let want = ["+1/+1", "减少(2)点"];
+    let check = |face: FaceModel| {
+        assert!(!face.text.full.contains('{'), "{}", face.text.full);
+        for wanted in want {
+            assert!(face.text.full.contains(wanted), "{wanted} in {}", face.text.full);
+        }
+    };
+    check(face_of_def(&def, false, Locale::ZhCn, json!({ "inPlay": {} })));
+    let first = json!({ "stats": 1, "discount": 2 });
+    for params in [json!(null), first] {
+        for locale in [Locale::ZhCn, Locale::En] {
+            let smoothie = in_play(
+                "stinkyscapeplus-017",
+                false,
+                locale,
+                json!({
+                    "chinese": true,
+                    "inPlay": { "copies": { "def": def, "radiant": false, "params": params } },
+                }),
+            );
+            check(smoothie);
+        }
+    }
+}
+
+// ---- R5693000: long descriptions (issue #5693) ------------------------------------------------------------
+
+/// `key`'s printed number on a face of `def`.
+fn param_of(def: &jackioh_engine::wire::CardDef, key: &str, radiant: bool) -> i32 {
+    let param = def
+        .params
+        .iter()
+        .flatten()
+        .find(|param| param.key == key)
+        .unwrap_or_else(|| panic!("{} declares no {key}", def.id));
+    if radiant { param.radiant } else { param.base }
+}
+
+fn long_words_of(face: &FaceModel) -> String {
+    words(&face.long.as_ref().expect("a long description").spans)
+}
+
+#[test]
+fn r5693000_efficiency_dividend_spells_out_its_rules_on_both_faces() {
+    let def = catalog_def("core-024");
+    let base = long_words_of(&printed("core-024", false, Locale::En));
+    let damage = param_of(&def, "damage", false);
+    let heal = param_of(&def, "heal", false);
+    assert!(
+        base.contains(&format!("deal {damage}X damage to a Unit")),
+        "{base}"
+    );
+    assert!(
+        base.contains(&format!("heal any Unit or hero by {heal}X")),
+        "{base}"
+    );
+    assert!(base.contains("X is the mana you pay for this"), "{base}");
+    assert!(
+        base.contains("returns from your graveyard to your hand"),
+        "{base}"
+    );
+
+    let radiant_face = printed("core-024", true, Locale::En);
+    let radiant = long_words_of(&radiant_face);
+    let damage = param_of(&def, "damage", true);
+    let heal = param_of(&def, "heal", true);
+    assert!(
+        radiant.contains(&format!("deal {damage}X damage to a Unit")),
+        "{radiant}"
+    );
+    assert!(
+        radiant.contains(&format!("heal any Unit or hero by {heal}X")),
+        "{radiant}"
+    );
+    assert!(radiant.contains("X+1 extra mana"), "{radiant}");
+    let spans = &radiant_face.long.as_ref().expect("a long description").spans;
+    assert!(
+        !marked(spans).is_empty(),
+        "the Radiant face marks what its base face's lacks"
+    );
+}
+
+#[test]
+fn r5693000_a_tuned_number_moves_the_long_description() {
+    let mut def = catalog_def("core-024");
+    for param in def.params.iter_mut().flatten() {
+        if param.key == "heal" {
+            param.base = 5;
+            param.radiant = 9;
+        }
+    }
+    let base = long_words_of(&face_of_def(&def, false, Locale::En, json!({})));
+    let radiant = long_words_of(&face_of_def(&def, true, Locale::En, json!({})));
+    assert!(base.contains("by 5X"), "{base}");
+    assert!(radiant.contains("by 9X"), "{radiant}");
+    let catalog_heal = param_of(&catalog_def("core-024"), "heal", false);
+    assert!(!base.contains(&format!("by {catalog_heal}X")), "{base}");
+}
+
+#[test]
+fn r5693000_none_without_words_in_play_for_an_older_text_or_in_chinese() {
+    assert_eq!(
+        printed("core-020", false, Locale::En).long,
+        None,
+        "a card without words"
+    );
+    assert_eq!(
+        in_play("core-024", false, Locale::En, json!({})).long,
+        None,
+        "a face in play"
+    );
+    let mut older = catalog_def("core-024");
+    older.base.text.push_str(" Older.");
+    assert_eq!(
+        face_of_def(&older, false, Locale::En, json!({})).long,
+        None,
+        "an older text"
+    );
+    assert_eq!(
+        printed("core-024", false, Locale::ZhCn).long,
+        None,
+        "no Chinese words"
+    );
+}
+
+#[test]
+fn r5693000_every_long_description_is_a_catalog_cards_with_its_numbers() {
+    use jackioh_shared::face::data::LONG_TEXTS;
+    use jackioh_shared::face::long::long_text_problems;
+    ready();
+    assert!(!LONG_TEXTS.is_empty());
+    assert_eq!(
+        long_text_problems(LONG_TEXTS, registered_catalog()),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn r5693000_the_check_names_an_unknown_card_and_a_wrong_or_missing_number() {
+    use jackioh_shared::face::data::{LongPair, LongWords};
+    use jackioh_shared::face::long::long_text_problems;
+    ready();
+    let words = |en: &'static str| LongWords { en, zh: None };
+    let right = "deal {damage}X damage; heal by {heal}X.";
+    let problems = |id: &'static str, pair: LongPair| long_text_problems(&[(id, pair)], registered_catalog());
+    let one = |id, pair| {
+        let found = problems(id, pair);
+        assert_eq!(found.len(), 1, "{found:?}");
+        found[0].clone()
+    };
+    assert!(one("core-999", (words(right), None)).contains("no card"));
+    assert!(
+        one(
+            "core-024",
+            (words("{nope} {damage}X {heal}X"), Some(words(right)))
+        )
+        .contains("{nope}")
+    );
+    assert!(one("core-024", (words("deal {damage}X damage."), Some(words(right)))).contains("leaves out"));
+    assert!(one("core-024", (words(right), None)).contains("Radiant words"));
+    assert_eq!(
+        problems("core-024", (words(right), Some(words(right)))),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn r5693000_no_card_or_face_is_written_twice() {
+    use jackioh_shared::face::long::{LONG_TEXTS_JSON, repeated_keys};
+    assert_eq!(repeated_keys(LONG_TEXTS_JSON), Some(Vec::new()));
+    let twice = r#"{ "texts": { "core-024": { "base": { "en": "a" } }, "core-024": { "base": { "en": "b", "en": "c" } } } }"#;
+    assert_eq!(
+        repeated_keys(twice),
+        Some(vec![
+            "texts.core-024".to_string(),
+            "texts.core-024.base.en".to_string()
+        ])
+    );
+    assert_eq!(repeated_keys("{ not json"), None);
 }

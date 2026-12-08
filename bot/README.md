@@ -835,11 +835,15 @@ when all its jobs end. The harness takes a failed build out sooner
 
 - **Looking.** At every [runner gate](#the-runner-gate) tick, the night bot's process (not
   Squishy's) reads CI's newest runs (`EvacRuns`, 100) and the queue builds' jobs by conditional
-  requests. Only when a required job has failed in one, or a build ended without passing between a
-  minute and the check timeout ago, does it read the queue's order.
+  requests, and the queue's `gh-readonly-queue/main/*` refs the same way. Only when a required job has
+  failed in one, a build ended without passing between a minute and the check timeout ago, or a
+  queue ref has no run among those does it read the queue's order (one GraphQL query), so an idle
+  queue costs nothing; it walks the queue only then, or when an entry's ref is old enough to be a
+  build that never started.
 - **The current build.** Each build is on `gh-readonly-queue/main/pr-<n>-<sha>`, `<sha>` being the
   head of the build ahead, or `main`'s for the first. A pull request's current build is its newest
-  on that; others are never read, and one not yet started ends the look.
+  on that; others are never read, and one not yet started ends the look (unless GitHub never started it,
+  below).
 - **Whose failure it is.** Its own only when every build ahead has passed that job (or skipped it,
   or passed whole). The look stops at the first build with a required job red: it goes out when
   the failure is its own, and otherwise waits for the builds ahead.
@@ -849,6 +853,13 @@ when all its jobs end. The harness takes a failed build out sooner
   out as a red build; with none, it is requeued at the back, once per `main` commit (`requeued`,
   kept by `queue.RequeueCleared`). Stuck again, it stays out: the night bot's returns from
   housekeeping once `main` moves; a person's or Squishy's gets a comment.
+- **A build that never started.** GitHub can drop a build's `merge_group` event, leaving a
+  `gh-readonly-queue` ref with no CI run, which the queue would hold for its whole check timeout.
+  The look reads when the queue made the head commit of each entry's ref; an entry with no current
+  build whose ref has stood five minutes (`EvacUnbuiltAfter`) with no run for that commit
+  (`RunsForSHA`) goes out and back in at the back of the queue (`events.unbuilt`), once per `main`
+  commit, as a build that ended with no required job red does; stuck again, it stays out. A younger
+  ref, or one with a run, ends the look.
 - **Taking it out.** It dequeues with the bot's token and goes on only once GitHub says it is out,
   then records the build in `ci_stopped` and cancels the rest. If the queue keeps it, nothing is
   cancelled.
@@ -882,7 +893,10 @@ CI is one), not runners**; a run waits before it starts, holding no runner, unti
   `daily`. With the variable unset nothing waits.
 - **Who starts it.** The status loop, as that reviewer, every 30 seconds (`--gate-every`), and every
   sweep (bot-commands' scheduled one among them): it approves waiting runs in order while slots are
-  free, each with a comment why, and approves all when the runs going cannot be read. Squishy's
+  free, each with a comment why. GitHub lists some runs whose job waits in `ci-runners` as `pending`,
+  as it lists a run held behind its concurrency group, so a tick also reads each gated `pending` run
+  for what it waits on and counts one waiting here as waiting (`cigate.Stalled`). When the runs
+  going cannot be read, it approves all. Squishy's
   sweep skips it.
 - **Why not GitHub's own queueing.** A `concurrency` group runs one at a time, clashes with
   `cancel-in-progress` and orders no group before another; `schedule:` fires hours late here.

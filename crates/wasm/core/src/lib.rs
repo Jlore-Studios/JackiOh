@@ -221,6 +221,14 @@ pub fn run_check_setup(setup_json: &str, unlocks_json: &str, content_json: &str)
     to_json(&jackioh_run::run_check_setup(&setup, &unlocks, &content).err())
 }
 
+/// R5737000: how the starting deck fills the level's slots, each slot's count from the lowest.
+pub fn run_slot_fill(starter_json: &str, level_json: &str, content_json: &str) -> Result<String, String> {
+    let starter: Vec<String> = parse("runSlotFill: the starter", starter_json)?;
+    let level: usize = parse("runSlotFill: the level", level_json)?;
+    let content: RunContent = parse("runSlotFill: the content", content_json)?;
+    to_json(&jackioh_run::run_slot_fill(&starter, level, &content))
+}
+
 /// `{ state }` for a run started, `{ error }` for a setup the run refuses.
 pub fn run_create(setup_json: &str, unlocks_json: &str, content_json: &str) -> Result<String, String> {
     let setup: RunSetup = parse("runCreate: the setup", setup_json)?;
@@ -1337,6 +1345,19 @@ mod run_body_tests {
             reason,
             jackioh_run::run_check_setup(&bad, &unlocks, &content).unwrap_err()
         );
+    }
+
+    // R5737000: the slot fill crosses as the six counts `jackioh_run::run_slot_fill` answers.
+    #[test]
+    fn r5737000_run_slot_fill_body_serializes_the_counts() {
+        let content = content();
+        let setup = setup(&content);
+        let text = run_slot_fill(&json_of(&setup.starter), "1", &json_of(&content)).unwrap();
+        assert_eq!(
+            serde_json::from_str::<Vec<usize>>(&text).unwrap(),
+            jackioh_run::run_slot_fill(&setup.starter, 1, &content).to_vec()
+        );
+        assert!(run_slot_fill("[]", "\"one\"", &json_of(&content)).is_err());
     }
 
     // B12: create answers `{ state }` for a valid setup and `{ error }` for a bad seed.

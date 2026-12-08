@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { readSheet } from "../test/setup.ts";
+import { rulePairs } from "../test/cssSheet.ts";
 
 /** Every sheet of the face and its marks that could style the gem. */
 const FACE_SHEETS = [
@@ -22,26 +23,6 @@ const FACE_SHEETS = [
   "setmark.css",
   "inspect/inspect.css",
 ] as const;
-
-/**
- * A sheet's `selector { body }` pairs (#4009: `/([^{}]+)\{([^{}]*)\}/g` scans super-linearly on a
- * long brace-free run).
- */
-function rulePairs(css: string): [string, string][] {
-  const out: [string, string][] = [];
-  const chunks = css.split("}");
-  if (!css.endsWith("}")) chunks.pop();
-  for (const chunk of chunks) {
-    const open = chunk.lastIndexOf("{");
-    if (open === -1) continue;
-    const before = chunk.slice(0, open);
-    const selector = before.slice(before.lastIndexOf("{") + 1);
-    const body = chunk.slice(open + 1);
-    if (selector === "" || body.includes("{")) continue;
-    out.push([selector, body]);
-  }
-  return out;
-}
 
 /** A sheet's rules (at any depth) as selector and body, comments stripped so a comment naming a property proves nothing. */
 function rules(file: string): { selector: string; body: string }[] {

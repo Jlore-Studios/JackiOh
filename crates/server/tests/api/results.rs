@@ -22,6 +22,7 @@ use jackioh_server::ranked::season::season_id_of;
 use jackioh_shared::series::{NewSeriesInput, pick_deck};
 use serde_json::{Value, json};
 
+use crate::support::common::seat_of;
 use crate::support::deps::test_app;
 use crate::support::engine::{
     FOLD_GATE_WAIT, FoldGate, TEST_FLEE, TEST_FOLD_GATE, TEST_GLITCH_SWAP, TEST_GLITCH_VOID, begun_game,
@@ -39,12 +40,7 @@ const B: &str = "profile-b";
 // The harness's small reads (private copies, CLAUDE.md's fullsend rule 5)
 
 fn map(array: &Value, f: impl Fn(&Value) -> Value) -> Value {
-    Value::Array(
-        array
-            .as_array()
-            .map(|items| items.iter().map(&f).collect())
-            .unwrap_or_default(),
-    )
+    Value::Array(array.as_array().map(|items| items.iter().map(&f).collect()).unwrap_or_default())
 }
 
 fn int<T: TryFrom<i64>>(n: i64) -> T
@@ -96,11 +92,6 @@ async fn started_seats(app: &App, match_id: &str) -> (MatchSeat, MatchSeat) {
     )
 }
 
-fn seat_of(profile_id: Value, player: &str, deck: Value) -> MatchSeat {
-    serde_json::from_value(json!({ "profileId": profile_id, "player": player, "deck": deck }))
-        .expect("a MatchSeat")
-}
-
 #[derive(Clone, Default)]
 struct Logs(Arc<StdMutex<Vec<u8>>>);
 
@@ -129,10 +120,7 @@ impl Logs {
 
     fn lines(&self) -> Vec<String> {
         let bytes = self.0.lock().expect("the log buffer").clone();
-        String::from_utf8_lossy(&bytes)
-            .lines()
-            .map(str::to_owned)
-            .collect()
+        String::from_utf8_lossy(&bytes).lines().map(str::to_owned).collect()
     }
 
     fn find(&self, event: &str) -> Option<String> {
@@ -142,14 +130,10 @@ impl Logs {
 }
 
 fn seats() -> (MatchSeat, MatchSeat) {
-    // Hand slot 0 is `test-lethal` (one hero dies) and slot 1 `test-mutual-lethal` (both do), so the two
-    // §2.5 endings that differ only in how many heroes the state check finds dead come from one fixture.
+    // Slot 0 is `test-lethal` (one hero dies), slot 1 `test-mutual-lethal` (both), so both §2.5 endings come
+    // from one fixture.
     (
-        seat_of(
-            json!(A),
-            "p1",
-            json!(fake_deck(&["test-lethal", "test-mutual-lethal"])),
-        ),
+        seat_of(json!(A), "p1", json!(fake_deck(&["test-lethal", "test-mutual-lethal"]))),
         seat_of(json!(B), "p2", json!(fake_deck(&[]))),
     )
 }
@@ -192,13 +176,7 @@ fn play_from(turn: i32, inputs: &[Value]) -> (TerminalOutcome, i32) {
     let Some(result) = state.result else {
         panic!("the scripted game did not end");
     };
-    (
-        TerminalOutcome {
-            winner: result.winner,
-            reason: result.reason,
-        },
-        state.turn,
-    )
+    (TerminalOutcome { winner: result.winner, reason: result.reason }, state.turn)
 }
 
 /// R603: the Glicko-2 move one ranked game makes between two players new to it, `score_a` being the first
@@ -213,8 +191,8 @@ fn rating_move(rating_a: f64, rating_b: f64, score_a: f64) -> (f64, f64) {
     (next.a.rating, next.b.rating)
 }
 
-/// The last two player-turns before the cap end the match in a draw (§2.5). The cap is reached here from
-/// the turn before it (`play_from`), since that many real turns would end in fatigue first.
+/// The last two player-turns before the cap end in a draw (§2.5). Play starts the turn before (`play_from`),
+/// as real turns would hit fatigue first.
 fn to_the_turn_cap() -> Vec<Value> {
     (0..2)
         .map(|i| {
@@ -237,16 +215,8 @@ async fn scenario(options: ScenarioOptions) -> Arc<App> {
     let app = test_app().await;
     fresh_store(&app).await;
     let (rating_a, rating_b) = options.ratings.unwrap_or((1000.0, 1000.0));
-    seed_profile(
-        &app,
-        json!({ "id": A, "rating": rating_a, "inMatchId": MATCH_ID }),
-    )
-    .await;
-    seed_profile(
-        &app,
-        json!({ "id": B, "rating": rating_b, "inMatchId": MATCH_ID }),
-    )
-    .await;
+    seed_profile(&app, json!({ "id": A, "rating": rating_a, "inMatchId": MATCH_ID })).await;
+    seed_profile(&app, json!({ "id": B, "rating": rating_b, "inMatchId": MATCH_ID })).await;
     let (first, second) = seats();
     match options.started_offset_ms {
         Some(offset) => {
@@ -375,10 +345,7 @@ async fn expect_one_ending(app: &App, expected: Ending) {
     assert_eq!(row["players"], json!([A, B]));
     assert_eq!(row["winnerProfileId"], json!(expected.winner));
     assert_eq!(row["reason"], expected.reason);
-    assert_eq!(
-        row["ratingAfter"],
-        json!([expected.rating_after.0, expected.rating_after.1])
-    );
+    assert_eq!(row["ratingAfter"], json!([expected.rating_after.0, expected.rating_after.1]));
 
     let (profile_a, profile_b) = (profile(app, A).await, profile(app, B).await);
     assert_eq!(
@@ -405,40 +372,21 @@ mod results_m7_t2 {
         let (win, loss) = win_loss();
         let app = scenario(ScenarioOptions::default()).await;
         let row = to_json(
-            &record(
-                &app,
-                &[json!({ "type": "play", "card": "test-lethal", "playerId": "p1" })],
-            )
-            .await,
+            &record(&app, &[json!({ "type": "play", "card": "test-lethal", "playerId": "p1" })]).await,
         );
         assert_eq!(row["reason"], "hero-death");
         assert_eq!(row["turns"], json!(1));
         assert_eq!(row["ratingBefore"], json!([1000.0, 1000.0]));
-        expect_one_ending(
-            &app,
-            Ending {
-                winner: Some(A),
-                reason: "hero-death",
-                rating_after: (win, loss),
-            },
-        )
-        .await;
+        expect_one_ending(&app, Ending { winner: Some(A), reason: "hero-death", rating_after: (win, loss) })
+            .await;
     }
 
     #[tokio::test]
     async fn both_heroes_dead_both_heroes_dying_in_the_same_check_is_a_draw_and_rates_as_one_2_5() {
         install_test_cards();
-        let app = scenario(ScenarioOptions {
-            ratings: Some((1200.0, 1000.0)),
-            ..Default::default()
-        })
-        .await;
+        let app = scenario(ScenarioOptions { ratings: Some((1200.0, 1000.0)), ..Default::default() }).await;
         let row = to_json(
-            &record(
-                &app,
-                &[json!({ "type": "play", "card": "test-mutual-lethal", "playerId": "p1" })],
-            )
-            .await,
+            &record(&app, &[json!({ "type": "play", "card": "test-mutual-lethal", "playerId": "p1" })]).await,
         );
 
         // PREMISE: the scripted engine really produced this reason, so the assertions below test the writer.
@@ -449,15 +397,8 @@ mod results_m7_t2 {
         let expected = rating_move(1200.0, 1000.0, 0.5);
         assert!(expected.0 < 1200.0);
         assert!(expected.1 > 1000.0);
-        expect_one_ending(
-            &app,
-            Ending {
-                winner: None,
-                reason: "both-heroes-dead",
-                rating_after: expected,
-            },
-        )
-        .await;
+        expect_one_ending(&app, Ending { winner: None, reason: "both-heroes-dead", rating_after: expected })
+            .await;
     }
 
     #[tokio::test]
@@ -466,25 +407,14 @@ mod results_m7_t2 {
         let (win, loss) = win_loss();
         let app = scenario(ScenarioOptions::default()).await;
         record(&app, &[json!({ "type": "concede", "playerId": "p2" })]).await;
-        expect_one_ending(
-            &app,
-            Ending {
-                winner: Some(A),
-                reason: "concede",
-                rating_after: (win, loss),
-            },
-        )
-        .await;
+        expect_one_ending(&app, Ending { winner: Some(A), reason: "concede", rating_after: (win, loss) })
+            .await;
     }
 
     #[tokio::test]
     async fn draw_accepted_a_draw_moves_both_ratings_toward_each_other() {
         install_test_cards();
-        let app = scenario(ScenarioOptions {
-            ratings: Some((1200.0, 1000.0)),
-            ..Default::default()
-        })
-        .await;
+        let app = scenario(ScenarioOptions { ratings: Some((1200.0, 1000.0)), ..Default::default() }).await;
         let row = to_json(
             &record(
                 &app,
@@ -499,15 +429,8 @@ mod results_m7_t2 {
         assert_eq!(row["ratingBefore"], json!([1200.0, 1000.0]));
         assert!(expected.0 < 1200.0);
         assert!(expected.1 > 1000.0);
-        expect_one_ending(
-            &app,
-            Ending {
-                winner: None,
-                reason: "draw-accepted",
-                rating_after: expected,
-            },
-        )
-        .await;
+        expect_one_ending(&app, Ending { winner: None, reason: "draw-accepted", rating_after: expected })
+            .await;
     }
 
     #[tokio::test]
@@ -532,15 +455,8 @@ mod results_m7_t2 {
             .expect("the result is written"),
         );
         assert!(row["turns"].as_i64().unwrap_or(0) >= i64::from(TURN_CAP_PLAYER_TURNS));
-        expect_one_ending(
-            &app,
-            Ending {
-                winner: None,
-                reason: "turn-cap",
-                rating_after: (1000.0, 1000.0),
-            },
-        )
-        .await;
+        expect_one_ending(&app, Ending { winner: None, reason: "turn-cap", rating_after: (1000.0, 1000.0) })
+            .await;
     }
 
     #[tokio::test]
@@ -548,60 +464,29 @@ mod results_m7_t2 {
         install_test_cards();
         let (win, loss) = win_loss();
         let app = scenario(ScenarioOptions::default()).await;
-        record(
-            &app,
-            &[json!({ "type": "disconnectExpired", "player": "p1", "playerId": "p1" })],
-        )
-        .await;
-        expect_one_ending(
-            &app,
-            Ending {
-                winner: Some(B),
-                reason: "disconnect",
-                rating_after: (loss, win),
-            },
-        )
-        .await;
+        record(&app, &[json!({ "type": "disconnectExpired", "player": "p1", "playerId": "p1" })]).await;
+        expect_one_ending(&app, Ending { winner: Some(B), reason: "disconnect", rating_after: (loss, win) })
+            .await;
     }
 
     #[tokio::test]
     async fn match_ceiling_an_actor_resolved_ceiling_is_a_draw_with_the_ordinary_rating_move_r112() {
         install_test_cards();
-        let app = scenario(ScenarioOptions {
-            ratings: Some((1200.0, 1000.0)),
-            ..Default::default()
-        })
-        .await;
+        let app = scenario(ScenarioOptions { ratings: Some((1200.0, 1000.0)), ..Default::default() }).await;
         let row = to_json(&record(&app, &[json!({ "type": "ceilingReached", "playerId": "p1" })]).await);
         let expected = rating_move(1200.0, 1000.0, 0.5);
         assert_eq!(row["turns"], json!(1));
-        expect_one_ending(
-            &app,
-            Ending {
-                winner: None,
-                reason: "match-ceiling",
-                rating_after: expected,
-            },
-        )
-        .await;
+        expect_one_ending(&app, Ending { winner: None, reason: "match-ceiling", rating_after: expected })
+            .await;
     }
 
     /// R1843004: a ranked game ended by a flee rates the fleer's win and the other player's draw.
     #[tokio::test]
     async fn r1843004_a_fled_game_rates_the_fleers_win_and_the_others_draw() {
         install_test_cards();
-        let app = scenario(ScenarioOptions {
-            ratings: Some((1000.0, 1200.0)),
-            ..Default::default()
-        })
-        .await;
-        let row = to_json(
-            &record(
-                &app,
-                &[json!({ "type": "play", "card": TEST_FLEE, "playerId": "p1" })],
-            )
-            .await,
-        );
+        let app = scenario(ScenarioOptions { ratings: Some((1000.0, 1200.0)), ..Default::default() }).await;
+        let row =
+            to_json(&record(&app, &[json!({ "type": "play", "card": TEST_FLEE, "playerId": "p1" })]).await);
         assert_eq!(row["reason"], "fled");
         let fresh = |rating: f64| Glicko {
             rating,
@@ -611,11 +496,7 @@ mod results_m7_t2 {
         let rated = rate_game_scored(&fresh(1000.0), &fresh(1200.0), 1.0, 0.5);
         expect_one_ending(
             &app,
-            Ending {
-                winner: Some(A),
-                reason: "fled",
-                rating_after: (rated.a.rating, rated.b.rating),
-            },
+            Ending { winner: Some(A), reason: "fled", rating_after: (rated.a.rating, rated.b.rating) },
         )
         .await;
         let (won, lost) = rating_move(1000.0, 1200.0, 1.0);
@@ -624,12 +505,7 @@ mod results_m7_t2 {
         assert_eq!(rated.b.rating, rating_move(1000.0, 1200.0, 0.5).1);
         let ranks = fake_read(&app, |data| to_json(&data.tables.season_ranks)).await;
         assert_eq!(
-            map(&ranks, |rank| json!([
-                rank["profileId"],
-                rank["wins"],
-                rank["losses"],
-                rank["draws"]
-            ])),
+            map(&ranks, |rank| json!([rank["profileId"], rank["wins"], rank["losses"], rank["draws"]])),
             json!([[A, 1, 0, 0], [B, 0, 0, 1]]),
         );
         let games = fake_read(&app, |data| to_json(&data.tables.rated_games)).await;
@@ -655,10 +531,7 @@ mod results_m7_t2 {
             RecordResultInput {
                 match_id: MATCH_ID.to_owned(),
                 seats: seats(),
-                outcome: TerminalOutcome {
-                    winner: Winner::P2,
-                    reason: GameOverReason::HeroDeath,
-                },
+                outcome: TerminalOutcome { winner: Winner::P2, reason: GameOverReason::HeroDeath },
                 turns: 99,
                 at: now_ms() + 1,
                 last_boards: None,
@@ -668,25 +541,15 @@ mod results_m7_t2 {
         .await
         .expect("the result is written");
         assert_eq!(to_json(&again), to_json(&first));
-        expect_one_ending(
-            &app,
-            Ending {
-                winner: Some(A),
-                reason: "concede",
-                rating_after: (win, loss),
-            },
-        )
-        .await;
+        expect_one_ending(&app, Ending { winner: Some(A), reason: "concede", rating_after: (win, loss) })
+            .await;
     }
 
     fn hashed(final_hash: &str, at: i64) -> RecordResultInput {
         RecordResultInput {
             match_id: MATCH_ID.to_owned(),
             seats: seats(),
-            outcome: TerminalOutcome {
-                winner: Winner::P1,
-                reason: GameOverReason::Concede,
-            },
+            outcome: TerminalOutcome { winner: Winner::P1, reason: GameOverReason::Concede },
             turns: 3,
             at,
             last_boards: None,
@@ -702,18 +565,13 @@ mod results_m7_t2 {
         let app = scenario(ScenarioOptions::default()).await;
         assert!(match_row(&app, MATCH_ID).await.get("finalHash").is_none());
 
-        record_result(&app, hashed("hash-1", now_ms()))
-            .await
-            .expect("the result is written");
+        record_result(&app, hashed("hash-1", now_ms())).await.expect("the result is written");
         assert_eq!(match_row(&app, MATCH_ID).await["finalHash"], "hash-1");
         record_result(&app, hashed("hash-2", now_ms() + 1))
             .await
             .expect("the second write answers the first row");
         assert_eq!(match_row(&app, MATCH_ID).await["finalHash"], "hash-1");
-        assert_eq!(
-            fake_read(&app, |data| json!(data.tables.results.len())).await,
-            json!(1)
-        );
+        assert_eq!(fake_read(&app, |data| json!(data.tables.results.len())).await, json!(1));
     }
 
     #[tokio::test]
@@ -730,10 +588,7 @@ mod results_m7_t2 {
         assert!(record_result(&app, hashed("hash-1", now_ms())).await.is_err());
         fake_ref(&app).lock().await.on_call = None;
 
-        assert_eq!(
-            fake_read(&app, |data| json!(data.tables.results.len())).await,
-            json!(0)
-        );
+        assert_eq!(fake_read(&app, |data| json!(data.tables.results.len())).await, json!(0));
         let row = match_row(&app, MATCH_ID).await;
         assert_eq!(row["status"], "live");
         assert!(row.get("finalHash").is_none());
@@ -784,10 +639,7 @@ mod results_m7_t2 {
             RecordResultInput {
                 match_id: MATCH_ID.to_owned(),
                 seats: seats(),
-                outcome: TerminalOutcome {
-                    winner: Winner::P1,
-                    reason: GameOverReason::HeroDeath,
-                },
+                outcome: TerminalOutcome { winner: Winner::P1, reason: GameOverReason::HeroDeath },
                 turns: 12,
                 at: now_ms(),
                 last_boards: None,
@@ -799,20 +651,11 @@ mod results_m7_t2 {
         assert!(collided.load(Ordering::SeqCst), "the first insert collided");
         assert_eq!(to_json(&row), to_json(&winner_row));
         // One effective write: the winner's row; the loser added no row and no rating move.
-        assert_eq!(
-            fake_read(&app, |data| json!(data.tables.results.len())).await,
-            json!(1)
-        );
+        assert_eq!(fake_read(&app, |data| json!(data.tables.results.len())).await, json!(1));
         assert_eq!(profile(&app, A).await["rating"].as_f64(), Some(1000.0));
         assert_eq!(profile(&app, B).await["rating"].as_f64(), Some(1000.0));
-        assert_eq!(
-            fake_read(&app, |data| to_json(&data.tables.season_ranks)).await,
-            json!([])
-        );
-        assert_eq!(
-            fake_read(&app, |data| to_json(&data.tables.rated_games)).await,
-            json!([])
-        );
+        assert_eq!(fake_read(&app, |data| to_json(&data.tables.season_ranks)).await, json!([]));
+        assert_eq!(fake_read(&app, |data| to_json(&data.tables.rated_games)).await, json!([]));
     }
 
     #[tokio::test]
@@ -848,10 +691,7 @@ mod results_m7_t2 {
         record(&app, &[json!({ "type": "concede", "playerId": "p2" })]).await;
         assert!(profile(&app, A).await["inMatchId"].is_null());
         assert_eq!(profile(&app, B).await["inMatchId"], "match-2");
-        assert_eq!(
-            fake_read(&app, |data| json!(data.tables.results.len())).await,
-            json!(1)
-        );
+        assert_eq!(fake_read(&app, |data| json!(data.tables.results.len())).await, json!(1));
         assert_eq!(match_row(&app, MATCH_ID).await["status"], "finished");
     }
 
@@ -874,25 +714,12 @@ mod results_m7_t2 {
             );
             expect_one_ending(
                 &app,
-                Ending {
-                    winner: Some(A),
-                    reason: "concede",
-                    rating_after: (1200.0, 1000.0),
-                },
+                Ending { winner: Some(A), reason: "concede", rating_after: (1200.0, 1000.0) },
             )
             .await;
-            assert_eq!(
-                fake_read(&app, |data| to_json(&data.tables.season_ranks)).await,
-                json!([])
-            );
-            assert_eq!(
-                fake_read(&app, |data| to_json(&data.tables.rated_games)).await,
-                json!([])
-            );
-            assert_eq!(
-                profile(&app, A).await["ratingDeviation"].as_f64(),
-                Some(RATING_DEVIATION_START)
-            );
+            assert_eq!(fake_read(&app, |data| to_json(&data.tables.season_ranks)).await, json!([]));
+            assert_eq!(fake_read(&app, |data| to_json(&data.tables.rated_games)).await, json!([]));
+            assert_eq!(profile(&app, A).await["ratingDeviation"].as_f64(), Some(RATING_DEVIATION_START));
         }
 
         #[tokio::test]
@@ -904,12 +731,7 @@ mod results_m7_t2 {
             assert!(profile_a["ratingDeviation"].as_f64().unwrap_or(f64::INFINITY) < RATING_DEVIATION_START);
             let ranks = fake_read(&app, |data| to_json(&data.tables.season_ranks)).await;
             assert_eq!(
-                map(&ranks, |rank| json!([
-                    rank["profileId"],
-                    rank["games"],
-                    rank["wins"],
-                    rank["losses"]
-                ])),
+                map(&ranks, |rank| json!([rank["profileId"], rank["games"], rank["wins"], rank["losses"]])),
                 json!([[A, 1, 1, 0], [B, 1, 0, 1]]),
             );
         }
@@ -918,16 +740,9 @@ mod results_m7_t2 {
         async fn r611_records_the_rated_game_version_pilots_result_and_both_ratings_and_ranks_before_and_after()
          {
             install_test_cards();
-            let app = scenario(ScenarioOptions {
-                ratings: Some((1200.0, 1000.0)),
-                ..Default::default()
-            })
-            .await;
-            record(
-                &app,
-                &[json!({ "type": "disconnectExpired", "player": "p1", "playerId": "p1" })],
-            )
-            .await;
+            let app =
+                scenario(ScenarioOptions { ratings: Some((1200.0, 1000.0)), ..Default::default() }).await;
+            record(&app, &[json!({ "type": "disconnectExpired", "player": "p1", "playerId": "p1" })]).await;
             let expected = rating_move(1200.0, 1000.0, 0.0);
             let games = fake_read(&app, |data| to_json(&data.tables.rated_games)).await;
             assert_eq!(games.as_array().map(Vec::len), Some(1));
@@ -946,18 +761,11 @@ mod results_m7_t2 {
                 }),
             );
             assert_eq!(
-                map(&game["sides"], |side| json!([
-                    side["profileId"],
-                    side["botId"],
-                    side["pilot"]
-                ])),
+                map(&game["sides"], |side| json!([side["profileId"], side["botId"], side["pilot"]])),
                 json!([[A, null, "human"], [B, null, "human"]]),
             );
             assert_eq!(
-                map(&game["sides"], |side| json!([
-                    side["before"]["rating"],
-                    side["after"]["rating"]
-                ])),
+                map(&game["sides"], |side| json!([side["before"]["rating"], side["after"]["rating"]])),
                 json!([[1200.0, expected.0], [1000.0, expected.1]]),
             );
             assert_eq!(
@@ -991,11 +799,7 @@ mod results_m7_t2 {
             assert_eq!(row["ratingBefore"], json!([1200.0, 1000.0]));
             expect_one_ending(
                 &app,
-                Ending {
-                    winner: None,
-                    reason: "match-ceiling",
-                    rating_after: (1200.0, 1000.0),
-                },
+                Ending { winner: None, reason: "match-ceiling", rating_after: (1200.0, 1000.0) },
             )
             .await;
             assert!(!app.matches.has(MATCH_ID));
@@ -1005,11 +809,9 @@ mod results_m7_t2 {
         #[tokio::test]
         async fn r768_the_reaper_records_no_final_hash() {
             install_test_cards();
-            let app = scenario(ScenarioOptions {
-                started_offset_ms: Some(PAST_CEILING_MS),
-                ..Default::default()
-            })
-            .await;
+            let app =
+                scenario(ScenarioOptions { started_offset_ms: Some(PAST_CEILING_MS), ..Default::default() })
+                    .await;
             assert_eq!(reap(&app).await, vec![MATCH_ID.to_owned()]);
             let row = match_row(&app, MATCH_ID).await;
             assert_eq!(row["status"], "finished");
@@ -1036,11 +838,7 @@ mod results_m7_t2 {
             let (win, loss) = rating_move(1200.0, 1000.0, 1.0);
             expect_one_ending(
                 &app,
-                Ending {
-                    winner: Some(A),
-                    reason: "hero-death",
-                    rating_after: (win, loss),
-                },
+                Ending { winner: Some(A), reason: "hero-death", rating_after: (win, loss) },
             )
             .await;
             let results = fake_read(&app, |data| to_json(&data.tables.results)).await;
@@ -1078,20 +876,13 @@ mod results_m7_t2 {
 
             expect_one_ending(
                 &app,
-                Ending {
-                    winner: None,
-                    reason: "match-ceiling",
-                    rating_after: (1200.0, 1000.0),
-                },
+                Ending { winner: None, reason: "match-ceiling", rating_after: (1200.0, 1000.0) },
             )
             .await;
             let results = fake_read(&app, |data| to_json(&data.tables.results)).await;
             assert_eq!(results[0]["turns"], json!(0));
             assert!(match_row(&app, MATCH_ID).await.get("finalHash").is_none());
-            assert_eq!(
-                fake_read(&app, |data| to_json(&data.tables.game_records)).await,
-                json!([])
-            );
+            assert_eq!(fake_read(&app, |data| to_json(&data.tables.game_records)).await, json!([]));
         }
 
         /// R833000, R677: credited by who plays each seat as the log ends: a Glitch's swap left A in p2, so
@@ -1126,11 +917,9 @@ mod results_m7_t2 {
         #[tokio::test]
         async fn r833000_reaped_voided_log_still_draws_the_ceiling() {
             install_test_cards();
-            let app = scenario(ScenarioOptions {
-                started_offset_ms: Some(PAST_CEILING_MS),
-                ..Default::default()
-            })
-            .await;
+            let app =
+                scenario(ScenarioOptions { started_offset_ms: Some(PAST_CEILING_MS), ..Default::default() })
+                    .await;
             let decks = deal_p1(&app, TEST_GLITCH_VOID).await;
             append_log(&app, &p1_plays_log(&decks, TEST_GLITCH_VOID)).await;
 
@@ -1138,11 +927,7 @@ mod results_m7_t2 {
 
             expect_one_ending(
                 &app,
-                Ending {
-                    winner: None,
-                    reason: "match-ceiling",
-                    rating_after: (1000.0, 1000.0),
-                },
+                Ending { winner: None, reason: "match-ceiling", rating_after: (1000.0, 1000.0) },
             )
             .await;
         }
@@ -1152,11 +937,9 @@ mod results_m7_t2 {
         #[tokio::test]
         async fn r833000_reaped_log_the_engine_refuses_still_draws_the_ceiling() {
             install_test_cards();
-            let app = scenario(ScenarioOptions {
-                started_offset_ms: Some(PAST_CEILING_MS),
-                ..Default::default()
-            })
-            .await;
+            let app =
+                scenario(ScenarioOptions { started_offset_ms: Some(PAST_CEILING_MS), ..Default::default() })
+                    .await;
             let (first, second) = seats();
             let mut log = p1_plays_log(&(first.deck, second.deck), "test-lethal");
             log.insert(2, json!({ "type": "endTurn", "playerId": "p2" }));
@@ -1166,11 +949,7 @@ mod results_m7_t2 {
 
             expect_one_ending(
                 &app,
-                Ending {
-                    winner: None,
-                    reason: "match-ceiling",
-                    rating_after: (1000.0, 1000.0),
-                },
+                Ending { winner: None, reason: "match-ceiling", rating_after: (1000.0, 1000.0) },
             )
             .await;
         }
@@ -1180,10 +959,7 @@ mod results_m7_t2 {
             install_test_cards();
             let app = scenario(ScenarioOptions::default()).await;
             assert_eq!(reap(&app).await, Vec::<String>::new());
-            assert_eq!(
-                fake_read(&app, |data| json!(data.tables.results.len())).await,
-                json!(0)
-            );
+            assert_eq!(fake_read(&app, |data| json!(data.tables.results.len())).await, json!(0));
             assert!(app.matches.has(MATCH_ID));
         }
 
@@ -1191,22 +967,13 @@ mod results_m7_t2 {
         async fn is_a_no_op_once_the_actor_has_already_recorded_the_ending() {
             install_test_cards();
             let (win, loss) = win_loss();
-            let app = scenario(ScenarioOptions {
-                started_offset_ms: Some(PAST_CEILING_MS),
-                ..Default::default()
-            })
-            .await;
+            let app =
+                scenario(ScenarioOptions { started_offset_ms: Some(PAST_CEILING_MS), ..Default::default() })
+                    .await;
             record(&app, &[json!({ "type": "concede", "playerId": "p2" })]).await;
             assert_eq!(reap(&app).await, Vec::<String>::new());
-            expect_one_ending(
-                &app,
-                Ending {
-                    winner: Some(A),
-                    reason: "concede",
-                    rating_after: (win, loss),
-                },
-            )
-            .await;
+            expect_one_ending(&app, Ending { winner: Some(A), reason: "concede", rating_after: (win, loss) })
+                .await;
         }
 
         #[tokio::test]
@@ -1223,11 +990,7 @@ mod results_m7_t2 {
             assert_eq!(late["reason"], "match-ceiling");
             expect_one_ending(
                 &app,
-                Ending {
-                    winner: None,
-                    reason: "match-ceiling",
-                    rating_after: (1200.0, 1000.0),
-                },
+                Ending { winner: None, reason: "match-ceiling", rating_after: (1200.0, 1000.0) },
             )
             .await;
         }
@@ -1271,16 +1034,10 @@ mod results_m7_t2 {
 
         async fn finish(app: &Arc<App>, winner: &str) {
             let series = series_row(app).await;
-            let match_id = to_json(&series)["nextMatchId"]
-                .as_str()
-                .unwrap_or_default()
-                .to_owned();
+            let match_id = to_json(&series)["nextMatchId"].as_str().unwrap_or_default().to_owned();
             let started = started_seats(app, &match_id).await;
             let outcome = if winner == "draw" {
-                TerminalOutcome {
-                    winner: Winner::Draw,
-                    reason: GameOverReason::DrawAccepted,
-                }
+                TerminalOutcome { winner: Winner::Draw, reason: GameOverReason::DrawAccepted }
             } else {
                 let player = [&started.0, &started.1]
                     .into_iter()
@@ -1289,10 +1046,7 @@ mod results_m7_t2 {
                     .map(|seat| seat["player"].clone())
                     .unwrap_or(json!("p1"));
                 let winner: Winner = serde_json::from_value(player).expect("a seat");
-                TerminalOutcome {
-                    winner,
-                    reason: GameOverReason::HeroDeath,
-                }
+                TerminalOutcome { winner, reason: GameOverReason::HeroDeath }
             };
             record_result(
                 app,
@@ -1328,9 +1082,7 @@ mod results_m7_t2 {
             }))
             .expect("a NewSeriesInput");
             let mut tx = app.db.begin(None).await.expect("store.tx");
-            start_series(&app, input, &mut tx)
-                .await
-                .expect("the series starts");
+            start_series(&app, input, &mut tx).await.expect("the series starts");
             tx.commit().await.expect("the series commits");
             play_next(&app, [0, 0]).await;
             app
@@ -1417,15 +1169,9 @@ mod results_m7_t2 {
 
             let series = to_json(&series_row(&app).await);
             assert_eq!(map(&series["sides"], |side| side["wins"].clone()), json!([2, 2]));
-            assert_match(
-                &series["games"][4],
-                &json!({ "winner": "draw", "reason": "match-ceiling" }),
-            );
+            assert_match(&series["games"][4], &json!({ "winner": "draw", "reason": "match-ceiling" }));
             assert_eq!(series["status"], "playing");
-            assert_match(
-                &series["games"][5],
-                &json!({ "gameNo": 6, "slots": [2, 2], "first": "p2" }),
-            );
+            assert_match(&series["games"][5], &json!({ "gameNo": 6, "slots": [2, 2], "first": "p2" }));
             let game6_id = series["nextMatchId"].as_str().unwrap_or_default().to_owned();
             let game6 = match_row(&app, &game6_id).await;
             assert_match(&game6, &json!({ "seed": "seed:6" }));
@@ -1488,9 +1234,7 @@ mod one_fold_per_result {
             .map(|k| format!("one-fold-{k}"))
             .find(|seed| {
                 let opening = begun_game(seed, decks.clone());
-                cards
-                    .iter()
-                    .all(|card| hand_card(&opening, PlayerId::P1, card).is_some())
+                cards.iter().all(|card| hand_card(&opening, PlayerId::P1, card).is_some())
             })
             .expect("a seed that deals every card to p1");
         {
@@ -1526,10 +1270,7 @@ mod one_fold_per_result {
         RecordResultInput {
             match_id: match_id.to_owned(),
             seats,
-            outcome: TerminalOutcome {
-                winner,
-                reason: GameOverReason::Concede,
-            },
+            outcome: TerminalOutcome { winner, reason: GameOverReason::Concede },
             turns: 1,
             at: now_ms(),
             last_boards: None,
@@ -1624,10 +1365,7 @@ mod one_fold_per_result {
         let folds = folds_of(&gate, &app, conceded(MATCH_ID, seats, Winner::P1)).await;
         assert!(collided.load(Ordering::SeqCst), "the first insert collided");
         assert_eq!(folds, 1, "the retry folded the log again: {folds} folds");
-        assert_eq!(
-            fake_read(&app, |data| json!(data.tables.results.len())).await,
-            json!(1)
-        );
+        assert_eq!(fake_read(&app, |data| json!(data.tables.results.len())).await, json!(1));
     }
 
     #[tokio::test]
@@ -1642,22 +1380,10 @@ mod one_fold_per_result {
             .await
             .expect("the result is written all the same");
 
-        assert_eq!(
-            fake_read(&app, |data| json!(data.tables.results.len())).await,
-            json!(1)
-        );
-        assert_eq!(
-            fake_read(&app, |data| to_json(&data.tables.game_records)).await,
-            json!([])
-        );
-        assert!(
-            logs.find("quests.game.unread").is_some(),
-            "the quests count the attacks alone"
-        );
-        assert!(
-            logs.find("game.record.unfinished").is_some(),
-            "the game record logs it as it did"
-        );
+        assert_eq!(fake_read(&app, |data| json!(data.tables.results.len())).await, json!(1));
+        assert_eq!(fake_read(&app, |data| to_json(&data.tables.game_records)).await, json!([]));
+        assert!(logs.find("quests.game.unread").is_some(), "the quests count the attacks alone");
+        assert!(logs.find("game.record.unfinished").is_some(), "the game record logs it as it did");
         assert!(logs.find("game.recorded").is_none());
     }
 
@@ -1669,11 +1395,7 @@ mod one_fold_per_result {
         let app = gated_match(true, &[TEST_FOLD_GATE], "p2").await;
         let (c, d) = ("profile-c", "profile-d");
         for id in [c, d] {
-            seed_profile(
-                &app,
-                json!({ "id": id, "rating": 1000.0, "inMatchId": "match-2" }),
-            )
-            .await;
+            seed_profile(&app, json!({ "id": id, "rating": 1000.0, "inMatchId": "match-2" })).await;
         }
         let started_at = now_ms();
         let decks = (fake_deck(&[]), fake_deck(&[]));
@@ -1709,16 +1431,9 @@ mod one_fold_per_result {
         };
         let (first, second) = tokio::join!(first, probe);
 
-        assert_eq!(
-            gate.order(),
-            vec!["result", "fold"],
-            "the second result waited for the first one's fold"
-        );
+        assert_eq!(gate.order(), vec!["result", "fold"], "the second result waited for the first one's fold");
         first.expect("the first result is written");
         second.expect("the second result is written");
-        assert_eq!(
-            fake_read(&app, |data| json!(data.tables.results.len())).await,
-            json!(2)
-        );
+        assert_eq!(fake_read(&app, |data| json!(data.tables.results.len())).await, json!(2));
     }
 }

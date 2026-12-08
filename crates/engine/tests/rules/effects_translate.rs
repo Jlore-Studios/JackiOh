@@ -288,8 +288,7 @@ mod r1300_copies_transforms_and_fuses_md_b11 {
         mark(&mut state, &kept.id);
         let other = new_instance(&mut state, &body.id, P1, Zone::Gone { player: P1 });
         let fuse_with = |state: &mut GameState, args: FuseArgs| -> Option<CardInstance> {
-            let mut events = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(state);
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             fuse(&mut sink, args)
         };
