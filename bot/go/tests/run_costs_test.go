@@ -125,10 +125,10 @@ func TestRunCosts_AnOwnedItemWaitsUntilItsOwnersWindowHoldsIt(t *testing.T) {
 	gh.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild, "difficulty:hard")})
 	flowUpdateItem(ctx, 12, pyjson.New("planned_at", clock.ISO(testsupport.Day), "planned_tier", "strong",
 		"owner", "claude-4", "owner_why", "it planned it"))
-	runCostReading(ctx, "claude-4", 0.60, 100*time.Minute, 0, 0)
+	runCostReading(ctx, "claude-4", 0.59, 100*time.Minute, 0, 0) // under its 70% cap less `start_headroom`
 	planned := flowMake(ctx)
 	assertEqual(t, planned.Get("action"), "none")
-	assertEqual(t, dig(t, ownershipRecord(ctx, 12), "hold", "until"), clock.ISO(ctx.Now().Add(40*time.Minute)))
+	assertEqual(t, dig(t, ownershipRecord(ctx, 12), "hold", "until"), clock.ISO(ctx.Now().Add(34*time.Minute)))
 	assertIn(t, "would be cut off at the cap", planned.Str("reason"))
 	// Its window resetting in four and a half hours, it would fit only past the two hours an item
 	// waits: claude-3, with no cap and no reading, takes it, and says why.
@@ -136,7 +136,7 @@ func TestRunCosts_AnOwnedItemWaitsUntilItsOwnersWindowHoldsIt(t *testing.T) {
 	gh2.AddIssue(12, fakes.Issue{Labels: flowLabels(config.LabelBuild, "difficulty:hard")})
 	flowUpdateItem(ctx2, 12, pyjson.New("planned_at", clock.ISO(testsupport.Day), "planned_tier", "strong",
 		"owner", "claude-4", "owner_why", "it planned it"))
-	runCostReading(ctx2, "claude-4", 0.60, 270*time.Minute, 0, 0)
+	runCostReading(ctx2, "claude-4", 0.59, 270*time.Minute, 0, 0)
 	planned = flowMake(ctx2)
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider")}, []any{"build", "claude-3"})
 	assertIn(t, "would be cut off at the cap", ownershipRecord(ctx2, 12).Str("owner_why"))

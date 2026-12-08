@@ -768,7 +768,7 @@ func TestProviders_Claude8WorksAnyHourUpTo85PercentOfItsSessionWithNoWeeklyCap(t
 		assertIsNone(t, why(0.1, 0.99, false, at))
 		assertIn(t, "5-hour usage is 86%, at or over its 85% cap", why(0.86, 0.1, false, at))
 	}
-	assertIsNone(t, why(0.79, 0.1, true, ts.Day))
+	assertIsNone(t, why(0.74, 0.1, true, ts.Day))
 	assertIn(t, "too close to its 85% cap", why(0.82, 0.1, true, ts.Day))
 	entry := pyjson.New("usage", pyjson.New("five_hour", providersReading(0.86, later)))
 	assertNotEqual(t, providers.Refusal(claude8, entry, ts.Day, providersZone, false, time.Time{}), "")
@@ -813,20 +813,20 @@ func TestProviders_TheMediumModelsMaySpendTheirWholeWeek(t *testing.T) {
 
 // #682: a subscription's own `start_headroom` replaces the pool's, window by window. Muse's and
 // Squishy's weeks have none, so a build starts right up to the weekly cap; every other window
-// keeps the pool's 5 points.
+// keeps the pool's 10 points of the 5-hour window (#6047) and 5 of the week.
 func TestProviders_MuseAndSquishyMayStartRightUpToTheirWeeklyCaps(t *testing.T) {
 	pool := providers.Load(ts.Root)
 	for _, id := range []string{"muse-1", "muse-2", "muse-3", "muse-4"} {
-		assertEqual(t, pool.Get(id).Limits.Headroom, pyjson.New("five_hour", 0.05, "seven_day", 0.0), id)
+		assertEqual(t, pool.Get(id).Limits.Headroom, pyjson.New("five_hour", 0.1, "seven_day", 0.0), id)
 	}
 	for _, pid := range []string{"claude-2", "claude-5"} {
-		assertEqual(t, pool.Get(pid).Limits.Headroom, pyjson.New("five_hour", 0.05, "seven_day", 0.05), pid)
+		assertEqual(t, pool.Get(pid).Limits.Headroom, pyjson.New("five_hour", 0.1, "seven_day", 0.05), pid)
 	}
 	squishy := providers.Parse(providersLoad(filepath.Join(ts.Root, ".squishy", "providers.json"))).
 		Get("claude-squishy")
 	assertEqual(t, squishy.Limits.Stops(), pyjson.New("five_hour", 0.95, "seven_day", 1.0))
 	assertEqual(t, providers.StartUnder(squishy, "seven_day", 1.0), 1.0)
-	assertAlmostEqual(t, providers.StartUnder(squishy, "five_hour", 0.95), 0.9)
+	assertAlmostEqual(t, providers.StartUnder(squishy, "five_hour", 0.95), 0.85)
 
 	muse := *pool.Get("muse-1")
 	muse.UsageSince = time.Time{}
@@ -1243,7 +1243,7 @@ func TestProviders_RunsNeverWaitForQuiet(t *testing.T) {
 var providersEarly = time.Date(2026, 10, 9, 6, 0, 0, 0, time.UTC)
 
 // providersTooCloseToStart is too_close_to_start(): outside their hours, under their 50% cap but
-// not 5 points under it (`start_headroom`), the night claude-4 and claude-6 sat idle with work
+// not 10 points under it (`start_headroom`), the night claude-4 and claude-6 sat idle with work
 // queued; every other subscription refused until later.
 func providersTooCloseToStart() *pyjson.Object {
 	later := clock.ISO(providersEarly.Add(6 * time.Hour))
@@ -1276,7 +1276,7 @@ func TestProviders_TooCloseToStartSaysReviewsOnlyAndWhenItCan(t *testing.T) {
 			false, false))
 		why := providers.StartReason(provider, st, providersEarly, providersZone, everyone)
 		assertIn(t, "too close to its 50% cap outside its hours to start a long run "+
-			"(it starts under 45%)", why)
+			"(it starts under 40%)", why)
 		assertIn(t, "; it takes reviews only; it can start a build or a plan again in "+c.wait, why)
 		entry := providers.PeekRecord(st, c.pid)
 		// claude-4 frees when its window opens (70% cap, starts under 65%); claude-6 when its session's
@@ -1556,13 +1556,13 @@ func TestProviders_FromSunday1700UntilTheResetItsCapsGoUp(t *testing.T) {
 	// A session's last hour, at its 80% cap with nobody else spending, lifts that cap; past it by
 	// more than a point, somebody else spent it.
 	last := 30 * time.Minute
-	assertIsNone(t, why(sunday, 0.3, providersLateReading{Session: ptr(0.8), SessionResets: last}))
+	assertIsNone(t, why(sunday, 0.3, providersLateReading{Session: ptr(0.79), SessionResets: last}))
 	assertIn(t, "5-hour usage is 85%, too close to its 80% cap",
 		why(sunday, 0.3, providersLateReading{Session: ptr(0.85), SessionResets: last}))
 	assertEqual(t, providers.LastHourOf(claude5, providersLateUsage(sunday, 0.3,
 		providersLateReading{Session: ptr(0.8), SessionResets: last}), sunday, providersZone), sunday.Add(last))
 	assertIn(t, "7-day usage is 90%, too close to its 90% cap",
-		why(sunday, 0.9, providersLateReading{Session: ptr(0.8), SessionResets: last}))
+		why(sunday, 0.9, providersLateReading{Session: ptr(0.79), SessionResets: last}))
 	monday := time.Date(2026, 11, 2, 9, 30, 0, 0, time.UTC)
 	week := "2026-11-09T09:00:00Z"
 	assertIn(t, "7-day usage is 65%, too close to its 60% cap",

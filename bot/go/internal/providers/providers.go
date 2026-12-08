@@ -173,6 +173,33 @@ type Limits struct {
 	// Headroom is how far under a cap a build, revision or plan must be to start (`start_headroom`):
 	// one that starts at 39% under a 40% cap is cut off at once. Window name to a float64 share.
 	Headroom *pyjson.Object
+	// PlanHeadroom is `start_headroom.plan` (#6047): a planning run's own headroom for the windows it
+	// names, never more than `Headroom`'s (`ForPlan`). Empty: a plan keeps `Headroom`.
+	PlanHeadroom *pyjson.Object
+}
+
+// PlanHeadroomKey is the key in `start_headroom` that holds a planning run's own headroom (#6047).
+const PlanHeadroomKey = "plan"
+
+// ForPlan is this provider as a planning run sees it (#6047): its `start_headroom` replaced, window by
+// window, by `start_headroom.plan` where that is smaller. A plan is short (#5337's run costs: a medium
+// one spends 5% of a window in 9 minutes, a build 4% in 36), so it may start where a build may not.
+func (x *Provider) ForPlan() *Provider {
+	if x.Limits == nil || x.Limits.PlanHeadroom == nil || x.Limits.PlanHeadroom.Len() == 0 {
+		return x
+	}
+	l := *x.Limits
+	l.Headroom = x.Limits.Headroom.Copy()
+	x.Limits.PlanHeadroom.Items(func(window string, v any) bool {
+		share := py.MustFloat(v)
+		if own, ok := pyjson.AsFloat(l.Headroom.GetOr(window, 0.0)); !ok || share < own {
+			l.Headroom.Set(window, share)
+		}
+		return true
+	})
+	c := *x
+	c.Limits = &l
+	return &c
 }
 
 func (x *Limits) Stops() *pyjson.Object {

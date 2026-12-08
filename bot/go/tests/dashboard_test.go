@@ -425,26 +425,26 @@ func TestDashboard_AnAccountTooCloseToItsCapToStartIsPausedNotOpen(t *testing.T)
 	st := ctx.Store.Load()
 	pool := cfg.Pool
 	assertEqual(t, dashboardHeldBy(ctx, st, pool.Get("claude-4")),
-		[2]string{"reviews", "⏸️ 5-hour 49% of its 50% cap<br/>long runs start under 45%; " +
+		[2]string{"reviews", "⏸️ 5-hour 49% of its 50% cap<br/>long runs start under 40%, plans under 45%; " +
 			"reviews only<br/>starts again 03:00"})
 	assertEqual(t, dashboardHeldBy(ctx, st, pool.Get("claude-6")),
-		[2]string{"reviews", "⏸️ 5-hour 45% of its 50% cap<br/>long runs start under 45%; " +
+		[2]string{"reviews", "⏸️ 5-hour 45% of its 50% cap<br/>long runs start under 40%, plans under 45%; " +
 			"reviews only<br/>starts again 01:50"})
 	body := dashboardRender(ctx, nil, "")
 	beforeQueue := dashboardBefore(body, "## 📋 Queue")
 	assertNotIn(t, "⚪ idle", py.SliceTo(dashboardAfter(t, beforeQueue, "claude-4"), 80))
 	assertIn(t, "| Subscription | Now | 5-hour session | 7-day week | Read | Models (tier) "+
 		"| Hours |", body)
-	assertIn(t, "| `claude-4` | ⏸️ 5-hour 49% of its 50% cap<br/>long runs start under 45%; "+
+	assertIn(t, "| `claude-4` | ⏸️ 5-hour 49% of its 50% cap<br/>long runs start under 40%, plans under 45%; "+
 		"reviews only<br/>starts again 03:00 | ▰▰▰▰▰▱▱▱▱▱ 49%<br/><sub>cap 50% now, "+
-		"70% in its hours · builds and plans start under 45% · resets 04:10</sub> "+
+		"70% in its hours · builds start under 40%, plans under 45% · resets 04:10</sub> "+
 		"| —<br/><sub>not reported</sub> | "+
 		`<span title="read at Thu 23:37">1h 22m ago</span> |`, body)
 	assertIn(t, "`claude-4` (claude: `opus` strong, `sonnet` medium; 03:00–15:00 "+
 		"America/Chicago, outside them up to 50% of 5-hour): 5-hour usage is 49%, "+
 		"too close to its 50% cap outside its hours", body)
-	assertIn(t, "Usage: 5-hour 49% (cap 50% now, 70% in its hours; builds and plans start "+
-		"under 45%; resets in 3h 10m) (read 1h 22m ago).", body)
+	assertIn(t, "Usage: 5-hour 49% (cap 50% now, 70% in its hours; builds start "+
+		"under 40%, plans under 45%; resets in 3h 10m) (read 1h 22m ago).", body)
 	day := testsupport.MakeCtx(gh, testsupport.Ctx{At: providersEarly.Add(3 * time.Hour), Cfg: cfg})
 	assertEqual(t, status.CapText(day, pool.Get("claude-4"), "five_hour", nil),
 		"cap 70% now, 50% outside its hours")

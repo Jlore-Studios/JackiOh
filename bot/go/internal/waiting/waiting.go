@@ -325,6 +325,9 @@ func CappedText(ctx *hctx.Context, provider *providers.Provider, entry *pyjson.O
 		held := fmt.Sprintf("%s %s of its %s cap", providers.WindowNames[window], py.Percent(used, 0), py.Percent(cap_, 0))
 		if used < cap_ {
 			held += "<br/>long runs start under " + py.Percent(start, 0)
+			if plan := providers.StartUnder(provider.ForPlan(), window, cap_); plan > start {
+				held += ", plans under " + py.Percent(plan, 0) // `start_headroom.plan` (#6047)
+			}
 			if reviews {
 				held += "; reviews only"
 			}
