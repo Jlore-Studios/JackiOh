@@ -37803,6 +37803,9 @@
       "2026-12-08T21:03:32Z,claude-4,ping,before,48159989992,2,2026-12-09T01:40:00Z,,,allowed,50,,",
       "2026-12-08T21:10:17Z,claude-4,stream,call,48159989992,3,2026-12-09T01:40:00Z,,,allowed,50,,",
       "2026-12-08T22:10:42Z,claude-4,stream,call,48159989992,4,2026-12-09T01:40:00Z,,,allowed,50,,"
+    ],
+    "runs": [
+      "2026-12-08T22:12:20Z,48159989992,claude-4,claude-opus-5-5,revise,5950,hard,approved,,14.9,42,7964,949982,1.0461,2,4,,,2.8,claude-3,fresh,other,2"
     ]
   },
   "version": 1
