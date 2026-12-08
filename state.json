@@ -10046,7 +10046,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-08T10:58:26Z",
+      "feedback_since": "2026-12-08T12:37:00Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5917,
@@ -10080,7 +10080,7 @@
         "provider": "claude-8",
         "run": "48045100250"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-08T12:37:00Z",
       "stop_requested": false,
       "taken_asks": [],
