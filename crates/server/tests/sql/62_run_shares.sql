@@ -121,6 +121,7 @@ begin
   raise notice 'OK (R6063300): an empty or overlong run id, a negative fight and a fight with no run are refused, and a run takes its fights';
 end $$;
 
+\echo '### R6063302: a client reads and writes no kept run; the server alone serves one to a friend ###'
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
 do $$

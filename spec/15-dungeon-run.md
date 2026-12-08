@@ -73,7 +73,7 @@ Every value is a constant of `crates/run/src/config.rs`. One the plan marks a st
 
 ### 15.1 Sandbox and Campaign
 
-**Sandbox:** offline, no account. It plays in the browser's practice worker and never touches the server. It earns nothing on an account: unlocks, Embers, levels, history, stats and leaderboards stay on the device.
+**Sandbox:** offline, no account. It plays in the browser's practice worker, and the server never folds, pays or records it. It earns nothing on an account: unlocks, Embers, levels, history, stats and leaderboards stay on the device. A signed-in player's runs are also sent to the server, only so their friends can see them ([[§15.14]], [[R6063300]]); a signed-out player's never leave the device.
 
 **Campaign:** signed in. The account holds the unlocks, Embers and levels. The server folds a finished run's file ([[§15.2]]) before it pays, as with practice claims ([[§14.8]], [[R1303000]]). Stats feed the leaderboards. The server acts at a run's start, at its end and for ghosts, never during.
 
@@ -291,6 +291,8 @@ Today, beating the final boss ends the run, won.
 
 **The first stage, the Sandbox:** `crates/run`'s core; fights that read the run (HP, the enemy's tier, Radiant and buffed cards); the Sandbox screens and device store; Economic artifacts and blessings; Combat artifacts and curses inside fights; real cards, with placeholder enemies, artifacts, blessings, events and curses.
 
+**Friends' runs** ([[§15.14]]): the upload, the "Friends can see my dungeon runs" setting, the server's store and Play together's Runs tab; not their fights' replays.
+
 **The second stage:** the Campaign, ghosts from real players, the extended campaign.
 
 The designer's content replaces the placeholders.
@@ -308,3 +310,21 @@ These are the plan's DR13 open questions, not decided here:
 - ghost snapshots;
 - the enemy tiers, `RUN_TIERS` and `RUN_ELITE_TIERS`, strawmen to tune against run-sim's table by tier ([[R3586000]], [[R3586001]]);
 - tuning the strawmen, against [[§15.12]]'s `cargo jackioh run-sim`.
+
+### 15.14 Friends' runs
+
+A signed-in player's friends can follow the player's dungeon runs on Play together's Runs tab ([[§9.5]]). The server keeps what the player's client sent and folds nothing; each friend's browser folds a run itself.
+
+**Sending.** While the player is signed in and "Friends can see my dungeon runs" is on, the client sends each run it plays: the run file ([[§15.2]]), the catalog version the run started on, when it started, whether it is over, and a summary of its own fold's numbers (the row reached, HP, the score, the curse points, the phase and the enemy faced). It sends at the run's start, after each fight and when the run ends, the whole run each time, and only while the tab's social socket is open, so a send never wakes the server ([[R6063304]]). A run past the server's cap stays on the device ([[R6063301]]).
+
+**Keeping.** The server keeps each player's newest unfinished run and newest `RUN_SHARE_KEPT` finished ones, each for `RUN_SHARE_RETENTION_DAYS` after its last upload ([[R6063300]]). A friend, and only a friend while neither has blocked the other, lists them and reads one ([[R6063302]]).
+
+**The setting.** "Friends can see my dungeon runs" is an account setting on the account page's Privacy & data, on until the player turns it off. Turning it off stops the sends and deletes every run the server kept ([[R6063303]]).
+
+**The Runs tab.** Each friend's run in progress and recent runs, newest upload first, each saying where it stands or how it ended in its owner's numbers. Opening one folds its file in the browser on the content of the catalog version it started on, as a run kept on the device is folded ([[R3496000]]), and shows the map with the route taken, the deck, relics, blessings and curses, each fight's result and the score, all as the fold says. A file this build cannot fold shows as unavailable ([[R6063305]]). "Play this seed" opens the start screen with the run's seed typed in ([[R6063306]]).
+
+**Not built.**
+
+- A fight's replay. The server keeps and serves a fight's replay input beside its run (`PUT /api/runs/:runId/fights/:fight`), but the client sends none: a run's fight is never kept as a replay ([[R2706000]]), and the replay viewer opens a practice game kept on the device or an online match, not a replay input a friend sent. Until both are built, a friend sees each fight's result, not the fight.
+- The daily run side by side with a friend's run on the same seed.
+- The Campaign's runs, which are not built ([[§15.12]]); when they are, they are shared the same way.

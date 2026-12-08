@@ -998,12 +998,14 @@ active account, and asks for one the way `/play` does.
 
 ```
 routes (net/navigate.ts paths, and public/_redirects):
-  /together              together/TogetherRoute.tsx: Friends (R3732002), five tabs by `?section=`
+  /together              together/TogetherRoute.tsx: Friends (R3732002), six tabs by `?section=`
                          (together/anchors.ts): Friends (the add form by name#tag and the friends in
                          groups, together/FriendList.tsx), Requests (in and out: accept, decline,
                          cancel, block; the challenges sent), Recently played (R3732000, from
-                         `GET /api/friends/recent`, each with Add friend), Blocked (unblock) and Shared
-                         with me (`#shared` opens it); together/TogetherPanels.tsx draws the last four.
+                         `GET /api/friends/recent`, each with Add friend), Blocked (unblock), Shared
+                         with me (`#shared` opens it) and Runs (R6063305, together/RunsTab.tsx: the
+                         friends' dungeon runs from `GET /api/runs/friends`, one opened folding in
+                         dungeon/FriendRun.tsx); together/TogetherPanels.tsx draws the four between.
                          The co-op lobby panel is on /play now
 together/FriendList.tsx  R3732002: the drawer's list and the Friends tab's: a search, the requests, and the
                          friends in groups, In a game, Online and Offline (collapsed), each heading with

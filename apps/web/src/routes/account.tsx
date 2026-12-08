@@ -55,6 +55,7 @@ import { useSecondsUntil } from "../auth/cooldown.ts";
 import Username from "../auth/Username.tsx";
 import UsernameField, { nextChangeSentence } from "../auth/UsernameField.tsx";
 import { attempt, messageOf } from "../net/errors.ts";
+import { useRunSharing, writeRunSharing } from "../dungeon/sharing.ts";
 import { Dialog } from "../game/Dialog.tsx";
 import {
   ACCOUNT_HISTORY_ROWS,
@@ -67,6 +68,7 @@ import {
 import { MODE_WORDS, RESULT_WORDS, opponentName, unavailableText } from "./replayWords.ts";
 
 import "../auth/tavern.css";
+import "../settings/settings.css";
 import "./account.css";
 
 export const accountTestid = {
@@ -108,6 +110,8 @@ export const accountTestid = {
   privacyNote: "account-privacy-note",
   privacyPolicy: "account-privacy-policy",
   watchRules: "account-watch-rules",
+  /** R6063303: "Friends can see my dungeon runs". */
+  runSharing: "account-run-sharing",
   /** R3733000: Sign-in & security's way to a new password, the sign-in's emailed reset. */
   changePassword: "account-change-password",
   record: "account-record",
@@ -682,6 +686,37 @@ function PrivacyAndData(): ReactElement {
         {t(
           "Your friends can always watch your online games, a few seconds behind. To stop someone watching, remove them as a friend or block them.",
         )}
+      </p>
+      <RunSharingSwitch />
+    </div>
+  );
+}
+
+/**
+ * R6063303: "Friends can see my dungeon runs", an account setting carried by the settings sync; turned off,
+ * this device sends no run and the server deletes the runs it kept.
+ */
+function RunSharingSwitch(): ReactElement {
+  const { shareWithFriends } = useRunSharing();
+  const hintId = useId();
+  return (
+    <div className="settings-row">
+      <label className="settings-control">
+        <span className="settings-label">{t("Friends can see my dungeon runs")}</span>
+        <input
+          type="checkbox"
+          role="switch"
+          className="settings-switch"
+          data-testid={accountTestid.runSharing}
+          checked={shareWithFriends}
+          aria-describedby={hintId}
+          onChange={(event) => {
+            writeRunSharing({ shareWithFriends: event.currentTarget.checked });
+          }}
+        />
+      </label>
+      <p className="settings-hint" id={hintId}>
+        {t("While you're signed in, your friends see each dungeon run you play: the map, your deck and your score. Turn this off and we delete the runs we kept.")}
       </p>
     </div>
   );

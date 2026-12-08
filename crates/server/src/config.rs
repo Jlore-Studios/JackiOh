@@ -1161,11 +1161,11 @@ pub const RUN_SHARE_FILE_BYTES_MAX: usize = 65_536;
 const _: () = assert!(RUN_SHARE_FILE_BYTES_MAX < API_MAX_BODY_BYTES);
 /// R6063301: the most bytes one fight's replay input takes, written as JSON: a practice game's setup and log,
 /// tens of kilobytes for a long fight. Below `API_MAX_BODY_BYTES`, which its request's wrapper also counts
-/// against. The client sends none larger.
+/// against. Server-only: the client sends no fight yet (§15.14).
 pub const RUN_SHARE_FIGHT_BYTES_MAX: usize = 98_304;
 const _: () = assert!(RUN_SHARE_FIGHT_BYTES_MAX < API_MAX_BODY_BYTES);
 /// R6063301: the most fights one kept run holds a replay of, numbered from 0. A run's route has at most
-/// sixteen fights (`RUN_ROUTE_FIGHTS_MAX`, `crates/run`); twice that leaves room for a redealt one.
+/// sixteen fights (`RUN_ROUTE_FIGHTS_MAX`, `crates/run`); twice that leaves room for a redealt one. Server-only.
 pub const RUN_SHARE_FIGHTS_MAX: i64 = 32;
 /// R6063301: the longest run id, seed, catalog version, phase or enemy a run upload names, in characters.
 /// Server-only.

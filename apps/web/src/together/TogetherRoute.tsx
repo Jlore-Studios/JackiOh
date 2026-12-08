@@ -1,6 +1,6 @@
-// `/together` — Friends (#936, SPEC S8, B54–B59; R3732002): five tabs by `?section=`, Friends, Requests,
-// Recently played, Blocked and Shared with me (`anchors.ts`). The Friends tab is the drawer's list with room to
-// breathe (`FriendList.tsx`); the others are `TogetherPanels.tsx`. Co-op lobbies are made and joined from
+// `/together` — Friends (#936, SPEC S8, B54–B59; R3732002): six tabs by `?section=`, Friends, Requests,
+// Recently played, Blocked, Shared with me and Runs (`anchors.ts`). The Friends tab is the drawer's list with room to
+// breathe (`FriendList.tsx`); the Runs tab is `RunsTab.tsx` (R6063305) and the others are `TogetherPanels.tsx`. Co-op lobbies are made and joined from
 // `/play`; `/together?coop=` still opens a lobby (`lobby/LobbyPanel.tsx`'s link).
 // Behind the gate like `/play` (B54). Every list is the server's answer (`net/social.ts`), read again
 // without a reload: the friends list every `FRIENDS_POLL_MS`, the pace a status changes at, when the
@@ -39,6 +39,7 @@ import { FriendList } from "./FriendList.tsx";
 import { AddFriend, type Challenging } from "./FriendRows.tsx";
 import { usePolled } from "./session.ts";
 import { noteFriends, onFriendsPush, reloadSocial, useSocialPoll } from "./socialPoll.ts";
+import { RunsTab } from "./RunsTab.tsx";
 import { BlockedTab, RecentTab, RequestsTab, SharedTab } from "./TogetherPanels.tsx";
 import { togetherTabTestid, togetherTestid } from "./testids.ts";
 import { useFriendActions } from "./useFriendActions.ts";
@@ -60,6 +61,8 @@ function sectionLabel(section: FriendsSection): string {
       return t("Blocked");
     case "shared":
       return t("Shared with me");
+    case "runs":
+      return t("Runs");
   }
 }
 
@@ -173,6 +176,8 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
             }}
           />
         );
+      case "runs":
+        return <RunsTab />;
     }
   };
 
