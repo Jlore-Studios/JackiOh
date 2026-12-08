@@ -1,17 +1,14 @@
-// R5381000: the live-game banner's Abandon (`routes/GameBanner.tsx`). It sends intent and decides nothing
-// (CLAUDE.md rule 7): a match is conceded over its own socket with the `{ type: "concede" }` the board's
-// Concede sends, once the server's view lists it as legal; a series between games is forfeited with
-// `POST /api/series/:id/forfeit` (R334). A co-op game has no Abandon: its team's concede needs the teammate (§13).
+// R5381000: the banner's Abandon sends intent only (rule 7): a concede once the view lists it as legal,
+// or a series forfeit (R334). No co-op Abandon: its concede needs the teammate (§13).
 
 import { createMatchClient, defaultTimers, type SocketFactory, type Timers } from "../game/net.ts";
 import { forfeitSeries } from "./api.ts";
 import { withSession } from "./gate.ts";
 import type { LiveGame } from "./liveGame.ts";
 
-/** How long Abandon waits for the server to end a match before it says the game is still on. */
+/** Before it says the game is still on. */
 export const ABANDON_TIMEOUT_MS = 10_000;
 
-/** The kinds of live game the banner offers Abandon for. */
 export type AbandonableGame = LiveGame & { kind: "match" | "series" };
 
 export function canAbandon(game: LiveGame): game is AbandonableGame {
@@ -21,11 +18,7 @@ export function canAbandon(game: LiveGame): game is AbandonableGame {
 /** Test seams for the match's socket. */
 export type AbandonSeams = { socketFactory?: SocketFactory; timers?: Timers };
 
-/**
- * R5381000: concede the match `matchId` as the seat `token` signs in, over a socket of its own. It resolves
- * once a view carries the result or the server closes the match, and rejects when the socket is refused or
- * taken, the server answers the concede with an error, or nothing ends the game within `ABANDON_TIMEOUT_MS`.
- */
+/** R5381000: over a socket of its own; rejects on refusal, an error, or no end within `ABANDON_TIMEOUT_MS`. */
 export function concedeMatch(matchId: string, token: string, seams: AbandonSeams = {}): Promise<void> {
   const timers = seams.timers ?? defaultTimers;
   const client = createMatchClient({
@@ -71,7 +64,7 @@ export function concedeMatch(matchId: string, token: string, seams: AbandonSeams
   });
 }
 
-/** R5381000: give up the live game `game` for the signed-in player: concede the match, or forfeit the series. */
+/** R5381000 */
 export async function abandonLiveGame(game: AbandonableGame, seams: AbandonSeams = {}): Promise<void> {
   if (game.kind === "series") {
     await withSession((token) => forfeitSeries(token, game.id));

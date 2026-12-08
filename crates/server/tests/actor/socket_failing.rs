@@ -1,8 +1,7 @@
-//! #3826: the four socket upgrades (`/ws/match`, `/ws/watch`, `/ws/social`, `/ws/duos`) each keep a run
-//! of their own in `api::http::RouteHealth`, under the method `WS`. An upgrade whose profile read keeps
-//! failing is refused with `WS_CLOSE.internal` every time; once one path has failed
-//! `ROUTE_FAILING_ALERT_COUNT` times in a row over `ROUTE_FAILING_ALERT_MS`, it raises
-//! `api.route.failing` for itself, whichever the other three do. A socket let in recovers its path.
+//! #3826: each socket upgrade (`/ws/match`, `/ws/watch`, `/ws/social`, `/ws/duos`) keeps its own run in
+//! `api::http::RouteHealth` under `WS`. A failing profile read is refused with `WS_CLOSE.internal`; after
+//! `ROUTE_FAILING_ALERT_COUNT` failures over `ROUTE_FAILING_ALERT_MS` a path raises `api.route.failing` for
+//! itself alone. A socket let in recovers its path.
 
 use serde_json::json;
 
@@ -27,21 +26,13 @@ async fn each_socket_upgrade_alerts_on_its_own_when_its_profile_read_keeps_faili
         // Enough failures, not enough time: nothing for this path, whatever the earlier ones raised.
         for _ in 0..ROUTE_FAILING_ALERT_COUNT {
             let client = served.connect(path, &ana.token).await;
-            assert_eq!(
-                client.wait_closed(PROMPTLY).await,
-                Some(WS_CLOSE.internal),
-                "{path}"
-            );
+            assert_eq!(client.wait_closed(PROMPTLY).await, Some(WS_CLOSE.internal), "{path}");
         }
         assert_eq!(logs.named("api.route.failing").len(), done, "{path}");
 
         advance(ROUTE_FAILING_ALERT_MS).await;
         let client = served.connect(path, &ana.token).await;
-        assert_eq!(
-            client.wait_closed(PROMPTLY).await,
-            Some(WS_CLOSE.internal),
-            "{path}"
-        );
+        assert_eq!(client.wait_closed(PROMPTLY).await, Some(WS_CLOSE.internal), "{path}");
         let alerts = logs.named("api.route.failing");
         assert_eq!(alerts.len(), done + 1, "{path}: {alerts:?}");
         let data = &alerts[done].data["data"];
@@ -63,9 +54,5 @@ async fn each_socket_upgrade_alerts_on_its_own_when_its_profile_read_keeps_faili
     assert_eq!(recovered[0].data["data"]["pattern"], json!(SOCIAL_PATH));
     assert_eq!(recovered[0].level, "info");
     assert_eq!(app.route_health.failing_routes(), paths.len() - 1);
-    assert_eq!(
-        logs.named("api.route.failing").len(),
-        paths.len(),
-        "one alert per path, no more"
-    );
+    assert_eq!(logs.named("api.route.failing").len(), paths.len(), "one alert per path, no more");
 }

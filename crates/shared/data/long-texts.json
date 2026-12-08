@@ -1,0 +1,194 @@
+{
+  "//": "R5693000: the long descriptions of the cards whose text is shorthand, by card id: the base face's words, and the Radiant face's where they differ (src/face/long.rs says how to write one).",
+  "texts": {
+    "core-006": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, gain {mana} mana. It is spent like the rest of your mana, lasts only that turn and can take you past your maximum."
+      }
+    },
+    "core-009": {
+      "base": {
+        "en": "Pierce: the damage this strikes back with ignores the attackers' Armor.\nAt the start of each of your turns, every enemy Unit attacks this, one after another in the order of their lanes. The attacks stop once this dies."
+      },
+      "radiant": {
+        "en": "Pierce, Armor 1. Pierce: the damage this strikes back with ignores the attackers' Armor.\nAt the start of each of your turns, every enemy Unit attacks this, one after another in the order of their lanes. The attacks stop once this dies."
+      }
+    },
+    "core-013": {
+      "base": {
+        "en": "At the end of each of your turns, deal {damage} damage to the enemy hero and to every enemy Unit, each hit on its own."
+      }
+    },
+    "core-019": {
+      "base": {
+        "en": "Taunt.\nAt the end of each of your turns, this heals all its damage, back to full health."
+      },
+      "radiant": {
+        "en": "Immutable, Taunt.\nAt the end of each of your turns, this heals all its damage, back to full health."
+      }
+    },
+    "core-023": {
+      "base": {
+        "en": "{chance}% chance that a random card in your hand that is not Radiant yet becomes Radiant.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
+      },
+      "radiant": {
+        "en": "Lucky 1: the chance is rolled twice and either success counts.\n{chance}% chance that a random card in your hand that is not Radiant yet becomes Radiant.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
+      }
+    },
+    "core-024": {
+      "base": {
+        "en": "Choose one, where X is the mana you pay for this: deal {damage}X damage to a Unit on either side; heal any Unit or hero by {heal}X; or gain X extra mana at the start of your next turn.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
+      },
+      "radiant": {
+        "en": "Choose one, where X is the mana you pay for this: deal {damage}X damage to a Unit on either side; heal any Unit or hero by {heal}X; or gain X+1 extra mana at the start of your next turn.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
+      }
+    },
+    "core-031": {
+      "base": {
+        "en": "Deal damage to any Unit or hero: Fib(n + 1), where n is the number of times this card has been played, this play included (a Cast counts too), and Fib is the Fibonacci sequence 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89. So its plays deal 1, 2, 3, 5, 8 and so on, and never more than 89.\nAt the end of the turn you cast this, it returns from your graveyard to your hand and costs (1) more each time, to at most (4); with a full hand, it burns."
+      },
+      "radiant": {
+        "en": "Deal damage to any Unit or hero: Fib(n + 3), where n is the number of times this card has been played, this play included (a Cast counts too), and Fib is the Fibonacci sequence 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89. So its plays deal 3, 5, 8, 13, 21 and so on, and never more than 89.\nAt the end of the turn you cast this, it returns from your graveyard to your hand and costs (1) more each time, to at most (4); with a full hand, it burns."
+      }
+    },
+    "core-035": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero. The next Spell you play this turn costs ({discount}) less."
+      }
+    },
+    "core-037": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, return a random card from your graveyard to your hand. With an empty graveyard, nothing happens."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, Discover a card from your graveyard and return it to your hand, where it costs ({discount}) less. With an empty graveyard, nothing happens."
+      }
+    },
+    "core-039": {
+      "base": {
+        "en": "Exile this as you play it. At the end of this turn, add to your hand a copy of every other card you played this turn, those played after this included, each once."
+      },
+      "radiant": {
+        "en": "Exile this as you play it. At the end of this turn, add to your hand a Radiant copy of every other card you played this turn, those played after this included, each once; the copies cost ({discount}) less."
+      }
+    },
+    "core-040": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, deal damage to the enemy hero equal to the number of cards in your own exile. Then exile the bottom card of your deck, so it counts from your next turn. With an empty deck, nothing is exiled."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, deal damage to the enemy hero equal to twice the number of cards in your own exile. Then exile the bottom card of your deck, so it counts from your next turn. With an empty deck, nothing is exiled."
+      }
+    },
+    "core-044": {
+      "base": {
+        "en": "Pierce.\nDeal {damage} damage to any Unit or hero, ignoring its Armor. Then exile this, instead of putting it in your graveyard."
+      }
+    },
+    "core-049": {
+      "base": {
+        "en": "Float reduces cost.\nSteal an enemy permanent of your choice, a Unit, a Field Spell, a Trap or a Field Trap: it moves to your side of the field and is yours. If you have no empty zone for it, it is destroyed instead."
+      },
+      "radiant": {
+        "en": "Float reduces cost.\nSteal an enemy permanent of your choice, a Unit, a Field Spell, a Trap or a Field Trap: it moves to your side of the field and is yours. If you have no empty zone for it, it is destroyed instead. The stolen card becomes Radiant."
+      }
+    },
+    "core-058": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, summon a Rush Token into your leftmost open Unit zone, or an empty Locked one if none is open. With no empty zone, nothing is summoned."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, summon a Rush Token into your leftmost open Unit zone, or an empty Locked one if none is open. With no empty zone, nothing is summoned.\nAura: every Rush Token you control has +{buff}/+{buff}."
+      }
+    },
+    "core-065": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, choose one: exile the bottom card of your deck, lose {loss} health (losing health is not damage), or summon a Spikey Pillow.\nEach of those picks is a downside. Once you have taken {downsides|downside|downsides} from this, every card in your hand becomes Radiant and the count starts again from zero."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, choose twice, one pick after the other, from: nothing, exile the bottom card of your deck, lose {loss} health (losing health is not damage), or summon a Spikey Pillow.\nEach pick that is not nothing is a downside, and each counts on its own. Once you have taken {downsides|downside|downsides} from this, every card in your hand becomes Radiant and the count starts again from zero."
+      }
+    },
+    "core-068": {
+      "base": {
+        "en": "Cry: Deal {damage} damage to any Unit or hero, or {lowDamage} damage instead if your hero has less than {threshold} health as it resolves."
+      }
+    },
+    "core-070": {
+      "base": {
+        "en": "Pierce.\nDeal damage to any Unit or hero, ignoring its Armor: {damage}, plus 1 for every full {healthStep} health your hero is below 30, plus {perExile} for each card in your own exile."
+      }
+    },
+    "core-074": {
+      "base": {
+        "en": "X is the mana you pay for this, at least 1. Deal X damage to any Unit or hero, heal your own hero by X, draw X cards, and summon an X/X Ghoul Token."
+      },
+      "radiant": {
+        "en": "X is the mana you pay for this, at least 1. Deal {damage}X damage to any Unit or hero, heal your own hero by {heal}X, draw {draw}X cards, and summon a {ghoul}X/{ghoul}X Ghoul Token."
+      }
+    },
+    "core-076": {
+      "base": {
+        "en": "Discard your whole hand into your graveyard, then add as many Reminisce to your hand as you discarded. Then exile this, instead of putting it in your graveyard."
+      },
+      "radiant": {
+        "en": "Discard your whole hand into your graveyard, then add as many Radiant Reminisce to your hand as you discarded. Then exile this, instead of putting it in your graveyard."
+      }
+    },
+    "core-077": {
+      "base": {
+        "en": "Cry: During your next turn, your cards that cost (4) or more cost ({discount}) less."
+      }
+    },
+    "core-078": {
+      "base": {
+        "en": "Replenish {refresh} mana: get back up to {refresh} of the mana you spent this turn, never past your maximum. For the rest of this turn, your cards cost ({discount}) less.\nAt the end of this turn, exile every card left in your hand."
+      },
+      "radiant": {
+        "en": "Replenish {refresh} mana: get back up to {refresh} of the mana you spent this turn, never past your maximum. For the rest of this turn, your cards cost ({discount}) less and have \"Combo: Draw {comboDraw}\".\nAt the end of this turn, exile every card left in your hand."
+      }
+    },
+    "core-091": {
+      "base": {
+        "en": "Rush.\nEach time this takes damage, put a Plague Counter on it. It loses its counters when it leaves the field.\nAt the start of each of your turns, before you draw, gain {mana} mana for each Plague Counter on this."
+      }
+    },
+    "core-093": {
+      "base": {
+        "en": "This keeps a grade, starting at E, of the six E, D, C, B, A and S.\nAt the end of each of your turns, if you played at least N cards that turn, where N counts the grades from E to the current one (1 at E, up to 5 at A), it goes up one grade, then runs each grade's effect from E up to the new grade, in order:\nE: add a copy of a random card you played this turn to your hand.\nD: two different random cards in your hand cost (1) less.\nC: your opponent exiles a random card from their hand.\nB: a random card in your hand becomes Radiant.\nA: deal 8 damage to the enemy hero, with Lifesteal.\nS: run E to A again. At S, it goes no higher."
+      },
+      "radiant": {
+        "en": "This keeps a grade, starting at E, of the six E, D, C, B, A and S.\nAt the end of each of your turns, if you played at least N cards that turn, where N counts the grades from E to the current one (1 at E, up to 5 at A), it goes up one grade, then runs each grade's effect from E up to the new grade, in order:\nE: add a copy of a random card you played this turn to your hand.\nD: two different random cards in your hand cost (1) less.\nC: your opponent exiles a random card from their hand.\nB: a random card in your hand becomes Radiant.\nA: deal 8 damage to the enemy hero, with Lifesteal.\nS: run E to A again. At S, it goes no higher.\nAt the start of each of your turns, before you draw, add a Combo-Fodder to your hand."
+      }
+    },
+    "core-093-1": {
+      "base": {
+        "en": "Lifesteal.\nDeal {damage} damage to any Unit or hero, and your hero heals by the damage dealt."
+      }
+    },
+    "core-098": {
+      "base": {
+        "en": "Indestructible.\nCry: Discover a power: choose one of three different powers of the fourteen below. It is this card's power for the rest of the game, an Activate you use by paying the mana in brackets.\n(2) Expedition Map: Recruit a permanent: summon the first permanent from the top of your deck.\n(0) Life Tap: draw {tapDraw} and deal {tapDamage} damage to your own hero.\n(0) Steady Shot: deal {shot} damage to the enemy hero.\n(1) Ranching: summon a Rush Token.\n(0) Cat Cafe: summon a Felinor Token.\n(0) Ping: Pierce. Deal {ping} damage to any Unit or hero, chosen as you use it.\n(1) Witness Value: Discover a Unit and add it to your hand.\n(1) Stitching: Discover a ({stitchCost}) Cost or less Unit twice, then fuse the two into one card in your hand.\n(0) Armor Up: your hero gains {armor} Armor, which it keeps until hits wear it away.\n(1) Die Insect: deal {insect} damage to a random enemy Unit or the enemy hero.\n(1) KY Brainstorm: add a random KY card to your hand, then every Spell in your hand costs ({discount}) less.\n(1) Pluck: add a random Fruit to your hand. It costs ({fruitCost}).\n(2) Terminus Tricks: Discover a Trap and summon it face down into your leftmost empty backrow zone.\n({endTimes}) End Times: Discover a Terminus card and add it to your hand. At the end of each of your turns, the next use of this costs ({endTimesCut}) less, down to (0); using it puts the cost back up."
+      },
+      "radiant": {
+        "en": "Indestructible.\nCry: Discover a power: choose one of three different powers of the fourteen below. It is this card's power for the rest of the game, an Activate you use by paying the mana in brackets.\n(2) Expedition Map: Recruit a permanent: summon the first permanent from the top of your deck, and make it Radiant.\n(0) Life Tap: draw {tapDraw} from your deck and {tapDraw} from the top of your opponent's deck.\n(0) Steady Shot: deal {shot} damage to the enemy hero; each use then deals 2 more for the rest of the game.\n(1) Ranching: summon a Radiant Rush Token.\n(0) Cat Cafe: summon a random Felinor Unit of any set.\n(0) Ping: Pierce. Deal {ping} damage to any Unit or hero, chosen as you use it. If this kills a Unit, summon a Ghoul Token with its Attack and Health.\n(1) Witness Value: Discover a Radiant Unit and add it to your hand.\n(1) Stitching: Discover a Radiant ({stitchCost}) Cost or less Unit twice, then fuse the two into one card in your hand.\n(0) Tank Up: your hero gains {armor} Armor, which it keeps until hits wear it away.\n(1) Die Insect: Lucky 1. Deal {insect} damage to a random enemy Unit or the enemy hero.\n(1) KY Brainstorm: add a Radiant KY card to your hand, then every Spell in your hand costs ({discount}) less.\n(1) Pluck: add a random Radiant Fruit to your hand. It costs ({fruitCost}).\n(2) Terminus Tricks: Discover a Radiant Trap and summon it face down into your leftmost empty backrow zone.\n({endTimes}) End Times: Discover a Terminus card and add it to your hand. At the end of each of your turns, the next use of this costs ({endTimesCut}) less, down to (0); using it puts the cost back up."
+      }
+    },
+    "core-100": {
+      "base": {
+        "en": "Cry: Exile every other permanent on both sides of the field.\nThis costs ({discount}) less for each card drawn, played, destroyed or exiled this game, by either player, down to (0)."
+      },
+      "radiant": {
+        "en": "Charge.\nCry: Exile every other permanent on both sides of the field.\nThis costs ({discount}) less for each card drawn, played, destroyed or exiled this game, by either player, down to (0)."
+      }
+    },
+    "core-t-bread": {
+      "base": {
+        "en": "It has no text: it is summoned as an X/X, its X set by the card that summons it."
+      },
+      "radiant": {
+        "en": "Armor X, the same X as its X/X stats: it is summoned as an X/X, its X set by the card that summons it."
+      }
+    }
+  }
+}

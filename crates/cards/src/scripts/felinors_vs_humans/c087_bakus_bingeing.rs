@@ -2,7 +2,9 @@
 //! Core #94 Genn's Greed's shape, in the text's order: every (1) Cost card of the deck drawn, top down, X Cost
 //! never (costs read now, R65, R66; the hand cap burns the rest, R4); then every even Cost card of deck, hand
 //! and graveyard exiled, X Cost excepted ("X or adaptive" read as X Cost), a (0) being even, in R135's order,
-//! so a (1) just drawn is spared; then `gain_mana`, this turn's, which may pass the max (§2.3).
+//! so a (1) just drawn is spared; then (R5888004) every odd Cost card of hand and deck, X Cost excepted, costs
+//! (1) less for good (R78), on both faces, its Cost read as the clause begins (R66), a (1) just drawn among
+//! them; then `gain_mana`, this turn's, which may pass the max (§2.3).
 
 use jackioh_engine::prelude::*;
 
@@ -10,6 +12,8 @@ pub const ID: &str = "felinorsvshumans-087";
 
 const DRAWN_COST: i32 = 1;
 const EXILED_PARITY: &str = "even";
+/// R5888004: what every odd Cost card of hand and deck comes to cost less, on both faces.
+const ODD_DISCOUNT: i32 = 1;
 
 /// R66: every card of the deck that costs (1) now, X Cost cards never, top down, by instance id.
 fn drawn_cards(ctx: &mut EffectContext<'_>) -> Vec<String> {
@@ -22,11 +26,24 @@ fn drawn_cards(ctx: &mut EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-fn bingeing() -> Script {
+/// R5888004: every card of hand and deck whose Cost is odd now, X Cost cards never, hand first.
+fn odd_cards(ctx: &mut EffectContext<'_>) -> Vec<String> {
+    [OffFieldZone::Hand, OffFieldZone::Library]
+        .into_iter()
+        .flat_map(|zone| zone_cards(ctx.state, ctx.controller, zone))
+        .filter(|card| {
+            !is_x_cost(ctx.state, card)
+                && effective_cost(ctx.state, card, Default::default()).rem_euclid(2) == 1
+        })
+        .map(|card| card.id)
+        .collect()
+}
+
+fn bingeing(discounts_odd: bool) -> Script {
     Script {
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             let mana = param(&*ctx, "mana");
-            vec![
+            let mut effects = vec![
                 // One draw per card, read once as the clause begins (R66, R113).
                 for_each_card(ForEachCardArgs {
                     cards: Arc::new(drawn_cards),
@@ -36,20 +53,41 @@ fn bingeing() -> Script {
                 }),
                 // R135: deck, then hand, then graveyard, after the draws.
                 exile_matching(json_as(json!({ "parity": EXILED_PARITY, "exemptXCost": true }))),
-                gain_mana(json_as(json!({ "amount": mana }))),
-            ]
+            ];
+            if discounts_odd {
+                effects.push(for_each_card(ForEachCardArgs {
+                    cards: Arc::new(odd_cards),
+                    each: Arc::new(|instance_id: &str| {
+                        set_cost_mod(json_as(json!({
+                            "target": { "of": "instance", "instanceId": instance_id },
+                            "amount": -ODD_DISCOUNT,
+                        })))
+                    }),
+                }));
+            }
+            effects.push(gain_mana(json_as(json!({ "amount": mana }))));
+            effects
         })),
         ..Script::default()
     }
 }
 
-pub fn script() -> CardScripts {
+fn faces(discounts_odd: bool) -> CardScripts {
     // The faces differ only in the declared number: catalog data.
-    let base = bingeing();
+    let base = bingeing(discounts_odd);
     CardScripts {
         radiant: base.clone(),
         base,
     }
+}
+
+pub fn script() -> CardScripts {
+    faces(true)
+}
+
+/// Before #5888 (R5888004): no odd Cost discount. Kept for replays (R767000).
+pub fn script_before_5888() -> CardScripts {
+    faces(false)
 }
 
 // FvH #87 Baku's Bingeing — SPEC §8.14 row 87 (R4, R65, R66, R135, R386, R1748003).
@@ -129,13 +167,41 @@ mod tests {
         assert_eq!(piles.graveyard, sorted(&[ID, ONE, THREE]));
         assert_eq!(piles.exile, sorted(&[FOUR, FOUR, TWO, ZERO]));
         s.expect_mana(P1, MANA - COST + gain);
+        // R5888004: every odd Cost card left in hand and deck costs (1) less, the (1)s just drawn among them.
+        assert_eq!(discounts(&s), sorted_discounts(&[(ONE, -1), (ONE, -1), (THREE, -1), (THREE, -1)]));
+    }
+
+    /// The `costMod` of every card of hand and deck that has one, by definition.
+    fn discounts(s: &Scenario) -> Vec<(String, i32)> {
+        let mut found: Vec<(String, i32)> = ["hand", "library"]
+            .into_iter()
+            .flat_map(|zone| s.pile(P1, zone))
+            .filter(|card| card.cost_mod != 0)
+            .map(|card| (card.def_id.clone(), card.cost_mod))
+            .collect();
+        found.sort();
+        found
+    }
+
+    fn sorted_discounts(pairs: &[(&str, i32)]) -> Vec<(String, i32)> {
+        let mut pairs: Vec<(String, i32)> = pairs.iter().map(|(id, n)| (id.to_string(), *n)).collect();
+        pairs.sort();
+        pairs
+    }
+
+    #[test]
+    fn r5888004_kept_script_discounts_nothing() {
+        for radiant in [false, true] {
+            let s = crate::under_kept(ID, super::script_before_5888(), || binged(radiant));
+            assert!(discounts(&s).is_empty(), "Radiant {radiant}");
+        }
     }
 
     mod base {
         use super::*;
 
         #[test]
-        fn r66_draws_every_1_cost_card_exiles_every_even_one_but_x_and_gains_1_mana() {
+        fn r5888004_draws_every_1_cost_card_exiles_every_even_one_discounts_every_odd_one_and_gains_1_mana() {
             binges(false, GAIN);
         }
     }
@@ -144,7 +210,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r66_draws_every_1_cost_card_exiles_every_even_one_but_x_and_gains_5_mana() {
+        fn r5888004_draws_every_1_cost_card_exiles_every_even_one_discounts_every_odd_one_and_gains_5_mana() {
             binges(true, RADIANT_GAIN);
         }
     }

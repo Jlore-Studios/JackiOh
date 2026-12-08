@@ -196,6 +196,39 @@ func TestCigate_EveryWaitingRunStartsWhenTheRunsGoingCannotBeRead(t *testing.T) 
 	assertIn(t, "the runs going could not be read", w.gh.Approvals[0].Comment)
 }
 
+// GitHub lists some runs whose `changes` job waits in `ci-runners` as `pending`, as it lists a run
+// held behind another of its concurrency group (2026-12-08: `main`'s CI so for eight hours, holding
+// its group, so no later push to `main` ran its CI). The gate starts those too, in their rung, and
+// leaves alone a run its group holds, which waits on nothing, and one whose wait cannot be read.
+func TestCigate_ARunListedAsPendingThatWaitsHereStartsToo(t *testing.T) {
+	w := newCigateWorld(t)
+	w.running("ci.yml", "merge_group", 1, 2, 3, 4)
+	w.running("ci.yml", "pull_request", 5)
+	w.waiting(10, "pull_request", 30)
+	w.waiting(11, "push", 480)
+	w.gh.Runs.Obj("11").Set("status", "pending")
+	w.gh.Runs.Set("12", pyjson.New("id", 12, "workflow", "ci.yml", "status", "pending", "event", "push",
+		"head_branch", "main", "created_at", clock.ISO(testsupport.Day)))
+	w.waiting(13, "pull_request", 600)
+	w.gh.Runs.Obj("13").Set("status", "pending")
+	w.gh.Patch.PendingDeployments = func(runID any) []*pyjson.Object {
+		if fmt.Sprint(runID) == "13" {
+			panic(&herr.GitHubError{Msg: "server error", Status: 502})
+		}
+		return w.gh.Own().PendingDeployments(runID)
+	}
+	note := cigate.Tick(w.ctx)
+	assertEqual(t, w.approved(), []string{"11"})
+	assertIn(t, "started 1 of 2 waiting run(s) (run 11 on branch-11); 1 wait for a slot", note)
+	w.gh.Patch.PendingDeployments = nil
+	w.gh.Runs.Obj("1").Set("status", "completed")
+	w.gh.Runs.Obj("2").Set("status", "completed")
+	cigate.Tick(w.ctx)
+	assertEqual(t, w.approved(), []string{"11", "13", "10"})
+	assertEqual(t, cigate.Tick(w.ctx), "")
+	assertEqual(t, w.gh.Runs.Obj("12").Get("status"), "pending")
+}
+
 // It approves only `ci-runners`, and only what this account may approve; it leaves alone a run
 // that is not waiting, a dispatch of CI's (a person's), a merge-queue build's and another
 // workflow's, and it never runs for another bot (Squishy), which is not the environment's
