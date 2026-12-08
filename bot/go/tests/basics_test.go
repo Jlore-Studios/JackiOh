@@ -582,7 +582,7 @@ func TestBasics_AnExceptionTakesAPathBackOut(t *testing.T) {
 	}{{".harness", true}, {".squishy", false}} {
 		raw := loadsObject(t, readText(t, filepath.Join(config.RepoRoot, c.home, "config.json")))
 		forbidden := pyjson.Strings(raw.Get("forbidden_paths"))
-		assertEqual(t, git.Matches(".claude/skills/maxi-tail/SKILL.md", forbidden), c.skillsForbidden, c.home)
+		assertEqual(t, git.Matches(".claude/skills/handoff/SKILL.md", forbidden), c.skillsForbidden, c.home)
 		for _, path := range []string{".claude/settings.json", ".claude/settings.local.json", ".claude/hooks/x.sh"} {
 			assertTrue(t, git.Matches(path, forbidden), c.home, " ", path)
 		}
