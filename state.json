@@ -10409,7 +10409,7 @@
       "started_at": "2026-12-08T17:12:39Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "claude",
