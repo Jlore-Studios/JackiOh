@@ -17,6 +17,9 @@ pub const RUN_SEED_LENGTH: usize = 6;
 pub const RUN_ACTS: usize = 3;
 /// DR4, a strawman: the rows of nodes in each act before its boss's row.
 pub const RUN_ACT_ROWS: usize = 7;
+/// DR4: the map's rows, each act's `RUN_ACT_ROWS` and its boss's; R6027000: the highest floor a finished
+/// run reports to the server's count, counting from 1 as the map does.
+pub const RUN_MAP_ROWS: usize = RUN_ACTS * (RUN_ACT_ROWS + 1);
 /// DR4, a strawman: the columns of the grid the map's rows lie on.
 pub const RUN_MAP_COLUMNS: usize = 7;
 /// DR4, a strawman: the seeded walks up each act, each from its own column of the act's first row.

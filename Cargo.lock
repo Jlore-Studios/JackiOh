@@ -1283,6 +1283,7 @@ dependencies = [
  "jackioh-ai",
  "jackioh-cards",
  "jackioh-engine",
+ "jackioh-run",
  "jackioh-shared",
  "jsonwebtoken",
  "reqwest",

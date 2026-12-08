@@ -23,6 +23,7 @@ import type { RunAction, RunContent, RunFile, RunSetup, RunState, RunStats, RunU
 
 import { t } from "../i18n/i18n.ts";
 import { messageOf } from "../net/errors.ts";
+import { reportFinishedRun } from "../net/runCounts.ts";
 import { getStored, removeStored, setStored } from "../net/storage.ts";
 import { clearStoredRunFight } from "../practice/saveStore.ts";
 import {
@@ -714,6 +715,9 @@ function step(from: Core, live: Live, action: RunAction): Core | string {
     persistProgress(settled);
     persistHistory(settled);
     removeStored(DUNGEON_RUN_KEY);
+    // R6027000: the server counts the finished run, if it is awake for this tab.
+    const record = settled.history.at(-1);
+    if (record !== undefined) reportFinishedRun({ mode: "dungeon", floor: record.rowReached, won: record.won });
     // R4733000: the run settled, so any hold for its fight goes with it.
     clearHeldReport();
     return settled;

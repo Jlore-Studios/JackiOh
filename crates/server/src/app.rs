@@ -583,6 +583,12 @@ pub static ROUTES: &[Route] = &[
         h!(api::series::match_series),
     ),
     (
+        "POST",
+        "/api/runs/finished",
+        AuthLevel::Active,
+        h!(crate::runs::post_finished),
+    ),
+    (
         "GET",
         "/api/tutorial",
         AuthLevel::Active,

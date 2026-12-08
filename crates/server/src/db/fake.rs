@@ -209,6 +209,8 @@ pub struct FakeTables {
     pub daily: DailyTables,
     /// The notification feed (R4039000); store methods in `crate::notifications::store`.
     pub notifications: crate::notifications::store::NotificationTables,
+    /// R6027000: finished runs counted per day; store methods in `crate::runs`.
+    pub runs: crate::runs::RunTables,
 }
 
 pub fn empty_tables() -> FakeTables {

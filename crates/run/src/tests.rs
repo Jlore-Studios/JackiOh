@@ -100,6 +100,7 @@ fn the_map_holds_three_acts_each_ending_at_a_lone_boss_with_its_drop() {
     let content = content();
     let state = start(&content);
     assert_eq!(state.map.len(), RUN_ACTS * (RUN_ACT_ROWS + 1));
+    assert_eq!(state.map.len(), crate::config::RUN_MAP_ROWS);
     let bosses: Vec<usize> = (0..state.map.len())
         .filter(|r| state.map[*r].iter().any(|node| node.kind.is_boss()))
         .collect();
