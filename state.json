@@ -7901,9 +7901,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-08T08:55:29Z",
-      "owner_why": "its approval shipped `320c61ad77e8`, and the last approver owns the merge, so it fixes what CI found",
+      "owner": "muse-3",
+      "owner_since": "2026-12-08T09:18:20Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-08T04:33:42Z",
       "planned_by": "`claude-7` (claude, `claude-sonnet-5-5`, medium)",
@@ -9944,7 +9944,7 @@
       }
     },
     "5958": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_early": true,
       "ci_fixes": 1,
@@ -9968,24 +9968,16 @@
       "failures": 0,
       "feedback_since": "2026-12-08T04:39:10Z",
       "forced": false,
-      "hold": {
-        "ends": "2026-12-08T10:58:25Z",
-        "lifted": "2026-12-08T09:11:25Z",
-        "owner": "claude-7",
-        "since": "2026-12-08T08:58:25Z",
-        "until": "2026-12-08T09:10:00Z",
-        "why": "5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)"
-      },
       "interruptions": 0,
       "issue": 5912,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-7",
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "muse-3",
       "queued_at": "2026-12-08T08:55:27Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48003226751",
+      "run_id": "pending:5a74fe95-1796721462",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -10006,7 +9998,7 @@
         "run": "47988200519"
       },
       "source": "ci",
-      "started_at": "2026-12-08T06:33:34Z",
+      "started_at": "2026-12-08T09:18:20Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -10657,9 +10649,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T09:17:27Z",
+    "at": "2026-12-08T09:18:20Z",
     "url": "",
-    "what": "revise #5945 on claude-6"
+    "what": "revise #5958 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-08T08:57:46Z",
