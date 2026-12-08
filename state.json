@@ -8716,14 +8716,11 @@
     "what": "review #5955 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-08T22:45:01Z",
+    "at": "2026-12-08T22:55:32Z",
     "notes": [
-      "delivered review #5955 on claude-3 (run 48162739386): built",
-      "started revise #5987 on muse-4 (run 48180152933)",
-      "started review #5955 on muse-1 (run 48180279825)",
-      "nothing more to start: nothing is queued",
-      "pruned 3 plan file(s) older than 7 days",
-      "runner gate: started 0 of 24 waiting run(s); 24 wait for a slot"
+      "delivered review #5955 on muse-1 (run 48180279825): reviewed",
+      "merge queue: #5983: `web (unit 1/8)`, `web` red in its queue build (run 48177876712); waiting for the builds ahead of it to pass the same, since it holds their changes too",
+      "runner gate: started 0 of 21 waiting run(s); 21 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9429,7 +9426,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T22:45:01Z",
+  "loop_tick": "2026-12-08T22:55:32Z",
   "machine_disk": {
     "issue": null,
     "reading": {
