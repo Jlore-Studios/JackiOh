@@ -617,6 +617,33 @@ mod regenerating_deck {
         assert_eq!(after.id, target.id);
         assert_eq!(after.def_id, target.def_id);
         assert!(!after.radiant && after.cost_mod == 0 && !after.vanilla);
+        // A card shuffled in later is an ordinary card: the same verb changes it.
+        let mut stranger = in_hand(&mut state, "fx-3", P2, 1).remove(0);
+        move_to_zone(
+            &mut state,
+            &mut stranger,
+            OffFieldZone::Library,
+            MoveToZoneOptions {
+                position: Some(LibraryPosition::Top),
+                ..Default::default()
+            },
+        );
+        let events = apply(
+            &mut state,
+            vec![vanilla(TransformTarget {
+                instance_id: Some(stranger.id.clone()),
+                target: None,
+            })],
+            P1,
+        );
+        assert_eq!(events.len(), 1, "{events:?}");
+        let changed = state
+            .players
+            .p2
+            .library
+            .iter()
+            .find(|card| card.id == stranger.id);
+        assert!(changed.is_some_and(|card| card.vanilla));
     }
 
     #[test]
