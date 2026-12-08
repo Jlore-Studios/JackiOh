@@ -1161,6 +1161,7 @@ pub fn tag_short(tag: Tag) -> &'static str {
         Tag::RobloxTool => "Tool",
         Tag::Golem => "Glm",
         Tag::Losecon => "Lose",
+        Tag::Miner => "Minr",
         // Never a chip (R1177001).
         Tag::Token => "Tkn",
     }

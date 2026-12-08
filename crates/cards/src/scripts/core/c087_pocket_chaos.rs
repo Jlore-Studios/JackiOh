@@ -71,7 +71,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #87 (SPEC §8.5; R73, R275).
+// #87 (SPEC §8.4; R73, R275).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -184,7 +184,7 @@ mod tests {
             // R742: its base cost is (1) less than the (4) cast copy's.
             assert_eq!(gifts.first().and_then(|card| card.cost_override), Some(3));
 
-            // §8.5: "exile this": the play pipeline must not then send it to the graveyard.
+            // §8.4: "exile this": the play pipeline must not then send it to the graveyard.
             s.expect_in_zone(&this, "exile")
                 .expect_events(json!(["swapped", "addedToHand", "exiled"]));
             assert_eq!(s.state().counters.exiled, 1);
