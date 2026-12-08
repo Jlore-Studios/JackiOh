@@ -1,7 +1,7 @@
 //! SPEC §8.13 IA #138 Social Engineer (R4577000).
-//! The Cry picks the enemy half of `swapControl` (R4590003): random on the base face (R60,
-//! `ctx.rng`), the highest Attack on Radiant, ties at random. No enemy Unit, nothing. Both cards
-//! move at once by R15 and are summoning sick (R171).
+//! The Cry picks the enemy half of `swapControl` (R4590003) among the Units not slumbering
+//! (R1839000): random on the base face (R60, `ctx.rng`), the highest Attack on Radiant, ties at
+//! random. No enemy Unit, nothing. Both cards move at once by R15 and are summoning sick (R171).
 
 use jackioh_engine::effects::swap_control;
 use jackioh_engine::prelude::*;

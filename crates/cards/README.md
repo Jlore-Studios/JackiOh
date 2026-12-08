@@ -1,10 +1,13 @@
 # `jackioh-cards`
 
-The catalog entries of the ten shipped sets, Core (spec §8.1–§8.5), Classic (§8.6, and Glitch, a
+The catalog entries of every set, Core (spec §8.1–§8.5), Classic (§8.6, and Glitch, a
 hidden token), Classic+ (§8.7), Meditative (§8.8), Meditative+ (§8.9, shipped in v0.3.15 by #1187),
 Stinkyscape (§8.10, the Dormant Starship among its cards, shipped by #1884, R1857000), Training
 Grounds (§8.11, shipped by #2204, R2194000), Stinkyscape+ (§8.12, shipped by #3573, R3535000), Felinors vs
-Humans (§8.14, shipped by #5222, R5222000) and Stinkyscape++ (§8.15, shipped by #5677, R5677000), each set's counts written once in `src/census.rs` (#2581).
+Humans (§8.14, shipped by #5222, R5222000) and Stinkyscape++ (§8.15, shipped by #5677, R5677000), and the
+single-player Infinite Assault (§8.13, 240 cards, held on a stage of its own by R4577000 and open since #4597:
+in no deck and no pool that names no set, though an `everySet` pool does reach it, R1846001, and in no census
+total or tag count), each set's counts written once in `src/census.rs` (#2581).
 A set the catalog holds before it ships, as Meditative was while issue #496 built it, Meditative+
 while issue #1173 did (R1178000), Stinkyscape while issue #1836 did, Training Grounds while tracker
 #2193 did, Stinkyscape+ while tracker #3533 did (R3535000), Felinors vs Humans while tracker #5220 did
@@ -23,9 +26,18 @@ crates/cards
 ├── flavour.json        flavour lines and artist credits (R660), generated from card-text.yaml
 ├── chinese.json        Simplified Chinese names and faces (R1303), generated from card-text.yaml
 ├── chinese-terms.json  the frame's Chinese words: types, tags, rarities, keywords, labels (R1303)
-├── patches/            the catalog's history (R388, R646): patches.json, one snapshot per patch,
-│                       win_rates/ (the frozen win-rate tables, R1329000), shipped.json, index.json,
-│                       and pending/ (one fragment per patch being built)
+├── patches/            the catalog's history (R388, R646, R5268000):
+│   ├── patches.json    every shipped patch, in ship order
+│   ├── order.json      the cards' order every delta is folded in
+│   ├── deltas/         one {set, unset} delta per patch, <version>.json (R5268000)
+│   ├── win_rates/      the frozen win-rate tables, versions.json maps versions to files (R1329000, R5268001)
+│   ├── card_metrics/   the BUSTED and complicated lists, versions.json likewise (R2173000, R5268001)
+│   ├── records/        each version's win-rate records (R3882000)
+│   ├── shipped.json    each patch's commit and blobs
+│   ├── index.json      each card to the versions it changed in
+│   ├── aliases.json    the version retcon's map (R1371000)
+│   ├── technical.json  the technical log (R1369000)
+│   └── pending/        one fragment per patch being built
 ├── build.rs            generates the registry from src/scripts/**, compiles the catalog version in,
 │                       cuts every card's code block from its script (R1183004), and counts every
 │                       script's code lines into the BUSTED and complicated lists (R1846000),
@@ -34,6 +46,14 @@ crates/cards
 ├── clippy.toml         the purity lint (CLAUDE.md rule 4), the engine's file
 ├── src/lib.rs          CATALOG, CATALOG_IDS, CATALOG_VERSION, card_def, register_all, the registry
 ├── src/query.rs        spec §5.1's catalog.query, the only random-pool source
+├── src/history.rs      the carried versions, rebuilt from history.json (R767000)
+├── src/patch_history.rs the patch history as a card's stats window and play versions read it (R1367000, R4675000)
+├── src/versions.rs     the two schemes a catalog version is named by (R1371000)
+├── src/snapshot_fold.rs the shipped snapshots as the deltas fold to them, tests only (R5268000)
+├── src/code_lines.rs   a script's code lines and its flags, shared with build.rs and the tools (R1846000, R2173000)
+├── src/automa.rs       the Automa Units' Tribute, Burns and Overload Cry (R5382004)
+├── src/ky_last_exam_bank.rs S #4.2 KY's Last Exam's problem bank (R1870002)
+├── src/stinkyscape_family.rs the Stinkyscape families' shared card-test bodies, tests only (#3483)
 ├── src/war_doctrine.rs the War Doctrine text S #137 and S #176 share (R5106000)
 ├── src/census.rs       each set's cards, tokens, rarities and tag counts (#2581)
 ├── src/ky_test_bank.rs C+ #42 KY's Test's problems (R420)
@@ -47,7 +67,8 @@ crates/cards
 │   ├── training_grounds/ one Training Grounds card or token per file (shipped by #2204, R2194000)
 │   ├── stinkyscape_plus/ one Stinkyscape+ card or token per file (shipped by #3573, R3535000)
 │   ├── felinors_vs_humans/ one Felinors vs Humans card or token per file (shipped by #5222, R5222000)
-│   └── stinkyscape_plus_plus/ one Stinkyscape++ card or token per file (shipped by #5677, R5677000)
+│   ├── stinkyscape_plus_plus/ one Stinkyscape++ card or token per file (shipped by #5677, R5677000)
+│   └── infinite_assault/ one Infinite Assault card or token per file (R4577000; the single-player set, 255 files)
 └── tests/cards.rs      the cross-card tests: tests/cross/<x>.rs (catalog, query, references, radiant
                         standard, flavour, condition_active, preview, invariants, …)
 ```
@@ -330,15 +351,14 @@ ruling's list are updated.
 cargo test -p jackioh-cards                     # every card and cross-card test
 cargo test -p jackioh-cards c043                # card 043 of every set that has one
 cargo test -p jackioh-cards classic_plus::      # one set's cards
-cargo test -p jackioh-cards --lib -- --skip scripts::classic:: --skip scripts::classic_plus:: --skip scripts::meditative::  # one binary, CI's four shards (#882): Core's skips the other sets, so it runs every unit test outside them too
-cargo test -p jackioh-cards --lib -- scripts::classic::  # CI shard (#882)
-cargo test -p jackioh-cards --lib -- scripts::classic_plus::  # CI shard (#882)
-cargo test -p jackioh-cards --lib -- scripts::meditative::  # CI shard (#882)
-cargo test -p jackioh-cards --lib -- scripts::meditative_plus::  # the Meditative+ cards (Core's shard runs them too, its skips not naming them)
-cargo test -p jackioh-cards --lib -- scripts::stinkyscape::  # the Stinkyscape cards (Core's shard runs them too)
+cargo test -p jackioh-cards --lib -- scripts::classic_plus::  # one set's unit tests, by module path
 cargo test -p jackioh-cards --test cards        # the cross-card tests only
 cargo clippy -p jackioh-cards --all-targets -- -D warnings
 ```
+
+CI runs the crate as two groups of `.github/ci/rust-test.toml`, `cards lib` (`--lib`) and `cards` (`--test cards`,
+with the doc tests), one shard each (`scripts/ci-shards.toml`); a group that is split is split by test-name hash,
+never by set prefix (`.github/workflows/ci.yml`).
 
 ## 6. Patches and the catalog version (R388, R646)
 

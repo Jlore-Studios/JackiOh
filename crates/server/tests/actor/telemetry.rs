@@ -63,19 +63,9 @@ async fn start(app: &Arc<App>, match_id: &str) -> (MatchActor, FakeSocket, FakeS
         .await
         .expect("the registry starts the match");
     let (one, two) = (create_fake_socket(), create_fake_socket());
-    app.matches
-        .attach(app, match_id, P1, one.socket())
-        .await
-        .expect("p1 attaches");
-    app.matches
-        .attach(app, match_id, P2, two.socket())
-        .await
-        .expect("p2 attaches");
-    let actor = app
-        .matches
-        .actor_for(app, match_id)
-        .await
-        .expect("the match's actor");
+    app.matches.attach(app, match_id, P1, one.socket()).await.expect("p1 attaches");
+    app.matches.attach(app, match_id, P2, two.socket()).await.expect("p2 attaches");
+    let actor = app.matches.actor_for(app, match_id).await.expect("the match's actor");
     settle().await;
     (actor, one, two)
 }
@@ -100,12 +90,7 @@ impl Submitter {
         self.n += 1;
         let before = self.actor.engine_state();
         let legal = jackioh_engine::legal_actions(&before, player).len();
-        let reply = to_json(
-            &self
-                .actor
-                .submit(player, format!("tel-{}", self.n), from(body.clone()))
-                .await,
-        );
+        let reply = to_json(&self.actor.submit(player, format!("tel-{}", self.n), from(body.clone())).await);
         if reply["type"] == "error" {
             panic!("{} by {player}: {reply}", body["type"]);
         }
@@ -137,10 +122,7 @@ struct Played {
 
 async fn play(app: &Arc<App>, match_id: &str) -> Played {
     let (actor, one, two) = start(app, match_id).await;
-    let mut walk = Submitter {
-        actor: actor.clone(),
-        n: 0,
-    };
+    let mut walk = Submitter { actor: actor.clone(), n: 0 };
     let mut moves = Vec::new();
 
     sleep_ms(1_000).await;
@@ -150,10 +132,7 @@ async fn play(app: &Arc<App>, match_id: &str) -> Played {
 
     sleep_ms(500).await;
     let snapshot = actor.snapshot();
-    assert!(
-        snapshot.pending_for.is_none(),
-        "no prompt opens the first turn under this seed"
-    );
+    assert!(snapshot.pending_for.is_none(), "no prompt opens the first turn under this seed");
     let ender = snapshot.active;
     let end_turn: Action = from(json!({ "type": "endTurn", "playerId": ender, "nonce": "probe" }));
     let end_event = jackioh_engine::reduce(&actor.engine_state(), &end_turn)
@@ -178,13 +157,7 @@ async fn play(app: &Arc<App>, match_id: &str) -> Played {
     let (conceded, concede_state) = walk.submit(conceder, json!({ "type": "concede" })).await;
     moves.push(conceded);
     actor.idle().await;
-    Played {
-        moves,
-        ender,
-        conceder,
-        end_event,
-        concede_state,
-    }
+    Played { moves, ender, conceder, end_event, concede_state }
 }
 
 async fn telemetry_of(app: &App, match_id: &str) -> PlayTelemetry {
@@ -226,10 +199,7 @@ mod r1442_play_telemetry_through_the_actor {
             assert_eq!(row["pilot"], "human", "row {n}");
         }
         assert_eq!(timings[0]["turn"], timings[1]["turn"]);
-        assert_eq!(
-            timings[3]["turn"],
-            json!(timings[2]["turn"].as_i64().map(|turn| turn + 1))
-        );
+        assert_eq!(timings[3]["turn"], json!(timings[2]["turn"].as_i64().map(|turn| turn + 1)));
 
         let turn = timings[3]["turn"].clone();
         assert_eq!(
@@ -301,10 +271,7 @@ mod r1442_play_telemetry_through_the_actor {
     async fn r1442_a_rebuilt_actor_carries_on_from_the_telemetry_its_log_holds() {
         let app = world().await;
         let (actor, _one, _two) = start(&app, "m-tel-4").await;
-        let mut walk = Submitter {
-            actor: actor.clone(),
-            n: 0,
-        };
+        let mut walk = Submitter { actor: actor.clone(), n: 0 };
         sleep_ms(1_000).await;
         walk.submit(PlayerId::P1, keep_all(&actor, PlayerId::P1)).await;
         sleep_ms(2_000).await;
@@ -313,11 +280,7 @@ mod r1442_play_telemetry_through_the_actor {
 
         // A restart: the next socket rebuilds the actor from the log.
         app.matches.stop("m-tel-4").await;
-        let revived = app
-            .matches
-            .actor_for(&app, "m-tel-4")
-            .await
-            .expect("the rebuilt actor");
+        let revived = app.matches.actor_for(&app, "m-tel-4").await.expect("the rebuilt actor");
         let (one, two) = (create_fake_socket(), create_fake_socket());
         for (profile, socket) in [(P1, &one), (P2, &two)] {
             app.matches
@@ -326,10 +289,7 @@ mod r1442_play_telemetry_through_the_actor {
                 .expect("the account attaches again");
         }
         settle().await;
-        let mut walk = Submitter {
-            actor: revived.clone(),
-            n: walk.n,
-        };
+        let mut walk = Submitter { actor: revived.clone(), n: walk.n };
         sleep_ms(500).await;
         let ender = revived.snapshot().active;
         walk.submit(ender, json!({ "type": "endTurn" })).await;
@@ -374,14 +334,7 @@ mod r1442_play_telemetry_through_the_actor {
         fake(&app).lock().await.tables.action_timings.clear();
 
         let outcome = backfill(&app.db).await.expect("the backfill runs");
-        assert_eq!(
-            outcome,
-            BackfillOutcome {
-                matches: 1,
-                rows: 4,
-                skipped: 0
-            }
-        );
+        assert_eq!(outcome, BackfillOutcome { matches: 1, rows: 4, skipped: 0 });
         let folded = telemetry_of(&app, "m-tel-3").await;
         let expected: Vec<Value> = live
             .action_timings
@@ -400,10 +353,7 @@ mod r1442_play_telemetry_through_the_actor {
         assert_eq!(folded.match_signals, live.match_signals);
 
         // Not folded twice.
-        assert_eq!(
-            backfill(&app.db).await.expect("the backfill runs again"),
-            BackfillOutcome::default()
-        );
+        assert_eq!(backfill(&app.db).await.expect("the backfill runs again"), BackfillOutcome::default());
     }
 
     #[tokio::test(start_paused = true)]
@@ -425,40 +375,20 @@ mod r1442_play_telemetry_through_the_actor {
         fake(&app).lock().await.tables.action_timings.clear();
         assert_eq!(
             backfill(&app.db).await.expect("the backfill runs"),
-            BackfillOutcome {
-                matches: 1,
-                rows: 4,
-                skipped: 0
-            }
+            BackfillOutcome { matches: 1, rows: 4, skipped: 0 }
         );
-        assert_eq!(
-            telemetry_of(&app, "m-tel-6").await.action_timings.len(),
-            live.action_timings.len()
-        );
+        assert_eq!(telemetry_of(&app, "m-tel-6").await.action_timings.len(), live.action_timings.len());
 
         // A returning socket rebuilds the actor, whose window opens at the rebuild.
         sleep_ms(u64::try_from(REMATCH_OFFER_TTL_MS + 1).expect("a ttl")).await;
-        let rebuilt = app
-            .matches
-            .actor_for(&app, "m-tel-6")
-            .await
-            .expect("the log folds back into an actor");
+        let rebuilt = app.matches.actor_for(&app, "m-tel-6").await.expect("the log folds back into an actor");
         assert!(rebuilt.snapshot().result.is_some());
-        let reopened = rebuilt
-            .finished_at()
-            .expect("a rebuilt finished match has a window");
+        let reopened = rebuilt.finished_at().expect("a rebuilt finished match has a window");
         assert!(reopened > ended + REMATCH_OFFER_TTL_MS);
         drop(rebuilt);
-        assert!(
-            app.matches
-                .reap_finished(reopened + REMATCH_OFFER_TTL_MS)
-                .await
-                .is_empty()
-        );
+        assert!(app.matches.reap_finished(reopened + REMATCH_OFFER_TTL_MS).await.is_empty());
         assert_eq!(
-            app.matches
-                .reap_finished(reopened + REMATCH_OFFER_TTL_MS + 1)
-                .await,
+            app.matches.reap_finished(reopened + REMATCH_OFFER_TTL_MS + 1).await,
             vec!["m-tel-6".to_string()]
         );
     }
@@ -487,13 +417,6 @@ mod r1442_play_telemetry_through_the_actor {
             .collect();
         assert_eq!(theirs.len(), 2, "p2's mulligan and one move of the turn");
         assert_eq!(to_json(&folded), json!(theirs));
-        assert_eq!(
-            outcome,
-            BackfillOutcome {
-                matches: 1,
-                rows: 2,
-                skipped: 0
-            }
-        );
+        assert_eq!(outcome, BackfillOutcome { matches: 1, rows: 2, skipped: 0 });
     }
 }
