@@ -11098,6 +11098,15 @@
       "failures": 0,
       "feedback_since": "2026-12-08T14:26:03Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-08T14:36:34Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-1",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"git status --short | head; git log --oneline -3; (timeout 590 pnpm --dir apps/web test src/patches/github.test.ts src/patches/PatchNotes.test.tsx 2>&1 | tail -25)\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"ci_local\": \"passed\", \"title\": \"Patch: SPEC \u00a79.9 states the quality gates' win rule as settled and drops the retired promotion gate and positions command\"} --> The two failing web tests pass locally on this branch, with `main` merged in, so I changed nothing. The harnes\u2026"
+      },
       "interruptions": 0,
       "issue": 5970,
       "kind": "revise",
