@@ -112,7 +112,7 @@ import {
 } from "./packs.ts";
 import PackObject from "./PackObject.tsx";
 import { messageOf } from "../net/errors.ts";
-import HeldPacksTray, { closeTray, useTray } from "./HeldPacksTray.tsx";
+import HeldPacksTray, { closeTray, selectTray, useTray } from "./HeldPacksTray.tsx";
 import "./packs.css";
 
 /** The scene shakes nothing: the pack is not the board. */
@@ -1070,10 +1070,10 @@ export default function PackOpening({
   const [dealtCollection, setDealtCollection] = useState<CollectionResponse | null>(null);
   const collectionRef = useRef<CollectionResponse | null>(null);
   const spendOut = useSpendOut();
-  // The tray's choice: the stack its shelf brought forward with Open and Open all. It keeps the
-  // scene's opener mounted while the scene is open and after it closes, so #1757's focus return
-  // lands on it; when the answer leaves the kind with none, the tray hides the forward pair itself.
-  const [selected, setSelected] = useState<string | null>(null);
+  // The tray's state, its choice included: the stack brought forward with Open and Open all, by its
+  // shelf or by Open now, whichever came last. It keeps the scene's opener mounted while the scene is
+  // open and after it closes, so #1757's focus return lands on it; when the answer leaves the kind
+  // with none, the tray hides the forward pair itself.
   const tray = useTray();
 
   useEffect(() => {
@@ -1243,8 +1243,8 @@ export default function PackOpening({
         <HeldPacksTray
           info={info}
           waiting={spendOut}
-          selected={selected ?? tray.pack}
-          onSelect={setSelected}
+          selected={tray.pack}
+          onSelect={selectTray}
           onOpen={start}
           open={tray.open || info.unopened.length === 0}
           onToggle={closeTray}

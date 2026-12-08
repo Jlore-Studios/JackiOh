@@ -130,7 +130,6 @@ export const packTestid = {
   pityLine: "packs-pity-line",
   pityPanel: "packs-pity-panel",
   duplicate: "packs-duplicate",
-  held: "packs-held",
   none: "packs-none",
   heldRow: (pack: string) => `packs-held-${pack}`,
   /** The held-packs tray (#5820, part of #5816): its open shelf, its collapsed entry and its close. */

@@ -6,9 +6,10 @@
 // plays exactly as today: the tray sends no request itself (R3211000, R2378000).
 //
 // THE TRAY IS OPENED FROM OUTSIDE ITS PANEL: the top bar's badge and the Featured hero's "Open now"
-// open it and bring a pack forward, so the open state and that pack live in this module store
-// (`net/spending.ts`' pattern), not in the panel. THE CLIENT DECIDES NOTHING (CLAUDE.md rule 7): every count and label reads the
-// `info` the server's `GET /api/packs` answered.
+// open it and bring a pack forward, so the open state and that pack (the shelf's own choice too)
+// live in this module store (`net/spending.ts`' pattern), not in the panel. THE CLIENT DECIDES
+// NOTHING (CLAUDE.md rule 7): every count and label reads the `info` the server's `GET /api/packs`
+// answered.
 
 import { useSyncExternalStore, type CSSProperties, type ReactElement } from "react";
 
@@ -50,6 +51,15 @@ function notify(): void {
 /** Opens the tray, bringing `pack` forward when named (the badge names none, Open now its bought kind). */
 export function openTray(pack?: string): void {
   tray = { open: true, pack: pack ?? null };
+  notify();
+}
+
+/**
+ * Brings `pack` forward on the open tray, the shelf's own choice. It lives in the store with Open
+ * now's, so whichever came last wins: a stack picked by hand never hides the kind Open now names.
+ */
+export function selectTray(pack: string): void {
+  tray = { ...tray, pack };
   notify();
 }
 

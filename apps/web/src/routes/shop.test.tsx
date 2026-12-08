@@ -594,6 +594,48 @@ describe("#5818 the storefront frame", () => {
       expect(open, "the focus waits on the bought pack's Open").toHaveFocus();
     }, SLOW);
   });
+
+  it("#5816 Open now brings the bought pack forward even after another stack was picked by hand", async () => {
+    signIn(TOKEN);
+    const featured = newestShippedSet();
+    const info = packsInfo();
+    const other = info.unopened.find((entry) => entry.pack !== featured)?.pack;
+    if (other === undefined) throw new Error("the fixture holds a kind besides the featured one");
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/packs") return { status: 200, body: info };
+      if (call.method === "GET" && call.path === "/api/wallet") return { status: 200, body: { jlore: info.price + 50 } };
+      if (call.method === "POST" && call.path === "/api/packs/buy") {
+        const { pack } = call.body as { pack: string };
+        return { status: 200, body: { pack, jlore: 50, unopened: 1 } };
+      }
+      return shopRead(call);
+    });
+    at("/shop?c=packs");
+    render(<ShopRoute token={TOKEN} />);
+
+    fireEvent.click(await screen.findByTestId(packTestid.trayEntry, undefined, SLOW));
+    fireEvent.click(screen.getByTestId(packTestid.stack(other)));
+    expect(screen.getByTestId(packTestid.stack(other))).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId(packTestid.trayClose));
+
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("featured")));
+    fireEvent.click(await screen.findByTestId(featuredHeroTestid.buy(featured), undefined, SLOW));
+    fireEvent.click(await screen.findByTestId(shopTestid.buy(featured), undefined, SLOW));
+    fireEvent.click(screen.getByTestId(shopTestid.confirm));
+    fireEvent.click(await screen.findByTestId(shopTestid.openNow, undefined, SLOW));
+
+    expect(window.location.search).toBe("?c=packs");
+    expect(await screen.findByTestId(packTestid.stack(featured), undefined, SLOW)).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId(packTestid.stack(other)), "the hand-picked stack steps back").toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(screen.queryByTestId(packTestid.open(other))).toBeNull();
+    const open = await screen.findByTestId(packTestid.open(featured), undefined, SLOW);
+    await waitFor(() => {
+      expect(open, "the focus waits on the bought pack's Open").toHaveFocus();
+    }, SLOW);
+  });
 });
 
 describe("#1577 the /shop route through the route table", () => {

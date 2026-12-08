@@ -1722,7 +1722,8 @@ describe("#1308 the card packs panel", () => {
     await panel();
     expect(screen.getByTestId(T.none)).toHaveTextContent("No unopened packs.");
     expectEmptyState(screen.getByTestId(T.none));
-    expect(screen.queryByTestId(T.held)).toBeNull();
+    expect(screen.queryByTestId(T.trayEntry), "no held total to open").toBeNull();
+    expect(screen.getByTestId(T.panel).querySelector('[data-testid^="packs-stack-"]'), "no stack on the shelf").toBeNull();
   });
 
   it("the tray lists each held kind with its server count", async () => {
@@ -2423,7 +2424,8 @@ describe("#1308 the card packs panel", () => {
     packsServer({ info: refusal(503, "unavailable", "the packs are not reachable") });
     render(<PackOpening token={TOKEN} />);
     expect(await screen.findByTestId(T.loadError)).toHaveTextContent("the packs are not reachable");
-    expect(screen.queryByTestId(T.held)).toBeNull();
+    expect(screen.queryByTestId(T.tray), "no shelf, not even the empty one").toBeNull();
+    expect(screen.queryByTestId(T.trayEntry)).toBeNull();
     expect(screen.queryByTestId(T.loading)).toBeNull();
   });
 
