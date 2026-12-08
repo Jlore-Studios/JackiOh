@@ -1,57 +1,4 @@
 {
-  "apps/web/src/audio/useGameAudio.ts": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "react-hooks/refs": {
-      "count": 8
-    }
-  },
-  "apps/web/src/audio/usePickupSound.ts": {
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
-  "apps/web/src/cards/CardRef.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "apps/web/src/cards/RulesText.tsx": {
-    "react-hooks/immutability": {
-      "count": 1
-    }
-  },
-  "apps/web/src/cards/TermTip.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
-  "apps/web/src/cards/fullscreen.ts": {
-    "react-hooks/refs": {
-      "count": 2
-    }
-  },
-  "apps/web/src/cards/inspect/CardList.tsx": {
-    "react-hooks/refs": {
-      "count": 2
-    }
-  },
-  "apps/web/src/cards/inspect/FaceDown.tsx": {
-    "react-hooks/refs": {
-      "count": 2
-    }
-  },
-  "apps/web/src/cards/inspect/InspectSheet.tsx": {
-    "react-hooks/refs": {
-      "count": 2
-    }
-  },
-  "apps/web/src/cards/motionSlots.test.ts": {
-    "react-hooks/globals": {
-      "count": 2
-    }
-  },
   "apps/web/src/collection/CardCosmeticsView.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 1
@@ -62,29 +9,8 @@
       "count": 1
     }
   },
-  "apps/web/src/fx/FxLayer.test.tsx": {
-    "react-hooks/immutability": {
-      "count": 2
-    }
-  },
   "apps/web/src/fx/FxLayer.tsx": {
     "react-hooks/refs": {
-      "count": 1
-    }
-  },
-  "apps/web/src/fx/aura/AuraLayer.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "react-hooks/refs": {
-      "count": 6
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
-  "apps/web/src/fx/aura/TileAura.tsx": {
-    "react-hooks/exhaustive-deps": {
       "count": 1
     }
   },
@@ -287,16 +213,6 @@
   "apps/web/src/shop/TokenPicker.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 2
-    }
-  },
-  "apps/web/src/sideline/SidelineStrip.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "apps/web/src/sideline/useSideline.ts": {
-    "react-hooks/refs": {
-      "count": 8
     }
   }
 }

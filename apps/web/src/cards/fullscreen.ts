@@ -1,7 +1,7 @@
 // R3345000: full-screen art view state and trigger hooks for Mythics and full-art levels.
 // Presentation only (CLAUDE.md rule 7).
 
-import { useCallback, useRef, useSyncExternalStore } from "react";
+import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { Rarity } from "@jackioh/shared";
 
 import { fullScreenArtId } from "./art/fusedArt.ts";
@@ -115,12 +115,15 @@ export function useFullScreenTrigger(
   const wearsIt = useCanOpenFullScreen(card, card?.defId ?? "", options.worn);
   const artId = useFullScreenArtId(card?.defId ?? "");
   const artIdRef = useRef(artId);
-  artIdRef.current = artId;
   const allowed = wearsIt && (options.enabled ?? true);
   const timerRef = useRef<number | null>(null);
   const startRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const cardRef = useRef(card);
-  cardRef.current = card;
+  // The hold's timer reads the latest card and art, committed after each render.
+  useLayoutEffect(() => {
+    artIdRef.current = artId;
+    cardRef.current = card;
+  }, [artId, card]);
 
   const clear = useCallback(() => {
     if (timerRef.current !== null) {

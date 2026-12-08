@@ -3,7 +3,7 @@
 // effects, so cues are owed by the runner's first entry and a reduced-motion burst flushes with its own
 // view. No AudioContext (jsdom) or sound failure is a no-op.
 
-import { useContext, useEffect, useLayoutEffect, useRef } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { PlayerView } from "@jackioh/shared";
 
@@ -55,18 +55,18 @@ export function useGameAudio(
   // Use a ref so the persistent director sees a catalog that arrives after it.
   const lookup = useContext(CatalogContext);
   const lookupRef = useRef(lookup);
-  lookupRef.current = lookup;
   const viewRef = useRef(view);
-  viewRef.current = view;
+  useLayoutEffect(() => {
+    lookupRef.current = lookup;
+    viewRef.current = view;
+  }, [lookup, view]);
 
   // The board's music director (R631), reached through this ref by the sound director.
   const musicRef = useRef<MusicDirector | null>(null);
   const crowdRef = useRef<CrowdDirector | null>(null);
 
   // Haptics (R669) hear each event when the singleton sound director resolves its cues.
-  const hapticsRef = useRef<Haptics | null>(null);
-  hapticsRef.current ??= sharedHaptics();
-  const haptics = hapticsRef.current;
+  const [haptics] = useState<Haptics>(sharedHaptics);
   // R5633000: one scope per non-silent board, reached through a stable forwarder so `close()` on unmount
   // cuts what this board started. `??=` is the render-phase lazy init the hooks rules allow.
   const scopeRef = useRef<AudioScope | null>(null);
@@ -93,20 +93,21 @@ export function useGameAudio(
       if (landing !== null) quietly(() => crowdRef.current?.observeSlam(slamTierFor(landing, viewRef.current, lookupRef.current)));
     },
   );
-  const director = directorRef.current;
 
   // Every view, before Game's enqueue layout effect.
   useLayoutEffect(() => {
     if (silent) return undefined;
+    const director = directorRef.current!;
     quietly(() => director.onView(view));
     quietly(() => musicRef.current?.onView(view));
-  }, [director, view, silent]);
+  }, [view, silent]);
 
   // Keep engine and music busy during entries (B58), so the idle flush preempts preload/prefetch.
   useLayoutEffect(() => {
     if (silent) return undefined;
     const engine = getAudioEngine();
     const music = getMusicPlayer();
+    const director = directorRef.current!;
     let last = runner.inFlight();
     quietly(() => engine.setBusy(last !== null));
     quietly(() => music.setBusy(last !== null));
@@ -129,16 +130,17 @@ export function useGameAudio(
       quietly(() => engine.setBusy(false));
       quietly(() => music.setBusy(false));
     };
-  }, [director, runner, silent]);
+  }, [runner, silent]);
 
   // Cover a view for which the runner starts no entry.
   useEffect(() => {
     if (silent) return;
     if (runner.idle()) {
+      const director = directorRef.current!;
       quietly(() => director.onIdle());
       quietly(() => musicRef.current?.settle());
     }
-  }, [director, view, runner, silent]);
+  }, [view, runner, silent]);
 
   // Keep app-level gesture unlock, UI ticks and debug handle for this component's lifetime.
   useEffect(() => {
@@ -160,7 +162,7 @@ export function useGameAudio(
       crowd.dispose();
       if (crowdRef.current === crowd) crowdRef.current = null;
     };
-  }, []);
+  }, [silent]);
 
   useEffect(() => {
     if (silent) return;

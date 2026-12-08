@@ -17,7 +17,7 @@ import { EMOJI_SFX } from "../emotes/play.ts";
 import { stubPhoneBar } from "../test/phoneBar.ts";
 import { SidelineStrip } from "./SidelineStrip.tsx";
 import { sidelineTestid } from "./testids.ts";
-import { useSideline, type SidelineApi } from "./useSideline.ts";
+import { useSideline, type GameSideline, type SidelineApi } from "./useSideline.ts";
 
 const HAND: readonly EmojiEmoteId[] = ["wave", "clap", "fire"];
 
@@ -223,4 +223,31 @@ describe("R2990001 the watcher's hand", () => {
     expect(api().gate().ok).toBe(true);
     expect(shows()).toEqual([]);
   });
+});
+
+describe("R2990004 the watcher's menu over a dropped socket", () => {
+  const sideline = (hand: readonly EmojiEmoteId[], heard: boolean): GameSideline => ({
+    shows: [],
+    hand,
+    send: () => true,
+    gate: () => ({ ok: true, sentAt: [] }),
+    mute: () => undefined,
+    muted: false,
+    heard,
+  });
+
+  for (const heard of [true, false]) {
+    it(`R2990004 a withdrawn hand closes the open menu, and the hand's return leaves it closed (heard ${String(heard)})`, () => {
+      const { rerender } = render(<SidelineStrip sideline={sideline(HAND, heard)} />);
+      fireEvent.click(screen.getByTestId(sidelineTestid.menu));
+      expect(screen.getByTestId("emote-menu")).toBeInTheDocument();
+
+      rerender(<SidelineStrip sideline={sideline([], heard)} />);
+      expect(screen.queryByTestId("emote-menu")).toBeNull();
+
+      rerender(<SidelineStrip sideline={sideline(HAND, heard)} />);
+      expect(screen.getByTestId(sidelineTestid.menu)).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByTestId("emote-menu")).toBeNull();
+    });
+  }
 });
