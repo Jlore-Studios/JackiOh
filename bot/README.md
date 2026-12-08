@@ -1338,6 +1338,20 @@ required job went red in its third, so the harness does not wait for it on a bot
   a local pass is no answer (the fix is told so), and a CI fix counts toward `max_failures` as
   ever, so the model fixes it or the pull request goes `bot:blocked`. Otherwise the fix changes the
   code, and the harness runs the full local checks before it pushes, as any CI fix.
+- **No fix for what `main` has too** (#6048). Before any CI fix is queued (`events.fixCI`), the
+  harness reads `main`'s newest finished CI run and the merge queue's newest finished build, and
+  takes each job's verdict from the newer of the two that ran it (`events.MainJobs`). When every job
+  that failed on the pull request's run failed there too, at the same step, no change to the pull
+  request can help: it gets `bot:waiting`, its record's `main_red` (the jobs, the red run on `main`,
+  its own red run) and one comment naming the red run, and no CI fix, strike or model run
+  (`events.holdForMain`). The sweep (`main_red`, `events.LiftMainHolds`) lifts the hold once those
+  jobs are no longer red on `main`: it runs the pull request's failed jobs again once
+  (`rerun-failed-jobs`, `main_red_rerun`), and only a red re-run queues the fix; a hold on a merge
+  queue build, which cannot run again, queues its fix then. A pull request that moved to a new
+  head or closed drops its hold. The status issue lists the held pull requests under "`main` is
+  red: N pull requests wait". The one item that still gets its CI fix while `main` is red is the
+  fix for `main` itself: a pull request that closes a workflow's red-run alert, titled `CI: …`
+  (`events.IsMainFix`).
 - **No jobs are skipped on the fix commit**: no path filter or `[skip ci]`; every required check
   runs in full on every head, and the merge queue runs them again.
 - **The merge queue's own CI** has a look of its own, faster and with its own rules:

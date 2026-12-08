@@ -744,6 +744,19 @@ func (x *GitHub) ListRuns(workflow string, status string /* = "" */, limit int /
 	return objs(x.Paginate(x.r()+"/actions/workflows/"+workflow+"/runs", params, "workflow_runs", limit, cached))
 }
 
+// ListBranchRuns is the runs of every workflow on `branch` started by `event`, with `status`, newest
+// first; an empty filter is none. The CI-fix gate reads `main`'s newest finished CI run and the merge
+// queue's (`event` merge_group) with it (#6048, `events.MainJobs`).
+func (x *GitHub) ListBranchRuns(branch string, event string, status string, limit int) []*pyjson.Object {
+	params := pyjson.New("per_page", min(limit, 100))
+	for _, kv := range [][2]string{{"branch", branch}, {"event", event}, {"status", status}} {
+		if kv[1] != "" {
+			params.Set(kv[0], kv[1])
+		}
+	}
+	return objs(x.Paginate(x.r()+"/actions/runs", params, "workflow_runs", limit, false))
+}
+
 // ListRepoRuns is the runs of every workflow with `status`, newest first.
 func (x *GitHub) ListRepoRuns(status string, limit int /* = 100 */, cached bool /* = False */) []*pyjson.Object {
 	return objs(x.Paginate(x.r()+"/actions/runs", pyjson.New("status", status), "workflow_runs", limit, cached))
