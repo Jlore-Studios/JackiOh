@@ -11399,13 +11399,28 @@
     "what": "revise #5960 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-08T14:03:00Z",
+    "at": "2026-12-08T14:13:38Z",
     "notes": [
-      "delivered revise #5940 on claude-6 (run 48064711181): built",
-      "started review #5940 on claude-6 (run 48077419272)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "delivered review #5963 on claude-7 (run 48076202012): reviewed",
+      "delivered review #5951 on muse-2 (run 48076059814): approved",
+      "delivered review #5937 on claude-6 (run 48075920151): approved",
+      "delivered review #5960 on claude-1 (run 48073918901): approved",
+      "delivered review #5968 on muse-4 (run 48073777847): approved",
+      "delivered review #5977 on claude-8 (run 48069630275): approved",
+      "delivered revise #5971 on claude-8 (run 48059498619): built",
+      "delivered build #5969 on muse-1 (run 48055822780): blocked",
+      "delivered review #5958 on muse-3 (run 48047189374): built",
+      "started review #5971 on claude-8 (run 48080648968)",
+      "started revise #5963 on claude-7 (run 48080818809)",
+      "started revise #5939 on muse-3 (run 48080998292)",
+      "started revise #5945 on muse-4 (run 48081177140)",
+      "started revise #5972 on claude-1 (run 48081363964)",
+      "started review #5957 on muse-1 (run 48081530836)",
+      "started review #5958 on muse-2 (run 48081695929)",
+      "started revise #5960 on claude-6 (run 48081894076)",
+      "nothing more to start: nothing is queued",
       "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 12 waiting run(s); 12 wait for a slot"
+      "runner gate: started 0 of 10 waiting run(s); 10 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12111,7 +12126,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T14:03:00Z",
+  "loop_tick": "2026-12-08T14:13:38Z",
   "machine_disk": {
     "issue": null,
     "reading": {
