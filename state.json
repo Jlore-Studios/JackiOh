@@ -8688,6 +8688,8 @@
       }
     },
     "5944": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T03:08:35Z",
@@ -8701,8 +8703,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5902; head -c 1500 .bot-notes.md; grep -n 'remaining / 2\\\\|reserve' crates/ai/src/decide.rs | head -30; sed -n 70,90p crates/ai/src/config.rs; sed -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5902; sed -n 660,720p crates/ai/src/decide.rs; sed -n 280,300p crates/ai/src/decide.rs; grep -n 'r4802000_a_budget_at' crates/ai/src/decide.rs; sed -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5902; awk 'NR>=687 && NR<=1000 && /reserve/ {print NR\\\": \\\"$0}' crates/ai/src/decide.rs | head; sed -n 1120,1145p crates/ai/src/decide.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5902; python3 - <<'EOF'\\nimport re\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\na=\\\"pub const AI_WON_SCORE_SHARE: f64 = 0.5;\\\\n\\\"\\ns=s.replace(a,a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5902; cargo fmt --check && cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -3; grep -n '\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5902; printf '\\\\n## State\\\\nDone: constant, beam_split helper, test, README. All checks green (ai tests, fmt, clippy, spec check). Nothing left.\\\\n' \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's finalist reserve cap in decide is a named constant, not a bare 2\"} --> `decide`'s finalist reserve cap is now a named constant, `AI_FINALIST_RESERVE_DIVISOR` (2), instead of a bare `2` at `decide.rs:687`. No decision changes: `cargo test -p jac\u2026"
       },
       "issue": 5902,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T04:10:42Z",
         "from_run": "47976461901",
         "gates": [
           {
@@ -8794,7 +8799,11 @@
         "source": "build",
         "until": "2026-12-08T04:39:40Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-08T04:09:40Z",
+      "run_id": "pending:77278e26-1796703014",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -8813,6 +8822,9 @@
         "provider": "claude-8",
         "run": "47976461901"
       },
+      "started_at": "2026-12-08T04:10:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -8826,9 +8838,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T03:58:44Z",
+    "at": "2026-12-08T04:10:42Z",
     "url": "",
-    "what": "plan #5906 on claude-7"
+    "what": "review #5944 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-08T03:53:11Z",
