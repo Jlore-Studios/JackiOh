@@ -7855,15 +7855,8 @@
       "taken_asks": []
     },
     "5914": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47988283981",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-4",
-        "since": "2026-12-08T04:49:32Z",
-        "until": "2026-12-08T05:19:32Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7875,10 +7868,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Bash: {\"command\": \"ls .bot-plan.md 2>/dev/null; wc -l e2e/README.md; ls e2e/cypress/e2e/*.cy.ts | wc -l; ls e2e/cypress/component/*.cy.tsx | wc -l; ls e2e/cypress/e2e/\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5914/e2e/README.md\"}\n- Bash: {\"command\": \"cd e2e/cypress/e2e; head -15 59-assault.cy.ts; echo ----; head -8 56-board-notices-overlay.cy.ts; echo ----; head -15 99-online-smoke.cy.ts; echo ----; head -8 56-play-hub.cy.ts; echo; h\u2026\n- Bash: {\"command\": \"grep -rn \\\"99-online\\\\|online-smoke\\\\|59-assault\\\\|56-board\\\" --include=* -r . .github scripts e2e/package.json e2e/scripts 2>/dev/null | grep -v node_modules | grep -v \\\"^./e2e/cypress/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5914 && grep -rn \\\"online-smoke\\\\|59-assault\\\\|56-board\\\\|online=true\\\\|isOnline\\\\|\\\\\\\"online\\\\\\\"\\\" e2e --include=*.ts --include=*.json --include=*.m\u2026\n- Bash: {\"command\": \"sed -n 15,70p e2e/cypress/e2e/99-online-smoke.cy.ts; grep -n \\\"Daily only\\\\|server\\\\|E2E=1\\\\|seed\\\" e2e/cypress/e2e/56-board-notices-overlay.cy.ts | head -20; grep -n \\\"visit\\\\|server\\\\|\u2026\n- Bash: {\"command\": \"grep -n -i \\\"online\\\\|expose\\\" e2e/cypress.config.ts | head -30; grep -n \\\"online\\\" e2e/support/tasks/index.ts e2e/package.json | head; sed -n 70,140p e2e/cypress/e2e/99-online-smoke.cy.\u2026\n- Bash: {\"command\": \"grep -n \\\"visit\\\\|cy.task\\\\|apiUrl\\\\|visitAs\\\\|signIn\\\\|describe(\\\\|it(\\\" e2e/cypress/e2e/56-board-notices-overlay.cy.ts | head -30; grep -n \\\"describe(\\\\|it(\\\\|beforeEach\\\\|ASSAULT =\\\" \u2026\n- Bash: {\"command\": \"sed -n 58,90p e2e/cypress.config.ts; sed -n 1,10p docs/infinite-assault.md | cut -c1-200; ls e2e/cypress/component | head -3; grep -n \\\"supabaseUrl\\\\|E2E_SUPABASE\\\\|serverUrl\\\\|testPassw\u2026\n- Bash: {\"command\": \"git log --oneline --all -i --grep=\\\"4688\\\\|4971\\\" | head -5; git log --oneline -3 -- e2e/cypress/e2e/56-board-notices-overlay.cy.ts e2e/cypress/e2e/59-assault.cy.ts; grep -rn \\\"4688\\\\|49\u2026\n- Bash: {\"command\": \"git show --stat ea7019742e | head -30; git show --stat 8760e1e2cd | head -20\"}\n- Bash: {\"command\": \"grep -rn \\\"e2e/README\\\" crates apps/web/src scripts e2e/scripts e2e/support .github 2>/dev/null | grep -v node_modules | head; grep -n \\\"e2e/README\\\\|e2e/\\\\*\\\\*\\\\|\\\\\\\"e2e\\\" scripts/ci-sc\u2026\n- Bash: {\"command\": \"sed -n 128,150p e2e/cypress/e2e/56-board-notices-overlay.cy.ts; ls spec | grep -i \\\"16\\\\|assault\\\"; ls spec/rulings | grep -c . ; ls spec/rulings/R4733000.md spec/rulings/R3868* 2>&1 | h\u2026\n- Bash: {\"command\": \"sed -n 16,40p e2e/cypress/e2e/59-assault.cy.ts; grep -n \\\"shots\\\\|SHOTS\\\" e2e/cypress/e2e/59-assault.cy.ts e2e/cypress/e2e/56-board-notices-overlay.cy.ts | head -5\"}\n- Bash: {\"command\": \"grep -n \\\"VIEWPORTS\\\" -A6 e2e/cypress/e2e/56-board-notices-overlay.cy.ts | head -12; grep -n \\\"shard\\\\|99\\\\|never\\\\|skip\\\" e2e/scripts/shard-specs.mjs | sed -n 1,5p; grep -n \\\"describe.s\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5914/.bot-plan.md\", \"content\": \"# Draft plan #5914 (docs only: e2e/README.md)\\n\\nRead: e2e/README.md (285 lines), headers of 56-board-notices-overlay,\u2026\n- said: ## Goal `e2e/README.md` names every spec file in the tree and states no count that the files contradict. The heading no longer says \"fifty-six specs\" or \"twenty-two component specs\". The three missing specs get a line each: `56-board-notices-overlay`, `59-assault` and `99-online-smoke`. Each line i\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-08T04:39:52Z",
       "owner_why": "it plans it",
@@ -7891,9 +7883,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-07T23:58:38Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47988283981",
+      "run_id": "pending:a06e80c5-1796705449",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T04:39:52Z",
+      "started_at": "2026-12-08T04:51:30Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -9047,9 +9039,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T04:40:35Z",
+    "at": "2026-12-08T04:51:30Z",
     "url": "",
-    "what": "plan #5915 on claude-1"
+    "what": "build #5914 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-08T04:31:43Z",
