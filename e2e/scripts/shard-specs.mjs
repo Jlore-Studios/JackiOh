@@ -8,7 +8,8 @@
 // The split balances measured time: longest spec first, each to the shard with the least so far
 // (WEIGHTS, seconds per spec on a CI runner; a spec not listed counts DEFAULT_WEIGHT). Within a shard
 // the specs keep their numeric order, as a full run would play them. Every spec lands in exactly one
-// shard for any K, so a new spec is never left out; refresh WEIGHTS when the timings drift. `--component` splits
+// shard for any K, so a new spec is never left out; `node scripts/refresh-weights.mjs` refreshes the weights when the
+// timings drift (#6015). `--component` splits
 // cypress/component/*.cy.tsx by COMPONENT_WEIGHTS the same way, for the super run's component jobs (#3439).
 
 import { execFileSync } from "node:child_process";
@@ -40,43 +41,15 @@ export const SMOKE_EXTRA_BUDGET_S = 120;
 const NEVER_ADDED = ["46", "47"];
 
 /**
- * Seconds per spec on ubuntu-latest, Chrome and Electron's slower: CI run 36973335249 (main at
- * e762937, the TypeScript server). Specs 01, 06 and 19 are #2181's: the smoke shards run on a
- * 4-core runner against the release jackioh-server, Chrome for Testing 154 (main at 17d45db), each
- * spec's Cypress "Duration"; 19 then waited about 50 s in its All random test for the rating window to
- * widen after the rated game before it. #4485 has 19 reseed before each test and 51 shoot only with
- * `--expose shots=1`: their 39 and 73 are the Cypress "Duration" of a run of each on a 4-core sandbox
- * against the release server (19 took 39 s there, 51 took 73 s without the shots and 133 s with them),
- * until the smoke run on that pull request measures them; replace both with its "Duration".
- * Specs 29-36 are estimates (29-32 from the turns they play, spec 03's length per turn; 36 from its play-through of the Meditative set, about six
- * minutes in Chromium on a loaded machine); 50 from
- * its sampling windows (5 s idle + 8 s combat) plus its setup turns, until it has run (#3605);
- * 46 and 47 are #3728's estimates for its seven sizes (`MENU_SIZES`), scaled from 46's 52 s at two
- * sizes (#2181) and 47's 35 s at one, until each is measured;
- * once they have run, replace them with measured times (#79).
+ * Seconds per spec on CI's runner, Chrome: spec-weights.json's `e2e`, by spec number prefix, and its `component`,
+ * by file name. `node scripts/refresh-weights.mjs` rewrites both from the Cypress "Duration" the last ten daily super
+ * runs measured (#6015); its `measured` names those runs. A spec not listed counts DEFAULT_WEIGHT or
+ * DEFAULT_COMPONENT_WEIGHT until a refresh measures it.
  */
-const WEIGHTS = {
-  "01": 82, "02": 124, "03": 30, "04": 46, "05": 20, "06": 17, "07": 38, "08": 170, "09": 32,
-  "10": 4, "11": 26, "12": 43, "13": 49, "14": 22, "15": 17, "16": 28, "17": 55, "18": 51,
-  "19": 39, "20": 28, "21": 20, "22": 28, "23": 11, "24": 26, "25": 36, "26": 11, "27": 4, "50": 90,
-  "28": 25, "29": 40, "30": 25, "31": 25, "32": 15, "33": 15, "34": 20, "35": 20, "36": 360, "46": 180, "47": 200, "51": 73, "99": 1,
-};
+const SPEC_WEIGHTS = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "spec-weights.json"), "utf8"));
+const WEIGHTS = SPEC_WEIGHTS.e2e;
+const COMPONENT_WEIGHTS = SPEC_WEIGHTS.component;
 const DEFAULT_WEIGHT = 30;
-
-/**
- * Seconds per component spec over 30 s, by file name: each spec's Cypress "Duration" in the daily super run
- * 43123557600 (all 78 on CI's 4-core runner, Chrome 156, `_staging` at 6cbaca4, #3744). fx-phone-living-game's
- * 120 is an estimate of its every moment played once at three sizes (R3744000), which that run never reached.
- * A spec not listed counts DEFAULT_COMPONENT_WEIGHT.
- */
-const COMPONENT_WEIGHTS = {
-  "anomaly-moments.cy.tsx": 67, "arena-corners.cy.tsx": 59, "board-layout.cy.tsx": 33, "card-diorama.cy.tsx": 251,
-  "card-faces.cy.tsx": 420, "deck-cosmetics.cy.tsx": 65, "deckbuilder-layout.cy.tsx": 124, "emotes-layout.cy.tsx": 31,
-  "fx-gallery-captures.cy.tsx": 69, "fx-phone-frame.cy.tsx": 78, "fx-phone-living-game.cy.tsx": 120,
-  "fx-signature-classic.cy.tsx": 43, "fx-signature-stinkyscape-1.cy.tsx": 120, "fx-signature-stinkyscape.cy.tsx": 48,
-  "fx-signature.cy.tsx": 299, "fx-terminus.cy.tsx": 99, "meditative-faces.cy.tsx": 55, "mobile-ux.cy.tsx": 34,
-  "practice-table.cy.tsx": 47, "starship-moments.cy.tsx": 179, "stinkyscape-scenes.cy.tsx": 58,
-};
 const DEFAULT_COMPONENT_WEIGHT = 10;
 
 /** A component spec's weight, for `shardSpecs`. */

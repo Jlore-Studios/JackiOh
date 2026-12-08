@@ -23,6 +23,8 @@ ai-gate-shards/
 
 # Local scratch.
 *.tmp.*
+# e2e/scripts/flake-hunt.mjs's copies of the spec it runs, removed when it ends (#6015).
+.flake-hunt-*
 __pycache__/
 
 # Agent worktrees (git worktrees created by the Agent tool for isolated parallel work).
