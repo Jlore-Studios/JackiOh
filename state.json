@@ -10495,6 +10495,15 @@
       "failures": 0,
       "feedback_since": "2026-12-08T14:23:17Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-08T15:16:42Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n\n- PR #5963 (#5787): merges level 20's band test into the rank-4 Commander's test in `crates/tools/src/assault_sim.rs`,\n  rewords `crates/tools/README.md`'s assault-sim row, adds comment lines to `scripts/ci-shards.toml`. Done.\n- Cross-review (2026-12-08) flagged revise pass 1 (b26d6c98b1) for out-of-scope release-notes edits in\n  `apps/web/src/patches/{github.ts,github.test.ts,releases.ts}`. Main (ed1c2bab) landed its own version of that\n  change; the merge conflicted on two of them. Resolved by taking main's side for all three, so the branch's diff\n  vs main is again only the three files above.\n- Left: nothing on the bot's side. The real 8-minute fix needs a person (`.github/ci/rust-test.toml`,\n  `bot/tests/test_ci_matrix.py`), listed in the PR body under \"Needs a person\".\n- Don't: touch `apps/` again, change counts in `scripts/ci-shards.toml`.\n\n## Log\n\n- Took MERGE_HEAD's three patches files; no markers left; fmt, spec check, `pnpm --dir apps/web test src/patches/` pass.\n",
+        "provider": "claude-7",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md | head -40; git log --oneline -3 MERGE_HEAD 2>/dev/null; git diff --name-only --diff-filter=U\"}\n- Bash: {\"command\": \"git diff apps/web/src/patches/github.ts apps/web/src/patches/releases.ts | head -150\"}\n- Bash: {\"command\": \"git checkout MERGE_HEAD -- apps/web/src/patches/github.ts apps/web/src/patches/releases.ts apps/web/src/patches/github.test.ts && git diff MERGE_HEAD --stat && git status --short | grep \u2026\n- Bash: {\"command\": \"git grep -n -E '^(<<<<<<<|=======|>>>>>>>)' -- spec apps/web/src/patches; echo \\\"markers rc=$?\\\"; git diff --name-only --diff-filter=U; cargo fmt --check && echo fmt-ok; cargo jackioh sp\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/patches/ 2>&1 | tail -8\", \"timeout\": 600000}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5963/.bot-notes.md\", \"content\": \"## State\\n\\n- PR #5963 (#5787): merges level 20's band test into the rank-4 Commander's test in `crates/tools/src/ass\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a job ran over 10 minutes\"} --> Both review findings held up. The fix was to drop this branch's release-notes edits and take `main`'s copy of all three files. The pull request now touches only the CI-sharding files it was meant to. ## The review's findi\u2026"
+      },
       "interruptions": 0,
       "issue": 5787,
       "kind": "revise",
