@@ -6500,12 +6500,16 @@
       "verdict_rounds": 1,
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-4",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
-        "sha": "c788485224572dfc63e83b6a78c0d73b4cb81179",
-        "tiers": {}
+        "sha": "3cc256b5abda67969df02b219ef9e0242f7e124b",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 7496216880
     },
