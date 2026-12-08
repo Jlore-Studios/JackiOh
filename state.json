@@ -10167,15 +10167,6 @@
       "failures": 0,
       "feedback_since": "2026-12-08T12:37:00Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-08T13:52:37Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- #5917 text-only spec fix is done (3 md files; spec/catalog/patches checks passed earlier).\n- Revision (ci): web unit 4/8 fails in src/patches/github.test.ts:309 and PatchNotes.test.tsx:510. Reproduced locally on this head.\n- Cause is main's: patches ship #5956 (33279bb0e7) added major v0.8.0 (Stinkyscape++) to crates/cards/patches/patches.json, but apps/web/src/patches/releases.ts has no stinkyscapeplusplus release line. Branch touches neither (diff vs 4d4783db29 = 3 spec md files).\n- Decision: changed nothing; a releases.ts entry is the set-ship owner's copy (#5677 line), out of scope here.\n## Log\n- ran wasm build + the two test files: both fail as in CI; the other 57 pass.\n",
-        "provider": "claude-7",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 5917,
       "kind": "review",
