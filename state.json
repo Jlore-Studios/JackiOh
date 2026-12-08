@@ -9969,24 +9969,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-8",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-8",
-            "run": "48003125975",
-            "tier": "strong"
-          }
-        ],
-        "sha": "36b1560d1a4d2423927f8d14f21cbcba358b3778",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "d5f72e00edc7e991efc05af31860348bbc17cda6",
+        "tiers": {}
       }
     },
     "5958": {
