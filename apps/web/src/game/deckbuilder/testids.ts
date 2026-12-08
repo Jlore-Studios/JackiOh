@@ -359,6 +359,11 @@ export function addPoolId(cardId: string): string {
   return `db-add-${cardId}`;
 }
 
+/** R6124000: the win-rate badge a pool card wears while the pool is sorted by Win %. */
+export function poolRateId(cardId: string): string {
+  return `db-rate-${cardId}`;
+}
+
 export const DB_DETAIL_ADD = "db-detail-add";
 
 export const DB_SIDEBAR = "db-sidebar";

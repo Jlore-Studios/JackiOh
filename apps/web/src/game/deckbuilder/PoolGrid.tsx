@@ -42,8 +42,10 @@ import { readerName, readerTerms } from "../../cards/chinese.ts";
 import { costText } from "../../patches/diff.ts";
 import { NEW_RIBBON_SET } from "../../patches/ribbon.ts";
 import { t, useLocale } from "../../i18n/i18n.ts";
+import { winRateText } from "../../stats/TierChip.tsx";
+import type { CardWinRateInfo } from "./filters.ts";
 import { mountedAt, poolCell, poolRowTracks } from "./poolWindow.ts";
-import { CARD_POOL, addPoolId, poolCardId } from "./testids.ts";
+import { CARD_POOL, addPoolId, poolCardId, poolRateId } from "./testids.ts";
 import { usePoolWindow } from "./usePoolWindow.ts";
 import type { Holder } from "./workshop.ts";
 
@@ -92,6 +94,8 @@ type PoolGridBaseProps = {
   own?: OwnCopies;
   /** #2334: mount only the rows of cards near the view (the Almanac's), not the whole pool. */
   virtual?: boolean;
+  /** R6124000: the rates the pool is sorted by; each card wears its rate. Absent while the sort is not Win % or its rates are not in. */
+  winRates?: ReadonlyMap<string, CardWinRateInfo>;
 };
 
 /** The deck editor's half: the open deck, ownership and the "+". */
@@ -130,6 +134,10 @@ type PoolItemProps = {
   fresh: boolean;
   /** #2334: the grid area a virtual grid places the card in; it then takes no part in the grid's flow. */
   area?: string | undefined;
+  /** R6124000: the card's figures in the rates the pool is sorted by; none for a card the server holds none for. */
+  rate?: CardWinRateInfo | undefined;
+  /** R6124000: the grid is in rate mode, so the card wears a badge even with no figures. */
+  rated: boolean;
   onInspect: (cardId: string) => void;
 };
 
@@ -195,7 +203,22 @@ function PoolFace({ children }: { children: ReactNode }): ReactElement {
   );
 }
 
-function PoolItem({ cardId, def, deck, fresh, area, onInspect }: PoolItemProps): ReactElement {
+/** R6124000: a card's win rate as the card detail reads it, or "not enough games". */
+function PoolWinRate({ cardId, rate }: { cardId: string; rate: CardWinRateInfo | undefined }): ReactElement {
+  const text = rate !== undefined && rate.hasEnoughGames && rate.winRate !== null ? winRateText(rate.winRate) : null;
+  return (
+    <span
+      className="db-rate"
+      data-testid={poolRateId(cardId)}
+      data-enough={text === null ? "false" : "true"}
+      aria-hidden="true"
+    >
+      {text ?? t("not enough games")}
+    </span>
+  );
+}
+
+function PoolItem({ cardId, def, deck, fresh, area, rate, rated, onInspect }: PoolItemProps): ReactElement {
   const locale = useLocale();
   const place = deck?.place ?? null;
   const badge = placeWords(place);
@@ -276,6 +299,7 @@ function PoolItem({ cardId, def, deck, fresh, area, onInspect }: PoolItemProps):
             {badge}
           </span>
         )}
+        {rated ? <PoolWinRate cardId={cardId} rate={rate} /> : null}
       </button>
       {deck === null ? null : (
         <button
@@ -308,6 +332,8 @@ function samePoolItem(before: PoolItemProps, after: PoolItemProps): boolean {
     before.def !== after.def ||
     before.fresh !== after.fresh ||
     before.area !== after.area ||
+    before.rated !== after.rated ||
+    before.rate !== after.rate ||
     before.onInspect !== after.onInspect
   ) {
     return false;
@@ -363,7 +389,7 @@ function usePoolHandlers(props: PoolGridProps): PoolHandlers {
 
 /** One card of the pool: null for an id the catalog does not hold. */
 function poolCard(props: PoolGridProps, handlers: PoolHandlers, cardId: string, area?: string): ReactElement | null {
-  const { catalog, ribbon = NEW_RIBBON_SET, own } = props;
+  const { catalog, ribbon = NEW_RIBBON_SET, own, winRates } = props;
   const def = catalog.cards[cardId];
   if (def === undefined) return null;
   return (
@@ -374,6 +400,8 @@ function poolCard(props: PoolGridProps, handlers: PoolHandlers, cardId: string, 
         deck={itemDeck(props, cardId, handlers)}
         fresh={ribbon !== null && def.set === ribbon}
         area={area}
+        rated={winRates !== undefined}
+        rate={winRates?.get(cardId)}
         onInspect={handlers.onInspect}
       />
     </AsOwnCopy>

@@ -52,6 +52,7 @@ import { fixtureCatalog, fixtureCollection, legalDecks } from "./fixtures.ts";
 import type { DeckSyncApi } from "./sync.ts";
 import { decksResponse, fakeDeckServer, manualClock, quietDeckApi, savedDeck } from "./testkit.ts";
 import {
+  poolRateId,
   DB_DETAIL_ADD,
   DB_EMPTY,
   DB_FILTER_CLEAR,
@@ -804,6 +805,69 @@ describe("sorting by win rate (B34)", () => {
     });
     expect(screen.queryByTestId(DB_WINRATE_NOTICE)).toBeNull();
     expect(asked()).toBe(1);
+  });
+
+  const mixedResponse = (): Response =>
+    new Response(
+      JSON.stringify({
+        cards: [
+          { id: "x-04", winRate: 0.7, hasEnoughGames: true },
+          { id: "x-02", winRate: 0.6, hasEnoughGames: true },
+          { id: "x-08", winRate: 0.5, hasEnoughGames: false },
+          { id: "x-06", winRate: null, hasEnoughGames: true },
+        ],
+      }),
+      { status: 200 },
+    );
+  const badges = (): NodeListOf<Element> => document.querySelectorAll(".db-rate");
+
+  it("R6124000 B34 with the rates in, each pool card wears its rate from the map that sorts it", async () => {
+    stubStats(() => Promise.resolve(mixedResponse()));
+    mount();
+    sortBy("winRate", "desc");
+    await waitFor(() => {
+      expect(poolOrder().slice(0, 2)).toEqual(["x-04", "x-02"]);
+    });
+    expect(screen.getByTestId(poolRateId("x-04"))).toHaveTextContent("70%");
+    expect(screen.getByTestId(poolRateId("x-02"))).toHaveTextContent("60%");
+    // Too few games, or no rate, or no figures at all: the words, never a number.
+    for (const id of ["x-08", "x-06", "x-01"]) {
+      const badge = screen.getByTestId(poolRateId(id));
+      expect(badge).toHaveTextContent("not enough games");
+      expect(badge.textContent).not.toMatch(/\d%/);
+      expect(badge).toHaveAttribute("data-enough", "false");
+    }
+    expect(badges()).toHaveLength(poolOrder().length);
+  });
+
+  it("R6124000 B34 while the rates load, no card wears a badge and the pool is in cost order", () => {
+    stubStats(() => new Promise<Response>(() => {}));
+    mount();
+    sortBy("winRate", "desc");
+    expect(screen.getByTestId(DB_WINRATE_NOTICE)).toHaveAttribute("data-state", "loading");
+    expect(badges()).toHaveLength(0);
+    expect(poolOrder()).toEqual(DEFAULT_ORDER);
+  });
+
+  it("R6124000 B34 after a failed read, no card wears a badge, with the notice and Retry as before", async () => {
+    stubStats(FAIL);
+    mount();
+    sortBy("winRate", "desc");
+    await screen.findByTestId(DB_WINRATE_RETRY);
+    expect(screen.getByTestId(DB_WINRATE_NOTICE)).toHaveAttribute("data-state", "failed");
+    expect(badges()).toHaveLength(0);
+    expect(poolOrder()).toEqual(DEFAULT_ORDER);
+  });
+
+  it("R6124000 B34 leaving the Win % sort takes the badges off", async () => {
+    stubStats(() => Promise.resolve(mixedResponse()));
+    mount();
+    sortBy("winRate", "desc");
+    await waitFor(() => {
+      expect(badges().length).toBeGreaterThan(0);
+    });
+    fireEvent.change(screen.getByTestId(DB_SORT), { target: { value: "name" } });
+    expect(badges()).toHaveLength(0);
   });
 
   it("B34 after a failure, leaving the win-rate sort and coming back asks again", async () => {

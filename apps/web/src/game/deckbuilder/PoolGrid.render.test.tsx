@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CATALOG } from "@jackioh/cards";
 
 import PoolGrid, { POOL_FIRST_CARDS } from "./PoolGrid.tsx";
-import { addPoolId, poolCardId } from "./testids.ts";
+import { addPoolId, poolCardId, poolRateId } from "./testids.ts";
 
 /** How many times each card's face has rendered, by card id. */
 const faceRenders = vi.hoisted(() => new Map<string, number>());
@@ -56,6 +56,36 @@ function readOnly(ids: readonly string[]): ReactElement {
 afterEach(() => {
   cleanup();
   faceRenders.clear();
+});
+
+describe("R6124000 the Win % sort's badge", () => {
+  it("R6124000 a pool card wears its win rate, or 'not enough games', when given the rates", () => {
+    const winRates = new Map([
+      ["core-002", { winRate: 0.543, hasEnoughGames: true }],
+      ["core-004", { winRate: 0.7, hasEnoughGames: false }],
+      ["core-008", { winRate: null, hasEnoughGames: true }],
+    ]);
+    const { getByTestId } = render(
+      <PoolGrid ids={[...IDS, "core-001"]} catalog={CATALOG_HERE} onInspect={() => {}} winRates={winRates} />,
+    );
+    expect(getByTestId(poolRateId("core-002"))).toHaveTextContent("54%");
+    expect(getByTestId(poolRateId("core-002"))).toHaveAttribute("data-enough", "true");
+    // Too few games, no rate, or no figures at all: the words, never a number.
+    for (const id of ["core-004", "core-008", "core-001"]) {
+      expect(getByTestId(poolRateId(id))).toHaveTextContent(/^not enough games$/);
+      expect(getByTestId(poolRateId(id))).toHaveAttribute("data-enough", "false");
+    }
+  });
+
+  it("R6124000 a pool given no rates wears no badge, and one given them then none takes them off", () => {
+    const { container, rerender } = render(readOnly(IDS));
+    expect(container.querySelector(".db-rate")).toBeNull();
+    const winRates = new Map([["core-002", { winRate: 0.5, hasEnoughGames: true }]]);
+    rerender(<PoolGrid ids={IDS} catalog={CATALOG_HERE} onInspect={() => {}} winRates={winRates} />);
+    expect(container.querySelectorAll(".db-rate")).toHaveLength(IDS.length);
+    rerender(readOnly(IDS));
+    expect(container.querySelector(".db-rate")).toBeNull();
+  });
 });
 
 describe("#2266 the pool's cards are memoized", () => {

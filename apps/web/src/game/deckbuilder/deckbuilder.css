@@ -535,6 +535,33 @@
   pointer-events: none;
 }
 
+/* R6124000: the Win % sort's rate, centered low on the card, clear of the "In deck" badge at the top,
+   the "New" tab at the left edge and the "+" at the top-right corner. */
+.db-rate {
+  position: absolute;
+  z-index: 1;
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--pal-white) 35%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--pal-black) 78%, transparent);
+  box-shadow: 0 1px 5px color-mix(in srgb, var(--pal-black) 65%, transparent);
+  color: var(--pal-white);
+  font-size: var(--type-xs);
+  font-weight: 750;
+  white-space: nowrap;
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.db-rate[data-enough="false"] {
+  color: color-mix(in srgb, var(--pal-white) 70%, transparent);
+  font-weight: 600;
+}
+
 /* The "+" that adds the card to the open deck in one tap. It is drawn 28 px round in the card's
    top-right corner, and its ::before widens the hit area to --hit-min (task 7's touch-target floor)
    without covering more of the face. That hit area is centered on it (R2122000), so the "+" sits
