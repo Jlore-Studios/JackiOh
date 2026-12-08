@@ -35,6 +35,7 @@ const NAMES = [
   "web_promote",
   "e2e",
   "infra",
+  "wasm_c",
 ] as const;
 type Name = (typeof NAMES)[number];
 type Answer = Record<Name, boolean>;
@@ -351,14 +352,14 @@ describe("scripts/ci-scope.sh", () => {
 
   it("runs every job but the db suites for the workspace's manifests, toolchain, cargo settings, workflows and this script", () => {
     for (const file of ["Cargo.toml", "rust-toolchain.toml", ".cargo/config.toml"]) {
-      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "e2e"]);
+      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "e2e", "wasm_c"]);
     }
     // The workflows and this script also run infra/'s terraform steps, which a workflow holds.
     for (const file of [".github/workflows/ci.yml", ".github/actions/setup/action.yml", "scripts/ci-scope.sh"]) {
-      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "e2e", "infra"]);
+      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "e2e", "infra", "wasm_c"]);
     }
     // The lockfile also picks the store's sqlx, so it runs two of the db suites besides.
-    expect(onFor("Cargo.lock")).toEqual(["full", "db", "db_store", "db_deploy", "clippy", ...RUST, "web", "web_promote", "e2e"]);
+    expect(onFor("Cargo.lock")).toEqual(["full", "db", "db_store", "db_deploy", "clippy", ...RUST, "web", "web_promote", "e2e", "wasm_c"]);
   });
 
   // [db_sql, db_store, db_deploy], one path for each pattern the script's db block names.
@@ -399,7 +400,7 @@ describe("scripts/ci-scope.sh", () => {
     });
   }
 
-  const SCOPED: Record<"clippy" | "web" | "e2e", { on: string[]; off: string[] }> = {
+  const SCOPED: Record<"clippy" | "web" | "e2e" | "wasm_c", { on: string[]; off: string[] }> = {
     clippy: {
       on: [
         "crates/server/src/main.rs",
@@ -424,7 +425,7 @@ describe("scripts/ci-scope.sh", () => {
         "crates/engine/src/subsystems/call_to_chaos_stinky.rs",
         "crates/server/Cargo.toml",
         "crates/tools/Cargo.toml",
-        // `web (wasm c module)` builds the C module and reads its imports (#3093, #3097).
+        // build-wasm-cache.test.ts reads the C module's source (#3097); `wasm_c` builds it (#6032).
         "crates/wasm/c/Cargo.toml",
         "crates/wasm/c/src/lib.rs",
         "luau/tools/reference-host.mjs",
@@ -525,6 +526,42 @@ describe("scripts/ci-scope.sh", () => {
         "scripts/promote-staging.sh",
         "scripts/server-image.sh",
         "scripts/worktree.sh",
+      ],
+    },
+    // #6032: `web (wasm c module)` runs for what jackioh-wasm-c compiles, never for the web or e2e alone.
+    wasm_c: {
+      on: [
+        "crates/engine/src/reduce.rs",
+        "crates/cards/catalog.json",
+        "crates/cards/build.rs",
+        "crates/ai/src/decide.rs",
+        "crates/run/src/lib.rs",
+        "crates/shared/quests.json",
+        "crates/wasm/core/src/lib.rs",
+        "crates/wasm/c/src/lib.rs",
+        "crates/wasm/c/Cargo.toml",
+        // A crate's source may include data under its tests/ (the engine's code-input cases).
+        "crates/engine/tests/fixtures/code-input-cases.json",
+        "scripts/build-wasm.sh",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".github/workflows/ci.yml",
+      ],
+      off: [
+        "apps/web/src/main.tsx",
+        "apps/web/src/game/Board.test.tsx",
+        "apps/edge/src/index.ts",
+        "e2e/support/commands.ts",
+        "e2e/cypress/e2e/01-hotseat-full-game.cy.ts",
+        "package.json",
+        "pnpm-lock.yaml",
+        "crates/server/src/main.rs",
+        "crates/tools/src/fuzz.rs",
+        "crates/engine/tests/rules/after_attack.rs",
+        "crates/wasm/c/src/tests.rs",
+        "crates/wasm/c/README.md",
+        "crates/engine/README.md",
+        "docs/architecture.md",
       ],
     },
   };
