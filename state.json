@@ -7265,15 +7265,8 @@
       "stop_requested": false
     },
     "5907": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47951034041",
-        "model": "claude-opus-5-5",
-        "provider": "claude-7",
-        "since": "2026-12-08T00:46:02Z",
-        "until": "2026-12-08T01:16:02Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7285,10 +7278,9 @@
         "reason": "planned on claude-opus-5-5",
         "trail": ": {\"command\": \"until grep -q \\\"test result\\\\|error\\\\[\\\\|error:\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5907/656a1a37-3fe2-4b1a-aafe-193826db7449/tasks/bh9lv70rg.output; do sleep 10; done; \u2026\n- said: Both new tests fail on `main` as expected: the prompt is answered at once, but no answer is named. Now I'm applying the proposed fix in the scratch copy.\n- Bash: {\"command\": \"cd /tmp/plan5907 && python3 - <<'EOF'\\np='crates/engine/src/prompts.rs'\\ns=open(p).read()\\nold=''' let targeted = take_answer(sink, &pending, answer)?;\\n // R1180005: a `target` prompt a\u2026\n- Bash: {\"command\": \"cd /tmp/plan5907 && export CARGO_TARGET_DIR=/tmp/plan5907-target && cargo test -p jackioh-engine --features testkit --test 'rules*' r1180005 2>&1 | grep -E \\\"^test |test result|error|pan\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5907/.bot-plan.md\", \"content\": \"# Draft plan, issue #5907 (planner notes)\\n\\n## Verified in a scratch copy (/tmp/plan5907, git archive of 8ba8e227eb)\\\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result.*\\\\n*\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5907/656a1a37-3fe2-4b1a-aafe-193826db7449/tasks/bypc0kibl.output && [ \\\"$(grep -c 'test result' /tm\u2026\n- said: The Mayor test now passes, but the random-cast test still names no answer even with the fix, so I'm looking into why.\n- Bash: {\"command\": \"cd /tmp/plan5907 && sed -n 716,735p crates/engine/tests/rules/spell_power.rs; grep -n \\\"fn take_spell_targets\\\\|take_spell_targets(\\\" -r crates/engine/src | head; sed -n 2805,2840p crate\u2026\n- Bash: {\"command\": \"sed -n 315,345p crates/engine/src/echo.rs; sed -n 118,160p crates/engine/src/targeted.rs\", \"description\": \"Read where the answer is named at step 7\"}\n- Bash: {\"command\": \"cd /tmp/plan5907 && python3 - <<'EOF'\\np='crates/engine/tests/rules/spell_power.rs'\\ns=open(p).read()\\nold=''' assert!(s.state().pending.is_none(), \\\"a random cast's prompt is answered a\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn sink_for\\\" -A15 crates/engine/tests/rules/fixtures/harness.rs; grep -n \\\"pub struct CardInstance\\\" -A40 crates/engine/src/state.rs | grep -n \\\"damage\\\\|health\\\" \", \"desc\u2026\n- Bash: {\"command\": \"sed -n 52,80p crates/engine/tests/rules/fixtures/harness.rs\", \"description\": \"Read Bench helper\"}\n- said: `apply_as` runs through a sink whose events the scenario never records, so the random-cast test has to check state (graveyard and damage) instead of events. Rewriting it in the scratch copy.\n- Bash: {\"command\": \"cd /tmp/plan5907 && python3 - <<'EOF'\\np='crates/engine/tests/rules/spell_power.rs'\\ns=open(p).read()\\nstart=s.index(' #[test]\\\\n fn r1180005_a_random_casts_prompt_pick_is_targeted_too')\u2026\n- said: Both pass with the fix. Next I'm removing only the new call in `answer_at_random`, to check that each test fails without it.\n- Bash: {\"command\": \"cd /tmp/plan5907 && cp crates/engine/src/prompts.rs /tmp/prompts.fixed.rs && python3 - <<'EOF'\\np='crates/engine/src/prompts.rs'\\ns=open(p).read()\\nline=' note_prompt_targets(sink.state,\u2026\n- said: Both tests fail without the call and pass with it. Now I'm putting the final, rustfmt-clean form of the tests in the scratch copy and running clippy on it.\n- Bash: {\"command\": \"cd /tmp/plan5907 && python3 - <<'EOF'\\np='crates/engine/tests/rules/spell_power.rs'\\ns=open(p).read()\\nstart=s.index(' /// P1 holds `p1_hand`')\\nend=s.index(' #[test]\\\\n fn r1180005_a_ra\u2026\n- Bash: {\"command\": \"cd /tmp/plan5907 && export CARGO_TARGET_DIR=/tmp/plan5907-target && cargo test -p jackioh-engine --features testkit --test 'rules*' r1180005 2>&1 | grep -E \\\"test result|FAILED|panicked\\\u2026\n- Bash: {\"command\": \"grep -n \\\"let chosen_from = crate::stays::exit_mark(sink.state);\\\" crates/engine/src/prompts.rs; grep -n \\\"^pub fn answer_prompt\\\\|^fn answer_at_random\\\\|^pub fn continue_answer\\\" crates\u2026\n- Bash: {\"command\": \"ls crates/tools/src | grep -i spec; grep -n \\\"cited\\\\|citation\\\" crates/tools/src/spec_check.rs 2>/dev/null | head -20\", \"description\": \"Find spec check citation logic\"}\n- Bash: {\"command\": \"grep -n \\\"fn check\\\\b\\\\|fn check(\\\\|cited\\\\|cites\\\\|unknown ruling\\\\|no note\\\" crates/tools/src/spec.rs | head -30\", \"description\": \"Search spec.rs for citation checks\"}\n- Bash: {\"command\": \"sed -n 18,40p crates/tools/src/spec.rs\", \"description\": \"Read spec check rule list\"}\n- Bash: {\"command\": \"grep -n \\\"working tree\\\\|uncommitted\\\\|\\\\\\\"HEAD\\\\\\\"\\\" crates/tools/src/classify.rs | head -10\", \"description\": \"Check whether classify reads uncommitted changes\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5907/.bot-plan.md\", \"content\": \"# Draft plan, issue #5907 \\u2014 near-final\\n\\nVerified in a scratch copy (/tmp/plan5907 = git archive of 8ba8e227eb):\u2026\n- Bash: {\"command\": \"until grep -qE \\\"Finished|^error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5907/656a1a37-3fe2-4b1a-aafe-193826db7449/tasks/bqm8fp6vm.output; do sleep 15; done; cat /tmp/claude\u2026\n- said: Clippy is clean on the engine with the fix and tests. Pulling the exact scratch diff to quote in the plan.\n- Bash: {\"command\": \"cd /tmp && diff -u /home/runner/work/_temp/work/item-5907/crates/engine/src/prompts.rs /tmp/plan5907/crates/engine/src/prompts.rs; diff -u /home/runner/work/_temp/work/item-5907/crates/e\u2026\n- said: Everything is verified, so I'm cleaning up the scratch copy and writing the final plan.\n- Bash: {\"command\": \"rm -rf /tmp/plan5907 /tmp/plan5907-target /tmp/prompts.fixed.rs && git status --porcelain | head\", \"description\": \"Remove scratch copy and confirm worktree clean\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5907/.bot-plan.md\", \"content\": \"# Plan, issue #5907 \\u2014 final (same as the planner's final message)\\n\\nVerified in a scratch copy (git archive of 8\u2026\n- said: **Goal.** A Spell's own `target` prompt that is answered at random counts as the Spell targeting the enemy it picks (R1180005). That covers a prompt answered by a Mayor (R1200) and one answered during a random cast (R452). In both cases a held Meditative+ #17 Dogpile (the answering card) is named a\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-08T00:08:40Z",
       "owner_why": "it plans it",
@@ -7301,9 +7293,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-07T23:57:33Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47951034041",
+      "run_id": "pending:b44f71b1-1796690884",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T00:08:40Z",
+      "started_at": "2026-12-08T00:48:40Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -7576,9 +7568,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T00:36:20Z",
+    "at": "2026-12-08T00:48:40Z",
     "url": "",
-    "what": "build #5918 on muse-2"
+    "what": "build #5907 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-08T00:31:27Z",
