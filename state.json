@@ -11475,6 +11475,99 @@
       "feedback_since": "2026-12-08T12:36:05Z",
       "issue": 5974,
       "kind": "revise",
+      "own_review": {
+        "from_run": "48061324683",
+        "gates": [
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "rustfmt",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo fmt --check",
+            "seconds": 8.9,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "catalog",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo jackioh catalog check",
+            "seconds": 0.2,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "patches",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo jackioh patches check",
+            "seconds": 10.1,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "rulings",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo jackioh spec check",
+            "seconds": 6.1,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 0,
+            "inconclusive": false,
+            "name": "clippy",
+            "ok": true,
+            "pre_existing": false,
+            "run": "cargo clippy --workspace --all-targets -- -D warnings",
+            "seconds": 1.1,
+            "skipped": "",
+            "tail": ""
+          },
+          {
+            "exit_code": 124,
+            "inconclusive": true,
+            "name": "cargo tests",
+            "ok": false,
+            "pre_existing": false,
+            "run": "cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+            "seconds": 1800.0,
+            "skipped": "",
+            "tail": "/JackiOh/target/debug/deps/export_config-be79721f1f95dd2f)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/golden.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/golden-a0a277d8517c2a58)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/rules.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/rules-b11811a9621adb5e)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/rules_2.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/rules_2-8726a4112dbccddc)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/rules_3.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/rules_3-70a088332d1e94a7)\n\u001b[1m\u001b[92m     Running\u001b[0m unittests src/lib.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh_run-03e73f760133548a)\n\u001b[1m\u001b[92m     Running\u001b[0m unittests src/lib.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh_server-39445fa4ca621269)\n\u001b[1m\u001b[92m     Running\u001b[0m unittests src/main.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh_server-9a9d447b3e8939c9)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/export_config.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/export_config-5de529aaa038d7a9)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/export_cosmetics.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/export_cosmetics-fc719bcd12480438)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/server.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/server-b60c9b6abd718602)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/server_store.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/server_store-8ce0cef0a8f61806)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/stats_memory.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/stats_memory-7cac907ca7f327ce)\n\u001b[1m\u001b[92m     Running\u001b[0m unittests src/lib.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh_shared-f946ec39a0c77073)\n\u001b[1m\u001b[92m     Running\u001b[0m tests/shared.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/shared-52d474345d742de5)\n\u001b[1m\u001b[92m     Running\u001b[0m unittests src/main.rs (/home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh-0a6f03c6f47f3d74)\n\n(timed out after 1800s)"
+          },
+          {
+            "exit_code": 1,
+            "inconclusive": false,
+            "name": "web tests",
+            "ok": false,
+            "pre_existing": false,
+            "run": "sh scripts/build-wasm.sh && pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'",
+            "seconds": 810.9,
+            "skipped": "",
+            "tail": "9m\u001b[1m\u001b[41m Failed Tests 2 \u001b[49m\u001b[22m\u001b[31m\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u001b[39m\n\n\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m \u001b[30m\u001b[46m web \u001b[49m\u001b[39m src/patches/github.test.ts\u001b[2m > \u001b[22mGitHub releases of the real history\u001b[2m > \u001b[22mopen each release line at its major, Core's at the first\n\u001b[31m\u001b[1mAssertionError\u001b[22m: expected [ 'v0.1.0', 'v0.2.0', 'v0.3.0', \u2026(4) ] to deeply equal [ 'v0.1.0', 'v0.2.0', 'v0.3.0', \u2026(5) ]\u001b[39m\n\n\u001b[32m- Expected\u001b[39m\n\u001b[31m+ Received\u001b[39m\n\n\u001b[33m@@ -4,7 +4,6 @@\u001b[39m\n\u001b[2m    \"v0.3.0\",\u001b[22m\n\u001b[2m    \"v0.4.0\",\u001b[22m\n\u001b[2m    \"v0.5.0\",\u001b[22m\n\u001b[2m    \"v0.6.0\",\u001b[22m\n\u001b[2m    \"v0.7.0\",\u001b[22m\n\u001b[32m-   \"v0.8.0\",\u001b[39m\n\u001b[2m  ]\u001b[22m\n\n\u001b[36m \u001b[2m\u276f\u001b[22m src/patches/github.test.ts:\u001b[2m309:20\u001b[22m\u001b[39m\n    \u001b[90m307|\u001b[39m     const opened = releases.filter((entry) => entry.body.includes(\"\\n#\u2026\n    \u001b[90m308|\u001b[39m     expect(opened[0]).toBe(\"v0.1.0\");\n    \u001b[90m309|\u001b[39m     expect(opened).toEqual(patches.filter((patch) => patch.tier === \"m\u2026\n    \u001b[90m   |\u001b[39m                    \u001b[31m^\u001b[39m\n    \u001b[90m310|\u001b[39m   });\n    \u001b[90m311|\u001b[39m\n\n\u001b[31m\u001b[2m\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[1/2]\u23af\u001b[22m\u001b[39m\n\n\u001b[41m\u001b[1m FAIL \u001b[22m\u001b[49m \u001b[30m\u001b[46m web \u001b[49m\u001b[39m src/routes/almanac.test.tsx\u001b[2m > \u001b[22mR630 the almanac's browse pane\u001b[2m > \u001b[22mR5528000 excluding the Book tag drops every Book card from the grid and the count\n\u001b[31m\u001b[1mError\u001b[22m: Test timed out in 30000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\u001b[39m\n\u001b[36m \u001b[2m\u276f\u001b[22m src/routes/almanac.test.tsx:\u001b[2m306:3\u001b[22m\u001b[39m\n    \u001b[90m304|\u001b[39m   // SLOW_GRID's 30 (#5535). Clear's turning an excluded chip off is b\u2026\n    \u001b[90m305|\u001b[39m   // Clear bringing the whole grid back is the rarity test's above.\n    \u001b[90m306|\u001b[39m   it(\"R5528000 excluding the Book tag drops every Book card from the g\u2026\n    \u001b[90m   |\u001b[39m   \u001b[31m^\u001b[39m\n    \u001b[90m307|\u001b[39m     render(<AlmanacRoute />);\n    \u001b[90m308|\u001b[39m     fireEvent.click(screen.getByTestId(filterRarityId(\"Epic\")));\n\n\u001b[31m\u001b[2m\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af\u23af[2/2]\u23af\u001b[22m\u001b[39m\n\n"
+          }
+        ],
+        "head": "996ac47d8c22dbad11b623ddb36e7b7751956a59",
+        "kind": "build",
+        "model": "claude-sonnet-5-5",
+        "provider": "claude-4",
+        "round_tier": "medium",
+        "rounds_on": 5974,
+        "rounds_used": 0,
+        "since": "2026-12-08T15:44:47Z",
+        "source": "build",
+        "until": "2026-12-08T16:14:47Z"
+      },
+      "queued_at": "2026-12-08T15:44:47Z",
       "self_check_findings": [],
       "votes": {
         "approvals": [],
