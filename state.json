@@ -7458,15 +7458,8 @@
       "waiting_comment": 7503922625
     },
     "5904": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47976556061",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-8",
-        "since": "2026-12-08T03:19:08Z",
-        "until": "2026-12-08T03:49:08Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7478,10 +7471,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5904/crates/run/README.md\", \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5904/crates/run/README.md\", \"offset\": 95, \"limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5904/crates/run/src/config.rs\", \"limit\": 15}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5904/crates/run/src/lib.rs\", \"limit\": 25}\n- Grep: {\"pattern\": \"Live \\\\(issue #4597|^## 16\\\\.9|\\u00a716\\\\.9\", \"path\": \"/home/runner/work/_temp/work/item-5904/spec/16-infinite-assault.md\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"Live|Open question|not built|unbuilt|^#+ .*16\\\\.9|^#+ \", \"path\": \"/home/runner/work/_temp/work/item-5904/spec/16-infinite-assault.md\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"^#+ |strawman\", \"path\": \"/home/runner/work/_temp/work/item-5904/spec/15-dungeon-run.md\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"crates/run|run/README|jackioh-run\", \"path\": \"/home/runner/work/_temp/work/item-5904/crates/tools/tests/acceptance.rs\", \"output_mode\": \"content\", \"head_limit\": 20}\n- Grep: {\"pattern\": \"fn r4597001|fn r4595000|enemy_sets\", \"path\": \"/home/runner/work/_temp/work/item-5904/crates/run/src/assault\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5904/crates/run/src/assault/fight_tests.rs\", \"offset\": 250, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5904/spec/16-infinite-assault.md\", \"offset\": 124, \"limit\": 12}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5904/spec/15-dungeon-run.md\", \"offset\": 1, \"limit\": 12}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5904/crates/run/src/assault/attempt.rs\", \"offset\": 175, \"limit\": 25}\n- Grep: {\"pattern\": \"Open question|the plan|docs/(dungeon-run|infinite-assault)|section tag|DR\\\\d|IA\\\\d\", \"path\": \"/home/runner/work/_temp/work/item-5904/crates/run/README.md\", \"output_mode\": \"count\"}\n- Grep: {\"pattern\": \"Open question|the plan\", \"path\": \"/home/runner/work/_temp/work/item-5904/crates/run/README.md\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5904/crates/run/README.md\", \"offset\": 84, \"limit\": 11}\n- said: **Goal.** The run crate's README and its two module headers name spec \u00a715 (dungeon run) and \u00a716 (Infinite Assault) as the source of the rules. The README says the spec wins over the plan, and the plan stays named only as where the `DR`/`IA` tags come from. The Assault's \"What is not built yet (Open\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-08T03:09:18Z",
       "owner_why": "it plans it",
@@ -7494,9 +7486,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-07T23:56:49Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47976556061",
+      "run_id": "pending:7a8f2168-1796700177",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T03:09:18Z",
+      "started_at": "2026-12-08T03:23:25Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -8681,9 +8673,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T03:22:44Z",
+    "at": "2026-12-08T03:23:25Z",
     "url": "",
-    "what": "review #5939 on muse-3"
+    "what": "build #5904 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-08T03:04:08Z",
