@@ -53,8 +53,19 @@ jobs:
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
           SHA: ${{ github.event.workflow_run.head_sha }}
+          # The step of .github/actions/bot-token, which reports a refused BOT_GITHUB_TOKEN itself (#6012).
+          TOKEN_STEP: BOT_GITHUB_TOKEN is accepted
         run: |
           set -euo pipefail
+          # A run that failed at the token's check alone has its issue already, titled for the cause.
+          # shellcheck disable=SC2016 # the single quotes hold a jq program.
+          steps=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" --jq '
+            .jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out")
+            | .steps[]? | select(.conclusion == "failure") | .name' | sort -u)
+          if [ "$steps" = "$TOKEN_STEP" ]; then
+            echo "the run failed only at \"$TOKEN_STEP\": that check opened the issue for a refused BOT_GITHUB_TOKEN" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           # shellcheck disable=SC2016 # the single quotes hold a jq program: \(...) is jq's, not the shell's.
           failed=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" --jq '
             .jobs[]

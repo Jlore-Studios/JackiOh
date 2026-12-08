@@ -115,6 +115,12 @@ jobs:
 
       - uses: ./.github/actions/harness
 
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        uses: ./.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+
       - name: Sweep every five minutes, and rewrite the status issue every two, its runners every one
         working-directory: bot
         env:
@@ -146,9 +152,10 @@ jobs:
             --runners-every "${RUNNERS_EVERY_SECONDS}" \
             --gate-every "${GATE_EVERY_SECONDS}" --for "${LOOP_SECONDS}"
 
-      # Not after a cancellation, so a person can stop the loop.
+      # Not after a cancellation, so a person can stop the loop, nor after a refused BOT_GITHUB_TOKEN,
+      # which would start a loop that fails at once, again and again: the hourly schedule tries again.
       - name: Start the next loop
-        if: success() || failure()
+        if: (success() || failure()) && steps.token.outputs.refused != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

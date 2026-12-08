@@ -66,7 +66,20 @@ jobs:
       issues: write
     outputs:
       moved: ${{ steps.promote.outputs.moved }}
+      refused: ${{ steps.token.outputs.refused }}
     steps:
+      # BOT_GITHUB_TOKEN's check (.github/actions/bot-token) from its own files, checked out with
+      # the run's token and kept nowhere; the checkout after it empties the workspace first.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/bot-token
+          path: .bot-token
+          persist-credentials: false
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        uses: ./.bot-token/.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -84,12 +97,13 @@ jobs:
 
   # A promotion that failed: staging (and so production, which takes staging's commit) waits on it,
   # so it goes to the night bot as `priority:high`, as promote-production.yml's report does. A run that
-  # moved staging closes it. It never checks out or runs code.
+  # moved staging closes it. It never checks out or runs code. A refused BOT_GITHUB_TOKEN is not
+  # reported here: its check opened the issue titled for it, for people (#6012).
   report:
     name: report
     needs: promote
     # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && (needs.promote.result == 'failure' || needs.promote.outputs.moved == 'true')) }}
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && needs.promote.outputs.refused != 'true' && (needs.promote.result == 'failure' || needs.promote.outputs.moved == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

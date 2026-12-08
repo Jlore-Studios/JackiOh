@@ -102,6 +102,12 @@ jobs:
 
       - uses: ./.github/actions/harness
 
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        uses: ./.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+
       - name: Handle the event, or sweep for anything left unanswered
         working-directory: bot
         env:

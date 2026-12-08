@@ -46,6 +46,8 @@ concurrency:
 
 permissions:
   contents: read
+  # A refused BOT_GITHUB_TOKEN's issue (.github/actions/bot-token).
+  issues: write
 
 env:
   # The issue two failed scheduled days in a row open, found again by its exact title (#6017).
@@ -75,6 +77,20 @@ jobs:
           else
             echo "set=true" >> "$GITHUB_OUTPUT"
           fi
+      # BOT_GITHUB_TOKEN's check (.github/actions/bot-token) from its own files, checked out with
+      # the run's token and kept nowhere; the checkout after it empties the workspace first.
+      - if: ${{ steps.db.outputs.set == 'true' }}
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/bot-token
+          path: .bot-token
+          persist-credentials: false
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        if: ${{ steps.db.outputs.set == 'true' }}
+        uses: ./.bot-token/.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
       - if: ${{ steps.db.outputs.set == 'true' }}
         uses: actions/checkout@v4
         with:

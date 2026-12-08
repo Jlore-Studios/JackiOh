@@ -550,6 +550,12 @@ jobs:
         # Before deliver pushes the branch again, which would close it without a word.
         run: |
           gh pr close "$SUPERSEDED" -R "$REPO" --comment "A newer sweep of record swept this one's cards again ($RUN_URL), so this one is closed (R1678000)." || true
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        if: ${{ steps.record.outputs.changed == 'true' }}
+        uses: ./.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
       - name: deliver (push sweep/shadow-ban, open its pull request, auto-merge)
         if: ${{ steps.record.outputs.changed == 'true' }}
         env:

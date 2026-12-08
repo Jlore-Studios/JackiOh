@@ -751,7 +751,8 @@ func TestWorkflows_ItStartsTheNextLoopAndAScheduleRestartsAStoppedOne(t *testing
 	assertIn(t, "workflow_dispatch: {}", text)
 	assertIn(t, "group: bot-status\n  cancel-in-progress: false", text)
 	nxt := text[strIndex(t, text, "- name: Start the next loop"):]
-	assertIn(t, "if: success() || failure()", nxt) // not after a cancellation
+	// Not after a cancellation, nor after a refused BOT_GITHUB_TOKEN, whose loops would fail at once (#6012).
+	assertIn(t, "if: (success() || failure()) && steps.token.outputs.refused != 'true'", nxt)
 	assertIn(t, `gh workflow run bot-status.yml --repo "${REPO}" --ref "${REF}"`, nxt)
 	assertIn(t, "actions: write", workflowsJob(t, text, "refresh"))
 }
@@ -1007,7 +1008,11 @@ func TestWorkflows_TheSpecFoldsTokenStopsOnlyItsPullRequest(t *testing.T) {
 	assertIn(t, "persist-credentials: false", checkout)
 	assertNotIn(t, "secrets.", checkout)
 	open := workflowsStep(t, text, "name: open the fold pull request")
-	assertEqual(t, strings.Count(open, "secrets.BOT_GITHUB_TOKEN"), strings.Count(text, "secrets.BOT_GITHUB_TOKEN"))
+	// That step and the token's daily check, which goes on past a refusal so the fold still goes up (#6012).
+	check := workflowsStep(t, text, "name: BOT_GITHUB_TOKEN is accepted")
+	assertIn(t, "continue-on-error: true", check)
+	assertEqual(t, strings.Count(open, "secrets.BOT_GITHUB_TOKEN")+strings.Count(check, "secrets.BOT_GITHUB_TOKEN"),
+		strings.Count(text, "secrets.BOT_GITHUB_TOKEN"))
 	assertIn(t, "RUN_TOKEN: ${{ github.token }}", open)
 	assertIn(t, `if ! user=$(gh api user`, open)
 	assertIn(t, `echo "refused=true" >> "$GITHUB_OUTPUT"`, open)
