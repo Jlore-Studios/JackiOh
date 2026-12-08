@@ -9825,6 +9825,14 @@
         "sha": "36b1560d1a4d2423927f8d14f21cbcba358b3778",
         "tiers": {}
       }
+    },
+    "5958": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-08T04:39:10Z",
+      "issue": 5912,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
