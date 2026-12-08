@@ -1462,6 +1462,11 @@ fn spawn_loops(app: &Arc<App>) -> Vec<(&'static str, JoinHandle<()>)> {
             "daily.sweeper",
             loops::spawn_supervised("daily.sweeper", app.clone(), crate::daily::notify::run_sweeper),
         ),
+        // #6004: the peak resident memory, ten minutes after boot and at each new peak (#6006 reads it).
+        (
+            "memory.peak",
+            loops::spawn_supervised("memory.peak", (), crate::memory::run_peak_log),
+        ),
     ];
     // Keeps the pool's warm connections open while the server is quiet.
     if let db::store::Db::Pg(pool) = &app.db {
@@ -1591,6 +1596,9 @@ where
     match drained {
         Ok((served, matches)) => {
             served??;
+            if let Some(kib) = crate::memory::peak_kib() {
+                crate::memory::log_peak("stop", kib);
+            }
             tracing::info!(event = "server.stopped", matches = matches);
         }
         Err(_) => tracing::warn!(event = "server.drain_timed_out", "drainSeconds" = drain.as_secs()),

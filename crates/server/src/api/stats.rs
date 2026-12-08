@@ -1507,9 +1507,37 @@ async fn write_answers(db: &Db, rows: &[StatsAnswerRow]) -> Result<(), ApiError>
     Ok(())
 }
 
+/// SPEC §11 R6004000: the key of the win-rate table each load keeps beside its answers (`answers_of`), the
+/// one figure the bot pool reads (`kept_win_rates`); no route answers it.
+const WIN_RATES_ANSWER_KEY: &str = "win-rates";
+
+/// R6004000: the win-rate table the last load kept for this catalog version, which the bot pool's deals
+/// lean on (R3049002) in place of loading the snapshot; none before a load has kept one, and none, logged,
+/// when the store fails or the row does not parse.
+pub async fn kept_win_rates(app: &App) -> Option<WinRateTable> {
+    let read = async {
+        let mut tx = app.db.begin(None).await?;
+        let row = tx
+            .stats_answers_get(WIN_RATES_ANSWER_KEY, &app.catalog.version)
+            .await?;
+        tx.commit().await?;
+        Ok::<_, StoreError>(row)
+    };
+    let row = match read.await {
+        Ok(row) => row?,
+        Err(error) => {
+            tracing::warn!(event = "stats.answers.read_failed", message = %error);
+            return None;
+        }
+    };
+    serde_json::from_slice(&row.body)
+        .inspect_err(|error| tracing::warn!(event = "stats.answers.read_failed", message = %error))
+        .ok()
+}
+
 /// SPEC §11 R5364000: the public answers a load's `snapshot` gives at `generation`, each by its route's
 /// builder: the Cards tab's and game figures' off `Snapshot::shared`, and, with the older play versions
-/// folded in, the Versions tab's two tables.
+/// folded in, the Versions tab's two tables. R6004000: and the win-rate table off the same window.
 fn answers_of(
     answers: &AnswerSource,
     version: &str,
@@ -1519,8 +1547,8 @@ fn answers_of(
     versions: &[String],
 ) -> Result<Vec<StatsAnswerRow>, ApiError> {
     let built_at = now_ms();
-    let row = |answer: StatsAnswer, body: Value| StatsAnswerRow {
-        key: answer.key().to_string(),
+    let row = |key: &str, body: Value| StatsAnswerRow {
+        key: key.to_string(),
         generation,
         catalog_version: version.to_string(),
         build: answers.build.clone(),
@@ -1531,9 +1559,13 @@ fn answers_of(
     if let Some((_, window)) = &snapshot.shared {
         let query = CardsQuery::stored(version, versions);
         let cards = cards_body(&answers.defs, &query, Reader::Anyone, window, window)?;
-        rows.push(row(StatsAnswer::Cards, cards));
+        rows.push(row(StatsAnswer::Cards.key(), cards));
         let games = games_body(&GamesQuery::stored(version), window)?;
-        rows.push(row(StatsAnswer::Games, games));
+        rows.push(row(StatsAnswer::Games.key(), games));
+        // R6004000: the table `win_rate_snapshot` cuts off this same window, for the bot pool.
+        let table = serde_json::to_value(win_rates_from_report(&window.report))
+            .map_err(|error| ApiError::internal(format!("the win-rate table: {error}")))?;
+        rows.push(row(WIN_RATES_ANSWER_KEY, table));
     }
     if folds {
         for (answer, scope) in [
@@ -1542,7 +1574,7 @@ fn answers_of(
         ] {
             let (pilot, mode) = (PublicStatsPilot::Merged, PublicStatsMode::All);
             let table = versions_table(&snapshot.totals, pilot, mode, scope);
-            rows.push(row(answer, versions_body(pilot, mode, &table)?));
+            rows.push(row(answer.key(), versions_body(pilot, mode, &table)?));
         }
     }
     Ok(rows)

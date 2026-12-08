@@ -1046,3 +1046,144 @@ async fn r1555000_a_refresh_marks_the_top_bots_grinding_and_clears_them() {
     assert_eq!(refreshed.grinding, 0);
     assert!(q!(app, bots_list()).iter().all(|bot| !bot.grinding && bot.grind_wins == 0));
 }
+
+/// R6004000: the bot pool reads the win-rate table the card statistics' last load kept, never the snapshot.
+mod r6004000_the_kept_win_rates {
+    use super::*;
+
+    use jackioh_server::api::stats::{kept_win_rates, win_rate_snapshot};
+    use jackioh_server::app::serve_until;
+    use jackioh_server::bots::pool::refresh_pool_after;
+    use jackioh_server::config::BOT_DECKS_MIN;
+    use tokio::net::TcpListener;
+
+    use crate::support::deps::{TestAppOptions, record_logs, test_app_with};
+    use crate::support::store::record_calls;
+
+    /// The store reads that load card totals (`card_tallies`, `card_totals`), as the fake counts them.
+    const CARD_TOTAL_LOADS: [&str; 3] =
+        ["statsTotals.load", "statsTotals.loadAllPatches", "statsTotals.loadWholeTable"];
+
+    /// `games` live Best-of-1 games of this patch, each a different deck cut from the playable cards, so
+    /// every playable card holds totals.
+    async fn file_games(app: &App, games: usize) {
+        let pool = playable();
+        let size = deck_size();
+        let patch = app.catalog.version.clone();
+        let records: Vec<GameRecord> = (0..games)
+            .map(|n| {
+                let deck: Vec<String> =
+                    (0..size).map(|k| pool[(n * size + k) % pool.len()].clone()).collect();
+                scored(&format!("live-6004-{n}"), &deck, &patch, n % 3 != 0)
+            })
+            .collect();
+        let mut tx = app.db.begin(None).await.expect("a store transaction");
+        tx.game_records_insert_batch(&records).await.expect("gameRecords.insert");
+        tx.commit().await.expect("commit");
+    }
+
+    fn loaded_card_totals(calls: &std::sync::Mutex<Vec<String>>) -> Vec<String> {
+        let calls = calls.lock().expect("the call log");
+        calls.iter().filter(|call| CARD_TOTAL_LOADS.contains(&call.as_str())).cloned().collect()
+    }
+
+    /// A boot over a store holding every playable card's totals deals the whole pool its decks and trios
+    /// and runs the retention pass, and no store read loads a card total: the pool reads the one kept row.
+    #[tokio::test]
+    async fn r6004000_a_boot_over_a_large_statistics_table_loads_no_card_totals() {
+        let app = test_app_with(TestAppOptions {
+            skip_fixtures: true,
+            env: vec![("LADDER_BOTS".to_string(), "on".to_string())],
+            ..TestAppOptions::default()
+        })
+        .await;
+        file_games(&app, 400).await;
+        let held = fake_lock(&app).await.tables.stats_totals.cards.values().map(IndexMap::len).sum::<usize>();
+        assert!(held >= playable().len(), "PREMISE: every playable card holds totals ({held})");
+        let calls = record_calls(&app).await;
+        let logs = record_logs();
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
+        let (stop, stopping) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(serve_until(
+            Arc::clone(&app),
+            listener,
+            async move {
+                let _ = stopping.await;
+            },
+            Duration::from_secs(5),
+        ));
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(60);
+        loop {
+            let refreshed = !logs.named("bots.pool.refreshed").is_empty();
+            let rolled =
+                calls.lock().expect("the call log").iter().any(|call| call == "statsTotals.patchesHeld");
+            if refreshed && rolled {
+                break;
+            }
+            assert!(
+                tokio::time::Instant::now() < deadline,
+                "the boot dealt the pool and ran the retention pass"
+            );
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        let _ = stop.send(());
+        tokio::time::timeout(Duration::from_secs(10), server)
+            .await
+            .expect("serve_until ends inside the drain")
+            .expect("serve_until's task ends")
+            .expect("serve_until answers Ok");
+
+        let bots = q!(app, bots_list());
+        assert_eq!(bots.len(), BOT_POOL_MIN);
+        assert!(
+            bots.iter().all(|bot| bot.decks.len() >= BOT_DECKS_MIN),
+            "the boot dealt every bot its decks"
+        );
+        assert_eq!(loaded_card_totals(&calls), Vec::<String>::new(), "the boot loaded card totals");
+        assert!(
+            calls.lock().expect("the call log").iter().any(|call| call == "statsAnswers.get"),
+            "the pool read the kept win-rate table"
+        );
+    }
+
+    /// With no kept table the pool deals leaning on nothing (R3049002) and names those bots; once a load
+    /// keeps the table, the next refresh deals exactly them again on it, and the one after deals no one.
+    #[tokio::test(start_paused = true)]
+    async fn r6004000_the_pool_deals_its_unleaned_bots_again_once_a_load_keeps_the_table() {
+        let app = empty_test_app().await;
+        file_games(&app, 60).await;
+        let now = now_ms();
+
+        let first = refresh_pool_after(&app, "lean-1", now, &[]).await.expect("a refresh");
+        assert_eq!(kept_win_rates(&app).await, None, "PREMISE: no load has kept a table");
+        assert_eq!(first.dealt, BOT_POOL_MIN);
+        let mut unleaned = first.unleaned.clone();
+        unleaned.sort();
+        let mut active: Vec<String> = q!(app, bots_list()).into_iter().map(|bot| bot.profile_id).collect();
+        active.sort();
+        assert_eq!(unleaned, active, "every bot dealt with no table waits on one");
+
+        let still = refresh_pool_after(&app, "lean-2", now, &first.unleaned).await.expect("a refresh");
+        assert_eq!((still.dealt, still.trios), (0, 0), "no table yet: no one is dealt again");
+        assert_eq!(still.unleaned, first.unleaned, "and they still wait");
+
+        // A load of the snapshot (here a match start's) keeps the table beside its answers.
+        let table = win_rate_snapshot(&app).await;
+        assert!(!table.cards.is_empty(), "PREMISE: the filed games give win rates");
+        assert_eq!(kept_win_rates(&app).await, Some(table), "the load kept the table it cut");
+
+        let calls = record_calls(&app).await;
+        let leaned = refresh_pool_after(&app, "lean-3", now, &first.unleaned).await.expect("a refresh");
+        assert_eq!(
+            (leaned.dealt, leaned.trios),
+            (BOT_POOL_MIN, BOT_POOL_MIN),
+            "each waiting bot dealt again"
+        );
+        assert!(leaned.unleaned.is_empty());
+        assert_eq!(loaded_card_totals(&calls), Vec::<String>::new(), "the deal loaded no card totals");
+
+        let settled = refresh_pool_after(&app, "lean-4", now, &[]).await.expect("a refresh");
+        assert_eq!((settled.dealt, settled.trios, settled.unleaned.len()), (0, 0, 0));
+    }
+}

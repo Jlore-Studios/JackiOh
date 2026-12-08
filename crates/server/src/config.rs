@@ -386,6 +386,11 @@ pub const GAME_RECORD_REFILE_WINDOW_SECONDS: i64 = 24 * 60 * 60;
 /// How long `loops::spawn_supervised` waits after a loop panics or returns before restarting it: a loop
 /// that fails at once would hot-loop; five seconds holds it to one alert line per five.
 pub const LOOP_RESTART_DELAY_SECONDS: i64 = 5;
+/// #6004: how long after boot `memory::run_peak_log` first logs the peak resident memory: past a boot's
+/// own work (the retention pass, the bot pool's refresh, the first `/stats` load a deploy's check makes).
+pub const MEMORY_PEAK_FIRST_LOG_SECONDS: i64 = 600;
+/// #6004: how often `memory::run_peak_log` looks again for a new peak after its first line.
+pub const MEMORY_PEAK_POLL_SECONDS: i64 = 60;
 /// How long a sweep step must have failed on every pass before `loops::FailingStreak` raises
 /// `<step>.failing`; `LOOP_FAILING_ALERT_PASSES` must hold too. Five minutes passes over a database blip.
 pub const LOOP_FAILING_ALERT_MS: i64 = 5 * 60 * 1000;
@@ -1032,6 +1037,9 @@ pub use jackioh_shared::config::BOT_PROMOTION_DEVIATION_BOOST;
 
 /// R1454: how often the server sizes the pool again (and once as it boots).
 pub const BOT_POOL_REFRESH_INTERVAL_SECONDS: i64 = 3600;
+
+/// R6004000: how often the pool looks for the kept win-rate table while bots it dealt lean on none.
+pub const BOT_POOL_WIN_RATES_RETRY_SECONDS: i64 = 300;
 /// R1555000: the rated wins a grinder needs while grinding to step up one strength.
 pub const BOT_GRIND_STEP_GAMES: i32 = 10;
 /// R1555000: the most matches between two bots that are live at once.
