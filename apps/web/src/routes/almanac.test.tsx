@@ -67,11 +67,28 @@ function cardOf(id: string): CardDef {
   return def;
 }
 
+/**
+ * A browser's IntersectionObserver, which jsdom lacks, that never sees a card come near the view. Each
+ * card's art then stays the placeholder `lazyArt` draws until the card scrolls near (art/near.ts), as it
+ * does in a browser. Without one every card painted its procedural picture on every render: 11 of a
+ * render's 13 s here for the 1,510 cards of 2026-12-08, and past SLOW_GRID on CI (#5927). No test here
+ * looks at a picture; the card's art is art's own tests'.
+ */
+class ArtNeverNear {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+}
+
 beforeEach(() => {
   window.localStorage.clear();
   at("/");
   // An account read that never answers: a screen that asked the server would sit on it.
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+  vi.stubGlobal("IntersectionObserver", ArtNeverNear);
 });
 
 afterEach(() => {
@@ -82,7 +99,7 @@ afterEach(() => {
   document.head.querySelector('link[rel="canonical"]')?.remove();
 });
 
-/** The whole grid (710 cards and tokens since #1884), clicked through, takes up to 8 s under jsdom. */
+/** The whole grid (1,510 cards and tokens on 2026-12-08), its art lazy (ArtNeverNear), takes up to 8 s here under jsdom. */
 const SLOW_GRID = { timeout: 30_000 } as const;
 
 describe("R630 the /almanac route", SLOW_GRID, () => {
