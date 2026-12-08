@@ -41,6 +41,7 @@ mod tests {
     const P1: PlayerId = PlayerId::P1;
     const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
     const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
 
     fn hits(s: &Scenario) -> Vec<String> {
         s.last_events()
@@ -94,6 +95,28 @@ mod tests {
             .iter()
             .any(|keyword| keyword.kind() == KeywordKind::Rush);
         assert!(has_rush);
+    }
+
+    /// Its caster's Spell Damage raises each hit (§4.4 step 0), on either face.
+    #[test]
+    fn r1859010_spell_damage_raises_each_hit() {
+        for (radiant, count) in [(false, 6), (true, 12)] {
+            let (mut s, ship) = built_starship(
+                "r1859010-air-spell-damage",
+                json!([{ "def": AP_ROUNDS, "lane": 1 }, { "def": AP_ROUNDS, "lane": 2 }]),
+                json!({ "hand": [{ "def": ID, "radiant": radiant }, VANILLA], "field": [{ "def": SOLARIUS, "lane": 3 }] }),
+                json!({}),
+            );
+            launch_starship(&mut s, &ship);
+            s.state_mut().players.p1.mana.current = 10;
+            s.play(ID, json!({}));
+            let raised = s
+                .last_events()
+                .iter()
+                .filter(|event| matches!(event, GameEvent::Damage { target_id, amount: 3, .. } if target_id == "hero-p2"))
+                .count();
+            assert_eq!(raised, count, "radiant {radiant}: each hit of 1 is 3");
+        }
     }
 
     #[test]

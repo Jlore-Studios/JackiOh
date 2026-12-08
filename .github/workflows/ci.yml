@@ -129,6 +129,11 @@ concurrency:
   # and GitHub keeps only the newest waiting, so main is green at most a run or two behind.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# Least privilege (#2629): a job's token reads the code and nothing else, and a job that needs more
+# (the run queries and cancels, the classifier's labels) names it in its own `permissions:`.
+permissions:
+  contents: read
+
 # No secret belongs in this file: SUPABASE_SECRET_KEY and CODE_PEPPER are the two that must never be
 # committed, which is why .gitignore carries `.env`. The catalog version is compiled into the binaries
 # from crates/cards/patches/patches.json, and the server refuses to boot on a different one, so it is
@@ -206,9 +211,13 @@ jobs:
       e2e_smoke_shards: ${{ steps.matrix.outputs.e2e_smoke_shards }}
       fuzz_slice_shards: ${{ steps.matrix.outputs.fuzz_slice_shards }}
     steps:
+      # Every commit and tree, for the diffs below, but no old file contents: the full history (about
+      # 1.6 GB) took 3m50s of this job's five minutes and ran past them on a slow day (#5712). A blob a
+      # diff or `git show` needs is fetched when it is read.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
       # The sharded jobs' matrices (#3072): `rust-test`'s jobs from .github/ci/rust-test.toml and
       # the crates' manifests, and every sharded job's count from scripts/ci-shards.toml, both the
       # pull request's own copies. Unlike ci-scope.sh's, they cannot shrink its CI: a pattern in a
@@ -555,7 +564,7 @@ jobs:
       # the hosts' tokens and stay manual. The lock file `init` ends with must be the committed one,
       # and no state or variables file is ever tracked (.gitignore).
       - if: ${{ !cancelled() && needs.changes.outputs.infra == 'true' }}
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: 1.16.7
           terraform_wrapper: false
@@ -1452,9 +1461,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       # The cache service's URL and token, which only an action sees, for the script's buildx.
-      - uses: crazy-max/ghaction-github-runtime@v3
+      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3
       - name: the image's dependency stage
         env:
           REHEARSAL_DEPS_ONLY: "1"
@@ -1470,8 +1479,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: crazy-max/ghaction-github-runtime@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3
       - name: the image's crates stage
         env:
           REHEARSAL_STAGE: crates
@@ -1487,8 +1496,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: crazy-max/ghaction-github-runtime@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: crazy-max/ghaction-github-runtime@3cb05d89e1f492524af3d41a1c98c83bc3025124 # v3
       - name: the image, saved for the boots
         env:
           REHEARSAL_STAGE: image
