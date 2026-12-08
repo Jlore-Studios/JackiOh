@@ -7890,15 +7890,8 @@
       "taken_asks": []
     },
     "5915": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47988381967",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-1",
-        "since": "2026-12-08T04:48:38Z",
-        "until": "2026-12-08T05:18:38Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7910,10 +7903,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Bash: {\"command\": \"grep -nE 'promote|loop\\\\.sh|TRAINING_|PORT-MAP' BUILD.md; sed -n 93,96p BUILD.md; sed -n 110,114p BUILD.md; sed -n 211,218p BUILD.md; sed -n 16,19p BUILD.md; ls training docs/v0.3.0; sed\u2026\n- said: Four small edits; apply plan directly.\n- Bash: {\"command\": \"cat > .bot-plan.md <<'EOF'\\n(plan drafted in final message; four edits to BUILD.md lines 95,112,213,217)\\nEOF\\ngrep -n 'crates/tools/README' BUILD.md | head -3\"}\n- said: **Goal.** `BUILD.md` names only commands, files and constants that exist. It drops the retired `promote` command, the missing `training/loop.sh`, the two gate constants no crate defines (`TRAINING_IMPROVE`, `TRAINING_UNBAN`), and the removed `docs/v0.3.0/PORT-MAP.md` path. This is a Markdown-only c\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-08T04:40:35Z",
       "owner_why": "it plans it",
@@ -7926,9 +7918,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-07T23:58:59Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47988381967",
+      "run_id": "pending:45bde7e0-1796705503",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T04:40:35Z",
+      "started_at": "2026-12-08T04:52:13Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -9039,9 +9031,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T04:51:30Z",
+    "at": "2026-12-08T04:52:13Z",
     "url": "",
-    "what": "build #5914 on claude-4"
+    "what": "build #5915 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-08T04:31:43Z",
