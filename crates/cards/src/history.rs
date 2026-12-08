@@ -1886,6 +1886,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:felinors-vs-humans-balance-changes-ii",
         crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_5482,
     ),
+    // #5720 (R5720001): the deck's Felinors as their owner knows them.
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        "fragment:bob-s-plan-discovers-a-wincon-and-every-wincon-card-gets-a",
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_kept_5720,
+    ),
     (
         crate::scripts::classic_plus::c054_book_of_books::ID,
         "fragment:felinors-vs-humans-balance-changes-ii",
