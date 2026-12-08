@@ -702,9 +702,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # Every commit, for the merge base and the diff, but no old file contents, as `changes` does
+      # (#6041): the full history took up to four minutes here. `git worktree add` fetches the base's
+      # tree when it checks it out.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
       - id: base
         name: the base, the merge commit's first parent
         run: |
@@ -784,9 +788,12 @@ jobs:
       pull-requests: write
       issues: write
     steps:
+      # Every commit, but no old file contents (#6041): classify reads a merge base, a diff's names and
+      # the base's copy of each changed file, which git fetches as it reads them.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
       - uses: actions/download-artifact@v4
         with:
           name: rust-release-jackioh
