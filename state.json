@@ -11121,8 +11121,11 @@
     "what": "review #5977 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-08T13:12:41Z",
+    "at": "2026-12-08T13:20:43Z",
     "notes": [
+      "delivered build #5966 on claude-8 (run 48036458953): built",
+      "started review #5977 on claude-8 (run 48069630275)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
       "runner gate: started 0 of 6 waiting run(s); 6 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -11829,7 +11832,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T13:12:41Z",
+  "loop_tick": "2026-12-08T13:20:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
