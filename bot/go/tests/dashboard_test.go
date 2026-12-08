@@ -1038,6 +1038,22 @@ func (r *dashboardRunners) section() string {
 	return dashboard.RunnersSection(r.ctx, r.ctx.Store.Load(), nil, dashboardRoom)
 }
 
+// The runners section shows the runner gate's slots and what holds each (#6037), from the runs it
+// read: CI's run holds one, the bots' take none, and a dead one (queued with no job for
+// `cigate.DeadAfter`) is shown apart, not counted.
+func TestDashboard_TheRunnersSectionShowsTheRunnerGatesSlots(t *testing.T) {
+	r := newDashboardRunners(t)
+	assertIn(t, "🚦 **The runner gate: 1 of 6 slot(s) taken**, by run 103 Patch: a Sets tab (pull_request, 4m)\n",
+		r.section())
+	r.gh.Runs.Set("105", pyjson.New("id", 105, "status", "queued", "path", ".github/workflows/ci.yml",
+		"name", "CI", "event", "pull_request", "head_branch", "claude/x", "html_url", "https://github.com/x/y/actions/runs/105",
+		"created_at", dashboardAgo(1440), "updated_at", dashboardAgo(1440)))
+	section := r.section()
+	assertIn(t, "🚦 **The runner gate: 1 of 6 slot(s) taken**, by run 103 Patch", section)
+	assertIn(t, " · 💀 not counted, queued with no job for 30m or more (the gate cancels it): "+
+		"[run 105 CI](https://github.com/x/y/actions/runs/105) (pull_request, `claude/x`, 24h 00m)", section)
+}
+
 func (r *dashboardRunners) diagram() string {
 	r.t.Helper()
 	return dashboardBefore(dashboardAfter(r.t, r.section(), "```mermaid\n"), "```")

@@ -180,6 +180,69 @@ func TestCigate_AReadyPullRequestsRunGoesBeforeADraftsUnlessTheDraftWaitedTooLon
 	assertEqual(t, w3.approved(), []string{"10"})
 }
 
+// A run GitHub lists as `queued` with no job, unchanged for `DeadAfter`, is dead and holds no slot
+// (#6037: on 2026-12-07 a pull request's CI stayed so for good, holding a slot and the pull
+// requests' `PullMin` one). Six live runs fill the gate; five and a day-old dead one do not; the
+// dead pull request's run leaves the pull requests their slot; the gate cancels it and says so. A
+// queued run with a job (one waiting in `ci-runners`), or one queued less long, still counts.
+func TestCigate_ADeadQueuedRunHoldsNoSlot(t *testing.T) {
+	assertEqual(t, cigate.DeadAfter, 30*time.Minute)
+	dead := func(w *cigateWorld, id int, event string, age time.Duration) {
+		w.gh.Runs.Set(fmt.Sprint(id), pyjson.New("id", id, "workflow", "ci.yml", "status", "queued",
+			"event", event, "head_branch", fmt.Sprintf("branch-%d", id),
+			"created_at", clock.ISO(testsupport.Day.Add(-age)), "updated_at", clock.ISO(testsupport.Day.Add(-age))))
+	}
+	full := newCigateWorld(t)
+	full.running("ci.yml", "merge_group", 1, 2, 3, 4, 5, 6)
+	going, _ := cigate.Read(full.ctx)
+	assertEqual(t, going.All, 6)
+	w := newCigateWorld(t)
+	w.running("ci.yml", "merge_group", 1, 2, 3, 4, 5)
+	dead(w, 6, "push", 24*time.Hour)
+	going, _ = cigate.Read(w.ctx)
+	assertEqual(t, going.All, 5)
+	assertEqual(t, len(going.Dead), 1)
+	assertEqual(t, len(going.Holding), 5)
+	// With a dead pull request's run and a full pool, a new pull request still gets `PullMin`.
+	w2 := newCigateWorld(t)
+	w2.running("ci.yml", "merge_group", 1, 2, 3, 4, 5, 6)
+	dead(w2, 7, "pull_request", 24*time.Hour)
+	w2.waiting(10, "pull_request", 1)
+	note := cigate.Tick(w2.ctx)
+	assertEqual(t, w2.approved(), []string{"10"})
+	assertIn(t, "6 of 6 slot(s) taken", w2.gh.Approvals[0].Comment)
+	assertEqual(t, w2.gh.Cancels, []any{7})
+	assertIn(t, "cancelled run 7 on branch-7, dead (queued with no job since ", note)
+	// One that cannot be cancelled is still not counted, and the note says so.
+	w3 := newCigateWorld(t)
+	w3.running("ci.yml", "merge_group", 1, 2, 3, 4, 5)
+	dead(w3, 7, "pull_request", 24*time.Hour)
+	w3.waiting(10, "push", 1)
+	w3.gh.Patch.CancelRun = func(any) { panic(&herr.GitHubError{Msg: "conflict", Status: 409}) }
+	note = cigate.Tick(w3.ctx)
+	assertEqual(t, w3.approved(), []string{"10"})
+	assertIn(t, "run 7 on branch-7 is dead (queued with no job since ", note)
+	assertIn(t, "could not be cancelled (conflict", note)
+	// A queued run with a job, one queued for less than `DeadAfter`, or one whose jobs cannot be
+	// read, counts.
+	w4 := newCigateWorld(t)
+	w4.running("ci.yml", "merge_group", 1, 2, 3)
+	dead(w4, 4, "pull_request", 24*time.Hour)
+	w4.gh.Jobs["4"] = []*pyjson.Object{pyjson.New("id", 40, "name", "changes", "status", "waiting")}
+	dead(w4, 5, "pull_request", cigate.DeadAfter-time.Minute)
+	dead(w4, 6, "push", 24*time.Hour)
+	w4.gh.Patch.ListJobs = func(runID any, cached bool) []*pyjson.Object {
+		if fmt.Sprint(runID) == "6" {
+			panic(&herr.GitHubError{Msg: "server error", Status: 502})
+		}
+		return w4.gh.Own().ListJobs(runID, cached)
+	}
+	going, _ = cigate.Read(w4.ctx)
+	assertEqual(t, going.All, 6)
+	assertEqual(t, len(going.Dead), 0)
+	assertEqual(t, going.Rung, [3]int{0, 1, 2})
+}
+
 func TestCigate_EveryWaitingRunStartsWhenTheRunsGoingCannotBeRead(t *testing.T) {
 	w := newCigateWorld(t)
 	w.running("ci.yml", "merge_group", 1, 2, 3, 4, 5, 6)

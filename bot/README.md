@@ -1477,6 +1477,15 @@ before it starts, holding no runner, until it has a slot ([`go/internal/cigate/`
   promoted. When the runs going cannot be read, it approves every waiting run, so the gate orders
   and delays CI and never stops it. Each approval's comment says why. Only the reviewer's process
   approves: Squishy's sweep skips it.
+- **Dead runs hold no slot** (#6037). A run GitHub lists as `queued` with no job that has not
+  changed for `DeadAfter` (30 minutes) is dead: on 2026-12-07 GitHub left about 18 runs so for good,
+  a pull request's CI among them, which held one of the six slots and the pull requests' `PullMin`
+  one with it, so pull requests waited a median of 98 minutes at the gate the next day. The gate
+  reads the jobs of a `queued` run only once it is that old (a conditional read), does not count a
+  dead one, cancels it and says so in the status loop's log; a run waiting in `ci-runners` has its
+  job (`changes`, waiting) and still counts, as does one whose jobs cannot be read. The status
+  issue's runners section shows the gate's count, the run holding each slot and any dead run
+  (`dashboard.GateLine`), from the runs and jobs it already read.
 - **Why not GitHub's own queueing.** A workflow's `concurrency` group runs one run at a time, and
   `queue: max` (May 2026) lets up to 100 wait their turn in order, but only one goes per group, it
   cannot be combined with `cancel-in-progress` (which a pull request's newer push needs to replace

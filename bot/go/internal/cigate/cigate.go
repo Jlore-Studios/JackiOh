@@ -67,6 +67,13 @@ var ReleaseRuns = 2
 // PullMin is how many pull requests' runs may go at once whatever the others hold.
 var PullMin = 1
 
+// DeadAfter: a run GitHub lists as `queued` with no job that has not changed for this long is dead
+// and holds no slot (#6037). On 2026-12-07 GitHub left about 18 runs so for good, a pull request's
+// CI among them, which held one of the `Slots` and, being a pull request's, the `PullMin` one too.
+// A run waiting in `Environment` has its job (`changes`, waiting) and still counts. The gate cancels
+// a dead run when it reads the runs going, and says so.
+var DeadAfter = 30 * time.Minute
+
 // MaxWaitRelease and MaxWaitPull: a run of staging's or production's, or of `main`'s or a pull
 // request's, that has waited this long goes first of its rung.
 var (
@@ -82,8 +89,10 @@ const (
 )
 
 type Going struct {
-	All  int        // of CI and CD: ci.yml's, super.yml's and the `Deploys`, whatever their event
-	Rung [rungs]int // of those that waited here, by rung
+	All     int              // of CI and CD: ci.yml's, super.yml's and the `Deploys`, whatever their event
+	Rung    [rungs]int       // of those that waited here, by rung
+	Holding []*pyjson.Object // the runs `All` counts
+	Dead    []*pyjson.Object // CI and CD runs `queued` with no job, unchanged for `DeadAfter`: not counted
 }
 
 // Tick approves the waiting runs that may start now, and notes what it did, or "" when nothing
@@ -135,6 +144,7 @@ func tick(ctx *hctx.Context) string {
 		return waited(x) > waited(y)
 	})
 	going, read := Read(ctx)
+	buried := bury(ctx, going.Dead)
 	var started, why []string
 	for _, run := range waiting {
 		g := rung(run)
@@ -171,29 +181,89 @@ func tick(ctx *hctx.Context) string {
 	if len(why) > 0 {
 		note += "; " + strings.Join(why, "; ")
 	}
+	if len(buried) > 0 {
+		note += "; " + strings.Join(buried, "; ")
+	}
 	return note
 }
 
+// Read is what the runs going and queued hold of the slots; false when they could not be read. A
+// run's jobs are read (a conditional read) only for a `queued` run unchanged for `DeadAfter`.
 func Read(ctx *hctx.Context) (Going, bool) {
-	var going Going
 	var runs []*pyjson.Object
 	if _, failed := herr.Catch[*herr.GitHubError](func() {
 		runs = append(ctx.GH.ListRepoRuns("in_progress", 100, true), ctx.GH.ListRepoRuns("queued", 100, true)...)
 	}); failed {
-		return going, false
+		return Going{}, false
 	}
+	return Count(runs, func(run *pyjson.Object) ([]*pyjson.Object, bool) {
+		var jobs []*pyjson.Object
+		_, failed := herr.Catch[*herr.GitHubError](func() { jobs = ctx.GH.ListJobs(run.Get("id"), true) })
+		return jobs, !failed
+	}, ctx.Now()), true
+}
+
+// Count is what `runs` (going and queued) hold of the slots at `now`; `jobs` reads a run's jobs,
+// false when they could not be read, and such a run counts. The dashboard counts from the runs and
+// jobs it already read.
+func Count(runs []*pyjson.Object, jobs func(*pyjson.Object) ([]*pyjson.Object, bool), now time.Time) Going {
+	var going Going
 	for _, run := range runs {
-		for _, workflow := range append([]string{Workflow, Super}, Deploys...) {
-			if isWorkflow(run, workflow) {
-				going.All++
-				break
-			}
+		if !counted(run) {
+			continue
 		}
+		if Dead(run, jobs, now) {
+			going.Dead = append(going.Dead, run)
+			continue
+		}
+		going.All++
+		going.Holding = append(going.Holding, run)
 		if gated(run) {
 			going.Rung[rung(run)]++
 		}
 	}
-	return going, true
+	return going
+}
+
+// Dead is whether a run is `queued` with no job and unchanged for `DeadAfter` (#6037).
+func Dead(run *pyjson.Object, jobs func(*pyjson.Object) ([]*pyjson.Object, bool), now time.Time) bool {
+	if !pyjson.Equal(run.Get("status"), "queued") {
+		return false
+	}
+	changed := clock.ParseISOValue(run.Get("updated_at"))
+	if changed.IsZero() {
+		changed = clock.ParseISOValue(run.Get("created_at"))
+	}
+	if changed.IsZero() || now.Sub(changed) < DeadAfter {
+		return false
+	}
+	found, read := jobs(run)
+	return read && len(found) == 0
+}
+
+// counted is whether a run takes a slot: CI's, the super run's or a deploy's, whatever its event.
+func counted(run *pyjson.Object) bool {
+	for _, workflow := range append([]string{Workflow, Super}, Deploys...) {
+		if isWorkflow(run, workflow) {
+			return true
+		}
+	}
+	return false
+}
+
+// bury cancels the dead runs, and notes each.
+func bury(ctx *hctx.Context, dead []*pyjson.Object) []string {
+	var notes []string
+	for _, run := range dead {
+		since := py.OrStr(run.Get("updated_at"), py.OrStr(run.Get("created_at"), "?"))
+		if exc, failed := herr.Catch[*herr.GitHubError](func() { ctx.GH.CancelRun(run.Get("id")) }); failed {
+			notes = append(notes, fmt.Sprintf("%s is dead (queued with no job since %s), not counted, and could "+
+				"not be cancelled (%s)", describe(run), since, py.SliceTo(exc.Error(), 200)))
+			continue
+		}
+		notes = append(notes, fmt.Sprintf("cancelled %s, dead (queued with no job since %s)", describe(run), since))
+	}
+	return notes
 }
 
 // Drafts is the head branches of the open pull requests that are drafts, read only when two or more
