@@ -36674,28 +36674,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-08T09:20:51Z,claude-6,ping,before,48027894901,0,2026-12-08T14:20:00Z,,,allowed,70,,",
-      "2026-12-08T09:21:24Z,claude-6,stream,call,48027894901,1,2026-12-08T14:20:00Z,,,allowed,70,,",
-      "2026-12-08T10:09:57Z,claude-6,ping,before,48036179068,2,2026-12-08T14:20:00Z,,,allowed,70,,",
-      "2026-12-08T10:10:16Z,claude-6,stream,call,48036179068,3,2026-12-08T14:20:00Z,,,allowed,70,,",
-      "2026-12-08T09:37:00Z,claude-8,ping,before,48030391054,45,2026-12-08T09:40:00Z,,,allowed,100,,",
-      "2026-12-08T09:42:34Z,claude-8,stream,call,48030391054,2,2026-12-08T14:40:00Z,,,allowed,85,,",
-      "2026-12-08T09:42:48Z,claude-8,stream,call,48030391054,3,2026-12-08T14:40:00Z,,,allowed,85,,",
-      "2026-12-08T10:32:00Z,claude-8,ping,before,48039844183,23,2026-12-08T14:40:00Z,,,allowed,85,,",
-      "2026-12-08T10:32:21Z,claude-8,stream,call,48039844183,24,2026-12-08T14:40:00Z,,,allowed,85,,",
-      "2026-12-08T09:38:40Z,claude-1,ping,before,48030660173,35,2026-12-08T13:10:00Z,,,allowed,100,,",
-      "2026-12-08T09:47:26Z,claude-1,stream,call,48030660173,36,2026-12-08T13:10:00Z,,,allowed,100,,"
-    ],
-    "runs": [
-      "2026-12-08T10:02:57Z,48030796222,claude-8,claude-opus-5-5,plan,5966,hard,planned,,23.9,284,139597,25687223,10.5646,45,19,,,35.1,muse-2,fresh,other,1",
-      "2026-12-08T10:02:25Z,48027894901,claude-6,claude-sonnet-5-5+claude-opus-5-5,revise,5945,medium,built,,4,16,2946,345899,0.4579,0,1,,,2.3,claude-6,resumed,,1",
-      "2026-12-08T10:11:09Z,48036179068,claude-6,claude-sonnet-5-5+claude-opus-5-5,review,5945,medium,approved,,1.1,24,5549,510028,0.5452,2,3,,,1.1,claude-6,none,,1",
-      "2026-12-08T10:24:26Z,48030391054,claude-8,claude-sonnet-5-5+claude-opus-5-5,revise,5957,medium,built,,5.5,18,3739,460689,0.3869,45,3,,,0.6,claude-8,resumed,,1",
-      "2026-12-08T10:32:29Z,48039844183,claude-8,claude-sonnet-5-5+claude-opus-5-5,review,5957,medium,approved,,0.3,6,1743,120431,0.3574,23,24,,,1,claude-8,none,,1",
-      "2026-12-08T10:25:55Z,48030660173,claude-1,claude-sonnet-5-5+claude-opus-5-5,build,5970,medium,built,,8.9,16,4167,282304,0.1831,35,36,,,20.4,claude-1,fresh,,1"
-    ]
-  },
   "version": 1
 }
