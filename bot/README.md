@@ -1351,16 +1351,17 @@ twenty minutes on and mostly spent waiting for runners. The harness does not wai
   loop, and every sweep, so a stopped loop slows it to the sweep's pace), the night bot's process
   (Squishy's skips it, as it skips the gate) reads CI's newest runs (`EvacRuns`, 100) and the jobs
   of the queue's builds still going, by conditional requests that cost no rate limit while a
-  build's jobs are unchanged. Only when a required job (as [Stopping red CI
-  early](#stopping-red-ci-early) counts them) has failed in one, or a build ended without passing
-  between a minute and the queue's check timeout ago (below), does it read the queue's order.
+  build's jobs are unchanged, and the queue's order (one GraphQL query). Only when a required job
+  (as [Stopping red CI early](#stopping-red-ci-early) counts them) has failed in one, a build
+  ended without passing between a minute and the queue's check timeout ago, or a queue entry's ref
+  is old enough to be a build that never started (all below), does it walk the queue.
 - **The current build.** The queue builds each pull request on top of every one ahead of it, on
   `gh-readonly-queue/main/pr-<n>-<sha>`, where `<sha>` is the commit the build stands on: the head
   of the build ahead of it, or `main`'s for the first (a group that lands fast-forwards `main` to
   its head). So the first pull request's current build is its newest one on `main`'s head, and
   each one after it is its newest on the head of the current build ahead of it. Any other build was
   rebuilt and is never read (`queue-supersede` cancels it); a pull request whose build has not
-  started yet on what is ahead of it ends the look there.
+  started yet on what is ahead of it ends the look there (unless GitHub never started it, below).
 - **Whose failure it is.** A build holds the changes of every pull request ahead of it, so a job
   that failed in it may have failed for one of those, which the queue then takes out instead,
   building this one again without it. A failure is the pull request's own only when every build
@@ -1381,6 +1382,18 @@ twenty minutes on and mostly spent waiting for runners. The harness does not wai
   is at, by the item's `requeued` record, which `queue.RequeueCleared` keeps too. One that sticks
   again stays out: the night bot's own goes back from the housekeeping pass once `main` moves, and
   a person's or Squishy's gets a comment saying why.
+- **A build that never started.** GitHub can drop a build's `merge_group` event: on 2026-12-07 at
+  19:13 #5789, first in the queue, got its `gh-readonly-queue` ref and no CI run at all, so no
+  check of it would ever report and the queue held it, and every pull request behind it, for its
+  whole check timeout. The look reads, with the queue's order, when the queue made the head commit
+  of each entry's ref (it makes one only for the entries it builds, three at a time). A pull
+  request with no current build whose ref has stood five minutes (`EvacUnbuiltAfter`; a build's
+  run appears within seconds) goes out and straight back in at the back of the queue
+  (`events.unbuilt`), once for each commit `main` is at, as a build that ended with no required
+  job red does, and one that sticks again stays out the same way. That is asked of the ref's
+  commit itself (`RunsForSHA`), not of CI's newest 100 runs, which a build still going can leave
+  on a busy day. One whose ref is younger, that has none yet, or that has a run, ends the look as
+  before. Nothing else need be red or stuck: the builds behind it pass, or there are none.
 - **Taking it out.** It dequeues the pull request with the bot's token (the Actions token may not),
   and goes on only once GitHub says it is out of the queue: a build cancelled while its pull request
   is still queued leaves its summary checks skipped, which count as passing, which is why
