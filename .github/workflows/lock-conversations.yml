@@ -1,9 +1,9 @@
 # Locks every issue and pull request conversation, so only collaborators can comment: the people,
 # `@jgoetzmann-bot` and `@squishy-squooby` all have write access, and an outsider can no longer
-# flood a thread the bots read or mention anyone through it. A thread is
-# locked as it opens; an hourly sweep locks the rest, open or closed, at most MAX_LOCKS a run,
-# so the first sweeps work through the backlog without tripping GitHub's limits on writes. A
-# thread a person unlocks is locked again by the next sweep.
+# flood a thread the bots read or mention anyone through it. A thread is locked as it opens (a
+# fork's pull request waits for the sweep); an hourly sweep locks the rest, open or closed, at most
+# MAX_LOCKS a run, so the first sweeps work through the backlog without tripping GitHub's limits on
+# writes. A thread a person unlocks is locked again by the next sweep.
 #
 # The workflow's own token cannot comment on a locked thread, so the threads `github-actions[bot]`
 # opened stay unlocked: the CI alerts (ci-duration.yml, super.yml, patches-ship.yml), the
@@ -19,12 +19,11 @@ on:
   workflow_dispatch: {}
   issues:
     types: [opened]
-  # _target: nothing from the pull request is checked out or run; the job reads the event only.
-  # `pull_request` would give a fork's pull request, the outsider's thread this job is for, a
-  # read-only token that cannot lock it. GitHub blocks `_target` in public repositories from
-  # 2026-12-02 unless an Actions event policy allows it, so this file is on the policy's list
-  # (infra/README.md, "pull_request_target").
-  pull_request_target:
+  # `pull_request`, not `_target` (infra/README.md, "pull_request_target", #6029): this repository's
+  # own branches get the write token the job asks for and are locked at once; a fork's pull request
+  # gets a read-only one that cannot lock, so the job skips it and the hourly sweep locks it, which
+  # repairs everything `_target` did here with no Actions event policy to lapse.
+  pull_request:
     types: [opened]
 
 permissions: {}
@@ -38,7 +37,10 @@ jobs:
   # cancels the rest, and locking is idempotent.
   opened:
     name: lock the new thread
-    if: github.event_name == 'issues' || github.event_name == 'pull_request_target'
+    if: >-
+      github.event_name == 'issues'
+      || (github.event_name == 'pull_request'
+        && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -133,26 +133,42 @@ application (`depends_on`), so the hostname never serves a request Access has no
 ## pull_request_target
 
 From 2026-12-02 GitHub blocks `pull_request_target` in public repositories unless an Actions event
-policy allows it, and a blocked event shows as a failed run with the policy's annotation. Three
-workflows still need it, and each header says why:
+policy allows it, and a blocked event shows as a run that ended as a startup failure, with the
+policy's annotation. Two workflows still need it, and each header says why:
 
 | Workflow | Why `pull_request` will not do |
 | --- | --- |
 | `bot-commands.yml` | the night bot's token on a pull request's `labeled`, `assigned` and `closed`: `pull_request` runs nothing while a pull request has a merge conflict, delivers `closed` unreliably, and gives a fork no secrets |
 | `squishy-commands.yml` | the same, for Squishy |
-| `lock-conversations.yml` | a write token on a fork's pull request, the outsider's thread it locks |
 
-None checks out or runs the pull request's code: each reads the event's payload, and the two bots'
-check out the default branch (`bot/go/tests`, `TestWorkflows_PullRequestTargetOnlyWhereThePolicyAllowsIt`,
-holds the list to this table). `pr-title.yml` and `triage.yml` used it too and run on `pull_request`
-now: neither needs a secret, and triage's labels on a fork's pull request skip quietly.
+None checks out or runs the pull request's code: each reads the event's payload and checks out the
+default branch (`bot/go/tests`, `TestWorkflows_PullRequestTargetOnlyWhereThePolicyAllowsIt`, holds
+the list to this table). `pr-title.yml`, `triage.yml` and `lock-conversations.yml` used it too and
+run on `pull_request` now: the first two need no secret (triage's labels on a fork's pull request
+skip quietly), and lock-conversations locks this repository's branches as they open and leaves a
+fork's pull request to its hourly sweep, which locks every thread the event did (#6029).
+
+The two bots keep the event because their sweeps repair only part of what a `closed` pull request
+starts (`events.OnPullClosed`, #6029). The ten-minute sweep takes the `pr-open` label off an issue
+with no open bot pull request (`plan` housekeeping), takes `bot:merging` off a closed one
+(`sweep.Merging`) and gives a waiting draft its turn (`plan.SyncTurns`); a session kept for a closed
+item goes when a delivery next finds it closed. Nothing repairs the rest:
+
+- the item's record (`closed_at`, `merged`), its `wip` branch (`DropWip`) and its step-up
+  (`stepup.Clear`);
+- the after-merge spot-check's count (`SpotCheckMerge`), so a missed merge is never spot-checked;
+- the comment on the issue when a pull request closes unmerged, and closing the issue when GitHub
+  leaves it open after the merge.
 
 The policy is the owner's to set, once: in the repository's (or the organization's) Actions
-policies, an event policy that allows `pull_request_target` for those three workflow files and no
+policies, an event policy that allows `pull_request_target` for those two workflow files and no
 others. Terraform cannot hold it yet, as the GitHub provider has no resource for Actions policies
-(integrations/terraform-provider-github#3724). Without it, the bots never hear a pull request close
-(its issue keeps its `pr-open` label), a label or assignment on one waits for whatever sweep or
-night run reads it, and a fork's pull request is locked by the hourly sweep rather than as it opens.
+(integrations/terraform-provider-github#3724). Without it the list above is lost on every close, and
+a label or assignment on a pull request waits for the next sweep. Nothing that fails to start opens
+an issue of its own, so `bot-broke.yml` counts the runs of every workflow that ended as a startup
+failure each hour and opens one issue, "Workflows GitHub could not start", labelled `human` and
+`priority:high`, naming each workflow and event (the policy lapsed unseen on 2026-12-02, and 1,300
+runs failed before anyone looked).
 
 ## The runner gate
 
