@@ -7233,15 +7233,8 @@
       "verdict_rounds": 1
     },
     "5900": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47965638729",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-08T01:56:23Z",
-        "until": "2026-12-08T02:26:23Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7253,10 +7246,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- assert!(keywords_of(s.state(), &breaker).contains(&Keyword::Taunt));\n- let attacker = s.unit(P2, 1).expect(\"p2's attacker\").id.clone();\n- let ally = s.unit(P1, 2).expect(\"the unit behind it\").id.clone();\n- let offered = |s: &Scenario, target: &str| {\n- legal_actions(s.state(), P2).iter().map(js).any(|action| {\n- action[\"type\"] == json!(\"attack\")\n- && action[\"attackerId\"] == json!(attacker)\n- && action[\"targetId\"] == json!(target)\n- })\n- };\n- assert!(offered(&s, &breaker.id), \"the attacker may hit Back Breaker\");\n- assert!(!offered(&s, &ally), \"Taunt bars the unit behind it\");\n- assert!(!offered(&s, \"hero-p1\"), \"Taunt bars the hero\");\n- s.expect_refused_with(|s| s.attack(attacker.as_str(), ally.as_str()), \"Taunt\");\n- }\n- ```\n- 4. Append the mirror test last in `mod radiant`, named `s6_1_the_radiant_face_keeps_taunt_too`: identical fixture except the lane-1 entry is `{ \"def\": BACK_BREAKER, \"radiant\": true, \"lane\": 1 }`, plus `assert!(breaker.radiant);` after cloning the breaker. (The existing radiant test already pins the\u2026\n- 5. Run `cargo test -p jackioh-cards c051_back_breaker` and confirm green with both new `taunt` tests listed.\n- 6. Negative check, one face at a time, locally only: back up `crates/cards/catalog.json`, remove `{\"kind\": \"Taunt\"}` from that face of `classic-051`, re-run the matching new test and confirm it fails, then restore the file and confirm `git status --porcelain -- crates/cards/catalog.json` is clean b\u2026\n- 7. Run `cargo fmt --check`, `cargo clippy -p jackioh-cards --all-targets -- -D warnings`, `cargo jackioh spec check`, and `cargo jackioh classify --base origin/main --claims`; all must pass with no patch fragment claimed.\n- ## Tests\n- - `crates/cards/src/scripts/classic/c051_back_breaker.rs`, in `mod c51_back_breaker::mod base`: `s6_1_taunt_is_printed_on_the_base_face_so_the_enemy_must_come_through_it` \u2014 asserts Attack Position (Defense grants Taunt to anything, \u00a74.1), asserts `keywords_of` contains `Keyword::Taunt`, asserts `le\u2026\n- - Same file, in `mod c51_back_breaker::mod radiant`: `s6_1_the_radiant_face_keeps_taunt_too` \u2014 same assertions on the Radiant face, plus the `radiant` flag.\n- - Commands: `cargo test -p jackioh-cards c051_back_breaker`; the temporary catalog edit above (removed `{\"kind\": \"Taunt\"}` per face, test fails, file restored); `cargo jackioh spec check`; `cargo jackioh classify --base origin/main --claims`.\n- ## Done when\n- - [ ] Header names Taunt (\u00a76.1, issue #4665) beside Stack, with no new R-id cited\n- - [ ] `cargo test -p jackioh-cards c051_back_breaker` is green with a base and a Radiant test whose names hold `taunt`\n- - [ ] Each new test was seen to fail with Taunt removed from its face in a local-only catalog edit, and the catalog file is byte-identical afterwards\n- - [ ] `cargo fmt --check`, `cargo clippy -p jackioh-cards --all-targets -- -D warnings`, `cargo jackioh spec check`, and `cargo jackioh classify --base origin/main --claims` all pass\n- ## Risks\n- - Defense Position grants Taunt to any unit (\u00a74.1), which would make the tests pass without the printed keyword: both tests assert `Some(Position::Atk)` first.\n- - Field units must be attack-ready: scenario field entries start ready and default to `Position::Atk` (precedent: the file's own `s4_5_a_combat_death_fires_it_too` attacks with a fresh field unit); if the attacker offered nothing at all, the positive `offered(&s, &breaker.id)` assertion catches it.\n- - MENACE (9/9) one-shots the 3/2 breaker, so the tests never resolve combat \u2014 only `legalActions` offers and `expect_refused_with`, never `s.attack` to completion.\n- - `spec check` scans R-ids in comments, so the header and tests cite only existing references (\u00a76.1, \u00a74.2, issue #4665); no ruling note is created.\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5900 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5900/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-3",
       "owner_since": "2026-12-08T01:48:21Z",
       "owner_why": "it plans it",
@@ -7269,9 +7261,9 @@
       "provider": "muse-3",
       "queued_at": "2026-12-07T23:55:35Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47965638729",
+      "run_id": "pending:b2b3b8c2-1796695016",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T01:48:21Z",
+      "started_at": "2026-12-08T01:57:31Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -7909,9 +7901,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T01:48:21Z",
+    "at": "2026-12-08T01:57:31Z",
     "url": "",
-    "what": "plan #5900 on muse-3"
+    "what": "build #5900 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-08T01:44:25Z",
