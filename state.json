@@ -9644,13 +9644,24 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-2",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-2",
+            "run": "48047054581",
+            "tier": "medium"
+          }
+        ],
         "sha": "626c76e1541df31a8c6d2bd299235639c1b85348",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "5952": {
