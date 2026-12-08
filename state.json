@@ -8805,9 +8805,10 @@
       "started_at": "2026-12-08T06:46:45Z",
       "stop_requested": false,
       "strike_log": [
+        "CI still failed after 1 fix(es)",
         "CI still failed after 1 fix(es)"
       ],
-      "strikes": 1,
+      "strikes": 2,
       "taken_asks": [],
       "verdict_rounds": 1
     },
