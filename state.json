@@ -8169,15 +8169,8 @@
       "taken_asks": []
     },
     "5924": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47999576612",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-1",
-        "since": "2026-12-08T06:15:21Z",
-        "until": "2026-12-08T06:45:21Z"
-      },
       "difficulty_by": {
         "at": "2026-12-08T06:15:10Z",
         "difficulty": "medium",
@@ -8196,10 +8189,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Grep: {\"pattern\": \"SPECS_DIR|specs_since_base|struct Changed|specs:|\\\"specs\\\"|changed specs\", \"path\": \"/home/runner/work/_temp/work/item-5924/crates/tools/src/changed.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5924/e2e/scripts/shard-specs.mjs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5924/crates/tools/src/changed.rs\", \"limit\": 340}\n- Grep: {\"pattern\": \"changed-cards\", \"path\": \"/home/runner/work/_temp/work/item-5924/crates/tools/README.md\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5924/crates/tools/src/changed.rs\", \"offset\": 340}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5924; sed -n 31p crates/tools/README.md; grep -rn \\\"changed-cards\\\\|changed.rs\\\\|Changed {\\\" crates/tools --include=*.rs -l; cat apps/web/src/net/e2e\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5924; sed -n 150,400p apps/web/src/net/e2e-smoke-selection.test.ts; grep -ln \\\"08-reserves-a\\\\|08-do-nothing-b\\\" e2e/cypress/e2e/*; head -c 300 e2e/f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5924; grep -rn \\\"Changed {\\\\|Changed::\\\\|\\\\.specs\\\" crates/tools/src --include=*.rs | grep -v \\\"^crates/tools/src/changed.rs\\\"; grep -n \\\"changed\\\" s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5924; grep -n \\\"README\\\" crates/tools/tests/acceptance.rs | head; grep -n \\\"08-do-nothing-b\\\\|08-reserves\\\" e2e/cypress/e2e/*.ts | cut -c1-140; grep \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5924/.bot-plan.md\", \"content\": \"Draft #5924: changed.rs gets FIXTURES_DIR + Changed.fixtures + fixtures_since_base; shard-specs.mjs gets fixtureSpecs \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of rules 1-5 holds: the change is confined to the tools crate's changed.rs, the e2e shard script, one web test file and a README row, about 100 lines, with no engine, AI, migration or cross-crate contract.\"} --> ## Goal A pull request that edits a fil\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-08T06:07:04Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -8212,9 +8204,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-08T00:06:07Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "47999576612",
+      "run_id": "pending:33fc630f-1796710736",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T06:07:04Z",
+      "started_at": "2026-12-08T06:19:27Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -9681,9 +9673,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T06:18:43Z",
+    "at": "2026-12-08T06:19:27Z",
     "url": "",
-    "what": "build #5920 on claude-6"
+    "what": "build #5924 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-08T05:59:16Z",
