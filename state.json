@@ -35941,6 +35941,9 @@
     "readings": [
       "2026-12-08T07:21:32Z,claude-6,ping,before,48009382403,14,2026-12-08T08:30:00Z,,,allowed,50,,",
       "2026-12-08T07:21:54Z,claude-6,stream,call,48009382403,15,2026-12-08T08:30:00Z,,,allowed,50,,"
+    ],
+    "runs": [
+      "2026-12-08T07:22:07Z,48009382403,claude-6,claude-sonnet-5-5+claude-opus-5-5,review,5961,medium,approved,,0.4,6,2169,91118,0.2637,14,15,,,1.9,,none,,1"
     ]
   },
   "version": 1
