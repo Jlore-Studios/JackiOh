@@ -8802,9 +8802,11 @@
         "by": "`claude` (strong)",
         "sha": "d240748b79befbd1e286a637c0e4abbb5fe1b6bb"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T03:24:06Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-08T04:16:59Z",
         "family": "claude",
@@ -8814,6 +8816,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 1,60p crates/cards/README.md; echo ----; sed -n 320,345p crates/cards/README.md; echo ----; sed -n 15,40p crates/cards/build.rs; ls crates/cards/src \u2026\n- Bash: {\"command\": \"cd crates/cards; sed -n 30,85p src/lib.rs; sed -n 260,275p src/census.rs; sed -n 530,550p build.rs; sed -n 342,400p README.md | head -70; head -12 ../../spec/rulings/R4577000.md; sed -n \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5905; grep -n \\\"HELD_SINGLE_PLAYER_SETS\\\\|SINGLE_PLAYER_SETS\\\" crates/engine/src/wire/catalog_types.rs | head; sed -n 445,456p crates/engine/src/wire\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5905/crates/cards; python3 - <<'EOF'\\np='README.md'\\ns=open(p).read()\\ns=s.replace(\\\"The catalog entries of the nine shipped sets, Core\\\",\\\"The catal\u2026\n- said: Rewrap the one over-long header line, then verify.\n- bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5905; python3 - <<'EOF'\\np='crates/cards/build.rs'\\ns=open(p).read()\\ns=s.replace(\\\"//! R767000, R388: `$OUT_DIR/history.json` holds `{ order, patche\u2026\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5905; python3 - <<'EOF'\\np='crates/cards/build.rs'\\ns=open(p).read()\\ns=s.replace(\\\"//! R767000, R388: `$OUT_DIR/history.json` holds `{ order, patche\u2026\n- said: Fix the long line, and then check that `build.rs` still builds.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5905; python3 - <<'EOF'\\np='crates/cards/build.rs'\\ns=open(p).read()\\ns=s.replace(\\\"for replays and `GET /api/catalog/:version`. `order` is every shi\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the cards crate's README names its tenth set folder, the delta patch history and the test groups CI runs\"} --> `crates/cards/README.md` now matches the tree, and `build.rs`'s header lists all eight `history.json` keys. I changed only prose and one comme\u2026"
       },
+      "interruptions": 0,
       "issue": 5905,
       "kind": "review",
       "live": "reviewing",
