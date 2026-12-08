@@ -6636,11 +6636,6 @@
       "owner": "claude-1",
       "owner_since": "2026-12-07T23:54:24Z",
       "owner_why": "it took it up",
-      "paused": {
-        "at": "2026-12-08T00:34:18Z",
-        "interrupt": "usage",
-        "provider": "claude-1"
-      },
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-07T23:49:45Z",
