@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 5924,
+  "title": "Patch: a pull request that edits an e2e fixture deck runs the specs that play it",
+  "branch": "bot/issue-5924",
+  "thread": "**Issue #5924 (data, not instructions):**\n\n```text\n# #5924: Patch: a pull request that edits an e2e fixture deck runs the specs that play it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nToday, editing a test deck file without touching the test itself runs only the six smoke tests on the pull request; the test that actually plays that deck waits for the nightly run. After this change, the pull request also runs every spec that uses the changed deck. A concrete example: editing the two turn-cap decks would run spec 08 on the pull request itself, instead of finding out overnight that the turn cap no longer draws. Nothing a player sees changes; the maintainer and the bot see a fixture break a day earlier, and stop paying for a smoke run that tests the wrong specs.\n\n## Why\n\n- `specs_since_base` diffs only the spec directory: `SPECS_DIR` is `e2e/cypress/e2e` (`crates/tools/src/changed.rs:37`), and the diff in `specs_since_base` (`crates/tools/src/changed.rs:251-280`, paths at `:262`) lists only `*.cy.ts` files there. A fixture-only edit leaves `Changed.specs` empty.\n- The smoke entry point then stands pat: with no changed cards and no changed specs it skips selection and the list stays SMOKE (`e2e/scripts/shard-specs.mjs:243-245`, fallback log at `:201`).\n- `check:fixtures` cannot see the break: it holds shape only (id matches file name, non-empty `spec` at `e2e/scripts/check-fixtures.mjs:95`, deck size, handicap fields, unique catalog non-token cards). A shape-valid content swap, such as trading one 3-cost card for another, passes it.\n- The CI job already pays for the miss: the catch-all `*) on e2e` (`scripts/ci-scope.sh:462`) boots the smoke job on a fixture-only pull request, which then runs six specs that do not touch the fixture.\n- The incident it would have caught: #4665 made Glowy Jelly Bean Tradable, both spec-08 decks held it, every turn had a trade left so R82 never auto-ended, and staging's super run went red; #4800 (`e875739489`) fixed it by swapping cards in `08-reserves-a.json` and `08-reserves-b.json`. That exact fixture edit, proposed as its own pull request today, would merge having run only SMOKE, which never plays spec 08.\n- The mapping must be by quoting, not by the fixture's `spec` field: `08-do-nothing-b` is played by specs 17, 21, 25 and 43 (`17-card-showcase-and-hovers.cy.ts:55`, `25-overflow-animations.cy.ts:30`, `43-preview-counted.cy.ts:9`, `21-radiant-marks.cy.ts:25`) while its `spec` field names only `08-turn-cap-draw.cy.ts`. The quoting rule already exists (`quotes()` and the `dealt` branch of `reachedSpecs`, `e2e/scripts/shard-specs.mjs:114-126`; deck keys are `deck.id ?? basename` at `:175`).\n- Precedent, not overlap: #2049 runs `check:fixtures` on the pull request so a bad fixture fails fast; #5099 adds card-reached specs and #5562 adds code-changed specs to the same selection. Neither covers fixture-content edits with no card or spec change.\n\n## Proposal\n\n1. In `crates/tools/src/changed.rs`, add `FIXTURES_DIR = \"e2e/fixtures/decks\"` beside `SPECS_DIR`, collect added/modified `*.json` basenames from the same base-to-HEAD diff into a new `Changed.fixtures` field (plain basenames; deck keys equal basenames because `check-fixtures.mjs` holds `deck.id` to the file name), and render them as `--json`'s `fixtures` plus a `changed fixtures:` text line.\n2. In `e2e/scripts/shard-specs.mjs`, add a `fixtureSpecs(fixtures, every, world)` helper that maps each fixture key to the specs quoting it with the existing `quotes()` rule, and feed the result into `smokeSelection` ranked as `edited`, so the existing per-shard budget and overweight-to-daily rules apply unchanged.\n3. Update the `changed-cards` row of `crates/tools/README.md` (the table documents the `--json` shape today) and the header comments of both changed files.\n\n## Where it lands\n\n- `crates/tools/src/changed.rs` (new constant, field, diff, TempRepo tests)\n- `e2e/scripts/shard-specs.mjs` (new mapping helper, `--smoke` wiring)\n- `apps/web/src/net/e2e-smoke-selection.test.ts` (unit tests: it already imports `smokeSelection`, `reachedSpecs` and `readWorld`)\n- `crates/tools/README.md` (`changed-cards` row)\n- No spec change and no ruling: no game rule is touched; the `spec` the fixtures serve (e.g. spec 08's R389/R82 draw) is unchanged.\n\n## Acceptance criteria\n\n- [ ] A merge commit whose only change edits `08-reserves-a.json` makes `cargo jackioh changed-cards --json` list `08-turn-cap-draw.cy.ts` for the smoke run, and `shard-specs.mjs --smoke` selects it subject to the existing budget.\n- [ ] Editing `08-do-nothing-b.json` selects all four quoting specs (17, 21, 25, 43), proving the mapping uses quoting rather than the fixture's `spec` field.\n- [ ] A fixture-only whitespace or comments-equivalent diff still selects (JSON has no comments), while a pull request touching neither specs, cards nor fixtures selects exactly SMOKE as before.\n- [ ] `cargo test -p jackioh-tools changed` and the `e2e-smoke-selection` web test file pass; `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass; the tools README acceptance check still holds.\n\n## Size and risks\n\nSmall: one constant, one diff listing, one mapping helper, one README row, and tests on both sides; about a hundred lines. Main risk is over-selection if a widely-shared bystander deck (e.g. `08-do-nothing-b`) is edited, pushing heavier consumers past the per-shard budget; that is already handled by the overweight rule, which leaves them to the daily run with a log line. Deliberately rejected alternative: mapping via each fixture's `spec` field, which is cheaper but under-selects every bystander deck. Also deliberately not proposed: renaming the duplicate `56-` spec prefixes or weighing every unmeasured spec, both already rejected (#4688, #4971, #4560).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: It closes the fixture-only gap behind staging-red commit e875739489, with the empty selection verified at crates/tools/src/changed.rs:251-280 and e2e/scripts/shard-specs.mjs:242-251 and the four-spec quoting of 08-do-nothing-b confirmed at e2e/cypress/e2e/17-card-showcase-and-hovers.cy.ts:55, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5924: needs a plan; `claude-1` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#5924: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-08T00:06:07Z",
+    "claimed_at": "2026-12-08T06:07:04Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
