@@ -631,23 +631,15 @@ fn r3920001_a_deck_cast_is_no_play() {
         5,
         "the five Exilers alone are plays"
     );
-    let played: Vec<Option<bool>> = s
-        .events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CardPlayed { def_id, on_draw, .. } if def_id == ANIMOSITY_FX => Some(*on_draw),
-            _ => None,
-        })
-        .collect();
+    let played: Vec<Option<bool>> = collect_events!(
+        s.events(),
+        GameEvent::CardPlayed { def_id, on_draw, .. } if def_id == ANIMOSITY_FX => *on_draw,
+    );
     assert_eq!(played, vec![Some(true)]);
-    let resolved: Vec<Option<bool>> = s
-        .events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CardResolved { def_id, on_draw, .. } if def_id == ANIMOSITY_FX => Some(*on_draw),
-            _ => None,
-        })
-        .collect();
+    let resolved: Vec<Option<bool>> = collect_events!(
+        s.events(),
+        GameEvent::CardResolved { def_id, on_draw, .. } if def_id == ANIMOSITY_FX => *on_draw,
+    );
     assert_eq!(resolved, vec![Some(true)]);
 }
 

@@ -566,8 +566,7 @@ mod r3806002_a_fused_spell_returns_by_its_end_of_turn_hook_only_when_it_is_a_spe
     fn fuse_and_play(seed: &str, def_ids: &[String]) -> (GameState, String) {
         let mut state = playing(seed);
         let before: Vec<String> = hand_ids(&state, PlayerId::P1);
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let mut ctx = make_context(

@@ -189,15 +189,11 @@ mod e13_trigger_a_cry {
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH);
         let answered = answer_keys(&mut state, &["mode:left"]);
         // The answered step (4), the Cry's tail (2), only then Rewind's heal.
-        let order: Vec<String> = answered
-            .events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { amount, .. } => Some(format!("damage {amount}")),
-                GameEvent::Healed { .. } => Some("heal".to_string()),
-                _ => None,
-            })
-            .collect();
+        let order: Vec<String> = collect_events!(
+            answered.events,
+            GameEvent::Damage { amount, .. } => format!("damage {amount}"),
+            GameEvent::Healed { .. } => "heal".to_string(),
+        );
         assert_eq!(
             order,
             vec!["damage 4".to_string(), "damage 2".to_string(), "heal".to_string()]

@@ -76,6 +76,10 @@ import {
   PACK_HOLD_MS,
   PACK_HOLD_MYTHIC_MS,
   PACK_RAYS_MS,
+  PACK_SLOT_GLOW_EPIC_PX,
+  PACK_SLOT_GLOW_LEGENDARY_PX,
+  PACK_SLOT_GLOW_MYTHIC_PX,
+  PACK_SLOT_GLOW_RARE_PX,
   PACK_TEAR_COMMIT_FRACTION,
   PACK_TEAR_FEEDBACK_STEP,
   PACK_TEAR_MS,
@@ -378,6 +382,21 @@ describe("#1308 the pack model", () => {
     expect(tally.newCosmetics, "the cosmetic grant").toBe(1);
     expect(haulTally([openedPack(), atRarity("Legendary")]).rarities.Legendary).toBe(PACK_SLOTS);
   });
+  it("R5569000 each sealed back's rim glow in packs.css is its PACK_SLOT_GLOW_*_PX", () => {
+    const css = readFileSync(resolve(import.meta.dirname, "packs.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const glows: [string, number][] = [
+      ["Rare", PACK_SLOT_GLOW_RARE_PX],
+      ["Epic", PACK_SLOT_GLOW_EPIC_PX],
+      ["Legendary", PACK_SLOT_GLOW_LEGENDARY_PX],
+      ["Mythic", PACK_SLOT_GLOW_MYTHIC_PX],
+    ];
+    for (const [rarity, px] of glows) {
+      expect(css, rarity).toMatch(new RegExp(`\\.pack-slot__back\\[data-glow="${rarity}"\\]\\s*\\{[^}]*box-shadow:\\s*0 0 ${String(px)}px`));
+    }
+    expect(css).toMatch(
+      new RegExp(`\\.pack-slot__back\\[data-glow="Mythic"\\]::after\\s*\\{[^}]*box-shadow:\\s*0 0 ${String(PACK_SLOT_GLOW_MYTHIC_PX)}px`),
+    );
+  });
 });
 
 function props(over: Partial<PackSceneProps> = {}): PackSceneProps {
@@ -528,6 +547,38 @@ describe("#1308 the pack-opening scene", () => {
 
     rerender(<PackScene {...given} busy />);
     fireEvent.pointerMove(screen.getByTestId(T.pack), { clientX: 30, pointerId: 1 });
+    rerender(<PackScene {...given} opened={openedPack()} />);
+    for (let index = 0; index < 5; index += 1) expect(revealed(index), `slot ${String(index)}`).toBe(true);
+  });
+
+  it("R5568000 a release arriving after Reveal all keeps the answer face-up", () => {
+    // #5675 (docs/implicit-states.md §24, I10): the stale drag's end used to reset the tear, `skipped`
+    // with it, so the answer showed face down although Reveal all was pressed.
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    setPackWidth();
+    fireEvent.pointerDown(screen.getByTestId(T.tear), { clientX: 0, pointerId: 1 });
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(given.onTear).toHaveBeenCalledTimes(1);
+
+    rerender(<PackScene {...given} busy />);
+    fireEvent.pointerUp(screen.getByTestId(T.pack), { clientX: 0, pointerId: 1 });
+    rerender(<PackScene {...given} opened={openedPack()} />);
+    for (let index = 0; index < 5; index += 1) expect(revealed(index), `slot ${String(index)}`).toBe(true);
+  });
+
+  it("R5568000 a pointercancel arriving after Reveal all keeps the answer face-up", () => {
+    // #5675 (docs/implicit-states.md §24, I10): the stale drag's end used to reset the tear, `skipped`
+    // with it, so the answer showed face down although Reveal all was pressed.
+    const given = props();
+    const { rerender } = render(<PackScene {...given} />);
+    setPackWidth();
+    fireEvent.pointerDown(screen.getByTestId(T.tear), { clientX: 0, pointerId: 1 });
+    fireEvent.click(screen.getByTestId(T.skipAll));
+    expect(given.onTear).toHaveBeenCalledTimes(1);
+
+    rerender(<PackScene {...given} busy />);
+    fireEvent.pointerCancel(screen.getByTestId(T.pack), { clientX: 0, pointerId: 1 });
     rerender(<PackScene {...given} opened={openedPack()} />);
     for (let index = 0; index < 5; index += 1) expect(revealed(index), `slot ${String(index)}`).toBe(true);
   });
@@ -1158,6 +1209,13 @@ describe("#1308 the pack-opening scene", () => {
     };
     expect(owners((body) => body.includes("translateY(calc(var(--pack-slot-lift-px)"))).toEqual([".pack-slot__back"]);
     expect(owners((body) => /animation:\s*pack-charge(-settle)?\s/.test(body))).toEqual([".pack-slot__charge"]);
+  });
+
+  it("R5573000 the settle's timer and its keyframe's --motion-fast are one length", () => {
+    // The timer drops `data-settling` after PACK_CHARGE_SETTLE_MS; the keyframe runs on `--motion-fast`.
+    // Were they apart, the settle would be cut short (a snap) or hold its last frame.
+    expect(readSheet("../motion.css")).toMatch(new RegExp(`--motion-fast:\\s*${String(PACK_CHARGE_SETTLE_MS)}ms;`));
+    expect(readSheet("packs.css")).toContain("animation: pack-charge-settle var(--motion-fast)");
   });
 
   it("R5573000 releasing an Epic hold early marks the slot settling for PACK_CHARGE_SETTLE_MS, then clears it", () => {

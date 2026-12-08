@@ -65,34 +65,18 @@ fn woozy_count(s: &Scenario, player: PlayerId) -> Option<i32> {
 
 /// The Woozy `counterChanged` reports: each new value with what the play added.
 fn woozy_reports(s: &Scenario) -> Vec<(i32, Option<i32>)> {
-    s.events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CounterChanged {
-                counter: CounterKind::Woozy,
-                value,
-                placed,
-                ..
-            } => Some((*value, *placed)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        s.events(),
+        GameEvent::CounterChanged { counter: CounterKind::Woozy, value, placed, .. } => (*value, *placed),
+    )
 }
 
 /// The Warhero `counterChanged` reports: each new worth with the growth that raised it.
 fn warhero_reports(s: &Scenario) -> Vec<(i32, Option<i32>)> {
-    s.events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CounterChanged {
-                counter: CounterKind::Warhero,
-                value,
-                placed,
-                ..
-            } => Some((*value, *placed)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        s.events(),
+        GameEvent::CounterChanged { counter: CounterKind::Warhero, value, placed, .. } => (*value, *placed),
+    )
 }
 
 fn lists_activate(state: &GameState, instance: &str) -> bool {

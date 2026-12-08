@@ -13,6 +13,11 @@
 // R658: a play or an activation that a drop (or a click) has narrowed but not finished is lifted
 // again from what it has picked so far, with everything picked kept.
 //
+// R5705000: a hand card is lifted for its Trade too. While `legal` lists its `trade`, or its view carries a
+// `tradeReason`, the viewer's own Deck pile is a drop spot: a drop there sends that `trade`, or reports
+// the reason and sends nothing, as the Trade control does (R1838000, R3768000). It lights only for a
+// listed `trade`. A card with a Trade and no play is lifted for the Trade alone.
+//
 // Pure: no DOM, no React, no state of its own.
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
@@ -33,7 +38,8 @@ import {
   type ClickResult,
   type Interaction,
 } from "../actions.ts";
-import { testid, type ClickTarget } from "../contract.ts";
+import { animTestid } from "../animations.ts";
+import { testid, type ClickTarget, type Highlight } from "../contract.ts";
 
 /** Pointer travel, in CSS px, before a press becomes a drag. Below it the press is a click. */
 export const DRAG_THRESHOLD_PX = 8;
@@ -44,6 +50,13 @@ export type DragSource = Extract<ClickTarget, { on: "hand" } | { on: "unit" } | 
 type Playing = Extract<Interaction, { stage: "playing" }>;
 type Attacking = Extract<Interaction, { stage: "attacking" }>;
 type Activating = Extract<Interaction, { stage: "activating" }>;
+type TradeBody = Extract<ActionBody, { type: "trade" }>;
+
+/** R5705000: the viewer's own Deck pile, where a hand card's Trade is dropped. Never the opponent's. */
+export const TRADE_DROP_TESTID = animTestid.library("you");
+
+/** R5705000: a lifted hand card's Trade: the `trade` `legal` lists for it, else the engine's reason it has none. */
+export type TradeDrop = { action: TradeBody } | { reason: string };
 
 export type DragPlan = {
   kind: DragKind;
@@ -63,15 +76,28 @@ export type DragPlan = {
    * again from its picks goes back to that build, so a missed drop never throws the picks away.
    */
   missed?: Interaction;
+  /** R5705000: the lifted hand card's Trade, when it has one; `dropTestids` then holds `TRADE_DROP_TESTID`. */
+  trade?: TradeDrop;
 };
 
 export type DropSpot =
   | { at: "target"; target: ClickTarget; testid: string }
+  /** R5705000: the viewer's own Deck pile, offered only to a plan with a `trade`. */
+  | { at: "deck" }
   | { at: "board" }
   | { at: "outside" };
 
 function dropSetFor(view: PlayerView, legal: readonly ActionBody[], lifted: Interaction): ReadonlySet<string> {
   return highlightFor(view, legal, lifted).glow ?? new Set<string>();
+}
+
+/** R5705000: what `legal` and the view say of this hand card's Trade, read and never decided (CLAUDE.md rule 7). */
+function tradeDropFor(view: PlayerView, legal: readonly ActionBody[], instanceId: string): TradeDrop | undefined {
+  const action = legal.find((body): body is TradeBody => body.type === "trade" && body.instanceId === instanceId);
+  if (action !== undefined) return { action };
+  const hand = Array.isArray(view.you.hand) ? view.you.hand : [];
+  const reason = hand.find((card) => card.instanceId === instanceId)?.tradeReason;
+  return reason === undefined ? undefined : { reason };
 }
 
 function planPlay(
@@ -83,7 +109,8 @@ function planPlay(
   const candidates = legal.filter(
     (body): body is Extract<ActionBody, { type: "play" }> => body.type === "play" && body.instanceId === source.instanceId,
   );
-  if (candidates.length === 0) return null;
+  const trade = tradeDropFor(view, legal, source.instanceId);
+  if (candidates.length === 0 && trade === undefined) return null;
 
   const sourceTestid = testid.handCard(source.instanceId);
   // A hand card the play (or activation) in flight names as a declared target (R81) is picked by
@@ -92,7 +119,11 @@ function planPlay(
 
   const lifted: Playing = { stage: "playing", instanceId: source.instanceId, candidates, picked: {} };
   // The lit zones are every candidate's: a drop on a set play's backrow zone still sets the card.
-  const dropTestids = dropSetFor(view, legal, lifted);
+  const dropTestids = new Set(dropSetFor(view, legal, lifted));
+  // R5705000: a card with a Trade may also be dropped on the Deck; with no play, nowhere else.
+  if (trade !== undefined) dropTestids.add(TRADE_DROP_TESTID);
+  if (candidates.length === 0)
+    return { kind: "play", source, sourceTestid, lifted, dropTestids, freeDrop: false, arrow: false, ...(trade === undefined ? {} : { trade }) };
 
   // Nothing is picked yet, so every candidate is a remaining one. ME-ALTPLAY, R5107000: a free drop casts
   // face-up (`resolveDrop`), so the face-up plays alone decide whether a drop on the board is free and
@@ -117,6 +148,7 @@ function planPlay(
     dropTestids,
     freeDrop,
     arrow: !anyZone && anyTargets,
+    ...(trade === undefined ? {} : { trade }),
   };
 }
 
@@ -289,6 +321,9 @@ export function resolveDrop(
   plan: DragPlan,
   spot: DropSpot,
 ): ClickResult {
+  // R5705000: the Trade the Deck takes, or the engine's reason, as the Trade control (R1838000, R3768000).
+  if (spot.at === "deck" && plan.trade !== undefined)
+    return "action" in plan.trade ? { interaction: IDLE, action: plan.trade.action } : { interaction: IDLE, notice: plan.trade.reason };
   // Stryker disable next-line ConditionalExpression: TypeScript's narrowing; a board or outside spot carries no testid, so the drop set never has it
   if (spot.at === "target" && plan.dropTestids.has(spot.testid)) {
     const result = onClickTarget(view, legal, plan.lifted, spot.target);
@@ -300,4 +335,13 @@ export function resolveDrop(
   if (spot.at === "board" && plan.freeDrop)
     return pickInPlay(plan.lifted, plan.kind === "play" ? { faceDown: "up" } : {});
   return { interaction: plan.missed ?? IDLE };
+}
+
+/**
+ * R5705000: the board's highlight with the viewer's Deck lit while `plan` (the drag last lifted) is still
+ * in flight (`interaction` is its lift) and `legal` lists its card's `trade`. A refused Trade lights nothing.
+ */
+export function withTradeGlow(highlight: Highlight, plan: DragPlan | null, interaction: Interaction): Highlight {
+  if (plan?.trade === undefined || !("action" in plan.trade) || interaction !== plan.lifted) return highlight;
+  return { ...highlight, glow: new Set([...(highlight.glow ?? []), TRADE_DROP_TESTID]) };
 }
