@@ -1,0 +1,57 @@
+{
+  "title": "Patch: Felinors vs Humans Balance Changes V",
+  "sources": "#5888",
+  "notes": "Issue #5888's balance pass: Foreshadow 30/30 (Radiant 60/60), Ranged without Indestructible; Fuse without Cleave; Tractor Beam (0) 0/1 (0/2); Call of the Shaped Felinors (4); The Last Meow fills with 8/8 (13/13) Shrinking Felinors (R5888002); Scepter and Sceptumbra Armor 3 (6), Scepter 7/3 (14/6); Right-house defender Can't attack; Direwolf 6/2 (12/4); Plagiarized: Bastion.exe 3/15 (6/30) Armor 3 (6); Half-True Craft a Card Overload (2) (R5888003); Animosity (4) Quickdraw, no longer starting at the bottom of the deck; Endless Expedition (2), every other turn, exiles your hand (R5888000); Faction: ETHICS (2); the Drone Assemblers target a Unit that obeys Taunt (R5888001); Old Grum Tradable, the AI trading it unless it can vanilla it or make it attack (R5888008); Baku's Bingeing reduces odd Cost cards in hand and deck by (1) (R5888004); Impact Reactor draws 2 (4) on Awaken (R5888005); GIGA-ify +2/+2 (+4/+4) (R5888006); Laser Drill's End of turn is an Activate (R5888007). Card data: R5888009.",
+  "player": {
+    "title": "Felinors vs Humans Balance Changes V",
+    "new": [],
+    "balance": [
+      "Foreshadow is 30/30 (Radiant 60/60) and keeps Ranged, but loses Indestructible.",
+      "Tractor Beam costs (0) and is 0/1 (Radiant 0/2).",
+      "Call of the Shaped Felinors costs (4).",
+      "The Last Meow fills your board with weaker 8/8 Shrinking Felinors (Radiant 13/13).",
+      "Scepter is 7/3 (Radiant 14/6) with Armor 3 (Radiant 6); Sceptumbra's Armor follows it.",
+      "Right-house defender can't attack.",
+      "Direwolf is 6/2 (Radiant 12/4).",
+      "Plagiarized: Bastion.exe is 3/15 (Radiant 6/30) with Armor 3 (Radiant 6).",
+      "Half-True Craft a Card has Overload (2).",
+      "Animosity costs (4), has Quickdraw and no longer starts at the bottom of your deck.",
+      "Endless Expedition costs (2), adds its card every other turn, and exiles your hand.",
+      "Faction: ETHICS costs (2).",
+      "Old Grum is Tradable.",
+      "Baku's Bingeing also makes every odd Cost card in your hand and deck cost (1) less.",
+      "Impact Reactor draws 2 cards (Radiant 4) when it awakens.",
+      "GIGA-ify gives +2/+2 (Radiant +4/+4)."
+    ],
+    "changes": [
+      "Drone Assembler V3, V4 and V5 now pick their target among the Units Taunt lets them attack.",
+      "Laser Drill's end-of-turn effect is now an Activate.",
+      "The practice AI trades Old Grum unless it has a card that would vanilla it or make it attack."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "core-003",
+    "stinkyscape-067",
+    "stinkyscape-159",
+    "stinkyscapeplus-008",
+    "stinkyscapeplus-009",
+    "stinkyscapeplus-010",
+    "stinkyscapeplus-023",
+    "stinkyscapeplus-053",
+    "stinkyscapeplus-056",
+    "stinkyscapeplus-072",
+    "stinkyscapeplus-082",
+    "stinkyscapeplus-089",
+    "stinkyscapeplus-113",
+    "stinkyscapeplus-133-4",
+    "felinorsvshumans-014",
+    "felinorsvshumans-034",
+    "felinorsvshumans-037",
+    "felinorsvshumans-058",
+    "felinorsvshumans-082",
+    "felinorsvshumans-087",
+    "felinorsvshumans-185"
+  ]
+}
