@@ -265,10 +265,10 @@ export function githubReleases(input: {
   const bases = new Map(patches.filter(rollsUp).map((patch) => [patch.version, cardsBasis(patches, patch)] as const));
   const keep = new Set([...bases.values()].map((basis) => basis.before));
   const kept = new Map<string, Snapshot>();
+  // R1369000: a line opens at its major, which is not its oldest entry when the major rolls up micros shipped before it (R3944001).
   for (const group of releaseGroups(patches, input.releases ?? RELEASES)) {
-    const oldest = group.patches.at(-1)?.version;
     for (const patch of group.patches) {
-      placed.set(patch.version, { release: group.release, major: patch.version === oldest, art: tierOf.get(patch.version) !== "micro" });
+      placed.set(patch.version, { release: group.release, major: tierOf.get(patch.version) === "major", art: tierOf.get(patch.version) !== "micro" });
     }
   }
 

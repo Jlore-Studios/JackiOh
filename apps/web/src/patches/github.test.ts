@@ -147,6 +147,31 @@ describe("GitHub releases", () => {
     expect(release(releases, V3).body).not.toContain("## Fixture line");
   });
 
+  it("R1369000 R3944001 open a major's line when the major rolls up micros shipped before it", () => {
+    // v0.8.0 rolled up v0.7.5b to e: its line holds those micros, older than the major that opens it.
+    const lines: Release[] = [
+      { id: "first", name: "First line", summary: "The first set.", technical: [] },
+      { id: "second", name: "Second line", summary: "The second set.", technical: [] },
+    ];
+    const patches = TIERED_PATCHES.map((patch) => (patch.version === V3 ? { ...patch, tier: "major" as const, includes: [M1, M2] } : patch));
+    const { releases } = githubReleases({
+      patches,
+      shipped: SHIPPED,
+      technical: TECHNICAL,
+      snapshot: (version) => TIERED_SNAPSHOTS[version] ?? null,
+      live: new Set([V1, V2, M1, M2, V3]),
+      sites: SITES,
+      releases: lines,
+    });
+    expect(releases.map((entry) => entry.tag)).toEqual([V1, V2, V3]);
+    expect(release(releases, V1).body).toContain("## First line");
+    const major = release(releases, V3).body;
+    expect(major).toContain("· Second line · Major version");
+    expect(major).toContain("## Second line\n\n_The second set._\n\n---");
+    expect(major).toContain("### 📸 Snapshots (2)");
+    expect(releases.filter((entry) => entry.body.includes("\n## ")).map((entry) => entry.tag)).toEqual([V1, V3]);
+  });
+
   it("list the cards more briefly while a body is over the limit, down to its counts", () => {
     const full = release(fixtureReleases().releases, V3).body;
     const summary = release(fixtureReleases({ limit: full.length - 1 }).releases, V3).body;
