@@ -10176,7 +10176,7 @@
       "owner_why": "it plans it",
       "pending_request": false,
       "provider": "claude-7",
-      "run_id": "48014017968",
+      "run_id": "pending:0c6a99a6-1796718048",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "plan",
@@ -10195,7 +10195,7 @@
         "provider": "claude-7",
         "run": "48014017968"
       },
-      "started_at": "2026-12-08T07:49:47Z",
+      "started_at": "2026-12-08T08:21:20Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -10350,9 +10350,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T08:20:34Z",
+    "at": "2026-12-08T08:21:20Z",
     "url": "",
-    "what": "review #5940 on claude-7"
+    "what": "plan #5962 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-08T08:07:02Z",
