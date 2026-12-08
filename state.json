@@ -6665,7 +6665,7 @@
         "mode": "fullsend",
         "onto": "bot/issue-5825"
       },
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "waiting_comment": 7500855474
     },
     "5827": {
