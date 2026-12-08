@@ -8342,11 +8342,11 @@
       "audit_tier": "",
       "died": 0,
       "difficulty_by": {
-        "at": "2026-12-08T17:45:59Z",
+        "at": "2026-12-08T18:12:40Z",
         "difficulty": "hard",
-        "provider": "step-up",
-        "tier": "",
-        "why": "failed 3 times at difficulty:medium"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Step-up already raised it to hard after 3 CI failures at medium, and a rating may not go lower. Rule 3 also arguably holds: crates/tools' changed-cards --json shape and e2e's shard-specs.mjs must agree on the new field."
       },
       "failures": 0,
       "forced": false,
