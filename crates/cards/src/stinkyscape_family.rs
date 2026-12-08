@@ -28,6 +28,7 @@ pub(crate) const FILLER: &str = "core-005";
 pub(crate) const BODY: &str = "core-019";
 pub(crate) const ROCK: &str = "core-066";
 pub(crate) const NETHER: &str = "core-088";
+pub(crate) const COLLATERAL: &str = "core-034"; // Collateral Damage: exiles a permanent
 
 pub(crate) fn beam_at(target: &str) -> Value {
     json!({ "ability": "beam", "targets": pick::id(target) })
@@ -886,7 +887,7 @@ pub(crate) fn asteroid_activate_pays(id: &str, self_damage: i32, resources: usiz
 }
 
 /// Any other death pays too, an exile or Bounce nothing: here Twisting Nether, and combat against an
-/// Indestructible.
+/// Indestructible; then Collateral Damage's exile and Flood's Bounce, which pay nothing.
 pub(crate) fn asteroid_death_pays(id: &str, resources: usize) {
     let mut s = asteroid_node(id, false);
     s.play(NETHER, json!({}));
@@ -907,6 +908,27 @@ pub(crate) fn asteroid_death_pays(id: &str, resources: usize) {
     s.expect_in_zone(&node, "graveyard");
     assert_eq!(resources_in_hand(&s, PlayerId::P1).len(), resources, "in combat");
     assert!(resources_in_hand(&s, PlayerId::P2).is_empty());
+
+    let leaves = |spell: &str, aimed: bool, to: &str| {
+        let mut s = scenario(json!({
+            "p1": { "hand": [spell, FILLER], "mana": 10, "library": filler(4), "field": [id] },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }));
+        let node = s.card(id).id.clone();
+        let targets = if aimed {
+            json!({ "targets": pick::id(&node) })
+        } else {
+            json!({})
+        };
+        s.play(spell, targets);
+        s.expect_in_zone(id, to);
+        assert!(
+            resources_in_hand(&s, PlayerId::P1).is_empty(),
+            "{spell} pays nothing"
+        );
+    };
+    leaves(COLLATERAL, true, "exile");
+    leaves(FLOOD, false, "hand");
 }
 
 pub(crate) fn asteroid_never_attacks(id: &str) {

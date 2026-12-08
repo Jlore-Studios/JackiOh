@@ -4,6 +4,7 @@
 
 import { COSMETIC_RARITIES, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
 import { DEFAULT_LOCALE, getLocale, t } from "../i18n/i18n.ts";
+import { foldForSearch } from "../i18n/searchFold.ts";
 import type { Ownership } from "../game/deckbuilder/filters.ts";
 import type { AccountTile } from "./collection.ts";
 
@@ -34,17 +35,17 @@ export function cosmeticsFiltersOn(browse: CosmeticsBrowse): number {
 }
 
 /**
- * The tiles `browse` keeps, in its sort's order: the name contains each word of the search (case-insensitively, in the
- * reader's language), the rarity is one of the chips on (none on is every one), and the tile is owned or missing as the
+ * The tiles `browse` keeps, in its sort's order: the name contains each word of the search (in the reader's language,
+ * however its case, accents and apostrophes are typed: `foldForSearch`, issue #5856), the rarity is one of the chips on (none on is every one), and the tile is owned or missing as the
  * view says. The sort is stable, so equals keep the registry's order.
  */
 export function browseTiles(tiles: readonly AccountTile[], browse: CosmeticsBrowse): AccountTile[] {
-  const words = browse.search.trim().toLowerCase().split(/\s+/).filter((word) => word.length > 0);
+  const words = foldForSearch(browse.search.trim()).split(/\s+/u).filter((word) => word.length > 0);
   const locale = getLocale();
   const kept = tiles.filter(({ cosmetic, owned }) => {
     if (browse.rarities.size > 0 && !browse.rarities.has(cosmetic.rarity)) return false;
     if (browse.ownership !== "all" && owned !== (browse.ownership === "owned")) return false;
-    const name = t(cosmetic.name).toLowerCase();
+    const name = foldForSearch(t(cosmetic.name));
     return words.every((word) => name.includes(word));
   });
   if (browse.sort === "registry") return kept;

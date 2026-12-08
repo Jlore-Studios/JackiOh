@@ -55,7 +55,7 @@ const CLONE_MACHINE: &str = "core-033"; // Unstable Clone Machine
 const LIVING_ARMOR_POTION: &str = "meditativeplus-012";
 const LIVING_HEALTH_POTION: &str = "meditativeplus-013";
 
-const ACTIVATE_CARDS: [&str; 119] = [
+const ACTIVATE_CARDS: [&str; 135] = [
     HEROIC_POWER,
     TWINSPELL,
     UNBIASED_IMMIGRATION,
@@ -176,6 +176,23 @@ const ACTIVATE_CARDS: [&str; 119] = [
     "felinorsvshumans-085",
     "felinorsvshumans-086",
     "felinorsvshumans-115",
+    // S++ set's (R5677000); #39's Activate is its Radiant face's alone.
+    "stinkyscapeplusplus-001",
+    "stinkyscapeplusplus-002",
+    "stinkyscapeplusplus-003",
+    "stinkyscapeplusplus-004",
+    "stinkyscapeplusplus-005",
+    "stinkyscapeplusplus-006",
+    "stinkyscapeplusplus-013",
+    "stinkyscapeplusplus-014",
+    "stinkyscapeplusplus-015",
+    "stinkyscapeplusplus-016",
+    "stinkyscapeplusplus-017",
+    "stinkyscapeplusplus-018",
+    "stinkyscapeplusplus-019",
+    "stinkyscapeplusplus-022",
+    "stinkyscapeplusplus-036",
+    "stinkyscapeplusplus-039",
 ];
 
 const STOCKPILE: &str = "core-005"; // Stockpile: a spare that keeps R82's auto-end away

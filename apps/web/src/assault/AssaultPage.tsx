@@ -2,7 +2,7 @@
 // fight screen, whose Menu comes back here to the day screen, the attempt still on its fight
 // (IA7, R4582001), until Resume picks the fight up where it stood.
 
-import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import { t } from "../i18n/i18n.ts";
 import { getDecks, type DecksResponse } from "../net/api.ts";
@@ -26,7 +26,9 @@ function useSavedDecks(account: Account, loadDecks: (token: string) => Promise<D
   const [loaded, setLoaded] = useState<{ token: string; saved: SavedDecks } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const load = useRef(loadDecks);
-  load.current = loadDecks;
+  useLayoutEffect(() => {
+    load.current = loadDecks;
+  });
   const token = account.kind === "ready" && account.me.profile.status === "active" ? account.token : null;
 
   useEffect(() => {
