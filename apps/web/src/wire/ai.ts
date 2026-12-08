@@ -127,8 +127,8 @@ export type AiDeckOptions = {
    */
   leanSet?: SetName;
   /**
-   * R1390: the sets the draw never deals from. Default the AI's soft gate (`AI_DECK_GATED_SETS`, empty
-   * since #732 trained the AI on the Meditative set); pass [] beside `banned: []` for a human's random deck.
+   * R1390: the sets the draw never deals from. Default the AI's soft gate (`AI_DECK_GATED_SETS`, the
+   * Stinkyscape++ set alone since its release, R5677000); pass [] beside `banned: []` for a human's random deck.
    */
   gatedSets?: readonly SetName[];
 };

@@ -87,6 +87,7 @@ mod tests {
     const DEAR: &str = "stand-in (4) 6/6";
     const MID: &str = "stand-in (3) 5/5";
     const CHEAP: &str = "stand-in (2) 3/3";
+    const CHEAPEST: &str = "stand-in (1) 1/1";
     const ENEMY: &str = "stand-in (1) 2/2";
 
     fn field_ids(s: &Scenario) -> Vec<String> {
@@ -131,6 +132,32 @@ mod tests {
         // either way, and the discarded card never died.
         s.play(ID, json!({}));
         s
+    }
+
+    /// Four of p1's Units died; the cheapest of them is left out.
+    fn four_died(radiant: bool) -> Scenario {
+        let mut s = scenario(json!({
+            "seed": "rollback-four",
+            "active": "p2",
+            "p1": {
+                "field": [CHEAP, DEAR, CHEAPEST, MID],
+                "hand": [{ "def": ID, "radiant": radiant }, STOCKPILE],
+                "library": [STOCKPILE, STOCKPILE, STOCKPILE],
+            },
+            "p2": { "hand": [WASTES, STOCKPILE], "library": crate::filler(4) },
+        }));
+        s.play(WASTES, json!({}));
+        s.end_turn();
+        s.play(ID, json!({}));
+        s
+    }
+
+    #[test]
+    fn only_the_three_most_expensive_of_four_come_back_on_either_face() {
+        for radiant in [false, true] {
+            let s = four_died(radiant);
+            assert_eq!(field_ids(&s), vec![DEAR.to_string(), MID.to_string(), CHEAP.to_string()], "radiant {radiant}");
+        }
     }
 
     mod base {

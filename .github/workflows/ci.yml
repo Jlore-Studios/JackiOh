@@ -206,9 +206,13 @@ jobs:
       e2e_smoke_shards: ${{ steps.matrix.outputs.e2e_smoke_shards }}
       fuzz_slice_shards: ${{ steps.matrix.outputs.fuzz_slice_shards }}
     steps:
+      # Every commit and tree, for the diffs below, but no old file contents: the full history (about
+      # 1.6 GB) took 3m50s of this job's five minutes and ran past them on a slow day (#5712). A blob a
+      # diff or `git show` needs is fetched when it is read.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
       # The sharded jobs' matrices (#3072): `rust-test`'s jobs from .github/ci/rust-test.toml and
       # the crates' manifests, and every sharded job's count from scripts/ci-shards.toml, both the
       # pull request's own copies. Unlike ci-scope.sh's, they cannot shrink its CI: a pattern in a
