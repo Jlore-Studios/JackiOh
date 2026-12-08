@@ -3,7 +3,7 @@
 // R1372, R924000: All random offers may carry the player's "More cards from" pick; Best-of-1 offers do not.
 // R3791000: says so when the opponent has left.
 
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import { SERIES_POLL_SECONDS } from "@jackioh/server-config";
 import { pollWhileVisible, type ConnectionState } from "../game/net.ts";
@@ -142,7 +142,9 @@ function useRematchStatus(
   over = false,
 ): void {
   const latest = useRef(onStatus);
-  latest.current = onStatus;
+  useLayoutEffect(() => {
+    latest.current = onStatus;
+  }, [onStatus]);
   const live = pushed !== null;
   useEffect(() => {
     if (live) return;

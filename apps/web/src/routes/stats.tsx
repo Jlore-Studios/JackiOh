@@ -351,7 +351,7 @@ function askedFace(face: StatsFace): StatsFace | undefined {
   return face === DEFAULT_FACE ? undefined : face;
 }
 
-/** The Cards tab's read for these filters; an empty filter asks for nothing, as `fetchCardStats` always did. */
+/** The Cards tab's read for these filters; an empty filter asks for nothing, as the Cards tab always did. */
 function cardStatsOptionsOf(
   patch: string,
   set: string,
@@ -920,17 +920,26 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
 
   // R2125000: a revisit starts on the table these filters last read and reads it again behind it, kept under the
   // account that read it (R4677000).
-  const [cardStatsKept] = useState(() =>
-    cachedRead<PublicStatsCardsResponse>(
-      statsToken(),
-      cardStatsPath(cardStatsOptionsOf(patch, setFilter, rarityFilter, costFilter, mode, face)),
-    ),
-  );
-  const [cardStatsLoading, setCardStatsLoading] = useState(cardStatsKept === undefined);
-  const [cardStatsError, setCardStatsError] = useState(false);
-  const [cardStatsData, setCardStatsData] = useState<PublicStatsCardsResponse | null>(cardStatsKept ?? null);
   // Bumped by Retry: the effect asks again, so its cleanup cancels a retry like any other request.
   const [cardStatsAttempt, setCardStatsAttempt] = useState(0);
+  const cardStatsOptions = useMemo(
+    () => cardStatsOptionsOf(patch, setFilter, rarityFilter, costFilter, mode, face),
+    [patch, setFilter, rarityFilter, costFilter, mode, face],
+  );
+  const cardStatsKey = `${cardStatsPath(cardStatsOptions)}:${String(cardStatsAttempt)}`;
+  // R2125000: a table kept for these filters draws at once; only a first visit to them waits behind a skeleton.
+  const cardStatsKept = useMemo(
+    () => cachedRead<PublicStatsCardsResponse>(statsToken(), cardStatsPath(cardStatsOptions)),
+    [cardStatsOptions],
+  );
+  // The last table read, and the request whose read settled (failed or not): until then a request with no kept
+  // table is loading, and one with a kept table shows it while the read goes on behind it.
+  const [cardStatsRead, setCardStatsRead] = useState<PublicStatsCardsResponse | null>(cardStatsKept ?? null);
+  const [cardStatsSettled, setCardStatsSettled] = useState<{ key: string; failed: boolean } | null>(null);
+  const cardStatsAnswered = cardStatsSettled?.key === cardStatsKey;
+  const cardStatsLoading = !cardStatsAnswered && cardStatsKept === undefined;
+  const cardStatsError = cardStatsAnswered && cardStatsSettled.failed;
+  const cardStatsData = cardStatsAnswered ? cardStatsRead : (cardStatsKept ?? cardStatsRead);
   // R5219000: the read's wait as the progress bar drew it, kept while the bar is mounted again (the Cards tab
   // left and opened again) and cleared once the read stops waiting.
   const cardLoadCarry = useRef<LoadCarry | null>(null);
@@ -938,18 +947,29 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const [patchSearchOpen, setPatchSearchOpen] = useState(false);
   const [patchRefused, setPatchRefused] = useState(false);
 
-  const [playersLoading, setPlayersLoading] = useState(false);
-  const [playersError, setPlayersError] = useState(false);
-  const [playersList, setPlayersList] = useState<PublicPlayerSummary[]>([]);
   const [playerSearch, setPlayerSearch] = useState("");
   // The search last asked for (the box's text, a pause after its last change) and its page.
   const [playerQuery, setPlayerQuery] = useState("");
   const [playerPage, setPlayerPage] = useState(1);
-  const [playersHasMore, setPlayersHasMore] = useState(false);
+  // The players' answer, kept with the request it answers (the search, the page and Retry's attempt), as the
+  // Hall of Fame's is, so a new request reads as loading until its own answer lands.
+  const [playersAttempt, setPlayersAttempt] = useState(0);
+  const [players, setPlayers] = useState<{
+    key: string;
+    list: PublicPlayerSummary[];
+    hasMore: boolean;
+    error: boolean;
+  } | null>(null);
+  const playersKey = `${playerQuery}:${String(playerPage)}:${String(playersAttempt)}`;
+  const playersLoading = players?.key !== playersKey;
+  const playersError = !playersLoading && players.error;
+  const playersList = playersLoading ? [] : players.list;
+  const playersHasMore = !playersLoading && players.hasMore;
 
-  const [drillDownLoading, setDrillDownLoading] = useState(false);
-  const [drillDownData, setDrillDownData] = useState<CardDrillDownResponse | null>(null);
-  const [drillDownError, setDrillDownError] = useState(false);
+  // The details' answer, kept with the request it answers, as the Hall of Fame's is (`drillDownKey`).
+  const [drillDown, setDrillDown] = useState<{ key: string; data: CardDrillDownResponse | null; error: boolean } | null>(
+    null,
+  );
   // Bumped by the details' Retry, as `cardStatsAttempt` is by the table's.
   const [drillDownAttempt, setDrillDownAttempt] = useState(0);
   // The drill-down's "Show Radiant": the Radiant face beside the normal one, kept from card to card.
@@ -961,14 +981,22 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // R1966000: every set's cards, unfiltered, and the previous patch's for the change.
   const [setsData, setSetsData] = useState<PublicStatsCardsResponse | null>(null);
   const [setsPrevious, setSetsPrevious] = useState<PublicStatsCardsResponse | null>(null);
-  const [setsError, setSetsError] = useState(false);
+  /** The request (patch, match type, face and Retry's attempt) whose read failed, so a new one reads afresh. */
+  const [setsFailed, setSetsFailed] = useState<string | null>(null);
   // Bumped by the Sets tab's Retry, as `cardStatsAttempt` is by the table's.
   const [setsAttempt, setSetsAttempt] = useState(0);
+  const setsKey = `${patch}:${mode}:${face}:${String(setsAttempt)}`;
+  const setsError = setsFailed === setsKey;
 
   // R4678001: every play version's figures on the match type, which Running reads; Retry bumps the attempt.
-  const [versionsData, setVersionsData] = useState<PublicStatsVersionsResponse | null>(null);
-  const [versionsError, setVersionsError] = useState(false);
+  // Kept with the request it answers (the match type and the retry), as the Hall of Fame's is.
+  const [versions, setVersions] = useState<{ key: string; data: PublicStatsVersionsResponse | null; error: boolean } | null>(
+    null,
+  );
   const [versionsAttempt, setVersionsAttempt] = useState(0);
+  const versionsKey = `${mode}:${String(versionsAttempt)}`;
+  const versionsData = versions?.key === versionsKey ? versions.data : null;
+  const versionsError = versions?.key === versionsKey && versions.error;
   // R4681001: the Hall of Fame's four lists on the match type, which the Hall of Fame view reads; Retry bumps the attempt.
   // R4681001: the Hall of Fame's answer, kept with the request it answers (the match type and the retry),
   // so a new request reads as loading until its own answer lands, with no reset inside the effect.
@@ -1037,27 +1065,19 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     updateUrl();
   }, [updateUrl]);
 
-  const fetchCardStats = useCallback(
+  useEffect(
     () => {
-      const options = cardStatsOptionsOf(patch, setFilter, rarityFilter, costFilter, mode, face);
+      const key = cardStatsKey;
+      const kept = cardStatsKept;
       const token = statsToken();
-      // R2125000: a table kept for these filters draws at once; only a first visit to them waits behind a skeleton.
-      const kept = cachedRead<PublicStatsCardsResponse>(token, cardStatsPath(options));
-      if (kept === undefined) {
-        setCardStatsLoading(true);
-      } else {
-        setCardStatsData(kept);
-        setCardStatsLoading(false);
-        cardLoadCarry.current = null;
-      }
-      setCardStatsError(false);
+      if (kept !== undefined) cardLoadCarry.current = null;
       const controller = new AbortController();
 
-      getCardStats({ ...options, token, signal: controller.signal })
+      getCardStats({ ...cardStatsOptions, token, signal: controller.signal })
         .then((res) => {
           if (controller.signal.aborted) return;
-          setCardStatsData(res);
-          setCardStatsLoading(false);
+          setCardStatsRead(res);
+          setCardStatsSettled({ key, failed: false });
           cardLoadCarry.current = null;
         })
         .catch((cause: unknown) => {
@@ -1078,42 +1098,16 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
               setCardStatsAttempt((n) => n + 1);
               return;
             }
-            setCardStatsError(true);
-            setCardStatsLoading(false);
+            setCardStatsSettled({ key, failed: true });
             cardLoadCarry.current = null;
           });
         });
 
       return () => controller.abort();
     },
-    [patch, setFilter, rarityFilter, costFilter, mode, face],
+    [cardStatsOptions, cardStatsKey, cardStatsKept],
   );
 
-  useEffect(() => {
-    return fetchCardStats();
-  }, [fetchCardStats, cardStatsAttempt]);
-
-  // The response carries no total, so a full page of the server's `limit` rows may have another after it.
-  const fetchPlayers = useCallback((query: string, page: number) => {
-    setPlayersLoading(true);
-    setPlayersError(false);
-    const controller = new AbortController();
-
-    getPublicPlayers({ search: query, page: page > 1 ? page : undefined, signal: controller.signal })
-      .then((res) => {
-        if (controller.signal.aborted) return;
-        setPlayersList(res.players);
-        setPlayersHasMore(res.players.length >= res.limit);
-        setPlayersLoading(false);
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        setPlayersError(true);
-        setPlayersLoading(false);
-      });
-
-    return () => controller.abort();
-  }, []);
 
   // One request per pause in the typing, not one per keystroke.
   useEffect(() => {
@@ -1125,11 +1119,22 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     return () => window.clearTimeout(timer);
   }, [playerSearch, playerQuery]);
 
+  // The response carries no total, so a full page of the server's `limit` rows may have another after it.
   useEffect(() => {
-    if (tab === "players") {
-      return fetchPlayers(playerQuery, playerPage);
-    }
-  }, [tab, playerQuery, playerPage, fetchPlayers]);
+    if (tab !== "players") return;
+    const key = playersKey;
+    const controller = new AbortController();
+    getPublicPlayers({ search: playerQuery, page: playerPage > 1 ? playerPage : undefined, signal: controller.signal })
+      .then((res) => {
+        if (controller.signal.aborted) return;
+        setPlayers({ key, list: res.players, hasMore: res.players.length >= res.limit, error: false });
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setPlayers({ key, list: [], hasMore: false, error: true });
+      });
+    return () => controller.abort();
+  }, [tab, playerQuery, playerPage, playersKey]);
 
   // R1973002: the newest patch is asked for with no `?patch=`, so the address stays the plain one.
   const patchList = cardStatsData?.patches ?? [];
@@ -1158,7 +1163,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   useEffect(() => {
     // R3324000: a patch still collecting its data has no sets to read.
     if (tab !== "sets" || collecting) return;
-    setSetsError(false);
+    const key = setsKey;
     const controller = new AbortController();
     const token = statsToken();
     getCardStats({
@@ -1171,6 +1176,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
       .then((res) => {
         if (controller.signal.aborted) return;
         setSetsData(res);
+        setSetsFailed(null);
         setSetsPrevious(null);
         // R1973002: the patch before, not the version before, which may be a micro of the same patch.
         const before = previousPatchOf(res);
@@ -1198,11 +1204,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         void askAgain(cause).then((again) => {
           if (controller.signal.aborted) return;
           if (again) setSetsAttempt((n) => n + 1);
-          else setSetsError(true);
+          else setSetsFailed(key);
         });
       });
     return () => controller.abort();
-  }, [tab, patch, mode, face, setsAttempt, collecting]);
+  }, [tab, patch, mode, face, setsKey, collecting]);
 
   // R4678001: Running reads every play version's figures on the page's match type once the Experimental tab is
   // open; a pooled view is no patch query, so it is open to everyone (R4677000) and sends no token. R4680001: so does
@@ -1212,12 +1218,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const wantVersions = (experimental && !majorRunning) || versionOpen;
   useEffect(() => {
     if (!wantVersions) return;
-    setVersionsData(null);
-    setVersionsError(false);
+    const key = versionsKey;
     const controller = new AbortController();
     getStatsVersions({ mode, signal: controller.signal })
       .then((res) => {
-        if (!controller.signal.aborted) setVersionsData(res);
+        if (!controller.signal.aborted) setVersions({ key, data: res, error: false });
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
@@ -1225,11 +1230,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         void askAgain(cause).then((again) => {
           if (controller.signal.aborted) return;
           if (again) setVersionsAttempt((n) => n + 1);
-          else setVersionsError(true);
+          else setVersions({ key, data: null, error: true });
         });
       });
     return () => controller.abort();
-  }, [wantVersions, mode, versionsAttempt]);
+  }, [wantVersions, mode, versionsKey]);
 
   // R5040000: Major patch running asks the route for the newest major's line on the page's match type; the server
   // cuts each span, so the client reads no version.
@@ -1280,14 +1285,15 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // R4678001: from the Experimental tab, which shows neither, on All and the newest patch.
   const detailsFace = experimental ? DEFAULT_FACE : face;
   const detailsPatch = experimental ? "" : patch;
+  // R4680001: a play version's drill-down reads no patch's details.
+  const detailsWanted = Boolean(cardDrillDownId) && drillDownVersion === null;
+  const drillDownKey = `${cardDrillDownId ?? ""}:${mode}:${detailsFace}:${detailsPatch}:${String(drillDownAttempt)}`;
+  const drillDownLoading = detailsWanted && drillDown?.key !== drillDownKey;
+  const drillDownData = detailsWanted && drillDown?.key === drillDownKey ? drillDown.data : null;
+  const drillDownError = detailsWanted && drillDown?.key === drillDownKey && drillDown.error;
   useEffect(() => {
-    // R4680001: a play version's drill-down reads no patch's details.
-    if (!cardDrillDownId || drillDownVersion !== null) {
-      setDrillDownData(null);
-      return;
-    }
-    setDrillDownLoading(true);
-    setDrillDownError(false);
+    if (!cardDrillDownId || drillDownVersion !== null) return;
+    const key = drillDownKey;
     const controller = new AbortController();
     getCardDrillDown(cardDrillDownId, {
       mode: mode ? mode : undefined,
@@ -1298,8 +1304,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     })
       .then((data) => {
         if (controller.signal.aborted) return;
-        setDrillDownData(data);
-        setDrillDownLoading(false);
+        setDrillDown({ key, data, error: false });
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
@@ -1310,13 +1315,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             setDrillDownAttempt((n) => n + 1);
             return;
           }
-          setDrillDownError(true);
-          setDrillDownLoading(false);
+          setDrillDown({ key, data: null, error: true });
         });
       });
 
     return () => controller.abort();
-  }, [cardDrillDownId, drillDownVersion, mode, detailsFace, detailsPatch, drillDownAttempt]);
+  }, [cardDrillDownId, drillDownVersion, mode, detailsFace, detailsPatch, drillDownKey]);
 
   // The drill-down is a modal like the client's others (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, B25), drawn through
   // Dialog.tsx (R3221000), whose keys close it and keep Tab inside, and Back too (R2127000). The control
@@ -2583,7 +2587,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
             ) : playersError ? (
               <div className="stats-error">
                 <p>{t("The player stats didn't load.")}</p>
-                <button type="button" className="stats-retry-btn" onClick={() => fetchPlayers(playerQuery, playerPage)}>
+                <button type="button" className="stats-retry-btn" onClick={() => setPlayersAttempt((n) => n + 1)}>
                   {t("Retry")}
                 </button>
               </div>
