@@ -10496,6 +10496,13 @@
     "5969": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-08T09:29:04Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "No rule 1\u20135 line holds: no engine or AI code changes, one crate constant, maybe five rows, and one doc section; the work is a long run, not a design change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
