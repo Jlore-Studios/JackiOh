@@ -4210,8 +4210,8 @@ meditative-069: # The Maestro
     activate: Silence! The finale!
   zh:
     name: 指挥大师
-    base: "每当你花费法力值时，每花费1点法力值，在此单位上放置{counters}个瘟疫指示物。\n激活：移除({price})个瘟疫指示物：从你对手的场上、手牌、牌库和墓地中各放逐{exiles}张随机敌方牌。"
-    radiant: "每当你花费法力值时，每花费1点法力值，在此单位上放置{counters}个瘟疫指示物。\n激活：移除({price})个瘟疫指示物：从你对手的场上、手牌、牌库和墓地中各放逐{exiles}张随机敌方牌。"
+    base: "你每花费1点法力值，在此单位上放置{counters}个瘟疫指示物。\n激活：移除({price})个瘟疫指示物：从你对手的场上、手牌、牌库和墓地中各放逐{exiles}张随机敌方牌。"
+    radiant: "你每花费1点法力值，在此单位上放置{counters}个瘟疫指示物。\n激活：移除({price})个瘟疫指示物：从你对手的场上、手牌、牌库和墓地中各放逐{exiles}张随机敌方牌。"
 meditative-070: # I'M WILL BE YOUR DOOM
   flavour: Grammar was never part of the prophecy.
   voice:
