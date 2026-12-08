@@ -202,13 +202,11 @@ fn r3548001_a_card_drawn_played_or_summoned_while_woozy_is_stamped() {
 /// p1 holding `hand`, `turns` rounds on.
 fn board_on_turn(hand: &Value, turns: i32) -> Scenario {
     let mut s = board("r3548001-blur", json!({ "hand": hand.clone() }), json!({}));
-    // Two at a time, so p1 stays the player to act.
     s.state_mut().turn += 2 * turns;
     s
 }
 
-/// The first board whose played plain (after the spell) blurs on its owner's view, unplayed: the blur is
-/// keyed by the card's instance and its stamp's turn (R5720002), so the search moves the turn on.
+/// The first board, unplayed, whose played plain blurs (R5720002: keyed by the turn, so search turns).
 fn blurring_board_for(hand: Value) -> Scenario {
     for turns in 0..50 {
         let mut s = board_on_turn(&hand, turns);
@@ -266,8 +264,7 @@ fn r3548001_a_reload_shows_the_same_blur_and_the_rng_is_untouched() {
     assert_eq!(s.state().rng_cursor, cursor);
 }
 
-/// R5720002: the blur is keyed by what both players see, never the hidden seed: two states that differ only
-/// in their seed give their owner the same blur.
+/// R5720002: two states differing only in their seed blur alike.
 #[test]
 fn r5720002_two_states_differing_only_in_their_seed_show_the_same_blur() {
     let mut s = blurring_board();

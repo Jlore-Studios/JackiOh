@@ -110,9 +110,7 @@ fn blur_targets(state: &GameState, card: &CardInstance) -> Vec<WoozyBlur> {
 
 /// R3548001: what of a stamped card its viewer sees blurred, if anything: only the stamp's player, only in a
 /// hand or on the field, and only while the stamping counter is up (a stamp older than its latest rise,
-/// `since`, stays clear). Seeded by the card's id and its stamp's turn, what both players see, never the
-/// hidden seed (R5720002), so reloads, replays and the AI's determinized worlds agree and the `Rng` is
-/// untouched.
+/// `since`, stays clear). Keyed by the card's id and stamp turn, never the seed (R5720002); no `Rng` draw.
 pub fn blur_for(state: &GameState, card: &CardInstance, viewer: PlayerId) -> Option<WoozyBlur> {
     let stamp = card.woozy?;
     if stamp.player != viewer {
