@@ -8936,13 +8936,13 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-3",
+          "provider": "muse-1",
           "tier": "medium"
         },
-        "at": "2026-12-08T16:11:17Z",
-        "built_by": "muse-3",
+        "at": "2026-12-08T20:13:18Z",
+        "built_by": "muse-1",
         "by": "`muse` (medium)",
-        "sha": "dc8e75ceb57efe0cdb3adedf46c1c58421397b93"
+        "sha": "f4b33e9cd44966a79c8e26c15bc49b72ed4a7ecb"
       },
       "died": 0,
       "difficulty": "medium",
@@ -8963,7 +8963,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "muse-3",
+      "merge_owner": "muse-1",
       "pending_request": false,
       "provider": "muse-1",
       "question": "",
