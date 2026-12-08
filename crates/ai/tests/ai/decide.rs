@@ -3,10 +3,10 @@
 //!
 //! B16: one candidate is played without searching (no node, no draw from the AI's rng), and a seat that
 //! owes nothing gets null. B20: the mulligan returns the cards costing more than AI_MULLIGAN.keepMaxCost
-//! plus the seat's mana bonus within its cap (R2977000), keeps nothing dearer (R4110000), and keeps the
-//! cheap ones to AI_MULLIGAN_CURVE (#993), ranked by the evaluation's price of a card in hand (R4110000),
-//! a Tribute card priced by its units too (R3936000). B21, R188: the AI declines an unanswered draw offer
-//! at once, and never concedes, offers a draw or accepts one.
+//! plus the seat's mana bonus within its cap (R2977000) and keeps the cheap ones to AI_MULLIGAN_CURVE
+//! (#993), ranked by the evaluation's price of a card in hand (R4110000), a Tribute card priced by its
+//! units too (R3936000). B21, R188: the AI declines an unanswered draw offer at once, and never concedes,
+//! offers a draw or accepts one.
 
 use jackioh_ai::{
     AI_GATE, AI_GATE_BUDGET, AI_MULLIGAN, AI_MULLIGAN_CURVE, AiMulliganCurve, AiOptions, Decision,
@@ -351,7 +351,7 @@ mod the_mulligan_b20 {
                 returned_by[seat] = returned;
             }
             // Both answers are in, so both resolved in the second one (R265). R9: the replacements were
-            // drawn before the returned cards went back. With no turn started, the last event is left out.
+            // drawn before the returned cards went back.
             let end = events
                 .iter()
                 .position(|event| matches!(event, GameEvent::TurnStarted { .. }))
@@ -392,12 +392,12 @@ mod the_mulligan_at_its_bounds_b20 {
     use super::*;
 
     #[test]
-    /// A curve, so #993's caps send none of it back: the three-drop at the bound stays.
+    /// A curve, so #993's caps send none of it back.
     fn b20_a_curve_topped_by_a_card_costing_exactly_keep_max_cost_is_kept_whole() {
         register_cards();
-        let three = "core-019"; // Midrange Menace, 3
-        let one = "core-008"; // Mr. Vanilla, 1
-        let two = "core-020"; // Pointmaster, 2
+        let three = "core-019";
+        let one = "core-008";
+        let two = "core-020";
         assert_eq!(query_cost(def_of(None, three)), AI_MULLIGAN.keep_max_cost);
         assert!(query_cost(def_of(None, one)) <= AI_MULLIGAN_CURVE.first_turn_max_cost);
         assert!(query_cost(def_of(None, two)) <= AI_MULLIGAN_CURVE.early_turn);
@@ -441,8 +441,8 @@ mod the_mulligan_at_its_bounds_b20 {
     #[test]
     fn b20_r4110000_a_hand_of_four_drops_goes_back_whole_however_the_old_table_rated_them() {
         register_cards();
-        let proven = "core-054"; // Straaza, 4
-        let unproven = "core-034"; // Collateral Damage, 4
+        let proven = "core-054";
+        let unproven = "core-034";
         assert_eq!(query_cost(def_of(None, proven)), AI_MULLIGAN.keep_max_cost + 1);
         assert_eq!(query_cost(def_of(None, unproven)), AI_MULLIGAN.keep_max_cost + 1);
         let state = mulligan_with("decide-mulligan-shaped", &[unproven, proven, unproven]);
@@ -622,7 +622,7 @@ mod the_mulligans_curve {
         costs_hold();
         let state = seat_mulligan_with("decide-curve-four", PlayerId::P1, &[PROVEN_FOUR, THREE, THREE]);
         let decision = must_decide(&state, PlayerId::P1, "decide-curve-four");
-        // The four goes back (R4110000); the threes are no early play, so the hand digs, keeping the first.
+        // The four goes back (R4110000).
         assert_eq!(AI_MULLIGAN_CURVE.keep_without_early, 1);
         assert_eq!(kept(&decision), hand_at(&state, PlayerId::P1, [1]));
         act(&state, PlayerId::P1, &decision.action);
@@ -716,8 +716,8 @@ mod the_mulligans_curve {
         }
     }
 
-    /// R5223000: the bound's cap is the engine's `mana_cap_of`, so a cap raised for the rest of the game
-    /// (`PlayerState.mana_cap_bonus`) lifts it: 3 bonus crystals at `MAX_MANA` open at `keep_max_cost` + 3.
+    /// R5223000: the bound's cap is the engine's `mana_cap_of` (`PlayerState.mana_cap_bonus` included): 3
+    /// bonus crystals at `MAX_MANA` open at `keep_max_cost` + 3.
     #[test]
     fn r5223000_the_bound_reads_a_cap_raised_for_the_rest_of_the_game() {
         costs_hold();

@@ -1,4 +1,4 @@
-//! The C boundary's native tests (#3093): each export, called through the memory interface with JSON text,
+//! The C boundary's native tests: each export, called through the memory interface with JSON text,
 //! answers what `jackioh-wasm-core`'s body answers for the same JSON. This holds the C wrapper to the bodies,
 //! as the browser module's wrapper is, and `crates/wasm/tests/export_parity.rs` holds its exports to the
 //! browser module's.
@@ -306,8 +306,7 @@ fn series_export_answers_what_the_core_body_answers() {
 #[test]
 fn loadout_export_answers_what_the_core_body_answers() {
     let game = game();
-    // The deal, p1's view of it, then the picks due: each answer is the next call's argument; the host keeps
-    // the `sent` set.
+    // Each answer is the next call's argument; the host keeps the `sent` set.
     let deal =
         json!({ "call": "dealtCards", "state": serde_json::from_str::<Value>(&game.state).expect("JSON") })
             .to_string();
@@ -543,6 +542,12 @@ fn run_exports_answer_what_the_core_bodies_answer() {
         expect(wasm_core::run_check_setup(&setup, &unlocks, &content))
     );
     assert_eq!(checked.text, "null", "the setup may start a run");
+    let starter_json = serde_json::from_str::<Value>(&setup).expect("JSON")["starter"].to_string();
+    let filled = call!(run_slot_fill; starter_json, "1", content;);
+    assert_eq!(
+        filled,
+        expect(wasm_core::run_slot_fill(&starter_json, "1", &content))
+    );
     let created = call!(run_create; setup, unlocks, content;);
     assert_eq!(created, expect(wasm_core::run_create(&setup, &unlocks, &content)));
     let created: Value = serde_json::from_str(&ok(created)).expect("JSON");
@@ -602,8 +607,7 @@ fn run_exports_answer_what_the_core_bodies_answer() {
 
 #[test]
 fn r3496000_run_content_at_answers_the_carried_and_current_versions_and_null_for_unknown() {
-    // R3496000: a run folds under the catalog version it started on; one this build does not carry answers
-    // `null`.
+    // R3496000: a run folds under the catalog version it started on.
     init();
     let version = ok(call!(catalog_version;;));
     let quoted = serde_json::to_string(&version).expect("JSON");
@@ -702,8 +706,7 @@ fn assault_exports_answer_what_the_core_bodies_answer() {
 
     let folded = call!(assault_fold; file, day;);
     assert_eq!(folded, expect(wasm_core::assault_fold(&file, &day)));
-    // Another export between them, so the buffer holds other text and a reduce that answered nothing would
-    // answer that (#5470).
+    // Another export between them, as the run's test has (#5470).
     let version = serde_json::to_string(&ok(call!(catalog_version;;))).expect("JSON");
 
     let reduced = call!(assault_reduce; state, day, action;);

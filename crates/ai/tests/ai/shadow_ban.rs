@@ -2093,8 +2093,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     #[test]
     fn r732000_the_gate_is_lifted_and_generation_json_counts_the_table() {
         // Generation 9 lifted R1390's gate (#1884, #1885); Stinkyscape+ (#3573) was gated alone until
-        // R3574000, Felinors vs Humans (R5222000) until R5223002.
-        assert!(AI_DECK_GATED_SETS.is_empty());
+        // R3574000, Felinors vs Humans (R5222000) until R5223002; Stinkyscape++ (R5677000) is until wave 2.
+        assert_eq!(AI_DECK_GATED_SETS.to_vec(), vec![SetName::StinkyscapePlusPlus]);
         let record: Value = serde_json::from_str(GENERATION_JSON).expect("generation.json is JSON");
         assert_eq!(record["shadowBan"].as_u64(), Some(SHADOW_BAN.len() as u64));
         assert!(record["generation"].as_i64().unwrap_or_default() >= 9, "{record}");

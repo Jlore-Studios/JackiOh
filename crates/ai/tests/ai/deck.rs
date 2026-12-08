@@ -139,8 +139,8 @@ mod build_ai_deck_b22 {
     #[test]
     fn r380_b22_the_decks_reach_every_set_core_classic_classic_plus_meditative_meditative_plus_stinkyscape_training_grounds_and_stinkyscape_plus_alike()
      {
-        // The AI's soft gate is empty (#1885, #3574, #5223), so every set that ships is dealt: Meditative+,
-        // Training Grounds (#2204), Stinkyscape+ (R3574000) and Felinors vs Humans (R5223002).
+        // The AI's soft gate is empty, so every set that ships is dealt: Meditative+, Training Grounds
+        // (#2204), Stinkyscape+ (R3574000) and Felinors vs Humans (R5223002).
         let dealt: IndexSet<String> = decks(30, &options(json!({})), "sets")
             .iter()
             .flatten()
@@ -662,7 +662,7 @@ mod r1370_a_deck_that_leans_on_a_set {
             if let Some((tag, in_pool)) = theme {
                 let needed = floor_of(size, AI_DECK.theme_min_share);
                 // R817000: a deck holding `maxQuickdraw` Quickdraw cards is dealt no more, so a theme's
-                // Quickdraw cards may be out of reach (#2204).
+                // Quickdraw cards may be out of reach.
                 let capped = deck
                     .iter()
                     .filter(|id| def_of(None, id).tags.contains(&Tag::Quickdraw))
@@ -698,12 +698,12 @@ mod r1370_a_deck_that_leans_on_a_set {
         register_cards();
         // Dealt before R1370 at the cursor the rng stopped at, and before Meditative and later sets joined
         // any pool, so the literals gate them (R1390). A patch that moves the builder's curve or picks
-        // re-deals the pins at the same cursors. R4784000 leaves the Book pin (#4784) as it was.
+        // re-deals the pins at the same cursors. R4784000 leaves the Book pin as it was.
         let pins: [(&str, i32, Value, u32, &[&str]); 5] = [
             (
                 "r1370-pin:human",
                 20,
-                json!({ "banned": [], "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans"] }),
+                json!({ "banned": [], "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++"] }),
                 21,
                 &[
                     "classicplus-007",
@@ -731,7 +731,7 @@ mod r1370_a_deck_that_leans_on_a_set {
             (
                 "r1370-pin:easy",
                 20,
-                json!({ "manaCap": 4, "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans"] }),
+                json!({ "manaCap": 4, "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++"] }),
                 21,
                 &[
                     "core-091",
@@ -759,7 +759,7 @@ mod r1370_a_deck_that_leans_on_a_set {
             (
                 "r1370-pin:hard",
                 30,
-                json!({ "manaCap": 7, "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans"] }),
+                json!({ "manaCap": 7, "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++"] }),
                 31,
                 &[
                     "classicplus-006",
@@ -797,7 +797,7 @@ mod r1370_a_deck_that_leans_on_a_set {
             (
                 "r1370-pin:themed",
                 20,
-                json!({ "banned": [], "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans"], "theme": "Human" }),
+                json!({ "banned": [], "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++"], "theme": "Human" }),
                 20,
                 &[
                     "classic-013",
@@ -825,7 +825,7 @@ mod r1370_a_deck_that_leans_on_a_set {
             (
                 "r4784000-pin:book:6",
                 25,
-                json!({ "banned": [], "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans"], "theme": "Book" }),
+                json!({ "banned": [], "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++"], "theme": "Book" }),
                 25,
                 &[
                     "core-043",
@@ -1207,11 +1207,12 @@ mod r1390_the_ai_decks_soft_gate {
     const FORCED_MEDITATIVE: &str = "meditative-002";
 
     /// The gate the mechanics tests deal under: sets the AI's decks were once gated from (Meditative,
-    /// Stinkyscape+, Felinors vs Humans; R5222000, R5223002).
+    /// Stinkyscape+, Felinors vs Humans; R5222000, R5223002) and Stinkyscape++, gated now (R5677000).
     const GATE: &[SetName] = &[
         SetName::Meditative,
         SetName::StinkyscapePlus,
         SetName::FelinorsVsHumans,
+        SetName::StinkyscapePlusPlus,
     ];
 
     fn gated_in(deck: &[String]) -> Vec<&String> {
@@ -1313,7 +1314,8 @@ mod r1390_the_ai_decks_soft_gate {
                     SetName::Stinkyscape,
                     SetName::TrainingGrounds,
                     SetName::StinkyscapePlus,
-                    SetName::FelinorsVsHumans
+                    SetName::FelinorsVsHumans,
+                    SetName::StinkyscapePlusPlus
                 ]
             ),
             Some(SetName::MeditativePlus)
@@ -1328,7 +1330,8 @@ mod r1390_the_ai_decks_soft_gate {
                     SetName::Stinkyscape,
                     SetName::TrainingGrounds,
                     SetName::StinkyscapePlus,
-                    SetName::FelinorsVsHumans
+                    SetName::FelinorsVsHumans,
+                    SetName::StinkyscapePlusPlus
                 ]
             ),
             Some(SetName::Classic)
@@ -1427,8 +1430,6 @@ mod r1390_the_ai_decks_soft_gate {
     #[test]
     fn r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_meditative_cards() {
         register_cards();
-        // The gate was lifted off Meditative (R1390), Stinkyscape+ (R3574000) and Felinors vs Humans
-        // (R5223002): the AI's own decks are dealt from it.
         assert!(!AI_DECK_GATED_SETS.contains(&SetName::Meditative));
         assert_eq!(
             ungated_lean(Some(SetName::Meditative), AI_DECK_GATED_SETS),
@@ -1457,7 +1458,7 @@ mod r1390_the_ai_decks_soft_gate {
         }
     }
 
-    /// The gate holds no Stinkyscape card (#1884, `docs/stinkyscape-set.md` D8): AI decks are dealt from it.
+    /// #1884, `docs/stinkyscape-set.md` D8.
     #[test]
     fn r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_stinkyscape_cards() {
         register_cards();
@@ -1488,8 +1489,7 @@ mod r1390_the_ai_decks_soft_gate {
         );
     }
 
-    /// R3574000: the gate holds none of Stinkyscape+: AI decks are dealt from it at every tier, and a lean
-    /// on it leans on it.
+    /// R3574000: at every tier, and a lean on Stinkyscape+ leans on it.
     #[test]
     fn r3574000_r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_stinkyscape_plus_cards() {
         register_cards();
@@ -1527,13 +1527,50 @@ mod r1390_the_ai_decks_soft_gate {
         }
     }
 
-    /// R5223002: Felinors vs Humans shipped gated (R5222000); the gate now holds none of it: AI decks are
-    /// dealt from it at every tier, and a lean on it leans on it.
+    /// R5677000, R1390: Stinkyscape++ ships gated: the AI's decks hold none of it at any tier, a lean on it
+    /// leans on Felinors vs Humans, and a player's random deck (`gatedSets: []`) holds it.
+    #[test]
+    fn r5677000_r1390_the_gate_holds_stinkyscape_plus_plus_and_the_ai_decks_are_dealt_none_of_it() {
+        register_cards();
+        assert!(SHIPPED_SETS.contains(&SetName::StinkyscapePlusPlus));
+        assert_eq!(AI_DECK_GATED_SETS.to_vec(), vec![SetName::StinkyscapePlusPlus]);
+        assert_eq!(
+            ungated_lean(Some(SetName::StinkyscapePlusPlus), AI_DECK_GATED_SETS),
+            Some(SetName::FelinorsVsHumans)
+        );
+        let mut player = 0;
+        for (tier, size, base) in ai_rules() {
+            for n in 1..=GATE_SEEDS {
+                let seed = format!("r5677000:{tier}:{n}");
+                let deck = build_ai_deck(&mut create_rng(&seed, 0), size, &options(base.clone()));
+                assert_eq!(deck.len(), size as usize, "{seed}");
+                assert_eq!(of_set(&deck, SetName::StinkyscapePlusPlus), 0, "{seed}: {deck:?}");
+                let mut open = base.clone();
+                open["banned"] = json!([]);
+                open["gatedSets"] = json!([]);
+                let dealt = build_ai_deck(&mut create_rng(&seed, 0), size, &options(open));
+                player += of_set(&dealt, SetName::StinkyscapePlusPlus);
+            }
+        }
+        assert!(player > 0, "no player's random deck held a Stinkyscape++ card");
+        let leaning = build_ai_deck(
+            &mut create_rng("r5677000:lean", 0),
+            DECK_SIZE,
+            &options(json!({ "leanSet": "Stinkyscape++" })),
+        );
+        assert_eq!(of_set(&leaning, SetName::StinkyscapePlusPlus), 0, "{leaning:?}");
+        assert!(
+            of_set(&leaning, SetName::FelinorsVsHumans) >= lean_floor(DECK_SIZE),
+            "{leaning:?}"
+        );
+    }
+
+    /// R5223002, R5222000: at every tier, and a lean on Felinors vs Humans leans on it.
     #[test]
     fn r5223002_r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_felinors_vs_humans_cards() {
         register_cards();
         assert!(SHIPPED_SETS.contains(&SetName::FelinorsVsHumans));
-        assert!(AI_DECK_GATED_SETS.is_empty());
+        assert!(!AI_DECK_GATED_SETS.contains(&SetName::FelinorsVsHumans));
         assert_eq!(
             ungated_lean(Some(SetName::FelinorsVsHumans), AI_DECK_GATED_SETS),
             Some(SetName::FelinorsVsHumans)
@@ -1807,8 +1844,7 @@ mod r817000_a_random_deck_holds_at_most_two_quickdraw_cards {
         }
     }
 
-    /// R2511001: Legacy marks copies of Core cards, not a family, so it is never a theme: a pool whose one
-    /// theme-sized tag it is rolls none.
+    /// R2511001: Legacy marks copies of Core cards, not a family.
     #[test]
     fn r2511001_legacy_is_never_a_theme_so_a_pool_whose_one_theme_sized_tag_it_is_rolls_none() {
         register_cards();
@@ -1839,8 +1875,7 @@ mod r817000_a_random_deck_holds_at_most_two_quickdraw_cards {
     }
 
     /// R5235002: Plagiarized marks the Felinors vs Humans set's frozen copies of Infinite Assault cards, a
-    /// provenance tag like Legacy, so never a theme: with the held set previewed, a pool whose one
-    /// theme-sized tag it is rolls none.
+    /// provenance tag like Legacy; the held set is previewed.
     #[test]
     fn r5235002_plagiarized_is_never_a_theme_so_a_pool_whose_one_theme_sized_tag_it_is_rolls_none() {
         register_cards();

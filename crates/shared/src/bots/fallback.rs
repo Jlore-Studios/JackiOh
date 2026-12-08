@@ -173,7 +173,8 @@ pub fn bot_match_gap_since(now: i64) -> i64 {
     now - BOT_VS_BOT_MIN_GAP_SECONDS * MS_PER_SECOND
 }
 
-/// R1555000: whether `BOT_VS_BOT_MIN_GAP_SECONDS` have passed at `now` since every game in `games` ended.
+/// R1555000: whether `BOT_VS_BOT_MIN_GAP_SECONDS` have passed at `now` since every game between two bots in
+/// `games` ended.
 pub fn bot_match_gap_passed(games: &[impl RatedGameRecord], now: i64) -> bool {
     let since = bot_match_gap_since(now);
     !games

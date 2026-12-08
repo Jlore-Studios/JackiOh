@@ -260,6 +260,12 @@ pub fn tuned_title(words: Words, way: Way, printed: i32) -> String {
     words.say_with(english, &[("printed", printed.to_string())])
 }
 
+/// The keys of every `{key}` and `{key|singular|plural}` in `text`, left to right, which the long
+/// descriptions' check (R5693000, `long.rs`) holds against a card's declared numbers.
+pub fn placeholder_keys(text: &str) -> Vec<&str> {
+    placeholders(text).into_iter().map(|found| found.key).collect()
+}
+
 struct Placeholder<'t> {
     start: usize,
     end: usize,

@@ -294,7 +294,7 @@ mod redact_b9 {
         assert_eq!(serde_json::to_string(&a).expect("serializable"), before);
     }
 
-    /// R1956001: the opponent's Created cards' generators are no seat's to read; the seat's own stay
+    /// R1956001: the opponent's Created cards' generators are no seat's to read.
     #[test]
     fn r1956001_redact_keeps_the_seats_own_generators_and_drops_the_opponents() {
         let (a, _) = pair();
@@ -472,8 +472,7 @@ mod redact_b9 {
         );
     }
 
-    /// R2739000: the seat's view counts the options of a Choose one out of a public graveyard: the
-    /// redaction keeps that many blank options.
+    /// R2739000: a Choose one's options out of a public graveyard too.
     #[test]
     fn r185_r2739000_b9_the_opponents_open_prompt_reaches_the_seat_as_its_count_of_blank_options() {
         jackioh_cards::register_all();
@@ -560,7 +559,7 @@ mod redact_b9 {
         );
     }
 
-    /// R266 B9: a sealed answer owed behind the seat's own paused resolution reaches it as keeping all
+    /// R266 B9.
     #[test]
     fn r266_b9_a_sealed_answer_owed_behind_the_seats_own_paused_resolution_reaches_it_as_keeping_everything()
     {
@@ -654,7 +653,7 @@ mod redact_b9 {
         );
     }
 
-    /// R185 B9: a card in the seat's own library minted for the opponent's deck (R73) is hidden too
+    /// R185 B9, R73.
     #[test]
     fn r185_b9_a_card_in_the_seats_own_library_that_was_minted_for_the_opponents_deck_r73_is_hidden_too() {
         let mut state = clone(&real_game("observe-r73"));
@@ -948,7 +947,7 @@ mod decide_cannot_see_hidden_cards_b11 {
 mod lethal_hint_r2102000 {
     use super::*;
 
-    /// R2102000: the lethal hint gives one answer for random mutations of real states, for the seat to move
+    /// R2102000: the answer is the seat to move's.
     #[test]
     fn r2102000_the_lethal_hint_gives_one_answer_for_random_mutations_of_real_states() {
         let candidates: Vec<&GameState> = real_states()
@@ -1038,7 +1037,7 @@ mod determinize_b12 {
         }
     }
 
-    /// R380 B12: every hidden card gets a real non-token def of any set; opponent samples are distinct and unseen; face-down ones are traps
+    /// R380 B12.
     #[test]
     fn r380_b12_every_hidden_card_gets_a_real_non_token_def_of_any_set_opponent_samples_are_distinct_and_unseen_face_down_ones_are_traps()
      {
@@ -1084,7 +1083,7 @@ mod determinize_b12 {
         }
     }
 
-    /// R762 B12: each face-down card takes an unseen trap of the cost it shows; with none of that cost left, the sampler falls back to the trap pool
+    /// R762 B12.
     #[test]
     fn r762_b12_each_face_down_card_takes_an_unseen_trap_of_the_cost_it_shows_with_none_of_that_cost_left_the_sampler_falls_back_to_the_trap_pool()
      {
@@ -1262,7 +1261,7 @@ mod determinize_b12 {
         assert!(hands.len() > 1);
     }
 
-    /// B12: a hidden hand or library slot never samples an excluded card (#98's memory, R43)
+    /// B12, R43: #98's memory.
     #[test]
     fn b12_a_hidden_hand_or_library_slot_never_samples_an_excluded_card_98s_memory_r43() {
         let state = dealt_game("observe-b12-exclude");
@@ -1294,7 +1293,7 @@ mod determinize_b12 {
 mod r923_placeholder_carries_no_granted_tag {
     use super::*;
 
-    /// MD-B15, R923: rules read a granted tag, so a placeholder, which stands in for a card, has none
+    /// MD-B15, R923: rules read a granted tag, so a placeholder has none
     #[test]
     fn r923_a_placeholder_carries_no_granted_tag() {
         let (mut a, _) = pair();
@@ -1340,7 +1339,7 @@ mod r1181003_placeholder_names_no_embiggened_price {
     use super::*;
 
     /// R1181003: the price of an embiggen card's Embiggened version alone (Meditative+ #23 Enormous
-    /// Elderberry's (0)) is the card's: a placeholder carries none.
+    /// Elderberry's (0)) is the card's.
     #[test]
     fn r1181003_a_placeholder_names_no_embiggened_price() {
         let (mut a, _) = pair();
@@ -1364,8 +1363,7 @@ mod r1181003_placeholder_names_no_embiggened_price {
 mod r4350000_placeholder_names_no_embiggen_premium {
     use super::*;
 
-    /// R4350000, R185: an embiggen card's no-premium mark (Elderberry's "no extra mana") is the card's: a
-    /// placeholder carries none.
+    /// R4350000, R185: an embiggen card's no-premium mark (Elderberry's "no extra mana") is the card's.
     #[test]
     fn r4350000_a_placeholder_carries_no_embiggen_premium_mark() {
         let (mut a, _) = pair();
@@ -1385,8 +1383,6 @@ mod r4350000_placeholder_names_no_embiggen_premium {
         assert_eq!(hash_state(&redact(&a, AI)), hash_state(&redact(&b, AI)));
     }
 }
-
-// R2691000: the seat's own library as its owner was shown it
 
 mod r2691000_own_library_as_its_owner_was_shown {
     use super::*;
@@ -1409,8 +1405,8 @@ mod r2691000_own_library_as_its_owner_was_shown {
             .unwrap_or_default()
     }
 
-    /// R2691000: a card of the seat's own library changed after it went in redacts to the face its owner
-    /// was shown; one shown Radiant as it went in (a Created copy shuffled in) stays so.
+    /// R2691000: a card changed after it went in; one shown Radiant as it went in (a Created copy shuffled
+    /// in) stays so.
     #[test]
     fn r2691000_a_known_own_library_card_redacts_to_the_face_its_owner_was_shown() {
         let mut a = clone(&real_game("observe-r2691000"));
@@ -1457,8 +1453,7 @@ mod r2691000_own_library_as_its_owner_was_shown {
         assert_eq!(kept.known_as.as_ref().map(|known| known.radiant), Some(true));
     }
 
-    /// R2691000: after Selective Breeding (#42), the AI's decision on a fixed seed is the same whatever
-    /// its rolls made Radiant in its own library.
+    /// R2691000: Selective Breeding (#42)'s rolls in the AI's own library, on a fixed seed.
     #[test]
     fn r2691000_after_selective_breeding_the_ais_decision_is_the_same_whatever_its_rolls_made_radiant() {
         jackioh_cards::register_all();
@@ -1504,8 +1499,7 @@ mod r2691000_own_library_as_its_owner_was_shown {
         );
     }
 
-    /// R2691000, §10.8: a card the seat's own prompt reveals out of its library (#51) keeps the face the
-    /// prompt shows; one it does not offer reads as its owner was shown it.
+    /// R2691000, §10.8: #51's prompt; a card it does not offer reads as its owner was shown it.
     #[test]
     fn r2691000_a_library_card_the_seats_own_prompt_offers_keeps_the_face_the_prompt_shows() {
         jackioh_cards::register_all();

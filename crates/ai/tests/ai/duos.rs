@@ -3,8 +3,7 @@
 //! its turn, and reads only its own team's knowledge. B32's gate plays whole games in `ai_slow.rs`.
 //!
 //! States come from the testkit's `duos_scenario` or `duos_create` + `duos_begin`; a test needing exact costs
-//! sets a seat's hand and mana by hand, minting with `new_instance`. Every deck is `CHEAP`, so B9 ends no
-//! round seat before a test sets its hand.
+//! sets a seat's hand and mana by hand, minting with `new_instance`.
 
 use std::cell::Cell;
 
@@ -993,7 +992,7 @@ fn r964000_every_seat_starts_at_its_own_hp_and_its_teams_pool() {
 // R1127000: the Duos AI passes the card that gives its teammate the best next play
 
 /// Round 1: A1 holds BIG (4) and the Stab (3) at pass mana, A2 is at BIG mana with an empty hand, B2 at an
-/// effective life of 3: the Stab deals 4 and wins, the 7/7 only threatens; A2's hand is cleared.
+/// effective life of 3: the Stab deals 4 and wins, the 7/7 only threatens.
 fn winning_pass_state(seed: &str) -> (DuosState, String, String) {
     let mut state = round_one(seed, None);
     let ids = set_hand(&mut state, A1, &[BIG, STAB]);
@@ -1098,7 +1097,7 @@ fn stand_in_backrow(state: &mut DuosState, seat: DuosSeat, def_id: &str) {
     assert!(placed, "{seat}'s backrow zone {lane} takes {def_id}");
 }
 
-/// R1127000, R4440052 (#4795): the teammate's next refresh is read as its turn's start gives it, Classic #28
+/// R1127000, R4440052: the teammate's next refresh is read as its turn's start gives it, Classic #28
 /// Second Wind's +1 mana included, so with free passes the Menace is affordable to A2 next turn, not A1.
 #[test]
 fn r1127000_free_pass_next_turn_counts_the_teammates_mana_per_turn() {
@@ -1211,7 +1210,7 @@ fn r1723000_a_card_the_teammate_can_play_after_its_own_best_play_is_passed() {
     assert_eq!(duos_passes(&state, A1), vec![big]);
 }
 
-/// R1723000 (#4795): the card's play after the teammate's own best play is a real engine step when first
+/// R1723000: the card's play after the teammate's own best play is a real engine step when first
 /// listed: with two of A2's unit zones open its own BIG takes the first, leaving the passed BIG one play.
 #[test]
 fn r1723000_a_card_with_one_play_left_after_the_teammates_best_play_is_passed() {
@@ -1384,9 +1383,6 @@ fn r4932000_the_room_a_passed_cards_plays_leave_takes_the_teammates_best_valued_
             plays_in(&state.duels[0], PlayerId::P1, &big).is_empty(),
             "{a2_hand:?}: A1 cannot play BIG"
         );
-        // BIG's five lanes leave room for three of A2's seven plays; listed first, the Stab's second play
-        // (B2's hero, a win) filled that room and was credited to the pass, which A2's own BIG makes worth
-        // nothing.
         assert!(duos_passes(&state, A1).is_empty(), "{a2_hand:?}");
     }
 }
@@ -1531,9 +1527,9 @@ fn set_life(state: &mut DuosState, seat: DuosSeat, own: i32, spent: bool, pool: 
     }
 }
 
-/// The issue's example, round 2: B1 at 5 own HP with BIG in Attack Position and five cannot-defend Units in
-/// hand, mana for all, against A1's two `WALLED` (10 face damage vs 13 of B1's life); B2 at `mate_own` HP or
-/// spent against A2's Mr. Vanilla (4); pool `POOL`. Returns the state and BIG's id.
+/// Round 2: B1 at 5 own HP with BIG in Attack Position and five cannot-defend Units in hand, mana for all,
+/// against A1's two `WALLED` (10 face damage vs 13 of B1's life); B2 at `mate_own` HP or spent against A2's
+/// Mr. Vanilla (4); pool `POOL`. Returns the state and BIG's id.
 fn pool_loss_state(seed: &str, mate_own: i32, mate_spent: bool) -> (DuosState, String) {
     let mut state = round_two(seed, DUOS_HUMAN_TEAM);
     let big = field_unit(&mut state, B1, BIG, 1);

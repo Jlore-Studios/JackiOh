@@ -3,9 +3,11 @@
 //! tables and writes `$OUT_DIR/face_data.rs`: immutable sorted tables, binary-searched, so a call parses no
 //! JSON and the crate keeps no static of its own.
 //!
-//! - `data/glossary.json`: the keyword glossary, in tokenizer order (`glossary.rs`);
+//! - `data/glossary.json`: the keyword glossary, in tokenizer order (`glossary.rs`); `"tip": false` marks a
+//!   term printed bold with no tooltip (R5722000);
 //! - `data/power-words.json`: the thirteen powers of #98 Heroic Power (`power.rs`);
 //! - `data/short-forms.json`: the faces that print a short form (`short.rs`);
+//! - `data/long-texts.json`: long descriptions of the cards whose text is shorthand (`long.rs`, R5693000);
 //! - `data/chaos-names.json`: the Call to Chaos cards' clauses to the words a reel and the log show
 //!   (`log/chaos.rs`; the web's `fx/chaos.ts` reads the same file);
 //! - `data/zh-CN.json`: face, glossary and log strings in Simplified Chinese, English sentence to words
@@ -76,14 +78,16 @@ fn main() {
             Some(row) => format!("Some({})", lit(text(row))),
             None => "None".to_string(),
         };
+        let tip = entry.get("tip").and_then(Value::as_bool).unwrap_or(true);
         rows.push(format!(
-            "GlossaryRow {{ id: {}, label: {}, rule: {}, section: {}, row: {}, aliases: {} }}",
+            "GlossaryRow {{ id: {}, label: {}, rule: {}, section: {}, row: {}, aliases: {}, tip: {} }}",
             lit(text(&entry["id"])),
             lit(text(&entry["label"])),
             lit(text(&entry["rule"])),
             lit(text(&entry["section"])),
             row,
             strings(&entry["aliases"]),
+            tip,
         ));
     }
     writeln!(
@@ -197,6 +201,53 @@ fn main() {
     writeln!(
         out,
         "pub static SHORT_FORMS: &[(&str, ShortPair)] = &[\n    {}\n];",
+        rows.join(",\n    ")
+    )
+    .unwrap();
+
+    // R5693000: the long descriptions, by definition id.
+    let long = read(&data.join("long-texts.json"));
+    let words = |id: &str, value: &Value| {
+        let face = object(value);
+        if let Some(key) = face.keys().find(|key| !matches!(key.as_str(), "en" | "zh")) {
+            panic!("long-texts.json {id}: {key} is no language of a long description");
+        }
+        format!(
+            "LongWords {{ en: {}, zh: {} }}",
+            lit(face
+                .get("en")
+                .and_then(Value::as_str)
+                .unwrap_or_else(|| panic!("long-texts.json {id}: no English words"))),
+            face.get("zh")
+                .and_then(Value::as_str)
+                .map_or_else(|| "None".to_string(), |zh| format!("Some({})", lit(zh)))
+        )
+    };
+    let mut texts: Vec<(&String, &Value)> = object(&long["texts"]).iter().collect();
+    texts.sort_by(|a, b| a.0.cmp(b.0));
+    let rows: Vec<String> = texts
+        .iter()
+        .map(|(id, entry)| {
+            let entry = object(entry);
+            if let Some(key) = entry
+                .keys()
+                .find(|key| !matches!(key.as_str(), "base" | "radiant"))
+            {
+                panic!("long-texts.json {id}: {key} is no face");
+            }
+            let base = entry
+                .get("base")
+                .unwrap_or_else(|| panic!("long-texts.json {id}: no base words"));
+            let radiant = entry.get("radiant").map_or_else(
+                || "None".to_string(),
+                |value| format!("Some({})", words(id, value)),
+            );
+            format!("({}, ({}, {radiant}))", lit(id), words(id, base))
+        })
+        .collect();
+    writeln!(
+        out,
+        "pub static LONG_TEXTS: &[(&str, LongPair)] = &[\n    {}\n];",
         rows.join(",\n    ")
     )
     .unwrap();

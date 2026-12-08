@@ -1014,7 +1014,7 @@ fn workers() -> usize {
     rayon::current_num_threads().max(1)
 }
 
-/// One played game: its number, its record when it finished, and the task's wall seconds for stderr only.
+/// One played game; its wall seconds are for stderr only.
 struct PlayedGame {
     n: i32,
     record: Option<GameRecord>,
@@ -1902,8 +1902,8 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
-    // R5289000: `stats report --json` prints a row a line, as `analysis/fixtures/dev-40.report.json`
-    // holds it, never in the two-space form; `println!` ends the line the file holds.
+    // R5289000: as `analysis/fixtures/dev-40.report.json` holds it, never in the two-space form; `println!`
+    // ends the line the file holds.
     #[test]
     fn r5289000_report_json_prints_a_row_a_line() {
         let (dir, paths) = scratch(&[(
@@ -2418,8 +2418,7 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
-    /// R4672003: `stats report --card` prints the card's variants table and its outputs table after its
-    /// other tables, as `stats-cards --card` does, and `--json` writes both.
+    /// R4672003: after the card's other tables, as `stats-cards --card` prints them.
     #[test]
     fn r4672003_report_card_prints_the_variants_and_outputs_tables_and_json_writes_them() {
         let mut value: Value =
@@ -2495,7 +2494,7 @@ mod tests {
     #[test]
     fn r1284000_compare_adds_the_shadow_ban_or_watch_line() {
         // The ids come from the tables, which every sweep rewrites, and a sweep may leave `SHADOW_BAN`
-        // empty (#1889), so its line is rendered from a comparison that names it.
+        // empty, so its line is rendered from a comparison that names it.
         for &(banned, why_banned) in SHADOW_BAN {
             assert_eq!(compare(&[], &[], banned).shadow, Some(("SHADOW_BAN", why_banned)));
         }
@@ -2643,8 +2642,8 @@ mod tests {
         }
     }
 
-    /// A stopped run keeps whole records in game order: the sink bails after the first games it is
-    /// handed, and what it kept parses and is the serial run's first games.
+    /// The sink bails after the first games it is handed; what it kept parses and is the serial run's first
+    /// games.
     #[test]
     fn stats_a_stopped_run_keeps_whole_records_in_game_order() {
         jackioh_cards::register_all();
@@ -2685,8 +2684,8 @@ mod tests {
     /// How long a test game waits for another before the test calls the run stuck.
     const STUCK_SECONDS: u64 = 20;
 
-    /// No game waits on a slower one: on four threads game 1 holds its thread until game 6 has been
-    /// played, which a run of four at a time never reaches; the sink still sees every game once, in order.
+    /// On four threads game 1 holds its thread until game 6 has been played, which a run of four at a time
+    /// never reaches; the sink still sees every game once, in order.
     #[test]
     fn stats_no_game_waits_for_a_slower_one() {
         let four = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
@@ -2725,9 +2724,8 @@ mod tests {
         assert_eq!(handed, (1..=8).collect::<Vec<_>>());
     }
 
-    /// `--out-every`'s groups: each reaches the sink whole and in game order, the short last one
-    /// included, and a slow game holds back only its own group (game 2 waits until the group from game 5
-    /// has been handed over).
+    /// `--out-every`'s groups, the short last one included, in game order: game 2 waits until the group
+    /// from game 5 has been handed over.
     #[test]
     fn stats_groups_arrive_whole_and_a_slow_game_holds_back_only_its_own() {
         let four = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
@@ -2772,8 +2770,7 @@ mod tests {
         );
     }
 
-    /// `--out-every` writes each group's file whole, under its first game's number, leaves no
-    /// `.partial` file, and the files together hold the serial run's records.
+    /// No `.partial` file is left, and the files together hold the serial run's records.
     #[test]
     fn stats_out_every_writes_each_group_to_a_whole_file_of_its_own() {
         jackioh_cards::register_all();

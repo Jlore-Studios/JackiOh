@@ -1,7 +1,6 @@
-// What the server's admin routes answer (#3074), and the holdings the Dev tools read. Every number the
-// dashboard shows is one of these, never one it works out.
+// What the server's admin routes answer (#3074). The dashboard shows these numbers, never works one out.
 
-/** The two rated ladders, in the order the server lists them. */
+/** In the server's order. */
 export const LADDERS = ["constructed", "random"] as const;
 export type Ladder = (typeof LADDERS)[number];
 
@@ -10,7 +9,7 @@ export type AdminMe = { profileId: string; username: string; strict: boolean; se
 
 export type Glicko = { rating: number; deviation: number; volatility: number };
 
-/** One ladder's rating; `earned` is what the account's games had earned, kept while the rating is hand-set. */
+/** `earned` is kept while the rating is hand-set. */
 export type AdminRating = Glicko & { ladder: Ladder; handSet: boolean; earned: Glicko | null };
 
 /** `GET`, `PUT /api/admin/rating` and `POST /api/admin/rating/reset`. */
@@ -46,7 +45,7 @@ export type AdminLeaderboardRow = {
 /** `GET /api/admin/leaderboard?ladder=…`, highest rating first. */
 export type LeaderboardResponse = { season: string; ladder: Ladder; rows: AdminLeaderboardRow[] };
 
-/** A news post; `postedBy` is a username, or "" when the account is gone. Times are epoch ms. */
+/** `postedBy` is "" when the account is gone. Times are epoch ms. */
 export type NewsPost = {
   id: string;
   title: string;
@@ -71,11 +70,11 @@ export type AuditAction = {
 
 export type AuditResponse = { actions: AuditAction[]; nextBeforeId: number | null };
 
-/** What `POST /api/dev/clear/:part` clears: one holding, or all five (SPEC §14.10), in the order §14.10 lists them. */
+/** `POST /api/dev/clear/:part`: one holding or all five, in SPEC §14.10's order. */
 export const CLEAR_PARTS = ["cards", "cosmetics", "jlore", "counters", "tracks", "everything"] as const;
 export type ClearPart = (typeof CLEAR_PARTS)[number];
 
-/** The token bars `POST /api/dev/bar/:bar` fills (R1310003), in the order §14.5 lists them. */
+/** `POST /api/dev/bar/:bar` (R1310003), in §14.5's order. */
 export const BARS = ["card", "cosmetic"] as const;
 export type Bar = (typeof BARS)[number];
 

@@ -441,3 +441,53 @@ fn r4515000_hidden_cards_change_no_decision_where_an_enemy_cannon_v4_faces_five_
     assert_eq!(on_a.action, on_b.action);
     assert_eq!(on_a.line, on_b.line);
 }
+
+/// R5678000: S++ #13 and #14 Precision Miner's use is priced by its Discover's best answer.
+mod r5678000 {
+    use super::*;
+
+    const PRECISION_MK4: &str = "stinkyscapeplusplus-013";
+    const PRECISION_MK5: &str = "stinkyscapeplusplus-014";
+
+    #[test]
+    fn r5678000_an_own_precision_miner_is_priced_by_the_resource_its_discover_gives() {
+        let state = board(
+            "ai-activation-discover-own",
+            json!({ "field": [PRECISION_MK4] }),
+            json!({ "field": [VANILLA] }),
+        );
+        let (prices, used) = priced(&state);
+        let price = price_of(&prices, PRECISION_MK4, AI);
+        assert!(price > 0.0, "the Discover's pick is worth something: {price}");
+        assert!(used <= AI_ACTIVATION_PROBE_NODES, "{used}");
+        let miner = unit(&state, AI, PRECISION_MK4);
+        let body = unit_worth(&state, miner, &AI_EVAL, Prices::NONE);
+        let worth = unit_worth(&state, miner, &AI_EVAL, &prices_of(prices));
+        assert!(
+            worth > body,
+            "its Activate adds to its 0/3 body: {worth} against {body}"
+        );
+    }
+
+    #[test]
+    fn r5678000_an_enemy_precision_miner_is_priced_too() {
+        let state = board(
+            "ai-activation-discover-enemy",
+            json!({ "field": [VANILLA] }),
+            json!({ "field": [PRECISION_MK4] }),
+        );
+        let (prices, _) = priced(&state);
+        assert!(price_of(&prices, PRECISION_MK4, HUMAN) > 0.0, "{prices:?}");
+    }
+
+    #[test]
+    fn r5678000_r3575400_a_precision_miner_in_hand_is_priced_as_it_would_stand() {
+        let state = board(
+            "ai-activation-discover-hand",
+            json!({ "hand": [PRECISION_MK5], "field": [VANILLA] }),
+            json!({ "field": [VANILLA] }),
+        );
+        let (prices, _) = priced(&state);
+        assert!(price_of(&prices, PRECISION_MK5, AI) > 0.0, "{prices:?}");
+    }
+}

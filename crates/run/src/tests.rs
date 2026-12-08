@@ -2110,3 +2110,84 @@ fn r3586001_a_tier_row_is_its_mana_cap_and_bonus_its_openings_its_draws_and_its_
     assert_eq!(tier, 14);
     assert_eq!(last, row(7, 1, 1, None, None, 38));
 }
+
+/// Non-boss pool cards of a rarity, the first `n`.
+fn some_of(content: &RunContent, rarity: PrintedRarity, n: usize) -> Vec<String> {
+    let ids: Vec<String> = content
+        .pool
+        .iter()
+        .filter(|c| c.rarity == rarity && !is_boss_card(c))
+        .map(|c| c.id.clone())
+        .take(n)
+        .collect();
+    assert_eq!(ids.len(), n, "the placeholder pool holds {n} of {rarity:?}");
+    ids
+}
+
+#[test]
+fn r5737000_seven_commons_and_three_rares_fill_level_ones_slots_to_their_counts() {
+    let content = content();
+    let mut deck = some_of(&content, PrintedRarity::Common, 7);
+    deck.extend(some_of(&content, PrintedRarity::Rare, 3));
+    assert_eq!(run_slot_fill(&deck, 1, &content), [5, 4, 0, 0, 0, 1]);
+    assert_eq!(run_slot_fill(&deck, 1, &content), RUN_SLOT_LADDER[0]);
+}
+
+#[test]
+fn r5737000_a_boss_card_fills_anything_and_commons_fill_rare_slots_at_level_six() {
+    let content = content();
+    let boss = content
+        .pool
+        .iter()
+        .find(|c| is_boss_card(c) && c.rarity == PrintedRarity::Epic)
+        .unwrap()
+        .id
+        .clone();
+    let mut deck = some_of(&content, PrintedRarity::Common, 9);
+    deck.push(boss);
+    assert_eq!(run_slot_fill(&deck, 1, &content), [5, 4, 0, 0, 0, 1]);
+
+    // Level 6 has no Common slot: Commons take Rare slots, then Epic and up.
+    let commons = some_of(&content, PrintedRarity::Common, 3);
+    assert_eq!(run_slot_fill(&commons, 6, &content), [0, 2, 1, 0, 0, 0]);
+
+    // One Rare too many at level 1 overflows on the Rare row; nothing past the ladder has a slot.
+    let rares = some_of(&content, PrintedRarity::Rare, 6);
+    assert_eq!(run_slot_fill(&rares, 1, &content), [0, 5, 0, 0, 0, 1]);
+    assert_eq!(
+        run_slot_fill(&rares, RUN_SLOT_LADDER.len() + 1, &content),
+        [0, 6, 0, 0, 0, 0]
+    );
+    assert_eq!(
+        run_slot_fill(&["nothing".into()], 1, &content),
+        [0; RUN_SLOT_COUNT]
+    );
+}
+
+#[test]
+fn r5737000_a_row_reads_over_its_count_exactly_when_the_run_refuses_the_deck_for_slots() {
+    let content = content();
+    let commons = some_of(&content, PrintedRarity::Common, RUN_STARTER_SIZE);
+    let rares = some_of(&content, PrintedRarity::Rare, RUN_STARTER_SIZE);
+    for level in 1..=RUN_SLOT_LADDER.len() {
+        let slots = RUN_SLOT_LADDER[level - 1];
+        for c in 0..=RUN_STARTER_SIZE {
+            let mut starter = commons[..c].to_vec();
+            starter.extend_from_slice(&rares[..RUN_STARTER_SIZE - c]);
+            let unlocks = RunUnlocks {
+                level,
+                cards: starter.clone(),
+                ..RunUnlocks::default()
+            };
+            let setup = RunSetup {
+                starter: starter.clone(),
+                ..setup(&content)
+            };
+            let refused = run_check_setup(&setup, &unlocks, &content).is_err();
+            let fill = run_slot_fill(&starter, level, &content);
+            let over = fill.iter().zip(slots).any(|(f, n)| *f > n);
+            assert_eq!(over, refused, "level {level}, {c} Commons: {fill:?} of {slots:?}");
+            assert_eq!(fill.iter().sum::<usize>(), RUN_STARTER_SIZE);
+        }
+    }
+}

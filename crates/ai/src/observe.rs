@@ -753,74 +753,6 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         scrub_resume(state, seat, &mut pending.resume, &hidden);
     }
 
-    let mut referenced: IndexSet<String> = IndexSet::new();
-    for (player, place) in every_place(&next) {
-        if let Some(card) = card_at(&next, player, place)
-            && !hidden.contains(&card.id)
-        {
-            referenced.insert(card.def_id.clone());
-            // R399, R546: a copier the seat can see has its copy's text.
-            if let Some(copy) = subsystems::copied_text_of(&next, card) {
-                referenced.insert(copy.def_id);
-            }
-            // R1850000: a copier Unit runs the text of the Unit it copied.
-            referenced.insert(subsystems::text_def_of(card).0.to_string());
-        }
-    }
-    // R1850003, R1865000: a card held beneath another is public and returns by the definition it keeps.
-    for held in next.held.iter().flatten() {
-        referenced.insert(held.card.def_id.clone());
-    }
-    // R451, R185: the play records are public history, read by id: a copier takes the last Spell's text
-    // (R399), T-AI-5 a player's last face-up card.
-    if let Some(last) = &next.last_spell {
-        referenced.insert(last.def_id.clone());
-    }
-    for player in PLAYER_IDS {
-        if let Some(record) = next.players[player]
-            .game_log
-            .as_ref()
-            .and_then(|log| log.last_face_up_play.as_ref())
-        {
-            referenced.insert(record.def_id.clone());
-        }
-        // R5224000: the recursion log (R4589000) is public history of face-up plays and Unit deaths.
-        if let Some(log) = &next.players[player].recursion {
-            referenced.extend(log.played.iter().map(|play| play.def_id.clone()));
-            referenced.extend(log.deaths.iter().map(|death| death.def_id.clone()));
-        }
-    }
-    // A kept continuation runs by its `Resume.defId`, which outlives its card (R11).
-    let resumes = next
-        .trigger_queue
-        .iter()
-        .map(|entry| &entry.resume)
-        .chain(next.work.iter().map(|item| &item.resume))
-        .chain(next.delayed.iter().map(|entry| &entry.resume))
-        .chain(next.pending.iter().map(|pending| &pending.resume));
-    for resume in resumes {
-        if !belongs_to_hidden(None, Some(resume), &hidden) {
-            referenced.insert(resume.def_id.clone());
-        }
-    }
-    // Fusion definitions stay (R179).
-    let mut transient: IndexSet<String> = IndexSet::new();
-    let mut keep: Vec<String> = referenced
-        .into_iter()
-        .filter(|def_id| next.transient_defs.contains_key(def_id))
-        .collect();
-    while let Some(def_id) = keep.pop() {
-        if !transient.insert(def_id.clone()) {
-            continue;
-        }
-        for id in subsystems::fused_ingredients(&next, &def_id).unwrap_or_default() {
-            if next.transient_defs.contains_key(&id) {
-                keep.push(id);
-            }
-        }
-    }
-    next.transient_defs.retain(|def_id, _| transient.contains(def_id));
-
     // R602: what a hidden card visibly does stays: a face-down trap's aura is live (R403) and a unit's stats
     // are public, so every unit keeps its shown stats, the difference going on its buffs. R4803000: taken on
     // the shown Attack, floored at 0 (§10.4): one they left alone keeps its raw Attack (R150), one they
@@ -891,11 +823,79 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         }
     }
 
+    // Step 6, R5666000: a transient definition (R77, R179) stays while a string the redaction leaves names
+    // it, as a value or a key (R243). Steps 1 to 7 made every hidden card a placeholder, so a definition only
+    // a hidden card uses is named by nothing and goes (R185). A hidden card's own open prompt is not the
+    // seat's to read, so its continuation names nothing. Fusion definitions keep what they are made of.
+    let hidden_prompt = next
+        .pending
+        .as_ref()
+        .is_some_and(|pending| belongs_to_hidden(None, Some(&pending.resume), &hidden));
+    let mut transient: IndexSet<String> = IndexSet::new();
+    let mut keep: Vec<String> = named_transient_defs(&next, hidden_prompt).into_iter().collect();
+    while let Some(def_id) = keep.pop() {
+        if !transient.insert(def_id.clone()) {
+            continue;
+        }
+        for id in subsystems::fused_ingredients(&next, &def_id).unwrap_or_default() {
+            if next.transient_defs.contains_key(&id) {
+                keep.push(id);
+            }
+        }
+    }
+    next.transient_defs.retain(|def_id, _| transient.contains(def_id));
+
     // Step 8, R4824000: the id counter, from what the redaction still names; set last,
     // so a second pass keeps it.
     next.next_id = first_unnamed_id(&next);
 
     next
+}
+
+/// `GameState.transient_defs`, `GameState.pending` and `PendingChoice.resume` as a state serializes.
+const TRANSIENT_DEFS_FIELD: &str = "transientDefs";
+const PENDING_FIELD: &str = "pending";
+const RESUME_FIELD: &str = "resume";
+
+/// R5666000, R243: the transient definitions a string anywhere in `state` names, as a value or a key, save
+/// in `transient_defs` itself and, when `skip_prompt_resume`, the open prompt's continuation. A state that
+/// does not serialize names them all (none does, §10.1).
+fn named_transient_defs(state: &GameState, skip_prompt_resume: bool) -> IndexSet<String> {
+    fn note(text: &str, state: &GameState, named: &mut IndexSet<String>) {
+        if state.transient_defs.contains_key(text) {
+            named.insert(text.to_string());
+        }
+    }
+    fn walk(value: &Value, state: &GameState, named: &mut IndexSet<String>) {
+        match value {
+            Value::String(text) => note(text, state, named),
+            Value::Array(items) => items.iter().for_each(|item| walk(item, state, named)),
+            Value::Object(fields) => {
+                for (key, item) in fields {
+                    note(key, state, named);
+                    walk(item, state, named);
+                }
+            }
+            Value::Null | Value::Bool(_) | Value::Number(_) => {}
+        }
+    }
+    if state.transient_defs.is_empty() {
+        return IndexSet::new();
+    }
+    let Ok(mut value) = serde_json::to_value(state) else {
+        return state.transient_defs.keys().cloned().collect();
+    };
+    if let Some(fields) = value.as_object_mut() {
+        fields.remove(TRANSIENT_DEFS_FIELD);
+        if skip_prompt_resume
+            && let Some(pending) = fields.get_mut(PENDING_FIELD).and_then(Value::as_object_mut)
+        {
+            pending.remove(RESUME_FIELD);
+        }
+    }
+    let mut named = IndexSet::new();
+    walk(&value, state, &mut named);
+    named
 }
 
 /// R4824000: prefixes of the ids `GameState.next_id` numbers that a state may name: instances (`c`), prompts

@@ -62,7 +62,12 @@ summit?: RichText, ascent: number | null,
 /**
  * The face's text is longer than any box holds, so it clamps (#1017): its short form is the whole text.
  */
-clamp: boolean, hasShortForm: boolean, questBox: QuestBox | null, refs: Array<string>, 
+clamp: boolean, hasShortForm: boolean, 
+/**
+ * R5693000: the card's long description (`long.rs`), filled and marked as `text` is. Only on a
+ * collection face printing the build's catalog text, in the reader's language.
+ */
+long?: RichText, questBox: QuestBox | null, refs: Array<string>, 
 /**
  * R279: the cards the text names, in first-named order, each once and the card itself left out.
  */

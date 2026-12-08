@@ -1,11 +1,11 @@
-//! R5228000, #5228: the AI's Taunt walk (`damage_past_taunts_with`, so `face_threat`, the threat term,
+//! R5228000: the AI's Taunt walk (`damage_past_taunts_with`, so `face_threat`, the threat term,
 //! `wall_switches` and `ready_gap`) wears the defending hero's own Armor by 1 for each hit it meets, as the
 //! engine does since R5183000 (§4.4 step 2): Trample excesses as they land past the Taunts, then the free
 //! hits, smallest first, through one worn count per walk. A Pierce hit neither meets nor wears it, an aura's
 //! Armor (Going Long) never wears, and a hero immune to damage wears nothing. Each board is played out
 //! through `reduce` in the order the walk reads it, and the hero damage the engine deals is the read.
 //!
-//! R5310000, #5310: the reply's and the move order's price of a hit on a hero (`face_value`) wears the Armor
+//! R5310000: the reply's and the move order's price of a hit on a hero (`face_value`) wears the Armor
 //! too, so a hit the Armor takes whole is worth the wear and the reply chips at an armored hero hit by hit.
 //!
 //! The units are the testkit's `stand-in` bodies, so a balance patch cannot move them, Mr. Vanilla (Core #8)
@@ -31,8 +31,8 @@ const ATTACKERS: [&str; 4] = [
     "stand-in (4) 3/3",
 ];
 
-/// p1 (the AI, on turn at turn 9) as `p1` says, against p2 (the human) as `p2` says, each with plain cards to
-/// draw. Neither turn ends by itself (R82).
+/// The AI (p1, on turn at turn 9) against the human (p2), each with plain cards to draw. Neither turn ends
+/// by itself (R82).
 fn board(seed: &str, p1: Value, p2: Value) -> GameState {
     register_cards();
     let (mut p1, mut p2) = (p1, p2);
@@ -62,15 +62,14 @@ fn field(defs: &[&str]) -> Value {
     )
 }
 
-/// The AI passes, then each of the human's `attackers` attacks the AI's hero: the state after the pass, and
-/// after the attacks.
+/// The AI passes and the human's `attackers` hit its hero: the states after the pass and after the attacks.
 fn at_ai(state: &GameState, attackers: &[&str]) -> (GameState, GameState) {
     let passed = act(state, AI, ActionBody::EndTurn);
     let after = at_hero(&passed, attackers);
     (passed, after)
 }
 
-/// Each of the human's `attackers` attacks the AI's hero in turn, on the human's turn: the state after.
+/// The human's `attackers` hit the AI's hero in turn: the state after.
 fn at_hero(state: &GameState, attackers: &[&str]) -> GameState {
     let mut after = state.clone();
     for def in attackers {
@@ -99,8 +98,8 @@ fn issue_board() -> GameState {
     )
 }
 
-/// R5228000: the four hits meet Armor 3, 2, 1 and 0, so they deal 0 + 1 + 2 + 3 = 6, the AI's whole life,
-/// where the walk read 0. The threat term turns lethal with it.
+/// R5228000: the four hits meet Armor 3, 2, 1 and 0, so they deal 0 + 1 + 2 + 3 = 6, the AI's whole life:
+/// the threat term turns lethal.
 #[test]
 fn r5228000_face_threat_wears_the_heros_armor_hit_by_hit() {
     let s = issue_board();
@@ -284,7 +283,7 @@ fn r5228000_a_pierce_hit_neither_meets_nor_wears_the_armor() {
     assert_eq!(dealt(&passed, &after), 6);
 }
 
-/// R5228000: a hero immune to damage takes nothing from any hit, and its Armor wears none: 0, Armor still 3.
+/// R5228000: a hero immune to damage takes 0, Armor still 3.
 #[test]
 fn r5228000_a_hero_immune_to_damage_wears_nothing() {
     let mut s = board(
@@ -309,9 +308,8 @@ fn r5228000_the_flag_is_on_in_ai_eval_and_off_in_greedy_eval() {
     const { assert!(!GREEDY_EVAL.armor_wear_read) };
 }
 
-/// R5310000: the AI at 20 with Armor 3 of its own passes into four ready 3/3s. Each hit wears the Armor, so
-/// the reply's price of a hit the Armor takes whole is the wear, more than nothing: it attacks the hero four
-/// times, 0 + 1 + 2 + 3, and ends its turn with the AI at 14 and no Armor, as the engine deals it.
+/// R5310000: the reply prices a hit the AI's own Armor 3 takes whole at its wear, so its four 3/3s hit the
+/// hero for 0 + 1 + 2 + 3 and end the turn with the AI at 14 and no Armor, as the engine deals it.
 #[test]
 fn r5310000_the_reply_chips_at_an_armored_hero_hit_by_hit() {
     let s = board(

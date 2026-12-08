@@ -1,11 +1,11 @@
-//! A unit the first tick of its own Burn and Toxic destroys before it can attack (#4065, R4065000): a Burn
+//! A unit the first tick of its own Burn and Toxic destroys before it can attack (R4065000): a Burn
 //! ticks at the end of the turn under way (R4154000), a Toxic at the start of its controller's turn
 //! (R3540001), each before that unit's next attacks. So `face_threat` counts none of its attacks, and
 //! neither `wall_switches` nor `stands_down` offers a switch on its account; each board is then stepped
 //! through the engine, which destroys exactly the units the read leaves out. The cards: Mr. Vanilla, a 4/4;
 //! Core #30 Archivist set to a 3/3; Core #25, a 4-mana 7/7 with Armor 7; Classic+ #6 Wrong-House Attacker
-//! (Radiant: a 2/2 with Rush, Lifesteal, Poisonous and Reborn). Below them, #5006's two scenes hold
-//! `AI_EVAL.unit_affliction` at 0.5 (R3822000): a point of Burn or Toxic damage counts half a point now.
+//! (Radiant: a 2/2 with Rush, Lifesteal, Poisonous and Reborn). The last two tests price the Burn or Toxic
+//! still to come (R3822000).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -147,8 +147,7 @@ fn r4065000_armor_meets_burn_and_toxic_pierces_it() {
 }
 
 /// R4064000: the human's full Force Projector soaks the whole Burn 5 at the end of the AI's turn, so the 4/4
-/// stands and still swings: it counts as `afflicted` reads the tick, and with the pool read off it is left
-/// out as on a board without the Projector. The engine leaves it at full health.
+/// stands and still swings: it counts as `afflicted` reads the tick; with the pool read off it is left out.
 #[test]
 fn r4065000_a_unit_its_damage_pool_keeps_standing_still_counts() {
     const NO_POOL: EvalWeights = EvalWeights {
@@ -346,9 +345,8 @@ fn r4065000_greedy_eval_and_boards_without_counters_read_as_before() {
     }
 }
 
-/// #5006: a point of damage a Burn will deal counts `AI_EVAL.unit_affliction` of a point dealt now
-/// (R3822000): Mr. Vanilla on Burn 2 is worth, and its board scores, as with 1 damage. At 1.0 as with 2, at 0
-/// as with none.
+/// R3822000: a point of damage a Burn will deal counts `AI_EVAL.unit_affliction` of a point dealt now:
+/// Mr. Vanilla on Burn 2 is worth, and its board scores, as with 1 damage.
 #[test]
 fn a_burn_still_to_come_counts_half_a_point_of_damage_dealt_now() {
     let burning = lone(json!({ "def": VANILLA, "lane": 3, "counters": { "burn": 2 } }));
@@ -359,8 +357,8 @@ fn a_burn_still_to_come_counts_half_a_point_of_damage_dealt_now() {
     close(worth(&burning, &UNPRICED), worth(&hit(0), &UNPRICED));
 }
 
-/// #5006: Toxic pierces Armor and never fades (R3540001), so Core #25 (7/7, Armor 7) on Toxic 1 takes 4 over
-/// `AI_AFFLICTION_TICKS` turn starts and lives: worth, and scored, as the 7/7 with 2 damage (4 at 1.0).
+/// Toxic pierces Armor and never fades (R3540001), so Core #25 (7/7, Armor 7) on Toxic 1 takes 4 over
+/// `AI_AFFLICTION_TICKS` turn starts and lives: worth, and scored, as the 7/7 with 2 damage.
 #[test]
 fn a_toxic_through_armor_counts_half_of_each_tick_to_come() {
     const { assert!(AI_AFFLICTION_TICKS == 4) };

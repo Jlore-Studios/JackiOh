@@ -1,10 +1,6 @@
-// R3389000: the sound bed of each signature (#3389): a short sequence of the existing `sfx.ts` recipes
-// laid across the entry its card makes its entrance in (a Unit's or a Field Spell's landing, a Spell's
-// play, a Trap's firing), sent as that entry starts (director.ts), as a set piece's bed is laid across
-// its hold (setPieceBeds.ts, R2800000). Each card's is its own, and it plays beside the card's intro
-// sting (R3332002) and its events' own sounds, which sound as ever. It keys only on the entry's
-// `entrance`, which names a card the seat reads (R202); an entry with no entrance has no bed. At most
-// SIGNATURE_BED_MAX_STEPS sounds, so a bed stays inside SFX_MAX_VOICES (audio/constants.ts).
+// R3389000 (#3389): each signature's bed, `sfx.ts` recipes laid across its card's entrance entry, sent as
+// it starts (director.ts), like a set piece's (R2800000), beside its sting (R3332002). Keys only on the
+// entry's `entrance`, a card the seat reads (R202). At most SIGNATURE_BED_MAX_STEPS, inside SFX_MAX_VOICES.
 
 import type { AnimationEntry } from "../game/animations.ts";
 import type { SfxId, SfxParams, SoundCue } from "./types.ts";
@@ -82,7 +78,7 @@ export const SIGNATURE_BEDS: Readonly<Record<string, readonly SignatureBedStep[]
   ],
 };
 
-/** R3389000: the bed of the signature whose entrance `entry` makes, each sound at its share of the entry; none for any other. */
+/** R3389000: the bed of the signature `entry` makes its entrance in; none otherwise. */
 export function signatureBed(entry: Pick<AnimationEntry, "entrance" | "durationMs">): SoundCue[] {
   const defId = entry.entrance?.defId;
   const bed = defId === undefined ? undefined : SIGNATURE_BEDS[defId];

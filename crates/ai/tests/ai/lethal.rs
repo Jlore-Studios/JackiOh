@@ -250,7 +250,7 @@ mod the_lethal_solvers_walks {
 
     #[test]
     fn the_depth_first_walk_alone_does_not_find_it_within_the_same_allowance() {
-        // At the whole allowance this is the solver without the best-first walk: it must not find it.
+        // At the whole allowance this is the solver without the best-first walk.
         let dets = worlds(&wide_board(), "lethal-wide", 2);
         let counter = create_node_counter(AI_BUDGET.nodes, None);
         assert!(
@@ -576,9 +576,9 @@ mod duos_life_r964000 {
     }
 }
 
-/// R1965000 (issue #1965): C #90 In Too Deep's reward L lets the AI play cards from its graveyard (R454),
-/// so a (0) Spell there can be replayed; `decide` would replay it without end, so the best-first walk
-/// plays the line trimmed to what it needs (`trim_lethal`).
+/// R1965000: C #90 In Too Deep's reward L lets the AI play cards from its graveyard (R454), so a (0) Spell
+/// there can be replayed; `decide` would replay it without end, so the best-first walk plays the line
+/// trimmed to what it needs (`trim_lethal`).
 mod free_replays_r1965000 {
     use super::*;
     use std::cell::Cell;
@@ -756,8 +756,7 @@ mod free_replays_r1965000 {
 
     const CLOCKED_DECISIONS: usize = 30;
 
-    /// A clock that stops a decision inside the trim leaves no proved lethal: the decision ends the turn,
-    /// never playing the untrimmed line's Coin.
+    /// A clock that stops a decision inside the trim leaves no proved lethal.
     #[test]
     fn r1965000_a_clock_that_stops_the_trim_plays_no_coin_and_the_turn_ends() {
         let start = board(&[COIN]);

@@ -76,7 +76,7 @@ fn zone_reading(state: &GameState, slot: ZoneSlot) -> String {
     )
 }
 
-/// B14's placement of a play into `zone` (#1014): the slashed half its lane is on (R4799001), the zones
+/// B14's placement of a play into `zone`: the slashed half its lane is on (R4799001), the zones
 /// beside it, then the lane's four zones.
 fn placement(state: &GameState, seat: PlayerId, zone: &ZoneChoice) -> String {
     let other_row = if zone.row == Row::Units {
@@ -317,8 +317,7 @@ mod candidate_actions_b14 {
         assert_eq!(lanes_of(&crowded, "core-008", &deeper_expansion), deeper);
     }
 
-    /// B14 (#1014): a placement reads the seat's other zone of the lane too: a face-down card behind
-    /// lane 3 only makes lane 3 its own placement.
+    /// B14: a face-down card behind lane 3 only makes lane 3 its own placement.
     #[test]
     fn b14_a_placement_reads_the_seats_other_zone_and_keeps_its_lowest_lane_outside_the_midlane() {
         jackioh_cards::register_all();
@@ -340,8 +339,8 @@ mod candidate_actions_b14 {
         assert_eq!(root_offered_lanes(&state, "core-008"), vec![1, 2, 3, 5]);
     }
 
-    /// R1086: an Equip play lands on its host, so no host is cut at AI_SEARCH.zone_variants: Sentient
-    /// Cat Ears (M #67) goes onto each of three Mr. Vanillas.
+    /// R1086: an Equip play lands on its host, so Sentient Cat Ears (M #67) goes onto each of three Mr.
+    /// Vanillas.
     #[test]
     fn r1086_an_equip_play_onto_each_host_is_kept_past_the_zone_cap() {
         jackioh_cards::register_all();
@@ -371,8 +370,8 @@ mod candidate_actions_b14 {
         assert_eq!(hosts, vec![1, 2, 3]);
     }
 
-    /// #1635: only the root keeps every placement; the lethal solver, the reply (`candidate_actions_in`)
-    /// and a line's later actions (`candidate_set`) keep the lowest AI_SEARCH.zone_variants.
+    /// #1635: the lethal solver, the reply (`candidate_actions_in`) and a line's later actions
+    /// (`candidate_set`) keep the lowest AI_SEARCH.zone_variants.
     #[test]
     fn the_lethal_solver_and_the_reply_keep_zone_variants_lanes_and_only_the_root_keeps_every_one() {
         let crowded = crowded_row();
@@ -445,8 +444,7 @@ mod candidate_actions_b14 {
         );
     }
 
-    /// R1759000: three units, each with a hero attack, a trade and a stand-down, and three cards to play
-    /// push every position switch past a level's `branching` moves. The cut keeps the first
+    /// R1759000: with every position switch past a level's `branching` moves, the cut keeps the first
     /// `AI_SEARCH.position_switches` of the stand-downs beside endTurn, and keeps none twice where the
     /// width holds them all.
     #[test]
@@ -864,7 +862,7 @@ mod candidate_actions_b14 {
     }
 }
 
-/// #2976, R2976000: while the opponent's board threatens lethal, the cut keeps the switches to Defense
+/// R2976000: while the opponent's board threatens lethal, the cut keeps the switches to Defense
 /// that lower that threat, stand-downs or not.
 mod wall_switches_2976 {
     use super::*;
@@ -1031,8 +1029,8 @@ mod wall_switches_2976 {
         assert_eq!(expanded.last(), Some(&ActionBody::EndTurn));
     }
 
-    /// R3937000, #3937: at 6 life against two 3/4s and a 4/4 the 4 kills the Defense guard and both 3s go
-    /// face for 6, lethal, where smallest first counts 4: the other Vanilla's switch is offered as a wall.
+    /// R3937000: at 6 life against two 3/4s and a 4/4 the 4 kills the Defense guard and both 3s go face
+    /// for 6, lethal, where smallest first counts 4: the other Vanilla's switch is offered as a wall.
     #[test]
     fn r3937000_a_lone_breaker_makes_the_threat_lethal_so_the_second_guard_is_offered() {
         jackioh_cards::register_all();
@@ -1143,8 +1141,7 @@ mod lanes_that_play_differently {
         .clone()
     }
 
-    /// #1635: Lane Eater against that Taunt: capped candidates stop short of lane 4 (R2203001); the root
-    /// offers it and `decide` plays it.
+    /// #1635: Lane Eater against that Taunt: capped candidates stop short of lane 4 (R2203001).
     #[test]
     fn lane_eater_is_tried_opposite_a_taunt_past_the_first_two_placements_and_decide_plays_it_there() {
         let state = lane_eater_board();
@@ -1220,9 +1217,8 @@ mod lanes_that_play_differently {
         .clone()
     }
 
-    /// #1797: two orders of the same plays into the same lanes are one position for the lethal solver
-    /// (`search_signature`) and the beam (`unit_lanes`); a play into another lane is the solver's same
-    /// position, the beam's another.
+    /// #1797: two orders are one position for the lethal solver (`search_signature`) and the beam
+    /// (`unit_lanes`); another lane is the solver's same position, the beam's another.
     #[test]
     fn two_orders_of_two_plays_into_the_same_lanes_are_one_position_and_another_lane_is_another() {
         jackioh_cards::register_all();
@@ -1249,8 +1245,7 @@ mod lanes_that_play_differently {
         assert_ne!(unit_lanes(&one), unit_lanes(&apart));
     }
 
-    /// #1797: beside an enemy Cleaver the beam keeps a line playing the vanilla away from its neighbour,
-    /// opening with at most `AI_SEARCH.zone_variants` of its placements.
+    /// #1797: beside an enemy Cleaver.
     #[test]
     fn the_beam_plays_a_vanilla_away_from_its_neighbour_and_opens_with_at_most_zone_variants_of_its_lanes() {
         let state = cleaver_board();
@@ -1284,8 +1279,7 @@ mod lanes_that_play_differently {
         }
     }
 
-    /// #1797: a lane variant is closed only beside a line the beam keeps, a tie going to that line
-    /// (R2203001); the same one depth deep.
+    /// #1797: a tie goes to the line the beam keeps (R2203001); the same one depth deep.
     #[test]
     fn a_lane_variant_is_closed_only_beside_a_line_the_beam_keeps_and_ranks_below_it() {
         jackioh_cards::register_all();
@@ -1416,8 +1410,7 @@ mod lanes_that_play_differently {
         assert!(!opening_lanes(&state, VANILLA, &lines).is_empty(), "{keys}");
     }
 
-    /// R4132000: a vanilla left or right of the standing unit is one play: the beam opens with at most
-    /// `AI_SEARCH.zone_variants` of them (#1797).
+    /// R4132000: a vanilla left or right of the standing unit is one play.
     #[test]
     fn r4132000_a_unit_either_side_of_a_standing_unit_opens_at_most_zone_variants_lines_of_the_beam() {
         let state = standing_vanilla_board();
@@ -1759,8 +1752,7 @@ mod r3498000_wrap_up {
         decide(&mid_game(), AI, &mut ai_options("r3498000", budget())).expect("a decision")
     }
 
-    /// The decision under a fake clock counting the hard stop's polls: it fires past `stop_at` polls, the
-    /// wrap-up (when given) from the `wrap_at`th.
+    /// The decision under a fake clock counting the hard stop's polls.
     fn clocked(wrap_at: Option<usize>, stop_at: usize) -> Decision {
         let polls = Cell::new(0usize);
         let should_stop = || {
@@ -1797,7 +1789,6 @@ mod r3498000_wrap_up {
         assert!(!plain.fell_short());
         let n = halfway();
 
-        // The clock fires mid-beam, refusing the reply and every other world.
         let stopped = clocked(None, n);
         assert_eq!(stopped.reason, DecisionReason::Search);
         assert_eq!(js(stopped.stats.stopped_by), json!("clock"));
@@ -1807,7 +1798,6 @@ mod r3498000_wrap_up {
         assert!(stopped.fell_short());
         assert!(is_legal(&state, AI, &stopped.action));
 
-        // The wrap-up at that poll stops the beam alone: the reply and other worlds still run.
         let wrapped = clocked(Some(n), n + AI_BUDGET.nodes);
         assert_eq!(wrapped.reason, DecisionReason::Search);
         assert_eq!(js(wrapped.stats.stopped_by), json!("clock"));
@@ -2106,8 +2096,7 @@ mod enemy_targets_first {
             .collect()
     }
 
-    /// #1062: with three own units and two face attacks a Burn at the enemy is among the first
-    /// AI_BUDGET.branching candidates, so every beam step tries one.
+    /// #1062: so every beam step tries a Burn at the enemy.
     #[test]
     fn a_burn_at_the_enemy_is_within_branching_beside_three_own_units_and_two_face_attacks() {
         let state = burn_board();
@@ -2246,8 +2235,7 @@ mod own_prompt_lookahead {
         );
     }
 
-    /// #1112: at its first Discover the lookahead scores the cast at least as well as the best state its
-    /// first answers reach, one node per answer.
+    /// #1112: at Craft a Card's first Discover, one node per answer.
     #[test]
     fn a_child_at_its_own_prompt_scores_at_least_the_best_state_its_first_answers_reach() {
         let state = at_first_discover();
@@ -2404,8 +2392,7 @@ mod rescored_own_prompts_1636 {
         scarab_turn(&seed, 1)
     }
 
-    /// #1636: the line [Scarab, its answer] scored on a world whose offer lacks that answer answers that
-    /// world's own Discover, ends its turn and is scored after the reply.
+    /// #1636: the line [Scarab, its answer] on such a world ends its turn and is scored after the reply.
     #[test]
     fn a_discover_answer_another_world_does_not_offer_is_answered_there_and_the_line_replied_to() {
         let found_on = scarab_turn("search-rescore-a", 1);
@@ -2448,8 +2435,8 @@ mod rescored_own_prompts_1636 {
         assert!(answered.contains(&score), "{score} is none of {answered:?}");
     }
 
-    /// R4447000: the line [Scarab, its answer] replayed on a world whose offer lacks that answer is not
-    /// cut: that world's own Discover is answered there (#1636), so the fill, on or off, changes nothing.
+    /// R4447000: the line [Scarab, its answer]: the other world's own Discover is answered there, so the
+    /// fill, on or off, changes nothing.
     #[test]
     fn r4447000_an_own_prompt_answer_another_world_does_not_offer_is_not_a_cut() {
         let found_on = scarab_turn("search-rescore-a", 1);
@@ -2498,8 +2485,8 @@ mod rescored_own_prompts_1636 {
 mod ways_of_being_played {
     use super::*;
 
-    /// Acceptance criterion 1: on a 10-card hand, root_expansion at AI_BUDGET.root_branching holds Buff
-    /// Billy at x == mana, an Embiggened play and a Cloaked card's face-down set (#1778).
+    /// On a 10-card hand at AI_BUDGET.root_branching: Buff Billy at x == mana, an Embiggened play and a
+    /// Cloaked card's face-down set (#1778).
     #[test]
     fn buff_billy_embiggen_and_cloaked_set_survive_root_expansion() {
         jackioh_cards::register_all();
@@ -2692,8 +2679,7 @@ mod ways_of_being_played {
 }
 
 /// R1829000: a card a Stack pile uncovers keeps its id and is summoning sick again, so the search
-/// signature tells apart positions differing only in a unit's sickness (#1884); merged, the lethal
-/// solver missed a child whose unit can attack.
+/// signature tells apart positions differing only in a unit's sickness.
 #[test]
 fn r1829000_two_positions_that_differ_only_in_summoning_sickness_sign_apart() {
     super::support::register_cards();
@@ -2733,8 +2719,7 @@ mod placements_beside_a_giga_or_a_slash {
     const GIGA_WALL: &str = "stinkyscapeplus-t-ai-04";
     const SLASH_LANE: i32 = 3;
 
-    /// The lanes the root tries the AI's Vanilla in (#1635) against `field`, slashed at `SLASH_LANE` when
-    /// `slashed`.
+    /// The lanes the root tries the AI's Vanilla in against `field`.
     fn root_lanes(field: Value, slashed: bool) -> Vec<i32> {
         jackioh_cards::register_all();
         let mut s = scenario(json!({
@@ -2751,7 +2736,7 @@ mod placements_beside_a_giga_or_a_slash {
 
     #[test]
     fn r4799001_the_lane_beside_an_enemy_giga_is_a_placement_of_its_own() {
-        // The GIGA in lane 2 covers lane 3 too: lane 4, the only inner lane not facing it, must be tried.
+        // Lane 4, the only inner lane not facing the GIGA, must be tried.
         let lanes = root_lanes(json!([{ "def": GIGA_WALL, "lane": 2 }]), false);
         assert_eq!(
             lanes,

@@ -1,4 +1,4 @@
-//! R3695000 (issue #3695): a passed line's Float is credited, at `AI_EVAL.float_discount` a crystal, for each
+//! R3695000: a passed line's Float is credited, at `AI_EVAL.float_discount` a crystal, for each
 //! crystal it took toward a "Float reduces cost" card in the seat's hand that still cost more than the seat's
 //! crystals (`float_credit`, read through the engine's `float_cuts_in_hand`), so the AI saves mana to bring
 //! Drone Core IX or X (S #35, #36) within its four crystals (§2.3, §6.2, R1563000). R3695001: once X is
@@ -8,9 +8,9 @@
 //! Every board is a `scenario()` with the AI as p1 and libraries of uncastable 9-cost stand-ins; p2 holds a
 //! 1-cost Unit (or a Unit on the field), so its turn has a play.
 //!
-//! R4797000 (issue #4797): against an opponent with nothing to do, whose turn the engine ends in the same
-//! step (R82), the AI's sampled worlds hold that turn open (`search_world`), so a line still pays for the
-//! crystals it leaves unspent.
+//! R4797000: against an opponent with nothing to do, whose turn the engine ends in the same step (R82), the
+//! AI's sampled worlds hold that turn open (`search_world`), so a line still pays for the crystals it leaves
+//! unspent.
 
 use jackioh_ai::*;
 use jackioh_engine::config::AI_DIFFICULTY;
@@ -264,8 +264,8 @@ fn r3695000_decide_casts_drone_core_x_in_reach_with_a_free_zone_at_easy_and_hard
     }
 }
 
-// R3695001: the sweep's second cause. The Drone Battleship enters as one Stack pile (R1842000), so only its
-// top, a Shield Layer that cannot attack, counted; the two layers beneath now count `dormant_share`.
+// R3695001: the Drone Battleship enters as one Stack pile (R1842000) topped by a Shield Layer that cannot
+// attack; the two layers beneath count `dormant_share`.
 
 /// S #36's three layers, bottom first, as `summon_pile` stacks them (§8.10).
 const BATTLESHIP: [&str; 3] = [
@@ -354,8 +354,7 @@ fn r3695001_hard_on_seven_crystals_casts_drone_core_x_over_greaser_or_over_genn_
     }
 }
 
-/// R3695001, R4159000: on an empty board Hard plays Genn before Drone Core X on every stream; facing a unit X
-/// comes first.
+/// R3695001, R4159000: on every stream; facing a unit, Drone Core X comes first.
 #[test]
 fn r3695001_r4159000_on_an_empty_board_hard_plays_genn_before_drone_core_x() {
     let s = hard_on_seven(&[GENN], json!([]));

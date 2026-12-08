@@ -85,7 +85,7 @@ fn zone_part(state: &GameState, slot: ZoneSlot) -> String {
     )
 }
 
-/// What a lane means to a play (#1014): its half of a slashed board (R3554003, R4799001), the seat's zones
+/// What a lane means to a play: its half of a slashed board (R3554003, R4799001), the seat's zones
 /// beside it (or the edge) and the lane's four zones (§3.1). Same key, same placement.
 fn placement_key(state: &GameState, seat: PlayerId, zone: &ZoneChoice) -> String {
     // R5238002: a zone on the other side is read from that side.
@@ -113,7 +113,7 @@ fn placement_key(state: &GameState, seat: PlayerId, zone: &ZoneChoice) -> String
 
 /// Per otherwise-identical play, one lane per placement (`placement_key`), the midlane's first (a Cry may
 /// read it: R685, C #22 Mid Runner, TG #5 Midlane Menace; R2203001) else the first, up to `cap` (`None`:
-/// all, the root's, #1635).
+/// all, the root's).
 fn collapse_zones(
     state: &GameState,
     seat: PlayerId,
@@ -252,7 +252,7 @@ pub(crate) struct Blow {
     pub(crate) converted: i32,
     /// R5229000: the Burn `from.riders` adds (§4.4 step 7).
     pub(crate) rider_burn: i32,
-    /// R5229000: the Toxic, likewise.
+    /// R5229000: the Toxic.
     pub(crate) rider_toxic: i32,
 }
 
@@ -357,8 +357,8 @@ fn attack_tier(state: &GameState, seat: PlayerId, attacker_id: &str, target_id: 
     4
 }
 
-/// #1779: an attack's `trade_value` when it kills its target (or with Cleave a neighbour, #1821) at an even
-/// trade or better, else `None`; each attacker's best ranks with hero attacks and winning trades (#2825).
+/// An attack's `trade_value` when it kills its target (or with Cleave a neighbour) at an even trade or
+/// better, else `None`; each attacker's best ranks with hero attacks and winning trades.
 fn even_trade(state: &GameState, attacker_id: &str, target_id: &str, prices: &Prices) -> Option<f64> {
     let trade = trade_value(state, find_instance(state, attacker_id)?, target_id, prices);
     ((trade.kills || trade.splash_kills) && trade.value >= 0.0).then_some(trade.value)
@@ -429,7 +429,7 @@ pub(crate) fn drawn_attack(
     })
 }
 
-/// #2825: an attack's rank among the move order's first attacks, by the opponent model's values (as
+/// An attack's rank among the move order's first attacks, by the opponent model's values (as
 /// `ranked_attacks`): `face_value`, `trade_value` or a drawn attack's mean (R4792000).
 pub(crate) fn front_value(
     state: &GameState,
@@ -568,7 +568,7 @@ struct Source {
     variants: Vec<ActionBody>,
 }
 
-/// Where a source variant's first target aims (#1062).
+/// Where a source variant's first target aims.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum FirstAim {
     EnemyHero,
@@ -597,7 +597,7 @@ fn first_aim(state: &GameState, seat: PlayerId, action: &ActionBody) -> FirstAim
 }
 
 /// A source's variants aimed at the enemy (its hero's first) dealt alternately with the rest, enemy first:
-/// e0, o0, e1, o1, … (#1062), each group in legal_actions order.
+/// e0, o0, e1, o1, …, each group in legal_actions order.
 fn enemy_first(state: &GameState, seat: PlayerId, variants: Vec<ActionBody>) -> Vec<ActionBody> {
     let mut at_hero: Vec<ActionBody> = Vec::new();
     let mut at_cards: Vec<ActionBody> = Vec::new();
@@ -622,7 +622,7 @@ fn dealt_in_rounds<'a>(groups: impl Iterator<Item = &'a [ActionBody]> + Clone) -
 }
 
 /// A variant's way of being played (biggest/smallest X, Embiggen, Equip, face-down, Tribute set): each
-/// way's first candidate comes before any way's second (#1778).
+/// way's first candidate comes before any way's second.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 struct WayKey {
     x: Option<i32>,
@@ -668,7 +668,7 @@ fn way_key(action: &ActionBody) -> WayKey {
     }
 }
 
-/// A way's effective price (#1778).
+/// A way's effective price.
 fn way_price(state: &GameState, action: &ActionBody) -> i32 {
     match action {
         ActionBody::Play {
@@ -700,7 +700,7 @@ fn way_price(state: &GameState, action: &ActionBody) -> i32 {
     }
 }
 
-/// A Tribute set's units' total cost and their costs sorted (#1778).
+/// A Tribute set's units' total cost and their costs sorted.
 fn tribute_set_cost(state: &GameState, tributes: Option<&[String]>) -> (i32, Vec<i32>) {
     let Some(ids) = tributes else {
         return (0, Vec::new());
@@ -724,8 +724,8 @@ struct Way {
 }
 
 /// Tier 2: round-robin across source instances (a field card with an Activate ability is one, B3.2), each
-/// round by `Auspice` (R3951100), then cost, highest first. A source's variants interleave its ways
-/// (#1778), each way's aimed at the enemy first (`enemy_first`, #1062).
+/// round by `Auspice` (R3951100), then cost, highest first. A source's variants interleave its ways, each
+/// way's aimed at the enemy first (`enemy_first`).
 fn round_robin(state: &GameState, seat: PlayerId, actions: &[ActionBody]) -> Vec<ActionBody> {
     let judging = feng_shui_acts(state);
     let mut sources: Vec<Source> = Vec::new();
@@ -870,12 +870,12 @@ pub fn candidate_set(state: &GameState, seat: PlayerId) -> Vec<ActionBody> {
     candidate_pool(state, seat, legal_actions(state, seat))
 }
 
-/// `candidate_set` on a legal_actions already in hand.
+/// `candidate_set` on a legal_actions in hand.
 pub fn candidate_pool(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     pool(state, seat, legal, Some(AI_SEARCH.zone_variants.max(1) as usize))
 }
 
-/// `candidate_set` at the search's root (#1635), every placement of a play kept.
+/// `candidate_set` at the search's root, every placement of a play kept.
 pub fn root_candidate_set(state: &GameState, seat: PlayerId) -> Vec<ActionBody> {
     pool(state, seat, legal_actions(state, seat), None)
 }
@@ -922,7 +922,7 @@ fn owed_sale(state: &GameState, seat: PlayerId, action: &ActionBody) -> bool {
     })
 }
 
-/// R5347012 (#5347): owed sales alone while `legal` holds any, so the seat sells all it can pay for first;
+/// R5347012: owed sales alone while `legal` holds any, so the seat sells all it can pay for first;
 /// Created marks are public (R943), so every world agrees (R185).
 fn sell_owed_first(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     if !legal.iter().any(|action| owed_sale(state, seat, action)) {
@@ -1117,13 +1117,13 @@ pub fn candidate_actions_in(
     in_move_order(state, seat, candidate_pool(state, seat, legal), prices)
 }
 
-/// `candidate_actions` at the search's root (#1635): `root_candidate_set` in move order.
+/// `candidate_actions` at the search's root: `root_candidate_set` in move order.
 pub fn root_candidate_actions(state: &GameState, seat: PlayerId, prices: &Prices) -> Vec<ActionBody> {
     in_move_order(state, seat, root_candidate_set(state, seat), prices)
 }
 
-/// `actions` in move order: hero attacks, winning and even trades (each attacker's best, #1779) ranked
-/// together, best first (#2825); then dead cards' Trades (R4154400), plays round-robin, answers
+/// `actions` in move order: hero attacks, winning and even trades (each attacker's best) ranked together,
+/// best first; then dead cards' Trades (R4154400), plays round-robin, answers
 /// (R4154402), other hand Trades (R1838000), Marketplace deals (R1853004), other attacks, position
 /// switches, endTurn.
 fn in_move_order(
@@ -1189,7 +1189,7 @@ fn in_move_order(
         }
     }
 
-    // #1779: each attacker's best even trade (ties: the first) moves up; the rest stay late.
+    // Each attacker's best even trade (ties: the first) moves up; the rest stay late.
     let mut best: IndexMap<String, (usize, f64)> = IndexMap::new();
     for (at, (action, even)) in late_attacks.iter().enumerate() {
         if let (ActionBody::Attack { attacker_id, .. }, Some(value)) = (action, *even)
@@ -1204,7 +1204,7 @@ fn in_move_order(
         .enumerate()
         .partition(|(at, _)| picked.contains(at));
 
-    // #2825: while the ready attacks reach the face together (`ready_gap`), hero attacks go first: lethal.
+    // While the ready attacks reach the face together (`ready_gap`), hero attacks go first: lethal.
     let face_is_lethal = !hero_attacks.is_empty() && ready_gap(state, seat) <= 0.0;
     let mut front: Vec<(ActionBody, f64)> = hero_attacks
         .into_iter()
@@ -1276,8 +1276,8 @@ pub(crate) fn plague_aims_first(
     enemy.into_iter().chain(own).collect()
 }
 
-/// #1759: whether `action` switches a unit to Defense that an enemy able to attack it next turn
-/// (R2021000) would kill and survive.
+/// Whether `action` switches a unit to Defense that an enemy able to attack it next turn (R2021000) would
+/// kill and survive.
 pub fn stands_down(state: &GameState, action: &ActionBody) -> bool {
     let ActionBody::SwitchPosition { instance_id } = action else {
         return false;
@@ -1301,7 +1301,7 @@ pub fn wall_switches(state: &GameState, seat: PlayerId, candidates: &[ActionBody
     wall_switches_priced(state, seat, candidates, Prices::NONE)
 }
 
-/// #2976, R2976000: the `candidates` switching a unit to Defense that lower the opponent's next-turn
+/// R2976000: the `candidates` switching a unit to Defense that lower the opponent's next-turn
 /// `face_threat` on `seat` (Defense's Taunt binds attackers, §4.1, §4.2 step 3), least left first; none
 /// unless it reaches `seat`'s life less a Duos pool loss (R4188000). Tried on state copies, no node spent.
 pub fn wall_switches_priced(
@@ -1382,7 +1382,7 @@ mod tests {
     use crate::match_::{MatchConfig, MatchHooks, MatchSetup, SeatController, play_match};
     use crate::reply::fight;
 
-    /// Classic #73 Nurse Cleaver (Rush, Cleave, Lifesteal), 3/4 since #3136; `facing` sets it to 3/6.
+    /// Classic #73 Nurse Cleaver (Rush, Cleave, Lifesteal), a 3/4; `facing` sets it to 3/6.
     const CLEAVER: &str = "classic-073";
     /// #67 Zoomerbin Oomen, a 1/2.
     const OOMEN: &str = "core-067";
@@ -2534,7 +2534,7 @@ mod tests {
     /// R4171000: the agreement test's seeded random-policy games, at least and at most, and its floors:
     /// Unit-target attacks judged, distinct cards (`def_id`s) at either end of one, and attacks a First
     /// Strike defender stopped that would deal damage or pop a shield. Decks vary (a new pool card deals
-    /// others, R380), so it plays on until the floors are met (#848).
+    /// others, R380), so it plays on until the floors are met.
     const FORECAST_AGREEMENT_GAMES: usize = 16;
     const FORECAST_AGREEMENT_MAX_GAMES: usize = 256;
     const FORECAST_AGREEMENT_MIN_ATTACKS: usize = 1000;

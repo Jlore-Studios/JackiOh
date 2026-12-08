@@ -1,12 +1,11 @@
 //! The AI's static evaluation (SPEC §9.9): hero health (concave), armor, board stats and keywords through
 //! §10.4's layers, hand, library, each side's face damage next turn against the other's life (a Duos duel's
-//! own HP and team pool, R964000) and, late, the turn cap; plus banked public state (#1086), coming refreshes
-//! (#1224), Stack piles' dormant cards (#1506), Windfury's second attack (#1602) and graveyard plays (#2928).
-//! The decision's root probes the `Prices` the rest read: Deaths (#2424, #2687, #2566), turn hooks (#2477,
-//! #2565, #2689), Activates (#2564, #2603), attack hooks (#2688), wake triggers (#3064), evolutions (#4648)
-//! and event-answering text (#5247). Also: `float_credit` (#3695), Burn and Toxic (R3822000), Feng Shui
-//! (R3951100), dead Tradable cards (R4154400), Spice's Credits (R4440002) and Living Bomb (R4154402). It
-//! reads only what the seat may know or a determinization sampled, never a handicap or difficulty (R180).
+//! own HP and team pool, R964000) and, late, the turn cap; plus banked public state, coming refreshes, Stack
+//! piles' dormant cards, Windfury's second attack and graveyard plays. The decision's root probes the
+//! `Prices` the rest read: Deaths, turn hooks, Activates, attack hooks, wake triggers, evolutions and
+//! event-answering text. Also: `float_credit`, Burn and Toxic (R3822000), Feng Shui (R3951100), dead
+//! Tradable cards (R4154400), Spice's Credits (R4440002) and Living Bomb (R4154402). It reads only what the
+//! seat may know or a determinization sampled, never a handicap or difficulty (R180).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -52,11 +51,11 @@ use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
     AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH,
     AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES,
-    AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_TAXED_PLAYS, AI_TRIGGER_PROBE_DAMAGE,
+    AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_TAXED_PLAYS, AI_TRIGGER_PROBE_DAMAGE,
     AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES,
     EvalWeights,
 };
-use crate::reply::{Known, hidden_card_ids, visible_activation};
+use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{create_sub_counter, events_surcharge, note_sim_panic, simulate};
 use crate::types::NodeCounter;
 
@@ -132,8 +131,8 @@ pub(crate) fn plague_bomb_on_field(state: &GameState) -> bool {
 
 /// R4154402, R400: whether a Living Bomb destroys permanent `card` at its controller's next turn start: it
 /// has a Plague Counter, is not Indestructible (R46), and an `AI_PLAGUE_BOMBS` card holds the hook firing
-/// then (`trigger_holders_with_hook`): its controller's start-of-turn hook (base face) or the other side's
-/// start-of-the-opponent's-turn hook (either face). Plague Counters (R471) and a face-up Bomb are public.
+/// then: its controller's start-of-turn hook (base face) or the other side's start-of-the-opponent's-turn
+/// hook (either face). Plague Counters (R471) and a face-up Bomb are public.
 pub fn plague_doomed(state: &GameState, card: &CardInstance) -> bool {
     if plague_on(card) <= 0
         || !plague_bomb_on_field(state)
@@ -519,8 +518,8 @@ fn activation_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, pri
     })
 }
 
-/// The price `entries` hold for `unit` while `live` says its face still earns it; 0 at a zero `weight`, for
-/// an unpriced card, and for one whose face earns it no more.
+/// The price `entries` hold for `unit` while `live` says its face still earns it, else 0 (0 too at a zero
+/// `weight`).
 fn keyed_price(
     weight: f64,
     entries: &[ActivationPrice],
@@ -864,9 +863,9 @@ fn counted_health(view: &UnitView, w: &EvalWeights) -> f64 {
     health + w.keyword.fragile * f64::from(fragile_points(&view.keywords, view.health))
 }
 
-/// R5236010: whether ticks dealing `view`'s unit `taken` in all destroy it: `taken` reaches its health, or it
-/// is Fragile (through the layers) and `taken` ≥ 1 (any damage lowering a Fragile Unit's Health destroys it,
-/// a sourceless tick's too, §4.4 step 7). `taken` is what passes the shield, Armor, cap and pools.
+/// R5236010: whether ticks dealing `view`'s unit `taken` in all (past shield, Armor, cap and pools) destroy
+/// it: `taken` reaches its health, or is ≥ 1 on a Fragile unit (through the layers; §4.4 step 7: any damage
+/// destroys one, a sourceless tick's too).
 fn tick_destroys(view: &UnitView, taken: i32) -> bool {
     taken >= view.health || (taken > 0 && has_keyword(&view.keywords, KeywordKind::Fragile))
 }
@@ -916,15 +915,15 @@ pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, price
             }
         }
     }
-    // R2564000: inside the Brittle share: a crumbled card has no coming uses.
+    // R2564000: inside the Brittle share, as are the next three: a crumbled card has no coming uses.
     value += w.activation * activation_price(state, unit, w, prices);
-    // R2688000: inside the Brittle share too, only while it may attack.
+    // R2688000: only while it may attack.
     if swings {
         value += w.attack_hook * attack_hook_price(state, unit, w, prices);
     }
-    // R5247000: inside the Brittle share, ungated by `swings`: a unit that cannot attack still answers.
+    // R5247000: ungated by `swings`: a unit that cannot attack still answers.
     value += w.trigger * trigger_price(state, unit, w, prices);
-    // R4648000: by closeness, inside the Brittle share: a crumbled card never evolves.
+    // R4648000: by closeness: a crumbled card never evolves.
     value += w.evolve * evolve_price(state, unit, &view, w, prices);
     // §10.1: counters count outside the Brittle share (Fed Fauci's Plague Counters are banked mana), as do
     // its Death (R2424000) and one turn-hook firing (R2565000; a harmful one a debt). R3822000: less Burn and
@@ -1036,7 +1035,7 @@ pub fn float_credit(state: &GameState, seat: PlayerId, float: i32, w: &EvalWeigh
     w.float_discount * f64::from(nearer)
 }
 
-/// #1143: a Unit's worth by its own stats and keywords at `unit_worth`'s weights, with no layers or damage.
+/// A Unit's worth by its own stats and keywords at `unit_worth`'s weights, with no layers or damage.
 fn face_worth(attack: i32, health: i32, keywords: &[Keyword], w: &EvalWeights) -> f64 {
     let mut value = w.health * f64::from(health) + w.armor_point * f64::from(armor_of(keywords));
     if !has_keyword(keywords, KeywordKind::CantAttack) {
@@ -1072,7 +1071,7 @@ fn fragile_points(keywords: &[Keyword], health: i32) -> i32 {
     health.saturating_sub(AI_FRAGILE_KEPT_HEALTH).max(0)
 }
 
-/// #1143: what an own hand card's entering face is worth over its printed base face (`face_worth`): the
+/// What an own hand card's entering face is worth over its printed base face (`face_worth`): the
 /// running face (§5.2) with the buffs and tuning it carries onto the field (§10.4 layers 1 and 4) and its
 /// keywords. 0 unless both faces are Units (B2.7). R5224003: at its `landing_share`.
 fn face_uplift(state: &GameState, card: &CardInstance, def: &CardDef, w: &EvalWeights) -> f64 {
@@ -1104,12 +1103,12 @@ fn landing_share(state: &GameState, card: &CardInstance, w: &EvalWeights) -> f64
 }
 
 /// An own hand card: a Temporary one (R637) at `temporary_discount` off, a Radiant one plus
-/// `radiant_in_hand`, a two-Unit-faced one plus `radiant_face_share` of `face_uplift` (#1143).
+/// `radiant_in_hand`, a two-Unit-faced one plus `radiant_face_share` of `face_uplift`.
 pub(crate) fn hand_card_value(state: &GameState, card: &CardInstance, w: &EvalWeights) -> f64 {
     doomed_hand_card_value(state, card, false, w)
 }
 
-/// `hand_card_value`, #1722: while a delayed discard of the hand waits (`doomed`), the card keeps the smaller
+/// `hand_card_value`; while a delayed discard of the hand waits (`doomed`), the card keeps the smaller
 /// of Temporary's share and `doomed_hand_discount`'s.
 fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, w: &EvalWeights) -> f64 {
     let def = find_def(Some(state), &card.def_id);
@@ -1133,7 +1132,7 @@ fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, 
     } else {
         w.hand_cost_delta * f64::from(cost_shift(state, card))
     };
-    // #1143: no reading at a zero share.
+    // No reading at a zero share.
     let uplift = match def {
         Some(def) if w.radiant_face_share != 0.0 => w.radiant_face_share * face_uplift(state, card, def, w),
         _ => 0.0,
@@ -1144,13 +1143,13 @@ fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, 
     } else {
         1.0
     };
-    // #1722: a hand a delayed discard will empty loses what a Temporary card does, once.
+    // A hand a delayed discard will empty loses what a Temporary card does, once.
     let kept = if doomed {
         temporary.min(1.0 - w.doomed_hand_discount)
     } else {
         temporary
     };
-    // #1886: a card that owes an extra turn once cast (R846), as the build finds it (#3116).
+    // A card that owes an extra turn once cast (R846), as the build finds it.
     let turn = if is_extra_turn_card(&card.def_id) {
         w.extra_turn_in_hand * w.extra_turn
     } else {
@@ -1184,8 +1183,7 @@ fn next_turn_crystals(side: &PlayerState) -> i32 {
 
 /// R4154400: whether `card` in `seat`'s hand is a dead Tradable card: Tradable now (lent ones included,
 /// R1864002) with an own cost that neither this turn's crystals nor the next refresh's pay (R4812000). A
-/// Trade swaps it for a draw (R2657003), so the move order tries it before the plays and `material` takes
-/// `dead_tradable_discount` off.
+/// Trade swaps it for a draw (R2657003), so the move order tries it before the plays.
 pub fn dead_in_hand(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
     own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
         && is_tradable(state, card)
@@ -1436,7 +1434,7 @@ pub fn coming_mana(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 {
 
 /// R437: the `unit_worth` of each enemy unit `player`'s delayed effects mark, once (a `redact`-dropped entry
 /// counts nothing, R185). Not: a mark on a hand card (R1141), backrow card or own unit, an unmarked effect
-/// (countdowns are `reply_score`'s, #1995), or a delayed destroy on a unit Indestructible now (R46).
+/// (countdowns are `reply_score`'s), or a delayed destroy on a unit Indestructible now (R46).
 fn marked_enemy_worth(state: &GameState, player: PlayerId, w: &EvalWeights, prices: &Prices) -> f64 {
     let Some(marks) = &state.marks else {
         return 0.0;
@@ -1608,7 +1606,7 @@ fn coming_hero_ticks(state: &GameState, player: PlayerId, w: &EvalWeights) -> i3
     )
 }
 
-/// `coming_hero_ticks` with `burn` and `toxic` on `player`'s hero in place of the counters it has.
+/// `coming_hero_ticks` with `burn` and `toxic` in place of the hero's counters.
 fn hero_ticks(state: &GameState, player: PlayerId, burn: i32, toxic: i32, w: &EvalWeights) -> i32 {
     let life = effective_life(state, player);
     if w.hero_affliction == 0.0 || (burn == 0 && toxic == 0) || life <= 1 {
@@ -1739,7 +1737,7 @@ fn library_marks_worth(state: &GameState, side: &PlayerState, w: &EvalWeights) -
 /// Everything on one side but the hero: board and dormant piles, bank, coming refreshes, misfires on its next
 /// Spells (R5246000), backrow (an enemy face-down card by shown cost, a standing Unit never, R2490000), the
 /// infinite mana its field will give (R5413000), hand (an enemy's by size less its Nerfs, R5246000),
-/// graveyard plays (#2928), library (size, plus the seat's own marks, R5455000) and fatigue draws taken.
+/// graveyard plays, library (size, plus the seat's own marks, R5455000) and fatigue draws taken.
 fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights, prices: &Prices) -> f64 {
     let side = &state.players[player];
     let mut value = 0.0;
@@ -1759,20 +1757,20 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
     if w.random_targets != 0.0 {
         value -= w.random_targets * f64::from(coming_random_targets(state, side));
     }
-    // #1086: banked public state (R185): Jade steps (R962), extra turns (R846), marked units (R437).
+    // Banked public state (R185): Jade steps (R962), extra turns (R846), marked units (R437).
     value += w.jade_step * f64::from(jade_steps(side.jade.unwrap_or(0)));
     value += w.extra_turn * f64::from(side.extra_turns.unwrap_or(0));
-    // R1855003, #1886: misses its Scanning Probes banked; own side only, as a miss is silent.
+    // R1855003: misses its Scanning Probes banked; own side only, as a miss is silent.
     if player == seat {
         value += w.anomaly_miss * f64::from(side.anomaly_misses.unwrap_or(0));
-        // #2389: its Credits at Marketplace buying power (R1853002), so a Resource's quote (R2250001) and a
-        // buy's price count; own side only.
+        // Its Credits at Marketplace buying power (R1853002), so a Resource's quote (R2250001) and a buy's
+        // price count.
         value += w.market_credit * f64::from(side.market_credits.unwrap_or(0));
     }
     if w.marked_share != 0.0 {
         value += w.marked_share * marked_enemy_worth(state, player, w, prices);
     }
-    // #1722: its public player modifiers (R169): start-of-turn effects (R458) and closest alt win (R848).
+    // Its public player modifiers (R169): start-of-turn effects (R458) and closest alt win (R848).
     value += w.start_of_turn_effect * f64::from(start_of_turn_effects(side));
     value += alt_win_worth(state, player, w);
     // R1225: on its controller's turn an unused base-face Jlarna is tributed at end of turn: worth nothing.
@@ -1848,7 +1846,7 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
             unseen
         };
     }
-    // #2928, R454, R65: a card its owner may still play from this graveyard is one more play, at
+    // R454, R65: a card its owner may still play from this graveyard is one more play, at
     // `graveyard_playable` of its hand price; public (R185), so the enemy's counts too, alike in every world.
     if w.graveyard_playable != 0.0 {
         for card in &side.graveyard {
@@ -1918,7 +1916,6 @@ fn infinite_mana_worth(
     w.next_turn_mana * freed * nearness
 }
 
-/// `face_threat_with` at AI_EVAL's weights.
 pub fn face_threat(state: &GameState, attacker: PlayerId) -> i32 {
     face_threat_with(state, attacker, &AI_EVAL)
 }
@@ -1927,7 +1924,7 @@ pub fn face_threat(state: &GameState, attacker: PlayerId) -> i32 {
 /// way: units with attack > 0 that may swing (`can_swing`; a Deft one in Defense Position too, R49),
 /// ascending by attack, Taunts soaking the attackers they bind (`damage_past_taunts_with`), the rest through
 /// `subsystems::projected_hero_damage` (armor, which a Pierce hit skips, R346, and the Anti-oneshot cap),
-/// summed. The flags of `w` it reads are documented on their fields.
+/// summed.
 pub fn face_threat_with(state: &GameState, attacker: PlayerId, w: &EvalWeights) -> i32 {
     face_threat_from(state, attacker, w, false)
 }
@@ -1937,7 +1934,7 @@ pub fn face_threat_with(state: &GameState, attacker: PlayerId, w: &EvalWeights) 
 /// refusals then apply (R4170000).
 fn face_threat_from(state: &GameState, attacker: PlayerId, w: &EvalWeights, on_turn_swings: bool) -> i32 {
     let mut attacks: Vec<(&CardInstance, i32, bool)> = Vec::new();
-    // R1849005, #3287: while The Gauntlet acts, `attack_restriction` bars a Unit in its lanes from the hero;
+    // R1849005: while The Gauntlet acts, `attack_restriction` bars a Unit in its lanes from the hero;
     // asked of a unit only then (`active_units_of` and `can_swing` drop the rest).
     let gauntlet = w.gauntlet_bars_face_attacks && gauntlet_acts(state);
     let hero = AttackTarget::Hero {
@@ -1956,17 +1953,17 @@ fn face_threat_from(state: &GameState, attacker: PlayerId, w: &EvalWeights, on_t
         if !can_swing(state, unit, &view, w) {
             continue;
         }
-        // R3793000, #3793: a unit its own Brittle tick destroys first deals nothing.
+        // R3793000: a unit its own Brittle tick destroys first deals nothing.
         if w.brittle_crumbles_before_swing && crumbles_before_swing(state, unit, &view, on_turn_swings) {
             continue;
         }
-        // R4065000, #4065: nor does one the first tick of its own Burn and Toxic destroys first.
+        // R4065000: nor does one the first tick of its own Burn and Toxic destroys first.
         if w.affliction_kills_before_swing
             && afflicted_before_swing(state, unit, &view, on_turn_swings, true, w)
         {
             continue;
         }
-        // R4170000, #4170: this turn a Frozen unit declares no attack, nor does one that entered this turn
+        // R4170000: this turn a Frozen unit declares no attack, nor does one that entered this turn
         // without Rush or Charge (§4.2 step 1); with Rush and no Charge it may attack only Units (§6.1).
         if refused_now && (unit.frozen.is_some() || is_asleep(state, unit, &view.keywords)) {
             continue;
@@ -1976,7 +1973,7 @@ fn face_threat_from(state: &GameState, attacker: PlayerId, w: &EvalWeights, on_t
         let kept_sick_off_hero = kept_sick_bars(state, unit, &view, w, true);
         // R636: the next turn resets its exertion, so a Windfury unit swings twice; at the turn's end it is
         // sick only by its own text (R5745000), so only that and `may_hit_hero` keep a swing off the hero.
-        // R3550001, #3909: an across-only unit never hits a hero; its flag is read first.
+        // R3550001: an across-only unit never hits a hero; its flag is read first.
         let across_only =
             w.static_attack_flags_read && flags_of(state, unit).attacks_only_across == Some(true);
         let may_hit_hero = !sick_off_hero
@@ -2045,14 +2042,12 @@ pub fn damage_past_taunts(
 /// What `attacks` (attacker, its attack, whether it may hit the hero once no Taunt walls it) deal
 /// `defender`'s hero once its Taunts soak the attackers they bind (those barred from the hero first, then the
 /// smallest). §4.2 step 3: a Taunt binds only attackers `attack_restriction` lets attack it (R783002,
-/// R783003). Each bound attacker is one §4.4 hit on it (#898, R346, R63), capped after Armor by the Taunt's
+/// R783003). Each bound attacker is one §4.4 hit on it (R346, R63), capped after Armor by the Taunt's
 /// guard (R2179005), a destroyed Reborn Taunt returning; lane strike (R94) and combat-only bonuses (R1120)
-/// stay out. A hit barred from the hero (R1849005, #1823) lands nothing past the Taunts. The attacks are this
-/// turn's: each side's pools are read as they stand. The flags of `w` it reads are documented on their
-/// fields. With `pool_and_conversion_read`, `damage_rider_read` (R5229000, §4.4 step 7, `riders_of`) counts
-/// the Burn rider of a hero hit that leaves it life as one more unpierced hit at the turn's end (R4154000),
-/// through what the pools and the worn Armor have left; a Toxic rider ticks at the hero's turn start
-/// (R3540001) and counts nothing here.
+/// stay out. A hit barred from the hero (R1849005) lands nothing past the Taunts. The attacks are this
+/// turn's: pools are read as they stand. With `pool_and_conversion_read`, `damage_rider_read` (R5229000,
+/// §4.4 step 7, `riders_of`) counts a hero hit's Burn rider that leaves it life as one more unpierced hit at
+/// the turn's end (R4154000), through what pools and worn Armor leave; a Toxic rider (R3540001) adds none.
 pub fn damage_past_taunts_with(
     state: &GameState,
     defender: PlayerId,
@@ -2085,7 +2080,7 @@ fn damage_past_taunts_from(
 }
 
 /// R4064000: the damage pools (§4.4 step 3b) a walk of `defender`'s Taunts meets, and whether it reads them
-/// and the conversions (step 3a, R4064001) at all.
+/// and the conversions (step 3a, R4064001).
 #[derive(Clone, Copy)]
 struct WalkPools {
     read: bool,
@@ -2182,9 +2177,9 @@ fn soak_past_taunts(
     stands.sort_by_key(|stand| stand.view.health + stand.view.armor);
 
     let mut total = 0;
-    // R4064000: what the defender's pools have left as the walk's hits land, in the order it counts them.
+    // R4064000, R5228000: what the defender's pools have left and the Armor worn off its hero, as the walk's
+    // hits land in the order it counts them.
     let mut pool = pools.defender;
-    // R5228000: the Armor the walk's hits have worn off the hero, in the order it counts them.
     let mut hero = HeroHits::new(defender, w);
     // R4402000: each attacker's standing after a Taunt's strike back (with `w`'s flag only).
     let mut standing: IndexMap<&str, AttackerStand> = IndexMap::new();
@@ -2198,7 +2193,7 @@ fn soak_past_taunts(
         let target = AttackTarget::Unit {
             instance: stands[i].unit.clone(),
         };
-        // R3560007, #3909: an attacker that Ignores Taunt is bound by no Taunt (§4.2 step 3 skips it).
+        // R3560007: an attacker that Ignores Taunt is bound by no Taunt (§4.2 step 3 skips it).
         let (mut bound, mut unbound): (Vec<_>, Vec<_>) = free.into_iter().partition(|(attacker, _, _)| {
             !(w.static_attack_flags_read && flags_of(state, attacker).ignores_taunt == Some(true))
                 && attack_restriction(state, attacker, &target).is_ok()
@@ -2703,7 +2698,7 @@ fn reborn_body(state: &GameState, taunt: &CardInstance, w: &EvalWeights) -> Opti
     has_keyword(&view.keywords, KeywordKind::Taunt).then_some((body, view))
 }
 
-/// What destroying `unit` takes off the board (#1796): its `unit_worth` less, while Reborn is unspent (§4.5
+/// What destroying `unit` takes off the board: its `unit_worth` less, while Reborn is unspent (§4.5
 /// step 4), its body's worth, and less its whole `death_price`, as the body's (R2424000). A spent Reborn is
 /// gone from its keywords (§10.4).
 pub fn kill_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
@@ -2735,8 +2730,9 @@ fn sandbox_step(
 
 /// R2424000, R2687000: what `unit`'s Death (a unit's or backrow card's) leaves its controller on sandbox
 /// `before` (R923000): its evaluation after the destroy, which runs the Death, less after a remove, which
-/// does not (R923003), less any Reborn body. `None`: counter spent; `Some(None)`: the destroy spared it, or a
-/// step prompts or ends the game.
+/// does not (R923003), less any Reborn body; R5678001: plus `launch_text_price`'s share for a piece that
+/// answers its launch. `None`: counter spent; `Some(None)`: the destroy spared it, or a step prompts or ends
+/// the game.
 fn death_probe(
     before: &GameState,
     seat: PlayerId,
@@ -2773,11 +2769,47 @@ fn death_probe(
         0.0
     };
     let owner = unit.controller;
+    let launch = if answers_launch(before, unit) {
+        let Some(with) = launch_text_price(&destroyed, owner, counter)? else {
+            return Some(None);
+        };
+        let Some(without) = launch_text_price(&removed, owner, counter)? else {
+            return Some(None);
+        };
+        AI_EVAL.slumber_waiting_share * AI_EVAL.awaken * (with - without)
+    } else {
+        0.0
+    };
     Some(Some(
         evaluate(&destroyed, owner, NextSwing::Enemy, &AI_EVAL)
             - evaluate(&removed, owner, NextSwing::Enemy, &AI_EVAL)
-            - reborn,
+            - reborn
+            + launch,
     ))
+}
+
+/// R5678001: whether `card` is a `launch_death_def_ids` piece with a "When launched" (R1852003).
+fn answers_launch(state: &GameState, card: &CardInstance) -> bool {
+    AI_SEARCH.launch_death_def_ids.contains(&card.def_id.as_str())
+        && script_of(state, card)
+            .triggers
+            .iter()
+            .any(|trigger| trigger.on.contains(&GameEventType::StarshipLaunched))
+}
+
+/// R5678001: what launching `owner`'s Dormant Starships gives through their text, each against its hookless
+/// twin (`awaken_probe`, two nodes a Starship). `None` when the counter is spent.
+fn launch_text_price(state: &GameState, owner: PlayerId, counter: &dyn NodeCounter) -> Option<Option<f64>> {
+    let mut total = 0.0;
+    for starship in units_on_field_of(state, owner)
+        .into_iter()
+        .filter(|card| is_dormant_starship(card))
+    {
+        if let Some(price) = awaken_probe(state, starship, counter)? {
+            total += price;
+        }
+    }
+    Some(Some(total))
 }
 
 /// `card` of `seat`'s hand as played: a Unit on its field, a Field Spell in its backrow; else `Some(None)`.
@@ -3222,7 +3254,6 @@ fn settled_charged(
     settled_charging(before, counter, true, step)
 }
 
-/// `settled_once`, and with `charged` `settled_charged`.
 fn settled_charging(
     before: &GameState,
     counter: &dyn NodeCounter,
@@ -3323,7 +3354,7 @@ fn spawned_turn_hook_probe(
 }
 
 /// R3575402: whether `card` is a shipyard (`StaticFlags.starship_yard`, R3539004): a hull fusing in a random
-/// Starship Piece at each of its controller's turn starts while Dormant. Read off its definition.
+/// Starship Piece at each of its controller's turn starts while Dormant.
 fn is_shipyard(state: &GameState, card: &CardInstance) -> bool {
     flags_of(state, card).starship_yard == Some(true)
 }
@@ -3466,7 +3497,6 @@ fn next_turn(before: &GameState, player: PlayerId, counter: &dyn NodeCounter) ->
     Some(in_own_main(&next, player.opponent()).then_some(next))
 }
 
-/// Whether `player` stands in its own main phase with no prompt open and the game on.
 fn in_own_main(state: &GameState, player: PlayerId) -> bool {
     state.pending.is_none() && state.result.is_none() && state.active == player && state.phase == Phase::Main
 }
@@ -3490,7 +3520,8 @@ fn use_price(turn: &GameState, after: &GameState, unit: &CardInstance) -> Option
 
 /// R2564000, R2603000: prices into `priced` the best use of each of `controller`'s `activate_sources` on
 /// `turn`, the start of its turn, as the opponent's reply tries them (`visible_activation`: acting face-up,
-/// none of `hidden`), each card once. `false` when the counter is spent.
+/// none of `hidden`), each card once, a use's own Discover at its best answer (R5678000). `false` when the
+/// counter is spent.
 fn price_uses(
     turn: &GameState,
     controller: PlayerId,
@@ -3516,7 +3547,7 @@ fn price_uses(
         if uses.is_empty() {
             continue;
         }
-        match visible_activation(turn, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
+        match answered_activation(turn, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
             Known::Cut => return false,
             Known::Nothing => {}
             Known::Played(after) => {

@@ -306,8 +306,8 @@ mod reply_score {
         assert_eq!(after.players[AI].hero.health, 26);
     }
 
-    /// R4159000, R1010002, R1012001, R1012002, R1012003, R3479000: with the learned evaluation retired a
-    /// replied finalist is scored by the hand eval alone at every tier, the tutorial opponent's included.
+    /// R4159000, R1010002, R1012001, R1012002, R1012003, R3479000: a replied finalist is scored by
+    /// the hand eval alone at every tier, the tutorial opponent's included.
     #[test]
     fn r4159000_r1010002_r1012001_r1012002_r1012003_r3479000_a_finalist_is_scored_by_the_hand_eval_alone() {
         jackioh_cards::register_all();
@@ -597,7 +597,7 @@ mod visible_activations {
 
     const VANILLA: &str = "core-008";
     const CANNON_V3: &str = "stinkyscape-052";
-    /// S #60 Cannon mk5: "Activate: Deal 8 damage to an enemy Unit." (S #56 Cannon mk4: 7 until #4783: 6).
+    /// S #60 Cannon mk5: "Activate: Deal 8 damage to an enemy Unit."
     const CANNON_V5: &str = "stinkyscape-060";
 
     fn replied(state: &GameState) -> GameState {
@@ -611,8 +611,7 @@ mod visible_activations {
         .expect("a reply")
     }
 
-    /// R4515000: the four tries were the Cannon's first four targets, lanes 1 to 4, so the Greaser in
-    /// lane 5 read as out of its reach; now its best target comes first.
+    /// R4515000: the reply tries the Cannon's best target first, so the Greaser in lane 5 is in its reach.
     #[test]
     fn r4515000_a_cannon_v5_facing_five_units_destroys_the_most_valuable_in_lane_5() {
         let state = handed_over(json!({
@@ -827,7 +826,7 @@ mod open_lethal_1634 {
         assert_eq!(reply.players[AI].hero.health, 13);
     }
 
-    /// R5027000, #1634: at 8 health against two 4-mana 7/7s (lethal only together) the AI puts Vanilla in
+    /// R5027000: at 8 health against two 4-mana 7/7s (lethal only together) the AI puts Vanilla in
     /// Defense, whose Taunt takes one swing, and survives the swing back.
     #[test]
     fn r5027000_decide_blocks_one_of_two_attackers_that_are_lethal_only_together() {
@@ -869,7 +868,7 @@ mod defense_switch_1696 {
     }
 
     /// #1696: Vanilla's one attack is into the seat's Defense wall (worth nothing) and the seat's 7/7 would
-    /// finish p2 at 7; Defense's Taunt takes that swing, so p2 switches and ends its turn.
+    /// finish p2 at 7; Defense's Taunt takes that swing.
     #[test]
     fn switches_a_unit_with_no_attack_worth_making_to_defense_when_its_evaluation_prefers_it() {
         let state = handed_over(json!({
@@ -910,8 +909,8 @@ mod defense_switch_1696 {
         assert_eq!(counter.used(), 2);
     }
 
-    /// #1696, R49: Deft Duelist hits the open face and, its switch unspent, goes to Defense, where its
-    /// Taunt takes the swing of the seat's 7/7 that would finish p2 at 7.
+    /// #1696, R49: Deft Duelist hits the open face, then its Taunt in Defense takes the swing of the seat's
+    /// 7/7 that would finish p2 at 7.
     #[test]
     fn a_deft_unit_that_attacked_switches_to_defense_with_the_switch_it_has_left() {
         let state = handed_over(json!({
@@ -1269,6 +1268,8 @@ mod surcharge_r4809000 {
     const OOMEN: &str = "core-067";
     const MUNCHER: &str = "classicplus-064";
     const ZEPHRYS: &str = "core-097";
+    /// M #71 Pareto Optimality, the Field Spell whose controller judges the other side's plays.
+    const PARETO: &str = "meditative-071";
     /// Nodes the reply's steps fit in, but not a 40- or 100-node surcharge.
     const SHORT: usize = 30;
     const ROOMY: usize = 400;
@@ -1318,34 +1319,76 @@ mod surcharge_r4809000 {
         assert!(unseen_reply(&state, ROOMY).is_some());
     }
 
-    #[test]
-    fn r4809000_a_known_play_whose_surcharge_the_counter_cannot_pay_cuts_the_reply() {
-        let state = handed_over(json!({ "p2": { "hand": [ZEPHRYS] } }));
-        let id = state.players[HUMAN]
+    /// The id of p2's first `def_id` in hand.
+    fn held(state: &GameState, def_id: &str) -> String {
+        state.players[HUMAN]
             .hand
             .iter()
-            .find(|card| card.def_id == ZEPHRYS)
+            .find(|card| card.def_id == def_id)
             .map(|card| card.id.clone())
-            .expect("Zephrys is in p2's hand");
-        let play = legal_actions(&state, HUMAN)
+            .unwrap_or_else(|| panic!("{def_id} is in p2's hand"))
+    }
+
+    /// p2's legal Play of `id`.
+    fn play_of(state: &GameState, id: &str) -> ActionBody {
+        legal_actions(state, HUMAN)
             .into_iter()
-            .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == id))
-            .expect("p2 may play Zephrys");
+            .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if instance_id == id))
+            .unwrap_or_else(|| panic!("p2 may play {id}"))
+    }
+
+    /// `hidden_card_ids` less `id`: the hand card the seat has seen.
+    fn seen(state: &GameState, id: &str) -> IndexSet<String> {
+        let mut seen = hidden_card_ids(state, AI);
+        assert!(seen.shift_remove(id));
+        seen
+    }
+
+    #[test]
+    fn r4809000_a_known_play_whose_surcharge_the_counter_cannot_pay_cuts_the_reply() {
+        // Pareto Optimality (#1240) charges each play `judged_card_nodes` a card in p2's hand.
+        let state = handed_over(json!({
+            "p1": { "backrow": [{ "def": PARETO, "faceUp": true }] },
+            "p2": { "hand": vec![OOMEN; 10] },
+        }));
+        let id = held(&state, OOMEN);
+        let play = play_of(&state, &id);
+        let surcharge = surcharge_nodes(&state, HUMAN, &play);
+        assert_eq!(
+            surcharge,
+            AI_SEARCH.judged_card_nodes as usize * state.players[HUMAN].hand.len()
+        );
+        assert!(surcharge >= SHORT, "{surcharge}");
+        assert!(
+            reply(&state, SHORT, &hidden_card_ids(&state, AI)).is_some(),
+            "an unseen card is never tried"
+        );
+        assert!(
+            reply(&state, SHORT, &seen(&state, &id)).is_none(),
+            "a reply too short for the known play came back as one that held it back"
+        );
+    }
+
+    /// R5679002: a known Zephrys is held back as an unseen card is: never cast, never cut for.
+    #[test]
+    fn r5679002_a_reply_holds_a_known_zephrys_back_and_never_casts_it() {
+        let state = handed_over(json!({ "p2": { "hand": [ZEPHRYS] } }));
+        let id = held(&state, ZEPHRYS);
+        let play = play_of(&state, &id);
+        assert!(ranks_every_card(&state, &play));
         assert_eq!(
             surcharge_nodes(&state, HUMAN, &play),
             AI_SEARCH.expensive_def_nodes as usize
         );
-        let unseen = hidden_card_ids(&state, AI);
-        let mut seen = unseen.clone();
-        assert!(seen.shift_remove(&id));
-        assert!(
-            reply(&state, SHORT, &unseen).is_some(),
-            "an unseen Zephrys is never tried"
-        );
-        assert!(
-            reply(&state, SHORT, &seen).is_none(),
-            "a reply too short for the known Zephrys came back as one that held it back"
-        );
+        let seen = seen(&state, &id);
+        for nodes in [SHORT, ROOMY] {
+            let replied = reply(&state, nodes, &seen)
+                .unwrap_or_else(|| panic!("a {nodes}-node reply was cut for a play it never tries"));
+            assert!(
+                replied.players[HUMAN].hand.iter().any(|card| card.id == id),
+                "the {nodes}-node reply cast the known Zephrys"
+            );
+        }
     }
 
     #[test]

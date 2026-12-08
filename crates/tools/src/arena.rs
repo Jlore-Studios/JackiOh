@@ -369,7 +369,7 @@ pub(crate) struct ArenaGame {
 
 /// The budget a test decides at when it plays whole games to prove how one is dealt, seated, replayed or
 /// filed: `AI_GATE_BUDGET` at about a quarter of its nodes and one determinization (60 nodes falls back,
-/// R1489000; 80 files clean). Also `run-sim --budget tiny`'s (#3065).
+/// R1489000; 80 files clean). Also `run-sim --budget tiny`'s.
 pub(crate) const TEST_BUDGET: SearchBudget = SearchBudget {
     nodes: 150,
     lethal_nodes: 40,
@@ -377,7 +377,7 @@ pub(crate) const TEST_BUDGET: SearchBudget = SearchBudget {
     ..AI_GATE_BUDGET
 };
 
-/// What a game came to, with its seats' fallbacks and caught panics and each seat's decision times.
+/// What a game came to.
 #[derive(Clone, Debug)]
 pub(crate) struct ArenaOutcome {
     pub game: ArenaGame,
@@ -406,7 +406,6 @@ impl ArenaOutcome {
         won_by(self.result, self.game.a_seat)
     }
 
-    /// Whether the game ended drawn.
     pub(crate) fn drawn(&self) -> bool {
         matches!(self.result, Some(result) if result.winner == Winner::Draw)
     }
@@ -631,7 +630,7 @@ impl BinAgent {
     }
 
     /// The agent's move on `redact(state, seat)`; the stream moves to the cursor the agent answers with.
-    /// Verbose for `reason` and `stats.simPanics`. `pub(crate)` for the fork screen's probe (R4397000).
+    /// `pub(crate)` for the fork screen's probe (R4397000).
     pub(crate) fn decide(
         &mut self,
         state: &GameState,

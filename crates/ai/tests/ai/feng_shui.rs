@@ -1,11 +1,10 @@
-//! Meditative #40 Feng Shui meets the AI (issue #3951, R3951100). The search plays every verdict of the turn
-//! through `reduce` (R981–R985) but did not see the element it ends on, which judges its next play. While a
-//! Feng Shui acts, the evaluation counts the best verdict that element gives a card in the AI's hand
-//! (`feng_shui_outlook`), the move order tries a rewarded play first and a punished one last, and the beam
-//! keeps apart two orders of the same plays ending on different elements (`search_signature`). Issue #4783
-//! (R4783041): while its own Feng Shui acts, the Auspicious Rock its Activate adds next turn counts among the
-//! cards its next play may be, and a plain play that leaves an element generating another hand card's is
-//! tried before the other plain plays.
+//! Meditative #40 Feng Shui meets the AI (R3951100). The search plays every verdict of the turn through
+//! `reduce` (R981–R985), and the element the turn ends on judges its next play. While a Feng Shui acts, the
+//! evaluation counts the best verdict that element gives a card in the AI's hand (`feng_shui_outlook`), the
+//! move order tries a rewarded play first and a punished one last, and the beam keeps apart two orders of
+//! the same plays ending on different elements (`search_signature`). R4783041: while its own Feng Shui acts,
+//! the Auspicious Rock its Activate adds next turn counts among the cards its next play may be, and a plain
+//! play that leaves an element generating another hand card's is tried before the other plain plays.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;

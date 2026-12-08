@@ -1,6 +1,6 @@
 //! #18 Bread and Butter (SPEC §8.1, §5.1, §7, R37, R52, R62, R1563000, R2657006).
 //! `bonus` is read with `param_or`, so a definition that declares none adds 0 (§6.2, §8). It springs in
-//! the end-of-turn trap window (§4.2 step 4, R68, R175) on the `unspentMana` Float (R195, §10.8). The
+//! the end-of-turn trap window (§2.2, R68, R175) on the `unspentMana` Float (R195, §10.8). The
 //! token takes R64's zone, none on a full board (§3.2); the Radiant face's Armor X is carried (R78).
 
 use jackioh_engine::effects::summon;

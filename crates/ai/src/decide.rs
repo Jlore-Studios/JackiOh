@@ -2,8 +2,8 @@
 //!
 //! 1. ai_to_act / redact — the only two reads of the true state (R185).
 //! 2. an unanswered draw offer is declined at once (R188).
-//! 3. the mulligan keeps the cheap cards; a question of a sequence or C+ #42 KY's Test's Easy problem
-//!    (#2929) is answered with no search (R1184002).
+//! 3. the mulligan keeps the cheap cards; a question of a sequence or C+ #42 KY's Test's Easy problem is
+//!    answered with no search (R1184002).
 //! 4. a single candidate is played with no search (the seat's legal actions never depend on hidden
 //!    cards, so `options.rng` is untouched).
 //! 5. the exact lethal solver, verified on every determinization and trimmed (R1965000), unless a style
@@ -13,9 +13,9 @@
 //!    payoff line (R3696000), not the replies or other worlds (R3498000).
 //! 7. a fallback when nothing could be scored.
 //!
-//! The chosen action is tried on the true state first (`submitted`, #1575); only it is played, so the AI
-//! re-plans after every action. `decide` never panics out: a failure is a fallback counted in simErrors,
-//! a panic (an engine invariant, SURFACE §4.4.9) in simPanics too (#1429).
+//! The chosen action is tried on the true state first (`submitted`); only it is played, so the AI re-plans
+//! after every action. `decide` never panics out: a failure is a fallback counted in simErrors, a panic (an
+//! engine invariant, SURFACE §4.4.9) in simPanics too.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -28,9 +28,9 @@ use jackioh_engine::{
 
 use crate::candidates::candidate_actions;
 use crate::config::{
-    AI_EVAL, AI_KY_COMPETITION_ACCURACY, AI_KY_COMPETITION_RADIANT_ACCURACY, AI_KY_TEST_ACCURACY,
-    AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_REPLY, AI_SEARCH, AI_STYLE_EXACT, AI_WON_SCORE_SHARE,
-    AI_WRAP_UP_SHARE,
+    AI_EVAL, AI_FINALIST_RESERVE_DIVISOR, AI_KY_COMPETITION_ACCURACY, AI_KY_COMPETITION_RADIANT_ACCURACY,
+    AI_KY_TEST_ACCURACY, AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_REPLY, AI_SEARCH, AI_STYLE_EXACT,
+    AI_WON_SCORE_SHARE, AI_WRAP_UP_SHARE,
 };
 use crate::determinize::{DetGround, DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{
@@ -92,7 +92,7 @@ fn best_single_step(
 }
 
 /// Step 3, R1184002: the answer to a question of a sequence (Meditative+ #20 KY's Competition) or C+ #42
-/// KY's Test's Easy problem (#2929), worked from the redacted statement, never Stop: no key is read (R465)
+/// KY's Test's Easy problem, worked from the redacted statement, never Stop: no key is read (R465)
 /// and no search runs past the turn clock (R79). R1563005: right `AI_KY_COMPETITION_ACCURACY` of the time
 /// (Radiant's own; `AI_KY_TEST_ACCURACY` with no streak). `None` for any other prompt.
 fn worked_answer_action(public: &GameState, seat: PlayerId, rng: &mut Rng) -> Option<ActionBody> {
@@ -198,7 +198,7 @@ struct Scored<'a> {
 }
 
 /// The best line per first action, best first, at most `count`; a play that differs from a better one only
-/// in lane and scores the same is left out (#1797): it would only displace another first action.
+/// in lane and scores the same is left out: it would only displace another first action.
 fn best_per_first_action<'a>(scored: &[Scored<'a>], count: usize) -> Vec<Scored<'a>> {
     let mut best: IndexMap<&'a ActionBody, Scored<'a>> = IndexMap::new();
     for entry in scored {
@@ -235,7 +235,7 @@ fn best_per_first_action<'a>(scored: &[Scored<'a>], count: usize) -> Vec<Scored<
     out
 }
 
-/// `action` with its zone's lane cleared (#1797).
+/// `action` with its zone's lane cleared.
 fn lane_free(action: &ActionBody) -> ActionBody {
     let mut action = action.clone();
     if let ActionBody::Play { zone: Some(zone), .. } = &mut action {
@@ -282,6 +282,13 @@ fn scaled_budget(budget: SearchBudget, fat: usize) -> SearchBudget {
         lethal_nodes,
         ..budget
     }
+}
+
+/// Step 6's split of the `remaining` nodes: `(beam, reserve)`. The reserve is what the finalists need
+/// (`need`), capped at `remaining / AI_FINALIST_RESERVE_DIVISOR`; the beam gets the rest.
+fn beam_split(remaining: usize, need: usize) -> (usize, usize) {
+    let reserve = (remaining / AI_FINALIST_RESERVE_DIVISOR).min(need);
+    (remaining - reserve, reserve)
 }
 
 /// R4788000: the solver's reach and the searched section with room for it. Scaled down, it may walk on to
@@ -624,13 +631,13 @@ fn plan(
     );
     let per_finalist =
         ((AI_SEARCH.lines_per_action * AI_REPLY.reserve_steps) as usize).saturating_add(other_worlds);
-    let reserve = (remaining / 2).min(finalist_count.saturating_mul(per_finalist));
+    let (beam_nodes, _) = beam_split(remaining, finalist_count.saturating_mul(per_finalist));
     // The beam's slice. R3498000: the wrap-up stops it alone, the reply and other worlds running to the
     // hard stop. R4801000, R4604014: neither binds before every root move is tried (`end_root`), so it
     // always leaves a line.
     let before_beam = counter.used();
     let (found, beam_stopped_by) = {
-        let beam_counter = create_beam_counter(counter, remaining - reserve, wrap_up);
+        let beam_counter = create_beam_counter(counter, beam_nodes, wrap_up);
         let found = beam_search(det0, seat, &beam_counter, budget, &prices);
         (found, beam_counter.stopped_by())
     };
@@ -810,7 +817,7 @@ fn plan(
 }
 
 /// What a decision submits: the chosen action if the true state accepts it, else the first action of the
-/// first runner-up it accepts (#1575), else the first accepted `replacements_for`. A hidden tax can refuse
+/// first runner-up it accepts, else the first accepted `replacements_for`. A hidden tax can refuse
 /// it there (a face-down aura trap, R403), and a submitted refusal counts against the AI.
 fn submitted(state: &GameState, seat: PlayerId, decision: Decision, runners_up: &[RunnerUp]) -> Decision {
     if holds_placeholder(state) {
@@ -889,7 +896,7 @@ fn holds_placeholder(state: &GameState) -> bool {
     })
 }
 
-/// The AI's one entry point. `None` when !ai_to_act(state, seat). Never panics out.
+/// The AI's one entry point. `None` when !ai_to_act(state, seat).
 pub fn decide(state: &GameState, seat: PlayerId, options: &mut AiOptions) -> Option<Decision> {
     decide_styled(state, seat, options, &AI_STYLE_EXACT)
 }
@@ -949,7 +956,7 @@ fn decide_in(
         score,
     };
 
-    // A plan's panic counts in `sim_errors` (#1429) and as a panic: the fallback, with the counter's stats.
+    // A plan's panic counts in `sim_errors` and as a panic: the fallback, with the counter's stats.
     let planned = outcome.unwrap_or_else(|payload| {
         note_sim_panic(&counter, payload.as_ref());
         Plan::fallback(&scratch.candidates, None)
@@ -1058,6 +1065,23 @@ mod tests {
     }
 
     #[test]
+    fn the_finalists_reserve_is_capped_at_the_nodes_left_divided_by_the_divisor() {
+        // The cap binds: 240 is the finalists' need at `AI_BUDGET`, and 200 nodes are left.
+        let (beam, reserve) = beam_split(200, 240);
+        assert_eq!(reserve, 200 / AI_FINALIST_RESERVE_DIVISOR);
+        assert_eq!(beam + reserve, 200);
+        assert!(reserve < 240);
+        // The cap is idle: the need is under it.
+        assert_eq!(beam_split(1200, 240), (960, 240));
+        // No limit: the need still decides, and nothing overflows.
+        let (beam, reserve) = beam_split(usize::MAX, 240);
+        assert_eq!(reserve, 240);
+        assert_eq!(beam + reserve, usize::MAX);
+        // No nodes left.
+        assert_eq!(beam_split(0, 240), (0, 0));
+    }
+
+    #[test]
     fn r4788000_a_reach_never_passes_the_callers_own_figures() {
         let reference = AI_SEARCH.fat_reference as usize;
         // At twice the reference: 300 nodes, 75 the solver's, which reaches 300 in a section of 525.
@@ -1143,7 +1167,7 @@ mod tests {
         matches!(action, Some(ActionBody::Play { instance_id, .. }) if *instance_id == card.id)
     }
 
-    /// #1575: the true state refuses the (3) Unit, so the runner-up (1) Unit is submitted as the search's
+    /// The true state refuses the (3) Unit, so the runner-up (1) Unit is submitted as the search's
     /// own decision, not endTurn.
     #[test]
     fn a_refused_choice_submits_the_runner_up_lines_first_action_not_end_turn() {
@@ -1194,7 +1218,7 @@ mod tests {
         assert_eq!(sent, decision);
     }
 
-    /// #1797: the (3) Unit's lanes 1 and 2 score alike, so lane 1 is a finalist beside lane 3, which
+    /// The (3) Unit's lanes 1 and 2 score alike, so lane 1 is a finalist beside lane 3, which
     /// scores otherwise, and the third is the (1) Unit's play.
     #[test]
     fn lanes_of_one_play_that_score_alike_are_one_finalist() {

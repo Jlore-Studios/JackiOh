@@ -203,6 +203,24 @@ pub extern "C" fn run_check_setup(
     })
 }
 
+/// R5737000: how the starting deck fills the level's slots, each slot's count from the lowest.
+#[unsafe(no_mangle)]
+pub extern "C" fn run_slot_fill(
+    starter_json_ptr: *const u8,
+    starter_json_len: usize,
+    level_json_ptr: *const u8,
+    level_json_len: usize,
+    content_json_ptr: *const u8,
+    content_json_len: usize,
+) -> i32 {
+    boundary(|| {
+        let starter = arg("runSlotFill: the starter", starter_json_ptr, starter_json_len)?;
+        let level = arg("runSlotFill: the level", level_json_ptr, level_json_len)?;
+        let content = arg("runSlotFill: the content", content_json_ptr, content_json_len)?;
+        wasm_core::run_slot_fill(starter, level, content)
+    })
+}
+
 /// `{ state }` for a run started, `{ error }` for a setup the run refuses.
 #[unsafe(no_mangle)]
 pub extern "C" fn run_create(

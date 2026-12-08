@@ -4,11 +4,11 @@
 //!    while a handed card would be discarded there (R3696001).
 //! 2. Face-up activations (up to AI_REPLY.visible_activations), in R4515000's order.
 //! 3. Static trades: best value attack (lethal, kill, trade up, face; Deft trials R49).
-//! 4. Position switches (#1696, R4433000); facing lethal, walls weighed against the best attack (R4187000).
+//! 4. Position switches (R4433000); facing lethal, walls weighed against the best attack (R4187000).
 //!
 //! Plays and activations take at most AI_REPLY.play_steps of AI_REPLY.max_steps; a turn out of steps ends
 //! in up to AI_REPLY.close_steps more (R4810000). Steps are real `reduce` calls (catching unwinds, SURFACE
-//! §4.4.9); countdowns left waiting blend in by `AI_REPLY.countdown_share` (#1995, R1181000).
+//! §4.4.9); countdowns left waiting blend in by `AI_REPLY.countdown_share` (R1181000).
 
 use std::cmp::Ordering;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -34,7 +34,7 @@ use crate::evaluate::{
 use crate::lethal::{deft_ready_switch, ready_gap};
 use crate::simulate::{
     AnswersTried, LineStatus, SimStep, best_auto_answer, charge_announced, line_status, note_sim_panic,
-    simulate, surcharge_nodes,
+    ranks_every_card, simulate, surcharge_nodes,
 };
 use crate::types::NodeCounter;
 
@@ -46,7 +46,7 @@ pub(crate) struct Trade {
 }
 
 /// §4.4 step 8: a Lifesteal heal of `amount` to `healer`: `heal_worth` on the hero curve, or, when a heal
-/// converter turns it to damage (E8, R413), minus that much Pierce damage on its own hero (#3858).
+/// converter turns it to damage (E8, R413), minus that much Pierce damage on its own hero.
 fn lifesteal_value(state: &GameState, healer: PlayerId, amount: i32) -> f64 {
     if heal_converted(state, healer) {
         // E8, R413: no Armor pass, as Pierce; `damage.rs` never multiplies a replaced heal.
@@ -153,13 +153,12 @@ fn riders_price(
 }
 
 /// The opponent's static value of `attacker` hitting `target` (§4.3, by `fight`, R783000): the kill's
-/// `kill_worth` (#1796; `unit_worth` if exiled, R4065001) less the attacker's if it dies too, else a little
-/// per point dealt so a second attacker can finish it; only its loss when struck first (R4171000). Plus
+/// `kill_worth` (`unit_worth` if exiled, R4065001) less the attacker's if it dies too, else a little per
+/// point dealt so a second attacker can finish it; only its loss when struck first (R4171000). Plus
 /// `AI_REPLY.cleave_share` of what a Cleave splash kills or unshields (R63, R3546001, R4257000), a Trample
-/// excess as a face hit and a Lifesteal heal (#1820). With `AI_EVAL.pool_and_conversion_read`, a converting
-/// blow is worth its counter (R4064001) and pools soak blow, then splashes (R4064000); with
-/// `damage_rider_read` too, riders count (§4.4 step 7, R5229000). The move order reads `kills` and
-/// `splash_kills` (#1779, #1821).
+/// excess as a face hit and a Lifesteal heal. With `AI_EVAL.pool_and_conversion_read`, a converting blow is
+/// worth its counter (R4064001) and pools soak blow, then splashes (R4064000); with `damage_rider_read` too,
+/// riders count (§4.4 step 7, R5229000). The move order reads `kills` and `splash_kills`.
 pub(crate) fn trade_value(
     state: &GameState,
     attacker: &CardInstance,
@@ -322,11 +321,11 @@ pub(crate) fn armor_wear_value(
     AI_REPLY.face_per_damage * w.hero_armor * f64::from(worn)
 }
 
-/// The static trader's value of `attacker` hitting `defender`'s hero, for the reply and the move order
-/// (#2825): `AI_EVAL.win` if `face_is_lethal`, else `reply_face_value` of the damage through Armor, caps
-/// and pools (R4064000), or a converting hit's counter ticks (R4064001), both by
-/// `AI_EVAL.pool_and_conversion_read`. A hit leaving the hero life adds its riders' ticks (with
-/// `damage_rider_read` too, §4.4 step 7, R5229000), its Armor's wear (R5310000) and a Lifesteal heal (#3858).
+/// The static trader's value of `attacker` hitting `defender`'s hero, for the reply and the move order:
+/// `AI_EVAL.win` if `face_is_lethal`, else `reply_face_value` of the damage through Armor, caps and pools
+/// (R4064000), or a converting hit's counter ticks (R4064001), both by `AI_EVAL.pool_and_conversion_read`.
+/// A hit leaving the hero life adds its riders' ticks (with `damage_rider_read` too, §4.4 step 7,
+/// R5229000), its Armor's wear (R5310000) and a Lifesteal heal.
 pub(crate) fn face_value(
     state: &GameState,
     attacker: &CardInstance,
@@ -368,14 +367,14 @@ pub(crate) fn face_value(
                 * f64::from(hero_ticks_added_by(state, defender, burn, toxic, &AI_EVAL));
         }
     }
-    // §4.4 step 8: Lifesteal heals what the hit deals (#3858).
+    // §4.4 step 8: Lifesteal heals what the hit deals.
     if !has_keyword(&view.keywords, KeywordKind::Lifesteal) {
         return hit;
     }
     hit + lifesteal_value(state, attacker.controller, damage)
 }
 
-/// Ranked attacks worth making from `legal`; with `face_is_lethal` each hero attack is `AI_EVAL.win` (#1634).
+/// Ranked attacks worth making from `legal`; with `face_is_lethal` each hero attack is `AI_EVAL.win`.
 fn ranked_attacks(
     state: &GameState,
     seat: PlayerId,
@@ -399,7 +398,7 @@ fn ranked_attacks(
     ranked.into_iter().map(|(action, _)| action).collect()
 }
 
-/// One opponent action reduced with its surcharges (#1429): `None` if the counter cannot pay them
+/// One opponent action reduced with its surcharges: `None` if the counter cannot pay them
 /// (R4809000), else the state reached, or the refusal or caught panic as `Err`.
 fn reduce_for(
     state: &GameState,
@@ -488,6 +487,7 @@ fn one_guess_per_card(state: &GameState, seat: PlayerId, plays: Vec<ActionBody>)
 
 /// Step 1: the best play of a known hand card (not in `hidden`) that beats standing still. R3696001: one
 /// guess per secret-guessing card, all judged after `opp`'s turn end while a known card would be discarded.
+/// R5679002: a play that ranks every shipped card (`ranks_every_card`) is held back as a hidden card's is.
 fn known_play(
     state: &GameState,
     seat: PlayerId,
@@ -499,9 +499,10 @@ fn known_play(
     let opp = seat.opponent();
     let plays: Vec<ActionBody> = candidate_actions_in(state, opp, legal.to_vec(), prices)
         .into_iter()
-        .filter(
-            |action| matches!(action, ActionBody::Play { instance_id, .. } if !hidden.contains(instance_id)),
-        )
+        .filter(|action| {
+            matches!(action, ActionBody::Play { instance_id, .. } if !hidden.contains(instance_id))
+                && !ranks_every_card(state, action)
+        })
         .collect();
     let plays: Vec<ActionBody> = one_guess_per_card(state, seat, plays)
         .into_iter()
@@ -551,6 +552,20 @@ fn best_try(
     counter: &dyn NodeCounter,
     prices: &Prices,
 ) -> Known {
+    best_try_answering(state, opp, tries, at_close, false, counter, prices)
+}
+
+/// `best_try`, and with `answer_own` (R5678000) a try that leaves `opp`'s own prompt open is judged at
+/// its best answer (`best_auto_answer`, one node an answer).
+fn best_try_answering(
+    state: &GameState,
+    opp: PlayerId,
+    tries: &[ActionBody],
+    at_close: bool,
+    answer_own: bool,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Known {
     if tries.is_empty() {
         return Known::Nothing;
     }
@@ -568,6 +583,19 @@ fn best_try(
             None => return Known::Cut,
             Some(Err(_)) => continue,
             Some(Ok(next)) => next,
+        };
+        let own_prompt = next
+            .pending
+            .as_ref()
+            .is_some_and(|pending| pending.player_id == opp);
+        let next = if answer_own && own_prompt {
+            match best_auto_answer(&next, opp, AnswersTried::Drawn, counter, "probe", prices) {
+                None => return Known::Cut,
+                Some(Err(_)) => continue,
+                Some(Ok(answered)) => answered,
+            }
+        } else {
+            next
         };
         if next
             .result
@@ -674,9 +702,9 @@ fn aimed_worth(worths: &[(&str, f64)], action: &ActionBody) -> f64 {
         .fold(f64::NEG_INFINITY, f64::max)
 }
 
-/// The order a reply step tries the visible activations before the cut: `legal_actions` lists the
-/// activator's own targets first and each source's lane by lane, so its cut would lose the seat's hero, its
-/// fifth lane and a second source or ability. R4515000, each group in legal order:
+/// The order a reply step tries the visible activations before the cut (`legal_actions`' own order, the
+/// activator's targets first and each source lane by lane, would cut the seat's hero, its fifth lane and a
+/// second source or ability). R4515000, each group in legal order:
 /// 1. every try at the seat's hero, each Tribute set included;
 /// 2. at a card of the seat's, one per pick (`pick_of`), round-robin over each source and ability
 ///    (`source_of`), targets by `aimed_worth`, highest first (its other cards after its Units);
@@ -769,6 +797,19 @@ pub(crate) fn visible_activation(
     best_try(state, seat.opponent(), &tries, false, counter, prices)
 }
 
+/// R5678000: `visible_activation` for `evaluate::price_uses`, a use's Discover judged at its best answer.
+pub(crate) fn answered_activation(
+    state: &GameState,
+    seat: PlayerId,
+    legal: &[ActionBody],
+    hidden: &IndexSet<String>,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Known {
+    let tries = visible_tries(state, seat, legal, hidden, prices);
+    best_try_answering(state, seat.opponent(), &tries, false, true, counter, prices)
+}
+
 /// Step 3, R49: Deft units in Defense may switch to Attack and still attack. Each whose switch `legal` lists
 /// and whose attack is unspent is tried in order, one node; the first whose own attack then ranks best
 /// keeps the switch.
@@ -797,7 +838,7 @@ fn deft_switch(
             continue;
         };
         let after = legal_actions(&switched, opp);
-        // One hit at a time (`face_is_lethal` off), as before #1634.
+        // One hit at a time (`face_is_lethal` off).
         let best = ranked_attacks(&switched, seat, &after, false, prices)
             .into_iter()
             .next();
@@ -808,7 +849,7 @@ fn deft_switch(
     Known::Nothing
 }
 
-/// Step 4 (#1696): with no attack worth making, the best of `defense_switch_tries`, one node each, if it
+/// Step 4: with no attack worth making, the best of `defense_switch_tries`, one node each, if it
 /// beats standing still: to Defense (§4.1, R49), or back to Attack without Deft (R4433000), which spends
 /// the unit's exertion, so it attacks from its next turn.
 fn defense_switch(
@@ -978,12 +1019,12 @@ pub fn simulate_reply(
             Known::Nothing => {}
         }
 
-        // #1634, R5027000: one board read per step: do the attacks left reach the face together?
+        // R5027000: one board read per step: do the attacks left reach the face together?
         let face_is_lethal = ready_gap(&current, opp) <= 0.0;
         let attack = ranked_attacks(&current, seat, &legal, face_is_lethal, prices)
             .into_iter()
             .next();
-        // #1696, R4433000: no attack worth making, so a position switch; R4187000: facing lethal, a wall.
+        // R4433000: no attack worth making, so a position switch; R4187000: facing lethal, a wall.
         let walled = match &attack {
             None => defense_switch(&current, seat, &legal, counter, prices),
             Some(best) => lethal_wall(&current, seat, &legal, best, counter, prices),
@@ -1017,7 +1058,7 @@ pub fn simulate_reply(
     Some(current)
 }
 
-/// Scores a closed line after opponent's reply, evaluated at next decision (`coming_mana`, #1995).
+/// Scores a closed line after opponent's reply, evaluated at next decision (`coming_mana`).
 /// `None` when the counter ran out.
 pub fn reply_score(
     end: &GameState,
@@ -1039,7 +1080,7 @@ pub fn reply_score(
     };
     let after = simulate_reply(end, seat, counter, hidden, prices)?;
     let first = replied_score(end, &after, seat, unspent, prices);
-    // #1995: a countdown still waiting at the next decision is scored again, fired.
+    // A countdown still waiting at the next decision is scored again, fired.
     let Some((fired, wait)) = countdowns_due(end, &after, seat) else {
         return Some(first);
     };
@@ -1068,7 +1109,7 @@ fn replied_score(end: &GameState, after: &GameState, seat: PlayerId, unspent: i3
         + float_credit(end, seat, unspent, &AI_EVAL)
 }
 
-/// #1995: advances countdowns waiting at `after` (public badges, R1181000, R169, R185) to seat's
+/// Advances countdowns waiting at `after` (public badges, R1181000, R169, R185) to seat's
 /// next turn start; calculates wait turns for `AI_REPLY.countdown_share`. `None` when none waits.
 fn countdowns_due(end: &GameState, after: &GameState, seat: PlayerId) -> Option<(GameState, i32)> {
     if !after.delayed.iter().any(has_countdown) {
@@ -1584,7 +1625,7 @@ mod tests {
     #[test]
     fn at_low_life_both_lifesteal_hits_outrank_a_plain_face_hit() {
         // At 3 life the heal of 4 is worth about 5.00 wherever the Vanilla hits: on the hero 4 + 5.00,
-        // on the Oomen its kill's 3.20 + 5.00, both above the Curvature's 6 on the face (#1820, #3858).
+        // on the Oomen its kill's 3.20 + 5.00, both above the Curvature's 6 on the face.
         let (s, ranked) = reply_attack_order(3);
         let oomen = s.card(OOMEN).id.clone();
         assert_eq!(
@@ -1755,7 +1796,7 @@ mod tests {
     /// #45 Deft Duelist, a 4/3 Charge with Deft.
     const DUELIST: &str = "core-045";
 
-    /// R4433000: with `attack_switches` at 0, step 4 tries #1696's switches to Defense alone; on, the
+    /// R4433000: with `attack_switches` at 0, step 4 tries its switches to Defense alone; on, the
     /// Greaser's switch back follows them, never the Deft Duelist's (step 3's, R49).
     #[test]
     fn r4433000_attack_switches_at_zero_leave_the_tries_as_they_were() {
@@ -1965,7 +2006,7 @@ mod tests {
     }
 
     /// R4515000: a Cannon mk5 facing four 4/4s and a Greaser in lane 5 is tried four times, one node each,
-    /// destroying the Greaser (a mk4's 6 leaves it standing since #4783).
+    /// destroying the Greaser (a mk4's 6 leaves it standing).
     #[test]
     fn r4515000_a_step_tries_four_uses_and_destroys_the_lane_5_unit() {
         let s = p2_to_act(

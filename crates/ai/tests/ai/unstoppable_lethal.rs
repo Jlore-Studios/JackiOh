@@ -83,7 +83,7 @@ const PLESIOSIZE: &str = "stinkyscapeplus-100";
 const WALL: &str = "stand-in (1) 1/1 Taunt";
 
 /// R4793000: a bot on 3 with 3 mana holds Plesiosize, a 1/1 Taunt and a 1/1: Plesiosize on the Taunt (a 9/9)
-/// is the one escape, and the walk tried it on the other 1/1 first (#4793)
+/// is the one escape
 #[test]
 fn r4793000_plesiosize_on_the_second_hand_unit_is_an_escape_the_walk_tries() {
     let state = facing(
@@ -285,9 +285,9 @@ fn with_history_before_the_lethal(p1: Value) -> GameState {
     state
 }
 
-/// R4796000: a bot holding Classic+ #35 Rollback, with the mana, can return the board to last turn's, before
-/// p2's lethal. That history is no seat's to see in full (`redact`), so a step that returns to a snapshot
-/// proves nothing; a crystal short of it, the bot is doomed.
+/// R4796000: a bot holding Rollback, with the mana, can return the board to last turn's, before p2's lethal.
+/// That history is no seat's to see in full (`redact`), so a step that returns to a snapshot proves nothing;
+/// a crystal short of it, the bot is doomed.
 #[test]
 fn r4796000_a_bot_that_can_roll_the_board_back_plays_on() {
     let state = with_history_before_the_lethal(json!({ "health": 6, "hand": [ROLLBACK], "mana": 4 }));
@@ -344,7 +344,7 @@ fn guessed_secrets(state: &GameState) -> Vec<Option<SecretChoice>> {
 }
 
 /// The fewest Rapid Replenishes that put each world's guess on Attack; it moves with the bot's redaction
-/// (R5344009), so it is searched (#848).
+/// (R5344009), so it is searched.
 fn mind_games_library() -> usize {
     (1..=MIND_GAMES_LIBRARY_BOUND)
         .find(|library| {

@@ -396,8 +396,8 @@ mod face_threat_b13 {
         );
     }
 
-    /// Each hit meets the Armor, never the total: the 3 wears it to 1 (R5183000), so the 7 meets 1: 1 + 6 =
-    /// 7, as the engine deals. `GREEDY_EVAL`, reading no wear, sets each against the whole 2: 6 (R5228000).
+    /// The 3 wears the Armor to 1 (R5183000), so the 7 meets 1: 1 + 6 = 7, as the engine deals.
+    /// `GREEDY_EVAL`, reading no wear, sets each against the whole 2: 6 (R5228000).
     #[test]
     fn b13_hero_armor_is_subtracted_from_each_hit_not_from_the_total() {
         let state = board(json!({ "p1": { "armor": 2 }, "p2": { "field": enemy() } }));
@@ -945,8 +945,8 @@ mod banked_state_1086 {
         }
     }
 
-    /// #3116: the hand price reads the build's list (`jackioh_engine::is_extra_turn_card`): every card whose
-    /// script owes an extra turn counts (a Trap on its reveal, S #4.4 Last Word, included), any other none.
+    /// #3116: the hand price reads the build's list (`jackioh_engine::is_extra_turn_card`), a Trap on its
+    /// reveal (S #4.4 Last Word) included; any other card counts none.
     #[test]
     fn r846_every_card_the_build_finds_owing_an_extra_turn_counts_its_share_in_hand() {
         register_cards();
@@ -1279,7 +1279,7 @@ mod dormant_cards_1506 {
     use super::*;
     use jackioh_ai::{EvalWeights, redact};
 
-    /// The dormant terms on whatever AI_EVAL holds (#1506, R3695001): the tests pin the term, not its tuning.
+    /// The dormant terms on whatever AI_EVAL holds (R3695001): the tests pin the term, not its tuning.
     const DORMANT: EvalWeights = EvalWeights {
         dormant_share: 0.5,
         dormant_card: 1.0,
@@ -1411,7 +1411,7 @@ mod windfury_1602 {
     use jackioh_ai::{EvalWeights, KeywordWeights};
     use jackioh_engine::testkit::KeywordKind;
 
-    /// #1602's Windfury weight at its start, whatever AI_EVAL holds: the tests pin the term, not its tuning.
+    /// #1602's Windfury weight at its start, whatever AI_EVAL holds.
     const PRICED: EvalWeights = EvalWeights {
         keyword: KeywordWeights {
             windfury: 1.0,
@@ -1557,7 +1557,7 @@ mod banked_modifiers_1722 {
     }
 
     /// The AI's state with Last Hurrah's delayed discard waiting, the same without it, and with the hand
-    /// emptied; #4154 took the discard off the card, so the v0.6.6h script and `discard` play it (R767000).
+    /// emptied; the v0.6.6h script and `discard` play the discard (R767000).
     fn hurrahed() -> (GameState, GameState, GameState) {
         register_cards();
         let mut defs = jackioh_cards::CATALOG.clone();

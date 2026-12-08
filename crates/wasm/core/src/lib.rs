@@ -1,6 +1,6 @@
-//! `jackioh-wasm-core`: the bodies the two wrappers bind (#1505, #3093). JSON strings in and out: the state
-//! is the `GameState` JSON object, which the client keeps behind its opaque `EngineState` brand (CLAUDE.md
-//! rule 7) and hands back on every call. `crates/wasm` wraps each body for wasm-bindgen and `crates/wasm/c`
+//! `jackioh-wasm-core`: the bodies the two wrappers bind. JSON strings in and out: the state is the
+//! `GameState` JSON object, which the client keeps behind its opaque `EngineState` brand (CLAUDE.md rule 7)
+//! and hands back on every call. `crates/wasm` wraps each body for wasm-bindgen and `crates/wasm/c`
 //! for C on a plain `wasm32-unknown-unknown` link; the exports stay identical.
 //!
 //! The state cache (`STATE_CACHE`): the bodies keep the few states they parsed or produced last, each under
@@ -50,7 +50,7 @@ pub fn player(text: &str) -> Result<PlayerId, String> {
     PlayerId::from_str(text).map_err(|error| error.to_string())
 }
 
-/// How many states the bindings keep, by JSON text: the one a call asks about, the one `reduce` returned
+/// How many states the cache keeps: the one a call asks about, the one `reduce` returned
 /// from it, and a second game's.
 const STATE_CACHE: usize = 4;
 
@@ -141,12 +141,13 @@ fn reduce_result_json(result: ReduceResult) -> Result<String, String> {
     Ok(format!("{{\"state\":{state},\"events\":{events}{error}}}"))
 }
 
-// The setup check `create_game`, `fold` and `replay_open` run before the engine sees a setup
+// The setup check
 
-/// The setup checks run before the engine: `create_game` panics on a bad setup (SURFACE §6.1) and a panic in
-/// WebAssembly is an uncatchable trap. R180's handicaps first, then each deck against its seat's size
-/// (R184): the engine's `validate_setup`, messages verbatim; a recorded game's decks are held to the size
-/// it was made under. The kind is `create_game`'s `New` or a fold's `Recorded` (R1705003).
+/// The setup checks `create_game`, `fold` and `replay_open` run before the engine: `create_game` panics on a
+/// bad setup (SURFACE §6.1) and a panic in WebAssembly is an uncatchable trap. R180's handicaps first, then
+/// each deck against its seat's size (R184): the engine's `validate_setup`, messages verbatim; a recorded
+/// game's decks are held to the size it was made under. The kind is `create_game`'s `New` or a fold's
+/// `Recorded` (R1705003).
 fn check_decks(args: &CreateGameArgs, kind: SetupKind) -> Result<(), String> {
     let catalog: &CardDefs = match &args.catalog {
         Some(catalog) => catalog,
@@ -174,8 +175,8 @@ pub fn carried_versions() -> Result<String, String> {
 
 // The dungeon run (docs/dungeon-run.md DR14 part C)
 
-// Every body parses its JSON arguments, calls `jackioh_run` and serializes the answer. A run-rule refusal is
-// a returned value (`{ "error": … }`, or `run_check_setup`'s nullable reason); only unparsable JSON errors.
+// A run-rule refusal is a returned value (`{ "error": … }`, or `run_check_setup`'s nullable reason); only
+// unparsable JSON errors.
 
 pub fn run_content() -> Result<String, String> {
     to_json(&jackioh_run::run_catalog_content(engine::registered_catalog()))
@@ -199,6 +200,14 @@ pub fn run_check_setup(setup_json: &str, unlocks_json: &str, content_json: &str)
     let unlocks: RunUnlocks = parse("runCheckSetup: the unlocks", unlocks_json)?;
     let content: RunContent = parse("runCheckSetup: the content", content_json)?;
     to_json(&jackioh_run::run_check_setup(&setup, &unlocks, &content).err())
+}
+
+/// R5737000: how the starting deck fills the level's slots, each slot's count from the lowest.
+pub fn run_slot_fill(starter_json: &str, level_json: &str, content_json: &str) -> Result<String, String> {
+    let starter: Vec<String> = parse("runSlotFill: the starter", starter_json)?;
+    let level: usize = parse("runSlotFill: the level", level_json)?;
+    let content: RunContent = parse("runSlotFill: the content", content_json)?;
+    to_json(&jackioh_run::run_slot_fill(&starter, level, &content))
 }
 
 pub fn run_create(setup_json: &str, unlocks_json: &str, content_json: &str) -> Result<String, String> {
@@ -293,7 +302,7 @@ pub fn assault_placeholder_content(catalog_json: &str) -> Result<String, String>
     to_json(&jackioh_run::assault_placeholder_content(&catalog))
 }
 
-/// R4597000: the Assault's content for the browser: `assault_catalog_content`, since the release.
+/// R4597000: the Assault's content for the browser: `assault_catalog_content`.
 pub fn assault_content() -> Result<String, String> {
     to_json(&jackioh_run::assault_catalog_content(engine::registered_catalog()))
 }
@@ -466,8 +475,8 @@ pub fn find_instance(state_json: &str, instance_id: &str) -> Result<String, Stri
 }
 
 /// R3100000: `CombatForecast`, `{ attacks: AttackForecast[], lethal }`: what each attack `seat` may declare
-/// would do, as the board shows it, for the tutorial's coach (`engine::combat_forecast`). Reads nothing a
-/// seat could not see, and no clock.
+/// would do, as the board shows it, for the tutorial's coach. Reads nothing a seat could not see, and no
+/// clock.
 pub fn combat_forecast(state_json: &str, seat: &str) -> Result<String, String> {
     let state = state_of("combatForecast", state_json)?;
     to_json(&engine::combat_forecast(&state, player(seat)?))
@@ -480,7 +489,7 @@ pub fn deal_emote_hand(seed: &str, seat: &str) -> Result<String, String> {
 
 /// R1420's preview, in the browser: from this call on, for the module's life, `sets` (`SetName[]`) count as
 /// sets that ship, as the testkit's `preview_sets` does. Only a module built with the `preview` feature can
-/// (development, unit-test and e2e builds, not production); any other refuses a set (#552).
+/// (development, unit-test and e2e builds, not production); any other refuses a set.
 pub fn preview_sets(sets_json: &str) -> Result<(), String> {
     let sets: Vec<engine::SetName> = parse("previewSets: the sets", sets_json)?;
     preview(&sets)
@@ -513,8 +522,7 @@ pub fn ai_to_act(state_json: &str, seat: &str) -> Result<bool, String> {
 }
 
 /// R3498000: a host's clock for one search: the deadline and the wrap-up `AI_WRAP_UP_SHARE` of the way
-/// there from the call's start (`jackioh_ai::wrap_up_after_ms`). None for `deadline_ms <= 0`: no clock is
-/// read (the C module's `no_clock`).
+/// there from the call's start. None for `deadline_ms <= 0`: no clock is read (the C module's `no_clock`).
 struct SearchClock {
     deadline_ms: f64,
     wrap_up_ms: f64,
@@ -569,8 +577,8 @@ struct DecideOptions {
 
 /// `{ decision: Decision | null, rngCursor }`. The AI draws only from its own stream, rebuilt from
 /// `(rngSeed, rngCursor)`; the cursor it stopped at comes back. Once `now_ms()` passes `deadline_ms` the
-/// search answers with its best so far, and past its wrap-up (`AI_WRAP_UP_SHARE` of the time left at the
-/// call) its beam stops so the reply and the other worlds still run (R3498000, `SearchClock`);
+/// search answers with its best so far, and past its wrap-up its beam stops so the reply and the other
+/// worlds still run (R3498000, `SearchClock`);
 /// `deadline_ms <= 0` means no clock: the decision depends only on `(state, seed, cursor, budget)`.
 pub fn ai_decide(
     state_json: &str,
@@ -597,9 +605,8 @@ pub fn ai_decide(
     to_json(&json!({ "decision": decision, "rngCursor": options.rng.cursor() }))
 }
 
-/// R2102000: whether `seat` has a sure win this turn by what it can see (`jackioh_ai::lethal_hint`), the
-/// practice AI's lethal hint. A search still running past `deadline_ms` lights nothing; `deadline_ms <= 0`
-/// means no clock.
+/// R2102000: whether `seat` has a sure win this turn by what it can see, the practice AI's lethal hint. A
+/// search still running past `deadline_ms` lights nothing; `deadline_ms <= 0` means no clock.
 pub fn lethal_hint(
     state_json: &str,
     seat: &str,
@@ -835,17 +842,17 @@ pub fn validator(call: &str, input_json: &str) -> Result<String, String> {
     }
 }
 
-// The Conquest series rules (SPEC §9.5, R330 to R337; #3098)
+// The Conquest series rules (SPEC §9.5, R330 to R337)
 
-/// One call of `jackioh_shared::series`, the Conquest series rules: a `SeriesCall` in, a `SeriesAnswer`
-/// (`row`, `refused`, or the read) out. The host holds the `SeriesRow` and passes the time in
-/// (`crates/shared/README.md`, the host contract). A rules refusal is the returned `refused`.
+/// One call of `jackioh_shared::series`: a `SeriesCall` in, a `SeriesAnswer` (`row`, `refused`, or the read)
+/// out. The host holds the `SeriesRow` and passes the time in (`crates/shared/README.md`, the host
+/// contract). A rules refusal is the returned `refused`.
 pub fn series(call_json: &str) -> Result<String, String> {
     let call: jackioh_shared::series::SeriesCall = parse("series: the call", call_json)?;
     to_json(&jackioh_shared::series::apply(&call))
 }
 
-// The loadout visibility rule (SPEC §10.8, R1834003, R3013002; #3102)
+// The loadout visibility rule (SPEC §10.8, R1834003, R3013002)
 
 /// One call of `jackioh_shared::loadout`, the rule that keeps a decklist from leaking through a seat's
 /// cosmetics: a `LoadoutCall` in, a `LoadoutAnswer` (`dealt`, `shown` or `due`) out. The host holds the
@@ -855,51 +862,49 @@ pub fn loadout(call_json: &str) -> Result<String, String> {
     to_json(&jackioh_shared::loadout::apply(&call))
 }
 
-// What a card face prints (#3106; `jackioh_shared::face`)
+// What a card face prints
 
-/// One call of `jackioh_shared::face`, the card face model: a `FaceCall` in, a `FaceAnswer` out. The catalog
-/// is the one `init` registered; the locale is an argument; the answer is final text as spans.
+/// One call of `jackioh_shared::face`: a `FaceCall` in, a `FaceAnswer` out. The catalog is the one `init`
+/// registered; the locale is an argument; the answer is final text as spans.
 pub fn face(call_json: &str) -> Result<String, String> {
     let call: jackioh_shared::face::FaceCall = parse("face: the call", call_json)?;
     to_json(&jackioh_shared::face::apply(&call))
 }
 
-// The game log's lines (#3108; `jackioh_shared::log`)
+// The game log's lines
 
-/// One call of `jackioh_shared::log`, the game log's lines: a `LogCall` in, a `LogAnswer` out. The catalog
-/// is the one `init` registered; the locale is an argument; each line is final text as spans naming only
-/// what the view lets its viewer read.
+/// One call of `jackioh_shared::log`: a `LogCall` in, a `LogAnswer` out. The catalog is the one `init`
+/// registered; the locale is an argument; each line is final text as spans naming only what the view lets
+/// its viewer read.
 pub fn log(call_json: &str) -> Result<String, String> {
     let call: jackioh_shared::log::LogCall = parse("log: the call", call_json)?;
     to_json(&jackioh_shared::log::apply(&call))
 }
 
-// The match host's machine (#3101; SPEC §9.2, §9.3, §9.5)
+// The match host's machine (SPEC §9.2, §9.3, §9.5)
 
-/// One call of `jackioh_shared::host`, the match host's decisions: a `HostCall` in, a `HostAnswer` out. The
-/// host holds the `DuelHost` as JSON, passes the time in and carries out the outputs in order
-/// (`crates/shared/README.md`, the host contract). The machine reduces under the catalog this module
-/// registered.
+/// One call of `jackioh_shared::host`: a `HostCall` in, a `HostAnswer` out. The host holds the `DuelHost` as
+/// JSON, passes the time in and carries out the outputs in order (`crates/shared/README.md`, the host
+/// contract). The machine reduces under the catalog this module registered.
 pub fn host(call_json: &str) -> Result<String, String> {
     let call: jackioh_shared::host::boundary::HostCall = parse("host: the call", call_json)?;
     jackioh_cards::register_all();
     to_json(&jackioh_shared::host::boundary::apply(call))
 }
 
-// The ranked ladder (SPEC §9.12, R603–R612; #3105)
+// The ranked ladder (SPEC §9.12, R603–R612)
 
-/// One call of `jackioh_shared::ranked`, the ranked ladder's rules: a `RankedCall` in, a `RankedAnswer` out.
-/// The host holds the records, passes the time and the season's dates in and writes what the answer says.
+/// One call of `jackioh_shared::ranked`: a `RankedCall` in, a `RankedAnswer` out. The host holds the
+/// records, passes the time and the season's dates in and writes what the answer says.
 pub fn ranked(call_json: &str) -> Result<String, String> {
     let call: jackioh_shared::ranked::RankedCall = parse("ranked: the call", call_json)?;
     to_json(&jackioh_shared::ranked::apply(&call))
 }
 
-// The ladder bots (SPEC §9.12, R1452; #3103)
+// The ladder bots (SPEC §9.12, R1452)
 
-/// One call of `jackioh_shared::bots`, the decisions around a ladder bot: a `BotCall` in, a `BotAnswer`
-/// out. The host reads its store into plain records and writes what comes out. The deals read the catalog
-/// this module registered.
+/// One call of `jackioh_shared::bots`: a `BotCall` in, a `BotAnswer` out. The host reads its store into
+/// plain records and writes what comes out. The deals read the catalog this module registered.
 pub fn bots(call_json: &str) -> Result<String, String> {
     let call: jackioh_shared::bots::boundary::BotCall = parse("bots: the call", call_json)?;
     jackioh_cards::register_all();
@@ -925,18 +930,17 @@ pub fn bot_decide(call_json: &str, deadline_ms: f64, now_ms: fn() -> f64) -> Res
     }
 }
 
-// The collection economy's decisions (SPEC §14.3 to §14.7; #3104)
+// The collection economy's decisions (SPEC §14.3 to §14.7)
 
-/// One call of `jackioh_shared::economy`, the economy's decisions: an `EconomyCall` in, an `EconomyAnswer`
-/// out. The host reads the records from its store, passes the seed and the time in and writes the grants
-/// back. A pool, registry or catalog version a call leaves out is the one compiled in. A rules refusal is
-/// the returned `refused`.
+/// One call of `jackioh_shared::economy`: an `EconomyCall` in, an `EconomyAnswer` out. The host reads the
+/// records from its store, passes the seed and the time in and writes the grants back. A pool, registry or
+/// catalog version a call leaves out is the one compiled in. A rules refusal is the returned `refused`.
 pub fn economy(call_json: &str) -> Result<String, String> {
     let call: jackioh_shared::economy::boundary::EconomyCall = parse("economy: the call", call_json)?;
     to_json(&jackioh_shared::economy::boundary::apply(&call))
 }
 
-// Duos co-op (#936 SPEC S4, S8): the bodies over two duels, for `/dev/duos`'s hotseat; their states are not
+// Duos co-op (SPEC S4, S8): the bodies over two duels, for `/dev/duos`'s hotseat; their states are not
 // cached. Only the `duos` feature builds them (`scripts/build-wasm.sh`, `JACKIOH_WASM_DUOS=1`, apps/web's
 // `predev`); without it each body answers the reason, as `preview_sets` does without `preview`.
 
@@ -1088,7 +1092,7 @@ mod engine_body_tests {
         json!({ "seed": seed, "decks": [deck("deck-a"), deck("deck-b")] }).to_string()
     }
 
-    /// SURFACE §6.1: `createGame`, `beginGame` and `reduce` answer the engine's results as serde writes them.
+    /// SURFACE §6.1.
     #[test]
     fn engine_bodies_answer_the_engines_results_as_serde_writes_them() {
         let text = args("bodies");
@@ -1139,7 +1143,7 @@ mod engine_body_tests {
         assert_eq!(state_of("test", &b).unwrap().seed, "cache-b");
     }
 
-    /// SURFACE §11.3, R767000: the catalog, its version and the versions carried for replays.
+    /// SURFACE §11.3, R767000.
     #[test]
     fn catalog_bodies_answer_the_catalog_its_version_and_the_carried_versions() {
         jackioh_cards::register_all();
@@ -1224,6 +1228,19 @@ mod run_body_tests {
             reason,
             jackioh_run::run_check_setup(&bad, &unlocks, &content).unwrap_err()
         );
+    }
+
+    // R5737000: the slot fill crosses as the six counts `jackioh_run::run_slot_fill` answers.
+    #[test]
+    fn r5737000_run_slot_fill_body_serializes_the_counts() {
+        let content = content();
+        let setup = setup(&content);
+        let text = run_slot_fill(&json_of(&setup.starter), "1", &json_of(&content)).unwrap();
+        assert_eq!(
+            serde_json::from_str::<Vec<usize>>(&text).unwrap(),
+            jackioh_run::run_slot_fill(&setup.starter, 1, &content).to_vec()
+        );
+        assert!(run_slot_fill("[]", "\"one\"", &json_of(&content)).is_err());
     }
 
     #[test]
@@ -1563,8 +1580,8 @@ mod assault_body_tests {
         assert_eq!(at_unknown, "null");
     }
 
-    // R4597000: the browser deals from the set's real cards: `assault_content()` is `assault_catalog_content`
-    // over the build's catalog (twelve Commanders among them), and a carried version answers the same.
+    // R4597000: `assault_content()` is `assault_catalog_content` over the build's catalog (twelve Commanders
+    // among them), and a carried version answers the same.
     #[test]
     fn r4597000_the_browser_deals_the_assault_from_the_catalog() {
         jackioh_cards::register_all();
@@ -1719,7 +1736,7 @@ mod series_body_tests {
         }
     }"#;
 
-    /// `jackioh_shared::series::apply` over JSON: the row it answers is the next call's input.
+    /// The row it answers is the next call's input.
     #[test]
     fn series_body_answers_a_row_and_takes_it_back() {
         let started: Value = serde_json::from_str(&series(NEW_SERIES).unwrap()).unwrap();
@@ -1753,7 +1770,7 @@ mod series_body_tests {
 mod loadout_body_tests {
     use super::*;
 
-    /// `jackioh_shared::loadout::apply` over JSON: the `sent` set it answers is the next call's input.
+    /// The `sent` set it answers is the next call's input.
     #[test]
     fn loadout_body_answers_the_due_cards_and_the_set_to_keep() {
         let loadouts = json!([
@@ -1875,7 +1892,7 @@ mod economy_body_tests {
         })
     }
 
-    /// `jackioh_shared::economy::boundary::apply` over JSON: a pack not held is a refusal, not an error.
+    /// A pack not held is a refusal, not an error.
     #[test]
     fn economy_body_answers_an_opening_and_a_refusal() {
         let call =

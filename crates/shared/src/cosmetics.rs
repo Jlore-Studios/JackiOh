@@ -1,4 +1,4 @@
-//! The cosmetics registry (#1295, #1297, SPEC §11 R1295000): every cosmetic a player can pick, in
+//! The cosmetics registry (SPEC §11 R1295000): every cosmetic a player can pick, in
 //! `crates/shared/cosmetics.json`. The pack roll ([`pack_cosmetics`], R1301002) and ownership read it here;
 //! `tests/export_cosmetics.rs` writes it into `apps/web/src/wire/generated/cosmetics.ts`. [`problems`] checks
 //! it: unique lower-case slugs short enough for a settings text (R633), one default per kind a player picks,
@@ -9,7 +9,7 @@
 //! last two chases, never two of one rarity; a card's own pick names one ([`full_art_picked`]): `false`,
 //! `true` for its Epic, or a full art's id. R2655001: #2655 appends 57. R2715000: each has a fourth, an
 //! Animated art (`animated-<slug>`, [`ANIMATED_ART_ID_PREFIX`]), an Epic and no chase; `true` still names the
-//! still Epic ([`full_art_of`]). #2715 appends 21. None of these is a default or a starter (§14.12).
+//! still Epic ([`full_art_of`]). None of these is a default or a starter (§14.12).
 //!
 //! R1827000: the hero portraits (R641) are account cosmetics, one `portrait-<id>` per `PortraitId`,
 //! `portrait-vanilla` the default and a starter. R1833000: #1833 appends 36, none a default or a starter; a
@@ -18,39 +18,31 @@
 //! pick is held to [`check_pick`], and a loadout freezes nothing else (`loadout::freeze_loadout`, R1834002).
 //!
 //! R2725000: a card wears one version (`version-…`, [`CosmeticKind::Version`]) and the augments layered on it
-//! (`augment-…`, [`CosmeticKind::Augment`]), each an entry owned card by card like a foil, on the cards its
-//! `offer` takes ([`offered`], R2725001). #2725 appends Full art (`version-full-art`, Legendary), Animated
-//! (Epic) and Signature (Mythic). The 84 full arts before it are retired: kept with their owners, each
+//! (`augment-…`, [`CosmeticKind::Augment`]), each owned card by card like a foil, on the cards its `offer`
+//! takes ([`offered`], R2725001). The 84 full arts before R2725000 are retired: kept with their owners, each
 //! counting as owning the version and augments it combines ([`implied_by`], [`row_owns`], R2725002).
-//! R2949000: Signature was worn only beside Full art and Animated, now Full art's signed level (R3015005).
-//! R2949001: an offer clause may take a seeded share of its cards ([`OfferSample`]), so versions land on
-//! different cards.
+//! R2949000's Signature look is Full art's signed level (R3015005). R2949001: an offer clause may take a
+//! seeded share of its cards ([`OfferSample`]), so versions land on different cards.
 //!
-//! R2940000: #2940 appends Alt art ([`VERSION_ALT_ART_ID`], Rare), Sketch ([`VERSION_SKETCH_ID`], Rare) and
-//! Alt full art ([`VERSION_ALT_FULL_ART_ID`], Legendary). R2942000: #2942 appends Epic Extended art
-//! ([`VERSION_EXTENDED_ART_ID`]), Pixel ([`VERSION_PIXEL_ID`]) and Comic ([`VERSION_COMIC_ID`]). R2943000:
-//! #2943 appends Legendary chase Set showcase ([`VERSION_SET_SHOWCASE_ID`]) and Out of frame
-//! ([`VERSION_OUT_OF_FRAME_ID`]). Each is offered on a seeded share of its own, so no two take the same
-//! cards. R2944000: #2944 appends Mythic chase Immersive ([`VERSION_IMMERSIVE_ID`], a seeded share of the
-//! Legendary and Mythic cards) and Prismatic ([`VERSION_PRISMATIC_ID`], every Mythic card and a share of the
-//! Legendary ones). No token buys either, as no token buys a Mythic (R2728000).
+//! R2940000 (Alt art, Sketch, Alt full art), R2942000 (Extended art, Pixel, Comic) and R2943000 (Set
+//! showcase, Out of frame): versions each offered on a seeded share of its own, so no two take the same
+//! cards. R2944000: Mythic chases Immersive (a seeded share of the Legendary and Mythic cards) and Prismatic
+//! (every Mythic card and a share of the Legendary ones); no token buys either (R2728000).
 //!
 //! R3015000: every version is a **level** of a **variant** ([`VariantLevel`]): a variant is one picture of a
 //! card and its levels a ladder: art levels first (normal frame, then full art where it has one), then
 //! animated, then signed above a full art alone ([`problems`]). The Default variant's first level is the
 //! normal face, which no entry names. Every level is offered where its variant's first is, but an animated or
-//! signed one never on a Legacy card, whose picture never moves ([`offered`], R2724000). #3015 appends
-//! fifteen levels; the Animated and Signature augments are retired with the full arts
+//! signed one never on a Legacy card, whose picture never moves ([`offered`], R2724000). The Animated and
+//! Signature augments are retired with the full arts
 //! ([`Cosmetic::is_retired`]), a row of one still owning the levels it maps to ([`implied_by`], R3015006).
 //! R3015003: owning a level means owning every level below it ([`levels_below`], [`is_next`]). R3015005: a
 //! card's pick names one level ([`level_of_pick`]), every older shape mapped to the level it drew.
 //!
-//! R3017000: #3017 appends six two-level variants, an art level and its animated one: Night
-//! ([`VERSION_NIGHT_ID`]), Watercolor ([`VERSION_WATERCOLOR_ID`]) and Woodcut ([`VERSION_WOODCUT_ID`]), Rare,
-//! and Neon sign ([`VERSION_NEON_ID`]), Stained-glass window ([`VERSION_STAINED_GLASS_ID`]) and Tarot card
-//! ([`VERSION_TAROT_ID`]), Epic. R3017001: they make three pairs, each splitting every card between its two
-//! by one seed, a sample's `from` ([`OfferSample`]) taking the cards the other's percent leaves, so every
-//! card is offered at least `VARIANT_MIN_PER_CARD` variants besides the Default.
+//! R3017000: six two-level variants, an art level and its animated one: Night, Watercolor and Woodcut, Rare,
+//! and Neon sign, Stained-glass window and Tarot card, Epic. R3017001: they make three pairs, each splitting
+//! every card between its two by one seed, a sample's `from` ([`OfferSample`]) taking the cards the other's
+//! percent leaves, so every card is offered at least `VARIANT_MIN_PER_CARD` variants besides the Default.
 //!
 //! R3343000: a first level may be a rarity's **default look** ([`VariantLevel::default_on`]): on a card whose
 //! face prints that rarity (a token by its printed one) the Default variant draws it ([`default_look`],
@@ -102,9 +94,9 @@ pub struct OwnedCosmetics {
     pub account: Vec<String>,
 }
 
-/// R2655000: a card's own full-art pick: `false` (none), `true` (its Epic full art, as every pick before
-/// #2655 named it) or a full art's registry id, travelling as the id's text. An id is kept as written and
-/// judged where it is worn, as a foil's is (`cosmetics::full_art_picked`).
+/// R2655000: a card's own full-art pick: `false` (none), `true` (its Epic full art) or a full art's registry
+/// id, travelling as the id's text. An id is kept as written and judged where it is worn, as a foil's is
+/// (`cosmetics::full_art_picked`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -611,8 +603,8 @@ pub fn levels_below<'r>(registry: &'r [Cosmetic], cosmetic: &Cosmetic) -> Vec<&'
         .collect()
 }
 
-/// R3015003, R3015004: whether `cosmetic` is a next level where `held` says what is owned: every level below it
-/// is. Anything but a level always is.
+/// R3015003, R3015004: whether `cosmetic` is a next level where `held` says what is owned: every level below
+/// it is. Anything but a level always is.
 pub fn is_next(registry: &[Cosmetic], cosmetic: &Cosmetic, held: impl Fn(&Cosmetic) -> bool) -> bool {
     levels_below(registry, cosmetic).into_iter().all(held)
 }
@@ -867,7 +859,7 @@ pub fn problems(cosmetics: &[Cosmetic]) -> Vec<String> {
                 cosmetic.rarity, cosmetic.chase
             ));
         }
-        // R2755000, R3335002: a Jlorious cosmetic or a track's is an account cosmetic every account must earn.
+        // R2755000, R3335002: a Jlorious or a track's cosmetic is an account one every account must earn.
         if cosmetic.earned_only() && (cosmetic.kind.is_per_card() || cosmetic.default || cosmetic.starter) {
             out.push(format!(
                 "the earned-only cosmetic {id:?} is a per-card cosmetic, a default or a starter, which only reaching Jlorious or a track's level may grant"
@@ -1373,7 +1365,7 @@ pub const JLORIOUS_CARD_BACK: &str = "card-back-jlorious";
 /// R3335003: the Jlorious Starship hull design, granted beside [`JLORIOUS_CARD_BACK`].
 pub const JLORIOUS_STARSHIP: &str = "starship-hull-jlorious";
 
-/// R2755000, R3335003: every cosmetic a rated game grants each person it leaves Jlorious, the card back first.
+/// R2755000, R3335003: every cosmetic a rated game grants each person it leaves Jlorious, card back first.
 pub const JLORIOUS_COSMETICS: [&str; 2] = [JLORIOUS_CARD_BACK, JLORIOUS_STARSHIP];
 
 /// R3335001: the Fleet track's last level's reward, the Stinkyscape hull: a Mythic flagship.
@@ -2165,8 +2157,6 @@ mod tests {
             );
             assert_eq!(cosmetic.chase, cosmetic.rarity.is_chase(), "{}", cosmetic.id);
         }
-        // Nothing before them is a version, an augment or has an offer; only #2940's, #2942's, #2943's,
-        // #2944's, #3015's (R3015000), #3017's (R3017000) and #3335's (R3335000) come after.
         assert!(
             cosmetics[..cosmetics.len()
                 - R3335000_NEW
@@ -2201,8 +2191,7 @@ mod tests {
             ..entry(id, CosmeticKind::Version, false)
         };
         // R3015000: a version is a level, which its own check holds
-        // (`r3015000_the_check_refuses_a_broken_ladder`); the one problem that check finds with each of
-        // these, its missing level, is set aside here.
+        // (`r3015000_the_check_refuses_a_broken_ladder`); each of these lacks one, set aside here.
         let found = |cosmetics: &[Cosmetic]| -> Vec<String> {
             problems(cosmetics)
                 .into_iter()
@@ -2428,9 +2417,7 @@ mod tests {
             .iter()
             .filter(|cosmetic| cosmetic.level.is_some())
             .collect();
-        // Each retired full art on its card, as R3015006 maps it: the still Epic Full art's first level, the
-        // Legendary that, its animated level and the Default one, the Mythic those and its signed level, the
-        // Animated art the Default animated level.
+        // Each retired full art on its card, as R3015006 maps it.
         let mut retired: Vec<(&str, String, Vec<&str>)> = Vec::new();
         for (card, slug) in R2655001_CARDS {
             retired.extend([
@@ -2674,8 +2661,7 @@ mod tests {
             }],
             ..entry("version-a", CosmeticKind::Version, false)
         };
-        // R3015000: this version stands alone, so the ladders' check's one problem with it, its missing
-        // level, is set aside (`r3015000_the_check_refuses_a_broken_ladder`).
+        // R3015000: this version stands alone, so its missing level is set aside.
         let checked = |sample: OfferSample| {
             let mut cosmetics = defaults();
             cosmetics.push(entry_with(sample));
@@ -2955,8 +2941,8 @@ mod tests {
             .filter(|(_, def)| !def.is_token())
             .map(|(id, _)| id.as_str())
             .collect();
-        // Each version on cards of its own: no two of the six alike (R3015000: Alt full art is offered as Alt
-        // art is), none on every card, each of part 3's with a card no other takes.
+        // Each version on cards of its own: no two of the six alike (R3015000), none on every card, each of
+        // part 3's with a card no other takes.
         let versions = [
             VERSION_FULL_ART_ID,
             VERSION_ALT_ART_ID,
@@ -3120,8 +3106,7 @@ mod tests {
             .filter(|(_, def)| !def.is_token())
             .map(|(id, _)| id.as_str())
             .collect();
-        // Each version on cards of its own: no two of the eight alike (R3015000: Alt full art is offered as
-        // Alt art is), none on every card.
+        // Each version on cards of its own: no two of the eight alike (R3015000), none on every card.
         let versions = [
             VERSION_FULL_ART_ID,
             VERSION_ALT_ART_ID,
@@ -3163,8 +3148,7 @@ mod tests {
             assert!(!out_of_frame.contains(card.as_str()), "{card}");
         }
 
-        // R3015005: an old Animated and Signature pick is its animated level: Signature steps nowhere, no
-        // level of a one-art variant being signed.
+        // R3015005: an old Animated and Signature pick is its animated level: Signature steps nowhere.
         for (id, _, _) in R2943000_NEW {
             let animated = format!("{id}-animated");
             let both = [AUGMENT_ANIMATED_ID, AUGMENT_SIGNATURE_ID];
@@ -3272,8 +3256,7 @@ mod tests {
             .filter(|(_, def)| !def.is_token())
             .map(|(id, _)| id.as_str())
             .collect();
-        // Each version on cards of its own: no two of the ten alike (R3015000: Alt full art is offered as Alt
-        // art is), none on every card.
+        // Each version on cards of its own: no two of the ten alike (R3015000), none on every card.
         let versions = [
             VERSION_FULL_ART_ID,
             VERSION_ALT_ART_ID,
@@ -3793,9 +3776,8 @@ mod tests {
                 .iter()
                 .all(|cosmetic| cosmetic.rarity == CosmeticRarity::Epic)
         );
-        // A duplicate drops #1833's 18 per-card ones, then #2725's version and augments (R2725000), which
-        // retire every full art, then #2940's (R2940000), #2942's (R2942000), #2943's (R2943000), #2944's
-        // (R2944000) and #3015's levels (R3015000), which retire the two augments, then #3017's (R3017000).
+        // A duplicate drops #1833's 18 per-card ones, then the appends of R2725000 (retiring every full art),
+        // R2940000, R2942000, R2943000, R2944000, R3015000 (retiring the two augments) and R3017000.
         let mut dropped: Vec<Cosmetic> = cosmetics[earlier.len()..earlier.len() + R1833000_NEW.len()]
             .iter()
             .filter(|cosmetic| cosmetic.kind.is_per_card())
@@ -3978,9 +3960,7 @@ mod tests {
      {
         let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
         assert!(problems(&cosmetics).is_empty(), "{:?}", problems(&cosmetics));
-        // In order: #1833's 72, #2655's 57 (R2655000), #2755's one (R2755000), #2715's 21 (R2715000), #2725's
-        // three (R2725000), #2940's (R2940000), #2942's (R2942000), #2943's (R2943000), #2944's (R2944000),
-        // #3015's (R3015000), #3017's (R3017000) and #3335's 35 (R3335000).
+        // #1833's 72, then each later append.
         assert_eq!(
             cosmetics.len(),
             72 + R3335000_NEW
@@ -4016,7 +3996,7 @@ mod tests {
                 cosmetic.id
             );
             assert!(cosmetic.card.is_none(), "{}", cosmetic.id);
-            // R1661000: an account kind sits at the global roll's floor or above; a per-card one has no floor.
+            // R1661000: an account kind sits at the global roll's floor or above; a per-card one has none.
             if !cosmetic.kind.is_per_card() {
                 assert!(cosmetic.rarity >= GLOBAL_COSMETIC_FLOOR_RARITY, "{}", cosmetic.id);
             }
@@ -4219,9 +4199,6 @@ mod tests {
     #[test]
     fn r2755000_the_jlorious_card_back_ships_after_the_full_arts_mythic_and_no_pool_offers_it() {
         let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
-        // Appended after #2655's full arts, before only #2715's (R2715000), #2725's (R2725000), #2940's
-        // (R2940000), #2942's (R2942000), #2943's (R2943000), #2944's (R2944000), #3015's (R3015000), #3017's
-        // (R3017000) and #3335's (R3335000).
         let back = &cosmetics[cosmetics.len()
             - R3335000_NEW
             - R3017000_NEW
@@ -4534,9 +4511,8 @@ mod tests {
     /// One level as R3015000's table lists it: id, what it adds, rarity.
     type TableLevel = (&'static str, LevelAdds, CosmeticRarity);
 
-    /// R3015000, R3015001: every variant's ladder as the registry ships it, lowest level first. The Default
-    /// variant's first level, the normal face, names no entry. R3343001: Prismatic's first level adds the
-    /// full-art frame.
+    /// R3015000, R3015001: every variant's ladder as the registry ships it, lowest level first. R3343001:
+    /// Prismatic's first level adds the full-art frame.
     const R3015000_LADDERS: [(&str, &[TableLevel]); 11] = [
         (DEFAULT_VARIANT, &[(VERSION_ANIMATED_ID, Animated, Epic)]),
         (
@@ -5570,8 +5546,7 @@ mod tests {
     }
 
     // R1420, R3535000: a card of a set that ships gets a version offer and joins the cosmetic pools, so
-    // `shipped_defs` holds the Stinkyscape+ set since its release (#3573), and no held set's card (CLAUDE.md
-    // rule 3).
+    // `shipped_defs` holds the Stinkyscape+ set since its release, and no held set's card (CLAUDE.md rule 3).
     #[test]
     fn r3535000_shipped_defs_holds_the_stinkyscape_plus_set_since_it_shipped() {
         for (card, def) in shipped_defs() {
@@ -5587,7 +5562,7 @@ mod tests {
         assert!(plus > 0, "the shipped Stinkyscape+ set is in shipped_defs");
     }
 
-    // R5222000: wave 1's release (#5222) ships the Felinors vs Humans set, so `shipped_defs` holds its cards
+    // R5222000: wave 1's release ships the Felinors vs Humans set, so `shipped_defs` holds its cards
     // and tokens since (a token gets no version offer, `offered`) (CLAUDE.md rule 3).
     #[test]
     fn r5222000_shipped_defs_holds_the_felinors_vs_humans_set_since_it_shipped() {
@@ -5601,6 +5576,18 @@ mod tests {
             "every entry of the shipped set is in shipped_defs"
         );
         assert_eq!(fvh.iter().filter(|def| !def.is_token()).count(), 197);
+    }
+
+    // R5677000: wave 1's release ships the Stinkyscape++ set, so `shipped_defs` holds its 43 cards
+    // and two Waters since then (a token still gets no version offer, `offered`) (CLAUDE.md rule 3).
+    #[test]
+    fn r5677000_shipped_defs_holds_the_stinkyscape_plus_plus_set_since_it_shipped() {
+        let spp: Vec<&CardDef> = shipped_defs()
+            .values()
+            .filter(|def| def.set == SetName::StinkyscapePlusPlus)
+            .collect();
+        assert_eq!(spp.len(), 45, "every entry of the shipped set is in shipped_defs");
+        assert_eq!(spp.iter().filter(|def| !def.is_token()).count(), 43);
     }
 
     #[test]

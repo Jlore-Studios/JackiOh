@@ -472,7 +472,7 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
         let (state, offered) = heroic_played(&seed);
         let counter = create_node_counter(AI_BUDGET.nodes, None);
         let priced = prompt_activation_prices(&state, AI, &counter);
-        assert_eq!(priced.len(), 2, "{priced:?}");
+        assert_eq!(priced.len(), 3, "{priced:?}");
         assert!(
             priced
                 .iter()
@@ -481,11 +481,15 @@ mod r4197000_heroic_powers_pick_is_priced_by_what_each_power_keeps_giving {
         let insect = heroic_price(&priced, "insect").expect("Die Insect is priced");
         let armor = heroic_price(&priced, "armor").expect("Armor Up is priced");
         assert!(insect > armor && armor > 0.0, "insect {insect}, armor {armor}");
+        // The third power's use opens a Discover, priced by its best answer (R5678000).
         let third = offered
             .iter()
             .find(|power| PROMPTING.contains(&power.as_str()))
             .expect("a power whose use opens a Discover");
-        assert_eq!(heroic_price(&priced, third), None);
+        assert!(
+            heroic_price(&priced, third).is_some_and(|price| price > 0.0),
+            "{priced:?}"
+        );
         assert!(
             (1..=AI_PROMPT_ACTIVATION_PROBE_NODES).contains(&counter.used()),
             "{} nodes",

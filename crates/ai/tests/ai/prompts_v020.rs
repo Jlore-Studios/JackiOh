@@ -320,7 +320,7 @@ mod e18_the_ai_answers_the_new_prompt_kinds {
         assert!(picked.first().is_some_and(|first| options.contains(first)));
     }
 
-    /// R881: a `craft` prompt is answered with one of its presets, never a freehanded recipe.
+    /// R881: never a freehanded recipe.
     #[test]
     fn r881_the_ai_answers_a_craft_prompt_with_one_of_its_presets() {
         install();
@@ -346,8 +346,7 @@ mod e18_the_ai_answers_the_new_prompt_kinds {
         assert!(picked.first().is_some_and(|first| options.contains(first)));
     }
 
-    /// R1182000, R1182001, R1563008: a potion prompt (Jazakus's, Jazakus Prime's) is answered with a
-    /// Potion preset, a Spell in the prompt's frame.
+    /// R1182000, R1182001, R1563008: Jazakus's and Jazakus Prime's, with a Spell in the prompt's frame.
     #[test]
     fn r1182000_r1182001_r1563008_the_ai_answers_a_potion_prompt_with_one_of_its_potions() {
         install();
@@ -530,8 +529,7 @@ mod e18_a_whole_game_with_the_new_prompts {
             hero_health: Some(30),
             ..HUMAN_HANDICAP
         };
-        // Which prompts a game opens depends on how the AI plays it (#466): further seeds are played
-        // until both kinds have opened.
+        // Which prompts a game opens depends on how the AI plays it (#466), so seeds run until both open.
         let mut opened: Vec<String> = Vec::new();
         for game in 0..E18_GAMES {
             let seed = if game == 0 {
@@ -684,8 +682,7 @@ mod auto_answers_the_answerers_best {
         state
     }
 
-    /// Pickle's questions wait for the opponent's turn (R1279000): simulating the play schedules them
-    /// and answers nothing mid-line.
+    /// R1279000: Pickle's questions wait for the opponent's turn.
     #[test]
     fn simulate_schedules_pickle_s_deferred_questions_answering_nothing_mid_line() {
         let (state, play) = pickle_turn();
@@ -763,8 +760,7 @@ mod auto_answers_the_answerers_best {
     }
 
     /// #1382: "owner-hurt" comes after AI_SEARCH.max_auto_answer_options other answers and the answers a
-    /// prompt tries are drawn from all of them, so some world takes it. Each prompt costs exactly
-    /// AI_SEARCH.max_auto_answer_options nodes, and the chooser never takes the answer that hurts it.
+    /// prompt tries are drawn from all of them, so some world takes it.
     #[test]
     fn an_answer_listed_after_the_first_max_auto_answer_options_is_tried_in_some_world() {
         let options = past_the_cap();
@@ -782,7 +778,7 @@ mod auto_answers_the_answerers_best {
         assert!(taken > 0, "\"owner-hurt\" was taken in none of {WORLDS} worlds");
     }
 
-    /// #1382: the same answers in another order are tried and taken alike (every rotation).
+    /// #1382: every rotation of the same answers is tried and taken alike.
     #[test]
     fn the_answers_a_prompt_tries_do_not_depend_on_the_order_it_lists_them_in() {
         let options = past_the_cap();

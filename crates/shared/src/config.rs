@@ -20,16 +20,16 @@ pub const SERIES_MAX_GAMES: i32 = 7;
 /// SPEC §11 R333: how long both players have to pick their deck for the next series game.
 pub const SERIES_PICK_SECONDS: i64 = 60;
 
-/// #2437, R637, R2179001: the Temporary count at which a hand card is discarded at its owner's next end of
-/// turn; the face model's badge counts above it (`face/state.rs`).
+/// R637, R2179001: the Temporary count at which a hand card is discarded at its owner's next end of turn;
+/// the face model's badge counts above it (`face/state.rs`).
 pub const TEMPORARY_LAST_COUNT: i32 = 1;
 
-/// #5375, R5375000: a frame printing at least this many tag chips prints each short (`tag_short` in
+/// R5375000: a frame printing at least this many tag chips prints each short (`tag_short` in
 /// `face/model.rs`, "Hmn" for Human).
 pub const TAG_SHORT_FROM_CHIPS: usize = 2;
-/// #5375, R5375000: the most characters of a tag's short form, so [`TAG_ROW_MOST_CHIPS`] fit the row.
+/// R5375000: the most characters of a tag's short form, so [`TAG_ROW_MOST_CHIPS`] fit the row.
 pub const TAG_SHORT_MAX_CHARS: usize = 4;
-/// #5375, R5375000: the most tag chips the row holds short, the most a catalog card prints (Stinkyscape+
+/// R5375000: the most tag chips the row holds short, the most a catalog card prints (Stinkyscape+
 /// #4 Profe Yates' four); a card printing more needs its face checked.
 pub const TAG_ROW_MOST_CHIPS: usize = 4;
 
@@ -42,7 +42,7 @@ pub const GLITCH_SWAP_IN: u32 = 45;
 pub const GLITCH_MARK_IN: u32 = 35;
 pub const GLITCH_ODDS_SCALE: u32 = 100;
 
-// The match host's numbers (#3101): clocks (SPEC §9.5, R79, R268, R744), relays (R738) and the rematch
+// The match host's numbers: clocks (SPEC §9.5, R79, R268, R744), relays (R738) and the rematch
 // window (R672, R2685000) that `host` decides with; the server re-exports them.
 
 /// R79: the turn clock of the active player ends a stalled turn.
@@ -75,7 +75,7 @@ pub const STAKE_NORMAL: i32 = 1;
 /// R672: a double-or-nothing rematch moves it twice. Ranked matches only.
 pub const STAKE_DOUBLE: i32 = 2;
 
-// The hidden rating: Glicko-2 (SPEC §9.12, R603), maths in `src/ranked/glicko2.rs` (#3105).
+// The hidden rating: Glicko-2 (SPEC §9.12, R603), maths in `src/ranked/glicko2.rs`.
 
 /// SPEC §11 R603: the rating a new profile starts at. Glicko-2 depends only on rating differences, so
 /// R79's Elo ratings carry over; only deviation and volatility are new (migration 0022).
@@ -152,7 +152,7 @@ pub const SEASON_RESET_DEVIATION_BOOST: f64 = 150.0;
 /// promotions since last rated; about one promotion's gain over its parent (35 to 241 Elo).
 pub const BOT_PROMOTION_DEVIATION_BOOST: f64 = 150.0;
 
-// The leaderboard's sort key (`src/ranked/board.rs`, #3105): one integer per rating record, sortable by a
+// The leaderboard's sort key (`src/ranked/board.rs`): one integer per rating record, sortable by a
 // store as it is; it fits 53 bits, so a Luau number holds it exactly.
 
 /// A placed Grape player's key is this plus their ladder position, above an unplaced player's 0.
@@ -191,7 +191,7 @@ pub struct ThinkTimeFit {
 }
 
 /// R1442: the think-time fits, pasted from `jackioh-server timing-fit` (CLAUDE.md rule 9) and read by the
-/// ladder bots (#636). Empty until enough human games are recorded.
+/// ladder bots. Empty until enough human games are recorded.
 pub const THINK_TIME_FITS: &[ThinkTimeFit] = &[];
 
 /// R639000: one fitted number: `value`, over `samples` observations.
@@ -354,7 +354,7 @@ pub struct BotStrength {
 /// `SKILL_ELO_TABLE`, read in `const` so no number is stated twice (`expected_elo_for_skill`'s test holds
 /// them equal). `jackioh-server bot-calibrate` measures the five strengths as built (budget, temperature,
 /// miss chance and skill together, which the arena's curve does not) against each other, and `--write`
-/// rewrites the table rows (docs/bot-calibration.md). A new bot takes `BOT_STRENGTHS[i]`'s; a bot already
+/// rewrites the table rows. A new bot takes `BOT_STRENGTHS[i]`'s; a bot already
 /// in the pool keeps the R610 rating it earned. Rows: generation 13's calibration with the skill miss
 /// (R2214000).
 pub const BOT_SEED_RATINGS: [f64; SKILL_ELO_TABLE.len()] = seed_ratings_from_curve();
@@ -489,15 +489,15 @@ pub fn expected_elo_for_skill(skill: f64) -> f64 {
     SKILL_ELO_TABLE.last().map_or(SKILL_ELO_ANCHOR, |&(_, elo)| elo)
 }
 
-/// R1454: the pool never holds fewer active bots than this. R2778001: 40 (8 before), so a grinding player
+/// R1454: the pool never holds fewer active bots than this. R2778001: 40, so a grinding player
 /// never runs out of free bots outside their last `BOT_RECENT_OPPONENTS`.
 pub const BOT_POOL_MIN: usize = 40;
 
-/// R1454: nor more than this (R2778001: 400, 200 before).
+/// R1454: nor more than this (R2778001: 400).
 pub const BOT_POOL_MAX: usize = 400;
 
 /// R1454: active bots per person who finished a live game in the last `BOT_POOL_ACTIVE_WINDOW_DAYS`, before
-/// the clamp (R2778001: 1, a quarter before).
+/// the clamp (R2778001: 1).
 pub const BOT_POOL_PER_WEEKLY_ACTIVE: f64 = 1.0;
 
 /// R1454: the window "weekly active" counts people over.
@@ -531,11 +531,11 @@ pub const BOT_FALLBACK_MAX_SECONDS: i64 = 40;
 /// R1453: a player is not paired with a bot they faced in this many of their last games.
 pub const BOT_RECENT_OPPONENTS: usize = 5;
 
-/// R1454: the fewest hours a day a bot is on (`bots.active_hours`; R2778001: 12, 8 before); a bot drawn
+/// R1454: the fewest hours a day a bot is on (`bots.active_hours`; R2778001: 12); a bot drawn
 /// earlier keeps its schedule.
 pub const BOT_ACTIVE_HOURS_MIN: i32 = 12;
 
-/// R1454: the most hours a day a bot is on (R2778001: 18, 16 before), under `BOT_GRIND_ACTIVE_HOURS`.
+/// R1454: the most hours a day a bot is on (R2778001: 18), under `BOT_GRIND_ACTIVE_HOURS`.
 pub const BOT_ACTIVE_HOURS_MAX: i32 = 18;
 
 /// R1454: hours in the day a bot's schedule wraps around (UTC).
@@ -863,7 +863,7 @@ pub const BOT_CLOCK_MARGIN_MS: i64 = 5_000;
 pub const BOT_DECISION_DEADLINE_MS: i64 = 4_000;
 
 // ---------------------------------------------------------------------------------------------
-// Ladder bots' cosmetics (SPEC §14.2, R1834005, R1834006; #1834): a loadout drawn as a person's from a
+// Ladder bots' cosmetics (SPEC §14.2, R1834005, R1834006): a loadout drawn as a person's from a
 // wardrobe drawn from the pool's seed (`bots::cosmetics`), so a seat looks like a person's (R1452) while the
 // bot owns nothing (R1454). Fits are pasted from `jackioh-server cosmetics-fit` into `BOT_COSMETIC_FITS`;
 // priors are hand-set until a fit replaces them. Cosmetic only: none reaches the engine, log or search.
@@ -1500,7 +1500,7 @@ pub const AI_EMOTE: AiEmoteConfig = AiEmoteConfig {
     delay_max_ms: 2500.0,
 };
 
-// Duos co-op's clocks (#3101's second part): SPEC S6, B2, B36, B38 (`host::duos`).
+// Duos co-op's clocks: SPEC S6, B2, B36, B38 (`host::duos`).
 
 /// S6, B38: how long a round of a team with a person in it runs. On expiry every round seat that has not
 /// ended has its prompts answered by the AI and its turn ended (`host::duos`).
@@ -1515,9 +1515,9 @@ pub const DUOS_MULLIGAN_CLOCK_MS: i64 = 45_000;
 pub const DUOS_AI_STEP_DELAY_MS: i64 = 700;
 
 // ---------------------------------------------------------------------------------------------
-// The collection economy's rolls (SPEC §14, #1294, #3104): drop tables, pity, token bars, cosmetic packs
-// and the set-track curve that `economy` decides with. The server re-exports every one, so
-// `serverConfig.ts` (`tests/export_config.rs`) and its code name them as before.
+// The collection economy's rolls (SPEC §14): drop tables, pity, token bars, cosmetic packs and the
+// set-track curve that `economy` decides with. The server re-exports every one, so `serverConfig.ts`
+// (`tests/export_config.rs`) and its code name them.
 // ---------------------------------------------------------------------------------------------
 
 /// SPEC §11 R633: the longest text value, in characters (a station or an intensity name).
@@ -1594,7 +1594,7 @@ impl CosmeticTokenStep {
     }
 }
 
-/// SPEC §14.3: the slots of a card pack (#1333: 5), the Rare-or-better slot one of them.
+/// SPEC §14.3: the slots of a card pack, the Rare-or-better slot one of them.
 pub const PACK_SLOTS: usize = 5;
 /// SPEC §14.3: how a slot's card draw leans toward cards the account does not own: an unowned card weighs
 /// four times an owned one of its rarity, so early packs complete a collection and late ones feed the bars.
@@ -1605,7 +1605,7 @@ pub const PACK_UNOWNED_WEIGHTS: PackUnownedWeights = PackUnownedWeights {
 /// SPEC §14.3, R1339000: the fixed total every tier weight table is out of: one roll is one integer draw
 /// below it.
 pub const TIER_WEIGHT_TOTAL: u32 = 1000;
-/// SPEC §14.3, R1339000: a card pack slot's card rarity (#1339): Rare 300, Epic 70, Legendary 20, Mythic
+/// SPEC §14.3, R1339000: a card pack slot's card rarity: Rare 300, Epic 70, Legendary 20, Mythic
 /// 10, so Common is 600. Per pack before pity, five slots hold an Epic in 1 − (1 − 70/1000)^5 = 30.4% of
 /// packs, a Legendary in 9.6% and a Mythic in 4.9%.
 pub const CARD_TIER_WEIGHTS: TierWeights = TierWeights {
@@ -1614,8 +1614,8 @@ pub const CARD_TIER_WEIGHTS: TierWeights = TierWeights {
     legendary: 20,
     mythic: 10,
 };
-/// SPEC §14.3, §14.6, R1339000: the cosmetic rarity of a duplicate's cosmetic and of a cosmetic pack slot
-/// (#1339): Rare 250, Epic 150, Legendary 45, Mythic 5, so Common is 550.
+/// SPEC §14.3, §14.6, R1339000: the cosmetic rarity of a duplicate's cosmetic and of a cosmetic pack slot:
+/// Rare 250, Epic 150, Legendary 45, Mythic 5, so Common is 550.
 pub const COSMETIC_TIER_WEIGHTS: TierWeights = TierWeights {
     rare: 250,
     epic: 150,
@@ -1625,7 +1625,7 @@ pub const COSMETIC_TIER_WEIGHTS: TierWeights = TierWeights {
 // SPEC §14.3, R1339000: set weights past the total leave the fallback nothing to take.
 const _: () = assert!(CARD_TIER_WEIGHTS.set_total() <= TIER_WEIGHT_TOTAL);
 const _: () = assert!(COSMETIC_TIER_WEIGHTS.set_total() <= TIER_WEIGHT_TOTAL);
-/// SPEC §14.3, R1339000: the card and cosmetic pack slot floored at a tier, the first (#1339 says one slot).
+/// SPEC §14.3, R1339000: the card and cosmetic pack slot floored at a tier, the first.
 pub const PACK_FLOORED_SLOT: usize = 0;
 /// SPEC §14.3, R1339000: the floor of a card pack's floored slot: a Common becomes Rare (Rare 900, Epic 70,
 /// Legendary 20, Mythic 10).
@@ -1660,7 +1660,7 @@ pub const VERSION_OFFER_MIN_CARDS: usize = 20;
 /// offered on.
 pub const VERSION_OFFER_MIN_PER_SET: usize = 2;
 /// SPEC §14.2, R3017001: the fewest variants besides the Default every non-token card is offered, Legacy
-/// included: #3017's three pairs each offer every card one of their two.
+/// included: the three pairs each offer every card one of their two.
 pub const VARIANT_MIN_PER_CARD: usize = 3;
 /// SPEC §14.2, R2949001: what an offer clause's sample percent is out of: a card is in the sample when its
 /// seeded hash, modulo this, falls below the percent.
@@ -1674,21 +1674,21 @@ pub const PITY_LEGENDARY_PACKS: usize = 20;
 /// SPEC §14.4: the longest an account waits for a Mythic: of any 30 card packs in a row, one holds one;
 /// the longest wait of all, as SPEC §14.4 requires.
 pub const PITY_MYTHIC_PACKS: usize = 30;
-/// SPEC §14.5, R1953000, R1999000: the points that fill the card token bar (#1953: 200). A card pack's
+/// SPEC §14.5, R1953000, R1999000: the points that fill the card token bar. A card pack's
 /// slots add about 8.65 points under `CARD_TIER_WEIGHTS` (four slots at 1.61, the floored one at 2.21,
 /// before pity), so the bar fills about once every `CARD_TOKEN_BAR_TARGET_PACKS` packs (`economy/math.rs`).
 /// The cosmetic token bar sizes each cycle step itself (`CosmeticTokenStep::bar_size`, R2728000).
 pub const CARD_TOKEN_BAR_SIZE: i64 = 200;
-/// SPEC §14.5, R2728000: the points the cosmetic token bar takes to pay a Rare cosmetic token (#2728),
+/// SPEC §14.5, R2728000: the points the cosmetic token bar takes to pay a Rare cosmetic token,
 /// about once every `COSMETIC_TOKEN_BAR_TARGET_PACKS_RARE` packs.
 pub const COSMETIC_TOKEN_BAR_SIZE_RARE: i64 = 50;
-/// SPEC §14.5, R2728000: the points to pay an Epic cosmetic token (#2728), about once every
+/// SPEC §14.5, R2728000: the points to pay an Epic cosmetic token, about once every
 /// `COSMETIC_TOKEN_BAR_TARGET_PACKS_EPIC` packs.
 pub const COSMETIC_TOKEN_BAR_SIZE_EPIC: i64 = 75;
-/// SPEC §14.5, R2728000: the points to pay a Legendary cosmetic token (#2728), about once every
+/// SPEC §14.5, R2728000: the points to pay a Legendary cosmetic token, about once every
 /// `COSMETIC_TOKEN_BAR_TARGET_PACKS_LEGENDARY` packs.
 pub const COSMETIC_TOKEN_BAR_SIZE_LEGENDARY: i64 = 100;
-/// SPEC §14.5, R2728000: the points to pay a cosmetic pack (#2728), about once every
+/// SPEC §14.5, R2728000: the points to pay a cosmetic pack, about once every
 /// `COSMETIC_TOKEN_BAR_TARGET_PACKS_PACK` packs.
 pub const COSMETIC_TOKEN_BAR_SIZE_PACK: i64 = 100;
 // SPEC §14.5, R2728000: a step of no points would pay for ever (`economy::tokens::settle_cosmetic_bar`).
@@ -1699,7 +1699,7 @@ const _: () = assert!(
         && COSMETIC_TOKEN_BAR_SIZE_PACK > 0
 );
 /// SPEC §14.5, R1953000, R1999000: the points each opened slot of a card pack adds to each token bar,
-/// whatever it grants, by the card rarity it rolled, pity's force included (#1953).
+/// whatever it grants, by the card rarity it rolled, pity's force included.
 pub const TOKEN_BAR_POINTS_BY_CARD_RARITY: RarityPoints = RarityPoints {
     common: 1,
     rare: 2,
@@ -1708,7 +1708,7 @@ pub const TOKEN_BAR_POINTS_BY_CARD_RARITY: RarityPoints = RarityPoints {
     mythic: 10,
 };
 /// SPEC §14.5, §14.6, R1306001, R1953000, R1999000: the points each opened slot of a cosmetic pack adds to
-/// each token bar, by the cosmetic rarity it rolled, not the one it fell to (#1953: as a card's).
+/// each token bar, by the cosmetic rarity it rolled, not the one it fell to, as a card's.
 pub const TOKEN_BAR_POINTS_BY_COSMETIC_RARITY: RarityPoints = RarityPoints {
     common: 1,
     rare: 2,
@@ -1716,11 +1716,11 @@ pub const TOKEN_BAR_POINTS_BY_COSMETIC_RARITY: RarityPoints = RarityPoints {
     legendary: 5,
     mythic: 10,
 };
-/// SPEC §14.5: the card packs the card token bar takes to fill, on average (#1953: 23, `CARD_TOKEN_BAR_SIZE`
+/// SPEC §14.5: the card packs the card token bar takes to fill, on average (`CARD_TOKEN_BAR_SIZE`
 /// over the mean points of a pack, rounded, held by `economy/math.rs`).
 pub const CARD_TOKEN_BAR_TARGET_PACKS: usize = 23;
 /// SPEC §14.5, R2728000: the card packs the cosmetic token bar takes to pay its Rare step, on average
-/// (#2728: `COSMETIC_TOKEN_BAR_SIZE_RARE` over a pack's mean points, rounded, held by `economy/math.rs`).
+/// (`COSMETIC_TOKEN_BAR_SIZE_RARE` over a pack's mean points, rounded, held by `economy/math.rs`).
 pub const COSMETIC_TOKEN_BAR_TARGET_PACKS_RARE: usize = 6;
 /// SPEC §14.5, R2728000: the card packs the cosmetic token bar takes to pay its Epic step, on average.
 pub const COSMETIC_TOKEN_BAR_TARGET_PACKS_EPIC: usize = 9;
@@ -1729,7 +1729,7 @@ pub const COSMETIC_TOKEN_BAR_TARGET_PACKS_LEGENDARY: usize = 12;
 /// SPEC §14.5, R2728000: the card packs the cosmetic token bar takes to pay its cosmetic pack step, on
 /// average.
 pub const COSMETIC_TOKEN_BAR_TARGET_PACKS_PACK: usize = 12;
-/// SPEC §14.5, R2728000: the steps the cosmetic token bar pays, in order (#2728), each at its own size
+/// SPEC §14.5, R2728000: the steps the cosmetic token bar pays, in order, each at its own size
 /// (`CosmeticTokenStep::bar_size`).
 pub const COSMETIC_TOKEN_CYCLE: [CosmeticTokenStep; 6] = [
     CosmeticTokenStep::Rare,
@@ -1739,7 +1739,7 @@ pub const COSMETIC_TOKEN_CYCLE: [CosmeticTokenStep; 6] = [
     CosmeticTokenStep::Epic,
     CosmeticTokenStep::CosmeticPack,
 ];
-/// SPEC §14.6: a cosmetic pack's slots (#1333: 5), each rolling `COSMETIC_TIER_WEIGHTS`, the floored one at
+/// SPEC §14.6: a cosmetic pack's slots, each rolling `COSMETIC_TIER_WEIGHTS`, the floored one at
 /// `COSMETIC_PACK_FLOOR_RARITY` (R1339000).
 pub const COSMETIC_PACK_SLOTS: usize = 5;
 /// #1306 gives no value: four to one, `PACK_UNOWNED_WEIGHTS` turned around, toward owned cards.
@@ -1747,29 +1747,29 @@ pub const COSMETIC_PACK_CARD_WEIGHTS: PackUnownedWeights = PackUnownedWeights {
     owned: 4.0,
     unowned: 1.0,
 };
-/// SPEC §14.6: the cosmetic packs that fill the Chase Shard bar (#1333: 10). A chase also drops when a
+/// SPEC §14.6: the cosmetic packs that fill the Chase Shard bar. A chase also drops when a
 /// duplicate's roll or a cosmetic pack slot lands on Legendary or Mythic (R1333000), so no constant holds
 /// a separate chase rate.
 pub const CHASE_SHARD_PACKS: i64 = 10;
-/// SPEC §14.7: the XP step of the level curve: going from level n to the next costs this times n, uncapped
-/// (#1333: 100), so level 10 is at 4,500 XP and level 100 at 495,000 XP.
+/// SPEC §14.7: the XP step of the level curve: going from level n to the next costs this times n, uncapped,
+/// so level 10 is at 4,500 XP and level 100 at 495,000 XP.
 pub const SET_TRACK_XP_PER_LEVEL: i32 = 100;
 
 // ---------------------------------------------------------------------------------------------
-// What a finished game pays and how a quest moves (SPEC §14.7 to §14.9, #3104 part 2): Jlore and XP rates,
+// What a finished game pays and how a quest moves (SPEC §14.7 to §14.9): Jlore and XP rates,
 // the daily cap, the set tracks' levels and the quest rhythm, decided in `economy::rewards` and
 // `economy::quests`. The server re-exports every one.
 // ---------------------------------------------------------------------------------------------
 
-/// SPEC §14.7: the levels of a set track (#1333: 100), whose curve costs 495,000 XP (`total_xp_for_level`
+/// SPEC §14.7: the levels of a set track, whose curve costs 495,000 XP (`total_xp_for_level`
 /// in `crates/shared/src/economy/math.rs`), a set's lifetime of play.
 pub const SET_TRACK_LEVELS: u32 = 100;
-/// SPEC §14.7: the newest track's level that unlocks the older ones (#1333: 10).
+/// SPEC §14.7: the newest track's level that unlocks the older ones.
 pub const SET_TRACK_UNLOCK_LEVEL: u32 = 10;
 /// §14.7: the level a set track starts at, with no XP (migration 0045's `set_tracks.level` default).
 pub const SET_TRACK_FIRST_LEVEL: i64 = 1;
 /// SPEC §14.15, R3335001: the Fleet track's levels, each paying one Stinkyscape cosmetic, the last the
-/// hull (#3335).
+/// hull.
 pub const FLEET_TRACK_LEVELS: u32 = 30;
 /// SPEC §14.15, R3335001: the XP each Fleet track level costs, the same at every level.
 pub const FLEET_TRACK_XP_PER_LEVEL: i32 = 500;
@@ -1789,14 +1789,14 @@ pub const FLEET_TRACK_DECK_SHARE: f64 = 0.5;
 pub const FLEET_TRACK_XP_DAILY_MAX: i64 = 1500;
 /// SPEC §14.15, R3335001: how many of the Fleet track's next rewards `GET /api/tracks` names.
 pub const FLEET_TRACK_NEXT_REWARDS_SHOWN: usize = 3;
-/// SPEC §14.8: the Jlore a ladder game pays its winner (#1333: 20).
+/// SPEC §14.8: the Jlore a ladder game pays its winner.
 pub const JLORE_LADDER_WIN: i32 = 20;
-/// SPEC §14.8: the Jlore a ladder game pays its loser (#1333: 10), so losing still moves the wallet.
+/// SPEC §14.8: the Jlore a ladder game pays its loser, so losing still moves the wallet.
 pub const JLORE_LADDER_LOSS: i32 = 10;
-/// SPEC §14.8: the Jlore a practice game pays for a win (#1333: 10): the browser runs it, the server
+/// SPEC §14.8: the Jlore a practice game pays for a win: the browser runs it, the server
 /// checks the log.
 pub const JLORE_PRACTICE_WIN: i32 = 10;
-/// SPEC §14.8: the Jlore a practice game pays for a loss (#1333: 5).
+/// SPEC §14.8: the Jlore a practice game pays for a loss.
 pub const JLORE_PRACTICE_LOSS: i32 = 5;
 /// SPEC §14.8, R1502000: the Jlore an unranked game pays its winner, at the ladder's rate.
 pub const JLORE_UNRANKED_WIN: i32 = 20;
@@ -1814,7 +1814,7 @@ pub const JLORE_COOP_WIN: i32 = 10;
 pub const JLORE_COOP_LOSS: i32 = 5;
 /// SPEC §14.8, R1483000, R1502000: the most Jlore an account's games pay in one UTC day, every mode
 /// together, as Hearthstone caps game gold (quest and track Jlore are not counted nor stopped). The
-/// owner's number (#1483): well above a real day's play, far below a loop of conceded practice games.
+/// owner's number: well above a real day's play, far below a loop of conceded practice games.
 pub const JLORE_GAMES_DAILY_CAP: i64 = 2000;
 /// SPEC §14.8: the XP of a game per action the player took, a proxy for time played: over R1333001's games
 /// 20, 600 and 2,000 average 999.75 XP a ladder game, `XP_LADDER_TARGET_MEAN`'s 1,000.
@@ -1824,28 +1824,28 @@ pub const XP_WIN_BONUS: i32 = 600;
 /// SPEC §14.8: the most XP a game pays, so empty actions cannot farm it: twice `XP_LADDER_TARGET_MEAN`
 /// (R1333001).
 pub const XP_GAME_CAP: i32 = 2000;
-/// SPEC §14.8: a practice game's share of the XP the same game earns on the ladder (#1333: 0.5).
+/// SPEC §14.8: a practice game's share of the XP the same game earns on the ladder.
 pub const XP_PRACTICE_SCALE: f64 = 0.5;
 /// SPEC §14.8, R1502000: a co-op game's share of the XP the same moves earn on the ladder, as practice's.
 pub const XP_COOP_SCALE: f64 = 0.5;
-/// SPEC §14.8: the XP a ladder game averages (#1333: 1,000), over R1333001's measured games.
+/// SPEC §14.8: the XP a ladder game averages, over R1333001's measured games.
 pub const XP_LADDER_TARGET_MEAN: i32 = 1000;
-/// SPEC §14.9: how often a quest arrives while fewer than `QUEST_MAX_HELD` are held, in hours (#1333: 5).
+/// SPEC §14.9: how often a quest arrives while fewer than `QUEST_MAX_HELD` are held, in hours.
 pub const QUEST_INTERVAL_HOURS: i64 = 5;
-/// SPEC §14.9: how many quests an account holds at most (#1333: 3): a player away a day finds three.
+/// SPEC §14.9: how many quests an account holds at most: a player away a day finds three.
 pub const QUEST_MAX_HELD: usize = 3;
 /// SPEC §14.9: the least Jlore a quest pays (#1333: 50 to 100), half a pack to a pack.
 pub const QUEST_JLORE_MIN: i32 = 50;
-/// SPEC §14.9: the most Jlore a quest pays, for the hardest goals (#1333's table: 100).
+/// SPEC §14.9: the most Jlore a quest pays, for the hardest goals.
 pub const QUEST_JLORE_MAX: i32 = 100;
-/// SPEC §14.9: the XP of each Jlore a quest pays (#1333: 50), so a quest's XP weighs like a few games'.
+/// SPEC §14.9: the XP of each Jlore a quest pays, so a quest's XP weighs like a few games'.
 pub const QUEST_XP_PER_JLORE: i32 = 50;
 /// SPEC §14.9, R2210000: how many held quests an account may replace in one UTC day, each for a quest
-/// drawn as an arrival is (Hearthstone's daily reroll). Exported to serverConfig.ts.
+/// drawn as an arrival is (Hearthstone's daily reroll).
 pub const QUEST_REPLACES_PER_DAY: i64 = 1;
 
 // ---------------------------------------------------------------------------------------------
-// The practice session's numbers (#3099): what its host bounds a move and a hint by, and how many finished
+// The practice session's numbers: what its host bounds a move and a hint by, and how many finished
 // games it keeps. `crates/wasm/core`'s `constants` carries them, so the web's practice worker and a Roblox
 // server read them and none restates one.
 // ---------------------------------------------------------------------------------------------
@@ -1861,7 +1861,7 @@ pub const PRACTICE_LETHAL_HINT_CLOCK_MS: i64 = 300;
 pub const PRACTICE_REPLAYS_KEPT: u32 = 10;
 
 // ---------------------------------------------------------------------------------------------
-// Daily games (#3727, SPEC §9.13): a move every 1, 3, 7 or 14 days, the daily clock's and the notification
+// Daily games (SPEC §9.13): a move every 1, 3, 7 or 14 days, the daily clock's and the notification
 // decision's numbers. `crates/wasm/core`'s `constants` carries them (the web's Daily screen reads them);
 // the server re-exports the ones its code names.
 // ---------------------------------------------------------------------------------------------

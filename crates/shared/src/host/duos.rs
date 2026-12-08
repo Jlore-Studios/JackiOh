@@ -1,4 +1,4 @@
-//! The Duos co-op match host's decisions as one pure state machine (#3101's second part; fullsend SPEC
+//! The Duos co-op match host's decisions as one pure state machine (fullsend SPEC
 //! S4 to S6, B35 to B40, §13), the 1v1 machine's twin (`duel.rs`): the same `step(host, event, now) ->
 //! (host, outputs)` and shapes of event and output, on a `DuosState` of two duels and four seats: a1 and
 //! a2 are people, b1 and b2 the AI's or, in a 2v2 from a private lobby (R3731002), two more people
@@ -111,7 +111,6 @@ pub fn owes_mulligan(state: &DuosState, seat: DuosSeat) -> bool {
         .is_some_and(|duel| mulligan_owed(duel).contains(&seat.player()))
 }
 
-/// Whether `seat` owes an answer: a prompt or its mulligan.
 pub fn owes_answer(state: &DuosState, seat: DuosSeat) -> bool {
     held_prompt(state, seat).is_some() || owes_mulligan(state, seat)
 }
@@ -501,7 +500,6 @@ pub struct DuosSetup {
     pub game: DuosState,
     /// Whether the store already holds the result (a rebuilt host on a finished match).
     pub finished: bool,
-    /// The log's next seq.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub next_seq: i64,
     /// The nonce, seat and seq of every row already in the log (§9.3).
@@ -667,7 +665,6 @@ pub struct DuosHost {
     out: Vec<DuosHostOutput>,
 }
 
-/// The machine's one function: `host` and `event` in, the next `host` and its outputs out.
 pub fn step_duos(mut host: DuosHost, event: DuosHostEvent, now: i64) -> (DuosHost, Vec<DuosHostOutput>) {
     let outputs = host.step(event, now);
     (host, outputs)
@@ -723,7 +720,6 @@ impl DuosHost {
         (host, Vec::new())
     }
 
-    /// One event in, its outputs out.
     pub fn step(&mut self, event: DuosHostEvent, now: i64) -> Vec<DuosHostOutput> {
         match event {
             DuosHostEvent::Arm => self.on_arm(now),
@@ -768,7 +764,6 @@ impl DuosHost {
         self.team_b
     }
 
-    /// `seat`'s `slot` when a person plays it.
     fn person(&self, seat: DuosSeat) -> Option<usize> {
         self.team_b.person(seat)
     }
@@ -778,12 +773,11 @@ impl DuosHost {
         &self.game
     }
 
-    /// The log's next seq.
     pub fn next_seq(&self) -> i64 {
         self.next_seq
     }
 
-    /// #4169: the nonce of the log's newest row, which a checkpoint is keyed by.
+    /// The nonce of the log's newest row, which a checkpoint is keyed by.
     pub fn last_nonce(&self) -> Option<&str> {
         self.acks.last().map(|(nonce, _)| nonce.as_str())
     }
@@ -836,7 +830,6 @@ impl DuosHost {
         view
     }
 
-    /// What `seat` may send now.
     pub fn legal(&self, seat: DuosSeat) -> Vec<DuosActionBody> {
         duos_legal_actions(&self.game, seat)
     }
@@ -1544,7 +1537,7 @@ impl DuosHost {
         }
     }
 
-    /// `drive_ai` once `ms` have passed: an AI seat whose move could not be written decides again then.
+    /// `drive_ai` once `ms` have passed, for an AI seat whose move could not be written.
     fn drive_ai_after(&mut self, ms: i64, now: i64) {
         if self.ai_retry.is_none() {
             self.ai_retry = Some(self.fx.set(TimerKey::DuosAiRetry, now + ms.max(0)));
@@ -1555,7 +1548,6 @@ impl DuosHost {
     /// kept whole or a turn simply ended needs no search and is played at once; the rest asks the host.
     fn start_job(&mut self, seat: DuosSeat, now: i64) {
         let index = slot(seat);
-        // A match that ended, or a host that stopped, while the seat paused has nothing to decide.
         if self.finished || self.stopped {
             self.ai_busy[index] = false;
             return;
@@ -1600,8 +1592,7 @@ impl DuosHost {
     }
 
     /// The AI's search came back (or threw): what it found, or the job's fallback, is played, unless it is
-    /// a pass (or an end of turn once the seat's hand changed) decided on a state since moved past, which
-    /// is decided again (R4813000).
+    /// decided again as stale (R4813000).
     fn on_decided(
         &mut self,
         seat: DuosSeat,

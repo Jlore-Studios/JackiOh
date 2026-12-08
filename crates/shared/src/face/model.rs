@@ -30,6 +30,7 @@ use super::fused::{
 };
 use super::glitch::{glitch_def, glitch_words};
 use super::glossary::{glossary_for, state_terms};
+use super::long::long_words;
 use super::power::{
     HEROIC_POWER_ID, VANILLA_TEXT, concealed_in_play, concealed_text, power_text, printed_values,
 };
@@ -442,6 +443,17 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         }),
     };
 
+    // R5693000: a collection face's long description, filled from its declared numbers (R386), a Radiant face
+    // marking what its base face's lacks (R277).
+    let long = if in_play.is_none() && prints_the_catalog_text(filled.as_ref(), radiant) {
+        filled
+            .as_ref()
+            .and_then(|def| long_def(def, &source.def_id, chinese))
+            .map(|def| text_of(Some(&def), radiant, None))
+    } else {
+        None
+    };
+
     // The collection's text beside a face that prints something else: no values, no moved numbers (R277,
     // R279).
     let printed_dressing = Dressing {
@@ -574,6 +586,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         ascent,
         clamp: form == Some(ShortForm::Clamp),
         has_short_form: form.is_some(),
+        long: long.as_ref().map(|text| rich(text, &printed_dressing, words)),
         quest_box,
         refs,
         mentions,
@@ -863,6 +876,17 @@ fn written_def(def: &CardDef, def_id: &str, chinese: bool) -> CardDef {
     written
 }
 
+/// R5693000: `def` printing its long descriptions (`long.rs`) as its faces' texts; `None` for a card without one
+/// in the reader's language.
+fn long_def(def: &CardDef, def_id: &str, chinese: bool) -> Option<CardDef> {
+    let base = long_words(def_id, false, chinese)?;
+    let radiant = long_words(def_id, true, chinese)?;
+    let mut long = def.clone();
+    long.base.text = base.to_string();
+    long.radiant.text = radiant.to_string();
+    Some(long)
+}
+
 /// A face's text with its `{key}` numbers filled in (B3.4 rule 5): printed values, or `values` in play. A
 /// Radiant face marks what the base text lacks (R277); a fused one's lines, its ingredients' (`diff.rs`).
 fn text_of(def: Option<&CardDef>, radiant: bool, values: Option<&IndexMap<String, i32>>) -> Text {
@@ -1109,6 +1133,7 @@ pub fn tag_short(tag: Tag) -> &'static str {
         Tag::RobloxTool => "Tool",
         Tag::Golem => "Glm",
         Tag::Losecon => "Lose",
+        Tag::Miner => "Minr",
         Tag::Token => "Tkn",
     }
 }

@@ -12,8 +12,10 @@
 //! clock. The pure crates read none (CLAUDE.md rule 4, SURFACE §3): `ai_decide` hands the body
 //! `js_sys::Date::now` against the deadline the page computed.
 //!
-//! The `jackioh-shared` calls (series to economy) keep its host contract (`crates/shared/README.md`): the
-//! host holds the records, passes the time in and hands them back on every call.
+//! The `jackioh-shared` calls keep its host contract (`crates/shared/README.md`). For `series`, `loadout`,
+//! `host`, `ranked`, `bots` and `economy` the host holds the rows and records, hands them in on every call
+//! (with the time, where the call needs it) and stores what comes back. `face` and `game_log` read the
+//! catalog `init` registered and take the locale as an argument.
 
 use jackioh_wasm_core as wasm_core;
 use wasm_bindgen::prelude::*;
@@ -68,6 +70,12 @@ pub fn run_content_at(version_json: &str) -> Result<String, JsError> {
 #[wasm_bindgen]
 pub fn run_check_setup(setup_json: &str, unlocks_json: &str, content_json: &str) -> Result<String, JsError> {
     js(wasm_core::run_check_setup(setup_json, unlocks_json, content_json))
+}
+
+/// R5737000: how the starting deck fills the level's slots, each slot's count from the lowest.
+#[wasm_bindgen]
+pub fn run_slot_fill(starter_json: &str, level_json: &str, content_json: &str) -> Result<String, JsError> {
+    js(wasm_core::run_slot_fill(starter_json, level_json, content_json))
 }
 
 #[wasm_bindgen]

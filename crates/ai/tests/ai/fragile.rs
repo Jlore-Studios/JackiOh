@@ -4,9 +4,8 @@
 //! Strike attacker that fells one as struck back by nothing, and a Fragile attacker as destroyed by any First
 //! Strike or strike back that damages it (`falls_to_first_strike`, `strike_back_spares`). A Divine Shield,
 //! Armor or damage pool that takes the hit whole leaves it standing, and Indestructible holds a Fragile
-//! attacker (no Taunt is Indestructible, R347). So does a Burn or Toxic tick of 1 or more (`ticks`): the
-//! unit's worth (`afflicted`) and the threat (`afflicted_before_swing`) read it as its death. No flag gates
-//! the read, so `GREEDY_EVAL`'s walk reads it too. Each board is then stepped through the engine.
+//! attacker (no Taunt is Indestructible, R347). So does a Burn or Toxic tick of 1 or more (`ticks`). No
+//! flag gates the read, so `GREEDY_EVAL`'s walk reads it too. Each board is then stepped through the engine.
 //!
 //! The cards: Core #19 Midrange Menace (Taunt) set to each wall's stats; Mr. Vanilla; Core #67 Zoomerbin
 //! Oomen (1/2); S+ #42 Force Projector (its damage pool soaks 5).

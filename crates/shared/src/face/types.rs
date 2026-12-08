@@ -41,7 +41,7 @@ pub enum Way {
     Worse,
 }
 
-/// One entry of the keyword glossary (SPEC §6), in the reader's words.
+/// One entry of the keyword glossary (SPEC §6), in the reader's words; `tip`: whether it prints at all.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -59,6 +59,15 @@ pub struct GlossaryEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub row: Option<String>,
+    /// R5722000: false for a term that prints bold with no tooltip and no glossary line
+    /// (`data/glossary.json`'s `"tip": false`); absent on the wire means true.
+    #[serde(default = "default_tip")]
+    pub tip: bool,
+}
+
+/// A glossary entry has a tooltip unless its row says otherwise (R5722000).
+fn default_tip() -> bool {
+    true
 }
 
 /// A stretch of a face's text, final and in the reader's words. A client maps each kind to its own markup and
@@ -777,6 +786,11 @@ pub struct FaceModel {
     /// The face's text is longer than any box holds, so it clamps (#1017): its short form is the whole text.
     pub clamp: bool,
     pub has_short_form: bool,
+    /// R5693000: the card's long description (`long.rs`), filled and marked as `text` is. Only on a
+    /// collection face printing the build's catalog text, in the reader's language.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub long: Option<RichText>,
     pub quest_box: Option<QuestBox>,
     pub refs: Vec<String>,
     /// R279: the cards the text names, in first-named order, each once and the card itself left out.

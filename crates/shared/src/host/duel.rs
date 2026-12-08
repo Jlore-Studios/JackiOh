@@ -1,4 +1,4 @@
-//! The 1v1 match host's decisions as one pure state machine (#3101, #2956 Part B; SPEC §9.2, §9.3, §9.5).
+//! The 1v1 match host's decisions as one pure state machine (SPEC §9.2, §9.3, §9.5).
 //!
 //! [`DuelHost`] is the state a host holds (the `GameState` and what is decided around it); [`step`] takes
 //! it, a [`DuelEvent`] and the time and returns the state and the [`DuelOutput`]s the host carries out, in
@@ -9,7 +9,7 @@
 //! The machine decides the clocks and what an expiry becomes (R79, R265, R268, R1563006, R776000), the
 //! disconnect grace (§9.5, R144, R147, R744), the mulligan and prompt frames (R265, R266, §10.6), the seat
 //! swap (R677), the aim and hover relays (R738, R2739001), the order views and clocks go out in, what a
-//! game's end records (R677, R679, R417, R768), and a ladder bot (R1452, R639000, R645, #3103): when it
+//! game's end records (R677, R679, R417, R768), and a ladder bot (R1452, R639000, R645): when it
 //! moves, how long it thinks, when it aims, emotes, lets a clock run out, and its rematch plan. A bot that
 //! passes for a person (`BotSeat.hidden`) does all of it; one that does not plays as the practice AI does.
 //! The host keeps its sockets, store, abuse guards, emote gate, watchers, telemetry and the AI's search
@@ -281,8 +281,7 @@ pub struct DuelHost {
 }
 
 /// Each seat's engine view of the game, built when first read and kept until the game next changes
-/// (`Logged`). A cache, not state: skipped by serde and `ts-rs`, equal to every other cache, empty on a
-/// restored host.
+/// (`Logged`). A cache, not state (never serialized): equal to every other cache, empty on a restored host.
 #[derive(Clone, Debug, Default)]
 struct ViewCache {
     views: PerPlayer<Option<PlayerView>>,
@@ -1174,7 +1173,6 @@ impl DuelHost {
                 aimed,
             } => {
                 let player = self.playing(home);
-                // A refused fresh move falls back once to `fallback_action`.
                 if !retried
                     && answer.is_illegal()
                     && !stale
@@ -1477,8 +1475,7 @@ impl DuelHost {
         self.bot_reply_timer[bot] = Some(self.fx.set(TimerKey::BotReply { player: bot }, now + ms));
     }
 
-    /// R1452: asks for the move of every bot owing one on its current seat (R677). The AI's search is the
-    /// host's ([`DuelHost::job`], answered by [`DuelEvent::Decided`]); the pace is the machine's
+    /// R1452: asks for the move of every bot owing one on its current seat (R677); the pace is the machine's
     /// (`on_decided`), and clocks can run out meanwhile. R639000: a bot that passes for a person may let
     /// its turn clock run out (`idles_turn`, drawn on the turn's stream): then no move starts and the turn
     /// clock times it out (R79).
@@ -1642,9 +1639,7 @@ impl DuelHost {
 
     /// R1452: applies a decided bot move with R270's prefix (bypassing R1442's think telemetry). R639000:
     /// concedes and answers draws as the habits drew them, offers one too (R2660001), never emotes, takes
-    /// down the aim it relayed. A move on a stale state still goes in if the engine takes it. A refused
-    /// fresh move falls back once to `fallback_action`; a failed write is decided again after
-    /// `BOT_WRITE_RETRY_MS`.
+    /// down the aim it relayed. A move on a stale state still goes in if the engine takes it.
     fn play_bot_move(
         &mut self,
         home: PlayerId,
@@ -1775,9 +1770,8 @@ impl DuelHost {
         }
     }
 
-    /// R738: an aim is relayed to the opponent at most once per `AIM_RELAY_INTERVAL_MS` per seat; faster
-    /// ones are coalesced (the newest waits out the interval and goes alone, so the opponent's arrow ends
-    /// where the sender's did). Nothing is answered.
+    /// R738: an aim is relayed to the opponent at most once per `AIM_RELAY_INTERVAL_MS` per seat, faster
+    /// ones coalesced as that constant says. Nothing is answered.
     fn receive_aim(&mut self, player: PlayerId, aim: Option<Aim>, now: i64) {
         if self.finished || self.stopped {
             return;
@@ -1853,9 +1847,8 @@ impl DuelHost {
             .map(|pending| pending.id.clone())
     }
 
-    /// R2739001: a hover on an option of the seat's own open prompt, relayed with `receive_aim`'s coalescing
-    /// (once per `AIM_RELAY_INTERVAL_MS` per seat); one while no prompt is held is dropped silently. No
-    /// answer.
+    /// R2739001: a hover on an option of the seat's own open prompt, relayed with `receive_aim`'s coalescing;
+    /// one while no prompt is held is dropped silently. No answer.
     fn receive_hover(&mut self, player: PlayerId, index: Option<i32>, now: i64) {
         if self.finished || self.stopped {
             return;

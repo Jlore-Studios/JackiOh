@@ -83,6 +83,13 @@ pub const AI_WRAP_UP_SHARE: f64 = 0.6;
 /// evaluate.rs `evaluate_priced`; no position comes near it). Not an `AiSearch` field: that derives `Eq`.
 pub const AI_WON_SCORE_SHARE: f64 = 0.5;
 
+/// R4802000: `decide` keeps back from the beam at most `remaining / AI_FINALIST_RESERVE_DIVISOR` of the
+/// nodes left after the lethal solver, for the finalists' replies and other-world scores; the reserve is
+/// their own need, capped by this. Integer division keeps a "no limit" budget exact. It binds only scaled
+/// down (R2575000): at `AI_BUDGET` the finalists need 240 of 1,200 nodes. A plain const since `AiSearch`
+/// derives `Eq`; unscreened.
+pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
+
 /// R2102000: the stream the practice AI's lethal hint (`lethal::lethal_hint`, SPEC §9.9) draws its
 /// worlds from: its own, never the match's nor the AI's, so asking it moves no other stream.
 pub const LETHAL_HINT_SEED: &str = "ai:lethal-hint";
@@ -175,6 +182,12 @@ pub struct AiSearch {
     /// reaches the hand at (0) and which its sweep of record found cut too. No other shipped card is
     /// listed, so shipped decks search as before (#4595).
     pub discount_def_ids: &'static [&'static str],
+    /// R5679001: cards worth their Activate's use the turn they land (S++ #13, #14, #16 Miners): a line
+    /// that played one is kept as a `discount_def_ids` card's is, its own prompts' answers too.
+    pub activation_line_def_ids: &'static [&'static str],
+    /// R5678001: Starship Pieces whose Death price reads their "When launched" (S++ #37, #38); a shipped
+    /// piece is not listed, so it is priced as before.
+    pub launch_death_def_ids: &'static [&'static str],
     /// R5419001: how many children of a `discount_lines` line whose step answered the seat's own prompt of a
     /// listed card (the prompt's `resume.def_id`) the beam keeps past its width at each depth, best first,
     /// beside `discount_lines`' own, so each pick of Half-True Craft a Card's Discovers (3 × 3 on its base
@@ -186,7 +199,8 @@ pub struct AiSearch {
     /// of the turn takes.
     pub discount_answer_depth: i32,
     /// R4595003: a simulated step pays one more node per this many events it emitted past `free_events`,
-    /// so a long chain (a summon loop to the engine's cap) costs the search what it costs the clock.
+    /// so a long chain (a summon loop to the engine's cap) costs the search what it costs the clock
+    /// (R5679003).
     pub events_per_node: i32,
     /// R4595003: the events a step emits free: more than any ordinary game's step (the heaviest of 200
     /// Infinite Assault fuzz games emitted 375, the Drone loop the sweep timed out on 2,002), so shipped
@@ -269,6 +283,9 @@ pub struct AiSearch {
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
+    /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob): a step that
+    /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
+    pub turn_scorer_def_ids: &'static [&'static str],
     /// R3575603: the most expensive steps (`simulate::SimMemo`) one decision keeps to answer again: each
     /// holds two states, and a decision meets a few at most.
     pub memo_steps: i32,
@@ -296,11 +313,19 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5224002: #34 unscreened, though shipped: a line the listing keeps is played and scored like any
     // other, so only a game that deals #34 changes.
     discount_def_ids: &["infiniteassault-072", "felinorsvshumans-034"],
+    // R5679001: unscreened, as R5224002's listing; discount_lines.rs's r5679001_ tests settle it.
+    activation_line_def_ids: &[
+        "stinkyscapeplusplus-013",
+        "stinkyscapeplusplus-014",
+        "stinkyscapeplusplus-016",
+    ],
+    launch_death_def_ids: &["stinkyscapeplusplus-037", "stinkyscapeplusplus-038"],
     // R5419001: unscreened: only a listed card's line that answers its own prompts changes.
     discount_answer_lines: 9,
     // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened.
     discount_answer_depth: 3,
-    events_per_node: 100,
+    // R5679003: 100 until #5679.
+    events_per_node: 4,
     free_events: 1_000,
     max_auto_answers: 8,
     // R4697000: 3, as R4447000's tests replay. At 0 a replay cut where its world drew other cards than the
@@ -336,6 +361,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     fat_budget_nodes: 600,
     expensive_def_ids: &["core-097", "classicplus-027"],
     expensive_def_nodes: 100,
+    turn_scorer_def_ids: &["stinkyscape-147-2"],
     memo_steps: 8,
     ai_turn_trap_ids: &["core-096"],
     ai_turn_trap_nodes: 40,
@@ -1106,7 +1132,7 @@ pub const AI_FENG_SHUI_ROCK: &str = "meditative-039-1";
 
 /// R2424000, R2687000: the most nodes a decision's Death probes (`evaluate::death_prices`) spend: two
 /// per field unit or readable backrow card with a Death, three per own hand Field Spell with one, three
-/// or four per own hand Unit with one.
+/// or four per own hand Unit with one; R5678001: two more per Dormant Starship a launch answer leaves.
 pub const AI_DEATH_PROBE_NODES: usize = 24;
 
 /// R5460000: the most nodes a decision's piece-grant probes (`evaluate::piece_grant_prices`) spend, after
@@ -1447,7 +1473,8 @@ pub const AI_DETERMINIZE: AiDeterminize = AiDeterminize {
 /// (`gated_sets: Some(vec![])`) is dealt from every set. A lean on a gated set leans on the newest
 /// ungated set instead. Each set stays gated until a sweep measures the AI on it: Meditative until #732,
 /// Stinkyscape until R1885000, Stinkyscape+ until R3574000, Felinors vs Humans from R5222000 to R5223002.
-pub const AI_DECK_GATED_SETS: &[SetName] = &[];
+/// Stinkyscape++ is gated from its release (R5677000) until wave 2's sweep of record (#5678).
+pub const AI_DECK_GATED_SETS: &[SetName] = &[SetName::StinkyscapePlusPlus];
 
 /// The most times the AI plays one card instance in a turn; past it the card is no candidate until the
 /// next turn. Only a card that comes back after each play reaches it (#1885: Classic #90 In Too Deep's

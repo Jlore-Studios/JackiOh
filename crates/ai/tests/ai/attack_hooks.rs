@@ -11,8 +11,7 @@
 //! attacks, gain a random Stinkyscape Resource.") and Honey Badger ((2) 4/6, Rush and the Badger's text);
 //! Tmack Trav ((3) 7/7 "Rush, Frenzy", Radiant 14/14 with Pierce too, no script); Polymorph; Midrange Menace
 //! (9/9 Taunt); Mr. Vanilla, a (1) 4/4 with no text (`plain`); the Traps Sheepish and My Pawn; and a test
-//! card, Prem Panther printing Pierce (`PIERCING_PANTHER`). Below them, #5007's two scenes hold
-//! `AI_EVAL.attack_hook` at 0.5: a unit's next attack counts half of what its text gives, either side's.
+//! card, Prem Panther printing Pierce (`PIERCING_PANTHER`).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -208,8 +207,7 @@ fn r2688000_a_zero_weight_reads_no_price() {
 }
 
 /// A test card on top of the catalog: Core #32 Prem Panther, (3) 5/4 Rush, "Whenever this attacks, draw 1
-/// for each Unit that attack destroyed", printing Pierce too, so its text gives nothing on a hit on the
-/// hero and its Pierce takes that hit through the hero's Armor.
+/// for each Unit that attack destroyed", printing Pierce too.
 const PIERCING_PANTHER: &str = "ai-test-piercing-panther";
 
 fn panther_board(seed: &str, p1: Value, p2: Value) -> GameState {
@@ -444,8 +442,8 @@ fn r2688000_the_probes_stay_within_their_cap_and_the_decision_within_its_budget(
     assert!(decision.stats.nodes <= AI_BUDGET.nodes, "{:?}", decision.stats);
 }
 
-/// #5007: an own Badger that may attack counts `AI_EVAL.attack_hook` of what its next attack's Resource
-/// gives (R2688000): half the price over a plain 2/3. At 1.0 it would count the whole price, at 0 nothing.
+/// R2688000: an own Badger that may attack counts `AI_EVAL.attack_hook` of what its next attack's Resource
+/// gives: half the price over a plain 2/3.
 #[test]
 fn r2688000_an_own_badger_counts_half_of_its_next_attack() {
     let state = board(
@@ -465,9 +463,8 @@ fn r2688000_an_own_badger_counts_half_of_its_next_attack() {
     close(over(&UNPRICED), 0.0);
 }
 
-/// #5007: destroying an enemy Wasp is worth `AI_EVAL.attack_hook` of the copy its next attack makes
-/// (R2688000): half the price over destroying a plain 3/3, which the reply's trader ranks by (`kill_worth`).
-/// At 1.0 it would be the whole price, at 0 nothing.
+/// R2688000: destroying an enemy Wasp is worth `AI_EVAL.attack_hook` of the copy its next attack makes: half
+/// the price over destroying a plain 3/3, which the reply's trader ranks by (`kill_worth`).
 #[test]
 fn r2688000_destroying_an_enemy_wasp_is_worth_half_of_its_next_copy() {
     let state = board(
