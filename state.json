@@ -11197,15 +11197,15 @@
       "ci_sha": "7d18676879c0e610fc18491bbf876e13db67d052",
       "cleared": {
         "approver": {
-          "family": "claude",
-          "model": "claude-opus-5-5",
-          "provider": "claude-1",
-          "tier": "strong"
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-2",
+          "tier": "medium"
         },
-        "at": "2026-12-08T11:31:05Z",
-        "built_by": "claude-1",
-        "by": "`claude` (strong)",
-        "sha": "7d18676879c0e610fc18491bbf876e13db67d052"
+        "at": "2026-12-08T16:37:32Z",
+        "built_by": "claude-7",
+        "by": "`muse` (medium)",
+        "sha": "d58ef4fcee2097c2aaef3476825a8b3004218cf3"
       },
       "cross_rounds": 0,
       "died": 0,
@@ -11227,7 +11227,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "claude-1",
+      "merge_owner": "muse-2",
       "pending_request": false,
       "provider": "muse-2",
       "question": "",
