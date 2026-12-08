@@ -1434,34 +1434,51 @@ Every CI run asks for all of its jobs as soon as it can, and GitHub's runners ta
 the order they came (no job has a priority over another, and no branch protection or ruleset
 changes that), so when many runs go at once each shares the runners with all the others at every
 stage (its scope, its builds, its tests, its summary) and none finishes soon: on 2026-11-05
-merge-queue builds took 40 to 137 minutes, nearly all of it waiting. So only `Slots` (6) CI and CD
-runs go at once, **counted in runs (a pull request's CI is one), not runners**, and the slots go in
-the owner's order (2026-11-13), the way the merge queue builds only three at once: a run waits
-before it starts, holding no runner, until it has a slot ([`go/internal/cigate/`](go/internal/cigate/)).
+merge-queue builds took 40 to 137 minutes, nearly all of it waiting. So the CI and CD runs going
+hold at most `Budget` (45) jobs of the 60, the rest left to the bots' runs and the gather lane,
+**counted in jobs, not runs** (#6038: runs are not alike, a pull request's full CI holds about 57
+jobs and one that changes only the docs a few, so six runs going could ask for 20 jobs or 290), and
+the room goes in the owner's order (2026-11-13): a run waits before its heavy jobs start, holding
+no runner, until the budget has room for it ([`go/internal/cigate/`](go/internal/cigate/)).
 
-- **The order**, every kind out of the one pool:
-  - **the merge queue** first: its builds never wait, and take their slots (the queue builds
+- **A run's size.** ci.yml's `changes` job, which runs at once, counts the jobs that do work the run
+  holds past it (`.github/ci/matrix.py jobs`, from its scope lines and the matrices, the way each
+  job's `if:` reads them; `bot/tests/test_ci_matrix.py` holds the count to ci.yml's jobs), and the
+  `gate` job after it carries the count in its name, `runner gate (N jobs)` (`cigate.GateJob`),
+  which the gate reads from the run's jobs once in a process (`cigate.Sizes`). A run with no such
+  job counts by its kind: CI's `FullJobs` (57), a merge-queue build's `QueueJobs` (17), a super
+  run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
+
+- **The order**, every kind out of the one budget:
+  - **the merge queue** first: its builds never wait, and take their jobs (the queue builds
     `max_entries_to_build`, 3, at once, [`infra/github.tf`](../infra/github.tf));
   - **staging's and production's deploys and promotions** (`Deploys`: `promote-staging.yml`,
     `deploy-staging.yml`, `promote-production.yml`) never wait either, and take theirs: a job or two
     each, the deploy itself, which nothing should hold up;
   - then **staging's and production's checks**: super.yml's (production's gate: the daily run on
     `_staging`, a promotion's pull request) and CI on a promotion's pull request into `_production`
-    (a promotion is two runs, its CI and its super run), at most `ReleaseRuns` (2) at once, so a long
-    super run never takes the whole pool;
+    (a promotion is two runs, its CI and its super run), within `ReleaseJobs` (two super runs', 40)
+    at once, so long super runs never take the whole budget;
   - then **`main`'s CI**, which the promotions wait on (the merge queue already ran most of it);
   - then **pull requests'**: a ready one's, whose CI is all that keeps it out of the merge queue,
     before a draft's, which runs beside its own review run, each the oldest first (the open pull
     requests are read once a tick, and only when two or more pull requests' runs wait). They always
-    have `PullMin` (1) slot, the pool full or not, so the pull requests that feed the merge queue
-    never stop.
-  A person's dispatch of ci.yml never waits, and takes a slot. A run that has waited
+    have `PullJobs` (24) jobs of their own, the budget spent or not, so the pull requests that feed
+    the merge queue never stop.
+  Past the budget, each rung starts one run of more than `SmallJobs` when none of its own goes (so
+  `main`'s full run, bigger than the budget, still goes behind three merge-queue builds). A run of
+  `SmallJobs` (6) jobs or fewer never waits, and a run that fits goes past a larger one that does
+  not; a run with only bot selftest to do (`full=false`) skips the `gate` job and never waits at all.
+  A person's dispatch of ci.yml never waits, and holds its jobs. A run that has waited
   `MaxWaitRelease` (15 minutes) or `MaxWaitPull` (30) goes first of its rung, so a draft never
-  starves behind a stream of ready pull requests; every run it waits on ends.
-- **How it waits.** ci.yml's `changes` job, which every other job of the run needs, runs in the
-  environment the repository variable `CI_GATE_ENVIRONMENT` names, `ci-runners`
+  starves behind a stream of ready pull requests, and one that does not fit then holds its rung's
+  later runs (but small ones) back until it does, so a large run never starves behind a stream of
+  smaller ones; every run it waits on ends.
+- **How it waits.** ci.yml's `gate` job, which every job doing the run's heavy work needs, runs in
+  the environment the repository variable `CI_GATE_ENVIRONMENT` names, `ci-runners`
   ([`infra/github.tf`](../infra/github.tf)), whose one required reviewer is the night bot's account,
-  for a pull request's run and a push to `main`, and so do super.yml's first jobs (each one that
+  for a pull request's run and a push to `main` (`changes`, a third of a minute, runs first and
+  ungated, so the gate knows the run's size before it waits, #6038), and so do super.yml's first jobs (each one that
   needs no other) for every run but its schedule's `daily`, which only starts the run. A job
   waiting for a reviewer holds no runner. A merge-queue build and a dispatch of ci.yml (a person's)
   never wait, nor the deploys themselves (`deploy-staging.yml`, the promotions, a job or two each);
@@ -1469,7 +1486,7 @@ before it starts, holding no runner, until it has a slot ([`go/internal/cigate/`
 - **Who starts it.** The status loop, as that reviewer, every 30 seconds (`--gate-every`), and every
   sweep (bot-commands' scheduled one among them), so a stopped loop slows the gate to the sweep's
   pace rather than stopping CI. A tick reads the runs waiting and the runs going (approved, queued
-  or in progress) and approves the waiting ones in order while they have a slot. GitHub lists some
+  or in progress) and approves the waiting ones in order while the budget has room. GitHub lists some
   runs whose job waits in `ci-runners` as `pending`, as it lists a run held behind another of its
   concurrency group, so a tick also reads each gated `pending` run for what it waits on and counts
   one that waits here as waiting (`cigate.Stalled`): on 2026-12-08 `main`'s CI waited so for eight
@@ -1479,19 +1496,19 @@ before it starts, holding no runner, until it has a slot ([`go/internal/cigate/`
   approves: Squishy's sweep skips it.
 - **Dead runs hold no slot** (#6037). A run GitHub lists as `queued` with no job that has not
   changed for `DeadAfter` (30 minutes) is dead: on 2026-12-07 GitHub left about 18 runs so for good,
-  a pull request's CI among them, which held one of the six slots and the pull requests' `PullMin`
-  one with it, so pull requests waited a median of 98 minutes at the gate the next day. The gate
+  a pull request's CI among them, which held one of the six slots the gate then counted and the
+  pull requests' own one with it, so pull requests waited a median of 98 minutes at the gate the next day. The gate
   reads the jobs of a `queued` run only once it is that old (a conditional read), does not count a
   dead one, cancels it and says so in the status loop's log; a run waiting in `ci-runners` has its
-  job (`changes`, waiting) and still counts, as does one whose jobs cannot be read. The status
-  issue's runners section shows the gate's count, the run holding each slot and any dead run
-  (`dashboard.GateLine`), from the runs and jobs it already read.
+  job (`gate`, waiting) and still counts, as does one whose jobs cannot be read. The status
+  issue's runners section shows the jobs the runs going hold of the budget, each run with its size,
+  and any dead run (`dashboard.GateLine`), from the runs and jobs it already read.
 - **Why not GitHub's own queueing.** A workflow's `concurrency` group runs one run at a time, and
   `queue: max` (May 2026) lets up to 100 wait their turn in order, but only one goes per group, it
   cannot be combined with `cancel-in-progress` (which a pull request's newer push needs to replace
   its running CI), and nothing orders one group before another. A `schedule:` would be the clock,
   but GitHub fires this repository's schedules hours late. So the gate is the queue, the status
-  loop's 30-second tick its clock, and its slots the stagger.
+  loop's 30-second tick its clock, and its budget the stagger.
 - **The way out.** An admin may approve a waiting run by hand (the environment lets admins bypass
   it). Deleting the `CI_GATE_ENVIRONMENT` variable (Settings -> Secrets and variables -> Actions ->
   Variables, or its resource in `infra/github.tf`) turns the gate off for every run that starts

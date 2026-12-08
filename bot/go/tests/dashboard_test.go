@@ -1038,18 +1038,19 @@ func (r *dashboardRunners) section() string {
 	return dashboard.RunnersSection(r.ctx, r.ctx.Store.Load(), nil, dashboardRoom)
 }
 
-// The runners section shows the runner gate's slots and what holds each (#6037), from the runs it
-// read: CI's run holds one, the bots' take none, and a dead one (queued with no job for
+// The runners section shows the runner gate's budget and the runs holding it, each with its size
+// in jobs (#6037, #6038), from the runs and jobs it read: CI's run holds its jobs (here a full run's,
+// with no `gate` job read), the bots' none, and a dead one (queued with no job for
 // `cigate.DeadAfter`) is shown apart, not counted.
 func TestDashboard_TheRunnersSectionShowsTheRunnerGatesSlots(t *testing.T) {
 	r := newDashboardRunners(t)
-	assertIn(t, "🚦 **The runner gate: 1 of 6 slot(s) taken**, by run 103 Patch: a Sets tab (pull_request, 4m)\n",
+	assertIn(t, "🚦 **The runner gate: 57 of 45 job(s) budgeted**, by run 103 Patch: a Sets tab (pull_request, 4m): 57\n",
 		r.section())
 	r.gh.Runs.Set("105", pyjson.New("id", 105, "status", "queued", "path", ".github/workflows/ci.yml",
 		"name", "CI", "event", "pull_request", "head_branch", "claude/x", "html_url", "https://github.com/x/y/actions/runs/105",
 		"created_at", dashboardAgo(1440), "updated_at", dashboardAgo(1440)))
 	section := r.section()
-	assertIn(t, "🚦 **The runner gate: 1 of 6 slot(s) taken**, by run 103 Patch", section)
+	assertIn(t, "🚦 **The runner gate: 57 of 45 job(s) budgeted**, by run 103 Patch", section)
 	assertIn(t, " · 💀 not counted, queued with no job for 30m or more (the gate cancels it): "+
 		"[run 105 CI](https://github.com/x/y/actions/runs/105) (pull_request, `claude/x`, 24h 00m)", section)
 }

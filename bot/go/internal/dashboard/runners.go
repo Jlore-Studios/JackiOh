@@ -289,8 +289,8 @@ func ReadRunners(ctx *hctx.Context) *Found {
 // GateTitle is how much of a run's title the runner gate's line shows.
 var GateTitle = 40
 
-// GateLine is the runner gate's slots (`cigate`, #6037): how many are taken, by which runs, and the
-// dead runs it does not count, from the runs and jobs already read; a run whose jobs were not read
+// GateLine is the runner gate's budget (`cigate`, #6037, #6038): how many jobs the runs going hold
+// of it, by which runs and how many each, and the dead runs it does not count, from the runs and jobs already read; a run whose jobs were not read
 // counts, as the gate counts it.
 func GateLine(ctx *hctx.Context, found *Found) string {
 	jobs := map[string][]*pyjson.Object{}
@@ -300,7 +300,7 @@ func GateLine(ctx *hctx.Context, found *Found) string {
 	going := cigate.Count(found.Runs, func(run *pyjson.Object) ([]*pyjson.Object, bool) {
 		got, read := jobs[py.Str(run.Get("id"))]
 		return got, read
-	}, ctx.Now())
+	}, func(run *pyjson.Object) int { return cigate.SizeOf(run, jobs[py.Str(run.Get("id"))]) }, ctx.Now())
 	name := func(run *pyjson.Object) string {
 		text := "run " + py.Str(run.Get("id"))
 		if title := py.OrStr(run.Get("display_title"), py.OrStr(run.Get("name"), "")); title != "" {
@@ -319,10 +319,10 @@ func GateLine(ctx *hctx.Context, found *Found) string {
 		return text + " (" + strings.Join(what, ", ") + ")"
 	}
 	var held []string
-	for _, run := range going.Holding {
-		held = append(held, name(run))
+	for _, h := range going.Holding {
+		held = append(held, fmt.Sprintf("%s: %d", name(h.Run), h.Jobs))
 	}
-	line := fmt.Sprintf("🚦 **The runner gate: %d of %d slot(s) taken**", going.All, cigate.Slots)
+	line := fmt.Sprintf("🚦 **The runner gate: %d of %d job(s) budgeted**", going.Jobs, cigate.Budget)
 	if len(held) > 0 {
 		line += ", by " + strings.Join(held, ", ")
 	}

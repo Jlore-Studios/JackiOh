@@ -1,31 +1,38 @@
 // Package cigate is the runner gate (bot/README.md "The runner gate"): GitHub runs a fixed number of
 // hosted jobs at once for the whole organization (the Team plan's 60, #3740) and every CI run asks
-// for all of its jobs as soon as it can, so when many runs go at once none finishes soon. So only
-// `Slots` CI and CD runs go at once, in the owner's order (2026-11-13). A run waits for its slot in
-// the `ci-runners` environment, whose one required reviewer is the night bot's account; a job
-// waiting for a reviewer holds no runner. This package is that reviewer.
+// for all of its jobs as soon as it can, so when many runs go at once none finishes soon. So the CI
+// and CD runs going hold at most `Budget` jobs, in the owner's order (2026-11-13), counted in jobs,
+// not runs (#6038): a pull request's full CI holds about 57, one that changes only the docs a few.
+// A run waits for its turn in the `ci-runners` environment, whose one required reviewer is the night
+// bot's account; a job waiting for a reviewer holds no runner. This package is that reviewer.
 //
-// The order: the merge queue's builds never wait and take their slots first (the queue builds
+// The order: the merge queue's builds never wait and take their jobs first (the queue builds
 // `max_entries_to_build`, 3, at once, infra/github.tf); staging's and production's deploys and
 // promotions (`Deploys`) never wait either; then their checks (super.yml, and CI on a promotion's
-// pull request into `_production`), at most `ReleaseRuns` at once; then `main`'s CI; then pull
-// requests': a ready one's, then a draft's, each the oldest first, with always `PullMin` slot(s), so
-// pull requests, which feed the merge queue, never stop.
+// pull request into `_production`), at most `ReleaseJobs` at once; then `main`'s CI; then pull
+// requests': a ready one's, then a draft's, each the oldest first. Past the budget, each rung may
+// always start one run of more than `SmallJobs` when none of its own goes, and pull requests hold
+// `PullJobs` of their own, so the pull requests that feed the merge queue never stop. A run of `SmallJobs` or fewer never waits, and a small run goes past a large
+// one that does not fit.
 //
-// A run that has waited `MaxWaitRelease` or `MaxWaitPull` goes first of its rung, so a draft never
-// starves; the gate orders and delays CI and never stops it. When the runs going cannot be read,
-// every waiting run starts.
+// A run that has waited `MaxWaitRelease` or `MaxWaitPull` goes first of its rung, and one that does
+// not fit then holds its rung's later runs back until it does, so a large run never starves behind
+// a stream of small ones; the gate orders and delays CI and never stops it. When the runs going
+// cannot be read, every waiting run starts.
 //
-// ci.yml's `changes` job names the environment (through the repository variable
-// CI_GATE_ENVIRONMENT, set in infra/github.tf) for a pull request's run and a push to `main`;
-// super.yml's first jobs name it for every run but its schedule's. A person's dispatch of ci.yml
-// never waits. The status loop runs a tick every `--gate-every` seconds, and every sweep runs one
-// too, so a stopped loop slows the gate to the sweep's pace rather than stopping CI.
+// ci.yml's `gate` job, after `changes`, names the environment (through the repository variable
+// CI_GATE_ENVIRONMENT, set in infra/github.tf) for a pull request's run and a push to `main`, and its
+// name carries the run's size in jobs (`GateJob`); super.yml's first jobs name it for every run but
+// its schedule's. A person's dispatch of ci.yml never waits. The status loop runs a tick every
+// `--gate-every` seconds, and every sweep runs one too, so a stopped loop slows the gate to the
+// sweep's pace rather than stopping CI.
 package cigate
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -57,20 +64,44 @@ var Gated = map[string][]string{
 	Super:    {"pull_request", "workflow_dispatch"},
 }
 
-// Slots is how many CI and CD runs go at once (approved and not yet ended): the merge queue's three
-// builds and three more.
-var Slots = 6
+// Budget is how many jobs the CI and CD runs going may hold at once (#6038): about three quarters
+// of the organization's 60 hosted runners (`dashboard.HostedRunners`), the rest left to the bots'
+// runs and the gather lane.
+var Budget = 45
 
-// ReleaseRuns is how many of staging's and production's checks go at once at most.
-var ReleaseRuns = 2
+// ReleaseJobs is how many jobs staging's and production's checks hold at once at most: two super
+// runs'.
+var ReleaseJobs = 2 * SuperJobs
 
-// PullMin is how many pull requests' runs may go at once whatever the others hold.
-var PullMin = 1
+// PullJobs is how many jobs pull requests' runs may hold whatever the others hold (past it, as in
+// every rung, one run of more than `SmallJobs` starts when none of the rung's goes).
+var PullJobs = 24
+
+// SmallJobs: a run of this many jobs or fewer never waits (a pull request that changes only the
+// docs or the bot's files holds two to six, #6038).
+var SmallJobs = 6
+
+// A run's size in jobs: from its `gate` job's name, `GateJob` (ci.yml writes the count of
+// .github/ci/matrix.py's `jobs`), else by its kind: `FullJobs` for CI's (a pull request's full run,
+// matrix.py's count of 2026-12-08), `QueueJobs` for a merge-queue build's, `SuperJobs` for a super
+// run's and `DeployJobs` for a deploy's.
+var (
+	GateJob    = regexp.MustCompile(`^runner gate \((\d+) jobs?\)$`)
+	FullJobs   = 57
+	QueueJobs  = 17
+	SuperJobs  = 20
+	DeployJobs = 2
+)
+
+// Sizes is the sizes read from runs' `gate` jobs, by run id, so a run's jobs are read once in a
+// process (the status loop's lasts five and a half hours).
+var Sizes = map[string]int{}
 
 // DeadAfter: a run GitHub lists as `queued` with no job that has not changed for this long is dead
 // and holds no slot (#6037). On 2026-12-07 GitHub left about 18 runs so for good, a pull request's
-// CI among them, which held one of the `Slots` and, being a pull request's, the `PullMin` one too.
-// A run waiting in `Environment` has its job (`changes`, waiting) and still counts. The gate cancels
+// CI among them, which held one of the six slots the gate then had and, being a pull request's,
+// the pull requests' own one too. A run waiting in `Environment` has its job (`gate`, waiting) and
+// still counts. The gate cancels
 // a dead run when it reads the runs going, and says so.
 var DeadAfter = 30 * time.Minute
 
@@ -89,10 +120,28 @@ const (
 )
 
 type Going struct {
-	All     int              // of CI and CD: ci.yml's, super.yml's and the `Deploys`, whatever their event
-	Rung    [rungs]int       // of those that waited here, by rung
-	Holding []*pyjson.Object // the runs `All` counts
+	Jobs    int              // held by CI and CD: ci.yml's, super.yml's and the `Deploys`, whatever their event
+	Rung    [rungs]int       // of those, held by runs that waited here, by rung
+	Big     [rungs]int       // of those, the runs of more than `SmallJobs`, by rung
+	Holding []Held           // the runs `Jobs` counts
 	Dead    []*pyjson.Object // CI and CD runs `queued` with no job, unchanged for `DeadAfter`: not counted
+}
+
+// Held is a run going and its size in jobs.
+type Held struct {
+	Run  *pyjson.Object
+	Jobs int
+}
+
+func (g *Going) add(run *pyjson.Object, jobs int) {
+	g.Jobs += jobs
+	g.Holding = append(g.Holding, Held{run, jobs})
+	if gated(run) {
+		g.Rung[rung(run)] += jobs
+		if jobs > SmallJobs {
+			g.Big[rung(run)]++
+		}
+	}
 }
 
 // Tick approves the waiting runs that may start now, and notes what it did, or "" when nothing
@@ -146,19 +195,18 @@ func tick(ctx *hctx.Context) string {
 	going, read := Read(ctx)
 	buried := bury(ctx, going.Dead)
 	var started, why []string
+	var holding [rungs]bool // an overdue run of the rung did not fit
 	for _, run := range waiting {
-		g := rung(run)
-		slot := going.All < Slots
-		switch g {
-		case rungRelease:
-			slot = slot && going.Rung[g] < ReleaseRuns
-		case rungPulls:
-			slot = slot || going.Rung[g] < PullMin
-		}
-		if read && !slot {
+		g, size := rung(run), Size(ctx, run)
+		// Within the budget (and staging's and production's checks within theirs), or the rung's one
+		// large run, or within the pull requests' own room, or small.
+		fits := going.Jobs+size <= Budget && (g != rungRelease || going.Rung[g]+size <= ReleaseJobs) ||
+			going.Big[g] == 0 || g == rungPulls && going.Rung[g]+size <= PullJobs || size <= SmallJobs
+		if read && (!fits || holding[g] && size > SmallJobs) {
+			holding[g] = holding[g] || overdue(run)
 			continue
 		}
-		reason := fmt.Sprintf("%d of %d slot(s) taken", going.All, Slots)
+		reason := fmt.Sprintf("%d of %d job(s) budgeted, and it holds %d", going.Jobs, Budget, size)
 		if !read {
 			reason = "the runs going could not be read"
 		}
@@ -166,9 +214,8 @@ func tick(ctx *hctx.Context) string {
 			why = append(why, note)
 			continue
 		}
-		started = append(started, describe(run))
-		going.All++
-		going.Rung[g]++
+		started = append(started, fmt.Sprintf("%s, %d job(s)", describe(run), size))
+		going.add(run, size)
 	}
 	held := len(waiting) - len(started) - len(why)
 	note := fmt.Sprintf("started %d of %d waiting run(s)", len(started), len(waiting))
@@ -176,7 +223,7 @@ func tick(ctx *hctx.Context) string {
 		note += " (" + strings.Join(started, ", ") + ")"
 	}
 	if held > 0 {
-		note += fmt.Sprintf("; %d wait for a slot", held)
+		note += fmt.Sprintf("; %d wait for room (%d of %d job(s) budgeted)", held, going.Jobs, Budget)
 	}
 	if len(why) > 0 {
 		note += "; " + strings.Join(why, "; ")
@@ -187,8 +234,9 @@ func tick(ctx *hctx.Context) string {
 	return note
 }
 
-// Read is what the runs going and queued hold of the slots; false when they could not be read. A
-// run's jobs are read (a conditional read) only for a `queued` run unchanged for `DeadAfter`.
+// Read is what the runs going and queued hold of the budget; false when they could not be read. A
+// run's jobs are read (a conditional read) for its size once (`Sizes`), and for a `queued` run
+// unchanged for `DeadAfter`.
 func Read(ctx *hctx.Context) (Going, bool) {
 	var runs []*pyjson.Object
 	if _, failed := herr.Catch[*herr.GitHubError](func() {
@@ -197,16 +245,15 @@ func Read(ctx *hctx.Context) (Going, bool) {
 		return Going{}, false
 	}
 	return Count(runs, func(run *pyjson.Object) ([]*pyjson.Object, bool) {
-		var jobs []*pyjson.Object
-		_, failed := herr.Catch[*herr.GitHubError](func() { jobs = ctx.GH.ListJobs(run.Get("id"), true) })
-		return jobs, !failed
-	}, ctx.Now()), true
+		return jobsOf(ctx, run)
+	}, func(run *pyjson.Object) int { return Size(ctx, run) }, ctx.Now()), true
 }
 
-// Count is what `runs` (going and queued) hold of the slots at `now`; `jobs` reads a run's jobs,
-// false when they could not be read, and such a run counts. The dashboard counts from the runs and
-// jobs it already read.
-func Count(runs []*pyjson.Object, jobs func(*pyjson.Object) ([]*pyjson.Object, bool), now time.Time) Going {
+// Count is what `runs` (going and queued) hold of the budget at `now`; `jobs` reads a run's jobs,
+// false when they could not be read, and such a run counts; `size` is a run's size in jobs. The
+// dashboard counts from the runs and jobs it already read.
+func Count(runs []*pyjson.Object, jobs func(*pyjson.Object) ([]*pyjson.Object, bool),
+	size func(*pyjson.Object) int, now time.Time) Going {
 	var going Going
 	for _, run := range runs {
 		if !counted(run) {
@@ -216,13 +263,61 @@ func Count(runs []*pyjson.Object, jobs func(*pyjson.Object) ([]*pyjson.Object, b
 			going.Dead = append(going.Dead, run)
 			continue
 		}
-		going.All++
-		going.Holding = append(going.Holding, run)
-		if gated(run) {
-			going.Rung[rung(run)]++
-		}
+		going.add(run, size(run))
 	}
 	return going
+}
+
+func jobsOf(ctx *hctx.Context, run *pyjson.Object) ([]*pyjson.Object, bool) {
+	var jobs []*pyjson.Object
+	_, failed := herr.Catch[*herr.GitHubError](func() { jobs = ctx.GH.ListJobs(run.Get("id"), true) })
+	return jobs, !failed
+}
+
+// Size is a run's size in jobs: read once from its `gate` job (`Sizes`), else by its kind.
+func Size(ctx *hctx.Context, run *pyjson.Object) int {
+	key := py.Str(run.Get("id"))
+	if size, ok := Sizes[key]; ok {
+		return size
+	}
+	if !isWorkflow(run, Workflow) {
+		return SizeOf(run, nil)
+	}
+	jobs, _ := jobsOf(ctx, run)
+	size := SizeOf(run, jobs)
+	if gateSize(jobs) >= 0 {
+		Sizes[key] = size
+	}
+	return size
+}
+
+// SizeOf is a run's size in jobs from its jobs (nil when unread): its `gate` job's count, else by
+// its kind.
+func SizeOf(run *pyjson.Object, jobs []*pyjson.Object) int {
+	if size := gateSize(jobs); size >= 0 {
+		return size
+	}
+	switch {
+	case isWorkflow(run, Super):
+		return SuperJobs
+	case !isWorkflow(run, Workflow):
+		return DeployJobs
+	case pyjson.Equal(run.Get("event"), "merge_group"):
+		return QueueJobs
+	}
+	return FullJobs
+}
+
+// gateSize is the count a `gate` job's name carries, or -1.
+func gateSize(jobs []*pyjson.Object) int {
+	for _, job := range jobs {
+		if m := GateJob.FindStringSubmatch(py.OrStr(job.Get("name"), "")); m != nil {
+			if n, err := strconv.Atoi(m[1]); err == nil {
+				return n
+			}
+		}
+	}
+	return -1
 }
 
 // Dead is whether a run is `queued` with no job and unchanged for `DeadAfter` (#6037).

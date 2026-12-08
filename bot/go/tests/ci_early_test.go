@@ -439,6 +439,7 @@ func TestCIEarly_EveryJobARequiredCheckNeedsCountsAsRequired(t *testing.T) {
 		todo = append(todo, needs[id]...)
 	}
 	assertIn(t, "changes", reached)
+	assertIn(t, "gate", reached)
 	assertIn(t, "e2e-component", reached)
 	for _, id := range reached {
 		assertTrue(t, config.RequiredJob(names[id], required), "a job a required check needs", id, names[id])
