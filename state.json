@@ -10876,7 +10876,7 @@
         "question": "This turn ends while the run continues; the next run picks it up from the journal and .bot-notes.md. No person decision is needed.",
         "why": "the run is already going with the exact command and seed the plan prescribes, so waiting keeps the evidence honest"
       },
-      "died": 1,
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-08T09:29:04Z",
         "difficulty": "medium",
