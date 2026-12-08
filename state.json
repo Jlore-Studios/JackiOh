@@ -9266,24 +9266,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "48036179068",
-            "tier": "strong"
-          }
-        ],
-        "sha": "075bf7d05577b568dfd65eda56bdcfa6dde9851c",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "3d59ad227fbc8c1a337a1ed574d3cf1bbd341413",
+        "tiers": {}
       }
     },
     "5947": {
