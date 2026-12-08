@@ -12,7 +12,7 @@ export type SectionProps = { api: AdminApi; revision: number; working: boolean; 
 /** The last answer stays while the next is out. */
 export type Read<T> = { value: T | null; error: string | null };
 
-/** Reads with `load` (a `useCallback`, so it changes with what it reads) and again whenever `revision` moves. */
+/** Reads with `load` (a `useCallback`), and again when `revision` moves. */
 export function useRead<T>(load: () => Promise<T>, revision: number): Read<T> {
   const [state, setState] = useState<Read<T>>({ value: null, error: null });
   useEffect(() => {

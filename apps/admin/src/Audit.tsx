@@ -32,7 +32,6 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
   // The filter the shown rows were read with: Older continues this list, not the inputs.
   const [readFilter, setReadFilter] = useState(applied);
   const generation = useRef(0);
-  // The first page is loading until its answer is for the read now wanted; Older's, while it is out.
   const wanted = useMemo(() => ({ api, revision, asked, applied }), [api, revision, asked, applied]);
   const [answeredFor, setAnsweredFor] = useState<typeof wanted | null>(null);
   const [olderLoading, setOlderLoading] = useState(false);
