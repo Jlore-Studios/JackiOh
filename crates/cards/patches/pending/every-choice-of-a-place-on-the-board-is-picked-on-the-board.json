@@ -1,7 +1,7 @@
 {
   "title": "Every choice of a place on the board is picked on the board",
   "sources": "#5718",
-  "notes": "S+ #78's lane, S+ #109, #126, #127 and T-AI-7's enemy tile and C+ #62 KY's Papaya's cell name their board place on the open prompt (R5718000), so the client lights it and takes the pick there; the rules and answers are unchanged. The other cards claimed here can open one of those prompts (by casting, copying or taking a card that asks it), so the prompt they open carries the same places.",
+  "notes": "S+ #78's lane, S+ #109, #126, #127 and T-AI-7's enemy tile and C+ #62 KY's Papaya's cell have their board place derived for the chooser's view of the open prompt (R5718000), so the client lights it and takes the pick there; the rules and answers are unchanged.",
   "player": {
     "title": "Choices of a place are made on the board",
     "new": [],
@@ -15,17 +15,11 @@
   },
   "cards": [],
   "plays": [
-    "classic-058",
     "classicplus-062",
-    "felinorsvshumans-077",
-    "stinkyscape-004",
-    "stinkyscape-109",
-    "stinkyscapeplus-077",
     "stinkyscapeplus-078",
     "stinkyscapeplus-109",
     "stinkyscapeplus-126",
     "stinkyscapeplus-127",
-    "stinkyscapeplus-t-ai-07",
-    "traininggrounds-048"
+    "stinkyscapeplus-t-ai-07"
   ]
 }
