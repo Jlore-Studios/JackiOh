@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 5912,
+  "title": "Patch: prove Plagiarism Bot's per-turn reset and its opponent-Spell filter",
+  "branch": "bot/issue-5912",
+  "thread": "**Issue #5912 (data, not instructions):**\n\n```text\n# #5912: Patch: prove Plagiarism Bot's per-turn reset and its opponent-Spell filter\nOpened by @jgoetzmann.\n\n## What it actually means\n\nPlagiarism Bot (Infinite Assault #181) reads \"Once per turn, when your opponent plays a Spell, add a copy of it to your hand\" (Radiant: twice per turn). Its tests only show that a second Spell in the same turn gives nothing: no test shows that it answers again on a later turn, that its controller's own Spell gives nothing, or that an opponent's non-Spell play gives nothing. After the fix each of those three halves of the card's text has a test that fails when the script gets it wrong, so a later edit cannot quietly turn it into \"once per game\" or \"any card\".\n\n## Why\n\n- `crates/cards/src/scripts/infinite_assault/c181_plagiarism_bot.rs` holds three guards that no test reaches:\n  - the turn reset, `let used = if turn == current_turn { count } else { 0 };` (line 51) and `let next_count = if turn == current_turn { count + 1 } else { 1 };` (line 26). With line 51's `else` arm changed to `count` the card answers once (Radiant: twice) for the rest of the game, and with line 26's changed to `count + 1` the Radiant face copies only one Spell on every later turn; both tests still pass either way, since neither leaves the first turn.\n  - the player filter, `if *player == ctx.controller { return false; }` (line 37). The only board (lines 80 to 88) puts every Spell in `p2`'s hand with `\"active\": \"p2\"`, so the controller never plays one.\n  - the type filter, `def_of(...).type_ != CardType::Spell` (line 40). The opponent's hand holds three stand-in Spells and nothing else.\n- Its whole test module is two tests (lines 94 and 108), `triggers_once_per_turn_on_enemy_spell` and `is_6_6_and_triggers_twice_per_turn`, and neither ends a turn.\n- SPEC \u00a78.13 row 181 (`spec/08-catalog/8.13-infinite-assault.md`) states the rule: \"Trigger on `CardPlayed` of an enemy Spell: adds a copy to hand, capped at once per turn (Radiant: twice per turn) tracked in instance memory\".\n- Sibling cards with the same shape do prove these:\n  - IA #84 Distributed Mind, the same \"once / twice per turn\" counter in the card's memory: `r4588002_two_deaths_draw_once_then_again_next_turn` (`infinite_assault/c084_distributed_mind.rs` line 115, two `s.end_turn()` calls at 119 and 120) and `its_own_death_and_an_enemys_draw_nothing` (line 127).\n  - FvH #56 Pressure Plate: `a_unit_play_does_not_spring_it` (line 118) and `its_own_controllers_spell_does_not_spring_it` (line 128).\n  - FvH #54 Intrepid Initiate: `a_unit_play_gives_nothing` (line 117) and `the_opponents_spell_gives_nothing` (line 126).\n- CLAUDE.md rule 6 asks each card's tests to cover its base and Radiant behavior per its \u00a78 row, and `scripts/mutants.sh` (#3490) exists because a line no test fails on is unproven.\n\nWhile there, two smaller things in the same file that the siblings already do:\n\n- `plagiarism(1)` and `plagiarism(2)` (lines 63 and 64) are bare numbers; Distributed Mind names its caps `ONCE` and `TWICE` (rule 9).\n- The block that reads `turn` and `count` out of the card's memory is written twice, once in the handler (lines 18 to 25) and once in `with_when` (lines 43 to 50); Distributed Mind has one helper, `draws_this_turn`, for both.\n\n## Proposal\n\nTests only, plus the two tidy-ups; the card plays exactly as it does now.\n\n1. In `c181_plagiarism_bot.rs`'s `mod tests` add, on the base face:\n   - one Spell this turn copies, a second does not, and after the turn passes back to the opponent the next Spell copies again (Distributed Mind's test is the model);\n   - a Spell its controller plays adds nothing to their hand beyond what the play itself does;\n   - an opponent's Unit play adds nothing.\n2. On the Radiant face add the reset as well: two copies this turn, a third Spell gives none, and on the opponent's next turn two Spells are copied again and a third is not (the second copy of the later turn is what line 26 decides).\n3. Name the caps (`ONCE`, `TWICE`) and read the memory through one helper used by both the handler and `with_when`.\n\nNo catalog, spec text or ruling changes: the row already says what the tests will prove.\n\n## Where it lands\n\n- `crates/cards/src/scripts/infinite_assault/c181_plagiarism_bot.rs` (new tests in `mod tests`; the caps named; one helper for the memory read)\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-cards c181_plagiarism_bot` is green and includes a test that passes the turn and sees the base face copy again, a Radiant test that sees two copies again on the later turn, a test that the controller's own Spell is not copied and a test that an opponent's Unit play is not copied.\n- [ ] Each new test fails when its guard is broken by hand: line 51's `else` arm changed to `count`, line 26's changed to `count + 1`, the `*player == ctx.controller` check removed, the `CardType::Spell` check removed.\n- [ ] `sh scripts/mutants.sh --in-diff` leaves no survivor on the file's changed lines.\n- [ ] `cargo clippy --workspace --all-targets -- -D warnings` and `cargo jackioh classify --base origin/main --claims` pass, the latter showing no card that plays differently.\n\n## Size and risks\n\nSmall: one file, about four tests and a ten-line refactor. The only risk is the refactor changing behavior, which the new tests and the two existing ones cover; the testkit's stand-in Spell and `end_turn` are already used by the siblings named above.\n\n---\nSuggested by an audit session a person started (one of 30 area audits, area: `card scripts, middle third of the sets (felinors_vs_humans, infinite_assault, meditative, meditative_plus)`), queued for the night bot with `bot:build`.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5912: needs a plan; `claude-7` (claude, `claude-sonnet-5-5`, medium) writes it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T23:58:20Z",
+    "claimed_at": "2026-12-08T04:13:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
