@@ -47,7 +47,6 @@ fn pile_defs(s: &Scenario, player: PlayerId, lane: i32) -> Vec<String> {
         .collect()
 }
 
-/// `pile_cards`' instance ids.
 fn pile_ids(s: &Scenario, player: PlayerId, lane: i32) -> Vec<String> {
     pile_cards(s, player, lane)
         .into_iter()
@@ -60,26 +59,12 @@ fn the_pile() -> Vec<String> {
     vec![guard.id.clone(), middle.id.clone(), bottom.id.clone()]
 }
 
-/// The step's `summoned` events as (definition, lane).
 fn summoned(events: &[GameEvent]) -> Vec<(String, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { def_id, lane, .. } => Some((def_id.clone(), *lane)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Summoned { def_id, lane, .. } => (def_id.clone(), *lane))
 }
 
-/// The step's `redirected` events as (from, to).
 fn redirected(events: &[GameEvent]) -> Vec<(String, String)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Redirected { from_id, to_id, .. } => Some((from_id.clone(), to_id.clone())),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Redirected { from_id, to_id, .. } => (from_id.clone(), to_id.clone()))
 }
 
 fn in_graveyard(s: &Scenario, id: &str) -> bool {

@@ -979,6 +979,13 @@ and is refused (409 `conflict`) while one still runs, since 0012's `matches_seat
 would refuse it in Postgres, and the in-memory store refuses it alike (R3727008). Once a game is over the delete
 goes through and the game stays for the other player, the gone seat read as `""` (R4621000).
 
+**What a push may carry** (R5725000, issue #5725). The P-256 in `daily/webpush.rs` is fixed by RFC 8291
+(the browser's `p256dh` key and the ECDH) and RFC 8292 (ES256 for VAPID, the only signature the push
+services accept); no Ed25519 or post-quantum Web Push exists, so it is never migrated. Whoever records the
+link to a push service could read every push once P-256 falls, so a push carries only `title`, `body` and
+`url` (`daily::notify::push_payload`), never a game's seed, state, hand or deck; `tests/api/daily.rs` pins
+it.
+
 ## Ladder bots (§9.5, §9.12, R1453, R1454, R1451, R1452, R639000, R641000, R747000)
 
 With `LADDER_BOTS=on`, a ranked ticket of any mode that has waited past its fallback time (15–40 s,

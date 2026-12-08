@@ -135,12 +135,14 @@ mod tests {
     }
 
     /// Like `summoned`, from the first seed whose pick the death pass can destroy (no Indestructible,
-    /// Divine Shield or Reborn) and the grant can reach (not Dormant, R1839000), so its Death fires.
+    /// Divine Shield or Reborn) and the grant can reach (not Dormant, R1839000, nor Immutable, R5653000),
+    /// so its Death fires.
     fn mortal(seed: &str, radiant_face: bool) -> (Scenario, CardInstance) {
         (0..200)
             .map(|n| summoned(&format!("{seed}-{n}"), radiant_face))
             .find(|(s, unit)| {
                 !is_slumbering(unit)
+                    && !is_immutable(s.state(), unit)
                     && !keywords_of(s.state(), unit).iter().any(|keyword| {
                         matches!(
                             keyword.kind(),

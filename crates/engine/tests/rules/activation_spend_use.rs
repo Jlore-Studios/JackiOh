@@ -117,8 +117,7 @@ fn board(seed: &str, field: Value) -> Scenario {
 /// The effect run as p1's card's list would, then the settle; its events.
 fn apply(s: &mut Scenario, effect: Effect) -> Vec<GameEvent> {
     let state = s.state_mut();
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         {

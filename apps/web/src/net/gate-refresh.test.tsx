@@ -1,7 +1,7 @@
 // Session renewal at the gate (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, B32, B33, R194): a near-expiry or refused
 // token renews once; refusal ends the session, network failure keeps it, and fixtures never renew.
 
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AUTH_SESSION_REFRESH_MARGIN_SECONDS } from "@jackioh/server-config";
@@ -11,6 +11,7 @@ import { at, jsonResponse, meBody } from "../test/stubServer.ts";
 import { AUTH_NOTICES } from "./auth.ts";
 import { loginPath, loginReasonOf, paths } from "./navigate.ts";
 import { E2E_SESSION_STORAGE_KEY, SESSION_STORAGE_KEY, readSession } from "./session.ts";
+import { flush } from "../test/flush.ts";
 
 const { App, Gated, redirectFor } = await import("../main.tsx");
 
@@ -89,13 +90,6 @@ function acceptsOnlyNew(token: string | null): Reply {
 
 function store(session: { accessToken: string; refreshToken?: string | null; expiresAt?: number | null }): void {
   window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-}
-
-/** Lets the round trips already answered, and the renders they cause, run (no timer stands behind them). */
-async function flush(): Promise<void> {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
 }
 
 function renderGated(): void {

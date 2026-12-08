@@ -28,6 +28,7 @@ import { paths } from "../net/navigate.ts";
 import { E2E_SESSION_STORAGE_KEY, SESSION_STORAGE_KEY } from "../net/session.ts";
 import InviteRoute from "./invite.tsx";
 import { navTestid } from "./nav.tsx";
+import { flushMicrotasks } from "../test/flush.ts";
 
 vi.mock("../net/api.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../net/api.ts")>();
@@ -499,13 +500,6 @@ describe("B23 signing out lands on the landing page", () => {
     expect(assign).toHaveBeenCalledWith(paths.landing);
   });
 });
-
-/** Settle promises without timers. */
-async function flushMicrotasks(): Promise<void> {
-  await act(async () => {
-    for (let tick = 0; tick < 50; tick += 1) await Promise.resolve();
-  });
-}
 
 describe("R192 a stated wait lifts by itself", () => {
   it("R192 no tries left says how long to wait, reads the status again when it runs out, and submit comes back", async () => {

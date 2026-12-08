@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
@@ -414,24 +415,51 @@ func (x *GitHub) Dequeue(nodeID string) {
 	)
 }
 
+// QueueRefs is the head commits of `branch`'s merge-queue refs (`gh-readonly-queue/<branch>/…`), one
+// for each entry the queue builds, read by a conditional request that costs no rate limit while
+// they are unchanged; `events.EvacQueue` reads it before the queue's order.
+func (x *GitHub) QueueRefs(branch string) []string {
+	answer := x.Request("GET", x.r()+"/git/matching-refs/heads/gh-readonly-queue/"+quote(branch, "/"), nil, "",
+		false, true)
+	list, _ := answer.([]any)
+	out := []string{}
+	for _, item := range objs(list) {
+		if sha := py.OrStr(item.Obj("object").Get("sha"), ""); sha != "" {
+			out = append(out, sha)
+		}
+	}
+	return out
+}
+
+// QueueEntry is a pull request in a merge queue: its number, and the head commit of its build's
+// `gh-readonly-queue` ref and when the queue made it ("" and zero while it has none: the queue
+// makes one only for the entries it builds, `max_entries_to_build` at once, infra/github.tf).
+type QueueEntry struct {
+	Number int
+	Head   string
+	Built  time.Time
+}
+
 // QueueOrder is the pull requests in `branch`'s merge queue, first first (REST has no merge
 // queue); `events.EvacQueue` reads it.
-func (x *GitHub) QueueOrder(branch string) []int {
+func (x *GitHub) QueueOrder(branch string) []QueueEntry {
 	owner, name, _ := strings.Cut(x.Repo, "/")
 	data := x.Graphql(
 		"query($owner: String!, $name: String!, $branch: String!) { repository(owner: $owner, name: $name)"+
 			" { mergeQueue(branch: $branch) { entries(first: 100) { nodes { position"+
-			" pullRequest { number } } } } } }",
+			" pullRequest { number } headCommit { oid committedDate } } } } } }",
 		pyjson.New("owner", owner, "name", name, "branch", branch),
 	)
 	entries := pyjson.Objs(data.Obj("repository").Obj("mergeQueue").Obj("entries").Get("nodes"))
 	sort.SliceStable(entries, func(i, j int) bool {
 		return py.MustInt(py.Or(entries[i].Get("position"), 0)) < py.MustInt(py.Or(entries[j].Get("position"), 0))
 	})
-	out := []int{}
+	out := []QueueEntry{}
 	for _, entry := range entries {
 		if number := entry.Obj("pullRequest").Get("number"); number != nil {
-			out = append(out, py.MustInt(number))
+			commit := entry.Obj("headCommit")
+			out = append(out, QueueEntry{py.MustInt(number), py.OrStr(commit.Get("oid"), ""),
+				clock.ParseISOValue(commit.Get("committedDate"))})
 		}
 	}
 	return out

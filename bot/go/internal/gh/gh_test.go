@@ -427,21 +427,56 @@ func TestRequiredChecksAndQueueRemoval(t *testing.T) {
 	}
 }
 
+// The merge queue's refs are read by a conditional request (its ETag sent again, so an unchanged
+// queue costs no rate limit), and only their head commits kept.
+func TestQueueRefs(t *testing.T) {
+	Cached.Clear()
+	t.Cleanup(Cached.Clear)
+	var sent []string
+	o := &opener{answer: func(req *Request) (*Response, error) {
+		sent = append(sent, req.Header.Get("If-None-Match"))
+		if sent[len(sent)-1] == `"q1"` {
+			return nil, &HTTPError{URL: req.URL, Code: 304, Msg: "Not Modified"}
+		}
+		ref := func(sha string) *pyjson.Object {
+			return pyjson.New("ref", "refs/heads/gh-readonly-queue/main/pr-7-aaaa", "object", pyjson.New("sha", sha))
+		}
+		resp := jsonAnswer([]any{ref("b7"), ref("")})
+		resp.Header.Set("ETag", `"q1"`)
+		return resp, nil
+	}}
+	client := NewGitHub("o/r", "token-for-queue-refs", false, o.open, nil, "")
+	for i := 0; i < 2; i++ {
+		if got := client.QueueRefs("main"); !reflect.DeepEqual(got, []string{"b7"}) {
+			t.Fatalf("refs %v", got)
+		}
+	}
+	if !reflect.DeepEqual(sent, []string{"", `"q1"`}) {
+		t.Fatalf("If-None-Match %q", sent)
+	}
+	if !strings.HasSuffix(o.asked[0].URL, "/repos/o/r/git/matching-refs/heads/gh-readonly-queue/main") {
+		t.Fatalf("url %s", o.asked[0].URL)
+	}
+}
+
 // The merge queue's pull requests come in their positions' order, whatever order GitHub lists
 // them in; a branch with no queue has none.
 func TestQueueOrder(t *testing.T) {
-	entry := func(position, number int) *pyjson.Object {
-		return pyjson.New("position", position, "pullRequest", pyjson.New("number", number))
+	entry := func(position, number int, built any) *pyjson.Object {
+		return pyjson.New("position", position, "pullRequest", pyjson.New("number", number), "headCommit", built)
 	}
 	answer := pyjson.New("data", pyjson.New("repository", pyjson.New("mergeQueue", pyjson.New("entries",
-		pyjson.New("nodes", []any{entry(2, 41), entry(1, 7), entry(3, 12)})))))
+		pyjson.New("nodes", []any{entry(2, 41, pyjson.New("oid", "b41", "committedDate", "2026-12-07T19:13:00Z")),
+			entry(1, 7, pyjson.New("oid", "b7", "committedDate", "2026-12-07T19:10:00Z")), entry(3, 12, nil)})))))
 	o := &opener{answer: func(req *Request) (*Response, error) { return jsonAnswer(answer), nil }}
 	client := NewGitHub("o/r", "t", false, o.open, nil, "")
-	if got := client.QueueOrder("main"); !reflect.DeepEqual(got, []int{7, 41, 12}) {
+	at := func(text string) time.Time { built, _ := time.Parse(time.RFC3339, text); return built }
+	want := []QueueEntry{{7, "b7", at("2026-12-07T19:10:00Z")}, {41, "b41", at("2026-12-07T19:13:00Z")}, {12, "", time.Time{}}}
+	if got := client.QueueOrder("main"); !reflect.DeepEqual(got, want) {
 		t.Fatalf("order %v", got)
 	}
 	sent := string(o.asked[0].Body)
-	for _, want := range []string{`"owner": "o"`, `"name": "r"`, `"branch": "main"`, "mergeQueue(branch: $branch)"} {
+	for _, want := range []string{`"owner": "o"`, `"name": "r"`, `"branch": "main"`, "mergeQueue(branch: $branch)", "headCommit { oid committedDate }"} {
 		if !strings.Contains(sent, want) {
 			t.Fatalf("%s not in %s", want, sent)
 		}

@@ -106,15 +106,8 @@ fn spell_pool() -> Value {
     json!({ "defId": (1..=3).map(|n| format!("ud-spell-{n}")).collect::<Vec<_>>() })
 }
 
-/// The def ids of the `AddedToHand` events, in order.
 fn added(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::AddedToHand { def_id, .. } => Some(def_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::AddedToHand { def_id, .. } => def_id.clone())
 }
 
 /// p1's unit zones' def ids, in slot order.

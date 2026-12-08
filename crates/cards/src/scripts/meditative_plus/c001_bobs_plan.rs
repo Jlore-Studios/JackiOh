@@ -4,7 +4,7 @@
 //! Glitch roll (`glitch_or_not`, no draw while no System card was played); a Glitch is added alone.
 //! THE COMPANION: the card `WINCON_PLANS` names for the pick, added after it; Aestheticize the Game
 //! Discovers one of three (R1563003); Alteran Reach's is Star Chart (R2521008); Glimpse's is Infinite
-//! Reserves (R3569006); Singularity's is Stasis Field (R5720000). Every non-token Wincon card has one; a card
+//! Reserves (R3569006); Singularity's is Stasis Field and Coda Aeterna's Garage Sale (R5720000). Every non-token Wincon card has one; a card
 //! the table lacks is still added alone, as a defence. The Radiant face adds both Radiant (R5355001). A
 //! full hand burns what does not fit, in that order (§2.4). Quickdraw is a static flag (R640).
 //! Kept (R767000): `script_kept_5720` (the random pick, with the table before Singularity's companion),
@@ -35,6 +35,9 @@ pub const WINCON_PLANS: &[(&str, &[&str])] = &[
     ("stinkyscapeplus-079", &["core-075"]),
     // FvH #196 Plagiarized: Singularity: holding the field until it wins, M+ #1.6 Stasis Field (R5720000).
     ("felinorsvshumans-196", &["meditativeplus-001-6"]),
+    // S++ #39 Coda Aeterna: an empty hand, deck and board when it dies, M+ #1.3 Garage Sale empties the
+    // hand (R5720000).
+    ("stinkyscapeplusplus-039", &["meditativeplus-001-3"]),
 ];
 
 /// A table of Wincon cards and their plans, as `WINCON_PLANS`.
@@ -254,12 +257,15 @@ mod tests {
     /// FvH #196 Plagiarized: Singularity (companion: M+ #1.6 Stasis Field, R5720000).
     const SINGULARITY: &str = "felinorsvshumans-196";
     const STASIS_FIELD: &str = "meditativeplus-001-6";
+    /// S++ #39 Coda Aeterna (companion: M+ #1.3 Garage Sale, R5720000), since Stinkyscape++ ships (R5677000).
+    const CODA_AETERNA: &str = "stinkyscapeplusplus-039";
     /// Each Wincon card with one companion, and that companion.
-    const SINGLE: [(&str, &str); 4] = [
+    const SINGLE: [(&str, &str); 5] = [
         (SUMMIT, BASE_CAMP),
         (ALTERAN_REACH, STAR_CHART),
         (GLIMPSE, INFINITE_RESERVES),
         (SINGULARITY, STASIS_FIELD),
+        (CODA_AETERNA, GARAGE_SALE),
     ];
 
     fn casting(seed: &str, radiant: bool, hand_extra: usize) -> Scenario {
@@ -330,7 +336,7 @@ mod tests {
         #[test]
         fn r5720000_every_non_token_wincon_card_has_a_companion() {
             let wincons = non_token_wincon_cards();
-            assert!(wincons.len() >= 5, "{wincons:?}");
+            assert!(wincons.len() >= 6, "{wincons:?}");
             for wincon in wincons {
                 let plans = plans_of(&wincon);
                 assert!(!plans.is_empty(), "{wincon} is a Wincon card with no companion in WINCON_PLANS");
@@ -346,7 +352,7 @@ mod tests {
                 assert_eq!(plans_of(wincon), &[plan], "{wincon}");
             }
             assert_eq!(plans_of(AESTHETICIZE), &[SPA_DAY, GARAGE_SALE, LEG_DAY]);
-            assert_eq!(WINCON_PLANS.len(), 5);
+            assert_eq!(WINCON_PLANS.len(), 6);
         }
 
         #[test]
@@ -513,6 +519,7 @@ mod tests {
         #[test]
         fn r767000_the_script_kept_for_5720_picks_one_wincon_card_at_random() {
             assert!(plans_in(WINCON_PLANS_KEPT_5720, SINGULARITY).is_empty());
+            assert!(plans_in(WINCON_PLANS_KEPT_5720, CODA_AETERNA).is_empty());
             crate::under_kept(ID, script_kept_5720(), || {
                 let mut s = casting_for(SINGULARITY, false, 1);
                 s.play(ID, json!({}));

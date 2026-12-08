@@ -1,0 +1,262 @@
+//! SPEC §8.15 S++ #6 Spacemine Launcher (R384, R1751000, R64, R53): a Spacemine attacks an enemy Unit.
+
+use jackioh_engine::effects::{forced_attacks, summon};
+use jackioh_engine::prelude::*;
+
+use crate::scripts::stinkyscape::c049_spacemine::ID as SPACEMINE;
+
+pub const ID: &str = "stinkyscapeplusplus-006";
+
+const BASE_USES: i32 = 1;
+const RADIANT_USES: i32 = 2;
+
+fn launch(radiant: bool, uses: i32) -> Script {
+    let label = if radiant {
+        "Summon a Radiant Spacemine to attack an enemy Unit"
+    } else {
+        "Summon a Spacemine to attack an enemy Unit"
+    };
+    let activation = ActivationDecl {
+        id: "launchSpacemine".to_string(),
+        label: label.to_string(),
+        uses: ActivationUses::Count(uses),
+        cost: None,
+        targets: vec![TargetDecl::target(
+            1,
+            1,
+            json!({ "side": "enemy", "of": ["unit"] }),
+        )],
+        modes: Vec::new(),
+        can_activate: Some(condition_hook(|c| {
+            first_entry_zone(c.state, c.controller, Row::Units).is_some()
+                && !active_units_of(c.state, opponent_of(c.controller)).is_empty()
+        })),
+        has: None,
+        run: hook(move |ctx| {
+            if ctx.targets.is_empty() {
+                return Vec::new();
+            }
+            vec![
+                summon(json_as(json!({ "defId": SPACEMINE, "radiant": radiant }))),
+                forced_attacks(json_as(json!({
+                    "attackers": { "side": "self", "defId": SPACEMINE, "summonedThisScript": true },
+                    "target": { "spec": { "of": "chosen" } },
+                }))),
+            ]
+        }),
+    };
+    Script {
+        activations: vec![activation],
+        ..Script::default()
+    }
+}
+
+pub fn script() -> CardScripts {
+    CardScripts {
+        base: launch(false, BASE_USES),
+        radiant: launch(true, RADIANT_USES),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use jackioh_engine::testkit::PlayerId::{P1, P2};
+    use jackioh_engine::testkit::*;
+
+    use super::ID;
+
+    const SPACEMINE: &str = "stinkyscape-049";
+    const SPACEMINE_ATTACK: i32 = 5;
+    const RADIANT_SPACEMINE_ATTACK: i32 = 10;
+    /// Strikes back for 0, so the Spacemine outlives its attack.
+    const TOUGH: &str = "stand-in (1) 0/30";
+    const TOUGH_HEALTH: i32 = 30;
+    const BODY: &str = "stand-in (2) 2/2";
+    const RADIANT_USES: i32 = 2;
+
+    fn launcher(radiant: bool) -> Value {
+        json!({ "def": ID, "radiant": radiant })
+    }
+
+    fn board(seed: &str, p1_field: Value, p2_field: Value) -> Scenario {
+        crate::weapon_board(seed, json!({ "field": p1_field }), json!({ "field": p2_field }))
+    }
+
+    fn summoned(s: &Scenario) -> Vec<(String, String, i32)> {
+        s.last_events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::Summoned {
+                    player,
+                    instance_id,
+                    def_id,
+                    row,
+                    lane,
+                    ..
+                } if *player == P1 && *row == Row::Units => {
+                    Some((instance_id.clone(), def_id.clone(), *lane))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The last step's attacks: (attacker, target, forced).
+    fn attacks(s: &Scenario) -> Vec<(String, String, bool)> {
+        s.last_events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::AttackDeclared {
+                    attacker_id,
+                    target_id,
+                    forced,
+                    ..
+                } => Some((attacker_id.clone(), target_id.clone(), *forced)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The one Spacemine the last step summoned: its id and lane.
+    fn the_spacemine(s: &Scenario) -> (String, i32) {
+        let made = summoned(s);
+        let [(mine, def_id, lane)] = made.as_slice() else {
+            panic!("one Spacemine summoned, got {made:?}");
+        };
+        assert_eq!(def_id, SPACEMINE);
+        (mine.clone(), *lane)
+    }
+
+    mod base {
+        use super::*;
+
+        #[test]
+        fn b8_it_summons_a_spacemine_that_attacks_the_declared_enemy_unit_at_once() {
+            let mut s = board("spp-006-summon", json!([launcher(false)]), json!([TOUGH, TOUGH]));
+            let other = s.unit_at(P2, 1);
+            let target = s.unit_at(P2, 2);
+            s.activate(ID, pick::targets(pick::instance(&target)));
+            let (mine, lane) = the_spacemine(&s);
+            assert_eq!(lane, 2, "the leftmost open unit zone");
+            assert_eq!(s.unit_at(P1, 2).id, mine);
+            assert!(!s.card(mine.as_str()).radiant);
+            assert_eq!(attacks(&s), vec![(mine.clone(), target.id.clone(), true)]);
+            s.expect_stats(&target, json!({ "health": TOUGH_HEALTH - SPACEMINE_ATTACK }));
+            s.expect_stats(&other, json!({ "health": TOUGH_HEALTH }));
+        }
+
+        #[test]
+        fn b8_a_second_activate_in_the_turn_is_refused() {
+            let mut s = board("spp-006-once", json!([launcher(false)]), json!([TOUGH]));
+            let target = s.unit_at(P2, 1);
+            s.activate(ID, pick::targets(pick::instance(&target)));
+            s.expect_refused_with(
+                |s| s.activate(ID, pick::targets(pick::instance(&target))),
+                "already been used",
+            );
+            assert_eq!(s.count("summoned"), 1);
+            s.expect_stats(&target, json!({ "health": TOUGH_HEALTH - SPACEMINE_ATTACK }));
+        }
+
+        #[test]
+        fn b8_a_hero_or_a_friendly_unit_is_refused() {
+            let mut s = board("spp-006-wrong", json!([launcher(false), BODY]), json!([TOUGH]));
+            let own = s.unit_at(P1, 2);
+            s.expect_refused(|s| s.activate(ID, pick::targets(pick::hero(P2))));
+            s.expect_refused(|s| s.activate(ID, pick::targets(pick::hero(P1))));
+            s.expect_refused(|s| s.activate(ID, pick::targets(pick::instance(&own))));
+            assert_eq!(s.count("summoned"), 0);
+        }
+
+        #[test]
+        fn b8_with_no_enemy_unit_it_cannot_activate() {
+            let mut s = board("spp-006-no-enemy", json!([launcher(false)]), json!([]));
+            assert!(s.activations_of(ID).is_empty());
+            s.expect_refused(|s| s.activate(ID, pick::targets(pick::hero(P2))));
+            assert_eq!(s.count("summoned"), 0);
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn b8_it_summons_a_radiant_spacemine_that_attacks_at_once() {
+            let mut s = board("spp-006-radiant", json!([launcher(true)]), json!([TOUGH]));
+            let target = s.unit_at(P2, 1);
+            s.activate(ID, pick::targets(pick::instance(&target)));
+            let (mine, lane) = the_spacemine(&s);
+            assert_eq!(lane, 2);
+            assert!(s.card(mine.as_str()).radiant);
+            assert_eq!(attacks(&s), vec![(mine.clone(), target.id.clone(), true)]);
+            s.expect_stats(
+                &target,
+                json!({ "health": TOUGH_HEALTH - RADIANT_SPACEMINE_ATTACK }),
+            );
+        }
+
+        #[test]
+        fn b8_radiant_it_activates_twice_a_turn_each_new_spacemine_attacking() {
+            let mut s = board("spp-006-radiant-twice", json!([launcher(true)]), json!([TOUGH]));
+            let target = s.unit_at(P2, 1);
+            let mut mines = Vec::new();
+            for use_ in 0..RADIANT_USES {
+                s.activate(ID, pick::targets(pick::instance(&target)));
+                let (mine, lane) = the_spacemine(&s);
+                assert_eq!(lane, 2 + use_, "use {use_}");
+                assert_eq!(
+                    attacks(&s),
+                    vec![(mine.clone(), target.id.clone(), true)],
+                    "use {use_}"
+                );
+                mines.push(mine);
+            }
+            assert!(mines.iter().all(|mine| s.card(mine.as_str()).radiant));
+            s.expect_stats(
+                &target,
+                json!({ "health": TOUGH_HEALTH - RADIANT_USES * RADIANT_SPACEMINE_ATTACK }),
+            );
+        }
+
+        #[test]
+        fn b8_radiant_a_third_activate_in_the_turn_is_refused() {
+            let mut s = board("spp-006-radiant-third", json!([launcher(true)]), json!([TOUGH]));
+            let target = s.unit_at(P2, 1);
+            for _ in 0..RADIANT_USES {
+                s.activate(ID, pick::targets(pick::instance(&target)));
+            }
+            s.expect_refused_with(
+                |s| s.activate(ID, pick::targets(pick::instance(&target))),
+                "used 2 times this turn",
+            );
+            assert_eq!(s.count("summoned"), 2);
+        }
+
+        #[test]
+        fn b8_radiant_a_hero_or_a_friendly_unit_is_refused() {
+            let mut s = board(
+                "spp-006-radiant-wrong",
+                json!([launcher(true), BODY]),
+                json!([TOUGH]),
+            );
+            let own = s.unit_at(P1, 2);
+            s.expect_refused(|s| s.activate(ID, pick::targets(pick::hero(P2))));
+            s.expect_refused(|s| s.activate(ID, pick::targets(pick::instance(&own))));
+            assert_eq!(s.count("summoned"), 0);
+        }
+    }
+
+    #[test]
+    fn r5682000_a_taunt_binds_no_pick_and_only_the_spacemine_attacks() {
+        let taunt = "stand-in (1) 0/30 Taunt";
+        let mut s = board(
+            "spp-006-r5682000",
+            json!([launcher(false), BODY]),
+            json!([taunt, TOUGH]),
+        );
+        let target = s.unit_at(P2, 2);
+        s.activate(ID, pick::targets(pick::instance(&target)));
+        let (mine, _) = the_spacemine(&s);
+        assert_eq!(attacks(&s), vec![(mine, target.id.clone(), true)]);
+    }
+}

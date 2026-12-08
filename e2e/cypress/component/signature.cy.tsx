@@ -27,6 +27,7 @@ import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src
 import { SIGNATURE_FACES, signatureFaceOf } from "../../../apps/web/src/cards/signatureFaces.ts";
 import { VERSION_FULL_ART_SIGNED_ID } from "../../../apps/web/src/cards/versions.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
+import { realTimePasses } from "../../support/noFixedWait.ts";
 
 type CardDef = (typeof CATALOG)[string];
 type Shot = { width: number; height: number; data: Uint8ClampedArray; scale: number };
@@ -290,7 +291,7 @@ describe("R2715002 the signature signs fast and lands hard, in its card's hand",
     screenshot("signature-still-first").then((shot) => {
       first.shot = shot;
     });
-    cy.wait(STILL_GAP_MS);
+    realTimePasses(STILL_GAP_MS);
     screenshot("signature-still-later").then((later) => {
       cy.document().then((doc) => {
         for (const { id, why } of CARDS) {

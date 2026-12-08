@@ -65,7 +65,6 @@ fn grant(state: &mut GameState, card: &CardInstance, keyword: Keyword) -> CardIn
     live.clone()
 }
 
-/// A unit in `player`'s unit `lane`, given `keyword`.
 fn unit_with(state: &mut GameState, player: PlayerId, lane: i32, keyword: Keyword) -> CardInstance {
     let unit = put(state, "fx-1", slot(player, Row::Units, lane), json!({}));
     grant(state, &unit, keyword)
@@ -593,5 +592,65 @@ mod r5226000_a_keyword_another_card_gives_for_good_passes_an_immutable_card_by {
             PlayerId::P2,
         );
         assert!(granted(&events, &wall), "{events:?}");
+    }
+}
+
+mod r5653000_another_cards_granted_ability_passes_an_immutable_card_by {
+    use jackioh_engine::effects::grant_ability;
+
+    use super::*;
+    use crate::rules::fixtures::harness::{live, run_with_targets};
+
+    /// Grants `card` an ability by id as `source`'s (none: no card): a Death, or an End of turn if `at_end`.
+    fn gift(state: &mut GameState, card: &CardInstance, source: Option<&CardInstance>, at_end: bool) {
+        let mut args = json!({ "instanceId": card.id, "grant": "fx-1#gift" });
+        if at_end {
+            args["on"] = json!("endOfTurn");
+        }
+        run_with_targets(state, grant_ability(json_as(args)), source, vec![], PlayerId::P1);
+    }
+
+    #[test]
+    fn r5653000_another_cards_death_and_end_of_turn_pass_an_immutable_or_indestructible_unit_by() {
+        let mut state = game("r5653000-other");
+        let source = one(&mut state, PlayerId::P1, "fx-1");
+        let wall = unit_with(&mut state, PlayerId::P2, 1, Keyword::Immutable);
+        // R4353000: an Indestructible Unit is Immutable innately.
+        let rock = unit_with(&mut state, PlayerId::P2, 2, Keyword::Indestructible);
+        for card in [&wall, &rock] {
+            for from in [None, Some(&source)] {
+                for at_end in [false, true] {
+                    gift(&mut state, card, from, at_end);
+                    assert_eq!(
+                        live(&state, card).grants,
+                        None,
+                        "{} from {:?}, at end {at_end}",
+                        card.id,
+                        from.map(|me| &me.id)
+                    );
+                }
+            }
+        }
+
+        // Both land on a plain Unit.
+        let plain = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 3), json!({}));
+        gift(&mut state, &plain, Some(&source), false);
+        gift(&mut state, &plain, Some(&source), true);
+        let on: Vec<Option<GrantOn>> = live(&state, &plain)
+            .grants
+            .unwrap_or_default()
+            .iter()
+            .map(|grant| grant.on)
+            .collect();
+        assert_eq!(on, vec![None, Some(GrantOn::EndOfTurn)]);
+    }
+
+    #[test]
+    fn r5653000_r23_an_immutable_cards_own_grant_still_lands() {
+        let mut state = game("r5653000-own");
+        let wall = unit_with(&mut state, PlayerId::P2, 1, Keyword::Immutable);
+        gift(&mut state, &wall, Some(&wall), false);
+        gift(&mut state, &wall, Some(&wall), true);
+        assert_eq!(live(&state, &wall).grants.map(|grants| grants.len()), Some(2));
     }
 }

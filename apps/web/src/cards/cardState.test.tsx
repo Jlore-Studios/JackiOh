@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { CATALOG } from "@jackioh/cards";
-import { fillParams, type BackrowView, type CardDef, type Keyword, type PlayerView, type Tuning } from "@jackioh/shared";
+import { fillParams, type BackrowView, type Keyword, type PlayerView, type Tuning } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -49,10 +49,8 @@ import {
 import { legacyText } from "../test/faceData.ts";
 import { MARK_PALETTES, TEMPORARY_LAST_COLOR, markColorOf, markWords } from "./marks.ts";
 import { closeInspect } from "./inspect/store.ts";
-import { HOVER_DELAY_MS } from "./inspect/constants.ts";
 import {
   INSPECT_GLOSSARY,
-  INSPECT_HOVER,
   INSPECT_LOC,
   INSPECT_PRINTED,
   INSPECT_SHEET,
@@ -60,6 +58,8 @@ import {
   INSPECT_TUNED,
 } from "./inspect/testids.ts";
 import { faceModel, type FaceModel } from "./model.ts";
+import { def } from "../test/catalog.ts";
+import { hover } from "../test/ui.ts";
 
 // R1017001: a full-art face prints none of its words, so full art is off here (fullArt.test.tsx).
 beforeEach(() => {
@@ -81,24 +81,9 @@ afterEach(() => {
 
 const lookup = lookupFromDefs(CATALOG);
 
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
-
 /** The `.cf` face inside a board card's root. */
 function faceOf(root: HTMLElement): HTMLElement {
   return must(root.querySelector<HTMLElement>(".cf"), "a face inside the card");
-}
-
-/** Rests a mouse on `element` until its hover preview is up, and returns the preview. */
-function hover(element: HTMLElement): HTMLElement {
-  fireEvent.pointerEnter(element, { pointerType: "mouse" });
-  act(() => {
-    vi.advanceTimersByTime(HOVER_DELAY_MS * 2);
-  });
-  return screen.getByTestId(INSPECT_HOVER);
 }
 
 /** The I key on `element` opens its inspect sheet (a touch hold shows the preview, R2617000), and the sheet. */
@@ -350,7 +335,8 @@ describe("R386 R513 a Nerf and a Buff: what changed, marked better or worse", ()
     expect(lines.map((line) => line.getAttribute("data-way"))).toEqual(["better"]);
     expect(lines[0]?.textContent).toBe("▲Damage 4 → 5 (better)");
     expect(within(preview).getByTestId(INSPECT_PRINTED).textContent).toContain("Deal 4 damage to a Unit.");
-    expect(preview.querySelector('[data-glossary-term="Buff"]')).not.toBeNull();
+    // R5722000: Buff prints bold in the ribbon and has no glossary line.
+    expect(preview.querySelector('[data-glossary-term="Buff"]')).toBeNull();
     fireEvent.pointerLeave(handRoot(), { pointerType: "mouse" });
 
     const sheet = sheetOf(handRoot());
@@ -960,7 +946,7 @@ describe("E36 a card's lines of code in the inspect overlays", () => {
 /* the glossary of states */
 
 describe("R512 the glossary beside a face explains the states it wears", () => {
-  it("R512 Brittle, Buff, Nerf, an added keyword, Cast on draw and Animated join the terms its text names", () => {
+  it("R512 Brittle, an added keyword, Cast on draw and Animated join the terms its text names; Buff and Nerf print bold with no line (R5722000)", () => {
     const face = inPlay("core-004", {
       brittle: 1,
       tuning: { attack: 1, health: -1, addKeywords: [{ kind: "Lifesteal" }] },
@@ -968,7 +954,9 @@ describe("R512 the glossary beside a face explains the states it wears", () => {
       animated: {},
     });
     const ids = glossaryFor(face).map((entry) => entry.id);
-    expect(ids).toEqual(expect.arrayContaining(["Cry", "Brittle", "Buff", "Nerf", "Lifesteal", "Cast on draw", "Animated"]));
+    expect(ids).toEqual(expect.arrayContaining(["Cry", "Brittle", "Lifesteal", "Cast on draw", "Animated"]));
+    expect(ids).not.toContain("Buff");
+    expect(ids).not.toContain("Nerf");
     expect(glossaryFor(inPlay("core-004")).map((entry) => entry.id)).toEqual(["Cry"]);
   });
 });

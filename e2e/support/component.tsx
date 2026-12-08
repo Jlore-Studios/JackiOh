@@ -6,6 +6,8 @@ import { mount } from "cypress/react";
 import "../../apps/web/src/index.css";
 import { installLazyTablesForTests } from "../../apps/web/src/test/lazyTables.ts";
 import { loadWasm } from "../../apps/web/src/wasm/index.ts";
+// BUILD M8: a fixed cy.wait(ms) fails the spec that used it, here as in the e2e specs (#5403).
+import "./noFixedWait.ts";
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace -- the shape Cypress documents.
