@@ -1,0 +1,5 @@
+{
+  "set": {
+    "stinkyscapeplus-106": {"id":"stinkyscapeplus-106","index":"106","name":"Spectre","set":"Stinkyscape+","type":"Unit","tags":["Mindustrial"],"rarity":"Legendary","token":false,"cost":4,"loc":6,"base":{"attack":3,"health":12,"keywords":[{"kind":"Indestructible"},{"kind":"GIGA"},{"kind":"Windfury"},{"kind":"Ranged"},{"kind":"Pierce"}],"text":"GIGA, Indestructible, Windfury, Ranged, Pierce"},"radiant":{"attack":6,"health":24,"keywords":[{"kind":"Indestructible"},{"kind":"GIGA"},{"kind":"Windfury"},{"kind":"Ranged"},{"kind":"Pierce"}],"text":"GIGA, Indestructible, Windfury, Ranged, Pierce"}}
+  }
+}
