@@ -6465,7 +6465,7 @@
         "mode": "fullsend",
         "onto": "bot/issue-5816"
       },
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "5817": {
       "action": "build",
