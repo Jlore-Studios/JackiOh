@@ -45,6 +45,7 @@ import {
 } from "../practice/decks.ts";
 import { createPracticeHost, type PracticeHost } from "../practice/host.ts";
 import { currentCatalog } from "../game/currentCatalog.ts";
+import { printedPrice } from "../game/deckbuilder/filters.ts";
 import { writeLastBoard } from "../practice/lastBoard.ts";
 import type {
   PracticeDebug,
@@ -850,7 +851,10 @@ describe("the setup previews the chosen deck", () => {
       expect([...previewedIds()].sort()).toEqual([...preset.cards].sort());
       const bars = curve();
       expect(Object.values(bars).reduce((sum, count) => sum + count, 0)).toBe(preset.cards.length);
-      const expectedAtTwo = preset.cards.filter((id) => CATALOG[id]?.cost === 2).length;
+      const expectedAtTwo = preset.cards.filter((id) => {
+        const def = CATALOG[id];
+        return def !== undefined && printedPrice(def.cost) === 2;
+      }).length;
       expect(bars["2"]).toBe(expectedAtTwo);
     }
   });
