@@ -519,6 +519,28 @@ describe("R654 public statistics route", () => {
     expect(screen.queryByText("Loading players…")).toBeNull();
   });
 
+  it("R654 a players read that fails says so, and Retry reads them again behind the skeleton", async () => {
+    const held = holdFetch((url) => url.pathname === "/api/stats/players");
+    render(<StatsRoute />);
+
+    fireEvent.click(await screen.findByTestId(statsTestid.tabPlayers, undefined, SLOW));
+    await waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await act(async () => {
+      held[0]!.answer({ error: "boom" }, 500);
+    });
+    const retry = await screen.findByRole("button", { name: "Retry" }, SLOW);
+    expect(screen.getByText("The player stats didn't load.")).toBeInTheDocument();
+
+    fireEvent.click(retry);
+    expectSkeleton(await screen.findByText("Loading players…", undefined, SLOW), "table");
+    await waitFor(() => expect(held).toHaveLength(2), SLOW);
+    await act(async () => {
+      held[1]!.answer(MOCK_PLAYERS);
+    });
+    expect(await screen.findByTestId(statsTestid.playersTable, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText("The player stats didn't load.")).toBeNull();
+  });
+
   it("R1436 players tab shows usernames, isolated, never a profile id nor any slice of one, and searches by username", async () => {
     const ids = ["7c1d2e3f-4a5b-4c6d-8e9f-0a1b2c3d4e5f", "0f9e8d7c-6b5a-4f4e-9d3c-2b1a0f9e8d7c"];
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
