@@ -4042,7 +4042,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-08T17:50:11Z",
+      "feedback_since": "2026-12-08T21:34:46Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-08T21:01:10Z",
@@ -4085,7 +4085,7 @@
         "provider": "claude-7",
         "run": "48123034533"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-08T21:34:46Z",
       "stop_requested": false,
       "taken_asks": [],
