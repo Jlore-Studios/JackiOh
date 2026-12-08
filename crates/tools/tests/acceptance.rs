@@ -51,7 +51,7 @@
 //!  - Random fuses (R5560000): every card script whose code calls `fuse_random_into(` or `fuse_generated(`
 //!    names `simplest`, set or set off, so the next random fuse says whether it draws its pool's simplest
 //!    cards (CLAUDE.md rule 15).
-//!  - Unique draws (R3563000, #5879, #5880): no script of a set in `UNIQUE_DRAW_AUDITED_SETS` says in its header
+//!  - Unique draws (R3563000, #5876, #5879, #5880): no script of a set in `UNIQUE_DRAW_AUDITED_SETS` says in its header
 //!    that its random picks repeat while its code calls a draw R3563000 makes unique.
 //!  - Core comments (#5880): a Core script cites the note of §8 that holds the card it names, and no card
 //!    script names a token's only maker (§7's row lists them).
@@ -370,9 +370,19 @@ const UNIQUE_DRAW_VERBS: &[&str] = &[
 /// What a header said of one effect's random picks before R3563000 made them unique until the pool runs out.
 const REPEATING_PICKS: &[&str] = &["repeats allowed", "with replacement"];
 
-/// The script folders whose headers were audited against R3563000 (#5879, #5880); a set joins once its
-/// headers are fixed.
-const UNIQUE_DRAW_AUDITED_SETS: &[&str] = &["core", "classic", "classic_plus"];
+/// The script folders whose headers were audited against R3563000 (#5876, #5879, #5880); a set joins once
+/// its headers are fixed.
+const UNIQUE_DRAW_AUDITED_SETS: &[&str] = &[
+    "core",
+    "classic",
+    "classic_plus",
+    "meditative",
+    "meditative_plus",
+    "training_grounds",
+];
+
+/// Fewer scripts than this in an audited folder means the scan lost them (Meditative+, the smallest, has 33).
+const UNIQUE_DRAW_MIN_SCRIPTS: usize = 30;
 
 /// Whether a script's `//!` header says its random picks repeat while its code calls a unique draw. The
 /// verb gate keeps a true "repeats allowed" (a prompt's answers, a draw no tally reads) out of it.
@@ -398,7 +408,11 @@ fn r3563000_no_audited_header_says_a_unique_draw_repeats() {
             .map(|entry| entry.path())
             .collect();
         files.sort();
-        assert!(files.len() > 80, "only {} scripts in {set}", files.len());
+        assert!(
+            files.len() > UNIQUE_DRAW_MIN_SCRIPTS,
+            "only {} scripts in {set}",
+            files.len()
+        );
         for file in files {
             let text = fs::read_to_string(&file).unwrap_or_default();
             if says_repeats_but_draws_unique(&text) {
@@ -408,7 +422,7 @@ fn r3563000_no_audited_header_says_a_unique_draw_repeats() {
     }
     assert!(
         stale.is_empty(),
-        "R3563000 (#5879, #5880): these headers say the picks repeat, but their draws are unique until the pool runs out: {stale:?}"
+        "R3563000 (#5876, #5879, #5880): these headers say the picks repeat, but their draws are unique until the pool runs out: {stale:?}"
     );
 }
 
@@ -1526,6 +1540,7 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
             "ids",
             "input",
             "by",
+            "put_at",
         ],
         statics: &["NONCE"],
         structs: &[&["events", "rng"]],

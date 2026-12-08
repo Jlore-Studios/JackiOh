@@ -22,7 +22,7 @@ use super::duos::{
     PROMPTLY, Served, WsClient, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
     settle,
 };
-use crate::support::common::api;
+use crate::support::common::{api, api_expect, app_with_accounts};
 use crate::support::deps::{add_user, empty_test_app, fake_auth};
 use crate::support::store::{Account, account, befriend, fake, store, uuid};
 
@@ -68,8 +68,7 @@ fn len(list: &Value) -> usize {
 }
 
 async fn heartbeat(app: &Arc<App>, who: &Account) {
-    let (status, body) = api(app, "POST", "/api/presence", &who.token, Value::Null).await;
-    assert_eq!(status, 204, "{body}");
+    api_expect(204, app, "POST", "/api/presence", &who.token, Value::Null).await;
 }
 
 async fn challenge(app: &Arc<App>, from: &Account, to: &Account) -> (String, String) {
@@ -110,8 +109,7 @@ mod r3214000_signing_in {
 
     #[tokio::test(start_paused = true)]
     async fn r3214000_a_socket_is_sent_its_own_social_read_and_only_jackioh_v1_is_echoed() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
+        let (app, [ana]) = app_with_accounts(["Ana"]).await;
         let served = serve(&app);
 
         let offered = bearer_protocol(&ana.token);
@@ -173,8 +171,7 @@ mod r3214000_signing_in {
 
     #[tokio::test(start_paused = true)]
     async fn r3214000_r2478000_an_upgrade_past_the_accounts_budget_is_closed_with_4429() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
+        let (app, [ana]) = app_with_accounts(["Ana"]).await;
         for _ in 0..API_REQUESTS_PER_MINUTE {
             assert!(app.limiter.allow(&account_key(&ana.id), now_ms()));
         }
@@ -260,8 +257,7 @@ mod r3214000_what_is_pushed {
         assert_eq!(status, 200, "{body}");
         let read = next_social(&ana_ws, from_ana).await;
         assert_eq!(len(&read["outgoing"]), 0, "{read}");
-        let (status, me) = api(&app, "GET", "/api/auth/me", &ana.token, Value::Null).await;
-        assert_eq!(status, 200, "{me}");
+        let me = api_expect(200, &app, "GET", "/api/auth/me", &ana.token, Value::Null).await;
         assert_eq!(me["currentMatchId"], body["matchId"], "{me}");
         assert!(me["currentMatchId"].is_string(), "{me}");
     }
@@ -276,9 +272,8 @@ mod r3214000_what_is_pushed {
         let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
 
         let words = "meet me in the arena at nine";
-        let (status, body) =
-            api(&app, "POST", &format!("/api/chat/{}", bob.id), &ana.token, json!({ "body": words })).await;
-        assert_eq!(status, 201, "{body}");
+        api_expect(201, &app, "POST", &format!("/api/chat/{}", bob.id), &ana.token, json!({ "body": words }))
+            .await;
 
         let (_, _, nudge) = bob_ws
             .wait_for(from_bob, PROMPTLY, |frame| frame["type"] == "chat")
@@ -306,32 +301,25 @@ mod r3214000_what_is_pushed {
         let (ana, bob, _cy) = three_friends(&app).await;
         let served = serve(&app);
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
-        let (status, body) =
-            api(&app, "POST", &format!("/api/chat/{}", bob.id), &ana.token, json!({ "body": "hi" })).await;
-        assert_eq!(status, 201, "{body}");
+        api_expect(201, &app, "POST", &format!("/api/chat/{}", bob.id), &ana.token, json!({ "body": "hi" }))
+            .await;
         settle().await;
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
 
         let conversation = format!("/api/chat/{}", ana.id);
-        let (status, body) = api(&app, "GET", &conversation, &bob.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "GET", &conversation, &bob.token, Value::Null).await;
         let read = next_social(&bob_ws, from_bob).await;
         assert_eq!(read["unread"], json!({}), "{read}");
         assert_told_nothing(&ana_ws, from_ana, "Ana").await;
 
         let from_bob = bob_ws.received();
-        let (status, body) = api(&app, "GET", &conversation, &bob.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "GET", &conversation, &bob.token, Value::Null).await;
         assert_told_nothing(&bob_ws, from_bob, "Bob").await;
     }
 
     #[tokio::test(start_paused = true)]
     async fn r3214000_friends_list_changes_reach_both_and_a_block_of_a_stranger_tells_them_nothing() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
-        let cy = account(&app, 3, "Cy").await;
-        let dee = account(&app, 4, "Dee").await;
+        let (app, [ana, bob, cy, dee]) = app_with_accounts(["Ana", "Bob", "Cy", "Dee"]).await;
         befriend(&app, &ana, &bob).await;
         let served = serve(&app);
         let (ana_ws, bob_ws, cy_ws, dee_ws) = (
@@ -344,9 +332,8 @@ mod r3214000_what_is_pushed {
 
         let from: Vec<usize> =
             [&ana_ws, &bob_ws, &cy_ws, &dee_ws].iter().map(|client| client.received()).collect();
-        let (status, body) =
-            api(&app, "POST", "/api/friends/requests", &ana.token, json!({ "username": cy.name })).await;
-        assert_eq!(status, 201, "{body}");
+        api_expect(201, &app, "POST", "/api/friends/requests", &ana.token, json!({ "username": cy.name }))
+            .await;
         settle().await;
         assert_eq!(told_of_friends(&ana_ws, from[0]), 1, "{:?}", ana_ws.frames());
         assert_eq!(told_of_friends(&cy_ws, from[2]), 1, "{:?}", cy_ws.frames());
@@ -354,17 +341,13 @@ mod r3214000_what_is_pushed {
         assert_told_nothing(&dee_ws, from[3], "Dee").await;
 
         let (from_ana, from_dee) = (ana_ws.received(), dee_ws.received());
-        let (status, body) =
-            api(&app, "POST", "/api/blocks", &ana.token, json!({ "profileId": dee.id })).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "POST", "/api/blocks", &ana.token, json!({ "profileId": dee.id })).await;
         settle().await;
         assert_eq!(told_of_friends(&ana_ws, from_ana), 1, "{:?}", ana_ws.frames());
         assert_told_nothing(&dee_ws, from_dee, "Dee").await;
 
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
-        let (status, body) =
-            api(&app, "POST", "/api/blocks", &ana.token, json!({ "profileId": bob.id })).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "POST", "/api/blocks", &ana.token, json!({ "profileId": bob.id })).await;
         settle().await;
         assert_eq!(told_of_friends(&ana_ws, from_ana), 1, "{:?}", ana_ws.frames());
         assert_eq!(told_of_friends(&bob_ws, from_bob), 1, "{:?}", bob_ws.frames());
@@ -373,8 +356,7 @@ mod r3214000_what_is_pushed {
 
     #[tokio::test(start_paused = true)]
     async fn r3214000_a_hello_is_answered_with_a_social_read_and_junk_closes_past_the_budget() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
+        let (app, [ana]) = app_with_accounts(["Ana"]).await;
         let served = serve(&app);
         let ana_ws = connected(&served, &ana).await;
         let from = ana_ws.received();
@@ -405,8 +387,7 @@ mod r3214000_the_session_while_open {
     #[tokio::test(start_paused = true)]
     async fn r3214000_a_revoked_session_is_closed_within_the_r194_window() {
         const { assert!(SOCIAL_SESSION_CHECK_SECONDS <= AUTH_SESSION_LIVE_CACHE_SECONDS) };
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
+        let (app, [ana]) = app_with_accounts(["Ana"]).await;
         let served = serve(&app);
         let ana_ws = connected(&served, &ana).await;
 
@@ -420,8 +401,7 @@ mod r3214000_the_session_while_open {
 
     #[tokio::test(start_paused = true)]
     async fn r3214000_an_account_banned_while_open_is_closed_at_the_next_check() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
+        let (app, [ana]) = app_with_accounts(["Ana"]).await;
         let served = serve(&app);
         let ana_ws = connected(&served, &ana).await;
 
@@ -441,9 +421,7 @@ mod r3214000_the_connection_limits {
 
     #[tokio::test(start_paused = true)]
     async fn r3214000_an_account_holds_at_most_social_sockets_per_account() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
+        let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         let served = serve(&app);
         let mut held = Vec::new();
         for _ in 0..SOCIAL_SOCKETS_PER_ACCOUNT {
@@ -512,18 +490,14 @@ mod r3730000_lobbies {
         let code = body["code"].as_str().expect("a lobby code").to_string();
         let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
 
-        let (status, body) =
-            api(&app, "POST", &format!("/api/lobbies/{code}/enter"), &bob.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "POST", &format!("/api/lobbies/{code}/enter"), &bob.token, Value::Null).await;
         let word = json!({ "type": "lobby", "code": code });
         assert_eq!(next_of(&ana_ws, from_ana, "lobby", "Ana").await, word);
         assert_eq!(next_of(&bob_ws, from_bob, "lobby", "Bob").await, word);
         assert_told_nothing(&cy_ws, from_cy, "Cy").await;
 
         let from_bob = bob_ws.received();
-        let (status, body) =
-            api(&app, "POST", &format!("/api/lobbies/{code}/leave"), &bob.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "POST", &format!("/api/lobbies/{code}/leave"), &bob.token, Value::Null).await;
         assert_eq!(next_of(&bob_ws, from_bob, "lobby", "Bob").await, word);
     }
 
@@ -539,20 +513,16 @@ mod r3730000_lobbies {
                 .await;
         assert_eq!(status, 201, "{body}");
         let code = body["code"].as_str().expect("a lobby code").to_string();
-        let (status, body) =
-            api(&app, "POST", &format!("/api/lobbies/{code}/enter"), &bob.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "POST", &format!("/api/lobbies/{code}/enter"), &bob.token, Value::Null).await;
         let word = json!({ "type": "lobby", "code": code });
         assert_eq!(next_of(&ana_ws, 0, "lobby", "Ana").await, word);
         let (from_ana, from_cy) = (ana_ws.received(), cy_ws.received());
 
-        let (status, body) = api(&app, "DELETE", "/api/account", &bob.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "DELETE", "/api/account", &bob.token, Value::Null).await;
 
         assert_eq!(next_of(&ana_ws, from_ana, "lobby", "Ana").await, word);
         assert_told_nothing(&cy_ws, from_cy, "Cy").await;
-        let (status, body) = api(&app, "GET", &format!("/api/lobbies/{code}"), &ana.token, Value::Null).await;
-        assert_eq!(status, 404, "{body}");
+        api_expect(404, &app, "GET", &format!("/api/lobbies/{code}"), &ana.token, Value::Null).await;
     }
 
     #[tokio::test(start_paused = true)]
@@ -568,9 +538,7 @@ mod r3730000_lobbies {
                 .await;
         assert_eq!(status, 201, "{body}");
         let code = body["code"].as_str().expect("a lobby code").to_string();
-        let (status, body) =
-            api(&app, "POST", &format!("/api/lobbies/{code}/enter"), &bob.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "POST", &format!("/api/lobbies/{code}/enter"), &bob.token, Value::Null).await;
         for who in [&ana, &bob] {
             let (status, body) = api(
                 &app,
@@ -598,8 +566,7 @@ mod r3730000_lobbies {
         assert!(store!(&app, tx => tx.lobbies_update(&aged, rev).await.expect("lobbies.update")));
         let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
 
-        let (status, body) = api(&app, "GET", &format!("/api/lobbies/{code}"), &ana.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "GET", &format!("/api/lobbies/{code}"), &ana.token, Value::Null).await;
         let word = json!({ "type": "lobby", "code": code });
         assert_eq!(next_of(&ana_ws, from_ana, "lobby", "Ana").await, word);
         assert_eq!(next_of(&bob_ws, from_bob, "lobby", "Bob").await, word);
@@ -669,8 +636,7 @@ mod r5476000_invite_gone {
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
         // Mark Bob's feed read so the invite is the only unread row, waiting out the read's own social frame.
         let from_bob = bob_ws.received();
-        let (status, body) = api(&app, "POST", "/api/notifications/read", &bob.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "POST", "/api/notifications/read", &bob.token, Value::Null).await;
         assert_eq!(next_social(&bob_ws, from_bob).await["notificationsUnread"], 0);
         let (status, body) =
             api(&app, "POST", "/api/lobbies", &ana.token, json!({ "format": "duel", "mode": "random" }))
@@ -700,9 +666,7 @@ mod r5476000_invite_gone {
         assert_eq!(next_social(&bob_ws, from_bob).await["notificationsUnread"], 1);
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
 
-        let (status, body) =
-            api(&app, "POST", &format!("/api/lobbies/{code}/leave"), &ana.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "POST", &format!("/api/lobbies/{code}/leave"), &ana.token, Value::Null).await;
         assert_eq!(
             next_of(&bob_ws, from_bob, "lobbyInviteGone", "Bob").await,
             json!({ "type": "lobbyInviteGone", "code": code }),
@@ -724,8 +688,7 @@ mod r5476000_invite_gone {
             (connected(&served, &ana).await, connected(&served, &bob).await, connected(&served, &cy).await);
         // Mark Cy's feed read first, as the close test does for Bob.
         let from_cy = cy_ws.received();
-        let (status, body) = api(&app, "POST", "/api/notifications/read", &cy.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "POST", "/api/notifications/read", &cy.token, Value::Null).await;
         assert_eq!(next_social(&cy_ws, from_cy).await["notificationsUnread"], 0);
         let (status, body) = api(
             &app,
@@ -758,9 +721,7 @@ mod r5476000_invite_gone {
             })
         );
         assert_eq!(next_social(&cy_ws, from_cy).await["notificationsUnread"], 1);
-        let (status, body) =
-            api(&app, "POST", &format!("/api/lobbies/{code}/enter"), &bob.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "POST", &format!("/api/lobbies/{code}/enter"), &bob.token, Value::Null).await;
         for who in [&ana, &bob] {
             let (status, body) = api(
                 &app,
@@ -783,9 +744,7 @@ mod r5476000_invite_gone {
         }
         let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
 
-        let (status, body) =
-            api(&app, "POST", &format!("/api/lobbies/{code}/start"), &ana.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "POST", &format!("/api/lobbies/{code}/start"), &ana.token, Value::Null).await;
         assert_eq!(
             next_of(&cy_ws, from_cy, "lobbyInviteGone", "Cy").await,
             json!({ "type": "lobbyInviteGone", "code": code }),
@@ -811,8 +770,7 @@ mod r5476000_invite_gone {
         let (ana_ws, cy_ws) = (connected(&served, &ana).await, connected(&served, &cy).await);
         // Mark Cy's feed read first, so the invite's frames are the last Cy heard before the refused Start.
         let from_cy = cy_ws.received();
-        let (status, body) = api(&app, "POST", "/api/notifications/read", &cy.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "POST", "/api/notifications/read", &cy.token, Value::Null).await;
         assert_eq!(next_social(&cy_ws, from_cy).await["notificationsUnread"], 0);
         let (status, body) =
             api(&app, "POST", "/api/lobbies", &ana.token, json!({ "format": "duel", "mode": "random" }))
@@ -843,9 +801,9 @@ mod r5476000_invite_gone {
 
         // The guest seat is empty, so the Start is refused and the lobby given back: nothing new
         // for Cy or Ana.
-        let (status, body) =
-            api(&app, "POST", &format!("/api/lobbies/{code}/start"), &ana.token, Value::Null).await;
-        assert_eq!(status, 409, "{body}");
+        let body =
+            api_expect(409, &app, "POST", &format!("/api/lobbies/{code}/start"), &ana.token, Value::Null)
+                .await;
         assert_eq!(body["error"]["details"]["reason"], "not_ready", "{body}");
         assert_told_nothing(&cy_ws, from_cy, "Cy").await;
         assert_told_nothing(&ana_ws, from_ana, "Ana").await;
@@ -859,10 +817,7 @@ mod r4039000_frames {
 
     #[tokio::test(start_paused = true)]
     async fn r4039000_a_notification_reaches_every_socket_of_its_account_alone() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
-        let cy = account(&app, 3, "Cy").await;
+        let (app, [ana, bob, cy]) = app_with_accounts(["Ana", "Bob", "Cy"]).await;
         let served = serve(&app);
         let (bob_one, bob_two, ana_ws, cy_ws) = (
             connected(&served, &bob).await,
@@ -873,9 +828,15 @@ mod r4039000_frames {
         let from: Vec<usize> =
             [&bob_one, &bob_two, &ana_ws, &cy_ws].iter().map(|client| client.received()).collect();
 
-        let (status, body) =
-            api(&app, "POST", "/api/friends/requests", &ana.token, json!({ "username": bob.name })).await;
-        assert_eq!(status, 201, "{body}");
+        let body = api_expect(
+            201,
+            &app,
+            "POST",
+            "/api/friends/requests",
+            &ana.token,
+            json!({ "username": bob.name }),
+        )
+        .await;
         let request_id = body["requestId"].as_str().expect("a request id").to_string();
         for (client, at) in [(&bob_one, from[0]), (&bob_two, from[1])] {
             let (index, _, frame) = client
@@ -917,15 +878,19 @@ mod r4233000_push {
 
     #[tokio::test(start_paused = true)]
     async fn r4233000_a_mark_pushes_the_new_count() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
+        let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         let served = serve(&app);
         let (_ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
 
-        let (status, body) =
-            api(&app, "POST", "/api/friends/requests", &ana.token, json!({ "username": bob.name })).await;
-        assert_eq!(status, 201, "{body}");
+        let body = api_expect(
+            201,
+            &app,
+            "POST",
+            "/api/friends/requests",
+            &ana.token,
+            json!({ "username": bob.name }),
+        )
+        .await;
         let request_id = body["requestId"].as_str().expect("a request id").to_string();
         let from = bob_ws.received();
         bob_ws
@@ -948,9 +913,7 @@ mod r4233000_push {
         use jackioh_server::config::NOTIFICATIONS_KEEP;
         use jackioh_server::notifications::store::{NewNotification, NotificationKind};
 
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
+        let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         befriend(&app, &ana, &bob).await;
 
         let (status, body) = api(
@@ -991,8 +954,7 @@ mod r4233000_push {
         .await
         .expect("the row is written");
         tx.commit().await.expect("the row commits");
-        let (status, social) = api(&app, "GET", "/api/social", &bob.token, Value::Null).await;
-        assert_eq!(status, 200, "{social}");
+        let social = api_expect(200, &app, "GET", "/api/social", &bob.token, Value::Null).await;
         assert_eq!(social["notificationsUnread"], 1);
 
         let served = serve(&app);
@@ -1000,28 +962,28 @@ mod r4233000_push {
 
         // Bob opens the board: the read marks the row and pushes his count of none, nothing else.
         let from = bob_ws.received();
-        let (status, body) =
-            api(&app, "GET", &format!("/api/daily/games/{match_id}"), &bob.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "GET", &format!("/api/daily/games/{match_id}"), &bob.token, Value::Null).await;
         assert_eq!(next_social(&bob_ws, from).await["notificationsUnread"], 0);
 
         let from = bob_ws.received();
-        let (status, body) =
-            api(&app, "GET", &format!("/api/daily/games/{match_id}"), &bob.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        api_expect(200, &app, "GET", &format!("/api/daily/games/{match_id}"), &bob.token, Value::Null).await;
         assert_told_nothing(&bob_ws, from, "Bob").await;
     }
 
     #[tokio::test(start_paused = true)]
     async fn r4233000_a_mark_reaches_every_socket_of_its_account() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
+        let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         let served = serve(&app);
         let tabs = [connected(&served, &bob).await, connected(&served, &bob).await];
-        let (status, body) =
-            api(&app, "POST", "/api/friends/requests", &ana.token, json!({ "username": bob.name })).await;
-        assert_eq!(status, 201, "{body}");
+        let body = api_expect(
+            201,
+            &app,
+            "POST",
+            "/api/friends/requests",
+            &ana.token,
+            json!({ "username": bob.name }),
+        )
+        .await;
         let request_id = body["requestId"].as_str().expect("a request id").to_string();
         for tab in &tabs {
             let from = 0;
@@ -1044,9 +1006,7 @@ mod r4233000_push {
     /// other player's socket gets a `notification`.
     #[tokio::test(start_paused = true)]
     async fn r4233000_a_conceders_own_ended_row_sends_them_no_notification() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
+        let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         befriend(&app, &ana, &bob).await;
         let (status, body) = api(
             &app,
@@ -1068,9 +1028,9 @@ mod r4233000_push {
         .await;
         assert_eq!(status, 201, "{body}");
         let match_id = body["matchId"].as_str().expect("a match id").to_string();
-        let (status, game) =
-            api(&app, "GET", &format!("/api/daily/games/{match_id}"), &bob.token, Value::Null).await;
-        assert_eq!(status, 200, "{game}");
+        let game =
+            api_expect(200, &app, "GET", &format!("/api/daily/games/{match_id}"), &bob.token, Value::Null)
+                .await;
 
         let served = serve(&app);
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
@@ -1106,24 +1066,18 @@ mod r4348000_block_push {
     /// cancelled request's row counts nowhere, R5535000.)
     async fn befriend_and_unfriend(app: &Arc<App>, from: &Account, to: &Account) {
         befriend(app, from, to).await;
-        let (status, body) =
-            api(app, "DELETE", &format!("/api/friends/{}", to.id), &from.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, app, "DELETE", &format!("/api/friends/{}", to.id), &from.token, Value::Null).await;
     }
 
     /// R4348000: a block removing only notifications pushes both counts and leaves a third party's row
     /// counted (#4550, docs/implicit-states.md §11 F30).
     #[tokio::test(start_paused = true)]
     async fn r4348000_a_block_that_removes_only_notifications_pushes_both_the_new_count() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
-        let cy = account(&app, 3, "Cy").await;
+        let (app, [ana, bob, cy]) = app_with_accounts(["Ana", "Bob", "Cy"]).await;
         befriend_and_unfriend(&app, &ana, &bob).await;
         befriend_and_unfriend(&app, &bob, &ana).await;
-        let (status, body) =
-            api(&app, "POST", "/api/friends/requests", &cy.token, json!({ "username": ana.name })).await;
-        assert_eq!(status, 201, "{body}");
+        api_expect(201, &app, "POST", "/api/friends/requests", &cy.token, json!({ "username": ana.name }))
+            .await;
 
         let served = serve(&app);
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
@@ -1131,9 +1085,7 @@ mod r4348000_block_push {
         assert_eq!(next_social(&bob_ws, 0).await["notificationsUnread"], 1);
 
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
-        let (status, body) =
-            api(&app, "POST", "/api/blocks", &ana.token, json!({ "profileId": bob.id })).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "POST", "/api/blocks", &ana.token, json!({ "profileId": bob.id })).await;
         assert_eq!(next_social(&ana_ws, from_ana).await["notificationsUnread"], 1);
         assert_eq!(next_social(&bob_ws, from_bob).await["notificationsUnread"], 0);
     }
@@ -1161,16 +1113,20 @@ mod r5535000_gone {
 
     #[tokio::test(start_paused = true)]
     async fn r5535000_a_friend_request_cancel_sends_notification_gone_then_the_new_count() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
+        let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         let served = serve(&app);
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
 
         let from_bob = bob_ws.received();
-        let (status, body) =
-            api(&app, "POST", "/api/friends/requests", &ana.token, json!({ "username": bob.name })).await;
-        assert_eq!(status, 201, "{body}");
+        let body = api_expect(
+            201,
+            &app,
+            "POST",
+            "/api/friends/requests",
+            &ana.token,
+            json!({ "username": bob.name }),
+        )
+        .await;
         let request_id = body["requestId"].as_str().expect("a request id").to_string();
         let (at, _, _) = bob_ws
             .wait_for(from_bob, PROMPTLY, |frame| frame["type"] == "notification")
@@ -1201,9 +1157,7 @@ mod r5535000_gone {
 
     #[tokio::test(start_paused = true)]
     async fn r5535000_a_daily_challenge_cancel_sends_notification_gone_then_the_new_count() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
+        let (app, [ana, bob]) = app_with_accounts(["Ana", "Bob"]).await;
         befriend(&app, &ana, &bob).await;
         let served = serve(&app);
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
@@ -1297,10 +1251,7 @@ mod r5604000_gone {
 
     #[tokio::test(start_paused = true)]
     async fn r5604000_a_share_take_back_sends_notification_gone_then_the_new_count() {
-        let app = empty_test_app().await;
-        let ana = account(&app, 1, "Ana").await;
-        let bob = account(&app, 2, "Bob").await;
-        let cy = account(&app, 3, "Cy").await;
+        let (app, [ana, bob, cy]) = app_with_accounts(["Ana", "Bob", "Cy"]).await;
         befriend(&app, &ana, &cy).await;
         let match_id = uuid(4242);
         seed_finished(&app, &match_id, (&ana.id, &bob.id)).await;

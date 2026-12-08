@@ -2,10 +2,11 @@
 //! first spends the exertion a switch needs, and `legalActions` and the reducer's refusal agree on it
 //! because both ask `combat.hasExertion` (BUILD M2-T1).
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{deft_duelist, plain, windfurier};
-use crate::rules::fixtures::harness::{act, act_result, new_game, put, slot};
+use crate::rules::fixtures::harness::{act, act_result, new_game, put_at, slot};
 
 fn player_input(body: ActionBody, player_id: PlayerId) -> ActionInput {
     ActionInput { body, player_id }
@@ -15,9 +16,9 @@ fn player_input(body: ActionBody, player_id: PlayerId) -> ActionInput {
 fn playing(seed: &str) -> GameState {
     let mut state = begin_game(&new_game(seed, None)).state;
     let keep: Vec<String> = state.players.p1.hand.iter().map(|c| c.id.clone()).collect();
-    state = act(&state, player_input(ActionBody::Mulligan { keep }, PlayerId::P1));
+    state = act(&state, player_input(ActionBody::Mulligan { keep }, P1));
     let keep: Vec<String> = state.players.p2.hand.iter().map(|c| c.id.clone()).collect();
-    state = act(&state, player_input(ActionBody::Mulligan { keep }, PlayerId::P2));
+    state = act(&state, player_input(ActionBody::Mulligan { keep }, P2));
     state
 }
 
@@ -42,10 +43,10 @@ fn unit_at_mut(state: &mut GameState, player: PlayerId, lane: i32) -> &mut CardI
 fn attack_body(state: &GameState, lane: i32) -> ActionInput {
     player_input(
         ActionBody::Attack {
-            attacker_id: unit_in(state, PlayerId::P1, lane).id.clone(),
+            attacker_id: unit_in(state, P1, lane).id.clone(),
             target_id: "hero-p2".to_string(),
         },
-        PlayerId::P1,
+        P1,
     )
 }
 
@@ -55,7 +56,7 @@ fn attack_hero(state: &GameState, lane: i32) -> GameState {
 
 /// Whether `legalActions` offers an attack by this unit (and so the reducer must accept it).
 fn offers_attack(state: &GameState, unit: &CardInstance) -> bool {
-    legal_actions(state, PlayerId::P1)
+    legal_actions(state, P1)
         .iter()
         .any(|a| matches!(a, ActionBody::Attack { attacker_id, .. } if *attacker_id == unit.id))
 }
@@ -81,23 +82,18 @@ mod r636_windfury {
     fn r636_a_unit_with_windfury_attacks_twice_in_a_turn_each_a_full_attack_and_not_a_third_time() {
         assert_eq!(WINDFURY_ATTACKS, 2);
         let mut state = playing("windfury-twice");
-        put(
-            &mut state,
-            &windfurier.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
-        assert_eq!(attacks_per_turn(&state, unit_in(&state, PlayerId::P1, 1)), 2);
+        put_at(&mut state, &windfurier.id, slot(P1, Row::Units, 1));
+        assert_eq!(attacks_per_turn(&state, unit_in(&state, P1, 1)), 2);
 
         state = attack_hero(&state, 1);
         assert_eq!(state.players.p2.hero.health, 27);
         // After one attack it may declare another, in `legalActions` and in the reducer.
-        assert!(offers_attack(&state, unit_in(&state, PlayerId::P1, 1)));
+        assert!(offers_attack(&state, unit_in(&state, P1, 1)));
 
         state = attack_hero(&state, 1);
         assert_eq!(state.players.p2.hero.health, 24);
         assert_eq!(
-            unit_in(&state, PlayerId::P1, 1).exertion,
+            unit_in(&state, P1, 1).exertion,
             Exertion {
                 attacked: true,
                 switched: false,
@@ -106,7 +102,7 @@ mod r636_windfury {
         );
 
         // A third is refused like any unit's second, and `legalActions` no longer lists it.
-        assert!(!offers_attack(&state, unit_in(&state, PlayerId::P1, 1)));
+        assert!(!offers_attack(&state, unit_in(&state, P1, 1)));
         expect_refusal(act_result(&state, attack_body(&state, 1)).error, "already acted");
         assert_eq!(state.players.p2.hero.health, 24);
     }
@@ -114,29 +110,19 @@ mod r636_windfury {
     #[test]
     fn r636_r6_a_unit_without_windfury_still_attacks_once_and_the_first_windfury_attack_spends_the_switch() {
         let mut state = playing("windfury-switch");
-        put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
-        put(
-            &mut state,
-            &windfurier.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            Default::default(),
-        );
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &windfurier.id, slot(P1, Row::Units, 2));
 
         state = attack_hero(&state, 1);
-        assert!(!offers_attack(&state, unit_in(&state, PlayerId::P1, 1)));
+        assert!(!offers_attack(&state, unit_in(&state, P1, 1)));
 
         state = attack_hero(&state, 2);
-        let wind = unit_in(&state, PlayerId::P1, 2).clone();
+        let wind = unit_in(&state, P1, 2).clone();
         // Attacked once, with an attack left: it cannot also switch, since a switch takes the exertion an attack spent.
         assert!(has_exertion(&state, &wind, ExertionKind::Attack));
         assert!(!has_exertion(&state, &wind, ExertionKind::Switch));
         assert!(
-            !legal_actions(&state, PlayerId::P1)
+            !legal_actions(&state, P1)
                 .iter()
                 .any(|a| matches!(a, ActionBody::SwitchPosition { instance_id } if *instance_id == wind.id))
         );
@@ -147,7 +133,7 @@ mod r636_windfury {
                     ActionBody::SwitchPosition {
                         instance_id: wind.id.clone(),
                     },
-                    PlayerId::P1,
+                    P1,
                 ),
             )
             .error,
@@ -158,19 +144,14 @@ mod r636_windfury {
     #[test]
     fn r636_r6_a_unit_that_switched_cannot_attack_windfury_or_not() {
         let mut state = playing("windfury-switched");
-        put(
-            &mut state,
-            &windfurier.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
-        let instance_id = unit_in(&state, PlayerId::P1, 1).id.clone();
+        put_at(&mut state, &windfurier.id, slot(P1, Row::Units, 1));
+        let instance_id = unit_in(&state, P1, 1).id.clone();
         state = act(
             &state,
-            player_input(ActionBody::SwitchPosition { instance_id }, PlayerId::P1),
+            player_input(ActionBody::SwitchPosition { instance_id }, P1),
         );
         // An effect flips it back to Attack Position (R20, no exertion): the switch it made already spent the turn's.
-        let card = unit_in(&state, PlayerId::P1, 1).clone();
+        let card = unit_in(&state, P1, 1).clone();
         let flipped = with_sink(&mut state, |sink| {
             switch_position(
                 sink,
@@ -182,7 +163,7 @@ mod r636_windfury {
             )
         });
         assert!(flipped.is_ok(), "{flipped:?}");
-        let wind = unit_in(&state, PlayerId::P1, 1).clone();
+        let wind = unit_in(&state, P1, 1).clone();
         assert!(!has_exertion(&state, &wind, ExertionKind::Attack));
         assert!(!offers_attack(&state, &wind));
         expect_refusal(
@@ -193,7 +174,7 @@ mod r636_windfury {
                         attacker_id: wind.id.clone(),
                         target_id: "hero-p2".to_string(),
                     },
-                    PlayerId::P1,
+                    P1,
                 ),
             )
             .error,
@@ -205,19 +186,14 @@ mod r636_windfury {
     fn r636_the_second_attack_comes_back_next_turn_both_attacks_are_available_again_at_its_controllers_start()
     {
         let mut state = playing("windfury-reset");
-        put(
-            &mut state,
-            &windfurier.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
+        put_at(&mut state, &windfurier.id, slot(P1, Row::Units, 1));
         state = attack_hero(&state, 1);
         state = attack_hero(&state, 1);
-        state = act(&state, player_input(ActionBody::EndTurn, PlayerId::P1));
-        state = act(&state, player_input(ActionBody::EndTurn, PlayerId::P2));
-        assert_eq!(state.active, PlayerId::P1);
+        state = act(&state, player_input(ActionBody::EndTurn, P1));
+        state = act(&state, player_input(ActionBody::EndTurn, P2));
+        assert_eq!(state.active, P1);
         assert_eq!(
-            unit_in(&state, PlayerId::P1, 1).exertion,
+            unit_in(&state, P1, 1).exertion,
             Exertion {
                 attacked: false,
                 switched: false,
@@ -233,52 +209,37 @@ mod r636_windfury {
     fn r636_the_count_is_read_when_the_second_attack_is_declared_windfury_gained_after_one_attack_gives_another_lost_it_takes_it()
      {
         let mut state = playing("windfury-gain-lose");
-        put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
-        put(
-            &mut state,
-            &windfurier.id,
-            slot(PlayerId::P1, Row::Units, 2),
-            Default::default(),
-        );
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &windfurier.id, slot(P1, Row::Units, 2));
 
         state = attack_hero(&state, 1);
         state = attack_hero(&state, 2);
-        assert!(!offers_attack(&state, unit_in(&state, PlayerId::P1, 1)));
+        assert!(!offers_attack(&state, unit_in(&state, P1, 1)));
 
-        unit_at_mut(&mut state, PlayerId::P1, 1)
+        unit_at_mut(&mut state, P1, 1)
             .granted_keywords
             .push(Keyword::Windfury);
-        assert!(offers_attack(&state, unit_in(&state, PlayerId::P1, 1)));
+        assert!(offers_attack(&state, unit_in(&state, P1, 1)));
         state = attack_hero(&state, 1);
-        assert!(!offers_attack(&state, unit_in(&state, PlayerId::P1, 1)));
+        assert!(!offers_attack(&state, unit_in(&state, P1, 1)));
 
         // The other unit loses its Windfury (here: it is Vanilla'd, which takes the printed keyword) after one attack.
-        unit_at_mut(&mut state, PlayerId::P1, 2).vanilla = true;
-        assert_eq!(attacks_per_turn(&state, unit_in(&state, PlayerId::P1, 2)), 1);
-        assert!(!offers_attack(&state, unit_in(&state, PlayerId::P1, 2)));
+        unit_at_mut(&mut state, P1, 2).vanilla = true;
+        assert_eq!(attacks_per_turn(&state, unit_in(&state, P1, 2)), 1);
+        assert!(!offers_attack(&state, unit_in(&state, P1, 2)));
         expect_refusal(act_result(&state, attack_body(&state, 2)).error, "already acted");
     }
 
     #[test]
     fn r636_deft_duelist_keeps_its_independent_switch_beside_windfury() {
         let mut state = playing("windfury-duelist");
-        let duelist = put(
-            &mut state,
-            &deft_duelist.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
+        let duelist = put_at(&mut state, &deft_duelist.id, slot(P1, Row::Units, 1));
         find_instance_mut(&mut state, &duelist.id)
             .expect("the duelist on the field")
             .granted_keywords
             .push(Keyword::Windfury);
         let next = attack_hero(&state, 1);
-        let after = unit_in(&next, PlayerId::P1, 1);
+        let after = unit_in(&next, P1, 1);
         // One attack made, one left, and the duelist's own switch still unspent.
         assert!(has_exertion(&next, after, ExertionKind::Attack));
         assert!(has_exertion(&next, after, ExertionKind::Switch));
