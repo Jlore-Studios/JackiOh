@@ -8985,9 +8985,11 @@
         "by": "`claude` (strong)",
         "sha": "57aa3fe63bd62089c9ef6b9f9b5c0af7f9be99c4"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T03:23:25Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-08T04:23:23Z",
         "family": "claude",
@@ -8997,6 +8999,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 1,14p crates/run/README.md; sed -n 86,92p crates/run/README.md; sed -n 122,134p crates/run/README.md; sed -n 1,5p crates/run/src/config.rs; sed -n 1,\u2026\n- Bash: {\"command\": \"sed -n 180,196p crates/run/src/assault/attempt.rs; sed -n 254,290p crates/run/src/assault/fight_tests.rs; grep -n \\\"16.9\\\" -A12 spec/16-infinite-assault.md | head -40\"}\n- said: Plan matches the code. Applying edits.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='crates/run/README.md'\\ns=open(p).read()\\nold=\\\"\\\"\\\"the engine's `duos` wraps two of them. No card and no rule of a game knows about a run. This file is\\n\u2026\n- Bash: {\"command\": \"sleep 240; tail -c 400 /tmp/claude-1001/-home-runner-work--temp-work-item-5904/9973f525-135f-46b4-a8f1-a7dda9222d05/tasks/bsq1gnvqn.output\", \"timeout\": 300000}\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: tail -c 400 /tmp/claude-1001/-home-runner-work--temp-work-item-5904/9973f525-135f-46b4-a8f1-a7dda9222d05/tasks/bsq1gnvqn.output. To wait for a conditio\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5904/9973f525-135f-46b4-a8f1-a7dda9222d05/tasks/bsq1gnvqn.output; do sleep 5; done; grep \\\"test result\\\" \u2026\n- Bash: {\"command\": \"until [ \\\"$(grep -c 'test result' /tmp/claude-1001/-home-runner-work--temp-work-item-5904/9973f525-135f-46b4-a8f1-a7dda9222d05/tasks/bsq1gnvqn.output)\\\" -ge 3 ]; do sleep 5; done; grep \\\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: point the run crate's README and headers at spec \u00a715 and \u00a716, and drop its stale \\\"Assault cards cannot start a game\\\" paragraph\"} --> The run crate's README and its two module headers now name spec \u00a715 and \u00a716 as the source of the rules. The stale \"not\u2026"
       },
+      "interruptions": 0,
       "issue": 5904,
       "kind": "review",
       "live": "reviewing",
