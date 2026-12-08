@@ -27,12 +27,16 @@ fn stolen_from(instance: &CardInstance) -> Option<StolenFrom> {
 }
 
 /// E2, E16: `card` becomes `thief`'s, with `stolen`; the caller moves it. R311's record goes; R466: a library
-/// steal hides the rest. False if gone.
+/// steal hides the rest. False if gone, or if it is a starting card's copy in a regenerating library, which
+/// no other player takes (R6063006).
 pub fn change_owner(sink: &mut EngineSink<'_>, card: &CardInstance, thief: PlayerId) -> bool {
     let card = live_or(sink.state, card);
     let Some(zone) = stolen_from(&card) else {
         return false;
     };
+    if card.owner != thief && crate::regenerating::is_regenerating_copy(sink.state, &card.id) {
+        return false;
+    }
     // R466: judged before anything changes.
     let readable_from = readers_where_it_lies(sink.state, &card);
     let from = card.owner;
@@ -121,8 +125,8 @@ pub enum LibraryEnd {
 }
 
 /// E16, E2: `drawer` draws from `from`'s library, bottom by default (Classic #58 Common Resources):
-/// `change_owner`, then §2.4's `draw::complete_draw` (R58's cast on draw, R4's hand cap). Empty: `None`, no
-/// fatigue.
+/// `change_owner`, then §2.4's `draw::complete_draw` (R58's cast on draw, R4's hand cap). Empty, or a
+/// regenerating library's starting card no other player takes (R6063006): `None`, no fatigue.
 pub fn draw_from_library_of(
     sink: &mut EngineSink<'_>,
     drawer: PlayerId,
@@ -148,9 +152,13 @@ pub fn draw_from_library_of(
     }
     // Owner first, so `stolen` names the library; then it leaves as `draw::draw_one` does, before §2.4
     // finishes.
-    change_owner(sink, &card, drawer);
-    let library = &mut sink.state.players[from].library;
-    let index = library.iter().position(|held| held.id == card.id)?;
-    let taken = library.remove(index);
+    if !change_owner(sink, &card, drawer) {
+        return None;
+    }
+    let index = sink.state.players[from]
+        .library
+        .iter()
+        .position(|held| held.id == card.id)?;
+    let taken = crate::regenerating::take_from_library(sink.state, from, index)?;
     Some(crate::draw::complete_draw(sink, drawer, taken, None))
 }

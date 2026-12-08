@@ -10,7 +10,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::combat::{AttackTarget, attack_target_of};
-use crate::config::{BRITTLE_FIRST_TICK_TURNS, CHINESE_TAG, HAND_CAP, LIBRARY_CAP, STATE_CHECK_PASS_CAP};
+use crate::config::{
+    BRITTLE_FIRST_TICK_TURNS, CHINESE_TAG, HAND_CAP, HAND_CAP_MAX, LIBRARY_CAP, STATE_CHECK_PASS_CAP,
+};
 use crate::damage::{DamageTarget, ProjectedPools};
 use crate::duos_life::effective_life;
 use crate::layers::{AuraTable, face_of, unit_has, unit_view};
@@ -112,7 +114,18 @@ pub fn zone_count(state: &GameState, player: PlayerId, zone: OffFieldZone) -> i3
 
 /// §2.4, R4, R1143: the most cards this player's hand holds before an arrival is burned. Public (§10.8).
 pub fn hand_cap_of(state: &GameState, player: PlayerId) -> i32 {
-    state.players[player].hand_cap.unwrap_or(HAND_CAP)
+    set_hand_cap_of(state, player).unwrap_or(HAND_CAP)
+}
+
+/// R1143, R6063003: the hand size set for this player, if any: one a card set, latest wins, else the
+/// handicap's `handCap` held to 0..=HAND_CAP_MAX. The view's `handCap` (§10.8).
+pub fn set_hand_cap_of(state: &GameState, player: PlayerId) -> Option<i32> {
+    let side = &state.players[player];
+    side.hand_cap.or_else(|| {
+        side.handicap
+            .and_then(|handicap| handicap.hand_cap)
+            .map(|cap| cap.clamp(0, HAND_CAP_MAX))
+    })
 }
 
 /// §2.4, R4, R80, R1143: how many more cards `pile` takes before the next is burned or turned away, the one

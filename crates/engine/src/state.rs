@@ -16,8 +16,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::config::{
-    BACKROW_ZONES, DECK_SIZE, DRAW_EVERY_TURN, EARLIER_DECK_SIZE, HERO_HEALTH, HUMAN_HANDICAP, Handicap,
-    LIBRARY_CAP, MAX_COPIES, SETUP_TURN, UNIT_ZONES,
+    BACKROW_ZONES, DECK_SIZE, DRAW_EVERY_TURN, EARLIER_DECK_SIZE, HAND_CAP, HERO_HEALTH, HUMAN_HANDICAP,
+    Handicap, LIBRARY_CAP, MANA_CURVE_MAX_TURNS, MAX_COPIES, SETUP_TURN, UNIT_ZONES,
 };
 use crate::effects::tune::{TuneDirection, tune_once};
 use crate::geometry::{BlackHole, Half};
@@ -1554,6 +1554,12 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_cap_bonus: Option<i32>,
+    /// R6063005 (VS3): a regenerating library's starting cards as dealt (deck marks applied, R2702000), each
+    /// `id` naming the copy that stands for it in the library now (`regenerating::regenerate`); set from the
+    /// handicap's `regeneratingDeck` (R6063000's `Handicap`), so no other game stores it (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub regenerating: Option<Vec<CardInstance>>,
     /// R5237002 (FvH #16.2): mana unspent at this player's last turn end (last Float, R1563000), set at
     /// cleanup (`query::float_last_turn`); only with a Felinors vs Humans card in the game
     /// (`recursion_log::fvh_kept`) (D14).
@@ -2360,6 +2366,7 @@ pub fn create_player_state() -> PlayerState {
         mana_crystals: None,
         stolen_mana_crystals: None,
         mana_cap_bonus: None,
+        regenerating: None,
         last_float: None,
         extra_turns: None,
         rift_extra_turn: None,
@@ -2493,6 +2500,13 @@ fn is_human_handicap(handicap: &Handicap, standard: i32) -> bool {
         && handicap.hero_armor.is_none_or(|armor| armor == 0)
         && handicap.fewer_opening_cards.is_none_or(|fewer| fewer == 0)
         && handicap.draw_every.is_none_or(|every| every == DRAW_EVERY_TURN)
+        // R6063000, R6063002: a curve or a Coin count is stored whatever it holds (the seat's OPENING_COINS
+        // entry is not known here).
+        && handicap.mana_curve.is_none()
+        && handicap.opening_coins.is_none()
+        && handicap.hand_cap.is_none_or(|cap| cap == HAND_CAP)
+        && handicap.turn_one_mana.is_none_or(|mana| mana == 0)
+        && handicap.regenerating_deck != Some(true)
 }
 
 /// R2201000: the least health `player`'s hero can fall to, when its handicap sets a floor.
@@ -2615,6 +2629,30 @@ pub fn validate_handicap(handicap: &Handicap, label: &str) -> Result<(), EngineE
         if floor < 1 || floor > start {
             return Err(EngineError::new(format!(
                 "{label}: handicap heroFloor must be between 1 and the hero's starting health {start} (R2201000), got {floor}"
+            )));
+        }
+    }
+    // R6063000: optional, and when given at least one turn, none below 0.
+    if let Some(curve) = handicap.mana_curve
+        && (curve.turns().is_empty() || curve.turns().iter().any(|mana| *mana < 0))
+    {
+        return Err(EngineError::new(format!(
+            "{label}: handicap manaCurve must list 1 to {MANA_CURVE_MAX_TURNS} non-negative integers (R6063000), got {:?}",
+            curve.turns()
+        )));
+    }
+    // R6063002, R6063003, R6063004: optional, and when given never negative.
+    let counts = [
+        ("openingCoins", "R6063002", handicap.opening_coins),
+        ("handCap", "R6063003", handicap.hand_cap),
+        ("turnOneMana", "R6063004", handicap.turn_one_mana),
+    ];
+    for (field, ruling, value) in counts {
+        if let Some(value) = value
+            && value < 0
+        {
+            return Err(EngineError::new(format!(
+                "{label}: handicap {field} must be a non-negative integer ({ruling}), got {value}"
             )));
         }
     }
@@ -3127,6 +3165,12 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
                 // R3582000: each joins only when it changes the seat's draws.
                 fewer_opening_cards: handicap.fewer_opening_cards.filter(|fewer| *fewer > 0),
                 draw_every: handicap.draw_every.filter(|every| *every > DRAW_EVERY_TURN),
+                // R6063000, R6063002: as given; R6063003, R6063004, R6063005: only when they change the seat.
+                mana_curve: handicap.mana_curve,
+                opening_coins: handicap.opening_coins,
+                hand_cap: handicap.hand_cap.filter(|cap| *cap != HAND_CAP),
+                turn_one_mana: handicap.turn_one_mana.filter(|mana| *mana > 0),
+                regenerating_deck: handicap.regenerating_deck.filter(|regenerates| *regenerates),
             });
             side.hero.health = hero_health;
             // R2922000: the hero's own Armor, as any it gains later.
@@ -3134,6 +3178,8 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         }
     }
     apply_deck_marks(&mut state, options);
+    // R6063005: a regenerating library's starting cards as dealt, its marks' Buffs drawn.
+    crate::regenerating::arm(&mut state);
 
     // R3049000: the snapshot rows a pick can name under the game's catalog and hold, frozen with it.
     let kept = options

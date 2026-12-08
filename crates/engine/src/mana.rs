@@ -1,7 +1,7 @@
 //! Mana refresh, temporary mana and the cost calculation (SPEC §2.3, §6.3 Cost, R65, R396, R455).
 
 use crate::catalog::def_of;
-use crate::config::{GLITCH_DEF_ID, MANA_CEILING};
+use crate::config::{GLITCH_DEF_ID, MANA_CEILING, TURN_ONE_MANA_TURN};
 use crate::cost_rules::{climb_price_rules, cost_floor_of, price_rules_for};
 use crate::graveyard_play::playable_from_graveyard;
 use crate::script::{CostArgs, EngineSink};
@@ -13,15 +13,79 @@ use crate::wire::{CardCost, CardType, GameEvent, GameEventType, ManaSpentFor, PL
 
 /// §2.3, R181: min(turns started + seat mana bonus, mana cap) plus persistent modifiers, floor 0 (§2.3's
 /// rule, unhandicapped); `nextTurnMod` is the refresh's rider, never max. R1854003: moved crystals count in
-/// the cap; R4331001: stolen ones above it. R5148000: at most `MANA_CEILING`.
+/// the cap; R4331001: stolen ones above it. R6063000: a mana curve's value in place of the capped count;
+/// R6063004: turn one's crystals on top. R5148000: at most `MANA_CEILING`.
 pub fn max_mana_for(side: &PlayerState) -> i32 {
-    let base = mana_crystal_count(side).min(mana_cap_of(side));
-    held_mana(base + stolen_mana_crystals_of(side) + side.mana.perm_mod)
+    let base = crystal_mana(side, mana_crystal_count(side));
+    held_mana(base + stolen_mana_crystals_of(side) + side.mana.perm_mod + turn_one_mana_of(side))
 }
 
-/// §2.3, R181, R5237003: the seat's `Handicap.mana_cap` plus effects' lasting raises (FvH #18).
+/// §2.3, R181, R5237003: the seat's `Handicap.mana_cap` plus effects' lasting raises (FvH #18). R6063001: a
+/// curve seat's cap is in crystals: its curve's length plus those raises.
 pub fn mana_cap_of(side: &PlayerState) -> i32 {
-    handicap_of(side).mana_cap + side.mana_cap_bonus.unwrap_or(0)
+    let handicap = handicap_of(side);
+    let cap = handicap
+        .mana_curve
+        .map_or(handicap.mana_cap, |curve| curve_len(&curve));
+    cap + side.mana_cap_bonus.unwrap_or(0)
+}
+
+/// R6063000, R6063001: the max mana `crystals` crystals give `side`, before anything on top (stolen crystals,
+/// persistent modifiers, turn one's): min(crystals, cap) (§2.3, R181) or, with a mana curve, its nth entry at
+/// n crystals, none at 0, and past its last one more a crystal up to the cap's raises (R5237003).
+pub fn crystal_mana(side: &PlayerState, crystals: i32) -> i32 {
+    let capped = crystals.min(mana_cap_of(side));
+    let Some(curve) = handicap_of(side).mana_curve else {
+        return capped;
+    };
+    let turns = curve.turns();
+    let Some(&last) = turns.last() else {
+        return capped;
+    };
+    if capped <= 0 {
+        return 0;
+    }
+    let past = capped - curve_len(&curve);
+    if past > 0 {
+        return last + past;
+    }
+    usize::try_from(capped - 1)
+        .ok()
+        .and_then(|at| turns.get(at))
+        .copied()
+        .unwrap_or(last)
+}
+
+/// R181, R6063000: the max mana `side`'s crystals give it at its turn `turns` with none moved: what a
+/// refresh then gives before anything on top (the AI's mulligan reads it, R2977000).
+pub fn turn_mana_at(side: &PlayerState, turns: i32) -> i32 {
+    crystal_mana(side, turns.saturating_add(crystal_bonus_of(side)))
+}
+
+/// R6063000: a curve's entries as a crystal count.
+fn curve_len(curve: &crate::config::ManaCurve) -> i32 {
+    i32::try_from(curve.turns().len()).unwrap_or(i32::MAX)
+}
+
+/// R181, R6063000: the crystals a seat's handicap adds each turn: its `manaBonus`, none with a mana curve,
+/// which replaces it.
+fn crystal_bonus_of(side: &PlayerState) -> i32 {
+    let handicap = handicap_of(side);
+    if handicap.mana_curve.is_some() {
+        0
+    } else {
+        handicap.mana_bonus
+    }
+}
+
+/// R6063004: the handicap's `turnOneMana` while `side`'s turns started is TURN_ONE_MANA_TURN, else 0: on top
+/// of the maximum, no crystal a steal takes.
+pub fn turn_one_mana_of(side: &PlayerState) -> i32 {
+    if side.turns_started == TURN_ONE_MANA_TURN {
+        handicap_of(side).turn_one_mana.unwrap_or(0).max(0)
+    } else {
+        0
+    }
 }
 
 /// §2.3, R5148000: mana as held, clamped to 0..=`MANA_CEILING` (the excess lost, as in Hearthstone).
@@ -29,9 +93,10 @@ pub fn held_mana(mana: i32) -> i32 {
     mana.clamp(0, MANA_CEILING)
 }
 
-/// R1854003: crystals before the cap: turns started plus the seat's bonus (R181), moved by steals.
+/// R1854003: crystals before the cap: turns started plus the seat's bonus (R181, none with a mana curve,
+/// R6063001), moved by steals.
 pub fn mana_crystal_count(side: &PlayerState) -> i32 {
-    side.turns_started + handicap_of(side).mana_bonus + side.mana_crystals.unwrap_or(0)
+    side.turns_started + crystal_bonus_of(side) + side.mana_crystals.unwrap_or(0)
 }
 
 /// R4331001: the crystals a player stole, which stand on top of the cap.

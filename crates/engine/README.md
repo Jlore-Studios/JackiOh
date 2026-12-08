@@ -57,6 +57,14 @@ announce window, the state check's passes, `drain_work`) stop: the rest is dropp
 the dead are collected with their text off (`state_check::capped_check`) and card text stays off until
 the next interaction. `STATE_CHECK_PASS_CAP` and `MAX_WORK_STEPS` sit past it as assertions.
 
+`regenerating.rs` owns a handicap's Regenerating Deck (R6063005, R6063006): the seat's starting cards as
+dealt are recorded on `PlayerState.regenerating` at `create_game`, and a card leaves a library only through
+its funnels, `regenerating::take_from_library` (a draw, a tutor, a steal) and `zones::move_to_zone` /
+`remove_from_any_zone` (a mill, a play from the library, any other move), each of which refills a
+regenerating library at once. `regenerating::settle`, after every effect `apply_effects` runs and first in
+every state check, is the backstop: it refills what anything else took and puts back a change written on a
+starting card's copy. `acceptance.rs`'s `r6063005_` scan fails on a library removal outside those funnels.
+
 The event stream also says why things happen, for the client's cues and never for a rule. A keyword
 behind a `damage`, `damageAbsorbed`, `healed`, `destroyed` or `summoned` rides it as `via`, set where
 the keyword applies: Cleave, Trample and First Strike as the hit's route (`DamageFlags.via`, never

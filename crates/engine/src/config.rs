@@ -335,6 +335,63 @@ pub const DRAWS_PER_TURN: i32 = 1;
 pub const MIN_OPENING_HAND: i32 = 1;
 /// R3582000: a handicap's default and least `drawEvery`: every turn.
 pub const DRAW_EVERY_TURN: i32 = 1;
+/// R6063000: the most turns a handicap's `manaCurve` lists; past its last entry the curve holds.
+pub const MANA_CURVE_MAX_TURNS: usize = 16;
+/// R6063004: the seat's turn (its `turns_started`) whose maximum a handicap's `turnOneMana` raises: its first.
+pub const TURN_ONE_MANA_TURN: i32 = 1;
+
+/// R6063000 (VS2): a seat's max mana at each of its own turns from its first, the nth entry at its nth
+/// crystal and the last held from then on; at least one entry, none negative, at most MANA_CURVE_MAX_TURNS.
+/// A fixed array so `Handicap` stays `Copy`; `number[]` on the wire.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(as = "Vec<i32>"))]
+pub struct ManaCurve {
+    turns: [i32; MANA_CURVE_MAX_TURNS],
+    len: usize,
+}
+
+impl ManaCurve {
+    /// The curve listing `turns`, or `None` past MANA_CURVE_MAX_TURNS entries; `validate_handicap` refuses an
+    /// empty one or a negative entry (R6063000).
+    pub const fn new(turns: &[i32]) -> Option<ManaCurve> {
+        if turns.len() > MANA_CURVE_MAX_TURNS {
+            return None;
+        }
+        let mut out = [0; MANA_CURVE_MAX_TURNS];
+        let mut at = 0;
+        while at < turns.len() {
+            out[at] = turns[at];
+            at += 1;
+        }
+        Some(ManaCurve {
+            turns: out,
+            len: turns.len(),
+        })
+    }
+
+    /// Its entries, first turn first.
+    pub fn turns(&self) -> &[i32] {
+        self.turns.get(..self.len).unwrap_or(&[])
+    }
+}
+
+impl Serialize for ManaCurve {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(self.turns())
+    }
+}
+
+impl<'de> Deserialize<'de> for ManaCurve {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<ManaCurve, D::Error> {
+        let turns = Vec::<i32>::deserialize(deserializer)?;
+        ManaCurve::new(&turns).ok_or_else(|| {
+            serde::de::Error::custom(format!(
+                "handicap manaCurve lists at most {MANA_CURVE_MAX_TURNS} turns (R6063000), got {}",
+                turns.len()
+            ))
+        })
+    }
+}
 
 /// §9.9, R180: a seat's resources, non-negative integers (`drawEvery` positive); here as `config.ts` imports
 /// nothing.
@@ -395,6 +452,31 @@ pub struct Handicap {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub draw_every: Option<i32>,
+    /// R6063000: the seat's max mana by its own turn (`ManaCurve`) in place of §2.3's turns started plus
+    /// `manaBonus` capped at `manaCap`, a Boss Aura's (VS2); absent, hashes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub mana_curve: Option<ManaCurve>,
+    /// R6063002: The Coins dealt after the mulligans in place of OPENING_COINS' entry (the Weak Aura's 0);
+    /// absent, hashes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub opening_coins: Option<i32>,
+    /// R6063003: the seat's hand size in place of HAND_CAP, held to HAND_CAP_MAX; a size a card sets later
+    /// wins (R1143); absent, hashes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub hand_cap: Option<i32>,
+    /// R6063004: crystals on the seat's maximum at its first turn only (TURN_ONE_MANA_TURN), a campfire's
+    /// Prepare (VS5); absent or 0, hashes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub turn_one_mana: Option<i32>,
+    /// R6063005, R6063006: the seat's library keeps its starting cards, each regenerated as it leaves and
+    /// immutable there, the Regenerating Deck (VS3); absent, hashes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub regenerating_deck: Option<bool>,
 }
 
 /// R180: this spec's own resources, for a seat with no handicap.
@@ -412,6 +494,11 @@ pub const HUMAN_HANDICAP: Handicap = Handicap {
     hero_armor: None,
     fewer_opening_cards: None,
     draw_every: None,
+    mana_curve: None,
+    opening_coins: None,
+    hand_cap: None,
+    turn_one_mana: None,
+    regenerating_deck: None,
 };
 
 string_union! {
@@ -464,6 +551,11 @@ pub const AI_DIFFICULTY: AiDifficulty = AiDifficulty {
         hero_armor: None,
         fewer_opening_cards: None,
         draw_every: None,
+        mana_curve: None,
+        opening_coins: None,
+        hand_cap: None,
+        turn_one_mana: None,
+        regenerating_deck: None,
     },
     hard: Handicap {
         deck_size: DECK_SIZE + HARD_EXTRA_DECK_CARDS,
@@ -479,6 +571,11 @@ pub const AI_DIFFICULTY: AiDifficulty = AiDifficulty {
         hero_armor: None,
         fewer_opening_cards: None,
         draw_every: None,
+        mana_curve: None,
+        opening_coins: None,
+        hand_cap: None,
+        turn_one_mana: None,
+        regenerating_deck: None,
     },
 };
 
@@ -501,6 +598,11 @@ pub const AI_TUTORIAL: Handicap = Handicap {
     hero_armor: None,
     fewer_opening_cards: None,
     draw_every: None,
+    mana_curve: None,
+    opening_coins: None,
+    hand_cap: None,
+    turn_one_mana: None,
+    regenerating_deck: None,
 };
 
 /// §9.10, R1705005: a lesson's human: a human's resources with an EARLIER_DECK_SIZE deck for its fixed deal

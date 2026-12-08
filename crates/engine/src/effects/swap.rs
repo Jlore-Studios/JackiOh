@@ -187,10 +187,15 @@ fn claim_library(kept: bool, cards: &mut [CardInstance], player: PlayerId) {
 }
 
 /// R73 library: piles swap directly, since `move_to_zone` routes to the owner's pile (R12); nothing leaves,
-/// so no R11 (#75).
+/// so no R11 (#75). R6063006: a regenerating library is no other player's, so then nothing swaps.
 fn swap_library_now(ctx: &mut EffectContext<'_>) {
     let mine = ctx.controller;
     let theirs = opponent_of(mine);
+    if crate::regenerating::regenerates(ctx.state, mine)
+        || crate::regenerating::regenerates(ctx.state, theirs)
+    {
+        return;
+    }
 
     let was_mine = std::mem::take(&mut ctx.state.players[mine].library);
     let was_theirs = std::mem::take(&mut ctx.state.players[theirs].library);

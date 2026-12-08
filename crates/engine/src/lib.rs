@@ -77,6 +77,7 @@ pub mod random_cast;
 pub mod random_targets;
 pub mod recursion_log;
 pub mod reduce;
+pub mod regenerating;
 pub mod replacements;
 pub mod replay;
 pub mod resolve;

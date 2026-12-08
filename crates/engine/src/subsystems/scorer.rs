@@ -619,6 +619,9 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
         for card in base.players[player].library.iter_mut() {
             hide(card, HIDDEN_CARD_DEF_ID);
         }
+        // R6063005: a regenerating library's records would undo the stand-ins (R6063006); the copy's library
+        // is an ordinary one.
+        base.players[player].regenerating = None;
         // B5 E21, R447: buried face-down cards hide too. Traps first: `card_type_of` reads the state.
         let traps: Vec<String> = {
             let state: &GameState = base;

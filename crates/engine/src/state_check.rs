@@ -1115,6 +1115,8 @@ pub fn state_check(sink: &mut EngineSink<'_>) {
 }
 
 fn state_check_now(sink: &mut EngineSink<'_>) {
+    // R6063005, R6063006: the backstop behind every path that is no effect.
+    crate::regenerating::settle(sink.state);
     // R3925000: at the loop cap the dead go with their text off.
     if crate::loop_cap::capped(sink) {
         capped_check(sink);
