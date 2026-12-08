@@ -10877,7 +10877,7 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-1",
-      "owner_since": "2026-12-08T13:25:32Z",
+      "owner_since": "2026-12-08T15:26:31Z",
       "owner_why": "its approval shipped `7d18676879c0`, and the last approver owns the merge, so it fixes what CI found",
       "pending_request": false,
       "planned_at": "2026-12-08T09:28:20Z",
