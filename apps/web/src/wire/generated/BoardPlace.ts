@@ -4,6 +4,7 @@ import type { Row } from "./Row";
 
 /**
  * R5718000: a place on the board a prompt option names where its selection cannot say so (a `mode` option
- * that is a lane or a tile): a zone, with `player` and `row`, or a whole lane, with neither.
+ * that is a lane or a tile): a zone, with `player` and `row`, or a whole lane, with neither. Never held in
+ * state: `prompts::prompt_places` derives it from the open prompt for the chooser's view alone.
  */
 export type BoardPlace = { player?: PlayerId, row?: Row, lane: number, };
