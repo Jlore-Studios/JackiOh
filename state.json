@@ -9997,7 +9997,7 @@
       "started_at": "2026-12-08T13:58:45Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "muse",
