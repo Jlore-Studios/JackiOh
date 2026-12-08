@@ -7588,16 +7588,21 @@
     "what": "plan #5910 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-08T00:31:27Z",
+    "at": "2026-12-08T00:43:14Z",
     "notes": [
-      "delivered plan #5918 on muse-2 (run 47951499351): planned",
-      "delivered plan #5909 on claude-8 (run 47951143036): planned",
-      "delivered build #5825 on claude-1 (run 47948821109): interrupted",
-      "started build #5909 on claude-8 (run 47955128205)",
-      "started build #5918 on muse-2 (run 47955242664)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-08T03:10:00Z; it can start a build or a plan again in 1h 32m; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-08T03:30:00Z; it can start a build or a plan again in 1h 52m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` is busy; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5825 held for `claude-1` until 20:10 (5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
-      "pruned 3 plan file(s) older than 7 days",
-      "runner gate: started 0 of 36 waiting run(s); 36 wait for a slot"
+      "#5825 is held for `claude-1` until 20:10 (5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+      "delivered review #5838 on claude-4 (run 47953246352): approved",
+      "delivered plan #5911 on claude-8 (run 47951264063): planned",
+      "delivered plan #5907 on claude-7 (run 47951034041): planned",
+      "delivered build #5819 on muse-4 (run 47948708258): part",
+      "delivered revise #5764 on claude-3 (run 47946406069): approved",
+      "started build #5907 on claude-7 (run 47957098568)",
+      "started build #5911 on claude-8 (run 47957209195)",
+      "started plan #5820 on muse-4 (run 47957325739)",
+      "started plan #5910 on claude-3 (run 47957443765)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-08T03:10:00Z; it can start a build or a plan again in 1h 18m; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-08T03:30:00Z; it can start a build or a plan again in 1h 38m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` is busy; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5825 held for `claude-1` until 20:10 (5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 0 of 37 waiting run(s); 37 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -8303,7 +8308,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T00:31:27Z",
+  "loop_tick": "2026-12-08T00:43:14Z",
   "machine_disk": {
     "issue": null,
     "reading": {
