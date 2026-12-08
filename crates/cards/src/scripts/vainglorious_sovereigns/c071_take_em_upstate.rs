@@ -67,7 +67,7 @@ mod tests {
     const BODY: &str = "stand-in (1) 1/1";
     const ENEMY: &str = "stand-in (1) 6/6";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
-    const RUSH: &str = "core-t-rush"; // a Unit token
+    const RUSH: &str = "core-t-rush"; // Rush Token: a Unit token
 
     fn upstate(radiant: bool, own: Value) -> Scenario {
         scenario(json!({

@@ -44,7 +44,7 @@ mod tests {
     use crate::scenario;
 
     const STOCKPILE: &str = "core-005"; // Stockpile
-    const HUMAN: &str = "core-008"; // Mr. Vanilla: a 4/4 Human
+    const HUMAN: &str = "core-008"; // Mr. Vanilla: a Human
     const OTHER: &str = "stand-in (1) 4/4"; // no tag
 
     fn ocean(radiant: bool) -> Scenario {
