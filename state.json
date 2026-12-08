@@ -11106,13 +11106,13 @@
     "what": "revise #5971 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-08T12:10:51Z",
+    "at": "2026-12-08T12:21:24Z",
     "notes": [
-      "delivered revise #5937 on claude-7 (run 48045240824): built",
-      "started review #5937 on claude-7 (run 48057441370)",
-      "started plan #5974 on claude-4 (run 48057569669)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-08T12:51:03Z; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 2 plan file(s) older than 7 days",
+      "delivered review #5957 on claude-8 (run 48055548111): approved",
+      "delivered revise #5951 on muse-2 (run 48050905917): built",
+      "started review #5951 on muse-2 (run 48059336334)",
+      "started revise #5971 on claude-8 (run 48059498619)",
+      "nothing more to start: nothing is queued",
       "runner gate: started 0 of 8 waiting run(s); 8 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -11819,7 +11819,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T12:10:51Z",
+  "loop_tick": "2026-12-08T12:21:24Z",
   "machine_disk": {
     "issue": null,
     "reading": {
