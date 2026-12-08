@@ -27,6 +27,9 @@ inputs:
   shards:
     description: how many shards the run is split into
     required: true
+  job:
+    description: the calling job's name as the run lists it, for its failures.json (.github/actions/failures)
+    required: true
 runs:
   using: composite
   steps:
@@ -109,7 +112,14 @@ runs:
         esac
         specs=$(cd e2e && node scripts/shard-specs.mjs "${list[@]}" "$SHARD" "$SHARDS")
         echo "$SPECS shard $SHARD/$SHARDS: ${specs//,/ }"
-        pnpm --dir e2e exec cypress run --browser chrome --spec "$specs"
+        mkdir -p "$RUNNER_TEMP/failures"
+        pnpm --dir e2e exec cypress run --browser chrome --spec "$specs" 2>&1 | tee -a "$RUNNER_TEMP/failures/cypress-e2e.log"
+
+    # Each failing spec's test and error, for the run's report and the harness (#6010).
+    - if: failure()
+      uses: ./.github/actions/failures
+      with:
+        job: ${{ inputs.job }}
 
     # e2e/artifacts/*: e2e/cypress.config.ts puts screenshots under `artifacts/screenshots`. `warn`
     # rather than `ignore`, because a red run with no screenshot is itself a finding

@@ -275,6 +275,8 @@ jobs:
                 # Its counts are pinned by bot/tests/test_ci_matrix.py, so a count it changes is
                 # held there on the pull request, not first on main (#3585, #3764).
                 scripts/ci-shards.toml) bot=true ;;
+                # A failed test job's failures.json (#6010), held by bot/tests/test_failures.py.
+                scripts/failures.py) bot=true ;;
                 training/file-day.sh | training/*.md | docs/issues-and-patches.md) bot=true ;;
                 rust-toolchain.toml | .cargo/*) bot=true ;;
               esac
@@ -459,6 +461,10 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ matrix.shards }}
         run: |
+          # Each cargo test's output is also kept for the job's failures.json (#6010).
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          log=$RUNNER_TEMP/failures/cargo-test.log
           # shellcheck disable=SC2086 # TEST, its cargo half and its filters are several arguments on purpose.
           if [ "$SHARDS" -gt 1 ]; then
             cargo_args=${TEST%% -- *}
@@ -469,18 +475,22 @@ jobs:
             mapfile -t names < "$RUNNER_TEMP/shard.txt"
             echo "shard $SHARD of $SHARDS: ${#names[@]} of the group's $(grep -c ': test$' "$RUNNER_TEMP/tests.txt") tests, doc tests included"
             if [ "${#names[@]}" -gt 0 ]; then
-              cargo test $cargo_args -- --exact "${names[@]}"
+              cargo test $cargo_args -- --exact "${names[@]}" 2>&1 | tee -a "$log"
             fi
             if [ "$SHARD" = 1 ] && sed -n 's/: test$//p' "$RUNNER_TEMP/tests.txt" | grep -q ' '; then
-              cargo test $cargo_args --doc -- $filters
+              cargo test $cargo_args --doc -- $filters 2>&1 | tee -a "$log"
             fi
           else
-            cargo test $TEST
+            cargo test $TEST 2>&1 | tee -a "$log"
           fi
           if [ -n "$DOC" ]; then
             # shellcheck disable=SC2086 # and so is DOC.
-            cargo test --doc $DOC
+            cargo test --doc $DOC 2>&1 | tee -a "$log"
           fi
+      - if: ${{ failure() && steps.scope.outputs.run == 'true' }}
+        uses: ./.github/actions/failures
+        with:
+          job: rust (test ${{ matrix.group }})
       - name: the web's generated types and constants are what the Rust exports (V20)
         if: ${{ steps.scope.outputs.run == 'true' }}
         run: |
@@ -583,7 +593,14 @@ jobs:
       - name: every ruling has its proof, every cited R-id its note (spec check)
         run: target/release/jackioh spec check
       - name: fuzz, seeds 1-200
-        run: target/release/jackioh fuzz --seeds 200
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          target/release/jackioh fuzz --seeds 200 | tee -a "$RUNNER_TEMP/failures/fuzz-plain.log"
+      - if: failure()
+        uses: ./.github/actions/failures
+        with:
+          job: rust (checks, fuzz 200)
       # #1708: infra/'s Terraform (infra/README.md), when the pull request touches it, also after a
       # failure above. `init -backend=false` reads no state and needs no token; plan and apply need
       # the hosts' tokens and stay manual. The lock file `init` ends with must be the committed one,
@@ -1124,10 +1141,20 @@ jobs:
       - name: unpack the WASM modules
         run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
       - name: vitest
-        run: >-
-          pnpm exec vitest run --project web --project edge --project admin --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-          --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts'
-          --exclude '**/src/net/promote-production.test.ts' --exclude '**/src/net/promote-staging.test.ts'
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm exec vitest run --project web --project edge --project admin --shard="$SHARD/$SHARDS" \
+            --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' \
+            --exclude '**/src/net/promote-production.test.ts' --exclude '**/src/net/promote-staging.test.ts' 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/vitest-unit.log"
+      - if: failure()
+        uses: ./.github/actions/failures
+        with:
+          job: web (unit ${{ matrix.shard }}/${{ strategy.job-total }})
 
   # promote-production.test.ts, a minute and a half of git clones testing a script that seldom
   # changes (scripts/promote-production.sh), beside the shards rather than after one of them
@@ -1155,7 +1182,15 @@ jobs:
       - name: unpack the WASM modules
         run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
       - name: vitest
-        run: pnpm exec vitest run --project web src/net/promote-production.test.ts src/net/promote-staging.test.ts
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm exec vitest run --project web src/net/promote-production.test.ts src/net/promote-staging.test.ts 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/vitest-promote.log"
+      - if: failure()
+        uses: ./.github/actions/failures
+        with:
+          job: web (promote-production)
 
   web:
     name: web
@@ -1314,6 +1349,7 @@ jobs:
           specs: ${{ inputs.e2e == 'all' && 'all' || 'smoke' }}
           shard: ${{ matrix.shard }}
           shards: ${{ strategy.job-total }}
+          job: e2e ${{ inputs.e2e == 'all' && 'all' || 'smoke' }} (${{ matrix.shard }}/${{ strategy.job-total }})
 
   # Only on a dispatch with `e2e: all`, as super.yml's `component` job runs it: the 10-unit/10-backrow
   # fixture board mounted in a real browser (BUILD M5-T1's layout at 1280x720 and 390x844). No client
@@ -1347,9 +1383,17 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
         run: |
+          set -o pipefail
           specs=$(cd e2e && node scripts/shard-specs.mjs --component "$SHARD" "$SHARDS")
           echo "component shard $SHARD/$SHARDS: ${specs//,/ }"
-          pnpm --dir e2e exec cypress run --component --browser chrome --spec "$specs"
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm --dir e2e exec cypress run --component --browser chrome --spec "$specs" 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/cypress-component.log"
+      - if: failure()
+        uses: ./.github/actions/failures
+        with:
+          job: e2e component (chrome, ${{ matrix.shard }}/${{ strategy.job-total }})
+          args: --component
       - name: keep the evidence when it fails
         if: failure()
         uses: actions/upload-artifact@v4

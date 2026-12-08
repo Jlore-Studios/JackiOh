@@ -1,0 +1,42 @@
+# A failed job's failing tests, as the artifact `failures-<slug>` (#6010). The caller's test step
+# tees its output into $RUNNER_TEMP/failures/<kind>-*.log (kinds: fuzz, cargo, cypress, vitest;
+# scripts/failures.py says what each reads), and this runs after it with `if: failure()`:
+# scripts/failures.py writes each failing test's name, its error and the command that replays it,
+# at most 4 KB, into failures.json, and this uploads it.
+#
+# Who reads it: super.yml's `report` puts each failed job's block under its row in the issue, and
+# the harness's CI fix (bot/go/internal/cifail) puts it in the prompt, so neither needs the job's
+# log, which the night bot cannot open. A fork's pull request gets none (its test names and output
+# are outside text, as ci-duration.yml treats forks): nothing is written or uploaded for one. The
+# caller checks out the repository first. Each step says `!cancelled()`: a bare `if:` holds an
+# implicit `success()`, false once the job has failed, which is the only time this runs.
+name: failures
+description: Upload a failed job's failing tests, their errors and replay commands, as failures.json
+inputs:
+  job:
+    description: the job's name exactly as the run lists it (its `name:`, matrix values filled in)
+    required: true
+  args:
+    description: "scripts/failures.py's flags: --ignored for tests run with -- --ignored, --component for Cypress component specs"
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - id: write
+      if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+      name: the failing tests (scripts/failures.py)
+      shell: bash
+      env:
+        JOB: ${{ inputs.job }}
+        ARGS: ${{ inputs.args }}
+      run: |
+        # shellcheck disable=SC2086 # ARGS is several flags on purpose.
+        python3 scripts/failures.py --job "$JOB" $ARGS --out "$RUNNER_TEMP/failures.json" "$RUNNER_TEMP/failures"
+    - if: ${{ !cancelled() && steps.write.outputs.found != '' && steps.write.outputs.found != '0' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: failures-${{ steps.write.outputs.slug }}
+        path: ${{ runner.temp }}/failures.json
+        if-no-files-found: ignore
+        retention-days: 14

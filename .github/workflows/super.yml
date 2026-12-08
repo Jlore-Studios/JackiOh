@@ -13,7 +13,7 @@
 #                   each of its four suites (#4375, #4984)
 #   coverage        cargo llvm-cov over engine, cards and ai, failing under .github/coverage-floor.txt
 #                   (90% at the start, raised by hand as it climbs toward #306's 99%)
-#   e2e             all 35 e2e specs on Chrome, in shards, and the component specs in three (V21)
+#   e2e             every e2e spec on Chrome, in shards, and the component specs in three (V21)
 #   web             the audio, fx and asset unit tests and the two promotion tests, which the pull
 #                   requests leave out, and the tutorial lessons' whole sweeps (JACKIOH_DAILY=1)
 #   db              sql invariants, the store contract and the deploy rehearsal against a real Postgres
@@ -22,7 +22,9 @@
 #
 # On failure the `report` job opens one issue titled `CI: daily super run failed`, or comments on it
 # when it is already open, naming each failed job with a link to its log; a run that passes closes it
-# (V25). The run is long on purpose and ci-duration.yml does not watch it.
+# (V25). Under the table, each failed job that runs tests gives its failing tests, their errors and the
+# command that replays each, from the `failures-*` artifact .github/actions/failures uploads (#6010):
+# the night bot cannot open a job's log. The run is long on purpose and ci-duration.yml does not watch it.
 #
 # Gating and report-only jobs (the owner's call of 2026-11-28, #5287). fuzz, ai gates, daily tests,
 # coverage and notebooks are report-only: each carries `continue-on-error`, so its failure leaves the
@@ -224,11 +226,13 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
         run: |
+          set -o pipefail
           per=$(( FUZZ_SEEDS / SHARDS ))
           from=$(( (SHARD - 1) * per + 1 ))
           echo "seeds $from..$(( from + per - 1 ))"
-          target/release/jackioh fuzz --from "$from" --seeds "$per"
-          target/release/jackioh fuzz --from "$from" --seeds "$per" --handicap
+          mkdir -p "$RUNNER_TEMP/failures"
+          target/release/jackioh fuzz --from "$from" --seeds "$per" | tee -a "$RUNNER_TEMP/failures/fuzz-plain.log"
+          target/release/jackioh fuzz --from "$from" --seeds "$per" --handicap | tee -a "$RUNNER_TEMP/failures/fuzz-handicap.log"
       # Also after a failure above, so one run reports every wave.
       - name: this quarter's Duos seeds
         if: ${{ !cancelled() }}
@@ -236,10 +240,17 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
         run: |
+          set -o pipefail
           per=$(( DUOS_FUZZ_SEEDS / SHARDS ))
           from=$(( (SHARD - 1) * per + 1 ))
           echo "Duos seeds $from..$(( from + per - 1 ))"
-          target/release/jackioh fuzz --duos --from "$from" --seeds "$per"
+          mkdir -p "$RUNNER_TEMP/failures"
+          target/release/jackioh fuzz --duos --from "$from" --seeds "$per" | tee -a "$RUNNER_TEMP/failures/fuzz-duos.log"
+      # Each failing seed with its wave and finding, for the run's report (#6010).
+      - if: failure()
+        uses: ./.github/actions/failures
+        with:
+          job: fuzz (${{ matrix.shard }}/${{ strategy.job-total }})
 
   # The three matchups at their full seed counts against gateNeeded, and the perf gate, every k-th
   # game per shard. Wins are a property of the whole run, so each shard keeps its games and `gate
@@ -386,8 +397,16 @@ jobs:
           TARGETS: ${{ matrix.targets }}
           ARGS: ${{ matrix.args }}
         run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
           # shellcheck disable=SC2086 # TARGETS and ARGS are several arguments on purpose.
-          cargo test $TARGETS --features jackioh-engine/testkit,jackioh-engine/ts -- --ignored $ARGS
+          cargo test $TARGETS --features jackioh-engine/testkit,jackioh-engine/ts -- --ignored $ARGS 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/cargo-test.log"
+      - if: failure()
+        uses: ./.github/actions/failures
+        with:
+          job: daily tests (${{ matrix.leg }})
+          args: --ignored
 
   coverage:
     name: coverage (engine, cards, ai)
@@ -436,6 +455,7 @@ jobs:
           specs: all
           shard: ${{ matrix.shard }}
           shards: ${{ strategy.job-total }}
+          job: e2e (${{ matrix.shard }}/${{ strategy.job-total }})
 
   # BUILD M5-T1's "without layout overflow at 1280x720 and 390x844": jsdom has no layout engine, so
   # Cypress component testing mounts the 10-unit/10-backrow fixture board in a real browser. No
@@ -467,9 +487,17 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
         run: |
+          set -o pipefail
           specs=$(cd e2e && node scripts/shard-specs.mjs --component "$SHARD" "$SHARDS")
           echo "component shard $SHARD/$SHARDS: ${specs//,/ }"
-          pnpm --dir e2e exec cypress run --component --browser chrome --spec "$specs"
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm --dir e2e exec cypress run --component --browser chrome --spec "$specs" 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/cypress-component.log"
+      - if: failure()
+        uses: ./.github/actions/failures
+        with:
+          job: e2e component (${{ matrix.shard }}/${{ strategy.job-total }})
+          args: --component
       - name: keep the evidence when it fails
         if: failure()
         uses: actions/upload-artifact@v4
@@ -501,9 +529,16 @@ jobs:
       - name: vitest
         env:
           JACKIOH_DAILY: "1"
-        run: >-
-          pnpm exec vitest run --project web src/audio/ src/fx/ src/cards/art/convention.test.ts
-          src/net/promote-production.test.ts src/net/promote-staging.test.ts src/tutorial/scripts/
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm exec vitest run --project web src/audio/ src/fx/ src/cards/art/convention.test.ts \
+            src/net/promote-production.test.ts src/net/promote-staging.test.ts src/tutorial/scripts/ 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/vitest-web.log"
+      - if: failure()
+        uses: ./.github/actions/failures
+        with:
+          job: web (audio, fx, asset and daily tests)
 
   # ------------------------------------------------------------------------------------------------
   # notebooks
@@ -586,10 +621,21 @@ jobs:
       actions: read
       issues: write
     steps:
+      # Each failed test job's failures.json (.github/actions/failures, #6010), one folder an artifact.
+      # None at all is a green run's or one whose failures are not tests: the issue keeps its table.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: failures-*
+          path: ${{ runner.temp }}/failures
       - name: open, update or close the issue
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          FAILURES: ${{ runner.temp }}/failures
+          # The most the failing tests may take of an issue's body or comment, whose limit is 65,536
+          # characters: about ten jobs' blocks at failures.json's 4 KB (scripts/failures.py FILE_BYTES).
+          TESTED_CHARS: "40000"
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -695,6 +741,29 @@ jobs:
               | select((.name as $name | any($only[]; . as $job | $name == $job or ($name | startswith($job + " (")))) == (env.KIND == "report-only"))
               | "| [\(.name | gsub("\\|"; "\\|"))](\(.html_url)) | \(.conclusion) |"'
           }
+          # The failing tests of the jobs in the table rows $1, each job's failures.json block fenced
+          # under its name (#6010): the night bot reads them here, since it cannot open a job's log.
+          # The blocks are the jobs' own test output, made fence-safe by scripts/failures.py, and every
+          # backtick is turned again here so nothing in one closes its fence.
+          tested() {
+            local files names
+            files=$(find "$FAILURES" -name failures.json 2>/dev/null | sort) || true
+            names=$(printf '%s\n' "$1" | sed -n 's/^| \[\(.*\)\](http.*$/\1/p')
+            [ -n "$files" ] && [ -n "$names" ] || return 0
+            # shellcheck disable=SC2086 # files is one path a line, none with a space ($RUNNER_TEMP's).
+            NAMES=$names jq -rs '
+              (env.NAMES | split("\n")) as $names
+              | map(select(.job as $job | $names | index($job)))
+              | map("**\(.job)** (\(.count) failing):\n\n```text\n\(.text | gsub("`"; "\u0027"))\n```\n") as $blocks
+              | if ($blocks | length) == 0 then empty else
+                  (reduce $blocks[] as $block ({kept: [], size: 0, left: 0};
+                    if .left == 0 and .size + ($block | length) <= (env.TESTED_CHARS | tonumber)
+                    then .kept += [$block] | .size += ($block | length) else .left += 1 end)) as $cut
+                  | "The failing tests, as each job found them, and the command that replays each:\n",
+                    $cut.kept[],
+                    (if $cut.left > 0 then "… and \($cut.left) more job(s), in this run'"'"'s `failures-*` artifacts.\n" else empty end)
+                end' $files || echo "::warning::could not read the jobs' failures.json"
+          }
           failed=$(ended_badly gating)
           findings=$(ended_badly report-only)
           # Red is a gating job that failed. `needs` reads a report-only job's failure as `success`
@@ -724,6 +793,8 @@ jobs:
               "| Job | Result |" \
               "|---|---|" \
               "$findings" \
+              "" \
+              "$(tested "$findings")" \
               "" \
               "Each link opens that job's log. These jobs hold neither \`$STAGING_BRANCH\` nor production (\`super.yml\`'s header): a run whose gating jobs pass promotes as ever. This issue stays open while they fail, and the next run whose report-only jobs all pass closes it." \
               "" \
@@ -804,6 +875,8 @@ jobs:
             "| Job | Result |" \
             "|---|---|" \
             "$failed" \
+            "" \
+            "$(tested "$failed")" \
             "" \
             "Each link opens that job's log. This issue stays open while the run is red and the next run that passes every gating job closes it. \`gh workflow run super.yml --ref <branch>\` runs it again on demand." \
             "" \
