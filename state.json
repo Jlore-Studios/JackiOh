@@ -9567,6 +9567,8 @@
       }
     },
     "5954": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T04:52:13Z",
@@ -9580,8 +9582,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -nE 'promote|loop\\\\.sh|TRAINING_IMPROVE|TRAINING_UNBAN|PORT-MAP' BUILD.md; ls crates/tools/README.md spec/rulings/R4702000.md\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='BUILD.md'\\ns=open(p).read()\\nr=[(\\\"spec, arena, agent, promote)\\\",\\\"spec, arena, agent; `crates/tools/README.md` lists every command)\\\"),\\n(\\\"the AI training lanes: p\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: BUILD.md stops naming the retired promote command, loop.sh and training gate constants\"} --> `BUILD.md` now names only commands, files and constants that exist. I made the four edits from the plan and changed nothing else. - **\u00a71, `tools/` (line 95):** \u2026"
       },
       "issue": 5915,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T05:52:26Z",
         "from_run": "47989833978",
         "gates": [
           {
@@ -9673,7 +9678,11 @@
         "source": "build",
         "until": "2026-12-08T06:20:25Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-08T05:50:25Z",
+      "run_id": "pending:ce7c7f65-1796709111",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -9692,6 +9701,9 @@
         "provider": "claude-1",
         "run": "47989833978"
       },
+      "started_at": "2026-12-08T05:52:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -9749,9 +9761,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T05:42:00Z",
+    "at": "2026-12-08T05:52:26Z",
     "url": "",
-    "what": "build #5919 on muse-3"
+    "what": "review #5954 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-08T05:33:41Z",
