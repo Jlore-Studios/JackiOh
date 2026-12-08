@@ -203,6 +203,8 @@ describe("the server's answer to GET /api/admin/me", () => {
     const fake = fakeFetch({ ...dashboardRoutes(), [LOGOUT]: { status: 204 } });
     const user = userEvent.setup();
     render(<App />);
+    // Sign out sits under the Account tab.
+    await user.click(await screen.findByTestId(testids.tab("account")));
     await user.click(await screen.findByTestId(testids.signOut));
     expect(screen.getByTestId(testids.signIn)).toBeInTheDocument();
     expect(screen.queryByTestId(testids.signInNotice)).toBeNull();
