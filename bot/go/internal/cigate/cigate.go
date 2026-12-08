@@ -67,6 +67,12 @@ var ReleaseRuns = 2
 // PullMin is how many pull requests' runs may go at once whatever the others hold.
 var PullMin = 1
 
+// Listed is how many runs of each status `Read` reads, newest first, across every workflow: enough
+// that a burst of other workflows' runs (an issue event per issue: 140 triage runs queued at once on
+// 2026-12-08) does not push the CI and CD runs going off the list, which made the gate count 1 of 6
+// slots taken and start every run waiting.
+var Listed = 1000
+
 // MaxWaitRelease and MaxWaitPull: a run of staging's or production's, or of `main`'s or a pull
 // request's, that has waited this long goes first of its rung.
 var (
@@ -177,7 +183,7 @@ func Read(ctx *hctx.Context) (Going, bool) {
 	var going Going
 	var runs []*pyjson.Object
 	if _, failed := herr.Catch[*herr.GitHubError](func() {
-		runs = append(ctx.GH.ListRepoRuns("in_progress", 100, true), ctx.GH.ListRepoRuns("queued", 100, true)...)
+		runs = append(ctx.GH.ListRepoRuns("in_progress", Listed, true), ctx.GH.ListRepoRuns("queued", Listed, true)...)
 	}); failed {
 		return going, false
 	}
