@@ -1,6 +1,6 @@
 //! SPEC §8.12 S+ #106 Spectre (R1420, R3535000).
-//! Every word is a catalog keyword (§6.1), so there is no script. GIGA anchors it in its unit row despite
-//! Flexible (R3546000).
+//! Every word is a catalog keyword (§6.1), so there is no script.
+//! GIGA anchors it in its unit row (R3546000), so it prints no Flexible.
 
 use jackioh_engine::prelude::*;
 
@@ -52,7 +52,7 @@ mod tests {
                 .map(|zone| (zone.row, zone.lane))
                 .collect();
             pairs.sort();
-            // A Unit anchors in its unit row despite Flexible (R3546000): lanes 1–4, no backrow.
+            // A GIGA Unit anchors in its unit row (R3546000): lanes 1–4, no backrow.
             assert_eq!(
                 pairs,
                 vec![
