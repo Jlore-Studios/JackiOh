@@ -7614,6 +7614,8 @@
       "suggestion": true
     },
     "5931": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T00:24:38Z",
@@ -7627,8 +7629,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: CORS and the WebSocket Origin check compare an origin the same way\"} -->\n- CORS and the WebSocket upgrade now share one origin comparison, so a `PUBLIC_ORIGINS` entry is allowed at both doors or at neither (R162).\n- **What changed**\n- - [`crates/server/src/api/cors.rs`](/home/runner/work/_temp/work/item-5899/crates/server/src/api/cors.rs): added `pub fn same_origin(a, b)` \u2014 trims, forgives a hand-written trailing slash, compares ASCII-case-insensitively. `is_origin_allowed` compares through it. `canonical_origin` and the `cors_h\u2026\n- - [`crates/server/src/actor/ws_server.rs`](/home/runner/work/_temp/work/item-5899/crates/server/src/actor/ws_server.rs): deleted the private `same_origin` (the `to_lowercase` one), imported the shared `crate::api::cors::same_origin`, and fixed the comment. `origin_allowed` is otherwise unchanged: e\u2026\n- - Added parity test `r162_both_doors_compare_an_origin_alike` in `ws_server.rs` `mod tests`: feeds one table (exact, trailing slash, mixed-case list entry with and without slash, stranger) to both `is_origin_allowed` and `origin_allowed`, asserting the doors agree and match the expected value on ev\u2026\n- **How tested**\n- - `cargo test -p jackioh-server r162`: 7 integration tests pass (existing R162 CORS contract suite) plus the new lib test `actor::ws_server::tests::r162_both_doors_compare_an_origin_alike` passes.\n- - `grep -n 'to_lowercase' crates/server/src/actor/ws_server.rs`: no matches.\n- - `cargo fmt --check`: clean (after one `cargo fmt` reflow of the new assert).\n- - `cargo clippy --workspace --all-targets -- -D warnings`: clean.\n- - `cargo jackioh spec check`: green \u2014 no ruling or `proven_in` change needed since R162's text already requires the doors to agree.\n- **Decisions the issue did not settle**\n- - The plan's `let strip = |value: &str| ...` closure does not compile (closure return lifetime error), so `same_origin` uses an inner `fn strip(value: &str) -> &str` instead. Rejected alternative: annotating lifetimes on the closure \u2014 the inner fn is the codebase-idiomatic shape and identical in be\u2026\n- - Fail-on-old-code was verified by inspection of the pre-change functions (old CORS `==` on trimmed strings says false for `https://App.Example.com` vs `https://app.example.com` while the old lowercasing WS check says true, so the parity assert fails) rather than by reverting files, since stashing \u2026\n- Spec check confirmed green: 3069 rulings, 7288 proofs, 85047 citations \u2014 ok. All gates for #5899 pass; the work above stands as delivered.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5899 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5899/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5899,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T01:26:33Z",
         "from_run": "47953468587",
         "gates": [
           {
@@ -7720,8 +7725,15 @@
         "source": "build",
         "until": "2026-12-08T01:53:41Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-08T01:23:41Z",
+      "run_id": "pending:91897bd0-1796693160",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "started_at": "2026-12-08T01:26:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -7866,9 +7878,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T01:25:48Z",
+    "at": "2026-12-08T01:26:33Z",
     "url": "",
-    "what": "review #5932 on muse-1"
+    "what": "review #5931 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-08T01:15:08Z",
