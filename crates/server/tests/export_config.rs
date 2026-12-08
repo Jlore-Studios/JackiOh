@@ -104,6 +104,10 @@ fn constants() -> Vec<(&'static str, Value)> {
             }),
         ),
         ("ROOM_CODE_LENGTH", json!(c::ROOM_CODE_LENGTH)),
+        // SPEC §11 R6063301: friends' dungeon runs, the uploads' caps the client holds itself to.
+        ("RUN_SHARE_FIGHTS_MAX", json!(c::RUN_SHARE_FIGHTS_MAX)),
+        ("RUN_SHARE_FIGHT_BYTES_MAX", json!(c::RUN_SHARE_FIGHT_BYTES_MAX)),
+        ("RUN_SHARE_FILE_BYTES_MAX", json!(c::RUN_SHARE_FILE_BYTES_MAX)),
         (
             "TOTP_CODE_FORMAT",
             json!({
@@ -205,7 +209,31 @@ fn every_name_is_listed_once() {
         // Count verified across features (R2210000, R3212000, R3212001 among them): every one the client
         // reads, less the 69 that no file under apps/ or e2e/ reads any more (CLAUDE.md rule 9).
         listed,
-        87 + 35 + 1 + 1 + 1 + 1 + 6 + 2 + 1 + 1 + 1 + 6 + 6 + 4 + 7 + 2 + 2 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1
+        87 + 35
+            + 1
+            + 1
+            + 1
+            + 1
+            + 6
+            + 2
+            + 1
+            + 1
+            + 1
+            + 6
+            + 6
+            + 4
+            + 7
+            + 2
+            + 2
+            + 2
+            + 1
+            + 2
+            + 1
+            + 1
+            + 1
+            + 2
+            + 1
+            + 3
             - 69,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
@@ -233,7 +261,8 @@ fn every_name_is_listed_once() {
          PACKS_OPEN_ALL_MAX and DECK_SYNC_ITEMS_MAX (R3212000, R3212001), and #3213's \
          POST_GAME_FRAME_VERSION (R3213000), and #3694's MATCH_OVER_CLOSE_CODE (R3694000), and #3730's \
          LOBBY_START_COUNTDOWN_SECONDS (R3730002), and #3767's SEAT_TAKEN_CLOSE_CODE (R3767000), and #3619's CLIENT_ERROR_MESSAGE_MAX_CHARS and \
-         CLIENT_ERROR_STACK_MAX_CHARS, and #4669's TOTP_CODE_FORMAT (R4669000)"
+         CLIENT_ERROR_STACK_MAX_CHARS, and #4669's TOTP_CODE_FORMAT (R4669000), and #6063's RUN_SHARE_FIGHTS_MAX, \
+         RUN_SHARE_FIGHT_BYTES_MAX and RUN_SHARE_FILE_BYTES_MAX (R6063301)"
     );
 }
 

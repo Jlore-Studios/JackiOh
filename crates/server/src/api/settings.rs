@@ -1,6 +1,7 @@
 //! Player settings persistence and merge (SPEC §9.1, R633, R634): `GET /api/settings` and `PUT
 //! /api/settings` (`AuthLevel::Active`, §9.4). PUT merges groups by timestamp rather than replacing (R634)
 //! and validates cosmetic slot picks against owned registry items (R1834001, R4403000, `PLAYER_SETTINGS_*`).
+//! A write that leaves "Friends can see my dungeon runs" off deletes the account's kept runs (R6063303).
 
 use std::sync::Arc;
 
@@ -25,6 +26,7 @@ use crate::db::store::{
 };
 use crate::economy::store::OwnedCosmetics;
 use crate::loadout::{CARD_SLOT_KINDS, COSMETICS_GROUP, DECK_SLOT_KINDS, STARSHIP_SLOT_KINDS, setting_key};
+use crate::runs::{RUN_SHARING_GROUP, shares_runs};
 
 fn is_group_id_shape(id: &str) -> bool {
     let mut words = id.split('-');
@@ -228,6 +230,8 @@ pub async fn put_settings(app: &Arc<App>, req: Req) -> ApiResult {
     } else {
         Vec::new()
     };
+    // R6063303: the sharing switch sent, so the merge below may turn it off.
+    let sent_run_sharing = groups.contains_key(RUN_SHARING_GROUP);
     let outcome = tx
         .player_settings_merge(
             &PlayerSettingsMergeInput {
@@ -241,7 +245,23 @@ pub async fn put_settings(app: &Arc<App>, req: Req) -> ApiResult {
             },
         )
         .await?;
+    // R6063303: turned off (or kept off), the account's dungeon runs go in the same transaction, so a friend
+    // never reads one after the write that refused it.
+    let cleared = match &outcome {
+        PlayerSettingsMergeOutcome::Merged { settings }
+            if sent_run_sharing && !shares_runs(Some(settings)) =>
+        {
+            tx.runs_clear(&profile.id).await?
+        }
+        _ => 0,
+    };
     tx.commit().await?;
+    if cleared > 0 {
+        log_info(
+            "runs.cleared",
+            json!({ "profileId": profile.id.clone(), "runs": cleared }),
+        );
+    }
     let settings = match outcome {
         PlayerSettingsMergeOutcome::Limit => {
             return Err(ApiError::with_details(
