@@ -11849,15 +11849,17 @@
     "what": "review #5972 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-08T16:09:45Z",
+    "at": "2026-12-08T16:21:49Z",
     "notes": [
-      "delivered review #5939 on muse-3 (run 48097783278): approved",
-      "delivered revise #5940 on claude-6 (run 48087510504): built",
-      "started review #5940 on claude-6 (run 48103230939)",
-      "started revise #5960 on claude-6 (run 48103456070)",
+      "delivered revise #5972 on claude-7 (run 48095159685): built",
+      "delivered revise #5968 on muse-2 (run 48094973452): built",
+      "delivered revise #5943 on claude-1 (run 48087687773): built",
+      "started review #5943 on claude-1 (run 48105965007)",
+      "started revise #5939 on muse-3 (run 48106175736)",
+      "started review #5972 on muse-2 (run 48106355732)",
       "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 14 waiting run(s); 14 wait for a slot"
+      "pruned 2 plan file(s) older than 7 days",
+      "runner gate: started 0 of 16 waiting run(s); 16 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12563,7 +12565,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T16:09:45Z",
+  "loop_tick": "2026-12-08T16:21:49Z",
   "machine_disk": {
     "issue": null,
     "reading": {
