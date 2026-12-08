@@ -7,10 +7,8 @@
 //! The cards: Airblast Drill (S+ #52), a (4) GIGA Field Spell with Tribute 1, "End of turn: Fill your hand
 //! with random Minerals and Resources"; Pneumatic Drill (S+ #54), a (2) Field Spell without GIGA, "End of
 //! turn: Add a random Mineral or Resource"; Mr. Vanilla (core-008) and a textless (2) Field Spell stand-in in
-//! the way; and two test-only GIGA tokens, "End of turn: Draw a card": a (4) Unit and a (4) Field Spell. The
-//! Field Spell stands where Laser Drill (S+ #53) stood until issue #5888 made its hook an Activate
-//! (R5888007): a GIGA Field Spell with a turn hook and no Tribute. Laser Drill is still the card the AI
-//! plays where no probe could set it.
+//! the way; and two test-only GIGA tokens, "End of turn: Draw a card": a (4) Unit and a (4) Field Spell, which
+//! stands where Laser Drill (S+ #53) stood before R5888007.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -27,7 +25,7 @@ const LIBRARY: [&str; 4] = [VANILLA; 4];
 const DECK: [&str; 3] = ["core-008", "core-011", "core-020"];
 /// A test-only (4) 2/6 GIGA Unit token, "End of turn: Draw a card".
 const GIGA_DRAWER: &str = "ai-test-giga-drawer";
-/// A test-only (4) GIGA Field Spell token, "End of turn: Draw a card", with no Tribute.
+/// A test-only (4) GIGA Field Spell token.
 const GIGA_FIELD_DRAWER: &str = "ai-test-giga-field-drawer";
 
 /// The AI's turn with `hand`, its `field` and `backrow`, and a Mr. Vanilla in the human's hand.
@@ -73,8 +71,7 @@ fn fillers(lanes: &[i32]) -> Value {
         .collect()
 }
 
-/// `GIGA_DRAWER` and `GIGA_FIELD_DRAWER` on top of the real catalog and scripts, for this thread, as
-/// `install_two_guns` does.
+/// The two tokens on top of the real catalog and scripts, for this thread.
 fn install_giga_drawers() {
     register_cards();
     let unit = json!({

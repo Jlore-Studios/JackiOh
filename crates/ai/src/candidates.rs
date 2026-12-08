@@ -1001,10 +1001,7 @@ fn sell_owed_first(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) ->
 }
 
 /// R5691020, R4783040, R5888008, R5691021: `legal` less the plays the AI holds back, in this order, so each
-/// hold's "other play" counts none a hold before it dropped: a card that would Tribute itself at its next start
-/// of turn (`hold_doomed`), a last-resort card (`hold_last_resorts`), a card it would rather Trade
-/// (`hold_traded_unfreed`), then a body that would stand alone (`hold_unsupported`), the play left when the
-/// others are held.
+/// hold's "other play" counts none a hold before it dropped.
 fn hold_back(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     let legal = hold_doomed(state, seat, legal);
     let legal = hold_last_resorts(state, seat, legal);
@@ -1012,11 +1009,8 @@ fn hold_back(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<A
     hold_unsupported(state, seat, legal)
 }
 
-/// R5888008: `legal` less the plays of a card the AI would rather Trade (`AI_TRADED_UNFREED`, Felinors vs
-/// Humans #37 Old Grum) while nothing of `seat`'s frees it (`frees_held`) and `legal` holds that card's Trade,
-/// so the turn trades it or keeps it; it is dead in hand meanwhile (`dead_in_hand`), its Trade tried first.
-/// With no Trade left to make, R5691021's hold (`hold_unsupported`) decides. It reads the seat's own hand and
-/// field and its legal actions, so every world a determinization samples agrees (R185).
+/// R5888008: `legal` less the plays of an `AI_TRADED_UNFREED` card while `legal` holds its Trade and nothing
+/// frees it (`frees_held`).
 fn hold_traded_unfreed(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
     if !holds_any(state, seat, AI_TRADED_UNFREED) || frees_held(state, seat) {
         return legal;
@@ -1102,9 +1096,7 @@ fn hold_unsupported(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -
     legal.into_iter().filter(|action| !held(action)).collect()
 }
 
-/// R5888008: how a card's text frees a held Unit (`AI_TRADED_UNFREED`, `AI_HELD_UNSUPPORTED`): it vanillas one
-/// (Classic+ #9 Silence, Stinkyscape+ #19 Normalization Module, Felinors vs Humans #41 Icecream Vendor) or
-/// makes one of its controller's Units attack (Classic #78 Mutate Spell, Stinkyscape #24 Warp Disruptor II).
+/// R5888008: the texts that free a held Unit: they vanilla one or make one attack.
 const FREEING_PHRASES: &[&str] = &[
     "vanilla a unit",
     "vanilla a permanent",
@@ -1112,9 +1104,7 @@ const FREEING_PHRASES: &[&str] = &[
     "each of your units attacks",
 ];
 
-/// R5888008: whether a card of `seat`'s own hand or field, other than the held ones, frees a held Unit by
-/// `FREEING_PHRASES`. The seat's own hand and field are all cards it can read, so every world a
-/// determinization samples agrees (R185).
+/// R5888008: whether a card of `seat`'s own hand or field, the held ones aside, frees a held Unit (R185).
 pub(crate) fn frees_held(state: &GameState, seat: PlayerId) -> bool {
     let side = &state.players[seat];
     side.hand

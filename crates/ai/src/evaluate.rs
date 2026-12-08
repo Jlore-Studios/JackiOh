@@ -1292,8 +1292,7 @@ fn next_turn_crystals(side: &PlayerState) -> i32 {
 /// turn's crystals nor its next refresh's (`next_turn_crystals`) pay for. A Trade swaps it for a card drawn
 /// and puts it back in the deck, under the top (R2657003), so the move order tries that Trade before the
 /// plays (`candidates.rs`) and `material` holds it at `dead_tradable_discount` off. R4812000: that refresh
-/// grows only while the count under the cap does. R5888008: a card of `AI_TRADED_UNFREED` (Old Grum) is dead
-/// too while nothing of the seat's would free it (`candidates::frees_held`), whatever it costs.
+/// grows only while the count under the cap does. R5888008: so is an unfreed `AI_TRADED_UNFREED` card.
 pub fn dead_in_hand(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
     (own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
         || (AI_TRADED_UNFREED.contains(&card.def_id.as_str()) && !crate::candidates::frees_held(state, seat)))

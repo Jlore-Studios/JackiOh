@@ -23,7 +23,7 @@ pub const HOTSEAT: &str = include_str!("../../tests/golden/01-hotseat-full-game.
 ///
 /// Moved alone by what the state records: R42, R174, R177, R213, R223, R265, R311, R419, R426, R448, R451,
 /// R457 (§6.2; B5 E4), R943, R982 (R1420), R1837000. Re-recorded for game changes: R244, R275, R276,
-/// R360–R366, R2368000, R5888009 (Right-house defender's Can't attack, spec 01's policy run on the engine).
+/// R360–R366, R2368000, R5888009.
 pub const HOTSEAT_HASH: &str = "ceea0935";
 
 /// A game's first divergence from its trace.
