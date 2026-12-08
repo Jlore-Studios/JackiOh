@@ -1,14 +1,17 @@
 # `jackioh-run`
 
 The dungeon run (`docs/dungeon-run.md`): a seeded map of fights and tiles strung around plain games, as
-the engine's `duos` wraps two of them. No card and no rule of a game knows about a run. This file is
-the contract other code relies on; the plan is the design until the mode has its spec section, and
-when the two disagree the plan wins and this file is the bug.
+the engine's `duos` wraps two of them. No card and no rule of a game knows about a run. The rules are
+spec §15 (`spec/15-dungeon-run.md`) and, for the Infinite Assault, §16 (`spec/16-infinite-assault.md`).
+This file is the contract other code relies on. When it or the plan (`docs/dungeon-run.md`,
+`docs/infinite-assault.md`) disagrees with the spec, the spec wins and the doc is the bug; the plan stays
+where the `DR` and `IA` section tags in the code come from.
 
 It is pure (CLAUDE.md rule 4): it takes only `serde`, `serde_json`, the engine and, behind its `ts`
 feature (off by default), `ts-rs`; its `clippy.toml` is the other pure crates' byte for byte, and every
 random draw goes through the engine's `Rng`, rebuilt from the run's seed and cursor. Every number is a
-constant in `src/config.rs` (rule 9), named by the plan's section.
+constant in `src/config.rs` (rule 9), named by the plan's section that set it (the spec's §15 and §16
+tables list each one, and `crates/tools/tests/acceptance.rs` holds the two in step).
 
 ## Entry points
 
@@ -87,7 +90,7 @@ cargo clippy -p jackioh-run --all-targets -- -D warnings
 
 ## The Infinite Assault
 
-The Infinite Assault (`docs/infinite-assault.md` IA0 to IA6, module `src/assault/`): a daily
+The Infinite Assault (`docs/infinite-assault.md` IA0 to IA6, module `src/assault/`; its rules are spec §16): a daily
 20-level gauntlet beside the dungeon run, sharing its seeds, its `Rng` use and its fight report.
 Every UTC day deals 20 levels, Commanders on 5, 10, 15 and 20, each one game against the AI.
 
@@ -124,11 +127,14 @@ What the caller does:
 - **Files.** Keep the `AssaultFile` with the catalog version the caller folds under, as a dungeon
   run's file does: nothing here reads it.
 
-What is not built yet (Open question 1): the set's cards cannot start a game yet. `createGame`
-refuses cards of a held or single-player set in any deck, so the decks dealt from
-`assault_catalog_content` cannot start one until an engine change (C1, the AI part or the
-release) lets an Assault enemy's seat hold them. Part A tests `createGame` only on the
-placeholder.
+**Live since the release (R4597001, spec §16.9).** `assault_fight_setup` fills
+`AssaultFightSetup.enemy_sets` with `ASSAULT_SET` when every card of the level's enemy deck is of that
+set (R4595000), so the enemy's seat names the set and may hold its cards. `createGame`'s setup check
+refuses the same deck when the seat names no set, since the set is single-player.
+`r4597001_create_game_takes_every_level_of_a_year_on_the_catalog_content` (`src/assault/fight_tests.rs`)
+proves both on `assault_catalog_content` for a year of days. A deck of the placeholder's shipped
+stand-ins names no set (`enemy_sets` is empty). Nothing of §16 is listed as unbuilt in §16.9; its Tuning
+bullet (every constant a strawman, tuned against `cargo jackioh assault-sim`) is the open work.
 
 The tests and the commands: `src/assault/tests.rs`, on synthetic content, holds the seed, the
 determinism, the shape over a year of days, the escalation, the attempt and the fold
