@@ -11332,28 +11332,21 @@
     "what": "build #5721 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-08T14:13:38Z",
+    "at": "2026-12-08T14:36:15Z",
     "notes": [
-      "delivered review #5963 on claude-7 (run 48076202012): reviewed",
-      "delivered review #5951 on muse-2 (run 48076059814): approved",
-      "delivered review #5937 on claude-6 (run 48075920151): approved",
-      "delivered review #5960 on claude-1 (run 48073918901): approved",
-      "delivered review #5968 on muse-4 (run 48073777847): approved",
-      "delivered review #5977 on claude-8 (run 48069630275): approved",
-      "delivered revise #5971 on claude-8 (run 48059498619): built",
-      "delivered build #5969 on muse-1 (run 48055822780): blocked",
-      "delivered review #5958 on muse-3 (run 48047189374): built",
-      "started review #5971 on claude-8 (run 48080648968)",
-      "started revise #5963 on claude-7 (run 48080818809)",
-      "started revise #5939 on muse-3 (run 48080998292)",
-      "started revise #5945 on muse-4 (run 48081177140)",
-      "started revise #5972 on claude-1 (run 48081363964)",
-      "started review #5957 on muse-1 (run 48081530836)",
-      "started review #5958 on muse-2 (run 48081695929)",
-      "started revise #5960 on claude-6 (run 48081894076)",
+      "CI on #5977: #5977: queued a CI fix",
+      "#5969: @MaxGoetzmann answered its question, so it is queued again with the answer",
+      "delivered review #5958 on muse-2 (run 48081695929): reviewed",
+      "delivered review #5957 on muse-1 (run 48081530836): reviewed",
+      "delivered revise #5972 on claude-1 (run 48081363964): built",
+      "delivered revise #5945 on muse-4 (run 48081177140): built",
+      "delivered review #5940 on claude-6 (run 48077419272): approved",
+      "started revise #5977 on claude-8 (run 48084667229)",
+      "started build #5969 on muse-1 (run 48084834979)",
+      "started review #5945 on muse-2 (run 48085006179)",
+      "started build #5721 on muse-4 (run 48085201661)",
       "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 10 waiting run(s); 10 wait for a slot"
+      "runner gate: started 0 of 13 waiting run(s); 13 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12059,7 +12052,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T14:13:38Z",
+  "loop_tick": "2026-12-08T14:36:15Z",
   "machine_disk": {
     "issue": null,
     "reading": {
