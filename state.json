@@ -37499,15 +37499,6 @@
         "rejudge": [],
         "run_id": "48136444217",
         "taken_asks": []
-      },
-      "2": {
-        "area": "client",
-        "count": 5,
-        "last_run": "2026-12-08T18:58:51Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "48136624987",
-        "taken_asks": []
       }
     },
     "taken_asks": []
