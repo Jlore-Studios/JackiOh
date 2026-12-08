@@ -497,7 +497,8 @@ mod tests {
     const LEVEL_ONE_WIN_PERCENT_MIN: usize = 25;
     /// R4583000: the most level-20 fights, in percent, it may win before level 20 is no longer clearly
     /// hard (measured at `TEST_BUDGET` from `DEFAULT_FROM` since the release, R4597002: 1 of 6, from 2 of
-    /// 6 before its re-tune; on the placeholder before it, none of 12).
+    /// 6 before its re-tune; on the placeholder before it, none of 12; since R5156001's re-tune, none of 8,
+    /// from 2 of 8 with R5156000's AI on the Commander's former health).
     const LEVEL_TWENTY_WIN_PERCENT_MAX: usize = 20;
     /// The days the daily sweep walks, at full budget.
     const DAILY_DAYS: u32 = 4;
