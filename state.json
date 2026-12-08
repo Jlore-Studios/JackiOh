@@ -6905,15 +6905,6 @@
       "failures": 0,
       "feedback_since": "2026-12-08T01:08:13Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-08T01:58:23Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-4",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a job ran over 10 minutes\", \"ci_local\": \"passed\"} -->\n- The failing check passes locally with nothing changed, so I changed nothing.\n- **What was asked:** CI run 47940895914 failed on `bot selftest` at the `gofmt` step, listing `internal/config/config.go` as unformatted. The other jobs in that run (`rust (test server api 2/4)`, `rust (test server)`, `rust (test tools duos, selfplay)`) were cancelled, not failed, so there is nothin\u2026\n- **What I found:** the failure is not this branch's doing and is already resolved on this head.\n- - `cd bot/go && gofmt -l .` prints nothing here (exit 0), and `cargo fmt --check` is clean.\n- - This branch's diff touches only `crates/tools/src/assault_sim.rs` and `scripts/ci-shards.toml`; it never touched `bot/go`.\n- - The fix is main's own commit `8a630155e1` (\"gofmt bot/go/internal/config/config.go after #5844 (#5853)\"), which is an ancestor of this head (`git merge-base --is-ancestor 8a630155e1 HEAD` \u2192 yes), brought in by the harness's merge `7cec794091` of `origin/main` into the branch. The CI run tested a \u2026\n- - No conflict markers remain (`git grep` for `<<<<<<<`/`=======`/`>>>>>>>` prints nothing) and `git status --porcelain` is clean.\n- **How tested:** ran the exact failing check locally (`gofmt -l .` in `bot/go`), plus `cargo fmt --check`, `git status`, and the marker grep above. No code changes, so no further test runs were needed; the harness will re-run CI on this head.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5838 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5838/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 5787,
       "kind": "review",
