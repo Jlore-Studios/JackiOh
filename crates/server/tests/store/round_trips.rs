@@ -253,6 +253,31 @@ async fn pins_the_leaderboard_read() {
     admin.close().await;
 }
 
+/// #6128: `GET /api/auth/me`: the caller lookup's 4, then `BEGIN` with the session statement, one select
+/// of the series, consent, queue ticket and co-op match, `COMMIT` and the release ping. Before #6128, 12:
+/// the series, the age check, the terms, the ticket and the co-op match each a select of its own.
+const ME_ROUND_TRIPS: usize = 8;
+
+#[tokio::test]
+async fn pins_the_me_read() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (_, token) = active_user(&admin, &app).await;
+
+    // The first request opens the connection and prepares the statements.
+    assert_eq!(get(&app, "/api/auth/me", &token).await.0, 200);
+    settle(&pool).await;
+    let ready = proxy.ready();
+    assert_eq!(get(&app, "/api/auth/me", &token).await.0, 200);
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, ME_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
 #[tokio::test]
 async fn pins_a_two_method_transaction() {
     let Some(url) = database_url() else { return };

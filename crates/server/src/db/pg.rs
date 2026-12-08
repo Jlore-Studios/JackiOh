@@ -49,7 +49,7 @@ use crate::db::store::{
     DailyInviteState, DailyNotifyRow, DeckVersion, DeckVersionOutcome, EmoteEventRow, FoldedRecords,
     FrozenDeck, FrozenTrio, GameRecordQuery, InviteCluster, InviteCode, LastBoardKind, LoadoutSample,
     MatchActionRow, MatchCheckpointRow, MatchClocks, MatchPortraits, MatchRow, MatchSeats, MatchSignalRow,
-    NewBot, PlayTelemetry, PlayerSettingsGroup, PlayerSettingsLimits, PlayerSettingsMergeInput,
+    MeReads, NewBot, PlayTelemetry, PlayerSettingsGroup, PlayerSettingsLimits, PlayerSettingsMergeInput,
     PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
     ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, PushSubRow,
     QueueMode, RatedGameRow, RatedSide, RedeemInviteCodeInput, RedeemResult, ReplayListRow, ReplayRow,
@@ -7606,6 +7606,69 @@ pub async fn consent_get(t: &mut PgTx<'_>, profile_id: &str) -> Result<ConsentRo
         });
     }
     Ok(consent)
+}
+
+/// #6128: `Tx::me_reads` on Postgres, one select of what `series_active_for`, `consent_get`,
+/// `tickets_open_for_profile` and `duos::store`'s `matches_live_for` each select, in their orders: the
+/// series as a lateral join (`s.*`, null when there is none), the rest as columns named `me_*` so none
+/// shadows a series column. `profile_id` is a uuid (`Tx::me_reads` checks).
+pub async fn me_reads(t: &mut PgTx<'_>, profile_id: &str) -> Result<MeReads, StoreError> {
+    run_as(t, Some(profile_id)).await?;
+    let row = sqlx::query(concat!(
+        "select s.*,
+           a.min_age as me_min_age,
+           a.passed_at as me_passed_at,
+           array(select terms_version from public.terms_acceptances where profile_id = $1::uuid
+                  order by accepted_at, terms_version) as me_terms_versions,
+           array(select source from public.terms_acceptances where profile_id = $1::uuid
+                  order by accepted_at, terms_version) as me_terms_sources,
+           array(select accepted_at from public.terms_acceptances where profile_id = $1::uuid
+                  order by accepted_at, terms_version) as me_terms_accepted_at,
+           exists(select 1 from public.tickets where profile_id = $1::uuid and status = 'queued') as me_queued,
+           (select id from public.duos_matches
+             where (a1 = $1::uuid or a2 = $1::uuid or b1 = $1::uuid or b2 = $1::uuid)
+               and ended_at is null
+             order by created_at desc, id
+             limit 1) as me_duos_match_id
+         from (select 1) as one
+         left join lateral (select ",
+        series_columns!(),
+        " from public.series
+            where status <> 'over' and (p1_profile_id = $1::uuid or p2_profile_id = $1::uuid)
+            order by created_at, id
+            limit 1) as s on true
+         left join public.age_checks a on a.profile_id = $1::uuid"
+    ))
+    .bind(profile_id)
+    .fetch_one(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let series = match get::<Option<Uuid>>(&row, "id")? {
+        Some(_) => Some(SeriesDbRow::read(&row).and_then(to_series)?),
+        None => None,
+    };
+    let versions: Vec<String> = get(&row, "me_terms_versions")?;
+    let sources: Vec<String> = get(&row, "me_terms_sources")?;
+    let accepted: Vec<OffsetDateTime> = get(&row, "me_terms_accepted_at")?;
+    let mut terms = Vec::with_capacity(versions.len());
+    for ((version, source), accepted_at) in versions.into_iter().zip(sources).zip(accepted) {
+        terms.push(TermsAcceptanceRow {
+            version,
+            source: source.parse::<TermsSource>()?,
+            accepted_at: ms_of(accepted_at),
+        });
+    }
+    Ok(MeReads {
+        series,
+        consent: ConsentRow {
+            profile_id: profile_id.to_string(),
+            age_checked_at: get::<Option<OffsetDateTime>>(&row, "me_passed_at")?.map(ms_of),
+            age_min: get::<Option<i16>>(&row, "me_min_age")?.map(i32::from),
+            terms,
+        },
+        queued: get(&row, "me_queued")?,
+        duos_match_id: uuid_text_or_null(&row, "me_duos_match_id")?,
+    })
 }
 
 pub async fn consent_record_age(

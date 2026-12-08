@@ -2793,6 +2793,8 @@ mod consent {
         assert_eq!(consent.age_checked_at, Some(now));
         assert_eq!(consent.age_min, Some(13));
         assert!(consent.terms.is_empty());
+        // #6128: `me_reads` reads the consent as `consent_get` does.
+        assert_eq!(q!(harness, t => t.me_reads(&profile.id)).consent, consent);
     }
 
     async fn r757001_records_each_version_once_oldest_first(harness: &StoreHarness) {
@@ -2810,6 +2812,8 @@ mod consent {
             ])
         );
         assert_eq!(consent.age_checked_at, None);
+        // #6128: `me_reads` reads the consent as `consent_get` does.
+        assert_eq!(q!(harness, t => t.me_reads(&profile.id)).consent, consent);
     }
 
     async fn r757001_consent_is_per_account(harness: &StoreHarness) {
@@ -2970,6 +2974,9 @@ mod series {
         assert_eq!(ids_of(&q!(harness, t => t.series_active())), vec![live.id.clone()]);
         assert_eq!(q!(harness, t => t.series_active_for(&b.id)).map(|row| row.id), Some(live.id.clone()));
         assert!(q!(harness, t => t.series_active_for(&c.id)).is_none());
+        // #6128: `me_reads` reads each player's series as `series_active_for` does.
+        assert_eq!(q!(harness, t => t.me_reads(&b.id)).series, q!(harness, t => t.series_active_for(&b.id)));
+        assert!(q!(harness, t => t.me_reads(&c.id)).series.is_none());
     }
 
     both_stores!(
@@ -3812,6 +3819,8 @@ mod tickets {
 
         assert_eq!(q!(harness, t => t.tickets_get(&row.id)), Some(row.clone()));
         assert_eq!(q!(harness, t => t.tickets_open_for_profile(&profile.id)), Some(row.clone()));
+        // #6128: `me_reads` finds the open ticket.
+        assert!(q!(harness, t => t.me_reads(&profile.id)).queued);
         assert_eq!(q!(harness, t => t.tickets_count_open()), 1);
         assert_eq!(ids_of(&q!(harness, t => t.tickets_list_open())), vec![row.id.clone()]);
     }
@@ -3877,6 +3886,8 @@ mod tickets {
         q!(harness, t => t.tickets_cancel(&row.id, harness.now()));
         assert_eq!(j(&must(q!(harness, t => t.tickets_get(&row.id)), "the ticket"))["status"], "cancelled");
         assert!(q!(harness, t => t.tickets_open_for_profile(&profile.id)).is_none());
+        // #6128: and no longer once it is cancelled.
+        assert!(!q!(harness, t => t.me_reads(&profile.id)).queued);
         q!(harness, t => t.tickets_cancel(&row.id, harness.now()));
         assert_eq!(q!(harness, t => t.tickets_count_open()), 0);
     }
@@ -8989,6 +9000,9 @@ mod duos {
         assert_eq!(q!(harness, t => t.duos_matches_live_for(&a1.id)), Some(row.id.clone()));
         assert_eq!(q!(harness, t => t.duos_matches_live_for(&a2.id)), Some(row.id.clone()));
         assert_eq!(q!(harness, t => t.duos_matches_live_for(&other.id)), None);
+        // #6128: `me_reads` reads the live co-op match as `duos_matches_live_for` does.
+        assert_eq!(q!(harness, t => t.me_reads(&a2.id)).duos_match_id, Some(row.id.clone()));
+        assert_eq!(q!(harness, t => t.me_reads(&other.id)).duos_match_id, None);
         assert_eq!(q!(harness, t => t.duos_matches_live()), vec![row.id.clone()]);
 
         let first = logged(&row.id, 1, "n-1", now);
@@ -9015,6 +9029,7 @@ mod duos {
         let ended = must(q!(harness, t => t.duos_matches_get(&row.id)), "the match");
         assert_eq!((ended.ended_at, ended.result), (Some(now + 5_000), Some(result)));
         assert_eq!(q!(harness, t => t.duos_matches_live_for(&a1.id)), None);
+        assert_eq!(q!(harness, t => t.me_reads(&a1.id)).duos_match_id, None);
         assert!(q!(harness, t => t.duos_matches_live()).is_empty());
     }
 
