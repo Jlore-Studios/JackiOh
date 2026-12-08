@@ -4926,20 +4926,20 @@
       "interruptions": 0,
       "kind": "build",
       "live": "building",
-      "owner": "muse",
-      "owner_since": "2026-12-05T05:20:08Z",
-      "owner_why": "handed off from `claude-1`: `claude-1` its last run could not work (the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5721:r); it is left alone until 2026-12-05T06:02:31Z",
+      "owner": "muse-4",
+      "owner_since": "2026-12-08T14:45:22Z",
+      "owner_why": "handed off from `muse`: its owner `muse` is not a subscription of providers.json any more",
       "pending_request": false,
       "planned_at": "2026-12-05T03:27:00Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "muse",
+      "provider": "muse-4",
       "queued_at": "2026-12-06T05:25:39Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "47839447920",
-      "runs_on": "night-vm-muse",
+      "run_id": "pending:d0a649fb-1796741080",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 15916008008,
@@ -4957,7 +4957,7 @@
         "provider": "claude-1",
         "run": "47474097457"
       },
-      "started_at": "2026-12-07T14:14:03Z",
+      "started_at": "2026-12-08T14:45:22Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the push was refused: git push --quiet --no-verify https://github.com/Jlore-Studios/JackiOh.git deliver/bot/issue-5721:refs/heads/bot/issue-5721 failed (128): fatal: could not read Usernam",
@@ -11327,9 +11327,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T14:44:25Z",
+    "at": "2026-12-08T14:45:22Z",
     "url": "",
-    "what": "review #5945 on muse-2"
+    "what": "build #5721 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-08T14:13:38Z",
