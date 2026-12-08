@@ -11051,11 +11051,11 @@
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "48100596308",
+            "run": "48115882464",
             "tier": "strong"
           }
         ],
-        "sha": "c24e35ca48dce4928fc009a5e4aeff560b86562e",
+        "sha": "0cac4d3fe5269a95d6a5c9e136fbe9477d0d596c",
         "tiers": {
           "claude": "strong"
         }
