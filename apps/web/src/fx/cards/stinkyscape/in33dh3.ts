@@ -34,6 +34,7 @@
 // card is drawn only where the view shows it (`locateInstance`, a board card, never a hand card). Every beat
 // starts inside its entry and lands within FX_MAX_TAIL_MS of its end (R200).
 
+import { opponentOf } from "@jackioh/shared";
 import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 
 import { HIDDEN_ID, animTestid, locateInstance } from "../../../game/animations.ts";
@@ -43,7 +44,7 @@ import { figureCue, figureTint } from "../../figures.ts";
 import { hitAnchor, motifBurst, motifRing, motifShot, type CueSpec } from "../../motifs/build.ts";
 import type { FxAnchor, FxCue, FxPlay, FxPoint } from "../../types.ts";
 import { ENTRANCE_TRAUMA, FOOT, heroOf, type CardFxPlan, type CardRecipe, type Entrance } from "../recipe.ts";
-import { backTo, entranceSpec, entranceTimes, otherPlayer, pileOf, sigSpec } from "./signature.ts";
+import { backTo, entranceSpec, entranceTimes, pileOf, sigSpec } from "./signature.ts";
 
 /** Every particle count the three throw at scale 1 (rule 9). */
 const TUNING = {
@@ -264,7 +265,7 @@ export function primeConductFixture(view: PlayerView, _instanceId: string, playe
 
 /** R3407000: the Blob's Start of turn: its marker, then the helpful cast announced (R1844002), at the first enemy Unit the view shows. */
 export function blobDrumFixture(view: PlayerView, instanceId: string, player: PlayerId, defId = WARDRUM_BLOB): GameEvent[] {
-  const foe = sideView(view, otherPlayer(player)).units.find((unit) => unit !== null && unit.defId !== HIDDEN_ID);
+  const foe = sideView(view, opponentOf(player)).units.find((unit) => unit !== null && unit.defId !== HIDDEN_ID);
   const targets = foe === undefined || foe === null ? [] : [foe.instanceId];
   return [
     marker(instanceId, player, defId, "startOfTurn"),

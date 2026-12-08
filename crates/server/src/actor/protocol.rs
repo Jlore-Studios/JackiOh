@@ -385,7 +385,7 @@ pub(crate) fn is_int(value: Option<&Value>) -> Option<f64> {
     }
 }
 
-fn malformed(reason: impl Into<String>) -> MalformedMessage {
+pub(crate) fn malformed(reason: impl Into<String>) -> MalformedMessage {
     MalformedMessage {
         reason: reason.into(),
     }

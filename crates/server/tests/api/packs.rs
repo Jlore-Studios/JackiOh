@@ -1682,6 +1682,67 @@ async fn r2124000_the_same_key_twice_opens_one_pack_and_answers_the_same_slots()
     assert_eq!(held(&app, InventoryItem::SetPack, "Core").await, 1);
 }
 
+#[tokio::test]
+async fn r2124000_a_refused_keyed_buy_keeps_nothing_and_its_key_buys_once_funded() {
+    let (app, token) = setup().await;
+    let key = uuid(2124005);
+    let buy = || {
+        call_with_key(
+            &app,
+            "POST",
+            "/api/packs/buy",
+            Some(&token),
+            json!({ "pack": "Core" }),
+            &key,
+        )
+    };
+
+    let (status, _, refused) = buy().await;
+    assert_eq!(
+        (status, refused["error"]["code"].clone()),
+        (409, json!("conflict")),
+        "{refused}"
+    );
+    assert_eq!(keys_held(&app).await, 0, "a refusal keeps no answer");
+    fund(&app, price()).await;
+    let (first_status, _, first) = buy().await;
+    assert_eq!(first_status, 200, "{first}");
+    let (again_status, _, again) = buy().await;
+    assert_eq!((again_status, again), (200, first));
+    assert_eq!(purchases(&everything(&app).await), 1);
+    assert_eq!(keys_held(&app).await, 1);
+}
+
+#[tokio::test]
+async fn r2124000_a_keyed_open_that_fails_keeps_nothing_and_its_retry_opens_once() {
+    let (app, token) = setup().await;
+    buy(&app, &token, "Core").await;
+    let key = uuid(2124006);
+    let open = || {
+        call_with_key(
+            &app,
+            "POST",
+            "/api/packs/open",
+            Some(&token),
+            json!({ "pack": "Core" }),
+            &key,
+        )
+    };
+
+    fail_on(&app, "economy.counters.grant", "injected fault").await;
+    let (status, _, failed) = open().await;
+    stop_failing(&app).await;
+    assert_eq!(status, 500, "{failed}");
+    assert_eq!(keys_held(&app).await, 0, "a failure keeps no answer");
+    assert_eq!(held(&app, InventoryItem::SetPack, "Core").await, 1);
+    let (first_status, _, first) = open().await;
+    assert_eq!(first_status, 200, "{first}");
+    let (again_status, _, again) = open().await;
+    assert_eq!((again_status, again), (200, first));
+    assert_eq!(held(&app, InventoryItem::SetPack, "Core").await, 0);
+    assert_eq!(keys_held(&app).await, 1);
+}
+
 // R2378000: an account runs one spend at a time, the rest waiting their turn
 
 const YIELDS: usize = 1_000;

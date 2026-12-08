@@ -97,6 +97,11 @@ export function sessionIdFromToken(token: string): string | null {
   return tokenClaim(token, "session_id");
 }
 
+/** The provider session a token belongs to (its `session_id` claim), else the token itself (the end-to-end fixtures name none). */
+export function sessionKeyOf(token: string): string {
+  return sessionIdFromToken(token) ?? token;
+}
+
 function readParams(params: URLSearchParams): AuthRedirect {
   // An error outranks any token beside it. `error_description` is never read.
   const errorCode = params.get("error_code");

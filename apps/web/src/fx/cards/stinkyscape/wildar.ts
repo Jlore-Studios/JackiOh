@@ -16,6 +16,7 @@
 // inside its entry and ends within FX_MAX_TAIL_MS of it; the halves' ghosts replace the hand's glint,
 // whose burst would outlast the Spell's ceiling (R3332000).
 
+import { opponentOf } from "@jackioh/shared";
 import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 
 import { HIDDEN_ID } from "../../../game/animations.ts";
@@ -25,7 +26,7 @@ import { FX_CENTER } from "../../constants.ts";
 import { motifBurst, motifRing, type CueSpec } from "../../motifs/build.ts";
 import type { FxAnchor, FxCue } from "../../types.ts";
 import type { CardRecipe } from "../recipe.ts";
-import { backTo, otherPlayer, pileOf, sigSpec } from "./signature.ts";
+import { backTo, pileOf, sigSpec } from "./signature.ts";
 
 /** Every particle count the cast throws at scale 1 (rule 9). */
 const TUNING = {
@@ -91,7 +92,7 @@ export const chaosOrb: CardRecipe = (event, p, play) => {
  */
 export function chaosOrbFixture(_view: PlayerView, _instanceId: string, player: PlayerId, _defId?: string): GameEvent[] {
   return [
-    { type: "addedToHand", player: otherPlayer(player), instanceId: HIDDEN_ID, defId: HIDDEN_ID },
+    { type: "addedToHand", player: opponentOf(player), instanceId: HIDDEN_ID, defId: HIDDEN_ID },
     { type: "addedToHand", player, instanceId: "fx-chaos-half", defId: "core-095" },
   ];
 }

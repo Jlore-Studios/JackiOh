@@ -112,6 +112,18 @@ describe("R2124000 a spend runs once", () => {
     expect(nextPress).not.toBe(timedOut);
   });
 
+  it("R2124000 two calls of one press while it is out send one key", async () => {
+    const sent = stubFetch([BOUGHT, BOUGHT, BOUGHT]);
+
+    await Promise.all([buyPack(TOKEN, "r2124000-twice"), buyPack(TOKEN, "r2124000-twice")]);
+    await buyPack(TOKEN, "r2124000-twice");
+
+    const [first, second, next] = sent.map((call) => call.key);
+    expect(first).toMatch(UUID);
+    expect(second).toBe(first);
+    expect(next).not.toBe(first);
+  });
+
   it("R2124000 a failed transport keeps the key for the retry", async () => {
     const sent = stubFetch(["fail", { status: 200, body: {} }]);
 

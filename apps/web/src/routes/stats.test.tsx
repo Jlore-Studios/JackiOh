@@ -1390,6 +1390,37 @@ describe("card statistics requests", () => {
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
+  it("R5481000 the Last updated chip asks the loading route on its own, after the bar has left, until a load ends with an age", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let load: StatsLoading = { loading: true, step: 2, steps: 3, elapsedMs: 40_000, expectedMs: null, loadedAgoMs: null };
+    const held = holdFetch((url) => url.pathname === "/api/stats/cards");
+    const fetched = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      new URL(String(input), window.location.origin).pathname === "/api/stats/loading"
+        ? Promise.resolve(new Response(JSON.stringify(load), { status: 200 }))
+        : fetched!(input, init),
+    );
+    render(<StatsRoute />);
+    await vi.waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await waitOn(STATS_LOADING_AFTER_MS + STATS_LOADING_TICK_MS);
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    await act(async () => {
+      held[0]!.answer(MOCK_CARD_STATS_PROVISIONAL);
+    });
+    expect(await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+
+    const asked = requested("/api/stats/loading").length;
+    await waitOn(2 * STATS_LOADING_POLL_MS);
+    expect(requested("/api/stats/loading").length).toBeGreaterThan(asked);
+    load = { loading: false, step: 0, steps: 3, elapsedMs: 0, expectedMs: null, loadedAgoMs: 0 };
+    await waitOn(STATS_LOADING_POLL_MS);
+    const settled = requested("/api/stats/loading").length;
+    await waitOn(2 * STATS_LOADING_POLL_MS);
+    expect(requested("/api/stats/loading")).toHaveLength(settled);
+    expect(screen.getByTestId(statsTestid.lastUpdated)).toBeInTheDocument();
+  });
+
   it("a filter changed while the table loads ends on the newer figures, never on the canceled request's failure", async () => {
     const held = holdFetch((url) => url.pathname === "/api/stats/cards");
     render(<StatsRoute />);

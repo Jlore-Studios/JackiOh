@@ -239,8 +239,11 @@ export function adoptTutorialProgress(other: TutorialProgressLike): TutorialProg
 
 function onStorage(event: StorageEvent): void {
   if (typeof event.key === "string" && event.key !== TUTORIAL_PROGRESS_KEY) return;
-  const next = typeof event.newValue === "string" ? parseTutorialProgress(event.newValue) : loadStored();
   const current = snapshot;
+  const written = typeof event.newValue === "string" ? parseTutorialProgress(event.newValue) : null;
+  // R294: a won lesson stays won, so another tab's write joins this tab's; a cleared storage is read again.
+  const next = written === null ? loadStored() : current === null ? written : mergeTutorialProgress(current, written);
+  if (written !== null && !sameProgress(next, written)) persist(next);
   if (current !== null && sameProgress(current, next)) return;
   snapshot = next;
   notify();

@@ -8,7 +8,7 @@
 
 import { createElement, useEffect, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 
-import { sessionIdFromToken } from "../auth/redirect.ts";
+import { sessionKeyOf } from "../auth/redirect.ts";
 import { getOwnedCosmetics, type OwnedCosmeticsResponse } from "../net/api.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { AccountCosmeticsOwned, CARD_SLOT_KINDS, type OwnedByCard } from "./cosmetics.ts";
@@ -54,11 +54,6 @@ export function ownedAccountCosmetics(owned: OwnedCosmeticsResponse): ReadonlySe
 /** R1833000: no account cosmetic owned past the defaults and starters: an account's while its ownership is unread, or a pending one's. */
 export const NO_ACCOUNT_COSMETICS: ReadonlySet<string> = new Set();
 
-/** The provider session a token belongs to (its `session_id` claim), else the token itself. */
-function sessionOf(token: string): string {
-  return sessionIdFromToken(token) ?? token;
-}
-
 let cached: { session: string; read: Promise<OwnedCosmeticsResponse> } | null = null;
 
 /** How many times the session's answer was dropped; a mounted provider reads again on each. */
@@ -85,7 +80,7 @@ function readOwnedCosmetics(
   token: string,
   fetchOwned: (token: string) => Promise<OwnedCosmeticsResponse>,
 ): Promise<OwnedCosmeticsResponse> {
-  const session = sessionOf(token);
+  const session = sessionKeyOf(token);
   if (cached !== null && cached.session === session) return cached.read;
   const entry = { session, read: fetchOwned(token) };
   cached = entry;
@@ -148,7 +143,7 @@ export function ViewerFullArt({
   read?: (token: string) => Promise<OwnedByCard>;
   children?: ReactNode;
 }): ReactElement {
-  const session = token === null ? null : sessionOf(token);
+  const session = token === null ? null : sessionKeyOf(token);
   const [owned, setOwned] = useState<{ session: string; cards: OwnedByCard } | null>(null);
   const forgets = useSyncExternalStore(subscribeForgotten, forgottenCount, forgottenCount);
   useEffect(() => {
@@ -156,7 +151,7 @@ export function ViewerFullArt({
     let current = true;
     read(token).then(
       (cards) => {
-        if (current) setOwned({ session: sessionOf(token), cards });
+        if (current) setOwned({ session: sessionKeyOf(token), cards });
       },
       () => {
         // Nothing counts as owned: the faces print their normal face, and the next screen reads again.
@@ -183,7 +178,7 @@ export function ViewerAccountCosmetics({
   read?: (token: string) => Promise<ReadonlySet<string>>;
   children?: ReactNode;
 }): ReactElement {
-  const session = token === null ? null : sessionOf(token);
+  const session = token === null ? null : sessionKeyOf(token);
   const [owned, setOwned] = useState<{ session: string; ids: ReadonlySet<string> } | null>(null);
   const forgets = useSyncExternalStore(subscribeForgotten, forgottenCount, forgottenCount);
   useEffect(() => {
@@ -191,7 +186,7 @@ export function ViewerAccountCosmetics({
     let current = true;
     read(token).then(
       (ids) => {
-        if (current) setOwned({ session: sessionOf(token), ids });
+        if (current) setOwned({ session: sessionKeyOf(token), ids });
       },
       () => {
         // Nothing counts as owned past the starters, and the next screen reads again.
