@@ -10582,7 +10582,7 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
-      "ci_fixed_head": "19d362a9c64e793e7dc0289c899a1d76dfb0710f",
+      "ci_fixed_head": "3afec5ab798b0ce2254f3f5983e636a49ba21e4f",
       "ci_fixes": 2,
       "ci_on_head": true,
       "ci_reruns": {
@@ -10605,7 +10605,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-08T15:33:10Z",
+      "feedback_since": "2026-12-08T16:59:58Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-08T16:13:37Z",
@@ -10631,7 +10631,7 @@
       "run_id": "48112870756",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-08T16:59:58Z",
       "stop_requested": false,
       "taken_asks": [],
