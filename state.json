@@ -10976,7 +10976,7 @@
       "provider": "claude-8",
       "queued_at": "2026-12-08T12:13:59Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:11b08374-1796732689",
+      "run_id": "48059498619",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "ci",
