@@ -128,7 +128,8 @@ export const RELEASES: readonly Release[] = [
       "Every Plagiarized reprint is drawn as a photocopy of its Infinite Assault original, and every Legendary and Mythic of the set opens its play with a few bars of its own.",
       "New voices for every card's and every hero's spoken lines: computer-generated text-to-speech from Kokoro, an openly licensed voice model.",
     ],
-  },  {
+  },
+  {
     id: "stinkyscapeplusplus",
     name: "Stinkyscape++",
     summary:
