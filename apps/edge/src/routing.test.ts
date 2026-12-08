@@ -10,16 +10,24 @@ import {
   SERVER_ROUTES,
   SERVER_SECRETS,
   SERVER_VARS,
+  PROBE_PATH,
+  REFUSED_TALLY_WINDOW_MS,
   WORKER_ROUTES,
   containerEnv,
+  flushRefused,
   forServer,
   isModulePath,
+  isRoutedRequest,
   isServerPath,
+  matchesRoute,
+  newRefusedTally,
   nextDueOf,
+  noteRefused,
   precompressedModule,
   settingsFingerprint,
   type ServerSettings,
 } from "./routing.ts";
+import { SERVER_ROUTE_TABLE } from "./serverRoutes.ts";
 
 describe("isServerPath", () => {
   it("#3727 never forwards the daily sweep's path from the public: only the cron posts it", () => {
@@ -35,6 +43,79 @@ describe("isServerPath", () => {
   it("leaves the client's screens and files to the assets, the ones that only start alike included", () => {
     for (const path of ["/", "/login", "/watch/abc", "/match/abc", "/apiary", "/wsx", "/api", "/assets/index.js", "/daily/abc"]) {
       expect(isServerPath(path), path).toBe(false);
+    }
+  });
+});
+
+describe("R6003000 only a path the server routes is handed on", () => {
+  it("R6003000 matches a route as the server's router does: equal segments, a :name any one non-empty segment", () => {
+    expect(matchesRoute("/api/catalog", "/api/catalog")).toBe(true);
+    expect(matchesRoute("/api/catalog/:version", "/api/catalog/v0.6.9")).toBe(true);
+    expect(matchesRoute("/api/catalog/:version", "/api/catalog/")).toBe(false);
+    expect(matchesRoute("/api/catalog/:version", "/api/catalog")).toBe(false);
+    expect(matchesRoute("/api/catalog/:version", "/api/catalog/v0.6.9/x")).toBe(false);
+    expect(matchesRoute("/api/catalog", "/api/catalog/")).toBe(false);
+    expect(matchesRoute("/api/catalog", "/api/catalogs")).toBe(false);
+  });
+
+  it("R6003000 CLAUDE.md rule 13: the deploys' and the crons' paths and every socket are on the server's list", () => {
+    for (const path of ["/api/catalog", "/healthz", "/readyz", "/ws/match", "/ws/watch", "/ws/social", "/ws/duos"]) {
+      expect(SERVER_ROUTE_TABLE, path).toContainEqual(["GET", path]);
+    }
+    expect(SERVER_ROUTE_TABLE).toContainEqual(["POST", DAILY_SWEEP_PATH]);
+  });
+
+  it("R6003000 hands on every route the server holds, by its method, and a preflight on any of them", () => {
+    for (const [method, pattern] of SERVER_ROUTE_TABLE) {
+      const path = pattern.replace(/:[^/]+/gu, "x1");
+      expect(isRoutedRequest(method, path), `${method} ${path}`).toBe(true);
+      expect(isRoutedRequest("OPTIONS", path), `OPTIONS ${path}`).toBe(true);
+    }
+  });
+
+  it("R6003000 refuses an unknown path, a method the path does not take, and a scanner's probe under a real prefix", () => {
+    for (const path of ["/api/.env", "/api/v1/.env", "/api/staging/.env", "/api/nope", "/api/catalog/", "/ws/nope"]) {
+      expect(isRoutedRequest("GET", path), path).toBe(false);
+    }
+    expect(isRoutedRequest("DELETE", "/api/catalog")).toBe(false);
+    for (const path of ["/api/catalog/.env", "/api/catalog/x.php", "/api/catalog/dump.SQL", "/api/catalog/.git", "/api/stats/cards/a.git"]) {
+      expect(isRoutedRequest("GET", path), path).toBe(false);
+    }
+  });
+
+  it("R6003000 takes a probe by its dotfile or its ending, and never a shipped version's name", () => {
+    for (const path of ["/api/.env", "/api/x/.git/config", "/api/a.php", "/api/a.ENV", "/api/b.sql"]) {
+      expect(PROBE_PATH.test(path), path).toBe(true);
+    }
+    for (const path of ["/api/catalog/v0.6.9", "/api/catalog/v0.8.0c", "/api/environment", "/api/sqlite", "/api/a.json"]) {
+      expect(PROBE_PATH.test(path), path).toBe(false);
+    }
+  });
+
+  it("R6003000 logs an hour's refusals as one line, a count and the hour, once the hour has turned", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      const tally = newRefusedTally();
+      const hour = 1_000 * REFUSED_TALLY_WINDOW_MS;
+      noteRefused(tally, hour + 1);
+      noteRefused(tally, hour + REFUSED_TALLY_WINDOW_MS - 1);
+      flushRefused(tally, hour + REFUSED_TALLY_WINDOW_MS - 1);
+      expect(log).not.toHaveBeenCalled();
+
+      noteRefused(tally, hour + REFUSED_TALLY_WINDOW_MS);
+      expect(log).toHaveBeenCalledOnce();
+      expect(log).toHaveBeenCalledWith("edge.probes_refused", { hourStart: new Date(hour).toISOString(), count: 2 });
+
+      // An hour with refusals in it is logged by any later run; an hour with none logs nothing.
+      flushRefused(tally, hour + 3 * REFUSED_TALLY_WINDOW_MS);
+      flushRefused(tally, hour + 5 * REFUSED_TALLY_WINDOW_MS);
+      expect(log).toHaveBeenCalledTimes(2);
+      expect(log).toHaveBeenLastCalledWith("edge.probes_refused", {
+        hourStart: new Date(hour + REFUSED_TALLY_WINDOW_MS).toISOString(),
+        count: 1,
+      });
+    } finally {
+      log.mockRestore();
     }
   });
 });

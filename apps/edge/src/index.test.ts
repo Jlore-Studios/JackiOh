@@ -16,7 +16,14 @@ import worker, {
   type Env,
 } from "./index.ts";
 import { FakeNetwork } from "./network.fake.ts";
-import { DAILY_NEXT_PATH, DAILY_SWEEP_CRON, DAILY_SWEEP_PATH, SERVER_PORT, settingsFingerprint } from "./routing.ts";
+import {
+  DAILY_NEXT_PATH,
+  DAILY_SWEEP_CRON,
+  DAILY_SWEEP_PATH,
+  REFUSED_TALLY_WINDOW_MS,
+  SERVER_PORT,
+  settingsFingerprint,
+} from "./routing.ts";
 
 const library = vi.hoisted(() => ({
   fetch: vi.fn<(request: Request) => Promise<Response>>(),
@@ -845,6 +852,84 @@ describe("the Worker's routes", () => {
       for (const spy of spies) expect(JSON.stringify(spy.mock.calls)).not.toContain("SECRET-TOKEN");
     } finally {
       for (const spy of spies) spy.mockRestore();
+    }
+  });
+});
+
+describe("#6003 R6003000 a path the server does not route starts no container", () => {
+  beforeEach(() => {
+    resetLibrary();
+  });
+
+  /** The Worker in front of a real `Server` object, whose container library is the fake above. */
+  function objectEnv(object: Server): Env {
+    const stub = {
+      fetch: (request: Request) => object.fetch(request),
+      tellUnreachable: vi.fn(() => Promise.resolve()),
+    };
+    return {
+      ASSETS: { fetch: vi.fn() },
+      SERVER: { idFromName: vi.fn((name: string) => name), get: vi.fn((_id: string) => stub) },
+    } as unknown as Env;
+  }
+
+  it("R6003000 answers /api/.env, /api/v1/.env and /api/nope 404 itself, and /api/catalog, /readyz, /healthz and a socket's upgrade still reach the server", async () => {
+    const env = objectEnv(serverWith(true));
+
+    for (const path of ["/api/.env", "/api/v1/.env", "/api/nope", "/api/catalog/.env"]) {
+      const answer = await worker.fetch(new Request(`https://jackioh.com${path}`), env, REQUEST_CTX);
+      expect(answer.status, path).toBe(404);
+      expect(answer.headers.get("X-Content-Type-Options"), path).toBe("nosniff");
+      expect(answer.headers.get("Strict-Transport-Security"), path).toBe("max-age=31536000; includeSubDomains");
+    }
+    expect(env.SERVER.get).not.toHaveBeenCalled();
+    expect(library.containerFetch).not.toHaveBeenCalled();
+    expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+    expect(library.fetch).not.toHaveBeenCalled();
+
+    await worker.fetch(new Request("https://jackioh.com/api/catalog"), env, REQUEST_CTX);
+    await worker.fetch(new Request("https://jackioh.com/ws/match?matchId=m1", { headers: { Upgrade: "websocket" } }), env, REQUEST_CTX);
+    await worker.scheduled({ cron: "23 14 * * *" } as Parameters<typeof worker.scheduled>[0], env, CRON_CTX);
+
+    // CLAUDE.md rule 13: the deploys' poll, a socket, the daily wake-up and the image check all still reach it.
+    const reached = library.fetch.mock.calls.map(([request]) => new URL(request.url).pathname);
+    expect(reached).toEqual(["/api/catalog", "/ws/match", "/readyz"]);
+    expect(library.fetch.mock.calls[1]?.[0].headers.get("Upgrade")).toBe("websocket");
+    expect(library.containerFetch).toHaveBeenCalledWith("http://container/healthz", { signal: expect.any(AbortSignal) as unknown }, SERVER_PORT);
+  });
+
+  it("R6003000 a sleeping server stays asleep for a probe, and a routed request still starts it", async () => {
+    const env = objectEnv(serverWith(false));
+
+    await worker.fetch(new Request("https://jackioh.com/api/staging/.env"), env, REQUEST_CTX);
+    expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+
+    await worker.fetch(new Request("https://jackioh.com/api/catalog"), env, REQUEST_CTX);
+    expect(library.startAndWaitForPorts).toHaveBeenCalledOnce();
+  });
+
+  it("R6003000 counts the refusals in one edge.probes_refused line once the hour turns, naming no path", async () => {
+    const env = objectEnv(serverWith(true));
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const hour = 500_000 * REFUSED_TALLY_WINDOW_MS;
+      vi.setSystemTime(hour);
+      // The isolate's tally is the module's: this first request logs what the tests before it refused.
+      await worker.fetch(new Request("https://jackioh.com/api/catalog"), env, REQUEST_CTX);
+      log.mockClear();
+      await worker.fetch(new Request("https://jackioh.com/api/.env"), env, REQUEST_CTX);
+      await worker.fetch(new Request("https://jackioh.com/api/wp-login.php"), env, REQUEST_CTX);
+      await worker.fetch(new Request("https://jackioh.com/api/catalog"), env, REQUEST_CTX);
+      expect(log).not.toHaveBeenCalledWith("edge.probes_refused", expect.anything());
+
+      vi.setSystemTime(hour + REFUSED_TALLY_WINDOW_MS);
+      await worker.fetch(new Request("https://jackioh.com/api/catalog"), env, REQUEST_CTX);
+      expect(log).toHaveBeenCalledWith("edge.probes_refused", { hourStart: new Date(hour).toISOString(), count: 2 });
+      expect(JSON.stringify(log.mock.calls)).not.toContain(".env");
+    } finally {
+      vi.useRealTimers();
+      log.mockRestore();
     }
   });
 });
