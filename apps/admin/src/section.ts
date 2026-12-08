@@ -1,7 +1,7 @@
 // Shared by every section: `run` sends one request at a time to the status line, and each success moves
 // `revision` so every section reads again.
 
-import { useEffect, useState, type DependencyList } from "react";
+import { useEffect, useState } from "react";
 
 import { messageOf, type AdminApi } from "./api.ts";
 
@@ -12,7 +12,8 @@ export type SectionProps = { api: AdminApi; revision: number; working: boolean; 
 /** The last answer stays while the next is out. */
 export type Read<T> = { value: T | null; error: string | null };
 
-export function useRead<T>(load: () => Promise<T>, keys: DependencyList): Read<T> {
+/** Reads with `load` (a `useCallback`), and again when `revision` moves. */
+export function useRead<T>(load: () => Promise<T>, revision: number): Read<T> {
   const [state, setState] = useState<Read<T>>({ value: null, error: null });
   useEffect(() => {
     let live = true;
@@ -27,8 +28,7 @@ export function useRead<T>(load: () => Promise<T>, keys: DependencyList): Read<T
     return () => {
       live = false;
     };
-    // `keys` names what the read depends on; `load` is a new closure each render.
-  }, keys);
+  }, [load, revision]);
   return state;
 }
 
