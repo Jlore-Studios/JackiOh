@@ -6301,16 +6301,12 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "",
-        "built_by": "",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
         "reviews": [],
-        "sha": "ff29baea1e9a5cdf33b60381b94426388922b8a5",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "c788485224572dfc63e83b6a78c0d73b4cb81179",
+        "tiers": {}
       },
       "waiting_comment": 7496216880
     },
