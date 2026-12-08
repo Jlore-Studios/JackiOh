@@ -1483,6 +1483,26 @@ function PromptModal(props: {
     };
   }, [answersOnBoard]);
 
+  // R5718000: an engine choice of several zones, or of none, toggles them on the board, so each lit zone is a
+  // toggle button and says whether it is chosen (WCAG 4.1.2), as the list's options did. The zones are the
+  // board's, which knows nothing of this picker's selection, so the mark is set here, as the cell mark is.
+  const togglesZones = !readOnly && props.source === "engine" && picker.boardOnly === true && picker.lanes === undefined && (!picker.immediate || picker.min < 1);
+  useLayoutEffect(() => {
+    if (!togglesZones) return undefined;
+    const marked: Element[] = [];
+    for (const [id, key] of picker.boardKeys ?? []) {
+      // A zone a card stands in is a group whose card takes the focus (Zone.tsx, #757): the card is the toggle then.
+      const zone = document.querySelector(`[data-testid="${id}"]`);
+      const control = zone?.getAttribute("role") === "button" ? zone : (zone?.querySelector('[role="button"], button') ?? null);
+      if (control === null || control === undefined) continue;
+      control.setAttribute("aria-pressed", selected.includes(key) ? "true" : "false");
+      marked.push(control);
+    }
+    return () => {
+      for (const control of marked) control.removeAttribute("aria-pressed");
+    };
+  }, [togglesZones, picker.boardKeys, selected]);
+
   function body(): ReactNode {
     const items = picker.items;
 
@@ -1742,7 +1762,7 @@ function PromptModal(props: {
     const named = new Set(picker.boardKeys?.values() ?? []);
     // R5718000: an engine choice of several zones, or of none, toggles them on the board and sends them with
     // Confirm; the zones picked so far show here, a tap taking one back. A play's picks narrow it instead.
-    const confirms = !readOnly && props.source === "engine" && picker.lanes === undefined && (!picker.immediate || picker.min < 1);
+    const confirms = togglesZones;
     const extras =
       picker.lanes === undefined && picker.boardKeys !== undefined
         ? picker.items.filter((item) => !named.has(item.key) || (confirms && selected.includes(item.key)))
@@ -1773,7 +1793,7 @@ function PromptModal(props: {
             <BoardHint chrome={picker.lanes === undefined ? "zone" : picker.chrome} lane={picker.lanes !== undefined} />
           )}
           {confirms ? (
-            <p className="prompt-count">{t("Choose {range}: {count} chosen", { range, count: selected.length })}</p>
+            <p className="prompt-count" aria-live="polite">{t("Choose {range}: {count} chosen", { range, count: selected.length })}</p>
           ) : null}
           {extras.length === 0 && !cancels && !confirms ? null : (
             <div className="prompt-actions">

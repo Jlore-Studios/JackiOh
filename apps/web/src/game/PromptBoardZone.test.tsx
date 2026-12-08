@@ -208,6 +208,23 @@ describe("R3864000 a cell prompt", () => {
     ]);
   });
 
+  it("R5718000 a board toggle says whether its zone is chosen (aria-pressed), and the count is announced", () => {
+    renderBoardAndPrompt(cellView({ max: 2 }));
+    const empty = el("zone-you-backrow-5");
+    expect(empty).toHaveAttribute("role", "button");
+    expect(empty).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(empty);
+    expect(empty).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(empty);
+    expect(empty).toHaveAttribute("aria-pressed", "false");
+    expect(document.querySelector(".prompt-count")).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("R5718000 a one-tap cell pick is no toggle: its zones carry no aria-pressed", () => {
+    renderBoardAndPrompt(cellView());
+    expect(el("zone-you-backrow-5")).not.toHaveAttribute("aria-pressed");
+  });
+
   it("R3864000 a replay shows the title and no list for a cell prompt", () => {
     renderBoardAndPrompt(cellView(), true);
     expect(el("prompt-modal")).toHaveTextContent("Choose a point for the curve");
