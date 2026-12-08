@@ -218,8 +218,7 @@ export const SERVER_SECRETS = [
   "PLAYER_RESEND_API_KEY",
   "VAPID_PRIVATE_KEY",
   "VAPID_PUBLIC_KEY",
-  // #5717: the AES-256 key a game's seed and checkpoints are sealed under, and the old keys a rotation still
-  // opens with. The server refuses to start without the first (crates/server/src/seal.rs).
+  // #5717: the key seeds are sealed under (required), and a rotation's old keys.
   "ENGINE_SECRET_KEY",
   "ENGINE_SECRET_KEYS_OLD",
 ] as const;
