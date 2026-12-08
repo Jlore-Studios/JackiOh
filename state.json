@@ -10081,17 +10081,17 @@
     "what": "build #5936 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-08T06:28:00Z",
+    "at": "2026-12-08T06:40:58Z",
     "notes": [
-      "delivered build #5917 on claude-8 (run 47994234550): built",
-      "delivered revise #5943 on claude-8 (run 47989923923): approved",
-      "delivered build #5912 on claude-7 (run 47988200519): built",
-      "started review #5957 on claude-8 (run 48003125975)",
-      "started review #5958 on claude-7 (run 48003226751)",
+      "delivered plan #5925 on muse-1 (run 48001506694): planned",
+      "delivered build #5919 on muse-3 (run 47996308064): built",
+      "delivered review #5951 on muse-2 (run 47996016714): approved",
+      "started review #5959 on muse-3 (run 48004825154)",
+      "started build #5925 on muse-1 (run 48004939129)",
+      "started build #5936 on muse-4 (run 48005041136)",
       "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days",
-      "#5935: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 23 waiting run(s); 23 wait for a slot"
+      "pruned 4 plan file(s) older than 7 days",
+      "runner gate: started 0 of 25 waiting run(s); 25 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10797,7 +10797,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T06:28:00Z",
+  "loop_tick": "2026-12-08T06:40:58Z",
   "machine_disk": {
     "issue": null,
     "reading": {
