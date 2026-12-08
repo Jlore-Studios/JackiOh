@@ -11467,6 +11467,13 @@
     "6125": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-08T20:54:38Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "No line of the hard rule holds: client-only change in apps/web (one haptic pattern, one small module, one call site) plus a ruling note; about 8 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
