@@ -11477,6 +11477,8 @@
       }
     },
     "5981": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T12:36:05Z",
@@ -11490,8 +11492,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -40; git log --oneline -3; git status --short | head; sed -n 495,515p apps/web/src/patches/PatchNotes.test.tsx\"}\n- Bash: {\"command\": \"git fetch -q origin main 2>&1 | tail -1; git log --oneline -3 origin/main 2>&1; git diff --stat HEAD origin/main -- apps/web/src/patches | tail -5; grep -rn \\\"v0.8.0\\\" apps/web/src/patch\u2026\n- Bash: {\"command\": \"git diff HEAD origin/main -- apps/web/src/patches/releases.ts\"}\n- Bash: {\"command\": \"git diff HEAD origin/main -- apps/web/src/patches/releases.ts | git apply && pnpm --dir apps/web exec vitest run src/patches/PatchNotes.test.tsx 2>&1 | tail -15\", \"timeout\": 400000}\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run src/routes/stats.test.tsx src/routes/top-bar.test.ts src/stats/FetchLive.test.tsx 2>&1 | tail -8; cargo jackioh classify --base origin/main --claims 2\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run src/routes/stats.test.tsx src/routes/top-bar.test.ts src/stats/FetchLive.test.tsx 2>&1 | grep -E \\\"Test Files|Tests \\\"; cargo jackioh classify --base \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Statistics page's top is compact on a phone\"} --> ## What changed On a phone (`max-width: 600px`), `/stats` now shows its table sooner and keeps every control. The desktop layout is untouched. - **Header:** the current-patch and Last updated chips a\u2026"
       },
       "issue": 5974,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T15:46:07Z",
         "from_run": "48061324683",
         "gates": [
           {
@@ -11583,7 +11588,11 @@
         "source": "build",
         "until": "2026-12-08T16:14:47Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-08T15:44:47Z",
+      "run_id": "pending:d84d81fa-1796744726",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -11602,6 +11611,9 @@
         "provider": "claude-4",
         "run": "48061324683"
       },
+      "started_at": "2026-12-08T15:46:07Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -11615,9 +11627,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T15:34:06Z",
+    "at": "2026-12-08T15:46:07Z",
     "url": "",
-    "what": "revise #5972 on claude-7"
+    "what": "review #5981 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-08T15:27:41Z",
