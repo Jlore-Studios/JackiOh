@@ -1791,10 +1791,7 @@ mod tests {
 
     #[test]
     fn r4704000_a_created_card_mostly_made_by_an_effect_reads_its_acting_turns_not_its_few_plays() {
-        // Even games: p1 plays core-015, whose token acts on p1's next two turns, +20 each; odd games:
-        // nothing. One more game: p1 plays a hand-held copy of the token on a turn that changes nothing,
-        // and it never acts. One quiet play against 60 acting turns (S+ #61.1 Shawarma Law's 1 play
-        // against 182 in issue #4704): the token reads its acting turns.
+        // The token acts 60 turns off core-015's plays and is played once from hand, quietly.
         let rush = || {
             ActingCard::Created(CreatedActing {
                 card: "core-t-rush".to_string(),
@@ -1854,8 +1851,7 @@ mod tests {
         let token = &report.created["core-t-rush"];
         let board = token.board.unwrap();
         assert!(board > 0.0, "{token:?}");
-        // Read off its acting turns, the raw RMS is at least their board term; read off its one quiet
-        // play, it would be that play's shrunk term, near 0.
+        // Off its one quiet play, the RMS would be near 0.
         assert!(token.rms.unwrap() >= board, "{token:?}");
         assert!(token.play.unwrap().abs() < board / 2.0, "{token:?}");
     }
