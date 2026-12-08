@@ -10080,6 +10080,23 @@
       "provider": "claude-7",
       "run_id": "48014017968",
       "runs_on": "ubuntu-latest",
+      "session": {
+        "action": "plan",
+        "artifact": 16147189266,
+        "artifact_bytes": 557586,
+        "artifact_name": "work",
+        "at": "2026-12-08T08:18:38Z",
+        "bytes": 730480,
+        "cwd": "/home/runner/work/_temp/work/item-5962",
+        "ended": "interrupted: `claude-7` stops mid-call: 5-hour usage is 70%, at or over its 70% cap; it resets at 2026-12-08T10:10:00Z",
+        "head": "8f96008f016f8c9ee471fc34155cc54eb6057bd3",
+        "id": "30f9ce80-9829-41a3-9786-b58dd4dc6317",
+        "kind": "plan",
+        "model": "claude-opus-5-5",
+        "project": "-home-runner-work--temp-work-item-5962",
+        "provider": "claude-7",
+        "run": "48014017968"
+      },
       "started_at": "2026-12-08T07:49:47Z",
       "stop_requested": false,
       "taken_asks": []
