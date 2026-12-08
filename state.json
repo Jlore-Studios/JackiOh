@@ -11348,15 +11348,13 @@
     "what": "review #5814 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-08T14:52:34Z",
+    "at": "2026-12-08T15:04:54Z",
     "notes": [
-      "CI on #5958: #5958: queued a CI fix",
-      "delivered review #5945 on muse-2 (run 48085006179): reviewed",
-      "started revise #5958 on muse-2 (run 48087294558)",
-      "started revise #5940 on claude-6 (run 48087510504)",
-      "started revise #5943 on claude-1 (run 48087687773)",
+      "delivered revise #5958 on muse-2 (run 48087294558): built",
+      "started review #5958 on muse-2 (run 48089737540)",
+      "started review #5814 on claude-4 (run 48089918605)",
       "nothing more to start: nothing is queued",
-      "runner gate: started 0 of 14 waiting run(s); 14 wait for a slot"
+      "runner gate: started 0 of 13 waiting run(s); 13 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12062,7 +12060,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T14:52:34Z",
+  "loop_tick": "2026-12-08T15:04:54Z",
   "machine_disk": {
     "issue": null,
     "reading": {
