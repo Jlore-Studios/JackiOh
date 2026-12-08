@@ -2154,6 +2154,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:a-nerfed-fortify-flesh-s-unlucky-rolls-its-armor-twice-and",
         crate::scripts::stinkyscape::c145_fortify_flesh::script_kept_5744,
     ),
+    // #5719 (R5719000): Old-Timer Catboy rolled its Woozy after the pick.
+    (
+        crate::scripts::felinors_vs_humans::c081_old_timer_catboy::ID,
+        "fragment:old-timer-catboy-s-woozy-comes-with-each-discover-option-1-2",
+        crate::scripts::felinors_vs_humans::c081_old_timer_catboy::script_before_5719,
+    ),
 ];
 
 pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {

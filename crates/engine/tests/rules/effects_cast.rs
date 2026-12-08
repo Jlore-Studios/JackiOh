@@ -306,8 +306,7 @@ fn run(state: &mut GameState, effects: Vec<Effect>, self_id: Option<&str>) -> Ve
             .find(|card| card.id == id)
             .cloned()
     });
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(
@@ -389,48 +388,24 @@ fn option_labels(state: &GameState) -> Vec<String> {
 }
 
 fn played_events(events: &[GameEvent]) -> Vec<(String, String, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CardPlayed {
-                instance_id,
-                def_id,
-                cost_paid,
-                ..
-            } => Some((instance_id.clone(), def_id.clone(), *cost_paid)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::CardPlayed { instance_id, def_id, cost_paid, .. } => {
+            (instance_id.clone(), def_id.clone(), *cost_paid)
+        },
+    )
 }
 
 fn damage_targets(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage { target_id, .. } => Some(target_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Damage { target_id, .. } => target_id.clone())
 }
 
 fn healed_targets(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Healed { target_id, .. } => Some(target_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Healed { target_id, .. } => target_id.clone())
 }
 
 fn added_def_ids(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::AddedToHand { def_id, .. } => Some(def_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::AddedToHand { def_id, .. } => def_id.clone())
 }
 
 fn set_damage(state: &mut GameState, id: &str, damage: i32) {
@@ -1306,8 +1281,7 @@ mod e39_target_enemies_on_a_cast_its_caster_makes_r452 {
         );
         card.enchantments = Some(vec![json_as(json!({ "kind": "targetEnemies" }))]);
         state.players[PlayerId::P1].hand.push(card.clone());
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         cast_card(
             &mut EngineSink::new(&mut state, &mut events, &mut rng),
             &card,
@@ -1334,8 +1308,7 @@ mod e39_target_enemies_on_a_cast_its_caster_makes_r452 {
             Zone::Hand { player: PlayerId::P1 },
         );
         state.players[PlayerId::P1].hand.push(card.clone());
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         cast_card(
             &mut EngineSink::new(&mut state, &mut events, &mut rng),
             &card,
@@ -1406,8 +1379,7 @@ mod e39_target_enemies_on_a_cast_its_caster_makes_r452 {
             Zone::Hand { player: PlayerId::P1 },
         );
         state.players[PlayerId::P1].hand.push(card.clone());
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         cast_card(
             &mut EngineSink::new(&mut state, &mut events, &mut rng),
             &card,
@@ -1442,8 +1414,7 @@ mod r656_aimed_random_targets {
         );
         card.enchantments = Some(vec![json_as(json!({ "kind": "targetEnemies" }))]);
         state.players[PlayerId::P1].hand.push(card.clone());
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         cast_card(
             &mut EngineSink::new(&mut state, &mut events, &mut rng),
             &card,

@@ -1,10 +1,7 @@
-// Polish task 2 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md): `gen-voice.mjs` generates by default (B45; B37 covers
-// `--check`). B45 exits 2 without a synthesizer; generating is hash-idempotent, removes orphans and
-// rerenders edited lines (with Kokoro, which voices every shipped line since R5526000). R501 renders
-// SAPI lines in the committed M4A format when available; R5526000 Kokoro lines, with their WAV masters,
-// and `--check` holds a Kokoro voice to a blend of two packs or more. Every run uses a temporary
-// `--root`; CI (Linux) covers the no-synthesizer case and the blend checks. A line's words are
-// edited in the copy's voice-text.json, which crates/cards/card-text.yaml writes (#2498).
+// docs/polish/2-sound.md: `gen-voice.mjs` (B45; B37 is `--check`) exits 2 without a synthesizer, is
+// hash-idempotent, removes orphans, rerenders edits. R501: SAPI lines as M4A; R5526000: Kokoro lines with
+// WAV masters, `--check` requiring a 2+ pack blend. Runs use a temp `--root`; CI covers no-synth and the
+// blend checks. Words are edited in the copy's voice-text.json (#2498).
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -43,7 +40,7 @@ const ON_SAPI =
   process.platform === "linux" &&
   existsSync(POWERSHELL_WSL) &&
   ["wslpath", "ffmpeg", "ffprobe"].every(hasTool);
-/** R5526000: a Python with kokoro-speak.py's packages (gen-voice.mjs's own probe), and ffmpeg: the Kokoro backend. */
+/** R5526000: the Kokoro backend: a Python with kokoro-speak.py's packages, and ffmpeg. */
 function kokoroPython(): string | null {
   const probe = "import importlib.util as u, sys; sys.exit(0 if all(u.find_spec(m) for m in ('kokoro', 'soundfile')) else 1)";
   const fromEnv = process.env.JACKIOH_KOKORO_PYTHON;
@@ -60,7 +57,7 @@ const MAX_SECONDS = 4;
 const KOKORO_MODEL = "hexgrad/Kokoro-82M@f3ff3571791e39611d31c381e3a41a3af07b4987";
 const KOKORO_RATE = 24000;
 
-/** R5526000: a Kokoro line's hash, over its voice's fields, the weights' commit and its text as spoken (no sound word in these). */
+/** R5526000: a Kokoro line's hash over its voice's fields, the weights' commit and its spoken text. */
 function kokoroHash(voice: KokoroVoice, text: string): string {
   const { blend, accent, speed, semitones, filter } = voice;
   return createHash("sha1")
@@ -215,7 +212,7 @@ describe("B45 gen-voice.mjs generate mode", () => {
       const root = copyTree();
       const before = readFileSync(join(root, REL_MANIFEST), "utf8");
 
-      // A PATH holding one empty directory: `which` itself cannot be found, so neither can `say`.
+      // A PATH of one empty directory: neither `which` nor `say` is found.
       const empty = join(scratch, "empty-path");
       mkdirSync(empty, { recursive: true });
       const result = run(root, { ...process.env, PATH: empty });

@@ -111,8 +111,26 @@ mod tests {
         s.expect_in_zone(id, "graveyard");
     }
 
+    /// R5653000: a Hat on an Immutable Unit gives neither half.
+    fn passes_an_immutable_unit_by(radiant: bool) {
+        let mut s = board(radiant, 1);
+        let wall = s.unit_at(P1, 1).id;
+        s.card_mut(&wall).granted_keywords.push(Keyword::Immutable);
+        hat(&mut s, &wall);
+        s.expect_stats(&wall, json!({ "attack": 1, "health": 5 }));
+        assert_eq!(hats_worn(&s, &wall), 0, "the Death passes it by");
+        assert!(hats_in_hand(&s, P1).is_empty(), "the Hat was cast");
+        kill(&mut s, &wall);
+        assert!(hats_in_hand(&s, P1).is_empty(), "its death adds no Hat");
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r5653000_on_an_immutable_unit_it_gives_neither_the_buff_nor_the_death() {
+            passes_an_immutable_unit_by(false);
+        }
 
         #[test]
         fn gives_1_1_and_its_death_adds_a_top_hat_to_its_controllers_hand() {
@@ -154,6 +172,11 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r5653000_on_an_immutable_unit_it_gives_neither_the_buff_nor_the_death() {
+            passes_an_immutable_unit_by(true);
+        }
 
         #[test]
         fn gives_3_3_and_its_death_adds_a_radiant_top_hat() {

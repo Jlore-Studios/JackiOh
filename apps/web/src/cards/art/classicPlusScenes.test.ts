@@ -9,20 +9,12 @@ import { CATALOG } from "@jackioh/cards";
 import type { CardDef, Rarity } from "@jackioh/shared";
 
 import { proceduralCardArtUri } from "../../patches/cardArt.ts";
-import {
-  RADIANT_GOLD_HUE_MAX_DEG,
-  RADIANT_GOLD_HUE_MIN_DEG,
-  RADIANT_GOLD_LIGHTNESS_MAX,
-  RADIANT_GOLD_LIGHTNESS_MIN,
-  RADIANT_GOLD_SATURATION_MIN,
-} from "../constants.ts";
 import { FIGURE_KIT, figureLookFor } from "./figureKit.ts";
 import { motifFor } from "./motifs.ts";
 import { ART_ROLES, FULL_ART_CARD_MOTION, FULL_ART_MOTION } from "./motion.ts";
 import { artSeedOf } from "./pictures.ts";
-import { artSpec, type ArtSpec } from "./procedural.ts";
 import { ART_DETAIL_MIN, ART_DETAIL_SHORT, artElements } from "./richness.ts";
-import { composeScene, SCENE_LAYERS, sceneRecipeOf, sceneUse, type SceneLayer, type SceneRecipe } from "./scene.ts";
+import { composeScene, SCENE_LAYERS, sceneRecipeOf, sceneUse, type SceneLayer } from "./scene.ts";
 import { SCENE_KIT } from "./sceneKit.ts";
 import { NATURE_KIT } from "./sceneKitNature.ts";
 import { OBJECTS_KIT } from "./sceneKitObjects.ts";
@@ -30,8 +22,9 @@ import { PLACES_KIT } from "./sceneKitPlaces.ts";
 import { ALT_SCENE_RECIPES } from "./sceneRecipes.ts";
 import { proceduralArtUri } from "./svg.ts";
 import { compositionOf, themeFor } from "./themes.ts";
+import { inRadiantGold } from "../../test/color.ts";
+import { recipe, specOf, svgOf } from "../../test/artScene.tsx";
 
-const SVG_PREFIX = "data:image/svg+xml,";
 /** Every Classic+ entry, its tokens included. */
 const ENTRIES: readonly CardDef[] = Object.values(CATALOG).filter((card) => card.set === "Classic+");
 /** The rarer than Rare: a scene with a foreground, a middle and a background. */
@@ -49,47 +42,6 @@ const FIRST_KIT_PARTS = 56 + 199;
 const STINKYSCAPE_KIT_PARTS = 81;
 /** Where an emblem may stand and how big it may be: inside the band every face's window shows (motifs.test.ts's). */
 const EMBLEM_BAND = { left: 10, right: 90, top: 22, bottom: 84, size: 8 } as const;
-
-function recipe(id: string): SceneRecipe {
-  const found = sceneRecipeOf(id);
-  if (found === null) throw new Error(`no recipe for ${id}`);
-  return found;
-}
-
-function svgOf(uri: string): string {
-  return decodeURIComponent(uri.slice(SVG_PREFIX.length));
-}
-
-/** A card's spec as its face's painter draws it, in its own composition, its recipe read from its id. */
-function specOf(card: CardDef, radiant: boolean): ArtSpec {
-  const theme = themeFor(card.tags, card.type);
-  return artSpec(card.id, theme, compositionOf(card.id, card.type), radiant, motifFor(card.name, theme));
-}
-
-/** A hex colour's hue in degrees and saturation and lightness from 0 to 1 (scene.test.ts's). */
-function hsl(hex: string): { h: number; s: number; l: number } {
-  const digits = hex.replace("#", "");
-  const [r, g, b] = [0, 2, 4].map((at) => parseInt(digits.slice(at, at + 2), 16) / 255) as [number, number, number];
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  const d = max - min;
-  if (d === 0) return { h: 0, s: 0, l };
-  const s = d / (1 - Math.abs(2 * l - 1));
-  const sector = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return { h: sector * 60, s, l };
-}
-
-function inRadiantGold(hex: string): boolean {
-  const { h, s, l } = hsl(hex);
-  return (
-    h >= RADIANT_GOLD_HUE_MIN_DEG &&
-    h <= RADIANT_GOLD_HUE_MAX_DEG &&
-    s >= RADIANT_GOLD_SATURATION_MIN &&
-    l >= RADIANT_GOLD_LIGHTNESS_MIN &&
-    l <= RADIANT_GOLD_LIGHTNESS_MAX
-  );
-}
 
 describe("R3390000 Classic+ drawn as scenes", () => {
   it("R3390000 every Classic+ entry, tokens included, draws from a recipe of its own in Classic's look", () => {

@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #115 Flare (R1420, R3535000, R5382004, R767000).
-//! Keywords are catalog data; Radiant swaps Reborn for Pierce.
+//! Keywords are catalog data; Radiant adds Pierce (through v0.7.0 it had Reborn).
 
 use jackioh_engine::prelude::*;
 

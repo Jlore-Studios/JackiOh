@@ -16,6 +16,7 @@ import { resetCosmeticsForTests } from "../../../apps/web/src/cards/cosmetics.ts
 import { FULL_ARTS_OF_CARD, FullArtShown, OwnCopy, fullArtPickOf, type FullArtTier } from "../../../apps/web/src/cards/fullArt.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
+import { realTimePasses } from "../../support/noFixedWait.ts";
 
 type CardDef = (typeof CATALOG)[string];
 type Point = { x: number; y: number };
@@ -136,7 +137,7 @@ function sampleShares(name: string): Cypress.Chainable<Map<FullArtTier, number>>
   screenshot(`${name}-before`).then((shot) => {
     taken.before = shot;
   });
-  cy.wait(ART_SAMPLE_GAP_MS);
+  realTimePasses(ART_SAMPLE_GAP_MS);
   return screenshot(`${name}-after`).then((after) => {
     const before = must(taken.before, "first screenshot");
     const points = must(taken.points, "sampled points");

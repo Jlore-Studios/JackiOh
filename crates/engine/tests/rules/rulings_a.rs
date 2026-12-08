@@ -580,8 +580,7 @@ fn as_self(card: &CardInstance) -> RunOptions {
 
 /// Apply one effect as `resolve.rs` does; returns its events.
 fn run(state: &mut GameState, effect: Effect, options: RunOptions) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(&mut sink, options.self_.as_ref(), options.hook);
@@ -619,8 +618,7 @@ fn kill_and_check(state: &mut GameState, unit: &CardInstance) -> Vec<GameEvent> 
     let live = live(state, &unit.id);
     let max_health = unit_view(state, &live).max_health;
     edit(state, unit, |card| card.damage = max_health);
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     state_check(&mut EngineSink::new(state, &mut events, &mut rng));
     state.rng_cursor = rng.cursor();
     events

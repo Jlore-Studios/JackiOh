@@ -32,12 +32,13 @@ import { planFx } from "../../cues.ts";
 import { ENTRANCES } from "../../entrances.ts";
 import { FLAVOR_LOOKS } from "../../flavors.ts";
 import { galleryEntry } from "../../motifs/gallery.ts";
-import type { FxAnchor, FxCue, FxPlanEnv } from "../../types.ts";
+import type { FxCue, FxPlanEnv } from "../../types.ts";
 import { ENTRANCE_TRAUMA, FOOT } from "../recipe.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
 import { markLook } from "./markLook.ts";
 import { SCAPE_GALLERY_EFFECT, STINKY_GALLERY_EFFECT, STINKYSCAPE_GOLEM_ID, stinkCloudFixture, tabletopTiltFixture } from "./chaosCalls.ts";
 import { landMsAfter } from "./signature.ts";
+import { tid } from "../../../test/fxPlan.ts";
 
 const STINKY = "stinkyscape-150";
 const GOLEM = STINKYSCAPE_GOLEM_ID;
@@ -58,7 +59,6 @@ const STINKY_ALLURE = "Allure every enemy Unit";
 const SCAPE_ANOMALY = "Replace your side of the field with a random Anomaly, any of the ten";
 const SCAPE_PIECES = "Add 3 random Starship Pieces to your hand, which cost (0)";
 
-const tid = (value: string, at?: { x: number; y: number }): FxAnchor => (at === undefined ? { kind: "testid", testid: value } : { kind: "testid", testid: value, at });
 const CENTRE = tid(testid.board, FX_CENTER);
 const kinds = (cues: readonly FxCue[]): string[] => cues.map((cue) => cue.kind);
 
