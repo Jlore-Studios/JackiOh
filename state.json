@@ -9396,6 +9396,8 @@
       }
     },
     "5952": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T04:37:46Z",
@@ -9409,8 +9411,11 @@
         "trail": "- Spec edits are complete and `cargo jackioh spec check` is running in the background; waiting for its result before writing the final report.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: SPEC \u00a72.2 names every turn-boundary step the engine runs, in its order\"} -->\n- ## What changed\n- Spec-only patch; no engine code touched. Two files:\n- - [spec/02-core-systems.md](/home/runner/work/_temp/work/item-5908/spec/02-core-systems.md) (\u00a72.2): the flowchart gains five nodes in the exact order `crates/engine/src/turn.rs` runs them \u2014 `MO[Marketplace offers]` between board snapshot and mana refresh, `SY[Shipyard fuse]` \u2192 `HB[Hear-back count]`\u2026\n- - [spec/06-keywords/6.2-triggers-and-timing.md](/home/runner/work/_temp/work/item-5908/spec/06-keywords/6.2-triggers-and-timing.md): the \"Start of turn\" row's engine-semantics cell carries the same fuller enumeration. \u00a71.1, the \"End of turn\" row and \u00a710.3 were checked and left alone: the first is a\u2026\n- ## How tested\n- - Verified every insertion line-by-line against `crates/engine/src/turn.rs` (`begin_turn_now` marketplace at line 337 before the refresh; `start_of_turn_brittle` Dormant 381, shipyard 383, quests 385, Toxic 387, pull 389; `cleanup` expiry 592, thaw 594, Warhero 596, Temporary discard 616, animated \u2026\n- - `grep -n 'R2250002\\|R1853002\\|R3539004\\|R1854004\\|R3554001\\|R1174000' spec/02-core-systems.md`: all six R-ids present in \u00a72.2.\n- - `cargo jackioh spec check`: exit 0, `spec check: 3076 rulings, 7303 proofs, 85232 citations in 5427 files, 36171 links: ok`.\n- - `git status --porcelain -- crates` is empty; `git status` shows only the two spec files.\n- ## Decisions\n- - New flowchart nodes carry no R-ids, matching the existing nodes (R-ids live in the prose, which is all `spec check` validates); no Temporary-discard node, as the issue asks for five nodes and the flowchart never had one. Rejected alternative: annotating nodes with rulings \u2014 inconsistent with the \u2026\n- - R1854004's note says the hear-back count runs \"right after the Dormant countdowns\" while the code runs the shipyard fuse between them; that wording states no contradicting order, so per the issue it is left alone rather than papered over \u2014 flagging it here for the reviewer instead.\n- A reviewer should look twice at the reordered cleanup sentence and the \u00a76.2 row, confirming each step's ruling link matches the engine order above.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5908 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5908/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5908,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T05:40:30Z",
         "from_run": "47988030860",
         "gates": [
           {
@@ -9502,8 +9507,15 @@
         "source": "build",
         "until": "2026-12-08T06:06:52Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-08T05:36:52Z",
+      "run_id": "pending:e7149792-1796708400",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "started_at": "2026-12-08T05:40:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -9561,9 +9573,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T05:39:47Z",
+    "at": "2026-12-08T05:40:30Z",
     "url": "",
-    "what": "review #5951 on muse-2"
+    "what": "review #5952 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-08T05:21:01Z",
