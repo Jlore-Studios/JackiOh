@@ -7732,7 +7732,16 @@
       "feedback_since": "2026-12-08T00:23:53Z",
       "issue": 5916,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "5cf72689248b35d4fbd6c0fe2ab720d0992213af",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
