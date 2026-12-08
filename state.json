@@ -6255,36 +6255,25 @@
     "5814": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-07T17:30:40Z",
+      "feedback_since": "2026-12-08T00:07:56Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5317,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "At HEAD the comment density of all five units in scope is above its ceiling, so `comments_density_stays_under_each_ceiling` (crates/tools/tests/acceptance.rs:3959) fails and the required `rust` check goes red.",
-          "evidence": "I ported `rust_comment_bytes` and `measure` from crates/tools/src/comments.rs to Python. The port reproduces the builder's own figures to the byte at 4798a707c6 (ai 476810/2801517 = 170198) and at f68bd26e99 (ai 478810/2804505 = 170729), and the base's run and wasm figures (70855/396607, 61147/221869). At HEAD ff29baea1e it gives ai 479009/2804706 = 170788 ppm against a ceiling of 170729, run 44275/368455 = 120164 against 120028, shared 403063/2663768 = 151314 against 151053, tools 326459/2547945 = 128127 against 128038, and wasm 39657/199689 = 198594 against 197969. The ceilings were set at f68bd26e99. The later WIP commit ff29baea1e merged main (ea7019742e) and also committed the builder's unfinished comment rewrites in 17 more scope files, such as crates/ai/src/evaluate.rs, crates/tools/src/fuzz.rs, crates/wasm/src/lib.rs and crates/run/src/lib.rs, most of which lengthen comments. Fix: trim those comments back under the ceilings, or set the five ceilings to `comments report --json`'s ppm at the final tree. Those ppm values are still far below origin/main's 240915/181483/218589/187994/276942.",
-          "severity": "blocking",
-          "where": "crates/tools/comment-density.json"
-        },
-        {
-          "claim": "The ts-rs output is stale: HEAD changed the Rust doc comments of four exported types without regenerating their TypeScript, so the cargo-tests step's `test -z \"$(git status --porcelain -- apps/web/src/wire)\"` (CI's V20) fails.",
-          "evidence": "I matched every JSDoc line in apps/web/src/wire/generated/*.ts against the `///` lines of crates/shared, crates/run and crates/engine at HEAD. Four types no longer match their source. crates/run/src/lib.rs:159 says `What it does on the map. A Combat or Enemy artifact has none: a Combat one acts through its` / `fight_effect`, an Enemy one changes nothing (R3586001).`, but RunPassiveDef.ts still has `(`fight_effect` acts; R3586001)`. crates/shared/src/economy/cosmetics.rs:471 says `R2949001: when set, takes only\u2026`, but OfferClause.ts has `R2949001: takes only\u2026`. crates/shared/src/loadout.rs:282 says `\u2026carry them. R3013002: with their stamps, left out when none.`, but SeatCards.ts has `\u2026carry them (R3013002).`. crates/shared/src/series.rs:109 says `\u2026the server mints it, R143's e2e override feeds it.`, but SeriesRow.ts has `(R143's e2e override)`. `git diff f68bd26e99 HEAD` shows all four Rust edits arriving in the WIP commit ff29baea1e, and only OfferSample.ts was regenerated with them. Fix: run `cargo test -p jackioh-run --features ts` and the shared tests with `ts,jackioh-engine/testkit`, then commit the regenerated files.",
-          "severity": "blocking",
-          "where": "apps/web/src/wire/generated/RunPassiveDef.ts"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-4",
+      "question": "",
       "queued_at": "2026-12-08T00:03:59Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "47950921208",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
@@ -6305,10 +6294,11 @@
         "provider": "claude-6",
         "run": "47936363792"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-08T00:07:56Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "",
