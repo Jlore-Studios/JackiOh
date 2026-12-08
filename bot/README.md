@@ -364,13 +364,28 @@ holds one back from approving itself:
    it would approve is queued as any other (#5104). After `plan.RejudgeTries` (3) surveys that could
    not answer it, it is closed (`suggest.judge_tries`).
 6. **One the judge rejects is closed as it opens** (#5483). The judge's word is `approve` or
-   `reject` (`prompts/judge.md`: when in doubt, reject, and name in `why` any part worth building
-   alone). `plan.CloseRejected` comments with the reason, closes the suggestion as not planned, and
+   `reject` (`prompts/judge.md`: when in doubt, reject). Its `why` leads with what decides it, the
+   point that sinks a reject before any "the bug is real" concession, and is asked to stay within
+   `verdicts.WhyAsk` (300) characters (#5979); the harness keeps up to `verdicts.WhyChars`, as many as the
+   log keeps of a reason (`declined.ReasonChars`, 500), and marks a cut with "…". Until #5483's first
+   19 rejections were read it cut every `why` at 400 with no ask, and 16 of them lost the clause that
+   said why. `plan.CloseRejected` comments with the reason, closes the suggestion as not planned, and
    logs it as `auto-rejected` (`declined.AutoRejected`), with the reason in the log of suggestions
-   that came to nothing, which every survey reads, so a narrower part the judge named can come back
-   as a suggestion of its own. The judge's window shows `auto-rejected` but counts it as no person's
-   decision, as it does `auto-approved`. The sweep (`plan.AutoReject`) closes the suggestions still
-   open from before, whose word left them to a person.
+   that came to nothing, which every survey reads. The judge's window shows `auto-rejected` but
+   counts it as no person's decision, as it does `auto-approved`. The sweep (`plan.AutoReject`)
+   closes the suggestions still open from before, whose word left them to a person.
+7. **A part worth building alone comes back** (#5979). When only part of a suggestion survives, the judge
+   rejects it and names that part in `salvage`: the closing comment says it ("**Worth building
+   alone:**") and the log keeps it on the suggestion's entry. Every survey is offered the parts no
+   suggestion has taken up yet (`declined.SalvageLines`, newest first, at most
+   `declined.SalvageLimit`, 10) before its own ideas, as the one exception to never offering a
+   suggestion that came to nothing again. One that takes a part up says so with `"salvages": N`; the
+   judge then reads it beside the part it named (a `Salvages` line), not as the rejected suggestion
+   argued again, the issue's footer names #N, and delivery marks the part taken
+   (`declined.Salvaged`, the entry's `salvaged_by`), so it is offered once. A number the survey was
+   not offered counts for nothing. Before this, the reason sank the whole suggestion and the survey
+   was told never to offer it again, reworded or not, so a part the judge confirmed (#5665's three
+   cards declared as harming their target, #5636's six switches) never came back.
 
 `enabled: false`, or no `auto_approve` at all, judges nothing and approves nothing. Squishy makes no
 suggestions.
@@ -2115,7 +2130,9 @@ pruned after a week ([`go/internal/controller/`](go/internal/controller/)).
    survey is due once it has run `suggestions.idle_minutes` (0, so at the tick after the one that
    saw them). Every survey also reads the log of suggestions that came to nothing (`suggest.declined`:
    rejected by a vote, closed unbuilt, or approved and then handed to people or failed for good,
-   [`go/internal/declined/`](go/internal/declined/)) and never offers one again; one it offers anyway,
+   [`go/internal/declined/`](go/internal/declined/)) and never offers one again, save a part the judge
+   named worth building alone ([Suggestions that approve themselves](#suggestions-that-approve-themselves),
+   item 7); one it offers anyway,
    by the same title, is not opened, and the reasons people gave for them. After it, an adversarial judge reads
    its suggestions, and one it would approve goes ahead by itself as it opens
    ([Suggestions that approve themselves](#suggestions-that-approve-themselves)). The survey files each suggestion under one class
