@@ -28,14 +28,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job
+    use crate::testing::*;
 
     /// It costs (2) on both faces.
     #[test]

@@ -41,14 +41,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VANILLA: &str = "core-008";
     const GARY: &str = "core-004";
-    const ROCK: &str = "core-066";
     const FILLER: &str = "core-010";
     const SHEEP: &str = "core-t-sheep";
 

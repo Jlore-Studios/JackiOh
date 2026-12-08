@@ -55,15 +55,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{AYY, ID};
-    use crate::{filler, scenario};
 
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
-    const BODY: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock: Indestructible, and Immutable on its Radiant face.
+    const BODY: &str = "core-019";
 
     fn board(radiant: bool, target: Value) -> Scenario {
         scenario(json!({

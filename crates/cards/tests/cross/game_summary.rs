@@ -3,6 +3,7 @@
 
 use jackioh_cards::{CATALOG, register_all};
 use jackioh_engine::catalog::deckable;
+use jackioh_engine::collect_events;
 use jackioh_engine::testkit::*;
 
 /// The decks deal from every set that ships (#1884, #2250).
@@ -79,13 +80,7 @@ fn draws_kept(
     let mut burns = 0;
     let mut casts = 0;
     for event in events.iter().skip(from) {
-        if let GameEvent::Drawn {
-            player,
-            instance_id,
-            def_id,
-            ..
-        } = event
-        {
+        if let GameEvent::Drawn { player, instance_id, def_id, .. } = event {
             waiting.push(Drawn {
                 player: *player,
                 instance_id: instance_id.clone(),
@@ -134,10 +129,7 @@ struct Play {
 
 fn open_play(plays: &PerPlayer<Vec<Play>>, instance_id: &str) -> Option<(PlayerId, usize)> {
     PLAYER_IDS.into_iter().find_map(|seat| {
-        plays[seat]
-            .iter()
-            .position(|play| play.open && play.id == instance_id)
-            .map(|at| (seat, at))
+        plays[seat].iter().position(|play| play.open && play.id == instance_id).map(|at| (seat, at))
     })
 }
 
@@ -202,10 +194,8 @@ mod summarize_game_over_real_cards_s9_11 {
                 };
                 let action = Action::new(chosen, player, format!("g{}", log.len()));
                 if let ActionBody::Play { instance_id, .. } = &action.body
-                    && let Some(card) = state.players[player]
-                        .hand
-                        .iter()
-                        .find(|instance| instance.id == *instance_id)
+                    && let Some(card) =
+                        state.players[player].hand.iter().find(|instance| instance.id == *instance_id)
                 {
                     plays[player].push(Play {
                         id: card.id.clone(),
@@ -229,13 +219,8 @@ mod summarize_game_over_real_cards_s9_11 {
                         .is_none_or(|card| card.created == Some(true))
                 };
                 // Cards this step added to a hand; one a Counter sent there is its countering player's cast, no play (R831001).
-                let stolen_here: Vec<&str> = events
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Countered { instance_id, .. } => Some(instance_id.as_str()),
-                        _ => None,
-                    })
-                    .collect();
+                let stolen_here: Vec<&str> =
+                    collect_events!(events, GameEvent::Countered { instance_id, .. } => instance_id.as_str());
                 let mut added_here: Vec<&str> = Vec::new();
                 // Radiant changes so far in the step: a hand trigger's later cast is played on its face by then (R1147000).
                 let mut radiant_here: IndexMap<String, bool> = IndexMap::new();
@@ -253,12 +238,7 @@ mod summarize_game_over_real_cards_s9_11 {
                                 plays[seat][at].announced = true;
                             }
                         }
-                        GameEvent::Transformed {
-                            instance_id,
-                            new_instance_id,
-                            to_def_id,
-                            ..
-                        } => {
+                        GameEvent::Transformed { instance_id, new_instance_id, to_def_id, .. } => {
                             if open_play(&plays, instance_id).is_none() {
                                 replaced_here.insert(new_instance_id.clone(), instance_id.clone());
                             }
@@ -356,11 +336,7 @@ mod summarize_game_over_real_cards_s9_11 {
                                 plays[seat].remove(at);
                             }
                         }
-                        GameEvent::Countered {
-                            instance_id,
-                            player: countered,
-                            ..
-                        } => {
+                        GameEvent::Countered { instance_id, player: countered, .. } => {
                             if let Some((seat, at)) = open_play(&plays, instance_id)
                                 && plays[seat][at].announced
                             {
@@ -377,11 +353,8 @@ mod summarize_game_over_real_cards_s9_11 {
                     }
                 }
                 for seat in PLAYER_IDS {
-                    let resolving: IndexSet<&str> = result.state.players[seat]
-                        .resolving
-                        .iter()
-                        .map(|card| card.id.as_str())
-                        .collect();
+                    let resolving: IndexSet<&str> =
+                        result.state.players[seat].resolving.iter().map(|card| card.id.as_str()).collect();
                     for play in plays[seat].iter_mut() {
                         play.open = play.open && resolving.contains(play.id.as_str());
                     }
@@ -403,9 +376,9 @@ mod summarize_game_over_real_cards_s9_11 {
                         | GameEvent::Burned { instance_id, .. } => {
                             unplaced.shift_remove(instance_id);
                         }
-                        GameEvent::CardPlayed {
-                            instance_id, def_id, ..
-                        } if unplaced.shift_remove(instance_id) => {
+                        GameEvent::CardPlayed { instance_id, def_id, .. }
+                            if unplaced.shift_remove(instance_id) =>
+                        {
                             cast_ids.push(def_id.clone());
                         }
                         _ => {}
@@ -414,9 +387,7 @@ mod summarize_game_over_real_cards_s9_11 {
                 let from = if begun {
                     Some(0)
                 } else {
-                    events
-                        .iter()
-                        .position(|event| matches!(event, GameEvent::TurnStarted { .. }))
+                    events.iter().position(|event| matches!(event, GameEvent::TurnStarted { .. }))
                 };
                 if let Some(from) = from {
                     let step = draws_kept(events, from, &mut waiting, &created);
@@ -427,30 +398,16 @@ mod summarize_game_over_real_cards_s9_11 {
                     {
                         let mut p1 = hand(&result.state, PlayerId::P1);
                         for card in &step.kept.p1 {
-                            let at = p1
-                                .iter()
-                                .rposition(|id| id == card)
-                                .or_else(|| p1.len().checked_sub(1));
+                            let at = p1.iter().rposition(|id| id == card).or_else(|| p1.len().checked_sub(1));
                             if let Some(at) = at {
                                 p1.remove(at);
                             }
                         }
                         // A card turn 1 took from a hand was in the opening hand: #21, cast on its draw, discards one (§2.4).
                         let mut p2 = hand(&result.state, PlayerId::P2);
-                        let drawn_here: Vec<&String> = events[from..]
-                            .iter()
-                            .filter_map(|event| match event {
-                                GameEvent::Drawn { instance_id, .. } => Some(instance_id),
-                                _ => None,
-                            })
-                            .collect();
+                        let drawn_here: Vec<&String> = collect_events!(events[from..], GameEvent::Drawn { instance_id, .. } => instance_id);
                         for event in &events[from..] {
-                            if let GameEvent::Discarded {
-                                instance_id,
-                                def_id,
-                                owner,
-                                ..
-                            } = event
+                            if let GameEvent::Discarded { instance_id, def_id, owner, .. } = event
                                 && !drawn_here.contains(&instance_id)
                                 && !created(instance_id)
                             {
@@ -462,12 +419,7 @@ mod summarize_game_over_real_cards_s9_11 {
                         }
                         // A card turn 1 added to a hand with no draw, still held, was in no opening hand (§2.4).
                         for event in &events[from..] {
-                            if let GameEvent::AddedToHand {
-                                player,
-                                instance_id,
-                                def_id,
-                                ..
-                            } = event
+                            if let GameEvent::AddedToHand { player, instance_id, def_id, .. } = event
                                 && !drawn_here.contains(&instance_id)
                                 && !created(instance_id)
                                 && result.state.players[*player]
@@ -525,46 +477,27 @@ mod summarize_game_over_real_cards_s9_11 {
             }
             // §2.1, R244: The Coin goes to the seat going second, after its mulligan; R2089000: it is Created, in no opening hand.
             for player in PLAYER_IDS {
-                assert!(
-                    !summary.seats[player].opening.iter().any(|id| id == COIN_DEF_ID),
-                    "{seed}"
-                );
+                assert!(!summary.seats[player].opening.iter().any(|id| id == COIN_DEF_ID), "{seed}");
             }
             let p2 = &summary.seats.p2;
             assert!(
-                p2.created_used
-                    .iter()
-                    .flatten()
-                    .any(|used| used.card == COIN_DEF_ID)
+                p2.created_used.iter().flatten().any(|used| used.card == COIN_DEF_ID)
                     || p2.created_unused.iter().flatten().any(|id| id == COIN_DEF_ID),
                 "{seed}"
             );
 
             for player in PLAYER_IDS {
-                assert_eq!(
-                    summary.seats[player].drawn,
-                    drawn[player],
-                    "{seed} {}",
-                    player.as_str()
-                );
+                assert_eq!(summary.seats[player].drawn, drawn[player], "{seed} {}", player.as_str());
                 let seat = &summary.seats[player];
                 let (made, dealt): (Vec<&Play>, Vec<&Play>) =
                     plays[player].iter().partition(|play| play.created);
                 let logged: Vec<String> = dealt.iter().map(|play| play.def_id.clone()).collect();
                 let logged_made: Vec<String> = made.iter().map(|play| play.def_id.clone()).collect();
-                let created_played: Vec<String> = seat
-                    .created_played
-                    .iter()
-                    .flatten()
-                    .map(|play| play.card.clone())
-                    .collect();
+                let created_played: Vec<String> =
+                    seat.created_played.iter().flatten().map(|play| play.card.clone()).collect();
                 if pawn {
                     assert!(subsequence(&logged, &seat.played), "{seed} {}", player.as_str());
-                    assert!(
-                        subsequence(&logged_made, &created_played),
-                        "{seed} {}",
-                        player.as_str()
-                    );
+                    assert!(subsequence(&logged_made, &created_played), "{seed} {}", player.as_str());
                 } else {
                     assert_eq!(seat.played, logged, "{seed} {}", player.as_str());
                     let expected_radiant: Vec<bool> = dealt.iter().map(|play| play.radiant).collect();
@@ -576,12 +509,8 @@ mod summarize_game_over_real_cards_s9_11 {
                     );
                     radiant_plays += expected_radiant.iter().filter(|&&r| r).count();
                     assert_eq!(created_played, logged_made, "{seed} {}", player.as_str());
-                    let made_radiant: Vec<bool> = seat
-                        .created_played
-                        .iter()
-                        .flatten()
-                        .map(|play| play.radiant)
-                        .collect();
+                    let made_radiant: Vec<bool> =
+                        seat.created_played.iter().flatten().map(|play| play.radiant).collect();
                     assert_eq!(
                         made_radiant,
                         made.iter().map(|play| play.radiant).collect::<Vec<bool>>(),
@@ -627,11 +556,7 @@ mod r831001_a_stolen_cast_is_no_play {
     }
 
     fn first_of(state: &GameState, player: PlayerId, def_id: &str) -> Option<String> {
-        state.players[player]
-            .hand
-            .iter()
-            .find(|card| card.def_id == def_id)
-            .map(|card| card.id.clone())
+        state.players[player].hand.iter().find(|card| card.def_id == def_id).map(|card| card.id.clone())
     }
 
     fn end_turn(state: GameState, log: &mut Vec<Action>, player: PlayerId) -> GameState {
@@ -652,24 +577,12 @@ mod r831001_a_stolen_cast_is_no_play {
         first_of(&state, PlayerId::P2, PALANTIR)?;
         let mut log: Vec<Action> = Vec::new();
         for player in [PlayerId::P1, PlayerId::P2] {
-            let keep: Vec<String> = state.players[player]
-                .hand
-                .iter()
-                .map(|card| card.id.clone())
-                .collect();
-            state = act(
-                &state,
-                &mut log,
-                json!({ "type": "mulligan", "keep": keep, "playerId": player }),
-            );
+            let keep: Vec<String> = state.players[player].hand.iter().map(|card| card.id.clone()).collect();
+            state = act(&state, &mut log, json!({ "type": "mulligan", "keep": keep, "playerId": player }));
         }
         state = end_turn(state, &mut log, PlayerId::P1);
         let coin = first_of(&state, PlayerId::P2, COIN_DEF_ID)?;
-        state = act(
-            &state,
-            &mut log,
-            json!({ "type": "play", "instanceId": coin, "playerId": "p2" }),
-        );
+        state = act(&state, &mut log, json!({ "type": "play", "instanceId": coin, "playerId": "p2" }));
         let palantir = first_of(&state, PlayerId::P2, PALANTIR)?;
         state = act(
             &state,
@@ -678,15 +591,8 @@ mod r831001_a_stolen_cast_is_no_play {
         );
         state = end_turn(state, &mut log, PlayerId::P2);
         let call = first_of(&state, PlayerId::P1, CALL)?;
-        state = act(
-            &state,
-            &mut log,
-            json!({ "type": "play", "instanceId": call, "playerId": "p1" }),
-        );
-        assert!(
-            state.players.p2.graveyard.iter().any(|card| card.id == call),
-            "{seed}"
-        );
+        state = act(&state, &mut log, json!({ "type": "play", "instanceId": call, "playerId": "p1" }));
+        assert!(state.players.p2.graveyard.iter().any(|card| card.id == call), "{seed}");
         state = act(&state, &mut log, json!({ "type": "concede", "playerId": "p1" }));
         assert!(state.result.is_some());
         Some((log, call))
@@ -705,9 +611,7 @@ mod r831001_a_stolen_cast_is_no_play {
             .take(DECK_SIZE as usize - 1)
             .collect();
         let deck = |first: &str| -> Vec<String> {
-            std::iter::once(first.to_string())
-                .chain(units.iter().cloned())
-                .collect()
+            std::iter::once(first.to_string()).chain(units.iter().cloned()).collect()
         };
         let decks = (deck(CALL), deck(PALANTIR));
         let found = (0..300).find_map(|n| {
@@ -718,12 +622,7 @@ mod r831001_a_stolen_cast_is_no_play {
             panic!("a seed below 300 deals the Call to Arms and Palantir in time");
         };
 
-        let Some(summary) = summarize_game(&FoldArgs {
-            seed,
-            decks,
-            log,
-            ..FoldArgs::default()
-        }) else {
+        let Some(summary) = summarize_game(&FoldArgs { seed, decks, log, ..FoldArgs::default() }) else {
             panic!("a finished game has a summary");
         };
         // p1's play was countered (R448); p2 cast it: no play either.
@@ -796,16 +695,8 @@ mod r1256000_per_seat_counts {
     fn mulligans(state: GameState, log: &mut Vec<Action>) -> GameState {
         let mut state = state;
         for player in [PlayerId::P1, PlayerId::P2] {
-            let keep: Vec<String> = state.players[player]
-                .hand
-                .iter()
-                .map(|card| card.id.clone())
-                .collect();
-            state = act(
-                &state,
-                log,
-                json!({ "type": "mulligan", "keep": keep, "playerId": player }),
-            );
+            let keep: Vec<String> = state.players[player].hand.iter().map(|card| card.id.clone()).collect();
+            state = act(&state, log, json!({ "type": "mulligan", "keep": keep, "playerId": player }));
         }
         state
     }
@@ -818,11 +709,7 @@ mod r1256000_per_seat_counts {
     }
 
     fn hand_id(state: &GameState, player: PlayerId, def_id: &str) -> Option<String> {
-        state.players[player]
-            .hand
-            .iter()
-            .find(|card| card.def_id == def_id)
-            .map(|card| card.id.clone())
+        state.players[player].hand.iter().find(|card| card.def_id == def_id).map(|card| card.id.clone())
     }
 
     fn play_offer(state: &GameState, player: PlayerId, instance_id: &str) -> Option<ActionBody> {
@@ -830,13 +717,8 @@ mod r1256000_per_seat_counts {
     }
 
     fn summarize(seed: String, decks: (Vec<String>, Vec<String>), log: Vec<Action>) -> GameSummary {
-        summarize_game(&FoldArgs {
-            seed,
-            decks,
-            log,
-            ..FoldArgs::default()
-        })
-        .unwrap_or_else(|| panic!("a finished game has a summary"))
+        summarize_game(&FoldArgs { seed, decks, log, ..FoldArgs::default() })
+            .unwrap_or_else(|| panic!("a finished game has a summary"))
     }
 
     fn zeros(seat: &SeatSummary) {
@@ -901,20 +783,10 @@ mod r1256000_per_seat_counts {
         let mut log: Vec<Action> = Vec::new();
         state = mulligans(state, &mut log);
         let sheepish = hand_id(&state, PlayerId::P1, SHEEPISH)?;
-        state = act_body(
-            &state,
-            &mut log,
-            play_offer(&state, PlayerId::P1, &sheepish)?,
-            PlayerId::P1,
-        );
+        state = act_body(&state, &mut log, play_offer(&state, PlayerId::P1, &sheepish)?, PlayerId::P1);
         state = end_turn(state, &mut log, PlayerId::P1);
         let vanilla = hand_id(&state, PlayerId::P2, VANILLA)?;
-        state = act_body(
-            &state,
-            &mut log,
-            play_offer(&state, PlayerId::P2, &vanilla)?,
-            PlayerId::P2,
-        );
+        state = act_body(&state, &mut log, play_offer(&state, PlayerId::P2, &vanilla)?, PlayerId::P2);
         state = act(&state, &mut log, json!({ "type": "concede", "playerId": "p1" }));
         assert!(state.result.is_some());
         Some(log)
@@ -924,9 +796,7 @@ mod r1256000_per_seat_counts {
     fn r1256000_a_trap_set_and_fired_counts_for_its_controller() {
         register_all();
         let deck = |first: &str| -> Vec<String> {
-            std::iter::once(first.to_string())
-                .chain(units_except(first))
-                .collect()
+            std::iter::once(first.to_string()).chain(units_except(first)).collect()
         };
         let decks = (deck(SHEEPISH), deck(VANILLA));
         let found = (0..300).find_map(|n| {
@@ -958,12 +828,7 @@ mod r1256000_per_seat_counts {
         let mut log: Vec<Action> = Vec::new();
         state = mulligans(state, &mut log);
         let vanilla = hand_id(&state, PlayerId::P1, VANILLA)?;
-        state = act_body(
-            &state,
-            &mut log,
-            play_offer(&state, PlayerId::P1, &vanilla)?,
-            PlayerId::P1,
-        );
+        state = act_body(&state, &mut log, play_offer(&state, PlayerId::P1, &vanilla)?, PlayerId::P1);
         state = end_turn(state, &mut log, PlayerId::P1);
         state = end_turn(state, &mut log, PlayerId::P2);
         state = act(
@@ -980,9 +845,7 @@ mod r1256000_per_seat_counts {
     fn r1256000_a_position_switch_counts_for_the_unit_s_controller() {
         register_all();
         let deck = |first: &str| -> Vec<String> {
-            std::iter::once(first.to_string())
-                .chain(units_except(first))
-                .collect()
+            std::iter::once(first.to_string()).chain(units_except(first)).collect()
         };
         let decks = (deck(VANILLA), deck(VANILLA));
         let found = (0..300).find_map(|n| {
@@ -1038,9 +901,7 @@ mod r1256000_per_seat_counts {
     fn r1256000_a_card_made_radiant_in_hand_counts_for_its_owner() {
         register_all();
         let deck = |first: &str| -> Vec<String> {
-            std::iter::once(first.to_string())
-                .chain(units_except(first))
-                .collect()
+            std::iter::once(first.to_string()).chain(units_except(first)).collect()
         };
         let decks = (deck(GLOWY), deck(VANILLA));
         let found = (0..300).find_map(|n| {
@@ -1087,22 +948,13 @@ mod r2089000_created_cards {
     }
 
     fn used(card: &str, turn: i32, radiant: bool) -> CreatedUse {
-        CreatedUse {
-            card: card.to_string(),
-            turn,
-            radiant,
-            variant: None,
-            source: None,
-        }
+        CreatedUse { card: card.to_string(), turn, radiant, variant: None, source: None }
     }
 
     /// R4672001: a `createdUsed` entry names its maker.
     fn made(card: &str, turn: i32, radiant: bool, source: Option<(&str, bool)>) -> CreatedUse {
         CreatedUse {
-            source: source.map(|(card, radiant)| MadeBy {
-                card: card.to_string(),
-                radiant,
-            }),
+            source: source.map(|(card, radiant)| MadeBy { card: card.to_string(), radiant }),
             ..used(card, turn, radiant)
         }
     }
@@ -1131,10 +983,7 @@ mod r2089000_created_cards {
 
         let p1 = reader.seat(P1, vec![TOKEN_MAKER.to_string()]);
         assert_eq!(p1.played, [TOKEN_MAKER]);
-        assert_eq!(
-            p1.created_used,
-            Some(vec![made(RUSH_TOKEN, turn, false, Some((TOKEN_MAKER, false)))])
-        );
+        assert_eq!(p1.created_used, Some(vec![made(RUSH_TOKEN, turn, false, Some((TOKEN_MAKER, false)))]));
         assert_eq!(p1.created_played, None);
         assert_eq!(p1.created_unused, None);
         assert_eq!(reader.seat(P2, Vec::new()).created_used, None);
@@ -1155,10 +1004,7 @@ mod r2089000_created_cards {
         step(&mut reader, &mut s, |s| {
             s.end_turn();
         });
-        assert_eq!(
-            reader.seat(P1, Vec::new()).created_unused,
-            Some(vec![VANILLA.to_string()])
-        );
+        assert_eq!(reader.seat(P1, Vec::new()).created_unused, Some(vec![VANILLA.to_string()]));
         step(&mut reader, &mut s, |s| {
             s.end_turn();
         });
@@ -1171,10 +1017,7 @@ mod r2089000_created_cards {
         let p1 = reader.seat(P1, vec![RECYCLING.to_string(), VANILLA.to_string()]);
         assert_eq!(p1.played, [RECYCLING, VANILLA]);
         assert_eq!(p1.played_radiant, Some(vec![false, false]));
-        assert_eq!(
-            p1.created_used,
-            Some(vec![made(VANILLA, turn, false, Some((RECYCLING, false)))])
-        );
+        assert_eq!(p1.created_used, Some(vec![made(VANILLA, turn, false, Some((RECYCLING, false)))]));
         assert_eq!(p1.created_played, Some(vec![used(VANILLA, turn, false)]));
         assert_eq!(p1.created_unused, None);
     }
@@ -1196,10 +1039,7 @@ mod r2089000_created_cards {
         assert!(p1.played.is_empty());
         assert_eq!(p1.created_played, Some(vec![used(DUPLICATING, turn, true)]));
         assert_eq!(cards(&p1.created_used), [DUPLICATING, DUPLICATING]);
-        assert_eq!(
-            p1.created_used.iter().flatten().next(),
-            Some(&used(DUPLICATING, turn, true))
-        );
+        assert_eq!(p1.created_used.iter().flatten().next(), Some(&used(DUPLICATING, turn, true)));
 
         p1.opening = vec![DUPLICATING.to_string()];
         let record = |p1: SeatSummary| GameRecord {
@@ -1217,17 +1057,10 @@ mod r2089000_created_cards {
             },
             build: None,
         };
-        let dealt_only = SeatSummary {
-            created_used: None,
-            created_unused: None,
-            created_played: None,
-            ..p1.clone()
-        };
+        let dealt_only =
+            SeatSummary { created_used: None, created_unused: None, created_played: None, ..p1.clone() };
         let report = card_stats(&[record(p1)], &DEFAULT_CARD_STATS_FILTER);
-        assert_eq!(
-            report.cards,
-            card_stats(&[record(dealt_only)], &DEFAULT_CARD_STATS_FILTER).cards
-        );
+        assert_eq!(report.cards, card_stats(&[record(dealt_only)], &DEFAULT_CARD_STATS_FILTER).cards);
         let [deck] = report.cards.as_slice() else {
             panic!("one deck card: {:?}", report.cards);
         };
@@ -1255,10 +1088,7 @@ mod r2089000_created_cards {
         step(&mut reader, &mut s, |s| {
             s.play(SHADE_IRIS, json!({}));
         });
-        assert_eq!(
-            reader.seat(P1, Vec::new()).created_unused,
-            Some(vec![CURSE.to_string()])
-        );
+        assert_eq!(reader.seat(P1, Vec::new()).created_unused, Some(vec![CURSE.to_string()]));
         assert_eq!(reader.seat(P2, Vec::new()).created_unused, None);
         assert!(s.events().iter().any(|event| matches!(
             event,
@@ -1280,10 +1110,7 @@ mod r2089000_created_cards {
         );
         let turn = s.state().turn;
         let p1 = reader.seat(P1, Vec::new());
-        assert_eq!(
-            p1.created_used,
-            Some(vec![made(CURSE, turn, false, Some((SHADE_IRIS, false)))])
-        );
+        assert_eq!(p1.created_used, Some(vec![made(CURSE, turn, false, Some((SHADE_IRIS, false)))]));
         assert_eq!(p1.created_unused, None);
         let p2 = reader.seat(P2, Vec::new());
         assert!(p2.played.is_empty());
@@ -1310,10 +1137,7 @@ mod r2089000_created_cards {
             s.end_turn();
         });
         let wells = |player: PlayerId| {
-            (1..=5)
-                .filter_map(|lane| s.backrow(player, lane))
-                .filter(|card| card.def_id == WELL)
-                .count()
+            (1..=5).filter_map(|lane| s.backrow(player, lane)).filter(|card| card.def_id == WELL).count()
         };
         assert!(wells(P2) > 0, "a Well in p2's backrow");
         assert!(s.events().iter().any(|event| matches!(
@@ -1327,10 +1151,7 @@ mod r2089000_created_cards {
         let p1 = reader.seat(P1, Vec::new());
         assert_eq!(
             p1.created_used,
-            Some(vec![
-                made(WELL, turn, false, Some((FATE, false)));
-                wells(P1) + wells(P2)
-            ])
+            Some(vec![made(WELL, turn, false, Some((FATE, false))); wells(P1) + wells(P2)])
         );
         assert_eq!(p1.created_unused, None);
         let p2 = reader.seat(P2, Vec::new());
@@ -1416,30 +1237,14 @@ mod r2089000_created_cards {
         .state;
         let mut log: Vec<Action> = Vec::new();
         for player in [P1, P2] {
-            let keep: Vec<String> = state.players[player]
-                .hand
-                .iter()
-                .map(|card| card.id.clone())
-                .collect();
+            let keep: Vec<String> = state.players[player].hand.iter().map(|card| card.id.clone()).collect();
             state = act(&state, &mut log, ActionBody::Mulligan { keep }, player);
         }
-        assert!(
-            state
-                .players
-                .p2
-                .hand
-                .iter()
-                .any(|card| card.def_id == COIN_DEF_ID)
-        );
+        assert!(state.players.p2.hand.iter().any(|card| card.def_id == COIN_DEF_ID));
         state = act(&state, &mut log, ActionBody::Concede, P1);
         assert!(state.result.is_some());
 
-        let Some(summary) = summarize_game(&FoldArgs {
-            seed,
-            decks,
-            log,
-            ..FoldArgs::default()
-        }) else {
+        let Some(summary) = summarize_game(&FoldArgs { seed, decks, log, ..FoldArgs::default() }) else {
             panic!("a finished game has a summary");
         };
         summary
@@ -1478,13 +1283,7 @@ mod r4279000_cast_or_summoned {
     }
 
     fn cast(card: &str, turn: i32) -> CreatedUse {
-        CreatedUse {
-            card: card.to_string(),
-            turn,
-            radiant: false,
-            variant: None,
-            source: None,
-        }
+        CreatedUse { card: card.to_string(), turn, radiant: false, variant: None, source: None }
     }
 
     fn list(ids: &[&str]) -> Vec<String> {
@@ -1533,10 +1332,7 @@ mod r4279000_cast_or_summoned {
             s.play(VANILLA, json!({}));
         });
         assert!(
-            !s.state().players[P1]
-                .library
-                .iter()
-                .any(|card| card.def_id == TATCHES),
+            !s.state().players[P1].library.iter().any(|card| card.def_id == TATCHES),
             "Tatches left the deck"
         );
 
@@ -1650,10 +1446,7 @@ mod r4672000_choices_and_makers {
     }
 
     fn by(card: &str, radiant: bool) -> MadeBy {
-        MadeBy {
-            card: card.to_string(),
-            radiant,
-        }
+        MadeBy { card: card.to_string(), radiant }
     }
 
     fn modes(options: &[&str]) -> PlayVariant {
@@ -1667,11 +1460,7 @@ mod r4672000_choices_and_makers {
         for seat in [P1, P2] {
             let events = serde_json::to_string(&s.view(seat).events).expect("a view serializes");
             assert!(events.contains("cardPlayed"), "{}'s view", seat.as_str());
-            assert!(
-                !events.contains("\"modes\""),
-                "{}'s view: {events}",
-                seat.as_str()
-            );
+            assert!(!events.contains("\"modes\""), "{}'s view: {events}", seat.as_str());
         }
     }
 
@@ -1699,10 +1488,7 @@ mod r4672000_choices_and_makers {
         let p1 = reader.seat(P1, Vec::new());
         assert_eq!(p1.played, [FLOOD, ANCHOR]);
         assert_eq!(p1.played_radiant, Some(vec![true, false]));
-        assert_eq!(
-            p1.played_variants,
-            Some(vec![Some(modes(&["bounce all enemy units"])), None])
-        );
+        assert_eq!(p1.played_variants, Some(vec![Some(modes(&["bounce all enemy units"])), None]));
         assert_eq!(reader.seat(P2, Vec::new()).played_variants, None);
     }
 
@@ -1809,11 +1595,7 @@ mod r4672000_choices_and_makers {
         assert_eq!(p1.played_variants, Some(vec![Some(modes(&["Spell", "0-1"]))]));
         let picks = p1.picks.unwrap_or_default();
         assert_eq!(picks.len(), 2, "{picks:?}");
-        assert!(
-            picks
-                .iter()
-                .all(|pick| pick.source == by(TUTOR, true) && pick.picked.len() == 1)
-        );
+        assert!(picks.iter().all(|pick| pick.source == by(TUTOR, true) && pick.picked.len() == 1));
     }
 
     #[test]
@@ -1831,10 +1613,7 @@ mod r4672000_choices_and_makers {
             let p1 = reader.seat(P1, Vec::new());
             assert_eq!(
                 p1.played_variants,
-                Some(vec![Some(PlayVariant {
-                    x: Some(x),
-                    ..modes(&["mana"])
-                })]),
+                Some(vec![Some(PlayVariant { x: Some(x), ..modes(&["mana"]) })]),
                 "X={x}"
             );
         }
@@ -1850,22 +1629,12 @@ mod r4672000_choices_and_makers {
             }));
             let mut reader = SummaryReader::new(s.state());
             step(&mut reader, &mut s, |s| {
-                s.play(
-                    PREP,
-                    if embiggened {
-                        json!({ "embiggen": true })
-                    } else {
-                        json!({})
-                    },
-                );
+                s.play(PREP, if embiggened { json!({ "embiggen": true }) } else { json!({}) });
             });
             let p1 = reader.seat(P1, Vec::new());
             assert_eq!(
                 p1.played_variants,
-                Some(vec![Some(PlayVariant {
-                    embiggened: Some(embiggened),
-                    ..PlayVariant::default()
-                })]),
+                Some(vec![Some(PlayVariant { embiggened: Some(embiggened), ..PlayVariant::default() })]),
                 "embiggened: {embiggened}"
             );
         }
@@ -1886,10 +1655,7 @@ mod r4672000_choices_and_makers {
             let p1 = reader.seat(P1, Vec::new());
             let made = p1.created_unused.clone().unwrap_or_default();
             assert!(!made.is_empty(), "Radiant {radiant}: a Pancake was made");
-            assert!(
-                made.iter().all(|card| card.starts_with("classicplus-012-")),
-                "{made:?}"
-            );
+            assert!(made.iter().all(|card| card.starts_with("classicplus-012-")), "{made:?}");
             assert_eq!(
                 p1.created_unused_sources,
                 Some(vec![Some(by(MOTHER, radiant)); made.len()]),
@@ -1923,11 +1689,7 @@ mod r4672000_choices_and_makers {
         assert_eq!(p1.created_unused_sources, Some(vec![Some(by(BLUEPRINTS, false))]));
         assert_eq!(
             p1.picks,
-            Some(vec![CardPick {
-                source: by(BLUEPRINTS, false),
-                offered,
-                picked: vec![picked],
-            }])
+            Some(vec![CardPick { source: by(BLUEPRINTS, false), offered, picked: vec![picked] }])
         );
     }
 
@@ -1984,11 +1746,7 @@ mod r4672000_whose_choice {
         for seat in [P1, P2] {
             let summary =
                 serde_json::to_string(&reader.seat(seat, Vec::new())).expect("a summary serializes");
-            assert!(
-                !summary.contains("\"modes\""),
-                "{}'s record: {summary}",
-                seat.as_str()
-            );
+            assert!(!summary.contains("\"modes\""), "{}'s record: {summary}", seat.as_str());
         }
     }
 
@@ -2013,11 +1771,7 @@ mod r4672000_whose_choice {
         step(&mut reader, &mut s, |s| {
             s.answer(json!(set));
         });
-        let number = s
-            .prompt_modes()
-            .first()
-            .cloned()
-            .expect("the number Discover is open");
+        let number = s.prompt_modes().first().cloned().expect("the number Discover is open");
         step(&mut reader, &mut s, |s| {
             s.answer(json!(number));
         });
@@ -2027,10 +1781,7 @@ mod r4672000_whose_choice {
         assert_eq!(p1.played, [TRIAL]);
         assert_eq!(
             p1.played_variants,
-            Some(vec![Some(PlayVariant {
-                modes: vec![set],
-                ..PlayVariant::default()
-            })])
+            Some(vec![Some(PlayVariant { modes: vec![set], ..PlayVariant::default() })])
         );
         assert_eq!(p1.picks, None);
     }
@@ -2051,10 +1802,7 @@ mod r4672000_whose_choice {
             s.end_turn();
         });
         for answer in ["exile", "discard", "draw"] {
-            assert_eq!(
-                s.state().pending.as_ref().map(|pending| pending.player_id),
-                Some(P2)
-            );
+            assert_eq!(s.state().pending.as_ref().map(|pending| pending.player_id), Some(P2));
             step(&mut reader, &mut s, |s| {
                 s.answer(json!(answer));
             });
@@ -2173,21 +1921,14 @@ mod r4707000_rolled_outcomes {
     }
 
     fn chaos_events(s: &Scenario) -> Vec<&GameEvent> {
-        s.events()
-            .iter()
-            .filter(|event| matches!(event, GameEvent::ChaosRolled { .. }))
-            .collect()
+        s.events().iter().filter(|event| matches!(event, GameEvent::ChaosRolled { .. })).collect()
     }
 
     fn no_view_names_the_record_s_fields(s: &Scenario) {
         for seat in [P1, P2] {
             let events = serde_json::to_string(&s.view(seat).events).expect("a view serializes");
             for field in ["\"indices\"", "\"tableSize\"", "\"hit\""] {
-                assert!(
-                    !events.contains(field),
-                    "{}'s view names {field}: {events}",
-                    seat.as_str()
-                );
+                assert!(!events.contains(field), "{}'s view names {field}: {events}", seat.as_str());
             }
         }
     }
@@ -2195,12 +1936,7 @@ mod r4707000_rolled_outcomes {
     #[test]
     fn r4707000_a_core_call_to_chaos_records_the_one_effect_it_rolled() {
         let cursor = (0..CURSOR_SEARCH)
-            .find(|cursor| {
-                chaos_roll(false, *cursor)
-                    .iter()
-                    .map(|entry| entry.name)
-                    .eq(["heal"])
-            })
+            .find(|cursor| chaos_roll(false, *cursor).iter().map(|entry| entry.name).eq(["heal"]))
             .expect("a cursor whose base roll is the heal");
         let (s, reader) = played(CHAOS, false, cursor, false);
         let rolled = chaos_roll(false, cursor);
@@ -2214,12 +1950,7 @@ mod r4707000_rolled_outcomes {
                 of: 10,
             }
         );
-        let [
-            GameEvent::ChaosRolled {
-                indices, table_size, ..
-            },
-        ] = chaos_events(&s)[..]
-        else {
+        let [GameEvent::ChaosRolled { indices, table_size, .. }] = chaos_events(&s)[..] else {
             panic!("one chaosRolled: {:?}", chaos_events(&s));
         };
         assert_eq!((indices.clone(), *table_size), (Some(vec![1]), Some(10)));
@@ -2243,10 +1974,7 @@ mod r4707000_rolled_outcomes {
             unreachable!("a table's roll");
         };
         assert_eq!(picked.len(), 3);
-        assert!(
-            picked.windows(2).all(|pair| pair[0] < pair[1]),
-            "in the table's order: {picked:?}"
-        );
+        assert!(picked.windows(2).all(|pair| pair[0] < pair[1]), "in the table's order: {picked:?}");
         assert_eq!(rolled_by(&reader, P1), [vec![outcome]]);
         assert_eq!(reader.seat(P1, Vec::new()).played_radiant, Some(vec![true]));
         no_view_names_the_record_s_fields(&s);
@@ -2255,12 +1983,7 @@ mod r4707000_rolled_outcomes {
     #[test]
     fn r4707000_a_recursion_credits_the_chain_s_rolls_to_the_play_that_began_it() {
         let (s, reader) = (0..CURSOR_SEARCH)
-            .filter(|cursor| {
-                chaos_roll(false, *cursor)
-                    .iter()
-                    .map(|entry| entry.name)
-                    .eq(["recast"])
-            })
+            .filter(|cursor| chaos_roll(false, *cursor).iter().map(|entry| entry.name).eq(["recast"]))
             .map(|cursor| played(CHAOS, false, cursor, false))
             .find(|(s, _)| chaos_events(s).len() == 2 && s.state().pending.is_none())
             .expect("a cursor whose recursion casts an edition that rolls once and asks nothing");
@@ -2292,10 +2015,7 @@ mod r4707000_rolled_outcomes {
         let used = p1.created_used.expect("the cast is a used Created card");
         assert!(used.iter().any(|one| one.card == *cast), "{used:?}");
         assert!(
-            used.iter().all(|one| one
-                .variant
-                .as_ref()
-                .is_none_or(|variant| variant.rolled.is_empty())),
+            used.iter().all(|one| one.variant.as_ref().is_none_or(|variant| variant.rolled.is_empty())),
             "{used:?}"
         );
     }
@@ -2306,32 +2026,20 @@ mod r4707000_rolled_outcomes {
         let (s, reader) = played(PRIME, false, cursor, true);
         let mut rng = Rng::new(SEED, cursor);
         let mut left: Vec<i32> = (0..5).collect();
-        let mut picked: Vec<i32> = (0..2)
-            .map(|_| left.remove(rng.int(left.len() as i32) as usize))
-            .collect();
+        let mut picked: Vec<i32> = (0..2).map(|_| left.remove(rng.int(left.len() as i32) as usize)).collect();
         picked.sort();
         let [GameEvent::ChaosRolled { effects, .. }] = chaos_events(&s)[..] else {
             panic!("one announcement: {:?}", chaos_events(&s));
         };
         assert_eq!(
             rolled_by(&reader, P1),
-            [vec![RolledOutcome::Effect {
-                card: PRIME.to_string(),
-                picked,
-                labels: effects.clone(),
-                of: 5,
-            }]]
+            [vec![RolledOutcome::Effect { card: PRIME.to_string(), picked, labels: effects.clone(), of: 5 }]]
         );
         let (s, reader) = played(PRIME, true, cursor, true);
         assert!(
-            chaos_events(&s).iter().all(|event| matches!(
-                event,
-                GameEvent::ChaosRolled {
-                    indices: None,
-                    table_size: None,
-                    ..
-                }
-            )),
+            chaos_events(&s)
+                .iter()
+                .all(|event| matches!(event, GameEvent::ChaosRolled { indices: None, table_size: None, .. })),
             "{:?}",
             chaos_events(&s)
         );
@@ -2413,16 +2121,10 @@ mod r4707000_rolled_outcomes {
                 card: DOOM.to_string(),
                 sides: DOOM_SIDES,
                 lucky: 0,
-                hit: Some(RollHit {
-                    from: DOOM_HIT,
-                    to: DOOM_HIT,
-                }),
+                hit: Some(RollHit { from: DOOM_HIT, to: DOOM_HIT }),
                 kept: vec![face_at(cursor)],
             };
-            assert_eq!(
-                roll.came_up(),
-                [if landed { ROLLED_HIT_KEY } else { ROLLED_MISS_KEY }]
-            );
+            assert_eq!(roll.came_up(), [if landed { ROLLED_HIT_KEY } else { ROLLED_MISS_KEY }]);
             assert_eq!(rolled_by(&reader, P1), [vec![roll]], "cursor {cursor}");
             no_view_names_the_record_s_fields(&s);
         }
@@ -2446,10 +2148,7 @@ mod r5696000_granted_makers {
     const FILLER: &str = "core-005";
 
     fn by(card: &str, radiant: bool) -> MadeBy {
-        MadeBy {
-            card: card.to_string(),
-            radiant,
-        }
+        MadeBy { card: card.to_string(), radiant }
     }
 
     fn run(s: &mut Scenario, effects: &[Effect]) {
@@ -2458,14 +2157,8 @@ mod r5696000_granted_makers {
         let mut rng = Rng::new(&seed, cursor);
         {
             let mut sink = EngineSink::new(s.state_mut(), &mut events, &mut rng);
-            let mut ctx = make_context(
-                &mut sink,
-                None,
-                HookOptions {
-                    controller: Some(P1),
-                    ..HookOptions::default()
-                },
-            );
+            let mut ctx =
+                make_context(&mut sink, None, HookOptions { controller: Some(P1), ..HookOptions::default() });
             apply_effects(effects, &mut ctx);
         }
         s.state_mut().rng_cursor = rng.cursor();
@@ -2526,11 +2219,8 @@ mod r5696000_granted_makers {
     fn r5696000_a_top_hat_a_granted_death_adds_is_the_hats_on_its_face_and_the_wearers_own_books_stay_its() {
         for radiant in [false, true] {
             let made = wearer_dies(&[(HAT_DEATH, radiant)]);
-            let hats: Vec<&Option<MadeBy>> = made
-                .iter()
-                .filter(|(card, _)| card == HAT)
-                .map(|(_, by)| by)
-                .collect();
+            let hats: Vec<&Option<MadeBy>> =
+                made.iter().filter(|(card, _)| card == HAT).map(|(_, by)| by).collect();
             assert_eq!(hats, [&Some(by(HAT, radiant))], "Radiant {radiant}: {made:?}");
             assert_eq!(credited(&made, &by(BOOK_WORM, false)), 2, "{made:?}");
             assert_eq!(made.len(), 3, "{made:?}");
@@ -2569,12 +2259,8 @@ mod r5696000_granted_makers {
                     );
                     let before = s.state().makers.clone();
                     kill(&mut s, &wearer);
-                    let made: Vec<(&String, &MadeBy)> = s
-                        .state()
-                        .makers
-                        .iter()
-                        .filter(|(card, _)| !before.contains_key(*card))
-                        .collect();
+                    let made: Vec<(&String, &MadeBy)> =
+                        s.state().makers.iter().filter(|(card, _)| !before.contains_key(*card)).collect();
                     for (card, maker) in &made {
                         assert_eq!(
                             *maker,

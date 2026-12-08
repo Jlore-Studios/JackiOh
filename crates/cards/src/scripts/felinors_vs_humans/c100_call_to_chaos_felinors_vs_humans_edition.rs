@@ -41,15 +41,9 @@ pub fn script_before_5700() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{card_def, filler, js, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const STOCKPILE: &str = "core-005"; // Stockpile
+    const VANILLA: &str = "core-008";
     /// A sturdy Unit with no tag.
     const BODY: &str = "stand-in (1) 2/9";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
@@ -128,13 +122,7 @@ mod tests {
     }
 
     fn summoned(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone())
     }
 
     fn played_after(s: &Scenario) -> Vec<String> {

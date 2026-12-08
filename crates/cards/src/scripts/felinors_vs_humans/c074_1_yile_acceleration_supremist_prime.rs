@@ -114,13 +114,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile
+    use crate::testing::*;
 
     fn prime_game(radiant: bool) -> Scenario {
         scenario(json!({

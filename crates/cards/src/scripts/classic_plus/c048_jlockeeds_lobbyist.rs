@@ -45,18 +45,10 @@ pub fn script_v0_5_9f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const LOBBYIST: &str = "classicplus-048";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const SWITCH_ALL: &str = "core-048"; // 5pek Controller
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
+    const SWITCH_ALL: &str = "core-048";
     /// The non-token Jlockeed cards of every set but this one, sorted (§8.8, §8.9).
     const POOL: [&str; 21] = [
         "classic-004",
@@ -182,14 +174,7 @@ mod tests {
             }));
             let target = s.card(LOBBYIST).id.clone();
             s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": target }] }));
-            let added: Vec<(PlayerId, String)> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::AddedToHand { player, instance_id, .. } => Some((*player, instance_id.clone())),
-                    _ => None,
-                })
-                .collect();
+            let added: Vec<(PlayerId, String)> = collect_events!(s.last_events(), GameEvent::AddedToHand { player, instance_id, .. } => (*player, instance_id.clone()));
             assert_eq!(added.iter().map(|(player, _)| *player).collect::<Vec<_>>(), vec![P1]);
             let card = s.card(added.first().map(|(_, id)| id.as_str()).unwrap_or("")).clone();
             assert_eq!(card.zone, Zone::Hand { player: P1 });

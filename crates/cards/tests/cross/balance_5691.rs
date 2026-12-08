@@ -15,29 +15,19 @@ fn number(id: &str, key: &str) -> (i32, i32) {
 
 fn stats(id: &str) -> [Option<i32>; 4] {
     let def = card_def(id);
-    [
-        def.base.attack,
-        def.base.health,
-        def.radiant.attack,
-        def.radiant.health,
-    ]
+    [def.base.attack, def.base.health, def.radiant.attack, def.radiant.health]
 }
 
 fn numbered(face: &CardFace, kind: KeywordKind) -> Option<i32> {
-    face.keywords
-        .iter()
-        .find(|keyword| keyword.kind() == kind)
-        .map(|keyword| match keyword {
-            Keyword::Armor { n } | Keyword::Lucky { n } => *n,
-            _ => 0,
-        })
+    face.keywords.iter().find(|keyword| keyword.kind() == kind).map(|keyword| match keyword {
+        Keyword::Armor { n } | Keyword::Lucky { n } => *n,
+        _ => 0,
+    })
 }
 
 fn both_print(id: &str, kind: KeywordKind) -> bool {
     let def = card_def(id);
-    [&def.base, &def.radiant]
-        .iter()
-        .all(|face| face.keywords.iter().any(|keyword| keyword.kind() == kind))
+    [&def.base, &def.radiant].iter().all(|face| face.keywords.iter().any(|keyword| keyword.kind() == kind))
 }
 
 #[test]
@@ -84,11 +74,7 @@ fn r5691005_the_new_numbers() {
     assert_eq!(number("stinkyscape-003", "damage"), (12, 12), "Meteor");
     assert_eq!(number("stinkyscapeplus-038", "damage2"), (1, 2), "Arc");
     assert_eq!(number("meditative-065", "keywords"), (4, 8), "Keymaster Keenus");
-    assert_eq!(
-        number("felinorsvshumans-018", "mana"),
-        (3, 3),
-        "Villa-D Moneybags' Overload"
-    );
+    assert_eq!(number("felinorsvshumans-018", "mana"), (3, 3), "Villa-D Moneybags' Overload");
     assert_eq!(number("stinkyscape-086", "weapons"), (5, 5), "Prototype-X2");
 }
 
@@ -97,10 +83,7 @@ fn r5691005_sei_and_omura_print_their_lower_armor() {
     jackioh_cards::register_all();
     for (id, armor) in [("stinkyscapeplus-124", (2, 4)), ("stinkyscapeplus-125", (5, 10))] {
         let def = card_def(id);
-        let printed = (
-            numbered(&def.base, KeywordKind::Armor),
-            numbered(&def.radiant, KeywordKind::Armor),
-        );
+        let printed = (numbered(&def.base, KeywordKind::Armor), numbered(&def.radiant, KeywordKind::Armor));
         assert_eq!(printed, (Some(armor.0), Some(armor.1)), "{id}");
     }
 }
@@ -123,10 +106,7 @@ fn r5691005_the_new_keywords() {
 fn r5691005_r1352_jayaad_shawarma_law_and_horizon_breaker_are_rarer() {
     jackioh_cards::register_all();
     assert_eq!(card_def("stinkyscapeplus-061").rarity, Rarity::Legendary);
-    assert_eq!(
-        card_def("stinkyscapeplus-061-1").printed_rarity,
-        Some(PrintedRarity::Legendary)
-    );
+    assert_eq!(card_def("stinkyscapeplus-061-1").printed_rarity, Some(PrintedRarity::Legendary));
     assert_eq!(card_def("stinkyscapeplus-156").rarity, Rarity::Mythic);
 }
 

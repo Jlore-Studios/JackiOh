@@ -39,19 +39,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const LASH: &str = "meditativeplus-005";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const SHIELDED: &str = "core-056"; // Jilliax
-    const BODY: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-005";
-
-    use crate::scenario;
-    use crate::unit_or_blank;
+    const SHIELDED: &str = "core-056";
+    const BODY: &str = "core-019";
 
     /// A graveyard play of `id` as `legal_actions` offers it, Embiggened when `embiggen`.
     fn graveyard_play(state: &GameState, id: &str, embiggen: bool, attempt: u32) -> (Option<String>, GameState) {
@@ -77,13 +70,7 @@ mod tests {
     }
 
     fn hits(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { amount, .. } => *amount)
     }
 
     fn has_keyword(s: &Scenario, card: &str, kind: KeywordKind) -> bool {

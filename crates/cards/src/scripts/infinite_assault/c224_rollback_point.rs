@@ -72,15 +72,11 @@ pub fn script_before_printed_face() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const WASTES: &str = "classicplus-012-6"; // Frozen Wastes: destroy all Units.
-    const HINDER: &str = "core-021"; // Hinder: cast on draw, discard a random card.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     const DEAR: &str = "stand-in (4) 6/6";
     const MID: &str = "stand-in (3) 5/5";

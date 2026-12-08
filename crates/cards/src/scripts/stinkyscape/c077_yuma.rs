@@ -23,19 +23,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FREEBIE: &str = "core-010"; // Rapid Replenish
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const FLOOD: &str = "core-017"; // Flood
+    const FREEBIE: &str = "core-010";
 
     /// p1 plays Yuma beside a vanilla Unit, holding `mine`, p2 holding `theirs`, then ends the turn.
     fn offered(radiant: bool, seed: &str, mine: Value, theirs: Value) -> Scenario {

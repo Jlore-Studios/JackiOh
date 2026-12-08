@@ -85,13 +85,8 @@ pub fn script_v0_6_11d() -> CardScripts {
 pub(crate) mod tests {
     use jackioh_engine::subsystems::fuse::fused_ingredients;
     use jackioh_engine::subsystems::unit_text::unit_text_of;
-    use jackioh_engine::testkit::*;
-
     use super::ID;
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
+    use crate::testing::*;
 
     /// Fruits that add cards to a hand and ask for no target.
     const ADDING_FRUITS: &[&str] = &[
@@ -268,14 +263,7 @@ pub(crate) mod tests {
         s.state_mut().players.p1.mana.current = MAX_MANA;
         let before = s.hand(P1).len();
         s.play(card.id.as_str(), json!({}));
-        let played: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardPlayed { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let played: Vec<String> = collect_events!(s.events(), GameEvent::CardPlayed { def_id, .. } => def_id.clone());
         for fruit in &fruits {
             assert!(!played.contains(fruit), "{fruit} is not played");
         }

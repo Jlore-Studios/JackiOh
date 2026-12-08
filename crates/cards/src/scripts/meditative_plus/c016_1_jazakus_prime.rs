@@ -48,14 +48,9 @@ mod tests {
     use super::*;
     use jackioh_engine::effects::{CastNewArgs, cast_new};
     use jackioh_engine::subsystems::craft::{points_budget, whole_palette};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     fn huge_recipe(hits: &[i32]) -> Value {
         let effects: Vec<Value> = hits

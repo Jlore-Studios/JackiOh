@@ -27,16 +27,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::cast_new;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const PRIME: &str = "stinkyscape-147-1";
     const BLOB: &str = "stinkyscape-147-2";
-    const RESERVES: &str = "core-075"; // Infinite Reserves
-    const FILLER: &str = "core-005";
+    const RESERVES: &str = "core-075";
 
     fn played(radiant: bool, backrow: Value) -> Scenario {
         let mut s = scenario(json!({

@@ -128,35 +128,22 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const PALANTIR: &str = "classic-004";
-    const BOOK: &str = "classic-024"; // Book of Knowledge
+    const BOOK: &str = "classic-024";
     const FLAME: &str = "classic-016"; // Book of Flame: a targeted Spell
     const CURSE: &str = "meditative-028-1"; // Ancient Curse: cast on draw
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const REPLENISH: &str = "core-010"; // Rapid Replenish
-    const DIVIDEND: &str = "core-024"; // Efficiency Dividend
-    const HINDER: &str = "core-021"; // Hinder: cast on draw
+    const REPLENISH: &str = "core-010";
+    const DIVIDEND: &str = "core-024";
     const VANILLA: &str = "core-008";
     const TIMMY: &str = "core-011";
     const TWINSPELL: &str = "core-079"; // Twinspell: a Field Spell
-    const CALL: &str = "core-069"; // Call to Arms
-    const COUNTERSPELL: &str = "classic-017"; // Counterspell
+    const CALL: &str = "core-069";
+    const COUNTERSPELL: &str = "classic-017";
     const GAMBIT: &str = "classic-052"; // Final Gambit: draws 3 at a lethal hit
 
     const DECK: [&str; 6] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
-
-    use crate::js;
-
-    use crate::matches_object;
-
-    use crate::merged;
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({

@@ -35,13 +35,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile
     /// A play open at any mana, so p1's turn never ends by itself; a Unit, so never the Spell added.
     const KEEPER: &str = "stand-in (0) 1/1";
 

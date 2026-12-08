@@ -32,15 +32,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
-    const MENACE: &str = "core-019";
     /// 4-mana 7/7, p2's lane 2 on its Radiant face (Armor 7, Reborn); not Midrange Menace's, which is Immutable (R23).
     const RADIANT_FOE: &str = "core-025";
 

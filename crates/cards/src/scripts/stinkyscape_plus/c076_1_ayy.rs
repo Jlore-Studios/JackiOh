@@ -13,12 +13,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
 
     fn stands(radiant: bool) -> (Scenario, CardInstance) {
         let s = scenario(json!({

@@ -68,15 +68,13 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
     use crate::{
         built_starship, filler, launch_starship, merged, next_turn_of, run_as, scenario, upgrade_number,
     };
 
-    const FILLER: &str = "core-005";
     const RADI: &str = "stinkyscapeplus-060";
     const OVERLOAD: i32 = 4;
 

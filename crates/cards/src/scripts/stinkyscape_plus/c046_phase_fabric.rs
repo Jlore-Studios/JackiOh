@@ -75,20 +75,13 @@ pub fn script_v0_6_4c() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FABRIC: &str = "stinkyscapeplus-046";
     const CRYO: &str = "stinkyscapeplus-022"; // Cryofluid: a Spell that declares one Unit.
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const WALL: &str = "stand-in (1) 1/30";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7";
     const BIG: &str = "stand-in (1) 9/9";
-    const FILLER: &str = "core-005";
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({

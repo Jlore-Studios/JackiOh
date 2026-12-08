@@ -75,12 +75,8 @@ pub fn script_before_5382() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{hits, next_turn_of, weapon_board};
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BODY: &str = "stand-in (1) 4/4 R12/12";
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";

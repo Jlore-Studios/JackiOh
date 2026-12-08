@@ -34,14 +34,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const UNIT: &str = "stand-in (1) 2/2";
     const FOE_TRAP: &str = "stand-in (1) Trap";
-    const FILLER: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
 
     fn board(radiant: bool, foe_backrow: Value) -> Scenario {
         scenario(json!({

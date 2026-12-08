@@ -45,12 +45,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     fn game(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
@@ -84,13 +79,7 @@ mod tests {
     }
 
     fn boxes(s: &Scenario) -> Vec<PlayerId> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardPlayed { player, def_id, .. } if def_id == JOGGS_BOX => Some(*player),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::CardPlayed { player, def_id, .. } if def_id == JOGGS_BOX => *player)
     }
 
     /// Whether every Jogg's Box of the game was the Enigmata's, one at each turn start: a Spell a Box casts

@@ -38,20 +38,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SUPPORT: &str = "classicplus-019-4";
-    const BODY: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    const BODY: &str = "core-019";
     const MOON: &str = "classicplus-022";
-    const HIT_JOB: &str = "core-016";
-    const FILLER: &str = "core-005";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     fn support(p1: Value, radiant_face: bool, p2: Value) -> Scenario {
@@ -75,8 +66,6 @@ mod tests {
         let id = loser(s).id;
         find_instance_mut(s.state_mut(), &id).expect("no Support Loser in lane 3")
     }
-
-    use crate::unit_or_blank;
 
     fn has_keyword(s: &Scenario, card: &str, kind: KeywordKind) -> bool {
         s.stats(card).keywords.iter().any(|keyword| keyword.kind() == kind)

@@ -53,21 +53,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::prelude::keywords_of;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const PRIME: &str = "meditative-045-1";
     const BREAKER: &str = "meditative-045";
-    const CN_UNIT: &str = "meditative-039"; // 赌石 Addict
-    const KY_UNIT: &str = "meditative-079"; // Touched by KY
+    const CN_UNIT: &str = "meditative-039";
+    const KY_UNIT: &str = "meditative-079";
     const VANILLA: &str = "core-008";
-    const ROCK: &str = "core-066"; // The Rock
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const BEAUTY: &str = "meditative-039-5"; // Jade Beauty
+    const BEAUTY: &str = "meditative-039-5";
 
     fn trap_count(s: &Scenario, player: PlayerId) -> usize {
         s.state().players[player]
@@ -193,14 +186,7 @@ mod tests {
             let prime = s.hand(P1).iter().find(|card| card.def_id == PRIME).cloned().unwrap();
             s.play(&prime.id, json!({ "zone": 3 }));
             // A Trap the Cry set may return one (Classic #14 on this seed, #1884): check the destruction, not the zone.
-            let destroyed: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let destroyed: Vec<String> = collect_events!(s.events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone());
             for id in &translated {
                 assert!(destroyed.contains(id), "{id} destroyed: {destroyed:?}");
             }

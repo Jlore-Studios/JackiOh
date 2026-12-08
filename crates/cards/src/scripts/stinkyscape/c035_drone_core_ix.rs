@@ -48,16 +48,12 @@ pub fn script_v0_5_9f() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use crate::stinkyscape_family as fam;
 
     const CORE: &str = "stinkyscape-035";
     const CORVETTE: &str = "stinkyscape-t-drone-corvette";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
-
-    use crate::{filler, scenario};
 
     fn setup(radiant: bool, field: Value) -> Scenario {
         scenario(json!({

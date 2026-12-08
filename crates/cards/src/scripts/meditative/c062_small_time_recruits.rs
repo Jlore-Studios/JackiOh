@@ -48,21 +48,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const SMALL: &str = "meditative-062";
-    const FILLER: &str = "core-005";
 
     fn drawn_ids(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Drawn { instance_id, .. } => instance_id.clone())
     }
 
     #[test]

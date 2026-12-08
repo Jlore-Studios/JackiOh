@@ -57,12 +57,8 @@ pub fn script_before_5382() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::play_choices::{legal_tribute_sets, tribute_cost_of};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
     const VANILLA: &str = "stand-in (0) 1/1";
     const POOL: [&str; 5] = ["stinkyscapeplus-113", "stinkyscapeplus-118", "stinkyscapeplus-122", "stinkyscapeplus-124", "stinkyscapeplus-126"];
     /// What each asks for when nothing has set it (R101).

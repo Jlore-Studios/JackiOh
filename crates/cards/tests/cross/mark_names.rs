@@ -28,10 +28,7 @@ fn odd_marks(text: &str) -> Vec<String> {
         if i > 0 && joins(chars[i - 1]) {
             continue;
         }
-        let lower: String = chars[i..chars.len().min(i + 5)]
-            .iter()
-            .collect::<String>()
-            .to_lowercase();
+        let lower: String = chars[i..chars.len().min(i + 5)].iter().collect::<String>().to_lowercase();
         if lower.starts_with("mk") {
             let next = at(i + 2);
             let spaced = next == Some(' ') && at(i + 3).is_some_and(|c| c.is_ascii_digit());
@@ -69,11 +66,7 @@ fn stem_of(name: &str) -> Option<&str> {
 fn unmarked_stems<'a>(names: impl Iterator<Item = (&'a str, &'a str)>) -> Vec<String> {
     let names: Vec<(&str, &str)> = names.collect();
     let stems: IndexSet<&str> = names.iter().filter_map(|(_, name)| stem_of(name)).collect();
-    names
-        .iter()
-        .filter(|(_, name)| stems.contains(name))
-        .map(|(id, name)| format!("{id} {name:?}"))
-        .collect()
+    names.iter().filter(|(_, name)| stems.contains(name)).map(|(id, name)| format!("{id} {name:?}")).collect()
 }
 
 /// The Chinese sidecar's names and faces, by id.
@@ -81,12 +74,7 @@ fn chinese() -> Vec<(String, String, Vec<String>)> {
     sidecar(chinese_json(), "chinese.json")
         .into_iter()
         .map(|(id, entry)| {
-            let text = |key: &str| {
-                entry
-                    .get(key)
-                    .and_then(|value| value.as_str())
-                    .map(str::to_string)
-            };
+            let text = |key: &str| entry.get(key).and_then(|value| value.as_str()).map(str::to_string);
             let name = text("name").unwrap_or_default();
             let faces = ["base", "radiant"].into_iter().filter_map(text).collect();
             (id, name, faces)
@@ -110,10 +98,7 @@ fn r5519000_the_check_refuses_each_old_spelling_of_a_mark_and_passes_a_name_that
         "重型举升机Mk.II",
         "Add 2 Scanning Probe Mk1s to your hand.",
     ] {
-        assert!(
-            !odd_marks(odd).is_empty(),
-            "{odd:?} spells a mark otherwise than mk<N>"
-        );
+        assert!(!odd_marks(odd).is_empty(), "{odd:?} spells a mark otherwise than mk<N>");
     }
     for fine in [
         "Beam mk3",
@@ -127,21 +112,14 @@ fn r5519000_the_check_refuses_each_old_spelling_of_a_mark_and_passes_a_name_that
         "Paragon-X",
         "through v0.6.5b",
     ] {
-        assert_eq!(
-            odd_marks(fine),
-            Vec::<String>::new(),
-            "{fine:?} holds no odd mark"
-        );
+        assert_eq!(odd_marks(fine), Vec::<String>::new(), "{fine:?} holds no odd mark");
     }
     assert_eq!(stem_of("Hull Repairer mk2"), Some("Hull Repairer"));
     assert_eq!(stem_of("船体修复器mk2"), Some("船体修复器"));
     assert_eq!(stem_of("Hull Repairer"), None);
     assert_eq!(stem_of("mk2"), None);
     let line = [("a", "Hull Repairer"), ("b", "Hull Repairer mk2")];
-    assert_eq!(
-        unmarked_stems(line.into_iter()),
-        vec!["a \"Hull Repairer\"".to_string()]
-    );
+    assert_eq!(unmarked_stems(line.into_iter()), vec!["a \"Hull Repairer\"".to_string()]);
 }
 
 #[test]
@@ -159,11 +137,7 @@ fn r5519000_every_card_name_and_text_writes_a_mark_as_mk_n() {
             }
         }
     }
-    assert_eq!(
-        odd,
-        Vec::<String>::new(),
-        "marks written otherwise than `mk<N>` (R5519000)"
-    );
+    assert_eq!(odd, Vec::<String>::new(), "marks written otherwise than `mk<N>` (R5519000)");
 }
 
 #[test]
@@ -193,15 +167,7 @@ fn r5519000_every_chinese_name_and_text_writes_a_mark_as_mk_n() {
             }
         }
     }
-    assert_eq!(
-        odd,
-        Vec::<String>::new(),
-        "Chinese marks written otherwise than `mk<N>` (R5519000)"
-    );
+    assert_eq!(odd, Vec::<String>::new(), "Chinese marks written otherwise than `mk<N>` (R5519000)");
     let names = entries.iter().map(|(id, name, _)| (id.as_str(), name.as_str()));
-    assert_eq!(
-        unmarked_stems(names),
-        Vec::<String>::new(),
-        "a Chinese name left without its mark"
-    );
+    assert_eq!(unmarked_stems(names), Vec::<String>::new(), "a Chinese name left without its mark");
 }

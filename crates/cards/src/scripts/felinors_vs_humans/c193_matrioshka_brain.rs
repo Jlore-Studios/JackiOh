@@ -15,11 +15,9 @@ pub fn script() -> CardScripts {
 // IA #210's tests, on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     fn standing(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({

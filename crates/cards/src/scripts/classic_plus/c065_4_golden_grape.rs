@@ -70,29 +70,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GOLDEN: &str = "classicplus-065-4";
-    const FILLER: &str = "core-005";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const DFENDER: &str = "core-001"; // Big D-fender
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const SHEEPISH: &str = "core-041"; // Sheepish
+    const DFENDER: &str = "core-001";
 
     fn radiant_sets(s: &Scenario, viewer: PlayerId) -> Vec<Value> {
-        s.view(viewer)
-            .events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::RadiantSet { instance_id, .. } => Some(json!({ "instanceId": instance_id })),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.view(viewer).events, GameEvent::RadiantSet { instance_id, .. } => json!({ "instanceId": instance_id }))
     }
 
     fn has_event(events: &[GameEvent], kind: &str) -> bool {

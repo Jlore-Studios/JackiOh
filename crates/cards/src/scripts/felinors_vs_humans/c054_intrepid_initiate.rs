@@ -67,13 +67,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
     const SPELL: &str = "stand-in (0) Spell";
     const UNIT: &str = "stand-in (0) 1/1";
-    const FILLER: &str = "core-005"; // Stockpile
     const FLOOD: &str = "core-017"; // Flood: returns the Initiate to its owner's hand.
 
     /// The Initiate on p1's field, `hand` in p1's hand.

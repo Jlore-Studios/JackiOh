@@ -66,20 +66,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BRAWL: &str = "classicplus-032-2";
-    const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
     const JILLIAX: &str = "core-056";
     const UNBREAKABLE: &str = "classic-041";
-    const DEFENDER: &str = "core-003";
-    const FILLER: &str = "core-005";
     /// C+ #19.1 Top Loser: its Radiant face is Immune to Spells.
     const TOP_LOSER: &str = "classicplus-019-1";
 
@@ -91,20 +83,12 @@ mod tests {
     }
 
     fn destroyed(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
     }
 
     fn defs_of(s: &Scenario, ids: &[String]) -> Vec<String> {
         ids.iter().map(|id| s.card(id).def_id.clone()).collect()
     }
-
-    use crate::js;
 
     fn brawl(seed: &str, radiant_face: bool, targets: Option<fn(&Scenario) -> Value>) -> (Scenario, Vec<String>) {
         let mut s = scenario(json!({

@@ -84,27 +84,13 @@ pub fn script_v0_6_9j() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MISSILES: &str = "stinkyscape-011-2";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
     const IMMUNE: &str = "classicplus-019-1"; // Top Loser: Radiant: Immune to Spells
-    const FILLER: &str = "core-005";
 
     fn hits(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, .. } => Some(target_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, .. } => target_id.clone())
     }
 
     mod base {

@@ -77,14 +77,12 @@ mod tests {
         let pool = with_pool_shift(0, || crate::query::pool_ids(&crate::query::war_doctrines()));
         assert_eq!(pool, WAR_DOCTRINES.map(str::to_string).to_vec());
     }
-    use crate::built_starship;
     use jackioh_engine::prelude::{building_a_ship, is_launched_starship};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const CHASSIS: &str = "stinkyscape-048"; // Ultralight Chassis
-    const CAPACITOR: &str = "stinkyscape-133"; // Ultra Capacitor
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const CHASSIS: &str = "stinkyscape-048";
+    const CAPACITOR: &str = "stinkyscape-133";
+    const VANILLA: &str = "core-008";
     const CAPSULE: &str = "stinkyscape-040"; // Poison Capsule: asks where its counters go
 
     fn played(seed: &str, radiant: bool) -> (Scenario, String) {

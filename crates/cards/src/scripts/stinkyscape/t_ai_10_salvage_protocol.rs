@@ -33,15 +33,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::config::HAND_CAP;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
 
     const SALVAGE: &str = "stinkyscape-t-ai-10";
     const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
-    const FILLER: &str = "core-005";
 
     fn killed(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

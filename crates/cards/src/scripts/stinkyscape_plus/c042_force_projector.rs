@@ -74,12 +74,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, next_turn_of, run_as, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const RANGER: &str = "stinkyscape-068";
     const BODY: &str = "stand-in (1) 4/4 R12/12";

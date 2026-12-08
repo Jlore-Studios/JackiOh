@@ -73,37 +73,24 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const PRIME: &str = "meditative-014";
-    const FIVE: &str = "core-005"; // Stockpile
-    const THREE: &str = "core-003"; // Right-house defender
-    const ELEVEN: &str = "core-011"; // Tempo Timmy
-    const NINETEEN: &str = "core-019"; // Midrange Menace
-    const MED_FIVE: &str = "meditative-005"; // Death by 1000 cuts
-    const ONE: &str = "core-001"; // Big D-fender
-    const TWO: &str = "core-002"; // Speciesist
-    const FOUR: &str = "core-004"; // Gary the Gambler
-    const EIGHT: &str = "core-008"; // Mr. Vanilla
-    const TEN: &str = "core-010"; // Rapid Replenish
-    const FIFTEEN: &str = "core-015"; // Me and Mr Token
-    const TWENTY_FIVE: &str = "core-025"; // 4-mana 7/7
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token
-    const FILLER: &str = "core-005"; // Stockpile
+    const FIVE: &str = "core-005";
+    const THREE: &str = "core-003";
+    const ELEVEN: &str = "core-011";
+    const NINETEEN: &str = "core-019";
+    const MED_FIVE: &str = "meditative-005";
+    const ONE: &str = "core-001";
+    const TWO: &str = "core-002";
+    const FOUR: &str = "core-004";
+    const EIGHT: &str = "core-008";
+    const TEN: &str = "core-010";
+    const FIFTEEN: &str = "core-015";
+    const TWENTY_FIVE: &str = "core-025";
 
     fn drawn_defs(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Drawn { def_id, .. } => def_id.clone())
     }
 
     mod meditative_014 {

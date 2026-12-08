@@ -27,14 +27,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const P1: PlayerId = PlayerId::P1;
     const LAW: &str = super::super::c061_1_shawarma_law::ID;
-    const FILLER: &str = "core-005";
 
     fn played(radiant: bool, backrow: Value) -> Scenario {
         let mut s = scenario(json!({

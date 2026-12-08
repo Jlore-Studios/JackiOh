@@ -53,13 +53,9 @@ pub fn script_v0_6_4c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, LAUNCH_PRICE, LAUNCH_PRICE_BEFORE_5382, RADIANT_LAUNCH_PRICE};
-    use crate::{filler, scenario};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const VAGABOND: &str = ID;
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
 
     fn vagabonding(radiant: bool) -> Scenario {
         let hand = if radiant {

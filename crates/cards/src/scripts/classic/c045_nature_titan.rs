@@ -44,21 +44,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TITAN: &str = "classic-045";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const SHEEP: &str = "core-t-sheep"; // Sheep Token: worth 2 Tributes
-    const DEFENDER: &str = "core-003"; // Right-house defender
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const MOTHS: &str = "core-009"; // Moths to the Flame
     const TEMPO: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const ANCHOR: &str = "core-010";
     const A: &str = "core-020";

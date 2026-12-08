@@ -24,14 +24,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::filler;
     use crate::stinkyscape_family as fam;
 
     const NANOBOTS: &str = "stinkyscape-093";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 
     mod base {

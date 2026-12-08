@@ -75,29 +75,16 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const CHAOS: &str = "core-087";
 
     // Inert fixtures: their only text is a Cry, which `field` never fires; Sheepish ignores Spells.
-    const GARY: &str = "core-004"; // Gary the Gambler
-    const RENO: &str = "core-053"; // Reno
-    const POSTDOC: &str = "core-061"; // Prejudiced Postdoc
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
-    const MANA_WELL: &str = "core-006"; // Mana Well: start-of-turn only
-
-    // §2.5: one always-playable card per hand keeps a scenario on the turn it started on.
-    const FILLER: &str = "core-005";
+    const GARY: &str = "core-004";
+    const RENO: &str = "core-053";
+    const POSTDOC: &str = "core-061";
 
     const SEED: &str = "chaos-87";
-
-    use crate::js;
 
     fn gifts_in(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
         s.hand(Some(player))

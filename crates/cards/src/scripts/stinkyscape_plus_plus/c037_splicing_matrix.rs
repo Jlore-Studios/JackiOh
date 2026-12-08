@@ -24,13 +24,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{built_starship, filler, launch_starship, scenario};
 
-    const FILLER: &str = "core-005";
     const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: a Starship Piece with Pierce, no text.
 
     fn matrices(s: &Scenario) -> Vec<CardInstance> {

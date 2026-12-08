@@ -28,14 +28,11 @@ pub fn script() -> CardScripts {
 // IA #41's tests, on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, PHANTOM};
-    use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const UNIT: &str = "core-008"; // Mr. Vanilla
+    const UNIT: &str = "core-008";
 
     fn cast(radiant: bool, seed: &str, field: Value) -> Scenario {
         let mut s = scenario(json!({

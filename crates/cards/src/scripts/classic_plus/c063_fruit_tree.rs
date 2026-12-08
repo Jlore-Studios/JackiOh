@@ -35,11 +35,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const TREE: &str = "classicplus-063";
-    const PRODUCE: &str = "classicplus-068"; // Organic Produce
-    const FILLER: &str = "core-005"; // Stockpile: a hand card so turns do not auto-end
+    const PRODUCE: &str = "classicplus-068";
     const GRAPES: [&str; 5] = [
         "classicplus-065-1",
         "classicplus-065-2",
@@ -47,8 +46,6 @@ mod tests {
         "classicplus-065-4",
         "classicplus-065-5",
     ];
-
-    use crate::scenario;
 
     fn is_grape(id: &str) -> bool {
         GRAPES.contains(&id)

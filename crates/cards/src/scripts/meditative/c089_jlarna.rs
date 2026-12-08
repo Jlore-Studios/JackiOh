@@ -63,14 +63,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::js;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const FILLER: &str = "core-016";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const ALTERNATE_FATE: &str = "meditative-026"; // Alternate Fate: Aura: Players don't generate mana naturally.
 
     fn fielded(seed: &str, radiant: bool) -> Scenario {

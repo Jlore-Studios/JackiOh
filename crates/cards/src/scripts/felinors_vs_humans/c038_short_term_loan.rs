@@ -25,13 +25,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, next_turn_of, scenario};
-
-    /// Stockpile: kept in hand.
-    const FILLER: &str = "core-005";
     /// Free, so p1's next turn has a play at (0) mana and does not end by itself.
     const FREE: &str = "stand-in (0) Spell";
 

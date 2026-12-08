@@ -37,22 +37,13 @@ pub fn script() -> CardScripts {
 mod tests {
     use std::collections::BTreeSet;
 
-    use crate::events_json;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const PRIME: &str = "classicplus-038-1";
-    const MENACE: &str = "core-019";
-    const FILLER: &str = "core-005";
 
     fn seeds() -> Vec<String> {
         (1..=12).map(|i| format!("prime-{i}")).collect()
     }
-
-    use crate::scenario;
 
     /// Whether a cast ended the game, stopping the chain and showing every hand. Which seeds end it moves with
     /// every card joining the pool (#848); `a_game_that_ends_midway…` tests those.

@@ -67,13 +67,9 @@ pub fn script_before_5382() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::play_choices::tribute_cost_of;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, weapon_board};
+    use crate::testing::*;
 
     const FODDER: &str = "stand-in (0) 1/1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     /// A Unit that outlasts the end of turn's heal and damage (the Radiant face's 6 would kill a 4/4).
     const SOLID: &str = "stand-in (1) 10/10 R20/20";
 

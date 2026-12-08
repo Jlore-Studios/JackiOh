@@ -41,19 +41,11 @@ pub fn script_v0_5_9f() -> CardScripts {
 // Cry (R1), so it is a bare 12-damage instance.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     fn setup(opts: Value) -> Scenario {
         scenario(opts)
     }
-
-    use crate::js;
 
     fn damage_to(s: &Scenario, target_id: &str) -> Vec<i64> {
         s.events()

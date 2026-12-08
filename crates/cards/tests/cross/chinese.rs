@@ -77,11 +77,7 @@ fn with_texts(card: &CardDef, base: &str, radiant: &str) -> CardDef {
 }
 
 fn chinese_face(card: &CardDef, entry: &Map<String, Value>, face: FaceKind) -> String {
-    fill_params(
-        &with_texts(card, text(entry, "base"), text(entry, "radiant")),
-        face,
-        None,
-    )
+    fill_params(&with_texts(card, text(entry, "base"), text(entry, "radiant")), face, None)
 }
 
 fn filled(card: &CardDef, template: &str, face: FaceKind) -> String {
@@ -172,11 +168,7 @@ fn preview_labels(id: &str) -> Vec<(FaceKind, String)> {
         let view = serde_json::to_value(s.view(PlayerId::P1)).expect("a view serializes");
         views.extend(view["you"]["hand"].as_array().cloned().unwrap_or_default());
         if card.type_ != CardType::Spell {
-            let row = if card.type_ == CardType::Unit {
-                "field"
-            } else {
-                "backrow"
-            };
+            let row = if card.type_ == CardType::Unit { "field" } else { "backrow" };
             let s = super::scenario(json!({
                 "p1": { row: [{ "def": id, "radiant": radiant, "faceUp": true }], "library": libraries },
                 "p2": { "library": libraries, "field": ["core-019"] },
@@ -204,15 +196,10 @@ mod r1303_the_chinese_tables {
     #[test]
     fn r1303_every_key_is_a_catalog_entry_and_every_entry_has_a_key() {
         let sidecar = table();
-        let strangers: Vec<&String> = sidecar
-            .keys()
-            .filter(|id| !CATALOG.contains_key(id.as_str()))
-            .collect();
+        let strangers: Vec<&String> =
+            sidecar.keys().filter(|id| !CATALOG.contains_key(id.as_str())).collect();
         assert_eq!(strangers, Vec::<&String>::new());
-        let without: Vec<&String> = CATALOG
-            .keys()
-            .filter(|id| !sidecar.contains_key(id.as_str()))
-            .collect();
+        let without: Vec<&String> = CATALOG.keys().filter(|id| !sidecar.contains_key(id.as_str())).collect();
         assert_eq!(without, Vec::<&String>::new());
         assert!(sidecar.keys().eq(CATALOG.keys()));
     }
@@ -323,17 +310,9 @@ mod r1303_the_chinese_tables {
                 }
             }
             // A Chinese label may print a number its English leaves out (C+ #74's "每打出{plays}张牌"), if declared.
-            let declared: Vec<&str> = card
-                .params
-                .iter()
-                .flatten()
-                .map(|param| param.key.as_str())
-                .collect();
+            let declared: Vec<&str> = card.params.iter().flatten().map(|param| param.key.as_str()).collect();
             for (key, chinese) in previews {
-                let written = keys_of(key)
-                    .0
-                    .into_iter()
-                    .chain(keys_of(chinese.as_str().unwrap_or("")).0);
+                let written = keys_of(key).0.into_iter().chain(keys_of(chinese.as_str().unwrap_or("")).0);
                 for written in written.filter(|written| !declared.contains(&written.as_str())) {
                     problems.push(format!(
                         "{id}: \"{key}\" writes {{{written}}}, which the card does not declare"
@@ -355,9 +334,7 @@ mod r1303_the_chinese_tables {
                 let (english, _) = keys_of(&card.face(face).text);
                 let (chinese, agreeing) = keys_of(text(&entry, face_field(face)));
                 if english != chinese {
-                    problems.push(format!(
-                        "{id} {face}: writes {chinese:?}, its English {english:?}"
-                    ));
+                    problems.push(format!("{id} {face}: writes {chinese:?}, its English {english:?}"));
                 }
                 if agreeing {
                     problems.push(format!("{id} {face}: writes an agreeing form"));
@@ -373,9 +350,7 @@ mod r1303_the_chinese_tables {
     fn r1303_r2511000_names_are_unique() {
         let mut seen: IndexMap<String, IndexSet<String>> = IndexMap::new();
         for (id, entry) in table() {
-            seen.entry(text(&entry, "name").to_string())
-                .or_default()
-                .insert(id);
+            seen.entry(text(&entry, "name").to_string()).or_default().insert(id);
         }
         let shared: Vec<(String, IndexSet<String>)> =
             seen.into_iter().filter(|(_, ids)| ids.len() > 1).collect();
@@ -442,10 +417,8 @@ mod r1303_the_chinese_tables {
     fn r1303_the_terms_name_every_type_tag_rarity_keyword_and_label() {
         let terms = chinese_terms();
         let named = |group: &str| -> Vec<String> {
-            let mut names: Vec<String> = terms[group]
-                .as_object()
-                .map(|words| words.keys().cloned().collect())
-                .unwrap_or_default();
+            let mut names: Vec<String> =
+                terms[group].as_object().map(|words| words.keys().cloned().collect()).unwrap_or_default();
             names.sort();
             names
         };
@@ -454,28 +427,16 @@ mod r1303_the_chinese_tables {
             names.sort();
             names
         };
-        assert_eq!(
-            named("types"),
-            all(CardType::ALL.iter().map(|t| t.as_str()).collect())
-        );
+        assert_eq!(named("types"), all(CardType::ALL.iter().map(|t| t.as_str()).collect()));
         assert_eq!(named("tags"), all(Tag::ALL.iter().map(|t| t.as_str()).collect()));
-        assert_eq!(
-            named("rarities"),
-            all(Rarity::ALL.iter().map(|r| r.as_str()).collect())
-        );
-        let live: Vec<KeywordKind> = KeywordKind::ALL
-            .iter()
-            .copied()
-            .filter(|kind| !KeywordKind::RETIRED.contains(kind))
-            .collect();
+        assert_eq!(named("rarities"), all(Rarity::ALL.iter().map(|r| r.as_str()).collect()));
+        let live: Vec<KeywordKind> =
+            KeywordKind::ALL.iter().copied().filter(|kind| !KeywordKind::RETIRED.contains(kind)).collect();
         assert_eq!(named("keywords"), all(live.iter().map(|k| k.as_str()).collect()));
         assert_eq!(named("labels"), all(LABELS.to_vec()));
         let mut problems: Vec<String> = Vec::new();
-        let plain = |value: &Value| {
-            value
-                .as_str()
-                .is_some_and(|word| !word.is_empty() && word.trim() == word)
-        };
+        let plain =
+            |value: &Value| value.as_str().is_some_and(|word| !word.is_empty() && word.trim() == word);
         for group in ["types", "tags", "rarities", "keywords", "labels"] {
             for (english, word) in terms[group].as_object().into_iter().flatten() {
                 if !plain(word) {
@@ -501,12 +462,8 @@ mod r1303_the_chinese_tables {
                 problems.push(format!("the label {english} does not end with \"：\""));
             }
         }
-        let unique: IndexSet<&str> = terms["keywords"]
-            .as_object()
-            .into_iter()
-            .flatten()
-            .filter_map(|(_, w)| w.as_str())
-            .collect();
+        let unique: IndexSet<&str> =
+            terms["keywords"].as_object().into_iter().flatten().filter_map(|(_, w)| w.as_str()).collect();
         assert_eq!(unique.len(), live.len(), "two keywords share a word");
         assert_eq!(problems, Vec::<String>::new());
     }
@@ -526,15 +483,9 @@ mod r1303_the_chinese_tables {
             missing_terms(&plain, "Summon a Rush Token.", chinese),
             [("Rush", "突袭"), ("Token", "衍生物")]
         );
-        assert_eq!(
-            missing_terms(&naming, "Summon a Rush Token. Give it Rush.", chinese),
-            [("Rush", "突袭")]
-        );
+        assert_eq!(missing_terms(&naming, "Summon a Rush Token. Give it Rush.", chinese), [("Rush", "突袭")]);
         assert!(!without_named_cards(&naming, "Summon two Rush Tokens.").contains("Rush"));
-        assert_eq!(
-            without_named_cards(&naming, "A Rush Tokenizer has Rush."),
-            "A Rush Tokenizer has Rush."
-        );
+        assert_eq!(without_named_cards(&naming, "A Rush Tokenizer has Rush."), "A Rush Tokenizer has Rush.");
     }
 
     /// R279 in Chinese: a card the text names (`refs`) appears by its Chinese name.

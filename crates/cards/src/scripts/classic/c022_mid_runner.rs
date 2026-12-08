@@ -74,34 +74,18 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const RUNNER: &str = "classic-022";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const TEMPO: &str = "core-011"; // Tempo Timmy
-    const RUSH_TOKEN: &str = "core-t-rush";
+    const VANILLA: &str = "core-008";
+    const TEMPO: &str = "core-011";
     const BIG_FELINOR: &str = "core-043"; // Big Felinor: under the Stack pile below.
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const PAWN: &str = "core-096"; // My Pawn
-    const FIELD_SPELL: &str = "core-073"; // Anti-oneshot Armor
-    const FILLER: &str = "core-005";
+    const PAWN: &str = "core-096";
+    const FIELD_SPELL: &str = "core-073";
     const ANCHOR: &str = "core-010";
 
     fn bounced_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Bounced { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Bounced { instance_id, .. } => instance_id.clone())
     }
 
     fn enemy_board_ids(s: &Scenario) -> Vec<String> {

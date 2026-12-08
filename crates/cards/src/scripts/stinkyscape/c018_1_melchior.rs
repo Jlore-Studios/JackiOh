@@ -107,19 +107,14 @@ pub fn script_v0_5_11o() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::script_v0_5_11o;
-    use crate::{filler, scenario, under_kept};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const MELCHIOR: &str = "stinkyscape-018-1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-016"; // Hit Job
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot
-    const GUY_ATT: &str = "classicplus-005"; // Guy Att
+    const FILLER: &str = "core-016";
+    const HONEYPOT: &str = "core-060";
+    const GUY_ATT: &str = "classicplus-005";
 
     fn table(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({

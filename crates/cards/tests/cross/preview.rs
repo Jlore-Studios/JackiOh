@@ -2,6 +2,7 @@
 //! numbers from public state (SPEC §3), fenced against hidden state access.
 
 use jackioh_cards::{card_def, scripts_of};
+use jackioh_engine::collect_events;
 use jackioh_engine::subsystems::FuseArgs;
 use jackioh_engine::testkit::*;
 use serde::Serialize;
@@ -17,45 +18,33 @@ const COMBO_INDEX: &str = "core-093";
 /// R583: C+ #44 and #45 Audits, whose Radiant face previews a set of cards.
 const AUDITS: [&str; 2] = ["classicplus-044", "classicplus-045"];
 
-const PREVIEWED: [&str; 6] = [
-    BREAD_AND_BUTTER,
-    MATH_EQUATION,
-    QUICKSTRIKER,
-    ECHOES,
-    SPITEFUL_STAB,
-    FED_FAUCI,
-];
+const PREVIEWED: [&str; 6] =
+    [BREAD_AND_BUTTER, MATH_EQUATION, QUICKSTRIKER, ECHOES, SPITEFUL_STAB, FED_FAUCI];
 
 /// Classic cards that declare a preview (R280), proved in blocks below.
-const CURSE: &str = "classic-001"; // Curse of the Forgotten Classic
-const PLAGUE_NUKE: &str = "classic-043"; // Plague Nuke
-const LIZARDS_BREATH: &str = "classic-019"; // Lizard's Breath
-const PLAGUE_DOCTOR: &str = "classic-059"; // Plague Doctor
-const SIPHON_SQUAD: &str = "classic-088"; // Siphon Squad
-const DIVINE_FAVOR: &str = "classic-046"; // Divine Favor
-const CLASSIC_PREVIEWED: [&str; 6] = [
-    CURSE,
-    LIZARDS_BREATH,
-    PLAGUE_NUKE,
-    DIVINE_FAVOR,
-    PLAGUE_DOCTOR,
-    SIPHON_SQUAD,
-];
+const CURSE: &str = "classic-001";
+const PLAGUE_NUKE: &str = "classic-043";
+const LIZARDS_BREATH: &str = "classic-019";
+const PLAGUE_DOCTOR: &str = "classic-059";
+const SIPHON_SQUAD: &str = "classic-088";
+const DIVINE_FAVOR: &str = "classic-046";
+const CLASSIC_PREVIEWED: [&str; 6] =
+    [CURSE, LIZARDS_BREATH, PLAGUE_NUKE, DIVINE_FAVOR, PLAGUE_DOCTOR, SIPHON_SQUAD];
 /// Cards that declare a preview (R280), proved in blocks below.
 const DATACENTER_FIRE: &str = "classicplus-t-ai-06";
 const TWICE_FORWARD: &str = "classicplus-074";
 const NEW_SET_PREVIEWED: [&str; 2] = [TWICE_FORWARD, DATACENTER_FIRE];
 
 /// Classic+ #1–#39 that declare one (R280), proved in their test files.
-const SNAKE: &str = "classicplus-003"; // Second Amendment Snake
-const FROZEN_WASTES: &str = "classicplus-012-6"; // Frozen Wastes
-const BOOK_WORM: &str = "classicplus-039"; // Book Worm
+const SNAKE: &str = "classicplus-003";
+const FROZEN_WASTES: &str = "classicplus-012-6";
+const BOOK_WORM: &str = "classicplus-039";
 const CLASSIC_PLUS_C_PREVIEWED: [&str; 3] = [SNAKE, FROZEN_WASTES, BOOK_WORM];
 
-const EDWIN: &str = "stinkyscapeplus-162"; // Edwin Van’Spacechief
+const EDWIN: &str = "stinkyscapeplus-162";
 const STINKYSCAPE_PLUS_R280: [&str; 1] = [EDWIN];
 
-const KYS_FFT: &str = "felinorsvshumans-091"; // KY's Log Exp of the FFT
+const KYS_FFT: &str = "felinorsvshumans-091";
 /// R280 formula cards of Felinors vs Humans (R5235000).
 const FELINORS_VS_HUMANS_R280: [&str; 1] = [KYS_FFT];
 
@@ -111,8 +100,8 @@ const BASE_FACE_ONLY: &str = "classicplus-034";
 const RADIANT_FACE_ONLY: &str = "classic-004";
 
 const RAPID_REPLENISH: &str = "core-010"; // Rapid Replenish: Combo 3, a free anchor
-const TEMPO_TIMMY: &str = "core-011"; // Tempo Timmy
-const BIG_D_FENDER: &str = "core-001"; // Big D-fender
+const TEMPO_TIMMY: &str = "core-011";
+const BIG_D_FENDER: &str = "core-001";
 const MENACE: &str = "core-019"; // Midrange Menace: library filler
 const STOCKPILE: &str = "core-005";
 
@@ -127,11 +116,7 @@ fn radiant_of(face: FaceKind) -> bool {
 }
 
 fn face_of(radiant: bool) -> FaceKind {
-    if radiant {
-        FaceKind::Radiant
-    } else {
-        FaceKind::Base
-    }
+    if radiant { FaceKind::Radiant } else { FaceKind::Base }
 }
 
 /// A face's text as printed: its declared numbers filled in at their printed values (R386, R482).
@@ -160,10 +145,7 @@ fn own_hand(view: &PlayerView) -> Vec<CardView> {
 }
 
 fn hand_card(view: &PlayerView, instance_id: &str) -> CardView {
-    match own_hand(view)
-        .into_iter()
-        .find(|card| card.instance_id == instance_id)
-    {
+    match own_hand(view).into_iter().find(|card| card.instance_id == instance_id) {
         Some(card) => card,
         None => panic!("{instance_id} is not in the viewer's hand"),
     }
@@ -193,15 +175,7 @@ fn value_of<T: Serialize>(card: &T) -> i32 {
 
 fn hits_on(s: &Scenario, player: PlayerId) -> Vec<i32> {
     let hero = format!("hero-{player}");
-    s.events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                target_id, amount, ..
-            } if *target_id == hero => Some(*amount),
-            _ => None,
-        })
-        .collect()
+    collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if *target_id == hero => *amount)
 }
 
 fn held(s: &Scenario, player: PlayerId, def_id: &str) -> Option<CardInstance> {
@@ -250,10 +224,7 @@ fn fenced(
         .iter()
         .flat_map(|&player| {
             let side = &copy.players[player];
-            side.hand
-                .iter()
-                .chain(side.units.iter().flatten().flatten())
-                .chain(side.backrow.iter().flatten())
+            side.hand.iter().chain(side.units.iter().flatten().flatten()).chain(side.backrow.iter().flatten())
         })
         .find(|card| card.id == self_id)
         .cloned();
@@ -311,22 +282,14 @@ mod r280_the_core_cards_that_declare_preview {
                 assert!(card.base.preview.is_some(), "{id} base");
             }
             // R2476000: Memory Leak's Radiant face chose no mode.
-            assert_eq!(
-                card.radiant.preview.is_some(),
-                id != BASE_FACE_ONLY,
-                "{id} radiant"
-            );
+            assert_eq!(card.radiant.preview.is_some(), id != BASE_FACE_ONLY, "{id} radiant");
         }
     }
 
     #[test]
     fn r280_each_label_is_an_exact_substring_of_the_running_faces_catalog_text_on_both_faces() {
         jackioh_cards::register_all();
-        for id in PREVIEWED
-            .into_iter()
-            .chain(STINKYSCAPE_PLUS_R280)
-            .chain(FELINORS_VS_HUMANS_R280)
-        {
+        for id in PREVIEWED.into_iter().chain(STINKYSCAPE_PLUS_R280).chain(FELINORS_VS_HUMANS_R280) {
             for face in FACES {
                 let s = scenario(
                     json!({ "p1": { "hand": [{ "def": id, "radiant": radiant_of(face) }, RAPID_REPLENISH] } }),
@@ -356,58 +319,20 @@ mod r280_the_core_cards_that_declare_preview {
                 .map(|entry| entry.label)
                 .collect()
         };
-        assert_eq!(
-            labels(BREAD_AND_BUTTER, FaceKind::Base),
-            vec!["X = the Float + 1"]
-        );
-        assert_eq!(
-            labels(BREAD_AND_BUTTER, FaceKind::Radiant),
-            vec!["X = 3 × the Float + 3"]
-        );
-        assert_eq!(
-            labels(MATH_EQUATION, FaceKind::Base),
-            vec!["Fib(times played + 1)"]
-        );
-        assert_eq!(
-            labels(MATH_EQUATION, FaceKind::Radiant),
-            vec!["Fib(times played + 3)"]
-        );
-        assert_eq!(
-            labels(QUICKSTRIKER, FaceKind::Base),
-            vec!["X = cards you played earlier this turn"]
-        );
-        assert_eq!(
-            labels(QUICKSTRIKER, FaceKind::Radiant),
-            vec!["X = cards you played earlier this turn"]
-        );
+        assert_eq!(labels(BREAD_AND_BUTTER, FaceKind::Base), vec!["X = the Float + 1"]);
+        assert_eq!(labels(BREAD_AND_BUTTER, FaceKind::Radiant), vec!["X = 3 × the Float + 3"]);
+        assert_eq!(labels(MATH_EQUATION, FaceKind::Base), vec!["Fib(times played + 1)"]);
+        assert_eq!(labels(MATH_EQUATION, FaceKind::Radiant), vec!["Fib(times played + 3)"]);
+        assert_eq!(labels(QUICKSTRIKER, FaceKind::Base), vec!["X = cards you played earlier this turn"]);
+        assert_eq!(labels(QUICKSTRIKER, FaceKind::Radiant), vec!["X = cards you played earlier this turn"]);
         assert_eq!(labels(ECHOES, FaceKind::Base), vec!["the cards in your exile"]);
-        assert_eq!(
-            labels(ECHOES, FaceKind::Radiant),
-            vec!["twice the cards in your exile"]
-        );
-        let damage_line = |face: FaceKind| {
-            text_of(SPITEFUL_STAB, face)
-                .rsplit('\n')
-                .next()
-                .unwrap_or_default()
-                .to_string()
-        };
-        assert_eq!(
-            labels(SPITEFUL_STAB, FaceKind::Base),
-            vec![damage_line(FaceKind::Base)]
-        );
-        assert_eq!(
-            labels(SPITEFUL_STAB, FaceKind::Radiant),
-            vec![damage_line(FaceKind::Radiant)]
-        );
-        assert_eq!(
-            labels(FED_FAUCI, FaceKind::Base),
-            vec!["+1 mana per Plague Counter"]
-        );
-        assert_eq!(
-            labels(FED_FAUCI, FaceKind::Radiant),
-            vec!["+2 mana per Plague Counter"]
-        );
+        assert_eq!(labels(ECHOES, FaceKind::Radiant), vec!["twice the cards in your exile"]);
+        let damage_line =
+            |face: FaceKind| text_of(SPITEFUL_STAB, face).rsplit('\n').next().unwrap_or_default().to_string();
+        assert_eq!(labels(SPITEFUL_STAB, FaceKind::Base), vec![damage_line(FaceKind::Base)]);
+        assert_eq!(labels(SPITEFUL_STAB, FaceKind::Radiant), vec![damage_line(FaceKind::Radiant)]);
+        assert_eq!(labels(FED_FAUCI, FaceKind::Base), vec!["+1 mana per Plague Counter"]);
+        assert_eq!(labels(FED_FAUCI, FaceKind::Radiant), vec!["+2 mana per Plague Counter"]);
         assert_eq!(labels(EDWIN, FaceKind::Base), vec!["+2X"]);
         assert_eq!(labels(EDWIN, FaceKind::Radiant), vec!["+4X"]);
     }
@@ -460,10 +385,7 @@ mod c18_bread_and_butter_previews_the_bread_tokens_x_r280 {
 
         s.end_turn();
 
-        let token = must(
-            s.unit(PlayerId::P1, 2).map(|card| card.id.clone()),
-            "the Bread Token",
-        );
+        let token = must(s.unit(PlayerId::P1, 2).map(|card| card.id.clone()), "the Bread Token");
         s.expect_stats(token.as_str(), json!({ "attack": 9, "health": 9 }));
     }
 
@@ -476,10 +398,7 @@ mod c18_bread_and_butter_previews_the_bread_tokens_x_r280 {
         s.end_turn();
 
         // R52: p2 ended with 4; the 5/5 (4 + 1) is the controller's.
-        let token = must(
-            s.unit(PlayerId::P1, 2).map(|card| card.id.clone()),
-            "the Bread Token",
-        );
+        let token = must(s.unit(PlayerId::P1, 2).map(|card| card.id.clone()), "the Bread Token");
         s.expect_stats(token.as_str(), json!({ "attack": 5, "health": 5 }));
     }
 
@@ -490,10 +409,7 @@ mod c18_bread_and_butter_previews_the_bread_tokens_x_r280 {
 
         assert_eq!(value_of(&s.view(PlayerId::P1).you.backrow[0]), 4);
         let theirs = s.view(PlayerId::P2);
-        assert_eq!(
-            json_of(&theirs.opponent.backrow[0]),
-            json!({ "faceDown": true, "cost": 1 })
-        );
+        assert_eq!(json_of(&theirs.opponent.backrow[0]), json!({ "faceDown": true, "cost": 1 }));
         assert!(!json_of(&theirs).to_string().contains("unspent mana"));
     }
 
@@ -566,17 +482,13 @@ mod c31_kys_math_equation_previews_its_damage_r280 {
         jackioh_cards::register_all();
         let mut s = equation(FaceKind::Base, 0, 0);
         let card = must(held(&s, PlayerId::P1, MATH_EQUATION), "p1's Equation").id;
-        s.state_mut()
-            .players
-            .p1
-            .mods
-            .push(json_as::<PlayerModifier>(json!({
-                "id": "test-spell-discount",
-                "kind": "costDiscount",
-                "amount": 1,
-                "onlyType": "Spell",
-                "expiry": { "until": "never" },
-            })));
+        s.state_mut().players.p1.mods.push(json_as::<PlayerModifier>(json!({
+            "id": "test-spell-discount",
+            "kind": "costDiscount",
+            "amount": 1,
+            "onlyType": "Spell",
+            "expiry": { "until": "never" },
+        })));
 
         assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &card)), 1);
     }
@@ -590,10 +502,7 @@ mod c31_kys_math_equation_previews_its_damage_r280 {
         assert_eq!(p1_view.opponent.hand, HandView::Count { count: 1 });
         assert_eq!(json_of(&p1_view).to_string().matches("\"preview\"").count(), 1);
 
-        let theirs = must(
-            s.hand(PlayerId::P2).first().map(|card| card.id.clone()),
-            "p2's Equation",
-        );
+        let theirs = must(s.hand(PlayerId::P2).first().map(|card| card.id.clone()), "p2's Equation");
         assert_eq!(value_of(&hand_card(&s.view(PlayerId::P2), &theirs)), 1);
     }
 }
@@ -702,10 +611,7 @@ mod c70_spiteful_stab_previews_its_damage_r280 {
 
     fn previews_and_deals(face: FaceKind, health: i32, exiled: usize, damage: i32) {
         jackioh_cards::register_all();
-        let mut s = stab(
-            face,
-            json!({ "health": health, "exile": vec![STOCKPILE; exiled] }),
-        );
+        let mut s = stab(face, json!({ "health": health, "exile": vec![STOCKPILE; exiled] }));
         let card = s.card(SPITEFUL_STAB).id.clone();
         assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &card)), damage);
 
@@ -783,19 +689,16 @@ mod c91_fed_fauci_previews_the_mana_its_next_start_of_turn_gives_r280 {
     fn r280_in_hand_it_holds_no_tokens_r78_so_it_previews_0() {
         jackioh_cards::register_all();
         let s = scenario(json!({ "p1": { "hand": [FED_FAUCI, RAPID_REPLENISH] } }));
-        assert_eq!(
-            value_of(&hand_card(&s.view(PlayerId::P1), &s.card(FED_FAUCI).id)),
-            0
-        );
+        assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &s.card(FED_FAUCI).id)), 0);
     }
 }
 
 mod t_ai_6_datacenter_fire_previews_the_damage_each_hero_would_take_r280 {
     use super::*;
 
-    const TWINSPELL: &str = "core-079"; // Twinspell
-    const FARM: &str = "core-058"; // Rush Token Farm
-    const HEROIC_POWER: &str = "core-098"; // Heroic Power
+    const TWINSPELL: &str = "core-079";
+    const FARM: &str = "core-058";
+    const HEROIC_POWER: &str = "core-098";
 
     fn up(def_id: &str, lane: i32) -> Value {
         json!({ "def": def_id, "faceUp": true, "lane": lane })
@@ -826,14 +729,7 @@ mod t_ai_6_datacenter_fire_previews_the_damage_each_hero_would_take_r280 {
         s.play(DATACENTER_FIRE, json!({}));
 
         assert_eq!(hits_on(&s, PlayerId::P2), vec![value]);
-        assert_eq!(
-            hits_on(&s, PlayerId::P1),
-            if face == FaceKind::Base {
-                vec![value]
-            } else {
-                vec![]
-            }
-        );
+        assert_eq!(hits_on(&s, PlayerId::P1), if face == FaceKind::Base { vec![value] } else { vec![] });
     }
 
     #[test]
@@ -855,10 +751,7 @@ mod t_ai_6_datacenter_fire_previews_the_damage_each_hero_would_take_r280 {
             "p1": { "hand": [DATACENTER_FIRE, RAPID_REPLENISH] },
             "p2": { "backrow": [up(HEROIC_POWER, 1)] },
         }));
-        assert_eq!(
-            value_of(&hand_card(&s.view(PlayerId::P1), &s.card(DATACENTER_FIRE).id)),
-            0
-        );
+        assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &s.card(DATACENTER_FIRE).id)), 0);
         s.play(DATACENTER_FIRE, json!({}));
         assert_eq!(hits_on(&s, PlayerId::P2), Vec::<i32>::new());
     }
@@ -888,10 +781,7 @@ mod t_ai_6_datacenter_fire_previews_the_damage_each_hero_would_take_r280 {
                     zone: ConditionZone::Hand,
                     your_turn: active == PlayerId::P1,
                 });
-                assert_eq!(
-                    shown_of(&hand_card(&s.view(PlayerId::P1), &card.id)),
-                    Some(answer)
-                );
+                assert_eq!(shown_of(&hand_card(&s.view(PlayerId::P1), &card.id)), Some(answer));
             }
         }
     }
@@ -910,28 +800,15 @@ mod r280_a_fused_core_card_lists_its_ingredients_previews_in_order {
         }));
         let ingredients = vec![s.card(MATH_EQUATION).clone(), s.card(SPITEFUL_STAB).clone()];
         let fused = must(
-            fuse_on(
-                &mut s,
-                FuseArgs {
-                    ingredients,
-                    to_hand: Some(PlayerId::P1),
-                    ..FuseArgs::default()
-                },
-            ),
+            fuse_on(&mut s, FuseArgs { ingredients, to_hand: Some(PlayerId::P1), ..FuseArgs::default() }),
             "the crafted card",
         );
 
-        let list = must(
-            shown_of(&hand_card(&s.view(PlayerId::P1), &fused.id)),
-            "the fused card's preview",
-        );
+        let list = must(shown_of(&hand_card(&s.view(PlayerId::P1), &fused.id)), "the fused card's preview");
         // #31's half: no plays yet (R429), Fib(0 + 1 + 1) = 1. #70's half: 20 health (+2) and one exile:
         // 2 + 2 + 1 = 5. Its label is its damage line, the last under its Pierce.
-        let stab_line = text_of(SPITEFUL_STAB, FaceKind::Base)
-            .rsplit('\n')
-            .next()
-            .unwrap_or_default()
-            .to_string();
+        let stab_line =
+            text_of(SPITEFUL_STAB, FaceKind::Base).rsplit('\n').next().unwrap_or_default().to_string();
         assert_eq!(
             json_of(&list),
             json!([
@@ -970,15 +847,9 @@ mod r280_a_fused_core_card_lists_its_ingredients_previews_in_order {
             assert!(text.contains(&entry.label));
         }
 
-        s.play(
-            fused.id.as_str(),
-            json!({ "targets": [at_enemy_hero(), at_enemy_hero()] }),
-        );
+        s.play(fused.id.as_str(), json!({ "targets": [at_enemy_hero(), at_enemy_hero()] }));
 
-        assert_eq!(
-            hits_on(&s, PlayerId::P2),
-            list.iter().map(|entry| entry.value).collect::<Vec<i32>>()
-        );
+        assert_eq!(hits_on(&s, PlayerId::P2), list.iter().map(|entry| entry.value).collect::<Vec<i32>>());
     }
 }
 // R2476000: a fused card's ingredients (R102)
@@ -998,20 +869,12 @@ mod r2476000_a_fused_card_previews_what_each_ingredient_remembers {
             "p1": { "mana": 10, "hand": [CUBE, CUBE, STOCKPILE], "field": [MENACE, POINTMASTER] },
             "p2": { "hand": [STOCKPILE], "field": [MENACE] },
         }));
-        let cubes: Vec<CardInstance> = s
-            .hand(PlayerId::P1)
-            .iter()
-            .filter(|card| card.def_id == CUBE)
-            .cloned()
-            .collect();
+        let cubes: Vec<CardInstance> =
+            s.hand(PlayerId::P1).iter().filter(|card| card.def_id == CUBE).cloned().collect();
         let crafted = must(
             fuse_on(
                 &mut s,
-                FuseArgs {
-                    ingredients: cubes,
-                    to_hand: Some(PlayerId::P1),
-                    ..FuseArgs::default()
-                },
+                FuseArgs { ingredients: cubes, to_hand: Some(PlayerId::P1), ..FuseArgs::default() },
             ),
             "the crafted card",
         );
@@ -1073,17 +936,11 @@ mod c_19_lizards_breath_previews_the_pile_or_piles_that_would_count_now_r280 {
     }
 
     fn draws(s: &Scenario) -> usize {
-        s.events()
-            .iter()
-            .filter(|event| matches!(event, GameEvent::Drawn { .. }))
-            .count()
+        s.events().iter().filter(|event| matches!(event, GameEvent::Drawn { .. })).count()
     }
 
     fn displays(list: Option<Vec<PreviewValue>>) -> Vec<Option<String>> {
-        list.unwrap_or_default()
-            .into_iter()
-            .map(|entry| entry.display)
-            .collect()
+        list.unwrap_or_default().into_iter().map(|entry| entry.display).collect()
     }
 
     #[test]
@@ -1203,11 +1060,7 @@ mod c_19_lizards_breath_previews_the_pile_or_piles_that_would_count_now_r280 {
         jackioh_cards::register_all();
         let s = breath(FaceKind::Base, 3, 1, 1);
 
-        assert!(
-            !json_of(&s.view(PlayerId::P2))
-                .to_string()
-                .contains("Your largest pile")
-        );
+        assert!(!json_of(&s.view(PlayerId::P2)).to_string().contains("Your largest pile"));
     }
 
     #[test]
@@ -1237,10 +1090,7 @@ mod c_19_lizards_breath_previews_the_pile_or_piles_that_would_count_now_r280 {
         for face in FACES {
             let s = breath(face, 3, 2, 1);
             let card = must(held(&s, PlayerId::P1, LIZARDS_BREATH), "p1's Breath");
-            let hook = must(
-                preview_hook(LIZARDS_BREATH, face_of(card.radiant)),
-                "the Breath's hook",
-            );
+            let hook = must(preview_hook(LIZARDS_BREATH, face_of(card.radiant)), "the Breath's hook");
             let (copy, self_) = fenced(s.state(), &card.id, Fence::SizeOnly, Fence::SizeOnly, true);
 
             let answer = hook(ConditionContext {
@@ -1252,10 +1102,7 @@ mod c_19_lizards_breath_previews_the_pile_or_piles_that_would_count_now_r280 {
                 your_turn: true,
             });
 
-            assert_eq!(
-                shown_of(&hand_card(&s.view(PlayerId::P1), &card.id)),
-                Some(answer.clone())
-            );
+            assert_eq!(shown_of(&hand_card(&s.view(PlayerId::P1), &card.id)), Some(answer.clone()));
             let expected: Vec<Option<String>> = if face == FaceKind::Base {
                 vec![Some("Deck".to_string())]
             } else {
@@ -1347,11 +1194,7 @@ mod r280_each_core_hook_is_a_pure_read_of_public_facts {
                 json_of(&hand_card(&view, &card.id))
             } else {
                 let backrow = json_of(&view.you.backrow[0]);
-                if backrow.is_null() {
-                    json_of(&view.you.units[0])
-                } else {
-                    backrow
-                }
+                if backrow.is_null() { json_of(&view.you.units[0]) } else { backrow }
             };
             assert_eq!(shown(&place), Some(answer), "{name}");
         }
@@ -1416,20 +1259,8 @@ mod r280_each_core_hook_is_a_pure_read_of_public_facts {
         );
         assert_eq!(previews(&for_p2, PlayerId::P2), previews(&one, PlayerId::P2));
 
-        assert!(
-            previews(&one, PlayerId::P1)
-                .iter()
-                .filter(|list| list.is_some())
-                .count()
-                >= 7
-        );
-        assert!(
-            previews(&one, PlayerId::P2)
-                .iter()
-                .filter(|list| list.is_some())
-                .count()
-                >= 5
-        );
+        assert!(previews(&one, PlayerId::P1).iter().filter(|list| list.is_some()).count() >= 7);
+        assert!(previews(&one, PlayerId::P2).iter().filter(|list| list.is_some()).count() >= 5);
         assert_ne!(previews(&for_p2, PlayerId::P1), previews(&one, PlayerId::P1));
     }
 }
@@ -1447,14 +1278,10 @@ mod c_1_curse_of_the_forgotten_classic_previews_n_its_one_hit_r280 {
     fn label_is_the_formula(face: FaceKind) {
         jackioh_cards::register_all();
         let s = curse(face, 2);
-        let list = must(
-            shown_of(&hand_card(&s.view(PlayerId::P1), &s.card(CURSE).id)),
-            "the Curse's preview",
-        );
+        let list =
+            must(shown_of(&hand_card(&s.view(PlayerId::P1), &s.card(CURSE).id)), "the Curse's preview");
         assert_eq!(
-            list.iter()
-                .map(|entry| entry.label.clone())
-                .collect::<Vec<String>>(),
+            list.iter().map(|entry| entry.label.clone()).collect::<Vec<String>>(),
             vec!["for each card in their exile"]
         );
         for entry in &list {
@@ -1471,10 +1298,7 @@ mod c_1_curse_of_the_forgotten_classic_previews_n_its_one_hit_r280 {
         s.play(CURSE, json!({}));
 
         // R63: 0 is no hit at all. Your own exile is not counted.
-        assert_eq!(
-            hits_on(&s, PlayerId::P2),
-            if exiled == 0 { vec![] } else { vec![n] }
-        );
+        assert_eq!(hits_on(&s, PlayerId::P2), if exiled == 0 { vec![] } else { vec![n] });
     }
 
     #[test]
@@ -1541,14 +1365,8 @@ mod c_1_curse_of_the_forgotten_classic_previews_n_its_one_hit_r280 {
                 zone: ConditionZone::Hand,
                 your_turn: true,
             });
-            assert_eq!(
-                shown_of(&hand_card(&s.view(PlayerId::P1), &card.id)),
-                Some(answer.clone())
-            );
-            assert_eq!(
-                json_of(&answer),
-                json!([{ "label": "for each card in their exile", "value": 4 }])
-            );
+            assert_eq!(shown_of(&hand_card(&s.view(PlayerId::P1), &card.id)), Some(answer.clone()));
+            assert_eq!(json_of(&answer), json!([{ "label": "for each card in their exile", "value": 4 }]));
         }
     }
 }
@@ -1578,16 +1396,9 @@ mod c_43_plague_nuke_previews_the_mana_it_would_give_now_r280 {
     fn label_is_the_formulas_words(face: FaceKind) {
         jackioh_cards::register_all();
         let s = nuke(face, 1, 1);
-        let list = must(
-            shown_of(&hand_card(&s.view(PlayerId::P1), &s.card(PLAGUE_NUKE).id)),
-            "the Nuke's preview",
-        );
-        assert_eq!(
-            list.iter()
-                .map(|entry| entry.label.clone())
-                .collect::<Vec<String>>(),
-            vec![LABEL]
-        );
+        let list =
+            must(shown_of(&hand_card(&s.view(PlayerId::P1), &s.card(PLAGUE_NUKE).id)), "the Nuke's preview");
+        assert_eq!(list.iter().map(|entry| entry.label.clone()).collect::<Vec<String>>(), vec![LABEL]);
         assert!(text_of(PLAGUE_NUKE, face).contains(LABEL));
         assert!(!LABEL.contains(['{', '}']));
     }
@@ -1595,10 +1406,7 @@ mod c_43_plague_nuke_previews_the_mana_it_would_give_now_r280 {
     fn tokens_preview_and_give(face: FaceKind) {
         jackioh_cards::register_all();
         let mut s = nuke(face, 2, 3);
-        assert_eq!(
-            value_of(&hand_card(&s.view(PlayerId::P1), &s.card(PLAGUE_NUKE).id)),
-            5
-        );
+        assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &s.card(PLAGUE_NUKE).id)), 5);
 
         s.play(PLAGUE_NUKE, json!({}));
 
@@ -1629,10 +1437,7 @@ mod c_43_plague_nuke_previews_the_mana_it_would_give_now_r280 {
     fn r280_no_tokens_on_the_board_preview_0_and_the_spell_gives_nothing() {
         jackioh_cards::register_all();
         let mut s = nuke(FaceKind::Base, 0, 0);
-        assert_eq!(
-            value_of(&hand_card(&s.view(PlayerId::P1), &s.card(PLAGUE_NUKE).id)),
-            0
-        );
+        assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &s.card(PLAGUE_NUKE).id)), 0);
 
         s.play(PLAGUE_NUKE, json!({}));
 
@@ -1665,10 +1470,7 @@ mod c_43_plague_nuke_previews_the_mana_it_would_give_now_r280 {
         for face in FACES {
             let s = nuke(face, 2, 2);
             let card = must(held(&s, PlayerId::P1, PLAGUE_NUKE), "p1's Nuke");
-            let hook = must(
-                preview_hook(PLAGUE_NUKE, face_of(card.radiant)),
-                "the Nuke's hook",
-            );
+            let hook = must(preview_hook(PLAGUE_NUKE, face_of(card.radiant)), "the Nuke's hook");
             let (state, self_) = guarded(s.state(), &card.id);
             let answer = hook(ConditionContext {
                 state: &state,
@@ -1678,10 +1480,7 @@ mod c_43_plague_nuke_previews_the_mana_it_would_give_now_r280 {
                 zone: ConditionZone::Hand,
                 your_turn: true,
             });
-            assert_eq!(
-                shown_of(&hand_card(&s.view(PlayerId::P1), &card.id)),
-                Some(answer.clone())
-            );
+            assert_eq!(shown_of(&hand_card(&s.view(PlayerId::P1), &card.id)), Some(answer.clone()));
             assert_eq!(json_of(&answer), json!([{ "label": LABEL, "value": 4 }]));
         }
     }
@@ -1727,18 +1526,12 @@ mod r280_r583_c_44_and_45_preview_the_permanents_they_would_exile {
                     "{audit} {active}"
                 );
                 assert_eq!(
-                    answer
-                        .iter()
-                        .map(|entry| entry.label.clone())
-                        .collect::<Vec<String>>(),
+                    answer.iter().map(|entry| entry.label.clone()).collect::<Vec<String>>(),
                     vec!["all permanents", "only your opponent's"]
                 );
                 for entry in &answer {
                     assert!(text_of(audit, FaceKind::Radiant).contains(&entry.label));
-                    assert_eq!(
-                        entry.ids.as_ref().map(|ids| ids.len()),
-                        Some(entry.value as usize)
-                    );
+                    assert_eq!(entry.ids.as_ref().map(|ids| ids.len()), Some(entry.value as usize));
                 }
             }
         }
@@ -1765,7 +1558,7 @@ mod c_74_twice_forward_previews_the_plays_it_has_counted_to_its_controller_alone
     use super::*;
 
     const LABEL: &str = "your opponent plays";
-    const TIMMY: &str = "core-011"; // Tempo Timmy
+    const TIMMY: &str = "core-011";
 
     fn counted(face: FaceKind) -> Scenario {
         scenario(json!({
@@ -1880,9 +1673,7 @@ mod c_59_plague_doctor_previews_n_the_hit_its_cry_deals_r280 {
                 &format!("{face} preview"),
             );
             assert_eq!(
-                list.iter()
-                    .map(|entry| entry.label.clone())
-                    .collect::<Vec<String>>(),
+                list.iter().map(|entry| entry.label.clone()).collect::<Vec<String>>(),
                 vec![DOCTOR_LABEL]
             );
             assert!(text_of(PLAGUE_DOCTOR, face).contains(DOCTOR_LABEL));
@@ -1945,10 +1736,7 @@ mod c_59_plague_doctor_previews_n_the_hit_its_cry_deals_r280 {
         let mut s = scenario(
             json!({ "p1": { "hand": [PLAGUE_DOCTOR, RAPID_REPLENISH] }, "p2": { "hand": [STOCKPILE] } }),
         );
-        assert_eq!(
-            value_of(&hand_card(&s.view(PlayerId::P1), &s.card(PLAGUE_DOCTOR).id)),
-            1
-        );
+        assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &s.card(PLAGUE_DOCTOR).id)), 1);
 
         s.play(PLAGUE_DOCTOR, json!({ "targets": [at_enemy_hero()] }));
 
@@ -1986,10 +1774,7 @@ mod c_59_plague_doctor_previews_n_the_hit_its_cry_deals_r280 {
                     zone: ConditionZone::Hand,
                     your_turn: active == PlayerId::P1,
                 });
-                assert_eq!(
-                    shown_of(&hand_card(&s.view(PlayerId::P1), &card.id)),
-                    Some(answer)
-                );
+                assert_eq!(shown_of(&hand_card(&s.view(PlayerId::P1), &card.id)), Some(answer));
             }
         }
     }
@@ -2010,9 +1795,7 @@ mod c_88_siphon_squad_previews_x_the_attack_its_aura_takes_off_each_enemy_unit_r
     const SIPHON_LABEL: &str = "−X Attack";
 
     fn siphon_board(face_up: Option<bool>, radiant: bool, enemies: i32) -> Scenario {
-        let enemies: Vec<Value> = (0..enemies)
-            .map(|at| json!({ "def": MENACE, "lane": at + 1 }))
-            .collect();
+        let enemies: Vec<Value> = (0..enemies).map(|at| json!({ "def": MENACE, "lane": at + 1 })).collect();
         let mut entry = json!({ "def": SIPHON_SQUAD, "radiant": radiant });
         if let Some(face_up) = face_up {
             entry["faceUp"] = json!(face_up);
@@ -2025,10 +1808,7 @@ mod c_88_siphon_squad_previews_x_the_attack_its_aura_takes_off_each_enemy_unit_r
 
     /// R686: the set Siphon shows its face as its own start of turn leaves it, and wakes (R1149000).
     fn reveal(s: &mut Scenario) {
-        let siphon = must(
-            s.backrow(PlayerId::P1, 1).map(|card| card.id.clone()),
-            "the Siphon",
-        );
+        let siphon = must(s.backrow(PlayerId::P1, 1).map(|card| card.id.clone()), "the Siphon");
         s.card_mut(&siphon).revealed = Some(true);
     }
 
@@ -2037,16 +1817,8 @@ mod c_88_siphon_squad_previews_x_the_attack_its_aura_takes_off_each_enemy_unit_r
         jackioh_cards::register_all();
         let mut s = siphon_board(Some(false), false, 2);
         reveal(&mut s);
-        let list = must(
-            shown_of(&s.view(PlayerId::P1).you.backrow[0]),
-            "the controller's preview",
-        );
-        assert_eq!(
-            list.iter()
-                .map(|entry| entry.label.clone())
-                .collect::<Vec<String>>(),
-            vec![SIPHON_LABEL]
-        );
+        let list = must(shown_of(&s.view(PlayerId::P1).you.backrow[0]), "the controller's preview");
+        assert_eq!(list.iter().map(|entry| entry.label.clone()).collect::<Vec<String>>(), vec![SIPHON_LABEL]);
         assert!(text_of(SIPHON_SQUAD, FaceKind::Base).contains(SIPHON_LABEL));
         assert!(!SIPHON_LABEL.contains(['{', '}']));
     }
@@ -2092,10 +1864,7 @@ mod c_88_siphon_squad_previews_x_the_attack_its_aura_takes_off_each_enemy_unit_r
         let s = scenario(
             json!({ "p1": { "hand": [SIPHON_SQUAD, RAPID_REPLENISH] }, "p2": { "field": [MENACE], "hand": [STOCKPILE] } }),
         );
-        assert_eq!(
-            value_of(&hand_card(&s.view(PlayerId::P1), &s.card(SIPHON_SQUAD).id)),
-            2
-        );
+        assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &s.card(SIPHON_SQUAD).id)), 2);
     }
 
     #[test]
@@ -2103,10 +1872,7 @@ mod c_88_siphon_squad_previews_x_the_attack_its_aura_takes_off_each_enemy_unit_r
         jackioh_cards::register_all();
         let mut s = siphon_board(Some(false), false, 2);
         reveal(&mut s);
-        let siphon = must(
-            s.backrow(PlayerId::P1, 1).map(|card| card.id.clone()),
-            "the Siphon",
-        );
+        let siphon = must(s.backrow(PlayerId::P1, 1).map(|card| card.id.clone()), "the Siphon");
         step_param(s.card_mut(&siphon), "multiplier", 1);
 
         let value = value_of(&s.view(PlayerId::P1).you.backrow[0]);
@@ -2158,18 +1924,7 @@ mod c_46_divine_favor_previews_how_many_cards_it_would_draw_now_r280 {
     const LABEL: &str = "Draw";
 
     fn drawn_by_p1(events: &[GameEvent]) -> usize {
-        events
-            .iter()
-            .filter(|event| {
-                matches!(
-                    event,
-                    GameEvent::Drawn {
-                        player: PlayerId::P1,
-                        ..
-                    }
-                )
-            })
-            .count()
+        events.iter().filter(|event| matches!(event, GameEvent::Drawn { player: PlayerId::P1, .. })).count()
     }
 
     #[test]
@@ -2217,11 +1972,7 @@ mod c_46_divine_favor_previews_how_many_cards_it_would_draw_now_r280 {
         let card = s.card(DIVINE_FAVOR).id.clone();
         assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &card)), 0);
         s.play(card.as_str(), json!({}));
-        assert!(
-            !s.last_events()
-                .iter()
-                .any(|event| matches!(event, GameEvent::Drawn { .. }))
-        );
+        assert!(!s.last_events().iter().any(|event| matches!(event, GameEvent::Drawn { .. })));
     }
 
     #[test]
@@ -2231,10 +1982,7 @@ mod c_46_divine_favor_previews_how_many_cards_it_would_draw_now_r280 {
             scenario(json!({ "p1": { "hand": [DIVINE_FAVOR] }, "p2": { "hand": [STOCKPILE, STOCKPILE] } }));
         assert_eq!(s.view(PlayerId::P2).opponent.hand, HandView::Count { count: 1 });
         assert_eq!(
-            json_of(&shown_of(&hand_card(
-                &s.view(PlayerId::P1),
-                &s.card(DIVINE_FAVOR).id
-            ))),
+            json_of(&shown_of(&hand_card(&s.view(PlayerId::P1), &s.card(DIVINE_FAVOR).id))),
             json!([{ "label": LABEL, "value": 2 }])
         );
     }

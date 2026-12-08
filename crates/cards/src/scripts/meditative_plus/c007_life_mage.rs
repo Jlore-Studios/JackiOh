@@ -27,16 +27,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const TRUE_STRIKE: &str = "core-044";
     const TWINSPELL: &str = "core-079";
-    const STOCKPILE: &str = "core-005";
     const BOOK_OF_HEAL: &str = "classic-003";
-    const HIT_JOB: &str = "core-016";
     const ECHOES: &str = "core-040";
     const BIG: &str = "core-025";
     const FILLER: &str = "core-008";
@@ -88,13 +82,7 @@ mod tests {
     }
 
     fn heals_on(s: &Scenario, target_id: &str) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { target_id: healed, amount, .. } if healed == target_id => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Healed { target_id: healed, amount, .. } if healed == target_id => *amount)
     }
 
     #[test]

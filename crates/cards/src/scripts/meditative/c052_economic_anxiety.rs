@@ -49,12 +49,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// Felinor 3/4, Human 4/4, big Felinor 3/10, untagged Scarab 1/1.
     const FELINOR: &str = "core-012";

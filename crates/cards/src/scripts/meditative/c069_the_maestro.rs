@@ -73,14 +73,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const MAESTRO: &str = "meditative-069";
-    const FILLER: &str = "core-005";
 
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
@@ -253,7 +248,7 @@ mod tests {
         }
 
         /// Imprisoned Ship Smith, a Unit printing Dormant.
-        const SMITH: &str = "stinkyscape-017"; // Imprisoned Ship Smith
+        const SMITH: &str = "stinkyscape-017";
 
         fn dormant_smith() -> Value {
             json!({ "def": SMITH, "slumber": { "turns": 2 } })

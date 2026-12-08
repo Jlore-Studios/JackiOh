@@ -39,24 +39,15 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const STORM: &str = "classicplus-032-3";
     const WHIRLWIND: &str = "classicplus-021";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const JILLIAX: &str = "core-056"; // Jilliax
-    const DEFENDER: &str = "core-003"; // Right-house defender
+    const TIMMY: &str = "core-011";
+    const JILLIAX: &str = "core-056";
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const UNBREAKABLE: &str = "classic-041"; // State of the Game
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
-    const HOGAR: &str = "classicplus-028"; // Nuestro hogar, nuestras tumbas
-    const FILLER: &str = "core-005";
+    const UNBREAKABLE: &str = "classic-041";
+    const HOGAR: &str = "classicplus-028";
 
     /// A 3/50 Tempo Timmy: it outlives any storm, so its hits count the rounds.
     fn counter() -> Value {
@@ -84,13 +75,7 @@ mod tests {
 
     fn hits(s: &Scenario, card: Option<CardInstance>) -> Vec<i32> {
         let card = card.expect("no such unit");
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if *target_id == card.id => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if *target_id == card.id => *amount)
     }
 
     fn whirlwinds(s: &Scenario) -> usize {
@@ -101,23 +86,11 @@ mod tests {
     }
 
     fn deaths(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Destroyed { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Destroyed { def_id, .. } => def_id.clone())
     }
 
     fn damage_amounts(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { amount, .. } => *amount)
     }
 
     fn unit_or(s: &Scenario, seat: PlayerId, lane: i32, fallback: &str) -> String {
@@ -128,8 +101,6 @@ mod tests {
         ids.sort();
         ids
     }
-
-    use crate::js;
 
     mod c_n32_3_blade_storm {
         use super::*;

@@ -63,13 +63,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const SMALL_UNIT: &str = "core-008"; // Mr. Vanilla
-    const BIG_UNIT: &str = "core-019"; // Midrange Menace
+    const SMALL_UNIT: &str = "core-008";
+    const BIG_UNIT: &str = "core-019";
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

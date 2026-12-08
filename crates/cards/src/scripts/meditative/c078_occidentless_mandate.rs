@@ -82,19 +82,13 @@ fn mandate_v0_6_5b(radiant: bool) -> Script {
 #[cfg(test)]
 mod tests {
     use super::{ID, script_v0_6_5b, script_v0_6_6h};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VANILLA: &str = "core-008"; // Mr. Vanilla: Human
     const WALL: &str = "classic-041"; // State of the Game: Indestructible
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap, set face-down
     const BAT: &str = "classicplus-004"; // Juhan Biggest Bat: a CN Unit.
     const TATCHES: &str = "meditative-087"; // Tatches the Totem: CN among its five tribes
-    const RUSH_TOKEN: &str = "core-t-rush";
     const BIG_FELINOR: &str = "core-043";
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack: played onto a pile, the cards beneath it are dormant
     const TOP_LOSER: &str = "classicplus-019-1"; // Top Loser: Radiant: Immune to Spells.
     const FILLER: &str = "core-016";
 

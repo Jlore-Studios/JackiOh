@@ -31,10 +31,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::config::DUOS_POOL_HEALTH;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     fn turn_starts(radiant: bool, health: i32) -> Scenario {
         let mut s = scenario(json!({

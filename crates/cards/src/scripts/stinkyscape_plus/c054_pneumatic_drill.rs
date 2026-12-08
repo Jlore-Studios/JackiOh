@@ -42,12 +42,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
+    use crate::testing::*;
 
     fn drilling(radiant: bool, seed: &str, hand: usize) -> Scenario {
         weapon_board(

@@ -85,12 +85,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TRIAL: &str = "core-082";
     /// The ten sets that ship, which the first Discover draws from (R831004); Stinkyscape++ since its release
@@ -107,8 +102,6 @@ mod tests {
         "Felinors vs Humans",
         "Stinkyscape++",
     ];
-
-    use crate::js;
 
     /// The catalog card a number names in a set (§5: its index).
     fn card_numbered(set: &str, index: &str) -> Option<String> {

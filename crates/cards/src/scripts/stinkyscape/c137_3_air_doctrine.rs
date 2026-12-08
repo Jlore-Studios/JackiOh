@@ -35,22 +35,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::{built_starship, launch_starship};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const AP_ROUNDS: &str = "stinkyscape-100";
+    const VANILLA: &str = "core-008";
     const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
 
     fn hits(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount: 1, .. } => Some(target_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Damage { target_id, amount: 1, .. } => target_id.clone())
     }
 
     /// p1's Starship (two AP Rounds, 6/2), launched if `launch`; p2 with two Mr. Vanillas; the Doctrine in

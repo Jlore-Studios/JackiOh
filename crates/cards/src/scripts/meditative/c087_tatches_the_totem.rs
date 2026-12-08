@@ -102,15 +102,7 @@ pub fn script_v0_6_2c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::events_json;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TATCHES: &str = "meditative-087";
     const VANILLA: &str = "core-008"; // Mr. Vanilla: Human Unit: a tribal play
@@ -118,8 +110,6 @@ mod tests {
     const GROOM: &str = "classicplus-002"; // Groom Shroom: Trap with the Felinor tag.
     const FEELINGS: &str = "classic-032"; // Felinor Feelings: a Spell; no tag since #1837
     const BEAN: &str = "core-028"; // Knockoff Temu Glowy Jelly Bean: a Spell, Jelly Bean, no tribe
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt Unit
-    const FILLER: &str = "core-005";
 
     fn decked(seed: &str, hand: Value) -> Scenario {
         scenario(json!({
@@ -479,13 +469,7 @@ mod tests {
                     let neighbour = s.unit(P1, 2).expect("lane 2").id.clone();
                     let before = s.events().len();
                     s.end_turn();
-                    let buffed: Vec<String> = s.events()[before..]
-                        .iter()
-                        .filter_map(|event| match event {
-                            GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
-                            _ => None,
-                        })
-                        .collect();
+                    let buffed: Vec<String> = collect_events!(s.events()[before..], GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
                     assert_eq!(buffed.len(), 2, "seed {seed}");
                     assert!(hand.contains(&buffed[0]), "seed {seed}: {buffed:?}");
                     assert_eq!(buffed[1], neighbour, "seed {seed}");

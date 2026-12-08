@@ -62,13 +62,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const SWARM: &str = "stinkyscapeplus-086"; // Astrophage: a Swarm Unit
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     /// A Colony Watcher in `position`, over a library of one Vanilla Unit on top and five Swarm cards.
     fn board(radiant: bool, position: &str) -> Scenario {

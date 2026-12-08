@@ -48,12 +48,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use crate::js;
     use jackioh_engine::effects::TuneDirection;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FILLER: &str = "core-016";
     const PEPTIDES: &str = "meditative-036";

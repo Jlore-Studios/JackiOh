@@ -38,10 +38,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::{built_starship, launch_starship};
-    use jackioh_engine::testkit::*;
-
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce: keywords only
+    use crate::testing::*;
 
     /// p1's Starship holding the Capacitor (lane 1) and `others` AP Rounds, launched; stats before and after.
     fn launched(seed: &str, radiant: bool, others: i32) -> ((i32, i32), (i32, i32)) {

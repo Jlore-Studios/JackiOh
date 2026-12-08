@@ -33,14 +33,8 @@ pub fn script_v0_6_6h() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell that prints no Tradable.
     const PRESTIGE: &str = "meditative-053"; // Prestige: Prints Tradable
 
     fn unionised(seed: &str, radiant: bool) -> Scenario {

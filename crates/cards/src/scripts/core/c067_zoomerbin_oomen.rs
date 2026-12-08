@@ -57,15 +57,11 @@ pub fn script() -> CardScripts {
 // Radiant: every trap of every set, summoned Radiant, hidden face and all (R33, R97, R177).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use crate::query::{CardQuery, TRAP_TYPES};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
     const OOMEN: &str = "core-067"; // Zoomerbin Oomen: Human
-    const MANA_WELL: &str = "core-006"; // Mana Well: something to occupy a backrow zone with
     const SIPHON_SQUAD: &str = "classic-088"; // Siphon Squad: Field Trap that Tributes itself while the opponent has no Units (R403).
 
     /// The base pool: the Cost (1) traps of every set (R380); Classic #10, Classic+ #22 (#2179) and
@@ -133,13 +129,9 @@ mod tests {
         (1..=5).map(|lane| s.backrow(P1, lane).map(|card| card.def_id)).collect()
     }
 
-    use crate::js;
-
     fn in_pool(pool: &[&str], def_id: Option<&str>) -> bool {
         def_id.is_some_and(|id| pool.contains(&id))
     }
-
-    use crate::matches_object;
 
     mod zoomerbin_oomen {
         use super::*;

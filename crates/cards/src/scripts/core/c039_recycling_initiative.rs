@@ -136,22 +136,15 @@ pub fn script() -> CardScripts {
 // #39 Recycling Initiative (R71, R62, R65).
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const RECYCLING: &str = "core-039"; // Recycling Initiative
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
-    const BIG_D: &str = "core-001"; // Big D-fender
+    const RECYCLING: &str = "core-039";
+    const TIMMY: &str = "core-011";
+    const BIG_D: &str = "core-001";
     const BREAD: &str = "core-018"; // Bread and Butter: a Field Trap, fires in the end-of-turn window (R62)
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
     const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: the unit-token CARD (#75)
     const STOCKPILE: &str = "core-005"; // Stockpile: the spare card keeping a turn alive (§2.5)
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const POSTDOC: &str = "core-061"; // Prejudiced Postdoc
+    const POSTDOC: &str = "core-061";
 
     /// Both sides keep a card in hand and cards in the library, so no turn auto-ends (§2.5, R82).
     fn spare() -> Value {

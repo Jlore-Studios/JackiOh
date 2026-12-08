@@ -35,18 +35,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{degrade_number, filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SEANCE: &str = "traininggrounds-037";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: a Field Spell
     const TRAP: &str = "core-041"; // Sheepish: a Trap
-    const FILLER: &str = "core-005";
 
     fn board(radiant: bool, hand: Value, theirs: Value, their_backrow: Value) -> Scenario {
         let mut cards = vec![json!({ "def": SEANCE, "radiant": radiant })];

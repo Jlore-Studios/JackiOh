@@ -121,14 +121,8 @@ pub fn script_kept_5475() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const PHOENIX: &str = "infiniteassault-115"; // Phoenix Protocol: Cry: Give your other Units Reborn.
     const REDUNDANT_COPY: &str = "infiniteassault-111"; // Redundant Copy: when a friendly Unit dies, summon a copy of it.
     const MODEL_THEFT: &str = "infiniteassault-182"; // Model Theft: summon a copy of an enemy Unit for yourself.

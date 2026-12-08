@@ -30,15 +30,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{FOUR_TIMES, ID};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, hits, scenario};
+    use crate::testing::*;
 
     /// Four passes of either face leave it standing, so Pierce has no overkill to carry.
     const WALL: &str = "stand-in (1) 0/40";
     const VANILLA: &str = "stand-in (1) 4/4";
-    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
 
     /// p1's Shredder out, two enemy WALLs across.
     fn shredder_board(radiant: bool) -> Scenario {

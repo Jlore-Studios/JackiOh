@@ -47,12 +47,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
     const FILLER: &str = "stand-in (0) Spell";
 
     /// p1's graveyard holds two Spells; its Engine dies to p2's Hit Job.

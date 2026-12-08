@@ -27,32 +27,16 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BACK_BREAKER: &str = "classic-051";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const FLOOD: &str = "core-017"; // Flood
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
-    const THE_ROCK: &str = "core-066"; // The Rock
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const GOING_LONG: &str = "core-084"; // Going Long
-    const SHEEPISH: &str = "core-041"; // Sheepish
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot
-    const HEROIC_POWER: &str = "core-098"; // Heroic Power
-    const LOCKDOWN: &str = "classic-084"; // Lockdown
-    const IN_TOO_DEEP: &str = "classic-090"; // In Too Deep
-    const TESLA: &str = "classic-005"; // Tesla
-    const STOCKPILE: &str = "core-005";
-
-    use crate::js;
+    const THE_ROCK: &str = "core-066";
+    const GOING_LONG: &str = "core-084";
+    const HONEYPOT: &str = "core-060";
+    const HEROIC_POWER: &str = "core-098";
+    const LOCKDOWN: &str = "classic-084";
+    const IN_TOO_DEEP: &str = "classic-090";
+    const TESLA: &str = "classic-005";
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })

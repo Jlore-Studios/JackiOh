@@ -68,11 +68,7 @@ fn acts_of(state: &GameState, card: &CardInstance, offer: &TuneOffer) -> Acts {
                 .flatten()
                 .find(|param| param.key == *key)
                 .unwrap_or_else(|| panic!("{}: no param {key}", card.def_id));
-            let face = if card.radiant {
-                FaceKind::Radiant
-            } else {
-                FaceKind::Base
-            };
+            let face = if card.radiant { FaceKind::Radiant } else { FaceKind::Base };
             let read = match param.read_on {
                 Some(on) if on != face => None,
                 _ => param.read,
@@ -194,11 +190,7 @@ fn placed(base: &GameState, def: &CardDef, radiant: bool, place: Place) -> Optio
             if place == Place::Dormant {
                 card.slumber = Some(Slumber { turns: Some(2) });
             }
-            let slot = ZoneSlot {
-                player: P1,
-                row,
-                lane: 1,
-            };
+            let slot = ZoneSlot { player: P1, row, lane: 1 };
             let landed = jackioh_engine::zones::place_on_field(
                 &mut state,
                 &mut card,
@@ -237,9 +229,9 @@ fn zone_of(place: Place) -> TuneZone {
 /// carrying it there (R1487000), the rest as the hand copy reads them.
 fn could_take(state: &GameState, card: &CardInstance, offer: &TuneOffer) -> bool {
     match &offer.item {
-        Some(TuneItem::X(key)) if key != "X" => numbered_keywords_on(state, card)
-            .iter()
-            .any(|entry| entry.key.as_str() == key),
+        Some(TuneItem::X(key)) if key != "X" => {
+            numbered_keywords_on(state, card).iter().any(|entry| entry.key.as_str() == key)
+        }
         Some(TuneItem::Add(kind)) => {
             let held = if jackioh_engine::zones::in_units_row_or_standing(state, card) {
                 unit_view(state, card).keywords
@@ -263,10 +255,7 @@ fn named(
     what: &str,
 ) -> String {
     let face = if radiant { "Radiant" } else { "base" };
-    format!(
-        "{} {} ({face}) in {zone:?}, {direction:?}: {offer:?} {what}",
-        def.id, def.name
-    )
+    format!("{} {} ({face}) in {zone:?}, {direction:?}: {offer:?} {what}", def.id, def.name)
 }
 
 #[test]
@@ -364,14 +353,6 @@ fn r3888000_every_catalog_card_offers_on_each_face_in_each_zone_exactly_the_live
             }
         }
     }
-    assert!(
-        read > registered_catalog().len() * 2 * 4,
-        "the sweep read {read} menus"
-    );
-    assert!(
-        failures.is_empty(),
-        "{} failures:\n{}",
-        failures.len(),
-        failures.join("\n")
-    );
+    assert!(read > registered_catalog().len() * 2 * 4, "the sweep read {read} menus");
+    assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
 }

@@ -48,21 +48,14 @@ pub fn script_v0_5_9f() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use crate::stinkyscape_family as fam;
-
-    const P1: PlayerId = PlayerId::P1;
 
     const CORE: &str = "stinkyscape-036";
     const MELTDOWN: &str = "stinkyscape-t-meltdown-layer";
     const PROPAGATION: &str = "stinkyscape-t-propagation-layer";
     const SHIELD: &str = "stinkyscape-t-shield-layer";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
-
-    use crate::{filler, scenario};
 
     fn setup(radiant: bool, hand: Value, field: Value) -> Scenario {
         let mut cards = vec![json!({ "def": CORE, "radiant": radiant })];
@@ -98,13 +91,7 @@ mod tests {
     }
 
     fn summoned(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone())
     }
 
     fn hit(s: &mut Scenario, id: &str) {

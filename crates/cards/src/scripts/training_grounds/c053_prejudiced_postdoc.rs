@@ -45,16 +45,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::script;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const POSTDOC: &str = "traininggrounds-053"; // Legacy: Prejudiced Postdoc: Human
     const TIMMY: &str = "core-011"; // Tempo Timmy: Human, Rush + First Strike
-    const ROCK: &str = "core-066"; // The Rock: Human, Indestructible plus Immutable
     const SHREDDER: &str = "stand-in (3) 6/8 R12/16"; // no tags: the radiant face's "any unit"
     const PILLOW: &str = "core-065-1"; // Spikey Pillow: #65.1, the aura source for "auras apply afresh"
     const SURGERY: &str = "core-063"; // Plastic Surgery: #63, the only buff this wave can put on an enemy unit

@@ -92,16 +92,8 @@ mod tests {
     use super::ID;
     use jackioh_engine::config::MANA_CEILING;
     use jackioh_engine::params::{ParamValueOptions, param_value, step_param};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
-    const FILLER: &str = "core-005"; // Stockpile
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
     const MANA: i32 = 100;
 

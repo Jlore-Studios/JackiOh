@@ -36,16 +36,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{scenario, upgrade_number};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const CRYO: &str = "stinkyscapeplus-022";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
 
     /// A filler in each hand: with nothing meaningful left the harness would end the turn, and a freeze
     /// on the caster's own Unit would thaw at its cleanup before the assert reads it (R1174000).

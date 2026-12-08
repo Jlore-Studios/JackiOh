@@ -23,13 +23,9 @@ mod tests {
     use jackioh_engine::catalog::{def_of, query, query_cost};
     use jackioh_engine::layers::keywords_of;
     use jackioh_engine::state::find_instance;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use jackioh_engine::zones::{MoveResult, OffFieldZone, is_unit_token, move_to_zone};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SEED: &str = "t-felinor";
     const LANES: [i32; 5] = [1, 2, 3, 4, 5];

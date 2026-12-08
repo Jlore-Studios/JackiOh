@@ -57,9 +57,7 @@ pub fn script() -> CardScripts {
 // Options are read from `view_for`, not `state.pending`: only the chooser sees them (§10.8).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     fn discover(s: &Scenario) -> PendingPromptView {
         match s.view(PlayerId::P1).pending {

@@ -62,10 +62,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{BUILDINGS, ID};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare

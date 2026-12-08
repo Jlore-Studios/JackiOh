@@ -52,16 +52,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const GAME: &str = "meditative-020";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile
-    const FIENDER: &str = "core-092"; // Felinor Fiender
 
     fn board(hand: Value) -> Scenario {
         scenario(json!({

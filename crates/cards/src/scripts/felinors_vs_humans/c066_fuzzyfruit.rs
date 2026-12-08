@@ -42,12 +42,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{FELINOR_COST, ID};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4";
 
     fn board(radiant: bool, seed: &str, field: Value) -> Scenario {

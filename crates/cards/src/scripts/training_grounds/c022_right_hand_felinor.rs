@@ -49,17 +49,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FELINOR: &str = super::ID;
     const BODY: &str = "stand-in (1) 4/4 R12/12";
     const TOP: &str = "core-092"; // Felinor Fiender: Stack
-    const FILLER: &str = "core-005";
     const TOWER: &str = "classicplus-033"; // Ivory Tower: carries a Unit stacked onto it as its play resolves
     const TRAP: &str = "stand-in (1) Trap";
     const GIGA_BODY: &str = "stand-in (1) 4/4 GIGA R12/12";

@@ -57,18 +57,13 @@ pub fn script_v0_5_13g() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FUNGUS: &str = "classicplus-049";
-    const X_SPELL: &str = "core-024"; // Efficiency Dividend
-    const FREE: &str = "core-010"; // Rapid Replenish
-    const THREE: &str = "core-016"; // Hit Job
-    const ONE: &str = "core-005"; // Stockpile
+    const X_SPELL: &str = "core-024";
+    const FREE: &str = "core-010";
+    const THREE: &str = "core-016";
+    const ONE: &str = "core-005";
 
     struct Grown {
         radiant: bool,
@@ -106,16 +101,8 @@ mod tests {
     }
 
     fn cost_changes(s: &Scenario) -> Vec<(String, i32)> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CostChanged { instance_id, cost, .. } => Some((instance_id.clone(), *cost)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::CostChanged { instance_id, cost, .. } => (instance_id.clone(), *cost))
     }
-
-    use crate::js;
 
     #[test]
     fn is_a_3_6_taunt_6_12_radiant_whose_two_faces_run_one_script() {

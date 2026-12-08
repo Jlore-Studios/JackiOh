@@ -15,15 +15,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::filler;
+    use crate::testing::*;
 
     const PARAGON: &str = "stinkyscape-073";
-    const STRATOS: &str = "stinkyscape-068"; // Stratos
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
+    const STRATOS: &str = "stinkyscape-068";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 
     fn live_kinds(s: &Scenario, card: &str) -> Vec<String> {

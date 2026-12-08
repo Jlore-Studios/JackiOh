@@ -29,15 +29,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::drawn_combat_keywords;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use crate::stinkyscape_family as fam;
 
-    const P1: PlayerId = PlayerId::P1;
-
     const CORE: &str = "stinkyscape-031";
     const CORVETTE: &str = "stinkyscape-t-drone-corvette";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     #[test]
     fn r64_summons_an_8_8_corvette_into_the_leftmost_open_zone_with_two_combat_keywords() {

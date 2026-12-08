@@ -88,20 +88,12 @@ pub fn script_v0_6_4() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MID: &str = "classicplus-019-3";
     const LEAGUE: &str = "classicplus-019";
-    const CUBE: &str = "core-022"; // Carnivorous Cube
-    const HIT_JOB: &str = "core-016";
-    const TESLA: &str = "classic-005"; // Tesla
-    const FILLER: &str = "core-005";
+    const CUBE: &str = "core-022";
+    const TESLA: &str = "classic-005";
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -149,8 +141,6 @@ mod tests {
         }
         panic!("no Mid Loser on the field");
     }
-
-    use crate::unit_or_blank;
 
     /// The last step's `rolled` batches, and whether each came before the step's first `buffed`.
     fn reports(s: &Scenario) -> Vec<(Vec<RollResult>, bool)> {
@@ -232,7 +222,7 @@ mod tests {
             #[test]
             fn r987_r767000_a_game_on_v0_5_11r_with_feng_shui_flips_its_coin_once_more() {
                 crate::register_all();
-                const FENG_SHUI: &str = "meditative-040"; // Feng Shui
+                const FENG_SHUI: &str = "meditative-040";
                 let shipped = crate::shipped_catalog("v0.5.11r").expect("v0.5.11r is carried");
                 jackioh_engine::with_shipped(Some(shipped), || {
                     let flips = |side: Option<PlayerId>| -> u32 {

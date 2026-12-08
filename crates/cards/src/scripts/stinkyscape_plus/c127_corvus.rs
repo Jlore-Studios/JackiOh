@@ -70,14 +70,9 @@ pub fn script_before_5382() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{hits, next_turn_of, weapon_board};
     use jackioh_engine::subsystems::ai_policy::policy_actions;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const ARMORED: &str = "stand-in (0) 40/90 Armor 5";
 
     fn corvus_on(radiant: bool, lane: i32, p2: Value) -> Scenario {

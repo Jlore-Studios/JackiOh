@@ -78,12 +78,8 @@ pub fn script_before_5888() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
     use jackioh_engine::zones::{ZoneSlot, is_empty};
-
-    use crate::weapon_board;
-
-    const P1: PlayerId = PlayerId::P1;
 
     const UNIT: &str = "stand-in (1) 4/4 R12/12";
     const TRAP: &str = "stand-in (1) Trap";

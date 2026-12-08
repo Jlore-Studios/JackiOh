@@ -62,22 +62,18 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
-    const CHEAP_UNIT: &str = "core-008"; // Mr. Vanilla
+    const CHEAP_UNIT: &str = "core-008";
     const DEAR_UNIT: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const CHEAP_SPELL: &str = "core-041"; // Sheepish: a Trap
     const VANILLA: &str = "core-008";
     const SHEEP: &str = "core-t-sheep"; // Sheep Token: Worth 2 Tributes
     const LAR: &str = "classicplus-076"; // Brother Lar: Death: summon a Brother Ping
     const PING: &str = "classicplus-076-1";
-    const TWO_COST: &str = "core-056"; // Jilliax
+    const TWO_COST: &str = "core-056";
 
     #[test]
     fn is_a_3_cost_unit_token_printed_rare() {

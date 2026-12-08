@@ -33,41 +33,21 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BOOK: &str = "classic-012";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const SHIELDED: &str = "core-003"; // Right-house defender: Divine Shield
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
     // Tommy Tempo: a Radiant Taunt grown big by `statsOverride`, without Immutable (R4353001).
     const TEMPO: &str = "classicplus-026";
-    const FILLER: &str = "core-005";
 
     fn hits(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { amount, .. } => *amount)
     }
 
     fn hero_heals(s: &Scenario, player: PlayerId) -> Vec<i32> {
         let hero = format!("hero-{}", player.as_str());
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { target_id, amount, .. } if *target_id == hero => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Healed { target_id, amount, .. } if *target_id == hero => *amount)
     }
 
     mod base {

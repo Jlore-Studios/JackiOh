@@ -81,15 +81,9 @@ pub fn script_v0_6_0c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{filler, scenario};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const INTERCEPTOR: &str = "stinkyscape-t-drone-interceptor";
     const CORE_II: &str = "stinkyscape-028";
-    const FILLER: &str = "core-005";
     const TAOTIE: &str = "meditative-047";
     use crate::BOOK_OF_BUFF;
     const NEW_WRAPS: &str = "classicplus-010";

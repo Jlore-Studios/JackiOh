@@ -79,26 +79,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const PLANTATION: &str = "classic-074";
-    const CRAWLER: &str = "classic-053"; // Plague Crawler
-    const SLIME: &str = "classic-027"; // Pestilent Slime
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const MR_TOKEN: &str = "core-015"; // Me and Mr Token
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
+    const CRAWLER: &str = "classic-053";
+    const SLIME: &str = "classic-027";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
-    const RUSH_TOKEN: &str = "core-t-rush";
 
     const GRAVEYARD: [&str; 4] = [MENACE, MR_TOKEN, STOCKPILE, SLIME];
-
-    use crate::scenario;
-
-    use crate::js;
 
     struct Step {
         state: GameState,

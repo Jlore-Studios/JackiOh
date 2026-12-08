@@ -28,13 +28,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P2;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
-
-    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
 
     /// Dragon's Bane on p1's side, the enemy side empty, the enemy hero with `armor`.
     fn standing(radiant: bool, armor: i32) -> Scenario {

@@ -78,45 +78,21 @@ struct TokenPool {
 }
 
 const TOKEN_POOLS: &[TokenPool] = &[
-    TokenPool {
-        tag: Tag::Pancake,
-        phrase: "Pancake token",
-    },
+    TokenPool { tag: Tag::Pancake, phrase: "Pancake token" },
     // C+ #78 and Meditative #59's granted Death say "AI Generated card" (#911).
-    TokenPool {
-        tag: Tag::Ai,
-        phrase: "AI generated card",
-    },
+    TokenPool { tag: Tag::Ai, phrase: "AI generated card" },
     // "Grape" names the five Grapes (C+ #65, C+ #66).
-    TokenPool {
-        tag: Tag::Fruit,
-        phrase: "Grape",
-    },
+    TokenPool { tag: Tag::Fruit, phrase: "Grape" },
     // "a random reward" names KY's Gift (C+ #42).
-    TokenPool {
-        tag: Tag::Ky,
-        phrase: "random reward",
-    },
+    TokenPool { tag: Tag::Ky, phrase: "random reward" },
     // R1857002: Stinkyscape #4 and #154 name its six Terminus tokens as "a Terminus card", #137 its four
     // War Doctrines as "a War Doctrine".
-    TokenPool {
-        tag: Tag::Terminus,
-        phrase: "Terminus card",
-    },
-    TokenPool {
-        tag: Tag::WarDoctrine,
-        phrase: "War Doctrine",
-    },
+    TokenPool { tag: Tag::Terminus, phrase: "Terminus card" },
+    TokenPool { tag: Tag::WarDoctrine, phrase: "War Doctrine" },
     // R3535001: Stinkyscape+ #80 and #155 name its ten Terminus Starships as "Terminus Starship", #133 its
     // five Automa-ζ tokens as "Automa-ζ".
-    TokenPool {
-        tag: Tag::Starship,
-        phrase: "Terminus Starship",
-    },
-    TokenPool {
-        tag: Tag::AutomaZeta,
-        phrase: "Automa-ζ",
-    },
+    TokenPool { tag: Tag::Starship, phrase: "Terminus Starship" },
+    TokenPool { tag: Tag::AutomaZeta, phrase: "Automa-ζ" },
 ];
 
 fn without_parenthetical(name: &str) -> String {
@@ -134,11 +110,7 @@ const ALIASES: &[(&str, &str)] = &[("The Coin", "Coin"), ("Corrupted Process", "
 
 fn names_of(def: &CardDef) -> Vec<String> {
     let bare = without_parenthetical(&def.name);
-    let mut out = if bare == def.name {
-        vec![def.name.clone()]
-    } else {
-        vec![def.name.clone(), bare]
-    };
+    let mut out = if bare == def.name { vec![def.name.clone()] } else { vec![def.name.clone(), bare] };
     for (name, alias) in ALIASES {
         if *name == def.name {
             out.push(alias.to_string());
@@ -187,29 +159,19 @@ fn named_by(card: &CardDef) -> Vec<String> {
                 || set_ships(other.set)
                 || REPRINTS_NAME_IA_TOKENS.contains(&(card.id.as_str(), other.id.as_str()))
         })
-        .filter(|other| {
-            names_of(other)
-                .iter()
-                .any(|name| texts.iter().any(|text| names(text, name)))
-        })
+        .filter(|other| names_of(other).iter().any(|name| texts.iter().any(|text| names(text, name))))
         .map(|other| other.id.clone())
         .collect()
 }
 
 fn is_rules_word(id: &str) -> bool {
-    CATALOG
-        .get(id)
-        .is_some_and(|card| RULES_WORDS.contains(&card.name.as_str()))
+    CATALOG.get(id).is_some_and(|card| RULES_WORDS.contains(&card.name.as_str()))
 }
 
 fn naming(phrase: &str) -> Vec<String> {
     entries()
         .into_iter()
-        .filter(|card| {
-            [&card.base.text, &card.radiant.text]
-                .iter()
-                .any(|text| text.contains(phrase))
-        })
+        .filter(|card| [&card.base.text, &card.radiant.text].iter().any(|text| text.contains(phrase)))
         .map(|card| card.id.clone())
         .collect()
 }
@@ -220,9 +182,7 @@ fn strings(values: &[&str]) -> Vec<String> {
 
 /// R1420, R1857000: the ids among `ids` of shipped sets, so a pin holds while a held set's cards land.
 fn shipped(ids: Vec<String>) -> Vec<String> {
-    ids.into_iter()
-        .filter(|id| CATALOG.get(id.as_str()).is_some_and(|card| set_ships(card.set)))
-        .collect()
+    ids.into_iter().filter(|id| CATALOG.get(id.as_str()).is_some_and(|card| set_ships(card.set))).collect()
 }
 
 mod r279_the_reference_map_spec_5_7_10_10 {
@@ -235,10 +195,8 @@ mod r279_the_reference_map_spec_5_7_10_10 {
             let named = named_by(card);
             let mut listed: Vec<String> = card.refs.clone().unwrap_or_default();
             listed.sort();
-            let mut expected: Vec<String> = named
-                .into_iter()
-                .filter(|id| !is_rules_word(id) || listed.contains(id))
-                .collect();
+            let mut expected: Vec<String> =
+                named.into_iter().filter(|id| !is_rules_word(id) || listed.contains(id)).collect();
             expected.sort();
             if expected != listed {
                 wrong.push(format!(
@@ -262,36 +220,23 @@ mod r279_the_reference_map_spec_5_7_10_10 {
         ] {
             assert_eq!(CATALOG[legacy].name, format!("Legacy: {}", CATALOG[core].name));
             let named = named_by(&CATALOG[card]);
-            assert!(
-                named.contains(&core.to_string()),
-                "{card} names {core}: {named:?}"
-            );
-            assert!(
-                !named.contains(&legacy.to_string()),
-                "{card} names {legacy}: {named:?}"
-            );
+            assert!(named.contains(&core.to_string()), "{card} names {core}: {named:?}");
+            assert!(!named.contains(&legacy.to_string()), "{card} names {legacy}: {named:?}");
         }
     }
 
     #[test]
     fn r279_has_every_token_named_by_at_least_one_card_except_what_a_rule_deals_the_coin() {
-        let mut named: IndexSet<String> = entries()
-            .into_iter()
-            .flat_map(|card| card.refs.clone().unwrap_or_default())
-            .collect();
+        let mut named: IndexSet<String> =
+            entries().into_iter().flat_map(|card| card.refs.clone().unwrap_or_default()).collect();
         for pool in TOKEN_POOLS {
             let named_by_tag = entries().into_iter().any(|card| {
-                [&card.base.text, &card.radiant.text]
-                    .iter()
-                    .any(|text| text.contains(pool.phrase))
+                [&card.base.text, &card.radiant.text].iter().any(|text| text.contains(pool.phrase))
             });
             if !named_by_tag {
                 continue;
             }
-            for member in entries()
-                .into_iter()
-                .filter(|card| card.token && card.tags.contains(&pool.tag))
-            {
+            for member in entries().into_iter().filter(|card| card.token && card.tags.contains(&pool.tag)) {
                 named.insert(member.id.clone());
             }
         }
@@ -301,14 +246,9 @@ mod r279_the_reference_map_spec_5_7_10_10 {
                 "{maker} is in the catalog: take its tokens off MAKER_STILL_TO_COME"
             );
             for token in *tokens {
-                let card = CATALOG
-                    .get(*token)
-                    .expect("a token waiting for its maker is in the catalog");
+                let card = CATALOG.get(*token).expect("a token waiting for its maker is in the catalog");
                 assert!(card.token, "{token} is not a token");
-                assert!(
-                    !set_ships(card.set),
-                    "{token} is in a shipped set: its maker must exist"
-                );
+                assert!(!set_ships(card.set), "{token} is in a shipped set: its maker must exist");
                 named.insert(token.to_string());
             }
         }
@@ -346,10 +286,7 @@ mod r279_the_reference_map_spec_5_7_10_10 {
                 "T-AI-1", "T-AI-2", "T-AI-3", "T-AI-4", "T-AI-5", "T-AI-6", "T-AI-7",
             ])
         );
-        assert_eq!(
-            shipped(naming("Pancake token")),
-            strings(&["classicplus-012", "classicplus-013"])
-        );
+        assert_eq!(shipped(naming("Pancake token")), strings(&["classicplus-012", "classicplus-013"]));
         // AI Slop and Claude's Datacenter make them; Scaling Law counts them (§8.8, R1421).
         assert_eq!(
             shipped(naming("AI generated card")),
@@ -370,24 +307,14 @@ mod r279_the_reference_map_spec_5_7_10_10 {
         assert_eq!(
             shipped(naming("Grape")),
             // Stinkyscape+ #6 adds a Fine Fermented Grape (#6.1), which fuses "a different Grape".
-            strings(&[
-                "classicplus-065",
-                "classicplus-066",
-                "stinkyscapeplus-006",
-                "stinkyscapeplus-006-1"
-            ])
+            strings(&["classicplus-065", "classicplus-066", "stinkyscapeplus-006", "stinkyscapeplus-006-1"])
         );
         assert_eq!(shipped(naming("random reward")), strings(&["classicplus-042"]));
     }
 
     #[test]
     fn r1857002_terminus_cards_war_doctrines_and_resources_are_named_by_their_pools_and_their_roll() {
-        let phrase = |tag: Tag| {
-            TOKEN_POOLS
-                .iter()
-                .find(|pool| pool.tag == tag)
-                .map(|pool| pool.phrase)
-        };
+        let phrase = |tag: Tag| TOKEN_POOLS.iter().find(|pool| pool.tag == tag).map(|pool| pool.phrase);
         assert_eq!(phrase(Tag::Terminus), Some("Terminus card"));
         assert_eq!(phrase(Tag::WarDoctrine), Some("War Doctrine"));
         // The makers are shipped cards: #4 and #154 name the Terminus pool, #137 and #176 the War Doctrines.
@@ -407,10 +334,7 @@ mod r279_the_reference_map_spec_5_7_10_10 {
                 "stinkyscapeplus-156",
             ])
         );
-        assert_eq!(
-            shipped(naming("War Doctrine")),
-            strings(&["stinkyscape-137", "stinkyscape-176"])
-        );
+        assert_eq!(shipped(naming("War Doctrine")), strings(&["stinkyscape-137", "stinkyscape-176"]));
         // A Resource is dealt by R1840002's roll, as The Coin by §2.1's setup: no card need name it.
         let resource: CardDef = serde_json::from_value(serde_json::json!({
             "id": "stinkyscape-t-reknite", "index": "T-reknite", "name": "Reknite", "set": "Stinkyscape",
@@ -446,11 +370,8 @@ mod r279_the_reference_map_spec_5_7_10_10 {
      {
         for word in RULES_WORDS {
             let card = entries().into_iter().find(|entry| entry.name == *word);
-            let set = if matches!(*word, "Fuse" | "Duo") {
-                SetName::StinkyscapePlus
-            } else {
-                SetName::Classic
-            };
+            let set =
+                if matches!(*word, "Fuse" | "Duo") { SetName::StinkyscapePlus } else { SetName::Classic };
             assert_eq!(card.map(|card| card.set), Some(set), "{word} is a {set} card");
         }
         let uses_exile = entries()
@@ -474,25 +395,13 @@ mod r279_the_reference_map_spec_5_7_10_10 {
 
     #[test]
     fn r961_reads_jade_counter_as_a_rules_word_the_jade_inside_names_no_card() {
-        assert!(!names(
-            "Add {jade} to your Jade Counter. Gain {mana} mana.",
-            "Jade"
-        ));
-        assert!(!names(
-            "You summon this when your Jade Counter reaches 5.",
-            "Jade"
-        ));
+        assert!(!names("Add {jade} to your Jade Counter. Gain {mana} mana.", "Jade"));
+        assert!(!names("You summon this when your Jade Counter reaches 5.", "Jade"));
         assert!(names("Your Jade Beauties become Radiant.", "Jade"));
-        assert!(names(
-            "Add one of these: Dud (20%), Jade (75%) or Red Jade (5%).",
-            "Jade"
-        ));
+        assert!(names("Add one of these: Dud (20%), Jade (75%) or Red Jade (5%).", "Jade"));
         for id in ["meditative-039-2", "meditative-039-4"] {
             assert_eq!(
-                CATALOG
-                    .get(id)
-                    .and_then(|card| card.refs.clone())
-                    .unwrap_or_default(),
+                CATALOG.get(id).and_then(|card| card.refs.clone()).unwrap_or_default(),
                 Vec::<String>::new(),
                 "{id} names no card"
             );
@@ -517,26 +426,15 @@ mod r279_the_reference_map_spec_5_7_10_10 {
         assert!(set_ships(meditative.set));
         for shipped in ["core-095", "classicplus-073"] {
             let named = named_by(card(shipped));
-            assert!(
-                named.contains(&shipped.to_string()),
-                "{shipped} names its own pool"
-            );
-            assert!(
-                named.contains(&meditative.id),
-                "{shipped} names Meditative #95, whose set ships"
-            );
+            assert!(named.contains(&shipped.to_string()), "{shipped} names its own pool");
+            assert!(named.contains(&meditative.id), "{shipped} names Meditative #95, whose set ships");
             assert!(
                 card(shipped).refs.iter().flatten().any(|id| *id == meditative.id),
                 "{shipped}'s refs list Meditative #95"
             );
         }
         let named = named_by(meditative);
-        for id in [
-            "core-095",
-            "classicplus-073",
-            "meditative-095",
-            "meditative-095-1",
-        ] {
+        for id in ["core-095", "classicplus-073", "meditative-095", "meditative-095-1"] {
             assert!(named.contains(&id.to_string()), "meditative-095 names {id}");
         }
     }
@@ -548,10 +446,7 @@ mod r279_the_reference_map_spec_5_7_10_10 {
         assert!(!names("shuffle two Super-Viruses into", "Super-Virus"));
         assert!(!names("summon a Vanilla copy", "Mr. Vanilla"));
         assert!(names("fill your board with Rush Tokens; if", "Rush Token"));
-        assert!(names(
-            "your units other than Spikey Pillows have",
-            "Spikey Pillow"
-        ));
+        assert!(names("your units other than Spikey Pillows have", "Spikey Pillow"));
     }
 
     #[test]
@@ -595,21 +490,14 @@ mod r279_the_reference_map_spec_5_7_10_10 {
     fn r4602000_the_set_s_pool_phrase_names_the_set_and_not_ia_236() {
         let card = |id: &str| CATALOG.get(id).unwrap_or_else(|| panic!("{id} in the catalog"));
         // IA #236 is named "Infinite Assault", so every set-named pool phrase holds its name (R279).
-        assert!(!names(
-            "Add a random Common Infinite Assault card to your hand.",
-            "Infinite Assault"
-        ));
+        assert!(!names("Add a random Common Infinite Assault card to your hand.", "Infinite Assault"));
         assert!(names(
             "Summon a random Infinite Assault Unit in each empty unit zone.",
             "Infinite Assault Unit"
         ));
         for id in ["infiniteassault-001", "infiniteassault-236"] {
             assert!(
-                !card(id)
-                    .refs
-                    .iter()
-                    .flatten()
-                    .any(|listed| listed == "infiniteassault-236"),
+                !card(id).refs.iter().flatten().any(|listed| listed == "infiniteassault-236"),
                 "{id}'s refs hold IA #236"
             );
         }
@@ -618,14 +506,8 @@ mod r279_the_reference_map_spec_5_7_10_10 {
 
     #[test]
     fn the_parenthetical_cut_reads_as_its_regular_expression() {
-        assert_eq!(
-            without_parenthetical("Call to Chaos (Core Edition)"),
-            "Call to Chaos"
-        );
-        assert_eq!(
-            without_parenthetical("Call to Chaos (Classic Edition)"),
-            "Call to Chaos"
-        );
+        assert_eq!(without_parenthetical("Call to Chaos (Core Edition)"), "Call to Chaos");
+        assert_eq!(without_parenthetical("Call to Chaos (Classic Edition)"), "Call to Chaos");
         assert_eq!(without_parenthetical("Mr. Vanilla"), "Mr. Vanilla");
         assert_eq!(without_parenthetical("A (b) c"), "A (b) c");
     }

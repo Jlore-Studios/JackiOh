@@ -56,11 +56,7 @@ pub fn script_v0_4_0f() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     /// §5.1's pool for this card, which is what the script passes to the effect: the legal answers.
     fn straaza_pool() -> Vec<CardDef> {

@@ -45,23 +45,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MOON: &str = "classicplus-022";
-    const FIG: &str = "core-047"; // Fig of Life
-    const RENO: &str = "core-053"; // Reno
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const JILLIAX: &str = "core-056"; // Jilliax
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
-    const NETHER: &str = "core-088"; // Twisting Nether
-    const FILLER: &str = "core-005";
+    const FIG: &str = "core-047";
+    const RENO: &str = "core-053";
+    const JILLIAX: &str = "core-056";
+    const ANTI_ONESHOT: &str = "core-073";
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
     fn moon_up(radiant_face: bool, p2: Value, p1: Value) -> Scenario {
@@ -108,12 +98,6 @@ mod tests {
             _ => panic!("two Figs"),
         }
     }
-
-    use crate::unit_or_blank;
-
-    use crate::matches_object;
-
-    use crate::js;
 
     mod c_n22_blood_moon {
         use super::*;

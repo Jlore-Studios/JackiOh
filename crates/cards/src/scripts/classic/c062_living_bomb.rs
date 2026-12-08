@@ -90,28 +90,15 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::script_v0_5_11o;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use std::collections::BTreeSet;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
     const BOMB: &str = "classic-062";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const ROCK: &str = "core-066"; // The Rock
-    const FAUCI: &str = "core-091"; // Fed Fauci
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const REBORN: &str = "core-003"; // Right-house defender
-    const PAWN: &str = "core-096"; // My Pawn
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const FLOOD: &str = "core-017"; // Flood
-    const FILLER: &str = "core-005"; // Stockpile
-    const X: &str = "core-020"; // Pointmaster
-
-    use crate::js;
+    const FAUCI: &str = "core-091";
+    const REBORN: &str = "core-003";
+    const PAWN: &str = "core-096";
+    const X: &str = "core-020";
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]
@@ -167,13 +154,7 @@ mod tests {
     }
 
     fn placements(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CounterChanged { placed: Some(placed), .. } => Some(*placed),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::CounterChanged { placed: Some(placed), .. } => *placed)
     }
 
     fn in_hand(radiant: bool) -> Scenario {

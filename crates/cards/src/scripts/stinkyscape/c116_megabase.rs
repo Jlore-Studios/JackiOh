@@ -90,16 +90,11 @@ pub fn script_v0_5_9f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{destroy, summon};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{CREDITS, ID, script};
-    use crate::{filler, run_as, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
     const TURTINATOR: &str = "classic-021"; // Turtinator: Tribute another Unit; deal damage equal to its attack.
-    const TRUE_STRIKE: &str = "core-044"; // True Strike: deal 4 damage to a target
 
     fn landed(radiant: bool, p1: Value) -> Scenario {
         let mut side = json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4) });
@@ -144,7 +139,7 @@ mod tests {
     #[test]
     fn r5113000_arg_arg_defender_gives_it_no_buff_and_no_taunt() {
         const ARG_ARG: &str = "stinkyscape-015"; // Arg Arg Defender: buffs its neighbours and gives them Taunt
-        const VANILLA: &str = "core-008"; // Mr. Vanilla
+        const VANILLA: &str = "core-008";
         for radiant in [false, true] {
             let mut s = scenario(json!({
                 "p1": {

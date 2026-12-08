@@ -54,16 +54,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::js;
     use jackioh_engine::mana::{effective_cost, printed_cost};
     use jackioh_engine::state::find_instance_mut;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VOID: &str = "core-100"; // Ceaseless Void: Mythic, plus Charge
     const PRINTED: i32 = 100;
@@ -72,7 +65,6 @@ mod tests {
     const FARM: &str = "core-058";
     const ROCKY: &str = "core-066"; // The Rock: Indestructible on both faces
     const HEROIC: &str = "core-098";
-    const RUSH_TOKEN: &str = "core-t-rush";
     /// #53 Reno: the spare card that keeps §2.5's auto-end off the assertions.
     const SPARE: &str = "core-053";
     const JAMMED: &str = "core-036";
@@ -189,7 +181,6 @@ mod tests {
         keys
     }
 
-
     mod n100_ceaseless_void_the_card {
         use super::*;
 
@@ -222,7 +213,6 @@ mod tests {
             s.expect_stats(&radiant_void, json!({ "attack": 20, "health": 20, "maxHealth": 20 }));
         }
     }
-
 
     mod n100_ceaseless_void_the_cost_r55_r65 {
         use super::*;
@@ -383,7 +373,6 @@ mod tests {
         }
     }
 
-
     mod n100_ceaseless_void_the_cry_exiles_every_other_permanent {
         use super::*;
 
@@ -489,7 +478,6 @@ mod tests {
             assert_eq!(s.events_of(GameEventType::Exiled).len(), 5);
         }
     }
-
 
     mod n100_ceaseless_void_radiant_plus_charge {
         use super::*;

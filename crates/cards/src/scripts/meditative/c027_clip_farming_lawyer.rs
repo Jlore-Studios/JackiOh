@@ -48,17 +48,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const LAWYER: &str = "meditative-027";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const FILLER: &str = "core-005";
+    const VANILLA: &str = "core-008";
 
     fn lawyered(seed: &str, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({

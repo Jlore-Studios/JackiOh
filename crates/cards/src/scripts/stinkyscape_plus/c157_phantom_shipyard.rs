@@ -50,15 +50,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::{filler, scenario};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const SHIPYARD: &str = ID;
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-    const HIT_JOB: &str = "core-016"; // Hit Job: the removal
-    const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: a Starship Piece
 
     /// Played into lane 2: a real arrival enters Dormant with its memory; a setup-written zone does not.
     fn yarded(radiant: bool) -> Scenario {

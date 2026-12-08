@@ -95,13 +95,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const COMBO_INDEX: &str = "core-093";
     const COMBO_FODDER: &str = "core-093-1";
@@ -185,8 +179,6 @@ mod tests {
             .collect()
     }
 
-    use crate::js;
-
     fn instance_id_of(event: &GameEvent) -> Option<String> {
         js(event).get("instanceId").and_then(Value::as_str).map(str::to_string)
     }
@@ -194,7 +186,6 @@ mod tests {
     fn cards(parts: &[&[&'static str]]) -> Vec<&'static str> {
         parts.concat()
     }
-
 
     mod n93_combo_index_the_grade_counter {
         use super::*;
@@ -269,7 +260,6 @@ mod tests {
                 .any(|keyword| keyword.kind() == KeywordKind::Lifesteal));
         }
     }
-
 
     mod n93_combo_index_r372_the_grade_in_play {
         use super::*;
@@ -522,7 +512,6 @@ mod tests {
         }
     }
 
-
     fn cascade(seed: &str, grade: i32, plays: usize) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -649,7 +638,6 @@ mod tests {
             assert!(adds_for(&s, P2).is_empty());
         }
     }
-
 
     mod n93_combo_index_step_e_r27_r86 {
         use super::*;
@@ -908,7 +896,6 @@ mod tests {
         }
     }
 
-
     mod n93_combo_index_radiant {
         use super::*;
 
@@ -1022,7 +1009,6 @@ mod tests {
             assert!(damage_to(&s, "hero-p2").is_empty());
         }
     }
-
 
     mod n93_1_combo_fodder_base {
         use super::*;

@@ -53,10 +53,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
+    use crate::testing::*;
 
     const CURTAIN: &str = "infiniteassault-165";
     const ATTACKER: &str = "stand-in (2) 3/6";

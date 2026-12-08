@@ -6,6 +6,7 @@
 //!  - R117, R44, §8 #96: the AI turn owed behind a play waits for it; a locked-out player's question is
 //!    the AI's to answer. R212: a card drawn on the AI turn does not answer the window's earlier events.
 
+use jackioh_engine::collect_events;
 use jackioh_engine::effects::{choose_mode, destroy};
 use jackioh_engine::testkit::*;
 
@@ -21,10 +22,7 @@ const SORCERER: &str = "core-068";
 const MY_PAWN: &str = "core-096";
 
 fn count(s: &Scenario, type_: GameEventType) -> usize {
-    s.events()
-        .iter()
-        .filter(|event| event.event_type() == type_)
-        .count()
+    s.events().iter().filter(|event| event.event_type() == type_).count()
 }
 
 fn backrow_at(s: &Scenario, player: PlayerId, lane: i32) -> CardInstance {
@@ -61,14 +59,8 @@ mod section_4_2_step_4_the_window_after_a_cancel {
 
         s.attack(SORCERER, "hero");
 
-        let fired: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::TrapFired { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let fired: Vec<String> =
+            collect_events!(s.events(), GameEvent::TrapFired { instance_id, .. } => instance_id.clone());
         assert_eq!(fired, vec![first.id.clone()]);
         s.expect_in_zone(&first, "graveyard");
         assert_eq!(s.backrow("p2", 2).map(|card| card.id), Some(second.id.clone()));
@@ -181,18 +173,12 @@ mod r168_section_10_8_my_pawns_ai_turn_reaches_the_view_once_in_order {
             },
         }));
         s.attack(SORCERER, "hero");
-        let ended = s
-            .last_events()
-            .iter()
-            .filter(|event| event.event_type() == GameEventType::TurnEnded)
-            .count();
+        let ended =
+            s.last_events().iter().filter(|event| event.event_type() == GameEventType::TurnEnded).count();
         assert_eq!(ended, 1);
 
-        let seen: Vec<GameEventType> = view_for(s.state(), PlayerId::P2)
-            .events
-            .iter()
-            .map(GameEvent::event_type)
-            .collect();
+        let seen: Vec<GameEventType> =
+            view_for(s.state(), PlayerId::P2).events.iter().map(GameEvent::event_type).collect();
         let happened: Vec<GameEventType> = s.last_events().iter().map(GameEvent::event_type).collect();
         assert_eq!(seen, happened);
     }
@@ -220,17 +206,13 @@ fn place_fixture(s: &mut Scenario, def_id: &str, player: PlayerId, row: Row, lan
 fn asking_trap(s: &mut Scenario, id: &str, after: Option<Hook>) {
     let after = after.unwrap_or_else(|| hook(|_ctx| vec![]));
     let prompt = format!("{id}: asked");
-    let asks = TriggerDef::new(
-        format!("{id}-asks"),
-        &[GameEventType::CardPlayed],
-        move |_ctx, _event| {
-            vec![choose_mode(json_as(json!({
-                "options": ["ok"],
-                "step": "asked",
-                "prompt": prompt.as_str(),
-            })))]
-        },
-    )
+    let asks = TriggerDef::new(format!("{id}-asks"), &[GameEventType::CardPlayed], move |_ctx, _event| {
+        vec![choose_mode(json_as(json!({
+            "options": ["ok"],
+            "step": "asked",
+            "prompt": prompt.as_str(),
+        })))]
+    })
     .with_when(
         |ctx, event| matches!(event, GameEvent::CardPlayed { player, .. } if *player != ctx.controller),
     );
@@ -274,39 +256,17 @@ mod r44_section_8_96_the_ai_answers_every_question_of_the_turn_it_plays {
         // p2's trap's answer is drawn in the attack (R5710000); the play then goes on to step 5 (R113, R117).
         let events = s.last_events();
         let p2_answered = find_index(events, |event| {
-            matches!(
-                event,
-                GameEvent::PromptAnswered {
-                    player: PlayerId::P2,
-                    ..
-                }
-            )
+            matches!(event, GameEvent::PromptAnswered { player: PlayerId::P2, .. })
         });
-        let discover = find_index(events, |event| {
-            matches!(
-                event,
-                GameEvent::PromptOpened {
-                    player: PlayerId::P1,
-                    ..
-                }
-            )
-        });
+        let discover =
+            find_index(events, |event| matches!(event, GameEvent::PromptOpened { player: PlayerId::P1, .. }));
         let ended = find_index(events, |event| event.event_type() == GameEventType::TurnEnded);
         assert!(p2_answered >= 0, "p2's trap asked about the AI's Scarab");
-        assert!(
-            discover > p2_answered,
-            "the Scarab's Discover opens once p2's answer is drawn"
-        );
-        assert!(
-            ended == -1 || discover < ended,
-            "the Scarab's Cry resolves before p1's turn ends"
-        );
-        let p1_holds_one_on_p2s_turn = s
-            .state()
-            .pending
-            .as_ref()
-            .is_some_and(|pending| pending.player_id == PlayerId::P1)
-            && s.state().active == PlayerId::P2;
+        assert!(discover > p2_answered, "the Scarab's Discover opens once p2's answer is drawn");
+        assert!(ended == -1 || discover < ended, "the Scarab's Cry resolves before p1's turn ends");
+        let p1_holds_one_on_p2s_turn =
+            s.state().pending.as_ref().is_some_and(|pending| pending.player_id == PlayerId::P1)
+                && s.state().active == PlayerId::P2;
         assert!(!p1_holds_one_on_p2s_turn);
     }
 
@@ -393,17 +353,10 @@ mod r152_the_ai_turns_lockout_ends_with_the_turn_it_was_set_for {
         }));
 
         s.play(MY_PAWN, json!({}));
-        assert!(
-            s.backrow("p1", 1)
-                .is_some_and(|card| card.def_id.ends_with("core-096+core-096"))
-        );
+        assert!(s.backrow("p1", 1).is_some_and(|card| card.def_id.ends_with("core-096+core-096")));
 
         s.attack(JLOCKEED_SHREDDER, "hero");
-        assert!(
-            s.last_events()
-                .iter()
-                .any(|event| event.event_type() == GameEventType::AttackCancelled)
-        );
+        assert!(s.last_events().iter().any(|event| event.event_type() == GameEventType::AttackCancelled));
         assert_eq!(s.state().active, PlayerId::P1);
         assert!(s.state().pending.is_none());
         // R152: the lockout ended at the cleanup of My Pawn's turn; the fused trap's second half ran after it.
@@ -449,26 +402,19 @@ mod r212_my_pawns_ai_turn_happened_after_the_window_it_was_handed_over_in {
             &mut s,
             "edge-r11-sniper",
             CardType::Trap,
-            Script {
-                triggers: vec![fires],
-                ..Script::default()
-            },
+            Script { triggers: vec![fires], ..Script::default() },
             None,
         );
         let sniper = place_fixture(&mut s, "edge-r11-sniper", PlayerId::P2, Row::Backrow, 1);
-        find_instance_mut(s.state_mut(), &sniper.id)
-            .expect("the sniper on p2's backrow")
-            .face_up = Some(false);
+        find_instance_mut(s.state_mut(), &sniper.id).expect("the sniper on p2's backrow").face_up =
+            Some(false);
 
         s.attack(SORCERER, "hero");
 
         let is_victims_death = |event: &GameEvent| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == victim.id);
         assert!(s.events().iter().any(is_victims_death));
         assert_eq!(
-            s.events()
-                .iter()
-                .filter(|event| event.event_type() == GameEventType::TrapFired)
-                .count(),
+            s.events().iter().filter(|event| event.event_type() == GameEventType::TrapFired).count(),
             2
         );
         let eater = s.card(CORPSE_EATER).clone();

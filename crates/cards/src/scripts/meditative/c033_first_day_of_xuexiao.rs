@@ -44,17 +44,9 @@ pub fn script_v0_6_5b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FIRST_DAY: &str = "meditative-033";
-    const FILLER: &str = "core-005";
 
     fn casting(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({

@@ -50,21 +50,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const CHARGER: &str = "classic-069";
-    const CRAWLER: &str = "classic-053"; // Plague Crawler
-    const MUTATE: &str = "classic-078"; // Mutate Spell
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FLOOD: &str = "core-017"; // Flood
-    const FILLER: &str = "core-005"; // Stockpile
+    const CRAWLER: &str = "classic-053";
+    const MUTATE: &str = "classic-078";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: keeps a spent turn open (§2.5).
-
-    use crate::scenario;
-
-    use crate::js;
 
     fn kinds(s: &Scenario, card: &str) -> Vec<String> {
         s.stats(card)

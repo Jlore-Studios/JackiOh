@@ -33,10 +33,7 @@ pub fn script() -> CardScripts {
 // IA #152's tests (R4591002), on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
+    use crate::testing::*;
 
     const LIMITER: &str = "felinorsvshumans-160";
     const WEAK: &str = "stand-in (1) 1/1";

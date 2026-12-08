@@ -31,9 +31,7 @@ const HINDER: &str = "core-021"; // Hinder: its Radiant face asks nothing (R431)
 const HONEYPOT: &str = "core-060";
 const BREAD_TOKEN: &str = "core-t-bread";
 const RUSH_TOKEN: &str = "core-t-rush";
-const LIBRARY: [&str; 8] = [
-    VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA,
-];
+const LIBRARY: [&str; 8] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
 use super::{in_hand, register_fixture_script, scenario};
 
@@ -180,11 +178,7 @@ mod r212_a_card_that_arrived_after_a_death_does_not_answer_it {
         answer_repeat_with_hero(&mut g);
 
         assert!(died(&g, &gary));
-        let Some(eater) = g
-            .hand(PlayerId::P1)
-            .iter()
-            .find(|card| card.def_id == CORPSE_EATER)
-            .cloned()
+        let Some(eater) = g.hand(PlayerId::P1).iter().find(|card| card.def_id == CORPSE_EATER).cloned()
         else {
             panic!("Corpse Eater should have been drawn by the repeat");
         };
@@ -249,11 +243,7 @@ fn set_trap(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> Card
     if !place_on_field(
         s.state_mut(),
         &mut card,
-        ZoneSlot {
-            player,
-            row: Row::Backrow,
-            lane,
-        },
+        ZoneSlot { player, row: Row::Backrow, lane },
         Default::default(),
     ) {
         panic!("could not place {def_id}");
@@ -264,15 +254,8 @@ fn set_trap(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) -> Card
 }
 
 fn enemy_backrow_lane2(ctx: &EffectContext<'_>) -> Option<CardInstance> {
-    card_at(
-        &*ctx.state,
-        ZoneSlot {
-            player: opponent_of(ctx.controller),
-            row: Row::Backrow,
-            lane: 2,
-        },
-    )
-    .cloned()
+    card_at(&*ctx.state, ZoneSlot { player: opponent_of(ctx.controller), row: Row::Backrow, lane: 2 })
+        .cloned()
 }
 
 fn trap_fired_for(events: &[GameEvent], instance_id: &str) -> usize {
@@ -338,14 +321,7 @@ mod r212_for_traps_a_trap_answers_an_event_as_the_board_stood_when_it_happened {
             .collect();
         assert_eq!(cast.len(), 1);
         assert!(
-            matches!(
-                &cast[0],
-                GameEvent::CardResolved {
-                    player: PlayerId::P1,
-                    cost_paid: 0,
-                    ..
-                }
-            ),
+            matches!(&cast[0], GameEvent::CardResolved { player: PlayerId::P1, cost_paid: 0, .. }),
             "{:?} should match {{ player: \"p1\", costPaid: 0 }}",
             cast[0]
         );
@@ -355,20 +331,8 @@ mod r212_for_traps_a_trap_answers_an_event_as_the_board_stood_when_it_happened {
         )));
         // R212: p2's Honeypot saw p1 play a card costing 1 or less as the board stood, so it fires (R52's shape).
         assert_eq!(trap_fired_for(s.events(), &trap.id), 1);
-        assert_eq!(
-            units_of(&s, PlayerId::P2)
-                .iter()
-                .filter(|unit| unit.def_id == RUSH_TOKEN)
-                .count(),
-            2
-        );
-        assert_eq!(
-            units_of(&s, PlayerId::P1)
-                .iter()
-                .filter(|unit| unit.def_id == RUSH_TOKEN)
-                .count(),
-            0
-        );
+        assert_eq!(units_of(&s, PlayerId::P2).iter().filter(|unit| unit.def_id == RUSH_TOKEN).count(), 2);
+        assert_eq!(units_of(&s, PlayerId::P1).iter().filter(|unit| unit.def_id == RUSH_TOKEN).count(), 0);
     }
 
     #[test]
@@ -407,20 +371,8 @@ mod r212_for_traps_a_trap_answers_an_event_as_the_board_stood_when_it_happened {
         s.end_turn();
 
         assert_eq!(s.card(&bread.id).controller, PlayerId::P1);
-        assert_eq!(
-            units_of(&s, PlayerId::P2)
-                .iter()
-                .filter(|unit| unit.def_id == BREAD_TOKEN)
-                .count(),
-            1
-        );
-        assert_eq!(
-            units_of(&s, PlayerId::P1)
-                .iter()
-                .filter(|unit| unit.def_id == BREAD_TOKEN)
-                .count(),
-            0
-        );
+        assert_eq!(units_of(&s, PlayerId::P2).iter().filter(|unit| unit.def_id == BREAD_TOKEN).count(), 1);
+        assert_eq!(units_of(&s, PlayerId::P1).iter().filter(|unit| unit.def_id == BREAD_TOKEN).count(), 0);
     }
 
     #[test]
@@ -462,29 +414,17 @@ mod r212_for_traps_a_trap_answers_an_event_as_the_board_stood_when_it_happened {
         );
         let (honeypot_id, honeypot_lane) = must(
             s.events().iter().find_map(|event| match event {
-                GameEvent::Summoned {
-                    instance_id,
-                    def_id,
-                    lane,
-                    ..
-                } if def_id == HONEYPOT => Some((instance_id.clone(), *lane)),
+                GameEvent::Summoned { instance_id, def_id, lane, .. } if def_id == HONEYPOT => {
+                    Some((instance_id.clone(), *lane))
+                }
                 _ => None,
             }),
             "the Honeypot's summon",
         );
         // The only play costing 1 or less is Hinder's cast, before the Honeypot was out: it stays armed (R212, R99).
         assert_eq!(trap_fired_for(s.events(), &honeypot_id), 0);
-        assert_eq!(
-            units_of(&s, PlayerId::P2)
-                .iter()
-                .filter(|unit| unit.def_id == RUSH_TOKEN)
-                .count(),
-            0
-        );
-        assert_eq!(
-            s.backrow(PlayerId::P2, honeypot_lane).map(|card| card.id.clone()),
-            Some(honeypot_id)
-        );
+        assert_eq!(units_of(&s, PlayerId::P2).iter().filter(|unit| unit.def_id == RUSH_TOKEN).count(), 0);
+        assert_eq!(s.backrow(PlayerId::P2, honeypot_lane).map(|card| card.id.clone()), Some(honeypot_id));
     }
 }
 
@@ -517,18 +457,12 @@ fn unit_on_field(s: &mut Scenario, def_id: &str, player: PlayerId, lane: i32) ->
     if !place_on_field(
         s.state_mut(),
         &mut card,
-        ZoneSlot {
-            player,
-            row: Row::Units,
-            lane,
-        },
+        ZoneSlot { player, row: Row::Units, lane },
         Default::default(),
     ) {
         panic!("could not place {def_id}");
     }
-    find_instance(s.state(), &card.id)
-        .cloned()
-        .expect("the placed unit")
+    find_instance(s.state(), &card.id).cloned().expect("the placed unit")
 }
 
 fn find_index(events: &[GameEvent], pick: impl Fn(&GameEvent) -> bool) -> i64 {
@@ -550,11 +484,7 @@ mod r174_r212_a_late_dispatched_card_resolved_meets_the_played_card_s_stay {
             &mut s,
             "edge-r10-cast-reborn-unit",
             Script::default(),
-            UnitOpts {
-                keywords: Some(vec![Keyword::Reborn]),
-                cost: Some(1),
-                ..Default::default()
-            },
+            UnitOpts { keywords: Some(vec![Keyword::Reborn]), cost: Some(1), ..Default::default() },
         );
         costed_fixture(
             &mut s,
@@ -583,9 +513,11 @@ mod r174_r212_a_late_dispatched_card_resolved_meets_the_played_card_s_stay {
         // Reborn brought a new body back (§4.5 step 4, R83) before the traps saw that event.
         let cast = must(
             s.events().iter().find_map(|event| match event {
-                GameEvent::CardResolved {
-                    instance_id, def_id, ..
-                } if def_id == "edge-r10-cast-reborn-unit" => find_instance(s.state(), instance_id).cloned(),
+                GameEvent::CardResolved { instance_id, def_id, .. }
+                    if def_id == "edge-r10-cast-reborn-unit" =>
+                {
+                    find_instance(s.state(), instance_id).cloned()
+                }
                 _ => None,
             }),
             "the cast Unit",
@@ -600,11 +532,7 @@ mod r174_r212_a_late_dispatched_card_resolved_meets_the_played_card_s_stay {
         );
         assert!(resolved_at >= 0);
         assert!(died_at > resolved_at);
-        assert!(
-            s.events()
-                .iter()
-                .any(|event| matches!(event, GameEvent::TrapFired { .. }))
-        );
+        assert!(s.events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. })));
         assert!(
             !s.events().iter().any(|event| matches!(
                 event,
@@ -618,9 +546,9 @@ mod r174_r212_a_late_dispatched_card_resolved_meets_the_played_card_s_stay {
 
 fn opponents_play(controller: PlayerId, event: &GameEvent) -> Option<String> {
     match event {
-        GameEvent::CardPlayed {
-            player, instance_id, ..
-        } if *player != controller => Some(instance_id.clone()),
+        GameEvent::CardPlayed { player, instance_id, .. } if *player != controller => {
+            Some(instance_id.clone())
+        }
         _ => None,
     }
 }
@@ -639,16 +567,14 @@ mod r174_a_queued_trigger_aimed_at_the_card_its_event_names_meets_that_card_s_st
             &mut s,
             "edge-r10-slayer",
             Script {
-                triggers: vec![TriggerDef::new(
-                    "slay",
-                    &[GameEventType::CardPlayed],
-                    |ctx, event| match opponents_play(ctx.controller, event) {
+                triggers: vec![TriggerDef::new("slay", &[GameEventType::CardPlayed], |ctx, event| {
+                    match opponents_play(ctx.controller, event) {
                         None => vec![],
                         Some(id) => vec![effects::destroy(json_as(json!({
                             "target": { "of": "instance", "instanceId": id },
                         })))],
-                    },
-                )],
+                    }
+                })],
                 ..Script::default()
             },
             UnitOpts::default(),
@@ -657,17 +583,15 @@ mod r174_a_queued_trigger_aimed_at_the_card_its_event_names_meets_that_card_s_st
             &mut s,
             "edge-r10-marker",
             Script {
-                triggers: vec![TriggerDef::new(
-                    "mark",
-                    &[GameEventType::CardPlayed],
-                    |ctx, event| match opponents_play(ctx.controller, event) {
+                triggers: vec![TriggerDef::new("mark", &[GameEventType::CardPlayed], |ctx, event| {
+                    match opponents_play(ctx.controller, event) {
                         None => vec![],
                         Some(id) => vec![effects::buff(json_as(json!({
                             "target": { "of": "instance", "instanceId": id },
                             "attack": 5,
                         })))],
-                    },
-                )],
+                    }
+                })],
                 ..Script::default()
             },
             UnitOpts::default(),
@@ -739,70 +663,52 @@ mod r174_only_the_card_a_queued_trigger_s_event_names_is_judged_from_when_the_ev
             s,
             "edge-r11-striker",
             Script {
-                triggers: vec![TriggerDef::new(
-                    "strike",
-                    &[GameEventType::Destroyed],
-                    move |ctx, event| {
-                        if enemy_died(ctx.controller, event) {
-                            vec![effects::damage(json_as(json!({
-                                "to": { "of": "instance", "instanceId": reborn_id },
-                                "amount": 5,
-                            })))]
-                        } else {
-                            vec![]
-                        }
-                    },
-                )],
+                triggers: vec![TriggerDef::new("strike", &[GameEventType::Destroyed], move |ctx, event| {
+                    if enemy_died(ctx.controller, event) {
+                        vec![effects::damage(json_as(json!({
+                            "to": { "of": "instance", "instanceId": reborn_id },
+                            "amount": 5,
+                        })))]
+                    } else {
+                        vec![]
+                    }
+                })],
                 ..Script::default()
             },
-            UnitOpts {
-                attack: Some(1),
-                health: Some(5),
-                ..Default::default()
-            },
+            UnitOpts { attack: Some(1), health: Some(5), ..Default::default() },
         );
         let rally_id = format!("edge-r11-rally-{}", per_unit.name());
         unit_fixture(
             s,
             &rally_id,
             Script {
-                triggers: vec![TriggerDef::new(
-                    "rally",
-                    &[GameEventType::Destroyed],
-                    move |ctx, event| {
-                        if !enemy_died(ctx.controller, event) {
-                            return vec![];
+                triggers: vec![TriggerDef::new("rally", &[GameEventType::Destroyed], move |ctx, event| {
+                    if !enemy_died(ctx.controller, event) {
+                        return vec![];
+                    }
+                    match per_unit {
+                        PerUnit::OverTheBoard => {
+                            vec![effects::buff_all_units(json_as(json!({ "side": "self", "attack": 1 })))]
                         }
-                        match per_unit {
-                            PerUnit::OverTheBoard => {
-                                vec![effects::buff_all_units(json_as(
-                                    json!({ "side": "self", "attack": 1 }),
-                                ))]
-                            }
-                            PerUnit::ById => vec![effects::for_each_card(effects::ForEachCardArgs {
-                                cards: Arc::new(|c: &mut EffectContext<'_>| {
-                                    active_units_of(&*c.state, c.controller)
-                                        .iter()
-                                        .map(|card| card.id.clone())
-                                        .collect::<Vec<String>>()
-                                }),
-                                each: Arc::new(|id: &str| {
-                                    effects::buff(json_as(json!({
-                                        "target": { "of": "instance", "instanceId": id },
-                                        "attack": 1,
-                                    })))
-                                }),
-                            })],
-                        }
-                    },
-                )],
+                        PerUnit::ById => vec![effects::for_each_card(effects::ForEachCardArgs {
+                            cards: Arc::new(|c: &mut EffectContext<'_>| {
+                                active_units_of(&*c.state, c.controller)
+                                    .iter()
+                                    .map(|card| card.id.clone())
+                                    .collect::<Vec<String>>()
+                            }),
+                            each: Arc::new(|id: &str| {
+                                effects::buff(json_as(json!({
+                                    "target": { "of": "instance", "instanceId": id },
+                                    "attack": 1,
+                                })))
+                            }),
+                        })],
+                    }
+                })],
                 ..Script::default()
             },
-            UnitOpts {
-                attack: Some(1),
-                health: Some(5),
-                ..Default::default()
-            },
+            UnitOpts { attack: Some(1), health: Some(5), ..Default::default() },
         );
         unit_on_field(s, "edge-r11-striker", PlayerId::P1, 1);
         unit_on_field(s, &rally_id, PlayerId::P1, 2);

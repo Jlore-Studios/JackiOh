@@ -80,15 +80,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
     const BODY: &str = "stand-in (1) 1/1"; // a Unit with no Death, to fill a row
     const LAR: &str = "classicplus-076"; // Brother Lar: its Death summons PING
-    const PING: &str = "classicplus-076-1"; // Brother Ping
+    const PING: &str = "classicplus-076-1";
 
     fn board(seed: &str, radiant: bool, field: Value) -> Scenario {
         scenario(json!({

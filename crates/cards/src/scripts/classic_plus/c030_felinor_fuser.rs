@@ -124,12 +124,7 @@ pub fn script_v0_5_2() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FUSER: &str = "classicplus-030";
     /// R405: the non-token Felinor-tagged Units of every set, Felinor Fuser aside (Meditative's, §8.8).
@@ -183,7 +178,6 @@ mod tests {
     ];
     /// #11 Tempo Timmy: a non-Felinor on the enemy side, which #43 Big Felinor's Cry would destroy.
     const TIMMY: &str = "core-011";
-    const FILLER: &str = "core-005";
 
     fn open(s: &Scenario) -> PendingChoice {
         match &s.state().pending {
@@ -191,8 +185,6 @@ mod tests {
             None => panic!("no prompt is open"),
         }
     }
-
-    use crate::js;
 
     fn is_felinor_unit(id: &str) -> bool {
         FELINOR_UNITS.contains(&id)

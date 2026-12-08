@@ -36,12 +36,7 @@ pub fn script() -> CardScripts {
 // pool are tested in `c093_combo_index.rs`.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FODDER: &str = "core-093-1"; // Combo-Fodder: a Spell token
     const POSTDOC: &str = "core-061";
@@ -49,23 +44,11 @@ mod tests {
     const ANCHOR: &str = "core-010";
 
     fn damage_on(s: &Scenario, target: &str) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if target_id == target => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if target_id == target => *amount)
     }
 
     fn healed_on(s: &Scenario, target: &str) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { target_id, amount, .. } if target_id == target => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Healed { target_id, amount, .. } if target_id == target => *amount)
     }
 
     fn postdoc_of(s: &Scenario) -> CardInstance {

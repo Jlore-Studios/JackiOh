@@ -54,8 +54,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
@@ -94,13 +93,7 @@ mod tests {
 
     /// The faces the Axnits resolved as since setup.
     fn axnit_faces(s: &Scenario) -> Vec<Option<bool>> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardResolved { def_id, radiant, .. } if def_id == AXNIT => Some(*radiant),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::CardResolved { def_id, radiant, .. } if def_id == AXNIT => *radiant)
     }
 
     /// A Radiant Axnit's Echo may ask for its repeat's target: the enemy hero.

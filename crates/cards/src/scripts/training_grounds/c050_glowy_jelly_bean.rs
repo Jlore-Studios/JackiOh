@@ -51,7 +51,7 @@ pub fn script_v0_6_12c() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const TWO_FACED: &str = "stand-in (3) 6/8 R12/16";
 

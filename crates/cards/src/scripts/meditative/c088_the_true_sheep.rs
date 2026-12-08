@@ -76,10 +76,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, OFFERED};
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const FILLER: &str = "core-016";
     const MAX: &str = "classic-080"; // BOOM! Big Max: Tribute 3
@@ -91,7 +88,6 @@ mod tests {
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
         }))
     }
-
 
     /// The registered script's static flags for one face.
     fn flags(face: &Script) -> StaticFlags {

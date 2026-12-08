@@ -81,11 +81,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, TACKLE};
-    use jackioh_engine::testkit::*;
-
-    use crate::{def_ids, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const TOP_A: &str = "stand-in (1) 1/1";
     const TOP_B: &str = "stand-in (2) 2/2";

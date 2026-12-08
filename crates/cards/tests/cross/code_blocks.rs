@@ -14,11 +14,7 @@ fn r1183004_every_card_but_a_token_has_one_code_block_sorted_by_id() {
     sorted.dedup();
     assert_eq!(ids, sorted, "sorted by id, one each");
     for (id, def) in CATALOG.iter() {
-        assert_eq!(
-            code_block_of(id).is_some(),
-            !def.token,
-            "{id}: a card has a code block, a token none"
-        );
+        assert_eq!(code_block_of(id).is_some(), !def.token, "{id}: a card has a code block, a token none");
     }
 }
 
@@ -29,10 +25,7 @@ fn r1183004_a_block_is_the_scripts_first_lines_of_code_and_names_not_its_card() 
         let def = &CATALOG[*id];
         let lines: Vec<&str> = code.lines().collect();
         assert!(!lines.is_empty(), "{id}: a block holds code");
-        assert!(
-            lines.len() <= CODE_BLOCK_MAX_LINES,
-            "{id}: at most CODE_BLOCK_MAX_LINES lines"
-        );
+        assert!(lines.len() <= CODE_BLOCK_MAX_LINES, "{id}: at most CODE_BLOCK_MAX_LINES lines");
         for line in &lines {
             let trimmed = line.trim();
             assert!(!trimmed.is_empty(), "{id}: no blank line");
@@ -41,10 +34,7 @@ fn r1183004_a_block_is_the_scripts_first_lines_of_code_and_names_not_its_card() 
             assert!(!trimmed.starts_with("pub const ID"), "{id}: no ID line");
         }
         assert!(!code.contains(*id), "{id}: the block never spells its card's id");
-        assert!(
-            !code.contains(&def.name),
-            "{id}: the block never spells its card's name"
-        );
+        assert!(!code.contains(&def.name), "{id}: the block never spells its card's name");
     }
 }
 
@@ -55,10 +45,7 @@ fn r1183004_cn_techs_block_reads_its_script() {
     // R767000: the fallback its kept script added leads, then the script that reads the table.
     let first = code.lines().next().expect("a first line");
     assert_eq!(first, "pub const FALLBACK_LEADER_V0_6_3B: &str = \"core-035\";");
-    assert!(
-        code.lines()
-            .any(|line| line == "fn tech(radiant: bool, kept: bool) -> Script {")
-    );
+    assert!(code.lines().any(|line| line == "fn tech(radiant: bool, kept: bool) -> Script {"));
     // Its own id is `ID` where the code reads it, as the script names it.
     assert!(code.contains("win_rate_leader(&*ctx.state, ID)"));
 }

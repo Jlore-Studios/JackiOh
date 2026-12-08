@@ -65,9 +65,7 @@ pub fn script_before_5700() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
+    use crate::testing::*;
 
     /// A textless Spell each seat can always play (§2.5).
     const SPELL: &str = "stand-in (0) Spell";

@@ -66,15 +66,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P2;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const TWO: &str = "core-001"; // Big D-fender
-    const ONE: &str = "core-008"; // Mr. Vanilla
+    const TWO: &str = "core-001";
+    const ONE: &str = "core-008";
     const THREE: &str = "stand-in (3) 5/5";
 
     fn armed(radiant: bool, seed: &str) -> Scenario {

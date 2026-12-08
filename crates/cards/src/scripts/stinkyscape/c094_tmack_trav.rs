@@ -70,6 +70,7 @@ pub fn script_v0_5_11() -> CardScripts {
 #[cfg(test)]
 mod frenzy_r3551004 {
     use super::*;
+    use crate::testing::*;
 
     #[test]
     fn r3551004_frenzy_on_both_faces() {
@@ -93,8 +94,6 @@ mod frenzy_r3551004 {
 
     #[test]
     fn r3551004_kept_script_still_attacks_again() {
-        use jackioh_engine::testkit::PlayerId::{P1, P2};
-        use jackioh_engine::testkit::*;
         // Big D-fender dies to Tmack's 8 and strikes back for nothing; Stockpile keeps a turn from ending.
         const GRUNT: &str = "core-001";
         const FILLER: &str = "core-005";
@@ -115,15 +114,12 @@ mod frenzy_r3551004 {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, script_v0_5_11};
 
-    const FILLER: &str = "core-005"; // Stockpile: keeps a turn from ending
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const GRUNT: &str = "core-001"; // Big D-fender: dies to Tmack's 7, strikes back for nothing
-    const MOTHS: &str = "core-009"; // Moths to the Flame: at its controller's start of turn every enemy Unit attacks it.
 
     fn fauci() -> Value {
         json!({ "def": "core-091", "radiant": true })

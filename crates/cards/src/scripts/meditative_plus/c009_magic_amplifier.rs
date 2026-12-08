@@ -71,16 +71,10 @@ pub fn script_v0_5_2() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::damage::spell_damage_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const TRUE_STRIKE: &str = "core-044";
-    const SOLARIUS: &str = "classicplus-038";
     const ECHOES: &str = "core-040";
     const TESLA: &str = "classic-005";
-    const COLLATERAL: &str = "core-034";
     const FILLER: &str = "core-008";
 
     fn game(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -158,14 +152,7 @@ mod tests {
         );
         s.end_turn();
         s.play(FILLER, json!({ "zone": 2 }));
-        let hits: Vec<i32> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect();
+        let hits: Vec<i32> = collect_events!(s.events(), GameEvent::Damage { amount, .. } => *amount);
         assert_eq!(hits, vec![4]);
     }
 
@@ -221,14 +208,7 @@ mod tests {
     }
 
     fn added(s: &Scenario) -> Vec<CardInstance> {
-        let ids: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AddedToHand { player: PlayerId::P1, instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let ids: Vec<String> = collect_events!(s.events(), GameEvent::AddedToHand { player: PlayerId::P1, instance_id, .. } => instance_id.clone());
         ids.iter().map(|id| s.card(id.as_str()).clone()).collect()
     }
 

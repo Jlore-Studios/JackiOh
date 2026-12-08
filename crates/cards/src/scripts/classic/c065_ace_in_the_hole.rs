@@ -64,20 +64,11 @@ pub fn script() -> CardScripts {
 // R33, R62, R386: the coin is the match rng's next draw as its controller's turn ends, so each case picks a seed whose next coin is the face it needs (`with_coin`).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const ACE: &str = "classic-065";
     const VANILLA: &str = "core-008";
     const GARY: &str = "core-004";
-    const SHEEPISH: &str = "core-041";
-    const LUNAR: &str = "core-035";
-    const FILLER: &str = "core-005";
 
     #[derive(Clone, Copy, PartialEq, Debug)]
     enum Coin {
@@ -93,8 +84,6 @@ mod tests {
             }
         }
     }
-
-    use crate::js;
 
     fn next_coin(state: &GameState) -> Coin {
         if Rng::new(&state.seed, state.rng_cursor).coin() {

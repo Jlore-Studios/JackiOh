@@ -38,12 +38,7 @@ pub fn script_v0_5_9f() -> CardScripts {
 mod tests {
     use super::{ID, NEXT, script_v0_5_9f};
     use jackioh_engine::layers::keywords_of;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    use crate::testing::*;
 
     /// p1 holds `hits` Hit Jobs and the mana to cast them, with `field` on its side.
     fn game(field: Value, hits: usize) -> Scenario {

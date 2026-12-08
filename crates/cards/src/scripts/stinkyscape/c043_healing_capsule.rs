@@ -41,24 +41,15 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-    use crate::filler;
     use crate::stinkyscape_family as fam;
 
     const CAPSULE: &str = "stinkyscape-043";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
 
     fn heals(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Healed { amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Healed { amount, .. } => *amount)
     }
 
     mod base {

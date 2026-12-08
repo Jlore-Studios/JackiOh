@@ -44,17 +44,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const BOIL: &str = "classicplus-012-2";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const SOLARIUS: &str = "classicplus-038"; // Solarius
-    const FILLER: &str = "core-005";
-
-    use crate::merged;
 
     fn boil(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({

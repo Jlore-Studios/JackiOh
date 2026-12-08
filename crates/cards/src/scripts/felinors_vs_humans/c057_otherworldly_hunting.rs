@@ -33,11 +33,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::{def_ids, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const KILL_COMMAND: &str = "felinorsvshumans-057-1";
     const TACKLING: &str = "felinorsvshumans-057-2";
@@ -73,14 +69,7 @@ mod tests {
             s.play(ID, json!({}));
 
             assert_eq!(def_ids(&added(&s)), [KILL_COMMAND]);
-            let burned: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Burned { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
             assert_eq!(burned, [TACKLING, COMPANION]);
         }
     }

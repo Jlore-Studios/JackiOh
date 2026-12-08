@@ -37,13 +37,9 @@ pub fn script_v0_5_9f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const SWITCH_ALL: &str = "core-048"; // 5pek Controller: switch the position of every Unit
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself.
 
     fn board(radiant: bool, seed: &str, hand: Value) -> Scenario {
         crate::scenario(json!({
@@ -63,14 +59,7 @@ mod tests {
         let me = s.unit_at(P1, 1).id;
         s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": me }] }));
         s.expect_in_zone(me.as_str(), "graveyard");
-        let added: Vec<String> = s
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::AddedToHand { player, instance_id, .. } if *player == P1 => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let added: Vec<String> = collect_events!(s.last_events(), GameEvent::AddedToHand { player, instance_id, .. } if *player == P1 => instance_id.clone());
         added.iter().map(|id| s.card(id.as_str()).clone()).collect()
     }
 

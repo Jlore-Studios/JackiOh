@@ -68,14 +68,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const BODY: &str = "stand-in (1) 1/1"; // a Tribute
-    const CARD: &str = "stand-in (9) 1/1"; // a hand card priced above every reduction
-    const FILLER: &str = "core-005"; // Stockpile: kept in p2's hand
+    const CARD: &str = "stand-in (9) 1/1";
 
     /// M.O.T.H.E.R first in p1's hand, `others` copies of `CARD` after it, two Units to tribute.
     fn board(radiant: bool, others: usize) -> Scenario {

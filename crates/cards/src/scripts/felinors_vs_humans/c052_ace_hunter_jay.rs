@@ -51,18 +51,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FELINOR_UNIT: &str = "core-012"; // Duplicating Felinors
-    const HUMAN: &str = "core-008"; // Mr. Vanilla
-    const WHITE_FELINOR: &str = "meditative-025"; // Blue-Eyes White Felinor
+    const FELINOR_UNIT: &str = "core-012";
+    const HUMAN: &str = "core-008";
+    const WHITE_FELINOR: &str = "meditative-025";
     const ALLY: &str = "stand-in (1) 3/9";
-    const FILLER: &str = "core-005"; // Stockpile
 
     /// Jay (lane 1) beside an ally (lane 2), facing `enemies`.
     fn hunt(radiant: bool, enemies: Value) -> Scenario {

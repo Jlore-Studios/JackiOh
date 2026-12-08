@@ -25,12 +25,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     /// §10.8: the view's keywords, which §10.4's layers computed.
     fn keywords_of(s: &Scenario, player: PlayerId, lane: usize) -> Vec<String> {
@@ -158,7 +153,7 @@ mod tests {
     mod n19_midrange_menace_radiant_immutable {
         use super::*;
 
-        const HIT_JOB: &str = "core-016"; // Hit Job
+        const HIT_JOB: &str = "core-016";
         const POSTDOC: &str = "core-061"; // Prejudiced Postdoc: its Radiant Cry copies any unit
         const WHIRLWIND: &str = "classicplus-021"; // Whirlwind: 1 to all Units
         const SOUL_SHOT: &str = "classicplus-025"; // Soul Shot: a random enemy Unit

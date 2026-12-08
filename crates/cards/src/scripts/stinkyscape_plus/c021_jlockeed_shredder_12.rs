@@ -76,21 +76,10 @@ pub fn script_v0_6_5b() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::play_choices::tribute_cost_of;
-    use jackioh_engine::testkit::*;
-
-    use crate::{next_turn_of, scenario};
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, p1's spare card (§2.5)
+    use crate::testing::*;
 
     fn hits(s: &Scenario) -> Vec<(String, i32)> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } => Some((target_id.clone(), *amount)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
     }
 
     fn shredder_board(radiant: bool) -> Scenario {

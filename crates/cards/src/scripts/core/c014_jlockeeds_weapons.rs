@@ -39,9 +39,7 @@ pub fn script() -> CardScripts {
 // #15's Cry (R1) summons under the aura; #36 removes it. Rush is §4.1's, First Strike §4.3 step 1's.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const SPECIESIST: &str = "stand-in (2) 4/1 R8/2";
 

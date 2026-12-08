@@ -54,12 +54,7 @@ pub fn script_v0_6_12c() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::subsystems::ai_policy::policy_actions;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, run_as, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TOUGH: &str = "stand-in (1) 2/30";
     const FODDER: &str = "stand-in (1) 1/1";

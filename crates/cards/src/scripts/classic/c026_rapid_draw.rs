@@ -44,18 +44,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const RAPID: &str = "classic-026";
-    const PALANTIR: &str = "classic-004"; // Palantir
-    const FILLER: &str = "core-005"; // Stockpile
-    const VIRUS: &str = "core-090-1"; // Super-Virus
+    const PALANTIR: &str = "classic-004";
+    const VIRUS: &str = "core-090-1";
     const A: &str = "core-019";
     const B: &str = "core-011";
     const C: &str = "core-001";
@@ -65,13 +58,7 @@ mod tests {
     const G: &str = "core-008";
 
     fn discarded_defs(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Discarded { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Discarded { def_id, .. } => def_id.clone())
     }
 
     fn contains_all(actual: &[String], expected: &[&str]) -> bool {

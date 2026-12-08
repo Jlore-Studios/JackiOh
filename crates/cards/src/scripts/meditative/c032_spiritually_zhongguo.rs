@@ -113,17 +113,9 @@ pub fn script_v0_5_2() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SPIRITUALLY: &str = "meditative-032";
-    const FILLER: &str = "core-005";
     /// Shipped non-token CN cards the pools may draw (R387 keeps this card out): SPEC §8's CN rows of
     /// every set that ships (R380, R1420).
     const CN_IDS: [&str; 26] = [

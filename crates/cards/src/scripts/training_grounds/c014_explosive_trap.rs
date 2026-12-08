@@ -49,24 +49,16 @@ pub fn script() -> CardScripts {
 // lane 1; p1 is active and plays.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::upgrade_number;
+    use crate::testing::*;
 
     const TRAP: &str = super::ID;
     const RENO: &str = "core-053"; // Reno: Cry: heal your hero up to 30
-    const SAINTESS: &str = "core-081"; // Radiant Saintess
+    const SAINTESS: &str = "core-081";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const DEFENDER: &str = "core-003"; // Right-house defender: Taunt, Divine Shield, Reborn
     const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
-    const TRUE_STRIKE: &str = "core-044"; // True Strike: a Spell
-    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell
     const HIT_JOB: &str = "core-016"; // Hit Job: rides along so the turn does not auto-end (R82)
     const PEA: &str = "meditative-013"; // Gatling Pea: Armor 2
     const BOOTS: &str = "classic-013"; // Boots on the Ground: Charge: when this attacks, Recruit a card.
-    const RUSH_TOKEN: &str = "core-t-rush";
 
     fn trap_set(hand: Value, radiant_trap: bool) -> Scenario {
         crate::register_all();

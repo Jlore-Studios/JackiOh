@@ -32,20 +32,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const LANCE: &str = "classic-083";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const JILLIAX: &str = "core-056"; // Jilliax
-    const THE_ROCK: &str = "core-066"; // The Rock
-    const STOCKPILE: &str = "core-005";
-
-    use crate::scenario;
-
-    use crate::js;
+    const JILLIAX: &str = "core-056";
+    const THE_ROCK: &str = "core-066";
 
     fn spare() -> Value {
         json!({ "hand": [STOCKPILE], "library": spare_library() })
@@ -70,13 +61,7 @@ mod tests {
     }
 
     fn hits_of(s: &Scenario) -> Vec<(String, i32)> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } => Some((target_id.clone(), *amount)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
     }
 
     fn amounts(s: &Scenario) -> Vec<i32> {

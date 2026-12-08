@@ -16,9 +16,7 @@ const MANA_WELL: &str = "core-006";
 const HIT_JOB: &str = "core-016";
 const CUBE: &str = "core-022";
 const UNLICENSED: &str = "core-085";
-const LIBRARY: [&str; 8] = [
-    VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA,
-];
+const LIBRARY: [&str; 8] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
 fn echo_riders(g: &Scenario, player: PlayerId) -> Vec<PlayerModifier> {
     g.state().players[player]
@@ -30,10 +28,7 @@ fn echo_riders(g: &Scenario, player: PlayerId) -> Vec<PlayerModifier> {
 }
 
 fn stockpile_resolutions(events: &[GameEvent]) -> usize {
-    events
-        .iter()
-        .filter(|event| event.event_type() == GameEventType::Healed)
-        .count()
+    events.iter().filter(|event| event.event_type() == GameEventType::Healed).count()
 }
 
 /// R428: p1's Unit in `unit_lane` fused with the backrow card in `backrow_lane`, carrying its text (R77).
@@ -46,11 +41,7 @@ fn unit_carrying(g: &mut Scenario, unit_lane: i32, backrow_lane: i32) -> CardIns
     let mut sink = EngineSink::new(g.state_mut(), &mut events, &mut rng);
     let fused = fuse(
         &mut sink,
-        FuseArgs {
-            ingredients: vec![unit.clone(), carried],
-            target: Some(unit),
-            ..Default::default()
-        },
+        FuseArgs { ingredients: vec![unit.clone(), carried], target: Some(unit), ..Default::default() },
     );
     fused.expect("setup: the fusion")
 }
@@ -138,10 +129,7 @@ mod r209_r3044000_twinspells_grant_is_its_players_and_outlives_twinspell {
         g.end_turn();
         assert_eq!(g.state().active, PlayerId::P2);
 
-        g.play(
-            MAGIC_JAMMED,
-            json!({ "targets": [{ "pick": "instance", "instanceId": twin.id }] }),
-        );
+        g.play(MAGIC_JAMMED, json!({ "targets": [{ "pick": "instance", "instanceId": twin.id }] }));
         g.expect_in_zone(&twin, "graveyard");
 
         g.end_turn();
@@ -179,21 +167,14 @@ mod r3044000_a_twinspell_is_activated_by_its_controller_on_the_face_it_wears {
 
         // Twinspell is p1's now and Radiant on the field, where §5.2 makes its text the radiant one:
         // its Activate leaves it on the field.
-        g.activate(
-            CHURCH,
-            json!({ "targets": [{ "pick": "instance", "instanceId": twin.id }] }),
-        );
+        g.activate(CHURCH, json!({ "targets": [{ "pick": "instance", "instanceId": twin.id }] }));
         assert_eq!(g.card(&twin).controller, PlayerId::P1);
         assert!(g.card(&twin).radiant);
         g.activate(&twin, json!({}));
         assert!(echo_riders(&g, PlayerId::P2).is_empty());
         // R169's badge says so.
         assert!(
-            g.view("p1")
-                .you
-                .modifiers
-                .iter()
-                .any(|modifier| modifier.label == "Next Spell gains Echo +1")
+            g.view("p1").you.modifiers.iter().any(|modifier| modifier.label == "Next Spell gains Echo +1")
         );
 
         let before = g.hand("p1").len();
@@ -222,26 +203,20 @@ mod r3044000_twinspells_activate_is_the_cards_however_it_came_to_stand_on_the_fi
         }));
         g.play(TWINSPELL, json!({ "zone": 1 }));
         let eaten = unit_carrying(&mut g, 2, 1);
-        g.play(
-            CUBE,
-            json!({ "zone": 1, "targets": [{ "pick": "instance", "instanceId": eaten.id }] }),
-        );
+        g.play(CUBE, json!({ "zone": 1, "targets": [{ "pick": "instance", "instanceId": eaten.id }] }));
         let cube = g.unit("p1", 1).expect("setup: p1's Cube");
         g.expect_in_zone(&eaten, "graveyard");
 
         // Hit Job kills the Cube; its Death summons two copies of the eaten Unit into p1's row
         // (R41, R64). Neither installs anything standing there.
-        g.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": cube.id }] }),
-        );
+        g.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": cube.id }] }));
         let copies: Vec<String> = g
             .last_events()
             .iter()
             .filter_map(|event| match event {
-                GameEvent::Summoned {
-                    instance_id, def_id, ..
-                } if *def_id == eaten.def_id => Some(instance_id.clone()),
+                GameEvent::Summoned { instance_id, def_id, .. } if *def_id == eaten.def_id => {
+                    Some(instance_id.clone())
+                }
                 _ => None,
             })
             .collect();
@@ -253,11 +228,7 @@ mod r3044000_twinspells_activate_is_the_cards_however_it_came_to_stand_on_the_fi
             g.expect_in_zone(copy.as_str(), "graveyard");
         }
         assert_eq!(echo_riders(&g, PlayerId::P1).len(), 2);
-        assert!(
-            g.last_events()
-                .iter()
-                .all(|event| event.event_type() != GameEventType::Destroyed)
-        );
+        assert!(g.last_events().iter().all(|event| event.event_type() != GameEventType::Destroyed));
 
         g.play(STOCKPILE, json!({}));
         assert_eq!(stockpile_resolutions(g.last_events()), 3);
@@ -280,13 +251,7 @@ mod r3044000_twinspells_activate_is_the_cards_however_it_came_to_stand_on_the_fi
 
         // p2 plays Twinspell; after its arrival (R61) p1's #85 fuses it onto p1's Mana Well (R77).
         g.play(TWINSPELL, json!({ "zone": 2 }));
-        assert!(matches!(
-            g.card(&well).zone,
-            Zone::Field {
-                player: PlayerId::P1,
-                ..
-            }
-        ));
+        assert!(matches!(g.card(&well).zone, Zone::Field { player: PlayerId::P1, .. }));
         assert_ne!(g.card(&well).def_id, MANA_WELL);
         assert!(echo_riders(&g, PlayerId::P2).is_empty());
 

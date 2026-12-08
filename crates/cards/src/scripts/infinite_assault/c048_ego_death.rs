@@ -27,14 +27,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const MINE: &str = "core-005"; // Stockpile
-    const THEIRS: &str = "core-010"; // Rapid Replenish
+    const MINE: &str = "core-005";
+    const THEIRS: &str = "core-010";
     const FILLER: &str = "core-008"; // Mr. Vanilla: keeps the turn alive
 
     fn swapped(radiant: bool, seed: &str) -> Scenario {

@@ -31,11 +31,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{next_turn_of, weapon_board};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const HOST: &str = "stand-in (1) 4/4 R12/12";
     const TOUGH: &str = "stand-in (1) 2/30";

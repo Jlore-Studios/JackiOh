@@ -35,38 +35,21 @@ pub fn script_v0_5_2() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const ANIME: &str = "classicplus-011";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
-    const TRUE_STRIKE: &str = "core-044"; // True Strike
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const JELLY_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
-    const BIG_MAX: &str = "classic-080"; // BOOM! Big Max
-    const SNAKE: &str = "classicplus-003"; // Second Amendment Snake
-    const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const SILENCE: &str = "classicplus-009"; // Silence
+    const JELLY_BEAN: &str = "core-027";
+    const ANTI_ONESHOT: &str = "core-073";
+    const BIG_MAX: &str = "classic-080";
+    const SNAKE: &str = "classicplus-003";
+    const VITAL_KILL: &str = "classic-029";
+    const SILENCE: &str = "classicplus-009";
     const FILLER: &str = "core-010";
 
     fn hero_hits(s: &Scenario, player: PlayerId) -> Vec<i32> {
         let hero = format!("hero-{player}");
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { target_id, amount, .. } if *target_id == hero => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if *target_id == hero => *amount)
     }
-
-    use crate::merged;
 
     /// p2 active, attacking or casting into p1, who holds Anime Armor.
     fn under_fire(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
@@ -247,13 +230,7 @@ mod tests {
         }
 
         fn unit_hits(s: &Scenario, id: &str) -> Vec<i32> {
-            s.events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Damage { target_id, amount, .. } if target_id == id => Some(*amount),
-                    _ => None,
-                })
-                .collect()
+            collect_events!(s.events(), GameEvent::Damage { target_id, amount, .. } if target_id == id => *amount)
         }
 
         #[test]

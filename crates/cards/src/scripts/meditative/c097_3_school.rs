@@ -47,14 +47,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TRAP: &str = "core-085"; // Unlicensed Experimentation: a Trap, set face down to fill the backrow
 
     const SEEDS: usize = 30;
@@ -77,13 +73,7 @@ mod tests {
 
     /// The Units the last events summoned, in order.
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, .. } => Some(s.card(instance_id.as_str()).clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Summoned { instance_id, .. } => s.card(instance_id.as_str()).clone())
     }
 
     /// R380, R1420: non-token Units of the sets that ship at that printed cost, which R65 reads out of

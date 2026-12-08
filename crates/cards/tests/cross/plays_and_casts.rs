@@ -28,12 +28,11 @@ const GIFTED: &str = "core-064";
 const ROCK: &str = "core-066";
 const FULLSEND: &str = "core-078";
 const TWINSPELL: &str = "core-079";
-const INFINITE_RESERVES: &str = "core-075"; // Infinite Reserves
-const GOING_LONG: &str = "core-084"; // Going Long
-const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
-const LIBRARY: &[&str] = &[
-    VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA,
-];
+const INFINITE_RESERVES: &str = "core-075";
+const GOING_LONG: &str = "core-084";
+const SUPER_VIRUS: &str = "core-090-1";
+const LIBRARY: &[&str] =
+    &[VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
 fn find_index(events: &[GameEvent], matches: impl Fn(&GameEvent) -> bool) -> i64 {
     events.iter().position(matches).map_or(-1, |at| at as i64)
@@ -64,12 +63,8 @@ mod r70_a_cast_on_draw_card_is_cast_through_10_5_s_steps_and_is_whole_before_the
         // Both resolutions ran: 7 health each (R18), the grant spent.
         g.expect_health(P1, 16);
         g.expect_in_zone(BLOOD_RIDDEN, "graveyard");
-        let drawn_after: Vec<CardInstance> = g
-            .hand(P1)
-            .iter()
-            .filter(|card| card.def_id == VANILLA)
-            .cloned()
-            .collect();
+        let drawn_after: Vec<CardInstance> =
+            g.hand(P1).iter().filter(|card| card.def_id == VANILLA).cloned().collect();
         assert_eq!(drawn_after.len(), 1);
         assert_eq!(drawn_after.first().map(|card| card.radiant), Some(false));
 
@@ -99,10 +94,7 @@ mod r70_a_cast_on_draw_card_is_cast_through_10_5_s_steps_and_is_whole_before_the
 
         g.end_turn(); // p2 → p1: the draw casts Blood Ridden
 
-        assert_eq!(
-            g.state().result.as_ref().map(|result| result.winner),
-            Some(Winner::P2)
-        );
+        assert_eq!(g.state().result.as_ref().map(|result| result.winner), Some(Winner::P2));
         assert_eq!(g.hand(P1).iter().filter(|card| card.def_id == VANILLA).count(), 0);
         assert_eq!(g.pile(P1, "library").len(), 2);
     }
@@ -178,7 +170,7 @@ mod r70_a_cast_on_draw_card_is_cast_through_10_5_s_steps_and_is_whole_before_the
 mod r2179002_a_card_answering_a_play_passes_a_cast_on_draw_by {
     use super::*;
 
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot
+    const HONEYPOT: &str = "core-060";
 
     #[test]
     fn r2179002_unstable_clone_machine_copies_no_card_cast_on_draw_and_copies_the_next_card_played() {
@@ -220,11 +212,7 @@ mod r2179002_a_card_answering_a_play_passes_a_cast_on_draw_by {
 
         assert_eq!(g.state().active, P1);
         assert!(g.events().iter().any(|event| matches!(event, GameEvent::CardPlayed { def_id, on_draw: Some(true), .. } if def_id == HINDER)));
-        assert!(
-            !g.events()
-                .iter()
-                .any(|event| matches!(event, GameEvent::TrapFired { .. }))
-        );
+        assert!(!g.events().iter().any(|event| matches!(event, GameEvent::TrapFired { .. })));
         assert_eq!(g.card(HONEYPOT).face_up, Some(false));
     }
 }
@@ -246,11 +234,7 @@ mod r17_unstable_clone_machine_copies_the_card_after_it_resolves {
         g.play(STOCKPILE, json!({}));
 
         assert_eq!(g.hand(P1).len(), 0);
-        let library: Vec<String> = g
-            .pile(P1, "library")
-            .iter()
-            .map(|card| card.def_id.clone())
-            .collect();
+        let library: Vec<String> = g.pile(P1, "library").iter().map(|card| card.def_id.clone()).collect();
         assert_eq!(library, vec![STOCKPILE, STOCKPILE, STOCKPILE]);
         assert_eq!(g.state().players.p1.fatigue_count, 2);
         g.expect_health(P1, 30 - 1 - 2 + 2);
@@ -274,17 +258,10 @@ mod r17_unstable_clone_machine_copies_the_card_after_it_resolves {
             |event| matches!(event, GameEvent::Transformed { instance_id, .. } if *instance_id == timmy.id)
         ));
 
-        let copies: Vec<CardInstance> = g
-            .pile(P1, "library")
-            .iter()
-            .filter(|card| card.def_id == TIMMY)
-            .cloned()
-            .collect();
+        let copies: Vec<CardInstance> =
+            g.pile(P1, "library").iter().filter(|card| card.def_id == TIMMY).cloned().collect();
         assert_eq!(copies.len(), 3);
-        assert_eq!(
-            copies.iter().map(|card| card.radiant).collect::<Vec<_>>(),
-            vec![true, true, true]
-        );
+        assert_eq!(copies.iter().map(|card| card.radiant).collect::<Vec<_>>(), vec![true, true, true]);
     }
 }
 
@@ -307,10 +284,7 @@ mod r65_x_is_chosen_for_one_play {
         );
         g.end_turn();
         g.expect_in_zone(&dividend.id, "hand");
-        assert_eq!(
-            effective_cost(g.state(), g.card(&dividend.id), CostOptions::default()),
-            0
-        );
+        assert_eq!(effective_cost(g.state(), g.card(&dividend.id), CostOptions::default()), 0);
         let hand = g.view(P1).you.hand;
         let in_view = match &hand {
             HandView::Cards(cards) => cards.iter().find(|card| card.instance_id == dividend.id).cloned(),
@@ -360,20 +334,9 @@ mod r210_the_tribute_a_play_pays {
 
         g.expect_in_zone(&rock.id, "field");
         assert_eq!(g.unit(P1, 1).map(|card| card.id.clone()), Some(rock.id.clone()));
-        let units: Vec<CardInstance> = g
-            .state()
-            .players
-            .p1
-            .units
-            .iter()
-            .flat_map(|pile| pile.iter().flatten())
-            .cloned()
-            .collect();
-        assert!(
-            units
-                .iter()
-                .any(|card| card.def_id == RIGHT_HOUSE && card.id != guard.id)
-        );
+        let units: Vec<CardInstance> =
+            g.state().players.p1.units.iter().flat_map(|pile| pile.iter().flatten()).cloned().collect();
+        assert!(units.iter().any(|card| card.def_id == RIGHT_HOUSE && card.id != guard.id));
     }
 }
 
@@ -408,8 +371,8 @@ mod r217_a_draw_a_cast_makes_continues_its_chain {
     }
 }
 
-const RECYCLER: &str = "classic-064"; // Malzahar's Recycler
-const ALUNETH: &str = "meditative-080"; // Aluneth
+const RECYCLER: &str = "classic-064";
+const ALUNETH: &str = "meditative-080";
 
 mod r2067000_one_action_casts_at_most_cast_on_draw_action_cap_cards {
     use super::*;
@@ -446,19 +409,15 @@ mod r2067000_one_action_casts_at_most_cast_on_draw_action_cap_cards {
         };
         assert_eq!(casts(P1) + casts(P2), CAST_ON_DRAW_ACTION_CAP);
         assert!(casts(P2) > 0, "the cap spans the turn the action ends");
-        assert!(
-            !s.last_events()
-                .iter()
-                .any(|event| matches!(event, GameEvent::ShuffledIn { .. }))
-        );
+        assert!(!s.last_events().iter().any(|event| matches!(event, GameEvent::ShuffledIn { .. })));
         assert!(s.state().players[P1].library.is_empty());
         assert_eq!(s.state().cast_chain, None);
         assert!(s.hand(P2).iter().any(|card| card.def_id == HINDER));
     }
 }
 
-const CHAOS: &str = "core-095"; // Call to Chaos (Core Edition)
-const MENACE: &str = "core-019"; // Midrange Menace
+const CHAOS: &str = "core-095";
+const MENACE: &str = "core-019";
 
 /// #95's roll is the first rng draw of its play; `chaos_cursor_for` finds the cursor for the effect
 /// the test needs, so the seed is arbitrary.
@@ -505,17 +464,10 @@ mod r58_10_3_the_resolution_loop_runs_until_the_rules_say_it_is_done {
             .count();
         assert!(casts > 0);
         assert!(casts <= 55);
-        assert!(
-            !s.events()
-                .iter()
-                .any(|event| matches!(event, GameEvent::ShuffledIn { .. }))
-        );
+        assert!(!s.events().iter().any(|event| matches!(event, GameEvent::ShuffledIn { .. })));
         assert_eq!(
             s.state().result,
-            Some(GameResult {
-                winner: Winner::P2,
-                reason: GameOverReason::HeroDeath
-            })
+            Some(GameResult { winner: Winner::P2, reason: GameOverReason::HeroDeath })
         );
     }
 }

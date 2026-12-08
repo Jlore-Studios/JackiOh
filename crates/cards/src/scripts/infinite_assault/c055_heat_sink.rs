@@ -39,13 +39,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const GRUNT: &str = "infiniteassault-053"; // Overvolt Grunt
-    const AFTERBURNER: &str = "infiniteassault-056"; // Afterburner
+    const GRUNT: &str = "infiniteassault-053";
+    const AFTERBURNER: &str = "infiniteassault-056";
 
     fn board(radiant: bool, hand: Value) -> Scenario {
         scenario(json!({

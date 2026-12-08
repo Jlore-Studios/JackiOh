@@ -40,17 +40,9 @@ pub fn script_v0_4_4b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const PRINTER: &str = "meditative-038";
-    const FILLER: &str = "core-005";
 
     fn standing(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
@@ -75,13 +67,7 @@ mod tests {
         s.start_turn();
         let events = &s.events()[mark..];
         // The turn draw arrives too: it is the one with a `drawn` event.
-        let drawn: Vec<&String> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Drawn { instance_id, .. } => Some(instance_id),
-                _ => None,
-            })
-            .collect();
+        let drawn: Vec<&String> = collect_events!(events, GameEvent::Drawn { instance_id, .. } => instance_id);
         events
             .iter()
             .filter_map(|event| match event {

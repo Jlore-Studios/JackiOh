@@ -41,16 +41,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt
-    const FILLER: &str = "core-005"; // Stockpile: a non-Unit hand card.
+    use crate::testing::*;
 
     fn board(radiant: bool, seed: &str, theirs: Value) -> Scenario {
         let mut s = scenario(json!({
@@ -159,14 +150,7 @@ mod tests {
         s.play(menace.as_str(), json!({ "zone": 1 }));
         assert_eq!(s.state().players.p2.mana.current, 10 - 3, "its printed cost");
         assert_eq!(s.card(menace.as_str()).hidden_nerfs, None, "spent");
-        let nerfs: Vec<&TuningChange> = s
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Degraded { instance_id, change, .. } if *instance_id == menace => Some(change),
-                _ => None,
-            })
-            .collect();
+        let nerfs: Vec<&TuningChange> = collect_events!(s.last_events(), GameEvent::Degraded { instance_id, change, .. } if *instance_id == menace => change);
         assert_eq!(nerfs.len(), 3, "seen as it is played");
         assert!(!nerfs.iter().any(|change| matches!(change, TuningChange::Cost { .. })));
     }

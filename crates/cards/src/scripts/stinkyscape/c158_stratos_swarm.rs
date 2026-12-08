@@ -54,17 +54,12 @@ pub fn script_v0_6_9n() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::filler;
+    use crate::testing::*;
 
     const SWARM: &str = "stinkyscape-158";
-    const STRATOS: &str = "stinkyscape-068"; // Stratos
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job
+    const STRATOS: &str = "stinkyscape-068";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5)
-    const WELL: &str = "core-006"; // Mana Well
+    const WELL: &str = "core-006";
     const SUMMONS: usize = 7;
 
     fn row(s: &Scenario) -> Vec<Option<String>> {

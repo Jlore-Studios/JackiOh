@@ -30,11 +30,7 @@ pub fn script() -> CardScripts {
 // The card is its `giftedProgram` flag (§10.5 step 3, R213, R214); `backrow: [GIFTED]` arms it. R662's glow is tested last.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const GIFTED: &str = "core-064"; // Gifted Program: a Field Spell
     const FRIEND: &str = "core-062"; // Friend of Felinors: a Spell, radiant buffs, so the face it ran is visible

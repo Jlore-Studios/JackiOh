@@ -42,13 +42,7 @@ pub fn script() -> CardScripts {
 // #55 (§6.1, §4.2; R12): Sheepish's free copy still needs tributes.
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     fn ids_at(s: &Scenario, player: PlayerId, lanes: &[i32]) -> Vec<String> {
         lanes.iter().map(|&lane| s.unit_at(player, lane).id).collect()
@@ -61,8 +55,6 @@ mod tests {
             { "def": "core-053", "lane": 3 },
         ])
     }
-
-    use crate::matches_object;
 
     fn keyword_kinds(s: &Scenario, card: &str) -> Vec<KeywordKind> {
         s.stats(card).keywords.iter().map(|keyword| keyword.kind()).collect()

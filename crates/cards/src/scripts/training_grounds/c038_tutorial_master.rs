@@ -48,11 +48,7 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script_v0_5_11o};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself.
+    use crate::testing::*;
 
     fn game(radiant: bool, seed: &str) -> Scenario {
         crate::scenario(json!({

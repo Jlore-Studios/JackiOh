@@ -35,13 +35,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::alt_play::CLOAKED_REVEAL;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
+    use crate::testing::*;
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({

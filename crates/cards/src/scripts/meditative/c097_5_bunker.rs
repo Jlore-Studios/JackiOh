@@ -29,21 +29,15 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
     const BIG_ATTACKER: &str = "core-019"; // Midrange Menace: survives 15 damage, so we can verify exact damage taken
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const MOTHS: &str = "core-009"; // Moths to the Flame: forces attacks at start of turn
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const GHOST: &str = "classic-089"; // Paul Allen's Ghost: Divine Shield
     const BURN: &str = "classic-036"; // Burn: deal 2 damage
-    const FELINOR: &str = "core-043"; // Big Felinor
+    const FELINOR: &str = "core-043";
 
     #[test]
     fn is_a_2_cost_unit_token_printed_epic() {

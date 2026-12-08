@@ -15,8 +15,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     fn kinds(keywords: &[Keyword]) -> Vec<KeywordKind> {
         keywords.iter().map(|k| k.kind()).collect()

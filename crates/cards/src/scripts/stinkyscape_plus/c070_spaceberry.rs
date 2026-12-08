@@ -33,12 +33,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005";
     /// "Shuffle {draw} …": the declared `draw`.
     const DRAWN: usize = 3;
 

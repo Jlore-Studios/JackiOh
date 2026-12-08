@@ -37,21 +37,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
     use jackioh_engine::effects::{CastNewArgs, cast_new};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GRIFTER: &str = "meditativeplus-010";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-
-    use crate::scenario;
-
-    use crate::js;
+    const VANILLA: &str = "core-008";
 
     #[test]
     fn r1179001_steals_one_random_card_of_the_opponents_hand_as_yours() {

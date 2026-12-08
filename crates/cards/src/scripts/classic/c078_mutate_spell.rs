@@ -67,30 +67,19 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
     use std::collections::BTreeSet;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
     const MUTATE: &str = "classic-078";
-    const CRAWLER: &str = "classic-053"; // Plague Crawler
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
+    const CRAWLER: &str = "classic-053";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const PAWN: &str = "core-096"; // My Pawn: answers only an attack that would be lethal
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const FILLER: &str = "core-005"; // Stockpile: a Spell (§2.5).
     const X: &str = "core-020"; // Pointmaster: library filler
-
-    use crate::scenario;
 
     fn def() -> CardDef {
         crate::register_all();
         crate::card_def(ID)
     }
-
-    use crate::js;
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]

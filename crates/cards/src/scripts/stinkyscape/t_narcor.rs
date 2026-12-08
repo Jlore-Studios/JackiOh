@@ -51,12 +51,9 @@ pub fn script_v0_5_11() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, filler, play_resource, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
 
     fn played(seed: &str, radiant: bool, hand: usize) -> Scenario {
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];

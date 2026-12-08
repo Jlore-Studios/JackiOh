@@ -76,15 +76,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const TREE: &str = "meditative-075";
-    const FILLER: &str = "core-005";
 
     fn round_trip(state: &GameState) -> GameState {
         serde_json::from_value(crate::js(state)).expect("the state round-trips")
@@ -99,8 +93,6 @@ mod tests {
         }
     }
 
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MANA_WELL: &str = "core-006";
     const WEAPONS: &str = "core-014";
     const ANTI_ONESHOT: &str = "core-073";
     const GOING_LONG: &str = "core-084";

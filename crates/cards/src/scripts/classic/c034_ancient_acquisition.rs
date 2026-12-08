@@ -33,23 +33,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{script, ID};
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const ACQUIRE: &str = "classic-034";
-    const RECURRING: &str = "classic-047"; // Recurring Felinor
-    const FILLER: &str = "core-005"; // Stockpile: a spare card (§2.5)
-    const MENACE: &str = "core-019"; // Midrange Menace
+    const RECURRING: &str = "classic-047";
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const REPLENISH: &str = "core-010"; // Rapid Replenish
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
-    const MANA_WELL: &str = "core-006"; // Mana Well
-
-    use crate::js;
+    const REPLENISH: &str = "core-010";
+    const ECLIPSE: &str = "core-035";
 
     fn or(opts: &Value, key: &str, fallback: Value) -> Value {
         if opts[key].is_null() { fallback } else { opts[key].clone() }

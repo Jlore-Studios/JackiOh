@@ -108,13 +108,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const FILLER: &str = "core-005";
     const COIN: &str = "core-t-coin";
     const MANA_WELL: &str = "core-006";
     const FIGHTER: &str = "stinkyscapeplusplus-043";

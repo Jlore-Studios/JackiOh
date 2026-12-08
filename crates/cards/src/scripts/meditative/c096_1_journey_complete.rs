@@ -77,14 +77,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ids;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, never played here
 
     /// p1 with `exile` in exile, `hand` in hand and a Journey Complete on top of their library, so their
     /// next draw casts it; the draw repeats onto a FILLER (§2.4).

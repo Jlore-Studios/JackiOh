@@ -30,12 +30,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const FRUIT: &str = "meditative-055";
-    const FILLER: &str = "core-005";
     const PRIME_ONE: &str = "classicplus-038-1";
     const PRIME_TWO: &str = "classicplus-046-1";
 

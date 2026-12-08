@@ -29,9 +29,8 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const ROCK: &str = "core-066"; // The Rock: Human. Tribute 1, Indestructible.
     const TIMMY: &str = "core-011"; // Tempo Timmy: a plain unit: a body to tribute or to attack with
 
     /// R82: a turn with only end, concede and offer-draw auto-ends, so each scenario keeps this free Spell
@@ -64,7 +63,6 @@ mod tests {
 
     mod the_rock {
         use super::*;
-
 
         #[test]
         fn s8_3_the_script_carries_only_the_tribute_cost_both_keywords_are_catalog_data_s10_4_layer_1() {

@@ -121,27 +121,17 @@ pub fn script_v0_6_1b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::js;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const JUNGLE: &str = "classicplus-019-2";
     const BOT: &str = "classicplus-019-5";
     const TOP: &str = "classicplus-019-1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     /// A Unit the base Loser's 3 destroys, striking back for 2, which leaves the 3/3 Loser at 1.
     const VICTIM: &str = "stand-in (1) 2/3";
     /// A Unit that outlasts a hit or two and strikes back for 1, so the Loser lives to attack again.
     const SPARRING: &str = "stand-in (1) 1/9";
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const FIGHTER: &str = "classicplus-051"; // Jlockeed's J15 Fighter
-    const MROW: &str = "core-086"; // "Miss" Mrow
-    const FILLER: &str = "core-005";
+    const FIGHTER: &str = "classicplus-051";
+    const MROW: &str = "core-086";
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
     fn jungle(p1_field: Value, radiant_face: bool, p2: Value, seed: Option<&str>) -> Scenario {
@@ -181,8 +171,6 @@ mod tests {
             })
             .collect()
     }
-
-    use crate::unit_or_blank;
 
     fn every_end_of_turn(radiant_face: bool) {
         for seed in 1..=12 {

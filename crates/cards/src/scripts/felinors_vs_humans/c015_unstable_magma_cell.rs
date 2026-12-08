@@ -15,13 +15,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, next_turn_of, scenario};
-
-    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
 
     /// p1 plays it into lane 1: its instance id.
     fn played(radiant: bool) -> (Scenario, String) {

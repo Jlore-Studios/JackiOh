@@ -51,14 +51,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const TRAP: &str = "core-041"; // Sheepish: a Trap, to sit face-down
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a face-up Field Spell
-    const FILLER: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
     const SET_TRAP: &str = "stand-in (1) Trap";
 
     fn board(radiant: bool, backrow: Value) -> Scenario {

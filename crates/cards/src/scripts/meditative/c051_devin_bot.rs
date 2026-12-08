@@ -49,17 +49,12 @@ pub fn script_kept_5347() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
     use jackioh_engine::effects::cast_new;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use jackioh_engine::zones::{ZoneSlot, lock_zone};
 
-    const P1: PlayerId = PlayerId::P1;
-
     const BOT: &str = "meditative-051";
-    const FILLER: &str = "core-005";
 
     fn played(seed: &str, radiant_face: bool) -> Scenario {
         let mut s = scenario(json!({

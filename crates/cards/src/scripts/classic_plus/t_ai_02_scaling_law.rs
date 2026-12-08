@@ -47,17 +47,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{CastNewArgs, CastNewDef, cast_new};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const SCALING: &str = "classicplus-t-ai-02";
-    const HALLUCINATION: &str = "classicplus-t-ai-03"; // Hallucination
-    const ASSISTANT: &str = "classicplus-t-ai-01"; // Helpful Assistant
-    const FILLER: &str = "core-005";
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    const HALLUCINATION: &str = "classicplus-t-ai-03";
+    const ASSISTANT: &str = "classicplus-t-ai-01";
 
     /// A direct engine call on the scenario's live state, rng rebuilt from (seed, cursor), cursor written back.
     fn direct<R>(s: &mut Scenario, run: impl FnOnce(&mut EngineSink<'_>) -> R) -> R {

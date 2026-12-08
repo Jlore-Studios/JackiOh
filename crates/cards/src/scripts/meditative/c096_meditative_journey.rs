@@ -75,21 +75,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, JOURNEY_COMPLETE, JOURNEY_KEY};
-    use crate::ids;
-    use crate::def_ids;
-    use crate::js;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, a spare card that stays in hand
-    const POINTMASTER: &str = "core-020"; // Pointmaster
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const HIT_JOB: &str = "core-016"; // Hit Job: a Spell
-    const SEVEN: &str = "core-025"; // 4-mana 7/7
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor
-    const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: token
+    const POINTMASTER: &str = "core-020";
+    const SEVEN: &str = "core-025";
+    const BIG_FELINOR: &str = "core-043";
 
     /// p1 holding the Journey on the given face, then `hand`, over `library`; 30 mana and a spare card
     /// each, so no turn ends by itself.

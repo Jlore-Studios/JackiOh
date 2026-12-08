@@ -5,12 +5,7 @@ use jackioh_engine::testkit::*;
 
 fn stats(id: &str) -> [Option<i32>; 4] {
     let def = card_def(id);
-    [
-        def.base.attack,
-        def.base.health,
-        def.radiant.attack,
-        def.radiant.health,
-    ]
+    [def.base.attack, def.base.health, def.radiant.attack, def.radiant.health]
 }
 
 fn armor(face: &CardFace) -> Option<i32> {
@@ -22,16 +17,12 @@ fn armor(face: &CardFace) -> Option<i32> {
 
 fn both_print(id: &str, kind: KeywordKind) -> bool {
     let def = card_def(id);
-    [&def.base, &def.radiant]
-        .iter()
-        .all(|face| face.keywords.iter().any(|keyword| keyword.kind() == kind))
+    [&def.base, &def.radiant].iter().all(|face| face.keywords.iter().any(|keyword| keyword.kind() == kind))
 }
 
 fn neither_prints(id: &str, kind: KeywordKind) -> bool {
     let def = card_def(id);
-    [&def.base, &def.radiant]
-        .iter()
-        .all(|face| !face.keywords.iter().any(|keyword| keyword.kind() == kind))
+    [&def.base, &def.radiant].iter().all(|face| !face.keywords.iter().any(|keyword| keyword.kind() == kind))
 }
 
 #[test]
@@ -66,17 +57,9 @@ fn r5888009_the_new_stats() {
 fn r5888009_the_new_armor() {
     jackioh_cards::register_all();
     // Sceptumbra prints Scepter's Armor, the union of its two cards (R3565003).
-    for id in [
-        "stinkyscapeplus-113",
-        "stinkyscapeplus-133-4",
-        "felinorsvshumans-185",
-    ] {
+    for id in ["stinkyscapeplus-113", "stinkyscapeplus-133-4", "felinorsvshumans-185"] {
         let def = card_def(id);
-        assert_eq!(
-            (armor(&def.base), armor(&def.radiant)),
-            (Some(3), Some(6)),
-            "{id}"
-        );
+        assert_eq!((armor(&def.base), armor(&def.radiant)), (Some(3), Some(6)), "{id}");
     }
 }
 

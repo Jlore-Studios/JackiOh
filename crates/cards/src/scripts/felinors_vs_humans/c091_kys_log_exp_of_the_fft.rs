@@ -115,12 +115,8 @@ pub fn script_before_5700() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{FORMULA, ID, script_before_5700};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{hits, merged, preview_seen, weapon_board};
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, each side's spare card (§2.5).
     /// An enemy Unit that outlives every hit here.
     const WALL: &str = "stand-in (1) 0/40";
 

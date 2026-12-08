@@ -36,19 +36,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{built_starship, launch_starship};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     fn casts(events: &[GameEvent]) -> Vec<(String, String)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardPlayed { instance_id, def_id, .. } => Some((instance_id.clone(), def_id.clone())),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::CardPlayed { instance_id, def_id, .. } => (instance_id.clone(), def_id.clone()))
     }
 
     fn launched(seed: &str, radiant: bool) -> (Scenario, Vec<(String, String)>) {

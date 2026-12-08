@@ -49,21 +49,17 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{drawn_combat_keywords, random_pool_keywords};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     /// C #80 BOOM! Big Max, Legendary.
     const BIG_MAX: &str = "classic-080";
     /// S #114 Arctic Citadel, Epic.
     const CITADEL: &str = "stinkyscape-114";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12"; // Common.
-    const FILLER: &str = "core-005";
     /// C+ #73.1 Classic Golem, a unit token printed Legendary: its rarity is Token.
     const GOLEM: &str = "classicplus-073-1";
-    const CORE_SYSTEM: &str = "stinkyscape-117"; // Core System
+    const CORE_SYSTEM: &str = "stinkyscape-117";
     /// M #65 Keymaster Keenus, Legendary.
     const KEENUS: &str = "meditative-065";
     /// S #111 Shockwave447, Mythic.

@@ -26,12 +26,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
-
-    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
 
     /// NGMI Joe on p1's side on p1's turn.
     fn standing(radiant: bool) -> Scenario {

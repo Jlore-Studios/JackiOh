@@ -58,14 +58,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::play_choices::tribute_cost_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
     use jackioh_engine::zones::is_empty;
-
-    use crate::{filler, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
 
     fn drilling(radiant: bool, seed: &str, hand: usize) -> Scenario {
         weapon_board(

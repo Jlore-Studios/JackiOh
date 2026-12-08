@@ -46,14 +46,11 @@ pub fn script() -> CardScripts {
 // IA #206's tests (R4593011), on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const SLEEPER: &str = "infiniteassault-199"; // Patient Machine: Dormant for 1 turn.
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
     fn accelerated(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

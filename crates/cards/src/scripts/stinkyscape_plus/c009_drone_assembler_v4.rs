@@ -133,12 +133,10 @@ pub fn script_v0_6_5b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{hits, next_turn_of, weapon_board};
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
+    use super::INTERCEPTOR;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const TOUGH: &str = "stand-in (1) 2/30";
     const TAUNT: &str = "stand-in (1) 2/30 Taunt";
@@ -439,14 +437,7 @@ mod tests {
                     let target = s.unit_at(P2, 1).id;
                     s.activate(ID, at(&target));
                     s.activate(ID, again_at(&target));
-                    let made: Vec<String> = s
-                        .events()
-                        .iter()
-                        .filter_map(|event| match event {
-                            GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                            _ => None,
-                        })
-                        .collect();
+                    let made: Vec<String> = collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone());
                     assert_eq!(made, vec![INTERCEPTOR.to_string(); 2], "radiant {radiant}");
                 }
             });

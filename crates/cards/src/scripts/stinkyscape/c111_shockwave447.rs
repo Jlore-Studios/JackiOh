@@ -93,16 +93,10 @@ pub fn script_v0_6_0c() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::catalog::is_complicated;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, ids, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
     use crate::BOOK_OF_BUFF;
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     fn played(radiant: bool, seed: &str, theirs: usize) -> (Scenario, Vec<String>, Vec<String>) {
         let mut s = scenario(json!({

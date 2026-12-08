@@ -87,13 +87,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, PHALANX, WARP_DISRUPTOR};
 
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MOTHS: &str = "core-009";
     const PHALANX_PICKS: usize = 2;
     const CHANCE: i32 = 30;
 
@@ -142,24 +139,12 @@ mod tests {
     }
 
     fn summoned_defs(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } => Some(def_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Summoned { def_id, .. } => def_id.clone())
     }
 
     /// The Phalanxes the last step summoned, in arrival order.
     fn summoned_phalanxes(s: &Scenario) -> Vec<String> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, def_id, .. } if def_id == PHALANX => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Summoned { instance_id, def_id, .. } if def_id == PHALANX => instance_id.clone())
     }
 
     /// R5710000: the Phalanxes' Discovers, drawn inside p1's attack.

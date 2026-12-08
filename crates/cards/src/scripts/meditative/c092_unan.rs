@@ -31,26 +31,20 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
 
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const UNAN: &str = "meditative-092";
     const ALLY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike"; // A plain Unit to guard.
     const STRIKER: &str = "classic-049"; // Anti-Greed Machine: A plain Unit to strike with.
     const VITAL_KILL: &str = "classic-029"; // Book of Vital Kill: Sets a declared hero's health to 13.
     const HEAVY: &str = "stand-in (4) 14/14 R42/42";
-    const FILLER: &str = "core-005";
     const BURN: &str = "classic-036"; // Burn: deal 2 damage to any unit or hero
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const GOLEM: &str = "core-055"; // Lava Golem: Taunt
     const GHOST: &str = "classic-089"; // Paul Allen's Ghost: Divine Shield
     const BASTION: &str = "classic-041"; // State of the Game: Indestructible
     const GRAPE: &str = "classicplus-065-1"; // Rotten Grape: your hero loses 5 health
     const POISONOUS: &str = "classicplus-006"; // Wrong-House Attacker: Rush, Lifesteal, Poisonous
-    const SCARAB: &str = "core-007"; // Jewelosco Scarab
+    const SCARAB: &str = "core-007";
     const WHIRLWIND: &str = "classicplus-021"; // Whirlwind: deal 1 damage to all Units
 
     fn redirects(s: &Scenario) -> usize {
@@ -244,14 +238,7 @@ mod tests {
                 s.expect_in_zone(&scarab, "field");
                 assert_eq!(s.card(scarab.as_str()).damage, 0, "the Scarab's hit went to Unan");
                 assert_eq!(s.card(VANILLA).damage, 1, "the 4/4 took its own");
-                let caught: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Redirected { from_id, .. } => Some(from_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let caught: Vec<String> = collect_events!(s.events(), GameEvent::Redirected { from_id, .. } => from_id.clone());
                 assert_eq!(caught, vec![scarab]);
             }
         }

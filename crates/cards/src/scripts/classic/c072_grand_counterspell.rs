@@ -49,25 +49,14 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GRAND: &str = "classic-072";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const ARMOR: &str = "core-073"; // Anti-oneshot Armor
-    const HONEYPOT: &str = "core-060"; // Bear Honeypot
-    const BREAD: &str = "core-018"; // Bread and Butter
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
-    const FILLER: &str = "core-010"; // Rapid Replenish
-
-    use crate::scenario;
-
-    use crate::js;
-
-    use crate::matches_object;
+    const ARMOR: &str = "core-073";
+    const HONEYPOT: &str = "core-060";
+    const BREAD: &str = "core-018";
+    const SUPER_VIRUS: &str = "core-090-1";
+    const FILLER: &str = "core-010";
 
     fn countered(s: &Scenario) -> Vec<GameEvent> {
         s.last_events()

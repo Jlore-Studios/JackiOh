@@ -26,12 +26,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     fn keywords_of(s: &Scenario, player: PlayerId, lane: usize) -> Vec<String> {
         let view = s.view(player);

@@ -33,12 +33,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
     const ALNILAM: &str = t_alnilam::ID;
     const SMALL: &str = "stand-in (1) 1/2";
     const MEDIUM: &str = "stand-in (1) 3/4";

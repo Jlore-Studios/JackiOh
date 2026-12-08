@@ -41,9 +41,7 @@ pub fn script() -> CardScripts {
 // Hinder casts on draw. R195's glow is in condition_active.rs (README §5).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const LIBRARY: [&str; 8] = [
         "core-020", "core-020", "core-020", "core-011", "core-011", "core-011", "core-016", "core-016",

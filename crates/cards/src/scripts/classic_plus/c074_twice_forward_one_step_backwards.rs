@@ -45,32 +45,17 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use crate::merged;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const FORWARD: &str = "classicplus-074";
     const REFUSAL: &str = "classicplus-t-ai-09";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const RAPID: &str = "core-010"; // Rapid Replenish
-    const TRUE_STRIKE: &str = "core-044"; // True Strike
-    const BEAR: &str = "core-060"; // Bear Honeypot
-    const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const TIGER_DOJO: &str = "core-014"; // Jlockeed's Weapons
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const HINDER: &str = "core-021"; // Hinder
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const GUY_ATT: &str = "classicplus-005"; // Guy Att
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    use crate::js;
+    const VANILLA: &str = "core-008";
+    const RAPID: &str = "core-010";
+    const BEAR: &str = "core-060";
+    const SHREDDER: &str = "core-013";
+    const TIGER_DOJO: &str = "core-014";
+    const TIMMY: &str = "core-011";
+    const GUY_ATT: &str = "classicplus-005";
 
     fn deck(n: usize, card: &str) -> Vec<Value> {
         (0..n).map(|_| json!(card)).collect()
@@ -354,14 +339,7 @@ mod tests {
                 assert_eq!(fused_events(&s), 0);
                 s.play(STOCKPILE, json!({}));
                 assert_eq!(twice_forward_plays(&s), 2);
-                let fused: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Fused { def_id, .. } => Some(def_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let fused: Vec<String> = collect_events!(s.events(), GameEvent::Fused { def_id, .. } => def_id.clone());
                 assert_eq!(fused, vec![trap_of(&s).def_id]);
                 assert_eq!(
                     ingredient_ids(&s, &trap_of(&s).def_id),
@@ -382,14 +360,7 @@ mod tests {
                 );
                 assert_eq!(twice_forward_plays(&s), 0);
                 s.play(STOCKPILE, json!({}));
-                let played: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::CardPlayed { player: PlayerId::P2, def_id, .. } => Some(def_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let played: Vec<String> = collect_events!(s.events(), GameEvent::CardPlayed { player: PlayerId::P2, def_id, .. } => def_id.clone());
                 assert_eq!(played, vec![STOCKPILE, HINDER]);
                 assert_eq!(twice_forward_plays(&s), 1);
                 assert_eq!(fused_events(&s), 0);

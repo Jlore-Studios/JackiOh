@@ -38,21 +38,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VITAL: &str = "classic-029";
-    const GAMBIT: &str = "classic-052"; // Final Gambit
-    const FAUCI: &str = "core-091"; // Fed Fauci
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
-    const FILLER: &str = "core-005"; // Stockpile: a spare card so a hand never runs out (§2.5).
+    const GAMBIT: &str = "classic-052";
+    const FAUCI: &str = "core-091";
+    const ANTI_ONESHOT: &str = "core-073";
 
     fn play_at(s: &mut Scenario, player: PlayerId) -> &mut Scenario {
         s.play(VITAL, json!({ "targets": [{ "pick": "hero", "player": player }] }))

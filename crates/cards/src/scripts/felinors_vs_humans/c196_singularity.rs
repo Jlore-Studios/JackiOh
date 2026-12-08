@@ -57,14 +57,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::catalog::def_of;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{next_turn_of, scenario};
-
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
     /// FV4: a card of its own, played from the hand (IA #216.1 is a token IA #216 summons); its
     /// countdown starts as it arrives, played or summoned (R4593005).

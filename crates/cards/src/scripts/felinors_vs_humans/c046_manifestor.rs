@@ -119,12 +119,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
     const BODY: &str = "stand-in (1) 1/1"; // a Unit filling a zone
 
     fn played(seed: &str, radiant: bool, field: Value, lane: i32) -> Scenario {

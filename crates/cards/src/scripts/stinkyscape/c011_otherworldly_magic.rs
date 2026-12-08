@@ -37,17 +37,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{def_ids, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const MAGIC: &str = "stinkyscape-011";
     const FROSTBOLT: &str = "stinkyscape-011-1";
     const MISSILES: &str = "stinkyscape-011-2";
     const STRIKE: &str = "stinkyscape-011-3";
-    const FILLER: &str = "core-005";
 
     mod base {
         use super::*;
@@ -74,14 +69,7 @@ mod tests {
             let held = def_ids(&s.hand(P1));
             assert_eq!(held.len(), 10);
             assert_eq!(held[9], FROSTBOLT);
-            let burned: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Burned { def_id, .. } => Some(def_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
             assert!(burned.contains(&MISSILES.to_string()));
             assert!(burned.contains(&STRIKE.to_string()));
         }

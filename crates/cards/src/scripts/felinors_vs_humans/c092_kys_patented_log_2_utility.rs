@@ -30,10 +30,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::weapon_board;
+    use crate::testing::*;
 
     /// A (4) 5/8 to hold: (3) and 3/4 in binary digits.
     const BIG: &str = "stand-in (4) 5/8";

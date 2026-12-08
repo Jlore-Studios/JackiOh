@@ -45,12 +45,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{next_turn_of, weapon_board};
-
-    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
     const ATTACKER: &str = "stand-in (1) 4/4";
 
     /// p1's Golem out with `mana` to leave unspent; p2's 4/4 across.

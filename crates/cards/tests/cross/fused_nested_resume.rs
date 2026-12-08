@@ -21,11 +21,7 @@ fn craft(s: &mut Scenario, ingredients: [CardInstance; 2]) -> CardInstance {
     let mut sink = EngineSink::new(s.state_mut(), &mut events, &mut rng);
     let fused = subsystems::fuse::fuse(
         &mut sink,
-        FuseArgs {
-            ingredients: ingredients.to_vec(),
-            to_hand: Some(P1),
-            ..Default::default()
-        },
+        FuseArgs { ingredients: ingredients.to_vec(), to_hand: Some(P1), ..Default::default() },
     );
     match fused {
         Some(card) => card,

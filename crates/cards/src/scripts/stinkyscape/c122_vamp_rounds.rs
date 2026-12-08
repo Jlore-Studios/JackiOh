@@ -16,13 +16,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::filler;
+    use crate::testing::*;
 
     const VAMP: &str = "stinkyscape-122";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 
     fn live_kinds(s: &Scenario, card: &str) -> Vec<String> {

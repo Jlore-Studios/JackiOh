@@ -55,14 +55,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, js, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell that prints no Tradable.
     const PRESTIGE: &str = "meditative-053"; // Prestige: Prints Tradable
     const TRADE_UNION: &str = "stinkyscape-165"; // The Trade Union: The same aura, and no roll.
     const RUSH: &str = "core-t-rush"; // Rush Token: a Unit-token card.

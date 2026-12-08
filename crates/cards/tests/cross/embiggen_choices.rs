@@ -57,11 +57,7 @@ fn offered(g: &Scenario, card: &str) -> Vec<(Option<ZoneChoice>, Option<bool>)> 
 }
 
 fn zones_at(plays: &[(Option<ZoneChoice>, Option<bool>)], embiggened: bool) -> Vec<Option<ZoneChoice>> {
-    plays
-        .iter()
-        .filter(|(_, price)| *price == Some(embiggened))
-        .map(|(zone, _)| *zone)
-        .collect()
+    plays.iter().filter(|(_, price)| *price == Some(embiggened)).map(|(zone, _)| *zone).collect()
 }
 
 /// R3546000: whether a GIGA card anchored at `zone` has its second lane in the row (`None` has no span to fit).
@@ -118,11 +114,7 @@ fn embiggens_into_giga(g: &Scenario, card: &str, zone: Option<ZoneChoice>) -> bo
 
 fn paid(result: &ReduceResult) -> Option<(i32, Option<bool>)> {
     result.events.iter().find_map(|event| match event {
-        GameEvent::CardPlayed {
-            cost_paid,
-            embiggened,
-            ..
-        } => Some((*cost_paid, *embiggened)),
+        GameEvent::CardPlayed { cost_paid, embiggened, .. } => Some((*cost_paid, *embiggened)),
         _ => None,
     })
 }
@@ -145,39 +137,22 @@ fn r81_with_mana_for_the_embiggen_price_every_embiggen_card_is_offered_at_both_p
                 let what = format!("{id} (radiant {radiant}) with {mana} mana");
                 assert!(!normal.is_empty(), "{what}: the normal price is offered");
                 // R3546002, R3555001: a card that turns GIGA embiggened fills four zones, so its embiggen price is offered only where that span fits.
-                let giga = bigger
-                    .first()
-                    .is_some_and(|zone| embiggens_into_giga(&g, &card, *zone));
-                let expected: Vec<Option<ZoneChoice>> = normal
-                    .iter()
-                    .copied()
-                    .filter(|zone| !giga || spans_fit(*zone))
-                    .collect();
+                let giga = bigger.first().is_some_and(|zone| embiggens_into_giga(&g, &card, *zone));
+                let expected: Vec<Option<ZoneChoice>> =
+                    normal.iter().copied().filter(|zone| !giga || spans_fit(*zone)).collect();
                 assert_eq!(
                     bigger, expected,
                     "{what}: the embiggen price is offered for every zone the normal one is (GIGA: {giga})"
                 );
-                assert_eq!(
-                    plays.len(),
-                    normal.len() + bigger.len(),
-                    "{what}: every play names its price"
-                );
+                assert_eq!(plays.len(), normal.len() + bigger.len(), "{what}: every play names its price");
 
                 let zone = normal[0];
                 let small = play(&g, &card, zone, false);
                 assert_eq!(small.error, None, "{what}: the normal play");
-                assert_eq!(
-                    paid(&small),
-                    Some((base, Some(false))),
-                    "{what}: the normal play pays A"
-                );
+                assert_eq!(paid(&small), Some((base, Some(false))), "{what}: the normal play pays A");
                 let big = play(&g, &card, zone, true);
                 assert_eq!(big.error, None, "{what}: the embiggened play");
-                assert_eq!(
-                    paid(&big),
-                    Some((embiggen, Some(true))),
-                    "{what}: the embiggened play pays B"
-                );
+                assert_eq!(paid(&big), Some((embiggen, Some(true))), "{what}: the embiggened play pays B");
             }
         }
     }
@@ -198,10 +173,7 @@ fn r81_with_mana_for_the_normal_price_only_every_embiggen_card_is_offered_at_tha
                     "{what}: only the normal price is offered, {plays:?}"
                 );
                 let zone = plays[0].0;
-                assert!(
-                    play(&g, &card, zone, true).error.is_some(),
-                    "{what}: the embiggen price is refused"
-                );
+                assert!(play(&g, &card, zone, true).error.is_some(), "{what}: the embiggen price is refused");
             }
         }
     }
@@ -225,19 +197,12 @@ fn shown(g: &Scenario, card: &str) -> (i32, Option<i32>) {
     let HandView::Cards(hand) = g.view(P1).you.hand else {
         panic!("p1 reads its own hand");
     };
-    let view = hand
-        .into_iter()
-        .find(|view| view.instance_id == card)
-        .expect("p1's view lists the card");
+    let view = hand.into_iter().find(|view| view.instance_id == card).expect("p1's view lists the card");
     (view.cost, view.embiggen_cost)
 }
 
 fn view_prices_are_charged(g: &Scenario, card: &str, normal: i32, embiggened: i32, what: &str) {
-    assert_eq!(
-        shown(g, card),
-        (normal, Some(embiggened)),
-        "{what}: the view's cost and embiggenCost"
-    );
+    assert_eq!(shown(g, card), (normal, Some(embiggened)), "{what}: the view's cost and embiggenCost");
     let zone = zones_at(&offered(g, card), true)
         .first()
         .copied()
@@ -295,9 +260,7 @@ fn r363_r5109000_professor_curvature_reads_the_normal_price_and_the_embiggened_p
  {
     let cards = embiggen_cards();
     assert!(
-        cards
-            .iter()
-            .any(|(_, base, embiggen)| *base < 4 && *embiggen >= 4),
+        cards.iter().any(|(_, base, embiggen)| *base < 4 && *embiggen >= 4),
         "the catalog holds an embiggen card with A below (4) and B at (4)+"
     );
     // Both prices are reached exactly when the normal one is (4)+, so M #81's (0) embiggen (2) is reached at neither.

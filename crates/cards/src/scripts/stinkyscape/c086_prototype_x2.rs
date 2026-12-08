@@ -65,17 +65,11 @@ pub fn script_v0_5_9f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{filler, next_turn_of, weapon_board};
     use jackioh_engine::effects::EQUIP_PICK_STEP;
     use jackioh_engine::play_choices::tribute_cost_of;
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile
-    const HIT_JOB: &str = "core-016"; // Hit Job
     /// Worth 6: a Sheep Token counts 2 (§3.2).
     const SHEEP: &str = "core-t-sheep";
     const SIX: [&str; 5] = [SHEEP, VANILLA, VANILLA, VANILLA, VANILLA];

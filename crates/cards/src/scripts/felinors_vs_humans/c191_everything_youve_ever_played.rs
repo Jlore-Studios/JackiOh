@@ -25,16 +25,13 @@ pub fn script() -> CardScripts {
 // IA #230's tests (R4594009), on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const FIRST: &str = "stand-in (1) 2/2";
     const SECOND: &str = "stand-in (3) 5/5";
     const FILLER: &str = "core-008"; // Mr. Vanilla: holds a zone without joining the pool.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn played_copies(s: &Scenario) -> Vec<(String, bool)> {
         s.state().players[P1]

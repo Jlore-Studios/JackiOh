@@ -41,12 +41,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, hits, scenario};
-
-    const FILLER: &str = "core-005";
     const BIG: &str = "stand-in (1) 1/30";
     const ARMORED: &str = "stand-in (1) 1/30 Armor 7";
     const FREE: &str = "stand-in (0) Spell";

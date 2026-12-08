@@ -76,14 +76,10 @@ pub fn script_v0_4_4b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
     use indexmap::IndexSet;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const ZAO_GAO: &str = "core-080";
-    const RUSH_TOKEN: &str = "core-t-rush";
 
     const DISCARDABLE: [&str; 3] = ["core-001", "core-002", "core-003"];
     const LIBRARY: [&str; 4] = ["core-008", "core-008", "core-008", "core-008"];

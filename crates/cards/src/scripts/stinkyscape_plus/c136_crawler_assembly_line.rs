@@ -48,11 +48,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{next_turn_of, weapon_board};
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
     const STAND_IN: &str = "stand-in (0) 1/1";
     const TOXOPID: &str = "stinkyscapeplus-121";
 

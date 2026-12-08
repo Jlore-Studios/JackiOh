@@ -16,7 +16,7 @@ const TIMMY: &str = "core-011"; // Tempo Timmy: a unit on each board, so no turn
 const HIT_JOB: &str = "core-016";
 const HINDER: &str = "core-021"; // Hinder: cast on draw: the opponent's next refresh is 1 lower
 const DIVIDEND: &str = "core-024"; // Efficiency Dividend: Spell; the "mana" mode gains half of X next turn
-const COST_4: &str = "core-025"; // 4-mana 7/7
+const COST_4: &str = "core-025";
 const TUTOR: &str = "core-051";
 const CALL_TO_ARMS: &str = "core-069";
 const CURVATURE: &str = "core-077";
@@ -57,11 +57,7 @@ mod r65_one_cost_calculation_in_play_and_out_of_it {
                 },
                 "p2": { "hand": [STOCKPILE], "field": [MENACE], "library": LIBRARY },
             }));
-            let order = if radiant_first {
-                [true, false]
-            } else {
-                [false, true]
-            };
+            let order = if radiant_first { [true, false] } else { [false, true] };
             for radiant in order {
                 let card = s
                     .hand("p1")
@@ -88,11 +84,7 @@ mod r65_one_cost_calculation_in_play_and_out_of_it {
             },
             "p2": { "hand": [STOCKPILE], "field": [MENACE], "library": LIBRARY },
         }));
-        let shredder = s
-            .pile("p1", "library")
-            .into_iter()
-            .find(|c| c.def_id == SHREDDER)
-            .expect("setup");
+        let shredder = s.pile("p1", "library").into_iter().find(|c| c.def_id == SHREDDER).expect("setup");
         assert_eq!(mana::effective_cost(s.state(), &shredder, Default::default()), 1);
 
         s.play(CALL_TO_ARMS, json!({}));
@@ -164,7 +156,7 @@ mod s2_3_a_one_shot_refresh_rider_moves_current_mana_not_max_mana {
 // A play-time discount is not a library or graveyard card's cost (R65, R48, §8 #35, #77, #78).
 
 const RAPID_REPLENISH: &str = "core-010"; // Rapid Replenish: a Spell
-const SEVEN_SEVEN: &str = "core-025"; // 4-mana 7/7
+const SEVEN_SEVEN: &str = "core-025";
 const ARCHIVIST: &str = "core-030";
 const LUNAR_ECLIPSE: &str = "core-035";
 const FULLSEND: &str = "core-078"; // /fullsend: a Spell

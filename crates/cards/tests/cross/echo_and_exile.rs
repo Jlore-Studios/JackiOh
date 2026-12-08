@@ -71,10 +71,7 @@ mod section_4_5_the_state_check_between_an_echos_resolutions {
         g.activate(TWINSPELL, json!({}));
         g.play(HIT_JOB, json!({ "targets": pick::instance(&mrow) }));
 
-        assert_eq!(
-            g.state().pending.as_ref().map(|pending| pending.kind),
-            Some(PromptKind::Target)
-        );
+        assert_eq!(g.state().pending.as_ref().map(|pending| pending.kind), Some(PromptKind::Target));
         assert!(!option_ids(&g).contains(&mrow.id));
         g.expect_in_zone(&mrow.id, "graveyard");
     }
@@ -89,17 +86,11 @@ mod section_4_5_the_state_check_between_an_echos_resolutions {
 
         g.play(TWINSPELL, json!({}));
         g.activate(TWINSPELL, json!({}));
-        g.play(
-            LUNAR_ECLIPSE,
-            json!({ "targets": [{ "pick": "hero", "player": "p2" }] }),
-        );
+        g.play(LUNAR_ECLIPSE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
 
         assert_eq!(
             g.state().result,
-            Some(GameResult {
-                winner: Winner::P1,
-                reason: GameOverReason::HeroDeath
-            })
+            Some(GameResult { winner: Winner::P1, reason: GameOverReason::HeroDeath })
         );
         assert!(g.state().pending.is_none());
     }
@@ -120,10 +111,7 @@ mod r178_a_spells_exile_this_is_its_landing_and_its_echo_is_gained_as_it_is_play
         g.play(TWINSPELL, json!({}));
         g.activate(TWINSPELL, json!({}));
         g.expect_in_zone(&twin.id, "graveyard");
-        g.play(
-            TRUE_STRIKE,
-            json!({ "targets": [{ "pick": "hero", "player": "p2" }] }),
-        );
+        g.play(TRUE_STRIKE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
         // Still resolving, and itself, while its repeat asks (R98).
         assert_eq!(g.card(&strike.id).zone.z(), ZoneName::Resolving);
         g.answer(json!([{ "pick": "hero", "player": "p2" }]));
@@ -153,10 +141,7 @@ mod r178_a_spells_exile_this_is_its_landing_and_its_echo_is_gained_as_it_is_play
         g.activate(TWINSPELL, json!({}));
         g.play(CHAOS, json!({ "modes": ["board"] }));
         // The repeat's fresh mode prompt (§10.6: an Echo repeat asks again).
-        assert_eq!(
-            g.state().pending.as_ref().map(|pending| pending.kind),
-            Some(PromptKind::Mode)
-        );
+        assert_eq!(g.state().pending.as_ref().map(|pending| pending.kind), Some(PromptKind::Mode));
         answer_first_selections(&mut g);
 
         g.expect_in_zone(&twin.id, "field");
@@ -214,9 +199,9 @@ fn quickstriker_cursor() -> u32 {
         let call = s.card(CALL_TO_CHAOS).id.clone();
         call_played(&mut s, cursor);
         let first_roll = s.events().iter().find_map(|event| match event {
-            GameEvent::ChaosRolled {
-                instance_id, effects, ..
-            } if *instance_id == call => effects.first().cloned(),
+            GameEvent::ChaosRolled { instance_id, effects, .. } if *instance_id == call => {
+                effects.first().cloned()
+            }
             _ => None,
         });
         first_roll == backrow && !quickstrikers_of(&s, P1).is_empty()
@@ -224,10 +209,7 @@ fn quickstriker_cursor() -> u32 {
 }
 
 fn drawn_count(events: &[GameEvent]) -> usize {
-    events
-        .iter()
-        .filter(|event| matches!(event, GameEvent::Drawn { .. }))
-        .count()
+    events.iter().filter(|event| matches!(event, GameEvent::Drawn { .. })).count()
 }
 
 fn quickstrikers_of(s: &Scenario, player: PlayerId) -> Vec<String> {
@@ -285,11 +267,7 @@ mod r119_10_5_step_6_an_echo_repeats_granted_combo_parts_do_not_answer_what_its_
 
         call_played(&mut s, quickstriker_cursor());
 
-        let graveyard: Vec<String> = s
-            .pile(P1, "graveyard")
-            .iter()
-            .map(|card| card.def_id.clone())
-            .collect();
+        let graveyard: Vec<String> = s.pile(P1, "graveyard").iter().map(|card| card.def_id.clone()).collect();
         assert!(graveyard.contains(&TWINSPELL.to_string()));
         let rolls = s
             .events()

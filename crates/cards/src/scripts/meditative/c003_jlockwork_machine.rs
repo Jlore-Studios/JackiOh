@@ -52,15 +52,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::ids;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VANILLA: &str = "core-008";
-    const STOCKPILE: &str = "core-005";
-    const HINDER: &str = "core-021";
     const FILLER: &str = "core-010";
     const COUNTERSPELL: &str = "classic-017";
     /// Five different cards, so the top three can be told apart from the rest.

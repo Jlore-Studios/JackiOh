@@ -76,13 +76,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    /// Stockpile: kept in hand and the deck's filler.
-    const FILLER: &str = "core-005";
     /// Felinor Token: the deck's Felinor.
     const FELINOR: &str = "core-t-felinor";
 

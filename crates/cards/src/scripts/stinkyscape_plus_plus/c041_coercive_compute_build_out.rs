@@ -40,14 +40,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const DATACENTER: &str = "classicplus-078";
-    const FILLER: &str = "core-005";
     const OVERLOAD: i32 = 2;
 
     fn on_top(radiant: bool) -> Scenario {

@@ -86,16 +86,11 @@ pub fn script_v0_6_3b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const LEADER: &str = "core-011";
     const TRAILER: &str = "core-003";
     const MIDDLE: &str = "core-002";
-    const FILLER: &str = "core-005";
     const LUNAR_ECLIPSE: &str = FALLBACK_LEADER_V0_6_3B;
     const INFINITE_RESERVES: &str = FALLBACK_TRAILER_V0_6_3B;
 

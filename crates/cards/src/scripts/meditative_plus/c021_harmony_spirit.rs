@@ -40,13 +40,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
+    use super::RUSH_TOKEN;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
     /// Core #11 Tempo Timmy, a 3/3 (any body to set).
     const TIMMY: &str = "core-011";
     const BIG: &str = "core-008";

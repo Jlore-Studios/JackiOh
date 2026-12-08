@@ -34,13 +34,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, SET};
-    use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
     const FILLER_UNIT: &str = "core-008"; // Mr. Vanilla: holds a zone in the full-board test.
 
     fn summoned(s: &Scenario) -> Vec<CardInstance> {

@@ -67,11 +67,7 @@ const DREAM: &str = "core-023";
 const KNOCKOFF: &str = "core-028";
 
 fn events_of(view: &PlayerView, type_: GameEventType) -> Vec<GameEvent> {
-    view.events
-        .iter()
-        .filter(|event| event.event_type() == type_)
-        .cloned()
-        .collect()
+    view.events.iter().filter(|event| event.event_type() == type_).cloned().collect()
 }
 
 /// R1074000: the game as one duel of a Duos match sees it, both sides on Duos life (§13.4), where a hand card can leave by a pass (B20).
@@ -140,22 +136,13 @@ mod r177_a_prompt_option_that_offers_a_face_down_card {
 
         s.play(TWINSPELL, json!({}));
         s.activate(TWINSPELL, json!({}));
-        s.play(
-            OUTBREAK,
-            json!({ "targets": [{ "pick": "instance", "instanceId": menace.id }] }),
-        );
+        s.play(OUTBREAK, json!({ "targets": [{ "pick": "instance", "instanceId": menace.id }] }));
 
         // The Echo repeat asks again (R81) and offers p2's two face-down traps.
         let view = s.view("p1");
-        assert_eq!(
-            json_of(&view.opponent.backrow[0]),
-            json!({ "faceDown": true, "cost": 1 })
-        );
-        let pending = prompt_for_viewer(
-            view.pending.clone(),
-            "p1's Echo prompt",
-            "the Echo prompt should be p1's",
-        );
+        assert_eq!(json_of(&view.opponent.backrow[0]), json!({ "faceDown": true, "cost": 1 }));
+        let pending =
+            prompt_for_viewer(view.pending.clone(), "p1's Echo prompt", "the Echo prompt should be p1's");
         let trap_options: Vec<&PendingOption> = pending
             .options
             .iter()
@@ -194,20 +181,16 @@ mod r177_a_card_replaced_where_the_viewer_cannot_see_it {
         s.play(TRANSMOGULATE, json!({ "embiggen": true }));
 
         // p2's view: those three, the trap, and p1's Stockpile, which Transmogulate replaces too (R365).
-        let expect_hidden = PerPlayer {
-            p1: 3usize,
-            p2: 5usize,
-        };
+        let expect_hidden = PerPlayer { p1: 3usize, p2: 5usize };
         for viewer in [PlayerId::P1, PlayerId::P2] {
             let into_hidden: Vec<(String, String)> = events_of(&s.view(viewer), GameEventType::Transformed)
                 .into_iter()
                 .filter_map(|event| match event {
-                    GameEvent::Transformed {
-                        instance_id,
-                        from_def_id,
-                        new_instance_id,
-                        ..
-                    } if new_instance_id == HIDDEN => Some((instance_id, from_def_id)),
+                    GameEvent::Transformed { instance_id, from_def_id, new_instance_id, .. }
+                        if new_instance_id == HIDDEN =>
+                    {
+                        Some((instance_id, from_def_id))
+                    }
                     _ => None,
                 })
                 .collect();
@@ -295,43 +278,30 @@ mod r177_identities_an_event_carries_outside_its_redacted_fields {
             "p2": { "field": [GARY], "hand": [STOCKPILE], "library": [HIT_JOB, HIT_JOB] },
         }));
         let gary = must(s.unit("p2", 1), "p2's Gary");
-        let math = must(
-            s.hand("p1").into_iter().find(|card| card.def_id == MATH_EQUATION),
-            "p1's Math Equation",
-        );
+        let math =
+            must(s.hand("p1").into_iter().find(|card| card.def_id == MATH_EQUATION), "p1's Math Equation");
 
-        s.play(
-            &math,
-            json!({ "targets": [{ "pick": "instance", "instanceId": gary.id }] }),
-        );
+        s.play(&math, json!({ "targets": [{ "pick": "instance", "instanceId": gary.id }] }));
         s.expect_in_zone(&gary, "graveyard");
         s.end_turn();
         s.expect_in_zone(&math, "hand");
 
         let view = s.view("p2");
         let hit = must(
-            events_of(&view, GameEventType::Damage)
-                .into_iter()
-                .find_map(|event| match event {
-                    GameEvent::Damage {
-                        source_id, target_id, ..
-                    } if target_id == gary.id => Some(source_id),
-                    _ => None,
-                }),
+            events_of(&view, GameEventType::Damage).into_iter().find_map(|event| match event {
+                GameEvent::Damage { source_id, target_id, .. } if target_id == gary.id => Some(source_id),
+                _ => None,
+            }),
             "the damage event",
         );
         assert_eq!(hit.as_deref(), Some(HIDDEN));
         let death = must(
-            events_of(&view, GameEventType::Destroyed)
-                .into_iter()
-                .find_map(|event| match event {
-                    GameEvent::Destroyed {
-                        instance_id,
-                        killer_id,
-                        ..
-                    } if instance_id == gary.id => Some(killer_id),
-                    _ => None,
-                }),
+            events_of(&view, GameEventType::Destroyed).into_iter().find_map(|event| match event {
+                GameEvent::Destroyed { instance_id, killer_id, .. } if instance_id == gary.id => {
+                    Some(killer_id)
+                }
+                _ => None,
+            }),
             "Gary's destroyed event",
         );
         assert_eq!(death.as_deref(), Some(HIDDEN));
@@ -350,16 +320,10 @@ mod r177_a_card_that_ceased_to_exist_in_a_hidden_zone_stays_hidden_in_earlier_ev
             "p1": { "hand": [SHEEPISH, TRANSMOGULATE, STOCKPILE], "mana": 10, "library": [HIT_JOB, HIT_JOB] },
             "p2": { "hand": [STOCKPILE], "library": [HIT_JOB] },
         }));
-        let sheep = must(
-            s.hand("p1").into_iter().find(|card| card.def_id == SHEEPISH),
-            "p1's Sheepish",
-        );
+        let sheep = must(s.hand("p1").into_iter().find(|card| card.def_id == SHEEPISH), "p1's Sheepish");
 
         s.play(&sheep, json!({ "zone": 1 }));
-        assert_eq!(
-            json_of(&s.view("p2").opponent.backrow[0]),
-            json!({ "faceDown": true, "cost": 1 })
-        );
+        assert_eq!(json_of(&s.view("p2").opponent.backrow[0]), json!({ "faceDown": true, "cost": 1 }));
         assert!(!json_text(&s.view("p2")).contains(SHEEPISH));
 
         s.play(TRANSMOGULATE, json!({}));
@@ -368,15 +332,7 @@ mod r177_a_card_that_ceased_to_exist_in_a_hidden_zone_stays_hidden_in_earlier_ev
         let view = s.view("p2");
         let played = events_of(&view, GameEventType::CardPlayed)
             .into_iter()
-            .filter(|event| {
-                matches!(
-                    event,
-                    GameEvent::CardPlayed {
-                        player: PlayerId::P1,
-                        ..
-                    }
-                )
-            })
+            .filter(|event| matches!(event, GameEvent::CardPlayed { player: PlayerId::P1, .. }))
             .count();
         assert!(played >= 2);
         assert!(!json_text(&view).contains(SHEEPISH));
@@ -427,19 +383,13 @@ mod r177_a_hidden_hand_cards_buff {
             },
         }));
         let vanilla = must(s.unit("p2", 1), "p2's Mr. Vanilla");
-        s.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }),
-        );
+        s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": vanilla.id }] }));
         s.expect_in_zone(&vanilla, "graveyard");
         s
     }
 
     fn eater_of(s: &Scenario) -> CardInstance {
-        must(
-            s.hand("p2").into_iter().find(|card| card.def_id == CORPSE_EATER),
-            "p2's Eater",
-        )
+        must(s.hand("p2").into_iter().find(|card| card.def_id == CORPSE_EATER), "p2's Eater")
     }
 
     #[test]
@@ -506,25 +456,18 @@ mod r177_a_card_that_ceased_to_exist_where_the_viewer_could_not_read_it_stays_un
         if s.state().active == PlayerId::P1 {
             s.end_turn();
         }
-        s.play(
-            MAGIC_JAMMED,
-            json!({ "targets": [{ "pick": "instance", "instanceId": replacement.id }] }),
-        );
+        s.play(MAGIC_JAMMED, json!({ "targets": [{ "pick": "instance", "instanceId": replacement.id }] }));
         s.expect_in_zone(&replacement, "graveyard");
 
         let view = s.view("p2");
         assert!(!events_of(&view, GameEventType::Transformed).is_empty());
         assert!(!json_text(&view).contains(SHEEPISH));
         assert!(!json_text(&view.events).contains(&format!("\"{}\"", sheep.id)));
-        assert!(
-            events_of(&s.view("p1"), GameEventType::Transformed)
-                .iter()
-                .any(|event| matches!(
-                    event,
-                    GameEvent::Transformed { instance_id, from_def_id, .. }
-                        if *instance_id == sheep.id && from_def_id == SHEEPISH
-                ))
-        );
+        assert!(events_of(&s.view("p1"), GameEventType::Transformed).iter().any(|event| matches!(
+            event,
+            GameEvent::Transformed { instance_id, from_def_id, .. }
+                if *instance_id == sheep.id && from_def_id == SHEEPISH
+        )));
         assert!(!json_text(&s.view("p1").events).contains("hiddenFrom"));
     }
 
@@ -540,10 +483,7 @@ mod r177_a_card_that_ceased_to_exist_where_the_viewer_could_not_read_it_stays_un
             s.end_turn();
         }
         let gary = must(s.unit("p2", 1), "p2's Gary");
-        s.play(
-            COLLATERAL,
-            json!({ "targets": [{ "pick": "instance", "instanceId": gary.id }] }),
-        );
+        s.play(COLLATERAL, json!({ "targets": [{ "pick": "instance", "instanceId": gary.id }] }));
         s
     }
 
@@ -582,11 +522,8 @@ mod r177_a_card_that_ceased_to_exist_where_the_viewer_could_not_read_it_stays_un
         let without = immutable_library_game(json!(STOCKPILE));
 
         // Immutable stays only on the board, where the Replace is a Transform (R23, §8 #83): the library is replaced whole.
-        let library: Vec<String> = with_immutable
-            .pile("p1", "library")
-            .into_iter()
-            .map(|card| card.def_id)
-            .collect();
+        let library: Vec<String> =
+            with_immutable.pile("p1", "library").into_iter().map(|card| card.def_id).collect();
         assert!(!library.contains(&MENACE.to_string()));
         assert_eq!(with_immutable.view("p2"), without.view("p2"));
     }
@@ -602,15 +539,9 @@ mod r177_a_number_the_view_carries_is_never_taken_by_a_hidden_card {
             "p2": { "field": ["T-rush"], "hand": [p2_hand, STOCKPILE], "library": [HIT_JOB, HIT_JOB] },
         }));
         let token = must(s.unit("p2", 1), "p2's Rush Token");
-        s.play(
-            HIT_JOB,
-            json!({ "targets": [{ "pick": "instance", "instanceId": token.id }] }),
-        );
+        s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": token.id }] }));
         s.expect_in_zone(&token, "gone");
-        s.play(
-            LUNAR_ECLIPSE,
-            json!({ "targets": [{ "pick": "hero", "player": "p2" }] }),
-        );
+        s.play(LUNAR_ECLIPSE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
         s
     }
 
@@ -655,14 +586,8 @@ mod r177_make_radiant_on_a_hidden_card_that_is_already_radiant {
                 "p1": { "hand": [GLOWY, { "def": SEVEN_SEVEN, "radiant": radiant }, SPECIESIST], "mana": 10, "library": [HIT_JOB] },
                 "p2": { "hand": [STOCKPILE], "library": [HIT_JOB] },
             }));
-            let chosen = must(
-                s.hand("p1").into_iter().find(|card| card.def_id == SEVEN_SEVEN),
-                "p1's 7/7",
-            );
-            s.play(
-                GLOWY,
-                json!({ "targets": [{ "pick": "instance", "instanceId": chosen.id }] }),
-            );
+            let chosen = must(s.hand("p1").into_iter().find(|card| card.def_id == SEVEN_SEVEN), "p1's 7/7");
+            s.play(GLOWY, json!({ "targets": [{ "pick": "instance", "instanceId": chosen.id }] }));
             assert!(s.card(&chosen).radiant);
             s
         }
@@ -692,10 +617,7 @@ mod r177_make_radiant_on_a_hidden_card_that_is_already_radiant {
         let radiant = game(true);
         assert_eq!(base.backrow("p1", 2).map(|card| card.radiant), Some(true));
         assert_eq!(radiant.backrow("p1", 2).map(|card| card.radiant), Some(true));
-        assert_eq!(
-            json_of(&base.view("p2").opponent.backrow[1]),
-            json!({ "faceDown": true, "cost": 1 })
-        );
+        assert_eq!(json_of(&base.view("p2").opponent.backrow[1]), json!({ "faceDown": true, "cost": 1 }));
         indistinguishable(PlayerId::P2, &base, &radiant);
     }
 }
@@ -768,10 +690,7 @@ mod r177_a_number_taken_by_a_face_down_trap_owed_an_event {
         }));
         s.attack(SORCERER, "hero");
         s.answer(json!("lose 3"));
-        s.play(
-            LUNAR_ECLIPSE,
-            json!({ "targets": [{ "pick": "hero", "player": "p1" }] }),
-        );
+        s.play(LUNAR_ECLIPSE, json!({ "targets": [{ "pick": "hero", "player": "p1" }] }));
         s
     }
 
@@ -785,10 +704,7 @@ mod r177_a_number_taken_by_a_face_down_trap_owed_an_event {
         for s in [&two_pawns, &pawn_and_sheep, &pawn_and_honeypot] {
             assert_eq!(s.state().turn, 10);
             assert_eq!(s.state().active, PlayerId::P2);
-            assert_eq!(
-                json_of(&s.view("p1").opponent.backrow[1]),
-                json!({ "faceDown": true, "cost": 1 })
-            );
+            assert_eq!(json_of(&s.view("p1").opponent.backrow[1]), json!({ "faceDown": true, "cost": 1 }));
             assert_eq!(s.view("p1").opponent.modifiers.len(), 1);
         }
 
@@ -832,14 +748,8 @@ mod r222_97_zephyrs_dry_run_and_hidden_information {
         let sheep = zephyrs_against(SHEEPISH);
         let pawn = zephyrs_against(MY_PAWN);
 
-        assert_eq!(
-            json_of(&sheep.view("p1").opponent.backrow[0]),
-            json!({ "faceDown": true, "cost": 1 })
-        );
-        assert_eq!(
-            json_of(&pawn.view("p1").opponent.backrow[0]),
-            json!({ "faceDown": true, "cost": 1 })
-        );
+        assert_eq!(json_of(&sheep.view("p1").opponent.backrow[0]), json!({ "faceDown": true, "cost": 1 }));
+        assert_eq!(json_of(&pawn.view("p1").opponent.backrow[0]), json!({ "faceDown": true, "cost": 1 }));
         assert_eq!(offered_to(&sheep, PlayerId::P1).len(), 3);
 
         // The scorer ranks for p1 (§10.7, R29), who reads the same in both games, so its three offers must match.
@@ -868,10 +778,7 @@ mod r222_97_zephyrs_dry_run_and_hidden_information {
         assert_eq!(on_top.view("p1").you.library_count, 3);
 
         // The rest of the library stays hidden (§10.8): an offer moving with its order tells p1 what is on top.
-        assert_eq!(
-            offered_to(&on_top, PlayerId::P1),
-            offered_to(&at_bottom, PlayerId::P1)
-        );
+        assert_eq!(offered_to(&on_top, PlayerId::P1), offered_to(&at_bottom, PlayerId::P1));
         assert!(events_of(&on_top.view("p1"), GameEventType::Drawn).is_empty());
         indistinguishable(PlayerId::P1, &at_bottom, &on_top);
     }
@@ -921,11 +828,7 @@ mod r177_a_library_cards_place_in_a_library_wide_event_sequence {
 
         for s in [&on_top, &second] {
             assert!(events_of(&s.view("p2"), GameEventType::CostChanged).len() >= 5);
-            let library: Vec<String> = s
-                .pile("p1", "library")
-                .into_iter()
-                .map(|card| card.def_id)
-                .collect();
+            let library: Vec<String> = s.pile("p1", "library").into_iter().map(|card| card.def_id).collect();
             assert_eq!(library, vec![HIT_JOB.to_string(), HIT_JOB.to_string()]);
         }
 
@@ -1013,19 +916,9 @@ mod r223_instance_ids_and_the_order_a_deck_was_submitted_in {
         let mut state = begin_game(&create_game(&deck_options("r6-deck-order", hidden))).state;
         let mut nonce = 0;
         let keep: Vec<String> = state.players.p1.hand.iter().map(|card| card.id.clone()).collect();
-        act(
-            &mut state,
-            &mut nonce,
-            PlayerId::P1,
-            ActionBody::Mulligan { keep },
-        );
+        act(&mut state, &mut nonce, PlayerId::P1, ActionBody::Mulligan { keep });
         let keep: Vec<String> = state.players.p2.hand.iter().map(|card| card.id.clone()).collect();
-        act(
-            &mut state,
-            &mut nonce,
-            PlayerId::P2,
-            ActionBody::Mulligan { keep },
-        );
+        act(&mut state, &mut nonce, PlayerId::P2, ActionBody::Mulligan { keep });
         for _guard in 0..16 {
             if heroic_power_of(&state).is_some() {
                 break;
@@ -1045,29 +938,16 @@ mod r223_instance_ids_and_the_order_a_deck_was_submitted_in {
                 .find(|card| card.def_id == HEROIC_POWER)
                 .map(|card| card.id.clone());
             let play = power.and_then(|power| plays_in(&state, PlayerId::P2, &power).into_iter().next());
-            act(
-                &mut state,
-                &mut nonce,
-                PlayerId::P2,
-                play.unwrap_or(ActionBody::EndTurn),
-            );
+            act(&mut state, &mut nonce, PlayerId::P2, play.unwrap_or(ActionBody::EndTurn));
         }
         // R3134002: the Heroic Power's Cry Discovers its power; p1's view of the hero panel names it once held.
         if let Some(pending) = state.pending.clone() {
-            let selection = pending
-                .options
-                .iter()
-                .take(1)
-                .map(|option| option.selection.clone())
-                .collect();
+            let selection = pending.options.iter().take(1).map(|option| option.selection.clone()).collect();
             act(
                 &mut state,
                 &mut nonce,
                 pending.player_id,
-                ActionBody::Answer {
-                    choice_id: pending.id.clone(),
-                    selection,
-                },
+                ActionBody::Answer { choice_id: pending.id.clone(), selection },
             );
         }
         state
@@ -1093,12 +973,7 @@ mod r223_instance_ids_and_the_order_a_deck_was_submitted_in {
         let game = game_with_hidden("core-100");
         let id = must(heroic_power_of(&game), "p2's Heroic Power on the field");
         assert_eq!(
-            view_for(&game, PlayerId::P1)
-                .opponent
-                .hero
-                .powers
-                .first()
-                .map(|power| power.instance_id.clone()),
+            view_for(&game, PlayerId::P1).opponent.hero.powers.first().map(|power| power.instance_id.clone()),
             Some(id)
         );
 
@@ -1106,11 +981,7 @@ mod r223_instance_ids_and_the_order_a_deck_was_submitted_in {
         // ordering the numbers is as hidden as the shuffle's (§2.1), so whatever id p1 reads, the other game shows it under some seed.
         let seeds = seeds();
         for hidden in ["core-001", "core-100"] {
-            let other = if hidden == "core-001" {
-                "core-100"
-            } else {
-                "core-001"
-            };
+            let other = if hidden == "core-001" { "core-100" } else { "core-001" };
             let seen = power_id_at(seeds.first().map_or("", String::as_str), hidden);
             assert!(
                 seeds.iter().any(|seed| power_id_at(seed, other) == seen),
@@ -1128,9 +999,7 @@ const TUTOR: &str = "core-051";
 
 fn id_number(id: &str) -> i64 {
     let digits = id.strip_prefix('c').unwrap_or(id);
-    digits
-        .parse::<i64>()
-        .unwrap_or_else(|_| panic!("not an instance id: {id}"))
+    digits.parse::<i64>().unwrap_or_else(|_| panic!("not an instance id: {id}"))
 }
 
 mod r177_a_random_make_radiant_over_a_hidden_hand {
@@ -1189,25 +1058,18 @@ mod r223_instance_ids_transmogulate_gives_a_library {
 
         s.play(TRANSMOGULATE, json!({}));
         // The Tutor comes to hand only now: one held during Transmogulate would have been replaced (R365).
-        let tutor = new_instance(
-            s.state_mut(),
-            TUTOR,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let tutor = new_instance(s.state_mut(), TUTOR, PlayerId::P1, Zone::Hand { player: PlayerId::P1 });
         s.state_mut().players.p1.hand.push(tutor);
 
         // p1 reads the graveyard card's replacement as public, the library as a count. R35 walks hand, library, then graveyard (R365): the library's ids sit just below.
         let after_replace = s.view("p1");
         let gy_replacement = must(
-            events_of(&after_replace, GameEventType::Transformed)
-                .into_iter()
-                .find_map(|event| match event {
-                    GameEvent::Transformed { new_instance_id, .. } if new_instance_id != HIDDEN => {
-                        Some(new_instance_id)
-                    }
-                    _ => None,
-                }),
+            events_of(&after_replace, GameEventType::Transformed).into_iter().find_map(|event| match event {
+                GameEvent::Transformed { new_instance_id, .. } if new_instance_id != HIDDEN => {
+                    Some(new_instance_id)
+                }
+                _ => None,
+            }),
             "the graveyard card's public replacement",
         );
         let library_count = after_replace.you.library_count;
@@ -1217,10 +1079,7 @@ mod r223_instance_ids_transmogulate_gives_a_library {
         let library = s.pile("p1", "library");
         let type_prompt = must(s.state().pending.clone(), "the type prompt");
         let best_type = most_matching(&type_prompt, |want| {
-            library
-                .iter()
-                .filter(|card| type_matches(s.state(), &card.def_id, want))
-                .count()
+            library.iter().filter(|card| type_matches(s.state(), &card.def_id, want)).count()
         });
         s.answer(json!(best_type));
         let bracket_prompt = must(s.state().pending.clone(), "the bracket prompt");
@@ -1235,29 +1094,18 @@ mod r223_instance_ids_transmogulate_gives_a_library {
         });
         s.answer(json!(best_bracket));
 
-        let reveal = prompt_for_viewer(
-            s.view("p1").pending,
-            "p1's reveal prompt",
-            "the reveal should be p1's",
-        );
-        let revealed: Vec<String> = reveal
-            .options
-            .iter()
-            .filter_map(|option| option.instance_id.clone())
-            .collect();
+        let reveal =
+            prompt_for_viewer(s.view("p1").pending, "p1's reveal prompt", "the reveal should be p1's");
+        let revealed: Vec<String> =
+            reveal.options.iter().filter_map(|option| option.instance_id.clone()).collect();
         assert!(revealed.len() >= 2);
 
         // §9.1, §10.8: the rest of the library stays hidden, order included, even from its owner (§3). R223: an instance id
         // says nothing of where its card came from, so an option's id must not give a revealed card's real place.
         let ids: Vec<String> = s.pile("p1", "library").into_iter().map(|card| card.id).collect();
-        let read_off_the_id: Vec<i64> = revealed
-            .iter()
-            .map(|id| id_number(id) - first_library_id)
-            .collect();
-        let actual: Vec<i64> = revealed
-            .iter()
-            .map(|id| ids.iter().position(|at| at == id).map_or(-1, |at| at as i64))
-            .collect();
+        let read_off_the_id: Vec<i64> = revealed.iter().map(|id| id_number(id) - first_library_id).collect();
+        let actual: Vec<i64> =
+            revealed.iter().map(|id| ids.iter().position(|at| at == id).map_or(-1, |at| at as i64)).collect();
         assert_ne!(read_off_the_id, actual);
     }
 }
@@ -1343,10 +1191,7 @@ mod r177_where_a_random_make_radiant_over_hidden_zones_landed {
         let radiant = trap_game(true);
 
         for s in [&plain, &radiant] {
-            assert_eq!(
-                json_of(&s.view("p2").opponent.backrow[1]),
-                json!({ "faceDown": true, "cost": 1 })
-            );
+            assert_eq!(json_of(&s.view("p2").opponent.backrow[1]), json!({ "faceDown": true, "cost": 1 }));
             assert_eq!(events_of(&s.view("p2"), GameEventType::RadiantSet).len(), 2);
             assert!(must(s.backrow("p1", 2), "p1's trap").radiant);
         }
@@ -1377,19 +1222,9 @@ mod r177_23s_chance_on_a_hidden_hand {
         let radiant = dream_game(true);
 
         assert!(
-            must(
-                plain.hand("p1").into_iter().find(|card| card.def_id == HIT_JOB),
-                "p1's Hit Job"
-            )
-            .radiant
+            must(plain.hand("p1").into_iter().find(|card| card.def_id == HIT_JOB), "p1's Hit Job").radiant
         );
-        assert!(
-            plain
-                .view("p2")
-                .events
-                .iter()
-                .any(|event| event.event_type() == GameEventType::RadiantSet)
-        );
+        assert!(plain.view("p2").events.iter().any(|event| event.event_type() == GameEventType::RadiantSet));
 
         // R177 cues #23's unmade picks on the zone's Radiant cards; #23 skips its roll when nothing could change, so it never cues then, and a cue would tell p2 the hand held a non-Radiant card.
         indistinguishable(PlayerId::P2, &plain, &radiant);
@@ -1422,9 +1257,7 @@ mod r119_the_arrivals_a_plays_card_resolved_names_stay_the_engines {
         s.play(&power, json!({}));
 
         let honeypot = must(
-            (1..=5)
-                .filter_map(|lane| s.backrow("p1", lane))
-                .find(|card| card.def_id == HONEYPOT),
+            (1..=5).filter_map(|lane| s.backrow("p1", lane)).find(|card| card.def_id == HONEYPOT),
             "the recruited Bear Honeypot",
         );
         assert_ne!(honeypot.face_up, Some(true));
@@ -1432,11 +1265,9 @@ mod r119_the_arrivals_a_plays_card_resolved_names_stay_the_engines {
             .events()
             .iter()
             .filter_map(|event| match event {
-                GameEvent::CardResolved {
-                    instance_id,
-                    arrived_during,
-                    ..
-                } if *instance_id == power.id => Some(arrived_during.clone()),
+                GameEvent::CardResolved { instance_id, arrived_during, .. } if *instance_id == power.id => {
+                    Some(arrived_during.clone())
+                }
                 _ => None,
             })
             .collect();
@@ -1512,15 +1343,10 @@ const ASKING: &str = "edge-r9-view-asks";
 
 /// A card whose start-of-game clause asks as it arrives in a hand (R151), once: §2.1 step 4 runs it again. Setup draws no cast-on-draw card (R635), so this is what makes setup wait (R224).
 fn asking(state: &mut GameState) {
-    state
-        .transient_defs
-        .insert(ASKING.to_string(), fixture_def(ASKING, CardType::Spell));
+    state.transient_defs.insert(ASKING.to_string(), fixture_def(ASKING, CardType::Spell));
     let script = Script {
         start_of_game: Some(hook(|ctx| {
-            let asked = ctx
-                .live_self()
-                .and_then(|card| card.memory.get("asked"))
-                .and_then(Value::as_bool)
+            let asked = ctx.live_self().and_then(|card| card.memory.get("asked")).and_then(Value::as_bool)
                 == Some(true);
             if asked {
                 vec![]
@@ -1539,21 +1365,12 @@ fn asking(state: &mut GameState) {
         ..Script::default()
     };
     let mut scripts = registered_scripts_now();
-    scripts.insert(
-        ASKING.to_string(),
-        CardScripts {
-            base: script.clone(),
-            radiant: script,
-        },
-    );
+    scripts.insert(ASKING.to_string(), CardScripts { base: script.clone(), radiant: script });
     register_scripts(scripts);
 }
 
 fn setup_p1_deck() -> Vec<String> {
-    (1..=DECK_SIZE + 1)
-        .map(|at| format!("core-{at:03}"))
-        .filter(|id| id != "core-021")
-        .collect()
+    (1..=DECK_SIZE + 1).map(|at| format!("core-{at:03}")).filter(|id| id != "core-021").collect()
 }
 
 fn setup_p2_deck() -> Vec<String> {
@@ -1574,12 +1391,7 @@ mod r224_r97_a_card_the_mulligan_returned_while_setup_waits {
                 json!({ "seed": candidate, "decks": [setup_p1_deck(), setup_p2_deck()] }),
             ));
             asking(&mut game);
-            let asker = new_instance(
-                &mut game,
-                ASKING,
-                PlayerId::P1,
-                Zone::Library { player: PlayerId::P1 },
-            );
+            let asker = new_instance(&mut game, ASKING, PlayerId::P1, Zone::Library { player: PlayerId::P1 });
             game.players.p1.library[0] = asker;
             let state = begin_game(&game).state;
             if state
@@ -1598,9 +1410,7 @@ mod r224_r97_a_card_the_mulligan_returned_while_setup_waits {
             PlayerId::P1,
             ActionBody::Answer {
                 choice_id: first.id.clone(),
-                selection: vec![Selection::Mode {
-                    option: "ok".to_string(),
-                }],
+                selection: vec![Selection::Mode { option: "ok".to_string() }],
             },
         );
         assert_eq!(mulligan_owed(&state), vec![PlayerId::P1, PlayerId::P2]);
@@ -1612,44 +1422,18 @@ mod r224_r97_a_card_the_mulligan_returned_while_setup_waits {
 
         // p2 returns one card and its replacement draw is the asking card, so setup waits (R224) with the returned card in no pile.
         let returned = must(state.players.p2.hand.first().cloned(), "a card for p2 to return");
-        let cod = new_instance(
-            &mut state,
-            ASKING,
-            PlayerId::P2,
-            Zone::Library { player: PlayerId::P2 },
-        );
+        let cod = new_instance(&mut state, ASKING, PlayerId::P2, Zone::Library { player: PlayerId::P2 });
         state.players.p2.library.insert(0, cod);
-        let keep: Vec<String> = state
-            .players
-            .p2
-            .hand
-            .iter()
-            .skip(1)
-            .map(|card| card.id.clone())
-            .collect();
+        let keep: Vec<String> = state.players.p2.hand.iter().skip(1).map(|card| card.id.clone()).collect();
         state = act_as(&state, PlayerId::P2, ActionBody::Mulligan { keep });
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.kind),
-            Some(PromptKind::Mode)
-        );
-        assert_eq!(
-            state.pending.as_ref().map(|pending| pending.player_id),
-            Some(PlayerId::P2)
-        );
+        assert_eq!(state.pending.as_ref().map(|pending| pending.kind), Some(PromptKind::Mode));
+        assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(PlayerId::P2));
 
         let view = view_for(&state, PlayerId::P1);
         let deal = view
             .events
             .iter()
-            .filter(|event| {
-                matches!(
-                    event,
-                    GameEvent::Drawn {
-                        player: PlayerId::P2,
-                        ..
-                    }
-                )
-            })
+            .filter(|event| matches!(event, GameEvent::Drawn { player: PlayerId::P2, .. }))
             .count();
         assert!(deal > 0);
 
@@ -1683,11 +1467,9 @@ fn knockoff_cues(seed: &str, hand_radiant: bool) -> (Vec<String>, Vec<GameEvent>
     let order = events
         .iter()
         .filter_map(|event| match event {
-            GameEvent::RadiantSet { instance_id, .. } => Some(if *instance_id == unit_id {
-                "unit".to_string()
-            } else {
-                instance_id.clone()
-            }),
+            GameEvent::RadiantSet { instance_id, .. } => {
+                Some(if *instance_id == unit_id { "unit".to_string() } else { instance_id.clone() })
+            }
             _ => None,
         })
         .collect();
@@ -1703,10 +1485,7 @@ mod r177_r60_28s_cues_keep_the_hidden_faces_hidden {
         // Two worlds p2 cannot tell apart: p1's one hidden hand card is base-face (A) or Radiant (B). Either way #28's picks make p1's public unit Radiant and cue one hidden hand card, since R177 cues the pick R60 could not make.
         let seeds: Vec<String> = (0..40).map(|at| format!("edge-r9-view-28-{at}")).collect();
         let orders = |radiant: bool| -> IndexSet<String> {
-            seeds
-                .iter()
-                .map(|seed| json_text(&knockoff_cues(seed, radiant).0))
-                .collect()
+            seeds.iter().map(|seed| json_text(&knockoff_cues(seed, radiant).0)).collect()
         };
         let in_a = orders(false);
         let in_b = orders(true);
@@ -1747,17 +1526,9 @@ mod r177_r60_28s_cues_keep_the_hidden_faces_hidden {
             let mut shape: Vec<String> = events
                 .iter()
                 .map(|event| match event {
-                    GameEvent::RadiantSet {
-                        instance_id, zone, ..
-                    } => format!(
-                        "{}:{}",
-                        zone.z(),
-                        if instance_id == HIDDEN_ID {
-                            "unread"
-                        } else {
-                            "read"
-                        }
-                    ),
+                    GameEvent::RadiantSet { instance_id, zone, .. } => {
+                        format!("{}:{}", zone.z(), if instance_id == HIDDEN_ID { "unread" } else { "read" })
+                    }
                     _ => String::new(),
                 })
                 .collect();
@@ -1765,13 +1536,7 @@ mod r177_r60_28s_cues_keep_the_hidden_faces_hidden {
             shape
         }
         assert_eq!(world_a.len(), 2);
-        assert_eq!(
-            shape(&world_b),
-            shape(&world_a),
-            "A {}\nB {}",
-            json_text(&world_a),
-            json_text(&world_b)
-        );
+        assert_eq!(shape(&world_b), shape(&world_a), "A {}\nB {}", json_text(&world_a), json_text(&world_b));
     }
 }
 
@@ -1801,16 +1566,11 @@ mod r242_28s_pick_over_public_and_hidden_cards {
     }
 
     fn outcome(s: &Scenario) -> String {
-        let unit = must(
-            s.view("p2").opponent.units.first().cloned().flatten(),
-            "p1's unit",
-        );
+        let unit = must(s.view("p2").opponent.units.first().cloned().flatten(), "p1's unit");
         let cues: Vec<String> = events_of(&s.view("p2"), GameEventType::RadiantSet)
             .iter()
             .filter_map(|event| match event {
-                GameEvent::RadiantSet {
-                    instance_id, zone, ..
-                } => Some(if instance_id == HIDDEN_ID {
+                GameEvent::RadiantSet { instance_id, zone, .. } => Some(if instance_id == HIDDEN_ID {
                     format!("hidden@{}", zone.z())
                 } else {
                     "unit".to_string()
@@ -1826,10 +1586,7 @@ mod r242_28s_pick_over_public_and_hidden_cards {
      {
         jackioh_cards::register_all();
         let seeds: Vec<String> = (0..24).map(|at| format!("r10-l10-knockoff-odds-{at}")).collect();
-        let world_a: IndexSet<String> = seeds
-            .iter()
-            .map(|seed| outcome(&odds_game(seed, false)))
-            .collect();
+        let world_a: IndexSet<String> = seeds.iter().map(|seed| outcome(&odds_game(seed, false))).collect();
         let world_b: IndexSet<String> = seeds.iter().map(|seed| outcome(&odds_game(seed, true))).collect();
         // R177's cues make an all-Radiant hidden pile look like one the pick changed: every outcome p2 sees in world A is producible in world B.
         let only_in_a: Vec<&String> = world_a.iter().filter(|seen| !world_b.contains(*seen)).collect();
@@ -1871,10 +1628,7 @@ mod r242_28s_pick_over_public_and_hidden_cards {
             assert!(must(s.unit("p1", 1), "Timmy").radiant);
             assert!(must(s.backrow("p1", 2), "Sheepish").radiant);
             assert!(must(s.hand("p1").into_iter().next(), "Hit Job").radiant);
-            assert_eq!(
-                json_of(&s.view("p2").opponent.backrow[1]),
-                json!({ "faceDown": true, "cost": 1 })
-            );
+            assert_eq!(json_of(&s.view("p2").opponent.backrow[1]), json!({ "faceDown": true, "cost": 1 }));
         }
         // Both worlds end all Radiant; which hidden card was base-face is what R33 and §9.1 keep from p2. The backrow follows the unit row, so a hidden pick after the public unit's could only be the trap; R242 sends public events first.
         indistinguishable(PlayerId::P2, &hand_pick, &trap_pick);
@@ -1888,10 +1642,7 @@ mod r243_what_the_view_carries_of_a_card_beyond_its_printed_face {
         let HandView::Cards(hand) = &view.you.hand else {
             panic!("expected the viewer's own hand in full");
         };
-        json_of(must(
-            hand.iter().find(|card| card.instance_id == id),
-            &format!("{id} in the viewer's hand"),
-        ))
+        json_of(must(hand.iter().find(|card| card.instance_id == id), &format!("{id} in the viewer's hand")))
     }
 
     #[test]
@@ -1926,26 +1677,19 @@ mod r243_what_the_view_carries_of_a_card_beyond_its_printed_face {
         }));
         // The Heroic Power in hand holds no power until its Cry Discovers one (R3134002; the kept script rolled one on arrival through v0.5.11r, R151), so its view names none, and one it does hold is named.
         g.start_turn();
-        let power = must(
-            g.hand("p1").into_iter().find(|card| card.def_id == HEROIC_POWER),
-            "the drawn Heroic Power",
-        );
+        let power =
+            must(g.hand("p1").into_iter().find(|card| card.def_id == HEROIC_POWER), "the drawn Heroic Power");
         assert!(power_of(&power).is_none());
         assert!(hand_entry(&g.view("p1"), &power.id).get("power").is_none());
-        g.card_mut(&power.id).memory.insert(
-            jackioh_engine::subsystems::hero_power::POWER_KEY.to_string(),
-            json!("burn"),
-        );
+        g.card_mut(&power.id)
+            .memory
+            .insert(jackioh_engine::subsystems::hero_power::POWER_KEY.to_string(), json!("burn"));
         let power = g.card(&power.id).clone();
         let rolled = must(power_of(&power), "a power on the Heroic Power");
         let entry = hand_entry(&g.view("p1"), &power.id);
         // The card costs (1) whatever power it holds (R752).
         assert_eq!(entry["cost"], json!(1));
-        assert_eq!(
-            entry["power"],
-            json!(rolled.name.to_string()),
-            "p1's view of the card names its power"
-        );
+        assert_eq!(entry["power"], json!(rolled.name.to_string()), "p1's view of the card names its power");
     }
 
     #[test]
@@ -1962,14 +1706,7 @@ mod r243_what_the_view_carries_of_a_card_beyond_its_printed_face {
         let crafted = {
             let mut sink = EngineSink::new(g.state_mut(), &mut events, &mut rng);
             must(
-                fuse(
-                    &mut sink,
-                    FuseArgs {
-                        ingredients,
-                        to_hand: Some(PlayerId::P1),
-                        ..Default::default()
-                    },
-                ),
+                fuse(&mut sink, FuseArgs { ingredients, to_hand: Some(PlayerId::P1), ..Default::default() }),
                 "the crafted card",
             )
         };
@@ -1991,13 +1728,7 @@ mod r243_what_the_view_carries_of_a_card_beyond_its_printed_face {
         );
         assert_eq!(hand_entry(&own, &crafted.id)["attack"], json!(15));
         assert!(!json_text(&g.view("p2")).contains(&def.name));
-        assert!(
-            g.view("p2")
-                .defs
-                .as_ref()
-                .and_then(|defs| defs.get(&crafted.def_id))
-                .is_none()
-        );
+        assert!(g.view("p2").defs.as_ref().and_then(|defs| defs.get(&crafted.def_id)).is_none());
     }
 }
 
@@ -2021,13 +1752,7 @@ mod r227_r177_a_card_set_face_down_takes_a_fresh_id {
         s.play(REMINISCE, json!({}));
         s.answer(json!(SHEEPISH));
         let back = must(
-            s.state()
-                .players
-                .p2
-                .hand
-                .iter()
-                .find(|card| card.id == old_id)
-                .cloned(),
+            s.state().players.p2.hand.iter().find(|card| card.id == old_id).cloned(),
             "Sheepish back in p2's hand",
         );
         s.play(back, json!({}));
@@ -2044,12 +1769,9 @@ mod r227_r177_a_card_set_face_down_takes_a_fresh_id {
         let played: Vec<(String, Option<String>)> = events_of(&s.view("p2"), GameEventType::CardPlayed)
             .into_iter()
             .filter_map(|event| match event {
-                GameEvent::CardPlayed {
-                    instance_id,
-                    def_id,
-                    former_id,
-                    ..
-                } if def_id == SHEEPISH => Some((instance_id, former_id)),
+                GameEvent::CardPlayed { instance_id, def_id, former_id, .. } if def_id == SHEEPISH => {
+                    Some((instance_id, former_id))
+                }
                 _ => None,
             })
             .collect();
@@ -2057,12 +1779,9 @@ mod r227_r177_a_card_set_face_down_takes_a_fresh_id {
         let summoned: Vec<(String, Option<String>)> = events_of(&s.view("p2"), GameEventType::Summoned)
             .into_iter()
             .filter_map(|event| match event {
-                GameEvent::Summoned {
-                    instance_id,
-                    def_id,
-                    former_id,
-                    ..
-                } if def_id == SHEEPISH => Some((instance_id, former_id)),
+                GameEvent::Summoned { instance_id, def_id, former_id, .. } if def_id == SHEEPISH => {
+                    Some((instance_id, former_id))
+                }
                 _ => None,
             })
             .collect();
@@ -2093,14 +1812,7 @@ mod r227_r177_a_card_set_face_down_takes_a_fresh_id {
         s.end_turn();
         assert_eq!(s.state().active, PlayerId::P1);
         s.play(MR_VANILLA, json!({}));
-        assert!(
-            s.state()
-                .players
-                .p2
-                .graveyard
-                .iter()
-                .any(|card| card.def_id == SHEEPISH)
-        );
+        assert!(s.state().players.p2.graveyard.iter().any(|card| card.def_id == SHEEPISH));
 
         let naming: Vec<GameEvent> = s
             .view("p1")
@@ -2145,23 +1857,15 @@ mod r1074000_r11_a_unit_token_bounced_in_a_duel_reached_no_hand {
         as_a_duel(&mut s);
         let token = must(s.unit("p2", 1), "p2's Rush Token").id;
         s.play(FLOOD, json!({}));
-        assert!(
-            find_instance(s.state(), &token).is_none(),
-            "the token ceased to exist (R11)"
-        );
+        assert!(find_instance(s.state(), &token).is_none(), "the token ceased to exist (R11)");
 
         for seat in PLAYER_IDS {
-            let bounced = events_of(&s.view(seat), GameEventType::Bounced)
-                .into_iter()
-                .any(|event| {
-                    matches!(&event, GameEvent::Bounced { instance_id, def_id, .. }
+            let bounced = events_of(&s.view(seat), GameEventType::Bounced).into_iter().any(|event| {
+                matches!(&event, GameEvent::Bounced { instance_id, def_id, .. }
                         if *instance_id == token && def_id == RUSH_TOKEN)
-                });
+            });
             assert!(bounced, "{seat} reads the bounced token");
         }
-        assert_eq!(
-            create_invariant_monitor(s.state()).hidden(s.state()),
-            Vec::<String>::new()
-        );
+        assert_eq!(create_invariant_monitor(s.state()).hidden(s.state()), Vec::<String>::new());
     }
 }

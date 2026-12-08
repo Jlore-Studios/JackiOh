@@ -22,14 +22,12 @@ fn faces_of(cards: &[&'static CardDef]) -> Vec<Face> {
         .iter()
         .copied()
         .flat_map(|card| {
-            [FaceKind::Base, FaceKind::Radiant]
-                .into_iter()
-                .map(move |face| Face {
-                    card,
-                    face,
-                    text: fill_params(card, face, None),
-                    keywords: card.face(face).keywords.clone(),
-                })
+            [FaceKind::Base, FaceKind::Radiant].into_iter().map(move |face| Face {
+                card,
+                face,
+                text: fill_params(card, face, None),
+                keywords: card.face(face).keywords.clone(),
+            })
         })
         .collect()
 }
@@ -126,11 +124,7 @@ fn boundary(text: &[u8], at: usize) -> bool {
 }
 
 fn folded(text: &str, insensitive: bool) -> String {
-    if insensitive {
-        text.to_ascii_lowercase()
-    } else {
-        text.to_string()
-    }
+    if insensitive { text.to_ascii_lowercase() } else { text.to_string() }
 }
 
 fn every_start(text: &str, needle: &str) -> Vec<usize> {
@@ -148,18 +142,14 @@ fn has_words(text: &str, phrase: &str, insensitive: bool) -> bool {
     let hay = folded(text, insensitive);
     let needle = folded(phrase, insensitive);
     let bytes = hay.as_bytes();
-    every_start(&hay, &needle)
-        .into_iter()
-        .any(|at| boundary(bytes, at) && boundary(bytes, at + needle.len()))
+    every_start(&hay, &needle).into_iter().any(|at| boundary(bytes, at) && boundary(bytes, at + needle.len()))
 }
 
 fn has_word_start(text: &str, phrase: &str, insensitive: bool) -> bool {
     let hay = folded(text, insensitive);
     let needle = folded(phrase, insensitive);
     let bytes = hay.as_bytes();
-    every_start(&hay, &needle)
-        .into_iter()
-        .any(|at| boundary(bytes, at))
+    every_start(&hay, &needle).into_iter().any(|at| boundary(bytes, at))
 }
 
 fn has_text(text: &str, phrase: &str) -> bool {
@@ -237,12 +227,9 @@ fn word_dash_cost(text: &str) -> bool {
 
 fn paid_then_digit(text: &str) -> bool {
     let hay = text.to_ascii_lowercase();
-    every_start(&hay, "(paid ").into_iter().any(|at| {
-        hay[at + "(paid ".len()..]
-            .bytes()
-            .next()
-            .is_some_and(|b| b.is_ascii_digit())
-    })
+    every_start(&hay, "(paid ")
+        .into_iter()
+        .any(|at| hay[at + "(paid ".len()..].bytes().next().is_some_and(|b| b.is_ascii_digit()))
 }
 
 fn return_word_end(bytes: &[u8], at: usize) -> Option<usize> {
@@ -258,9 +245,7 @@ fn return_word_end(bytes: &[u8], at: usize) -> Option<usize> {
 }
 
 fn segment_end(bytes: &[u8], from: usize, stop: impl Fn(u8) -> bool) -> usize {
-    (from..bytes.len())
-        .find(|at| stop(bytes[*at]))
-        .unwrap_or(bytes.len())
+    (from..bytes.len()).find(|at| stop(bytes[*at])).unwrap_or(bytes.len())
 }
 
 fn return_to_hand_in_a_sentence(text: &str) -> bool {
@@ -316,15 +301,12 @@ fn returns_then_to(text: &str, tails: &[&str]) -> bool {
         };
         let stop = segment_end(bytes, start, |b| b == b'.');
         let segment = &hay[..stop];
-        every_start(segment, "to ")
-            .into_iter()
-            .filter(|to| *to >= start && boundary(bytes, *to))
-            .any(|to| {
-                tails.iter().any(|tail| {
-                    let end = to + "to ".len() + tail.len();
-                    segment[to + "to ".len()..].starts_with(tail) && end <= stop && boundary(bytes, end)
-                })
+        every_start(segment, "to ").into_iter().filter(|to| *to >= start && boundary(bytes, *to)).any(|to| {
+            tails.iter().any(|tail| {
+                let end = to + "to ".len() + tail.len();
+                segment[to + "to ".len()..].starts_with(tail) && end <= stop && boundary(bytes, end)
             })
+        })
     })
 }
 
@@ -335,11 +317,7 @@ fn says_bounce_or_bounced(text: &str) -> bool {
             return false;
         }
         let end = at + "Bounce".len();
-        if bytes.get(end) == Some(&b'd') {
-            boundary(bytes, end + 1)
-        } else {
-            boundary(bytes, end)
-        }
+        if bytes.get(end) == Some(&b'd') { boundary(bytes, end + 1) } else { boundary(bytes, end) }
     })
 }
 
@@ -441,8 +419,7 @@ fn is_tribute_or_echo_count(item: &str) -> bool {
     if let Some(n) = item.strip_prefix("Echo ") {
         return !n.is_empty() && (n == "X" || n.bytes().all(|b| b.is_ascii_digit()));
     }
-    item.strip_prefix("Tribute ")
-        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    item.strip_prefix("Tribute ").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 fn ends_with_a_full_stop(line: &str) -> bool {
@@ -537,11 +514,7 @@ fn failures(face: &Face) -> Vec<String> {
     if return_to_your_hand(text) {
         out.push("writes \"to your hand\", not \"to hand\"".to_string());
     }
-    let lines: Vec<&str> = if text.is_empty() {
-        Vec::new()
-    } else {
-        text.split('\n').collect()
-    };
+    let lines: Vec<&str> = if text.is_empty() { Vec::new() } else { text.split('\n').collect() };
     // The keyword list: the first line, when every item is a printed keyword or Tribute cost; a face with
     // keywords leads with them.
     let labels: Vec<String> = keywords.iter().map(keyword_label).collect();
@@ -620,8 +593,7 @@ fn is_chinese_tribute_or_echo_count(item: &str) -> bool {
     if let Some(n) = item.strip_prefix("回响") {
         return !n.is_empty() && (n == "X" || n.bytes().all(|b| b.is_ascii_digit()));
     }
-    item.strip_prefix("献祭")
-        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    item.strip_prefix("献祭").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 fn ends_with_a_chinese_full_stop(line: &str) -> bool {
@@ -640,15 +612,8 @@ pub(super) fn cjk_failures(text: &str, keywords: &[Keyword]) -> Vec<String> {
         })
         .collect();
     let mut out: Vec<String> = Vec::new();
-    let lines: Vec<&str> = if text.is_empty() {
-        Vec::new()
-    } else {
-        text.split('\n').collect()
-    };
-    let labels: Vec<String> = keywords
-        .iter()
-        .map(|keyword| chinese_keyword_label(keyword, &terms))
-        .collect();
+    let lines: Vec<&str> = if text.is_empty() { Vec::new() } else { text.split('\n').collect() };
+    let labels: Vec<String> = keywords.iter().map(|keyword| chinese_keyword_label(keyword, &terms)).collect();
     let list_item =
         |item: &str| labels.iter().any(|label| label == item) || is_chinese_tribute_or_echo_count(item);
     let lead: Vec<&str> = lines.first().copied().unwrap_or("").split('，').collect();
@@ -819,11 +784,7 @@ fn face_text(catalog: &Catalog, id: &str, face: &str) -> String {
 /// (R646) is the current catalog until then, its snapshot after.
 fn after_patch(version: &str) -> (bool, Catalog) {
     let shipped = shipped_versions().iter().any(|shipped| shipped == version);
-    let after = if shipped {
-        read_snapshot(version)
-    } else {
-        current_catalog()
-    };
+    let after = if shipped { read_snapshot(version) } else { current_catalog() };
     (shipped, after)
 }
 
@@ -849,11 +810,7 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
      {
         let wrong: Vec<String> = swept()
             .iter()
-            .filter(|face| {
-                failures(face)
-                    .iter()
-                    .any(|why| why.contains("cost") || why.contains("embiggen"))
-            })
+            .filter(|face| failures(face).iter().any(|why| why.contains("cost") || why.contains("embiggen")))
             .map(described)
             .collect();
         assert_eq!(wrong, Vec::<String>::new());
@@ -895,21 +852,9 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
             check("Cry: Summon a Unit. It gains \u{201c}Death: Draw 1.\u{201d}"),
             Vec::<String>::new()
         );
-        assert!(
-            check("Cry: Summon a Unit. Death: Draw 1.")
-                .iter()
-                .any(|why| why == inside)
-        );
-        assert!(
-            check("Cry: Say \"hi.\"Death: Draw 1.")
-                .iter()
-                .any(|why| why == inside)
-        );
-        assert!(
-            check("Cry: Summon a Unit. It gains 'Death: Draw 1.'")
-                .iter()
-                .any(|why| why == inside)
-        );
+        assert!(check("Cry: Summon a Unit. Death: Draw 1.").iter().any(|why| why == inside));
+        assert!(check("Cry: Say \"hi.\"Death: Draw 1.").iter().any(|why| why == inside));
+        assert!(check("Cry: Summon a Unit. It gains 'Death: Draw 1.'").iter().any(|why| why == inside));
         // Faces that quote a label: the two granting a Death (R1107), Meditative+ #9's Embiggened Cry, S #26
         // ZolarKeth's granted Activate, S+ #93's granted line, and FvH #21's granted Death and #79's granted
         // end of turn (R5235000), on both faces.
@@ -918,8 +863,7 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
             .filter(|face| {
                 face.text.split('\n').any(|line| {
                     LABELS.iter().any(|label| {
-                        line.match_indices(label)
-                            .any(|(index, _)| index > 0 && opens_a_quote(&line[..index]))
+                        line.match_indices(label).any(|(index, _)| index > 0 && opens_a_quote(&line[..index]))
                     })
                 })
             })
@@ -953,10 +897,8 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
         let stale: Vec<String> = faces
             .iter()
             .filter(|f| {
-                returns_then_to(
-                    &f.text,
-                    &["its owner's hand", "their owner's hand", "your hand", "hand"],
-                ) && !RETURNS_OFF_THE_FIELD.contains(&format!("{} {}", f.card.id, f.face).as_str())
+                returns_then_to(&f.text, &["its owner's hand", "their owner's hand", "your hand", "hand"])
+                    && !RETURNS_OFF_THE_FIELD.contains(&format!("{} {}", f.card.id, f.face).as_str())
             })
             .map(described)
             .collect();
@@ -1098,10 +1040,8 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
             ("classicplus-050", &["params", "loc"]),
             ("classicplus-070", &["loc"]),
         ];
-        let expected: IndexMap<String, Vec<String>> = expected_fields
-            .iter()
-            .map(|(id, fields)| ((*id).to_string(), strings(fields)))
-            .collect();
+        let expected: IndexMap<String, Vec<String>> =
+            expected_fields.iter().map(|(id, fields)| ((*id).to_string(), strings(fields))).collect();
         assert_eq!(non_text_changed, expected);
         assert_eq!(
             differing_cards,
@@ -1192,17 +1132,10 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                         Some(&json!([{ "kind": "Animated" }])),
                         "{id} {face} gains Animated"
                     );
-                    assert!(
-                        is_number(face_field(current_card, face, "attack")),
-                        "{id} {face} gains attack"
-                    );
-                    assert!(
-                        is_number(face_field(current_card, face, "health")),
-                        "{id} {face} gains health"
-                    );
-                    let prior_text = face_field(prior_card, face, "text")
-                        .and_then(Value::as_str)
-                        .unwrap_or_default();
+                    assert!(is_number(face_field(current_card, face, "attack")), "{id} {face} gains attack");
+                    assert!(is_number(face_field(current_card, face, "health")), "{id} {face} gains health");
+                    let prior_text =
+                        face_field(prior_card, face, "text").and_then(Value::as_str).unwrap_or_default();
                     assert_eq!(
                         face_field(current_card, face, "text").and_then(Value::as_str),
                         Some(format!("Animated\n{prior_text}").as_str()),
@@ -1210,11 +1143,7 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                     );
                 }
                 assert_eq!(
-                    restore_face_fields(
-                        current_card,
-                        prior_card,
-                        &["attack", "health", "keywords", "text"]
-                    ),
+                    restore_face_fields(current_card, prior_card, &["attack", "health", "keywords", "text"]),
                     *prior_card,
                     "only Animated fields differ on {id}"
                 );
@@ -1226,14 +1155,8 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                         Some(&json!([])),
                         "{id} {face} gains no keywords"
                     );
-                    assert!(
-                        face_field(current_card, face, "attack").is_none(),
-                        "{id} {face} gains no stats"
-                    );
-                    assert!(
-                        face_field(current_card, face, "health").is_none(),
-                        "{id} {face} gains no stats"
-                    );
+                    assert!(face_field(current_card, face, "attack").is_none(), "{id} {face} gains no stats");
+                    assert!(face_field(current_card, face, "health").is_none(), "{id} {face} gains no stats");
                 }
                 assert_eq!(
                     face_field(current_card, "base", "text").and_then(Value::as_str),
@@ -1265,15 +1188,10 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
      {
         let before = read_snapshot("v0.2.2");
         let (_, after) = after_patch("v0.2.2b");
-        let five: IndexSet<&str> = [
-            "classic-003",
-            "classicplus-010",
-            "classicplus-038-1",
-            "classicplus-040",
-            "core-045",
-        ]
-        .into_iter()
-        .collect();
+        let five: IndexSet<&str> =
+            ["classic-003", "classicplus-010", "classicplus-038-1", "classicplus-040", "core-045"]
+                .into_iter()
+                .collect();
         let mut changed: Vec<String> = Vec::new();
         for (id, current_card) in &after {
             let prior_card = before.get(id);
@@ -1284,14 +1202,8 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
             }
         }
         // Another pending fragment's cards differ too (R646), so the diff is read on this patch's claims.
-        let claimed: Vec<String> = changed
-            .into_iter()
-            .filter(|id| five.contains(id.as_str()))
-            .collect();
-        assert_eq!(
-            sorted(claimed),
-            sorted(five.iter().map(|id| (*id).to_string()).collect())
-        );
+        let claimed: Vec<String> = changed.into_iter().filter(|id| five.contains(id.as_str())).collect();
+        assert_eq!(sorted(claimed), sorted(five.iter().map(|id| (*id).to_string()).collect()));
         // Deft Duelist prints the Deft keyword on both faces (R49).
         assert_eq!(face_text(&after, "core-045", "base"), "Charge, Deft");
         assert_eq!(face_text(&after, "core-045", "radiant"), "Charge, Armor 1, Deft");
@@ -1325,11 +1237,7 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
             Some(at) => versions[at - 1].clone(),
         };
         let before = read_snapshot(&baseline);
-        let after = if at.is_none() {
-            current_catalog()
-        } else {
-            read_snapshot("v0.2.5")
-        };
+        let after = if at.is_none() { current_catalog() } else { read_snapshot("v0.2.5") };
         // The top-level fields each balance card may move; every other field restores the baseline.
         let allowed_fields: &[(&str, &[&str])] = &[
             ("core-017", &["base", "radiant"]),
@@ -1414,10 +1322,7 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
             }
             assert_eq!(restored, *prior_card, "only {} differ on {id}", fields.join(", "));
         }
-        assert_eq!(
-            sorted(changed),
-            sorted(allowed.keys().map(|id| (*id).to_string()).collect())
-        );
+        assert_eq!(sorted(changed), sorted(allowed.keys().map(|id| (*id).to_string()).collect()));
     }
 
     #[test]
@@ -1438,14 +1343,8 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
             }
 
             for face in ["base", "radiant"] {
-                assert!(
-                    face_field(current_card, face, "attack").is_none(),
-                    "{id} {face} loses its stats"
-                );
-                assert!(
-                    face_field(current_card, face, "health").is_none(),
-                    "{id} {face} loses its stats"
-                );
+                assert!(face_field(current_card, face, "attack").is_none(), "{id} {face} loses its stats");
+                assert!(face_field(current_card, face, "health").is_none(), "{id} {face} loses its stats");
                 assert_eq!(
                     face_field(current_card, face, "keywords"),
                     Some(&json!([])),
@@ -1456,17 +1355,10 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                     Some(&json!([{ "kind": "Animated" }])),
                     "{id} {face} printed Animated"
                 );
-                assert!(
-                    is_number(face_field(prior_card, face, "attack")),
-                    "{id} {face} printed attack"
-                );
-                assert!(
-                    is_number(face_field(prior_card, face, "health")),
-                    "{id} {face} printed health"
-                );
-                let current_text = face_field(current_card, face, "text")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default();
+                assert!(is_number(face_field(prior_card, face, "attack")), "{id} {face} printed attack");
+                assert!(is_number(face_field(prior_card, face, "health")), "{id} {face} printed health");
+                let current_text =
+                    face_field(current_card, face, "text").and_then(Value::as_str).unwrap_or_default();
                 assert_eq!(
                     face_field(prior_card, face, "text").and_then(Value::as_str),
                     Some(format!("Animated\n{current_text}").as_str()),
@@ -1474,19 +1366,13 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                 );
             }
             assert_eq!(
-                restore_face_fields(
-                    current_card,
-                    prior_card,
-                    &["attack", "health", "keywords", "text"]
-                ),
+                restore_face_fields(current_card, prior_card, &["attack", "health", "keywords", "text"]),
                 *prior_card,
                 "only Animated fields differ on {id}"
             );
         }
-        let claimed: Vec<String> = changed
-            .into_iter()
-            .filter(|id| unanimated.contains(id.as_str()))
-            .collect();
+        let claimed: Vec<String> =
+            changed.into_iter().filter(|id| unanimated.contains(id.as_str())).collect();
         assert_eq!(sorted(claimed), sorted(strings(ANIMATED_IN_V0_2_3)));
     }
 
@@ -1560,35 +1446,20 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
         };
         let has = |found: Vec<String>, why: &str| found.iter().any(|reason| reason == why);
         let turn = "writes turn trigger as (Start|End) of your turn, not (Start|End) of turn:";
-        assert!(has(
-            check("Return a target Unit to hand."),
-            "says \"Return … to hand\", not Bounce"
-        ));
+        assert!(has(check("Return a target Unit to hand."), "says \"Return … to hand\", not Bounce"));
         assert_eq!(check("Bounce a target Unit."), Vec::<String>::new());
-        assert!(has(
-            check("Destroy a backrow zone."),
-            "says backrow zone, not backrow"
-        ));
+        assert!(has(check("Destroy a backrow zone."), "says backrow zone, not backrow"));
         assert!(has(check("Start of your turn: Draw 1."), turn));
         assert!(has(check("End of your turn: Deal 1 damage."), turn));
         assert!(has(check("At the start of your turn, Draw 1."), turn));
         assert!(has(check("At the end of your turn, Draw 1."), turn));
-        assert!(has(
-            check("At the start and end of your turn, this attacks."),
-            turn
-        ));
+        assert!(has(check("At the start and end of your turn, this attacks."), turn));
         assert!(has(
             check("Discover a Spell that costs (1)."),
             "writes \"that costs (N)\", not \"(N) Cost\""
         ));
-        assert!(has(
-            check("Start of Game: Draw 1."),
-            "writes \"Start of Game\", not \"Start of game\""
-        ));
-        assert!(has(
-            check("Once per Turn: Gain 1 mana."),
-            "writes \"Once per Turn\", not \"Once per turn\""
-        ));
+        assert!(has(check("Start of Game: Draw 1."), "writes \"Start of Game\", not \"Start of game\""));
+        assert!(has(check("Once per Turn: Gain 1 mana."), "writes \"Once per Turn\", not \"Once per turn\""));
         assert!(has(
             check("Cannot be in Defense Position."),
             "writes \"Cannot be in Defense Position\", not \"Can't be in Defense Position\""
@@ -1601,26 +1472,14 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
             check("Set a hero's health to 13."),
             "writes \"Set a hero's health\", not \"Set health\""
         ));
-        assert!(has(
-            check("Cast on draw: End your turn."),
-            "writes \"End your turn\", not \"End the turn\""
-        ));
+        assert!(has(check("Cast on draw: End your turn."), "writes \"End your turn\", not \"End the turn\""));
         assert!(has(
             check("End of turn: Return this to your hand."),
             "writes \"to your hand\", not \"to hand\""
         ));
-        assert!(!has(
-            check("End of turn: Return this to hand."),
-            "writes \"to your hand\", not \"to hand\""
-        ));
-        assert!(!has(
-            check("Add a card to your hand."),
-            "writes \"to your hand\", not \"to hand\""
-        ));
-        assert_eq!(
-            check("Cry: Add 2 random Units to your hand. They cost (1)."),
-            Vec::<String>::new()
-        );
+        assert!(!has(check("End of turn: Return this to hand."), "writes \"to your hand\", not \"to hand\""));
+        assert!(!has(check("Add a card to your hand."), "writes \"to your hand\", not \"to hand\""));
+        assert_eq!(check("Cry: Add 2 random Units to your hand. They cost (1)."), Vec::<String>::new());
     }
 }
 
@@ -1631,10 +1490,7 @@ mod r4747000_one_fixed_order_for_every_card_s_keyword_line {
     use super::*;
 
     fn out_of_order(face: &Face) -> Vec<String> {
-        failures(face)
-            .into_iter()
-            .filter(|why| why.contains("out of order"))
-            .collect()
+        failures(face).into_iter().filter(|why| why.contains("out of order")).collect()
     }
 
     #[test]
@@ -1650,24 +1506,14 @@ mod r4747000_one_fixed_order_for_every_card_s_keyword_line {
         assert_eq!(
             out_of_order(&face(
                 "Taunt, Divine Shield, Reborn, Can't Defend",
-                vec![
-                    Keyword::Taunt,
-                    Keyword::DivineShield,
-                    Keyword::Reborn,
-                    Keyword::CantDefend,
-                ],
+                vec![Keyword::Taunt, Keyword::DivineShield, Keyword::Reborn, Keyword::CantDefend,],
             )),
             vec!["prints its keyword line out of order: \"Taunt, Divine Shield, Reborn, Can't Defend\""]
         );
         assert_eq!(
             out_of_order(&face(
                 "Can't Defend, Taunt, Divine Shield, Reborn",
-                vec![
-                    Keyword::Taunt,
-                    Keyword::DivineShield,
-                    Keyword::Reborn,
-                    Keyword::CantDefend,
-                ],
+                vec![Keyword::Taunt, Keyword::DivineShield, Keyword::Reborn, Keyword::CantDefend,],
             )),
             Vec::<String>::new()
         );
@@ -1710,9 +1556,7 @@ mod r4747000_one_fixed_order_for_every_card_s_keyword_line {
             for why in out_of_order(&face) {
                 wrong.push(format!("{} {} {why}: {}", face.card.id, face.face, face.text));
             }
-            let chinese = table[face.card.id.as_str()][face.face.as_str()]
-                .as_str()
-                .unwrap_or_default();
+            let chinese = table[face.card.id.as_str()][face.face.as_str()].as_str().unwrap_or_default();
             for why in cjk_failures(chinese, &face.keywords) {
                 if why.contains("out of order") {
                     wrong.push(format!("{} {} {why}: {chinese}", face.card.id, face.face));
@@ -1729,9 +1573,7 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
 
     /// R5109001: the label names the Embiggen premium, B − A (R5109000), never the price.
     fn embiggened_label(card: &CardDef) -> Option<String> {
-        card.cost
-            .embiggen_premium()
-            .map(|premium| format!("Embiggened (+{premium}):"))
+        card.cost.embiggen_premium().map(|premium| format!("Embiggened (+{premium}):"))
     }
 
     /// `chinese.json`'s text of one face (R1303).
@@ -1751,15 +1593,8 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
                 continue;
             };
             cards.insert(face.card.id.as_str());
-            if !face
-                .text
-                .split('\n')
-                .any(|line| line.starts_with(&format!("{label} ")))
-            {
-                wrong.push(format!(
-                    "does not start a line with {label}: {}",
-                    described(&face)
-                ));
+            if !face.text.split('\n').any(|line| line.starts_with(&format!("{label} "))) {
+                wrong.push(format!("does not start a line with {label}: {}", described(&face)));
             }
             if !LABELS.contains(&label.as_str()) {
                 wrong.push(format!("LABELS has no {label}"));
@@ -1779,11 +1614,7 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
         // (R5677000). Every face above is held to the label, a held set's too.
         let shipped: Vec<String> = cards
             .into_iter()
-            .filter(|id| {
-                CATALOG
-                    .get(*id)
-                    .is_some_and(|card| jackioh_engine::set_ships(card.set))
-            })
+            .filter(|id| CATALOG.get(*id).is_some_and(|card| jackioh_engine::set_ships(card.set)))
             .map(str::to_string)
             .collect();
         assert_eq!(
@@ -1852,10 +1683,7 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
                 "writes an embiggen card's Embiggened version as \"Paid (N):\", not \"Embiggened (+N):\""
             ])
         );
-        assert_eq!(
-            check("Aura: Draw 1.\nEmbiggened (+2): Draw 2 instead."),
-            Vec::<String>::new()
-        );
+        assert_eq!(check("Aura: Draw 1.\nEmbiggened (+2): Draw 2 instead."), Vec::<String>::new());
         assert_eq!(
             check("Aura: Draw 1. Embiggened (+2): Draw 2 instead."),
             strings(&["does not start \"Embiggened (+2):\" on a line of its own"])
@@ -1880,10 +1708,7 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
             };
             let price_label = format!("Embiggened ({embiggen}):");
             if !face.text.contains(&label) || face.text.contains(&price_label) {
-                wrong.push(format!(
-                    "does not print {label} in place of {price_label}: {}",
-                    described(&face)
-                ));
+                wrong.push(format!("does not print {label} in place of {price_label}: {}", described(&face)));
             }
             let chinese = chinese_face(&table, &face.card.id, face.face);
             if chinese.contains(&format!("加码({embiggen})：")) {
@@ -1925,10 +1750,7 @@ mod r1857003_five_labels_the_stinkyscape_set_prints {
         for (label, chinese) in STINKYSCAPE_LABELS {
             assert!(LABELS.contains(label), "LABELS has no {label}");
             assert_eq!(terms["labels"][*label].as_str(), Some(*chinese), "{label}");
-            assert_eq!(
-                check(&format!("Aura: Draw 1.\n{label} Draw 2.")),
-                Vec::<String>::new()
-            );
+            assert_eq!(check(&format!("Aura: Draw 1.\n{label} Draw 2.")), Vec::<String>::new());
             assert_eq!(
                 check(&format!("Aura: Draw 1. {label} Draw 2.")),
                 vec![format!("does not start \"{label}\" on a line of its own")],
@@ -1956,11 +1778,8 @@ mod patch_v0_2_9_wording_issue_44 {
 
     #[test]
     fn r740_no_printed_face_says_plague_token_every_counter_a_player_reads_is_a_plague_counter() {
-        let wrong: Vec<String> = swept()
-            .iter()
-            .filter(|face| has_text(&face.text, "Plague Token"))
-            .map(described)
-            .collect();
+        let wrong: Vec<String> =
+            swept().iter().filter(|face| has_text(&face.text, "Plague Token")).map(described).collect();
         assert_eq!(wrong, Vec::<String>::new());
     }
 
@@ -1969,15 +1788,9 @@ mod patch_v0_2_9_wording_issue_44 {
         let wrong: Vec<String> = swept()
             .iter()
             .filter(|face| {
-                [
-                    "activate when",
-                    "activates when",
-                    "this activates",
-                    "has activated",
-                    "Traps activates",
-                ]
-                .iter()
-                .any(|phrase| has_text(&face.text, phrase))
+                ["activate when", "activates when", "this activates", "has activated", "Traps activates"]
+                    .iter()
+                    .any(|phrase| has_text(&face.text, phrase))
             })
             .map(described)
             .collect();
@@ -2014,12 +1827,7 @@ mod r1302_a_face_printed_in_chinese {
     use super::*;
 
     fn face(id: &str, text: &str, keywords: Vec<Keyword>) -> Face {
-        Face {
-            card: &CATALOG[id],
-            face: FaceKind::Base,
-            text: text.to_string(),
-            keywords,
-        }
+        Face { card: &CATALOG[id], face: FaceKind::Base, text: text.to_string(), keywords }
     }
 
     #[test]
@@ -2029,19 +1837,10 @@ mod r1302_a_face_printed_in_chinese {
         assert_eq!(failures(&face("core-005", printed, vec![])), Vec::<String>::new());
         let lead = "嘲讽，护甲7\n亡语：抽一张牌。";
         let keywords = vec![Keyword::Taunt, Keyword::Armor { n: 7 }];
-        assert_eq!(
-            failures(&face("core-005", lead, keywords.clone())),
-            Vec::<String>::new()
-        );
-        assert_eq!(
-            cjk_failures("战吼和回合开始时：召唤一个单位。", &[]),
-            Vec::<String>::new()
-        );
+        assert_eq!(failures(&face("core-005", lead, keywords.clone())), Vec::<String>::new());
+        assert_eq!(cjk_failures("战吼和回合开始时：召唤一个单位。", &[]), Vec::<String>::new());
         // R802's computed Echo X leads its list as an Echo count does (Meditative #5).
-        assert_eq!(
-            cjk_failures("回响X，吸血\n造成1点伤害。", &[Keyword::Lifesteal]),
-            Vec::<String>::new()
-        );
+        assert_eq!(cjk_failures("回响X，吸血\n造成1点伤害。", &[Keyword::Lifesteal]), Vec::<String>::new());
         for wrong in [
             "抽两张牌.",
             "抽一张牌。战吼：抽一张牌。",
@@ -2050,40 +1849,24 @@ mod r1302_a_face_printed_in_chinese {
             "抽一张牌，然后,弃一张牌。",
             "嘲讽，护甲7。\n亡语：抽一张牌。",
         ] {
-            assert_ne!(
-                failures(&face("core-005", wrong, keywords.clone())),
-                Vec::<String>::new(),
-                "{wrong}"
-            );
+            assert_ne!(failures(&face("core-005", wrong, keywords.clone())), Vec::<String>::new(), "{wrong}");
         }
+        assert!(cjk_failures("亡语：抽一张牌。", &keywords).iter().any(|why| why.contains("嘲讽")));
         assert!(
-            cjk_failures("亡语：抽一张牌。", &keywords)
-                .iter()
-                .any(|why| why.contains("嘲讽"))
-        );
-        assert!(
-            failures(&face("core-005", "Draw a card", vec![]))
-                .iter()
-                .any(|why| why.contains("full stop"))
+            failures(&face("core-005", "Draw a card", vec![])).iter().any(|why| why.contains("full stop"))
         );
     }
 
     #[test]
     fn r988_an_english_face_that_names_the_element_glyphs_is_read_as_english() {
         // Meditative #40 names the five glyphs but is punctuated in English (R366): both faces read as English.
-        let faces: Vec<Face> = faces_of(&entries())
-            .into_iter()
-            .filter(|face| face.card.id == "meditative-040")
-            .collect();
+        let faces: Vec<Face> =
+            faces_of(&entries()).into_iter().filter(|face| face.card.id == "meditative-040").collect();
         assert_eq!(faces.len(), 2);
         for face in &faces {
             assert_eq!(failures(face), Vec::<String>::new(), "{}", face.text);
         }
-        assert!(
-            failures(&face("core-005", "抽一张牌,水。", vec![]))
-                .iter()
-                .any(|why| why.contains("ASCII"))
-        );
+        assert!(failures(&face("core-005", "抽一张牌,水。", vec![])).iter().any(|why| why.contains("ASCII")));
     }
 }
 
@@ -2121,10 +1904,7 @@ mod the_hand_written_patterns_read_as_their_regular_expressions {
         assert!(!return_to_your_hand("Returns this to your hand."));
         assert!(returns_then_to("Returns it\nto hand.", &["hand"]));
         assert!(!returns_then_to("Return it. To hand.", &["hand"]));
-        assert!(returns_then_to(
-            "Return it to their owner's hand.",
-            &["their owner's hand", "hand"]
-        ));
+        assert!(returns_then_to("Return it to their owner's hand.", &["their owner's hand", "hand"]));
         assert!(says_bounce_or_bounced("Bounced units"));
         assert!(!says_bounce_or_bounced("Bouncer"));
     }
@@ -2137,9 +1917,7 @@ mod the_hand_written_patterns_read_as_their_regular_expressions {
         assert!(ends_with_a_full_stop("He said \"go.\""));
         assert!(ends_with_a_full_stop("He said \u{201c}go.\u{201d}"));
         assert!(!ends_with_a_full_stop("Draw 1"));
-        assert!(your_turn_trigger(
-            "At the start and end of your turn, this attacks."
-        ));
+        assert!(your_turn_trigger("At the start and end of your turn, this attacks."));
         assert!(!your_turn_trigger("Start of turn: draw."));
     }
 }
@@ -2199,9 +1977,7 @@ mod r1320_players_read_nerf_and_buff_issue_543 {
     #[test]
     fn r1320_the_renamed_faces_print_nerf_and_buff_as_whole_words() {
         for (id, face, words) in RENAMED {
-            let card = CATALOG
-                .get(*id)
-                .unwrap_or_else(|| panic!("the catalog has no {id}"));
+            let card = CATALOG.get(*id).unwrap_or_else(|| panic!("the catalog has no {id}"));
             let text = fill_params(card, *face, None);
             for word in *words {
                 assert!(has_words(&text, word, false), "{id} {face}: {word} in {text}");
@@ -2228,19 +2004,11 @@ mod r3941000_printed_text_conventions_issue_3941 {
     use super::*;
 
     /// The §6.2 timing words and the glossary's Can't be attacked, beyond the keyword kinds' labels.
-    const TERMS: &[&str] = &[
-        "End of turn",
-        "Start of turn",
-        "When this awakens",
-        "Cast on draw",
-        "Can't be attacked",
-    ];
+    const TERMS: &[&str] =
+        &["End of turn", "Start of turn", "When this awakens", "Cast on draw", "Can't be attacked"];
 
     const RETIRED: &[(&str, &str)] = &[
-        (
-            "its owner's turn",
-            "\"For the rest of the game.\" and a \"Start of turn:\" line, or \"your turn\"",
-        ),
+        ("its owner's turn", "\"For the rest of the game.\" and a \"Start of turn:\" line, or \"your turn\""),
         ("When awoken", "When this awakens"),
         ("One of the following random effects", "One random effect"),
     ];
@@ -2251,11 +2019,7 @@ mod r3941000_printed_text_conventions_issue_3941 {
     const HAND_AND_DECK_OPENINGS: &[&str] = &["While in your ", "In your hand", "In your deck"];
 
     fn terms() -> Vec<&'static str> {
-        jackioh_engine::KEYWORD_KINDS
-            .iter()
-            .map(|kind| kind.as_str())
-            .chain(TERMS.iter().copied())
-            .collect()
+        jackioh_engine::KEYWORD_KINDS.iter().map(|kind| kind.as_str()).chain(TERMS.iter().copied()).collect()
     }
 
     fn miscased(text: &str, term: &str) -> Vec<String> {
@@ -2289,11 +2053,7 @@ mod r3941000_printed_text_conventions_issue_3941 {
             if line.bytes().next().is_some_and(|b| b.is_ascii_lowercase()) {
                 out.push(format!("opens the line \"{line}\" without a capital"));
             }
-            if line.contains(':')
-                && HAND_AND_DECK_OPENINGS
-                    .iter()
-                    .any(|opening| line.starts_with(*opening))
-            {
+            if line.contains(':') && HAND_AND_DECK_OPENINGS.iter().any(|opening| line.starts_with(*opening)) {
                 out.push(format!(
                     "opens a hand or deck trigger as \"{line}\", not \"While this is in your …\""
                 ));
@@ -2392,10 +2152,8 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
     /// The zones `script` answers from, in the order a face names them.
     fn zones_answered(script: &Script) -> Vec<&'static str> {
         let mut zones = Vec::new();
-        let from_hand = script
-            .replacements
-            .iter()
-            .any(|replacement| replacement.where_ == Some(ReplacementWhere::Hand));
+        let from_hand =
+            script.replacements.iter().any(|replacement| replacement.where_ == Some(ReplacementWhere::Hand));
         if !script.hand_triggers.is_empty() || from_hand {
             zones.push("hand");
         }
@@ -2432,11 +2190,7 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
 
     #[test]
     fn r5038000_the_other_printings_are_only_the_float_term_a_discard_and_a_spell_s_turn_hook() {
-        assert!(named_another_way(
-            "Float reduces cost.\nSteal an enemy card.",
-            CardType::Unit,
-            &["hand"]
-        ));
+        assert!(named_another_way("Float reduces cost.\nSteal an enemy card.", CardType::Unit, &["hand"]));
         assert!(named_another_way(
             "Deal 4 damage.\nEnd of turn: Become a random other Book.",
             CardType::Spell,
@@ -2448,11 +2202,7 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
             &["graveyard"]
         ));
         // A Unit waits on the field too, so its "End of turn:" is a field hook, never its hand's.
-        assert!(!named_another_way(
-            "End of turn: Return this to hand.",
-            CardType::Unit,
-            &["hand"]
-        ));
+        assert!(!named_another_way("End of turn: Return this to hand.", CardType::Unit, &["hand"]));
         assert!(!named_another_way(
             "When your exile has 5 cards, cast this, wherever in your deck it is.",
             CardType::Spell,

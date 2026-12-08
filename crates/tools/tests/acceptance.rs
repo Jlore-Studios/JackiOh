@@ -2209,6 +2209,28 @@ fn registers_before_scenario(text: &str) -> Vec<usize> {
         .collect()
 }
 
+/// The lines a card test writes in place of `use crate::testing::*;` (#5322): the prelude holds the
+/// testkit, `crate::scenario`, both seats and the shared fillers.
+const CARD_PRELUDE_COPIES: &[&str] = &[
+    "use jackioh_engine::testkit::*;",
+    "use crate::scenario;",
+    "use crate::{filler, scenario};",
+    "const P1: PlayerId = PlayerId::P1;",
+    "const P2: PlayerId = PlayerId::P2;",
+    "use jackioh_engine::testkit::PlayerId::{P1, P2};",
+    "use jackioh_engine::testkit::PlayerId::P1;",
+    "const VANILLA: &str = \"stand-in (1) 4/4 R12/12\";",
+];
+
+/// The 1-based lines of `text` that copy a line of `crate::testing` (CARD_PRELUDE_COPIES).
+fn card_prelude_copies(text: &str) -> Vec<usize> {
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| CARD_PRELUDE_COPIES.contains(&line.trim()))
+        .map(|(index, _)| index + 1)
+        .collect()
+}
+
 #[test]
 fn helpers_card_tests_take_the_crate_scenario_rather_than_registering_first() {
     let root = repo();
@@ -2220,6 +2242,7 @@ fn helpers_card_tests_take_the_crate_scenario_rather_than_registering_first() {
         files.len()
     );
     let mut found = Vec::new();
+    let mut prelude_copies = Vec::new();
     for file in &files {
         let text = fs::read_to_string(file).unwrap_or_default();
         let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
@@ -2228,10 +2251,19 @@ fn helpers_card_tests_take_the_crate_scenario_rather_than_registering_first() {
                 .into_iter()
                 .map(|line| format!("{path}:{line}")),
         );
+        prelude_copies.extend(
+            card_prelude_copies(&text)
+                .into_iter()
+                .map(|line| format!("{path}:{line}")),
+        );
     }
     assert!(
         found.is_empty(),
         "a card test registers the catalog on the line above a `scenario(` (#2930): `use crate::scenario;` registers it, so drop the `register_all();`: {found:?}"
+    );
+    assert!(
+        prelude_copies.is_empty(),
+        "a card test imports or declares what `use crate::testing::*;` already brings (#5322); use the prelude: {prelude_copies:?}"
     );
 }
 
@@ -2239,6 +2271,8 @@ fn helpers_card_tests_take_the_crate_scenario_rather_than_registering_first() {
 fn helpers_the_scan_finds_each_register_above_a_scenario() {
     let text = "crate::register_all();\nlet mut s = scenario(json!({}));\ncrate::register_all();\n\nlet s = scenario(json!({}));\nregister_all();\nlet s = void_scenario(json!({}));\n// crate::register_all();\nlet s = scenario(json!({}));\ncrate::register_all();\nlet n = 1; // scenario(\n";
     assert_eq!(registers_before_scenario(text), [1, 6]);
+    let copies = "mod tests {\n    use crate::testing::*;\n    use crate::scenario;\n    const P1: PlayerId = PlayerId::P1;\n    const FILLER: &str = \"stand-in (0) Spell\";\n        use jackioh_engine::testkit::*;\n}\n";
+    assert_eq!(card_prelude_copies(copies), [3, 4, 6]);
 }
 
 /// The trees where no test may note a value and drop it with a bare `let _ = <name>;` (#3914), each with

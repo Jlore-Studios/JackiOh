@@ -68,15 +68,12 @@ mod tests {
         "stinkyscape-137-3",
         "stinkyscape-137-4",
     ];
-    use crate::built_starship;
     use jackioh_engine::prelude::{building_a_ship, is_launched_starship};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
     const CHASSIS: &str = "stinkyscape-048"; // Ultralight Chassis: Starship Piece, Rush: keywords only
     const CAPACITOR: &str = "stinkyscape-133"; // Ultra Capacitor: When launched: +attack/+health per other piece.
     const CAPSULE: &str = "stinkyscape-040"; // Poison Capsule: Starship Piece, Cry: place Plague Counters (asks where).
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const COST: i32 = 2;
 
     /// p1's Starship (Ultralight Chassis, Ultra Capacitor) and Preemptive Strike in hand (Radiant if `radiant`), cast.

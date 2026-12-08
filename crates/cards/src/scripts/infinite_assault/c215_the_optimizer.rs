@@ -59,15 +59,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::catalog::def_of;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const ONE: &str = "stand-in (1) 4/4";
     const ONE_OTHER: &str = "stand-in (1) 4/5";
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
     fn optimized(radiant: bool, hand: Vec<Value>, seed: &str) -> Scenario {
         let mut s = scenario(json!({

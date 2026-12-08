@@ -115,14 +115,7 @@ pub fn script_v0_5_2() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const PUNISH: &str = "classic-020";
     const DAMAGE: &str = "deal damage";
@@ -130,15 +123,10 @@ mod tests {
     const DOOM: &str = "destroy a Unit at the start of your next turn";
     const DOOM_ALL: &str = "destroy all enemy Units at the start of your next turn";
 
-    const FILLER: &str = "core-005"; // Stockpile
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
-    const ROCK: &str = "core-066"; // The Rock: Indestructible
     const BIG: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const CUBE: &str = "core-022"; // Carnivorous Cube
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
+    const CUBE: &str = "core-022";
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({
@@ -191,13 +179,7 @@ mod tests {
     }
 
     fn marked(events: &[GameEvent], was_added: bool) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Marked { instance_id, added, .. } if *added == was_added => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Marked { instance_id, added, .. } if *added == was_added => instance_id.clone())
     }
 
     mod c_n20_the_power_to_punish {
@@ -317,13 +299,7 @@ mod tests {
                 let mut second = setup(json!({}), json!({ "hand": [VANILLA, TIMMY, MENACE] }), false);
                 activate_punish(&mut second, DISCARD, None);
                 let ids = |s: &Scenario| -> Vec<String> {
-                    s.events()
-                        .iter()
-                        .filter_map(|event| match event {
-                            GameEvent::Discarded { instance_id, .. } => Some(instance_id.clone()),
-                            _ => None,
-                        })
-                        .collect()
+                    collect_events!(s.events(), GameEvent::Discarded { instance_id, .. } => instance_id.clone())
                 };
                 assert_eq!(ids(&first), ids(&second));
             }

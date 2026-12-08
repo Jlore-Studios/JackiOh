@@ -49,12 +49,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill
+    use crate::testing::*;
 
     /// p1 plays the Daemon, snaps at its end of turn, takes a hit, then p2 kills it.
     fn snapped(radiant: bool, health: i32) -> Scenario {

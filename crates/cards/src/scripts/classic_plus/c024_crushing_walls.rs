@@ -47,25 +47,17 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const WALLS: &str = "classicplus-024";
     const BODY: &str = "stand-in (1) 4/4 R12/12";
-    const ROCK: &str = "core-066"; // The Rock
     const FIELD_SPELL: &str = "core-064";
     const TRAP: &str = "core-060";
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const TOP: &str = "classicplus-019-1"; // Top Loser
-    const FROST: &str = "classicplus-012-8"; // Frostspatula
-    const TOWER: &str = "classicplus-033"; // Ivory Tower
-    const FILLER: &str = "core-005";
+    const TOP: &str = "classicplus-019-1";
+    const FROST: &str = "classicplus-012-8";
+    const TOWER: &str = "classicplus-033";
     const GIGA_BODY: &str = "stand-in (1) 4/4 GIGA R12/12";
-    const AIRBLAST_DRILL: &str = "stinkyscapeplus-052"; // Airblast Drill
+    const AIRBLAST_DRILL: &str = "stinkyscapeplus-052";
 
     fn gigas(radiant_face: bool, p1_anchor: Option<i32>, p2_anchor: i32) -> Scenario {
         let mut p1 = json!({ "hand": [{ "def": WALLS, "radiant": radiant_face }, FILLER] });
@@ -112,8 +104,6 @@ mod tests {
             backrow: backrow.to_vec(),
         }
     }
-
-    use crate::unit_or_blank;
 
     mod c_n24_crushing_walls {
         use super::*;

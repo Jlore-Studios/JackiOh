@@ -47,14 +47,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const JOON: &str = "meditative-061";
     const VANILLA: &str = "core-008";
     const IMMUTABLE: &str = "core-066";
-    const FILLER: &str = "core-005";
 
     fn upgraded_for(events: &[GameEvent], id: &str) -> usize {
         events

@@ -24,9 +24,7 @@ const FRIEND: &str = "core-062";
 const GIFTED: &str = "core-064";
 const TWISTED_SORCERER: &str = "core-068";
 const POCKET_CHAOS: &str = "core-087";
-const LIBRARY: [&str; 8] = [
-    VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA,
-];
+const LIBRARY: [&str; 8] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
 fn backrow_at(g: &Scenario, player: PlayerId, lane: i32) -> CardInstance {
     match g.backrow(player, lane) {
@@ -51,9 +49,7 @@ fn modes(list: &[&str]) -> Option<Vec<String>> {
 
 fn resolved_face(g: &Scenario, id: &str) -> Option<bool> {
     g.events().iter().find_map(|event| match event {
-        GameEvent::CardResolved {
-            instance_id, radiant, ..
-        } if instance_id == id => Some(*radiant),
+        GameEvent::CardResolved { instance_id, radiant, .. } if instance_id == id => Some(*radiant),
         _ => None,
     })?
 }
@@ -90,9 +86,7 @@ mod r213_gifted_programs_first_cheap_card_is_its_controllers_first_of_the_turn {
             .find(|event| matches!(event, GameEvent::CardPlayed { def_id, .. } if def_id == HINDER))
             .cloned();
         match hinder {
-            Some(GameEvent::CardPlayed {
-                player, cost_paid, ..
-            }) => {
+            Some(GameEvent::CardPlayed { player, cost_paid, .. }) => {
                 assert_eq!(player, PlayerId::P2);
                 assert_eq!(cost_paid, 0);
             }
@@ -125,10 +119,7 @@ mod r213_gifted_programs_first_cheap_card_is_its_controllers_first_of_the_turn {
         }));
         let gifted = g.card(GIFTED).id.clone();
         let first = must(
-            g.hand(PlayerId::P1)
-                .iter()
-                .find(|c| c.def_id == VANILLA)
-                .map(|c| c.id.clone()),
+            g.hand(PlayerId::P1).iter().find(|c| c.def_id == VANILLA).map(|c| c.id.clone()),
             "setup: hand",
         );
         let second = g.card(STOCKPILE).id.clone();
@@ -190,25 +181,10 @@ mod r214_a_plays_choices_are_the_choices_of_the_face_it_resolves_with {
 
         assert_eq!(resolved_face(&g, &chaos), Some(true));
         g.expect_health(PlayerId::P1, 30);
-        assert_eq!(
-            g.hand(PlayerId::P2)
-                .iter()
-                .filter(|card| card.def_id == POCKET_CHAOS)
-                .count(),
-            0
-        );
-        assert_eq!(
-            g.hand(PlayerId::P1)
-                .iter()
-                .filter(|card| card.def_id == STOCKPILE)
-                .count(),
-            1
-        );
-        let library: Vec<String> = g
-            .pile(PlayerId::P1, "library")
-            .iter()
-            .map(|card| card.def_id.clone())
-            .collect();
+        assert_eq!(g.hand(PlayerId::P2).iter().filter(|card| card.def_id == POCKET_CHAOS).count(), 0);
+        assert_eq!(g.hand(PlayerId::P1).iter().filter(|card| card.def_id == STOCKPILE).count(), 1);
+        let library: Vec<String> =
+            g.pile(PlayerId::P1, "library").iter().map(|card| card.def_id.clone()).collect();
         assert_eq!(library, vec![STOCKPILE.to_string()]);
     }
 
@@ -226,14 +202,8 @@ mod r214_a_plays_choices_are_the_choices_of_the_face_it_resolves_with {
         g.play(pek.as_str(), json!({ "modes": ["enemy"] }));
 
         assert_eq!(resolved_face(&g, &pek), Some(true));
-        assert_eq!(
-            g.unit(PlayerId::P1, 1).and_then(|card| card.position),
-            Some(Position::Atk)
-        );
-        assert_eq!(
-            g.unit(PlayerId::P2, 1).and_then(|card| card.position),
-            Some(Position::Def)
-        );
+        assert_eq!(g.unit(PlayerId::P1, 1).and_then(|card| card.position), Some(Position::Atk));
+        assert_eq!(g.unit(PlayerId::P2, 1).and_then(|card| card.position), Some(Position::Def));
     }
 
     #[test]
@@ -333,18 +303,9 @@ mod r214_step_3_applies_the_face_step_1_checked_whatever_step_2_put_on_the_board
             json!({ "targets": [{ "pick": "instance", "instanceId": gifted_unit.id }] }),
         );
         s.expect_in_zone(gifted_unit.id.as_str(), "graveyard");
-        let cube = must(
-            s.unit(PlayerId::P1, 4).map(|card| card.id.clone()),
-            "p1's Carnivorous Cube",
-        );
-        let felinor = must(
-            s.unit(PlayerId::P2, 1).map(|card| card.id.clone()),
-            "p2's Big Felinor",
-        );
-        let seven_seven = must(
-            s.unit(PlayerId::P2, 2).map(|card| card.id.clone()),
-            "p2's 4-mana 7/7",
-        );
+        let cube = must(s.unit(PlayerId::P1, 4).map(|card| card.id.clone()), "p1's Carnivorous Cube");
+        let felinor = must(s.unit(PlayerId::P2, 1).map(|card| card.id.clone()), "p2's Big Felinor");
+        let seven_seven = must(s.unit(PlayerId::P2, 2).map(|card| card.id.clone()), "p2's 4-mana 7/7");
 
         // Step 1 sees no Gifted Program, so the base face answers the choices (R214): its single-target Cry,
         // the Tribute paid by the Cube.
@@ -355,27 +316,20 @@ mod r214_step_3_applies_the_face_step_1_checked_whatever_step_2_put_on_the_board
         ];
         let mut wanted = tributes.clone();
         wanted.sort();
-        let offered = legal_actions(s.state(), PlayerId::P1)
-            .into_iter()
-            .any(|action| match action {
-                ActionBody::Play {
-                    instance_id,
-                    targets,
-                    tributes: paid,
-                    ..
-                } => {
-                    let mut paid = paid.unwrap_or_default();
-                    paid.sort();
-                    instance_id == crafted.id
-                        && targets.as_ref().map(Vec::len) == Some(1)
-                        && matches!(
-                            targets.as_ref().and_then(|list| list.first()),
-                            Some(Selection::Instance { instance_id }) if *instance_id == felinor
-                        )
-                        && paid.join(",") == wanted.join(",")
-                }
-                _ => false,
-            });
+        let offered = legal_actions(s.state(), PlayerId::P1).into_iter().any(|action| match action {
+            ActionBody::Play { instance_id, targets, tributes: paid, .. } => {
+                let mut paid = paid.unwrap_or_default();
+                paid.sort();
+                instance_id == crafted.id
+                    && targets.as_ref().map(Vec::len) == Some(1)
+                    && matches!(
+                        targets.as_ref().and_then(|list| list.first()),
+                        Some(Selection::Instance { instance_id }) if *instance_id == felinor
+                    )
+                    && paid.join(",") == wanted.join(",")
+            }
+            _ => false,
+        });
         assert!(offered);
 
         s.play(

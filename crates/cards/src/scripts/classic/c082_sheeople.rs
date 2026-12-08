@@ -47,27 +47,14 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SHEEOPLE: &str = "classic-082";
-    const ROCK: &str = "core-066"; // The Rock
-    const GOLEM: &str = "core-055"; // Lava Golem
-    const CUBE: &str = "core-022"; // Carnivorous Cube
-    const TURTINATOR: &str = "classic-021"; // Turtinator
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const FLOOD: &str = "core-017"; // Flood
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
-    const FILLER: &str = "core-005"; // Stockpile
-    const ANCHOR: &str = "core-010"; // Rapid Replenish
+    const GOLEM: &str = "core-055";
+    const CUBE: &str = "core-022";
+    const TURTINATOR: &str = "classic-021";
+    const ANCHOR: &str = "core-010";
     const X: &str = "core-020"; // Pointmaster: library filler
-
-    use crate::scenario;
-
-    use crate::js;
 
     fn lib(n: usize) -> Vec<&'static str> {
         vec![X; n]

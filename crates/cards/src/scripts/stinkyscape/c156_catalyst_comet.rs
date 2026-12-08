@@ -37,14 +37,9 @@ fn comet(radiant: bool) -> Script {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const COMET: &str = "stinkyscape-156";
-    const FILLER: &str = "core-005";
 
     /// The shipped Catalyst cards, the Comet's pool: the set's #147, Stinkyscape+'s #4, and Felinors vs
     /// Humans' #74, #78 and #98.

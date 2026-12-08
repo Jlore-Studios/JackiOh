@@ -93,28 +93,16 @@ pub fn script_v0_3_7b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::subsystems::activate::why_cannot_activate_ability;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const RECYCLER: &str = "classic-064";
-    const ZAO_GAO: &str = "core-080"; // Zao Gao
-    const HINDER: &str = "core-021"; // Hinder
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-010"; // Rapid Replenish
-    const NOSE_HUNTER: &str = "classic-015"; // Nose Hunter
-    const RAPID_DRAW: &str = "classic-026"; // Rapid Draw
+    const ZAO_GAO: &str = "core-080";
+    const FILLER: &str = "core-010";
+    const NOSE_HUNTER: &str = "classic-015";
+    const RAPID_DRAW: &str = "classic-026";
     const LAST_HURRAH: &str = "classic-037"; // Last Hurrah: through v0.6.6h, Draw your deck and discard 4 at the end of this turn.
-    const PICKLE: &str = "classic-008"; // Pickle
-    const INCOME_TAX: &str = "classic-009"; // Income Tax
-
-    use crate::js;
+    const PICKLE: &str = "classic-008";
+    const INCOME_TAX: &str = "classic-009";
 
     fn drawn_by(events: &[GameEvent], player: PlayerId) -> Vec<Value> {
         events

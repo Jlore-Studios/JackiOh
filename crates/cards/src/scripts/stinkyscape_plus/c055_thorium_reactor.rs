@@ -100,13 +100,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::subsystems::ai_policy::choose_action;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, next_turn_of, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005";
+    use crate::testing::*;
 
     fn reactor_board(seed: &str, hand: Value) -> Scenario {
         let mut s = weapon_board(

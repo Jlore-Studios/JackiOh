@@ -56,29 +56,15 @@ fn r5382015_the_mindustrial_units_lose_their_drawbacks() {
         "stinkyscapeplus-072",
     ] {
         for radiant in [false, true] {
-            assert!(
-                !has(id, radiant, KeywordKind::CantDefend),
-                "{id} radiant {radiant}"
-            );
+            assert!(!has(id, radiant, KeywordKind::CantDefend), "{id} radiant {radiant}");
         }
     }
-    for id in [
-        "stinkyscapeplus-109",
-        "stinkyscapeplus-035",
-        "stinkyscapeplus-073",
-    ] {
+    for id in ["stinkyscapeplus-109", "stinkyscapeplus-035", "stinkyscapeplus-073"] {
         for radiant in [false, true] {
-            assert!(
-                !has(id, radiant, KeywordKind::CantAttack),
-                "{id} radiant {radiant}"
-            );
+            assert!(!has(id, radiant, KeywordKind::CantAttack), "{id} radiant {radiant}");
         }
     }
-    for id in [
-        "stinkyscapeplus-038",
-        "stinkyscapeplus-106",
-        "stinkyscapeplus-108",
-    ] {
+    for id in ["stinkyscapeplus-038", "stinkyscapeplus-106", "stinkyscapeplus-108"] {
         for radiant in [false, true] {
             assert!(has(id, radiant, KeywordKind::Flexible), "{id} radiant {radiant}");
         }
@@ -89,18 +75,9 @@ fn r5382015_the_mindustrial_units_lose_their_drawbacks() {
 fn r5382015_old_grum_cannot_defend_and_alnilam_has_windfury() {
     jackioh_cards::register_all();
     for radiant in [false, true] {
-        assert!(
-            has("felinorsvshumans-037", radiant, KeywordKind::CantDefend),
-            "radiant {radiant}"
-        );
-        assert!(
-            has("stinkyscapeplus-t-alnilam", radiant, KeywordKind::Windfury),
-            "radiant {radiant}"
-        );
-        assert!(
-            has("felinorsvshumans-016-2", radiant, KeywordKind::Taunt),
-            "radiant {radiant}"
-        );
+        assert!(has("felinorsvshumans-037", radiant, KeywordKind::CantDefend), "radiant {radiant}");
+        assert!(has("stinkyscapeplus-t-alnilam", radiant, KeywordKind::Windfury), "radiant {radiant}");
+        assert!(has("felinorsvshumans-016-2", radiant, KeywordKind::Taunt), "radiant {radiant}");
     }
 }
 

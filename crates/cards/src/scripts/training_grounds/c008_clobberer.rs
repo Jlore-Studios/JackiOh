@@ -13,12 +13,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005";
-    const BODY: &str = "core-008"; // Mr. Vanilla
+    const BODY: &str = "core-008";
 
     fn played(radiant: bool) -> Scenario {
         let mut s = scenario(json!({

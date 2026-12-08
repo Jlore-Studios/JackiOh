@@ -39,12 +39,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, LINE_DAMAGE, RADIANT_LINE_DAMAGE};
-    use crate::weapon_board;
     use jackioh_engine::subsystems::ai_policy::policy_actions;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const ARMORED: &str = "stand-in (1) 4/60 Armor 1";
     const PLAIN: &str = "stand-in (1) 9/9";

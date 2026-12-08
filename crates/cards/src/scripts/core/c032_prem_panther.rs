@@ -61,10 +61,7 @@ pub fn script_v0_5_11() -> CardScripts {
 // (every enemy Unit attacks it).
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const SHREDDER: &str = "stand-in (3) 6/8 R12/16";
 

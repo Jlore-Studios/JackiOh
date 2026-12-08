@@ -25,16 +25,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, next_turn_of, scenario};
 
-    const HIT_JOB: &str = "core-016"; // Hit Job: the kill that brings it back by Reborn
-    const ROCK: &str = "core-066"; // The Rock: a Tribute 1 Unit
     const VANILLA: &str = "stand-in (1) 4/4";
-    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
 
     /// Standing since before this turn, never Reborn: sick now and on its controller's later turns.
     fn sick_until_reborn(radiant: bool) {

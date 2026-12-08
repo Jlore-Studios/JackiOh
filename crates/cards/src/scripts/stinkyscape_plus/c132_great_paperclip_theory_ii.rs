@@ -123,13 +123,8 @@ pub fn script_kept_5347() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
     const STAND_IN: &str = "stand-in (0) 1/1";
 
     fn setup(hand: Value, p2: Value) -> Scenario {

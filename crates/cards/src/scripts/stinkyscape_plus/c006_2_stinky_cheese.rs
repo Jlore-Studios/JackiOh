@@ -61,14 +61,9 @@ pub fn script() -> CardScripts {
 // S+ #6.2 Stinky Cheese — SPEC §8.12 row 6.2 (R3566004).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
-    const HINDER: &str = "core-021"; // Hinder
 
     fn holding(radiant: bool) -> Scenario {
         scenario(json!({

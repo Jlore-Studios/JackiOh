@@ -44,15 +44,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
     use jackioh_engine::{is_tradable, trades_left};
 
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-
     const SCHEMATIC: &str = "stinkyscape-121";
-    const FILLER: &str = "core-005";
 
     const SYSTEMS: [(&str, &str); 4] = [
         ("Core System", "stinkyscape-117"),

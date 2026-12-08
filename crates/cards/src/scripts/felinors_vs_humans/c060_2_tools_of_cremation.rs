@@ -78,11 +78,7 @@ pub fn script_before_5700() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script_before_5700};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const CARDS: usize = 1;
     const RADIANT_CARDS: usize = 3;
@@ -129,14 +125,7 @@ mod tests {
             .filter(|card| has_flashback(s.state(), card))
             .map(|card| card.id.clone())
             .collect();
-        let mut buffed: Vec<String> = s
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let mut buffed: Vec<String> = collect_events!(s.last_events(), GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
         given.sort();
         buffed.sort();
         (given, buffed)

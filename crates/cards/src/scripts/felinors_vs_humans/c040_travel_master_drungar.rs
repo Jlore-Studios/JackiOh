@@ -53,12 +53,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const FILLER: &str = "core-005"; // Stockpile: kept in hand and the deck's filler
     const BODY: &str = "stand-in (1) 1/1"; // the Tribute
     const CORE_UNIT: &str = "core-008"; // Mr. Vanilla: a Core Unit with no text
     const CORE_OTHER: &str = "stand-in (1) 2/2"; // a second Core Unit

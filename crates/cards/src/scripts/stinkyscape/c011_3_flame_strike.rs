@@ -23,18 +23,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const STRIKE: &str = "stinkyscape-011-3";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const SHIELDED: &str = "core-056"; // Jilliax: Divine Shield
-    const FILLER: &str = "core-005";
 
     mod base {
         use super::*;

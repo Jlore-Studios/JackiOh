@@ -44,13 +44,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ASCENDANT, ID};
-    use crate::scenario;
-
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
     fn awakened(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

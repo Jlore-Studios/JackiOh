@@ -246,8 +246,7 @@ pub fn script_v0_5_11() -> CardScripts {
 // exact by that. Every scenario keeps a card in each hand and library spares, so R82 does not end the turn.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use jackioh_engine::play_choices::tribute_cost_of;
 
@@ -255,10 +254,8 @@ mod tests {
         CRY_PIECE, CRY_UNIVERSITY, ID, PIECE, TRIBUTE, TRIBUTE_V0_6_9G, UNIVERSITIES, UNIVERSITY, script_before_5700,
         script_v0_5_11, script_v0_5_11o, script_v0_5_9f, script_v0_6_5b, script_v0_6_9n,
     };
-    use crate::{filler, scenario};
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const FILLER: &str = "core-005";
+    const VANILLA: &str = "core-008";
     const BASE_TIMES: usize = 2;
     const RADIANT_TIMES: usize = 4;
 

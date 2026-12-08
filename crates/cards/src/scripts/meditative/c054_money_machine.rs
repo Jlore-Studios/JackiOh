@@ -189,10 +189,7 @@ pub fn script_v0_3_7b() -> CardScripts {
 mod tests {
     use super::{ID, THE_COIN, WARHERO, script, script_v0_5_11o, script_v0_5_13g};
     use jackioh_engine::subsystems::activate::{activation_views_for, why_cannot_activate_ability};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FILLER: &str = "core-016";
     const JADE: &str = "meditative-039-2";

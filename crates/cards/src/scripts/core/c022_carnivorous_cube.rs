@@ -186,19 +186,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::script;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const CUBE: &str = "core-022"; // Carnivorous Cube
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const MANA_WELL: &str = "core-006"; // Mana Well: a backrow permanent
+    const CUBE: &str = "core-022";
+    const TIMMY: &str = "core-011";
     const HITTER: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const SPECIESIST: &str = "core-002"; // Speciesist: the fixture's second hit on the radiant Cube
-    const FILLER: &str = "core-005"; // Stockpile
     const TESLA: &str = "classic-005"; // Tesla: a Field Trap that animates once it fires (R383)
     const SUMMONED: &str = "stand-in (1) 1/1";
 
@@ -217,8 +210,6 @@ mod tests {
     fn lanes(ids: [Option<&str>; 5]) -> Vec<Option<String>> {
         ids.iter().map(|id| id.map(str::to_string)).collect()
     }
-
-    use crate::matches_object;
 
     #[test]
     fn issue_3136_costs_2_and_enters_as_a_2_4_radiant_a_4_8() {

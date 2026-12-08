@@ -135,15 +135,12 @@ pub fn script_v0_6_13c() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, MARK_KEY, script_v0_6_13c};
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
     const SEED: &str = "r3557001";
-    const FILLER: &str = "core-005";
-    const BODY: &str = "core-019"; // Midrange Menace
+    const BODY: &str = "core-019";
     const SPELL: &str = "core-088"; // Twisting Nether: a Spell, never Buffed.
     const PROJECTOR: &str = "stinkyscapeplus-062"; // Overdrive Projector: its Spell Echo aura
 
@@ -211,14 +208,7 @@ mod tests {
         }
         let made = copies(&s, BODY);
         assert_eq!(made.len(), 20, "Echo +1: two resolutions of ten copies");
-        let mut buffed: Vec<String> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let mut buffed: Vec<String> = collect_events!(s.events(), GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
         buffed.sort();
         assert_eq!(buffed.len(), 20, "each copy is Buffed once, by the resolution that made it");
         let mut ids: Vec<String> = made.iter().map(|card| card.id.clone()).collect();

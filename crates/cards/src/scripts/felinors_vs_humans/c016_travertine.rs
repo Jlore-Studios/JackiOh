@@ -41,12 +41,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, STACK};
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{next_turn_of, weapon_board};
-
-    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
     /// FvH #16.2 Living Travertine.
     const GOLEM: &str = "felinorsvshumans-016-2";
 

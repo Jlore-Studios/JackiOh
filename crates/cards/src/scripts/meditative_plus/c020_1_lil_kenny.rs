@@ -50,13 +50,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const COMPETITION: &str = "meditativeplus-020";
     const SILENCE: &str = "classicplus-009"; // Silence: Vanilla a Unit.
-    const FILLER: &str = "core-005";
 
     use KeywordKind::{Cleave, DivineShield, FirstStrike, Indestructible, Lifesteal, Rush};
 

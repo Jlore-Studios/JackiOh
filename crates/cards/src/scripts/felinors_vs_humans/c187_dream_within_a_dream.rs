@@ -58,13 +58,10 @@ pub fn script() -> CardScripts {
 // IA #45's tests (R4586009), on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
     const LEFT: &str = "core-001";
     const RIGHT: &str = "core-008";
 

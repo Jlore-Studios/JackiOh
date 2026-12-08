@@ -37,25 +37,14 @@ pub fn script() -> CardScripts {
 // stands for a unit-token card a deck may hold (R11).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
+    use crate::testing::*;
 
     const PILE_ON: &str = "classic-060";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const GARY: &str = "core-004"; // Gary the Gambler
-    const SPECIESIST: &str = "core-002"; // Speciesist
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const SHEEPISH: &str = "core-041"; // Sheepish
-    const BREAD: &str = "core-018"; // Bread and Butter
-    const STOCKPILE: &str = "core-005"; // Stockpile: draw 2, heal 2
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
-    const ZAO_GAO: &str = "core-080"; // Zao Gao
-    const RUSH_TOKEN: &str = "core-t-rush";
-    const FILLER: &str = "core-005";
-
-    use crate::js;
+    const VANILLA: &str = "core-008";
+    const GARY: &str = "core-004";
+    const SPECIESIST: &str = "core-002";
+    const BREAD: &str = "core-018";
+    const ZAO_GAO: &str = "core-080";
 
     fn unit_row(s: &Scenario) -> Value {
         Value::Array((1..=5).map(|lane| s.unit(PlayerId::P1, lane).map(|card| json!(card.def_id)).unwrap_or(Value::Null)).collect())

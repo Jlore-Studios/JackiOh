@@ -145,15 +145,9 @@ pub fn script_v0_6_9l() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TRANSMOGULATE: &str = "core-083";
-
-    use crate::js;
 
     fn pool_of(args: Value) -> Vec<String> {
         crate::query::pool(TRANSMOGULATE, &json_as(args))
@@ -484,14 +478,7 @@ mod tests {
 
             s.play(TRANSMOGULATE, embiggened());
 
-            let transformed: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Transformed { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let transformed: Vec<String> = collect_events!(s.events(), GameEvent::Transformed { instance_id, .. } => instance_id.clone());
             assert!(transformed.contains(&top.id));
             assert!(legendary_units().contains(&unit_def(&s, P1, 1)));
             // The dormant card is untouched: still on the field beneath it, still a Big Felinor.

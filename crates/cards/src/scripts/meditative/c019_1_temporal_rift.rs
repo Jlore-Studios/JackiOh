@@ -40,17 +40,10 @@ pub fn script_v0_6_4c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const RIFT: &str = "meditative-019-1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile
-    const WELL: &str = "core-006"; // Mana Well
+    const WELL: &str = "core-006";
 
     use jackioh_engine::resolve::{CastOptions, cast_card};
     use jackioh_engine::triggers::{SettleOptions, settle};
@@ -105,14 +98,7 @@ mod tests {
             assert_eq!(s.state().players.p1.turns_started, 2);
             assert_eq!(s.state().players.p1.mana.max, 2);
             assert_eq!(s.state().players.p1.library.len(), library - 1);
-            let extras: Vec<Option<bool>> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::TurnStarted { extra, .. } => Some(*extra),
-                    _ => None,
-                })
-                .collect();
+            let extras: Vec<Option<bool>> = collect_events!(s.events(), GameEvent::TurnStarted { extra, .. } => *extra);
             assert_eq!(extras.last(), Some(&Some(true)));
             let unit = s.unit(P1, 1).expect("the unit stands");
             assert!(!is_sick(s.state(), &unit), "no longer sick on the extra turn");

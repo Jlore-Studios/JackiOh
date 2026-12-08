@@ -157,15 +157,10 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{script, script_v0_5_11o};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const MASK: &str = "core-065"; // Masochism Mask: a Field Spell, Quickdraw
     const PILLOW: &str = "core-065-1"; // Spikey Pillow: #65.1, the token the third option summons
-    const MENACE: &str = "core-019"; // Midrange Menace: library filler: the top card, so the start-of-turn draw is known
     const TIMMY: &str = "core-011";
     const POSTDOC: &str = "core-061"; // Prejudiced Postdoc: the bottom card of the library in the exile test
 

@@ -55,18 +55,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use std::collections::BTreeSet;
 
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const WORM: &str = "classicplus-039";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FLOOD: &str = "core-017"; // Flood
-    const FILLER: &str = "core-005";
-
-    use crate::scenario;
 
     fn on_field(radiant: bool, hand: &[&str]) -> Scenario {
         scenario(json!({

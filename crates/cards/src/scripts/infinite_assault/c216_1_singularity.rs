@@ -52,15 +52,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{next_turn_of, scenario};
 
     const SPELL: &str = "infiniteassault-216"; // The Singularity: summons this token.
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
     fn summoned(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

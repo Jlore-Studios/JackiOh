@@ -78,13 +78,9 @@ pub fn script_before_5482() -> CardScripts {
 // C+ #54 Book of Books (SPEC §8.7 row 54, R97, R5482001).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-    use crate::def_ids;
+    use crate::testing::*;
 
     const BOOK: &str = "classicplus-054";
-    const FILLER: &str = "core-005";
-
-    use crate::scenario;
 
     fn book(radiant: bool, seed: Option<&str>, fillers: Option<usize>) -> Scenario {
         let mut hand = vec![json!({ "def": BOOK, "radiant": radiant })];
@@ -267,14 +263,7 @@ mod tests {
         #[test]
         fn s2_4_r4_a_full_hand_burns_the_books_which_keep_no_0_price() {
             let s = played_rolling(false, "r5482001-burn", 2, Some(9));
-            let burned: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Burned { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let burned: Vec<String> = collect_events!(s.last_events(), GameEvent::Burned { instance_id, .. } => instance_id.clone());
             assert_eq!(burned.len(), 1);
             let lost = s.card(&burned[0]).clone();
             assert_eq!(lost.zone.z(), ZoneName::Graveyard);

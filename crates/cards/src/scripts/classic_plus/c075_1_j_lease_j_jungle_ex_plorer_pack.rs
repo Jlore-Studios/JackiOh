@@ -41,19 +41,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const PACK: &str = "classicplus-075-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile
     const FILLER: &str = "core-011"; // Tempo Timmy: deck filler
-    const MENACE: &str = "core-019";
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    use crate::js;
 
     /// The `addedToHand` and `burned` events of the last step that name a generated card.
     fn generated(s: &Scenario) -> Vec<GameEvent> {

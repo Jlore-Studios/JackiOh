@@ -20,11 +20,7 @@ fn ids_allowed_without_script() -> Vec<String> {
     if EXPECT_ALL_SCRIPTS {
         Vec::new()
     } else {
-        CATALOG_IDS
-            .iter()
-            .filter(|id| !id.starts_with("core-"))
-            .cloned()
-            .collect()
+        CATALOG_IDS.iter().filter(|id| !id.starts_with("core-")).cloned().collect()
     }
 }
 
@@ -34,19 +30,12 @@ fn scripted_ids() -> Vec<String> {
 
 fn ids_without_script() -> Vec<String> {
     let scripted: IndexSet<String> = scripted_ids().into_iter().collect();
-    CATALOG_IDS
-        .iter()
-        .filter(|id| !scripted.contains(id.as_str()))
-        .cloned()
-        .collect()
+    CATALOG_IDS.iter().filter(|id| !scripted.contains(id.as_str())).cloned().collect()
 }
 
 /// Any real card, for the error-path tests (SPEC §8).
 fn some_id() -> String {
-    CATALOG_IDS
-        .first()
-        .cloned()
-        .unwrap_or_else(|| "core-001".to_string())
+    CATALOG_IDS.first().cloned().unwrap_or_else(|| "core-001".to_string())
 }
 
 fn module_for(id: &str) -> CardScripts {
@@ -164,11 +153,7 @@ mod registry_build_m4_t2 {
         let registered = jackioh_engine::catalog::registered_catalog();
         assert_eq!(registered.len(), catalog_size());
         for id in CATALOG_IDS.iter() {
-            assert_eq!(
-                registered.get(id.as_str()),
-                Some(&card_def(id)),
-                "\"{id}\" reached the engine"
-            );
+            assert_eq!(registered.get(id.as_str()), Some(&card_def(id)), "\"{id}\" reached the engine");
         }
         assert_eq!(jackioh_engine::catalog::catalog_version(), CATALOG_VERSION);
     }
@@ -180,15 +165,9 @@ mod registry_build_m4_t2 {
         let scripts_after_first: Vec<String> = scripts_of().keys().cloned().collect();
         register_all();
         register_all();
-        assert!(std::ptr::eq(
-            jackioh_engine::catalog::registered_catalog(),
-            catalog_after_first
-        ));
+        assert!(std::ptr::eq(jackioh_engine::catalog::registered_catalog(), catalog_after_first));
         assert_eq!(jackioh_engine::catalog::registered_catalog(), &*CATALOG);
-        assert_eq!(
-            scripts_of().keys().cloned().collect::<Vec<_>>(),
-            scripts_after_first
-        );
+        assert_eq!(scripts_of().keys().cloned().collect::<Vec<_>>(), scripts_after_first);
         assert_eq!(jackioh_engine::catalog::catalog_version(), CATALOG_VERSION);
     }
 
@@ -220,26 +199,16 @@ mod registry_build_m4_t2 {
         for id in scripted_ids() {
             let module = module_for(&id);
             let entry = jackioh_engine::scripts::scripts_for(game.state(), &id);
-            assert_eq!(
-                fingerprint(&entry.base),
-                fingerprint(&module.base),
-                "{id}: base script"
-            );
-            assert_eq!(
-                fingerprint(&entry.radiant),
-                fingerprint(&module.radiant),
-                "{id}: radiant script"
-            );
+            assert_eq!(fingerprint(&entry.base), fingerprint(&module.base), "{id}: base script");
+            assert_eq!(fingerprint(&entry.radiant), fingerprint(&module.radiant), "{id}: radiant script");
         }
     }
 
     #[test]
     fn falls_back_to_empty_script_for_a_catalog_id_with_no_script_so_nothing_crashes() {
         register_all();
-        let unscripted = ids_without_script()
-            .first()
-            .cloned()
-            .unwrap_or_else(|| "core-not-a-card".to_string());
+        let unscripted =
+            ids_without_script().first().cloned().unwrap_or_else(|| "core-not-a-card".to_string());
         let game = jackioh_engine::testkit::scenario(json!({}));
         let entry = jackioh_engine::scripts::scripts_for(game.state(), &unscripted);
         assert_eq!(fingerprint(&entry.base), fingerprint(&empty_script()));
@@ -248,16 +217,12 @@ mod registry_build_m4_t2 {
 
     #[test]
     fn every_catalog_id_has_a_script_and_every_script_has_a_catalog_entry() {
-        let strangers: Vec<String> = scripted_ids()
-            .into_iter()
-            .filter(|id| !CATALOG_IDS.contains(id))
-            .collect();
+        let strangers: Vec<String> =
+            scripted_ids().into_iter().filter(|id| !CATALOG_IDS.contains(id)).collect();
         assert_eq!(strangers, Vec::<String>::new());
         let allowed = ids_allowed_without_script();
-        let missing: Vec<String> = ids_without_script()
-            .into_iter()
-            .filter(|id| !allowed.contains(id))
-            .collect();
+        let missing: Vec<String> =
+            ids_without_script().into_iter().filter(|id| !allowed.contains(id)).collect();
         assert_eq!(missing, Vec::<String>::new());
         if EXPECT_ALL_SCRIPTS {
             assert_eq!(scripted_ids().len(), catalog_size());

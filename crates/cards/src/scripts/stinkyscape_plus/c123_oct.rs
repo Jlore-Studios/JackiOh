@@ -88,13 +88,9 @@ pub fn script_before_5382() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::play_choices::tribute_cost_of;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, weapon_board};
+    use crate::testing::*;
 
     const FODDER: &str = "stand-in (0) 1/1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const RANGER: &str = "stinkyscape-068"; // Stratos: a 3-attack Ranged Unit
 
     fn on_field(radiant: bool) -> Scenario {
