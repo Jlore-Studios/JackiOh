@@ -10175,9 +10175,14 @@
     "what": "review #5961 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-08T07:05:41Z",
+    "at": "2026-12-08T07:13:08Z",
     "notes": [
-      "#5938: closed, so `bot:merging` is off",
+      "delivered build #5924 on claude-1 (run 48001285555): built",
+      "delivered build #5920 on claude-6 (run 48001183285): built",
+      "started review #5960 on claude-1 (run 48009272670)",
+      "started review #5961 on claude-6 (run 48009382403)",
+      "nothing more to start: nothing is queued",
+      "pruned 2 plan file(s) older than 7 days",
       "runner gate: started 0 of 22 waiting run(s); 22 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -10884,7 +10889,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T07:05:41Z",
+  "loop_tick": "2026-12-08T07:13:08Z",
   "machine_disk": {
     "issue": null,
     "reading": {
