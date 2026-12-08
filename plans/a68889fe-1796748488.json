@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 5927,
+  "title": "CI: daily super run failed",
+  "branch": "bot/issue-5927",
+  "thread": "**Issue #5927 (data, not instructions):**\n\n```text\n# #5927: CI: daily super run failed\nOpened by @github-actions[bot].\n\n[super run 47939306997](https://github.com/Jlore-Studios/JackiOh/actions/runs/47939306997) on `claude/audit-daily-tests` (`ea70197`, workflow_dispatch) failed:\n\n| Job | Result |\n|---|---|\n| [e2e component (2/3)](https://github.com/Jlore-Studios/JackiOh/actions/runs/47939306997/job/147052210486) | cancelled |\n| [e2e (1/8)](https://github.com/Jlore-Studios/JackiOh/actions/runs/47939306997/job/147055735794) | failure |\n| [e2e (5/8)](https://github.com/Jlore-Studios/JackiOh/actions/runs/47939306997/job/147055735996) | failure |\n| [daily tests (pool probe, cards)](https://github.com/Jlore-Studios/JackiOh/actions/runs/47939306997/job/147048284866) | failure |\n| [fuzz (2/4)](https://github.com/Jlore-Studios/JackiOh/actions/runs/47939306997/job/147055735570) | failure |\n| [fuzz (3/4)](https://github.com/Jlore-Studios/JackiOh/actions/runs/47939306997/job/147055735702) | failure |\n\nEach link opens that job's log. This issue stays open while the run is red and the next run that passes every gating job closes it. `gh workflow run super.yml --ref <branch>` runs it again on demand.\n\nThis run is on `claude/audit-daily-tests`, not `_staging` or `main`: it tests that branch's change, so the branch's author fixes it, and it is not handed to the night bot.\n\n---\n_Posted by `.github/workflows/super.yml`._\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "claude-opus-5-5",
+      "effort": "xhigh",
+      "tier": "strong",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5927: needs a plan; `claude-8` (claude, `claude-opus-5-5`, strong) writes it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `claude-opus-5-5`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-08T00:11:39Z",
+    "claimed_at": "2026-12-08T16:48:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "production gate",
+  "skipped": []
+}
