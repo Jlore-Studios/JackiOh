@@ -10474,15 +10474,8 @@
       }
     },
     "5966": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48030796222",
-        "model": "claude-opus-5-5",
-        "provider": "claude-8",
-        "since": "2026-12-08T10:04:04Z",
-        "until": "2026-12-08T10:34:04Z"
-      },
       "difficulty_by": {
         "at": "2026-12-08T10:03:55Z",
         "difficulty": "hard",
@@ -10501,10 +10494,9 @@
         "reason": "planned on claude-opus-5-5",
         "trail": "ed -n 66,70p spec/02-core-systems.md | grep -o \\\".\\\\{200\\\\}hand uncast.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; grep -n \\\"^| Summon \\\" spec/06-keywords/6.3-actions-and-verbs.md | cut -c1-900\", \"description\": \"Read \\u00a76.3 Summon row\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; grep -n \\\"Adding a ruling\\\" -A30 spec/README.md | cut -c1-400 | head -45\", \"description\": \"Read spec README Adding a ruling\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; sed -n 76p spec/README.md | cut -c400-1500; sed -n 79p spec/README.md | cut -c390-1600\", \"description\": \"Read rest of ruling rules\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; for r in R3537001 R1862003 R5687000 R5380002 R3546000 R64 R0064; do f=spec/rulings/$r.md; [ -f $f ] && { echo \\\"== $r\\\"; sed -n '2,3p' $f | cut\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; grep -h \\\"^cards:\\\" spec/rulings/R5687000.md spec/rulings/R3537001.md spec/rulings/R5380002.md spec/rulings/R1862003.md; grep -l \\\"S++ #\\\" spec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; grep -n \\\"pub struct ActivationDecl\\\" -A30 crates/engine/src/script.rs | grep -n \\\"can_activate\\\\|pub activations\\\" ; grep -n \\\"pub activations\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; sed -n 3530,3575p crates/cards/tests/cross/invariants.rs\", \"description\": \"Read the cross invariant naming the modifier\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; grep -rn \\\"enters_giga\\\\|occupant_at\\\" docs/ crates/engine/README.md crates/cards/README.md crates/tools/tests/acceptance.rs 2>/dev/null | head\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; sed -n 150,160p crates/engine/README.md\", \"description\": \"Read engine README GIGA paragraph\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; tail -30 docs/v0.3.0/SURFACE.md | cut -c1-200 | head -30; grep -n \\\"R5663001\\\\|fresh_lands\\\" docs/v0.3.0/SURFACE.md | head -3\", \"description\": \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; awk 'NR>=114 && /^\\\\];/{print NR; exit}' crates/cards/src/history.rs; grep -n \\\"^pub(crate) fn kethspiracy_before_simple_level\\\" -A3 crates/car\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; grep -n \\\" Summoned {\\\" -A22 crates/engine/src/wire/events.rs | head -30; grep -n \\\"Ranged\\\" spec/06-keywords/6.1-unit-keywords.md | cut -c1-25\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966/crates/cards/src/scripts; f=core/c060_bear_honeypot.rs; s=$(grep -n \\\"#\\\\[cfg(test)\\\\]\\\" $f | cut -d: -f1); awk -v s=$s 'NR>=s' $f | sed -n '205\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; grep -n \\\"fn r767000_the_script_kept_for_v0_6_5b_is_used_twice\\\" -A18 crates/cards/src/scripts/stinkyscape_plus/c009_drone_assembler_v4.rs; gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; ls spec/rulings/R0129.md spec/rulings/R2248000.md spec/rulings/R0195.md spec/rulings/R4844000.md spec/rulings/R5558000.md spec/rulings/R1862003\u2026\n- Bash: {\"command\": \"cd /tmp/proto; for f in c010_drone_assembler_v5.rs c136_crawler_assembly_line.rs c140_rush_token_launcher.rs c037_wardrum.rs c006_spacemine_launcher.rs c036_above_sky_hangar.rs; do echo \u2026\n- tool error: Exit code 1 === c010_drone_assembler_v5.rs 26,29d25 < fn has_entry_zone(state: &GameState, player: PlayerId) -> bool { < first_entry_zone(state, player, Row::Units).is_some() || first_entry_zone(stat\u2026\n- Bash: {\"command\": \"cd /tmp/proto; for f in c140_rush_token_launcher.rs c007_the_house.rs c060_bear_honeypot.rs c008_drone_assembler_v3.rs c010_drone_assembler_v5.rs c160_icarus.rs; do diff $f new/$f | grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; grep -rn \\\"fn summon_lands_for\\\\|fn pool_summon_lands\\\\|fn card_summon_lands\\\\|fn holds_lasting_giga\\\\|fn hold_lasting_giga\\\\|fn room_before_59\u2026\n- said: Design is settled and checked against prototypes. Writing the plan into the draft file now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5966/.bot-plan.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"hard\\\", \\\"why\\\": \\\"Engine rules: room_to_cast (crates/engine/src/draw.rs) and new GIGA re\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; sed -n '2,$p' .bot-plan.md | wc -w; wc -c .bot-plan.md\", \"description\": \"Count plan words and characters\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\nreps=[\\n(\\\"**Code-line levels (R5558000).** Each script's code lines above `#[cfg(tes\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\nreps=[\\n(\\\" - Body: each path (cast on draw, Activates, Trap, glow); no change withou\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\nreps=[\\n(\\\"Governing: \\u00a72.4, \\u00a73.2 GIGA, \\u00a76.3 Summon, \\u00a78 rows; R459\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5966/.bot-plan.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; grep -n \\\"mod history\\\" crates/cards/src/lib.rs\", \"description\": \"Check history module visibility\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\nreps=[\\n(\\\"- The helpers only read state, the pool reading draws nothing, and nothing\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5966; python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\na=\\\"Hangar and Icarus may leave the Radi's Discover pending.\\\"\\nb=\\\"The Radi's Discov\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Engine rules: room_to_cast (crates/engine/src/draw.rs) and new GIGA read helpers in crates/engine/src/giga.rs, plus kept scripts and a ruling across engine and cards\"} --> # Plan ## Goal When a player holds FvH #100's lasting GIGA (`ModifierKind::GigaUnitsAn\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-08T09:34:22Z",
       "owner_why": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs",
@@ -10517,9 +10509,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-08T08:59:17Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48030796222",
+      "run_id": "pending:ba5238f8-1796724424",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T09:34:22Z",
+      "started_at": "2026-12-08T10:07:36Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -10723,9 +10715,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T10:06:50Z",
+    "at": "2026-12-08T10:07:36Z",
     "url": "",
-    "what": "revise #5951 on muse-2"
+    "what": "build #5966 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-08T09:51:50Z",
