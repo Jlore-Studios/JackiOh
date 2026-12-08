@@ -8,11 +8,21 @@
 #               passed (with the merge-queue build of the same commit, every piece of ci.yml: the
 #               push run runs what that build skipped, #3564). deploy-staging.yml deploys each push
 #               of it to https://staging.jackioh.com.
-#   _production promote-production.yml's: once a day, the commit of staging the daily super run
-#               passed every gating job on (super.yml runs on staging, scripts/promote-production.sh).
+#   _production promote-production.yml's: the commit of staging whose super run passed every gating
+#               job (super.yml runs on staging, scripts/promote-production.sh), at most once every
+#               PROMOTE_EVERY_MINUTES and at least once a day.
 # main moves many times an hour, so a gate that tests main chases a moving target; staging holds
-# still between moves, which gives the daily super run one commit to pass and the night bot one
-# commit to fix.
+# still between moves, which gives the super run one commit to pass and the night bot one commit to
+# fix.
+#
+# A run per move (#6016). Every move of staging starts the super run's gating half on the commit it
+# moved to (`test_staging`, `-f halves=gating`), so each commit of staging gets its gating run at
+# once instead of at the next 07:17 cron, a red run's suspects are the commits of one move (super.yml's
+# report lists them), and production promotes on that run's completion without waiting on the
+# report-only half, which super.yml's cron runs once a day on its own. The cron also starts the
+# gating half on a staging commit that has none (a start that failed here, a move by hand outside this
+# script). The freeze below reads only runs that ran the gating half: a report-only run's run-name is
+# REPORT_ONLY_RUN, and it holds nothing.
 #
 # The candidate is CAND: INPUT_SHA when someone asked for one (a manual run), else main's newest
 # commit whose push-to-main CI run succeeded. It must be on main and have that green run. main is
@@ -36,7 +46,9 @@
 #
 # The freeze (the owners' call of 2026-11-10: production had waited four days on red super runs while
 # staging kept taking main's newer commits, so each day's run found breakage the last fix had not
-# seen). While the newest finished super run on staging failed, production waits on a fix, so staging
+# seen). #6016 asked the owners whether a run per move changes that call (a red gating run would
+# hold production only, and staging would keep moving so the fix is tested on the next move); until
+# they answer here, the freeze stays as it is. While the newest finished super run on staging failed, production waits on a fix, so staging
 # holds still, on the schedule and on main's green CI runs alike, and the night bot fixes what it
 # holds (super.yml's report hands it the issue titled GATE_TITLE). It moves again by itself only to
 # test that fix: once the issue closes after the red run ended (the fix's pull request closes it on
@@ -77,10 +89,14 @@ trap 'echo "::error::scripts/promote-staging.sh line $LINENO: \`$BASH_COMMAND\` 
 # (super.yml's DAILY_TITLE), who fixes it (super.yml's BOT_LOGIN), and how long after a red run ends
 # its issue may still be missing before this opens it.
 : "${SUPER_WORKFLOW:=super.yml}"
+# The input that starts only the super run's gating half (super.yml's `halves`), and the run-name of a
+# run that ran only its report-only half, which neither the freeze nor a promotion reads.
+: "${GATING_HALF:=halves=gating}"
+: "${REPORT_ONLY_RUN:=super (report-only)}"
 : "${GATE_TITLE:=CI: daily super run failed}"
 : "${BOT_LOGIN:=jgoetzmann-bot}"
 : "${REPORT_GRACE_MINUTES:=15}"
-export GATE_TITLE
+export GATE_TITLE REPORT_ONLY_RUN
 REPO=$GITHUB_REPOSITORY
 SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/null}
 
@@ -106,14 +122,15 @@ green() {
 # Seconds since the epoch of an ISO 8601 time.
 epoch() { jq -rn --arg t "$1" '$t | sub("\\.[0-9]+"; "") | fromdateiso8601'; }
 
-# Starts the super run on staging's commit. One that does not start is tried again by the next run
-# of this, which finds staging moved since the red run with nothing testing it.
+# Starts the super run's gating half on staging's commit. One that does not start is tried again by
+# the next run of this while frozen (staging moved since the red run with nothing testing it), and
+# otherwise by super.yml's daily cron, which starts it on a staging commit that has no gating run.
 test_staging() {
-  if gh workflow run "$SUPER_WORKFLOW" --ref "$STAGING_BRANCH"; then
-    echo "Started the super run on $STAGING_BRANCH (\`${1:0:12}\`)."
-    printf '### the super run starts on `%s` (`%s`)\n' "$STAGING_BRANCH" "${1:0:12}" >> "$SUMMARY"
+  if gh workflow run "$SUPER_WORKFLOW" --ref "$STAGING_BRANCH" -f "$GATING_HALF"; then
+    echo "Started the super run's gating half on $STAGING_BRANCH (\`${1:0:12}\`)."
+    printf '### the super run'"'"'s gating half starts on `%s` (`%s`)\n' "$STAGING_BRANCH" "${1:0:12}" >> "$SUMMARY"
   else
-    echo "::warning::Could not start the super run on $STAGING_BRANCH; the next run of this tries again."
+    echo "::warning::Could not start the super run on $STAGING_BRANCH; the next run of this while frozen, or super.yml's daily cron, starts it."
   fi
 }
 
@@ -140,8 +157,9 @@ report_red() {
 attempt=false cand=''
 if [ "$EVENT" != workflow_dispatch ]; then
   last=$(gh run list --workflow "$SUPER_WORKFLOW" --branch "$STAGING_BRANCH" --limit 20 \
-    --json status,conclusion,headSha,updatedAt,url --jq '
-      ([.[] | select(.status != "completed")] | length) as $busy
+    --json status,conclusion,headSha,updatedAt,url,displayTitle --jq '
+      [.[] | select(.displayTitle != env.REPORT_ONLY_RUN)]
+      | ([.[] | select(.status != "completed")] | length) as $busy
       | ([.[] | select(.status == "completed" and .conclusion != "cancelled" and .conclusion != "skipped")][0] // {}) as $last
       | "\($busy) \($last.conclusion // "none") \($last.headSha // "-") \($last.updatedAt // "-") \($last.url // "-")"')
   read -r busy conclusion tested ended url <<<"$last"
@@ -239,7 +257,7 @@ rm -f "$err"
   echo "sha=$cand"
 } >> "${GITHUB_OUTPUT:-/dev/null}"
 echo "Moved $STAGING_BRANCH from ${current:0:12} to ${cand:0:12} ($count commit(s)); deploy-staging.yml deploys it."
-[ "$attempt" = false ] || test_staging "$cand"
+test_staging "$cand"
 {
   printf '### %s <- `%s`\n\n%s commit(s) of `%s` since `%s`:\n\n~~~\n' "$STAGING_BRANCH" "${cand:0:12}" "$count" "$MAIN_BRANCH" "${current:0:12}"
   git log --format='%h %s' "$current..$cand" | head -n 100

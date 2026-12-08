@@ -7,9 +7,16 @@
 # holds still between moves, which gives the super run one commit to pass instead of a main that moves
 # many times an hour.
 #
-# The daily promotion. Every day super.yml runs on `_staging` (its `schedule` starts the run there).
-# When a run on `_staging` passes every gating job (super.yml's header: every job but the report-only
-# ones), the commit it tested goes to production: this script
+# The daily promotion. Each move of `_staging` starts super.yml's gating half there (#6016), and its
+# cron starts one on a commit that has none. When a run on `_staging` passes every gating job
+# (super.yml's header: every job but the report-only ones), the commit it tested goes to production,
+# on that run's completion, without waiting on the report-only half (a run named REPORT_ONLY_RUN
+# tested no gating job, so it is never read as a pass). Not more often than PROMOTE_EVERY_MINUTES,
+# though: each promotion restarts production's server, and every live match rebuilds from its seed
+# and log when its sockets return (docs/deploy-cloudflare.md), so the cap is the cap on restarts a
+# day. A passing run inside it waits, and the next wake-up past it (a green CI run on main, the next
+# super run) promotes the newest passing run then. The cap is under a day, so production moves at
+# least once a day whenever a run on staging passed. This script
 # opens a pull request of it into production and merges it at once, since the run that gates
 # production already passed on exactly that commit, and the workflow's `deploy` job then puts it on
 # jackioh.com, the site and its game server together (wrangler.jsonc). Each such run is acted on once
@@ -119,6 +126,12 @@ trap 'echo "::error::scripts/promote-production.sh line $LINENO: \`$BASH_COMMAND
 : "${SUPER_WORKFLOW:=super.yml}"
 : "${SUPER_TITLE:=CI: super run failed on a production candidate}"
 : "${GATE_TITLE:=CI: daily super run failed}"
+# The run-name of a super run that ran only its report-only half (super.yml's `run-name`).
+: "${REPORT_ONLY_RUN:=super (report-only)}"
+export REPORT_ONLY_RUN
+# The least time between two daily promotions (the header says why): six hours, at most four
+# restarts of production's server a day. It must stay under a day, the daily floor.
+: "${PROMOTE_EVERY_MINUTES:=360}"
 # main, whose commits staging takes; STAGING_BRANCH, the branch production takes its commits
 # from, whose passing super runs it follows (the daily promotion); and PRODUCTION_BRANCH, the
 # branch the `jackioh` Worker serves. The long-lived branches start with `_`, so GitHub lists
@@ -148,6 +161,8 @@ REPO=$GITHUB_REPOSITORY
 SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/null}
 
 fail() { echo "::error::$*" >&2; exit 1; }
+[ "$PROMOTE_EVERY_MINUTES" -lt 1440 ] \
+  || fail "PROMOTE_EVERY_MINUTES is $PROMOTE_EVERY_MINUTES: it must stay under a day (1440), or production could go a day without moving (#6016)."
 # Runs a git or gh command; when it fails, the error names it and quotes what it printed. Its output
 # goes to stdout as usual. (Logs need a download; an annotation shows on the run page and in the API.)
 try() {
@@ -365,10 +380,19 @@ skip_super() {
 # --- the daily promotion --------------------------------------------------------------------------
 
 # The newest super run on STAGING_BRANCH that passed every gating job, as "id sha url", or nothing. A run on
-# a promotion pull request is on its promote/ branch, never staging's.
+# a promotion pull request is on its promote/ branch, never staging's; a report-only run passes
+# whatever its jobs found and tested no gating job, so it is left out.
 newest_staging_pass() {
-  try gh run list --workflow "$SUPER_WORKFLOW" --branch "$STAGING_BRANCH" --status success --limit 1 \
-    --json databaseId,headSha,url --jq '.[0] // empty | "\(.databaseId) \(.headSha) \(.url)"'
+  try gh run list --workflow "$SUPER_WORKFLOW" --branch "$STAGING_BRANCH" --status success --limit 20 \
+    --json databaseId,headSha,url,displayTitle \
+    --jq '[.[] | select(.displayTitle != env.REPORT_ONLY_RUN)][0] // empty | "\(.databaseId) \(.headSha) \(.url)"'
+}
+
+# Minutes since production last moved (its head's commit time: a promotion's merge), or nothing
+# when there is no production.
+production_age() {
+  has_production || return 0
+  echo $(((NOW - $(git log -1 --format=%ct "origin/$PRODUCTION_BRANCH")) / 60))
 }
 
 # Promotes the commit the newest passing super run on staging tested, once a run (`daily`): it opens
@@ -376,16 +400,25 @@ newest_staging_pass() {
 # carrying the commit is merged when it is that commit and left to its own run when it is newer; one
 # of an older commit is superseded.
 daily_promotion() {
-  local line id sha url num head psha p
+  local line id sha url num head psha p age
   line=$(newest_staging_pass)
   [ -n "$line" ] || return 0
   read -r id sha url <<<"$line"
   [ "$id" -gt "${daily//-/0}" ] || return 0
-  daily=$id
   # A run on a commit production already has (the newest one that passed may be days old) is done
   # with, quietly: vetting it could only say why it is not promoted, about a commit that is live. The
   # first run after #2959 said so of 2026-10-29's run on 52bd29e11fb2, whose CI had aged out.
-  if has_production && git merge-base --is-ancestor "$sha" "origin/$PRODUCTION_BRANCH" 2>/dev/null; then return 0; fi
+  if has_production && git merge-base --is-ancestor "$sha" "origin/$PRODUCTION_BRANCH" 2>/dev/null; then
+    daily=$id
+    return 0
+  fi
+  # The rate cap (the header): the run waits, unread, for the first wake-up past it.
+  age=$(production_age)
+  if [ -n "$age" ] && [ "$age" -lt "$PROMOTE_EVERY_MINUTES" ]; then
+    echo "The super run on $STAGING_BRANCH passed on ${sha:0:12} ($url); production moved $age minute(s) ago, so it is promoted once that is $PROMOTE_EVERY_MINUTES."
+    return 0
+  fi
+  daily=$id
   WHY="the daily promotion"
   if ! vet "$sha"; then
     say "The super run on \`$STAGING_BRANCH\` passed on \`${sha:0:12}\` ([run]($url)), but it is not promoted: $WHY_NOT"

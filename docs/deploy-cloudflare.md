@@ -11,7 +11,7 @@ something goes wrong. The database and sign-in are on Supabase.
 | Purpose | The team sees main as it was at most two hours ago | What players use |
 | Address | https://staging.jackioh.com, behind Cloudflare Access: only the team signs in | https://jackioh.com |
 | Worker | `jackioh-staging` (`wrangler.jsonc` `env.staging`) | `jackioh` (`wrangler.jsonc`'s top level) |
-| Builds from | `_staging`, each time it moves (`deploy-staging.yml`): every two hours, main's newest commit whose push-to-main CI run passed (`promote-staging.yml`) | `_production`, once a day: the commit of `_staging` the daily super run passed, or sooner on `/promote` (`promote-production.yml`) |
+| Builds from | `_staging`, each time it moves (`deploy-staging.yml`): every two hours, main's newest commit whose push-to-main CI run passed (`promote-staging.yml`) | `_production`, at least once a day and at most every six hours: the newest commit of `_staging` whose super run passed every gating job, or sooner on `/promote` (`promote-production.yml`) |
 | Game server | one `jackioh-staging-server` container | one `jackioh-server` container |
 | Database and sign-in | Supabase JackiOh-Staging, `exmjdaswedxhnzmpzqrq` (the original project) | Supabase JackiOh-Production, `fuzpvmjdejvbjcarypyi` (section 8) |
 | Routing and headers | `apps/web/public/_redirects` and `_headers`, `wrangler.jsonc` | the same |
@@ -36,7 +36,7 @@ owners' call of 2026-11-05):
 | --- | --- | --- | --- |
 | `main` | none | every merge, through the merge queue | the five required checks |
 | `_staging` | staging.jackioh.com | every two hours, by fast-forward to a snapshot of `main` (`promote-staging.yml`); while the super run on it is red, only to test the night bot's fix (section 2.2, the freeze) | that commit's push-to-main CI run passed |
-| `_production` | jackioh.com | once a day, to the commit of `_staging` the daily super run tested (`promote-production.yml`) | the super run passed every gating job on that commit (§2.2) |
+| `_production` | jackioh.com | on each passing gating run on `_staging`, at most once every `PROMOTE_EVERY_MINUTES` (six hours) and at least once a day (`promote-production.yml`) | the super run passed every gating job on that commit (§2.2) |
 
 `_staging` is a pointer to "the commit of main that is live on staging.jackioh.com", and it only ever
 moves forward along main, so every commit on it is a commit of main. `_production` is a pointer to
@@ -70,18 +70,25 @@ The two, like the bots' state branches (`_bot-state`, `_bot-journal`, `_bot-usag
    nothing under `crates/` changed. It then polls `https://staging.jackioh.com/api/catalog`
    (through Access, with a service token) until the server reports the commit in
    `x-deployed-commit`.
-3. Once a day the super run (`super.yml`, its `schedule`) runs on `_staging`: a schedule always runs on
-   the default branch, so its one job there starts the run on `_staging`
-   (`gh workflow run super.yml --ref _staging`), whose commit is then the one it tests. It runs every
-   fuzz seed, the full AI gates, golden, the daily tests, coverage, every e2e spec, the db rehearsal
-   and the notebooks. When every gating job passed, its completion wakes `promote-production.yml`, which
-   promotes the commit it tested (the daily promotion, section 2.1): a pull request from
+3. Each move of `_staging` starts the super run's gating half on its new commit (#6016:
+   `gh workflow run super.yml --ref _staging -f halves=gating`): the builds, golden, every e2e spec,
+   the component specs, the web's extra tests and the db rehearsal. Once a day its `schedule` (a
+   schedule always runs on the default branch, so its one job there starts the runs on `_staging`)
+   starts the report-only half there (every fuzz seed, the full AI gates, the daily tests, coverage
+   and the notebooks, which hold nothing and report on their own issue), and the gating half too when
+   staging's commit has none. `gh workflow run super.yml --ref <branch>` with no input runs both. When
+   every gating job passed, the run's completion wakes `promote-production.yml`, which promotes the
+   commit it tested without waiting on the report-only half (the daily promotion, section 2.1), unless
+   production moved less than `PROMOTE_EVERY_MINUTES` (six hours) ago: each promotion restarts the
+   server, so the cap is the cap on restarts a day, and a run inside it is promoted on the first
+   wake-up past it. A promotion is a pull request from
    `promote/<date>-<sha>` into `_production` listing the commits, opened with the Actions token so that
    super does not run on it a second time, and merged at once with a merge commit. When a job failed,
    super's report opens "CI: daily super run failed" for the night bot as `priority:high`, which the
    bot takes before everything else it has queued (`GateTitles`, `bot/go/internal/queue`), and
-   production waits for the next run on `_staging` that passes. The fix lands on `main` and reaches
-   `_staging` within two hours. A promotion or a deploy that fails opens "CI: production promotion
+   production waits for the next run on `_staging` that passes. Its issue lists the suspects, main's
+   commits since the last commit of `_staging` a gating run passed on, which a run per move keeps to
+   one move's. The fix lands on `main`, and `_staging` takes it at once (section 2.2, the freeze). A promotion or a deploy that fails opens "CI: production promotion
    failed" for the night bot, also `priority:high` and also taken before everything else; a staging move that fails opens "CI: staging
    promotion failed" for it too. No workflow hands Squishy a failure: it takes only what a person
    hands it (#3676).
@@ -105,9 +112,10 @@ seed and log when its sockets return (SPEC §9.5), as after any restart.
 
 ### 2.1 The production issue: the daily promotion, promote, skip-super and cancel
 
-Production promotes itself once a day, from the daily super run on `_staging` (the owners' call of
-2026-11-03, on `main` until #3275 moved it to `_staging`; it was by hand only from 2026-11-02, #2750):
-each run on `_staging` that passes every gating job is promoted once, and a red one promotes nothing until
+Production promotes itself from the super runs on `_staging` (the owners' call of 2026-11-03, on
+`main` until #3275 moved it to `_staging`; it was by hand only from 2026-11-02, #2750; a gating run
+per staging move and the six-hour cap since #6016): each run on `_staging` that passes every gating
+job is promoted once, the newest one past the cap, and a red one promotes nothing until
 the night bot's fix, once `_staging` has it, lets the next one pass. One
 issue labeled `production merge` is open at a time. Its title says where production stands
 ("Production: commits on main are not live yet", "the super run is testing 1a2b3c4 (#2901)", "the

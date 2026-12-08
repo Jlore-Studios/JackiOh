@@ -24,6 +24,17 @@
 # when it is already open, naming each failed job with a link to its log; a run that passes closes it
 # (V25). The run is long on purpose and ci-duration.yml does not watch it.
 #
+# Two halves, one command (#6016). The gating jobs and the report-only jobs below run apart, chosen by
+# the `halves` input: `both` (the default, so `gh workflow run super.yml --ref <branch>` runs
+# everything), `gating` or `report-only`. Each run's name says which (`super (gating)` and so on),
+# which is how scripts/promote-staging.sh and scripts/promote-production.sh leave a report-only run
+# out. The gating half is what each move of `_staging` starts (promote-staging.sh's `test_staging`)
+# and what a promotion reads, and a promotion pull request runs only it; the report-only half runs once
+# a day on `_staging` (`daily`, the cron), opens or closes FINDINGS_TITLE, and never touches the
+# gating issues. The cron also starts the gating half on a staging commit that has no gating run, a
+# backstop for a move whose start failed. Each half has its own concurrency group, so a long
+# report-only run never holds a gating one up.
+#
 # Gating and report-only jobs (the owner's call of 2026-11-28, #5287). fuzz, ai gates, daily tests,
 # coverage and notebooks are report-only: each carries `continue-on-error`, so its failure leaves the
 # run green, and nothing that reads the run's conclusion holds for it: not staging's freeze
@@ -37,13 +48,14 @@
 # a gating job's failure is reported as before. REPORT_ONLY_JOBS in `report` names the report-only
 # jobs, and apps/web/src/net/promote-production.test.ts holds it to the jobs that carry the key.
 #
-# It is also production's gate (#2750). The daily run tests `_staging`, not main (#3275, the owners'
+# It is also production's gate (#2750). The run tests `_staging`, not main (#3275, the owners'
 # call of 2026-11-05): promote-staging.yml moves `_staging` to a green commit of main every two hours,
-# so the run tests one commit that holds still instead of a main that moves many times an hour. A
-# schedule always runs on the default branch, so the scheduled run's one job, `daily`, starts this
-# workflow on `_staging` and every other job skips; that dispatched run's `head_sha` is the commit it
-# tested. The daily promotion: when the run on `_staging` passes every gating job, promote-production.yml,
-# woken by its completion, merges the commit it tested into `_production` and deploys it. Sooner: a
+# so the run tests one commit that holds still instead of a main that moves many times an hour. Each
+# move starts the gating half there (#6016). A schedule always runs on the default branch, so the
+# scheduled run's one job, `daily`, starts this workflow on `_staging` and every other job skips; that
+# dispatched run's `head_sha` is the commit it tested. The promotion: when a run on `_staging` passes
+# every gating job, promote-production.yml, woken by its completion, merges the commit it tested into
+# `_production` and deploys it, at most once every PROMOTE_EVERY_MINUTES (scripts/promote-production.sh). Sooner: a
 # `/promote` on the production issue opens a pull request of staging's commit into `_production`,
 # this workflow runs on it (`pull_request` below), and
 # promote-production.yml merges it only once every gating job here passed. A red run on such a pull request
@@ -83,14 +95,26 @@ on:
   schedule:
     - cron: "17 7 * * *"
   workflow_dispatch:
+    inputs:
+      halves:
+        description: "Which jobs run: both halves, the gating half, or the report-only half (the header)"
+        type: choice
+        options: [both, gating, report-only]
+        default: both
   # A promotion pull request (promote-production.yml): its head is a commit of staging, so the run
   # tests exactly what production would get.
   pull_request:
     branches: [_production]
 
-# One run per branch at a time; a run is never cancelled for the next one, so every day reports.
+# Which half ran, in the run's name: scripts/promote-staging.sh and scripts/promote-production.sh
+# read `super (report-only)` as a run that tested no gating job. A promotion pull request runs the
+# gating half only, and the schedule's run only starts the others.
+run-name: super (${{ inputs.halves || (github.event_name == 'schedule' && 'daily') || 'gating' }})
+
+# One run per branch and half at a time; a run is never cancelled for the next one, so every day
+# reports.
 concurrency:
-  group: super-${{ github.ref }}
+  group: super-${{ github.ref }}-${{ inputs.halves || github.event_name }}
   cancel-in-progress: false
 
 permissions:
@@ -113,14 +137,17 @@ jobs:
   # builds, once per run
   # ------------------------------------------------------------------------------------------------
 
-  # The scheduled run starts the daily run on `_staging` (the header says why) and does nothing else:
+  # The scheduled run starts the daily runs on `_staging` (the header says why) and does nothing else:
   # every job below skips on `schedule`, those that need one through it. The Actions token may start a
-  # workflow_dispatch. A commit a finished run already tested is not run again: while that run is red,
-  # staging holds still for the night bot's fix (scripts/promote-staging.sh, the freeze, the owners'
-  # call of 2026-11-10), which starts the run itself on the commit that carries the fix, and a second
-  # run on the same commit would only open a second issue for the same failures.
+  # workflow_dispatch. The report-only half, once a day; the gating half only on a commit no gating run
+  # has tested or is testing, since each move of staging starts one (#6016). A commit a run already
+  # tested is not run again: while a gating run is red, staging holds still for the night bot's fix
+  # (scripts/promote-staging.sh, the freeze, the owners' call of 2026-11-10), which starts the run
+  # itself on the commit that carries the fix, and a second run on the same commit would only open a
+  # second issue for the same failures; the report-only jobs are seeded, so they would only find the
+  # same failures again.
   daily:
-    name: start the daily run on staging
+    name: start the daily runs on staging
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -131,17 +158,30 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          REPORT_ONLY_RUN: "super (report-only)"
+          GATING_RUN: "super (gating)"
         run: |
           set -euo pipefail
           sha=$(gh api "repos/$GH_REPO/commits/_staging" --jq .sha)
-          tested=$(gh run list --workflow super.yml --branch _staging --commit "$sha" --status completed --limit 20 \
-            --json conclusion --jq '[.[] | select(.conclusion != "cancelled" and .conclusion != "skipped")] | length')
-          if [ "$tested" != 0 ]; then
-            echo "### \`_staging\` (${sha:0:12}) has a finished super run already, so none starts today" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+          # The runs on staging's commit that ran the half named $1 (a run of the other half alone is
+          # left out), not cancelled or skipped: finished or under way.
+          ran() {
+            OTHER=$1 gh run list --workflow super.yml --branch _staging --commit "$sha" --limit 20 \
+              --json status,conclusion,displayTitle --jq '[.[] | select(.displayTitle != env.OTHER)
+                | select(.status != "completed" or (.conclusion != "cancelled" and .conclusion != "skipped"))] | length'
+          }
+          if [ "$(ran "$REPORT_ONLY_RUN")" != 0 ]; then
+            echo "### \`_staging\` (${sha:0:12}) has a gating run already, so no gating run starts today" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh workflow run super.yml --ref _staging -f halves=gating
+            echo "### started the gating half on \`_staging\` (${sha:0:12}), which had none" >> "$GITHUB_STEP_SUMMARY"
           fi
-          gh workflow run super.yml --ref _staging
-          echo "### started the daily super run on \`_staging\` (${sha:0:12})" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(ran "$GATING_RUN")" != 0 ]; then
+            echo "### \`_staging\` (${sha:0:12}) has a report-only run already, so none starts today" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh workflow run super.yml --ref _staging -f halves=report-only
+            echo "### started the report-only half on \`_staging\` (${sha:0:12})" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   rust-build:
     name: release build
@@ -168,7 +208,7 @@ jobs:
 
   wasm:
     name: wasm and client build
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && inputs.halves != 'report-only'
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -203,6 +243,7 @@ jobs:
   fuzz:
     name: fuzz (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: rust-build
+    if: github.event_name == 'workflow_dispatch' && inputs.halves != 'gating'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
@@ -246,6 +287,7 @@ jobs:
   gate-shard:
     name: ai gates (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: rust-build
+    if: github.event_name == 'workflow_dispatch' && inputs.halves != 'gating'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
@@ -275,6 +317,7 @@ jobs:
   gate:
     name: ai gates (full)
     needs: [rust-build, gate-shard]
+    if: github.event_name == 'workflow_dispatch' && inputs.halves != 'gating'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
@@ -297,6 +340,7 @@ jobs:
   golden:
     name: golden check
     needs: rust-build
+    if: inputs.halves != 'report-only'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -331,7 +375,7 @@ jobs:
   # --offline` builds. `args` follows `--ignored`: a leg's `--skip`, or the one probe test it runs.
   daily-tests:
     name: daily tests (${{ matrix.leg }})
-    if: github.event_name != 'schedule'
+    if: github.event_name == 'workflow_dispatch' && inputs.halves != 'gating'
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.timeout }}
@@ -391,7 +435,7 @@ jobs:
 
   coverage:
     name: coverage (engine, cards, ai)
-    if: github.event_name != 'schedule'
+    if: github.event_name == 'workflow_dispatch' && inputs.halves != 'gating'
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -514,7 +558,7 @@ jobs:
   # analysis/ is on scripts/ci-scope.sh's skip list, since nothing a per-pull-request job reads is in it.
   notebooks:
     name: notebooks
-    if: github.event_name != 'schedule'
+    if: github.event_name == 'workflow_dispatch' && inputs.halves != 'gating'
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -538,7 +582,7 @@ jobs:
   # ci.yml's db suites (its comment says what each measures), run whatever changed.
   db:
     name: db (${{ matrix.suite }})
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && inputs.halves != 'report-only'
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -600,6 +644,12 @@ jobs:
           BASE: ${{ github.base_ref }}
           PR: ${{ github.event.pull_request.number }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          # Which half ran (the header): both, gating (a promotion pull request too) or report-only.
+          HALVES: ${{ inputs.halves || 'gating' }}
+          # How many of a red staging run's suspects its issue lists (#6016), and the run-name of a
+          # run that tested no gating job, which is no "last green" to list them from.
+          SUSPECTS_LISTED: "50"
+          REPORT_ONLY_RUN: "super (report-only)"
           DAILY_TITLE: "CI: daily super run failed"
           # A promotion pull request's own issue; scripts/promote-production.sh names it (SUPER_TITLE).
           CANDIDATE_TITLE: "CI: super run failed on a production candidate"
@@ -701,11 +751,25 @@ jobs:
           # (`continue-on-error`), so a result in RESULTS that is not is a gating job's, red even when the
           # API lists none of them (the run's link stands in); were it a report-only job's, the findings
           # list it.
+          # A job of the half that did not run is `skipped`, as is one whose need failed (that need is
+          # listed).
           red=false
           [ -z "$failed" ] || red=true
           for result in $RESULTS; do
-            [ "$result" = success ] || [ -n "$findings" ] || red=true
+            case $result in
+              success | skipped) ;;
+              *) [ -n "$findings" ] || red=true ;;
+            esac
           done
+          # The report-only half ran no gating job but the build it needs, so whatever failed is a
+          # finding, and the gating issues are left to the gating runs (#6016).
+          if [ "$HALVES" = report-only ]; then
+            findings=$(printf '%s\n%s\n' "$failed" "$findings" | sed '/^$/d')
+            if [ "$red" = true ] && [ -z "$findings" ]; then
+              findings="| [the run]($RUN_URL) | a job did not pass; see the run |"
+            fi
+            failed='' red=false
+          fi
           echo "gating: ${failed:-none}"
           echo "report-only: ${findings:-none}"
 
@@ -732,9 +796,9 @@ jobs:
               "---" \
               "_Posted by \`.github/workflows/super.yml\`._")
             post "$(open_issue "$FINDINGS_TITLE")" "$findings_body" "$FINDINGS_TITLE"
-          elif [ "$red" = false ]; then
+          elif [ "$red" = false ] && [ "$HALVES" != gating ]; then
             # Every report-only job ran and passed: a red run's skipped jobs tested nothing, so only a
-            # green one closes their issue.
+            # green one closes their issue, and a gating run never ran them.
             findings_open=$(open_issue "$FINDINGS_TITLE")
             if [ -n "$findings_open" ]; then
               gh issue close "$findings_open" --repo "$REPO" --reason completed --comment "$where passed every report-only job."
@@ -745,6 +809,10 @@ jobs:
           if [ "$red" = false ]; then
             if [ "$candidate" = false ] && [ "$gate" = false ]; then
               echo "every job passed on $REF; the daily issue is left to the runs on $STAGING_BRANCH"
+              exit 0
+            fi
+            if [ "$HALVES" = report-only ]; then
+              echo "the report-only half ran no gating job; the gating issues are left to the gating runs"
               exit 0
             fi
             if [ -n "$open" ]; then
@@ -788,14 +856,32 @@ jobs:
           if [ "$fold" = daily ]; then
             owner="Night bot: #$PR promotes \`${SHA:0:12}\`, a commit of \`$STAGING_BRANCH\`, and its run is red while this issue, \`$STAGING_BRANCH\`'s red run, is open, so it is reported here and not in an issue of its own: one red \`$STAGING_BRANCH\`, one issue, one fix. Fix these jobs too, in the pull request on \`$DEFAULT_BRANCH\` that closes this, building on it if one is open. When it closes this, \`$STAGING_BRANCH\` takes main's first green commit after the close and the super run starts on it at once; a run there that passes every job promotes it to production by itself. Root-cause each failed job from its log: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. You cannot change \`.github/\`: make the part of the fix that lives elsewhere, and give a person the exact lines for the rest."
           elif [ "$candidate" = true ]; then
-            owner="Night bot: production waits on this run, so it is yours and it comes first (\`priority:high\`, and you take it before every other queued item). #$PR promotes \`${SHA:0:12}\`, a commit of \`$STAGING_BRANCH\` (and so of \`$DEFAULT_BRANCH\`), so the fix lands on \`$DEFAULT_BRANCH\` like any other. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is \`cargo jackioh fuzz --from <seed> --seeds 1\`, with \`--handicap\` for the handicapped wave and \`--duos\` for the Duos wave; a daily test is \`cargo test -p <crate> <name> -- --ignored\`). Say in the pull request which job here the fix makes pass and how you checked it. You cannot change \`.github/\`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them. Once the fix is on \`$DEFAULT_BRANCH\`, promote-staging.yml brings it to \`$STAGING_BRANCH\` within two hours; the next daily run there that passes promotes it, or a \`/promote\` on the production issue tests staging's newer commit sooner."
+            owner="Night bot: production waits on this run, so it is yours and it comes first (\`priority:high\`, and you take it before every other queued item). #$PR promotes \`${SHA:0:12}\`, a commit of \`$STAGING_BRANCH\` (and so of \`$DEFAULT_BRANCH\`), so the fix lands on \`$DEFAULT_BRANCH\` like any other. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is \`cargo jackioh fuzz --from <seed> --seeds 1\`, with \`--handicap\` for the handicapped wave and \`--duos\` for the Duos wave; a daily test is \`cargo test -p <crate> <name> -- --ignored\`). Say in the pull request which job here the fix makes pass and how you checked it. You cannot change \`.github/\`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them. Once the fix is on \`$DEFAULT_BRANCH\`, promote-staging.yml brings it to \`$STAGING_BRANCH\` within two hours, which starts the gating run there that promotes it once it passes, or a \`/promote\` on the production issue tests staging's newer commit sooner."
           elif [ "$gate" = true ]; then
-            owner="Night bot: this run is on \`$REF\`, so it is yours, and it comes first (\`priority:high\`, and you take it before every other queued item): production promotes itself only from a daily run on \`$STAGING_BRANCH\` that passes every gating job, so it waits on this fix, and \`$STAGING_BRANCH\` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on \`$DEFAULT_BRANCH\` that closes this: when it closes, \`$STAGING_BRANCH\` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is \`cargo jackioh fuzz --from <seed> --seeds 1\`, with \`--handicap\` for the handicapped wave and \`--duos\` for the Duos wave; a daily test is \`cargo test -p <crate> <name> -- --ignored\`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked \`#[ignore = \"daily: …\"]\` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change \`.github/\`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them."
+            owner="Night bot: this run is on \`$REF\`, so it is yours, and it comes first (\`priority:high\`, and you take it before every other queued item): production promotes itself only from a run on \`$STAGING_BRANCH\` that passes every gating job, so it waits on this fix, and \`$STAGING_BRANCH\` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on \`$DEFAULT_BRANCH\` that closes this: when it closes, \`$STAGING_BRANCH\` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is \`cargo jackioh fuzz --from <seed> --seeds 1\`, with \`--handicap\` for the handicapped wave and \`--duos\` for the Duos wave; a daily test is \`cargo test -p <crate> <name> -- --ignored\`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked \`#[ignore = \"daily: …\"]\` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change \`.github/\`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them."
             if [ "$fold" = candidate ]; then
               owner="This issue was a promotion's red run (\"$CANDIDATE_TITLE\") and now stands for \`$REF\`'s too, retitled so the freeze waits on its fix: one red \`$STAGING_BRANCH\`, one issue, one fix. If a pull request for it is open, build on that one. $owner"
             fi
           else
             owner="This run is on \`$REF\`, not \`$STAGING_BRANCH\` or \`$DEFAULT_BRANCH\`: it tests that branch's change, so the branch's author fixes it, and it is not handed to the night bot."
+          fi
+
+          # A red run on staging's suspects (#6016): main's commits since the last commit of staging a
+          # run passed every gating job on, which a run per move keeps to one move's. Read through the
+          # API, since this job checks nothing out; a lookup that fails lists none.
+          suspects=''
+          if [ "$candidate" = false ] && [ "$REF" = "$STAGING_BRANCH" ]; then
+            green=$(gh run list --repo "$REPO" --workflow super.yml --branch "$STAGING_BRANCH" --status success --limit 20 \
+              --json headSha,displayTitle --jq '[.[] | select(.displayTitle != env.REPORT_ONLY_RUN)][0].headSha // empty' || true)
+            if [ -n "$green" ] && [ "$green" != "$SHA" ]; then
+              # shellcheck disable=SC2016 # jq's variables and string interpolation, not the shell's.
+              suspects=$(GREEN=$green gh api "repos/$REPO/compare/$green...$SHA" --jq '
+                (env.SUSPECTS_LISTED | tonumber) as $n
+                | (.commits | length) as $all
+                | "The suspects: the \($all) commit(s) since `\(env.GREEN[0:12])`, the last commit of `\(env.STAGING_BRANCH)` a run passed every gating job on (`git log \(env.GREEN[0:12])..\(env.SHA[0:12])`):\n",
+                  (.commits | reverse | .[:$n][] | "- `\(.sha[0:7])` \(.commit.message | split("\n")[0])"),
+                  (if $all > $n then "- … and \($all - $n) older" else empty end)' 2>/dev/null || true)
+            fi
           fi
 
           body=$(printf '%s\n' \
@@ -804,6 +890,8 @@ jobs:
             "| Job | Result |" \
             "|---|---|" \
             "$failed" \
+            "" \
+            "${suspects:-}" \
             "" \
             "Each link opens that job's log. This issue stays open while the run is red and the next run that passes every gating job closes it. \`gh workflow run super.yml --ref <branch>\` runs it again on demand." \
             "" \
