@@ -160,7 +160,7 @@ pub fn card_keywords(state: &GameState, instance: &CardInstance) -> Vec<Keyword>
     as_set(&with_brittle_count(&all, instance))
 }
 
-/// R5700060: whether player holds FvH #100's lasting GIGA.
+/// R5700060.
 pub(crate) fn holds_lasting_giga(state: &GameState, player: PlayerId) -> bool {
     state.players[player]
         .mods

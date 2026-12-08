@@ -609,7 +609,6 @@ mod r459_b5_e39_and_classic_plus_26_cast_on_draw {
 mod r5966000_a_cast_on_draw_unit_needs_its_whole_fit {
     use super::*;
 
-    /// R5700060: FvH #100's lasting GIGA on p1, pushed after the board is laid so what stands keeps one zone.
     fn hold_lasting_giga(state: &mut GameState) {
         state.players.p1.mods.push(state::PlayerModifier {
             id: "lasting-giga".to_string(),
@@ -618,7 +617,6 @@ mod r5966000_a_cast_on_draw_unit_needs_its_whole_fit {
         });
     }
 
-    /// p1's turn with its Units in `lanes` and a cast-on-draw Unit on top of its library.
     fn drawing_with(seed: &str, lanes: &[i32], giga: bool) -> (GameState, CardInstance) {
         let mut state = playing(seed);
         for lane in lanes {
