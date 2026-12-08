@@ -11666,20 +11666,20 @@
     "what": "revise #5971 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-08T20:51:58Z",
+    "at": "2026-12-08T21:06:35Z",
     "notes": [
-      "#5968: approved and green, so its strikes are cleared",
-      "#5943: approved and green, so its strikes are cleared",
-      "delivered plan #6127 on claude-4 (run 48155170927): planned",
-      "delivered plan #6125 on claude-6 (run 48153288889): planned",
-      "delivered plan #6124 on claude-8 (run 48153137440): planned",
-      "started build #6124 on claude-8 (run 48159560934)",
-      "started build #6125 on claude-6 (run 48159702468)",
-      "started build #6127 on claude-4 (run 48159845238)",
-      "started revise #5950 on claude-4 (run 48159989992)",
+      "delivered revise #5955 on claude-3 (run 48152987911): built",
+      "delivered revise #5981 on muse-1 (run 48152459112): built",
+      "delivered review #6119 on claude-1 (run 48148971210): approved",
+      "delivered build #5927 on claude-8 (run 48132760516): built",
+      "delivered revise #5814 on claude-7 (run 48123034533): built",
+      "started review #6132 on claude-8 (run 48162576717)",
+      "started review #5955 on claude-3 (run 48162739386)",
+      "started revise #5943 on claude-1 (run 48162954578)",
+      "started revise #5971 on muse-1 (run 48163121672)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 4 plan file(s) older than 7 days",
-      "runner gate: started 0 of 18 waiting run(s); 18 wait for a slot"
+      "pruned 2 plan file(s) older than 7 days",
+      "runner gate: started 0 of 19 waiting run(s); 19 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12385,7 +12385,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T20:51:58Z",
+  "loop_tick": "2026-12-08T21:06:35Z",
   "machine_disk": {
     "issue": null,
     "reading": {
