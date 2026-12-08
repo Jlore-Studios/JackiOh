@@ -486,14 +486,6 @@
         "en": "Animated\nEvolves when a Starship launches.\nEvolve: {counters|Plague Counter|Plague Counters}.\nHas 3X/3X, X its Plague Counters."
       }
     },
-    "stinkyscapeplus-089": {
-      "base": {
-        "en": "Starts last in your deck.\nWhile this is in your deck: When your exile has {card|card|cards}, cast this.\nAdd a random Terminus card to your hand."
-      },
-      "radiant": {
-        "en": "Starts last in your deck.\nWhile this is in your deck: When your exile has {card|card|cards}, cast this.\nAdd a random Radiant Terminus card to your hand."
-      }
-    },
     "stinkyscapeplus-098": {
       "base": {
         "en": "Add a random pair to your hand's two ends: iKwzki and Shockwave447, Shadiris and xxFreshJack, or Tylannt and Siva 1. Meeting, both become Radiant."
@@ -631,6 +623,22 @@
     "stinkyscapeplusplus-042": {
       "base": 2,
       "radiant": 2
+    },
+    "felinorsvshumans-087": {
+      "base": {
+        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost (1) less. Gain {mana} mana."
+      },
+      "radiant": {
+        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost (1) less. Gain {mana} mana."
+      }
+    },
+    "stinkyscapeplus-082": {
+      "base": {
+        "en": "Exile your hand. For the rest of the game: ({mana}) less mana, and at the start of every other turn of yours, add a random Terminus card. It costs (3)."
+      },
+      "radiant": {
+        "en": "Exile your hand. For the rest of the game: ({mana}) less mana, and at the start of every other turn of yours, add a random Radiant Terminus card. It costs (3)."
+      }
     }
   },
   "long": [
