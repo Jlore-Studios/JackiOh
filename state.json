@@ -6446,8 +6446,8 @@
     "5814": {
       "action": "review",
       "asks": [],
-      "audit_tier": "",
-      "cross_rounds": 1,
+      "audit_tier": "strong",
+      "cross_rounds": 2,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -6464,13 +6464,38 @@
       },
       "interruptions": 0,
       "issue": 5317,
-      "kind": "review",
-      "last_findings": [],
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The `ShippedEntry` blob docs now say something false: `win_rates_blob` \"none before v0.3.15\", `card_metrics_blob` \"none before the first card that reads them\" and `records_blob` \"none before the first refresh\" all imply every later patch has a blob. The same narrowing is at line 6384.",
+          "evidence": "At base (f088b79fa8, lines 1510-1519) each blob was absent \"on a patch with no table file / no lists file / that shipped no win rates of record, as every one before \u2026\". `crates/cards/patches/shipped.json` has no `winRatesBlob` after v0.5.12k (R3049000), and only 7 of 333 entries carry `recordsBlob`. Fix: put back the \"none on a patch with no \u2026 file\" condition, which is still short.",
+          "severity": "blocking",
+          "where": "crates/tools/src/patches.rs:1426"
+        },
+        {
+          "claim": "The `face_threat_with` doc now says a Deft unit in Defense Position always counts (\"a Deft one in Defense Position too, R49\") and describes the Taunt and armor reads as unconditional. The code gates all of them on `EvalWeights` flags, and one shipped config turns `deft_defense_attacks` off.",
+          "evidence": "At base the doc said \"with `w.deft_defense_attacks` a Deft unit in Defense Position too\", plus `w.best_attack_order_past_taunts` (R3937000), `w.giga_cleave_read` (R4257000), `w.armor_wear_read` and `w.gauntlet_bars_face_attacks`. `crates/ai/src/config.rs:1214` sets `deft_defense_attacks: false`. `damage_past_taunts_with`'s doc (\u22482042) lost the same flag list. Fix: keep at least \"with `w.<flag>`\" for each gated read.",
+          "severity": "blocking",
+          "where": "crates/ai/src/evaluate.rs:1922"
+        },
+        {
+          "claim": "`PITY_LEGENDARY_PACKS` and `PITY_MYTHIC_PACKS` (line 1674) now say \"of any 20 [30] card packs in a row, one holds one\", which reads as exactly one. The pity rule (SPEC \u00a714.4) is at least one, and `PITY_EPIC_PACKS` two lines up still says \"at least one\".",
+          "evidence": "Base lines 1795-1799: \"of any 20 card packs in a row, at least one holds one\" and the same for 30. HEAD drops \"at least\" from both.",
+          "severity": "blocking",
+          "where": "crates/shared/src/config.rs:1672"
+        },
+        {
+          "claim": "Shortened comments in the shared host dropped a hidden-information constraint and stated invariants. The plan's keep rules for this issue name exactly these two kinds of fact.",
+          "evidence": "`DuelHost::game` lost \"never sent to a seat\" (base :482); the Duos and practice versions keep it. Line 85 (`Awaiting`) lost \"so a failed write never leaves the state ahead of the log\". Line \u22481103 lost \"so nothing the telemetry does can leave the two apart\" (R1442). The nonce comment (\u2248988) lost \"so a rebuilt host cannot collide with a nonce already in the log\". `host/practice/host.rs:10` lost \"so a refused action spends nothing\".",
+          "severity": "blocking",
+          "where": "crates/shared/src/host/duel.rs:460"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
-      "queued_at": "2026-12-08T17:26:17Z",
+      "queued_at": "2026-12-08T17:47:10Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
@@ -6494,7 +6519,7 @@
         "provider": "claude-4",
         "run": "48089918605"
       },
-      "source": "",
+      "source": "cross-review",
       "started_at": "2026-12-08T17:26:29Z",
       "stop_requested": false,
       "taken_asks": [],
