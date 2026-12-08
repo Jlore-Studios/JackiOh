@@ -35080,7 +35080,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6127": {
+        "at": "2026-12-08T20:16:10Z",
+        "why": "Unauthenticated GET /api/catalog broadcasts the issue-token health in x-bug-reports (catalog.rs:214) that no workflow or client reads, since cutover.yml:385 parses only x-deployed-commit."
+      }
+    },
     "auto_approved": [
       "2026-12-07T21:57:00Z",
       "2026-12-07T21:57:00Z",
