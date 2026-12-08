@@ -11258,6 +11258,8 @@
       "taken_asks": []
     },
     "5987": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T14:45:22Z",
@@ -11271,8 +11273,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: retire the Can't be attacked glossary term (Evasive replaced it)\"} -->\n- \"Can't be attacked\" is no longer a glossary term. Both glossary entries are gone, so every face prints the words as plain text with no bold and no tooltip, in English and Chinese, and Evasive is the one printed term for it. The engine's `cant_be_attacked` flag and its restriction check are untouche\u2026\n- **What changed:** removed the term from [glossary.json](/home/runner/work/_temp/work/item-5721/crates/shared/data/glossary.json), [chinese-terms.json](/home/runner/work/_temp/work/item-5721/crates/cards/chinese-terms.json) and the `GlossaryTermId` union in [faceData.ts](/home/runner/work/_temp/work\u2026\n- **How tested (all observed in this session):** `cargo jackioh spec check` ok (3114 rulings, 7357 proofs); `catalog check` and `patches check` ok; `cargo fmt --check` clean; `cargo test -p jackioh-shared --features jackioh-engine/testkit` 338+716 passed; `cargo test -p jackioh-cards card_text` 38 pa\u2026\n- **Decisions:** the one addition beyond the issue text is the `RULES_ONLY_ROWS[\"\u00a76.1\"]` entry, which the B11 table test requires (the \u00a76.1 row stays as engine vocabulary per R3134002's precedent). The Chinese side is proven by the ZhCn-locale face sweep plus the existing table-consistency test, rath\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5721 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5721/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5721,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T17:49:18Z",
         "from_run": "48085201661",
         "gates": [
           {
@@ -11364,8 +11369,15 @@
         "source": "build",
         "until": "2026-12-08T18:18:02Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-08T17:48:02Z",
+      "run_id": "pending:8d3d496b-1796752119",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "started_at": "2026-12-08T17:49:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -11379,9 +11391,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T17:37:34Z",
+    "at": "2026-12-08T17:49:18Z",
     "url": "",
-    "what": "review #5971 on claude-6"
+    "what": "review #5987 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-08T17:34:34Z",
