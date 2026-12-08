@@ -8162,11 +8162,11 @@
       "queued_at": "2026-12-08T22:41:14Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "48152295872",
+      "run_id": "pending:a778859d-1796770021",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "ci",
-      "started_at": "2026-12-08T20:18:44Z",
+      "started_at": "2026-12-08T22:47:39Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -8709,9 +8709,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T22:28:49Z",
+    "at": "2026-12-08T22:47:39Z",
     "url": "",
-    "what": "review #5943 on claude-1"
+    "what": "revise #5987 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-08T22:36:26Z",
