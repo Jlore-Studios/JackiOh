@@ -9953,13 +9953,13 @@
       "audit_tier": "",
       "ci_early": false,
       "ci_fixed_head": "fd32418165b26263b53777fb148c6c03c735e000",
-      "ci_fixes": 2,
-      "ci_on_head": false,
+      "ci_fixes": 3,
+      "ci_on_head": true,
       "ci_reruns": {
         "a184405c94fb979bc20ef0ebcdadac7e02b40bf3": 1
       },
-      "ci_run_id": 48030271706,
-      "ci_sha": "fd32418165b26263b53777fb148c6c03c735e000",
+      "ci_run_id": 48120267009,
+      "ci_sha": "000bf7021b70e6a4883b3ac1b49707642e79798e",
       "cleared": {
         "approver": {
           "family": "muse",
@@ -9996,7 +9996,7 @@
       "pending_request": false,
       "provider": "muse-1",
       "question": "Where should the missing v0.8.0 release-line fix land so this PR can merge?",
-      "queued_at": "2026-12-08T11:27:39Z",
+      "queued_at": "2026-12-08T20:11:12Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
