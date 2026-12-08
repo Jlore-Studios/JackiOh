@@ -91,7 +91,6 @@ import {
 import { readSession } from "./net/session.ts";
 import { checkForUpdate, noteReloadedEntry, readDeployedEntry, reloadPage, runningEntry } from "./net/update.ts";
 import type { MeResponse } from "./net/api.ts";
-import { GlitchPath, NotFoundPlay } from "./notfound/NotFoundPlay.tsx";
 import { ChallengeToast } from "./together/ChallengeToast.tsx";
 import { LobbyInviteToast } from "./lobby/LobbyInviteToast.tsx";
 import { NotificationToast } from "./inbox/NotificationToast.tsx";
@@ -103,7 +102,7 @@ import { watchCoopOf, watchFriendOf } from "./together/watchLink.ts";
 import { signOut, signOutLabel, useSigningOut } from "./auth/signOut.ts";
 import CommandMenu from "./routes/CommandMenu.tsx";
 import { QueueFound } from "./routes/GameBanner.tsx";
-import { routeChunks, startScreen, watchRouteIntent } from "./routes/chunks.tsx";
+import { notFoundChunk, routeChunks, startScreen, watchRouteIntent } from "./routes/chunks.tsx";
 import { ASSAULT_OPEN } from "./assault/config.ts";
 import LandingRoute from "./routes/landing.tsx";
 import { followInApp } from "./routes/nav.tsx";
@@ -217,24 +216,31 @@ function SignOutButton(): ReactElement {
   );
 }
 
+const NotFoundBody = notFoundChunk.Screen;
+
 /**
  * A path the client serves nothing at. Said in a player's words; the path is shown, never followed.
  * #3119, R3119000: the path glitches and settles, a lost card says its line, three cards turn over into ways out.
+ * R6061000: that play is its own chunk; until it is in, the panel draws the same sentence with the path plain.
  */
 function NotFound({ path }: { path: string }): ReactElement {
   // Split around the path, so the sentence is one dictionary entry.
   const [nothingBefore = "", nothingAfter = ""] = t("There is nothing at {path}. The link may be wrong or out of date.").split(
     "{path}",
   );
+  const plain = (
+    <p className="auth-hint">
+      {nothingBefore}
+      <code className="not-found-path">{path}</code>
+      {nothingAfter}
+    </p>
+  );
   return (
     <ShellPanel testId={shellTestid.notFound}>
       <p className="notice">{t("That page doesn't exist.")}</p>
-      <p className="auth-hint">
-        {nothingBefore}
-        <GlitchPath key={path} path={path} />
-        {nothingAfter}
-      </p>
-      <NotFoundPlay key={path} path={path} />
+      <Suspense fallback={plain}>
+        <NotFoundBody key={path} path={path} before={nothingBefore} after={nothingAfter} />
+      </Suspense>
       <div className="row">
         <HomeLink testId={shellTestid.notFoundHome} label={t("Back to the start")} />
       </div>
