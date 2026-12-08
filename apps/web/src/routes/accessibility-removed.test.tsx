@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe("R4507000 /accessibility is removed", () => {
-  it("R4507000 removes /accessibility: no footer link, sitemap, static page or command entry, and the path draws NotFound like any unknown path", () => {
+  it("R4507000 removes /accessibility: no footer link, sitemap, static page or command entry, and the path draws NotFound like any unknown path", async () => {
     expect(PUBLIC_PAGES.map((page) => page.path)).not.toContain("/accessibility");
     expect(PAGE_TEXT["/accessibility"]).toBeUndefined();
     expect(sitemapXml(PUBLIC_PAGES)).not.toContain("/accessibility");
@@ -45,6 +45,7 @@ describe("R4507000 /accessibility is removed", () => {
 
     at("/accessibility");
     render(<App />);
-    expect(screen.getByTestId(shellTestid.notFound)).toBeInTheDocument();
+    // #6061: the 404 screen arrives in its own chunk.
+    expect(await screen.findByTestId(shellTestid.notFound)).toBeInTheDocument();
   });
 });

@@ -92,7 +92,6 @@ import {
 import { readSession } from "./net/session.ts";
 import { checkForUpdate, noteReloadedEntry, readDeployedEntry, reloadPage, runningEntry } from "./net/update.ts";
 import type { MeResponse } from "./net/api.ts";
-import { GlitchPath, NotFoundPlay } from "./notfound/NotFoundPlay.tsx";
 import { ChallengeToast } from "./together/ChallengeToast.tsx";
 import { LobbyInviteToast } from "./lobby/LobbyInviteToast.tsx";
 import { NotificationToast } from "./inbox/NotificationToast.tsx";
@@ -105,6 +104,7 @@ import { signOut, signOutLabel, useSigningOut } from "./auth/signOut.ts";
 import CommandMenu from "./routes/CommandMenu.tsx";
 import { QueueFound } from "./routes/GameBanner.tsx";
 import { routeChunks, startScreen, watchRouteIntent } from "./routes/chunks.tsx";
+import { routeChunk } from "./routes/routeChunk.tsx";
 import { ASSAULT_OPEN } from "./assault/config.ts";
 import LandingRoute from "./routes/landing.tsx";
 import { followInApp } from "./routes/nav.tsx";
@@ -217,6 +217,12 @@ function SignOutButton(): ReactElement {
     </button>
   );
 }
+
+// #6061: the 404 screen's game rides its own chunk, so a first visit to a real route never fetches it.
+// Both share one `import()`; the route's `Suspense` holds the panel while it arrives.
+const importNotFound = () => import("./notfound/NotFoundPlay.tsx");
+const GlitchPath = routeChunk(() => importNotFound().then((m) => ({ default: m.GlitchPath }))).Screen;
+const NotFoundPlay = routeChunk(() => importNotFound().then((m) => ({ default: m.NotFoundPlay }))).Screen;
 
 /**
  * A path the client serves nothing at. Said in a player's words; the path is shown, never followed.
