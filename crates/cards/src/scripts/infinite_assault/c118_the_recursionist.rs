@@ -89,7 +89,7 @@ mod tests {
 
         #[test]
         fn r4589003_a_death_trigger_runs_twice() {
-            const SCRAP: &str = "infiniteassault-002"; // IA #2 Scrap Prototype: Death shuffles a copy in
+            const SCRAP: &str = "infiniteassault-002"; // Scrap Prototype: its Death shuffles a copy in
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [HIT_JOB],
