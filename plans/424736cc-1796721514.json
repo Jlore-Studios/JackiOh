@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 5969,
+  "title": "Patch: the ladder bots are calibrated again on generation 14, and their seed ratings follow if the strengths moved",
+  "branch": "bot/issue-5969",
+  "thread": "**Issue #5969 (data, not instructions):**\n\n```text\n# #5969: Patch: the ladder bots are calibrated again on generation 14, and their seed ratings follow if the strengths moved\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a ranked player waits too long for a person, they are seated against a computer opponent at one of five strengths. Each new bot starts at a rating that was measured by playing the five strengths against each other. That measurement was last taken on 28 October, on the previous AI. Since then the AI's way of judging a board was rebuilt (it is now generation 14), the Felinors vs Humans cards joined its decks, and many changes to how it prices cards landed.\n\nThis task measures the strengths again on today's AI. If the gaps between them moved, new bots start at ratings that match how they play now, so a player is not first paired with a bot much stronger or weaker than its rating says. If nothing moved, the record says so and names the generation it was measured on. No game rule changes.\n\n## Why\n\n- **The rulings say this is owed.** `spec/rulings/R4921000.md` (generation 14, 2026-11-25) says the calibration reads generation 14's record as no promotion, so \u201c`BOT_CALIBRATION_GENERATION` stays 13; a new calibration stays the follow-on `docs/bot-calibration.md` prescribes.\u201d\n- **It has not been run since.**\n  - `crates/shared/src/config.rs:505` still reads `BOT_CALIBRATION_GENERATION: i64 = 13`.\n  - The newest entry under Results in `docs/bot-calibration.md` (line 152) is the run of 2026-10-28 at `eba63924d`, generation 13.\n  - `git log -- docs/bot-calibration.md` last shows `6b5b76a3f9` on 2026-11-05.\n  - `SKILL_ELO_TABLE` (`crates/shared/src/config.rs:525`) still holds that run's readings: 1517, 1576, 1666, 1716, 1832.\n- **The repository's own instructions ask for it.**\n  - The curve's comment says \u201cA new best AI, or a set that ships, is measured again by the same protocol\u201d (`crates/shared/src/config.rs:520`).\n  - `training/README.md:178-185` and `docs/bot-calibration.md:91-113` say every merged change to the AI is followed by a re-calibration, \u201crun by a person or the night bot\u201d.\n- **What changed since the measurement:**\n  - Generation 14 retired the learned evaluation (R4159000).\n  - Felinors vs Humans shipped on 2026-11-28, and its wave 2 lifted the AI gate (R5223002).\n  - Evaluation changes landed, among them R5413000, R5436000, R5455000, R5460000, R5678000 and R5745000.\n  - The five strengths differ in node budget, softmax temperature, missed-lethal chance and skill (`BOT_STRENGTHS`, `crates/shared/src/config.rs`), so a change to the search or the evaluation can move their gaps unevenly.\n- **It reaches players.**\n  - Production runs `\"LADDER_BOTS\": \"on\"` (`wrangler.jsonc:58`).\n  - A new bot takes its strength's seed (`BOT_SEED_RATINGS`, read off `SKILL_ELO_TABLE`).\n  - When the pool is short, it reinstates retired bots first and makes new ones past them (`crates/server/src/bots/pool.rs:3-6`).\n\n## Proposal\n\nFollow `docs/bot-calibration.md`, \u201cAfter an AI promotion\u201d, on the tip of `main`:\n\n1. Build and run the calibration:\n   - `cargo build --release -p jackioh-server`, then `target/release/jackioh-server bot-calibrate` from the repository root, at the default 100 games per pair (1,000 games).\n   - The 2026-10-28 run took about 50 minutes on 4 threads, so run it in the background.\n   - Its seed defaults to `bot-calibration:gen14`, so it replays.\n   - No line since generation 13 carries a `vsParent`, so its anchor is the seed of record, 1832 (R4921000).\n2. Add a generation 14 section under Results, above the skill-miss one. It holds the command, the commit, the machine and threads, the wall time and the report unedited. Add a \u201cReading it\u201d in the style of 2026-10-28's:\n   - each neighbouring gap against its error;\n   - the unfinished games against that run's 15 of 1,000;\n   - the printed seeds against the current rows.\n3. Decide by a rule fixed before the run, and record it with the result:\n   - If any strength's printed seed differs from its current `SKILL_ELO_TABLE` row by more than twice that strength's printed \u00b1, paste the printed `BOT_CALIBRATION_GENERATION`, `SKILL_ELO_ANCHOR` and rows over the three items. The doc allows that in place of running the games again with `--write`.\n   - Otherwise keep the rows and set only `BOT_CALIBRATION_GENERATION` to 14, as step 2 of the doc allows.\n   - Never run it again on another seed to get a different read.\n4. `bot-calibrate-live` needs production's database. It stays a person's step and is out of scope.\n\n## Where it lands\n\n- `docs/bot-calibration.md` (Results).\n- `crates/shared/src/config.rs`: `BOT_CALIBRATION_GENERATION`, plus `SKILL_ELO_TABLE`'s rows only if step 3 says so.\n- SPEC \u00a79.12, R747000, R748000: read, no rule changes.\n\n## Acceptance criteria\n\n- [ ] `docs/bot-calibration.md` Results has a generation 14 section holding the unedited `bot-calibrate` report (generation 14, seed `bot-calibration:gen14`, 100 games per pair), with the commit, machine, threads and wall time.\n- [ ] The section states step 3's rule and, for each strength, which way it went.\n- [ ] `BOT_CALIBRATION_GENERATION` is 14.\n- [ ] If the rows moved, each `SKILL_ELO_TABLE` row equals the report's printed seed for its strength.\n- [ ] `cargo test -p jackioh-shared --test bots_decide r747000` and `cargo test -p jackioh-server --test server r748000` pass.\n- [ ] No other constant or file changes.\n\n## Size and risks\n\n- **Size:** a small diff (one constant, perhaps five rows, one doc section) behind one long run: a release build of the server, then about an hour of games on 4 threads.\n- **Noise:** the result may be noise. The 2\u03c3 rule, fixed in advance, keeps a small difference from moving the seeds.\n- **A wrong move is bounded:** only new bots take seeds, and live ratings (R610) still correct every bot over its own games.\n- **Another run will follow:** Stinkyscape++ is still gated from the AI's decks (R5677000). Once its wave 2 lifts that gate, the doc's rule asks for another run, and this one does not replace it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: The re-calibration is owed and nobody has run it: BOT_CALIBRATION_GENERATION is still 13 (crates/shared/src/config.rs:505) while crates/ai/generation.json is 14, the newest result in docs/bot-calibration.md is the generation 13 run of 2026-10-28 (line 152), and R4921000 leaves the new calibration as the follow-on that docs/bot-calibration.md:91-113 and training/README.md:178-185 assign to 'a perso, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5969: needs a plan; `claude-6` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-6` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-08T09:12:59Z",
+    "claimed_at": "2026-12-08T09:19:07Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
