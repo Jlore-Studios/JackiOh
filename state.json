@@ -9912,7 +9912,7 @@
       "provider": "claude-8",
       "queued_at": "2026-12-08T09:31:24Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:e28da595-1796722278",
+      "run_id": "48030391054",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
