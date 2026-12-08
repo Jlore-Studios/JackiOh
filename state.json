@@ -9240,6 +9240,11 @@
       "action": "revise",
       "asks": [],
       "audit_tier": "",
+      "ci_early": true,
+      "ci_fixes": 1,
+      "ci_on_head": false,
+      "ci_run_id": 48024589814,
+      "ci_sha": "2c059fe8805dd607cc2b66f40e88b928bc29b8b5",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -9268,7 +9273,8 @@
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
-      "queued_at": "2026-12-08T04:51:00Z",
+      "queued_at": "2026-12-08T09:15:11Z",
+      "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
       "run_id": "47991369107",
       "runs_on": "ubuntu-latest",
@@ -9290,7 +9296,7 @@
         "provider": "claude-6",
         "run": "47991369107"
       },
-      "source": "",
+      "source": "ci",
       "started_at": "2026-12-08T05:04:21Z",
       "stop_requested": false,
       "taken_asks": [],
