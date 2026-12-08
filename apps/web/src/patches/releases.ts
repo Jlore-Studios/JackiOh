@@ -128,6 +128,15 @@ export const RELEASES: readonly Release[] = [
       "Every Plagiarized reprint is drawn as a photocopy of its Infinite Assault original, and every Legendary and Mythic of the set opens its play with a few bars of its own.",
       "New voices for every card's and every hero's spoken lines: computer-generated text-to-speech from Kokoro, an openly licensed voice model.",
     ],
+  },  {
+    id: "stinkyscapeplusplus",
+    name: "Stinkyscape++",
+    summary:
+      "The Stinkyscape++ set, 43 cards and 2 tokens, Water and Heavy Water, shipped in v0.8.0, with a new tag, Miner, which Stinkyscape's five Miners wear too. Ozark, Orca and Galaxy pick from the eleven Miners.",
+    technical: [
+      "Every Legendary and Mythic of the set opens its play with a few bars of its own.",
+      "The practice AI answers every Stinkyscape++ card you play, but does not deal itself any yet.",
+    ],
   },
 ];
 
