@@ -594,7 +594,6 @@ mod prompts_s10_6_m3_t3 {
             craft_mode: None,
             craft_offer: None,
             streak: None,
-            places: None,
             resume: inert_resume(),
         };
         assert_eq!(
@@ -1392,13 +1391,16 @@ mod prompts_s10_6_m3_t3 {
 mod board_places_r5718000 {
     use super::*;
 
-    fn mode_prompt(label: &str, places: Option<IndexMap<String, BoardPlace>>) -> GameState {
+    /// What `ask_slash_lane` asks: its question names the prompt among open ones.
+    const SLASH_PROMPT: &str = "Slash the board: choose the lane";
+
+    fn mode_prompt(question: &str, label: &str) -> GameState {
         let mut state = new_game("r5718000", None);
         state.pending = Some(PendingChoice {
             id: "q1".to_string(),
             player_id: P1,
             kind: PromptKind::Mode,
-            prompt: "Choose one".to_string(),
+            prompt: question.to_string(),
             options: vec![PromptOption {
                 key: "mode:3".to_string(),
                 label: label.to_string(),
@@ -1414,14 +1416,9 @@ mod board_places_r5718000 {
             craft_mode: None,
             craft_offer: None,
             streak: None,
-            places,
             resume: inert_resume(),
         });
         state
-    }
-
-    fn lane_three() -> Option<IndexMap<String, BoardPlace>> {
-        Some(IndexMap::from([("mode:3".to_string(), BoardPlace::lane(3))]))
     }
 
     #[test]
@@ -1433,27 +1430,27 @@ mod board_places_r5718000 {
             "Lane 3, enemy Units",
             "zone 3",
         ] {
-            let found = prompt_place_findings(&mode_prompt(caption, None));
+            let found = prompt_place_findings(&mode_prompt("Choose one", caption));
             assert!(
                 found.first().is_some_and(|line| line.starts_with("I24")),
                 "{caption}: {found:?}"
             );
             assert!(
-                prompt_place_findings(&mode_prompt(caption, lane_three())).is_empty(),
+                prompt_place_findings(&mode_prompt(SLASH_PROMPT, caption)).is_empty(),
                 "{caption}"
             );
         }
         for caption in ["3", "Discover a set", "Lane", "Every lane"] {
             assert!(
-                prompt_place_findings(&mode_prompt(caption, None)).is_empty(),
+                prompt_place_findings(&mode_prompt("Choose one", caption)).is_empty(),
                 "{caption}"
             );
         }
     }
 
     #[test]
-    fn r5718000_the_chooser_sees_each_place_as_the_options_at() {
-        let state = mode_prompt("Lane 3", lane_three());
+    fn r5718000_the_chooser_sees_each_place_as_the_options_at_and_state_holds_none() {
+        let state = mode_prompt(SLASH_PROMPT, "Lane 3");
         let Some(PendingView::ForYou(mine)) = view_for(&state, P1).pending else {
             panic!("the prompt is the chooser's");
         };
@@ -1462,5 +1459,11 @@ mod board_places_r5718000 {
             view_for(&state, P2).pending,
             Some(PendingView::Elsewhere(_))
         ));
+        // Derived, never stored: the state (its hash, a replay's checkpoints, the AI's redaction) is as before.
+        let stored = serde_json::to_string(&state.pending).expect("a prompt serializes");
+        assert!(
+            !stored.contains("places") && !stored.contains("\"at\""),
+            "{stored}"
+        );
     }
 }

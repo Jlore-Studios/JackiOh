@@ -1,5 +1,6 @@
 //! Board geometry and damage routing verbs (Stinkyscape+, R3554000–R3554009).
 
+use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{BLACK_HOLE_LANE, SLASH_BASE_LANE, SLASH_LANES, UNIT_ZONES};
@@ -10,8 +11,10 @@ use crate::effects::targets::{
 };
 use crate::geometry::{BlackHole, ChainKind};
 use crate::script::{Effect, EffectContext};
-use crate::state::{BoardPlace, CardInstance, find_instance, find_instance_mut};
-use crate::wire::{CardType, GameEvent, KeywordKind, PLAYER_IDS, Row, Zone, ZoneRef, opponent_of};
+use crate::state::{BoardPlace, CardInstance, PendingChoice, find_instance, find_instance_mut};
+use crate::wire::{
+    CardType, GameEvent, KeywordKind, PLAYER_IDS, PromptKind, Row, Selection, Zone, ZoneRef, opponent_of,
+};
 
 /// `openBlackHole`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -94,20 +97,61 @@ pub fn ask_slash_lane(step: impl Into<String>) -> Effect {
         .iter()
         .map(|lane| (lane.to_string(), format!("Lane {lane}")))
         .collect();
-    // R5718000: each option is a whole lane, so the lane is picked on the board.
-    let places = SLASH_LANES
-        .iter()
-        .map(|lane| (lane.to_string(), BoardPlace::lane(*lane)))
-        .collect();
     choose_mode(ChooseModeArgs {
         options,
         step: step.into(),
-        prompt: Some("Slash the board: choose the lane".to_string()),
+        prompt: Some(SLASH_PROMPT.to_string()),
         data: None,
         by: None,
         labels: Some(labels),
-        places: Some(places),
     })
+}
+
+/// R3554002: the lane pick's question, which names it among open prompts (`slash_lane_places`).
+const SLASH_PROMPT: &str = "Slash the board: choose the lane";
+
+/// R5718000: the whole lane each option of an open slash lane pick names, or None for any other prompt.
+pub(crate) fn slash_lane_places(pending: &PendingChoice) -> Option<IndexMap<String, BoardPlace>> {
+    if pending.kind != PromptKind::Mode || pending.prompt != SLASH_PROMPT {
+        return None;
+    }
+    Some(
+        mode_options(pending)
+            .filter_map(|(key, option)| {
+                let lane: i32 = option.parse().ok()?;
+                SLASH_LANES.contains(&lane).then(|| (key, BoardPlace::lane(lane)))
+            })
+            .collect(),
+    )
+}
+
+/// A `mode` prompt's options as (key, option string).
+pub(crate) fn mode_options(pending: &PendingChoice) -> impl Iterator<Item = (String, &str)> {
+    pending
+        .options
+        .iter()
+        .filter_map(|option| match &option.selection {
+            Selection::Mode { option: picked } => Some((option.key.clone(), picked.as_str())),
+            _ => None,
+        })
+}
+
+/// R5718000: the enemy zone each tile of an open line tile Discover names, from its chooser's seat (y 2 the
+/// enemy Units, 3 their backrow), or None for any other prompt.
+pub(crate) fn line_places(pending: &PendingChoice) -> Option<IndexMap<String, BoardPlace>> {
+    if pending.kind != PromptKind::Mode || pending.resume.step != LINE_STEP {
+        return None;
+    }
+    let enemy = opponent_of(pending.player_id);
+    Some(
+        mode_options(pending)
+            .filter_map(|(key, option)| {
+                let (x, y) = option_point(option)?;
+                let row = if y == 2 { Row::Units } else { Row::Backrow };
+                Some((key, BoardPlace::zone(enemy, row, x + 1)))
+            })
+            .collect(),
+    )
 }
 
 /// R3554002: the slash lane an answer picked, if any.
@@ -196,15 +240,6 @@ pub fn line_damage_begin(rules: LineRules) -> Vec<Effect> {
                 (line_option(*x, *y), format!("Lane {}, {side}", x + 1))
             })
             .collect();
-        // R5718000: each tile is an enemy zone, lit on the board.
-        let enemy = opponent_of(ctx.controller);
-        let places = offered
-            .iter()
-            .map(|(x, y)| {
-                let row = if *y == 2 { Row::Units } else { Row::Backrow };
-                (line_option(*x, *y), BoardPlace::zone(enemy, row, x + 1))
-            })
-            .collect();
         let ask = choose_mode(ChooseModeArgs {
             options,
             step: LINE_STEP.to_string(),
@@ -212,7 +247,6 @@ pub fn line_damage_begin(rules: LineRules) -> Vec<Effect> {
             data: None,
             by: None,
             labels: Some(labels),
-            places: Some(places),
         });
         (ask.apply)(ctx);
     })]

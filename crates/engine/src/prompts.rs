@@ -366,7 +366,6 @@ pub fn open_prompt(sink: &mut EngineSink<'_>, args: OpenPromptArgs) -> Option<Pe
         craft_mode: None,
         craft_offer: None,
         streak: None,
-        places: None,
         resume,
     };
 
@@ -1383,7 +1382,6 @@ fn answer_at_random(sink: &mut EngineSink<'_>, args: &OpenPromptArgs, luck: i32)
         craft_mode: None,
         craft_offer: None,
         streak: None,
-        places: None,
         resume: args.resume.clone(),
     };
     let answers = prompt_answers(&probe);
@@ -1456,4 +1454,14 @@ fn answer_at_random(sink: &mut EngineSink<'_>, args: &OpenPromptArgs, luck: i32)
             mark: None,
         },
     );
+}
+
+/// R5718000: the board place each option of an open choice of places names (a slash lane pick's lanes, a line
+/// tile Discover's enemy zones, KY's Papaya's cells), derived from the prompt as it stands, so nothing of it
+/// is held in state (the hash, replays and the AI's redaction never see it) and only the chooser's view
+/// carries it, as each option's `at`. None for a prompt whose options are no places.
+pub fn prompt_places(pending: &PendingChoice) -> Option<IndexMap<String, crate::state::BoardPlace>> {
+    crate::effects::geometry::slash_lane_places(pending)
+        .or_else(|| crate::effects::geometry::line_places(pending))
+        .or_else(|| crate::subsystems::papaya::papaya_places(pending))
 }

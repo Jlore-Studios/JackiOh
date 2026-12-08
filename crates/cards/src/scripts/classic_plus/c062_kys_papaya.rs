@@ -196,6 +196,11 @@ mod tests {
                 };
                 assert_eq!(option.at, Some(BoardPlace::zone(player, row, lane)), "{}", option.key);
             }
+            // The cells offered are drawn at random and hidden: the other seat sees only that a prompt is open,
+            // and the state holds no place for an AI's redaction to miss (derived for the chooser's view alone).
+            assert!(matches!(s.view(PlayerId::P2).pending, Some(PendingView::Elsewhere(_))));
+            let stored = serde_json::to_string(&s.state().pending).expect("a prompt serializes");
+            assert!(!stored.contains("places"), "{stored}");
         }
 
         #[test]

@@ -207,7 +207,6 @@ fn ask_leg(ctx: &EffectContext<'_>, left: i32, taken: Vec<String>) -> Vec<Effect
     };
     let mut options: Vec<String> = Vec::new();
     let mut labels: IndexMap<String, String> = IndexMap::new();
-    let mut places: IndexMap<String, BoardPlace> = IndexMap::new();
     for (side, prefix) in sides(ctx) {
         for lane in 1..=UNIT_ZONES {
             let slot = ZoneSlot {
@@ -233,8 +232,6 @@ fn ask_leg(ctx: &EffectContext<'_>, left: i32, taken: Vec<String>) -> Vec<Effect
                 format!("Enemy lane {lane}")
             };
             labels.insert(key.clone(), label);
-            // R5718000: the Leg's zone, picked on the board.
-            places.insert(key.clone(), BoardPlace::zone(side, Row::Units, lane));
             options.push(key);
         }
     }
@@ -251,7 +248,6 @@ fn ask_leg(ctx: &EffectContext<'_>, left: i32, taken: Vec<String>) -> Vec<Effect
         data: Some(data),
         by: None,
         labels: Some(labels),
-        places: Some(places),
     })]
 }
 

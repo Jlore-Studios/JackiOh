@@ -1033,7 +1033,8 @@ pub struct PromptOption {
 }
 
 /// R5718000: a place on the board a prompt option names where its selection cannot say so (a `mode` option
-/// that is a lane or a tile): a zone, with `player` and `row`, or a whole lane, with neither.
+/// that is a lane or a tile): a zone, with `player` and `row`, or a whole lane, with neither. Never held in
+/// state: `prompts::prompt_places` derives it from the open prompt for the chooser's view alone.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -1105,12 +1106,6 @@ pub struct PendingChoice {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub streak: Option<i32>,
-    /// R5718000: the board place each option names, by option key, where its selection cannot say so;
-    /// `view_for` sends it as the option's `at`, so the client draws the pick on the board. Absent on every
-    /// other prompt, so a state without one hashes as before.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
-    pub places: Option<IndexMap<String, BoardPlace>>,
     pub resume: Resume,
 }
 

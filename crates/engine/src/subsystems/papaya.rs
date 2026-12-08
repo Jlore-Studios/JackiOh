@@ -14,8 +14,8 @@ use crate::effects::destroy::destroy;
 use crate::effects::move_::exile;
 use crate::prelude::json_as;
 use crate::script::{Effect, EffectContext};
-use crate::state::{BoardPlace, GameState};
-use crate::wire::{GameEvent, PlayerId, Row, ZoneRef, opponent_of};
+use crate::state::{BoardPlace, GameState, PendingChoice};
+use crate::wire::{GameEvent, PlayerId, PromptKind, Row, ZoneRef, opponent_of};
 use crate::zones::{ZoneSlot, zone_contents};
 
 /// R422: a grid cell from the caster's seat.
@@ -217,6 +217,19 @@ fn option_cell(option: &str) -> Option<PapayaPoint> {
     is_cell(&point).then_some(point)
 }
 
+/// R5718000: the zone each cell of an open Papaya cell Discover names, from its chooser's (the caster's) seat;
+/// "Done" names none. None for any other prompt.
+pub(crate) fn papaya_places(pending: &PendingChoice) -> Option<IndexMap<String, BoardPlace>> {
+    if pending.kind != PromptKind::Mode || pending.resume.step != PAPAYA_STEP {
+        return None;
+    }
+    Some(
+        crate::effects::geometry::mode_options(pending)
+            .filter_map(|(key, option)| Some((key, cell_place(pending.player_id, &option_cell(option)?))))
+            .collect(),
+    )
+}
+
 /// R5718000: the zone a cell is, for its caster: rows 0 to 3 run from their backrow to the enemy's.
 fn cell_place(caster: PlayerId, point: &PapayaPoint) -> BoardPlace {
     let (player, row) = match point.y {
@@ -261,11 +274,6 @@ fn ask_cell(points: Vec<PapayaPoint>, rules: PapayaRules) -> Effect {
             .collect();
         offered.sort_by_key(|point| (point.x, point.y));
         let mut options: Vec<String> = offered.iter().map(cell_option).collect();
-        // R5718000: each cell is a zone, lit on the board; "Done" stays a button.
-        let places: IndexMap<String, BoardPlace> = offered
-            .iter()
-            .map(|point| (cell_option(point), cell_place(ctx.controller, point)))
-            .collect();
         let mut labels: serde_json::Map<String, Value> = offered
             .iter()
             .map(|point| (cell_option(point), json!(cell_label(point))))
@@ -285,7 +293,6 @@ fn ask_cell(points: Vec<PapayaPoint>, rules: PapayaRules) -> Effect {
             "step": PAPAYA_STEP,
             "options": options,
             "labels": labels,
-            "places": places,
             "prompt": prompt,
             "data": { PAPAYA_POINTS_KEY: points },
         })));
