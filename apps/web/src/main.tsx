@@ -32,8 +32,9 @@
 // its module, the largest file the site serves (the build prints its `.br`'s size), so EngineGate
 // holds only the other screens. The boot starts its download on every route at a low Fetch Priority
 // (#4714, `startWasmLoad`), so the route's own chunks come first; `<Gated engine>` asks for it and
-// the screen's code as its gate mounts (R2630001), sharing that download; intent toward a control
-// starts them before the click (`routes/chunks.tsx`, #2116, R2116000).
+// the screen's code as its gate mounts (R2630001), sharing that download; EngineGate asks for the
+// screen's code as it mounts too (R6058000), so a screen open to anyone never waits behind the module
+// for it; intent toward a control starts them before the click (`routes/chunks.tsx`, #2116, R2116000).
 //
 // The presence heartbeat and the challenge toast (#936, B47, B57) are this file's, so neither waits
 // on a screen's gate nor restarts with it. Ctrl+K opens the command menu (R2118000) on every menu
@@ -405,6 +406,11 @@ function EngineGate({ children }: { children: ReactNode }): ReactElement {
   useEffect(() => {
     if (load !== "loading") return;
     let live = true;
+    // R6058000: the screen's own code is asked for beside the module, not once the module is in. A
+    // screen open to anyone (`/practice`, the Almanac) has no account gate to start it (R2630001), and
+    // drawn only once this gate is ready, its chunk waited behind the largest file the site serves.
+    // The import is the one the screen makes anyway (`routeChunk`), so nothing is fetched twice.
+    startScreen(currentPath(), false);
     void Promise.all([loadWasm(), loadSceneData()]).then(
       () => {
         if (live) setLoad("ready");
