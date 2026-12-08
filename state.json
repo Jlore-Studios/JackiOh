@@ -37680,6 +37680,9 @@
     "readings": [
       "2026-12-08T20:49:12Z,claude-3,ping,before,48152987911,0,2026-12-09T01:40:00Z,,,allowed,50,,",
       "2026-12-08T20:55:32Z,claude-3,stream,call,48152987911,1,2026-12-09T01:40:00Z,,,allowed,50,,"
+    ],
+    "runs": [
+      "2026-12-08T20:56:13Z,48152987911,claude-3,claude-sonnet-5-5+claude-opus-5-5,revise,5955,medium,built,,6.7,10,1792,204315,0.2011,0,1,,,11.1,muse-1,fresh,other,1"
     ]
   },
   "version": 1
