@@ -10263,24 +10263,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-7",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-7",
-            "run": "48003226751",
-            "tier": "strong"
-          }
-        ],
-        "sha": "320c61ad77e807038546f7997e114e23b4138282",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "a5bf878aa997a855e335d3de01a29d28518f17b1",
+        "tiers": {}
       },
       "waiting_comment": 7511633620
     },
