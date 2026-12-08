@@ -8673,7 +8673,7 @@
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-08T22:15:59Z",
-      "run_id": "pending:eebc953d-1796768318",
+      "run_id": "48175068465",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
