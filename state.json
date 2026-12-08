@@ -7895,6 +7895,14 @@
         "sha": "5cf72689248b35d4fbd6c0fe2ab720d0992213af",
         "tiers": {}
       }
+    },
+    "5934": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-08T00:36:20Z",
+      "issue": 5918,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
