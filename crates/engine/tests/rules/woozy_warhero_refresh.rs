@@ -199,34 +199,40 @@ fn r3548001_a_card_drawn_played_or_summoned_while_woozy_is_stamped() {
     );
 }
 
-/// The first seed whose played plain (after the spell) blurs on its owner's view: the blur is seeded by
-/// the card's instance, so a bigger `hand` needs its own seed.
-fn blurring_seed_for(hand: Value) -> String {
-    for index in 0..50 {
-        let seed = format!("r3548001-blur-{index}");
-        let mut s = board(&seed, json!({ "hand": hand.clone() }), json!({}));
+/// p1 holding `hand`, `turns` rounds on.
+fn board_on_turn(hand: &Value, turns: i32) -> Scenario {
+    let mut s = board("r3548001-blur", json!({ "hand": hand.clone() }), json!({}));
+    // Two at a time, so p1 stays the player to act.
+    s.state_mut().turn += 2 * turns;
+    s
+}
+
+/// The first board whose played plain (after the spell) blurs on its owner's view, unplayed: the blur is
+/// keyed by the card's instance and its stamp's turn (R5720002), so the search moves the turn on.
+fn blurring_board_for(hand: Value) -> Scenario {
+    for turns in 0..50 {
+        let mut s = board_on_turn(&hand, turns);
         s.play(WOOZY_SPELL, json!({}));
         s.play(PLAIN, json!({ "zone": 2 }));
         if has_blur(&s) {
-            return seed;
+            return board_on_turn(&hand, turns);
         }
     }
-    panic!("no seed in range blurs the played plain");
+    panic!("no turn in range blurs the played plain");
 }
 
-/// `blurring_seed_for` the spell and the plain alone.
-fn blurring_seed() -> String {
-    blurring_seed_for(json!([WOOZY_SPELL, PLAIN]))
+/// `blurring_board_for` the spell and the plain alone.
+fn blurring_board() -> Scenario {
+    blurring_board_for(json!([WOOZY_SPELL, PLAIN]))
 }
 
 /// R3548001: the opponent's view of the same card carries nothing.
 #[test]
 fn r3548001_only_the_woozy_players_own_view_carries_the_blur() {
-    let seed = blurring_seed();
-    let mut s = board(&seed, json!({ "hand": [WOOZY_SPELL, PLAIN] }), json!({}));
+    let mut s = blurring_board();
     s.play(WOOZY_SPELL, json!({}));
     s.play(PLAIN, json!({ "zone": 2 }));
-    assert!(has_blur(&s), "the seed blurs the played plain");
+    assert!(has_blur(&s), "the board blurs the played plain");
     for unit in s.view(P2).opponent.units.into_iter().flatten() {
         assert_eq!(unit.woozy_blur, None);
     }
@@ -235,8 +241,7 @@ fn r3548001_only_the_woozy_players_own_view_carries_the_blur() {
 /// R3548001: a view rebuilt from a reloaded state blurs the same; views never move the match rng.
 #[test]
 fn r3548001_a_reload_shows_the_same_blur_and_the_rng_is_untouched() {
-    let seed = blurring_seed();
-    let mut s = board(&seed, json!({ "hand": [WOOZY_SPELL, PLAIN] }), json!({}));
+    let mut s = blurring_board();
     s.play(WOOZY_SPELL, json!({}));
     s.play(PLAIN, json!({ "zone": 2 }));
     let cursor = s.state().rng_cursor;
@@ -259,6 +264,20 @@ fn r3548001_a_reload_shows_the_same_blur_and_the_rng_is_untouched() {
         .collect();
     assert_eq!(before, after);
     assert_eq!(s.state().rng_cursor, cursor);
+}
+
+/// R5720002: the blur is keyed by what both players see, never the hidden seed: two states that differ only
+/// in their seed give their owner the same blur.
+#[test]
+fn r5720002_two_states_differing_only_in_their_seed_show_the_same_blur() {
+    let mut s = blurring_board();
+    s.play(WOOZY_SPELL, json!({}));
+    s.play(PLAIN, json!({ "zone": 2 }));
+    let mut other: GameState = s.state().clone();
+    other.seed = format!("{}-other", other.seed);
+    assert_ne!(other.seed, s.state().seed);
+    assert!(has_blur(&s));
+    assert_eq!(blurs_of(&other), blurs_of(s.state()));
 }
 
 /// Every Woozy blur either seat's view carries: whose view, which card, what blurs.
@@ -345,12 +364,7 @@ fn r3548001_a_replay_folds_to_the_same_blur() {
 /// only what arrived since.
 #[test]
 fn r3548001_two_to_one_keeps_the_blur_and_zero_clears_it() {
-    let seed = blurring_seed_for(json!([WOOZY_SPELL, WOOZY_SPELL, PLAIN]));
-    let mut s = board(
-        &seed,
-        json!({ "hand": [WOOZY_SPELL, WOOZY_SPELL, PLAIN] }),
-        json!({}),
-    );
+    let mut s = blurring_board_for(json!([WOOZY_SPELL, WOOZY_SPELL, PLAIN]));
     s.play(WOOZY_SPELL, json!({}));
     s.play(PLAIN, json!({ "zone": 2 }));
     assert!(has_blur(&s));
