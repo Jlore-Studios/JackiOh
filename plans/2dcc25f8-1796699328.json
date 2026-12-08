@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 5904,
+  "title": "Patch: point the run crate's README and headers at spec \u00a715 and \u00a716, and drop its stale \"Assault cards cannot start a game\" paragraph",
+  "branch": "bot/issue-5904",
+  "thread": "**Issue #5904 (data, not instructions):**\n\n```text\n# #5904: Patch: point the run crate's README and headers at spec \u00a715 and \u00a716, and drop its stale \"Assault cards cannot start a game\" paragraph\nOpened by @jgoetzmann.\n\n## What it actually means\n\n`crates/run/README.md` is the run crate's contract, and it still says two things that stopped being true: that the dungeon run \"has no spec section\" (so the plan in `docs/` outranks everything), and that the Infinite Assault's real cards \"cannot start a game yet\". After the fix the README and the crate's two module headers point at spec \u00a715 and \u00a716 as the source of the rules, and the Assault section says what is live, so an agent that reads the contract before changing the crate (as `CLAUDE.md` asks) is not sent to the wrong document or told a shipped feature is unbuilt.\n\n## Why\n\n**1. \"No spec section yet\", three times, while \u00a715 and \u00a716 exist.**\n\n- `crates/run/README.md:5-6`: \"the plan is the design until the mode has its spec section, and when the two disagree the plan wins and this file is the bug.\"\n- `crates/run/src/config.rs:2-3`: \"The mode has no spec section yet: a number here is the plan's\".\n- `crates/run/src/lib.rs:6`: \"mode has no spec section yet.\"\n\nThe mode has its section: `spec/15-dungeon-run.md` (\u00a715, listed in `spec/README.md:24`), whose own intro says \"The rules are pure Rust in `crates/run`, and its `README.md` is the contract\" and \"Every value is a constant of `crates/run/src/config.rs`\"; the Assault has `spec/16-infinite-assault.md` (\u00a716). `CLAUDE.md`, Where things are: \"If a doc disagrees with the spec, the spec wins and the doc is the bug.\" The README's \"the plan wins\" now says the opposite. The README never names \u00a715 or \u00a716 at all (`grep -n '\u00a715\\|\u00a716' crates/run/README.md` is empty).\n\n**2. The Assault's \"What is not built yet\" paragraph contradicts the code and \u00a716.9.**\n\n`crates/run/README.md:126-130`: \"What is not built yet (Open question 1): the set's cards cannot start a game yet. `createGame` refuses cards of a held or single-player set in any deck, so the decks dealt from `assault_catalog_content` cannot start one until an engine change (C1, the AI part or the release) lets an Assault enemy's seat hold them. Part A tests `createGame` only on the placeholder.\"\n\nThat engine change landed:\n\n- `spec/rulings/R4597001.md`: \"A seat whose setup names an open single-player set may hold that set's cards\", proven in `crates/run/src/assault/fight_tests.rs`.\n- `crates/run/src/assault/fight_tests.rs:257-260`: `r4597001_create_game_takes_every_level_of_a_year_on_the_catalog_content` deals a year of days from `assault_catalog_content` and passes every level to `createGame`.\n- `crates/run/src/assault/attempt.rs` (`assault_fight_setup`, the `enemy_sets` field): names `ASSAULT_SET` for the enemy's seat when every card of the level's deck is of it (R4595000, R4597001).\n- `spec/16-infinite-assault.md` \u00a716.9, \"Live (issue #4597, the release)\": \"an Assault enemy's seat names the set and holds its cards ([[R4597001]]), the browser deals from `assault_catalog_content`\".\n\nThe same README already says so two paragraphs up (`README.md:107`, the `assault_fight_setup` row, and the \"Content\" bullet: \"The browser deals from the catalog's content since the release (R4597000 ...)\"), and its own test summary just below lists \"every level of a year on `createGame`\", so the file contradicts itself.\n\n## Proposal\n\nDocs and comments only, no behavior change:\n\n1. `crates/run/README.md:1-6`: say the rules are spec \u00a715 (`spec/15-dungeon-run.md`) and, for the Assault, \u00a716; that this file is the contract; and that when it or the plan (`docs/dungeon-run.md`, `docs/infinite-assault.md`) disagrees with the spec, the spec wins. Keep the plan named as where the `DR`/`IA` section tags in the code come from.\n2. `crates/run/src/config.rs:1-3` and `crates/run/src/lib.rs` (its header, lines 5-6): drop \"has no spec section yet\"; say the numbers are \u00a715's and \u00a716's, each still tagged by the plan section that set it, and a strawman is to be tuned (\u00a715.13).\n3. `crates/run/README.md:126-130`: replace the \"What is not built yet (Open question 1)\" paragraph with what is true now: an Assault enemy's seat names the set (`AssaultFightSetup.enemy_sets`) and so may hold its cards (R4597001), `createGame` refuses the same deck when the seat names none, and `r4597001_\u2026` proves both on the catalog content for a year of days. If something of \u00a716 is still unbuilt, list that instead, from \u00a716.9.\n\n## Where it lands\n\n- crates/run/README.md (the opening paragraph; the Assault's \"What is not built yet\" paragraph)\n- crates/run/src/config.rs (the module header comment)\n- crates/run/src/lib.rs (the module header comment)\n\n## Acceptance criteria\n\n- [ ] `grep -rn \"no spec section\\|plan wins\\|cannot start a game yet\\|only on the placeholder\" crates/run/README.md crates/run/src/config.rs crates/run/src/lib.rs` prints nothing\n- [ ] `grep -n \"\u00a715\" crates/run/README.md` and `grep -n \"\u00a716\" crates/run/README.md` each print at least one line\n- [ ] `cargo jackioh spec check` is green (every R-id the new text cites has its note)\n- [ ] `cargo test -p jackioh-run` and `cargo clippy -p jackioh-run --all-targets -- -D warnings` are green (comments only, so nothing else moves)\n\n## Size and risks\n\nSmall: three files, prose and doc comments only. The risk is rewording the README past what the code does; each new sentence should be checked against `assault_fight_setup`, the `r4597001_\u2026` test and \u00a716.9 rather than written from memory. If a scan in `crates/tools/tests/acceptance.rs` reads any of these lines, keep the words it looks for.\n\n---\nSuggested by an audit session a person started (one of 30 area audits, area: `crates/run`, the dungeon run crate), queued for the night bot with `bot:build`.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5904: needs a plan; `claude-8` (claude, `claude-sonnet-5-5`, medium) writes it in a lane of `claude-8`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-8` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T23:56:49Z",
+    "claimed_at": "2026-12-08T03:09:18Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5764 is held for `claude-6` until 21:30 (5-hour usage is 55%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+    "#5903 is held for `claude-6` until 21:30 (5-hour usage is 55%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
