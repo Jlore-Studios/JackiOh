@@ -7902,6 +7902,8 @@
       }
     },
     "5935": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-08T00:35:34Z",
@@ -7915,8 +7917,11 @@
         "trail": " run<\\\\|pub rng\\\\|pub events\\\" harness.rs | head; grep -rn \\\"B\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5909; sed -n 100,130p crates/engine/tests/rules/fixtures/harness.rs; sed -n 500,515p crates/engine/tests/rules/armor_absorbed.rs; grep -n \\\"pub mod d\u2026\n- said: Now the edits.\n- Bash: {\"command\": \"cat spec/rulings/R5160000.md | head -12; printf '\\\\n## State\\\\n\\\\n- Run 2 (build, 2026-12-08): implementing the plan steps 1-6.\\\\n\\\\n## Log\\\\n\\\\n- Run 2: editing view_for.rs, spec notes,\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-5909/crates/engine/src/view_for.rs\", \"old_string\": \" Zone::Hand { player } => *player == viewer,\\n Zone::Field {\\n row: Row::Bac\u2026\n- Bash: {\"command\": \"sed -n 1,20p crates/engine/src/revealed_hand.rs\", \"description\": \"Check hand_revealed_to signature\"}\n- said: Now the spec files.\n- Bash: {\"command\": \"cat > spec/rulings/R5909000.md <<'EOF'\\n---\\nid: R5909000\\ntitle: \\\"An event names a card in a hand Ground Truth reveals, as the view's hand does (issue #5909)\\\"\\ncards: \\\"\\u00a710.8, R9\u2026\n- said: Now the test.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/tests/rules/scraper.rs'\\ns=open(p).read()\\ns=s.replace(\\\"use crate::rules::fixtures::harness::{by, in_hand, live, live_mut, put, run_effect, sink_for,\u2026\n- said: Both pass. Now confirm the new test fails without the fix.\n- Bash: {\"command\": \"cp crates/engine/src/view_for.rs /tmp/vf.rs && python3 - <<'EOF'\\np='crates/engine/src/view_for.rs'\\ns=open(p).read()\\ns=s.replace(\\\"*player == viewer || crate::revealed_hand::hand_revea\u2026\n- said: It fails on the P2 draw without the fix and passes with it. Next, the other checks.\n- Bash: {\"command\": \"echo \\\"- Run 2: fix + spec + test done; test fails without fix (left hidden, right c57/dc-bolt). Running checks.\\\" >> .bot-notes.md\\n(cargo test -p jackioh-engine --features testkit --te\u2026\n- said: While that runs, I'll check that nothing else depends on `may_read` reading a hand only to its holder.\n- Grep: {\"pattern\": \"may_read\\\\(\", \"path\": \"crates/engine/src\", \"output_mode\": \"content\"}\n- said: The callers are the ones the plan names. Waiting for the test run.\n- Bash: {\"command\": \"sleep 1; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5909/1898076e-59f7-4b32-895d-7c86bc4760aa/tasks/b4blsfogi.output\", \"description\": \"Read interim output\"}\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-5909/1898076e-59f7-4b32-895d-7c86bc4760aa/tasks/b4blsfogi.output; for i in $(seq 1 110); do [ $(grep -c \\\"test result\\\" $f) -ge 5 ] &\u2026\n- said: Every subset is green. Next: fmt, spec check, catalog and patches checks, clippy, fuzz and classify.\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; cargo jackioh spec check 2>&1 | tail -5; cargo jackioh catalog check 2>&1 | tail -2; cargo jackioh patches check 2>&1 | tail -2\", \"description\": \"Run fm\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-5909/1898076e-59f7-4b32-895d-7c86bc4760aa/tasks; ls -t $f | head -1; for i in $(seq 1 115); do o=$(ls -t $f/*.output | head -1); grep\u2026\n- Bash: {\"command\": \"o=/tmp/claude-1001/-home-runner-work--temp-work-item-5909/1898076e-59f7-4b32-895d-7c86bc4760aa/tasks/b23o67yqt.output; for i in $(seq 1 60); do grep -q \\\"patches\\\" $o && break; timeout 5\u2026\n- Bash: {\"command\": \"grep -c \\\"catalog check\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-5909/1898076e-59f7-4b32-895d-7c86bc4760aa/tasks/b23o67yqt.output; grep -i \\\"catalog\\\" /tmp/claude-1001/-home-\u2026\n- Bash: {\"command\": \"o=/tmp/claude-1001/-home-runner-work--temp-work-item-5909/1898076e-59f7-4b32-895d-7c86bc4760aa/tasks/bh06hxzcm.output; for i in $(seq 1 115); do grep -q \\\"exited\\\\|classify\\\" $o && [ $(w\u2026\n- said: Fuzz and classify finished (`classify: Internal`). I didn't capture exit codes, so I'll re-run fuzz and the catalog check and record them.\n- Bash: {\"command\": \"cargo jackioh catalog check > /tmp/cat.txt 2>&1; echo \\\"catalog exit=$?\\\"; tail -2 /tmp/cat.txt | cut -c1-200; cargo jackioh fuzz --seeds 200 > /tmp/fuzz.txt 2>&1; echo \\\"fuzz exit=$?\\\";\u2026\n- Bash: {\"command\": \"grep -iE \\\"seeds|passed|fail|violation\\\" /tmp/fuzz.txt | grep -v coverage | cut -c1-200 | head -8; echo \\\"- Run 2: fuzz 200 exit 0, catalog exit 0, classify: Internal. Next clippy worksp\u2026\n- said: Fuzz passes 200/200 with 0 invariant violations. Now clippy for the workspace.\n- Bash: {\"command\": \"cargo clippy --workspace --all-targets -- -D warnings > /tmp/clippy.txt 2>&1; echo \\\"clippy exit=$?\\\"; grep -E \\\"^(warning|error)\\\" /tmp/clippy.txt | head; tail -2 /tmp/clippy.txt\", \"des\u2026\n- Bash: {\"command\": \"o=/tmp/claude-1001/-home-runner-work--temp-work-item-5909/1898076e-59f7-4b32-895d-7c86bc4760aa/tasks/bd2iyw9dp.output; for i in $(seq 1 115); do grep -q \\\"clippy exit\\\" $o && break; time\u2026\n- said: Clippy is clean. Now the full engine and AI suites, the ones this change could reach.\n- Bash: {\"command\": \"cargo test -p jackioh-engine -p jackioh-ai --features jackioh-engine/testkit > /tmp/t.txt 2>&1; echo \\\"test exit=$?\\\"; grep -E \\\"test result|FAILED|panicked\\\" /tmp/t.txt | sort | uniq -c\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('\\\\n## State')\\nj=s.index('\\\\n## Log')\\ns=s[:i]+'''\\n## State\\n\\n- Run 2 (build, 2026-12-08): plan steps 1-6 all done as\u2026\n- Bash: {\"command\": \"o=/tmp/claude-1001/-home-runner-work--temp-work-item-5909/1898076e-59f7-4b32-895d-7c86bc4760aa/tasks/bx82gtog6.output; for i in $(seq 1 115); do grep -q \\\"test exit\\\" $o && break; timeou\u2026\n- Bash: {\"command\": \"echo \\\"- Run 2: engine+ai full suites green (exit 0). Done; report written.\\\" >> .bot-notes.md; git status --porcelain\", \"description\": \"Log completion and show status\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: events name an opposing hand card while Ground Truth reveals that hand\"} --> While Ground Truth (IA #191, or its frozen copy FvH #147) shows a player the opponent's hand, events about the cards in that hand now name them too. Before this change, the opp\u2026"
       },
       "issue": 5909,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T02:08:47Z",
         "from_run": "47955128205",
         "gates": [
           {
@@ -8008,7 +8013,11 @@
         "source": "build",
         "until": "2026-12-08T02:37:26Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-08T02:07:26Z",
+      "run_id": "pending:fe96cd2f-1796695684",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -8027,6 +8036,9 @@
         "provider": "claude-8",
         "run": "47955128205"
       },
+      "started_at": "2026-12-08T02:08:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -8040,9 +8052,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T01:57:31Z",
+    "at": "2026-12-08T02:08:47Z",
     "url": "",
-    "what": "build #5900 on muse-3"
+    "what": "review #5935 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-08T01:55:13Z",
