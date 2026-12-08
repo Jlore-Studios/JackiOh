@@ -9228,6 +9228,15 @@
       "failures": 0,
       "feedback_since": "2026-12-08T10:28:04Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-08T11:14:47Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "\nRe-checked after main moved to 4d4783db29: same two web failures at HEAD; cause: apps/web/src/patches/releases.ts RELEASES has no line for the v0.8.0 major (Stinkyscape++), so releaseGroups falls back to the version as id. Left alone: not this branch (diff vs origin/main = README.md + build.rs comment).\n",
+        "provider": "claude-6",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5945; git fetch -q 2>&1|tail -1; git log --oneline -5 origin/main; git diff origin/main --name-only; git log --oneline -8 origin/main -- apps/web/src\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5945; python3 - <<'EOF'\\nimport json\\np=json.load(open('crates/cards/patches/patches.json'))\\nfor x in p[-8:]: print({k:(v if not isinstance(v,(list,\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5945; grep -n \\\"felinorsvshumans\\\" -r apps/web/src/patches/*.ts | grep -v test | head; git log --oneline origin/main -S\\\"felinorsvshumans\\\" -- apps/w\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5945; sed -n 1,40p apps/web/src/patches/releases.ts; sed -n 100,160p apps/web/src/patches/releases.ts; grep -rn \\\"stinkyscapeplusplus\\\" apps/web/src \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5945; git log --format=%h\\\\ %s -S'id: \\\"felinorsvshumans\\\"' -- apps/web/src/patches/releases.ts; grep -n \\\"releaseGroups\\\" -A30 apps/web/src/patches/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5945; printf '\\\\nRe-checked after main moved to 4d4783db29: same two web failures at HEAD; cause: apps/web/src/patches/releases.ts RELEASES has no li\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the cards crate's README names its tenth set folder, the delta patch history and the test groups CI runs\"} --> I changed nothing in this revision, because the red CI check is not caused by this branch. It fails the same way on a tree that differs from `\u2026"
+      },
       "interruptions": 0,
       "issue": 5905,
       "kind": "revise",
