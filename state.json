@@ -7892,7 +7892,7 @@
       "provider": "claude-1",
       "queued_at": "2026-12-07T23:58:59Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:8e3a4e95-1796704805",
+      "run_id": "47988381967",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-08T04:40:35Z",
       "stop_requested": false,
