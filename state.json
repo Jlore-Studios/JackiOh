@@ -9322,24 +9322,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-8",
+        "built_by": "claude-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-8",
-            "run": "47989923923",
-            "tier": "strong"
-          }
-        ],
-        "sha": "ad70ec526ad39610b445833a17ecc5e927e8afb5",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "9204901cc3567f2c788b7e09e786cc53ccf84c1f",
+        "tiers": {}
       }
     },
     "5944": {
