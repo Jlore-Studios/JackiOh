@@ -9239,15 +9239,6 @@
       "failures": 0,
       "feedback_since": "2026-12-08T10:28:04Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-08T11:29:21Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "\nRe-checked after main moved to 4d4783db29: same two web failures at HEAD; cause: apps/web/src/patches/releases.ts RELEASES has no line for the v0.8.0 major (Stinkyscape++), so releaseGroups falls back to the version as id. Left alone: not this branch (diff vs origin/main = README.md + build.rs comment).\n",
-        "provider": "claude-6",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 5905,
       "kind": "review",
