@@ -314,6 +314,24 @@ describe("B40 the 404 panel", () => {
     expect(screen.queryByTestId(shellTestid.notFound)).toBeNull();
   });
 
+  it("R6061000 the 404 panel's sentence and path draw on the first render, and its play arrives as its own chunk", async () => {
+    at("/nope");
+    render(<App />);
+
+    // Synchronously, the play's chunk in or not: the shell, the sentence with the path as it is, and the way home.
+    const panel = screen.getByTestId(shellTestid.notFound);
+    expect(panel.textContent).toContain("There is nothing at ");
+    expect(panel.querySelector(".not-found-path")?.textContent).toBe("/nope");
+    expect(screen.getByTestId(shellTestid.notFoundHome)).toBeInTheDocument();
+    expect(screen.queryByTestId(shellTestid.loading)).toBeNull();
+
+    // Then the play: the glitched path (one, replacing the plain one), the lost card and the ways out.
+    expect(await screen.findByTestId("not-found-ways", undefined, SLOW)).toBeInTheDocument();
+    expect(screen.getByTestId("not-found-lost")).toBeInTheDocument();
+    expect(panel.querySelectorAll(".not-found-path")).toHaveLength(1);
+    expect(screen.getByTestId("not-found-path").textContent).toBe("/nope");
+  });
+
   it("R3127000 a cold load of an unknown path draws not-found on the first render: no wait, no sign-in", () => {
     at("/nope");
     render(<App />);

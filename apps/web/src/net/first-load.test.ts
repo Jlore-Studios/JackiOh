@@ -25,10 +25,11 @@ const SOURCE = join(SRC, "patches/source.ts");
  * measurement (`vite build --mode development`, as CI builds it); the exact guards are the content
  * tests below. Putting `patches.json` back would add ~107.5 KB gzipped. A change that crosses it
  * raises it on purpose, with its measurement in the commit or pull request. Raised by #3394, #3596
- * and #4039; lowered by #4130, #4180, #4222, #4435, #4428, #4444, #4517 and #4714 (368,845 bytes;
- * now 46 × 8192), each of which would cross it again if its moved data came back.
+ * and #4039; lowered by #4130, #4180, #4222, #4435, #4428, #4444, #4517, #4714 and #6061, each of
+ * which would cross it again if its moved data came back. #6061 (R6061000) moved the 404 play into
+ * its own chunk: 372,952 bytes before, 371,615 after; now 91 × 4096, under the before.
  */
-const FIRST_LOAD_GZIP_BUDGET_BYTES = 376_832;
+const FIRST_LOAD_GZIP_BUDGET_BYTES = 372_736;
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -221,6 +222,20 @@ it("#4714 the entry's static graph holds neither the cosmetic offers nor the mus
   for (const lazy of ["wire/generated/cosmeticOffers.ts", "audio/music.ts", "audio/musicData.ts"]) {
     expect(reachable.has(lazy), lazy).toBe(false);
   }
+});
+
+it("R6061000 the entry's static graph holds no 404 play, which only its lazy chunk imports", () => {
+  const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));
+  expect(reachable.size).toBeGreaterThan(100);
+  for (const lazy of ["notfound/NotFoundPlay.tsx", "notfound/lost.ts", "game/ChoiceCard.tsx"]) {
+    expect(reachable.has(lazy), lazy).toBe(false);
+  }
+  const files = sources(SRC);
+  const namers = files.filter((path) => /NotFoundPlay\.tsx/u.test(readFileSync(path, "utf8")));
+  expect(namers.map((path) => relative(SRC, path))).toEqual(["routes/chunks.tsx"]);
+  const chunks = readFileSync(join(SRC, "routes/chunks.tsx"), "utf8");
+  expect(chunks).not.toMatch(/from\s+["'][^"']*NotFoundPlay\.tsx["']/u);
+  expect(chunks).toMatch(/import\(\s*["'][^"']*notfound\/NotFoundPlay\.tsx["']\s*\)/u);
 });
 
 it("#4714 only cards/versions.ts names the cosmetic offers' module, through a dynamic import", () => {
@@ -458,6 +473,17 @@ describe.skipIf(!existsSync(BUILT))("#3499 first load", () => {
     const musicProbes = ["preloadIntros", "resetResume", "a sting needs a handoff within its file"];
     const scripts = [...builtScripts().values()];
     for (const probe of musicProbes) {
+      expect(scripts.some((text) => text.includes(probe)), `no built script holds ${probe}`).toBe(true);
+      for (const text of texts) expect(text).not.toContain(probe);
+    }
+  });
+
+  it("R6061000 the entry chunk and its preloads hold no 404 play", () => {
+    const texts = entryAndPreloads().map((file) => readFileSync(file, "utf8"));
+    // Class names found in `src` only in the 404 play and its stylesheet; each must be in some built script.
+    const playProbes = ["not-found-ways__hand", "not-found-lost__flavour"];
+    const scripts = [...builtScripts().values()];
+    for (const probe of playProbes) {
       expect(scripts.some((text) => text.includes(probe)), `no built script holds ${probe}`).toBe(true);
       for (const text of texts) expect(text).not.toContain(probe);
     }

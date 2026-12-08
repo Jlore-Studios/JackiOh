@@ -63,6 +63,12 @@ export const routeChunks = {
   dailyGame: routeChunk(() => import("../daily/DailyBoard.tsx")),
 };
 
+/**
+ * R6061000: the 404 panel's play (the glitched path, the lost card, the ways out), which no path a route
+ * serves draws. Apart from `routeChunks`, whose names are `paths`' own; no intent prefetches it.
+ */
+export const notFoundChunk = routeChunk(() => import("../notfound/NotFoundPlay.tsx"));
+
 export type RouteChunkName = keyof typeof routeChunks;
 
 /** Intent toward these starts the engine too. */
