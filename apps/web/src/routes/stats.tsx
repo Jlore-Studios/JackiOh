@@ -1148,6 +1148,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // R3324000: the newest patch, short of games, shows no figures: its Cards and Sets tabs say it is collecting.
   const collecting = isCollecting(patchList, shownPatch);
   const shownPatchName = shownPatch >= 0 ? patchName(patchList[shownPatch]!) : (cardStatsData?.patch ?? "");
+  // R5974000: the patch tabs scroll on a phone, so the tab of the patch shown is brought into the row's view.
+  const patchBar = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    patchBar.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [shownPatch]);
   // R3447000: the patch the figures were collected on: while they are the previous window's (R1367000), the patch
   // before (the version before, from a server without the list); else the patch shown.
   const collectedPatchName =
@@ -1939,7 +1944,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
 
         {/* R1973002, R3324000, R4674000: a tab for each offered patch; the arrows follow the tabs: left steps newer, right steps older */}
         {patchList.length > 0 && !experimental && (
-          <nav className="stats-patch-bar" data-testid={statsTestid.patchBar} aria-label={t("Patches")}>
+          <nav ref={patchBar} className="stats-patch-bar" data-testid={statsTestid.patchBar} aria-label={t("Patches")}>
             <button
               type="button"
               className="stats-patch-step"
