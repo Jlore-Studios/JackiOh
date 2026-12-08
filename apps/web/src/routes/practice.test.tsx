@@ -203,6 +203,9 @@ type RouteHost = {
   requests: PracticeRequestBody[];
   starts(): PracticeStartConfig[];
   disposals(): number;
+  /** #6060: the setup's preview reads the page's catalog, which this stands in for. */
+  readCatalog: () => CardDefs;
+  catalogReads(): number;
   releaseStart(): void;
   releaseAiStep(aiToAct: boolean): void;
   debug: PracticeDebug;
@@ -246,6 +249,7 @@ function routeHost(options: HostOptions = {}): RouteHost {
   /** The seed the game in the worker began on, which its claim names (R1303000). */
   let seed = "fake-seed";
   let disposals = 0;
+  let catalogReads = 0;
   let heldStart: (() => void) | null = null;
   const heldSteps: ((aiToAct: boolean) => void)[] = [];
   const debug: PracticeDebug = {
@@ -311,13 +315,6 @@ function routeHost(options: HostOptions = {}): RouteHost {
         // R1303000: the conceded game's claim, as the worker answers it once the game is over.
         return Promise.resolve({ id: mine, type: "claim", claim: { seed, result: "loss", log: [] } });
       }
-      if (body.type === "catalog") {
-        return Promise.resolve(
-          options.catalog === "fail"
-            ? { id: mine, type: "failed", message: "the worker could not load the cards" }
-            : { id: mine, type: "catalog", defs: FAKE_DEFS },
-        );
-      }
       if (body.type === "act" && body.action.type === "concede") {
         const conceded = concededSnapshot(human, options.lethal);
         return Promise.resolve({
@@ -350,6 +347,12 @@ function routeHost(options: HostOptions = {}): RouteHost {
     starts: () =>
       requests.flatMap((body) => (body.type === "start" ? [body.config] : [])),
     disposals: () => disposals,
+    readCatalog: () => {
+      catalogReads += 1;
+      if (options.catalog === "fail") throw new Error("the engine could not give the cards");
+      return FAKE_DEFS;
+    },
+    catalogReads: () => catalogReads,
     releaseStart: () => {
       if (heldStart === null) throw new Error("no start is being held");
       heldStart();
@@ -376,6 +379,7 @@ function renderRoute(
   return render(
     <PracticeRoute
       hostFactory={host.factory}
+      readCatalog={host.readCatalog}
       pacing={PRACTICE_PACING_FAST}
       account={ANONYMOUS}
       loadDecks={vi.fn(() => Promise.reject(new Error("an anonymous page has no saved decks")))}
@@ -846,7 +850,7 @@ describe("the setup previews the chosen deck", () => {
     const host = routeHost();
     renderRoute(host);
     await settle({ ticks: 10 });
-    expect(host.requests).toContainEqual({ type: "catalog" });
+    expect(host.catalogReads()).toBeGreaterThan(0);
 
     for (const preset of PRACTICE_PRESETS) {
       fireEvent.change(screen.getByTestId(T.deck), { target: { value: `preset:${preset.id}` } });
@@ -908,7 +912,7 @@ describe("the setup previews the chosen deck", () => {
     expect([...previewedIds()].sort()).toEqual([...(SAVED_DECKS[1] ?? [])].sort());
   });
 
-  it("a catalog the worker cannot give still leaves the deck named, explained and playable", async () => {
+  it("a catalog the page cannot read still leaves the deck named, explained and playable", async () => {
     const host = routeHost({ catalog: "fail" });
     renderRoute(host);
     await settle({ ticks: 10 });
@@ -922,7 +926,7 @@ describe("the setup previews the chosen deck", () => {
     expect(host.starts()[0]?.deck).toEqual({ kind: "preset", id: "blitz" });
   });
 
-  it("#1691 a card list the worker could not give offers Try again, which previews the deck", async () => {
+  it("#1691 a card list the page could not read offers Try again, which previews the deck", async () => {
     const options: HostOptions = { catalog: "fail" };
     renderRoute(routeHost(options));
     await settle({ ticks: 10 });
@@ -937,11 +941,15 @@ describe("the setup previews the chosen deck", () => {
     expect(screen.queryByTestId(practiceTestid.defsRetry)).toBeNull();
   });
 
-  it("the setup's catalog host is closed once it has answered, and an autostarted game asks for no catalog", async () => {
+  it("#6060 the setup previews from the page's catalog and boots no host before a game starts, and an autostarted game asks for no catalog", async () => {
     const host = routeHost();
     renderRoute(host);
     await settle({ ticks: 10 });
-    expect(host.disposals()).toBeGreaterThanOrEqual(1);
+    fireEvent.change(screen.getByTestId(T.deck), { target: { value: "preset:blitz" } });
+    expect(previewedIds()).not.toEqual([]);
+    expect(host.catalogReads()).toBeGreaterThan(0);
+    expect(host.factory).not.toHaveBeenCalled();
+    expect(host.requests).toEqual([]);
     cleanup();
 
     visit("?seed=cat1&difficulty=easy&deck=random&seat=p1");

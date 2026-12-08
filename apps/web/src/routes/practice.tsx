@@ -1,6 +1,6 @@
 // `/practice`: a game against the AI, with no account and no server (SPEC §9.9, R187). The engine
 // and the AI run in a Web Worker (`practice/host.ts`); this route holds only what the worker answers
-// (CLAUDE.md rule 7). The tutorial lives here too (SPEC §9.10): a lesson is a practice game whose
+// (CLAUDE.md rule 7), and the setup previews decks from the page's own catalog (#6060). The tutorial lives here too (SPEC §9.10): a lesson is a practice game whose
 // config names it (`tutorial/start.ts`).
 //
 // The route is NOT gated. It asks for the account only to offer an active player's saved decks, to
@@ -67,6 +67,7 @@ import { createPracticeController, type PracticeController } from "../practice/c
 import { deckChoiceFromValue, deckChoiceValue, isAutostartDeckValue, isDeckValue } from "../practice/decks.ts";
 import { earningText, seedRequestOf, type PracticeEarning } from "../practice/earning.ts";
 import { createPracticeHost, type PracticeHost } from "../practice/host.ts";
+import { registeredCatalog } from "../wasm/index.ts";
 import { practicePortraits, usePracticeEmotes } from "../practice/emotes.ts";
 import { randomDeckLean, type PracticeDebug, type PracticeDeckChoice, type PracticeStartConfig } from "../practice/protocol.ts";
 import { clearPracticeResume, readPracticeResumeState, writePracticeResume } from "../practice/resume.ts";
@@ -325,61 +326,33 @@ function useSavedDecks(account: Account, loadDecks: (token: string) => Promise<D
 }
 
 /**
- * The card data the setup previews decks with, asked of a host of its own (no game exists yet) and
- * closed once it answers; a started game brings the same catalog, so a later setup needs no second ask.
+ * The card data the setup previews decks with (#6060): the page's own catalog, which `EngineGate`
+ * (`main.tsx`) has loaded before this route renders, so no worker boots for it; a started game
+ * brings the same catalog, which wins once it has. A read that throws leaves the deck unpreviewed
+ * and offers Try again (#1691).
  */
 function useLobbyCatalog(
   wanted: boolean,
   known: CardDefs | null,
-  factory: () => PracticeHost,
+  read: () => CardDefs,
 ): { defs: CardDefs | null; failed: boolean; retry: () => void } {
-  const [fetched, setFetched] = useState<CardDefs | null>(null);
-  const [failed, setFailed] = useState(false);
-  const make = useRef(factory);
-  useLayoutEffect(() => {
-    make.current = factory;
-  }, [factory]);
-  const have = known ?? fetched;
-
-  useEffect(() => {
-    if (!wanted || have !== null || failed) return;
-    let opened: PracticeHost;
-    let canceled = false;
+  const [, setAttempt] = useState(0);
+  let defs = known;
+  let failed = false;
+  if (defs === null && wanted) {
     try {
-      opened = make.current();
+      defs = read();
     } catch {
-      // A host that cannot open fails as its ask would, once this run has settled.
-      void Promise.resolve().then(() => {
-        if (!canceled) setFailed(true);
-      });
-      return () => {
-        canceled = true;
-      };
+      failed = true;
     }
-    opened.request({ type: "catalog" }).then(
-      (response) => {
-        opened.dispose();
-        if (canceled) return;
-        if (response.type === "catalog") setFetched(response.defs);
-        else setFailed(true);
-      },
-      () => {
-        opened.dispose();
-        if (!canceled) setFailed(true);
-      },
-    );
-    return () => {
-      canceled = true;
-      opened.dispose();
-    };
-  }, [wanted, have, failed]);
+  }
 
-  /** #1691: Try again, which asks a host for the catalog once more. */
+  /** #1691: Try again, which reads the catalog once more. */
   const retry = useCallback((): void => {
-    setFailed(false);
+    setAttempt((before) => before + 1);
   }, []);
 
-  return { defs: have, failed: have === null && failed, retry };
+  return { defs, failed, retry };
 }
 
 /**
@@ -422,6 +395,8 @@ export type PracticeRouteProps = {
   loadMe?: (token: string) => Promise<MeResponse>;
   /** R1303000: the seed and claim calls; default `PRACTICE_EARNING_API` while `ECONOMY_LIVE`, else none (null) */
   practiceEarning?: PracticeEarningApi | null;
+  /** #6060: the catalog the setup previews decks with; default the page's own `registeredCatalog` */
+  readCatalog?: () => CardDefs;
 };
 
 type ScreenProps = Omit<PracticeRouteProps, "account"> & { account: Account };
@@ -466,6 +441,7 @@ function PracticeScreen({
   coachScript,
   loadMe,
   practiceEarning,
+  readCatalog,
 }: ScreenProps): ReactElement {
   const params = useMemo(() => readPracticeParams(window.location.search), []);
   const saved = useSavedDecks(account, loadDecks ?? getDecks);
@@ -528,7 +504,7 @@ function PracticeScreen({
 
   /** The last catalog a game brought, so the next setup screen previews decks without asking. */
   const [gameDefs, setGameDefs] = useState<CardDefs | null>(null);
-  const lobbyCatalog = useLobbyCatalog(game === null, gameDefs, hostFactory ?? defaultHostFactory);
+  const lobbyCatalog = useLobbyCatalog(game === null, gameDefs, readCatalog ?? registeredCatalog);
   const pace = useRef(pacing ?? pacingFor(params));
   useLayoutEffect(() => {
     factory.current = hostFactory ?? defaultHostFactory;
