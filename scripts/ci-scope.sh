@@ -383,7 +383,7 @@ for file in $files; do
   esac
 
   case "$file" in
-    *.rs | Cargo.toml | */Cargo.toml | Cargo.lock | clippy.toml | */clippy.toml | rustfmt.toml | rust-toolchain.toml | .cargo/*) on clippy ;;
+    *.rs | Cargo.toml | */Cargo.toml | Cargo.lock | clippy.toml | */clippy.toml | rustfmt.toml | */rustfmt.toml | rust-toolchain.toml | .cargo/*) on clippy ;;
   esac
 
   # The crate map, which acceptance.rs holds to `cargo metadata`.

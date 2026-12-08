@@ -8,6 +8,7 @@ use jackioh_server::cosmetics::{ANIMATED_ART_ID_PREFIX, CosmeticKind, shipped};
 use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
 use serde_json::{Value, json};
 
+use crate::support::common::profile_id_of;
 use crate::support::deps::{call, test_app};
 
 const TOKEN: &str = "e2e-token-p1";
@@ -15,17 +16,6 @@ const USER: &str = "e2e-p1";
 const OTHER_TOKEN: &str = "e2e-token-p2";
 const OTHER_USER: &str = "e2e-p2";
 const PENDING_TOKEN: &str = "e2e-token-pending";
-
-async fn profile_id_of(app: &App, user_id: &str) -> String {
-    let mut tx = app.db.begin(None).await.expect("a store transaction");
-    let profile = tx
-        .profiles_get_by_user_id(user_id)
-        .await
-        .expect("profiles.getByUserId")
-        .unwrap_or_else(|| panic!("the fixture account {user_id} has a profile"));
-    tx.commit().await.expect("commit");
-    profile.id
-}
 
 /// Grants `profile_id` the cosmetic `cosmetic_id`, on `card_id` or the account (`None`), as a dev grant.
 async fn own(app: &App, profile_id: &str, card_id: Option<&str>, cosmetic_id: &str) {
@@ -87,14 +77,8 @@ async fn r1313000_get_api_cosmetics_answers_the_callers_own_and_nobody_elses() {
         )
     );
     // A query naming another profile changes nothing: the profile is the verified token's.
-    let (status, _, body) = call(
-        &app,
-        "GET",
-        &format!("/api/cosmetics?profileId={other}"),
-        Some(TOKEN),
-        Value::Null,
-    )
-    .await;
+    let (status, _, body) =
+        call(&app, "GET", &format!("/api/cosmetics?profileId={other}"), Some(TOKEN), Value::Null).await;
     assert_eq!(status, 200);
     assert_eq!(body["cards"][0]["cosmeticId"], "full-art-mr-vanilla");
 }
@@ -106,10 +90,7 @@ async fn r1313000_get_api_cosmetics_refuses_a_signed_out_caller() {
     assert_eq!(status, 401, "{body}");
     // An active account that owns nothing past the starter cosmetics reads two empty lists, and a
     // pending one is turned away like every active route turns it.
-    assert_eq!(
-        get(&app, Some(TOKEN)).await,
-        (200, json!({ "cards": [], "account": [] }))
-    );
+    assert_eq!(get(&app, Some(TOKEN)).await, (200, json!({ "cards": [], "account": [] })));
     assert_eq!(get(&app, Some(PENDING_TOKEN)).await.0, 403);
 }
 

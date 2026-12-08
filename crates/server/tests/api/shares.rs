@@ -11,17 +11,12 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{REPLAY_SHARES_PER_HOUR, SHARED_REPLAYS_LIST_MAX};
 use jackioh_server::db::store::{MatchActionRow, MatchRow, ReplayShare, ResultRow, StoreError};
 
-use crate::support::deps::{call, empty_test_app};
+use crate::support::common::{api, api_expect, app_with_accounts};
 use crate::support::engine::{begun_game, decks_that_open_on_the_mulligans, install_test_cards, real_pool};
-use crate::support::store::{Account, account, befriend, fake, from, q, to_json, uuid};
+use crate::support::store::{Account, befriend, fake, from, q, to_json, uuid};
 
 const PLAYED_ACTIONS: usize = 8;
 const HOUR_MS: i64 = 3_600_000;
-
-async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
-    let (status, _headers, body) = call(app, method, path, Some(token), body).await;
-    (status, body)
-}
 
 struct Played {
     seed: String,
@@ -59,12 +54,7 @@ fn played_game(seed: &str, max: usize) -> Played {
         let seat = seat_to_act(&state).expect("a seat to act");
         state = act(&state, &mut log, seat, ActionBody::Concede);
     }
-    Played {
-        seed: seed.to_string(),
-        decks,
-        log,
-        last: state,
-    }
+    Played { seed: seed.to_string(), decks, log, last: state }
 }
 
 async fn seed_finished(app: &Arc<App>, id: &str, players: (&str, &str), played: &Played) {
@@ -131,24 +121,13 @@ struct World {
 }
 
 async fn world(seed: &str) -> World {
-    let app = empty_test_app().await;
-    let a = account(&app, 1, "Ada").await;
-    let b = account(&app, 2, "Bea").await;
-    let c = account(&app, 3, "Cy").await;
-    let d = account(&app, 4, "Dee").await;
+    let (app, [a, b, c, d]) = app_with_accounts(["Ada", "Bea", "Cy", "Dee"]).await;
     befriend(&app, &a, &c).await;
     befriend(&app, &b, &c).await;
     let played = played_game(seed, PLAYED_ACTIONS);
     let match_id = uuid(700);
     seed_finished(&app, &match_id, (a.id.as_str(), b.id.as_str()), &played).await;
-    World {
-        app,
-        match_id,
-        a,
-        b,
-        c,
-        d,
-    }
+    World { app, match_id, a, b, c, d }
 }
 
 impl World {
@@ -168,30 +147,15 @@ impl World {
     }
 
     async fn replay(&self, who: &Account) -> (u16, Value) {
-        api(
-            &self.app,
-            "GET",
-            &format!("/api/replays/{}", self.match_id),
-            &who.token,
-            Value::Null,
-        )
-        .await
+        api(&self.app, "GET", &format!("/api/replays/{}", self.match_id), &who.token, Value::Null).await
     }
 
     async fn unknown(&self, who: &Account) -> (u16, Value) {
-        api(
-            &self.app,
-            "GET",
-            &format!("/api/replays/{}", uuid(799)),
-            &who.token,
-            Value::Null,
-        )
-        .await
+        api(&self.app, "GET", &format!("/api/replays/{}", uuid(799)), &who.token, Value::Null).await
     }
 
     async fn shared_with(&self, who: &Account) -> Vec<Value> {
-        let (status, body) = api(&self.app, "GET", "/api/replays/shared", &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        let body = api_expect(200, &self.app, "GET", "/api/replays/shared", &who.token, Value::Null).await;
         body["shared"].as_array().expect("a shared list").clone()
     }
 
@@ -228,15 +192,8 @@ mod b52_sharing_a_replay {
         assert_eq!(shared[0]["sharer"]["profileId"], json!(w.a.id));
         assert_eq!(shared[0]["sharer"]["username"], json!(w.a.name));
         assert!(shared[0]["createdAt"].is_string(), "{}", shared[0]);
-        assert!(
-            shared[0]["endedAt"].is_string(),
-            "a finished match has ended: {}",
-            shared[0]
-        );
-        assert!(
-            w.shared_with(&w.a).await.is_empty(),
-            "the sharer is not shared with"
-        );
+        assert!(shared[0]["endedAt"].is_string(), "a finished match has ended: {}", shared[0]);
+        assert!(w.shared_with(&w.a).await.is_empty(), "the sharer is not shared with");
     }
 
     #[tokio::test]
@@ -286,14 +243,8 @@ mod b52_sharing_a_replay {
         let w = world("share-5").await;
         assert_eq!(w.share(&w.a, &w.c).await.0, 204);
 
-        let (status, body) = api(
-            &w.app,
-            "DELETE",
-            &format!("/api/friends/{}", w.c.id),
-            &w.a.token,
-            Value::Null,
-        )
-        .await;
+        let (status, body) =
+            api(&w.app, "DELETE", &format!("/api/friends/{}", w.c.id), &w.a.token, Value::Null).await;
 
         assert_eq!(status, 204, "{body}");
         w.assert_unknown_to(&w.c).await;
@@ -305,14 +256,8 @@ mod b52_sharing_a_replay {
         let w = world("share-6").await;
         assert_eq!(w.share(&w.a, &w.c).await.0, 204);
 
-        let (status, body) = api(
-            &w.app,
-            "POST",
-            "/api/blocks",
-            &w.c.token,
-            json!({ "profileId": w.a.id }),
-        )
-        .await;
+        let (status, body) =
+            api(&w.app, "POST", "/api/blocks", &w.c.token, json!({ "profileId": w.a.id })).await;
 
         assert_eq!(status, 204, "{body}");
         w.assert_unknown_to(&w.c).await;
@@ -347,14 +292,8 @@ mod b52_sharing_a_replay {
         w.assert_unknown_to(&w.c).await;
         assert!(w.shared_with(&w.c).await.is_empty());
         assert!(w.shared_with(&w.a).await.is_empty());
-        let (status, body) = api(
-            &w.app,
-            "GET",
-            &format!("/api/replays/{back}"),
-            &w.a.token,
-            Value::Null,
-        )
-        .await;
+        let (status, body) =
+            api(&w.app, "GET", &format!("/api/replays/{back}"), &w.a.token, Value::Null).await;
         assert_eq!((status, body), w.unknown(&w.a).await);
     }
 
@@ -365,21 +304,10 @@ mod b52_sharing_a_replay {
             assert_eq!(w.share(&w.a, &w.c).await.0, 204);
             let back = shared_back(&w).await;
             assert_eq!(w.shared_with(&w.a).await.len(), 1);
-            let (who, whom) = if sharer_removes {
-                (&w.a, &w.c)
-            } else {
-                (&w.c, &w.a)
-            };
+            let (who, whom) = if sharer_removes { (&w.a, &w.c) } else { (&w.c, &w.a) };
 
-            let (status, body) = api(
-                &w.app,
-                "DELETE",
-                &format!("/api/friends/{}", whom.id),
-                &who.token,
-                Value::Null,
-            )
-            .await;
-            assert_eq!(status, 204, "{body}");
+            api_expect(204, &w.app, "DELETE", &format!("/api/friends/{}", whom.id), &who.token, Value::Null)
+                .await;
             befriend(&w.app, &w.c, &w.a).await;
 
             assert_no_share_between_a_and_c(&w, &back).await;
@@ -394,24 +322,9 @@ mod b52_sharing_a_replay {
             let back = shared_back(&w).await;
             let (who, whom) = if sharer_blocks { (&w.a, &w.c) } else { (&w.c, &w.a) };
 
-            let (status, body) = api(
-                &w.app,
-                "POST",
-                "/api/blocks",
-                &who.token,
-                json!({ "profileId": whom.id }),
-            )
-            .await;
-            assert_eq!(status, 204, "{body}");
-            let (status, body) = api(
-                &w.app,
-                "DELETE",
-                &format!("/api/blocks/{}", whom.id),
-                &who.token,
-                Value::Null,
-            )
-            .await;
-            assert_eq!(status, 204, "{body}");
+            api_expect(204, &w.app, "POST", "/api/blocks", &who.token, json!({ "profileId": whom.id })).await;
+            api_expect(204, &w.app, "DELETE", &format!("/api/blocks/{}", whom.id), &who.token, Value::Null)
+                .await;
             befriend(&w.app, &w.a, &w.c).await;
 
             assert_no_share_between_a_and_c(&w, &back).await;
@@ -425,15 +338,7 @@ mod b52_sharing_a_replay {
         befriend(&w.app, &w.a, &w.d).await;
         assert_eq!(w.share(&w.a, &w.d).await.0, 204);
 
-        let (status, body) = api(
-            &w.app,
-            "DELETE",
-            &format!("/api/friends/{}", w.c.id),
-            &w.a.token,
-            Value::Null,
-        )
-        .await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &w.app, "DELETE", &format!("/api/friends/{}", w.c.id), &w.a.token, Value::Null).await;
 
         assert_eq!(w.shared_with(&w.d).await.len(), 1);
         assert_eq!(w.replay(&w.d).await, w.replay(&w.a).await);
@@ -476,12 +381,7 @@ mod b52_sharing_a_replay {
         assert_eq!(w.share(&w.a, &w.c).await.0, 204);
         assert_eq!(w.shared_with(&w.c).await.len(), 1);
 
-        fake(&w.app)
-            .lock()
-            .await
-            .tables
-            .match_actions
-            .retain(|row| row.match_id != w.match_id);
+        fake(&w.app).lock().await.tables.match_actions.retain(|row| row.match_id != w.match_id);
 
         let (status, body) = w.share(&w.a, &w.c).await;
         let (_, unknown_body) = w.share_match(&uuid(798), &w.a, &w.c).await;
@@ -549,14 +449,7 @@ mod r1435000_the_sharer_reads_its_shares {
     use super::*;
 
     async fn shares_of(w: &World, match_id: &str, who: &Account) -> (u16, Value) {
-        api(
-            &w.app,
-            "GET",
-            &format!("/api/replays/{match_id}/shares"),
-            &who.token,
-            Value::Null,
-        )
-        .await
+        api(&w.app, "GET", &format!("/api/replays/{match_id}/shares"), &who.token, Value::Null).await
     }
 
     async fn friend_ids(w: &World, who: &Account) -> Value {
@@ -594,14 +487,8 @@ mod r1435000_the_sharer_reads_its_shares {
         let w = world("share-mine-2").await;
         assert_eq!(w.share(&w.a, &w.c).await.0, 204);
 
-        let (status, body) = api(
-            &w.app,
-            "DELETE",
-            &format!("/api/friends/{}", w.c.id),
-            &w.a.token,
-            Value::Null,
-        )
-        .await;
+        let (status, body) =
+            api(&w.app, "DELETE", &format!("/api/friends/{}", w.c.id), &w.a.token, Value::Null).await;
 
         assert_eq!(status, 204, "{body}");
         assert_eq!(friend_ids(&w, &w.a).await, json!([]));
@@ -641,10 +528,7 @@ mod r4039000_the_share_feed {
         let w = world("share-feed").await;
         let (status, body) = w.share(&w.a, &w.c).await;
         assert_eq!(status, 204, "{body}");
-        assert_eq!(
-            shares_told(&w, &w.c).await,
-            vec![(json!(w.a.id), json!(w.match_id))]
-        );
+        assert_eq!(shares_told(&w, &w.c).await, vec![(json!(w.a.id), json!(w.match_id))]);
         for who in [&w.a, &w.b, &w.d] {
             assert_eq!(shares_told(&w, who).await, Vec::new(), "{}", who.name);
         }
@@ -733,11 +617,7 @@ mod r4233000_read_on_open {
         assert_eq!(status, 200, "{body}");
         let rows = feed(&w.app, &w.c).await;
         assert_eq!(rows["unread"], before - 2, "{rows}");
-        assert_eq!(
-            shared(&rows),
-            vec![(json!(w.b.id), json!(true)), (json!(w.a.id), json!(true))],
-            "{rows}"
-        );
+        assert_eq!(shared(&rows), vec![(json!(w.b.id), json!(true)), (json!(w.a.id), json!(true))], "{rows}");
     }
 }
 
@@ -800,14 +680,8 @@ mod r4391000_share_limits {
         let (status, body) = w.share(&w.a, &w.c).await;
         assert_eq!(status, 429, "{body}");
         assert_eq!(body["error"]["code"], "rate_limited", "{body}");
-        assert!(
-            body["error"]["details"]["retryAfterMs"].as_i64().unwrap_or(0) > 0,
-            "{body}"
-        );
-        assert!(
-            w.shared_with(&w.c).await.is_empty(),
-            "the refused share wrote nothing"
-        );
+        assert!(body["error"]["details"]["retryAfterMs"].as_i64().unwrap_or(0) > 0, "{body}");
+        assert!(w.shared_with(&w.c).await.is_empty(), "the refused share wrote nothing");
         assert_eq!(feed(&w.app, &w.c).await["unread"], before["unread"]);
 
         let (status, body) = w.share(&w.b, &w.c).await;
@@ -892,12 +766,7 @@ mod r5604000_take_back {
         let rows = feed(&w.app, &w.c).await;
         assert_eq!(rows["unread"], 1, "{rows}");
         assert_eq!(shared_rows(&rows).len(), 2, "{rows}");
-        assert!(
-            w.shared_with(&w.c)
-                .await
-                .iter()
-                .all(|entry| entry["sharer"]["profileId"] == json!(w.b.id))
-        );
+        assert!(w.shared_with(&w.c).await.iter().all(|entry| entry["sharer"]["profileId"] == json!(w.b.id)));
     }
 
     #[tokio::test]
@@ -906,15 +775,7 @@ mod r5604000_take_back {
         assert_eq!(w.share(&w.a, &w.c).await.0, 204);
         assert_eq!(feed(&w.app, &w.c).await["unread"], 1);
 
-        let (status, body) = api(
-            &w.app,
-            "DELETE",
-            &format!("/api/friends/{}", w.c.id),
-            &w.a.token,
-            Value::Null,
-        )
-        .await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &w.app, "DELETE", &format!("/api/friends/{}", w.c.id), &w.a.token, Value::Null).await;
         let rows = feed(&w.app, &w.c).await;
         assert_eq!(rows["unread"], 0, "{rows}");
         assert_eq!(rows["notifications"][0]["kind"], "replayShared", "{rows}");

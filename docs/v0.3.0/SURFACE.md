@@ -876,10 +876,15 @@ no CI job sets it yet.
 `application/wasm` type a static server that labels the file by its extension leaves out, and refusing,
 with the route it missed, a body that arrives still compressed),
 `export function loadWasmSync(bytes: BufferSource): void` (for jsdom tests, from
-`apps/web/src/test/setup.ts`), and one typed function per binding that parses and stringifies, named
+`apps/web/src/test/setup.ts`), and one typed function for each binding the client calls that parses and stringifies, named
 as the TS engine named it (`createGame`, `reduce`, `legalActions`, `viewFor`, `hashState`, `fold`,
 `lastBoardFor`, `seatPlayedBy`, `aiToAct`, `decide`, `buildAiDeck`, `registeredCatalog`,
 `dealEmoteHand`, `combatForecast` (R3100000: the normal module's own, as the Duos bindings are), `game_log` (#3108: the game log's lines, the normal module's own too), …).
+Seven bindings are bound with no wrapper in `index.ts`: `find_instance` (the engine's `CardInstance`
+read helper), `run_fight_report` (the run's report arrives through the practice machine behind `host`,
+so only `assault_fight_report` is wrapped), and `series`, `loadout`, `ranked`, `bot_decide` and
+`economy` (one call each of `jackioh-shared`'s series, loadout, ranked, ladder-bot and economy rules,
+which the server calls natively and non-JavaScript hosts call through the C module).
 `apps/web/src/main.tsx` starts `loadWasm()` at boot, and its `EngineGate` holds every screen that
 calls the engine until it resolves (#778; the deck builder calls the validator synchronously);
 `practice.worker.ts` awaits it before handling a message.
@@ -1174,7 +1179,7 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 > **Historical (#2578).** The 240 games below, the oracle of the TypeScript → Rust port, are retired, and `golden bless` with them. The
 > format lives on: `golden record --seeds A..B [--force ids] --out <path>` writes §13.3's lines from the build it runs on, and
 > `golden check --file <path>` replays them with §13.2's hashes on any build; `golden check` alone folds the hotseat fixture to
-> `HOTSEAT_HASH` (now `512357ea`).
+> `HOTSEAT_HASH` (now `ceea0935`).
 
 The oracle the rewrite is held to, recorded from the TypeScript engine **before** any Rust runs
 (part 23), and replayed by the Rust engine.

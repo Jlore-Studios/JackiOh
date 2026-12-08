@@ -11,16 +11,15 @@ struct SharedHelpers {
 }
 
 /// The test trees that the general server integration-test binary compiles with `tests/support/`.
-const SERVER_SUPPORT_READERS: &[&str] = &[
-    "tests/actor",
-    "tests/api",
-    "tests/bots",
-    "tests/loops",
-    "tests/support",
-];
+const SERVER_SUPPORT_READERS: &[&str] =
+    &["tests/actor", "tests/api", "tests/bots", "tests/loops", "tests/support"];
 
 /// Fewer Rust files than this under `SERVER_SUPPORT_READERS` means the scan lost them.
 const SERVER_SUPPORT_SOURCE_FLOOR: usize = 80;
+
+/// Copies a file that another open pull request rewrites still holds, as (path from the crate, name), to
+/// fold into their home once that pull request lands (#5321). Each must still be there, so this only shrinks.
+const NOT_YET_FOLDED: &[(&str, &str)] = &[("tests/actor/match_actor.rs", "profile_id_of")];
 
 const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
     SharedHelpers {
@@ -45,13 +44,41 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
         ],
     },
     SharedHelpers {
-        home: "tests/support/socket.rs",
-        names: &["read_frame_now"],
+        home: "tests/support/common.rs",
+        names: &[
+            "api",
+            "everything",
+            "code_is",
+            "record_store_calls",
+            "millis",
+            "json_rows",
+            "event_of",
+            "own_portraits",
+            "grant_item",
+            "economy_app",
+            "hand_holds",
+            "with_ban",
+            "now_ms",
+            "three_cards",
+            "seat_of",
+            "price",
+            "wall_ms",
+            "to",
+            "profile_id_of",
+            "until_claims",
+            "hold_turns",
+            "full",
+            "assert_busy",
+            "start_live_match",
+            "poster",
+            "seat_loadout",
+            "default_seat_loadout",
+            "app_with_accounts",
+            "api_expect",
+        ],
     },
-    SharedHelpers {
-        home: "tests/support/engine.rs",
-        names: &["playable"],
-    },
+    SharedHelpers { home: "tests/support/socket.rs", names: &["read_frame_now"] },
+    SharedHelpers { home: "tests/support/engine.rs", names: &["playable"] },
 ];
 
 fn rust_sources(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -80,9 +107,7 @@ fn shared_helper_definitions(text: &str, names: &[&str]) -> Vec<usize> {
             code.windows(2).any(|pair| {
                 pair[0] == "fn"
                     && names.iter().any(|name| {
-                        pair[1]
-                            .strip_prefix(name)
-                            .is_some_and(|rest| rest.starts_with(['(', '<']))
+                        pair[1].strip_prefix(name).is_some_and(|rest| rest.starts_with(['(', '<']))
                     })
             })
         })
@@ -102,11 +127,15 @@ fn shared_helper_copies(root: &Path) -> Vec<String> {
             rust_sources(&root.join(dir), &mut files);
             for file in files.iter().filter(|file| file.as_path() != home) {
                 let text = fs::read_to_string(file).unwrap_or_default();
-                copies.extend(
-                    shared_helper_definitions(&text, row.names)
-                        .into_iter()
-                        .map(|line| at(file, line)),
-                );
+                let path = file.strip_prefix(root).unwrap_or(file);
+                let names: Vec<&str> = row
+                    .names
+                    .iter()
+                    .copied()
+                    .filter(|name| !NOT_YET_FOLDED.contains(&(path.to_str().unwrap_or(""), *name)))
+                    .collect();
+                copies
+                    .extend(shared_helper_definitions(&text, &names).into_iter().map(|line| at(file, line)));
             }
         }
     }
@@ -135,6 +164,14 @@ fn helpers_each_server_test_takes_its_shared_helpers_from_their_home() {
                 row.home
             );
         }
+    }
+    for (path, name) in NOT_YET_FOLDED {
+        let text = fs::read_to_string(root.join(path)).unwrap_or_default();
+        assert_eq!(
+            shared_helper_definitions(&text, &[name]).len(),
+            1,
+            "{path} no longer defines `{name}`: drop it from NOT_YET_FOLDED"
+        );
     }
     let copies = shared_helper_copies(root);
     let homes: Vec<&str> = SHARED_TEST_HELPERS.iter().map(|row| row.home).collect();
@@ -173,10 +210,7 @@ fn helpers_the_check_refuses_a_copy_in_the_server_tests() {
     write("tests/api/planted.rs", from);
     // tests/store/ builds without tests/support/, so its own copy is not one.
     write("tests/store/planted.rs", from);
-    write(
-        "tests/bots/planted.rs",
-        "use super::*;\nfn playable() -> Vec<String> {\n    Vec::new()\n}\n",
-    );
+    write("tests/bots/planted.rs", "use super::*;\nfn playable() -> Vec<String> {\n    Vec::new()\n}\n");
     let mut copies = shared_helper_copies(root);
     drop(scratch);
     copies.sort();

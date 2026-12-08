@@ -1,6 +1,6 @@
 //! M #90 Spell Basket (SPEC §8.8 row 90, §2.4, §5.2, R60, R380, R387, R1420, R2179001, R767000).
 //! `add_random_from_catalog` over `{ type: "Spell" }`: non-token Spells of every set (R380, R1420),
-//! never this card (R387), repeats allowed (R60), Radiant on the Radiant face (§5.2). Each takes
+//! never this card (R387), no repeat until the pool runs out (R3563000), Radiant on the Radiant face (§5.2). Each takes
 //! Temporary as it reaches the hand (R2179001), so a card the hand cap burns (§2.4) takes none.
 
 use jackioh_engine::effects::add_random_from_catalog;

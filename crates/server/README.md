@@ -963,9 +963,10 @@ friend request, entering a lobby and a friend's read of a shared replay each mar
 their own commit (`notifications::mark_subject`, which pushes the owner's social frame when it changed a row and
 logs a failure as `notifications.mark_failed` without failing the act). The sender's own `dailyEnded` row is
 written already read (`Notice::read`) but still listed. `Tx::notifications_unread` leaves out a `lobbyInvite`
-whose lobby is gone, started or expired, the same test the page reads by, and (R5535000) a `friendRequest` whose
-request is gone and a `dailyChallenge` no longer open or lapsed, all in one statement; those rows stay listed,
-unread. Migration 0093 adds
+whose lobby is gone, started or expired, the same test the page reads by, (R5535000) a `friendRequest` whose
+request is gone and a `dailyChallenge` no longer open or lapsed, and (R5604000) a `replayShared` whose share is
+no longer held — no `replay_shares` row with the row's subject as `match_id`, its actor as `sharer` and its owner
+as `friend` — all in one statement; those rows stay listed, unread. Migration 0093 adds
 `public.notifications`, the server's alone (RLS on, no policy, no grant), and `tests/sql/57_notifications.sql`
 checks it.
 A push goes to each of the account's subscriptions (`daily::webpush`: RFC 8291's aes128gcm and RFC 8292's
