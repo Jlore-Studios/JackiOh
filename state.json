@@ -8937,6 +8937,7 @@
           }
         ],
         "head": "a4e035d2deaaba7918d81b343295e9b610333b58",
+        "interruptions": 0,
         "kind": "revise",
         "model": "claude-opus-5-5",
         "provider": "claude-7",
