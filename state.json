@@ -10617,15 +10617,13 @@
     "what": "revise #5955 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-08T09:41:26Z",
+    "at": "2026-12-08T09:51:50Z",
     "notes": [
-      "delivered review #5968 on muse-4 (run 48025406277): approved",
-      "delivered revise #5950 on claude-3 (run 48015351710): built",
-      "started review #5950 on claude-3 (run 48032557228)",
-      "nothing more to start: nothing is queued",
+      "delivered plan #5962 on claude-7 (run 48027750046): planned",
+      "delivered review #5940 on claude-7 (run 48027470839): approved",
+      "started revise #5955 on muse-1 (run 48034323892)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 92%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-08T10:10:00Z; it can start a build or a plan again in 14m; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is busy; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5962 held for `claude-7` until 04:10 (5-hour usage is 92%, too close to its 70% cap to start a long run (it starts under 65%))",
       "pruned 1 plan file(s) older than 7 days",
-      "#5959: closed, so `bot:merging` is off",
-      "merge queue: #5951: `web (unit 4/8)` red in its queue build (run 48030276905); waiting for the builds ahead of it to pass the same, since it holds their changes too",
       "runner gate: started 0 of 12 waiting run(s); 12 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -11332,7 +11330,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T09:41:26Z",
+  "loop_tick": "2026-12-08T09:51:50Z",
   "machine_disk": {
     "issue": null,
     "reading": {
