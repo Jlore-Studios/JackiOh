@@ -30,17 +30,20 @@ import "./shop.css";
 
 /**
  * `revision` counts the page's asks to read again; `onChanged` hands the answer of a bought pack to
- * the page and the opening scene (R3211000), and `opened` is the last card pack the page opened,
- * whose count the grid takes with no read.
+ * the page and the opening scene (R3211000); `bought` is the last pack the page bought, from this
+ * grid or the Featured hero, whose wallet and count the grid takes with no read; and `opened` is the
+ * last card pack the page opened, whose count the grid takes with no read.
  */
 export default function Shop({
   token,
   revision = 0,
+  bought,
   opened,
   onChanged,
 }: {
   token: string;
   revision?: number;
+  bought?: BoughtPackResponse | null;
   opened?: OpenedPackResponse | null;
   onChanged?: (bought: BoughtPackResponse) => void;
 }): ReactElement {
@@ -90,6 +93,19 @@ export default function Shop({
       canceled = true;
     };
   }, [token, revision, attempt]);
+
+  // R3211000: the page's last buy, the hero's as much as this grid's, holds the wallet and the count it left;
+  // they are shown with no read, and folding this panel's own answer again changes nothing. React's
+  // "adjust state while rendering" pattern, once per answer: one that lands before the mount is
+  // already in the kept reads the state starts from.
+  const [foldedBought, setFoldedBought] = useState(bought);
+  if (bought !== foldedBought) {
+    setFoldedBought(bought);
+    if (bought !== undefined && bought !== null) {
+      setWallet({ jlore: bought.jlore });
+      setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));
+    }
+  }
 
   // R3211000: an opening's answer holds the count it left; the grid shows it with no read.
   useEffect(() => {

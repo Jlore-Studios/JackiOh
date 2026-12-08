@@ -904,6 +904,75 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
     expect(server.calls.filter((call) => call.method === "GET")).toHaveLength(readsBefore);
   });
 
+  /**
+   * Every read answers the account as it was at the start, rich enough for one pack; a buy answers 7
+   * Jlore and 7 held of the pack it bought, so only a folded answer can move a panel.
+   */
+  function serveOneBuy(): StubServer {
+    const info = packsInfo();
+    return stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/packs") return { status: 200, body: info };
+      if (call.method === "GET" && call.path === "/api/wallet") return { status: 200, body: { jlore: info.price + 50 } };
+      if (call.method === "POST" && call.path === "/api/packs/buy") {
+        const { pack } = call.body as { pack: string };
+        return { status: 200, body: { pack, jlore: 7, unopened: 7 } };
+      }
+      return shopRead(call);
+    });
+  }
+
+  it("R3211000 a Featured buy's answer folds into the Card packs grid's wallet and held count", async () => {
+    const featured = newestShippedSet();
+    const server = serveOneBuy();
+    render(<ShopRoute token={TOKEN} />);
+    await shopUp();
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("featured")));
+    const readsBefore = server.calls.filter((call) => call.method === "GET").length;
+
+    fireEvent.click(await screen.findByTestId(featuredHeroTestid.buy(featured), undefined, SLOW));
+    fireEvent.click(await screen.findByTestId(shopTestid.buy(featured), undefined, SLOW));
+    fireEvent.click(screen.getByTestId(shopTestid.confirm));
+    fireEvent.click(await screen.findByTestId(shopTestid.openNow, undefined, SLOW));
+
+    expect(window.location.search).toBe("?c=packs");
+    await waitFor(() => {
+      expect(screen.getByTestId(shopTestid.wallet), "the grid's wallet is the answer's").toHaveTextContent("7 Jlore");
+      expect(screen.getByTestId(shopTestid.held(featured)), "the grid's count is the answer's").toHaveTextContent("7 owned");
+    }, SLOW);
+    expect(server.calls.filter((call) => call.method === "GET"), "the answer is folded, nothing is read").toHaveLength(
+      readsBefore,
+    );
+  });
+
+  it("R3211000 a Card packs buy's answer folds into the Featured hero's wallet", async () => {
+    const info = packsInfo();
+    const featured = newestShippedSet();
+    const server = serveOneBuy();
+    render(<ShopRoute token={TOKEN} />);
+    await shopUp();
+    await screen.findByTestId(featuredHeroTestid.price, undefined, SLOW);
+    expect(screen.getByTestId(featuredHeroTestid.buy(featured)), "the hero starts rich enough").toBeEnabled();
+    const readsBefore = server.calls.filter((call) => call.method === "GET").length;
+
+    fireEvent.click(screen.getByTestId(shopTestid.tile("Core")));
+    fireEvent.click(screen.getByTestId(shopTestid.buy("Core")));
+    fireEvent.click(screen.getByTestId(shopTestid.confirm));
+    await waitFor(() => {
+      expect(screen.getByTestId(shopTestid.wallet)).toHaveTextContent("7 Jlore");
+    }, SLOW);
+
+    fireEvent.click(screen.getByTestId(storefrontNavTestid.tab("featured")));
+    await waitFor(() => {
+      expect(screen.getByTestId(featuredHeroTestid.shortfall), "the hero's wallet is the answer's").toHaveTextContent(
+        `Short by ${String(info.price - 7)} Jlore`,
+      );
+    }, SLOW);
+    expect(screen.getByTestId(featuredHeroTestid.buy(featured))).toBeDisabled();
+    expect(server.calls.filter((call) => call.method === "GET"), "the answer is folded, nothing is read").toHaveLength(
+      readsBefore,
+    );
+  });
+
   it("R3211000 a cosmetic pack's opening folds its bars and reads the tokens once, and neither the packs nor the wallet", async () => {
     let bars = tokenBars();
     const server = stubServer((call) => {

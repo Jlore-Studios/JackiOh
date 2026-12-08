@@ -3,9 +3,9 @@
 // wallet and the held-packs badge; a four-category tablist driven by `?c=` (`shop/storefront.ts`);
 // the Featured hero for the newest set that ships; the Card Packs grid with its product detail and
 // the held-packs tray into the opening scene; and the Cosmetics and Tokens sections. Each panel holds
-// its own reads, and each spend's answer folds into the panels that show it: a buy's into the
-// wallet and the held packs, an opening's into the shelf's count, the pity and the token bars
-// (R3211000). What no answer carries is read once, when the opening scene closes, not once per
+// its own reads, and each spend's answer folds into the panels that show it, all of which stay
+// mounted: a buy's, the hero's or the grid's, into both of their wallets and the held packs, an
+// opening's into the shelf's count, the pity and the token bars (R3211000). What no answer carries is read once, when the opening scene closes, not once per
 // spend. The client decides nothing (CLAUDE.md rule 7): a refused read says why in its panel.
 // Gated like `/collection` (main.tsx). The page never scrolls: the category body scrolls inside the
 // frame (R1579000); the opening scene plays full screen, over everything.
@@ -77,10 +77,10 @@ export default function ShopRoute({ token }: { token: string }): ReactElement {
       <StorefrontNav
         category={category}
         panels={{
-          featured: <FeaturedHero token={token} onBought={setBought} />,
+          featured: <FeaturedHero token={token} bought={bought} onBought={setBought} />,
           packs: (
             <>
-              <Shop token={token} opened={opened} onChanged={setBought} />
+              <Shop token={token} bought={bought} opened={opened} onChanged={setBought} />
               <PackOpening token={token} bought={bought} onChanged={onOpened} onClosed={onSceneClosed} />
             </>
           ),

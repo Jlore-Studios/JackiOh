@@ -4,7 +4,8 @@
 // of the tab is out the Buy waits, disabled). THE SERVER DECIDES (CLAUDE.md rule 7): the price comes
 // from `GET /api/packs` and a refused buy shows the server's words. Its answer folds into the route
 // (`onBought`), the wallet (`announceWallet`) and the kept packs, which the top bar's badge redraws
-// from.
+// from; the route hands back the last answer of any buy (`bought`, the Card packs grid's too), whose
+// wallet the hero takes with no read (R3211000).
 
 import { useEffect, useState, type ReactElement } from "react";
 
@@ -41,9 +42,11 @@ export const featuredHeroTestid = {
 
 export default function FeaturedHero({
   token,
+  bought,
   onBought,
 }: {
   token: string;
+  bought?: BoughtPackResponse | null;
   onBought: (bought: BoughtPackResponse) => void;
 }): ReactElement {
   const featured = newestShippedSet();
@@ -92,6 +95,19 @@ export default function FeaturedHero({
       canceled = true;
     };
   }, [token, attempt]);
+
+  // R3211000: the page's last buy, the grid's as much as this hero's, holds the wallet and the count it left;
+  // they are shown with no read, and folding this panel's own answer again changes nothing. React's
+  // "adjust state while rendering" pattern, once per answer: one that lands before the mount is
+  // already in the kept reads the state starts from.
+  const [foldedBought, setFoldedBought] = useState(bought);
+  if (bought !== foldedBought) {
+    setFoldedBought(bought);
+    if (bought !== undefined && bought !== null) {
+      setWallet({ jlore: bought.jlore });
+      setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));
+    }
+  }
 
   // R3211000: the detail's answer folds into the wallet and the held packs; nothing reads again.
   const handleBought = (bought: BoughtPackResponse): void => {
