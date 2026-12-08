@@ -5572,11 +5572,6 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-3",
-      "paused": {
-        "at": "2026-12-08T02:20:52Z",
-        "interrupt": "usage",
-        "provider": "claude-1"
-      },
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
