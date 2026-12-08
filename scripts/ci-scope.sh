@@ -101,7 +101,7 @@
 #    server's settings, which the rehearsal reads as wrangler builds and runs them),
 #    crates/server/.env.example (the catalog version it boots on) and tests/deploy/ the deploy
 #    rehearsal. A suite
-#    a pull request leaves runs in the daily super run (docs/v0.3.0/README.md §7), and its skip
+#    a pull request leaves runs in the daily super run (CLAUDE.md, CI), and its skip
 #    passes the check.
 #  - clippy: any Rust source, manifest, lockfile, clippy.toml, rustfmt.toml, the toolchain or
 #    .cargo/ but .cargo/mutants.toml.

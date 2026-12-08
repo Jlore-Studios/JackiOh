@@ -3,7 +3,11 @@
 2026-10-28 · written from the designer's list of the same day (tracker #2193, `JackiOh_TrainingGrounds_Cards.md`), by
 the foundation (#2194)
 
-> **Status: the brief, and the plan of record.** SPEC is still the only source of rules (CLAUDE.md). The set-level
+> **Training Grounds shipped in v0.5.5, inside Stinkyscape's v0.5 line.** `spec/` is the source of its rules: its cards are the rows of [[§8.11]] and its
+> decisions are ruling notes in `spec/rulings/`. Where this brief and the spec disagree, the spec wins. The
+> brief below is the build's record, kept for the item numbers code cites and for REVIEW Part A.
+>
+> **As written for the build.** The set-level
 > rules this brief decides are in SPEC with the foundation ([[R2194000]] to [[R2194002]], [[§8.11]] and
 > [[§7]]); every card's row goes into §8.11 (its token's also into [[§7]]); each card's mechanics become SPEC when the
 > part that builds them lands, with its rulings. This file records, for every card and every new mechanic, what the

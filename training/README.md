@@ -16,7 +16,7 @@ through the night bot as an issue with a measured acceptance, measured with the 
 - **The arena** (`cargo jackioh arena`, `agent`), where a change to the AI is screened, below.
 - **The history** of every promotion (`training/history/`, Reading the history).
 
-The design is docs/v0.3.0/README.md §8; the interfaces are docs/v0.3.0/SURFACE.md §14.
+The arena's interfaces are docs/v0.3.0/SURFACE.md §14.
 
 Generation 8 (`training/history/unban.jsonl`, 2026-10-10) removed the last ban on the earlier sets,
 Core, Classic and Classic+. Generation 9 (#732, `training/history/meditative.jsonl`) brought the

@@ -1,8 +1,12 @@
-# Stinkyscape++: the plan of record
+# Stinkyscape++: the build brief
 
 2026-12-02 · written from the designer's list of the same day (`JackiOh_StinkyscapePlusPlus_Cards.md`), tracker #5676
 
-> **Status: the plan of record for the build.** SPEC is still the only source of rules (CLAUDE.md). This
+> **Stinkyscape++ shipped in v0.8.0.** `spec/` is the source of its rules: its cards are the rows of [[§8.15]] and its
+> decisions are ruling notes in `spec/rulings/`. Where this brief and the spec disagree, the spec wins. The
+> brief below is the build's record, kept for the item numbers code cites and for REVIEW Part A.
+>
+> **As written for the build.** This
 > file reads the designer's list against the engine on `main`, freezes the engine surface the new cards
 > code against, gives the reading the build takes wherever the list is silent or ambiguous, and splits the
 > work into the three waves the owner asked for:

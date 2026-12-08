@@ -5,7 +5,7 @@
 # exempt: a build legitimately runs for hours.
 #
 # Never the daily super run (super.yml): CI is what every pull request waits on, so its jobs are held
-# under eight minutes (docs/v0.3.0/README.md §7, V24), while the super run carries what is slow on
+# under eight minutes (CLAUDE.md, CI; docs/v0.3.0/SURFACE.md §0, V24), while the super run carries what is slow on
 # purpose (10,000 fuzz seeds, the full AI gates, coverage, every e2e spec) and waits on nobody. It is
 # left off the list below by design; do not add it. Nor the deploys (promote-production.yml,
 # deploy-staging.yml), whose jobs build the server's image from nothing every time and wait on

@@ -1,10 +1,13 @@
-# Stinkyscape — the plan of issues
+# Stinkyscape: the build brief
 
 2026-10-25 · written from the designer's list of the same day (`JackiOh_Stinkyscape_Cards.md`), with the
 designer's answers of the same day (ST9)
 
-> **Status: the plan of record for opening the issues.** SPEC is still the only source of rules
-> (CLAUDE.md). This file reads the designer's list against the engine as it stands on `main`, names what
+> **Stinkyscape shipped in v0.5.0.** `spec/` is the source of its rules: its cards are the rows of [[§8.10]] and its
+> decisions are ruling notes in `spec/rulings/`. Where this brief and the spec disagree, the spec wins. The
+> brief below is the build's record, kept for the item numbers code cites and for REVIEW Part A.
+>
+> **As written for the build.** This file reads the designer's list against the engine as it stands on `main`, names what
 > the set reuses and what it must build, records what the designer decided, and splits the work the way
 > the designer asked (ST6): the mechanics first, each merged on `main` without the set; then three
 > fullsends — the foundation and the cards, shipped with the AI dealing itself none of the set; the AI
