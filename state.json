@@ -26990,17 +26990,21 @@
         {
           "at": "2026-12-07T23:37:01Z",
           "minutes": 27.1
+        },
+        {
+          "at": "2026-12-08T00:05:53Z",
+          "minutes": 7.6
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-08T03:29:00Z",
-          "utilization": 0.0
+          "utilization": 0.01
         },
-        "observed_at": "2026-12-07T23:37:01Z",
+        "observed_at": "2026-12-08T00:05:53Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
-          "utilization": 0.0
+          "utilization": 0.01
         },
         "status": "allowed"
       }
@@ -33110,7 +33114,8 @@
       "2026-12-07T23:52:18Z,claude-8,stream,call,47946742007,19,2026-12-08T04:40:00Z,,,allowed,85,,",
       "2026-12-07T23:52:33Z,claude-8,stream,call,47946742007,20,2026-12-08T04:40:00Z,,,allowed,85,,",
       "2026-12-07T23:53:33Z,claude-8,stream,call,47946742007,21,2026-12-08T04:40:00Z,,,allowed,85,,",
-      "2026-12-07T23:53:48Z,claude-8,stream,call,47946742007,22,2026-12-08T04:40:00Z,,,allowed,85,,"
+      "2026-12-07T23:53:48Z,claude-8,stream,call,47946742007,22,2026-12-08T04:40:00Z,,,allowed,85,,",
+      "2026-12-07T23:44:32Z,muse-2,usage-command,before,47946629788,1,2026-12-08T03:29:00Z,1,2026-12-14T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-07T23:42:44Z,47944716306,muse-3,muse-spark-1.3-contributor,plan,5819,medium,planned,,9.3,0,0,0,,1,1,1,1,198,,none,,1",
