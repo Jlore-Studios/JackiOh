@@ -11268,6 +11268,14 @@
       "started_at": "2026-12-08T16:49:38Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "5987": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-08T14:45:22Z",
+      "issue": 5721,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
