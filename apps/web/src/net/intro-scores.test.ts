@@ -143,6 +143,28 @@ describe("R5827000 the card intros' scores", () => {
     }
   });
 
+  it("R5825000 plays every row's tune: no row writes a melody or an extra its family never reads", () => {
+    const score = (song: Song) => JSON.stringify([song.channels, song.parts.intro.notes, song.bpm]);
+    const dead: string[] = [];
+    for (const card of index.INTRO_CARDS) {
+      const tune = card.tune as { melody?: [number, number][]; extra?: unknown } | undefined;
+      if (tune === undefined) continue;
+      const played = score(index.cardIntro(card).song);
+      // A tune its family throws on is one it reads.
+      const moves = (other: object) => {
+        try {
+          return score(index.cardIntro({ ...card, tune: other }).song) !== played;
+        } catch {
+          return true;
+        }
+      };
+      const raised = tune.melody?.map(([degree, beats]) => [degree + 1, beats]);
+      if (raised !== undefined && !moves({ ...tune, melody: raised })) dead.push(`${card.card}: melody`);
+      if (tune.extra !== undefined && !moves({ ...tune, extra: undefined })) dead.push(`${card.card}: extra`);
+    }
+    expect(dead).toEqual([]);
+  });
+
   it("R5827000 files each card's row under the family it names, a Plagiarized card under plagiarized, and has a module for every family", async () => {
     // A family's module is `families/<id>.mjs`, or `families/<folder>/<id>.mjs` for a part that keeps its own
     // folder; a module whose name starts with an underscore is a helper of its folder, no family.

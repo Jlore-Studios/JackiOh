@@ -1,22 +1,15 @@
 // The card intros of the Units no tag gives a family (R1352, R5827000, R5834000–R5834004): each row names a
-// themed family (heist, hymn, monster, robot or anthem, defined under ../families/units/, or the spells'
-// heist and hymn of ../families/spells/) and says in its comment why. Units it gave an existing family are
-// filed in that family's own file. ../README.md says who owns this file.
-import { GM, MOTIF_CELL, note } from "../../compose.mjs";
-import { pitch } from "../../theory.mjs";
-import { droop, LOSER_MELODY, LOSER_PROG } from "../gestures.mjs";
+// themed family (monster, robot or anthem of ../families/units/, or heist and hymn of ../families/spells/) and
+// says in its comment why; a row's tune sets its key and tempo, never its family's forces. Units it gave an
+// existing family are filed in that family's own file. ../README.md says who owns this file.
+import { LOSER_PROG } from "../gestures.mjs";
 
 export const CARDS = [
   // ---- Classic ----
   {
-    // A spider: it creeps in on the monster family's low lurch, and its harpsichord tune below keeps the web's colors.
+    // A spider: it creeps in on the monster family's low lurch, in harmonic minor over the flat sixth's pull.
     card: "classic-033", family: "monster", name: "Joro", set: "Classic", type: "Unit", tags: [], rarity: "Legendary",
-    // A spider on its web: harpsichord in harmonic minor, the answer creeping over the flat sixth.
-    tune: {
-      palette: { lead: GM.harpsichord, second: GM.pizz, bass: GM.cello, color: GM.celesta, style: "baroque", center: 67 },
-      tonic: "Db", mode: "harmonic", bpm: 108, prog: ["i", ["V", "i"]],
-      melody: [...MOTIF_CELL, [6, 0.5], [5, 0.5], [6, 0.5], [4, 0.5], [0, 2]],
-    },
+    tune: { tonic: "Db", mode: "harmonic", bpm: 108, prog: ["i", ["V", "i"]] },
   },
   {
     // A primordial titan waking: the hymn family's choir and organ sing the vast.
@@ -31,68 +24,39 @@ export const CARDS = [
     tune: { tonic: "Bb", mode: "minor", bpm: 104, melody: [[0, 1], [0, 0.5], [-2, 0.5], [3, 1], [2, 1], [1, 0.5], [-1, 0.5], [-3, 1], [0, 2]] },
   },
   {
-    // A royal herald: the anthem family's brass call and whistle, its trumpet tune below kept.
+    // A royal herald: the anthem family's brass call and whistle, in D major.
     card: "classic-085", family: "anthem", name: "King Wagtoggle", set: "Classic", type: "Unit", tags: [], rarity: "Legendary",
-    // A royal herald: trumpet with a repeated-note pickup over strings, harpsichord and timpani.
-    tune: {
-      palette: { lead: GM.trumpet, second: GM.strings, bass: GM.contrabass, color: GM.harpsichord, style: "fanfare", center: 72 },
-      tonic: "D", mode: "major", bpm: 112, prog: ["I", ["V", "I"]],
-      melody: [[4, 0.25], [4, 0.25], [5, 0.5], [7, 1.5], [6, 0.5], [5, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [3, 0.5], [1, 0.5], [0, 2]],
-    },
+    tune: { tonic: "D", mode: "major", bpm: 112, prog: ["I", ["V", "I"]] },
   },
   // ---- Classic+ ----
   {
-    // The League's top lane: its five roles are an esports lineup, so all five take the anthem family's brass band and chant, each in its lane's colors below.
+    // The League's top lane: its five roles are an esports lineup, so all five take the anthem family's brass band and chant, each lane in its own mode and tempo.
     card: "classicplus-019-1", family: "anthem", name: "Top Loser", set: "Classic+", type: "Unit", tags: ["Token"], rarity: "Legendary",
-    // The top lane's tank: the League's call on a trombone that sags on its last note.
-    tune: {
-      palette: { lead: GM.trombone, second: GM.strings, bass: GM.tuba, color: GM.harp, style: "fanfare", center: 56 },
-      tonic: "A", mode: "minor", bpm: 100, prog: LOSER_PROG, melody: LOSER_MELODY,
-      extra: (sec) => droop(sec, 0, 6.5),
-    },
+    tune: { tonic: "A", mode: "minor", bpm: 100, prog: LOSER_PROG },
   },
   {
-    // The League's jungle lane, in the anthem family with its lineup; its pan flute colors are the lane's own.
+    // The League's jungle lane, in the anthem family with its lineup.
     card: "classicplus-019-2", family: "anthem", name: "Jungle Loser", set: "Classic+", type: "Unit", tags: ["Token"], rarity: "Legendary",
-    tune: {
-      palette: { lead: GM.panFlute, second: GM.marimba, bass: GM.acBass, color: GM.kalimba, style: "bounce", center: 74 },
-      tonic: "A", mode: "dorian", bpm: 120, prog: LOSER_PROG, melody: LOSER_MELODY,
-    },
+    tune: { tonic: "A", mode: "dorian", bpm: 120, prog: LOSER_PROG },
   },
   {
-    // The League's mid lane, in the anthem family with its lineup; its synth colors are the lane's own.
+    // The League's mid lane, in the anthem family with its lineup.
     card: "classicplus-019-3", family: "anthem", name: "Mid Loser", set: "Classic+", type: "Unit", tags: ["Token"], rarity: "Legendary",
-    // The mid lane's mage flips a coin: two bright tings over a synth that comes down on tails.
-    tune: {
-      palette: { lead: GM.square, second: GM.polysynth, bass: GM.synthBass2, color: GM.crystal, style: "synth", center: 67, extra: GM.bells },
-      tonic: "A", mode: "minor", bpm: 128, prog: LOSER_PROG, melody: LOSER_MELODY,
-      extra: (sec) => {
-        note(sec, 7, 0, 0.5, pitch(sec.k, 7, 1), 64, { exact: true });
-        note(sec, 7, 0.5, 0.75, pitch(sec.k, 11, 1), 58, { exact: true });
-      },
-    },
+    tune: { tonic: "A", mode: "minor", bpm: 128, prog: LOSER_PROG },
   },
   {
-    // The League's support lane, in the anthem family with its lineup; its flute and choir colors are the lane's own.
+    // The League's support lane, in the anthem family with its lineup.
     card: "classicplus-019-4", family: "anthem", name: "Support Loser", set: "Classic+", type: "Unit", tags: ["Token"], rarity: "Legendary",
-    tune: {
-      palette: { lead: GM.flute, second: GM.choir, bass: GM.cello, color: GM.harp, style: "swell", center: 74 },
-      tonic: "A", mode: "dorian", bpm: 100, prog: LOSER_PROG, melody: LOSER_MELODY,
-    },
+    tune: { tonic: "A", mode: "dorian", bpm: 100, prog: LOSER_PROG },
   },
   {
-    // The League's bot lane, in the anthem family with its lineup; its saw colors are the lane's own.
+    // The League's bot lane, in the anthem family with its lineup.
     card: "classicplus-019-5", family: "anthem", name: "Bot Loser", set: "Classic+", type: "Unit", tags: ["Token"], rarity: "Legendary",
-    tune: {
-      palette: { lead: GM.saw, second: GM.square, bass: GM.synthBass2, color: GM.crystal, style: "synth", center: 69 },
-      tonic: "A", mode: "minor", bpm: 140, prog: LOSER_PROG, melody: LOSER_MELODY,
-    },
+    tune: { tonic: "A", mode: "minor", bpm: 140, prog: LOSER_PROG },
   },
   {
-    // A stone brute: the monster family's low stomp, its tuba tune below kept.
+    // A stone brute: the monster family's low stomp and lurch.
     card: "classicplus-073-1", family: "monster", name: "Classic Golem", set: "Classic+", type: "Unit", tags: ["Token"], rarity: "Legendary",
-    // Stone on the march: low brass and timpani.
-    tune: { palette: { lead: GM.tuba, second: GM.trombone, bass: GM.contrabass, color: GM.harp, style: "march", center: 52 } },
   },
   {
     // A smuggler into the jungle: the heist family's sneaking crew.
@@ -102,13 +66,9 @@ export const CARDS = [
   },
   // ---- Meditative ----
   {
-    // A bot that prints bots: the robot family's boot-up and servo, its square wave tune below kept.
+    // A bot that prints bots: the robot family's boot-up, its sixteenth arpeggio filling the bar as its 1/1s fill the board.
     card: "meditative-051", family: "robot", name: "Devin Bot", set: "Meditative", type: "Unit", tags: [], rarity: "Legendary",
-    // A bot spinning up: a square wave's motif over a sixteenth arpeggio that fills the bar, as its 1/1s fill the board.
-    tune: {
-      palette: { lead: GM.square, second: GM.polysynth, bass: GM.synthBass2, color: GM.crystal, style: "synth", center: 72 },
-      mode: "dorian", bpm: 132,
-    },
+    tune: { mode: "dorian", bpm: 132 },
   },
   {
     // The crew's locksmith, whose every keyword opens something: the heist family's brushes and walking bass.
@@ -130,13 +90,9 @@ export const CARDS = [
   },
   // ---- Meditative+ ----
   {
-    // A soldier on parade: the anthem family's brass band and snare, its trumpet and tuba tune below kept.
+    // A soldier on parade: the anthem family's brass band and snare, in B-flat.
     card: "meditativeplus-024", family: "anthem", name: "Bob, Wisconsin's Strongest Soldier", set: "Meditative+", type: "Unit", tags: [], rarity: "Legendary",
-    // Wisconsin's strongest on parade: the trumpet's motif over brass on every beat, a tuba and a snare's march, in B-flat.
-    tune: {
-      palette: { lead: GM.trumpet, second: GM.brass, bass: GM.tuba, color: GM.glock, style: "march", center: 67 },
-      tonic: "Bb", mode: "major", bpm: 112,
-    },
+    tune: { tonic: "Bb", mode: "major", bpm: 112 },
   },
   // ---- Stinkyscape (R1883000): derived, its families the set's own where its tags name one ----
   // A mining machine, mk5: the robot family's servo.

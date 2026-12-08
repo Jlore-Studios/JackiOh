@@ -26,10 +26,7 @@ export const CARDS = [
   {
     // Tagged Terminus, it exiles everything on the board: the end of all things this family's organ drone sounds.
     card: "core-100", family: "terminus", name: "Ceaseless Void", set: "Core", type: "Unit", tags: [], rarity: "Mythic",
-    // Its old theme's key and tempo: C phrygian, the line stretched long.
-    tune: {
-      tonic: "C", mode: "phrygian", bpm: 112, prog: ["i", ["ii", "i"]],
-      melody: [[0, 1], [1, 1], [3, 2.5], [2, 0.5], [1, 1], [0, 2]],
-    },
+    // Its old theme's key, C phrygian; the family sets its own slow tempo.
+    tune: { tonic: "C", mode: "phrygian" },
   },
 ];

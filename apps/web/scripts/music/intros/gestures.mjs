@@ -197,7 +197,6 @@ export function droop(sec, ch, at) {
 
 /** The League of Losers' tune. */
 export const LEAGUE_MOTIF = [[0, 0.5], [4, 0.5], [7, 1.5], [6, 0.5], [4, 0.5], [3, 0.5]];
-export const LOSER_MELODY = [...LEAGUE_MOTIF, [2, 0.5], [1, 0.5], [0, 1], [-3, 2]];
 export const LOSER_PROG = [["i", "VI"], ["iv", "i"]];
 
 /** The motif from the fifth, as the menu theme states it. */

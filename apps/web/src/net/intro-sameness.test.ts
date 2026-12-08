@@ -27,6 +27,30 @@ const RETIRED_FAMILIES = ["unit", "spell", "field-spell", "trap", "field-trap", 
 /** R5825000: the families whose theme is the orchestra, and the one that still builds with the wrapper. */
 const ORCHESTRAL_FAMILIES = ["acclaimed", "epic"];
 const WRAPPER_FAMILIES = ["epic"];
+/** R5825000: the families that sweep the set's glint into their cadence. */
+const GLINT_FAMILIES = [
+  "ai", "mindustrial", "drone", "felinor", "pancake", "fruit", "quickdraw", "chaos", "epic",
+  "heist", "hymn", "workshop", "cosmos", "sanctum", "racket", "snare", "tripwire",
+];
+/** General MIDI's count of programs. */
+const GM_PROGRAMS = 128;
+/** R5825000: each tag that names a theme, and its family. */
+const THEMED_TAGS = new Map(Object.entries({
+  AI: "ai", Acclaimed: "acclaimed", CN: "cn", "Call to Chaos": "chaos", "Drone Core": "drone", Felinor: "felinor",
+  Fruit: "fruit", Human: "human", Jlockeed: "jlockeed", KY: "ky", Mindustrial: "mindustrial", Pancake: "pancake",
+  Plagiarized: "plagiarized", Quickdraw: "quickdraw", Starship: "starship", Terminus: "terminus",
+  "War Doctrine": "doctrine", Weapon: "weapon",
+}));
+/** R5825000: the sub-tribes, which play in their tribe's family. */
+const SUB_TRIBES = new Map(Object.entries({
+  AI: ["Batch", "Commander", "Firewall", "Hallucination", "Jailbreak", "Overclock", "Recursion", "Scraper", "Singularity"],
+  Mindustrial: ["Automa-α", "Automa-β", "Automa-γ", "Automa-ζ", "Automa-Ω", "Mineral"],
+}));
+/** R5825000: the other tags that name no family, each for the ruling's reason. */
+const UNFAMILIED_TAGS = [
+  ...[...SUB_TRIBES.values()].flat(),
+  "Token", "Prime", "Catalyst", "Wincon", "Quest", "Golem", "Swarm", "Paperclip", "Miner", "Resource",
+];
 
 interface IntroRow {
   card: string;
@@ -35,6 +59,8 @@ interface IntroRow {
   tags: string[];
   rarity: string;
   family: string;
+  station?: string;
+  tune?: unknown;
 }
 
 interface Family {
@@ -76,6 +102,7 @@ interface IntrosIndex {
   INTRO_ORCHESTRAL_MAX_SHARE: number;
   INTRO_MOTIF_MAX_SHARE: number;
   cardIntro: (card: IntroRow) => { song: Song; tail: number };
+  introSpec: (card: IntroRow) => { glint: number };
 }
 
 interface World {
@@ -323,5 +350,35 @@ describe("R5825000 the families the ruling lists", () => {
     expect(families.filter((family) => family.descriptors.forces === "orchestral").map((family) => family.id).sort()).toEqual(ORCHESTRAL_FAMILIES);
     const wrapped = seen.index.INTRO_CARDS.filter((card) => usesWrapper(seen.songs.get(card.card) as Song, seen));
     for (const card of wrapped) expect(ORCHESTRAL_FAMILIES, card.card).toContain(card.family);
+  });
+
+  it("R5825000 sweeps the set's glint into the cadence of exactly the families it names", () => {
+    const score = (song: Song) => JSON.stringify([song.channels, song.parts.intro.notes]);
+    const probe = seen.index.INTRO_CARDS[0];
+    if (probe === undefined) throw new Error("no intros");
+    const sweeping = Object.values(seen.index.INTRO_FAMILIES).filter((family) => {
+      const rows = seen.index.INTRO_CARDS.filter((card) => card.family === family.id);
+      const cards = rows.length > 0 ? rows : [{ ...probe, card: `${probe.card}-${family.id}-probe`, family: family.id, tune: undefined }];
+      return cards.some((card) => {
+        const spec = seen.index.introSpec(card);
+        const swapped = { ...spec, glint: (spec.glint + 1) % GM_PROGRAMS };
+        return score(family.build(spec).song) !== score(family.build(swapped).song);
+      });
+    });
+    expect(sweeping.map((family) => family.id).sort()).toEqual([...GLINT_FAMILIES].sort());
+  });
+
+  it("R5825000 gives every themed tag on an intro's row a family, and every other tag a reason it writes down", () => {
+    for (const family of THEMED_TAGS.values()) expect(seen.index.INTRO_FAMILIES[family], family).toBeDefined();
+    for (const card of seen.index.INTRO_CARDS) {
+      for (const tag of card.tags) expect(THEMED_TAGS.has(tag) || UNFAMILIED_TAGS.includes(tag), `${card.card}: ${tag}`).toBe(true);
+      const themed = card.tags.flatMap((tag) => THEMED_TAGS.get(tag) ?? []);
+      if (themed.length > 0 && card.station === undefined) expect(themed, card.card).toContain(card.family);
+      for (const [tribe, subs] of SUB_TRIBES) {
+        if (!card.tags.some((tag) => subs.includes(tag))) continue;
+        expect(card.tags, card.card).toContain(tribe);
+        expect(card.family, card.card).toBe(THEMED_TAGS.get(tribe));
+      }
+    }
   });
 });

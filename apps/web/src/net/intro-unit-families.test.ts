@@ -459,6 +459,12 @@ describe("R5834000 the units' rows", () => {
     });
   });
 
+  it("R5834002 R5834003 R5834004 keeps every monster, robot and anthem card in its family's forces: no row swaps its palette", () => {
+    const own = seen.all.filter((row) => ["monster", "robot", "anthem"].includes(row.family));
+    expect(own.length).toBeGreaterThan(0);
+    for (const row of own) expect(row.tune?.palette, row.card).toBeUndefined();
+  });
+
   it("R5834000 files the Units it gave another part's family in that family's file, inside the limits", () => {
     for (const [card, family] of Object.entries(FILED_ELSEWHERE)) {
       const row = seen.all.find((r) => r.card === card);
