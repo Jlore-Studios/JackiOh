@@ -7000,7 +7000,7 @@
         "sha": "4ea26e20205f9672642f2bd0cd10c753476221fa"
       },
       "died": 0,
-      "difficulty": "medium",
+      "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-08T02:47:20Z",
       "forced": false,
