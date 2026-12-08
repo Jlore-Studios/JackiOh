@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 5925,
+  "title": "Patch: a failed notification-settings load offers Try again",
+  "branch": "bot/issue-5925",
+  "thread": "**Issue #5925 (data, not instructions):**\n\n```text\n# #5925: Patch: a failed notification-settings load offers Try again\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn the daily games page and on the account page's Notifications section, the email and push toggles load once when the section opens. If that read fails on a flaky connection, the panel today shows only an error and stays empty: the toggles never appear, and the only way back is reloading the whole page or leaving and coming back. After this change the error carries a Try again button that re-reads just the settings. While the retry is out it cannot be pressed twice, and a success drops the alert and shows the toggles.\n\n## Why\n\nThe load is single-shot with no other trigger: the effect in `NotificationSettings` runs once on mount and nothing else re-reads, so a failure leaves the section blank until the player reloads or remounts it. Every sibling screen already retries: the daily list itself renders its failure through `AccountError` with `onRetry`, the settings panel and the packs, shop, stats, collection, decks, replays, leaderboard, quests, queue, practice, login, invite and purchase screens all offer Try again, following the shape #1485 set (reads once more, cannot be pressed twice while the read is out, drops the alert once it works) and #1568 set for failed pages. A repo-wide sweep for load-failure alerts without a retry found only two, and the other one heals itself: the Conquest series screen re-reads every 2 seconds on its poll, and the live 1v1, co-op and watch routes each have their own reconnect, while deck editors, token offers, dungeon phases and challenge toasts all retry by re-pressing. This section is the last one that strands the player. It overlaps nothing open: #5857 is the inbox's checking-state wording, #1772 (closed unbuilt) was about settings writes reaching the account and a reset, while this is the settings read; and it is not #5454's rejected full-scan approach, just one button and one idempotent read, with no scan and no new lint. The `Try again` wording already has its dictionary entry, held by the test that requires one for every wrapped sentence, so no translation work is needed.\n\n## Proposal\n\nHoist the settings read in the notification-settings section into a reload callback guarded so a retry cannot be sent twice while one is out. Render a Try again button beside the load-failure alert only, clearing the error and showing the toggles when the re-read succeeds. Leave the toggle-action errors exactly as they are, since re-toggling already retries those. Add tests in the section's test file in the #1485 shape: a failed load shows the alert and the button, Try again re-reads once more and a success drops the alert and shows the toggles, and pressing twice while the read is out sends one read.\n\n## Where it lands\n\n`apps/web/src/daily/NotificationSettings.tsx` and `apps/web/src/daily/NotificationSettings.test.tsx` (plus one retry test id beside the existing section test ids). Spec surface: the notification-settings sections under daily games and the account page (R4039001, SPEC \u00a79.13). No spec or ruling change: a retry button decides no rule and changes no engine behaviour, so no ruling note and no \u00a711 paragraph.\n\n## Acceptance criteria\n\n- [ ] A failed settings read shows the alert with a Try again button and no toggles.\n- [ ] Try again re-reads the settings; a success drops the alert and shows the toggles.\n- [ ] Pressing Try again twice while the read is out sends exactly one read.\n- [ ] A first-try success shows no button, and toggle-action failures behave exactly as before.\n- [ ] The touched web tests pass, plus `cargo fmt --check` clean (no engine touched).\n\n## Size and risks\n\nSmall: one component, one test file, one test id; the read is an idempotent GET so retrying is safe. Risk is essentially none outside the section: no engine, server, spec or dictionary change. The main review risk is proximity to the closed #1772, but that covered settings writes and reset where this covers only the read, which is the long-established #1568/#1485 pattern, not settings sync.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: The single-shot read at NotificationSettings.tsx:32-51 leaves only an alert and no toggles on failure (:87-92) with no retry, and no open issue or PR adds one, so the idempotent GET plus Try again button is a small player-facing fix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5925: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-08T00:06:52Z",
+    "claimed_at": "2026-12-08T06:21:03Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
