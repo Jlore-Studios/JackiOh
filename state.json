@@ -9105,15 +9105,13 @@
     "what": "plan #5917 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-08T04:59:43Z",
+    "at": "2026-12-08T05:11:20Z",
     "notes": [
-      "delivered build #5903 on muse-3 (run 47982878887): built",
-      "delivered revise #5764 on claude-6 (run 47979766625): approved",
-      "started review #5949 on muse-3 (run 47991271590)",
-      "started revise #5945 on claude-6 (run 47991369107)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 5 plan file(s) older than 7 days",
-      "runner gate: started 0 of 23 waiting run(s); 23 wait for a slot"
+      "delivered review #5944 on claude-8 (run 47984532655): approved",
+      "started plan #5917 on claude-8 (run 47992619280)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 2 plan file(s) older than 7 days",
+      "runner gate: started 0 of 24 waiting run(s); 24 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9819,7 +9817,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T04:59:43Z",
+  "loop_tick": "2026-12-08T05:11:20Z",
   "machine_disk": {
     "issue": null,
     "reading": {
