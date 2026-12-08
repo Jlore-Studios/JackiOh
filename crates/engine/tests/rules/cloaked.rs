@@ -4,7 +4,7 @@
 
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{act, act_ok, act_result, apply_now, live, put, slot};
+use super::fixtures::harness::{act, act_ok, act_result, apply_now, live, put, put_at, slot};
 use super::fixtures::keywords_783::{
     REVEAL_ECHO, board_783 as playing, cloak_spells, cloak_units, cloaked_asker, cloaked_bolt,
     cloaked_charger, cloaked_echo, cloaked_field, cloaked_field_trap, cloaked_mourner, cloaked_rusher,
@@ -38,7 +38,7 @@ fn refusal(result: &ReduceResult) -> String {
     result.error.clone().unwrap_or_default()
 }
 
-/// Cloak it into this backrow lane; the set card.
+/// Cloak it into this backrow lane.
 fn cloak(state: &mut GameState, id: &str, lane: i32) -> CardInstance {
     *state = act(
         state,
@@ -113,13 +113,7 @@ mod r783004_cloaked_set {
         let spell = in_hand(&mut state, &cloaked_bolt().id, P1);
         let field = in_hand(&mut state, &cloaked_field().id, P1);
         let plain = in_hand(&mut state, &plain_unit().id, P1);
-        // One backrow zone taken: four offered.
-        put(
-            &mut state,
-            &cloaked_trap().id,
-            slot(P1, Row::Backrow, 1),
-            json!({}),
-        );
+        put_at(&mut state, &cloaked_trap().id, slot(P1, Row::Backrow, 1));
 
         for card in [&unit, &spell, &field] {
             let offered = face_down_offered(&state, &card.id, P1);
@@ -177,10 +171,10 @@ mod r783004_cloaked_set {
         }
 
         // From a graveyard: played as printed, never set.
-        put(&mut state, &second_wind().id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &second_wind().id, slot(P1, Row::Units, 1));
         let buried = new_instance(&mut state, &cloaked_bolt().id, P1, Zone::Graveyard { player: P1 });
         state.players.p1.graveyard.push(buried.clone());
-        put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
         assert!(!plays_in(&state, P1, &buried.id).is_empty());
         assert_eq!(face_down_offered(&state, &buried.id, P1), Vec::<Value>::new());
         assert!(
@@ -243,12 +237,12 @@ mod r783005_cloaked_price {
         let mut state = playing("r783005-price");
         state.players.p1.mana.current = 10;
         state.players.p1.mana.max = 10;
-        put(&mut state, &toe_cracker().id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &toe_cracker().id, slot(P1, Row::Units, 1));
         cast_now(&mut state, &trap_discount().id, P1, false);
         let unit = in_hand(&mut state, &cloaked_unit().id, P1);
         let spell = in_hand(&mut state, &cloaked_bolt().id, P1);
 
-        // Toe Cracker's "Your Traps cost (0)" and the next-Trap discount reach a hand Trap...
+        // Toe Cracker's (0) and the next-Trap discount reach a hand Trap...
         let trap = in_hand(&mut state, &cloaked_trap().id, P1);
         assert_eq!(
             jackioh_engine::mana::effective_cost(&state, &trap, Default::default()),
@@ -377,7 +371,7 @@ mod r783006_cloaked_reveal {
         let set = cloak(&mut state, &unit.id, 2);
         assert!(reveal_offered(&state, &set.id, P1));
 
-        // Two turns on, still hidden: no timed reveal.
+        // No timed reveal.
         state = end_turn(&state, "p1");
         state = end_turn(&state, "p2");
         assert!(state.pending.is_none());
@@ -385,7 +379,7 @@ mod r783006_cloaked_reveal {
         assert_eq!(still.id, set.id);
         assert_eq!(still.face_up, None);
 
-        // Its Reveal takes its lane's unit zone; its Cry asks a target.
+        // Its Reveal takes its lane's unit zone.
         state = act(&state, reveal_body(&set.id, "p1"));
         let pending = open_as(&state, PromptKind::Target, P1);
         assert!(pending.prompt.contains("Cry"));
@@ -440,12 +434,7 @@ mod r783006_cloaked_reveal {
         let set = cloak(&mut state, &unit.id, 3);
         let mut fillers: Vec<CardInstance> = Vec::new();
         for lane in 1..=5 {
-            fillers.push(put(
-                &mut state,
-                &grunt().id,
-                slot(P1, Row::Units, lane),
-                json!({}),
-            ));
+            fillers.push(put_at(&mut state, &grunt().id, slot(P1, Row::Units, lane)));
         }
 
         assert!(!reveal_offered(&state, &set.id, P1));
@@ -504,7 +493,7 @@ mod r783006_cloaked_reveal {
     fn r783006_a_spell_resolves_with_prompts_lands_in_the_graveyard_and_round_trips() {
         let mut state = playing("r783006-spell");
         let spell = in_hand(&mut state, &cloaked_bolt().id, P1);
-        let target = put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
+        let target = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
         let set = cloak(&mut state, &spell.id, 2);
         assert_eq!(jackioh_engine::faces::card_type_of(&state, &set), CardType::Trap);
 
@@ -534,14 +523,13 @@ mod r783006_cloaked_reveal {
     fn r783006_no_legal_target_no_reveal() {
         let mut state = playing("r783006-no-target");
         let spell = in_hand(&mut state, &cloaked_bolt().id, P1);
-        // A card to play keeps the turn open.
         in_hand(&mut state, &plain_unit().id, P1);
         // With no unit anywhere it may still be set: a set declares nothing.
         let set = cloak(&mut state, &spell.id, 1);
         assert!(!reveal_offered(&state, &set.id, P1));
         assert!(refusal(&act_result(&state, reveal_body(&set.id, "p1"))).contains("can't be activated"));
 
-        put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
         assert!(reveal_offered(&state, &set.id, P1));
     }
 
@@ -549,7 +537,7 @@ mod r783006_cloaked_reveal {
     fn r783006_a_field_spell_turns_face_up_cries_and_its_aura_starts() {
         let mut state = playing("r783006-field");
         let field = in_hand(&mut state, &cloaked_field().id, P1);
-        let ally = put(&mut state, &grunt().id, slot(P1, Row::Units, 1), json!({}));
+        let ally = put_at(&mut state, &grunt().id, slot(P1, Row::Units, 1));
         let set = cloak(&mut state, &field.id, 4);
         // Set, its aura is dormant.
         assert_eq!(unit_view(&state, &ally).attack, 3);
@@ -607,8 +595,7 @@ mod r783006_cloaked_reveal {
         let unit = in_hand(&mut state, &cloaked_unit().id, P1);
         let set = cloak(&mut state, &unit.id, 2);
         assert!(reveal_offered(&state, &set.id, P1));
-        // ME-ALTPLAY's timed reveals (wire-only, for old records): no Activate: Reveal, though a zone is
-        // open.
+        // ME-ALTPLAY's timed reveals (wire-only, for old records): no Activate: Reveal.
         for timing in RevealAt::ALL {
             let mut old = state.clone();
             if let Some(stamp) = find_instance_mut(&mut old, &set.id).and_then(|card| card.set_as.as_mut()) {
@@ -634,7 +621,6 @@ mod r4237000_a_revealed_unit_is_summoning_sick {
         })
     }
 
-    /// p1's view of its unit in this lane.
     fn unit_seen(state: &GameState, lane: i32) -> jackioh_engine::wire::UnitView {
         must(
             view_for(state, P1).you.units[(lane - 1) as usize].clone(),
@@ -642,10 +628,10 @@ mod r4237000_a_revealed_unit_is_summoning_sick {
         )
     }
 
-    /// `def_id` set in p1's backrow 2 on turn 3, revealed on 5; a p2 grunt in lane 1: state, set card, grunt.
+    /// `def_id` set in p1's backrow 2 on turn 3, revealed on 5; a p2 grunt in lane 1.
     fn revealed_later(seed: &str, def_id: &str) -> (GameState, CardInstance, CardInstance) {
         let mut state = playing(seed);
-        let enemy = put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
+        let enemy = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
         let unit = in_hand(&mut state, def_id, P1);
         let set = cloak(&mut state, &unit.id, 2);
         assert_eq!(state.turn, 3);
@@ -662,7 +648,7 @@ mod r4237000_a_revealed_unit_is_summoning_sick {
         assert_eq!(answer_keys(&mut state, &["hero:p2"]).error, None);
         assert_eq!(live(&state, &set.id).summoned_turn, Some(state.turn));
 
-        // `legalActions` offers it no attack; the reducer refuses either target.
+        // No attack offered or taken.
         assert_eq!(attack_count(&state, &set.id), 0);
         for target in ["hero-p2", enemy.id.as_str()] {
             assert!(
@@ -688,7 +674,7 @@ mod r4237000_a_revealed_unit_is_summoning_sick {
         );
         assert_eq!(live(&switched, &set.id).position, Some(Position::Def));
 
-        // Awake on its controller's next turn: it attacks.
+        // Awake next turn.
         state = end_turn(&state, "p1");
         state = end_turn(&state, "p2");
         assert_eq!(unit_seen(&state, 2).sick, None);
@@ -750,12 +736,7 @@ mod r783007_hand_auras {
     #[test]
     fn r783007_an_aura_cloaks_hand_units_or_spells_while_it_acts_a_set_card_stays_set() {
         let mut state = playing("r783007-units");
-        let lender = put(
-            &mut state,
-            &cloak_units().id,
-            slot(P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let lender = put_at(&mut state, &cloak_units().id, slot(P1, Row::Backrow, 1));
         if let Some(card) = find_instance_mut(&mut state, &lender.id) {
             card.face_up = Some(true);
         }
@@ -763,7 +744,7 @@ mod r783007_hand_auras {
         let spell = in_hand(&mut state, &plain_spell().id, P1);
         let theirs = in_hand(&mut state, &plain_unit().id, P2);
 
-        // While it acts, Units in its controller's hand have Cloaked; no Spells, no p2 cards.
+        // While it acts, Units in its controller's hand have Cloaked.
         assert!(jackioh_engine::alt_play::is_cloaked(&state, &unit));
         assert!(!face_down_offered(&state, &unit.id, P1).is_empty());
         assert_eq!(face_down_offered(&state, &spell.id, P1), Vec::<Value>::new());
@@ -779,14 +760,9 @@ mod r783007_hand_auras {
         assert_eq!(still.set_as.map(|stamp| stamp.reveal), Some(RevealAt::Cloaked));
         assert!(reveal_offered(&state, &set.id, P1));
 
-        // The Spell form: Spells cloaked, Units not.
+        // The Spell form.
         let mut spells = playing("r783007-spells");
-        let lender = put(
-            &mut spells,
-            &cloak_spells().id,
-            slot(P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let lender = put_at(&mut spells, &cloak_spells().id, slot(P1, Row::Backrow, 1));
         if let Some(card) = find_instance_mut(&mut spells, &lender.id) {
             card.face_up = Some(true);
         }
@@ -896,7 +872,7 @@ mod r783008_leaving_unrevealed {
         }
     }
 
-    /// One effect for p1, settled, as a resolving card's.
+    /// One effect for p1, settled.
     fn cast_now_effect(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
         let (mut events, mut rng) = events_and_rng(state);
         {
@@ -964,12 +940,7 @@ mod r3806000_set_time_resolution {
     fn board_with(seed: &str, resolver: bool) -> GameState {
         let mut state = playing(seed);
         if resolver {
-            let lender = put(
-                &mut state,
-                &set_resolver().id,
-                slot(P1, Row::Backrow, 1),
-                json!({}),
-            );
+            let lender = put_at(&mut state, &set_resolver().id, slot(P1, Row::Backrow, 1));
             if let Some(card) = find_instance_mut(&mut state, &lender.id) {
                 card.face_up = Some(true);
             }
@@ -1030,8 +1001,8 @@ mod r3806000_set_time_resolution {
      {
         let mut state = resolving("r3806000-spell");
         let spell = in_hand(&mut state, &cloaked_bolt().id, P1);
-        let first = put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
-        let second = put(&mut state, &grunt().id, slot(P2, Row::Units, 2), json!({}));
+        let first = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
+        let second = put_at(&mut state, &grunt().id, slot(P2, Row::Units, 2));
         let set = cloak(&mut state, &spell.id, 2);
 
         // It resolves as set: the Target prompt is p1's; p2 is never told which card asks.
@@ -1074,7 +1045,7 @@ mod r3806000_set_time_resolution {
         assert_eq!(seen["faceDown"], json!(true));
         assert!(seen.get("defId").is_none());
 
-        // Its Reveal asks and resolves again; then the graveyard.
+        // Its Reveal resolves it again.
         state = act(&state, reveal_body(&set.id, "p1"));
         let asked = open_as(&state, PromptKind::Target, P1);
         assert!(asked.prompt.starts_with("Reveal: "), "{}", asked.prompt);
@@ -1097,7 +1068,7 @@ mod r3806000_set_time_resolution {
             "{}",
             refusal(&refused)
         );
-        put(&mut state, &grunt().id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &grunt().id, slot(P2, Row::Units, 1));
         assert!(!face_down_offered(&state, &spell.id, P1).is_empty());
     }
 
@@ -1156,7 +1127,6 @@ mod r783009_what_a_hidden_cloaked_card_may_be {
     use super::*;
     use jackioh_engine::alt_play::{lent_cloaked_def_ids, printed_cloaked_def_ids};
 
-    /// This file's cards among `ids`, in their order.
     fn ours(ids: Vec<String>) -> Vec<String> {
         ids.into_iter().filter(|id| id.starts_with("kw-")).collect()
     }
@@ -1170,7 +1140,7 @@ mod r783009_what_a_hidden_cloaked_card_may_be {
     #[test]
     fn r783009_the_cards_that_print_cloaked_on_a_face_that_is_no_trap_in_catalog_order() {
         let _state = playing("r783009-printed");
-        // Not the Trap or Field Trap printing it, nor the token no catalog query yields.
+        // Not the Trap or Field Trap printing it, nor the token.
         assert_eq!(
             ours(printed_cloaked_def_ids()),
             vec![
@@ -1192,34 +1162,24 @@ mod r783009_what_a_hidden_cloaked_card_may_be {
     #[test]
     fn r783009_r783007_the_cards_an_aura_lends_cloaked_in_a_hand_and_none_while_no_aura_lends_it() {
         let mut state = playing("r783009-lent");
-        // The field's +1 Attack aura lends no Cloaked; cards printing it are `printed_cloaked_def_ids`'s.
-        let field = put(
-            &mut state,
-            &cloaked_field().id,
-            slot(P1, Row::Backrow, 1),
-            json!({}),
-        );
+        // The field's +1 Attack aura lends no Cloaked.
+        let field = put_at(&mut state, &cloaked_field().id, slot(P1, Row::Backrow, 1));
         turn_face_up(&mut state, &field.id);
         assert_eq!(lent_cloaked_def_ids(&state, P1), Vec::<String>::new());
         assert_eq!(lent_cloaked_def_ids(&state, P2), Vec::<String>::new());
 
-        let lender = put(
-            &mut state,
-            &cloak_units().id,
-            slot(P1, Row::Backrow, 2),
-            json!({}),
-        );
+        let lender = put_at(&mut state, &cloak_units().id, slot(P1, Row::Backrow, 2));
         turn_face_up(&mut state, &lender.id);
         let lent = lent_cloaked_def_ids(&state, P1);
-        // Every Unit in p1's hand; a card printing Cloaked reads so there too.
+        // Every Unit in p1's hand.
         for card in [plain_unit(), grunt(), cloaked_unit(), cloaked_bolt()] {
             assert!(lent.contains(&card.id), "{}", card.id);
         }
-        // Not a Spell the aura skips, nor a Trap or Field Trap, which no Cloaked play sets.
+        // No Spell, Trap or Field Trap.
         for card in [plain_spell(), cloak_units(), cloaked_trap(), cloaked_field_trap()] {
             assert!(!lent.contains(&card.id), "{}", card.id);
         }
-        // p2's hand is lent nothing: only printed Cloaked reads there.
+        // p2's hand is lent nothing.
         assert_eq!(lent_cloaked_def_ids(&state, P2), printed_cloaked_def_ids());
     }
 }
@@ -1307,17 +1267,12 @@ mod r4327000_a_summon_set_by_its_cloaked {
         [cloaked_mourner().id, cloaked_token().id, plain_unit().id]
     }
 
-    /// p1 casts `summon_set` (the backrow first filled with set Traps if `full_backrow`): state and events.
+    /// p1 casts `summon_set` (the backrow first filled with set Traps if `full_backrow`).
     fn cast_set(seed: &str, full_backrow: bool) -> (GameState, Vec<GameEvent>) {
         let mut state = playing(seed);
         if full_backrow {
             for lane in 1..=5 {
-                put(
-                    &mut state,
-                    &cloaked_trap().id,
-                    slot(P1, Row::Backrow, lane),
-                    json!({}),
-                );
+                put_at(&mut state, &cloaked_trap().id, slot(P1, Row::Backrow, lane));
             }
         }
         let spell = in_hand(&mut state, &summon_set().id, P1);
@@ -1328,7 +1283,6 @@ mod r4327000_a_summon_set_by_its_cloaked {
         (cast.state, cast.events)
     }
 
-    /// The card set in p1's backrow lane `lane`.
     fn set_in(state: &GameState, lane: i32) -> CardInstance {
         must(
             state.players.p1.backrow[(lane - 1) as usize].clone(),
@@ -1371,7 +1325,7 @@ mod r4327000_a_summon_set_by_its_cloaked {
                 "{def_id} is no Unit"
             );
 
-            // Its controller reads it and its Reveal; the opponent a card back.
+            // Its controller reads it; the opponent a card back.
             let own = backrow_as_seen(&state, P1, P1, lane);
             assert_eq!(own["defId"], json!(def_id));
             assert_eq!(own["revealAt"], json!("cloaked"));
@@ -1392,7 +1346,6 @@ mod r4327000_a_summon_set_by_its_cloaked {
             "no keywordGranted names a set card"
         );
 
-        // P2 reads three summons of hidden cards.
         let seen = serde_json::to_value(view_for(&state, P2)).expect("a view serializes");
         let summoned: Vec<&Value> = seen["events"]
             .as_array()
@@ -1495,7 +1448,7 @@ mod r4327000_a_summon_set_by_its_cloaked {
             assert_eq!(unit.set_as, None, "{def_id}");
             assert!(jackioh_engine::zones::is_standing_unit(&state, &unit), "{def_id}");
         }
-        // Face-up, its rider is announced as any summon's.
+        // Face-up, its rider is announced.
         let plain = must(
             state.players.p1.units[2]
                 .as_ref()
@@ -1548,7 +1501,6 @@ mod r4327000_a_summon_set_by_its_cloaked {
     #[test]
     fn r4327000_a_named_lane_or_a_card_that_is_no_unit_lands_as_without_the_option() {
         let mut state = playing("r4327000-not-set");
-        // A Unit named into a lane takes that zone face-up.
         apply_now(
             &mut state,
             jackioh_engine::effects::summon(json_as(
@@ -1564,7 +1516,7 @@ mod r4327000_a_summon_set_by_its_cloaked {
         assert_eq!(named.set_as, None);
         assert!(state.players.p1.backrow.iter().all(Option::is_none));
 
-        // A Field Spell is summoned face-up into the backrow, as any is.
+        // A Field Spell: face-up.
         apply_now(
             &mut state,
             jackioh_engine::effects::summon(json_as(

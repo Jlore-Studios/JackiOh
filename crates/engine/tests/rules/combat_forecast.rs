@@ -1,7 +1,6 @@
 //! The combat forecast (R3100000, SPEC §9.10): what each attack a seat may declare would do, held to the
-//! engine's combat. The tutorial's coach names attacks by it and does no combat maths (CLAUDE.md rule 7).
-//! Each case plays the attack and reads it via `PlayedAttack::read`, as the fuzz's I18 does (#4111). R4290000
-//! adds each Cleave hit and the Trample excess onto the hero.
+//! engine's combat via `PlayedAttack::read`, as the fuzz's I18 does (#4111). R4290000 adds Cleave and
+//! Trample.
 
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
@@ -22,7 +21,7 @@ use crate::rules::fixtures::damage_combat;
 use crate::rules::fixtures::giga::{
     CLEAVER as GIGA_CLEAVER, GIGA_UNIT, PLAIN as GIGA_PLAIN, register_giga_fixtures,
 };
-use crate::rules::fixtures::harness::{act_ok, live, new_game, put, slot};
+use crate::rules::fixtures::harness::{act_ok, live, new_game, put, put_at, slot};
 use crate::rules::fixtures::scripts::anti_oneshot;
 
 /// p1's main phase, turn 4: nothing `put` is summoning sick (§4.1).
@@ -45,8 +44,7 @@ fn forecast_of(state: &GameState, attacker_id: &str, target_id: &str) -> Option<
         .find(|entry| entry.attacker_id == attacker_id && entry.target_id == target_id)
 }
 
-/// What the engine's combat did when `attacker_id` attacked `target_id`, the splash's units read first, in
-/// its order (R4290000).
+/// What the engine's combat did when `attacker_id` attacked `target_id` (R4290000).
 fn play_out(state: &GameState, attacker_id: &str, target_id: &str) -> PlayedAttack {
     let splashed: Vec<String> = forecast_of(state, attacker_id, target_id)
         .map(|entry| entry.splash.into_iter().map(|hit| hit.instance_id).collect())
@@ -68,8 +66,8 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
     #[test]
     fn r3100000_armor_takes_its_part_of_the_blow_and_the_strike_back() {
         let mut state = board("r3100000-armor");
-        let striker = put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({})); // 5/10
-        let wall = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({})); // 3/3
+        let striker = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10
+        let wall = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1)); // 3/3
         grant(&mut state, &wall.id, Keyword::Armor { n: 2 });
         grant(&mut state, &striker.id, Keyword::Armor { n: 1 });
 
@@ -89,8 +87,8 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
     #[test]
     fn r3100000_armor_that_takes_the_whole_blow_leaves_the_target_alone() {
         let mut state = board("r3100000-armor-whole");
-        let striker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({})); // 3/3
-        let wall = put(&mut state, &armored.id, slot(P2, Row::Units, 1), json!({})); // 7/7 Armor 7
+        let striker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // 3/3
+        let wall = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1)); // 7/7 Armor 7
 
         let forecast = forecast_of(&state, &striker.id, &wall.id).expect("the attack is legal");
         assert_eq!((forecast.dealt, forecast.taken), (0, 7));
@@ -105,8 +103,8 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
     #[test]
     fn r3100000_a_divine_shield_takes_the_whole_blow_and_breaks() {
         let mut state = board("r3100000-shield");
-        let striker = put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({})); // 5/10
-        let shield = put(&mut state, &shielded.id, slot(P2, Row::Units, 1), json!({})); // 2/2 Divine Shield
+        let striker = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10
+        let shield = put_at(&mut state, &shielded.id, slot(P2, Row::Units, 1)); // 2/2 Divine Shield
 
         let forecast = forecast_of(&state, &striker.id, &shield.id).expect("the attack is legal");
         assert_eq!((forecast.dealt, forecast.taken), (0, 2));
@@ -132,7 +130,7 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
     #[test]
     fn r3100000_a_hero_s_armor_comes_off_the_blow_and_the_forecast_ends_the_game_only_when_it_kills() {
         let mut state = board("r3100000-hero");
-        let striker = put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({})); // 5/10
+        let striker = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10
         state.players[P2].hero.armor = 2;
         state.players[P2].hero.health = 3;
 
@@ -157,8 +155,8 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
     #[test]
     fn r3100000_the_board_is_lethal_when_each_attacker_s_one_blow_adds_up_to_the_hero_s_life() {
         let mut state = board("r3100000-lethal");
-        put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({})); // 3
-        put(&mut state, &charger.id, slot(P1, Row::Units, 2), json!({})); // 3
+        put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // 3
+        put_at(&mut state, &charger.id, slot(P1, Row::Units, 2)); // 3
         state.players[P2].hero.health = 6;
         assert!(combat_forecast(&state, P1).lethal, "3 + 3 finishes 6 life");
 
@@ -172,9 +170,9 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
         state.players[P2].hero.health = 7;
         assert!(!combat_forecast(&state, P1).lethal);
 
-        // A unit that cannot reach the hero adds nothing: a Taunt wall blocks it.
+        // A Taunt wall keeps a unit from the hero.
         state.players[P2].hero.health = 6;
-        put(&mut state, &taunter.id, slot(P2, Row::Units, 3), json!({}));
+        put_at(&mut state, &taunter.id, slot(P2, Row::Units, 3));
         let forecast = combat_forecast(&state, P1);
         assert!(!forecast.lethal, "a Taunt unit has to be attacked first");
         assert!(forecast.attacks.iter().all(|entry| entry.target_id != "hero-p2"));
@@ -183,7 +181,7 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
     #[test]
     fn r3100000_a_hero_that_cannot_lose_is_never_lethal() {
         let mut state = board("r3100000-floor");
-        put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1));
         state.players[P2].hero.health = 1;
         assert!(combat_forecast(&state, P1).lethal);
         state.players[P2].handicap = Some(Handicap {
@@ -202,25 +200,20 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
         state.turn = 4;
         state.active = P1;
         state.phase = Phase::Main;
-        let striker = put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({}));
-        put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        let striker = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         let plain_forecast = combat_forecast(&state, P1);
 
-        // The opponent's hand, library and face-down Trap change nothing: none shows.
+        // Hidden cards change nothing.
         let mut hidden = state.clone();
         hidden.players[P2].hand.clear();
         hidden.players[P2].library.reverse();
-        put(&mut hidden, &snare.id, slot(P2, Row::Backrow, 1), json!({}));
+        put_at(&mut hidden, &snare.id, slot(P2, Row::Backrow, 1));
         assert_eq!(combat_forecast(&hidden, P1), plain_forecast);
 
         // A Field Spell, which both players read, counts: Anti-oneshot Armor caps a hit on its hero.
         let mut visible = state.clone();
-        put(
-            &mut visible,
-            &anti_oneshot().id,
-            slot(P2, Row::Backrow, 1),
-            json!({}),
-        );
+        put_at(&mut visible, &anti_oneshot().id, slot(P2, Row::Backrow, 1));
         let plain_hit = forecast_of(&state, &striker.id, "hero-p2").expect("the hero may be attacked");
         let capped_hit = forecast_of(&visible, &striker.id, "hero-p2").expect("the hero may be attacked");
         assert!(
@@ -235,15 +228,9 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
     fn r2179005_a_capped_attacker_outlasts_a_first_strike_defender_and_lands_its_blow() {
         let mut state = board("r2179005-first-strike");
         damage_combat::register();
-        // A 4/4 whose guard caps each hit on it at 1, into a 4/4 First Strike: the strike back comes first
-        // but deals 1, so it lands its 4.
-        let guard = put(
-            &mut state,
-            &damage_combat::self_guard.id,
-            slot(P1, Row::Units, 1),
-            json!({}),
-        );
-        let striker = put(&mut state, &first_striker.id, slot(P2, Row::Units, 1), json!({}));
+        // A 4/4 capping each hit on it at 1 into a 4/4 First Strike: the strike back deals 1 first.
+        let guard = put_at(&mut state, &damage_combat::self_guard.id, slot(P1, Row::Units, 1));
+        let striker = put_at(&mut state, &first_striker.id, slot(P2, Row::Units, 1));
 
         let forecast = forecast_of(&state, &guard.id, &striker.id).expect("the attack is legal");
         assert_eq!((forecast.dealt, forecast.taken), (4, 1));
@@ -255,8 +242,7 @@ mod r3100000_the_forecast_is_the_engine_s_own_combat {
     }
 }
 
-/// The bodies the property test pairs: every keyword changing a blow or what comes back, none acting past the
-/// combatants (Cleave, Reborn).
+/// The bodies the property test pairs: every keyword changing a blow or what comes back.
 fn bodies() -> Vec<CardDef> {
     vec![
         plain.clone(),
@@ -378,7 +364,7 @@ fn pool_board(seed: &str) -> GameState {
 
 /// A face-up, unspent damage pool of `POOL_SIZE` in `player`'s backrow.
 fn put_pool(state: &mut GameState, player: PlayerId) -> CardInstance {
-    let pool = put(state, POOL, slot(player, Row::Backrow, 1), json!({}));
+    let pool = put_at(state, POOL, slot(player, Row::Backrow, 1));
     assert_eq!(damage_pool_left(state, &live(state, &pool)), Some(POOL_SIZE));
     pool
 }
@@ -400,7 +386,7 @@ mod r4032000_the_forecast_reads_the_pool_and_conversion {
     #[test]
     fn r4032000_a_blow_into_a_pool_deals_what_is_left() {
         let mut state = pool_board("r4032000-forecast-blow");
-        let striker = put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({}));
+        let striker = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1));
         find_instance_mut(&mut state, &striker.id)
             .expect("on the field")
             .buffs
@@ -423,8 +409,8 @@ mod r4032000_the_forecast_reads_the_pool_and_conversion {
     #[test]
     fn r4032000_the_blows_the_lethal_sum_adds_share_the_pool() {
         let mut state = pool_board("r4032000-forecast-sum");
-        let first = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({})); // 3/3
-        let second = put(&mut state, &charger.id, slot(P1, Row::Units, 2), json!({})); // 3/3
+        let first = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // 3/3
+        let second = put_at(&mut state, &charger.id, slot(P1, Row::Units, 2)); // 3/3
         put_pool(&mut state, P2);
         state.players.p2.hero.health = 2;
 
@@ -445,9 +431,9 @@ mod r4032000_the_forecast_reads_the_pool_and_conversion {
     #[test]
     fn r4032000_a_blow_on_a_unit_behind_a_pool_kills_only_with_what_is_left() {
         let mut state = pool_board("r4032000-forecast-unit");
-        let striker = put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({})); // 5/10
-        let wall = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({})); // 3/3
-        let stone = put(&mut state, &indestructible.id, slot(P2, Row::Units, 2), json!({})); // 4/4
+        let striker = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10
+        let wall = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1)); // 3/3
+        let stone = put_at(&mut state, &indestructible.id, slot(P2, Row::Units, 2)); // 4/4
         let pool = put_pool(&mut state, P2);
 
         // The pool soaks all 5; the 3 struck back lands.
@@ -476,9 +462,9 @@ mod r4032000_the_forecast_reads_the_pool_and_conversion {
     #[test]
     fn r4032000_a_converting_blow_deals_and_kills_nothing() {
         let mut state = pool_board("r4032000-forecast-volcanic");
-        let volcanic = put(&mut state, VOLCANIC, slot(P1, Row::Units, 1), json!({})); // 4/8
-        let wall = put(&mut state, BT_PLAIN, slot(P2, Row::Units, 1), json!({})); // 2/20
-        let shield = put(&mut state, BT_SHIELDED, slot(P2, Row::Units, 2), json!({})); // 2/20
+        let volcanic = put_at(&mut state, VOLCANIC, slot(P1, Row::Units, 1)); // 4/8
+        let wall = put_at(&mut state, BT_PLAIN, slot(P2, Row::Units, 1)); // 2/20
+        let shield = put_at(&mut state, BT_SHIELDED, slot(P2, Row::Units, 2)); // 2/20
         state.players.p2.hero.health = 3;
         // R345: p1's turn stays open: no Burn ticks at p2's start.
         state.players.p1.auto_end_turn = Some(false);
@@ -518,8 +504,8 @@ mod r4111000_the_forecast_reads_exile_on_damage {
     #[test]
     fn r4111000_a_banisher_s_blow_exiles_the_unit_it_damages() {
         let mut state = banisher_board("r4111000-blow");
-        let exiler = put(&mut state, &banisher.id, slot(P1, Row::Units, 1), json!({})); // 2/2
-        let wall = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({})); // 3/3
+        let exiler = put_at(&mut state, &banisher.id, slot(P1, Row::Units, 1)); // 2/2
+        let wall = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1)); // 3/3
         // 2 is short of 3 health, but the exile removes the wall (R1124).
         assert_eq!(
             forecast_and_play(&state, &exiler.id, &wall.id),
@@ -530,8 +516,8 @@ mod r4111000_the_forecast_reads_exile_on_damage {
     #[test]
     fn r4111000_a_banisher_s_strike_back_exiles_its_attacker() {
         let mut state = banisher_board("r4111000-back");
-        let striker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({})); // 3/3
-        let exiler = put(&mut state, &banisher.id, slot(P2, Row::Units, 1), json!({})); // 2/2
+        let striker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // 3/3
+        let exiler = put_at(&mut state, &banisher.id, slot(P2, Row::Units, 1)); // 2/2
         // 2 back leaves a 3-health attacker standing, but exiled.
         assert_eq!(
             forecast_and_play(&state, &striker.id, &exiler.id),
@@ -542,8 +528,8 @@ mod r4111000_the_forecast_reads_exile_on_damage {
     #[test]
     fn r4111000_a_first_strike_banisher_exiles_its_attacker_before_its_blow() {
         let mut state = banisher_board("r4111000-first-strike");
-        let striker = put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({})); // 5/10
-        let exiler = put(&mut state, &banisher.id, slot(P2, Row::Units, 1), json!({})); // 2/2
+        let striker = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10
+        let exiler = put_at(&mut state, &banisher.id, slot(P2, Row::Units, 1)); // 2/2
         grant(&mut state, &exiler.id, Keyword::FirstStrike);
         // §4.3 step 1: the banisher's 2 first marks the 10-health attacker, which lands nothing.
         assert_eq!(
@@ -555,9 +541,9 @@ mod r4111000_the_forecast_reads_exile_on_damage {
     #[test]
     fn r4111000_a_hit_that_deals_nothing_exiles_nothing() {
         let mut state = banisher_board("r4111000-nothing");
-        let exiler = put(&mut state, &banisher.id, slot(P1, Row::Units, 1), json!({})); // 2/2
-        let wall = put(&mut state, &armored.id, slot(P2, Row::Units, 1), json!({})); // 7/7 Armor 7
-        let shield = put(&mut state, &shielded.id, slot(P2, Row::Units, 2), json!({})); // 2/2 Divine Shield
+        let exiler = put_at(&mut state, &banisher.id, slot(P1, Row::Units, 1)); // 2/2
+        let wall = put_at(&mut state, &armored.id, slot(P2, Row::Units, 1)); // 7/7 Armor 7
+        let shield = put_at(&mut state, &shielded.id, slot(P2, Row::Units, 2)); // 2/2 Divine Shield
         // Armor takes the whole blow: nothing lands or is marked (R1124).
         assert_eq!(
             forecast_and_play(&state, &exiler.id, &wall.id),
@@ -589,9 +575,9 @@ mod r4156000_the_forecast_strikes_back_a_sweeper_plain {
     #[test]
     fn r4156000_an_attack_on_a_sweeper_takes_its_plain_attack_back() {
         let mut state = sweep_board("r4156000-forecast");
-        let across = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({})); // 3/3
-        let beside = put(&mut state, &plain.id, slot(P1, Row::Units, 2), json!({})); // 3/3
-        let fuse = put(&mut state, FUSE, slot(P2, Row::Units, 1), json!({})); // 2/20
+        let across = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // 3/3
+        let beside = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2)); // 3/3
+        let fuse = put_at(&mut state, FUSE, slot(P2, Row::Units, 1)); // 2/20
         // 2 back from either lane, unweighted (10 across, 6 beside).
         for striker in [&across, &beside] {
             assert_eq!(
@@ -604,8 +590,8 @@ mod r4156000_the_forecast_strikes_back_a_sweeper_plain {
     #[test]
     fn r4156000_a_first_strike_sweeper_does_not_fell_its_attacker_first() {
         let mut state = sweep_board("r4156000-first-strike");
-        let striker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({})); // 3/3
-        let fuse = put(&mut state, FUSE, slot(P2, Row::Units, 1), json!({})); // 2/20
+        let striker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // 3/3
+        let fuse = put_at(&mut state, FUSE, slot(P2, Row::Units, 1)); // 2/20
         grant(&mut state, &fuse.id, Keyword::FirstStrike);
         // First Strike hits for 2, short of 3 health, so the blow lands; weighted, the 10 would have killed
         // first.
@@ -620,15 +606,14 @@ mod r4221003_the_forecast_counts_a_sweep_s_trample_onto_the_hero {
     use super::*;
 
     /// Fuzz seed 7606: a trampling sweeper's attack on the hero sweeps the enemy Units too (R3554008), each
-    /// hit's excess going on to the hero (§4.4 step 9), as Cleave's does (R176): `dealt`, `kills` and
-    /// `lethal` count it.
+    /// hit's excess going on to the hero (§4.4 step 9), as Cleave's does (R176).
     #[test]
     fn r4221003_a_trampling_sweeper_s_attack_on_the_hero_counts_its_sweep_s_excess() {
         let mut state = sweep_board("r4221003-forecast");
-        let fuse = put(&mut state, FUSE, slot(P1, Row::Units, 1), json!({})); // 2/20
+        let fuse = put_at(&mut state, FUSE, slot(P1, Row::Units, 1)); // 2/20
         grant(&mut state, &fuse.id, Keyword::Trample);
         // A 3/3 beside takes 3x2 = 6, 3 past its health.
-        put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         let forecast = forecast_played(&state, &fuse.id, "hero-p2");
         assert_eq!((forecast.dealt, forecast.kills), (2 + 3, false));
 
@@ -642,15 +627,15 @@ mod r4221003_the_forecast_counts_a_sweep_s_trample_onto_the_hero {
     #[test]
     fn r4221003_a_sweeper_with_no_trample_deals_the_hero_its_blow_alone() {
         let mut state = sweep_board("r4221003-no-trample");
-        let fuse = put(&mut state, FUSE, slot(P1, Row::Units, 1), json!({})); // 2/20
-        put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
+        let fuse = put_at(&mut state, FUSE, slot(P1, Row::Units, 1)); // 2/20
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         let forecast = forecast_played(&state, &fuse.id, "hero-p2");
         assert_eq!((forecast.dealt, forecast.kills), (2, false));
     }
 }
 
 /// `giga.rs`'s board (R3546001): a 3/8 Cleave Unit in p1's lane 3 facing a 2/6 GIGA on p2's lanes 1 and 2 and
-/// a 1/3 in lane 3, each side with a library, turns kept open. Returns the cleaver's, GIGA's and 1/3's ids.
+/// a 1/3 in lane 3.
 fn giga_board(seed: &str) -> (GameState, String, String, String) {
     register_giga_fixtures();
     let mut s = scenario(json!({
@@ -674,7 +659,6 @@ fn giga_board(seed: &str) -> (GameState, String, String, String) {
     (s.state().clone(), striker, giga, plain_id)
 }
 
-/// The splash hit on `id` in `forecast`.
 fn splash_on<'a>(forecast: &'a AttackForecast, id: &str) -> &'a SplashHit {
     forecast
         .splash
@@ -694,10 +678,10 @@ mod r4290000_splash_and_overflow {
         right: &CardDef,
     ) -> (GameState, String, String, String, String) {
         let mut state = board(seed);
-        let striker = put(&mut state, &cleaver.id, slot(P1, Row::Units, 2), json!({}));
-        let target = put(&mut state, &target.id, slot(P2, Row::Units, 2), json!({}));
-        let left = put(&mut state, &left.id, slot(P2, Row::Units, 1), json!({}));
-        let right = put(&mut state, &right.id, slot(P2, Row::Units, 3), json!({}));
+        let striker = put_at(&mut state, &cleaver.id, slot(P1, Row::Units, 2));
+        let target = put_at(&mut state, &target.id, slot(P2, Row::Units, 2));
+        let left = put_at(&mut state, &left.id, slot(P2, Row::Units, 1));
+        let right = put_at(&mut state, &right.id, slot(P2, Row::Units, 3));
         (state, striker.id, target.id, left.id, right.id)
     }
 
@@ -813,10 +797,10 @@ mod r4290000_splash_and_overflow {
     #[test]
     fn r4290000_the_splash_spends_the_pool_after_the_blow() {
         let mut state = pool_board("r4290000-pool");
-        let striker = put(&mut state, &cleaver.id, slot(P1, Row::Units, 2), json!({}));
-        let target = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
-        put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
-        put(&mut state, &plain.id, slot(P2, Row::Units, 3), json!({}));
+        let striker = put_at(&mut state, &cleaver.id, slot(P1, Row::Units, 2));
+        let target = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        put_at(&mut state, &plain.id, slot(P2, Row::Units, 3));
         put_pool(&mut state, P2);
         // The pool's 5 soaks the blow's 3, then 2 of the first Cleave hit (R4032000).
         let forecast = forecast_played(&state, &striker.id, &target.id);
@@ -829,8 +813,8 @@ mod r4290000_splash_and_overflow {
     #[test]
     fn r4290000_a_trample_overflow_passes_the_hero_s_armor_and_cap() {
         let mut state = board("r4290000-overflow");
-        let striker = put(&mut state, &trampler.id, slot(P1, Row::Units, 2), json!({})); // 6/4
-        let wall = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({})); // 3/3
+        let striker = put_at(&mut state, &trampler.id, slot(P1, Row::Units, 2)); // 6/4
+        let wall = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2)); // 3/3
         state.players[P2].hero.armor = 2;
         // 6 on a 3-health unit: 3 goes on, less Armor 2.
         let forecast = forecast_played(&state, &striker.id, &wall.id);
@@ -859,13 +843,8 @@ mod r4290000_splash_and_overflow {
             slot(P1, Row::Units, 2),
             json!({ "radiant": true }),
         );
-        let wall = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
-        put(
-            &mut state,
-            &anti_oneshot().id,
-            slot(P2, Row::Backrow, 1),
-            json!({}),
-        );
+        let wall = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        put_at(&mut state, &anti_oneshot().id, slot(P2, Row::Backrow, 1));
         let forecast = forecast_played(&state, &striker.id, &wall.id);
         let overflow = forecast.overflow.expect("the excess reaches the hero");
         assert_eq!(overflow.dealt, jackioh_engine::config::ANTI_ONESHOT_CAP.base);
@@ -897,14 +876,14 @@ mod r4290000_splash_and_overflow {
     #[test]
     fn r4290000_no_strike_back_or_hero_target_reports_an_overflow() {
         let mut state = board("r4290000-no-overflow");
-        let striker = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({})); // 3/3
-        let stomper = put(&mut state, &trampler.id, slot(P2, Row::Units, 1), json!({})); // 6/4
+        let striker = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1)); // 3/3
+        let stomper = put_at(&mut state, &trampler.id, slot(P2, Row::Units, 1)); // 6/4
         // A strike back never tramples (R1750000).
         let forecast = forecast_played(&state, &striker.id, &stomper.id);
         assert_eq!((forecast.taken, &forecast.overflow), (6, &None));
 
         let mut state = board("r4290000-hero-target");
-        let striker = put(&mut state, &trampler.id, slot(P1, Row::Units, 1), json!({}));
+        let striker = put_at(&mut state, &trampler.id, slot(P1, Row::Units, 1));
         // A hero target's `dealt` is all that reaches it.
         let forecast = forecast_played(&state, &striker.id, "hero-p2");
         assert_eq!((forecast.dealt, &forecast.overflow), (6, &None));
@@ -918,8 +897,8 @@ mod r4290000_splash_and_overflow {
     }
 }
 
-/// Every attack a Cleave Unit may declare on a random board of three, half with Trample, held to the reducer,
-/// splash and hero overflow included (R4290000).
+/// Every attack a Cleave Unit may declare on a random board of three, half with Trample, held to the reducer
+/// (R4290000).
 #[test]
 fn r4290000_every_cleave_and_trample_forecast_is_what_the_engine_s_combat_does() {
     const CASES: usize = 200;
@@ -981,8 +960,7 @@ fn r4290000_every_cleave_and_trample_forecast_is_what_the_engine_s_combat_does()
 mod r4290001_a_sweeping_cleaver_s_splash_counts_its_sweep {
     use super::*;
 
-    /// `geo-fuse` (2/20 Ranged, weighing 5× in its lane, 3× beside) in p1's lane 2 with Cleave, `target`
-    /// across, `left` and `right` beside: each neighbour takes Cleave's 2, then the sweep's 2×3 = 6
+    /// `geo-fuse` with Cleave in p1's lane 2: each neighbour takes Cleave's 2, then the sweep's 2×3 = 6
     /// (`combat::strike` runs `cleave`, then `sweep`, R3554008).
     fn sweep_cleave_board(
         seed: &str,
@@ -990,11 +968,11 @@ mod r4290001_a_sweeping_cleaver_s_splash_counts_its_sweep {
         right: &CardDef,
     ) -> (GameState, String, String, String, String) {
         let mut state = sweep_board(seed);
-        let fuse = put(&mut state, FUSE, slot(P1, Row::Units, 2), json!({}));
+        let fuse = put_at(&mut state, FUSE, slot(P1, Row::Units, 2));
         grant(&mut state, &fuse.id, Keyword::Cleave);
-        let target = put(&mut state, &big_body.id, slot(P2, Row::Units, 2), json!({})); // 5/10
-        let left = put(&mut state, &left.id, slot(P2, Row::Units, 1), json!({}));
-        let right = put(&mut state, &right.id, slot(P2, Row::Units, 3), json!({}));
+        let target = put_at(&mut state, &big_body.id, slot(P2, Row::Units, 2)); // 5/10
+        let left = put_at(&mut state, &left.id, slot(P2, Row::Units, 1));
+        let right = put_at(&mut state, &right.id, slot(P2, Row::Units, 3));
         (state, fuse.id, target.id, left.id, right.id)
     }
 
@@ -1054,8 +1032,8 @@ mod r4379000_the_forecast_settles_the_state_check {
         attack_deaths(state, &live(state, attacker), &aimed).passes
     }
 
-    /// Fuzz seed 6180's shape via Cleave: its 3 kills the Charger beside the target, so the 5/12 Big Body the
-    /// blow left at 1 loses its +2 aura and falls next pass (§4.5 step 1).
+    /// Fuzz seed 6180 via Cleave: killing the Charger beside the target drops the Big Body's +2 aura, so the
+    /// blow's 1-health leftover falls next pass (§4.5 step 1).
     #[test]
     fn r4379000_a_cleave_that_kills_the_neighbour_holding_its_target_up_kills_the_target() {
         let (state, attacker, defender, aura) = aura_board("r4379000-cleave", &cleaver.id, 2);
@@ -1085,8 +1063,7 @@ mod r4379000_the_forecast_settles_the_state_check {
         assert!(!forecast_played(&state, &attacker, &defender).kills);
     }
 
-    /// The seed's own shape: a sweep hit kills the Charger; the Big Body falls a pass after it and the
-    /// attacker.
+    /// The seed's own shape: a sweep hit kills the Charger; the Big Body falls a pass later.
     #[test]
     fn r4379000_a_sweep_that_kills_its_target_s_aura_bearer_kills_the_target() {
         let (state, attacker, defender, aura) = aura_board("r4379000-sweep", &plain.id, 2);
@@ -1103,9 +1080,8 @@ mod r4379000_the_forecast_settles_the_state_check {
         );
     }
 
-    /// Every hit lands before any check (R59): Trample reads the board's health, so the aura's later loss
-    /// sends nothing on. A game-ending overflow ends it after the first pass (§4.5 step 2): the Big Body
-    /// never falls.
+    /// Every hit lands before any check (R59), so the aura's later loss sends nothing on. A game-ending
+    /// overflow ends it after the first pass (§4.5 step 2).
     #[test]
     fn r4379000_a_trample_blow_is_dealt_on_the_standing_board() {
         let (mut state, attacker, defender, aura) = aura_board("r4379000-trample", &cleaver.id, 2);
@@ -1129,7 +1105,7 @@ mod r4379000_the_forecast_settles_the_state_check {
     }
 
     /// A sweep on the hero takes the Charger, a pass later the Big Body; a game-ending blow ends it after the
-    /// first pass (§4.5 step 2); the lethal sum agrees.
+    /// first pass (§4.5 step 2).
     #[test]
     fn r4379000_a_sweep_on_the_hero_settles_and_the_lethal_sum_agrees() {
         let (mut state, attacker, defender, aura) = aura_board("r4379000-hero", &plain.id, 2);
@@ -1197,9 +1173,9 @@ mod r4379000_the_forecast_settles_the_state_check {
     #[test]
     fn r4379000_a_board_with_no_aura_settles_in_one_pass() {
         let mut state = board("r4379000-no-aura");
-        let striker = put(&mut state, &cleaver.id, slot(P1, Row::Units, 2), json!({}));
+        let striker = put_at(&mut state, &cleaver.id, slot(P1, Row::Units, 2));
         let mut plains: Vec<String> = (1..=3)
-            .map(|lane| put(&mut state, &plain.id, slot(P2, Row::Units, lane), json!({})).id)
+            .map(|lane| put_at(&mut state, &plain.id, slot(P2, Row::Units, lane)).id)
             .collect();
         let target = plains[1].clone();
         let forecast = forecast_played(&state, &striker.id, &target);

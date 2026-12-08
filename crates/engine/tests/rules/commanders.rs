@@ -14,7 +14,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::{make_context, record_play};
 
 use crate::rules::fixtures::damage_combat::{bolt, gambit, grunt, playing, reborn_veteran};
-use crate::rules::fixtures::harness::{by, in_hand, live, new_game, put, run_effect, slot};
+use crate::rules::fixtures::harness::{by, in_hand, live, new_game, put_at, run_effect, slot};
 
 /// A Unit whose static flags guard its controller's face-down cards (Infinite Assault #218).
 fn guard_def() -> CardDef {
@@ -101,9 +101,9 @@ fn settle(state: &mut GameState) {
 fn r4594001_a_guarded_face_down_card_survives_any_destroy() {
     let mut state = playing("hx-commanders-guard");
     register_guard();
-    put(&mut state, &guard_def().id, slot(P1, Row::Units, 1), json!({}));
-    let facedown = put(&mut state, &gambit.id, slot(P1, Row::Backrow, 1), json!({}));
-    let faceup = put(&mut state, &grunt.id, slot(P1, Row::Units, 2), json!({}));
+    put_at(&mut state, &guard_def().id, slot(P1, Row::Units, 1));
+    let facedown = put_at(&mut state, &gambit.id, slot(P1, Row::Backrow, 1));
+    let faceup = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 2));
     assert!(is_face_down(&state, &live(&state, &facedown.id)));
     // Either side's destroy stops at the guard; the check clears the mark.
     for controller in [P2, P1] {
@@ -131,7 +131,7 @@ fn r4594002_units_attack_this_turn_reaches_later_units_and_expires() {
         P1,
     );
     // A Unit arriving after the lend gets it.
-    let unit = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), json!({}));
+    let unit = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
     assert_eq!(unit_view(&state, &live(&state, &unit.id)).attack, 2 + 2);
     // The cleanup takes it back.
     with_sink(&mut state, |sink| expire_modifiers(sink, P1));
@@ -141,7 +141,7 @@ fn r4594002_units_attack_this_turn_reaches_later_units_and_expires() {
 #[test]
 fn r4594002_a_spells_lend_passes_immune_to_spells_by() {
     let mut state = playing("hx-commanders-immune");
-    let immune = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), json!({}));
+    let immune = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
     find_instance_mut(&mut state, &immune.id)
         .expect("on the field")
         .granted_keywords
@@ -173,7 +173,7 @@ fn r4594002_a_spells_lend_passes_immune_to_spells_by() {
 #[test]
 fn r4594004_returned_by_reborn_reads_a_reborn_return() {
     let mut state = playing("hx-commanders-reborn");
-    let veteran = put(&mut state, &reborn_veteran.id, slot(P1, Row::Units, 1), json!({}));
+    let veteran = put_at(&mut state, &reborn_veteran.id, slot(P1, Row::Units, 1));
     assert!(
         !returned_by_reborn(&live(&state, &veteran.id)),
         "a plain arrival is no return"
@@ -189,9 +189,9 @@ fn r4594004_returned_by_reborn_reads_a_reborn_return() {
 fn r4594005_deaths_are_logged_by_controller() {
     let mut state = assault(playing("hx-commanders-deaths"));
     register_guard();
-    let mine = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), json!({}));
-    let token = put(&mut state, &token_def().id, slot(P1, Row::Units, 2), json!({}));
-    let theirs = put(&mut state, &grunt.id, slot(P2, Row::Units, 1), json!({}));
+    let mine = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
+    let token = put_at(&mut state, &token_def().id, slot(P1, Row::Units, 2));
+    let theirs = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
     destroy_instance(&mut state, &mine.id, P2);
     destroy_instance(&mut state, &token.id, P2);
     destroy_instance(&mut state, &theirs.id, P1);
@@ -274,12 +274,7 @@ fn r4594009_units_played_are_logged() {
     assert!(units_played_by(&after, P2).is_empty());
     // Countered (R448): no log.
     let mut trapped = pipeline_game("hx-commanders-countered");
-    put(
-        &mut trapped,
-        &PA.counter_trap.id,
-        slot(P2, Row::Backrow, 1),
-        Default::default(),
-    );
+    put_at(&mut trapped, &PA.counter_trap.id, slot(P2, Row::Backrow, 1));
     let crier = hold(&mut trapped, P1, &PA.crier.id);
     let after = reduce_ok(&trapped, P1, json!({ "type": "play", "instanceId": crier.id })).state;
     assert!(units_played_by(&after, P1).is_empty());
@@ -289,7 +284,7 @@ fn r4594009_units_played_are_logged() {
 fn r4594009_a_game_without_an_assault_card_logs_nothing() {
     // No Infinite Assault card, no log (R4589000): the hash is unchanged.
     let mut state = playing("hx-commanders-hash");
-    let unit = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), json!({}));
+    let unit = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
     let played = live(&state, &unit.id);
     record_play(&mut state, P1, &played);
     destroy_instance(&mut state, &unit.id, P2);
