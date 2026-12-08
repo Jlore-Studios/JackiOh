@@ -19,6 +19,7 @@ import "../../../apps/web/src/auth/tavern.css";
 import "../../../apps/web/src/routes/top-bar.css";
 import "../../../apps/web/src/routes/stats.css";
 import "../../../apps/web/src/tabs/tabs.css";
+import { ts } from "../../support/testids.ts";
 
 const TOKEN = "token-1";
 /** The touch-target floor (B29) both buttons keep. */
@@ -43,10 +44,6 @@ const ME: MeResponse = {
   email: null,
   isDev: true,
 };
-
-function ts(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 function Header(): React.ReactElement {
   return (

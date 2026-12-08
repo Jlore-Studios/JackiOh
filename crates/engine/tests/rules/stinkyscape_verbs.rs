@@ -50,22 +50,13 @@ fn has_flying(s: &Scenario, id: &str) -> bool {
     unit_has(s.state(), s.card(id), KeywordKind::Flying)
 }
 
-/// From `events`, in order.
 fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::AttackDeclared {
-                attacker_id,
-                forced: true,
-                ..
-            } => Some(attacker_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::AttackDeclared { attacker_id, forced: true, .. } => attacker_id.clone(),
+    )
 }
 
-/// The targets the attack actions offer `attacker`.
 fn attack_targets_offered(s: &Scenario, attacker: &str) -> Vec<String> {
     let player = s.card(attacker).controller;
     legal_actions(s.state(), player)
@@ -257,14 +248,10 @@ mod r1849002_destroy_becomes_exile {
         for id in &ids {
             s.expect_in_zone(id.as_str(), "exile");
         }
-        let destroyed: Vec<String> = s
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let destroyed: Vec<String> = collect_events!(
+            s.last_events(),
+            GameEvent::Destroyed { instance_id, .. } => instance_id.clone(),
+        );
         assert_eq!(
             destroyed,
             ids.to_vec(),
@@ -305,15 +292,7 @@ mod r1849003_reflected_damage {
     use super::*;
 
     fn damage_events(events: &[GameEvent]) -> Vec<(String, i32)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage {
-                    target_id, amount, ..
-                } => Some((target_id.clone(), *amount)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
     }
 
     #[test]
@@ -398,20 +377,13 @@ mod r1849003_reflected_damage {
 mod r1849004_own_turn_redirect {
     use super::*;
 
-    /// `(from, to, by)` per redirect in `events`.
     fn redirects(events: &[GameEvent]) -> Vec<(String, String, Option<String>)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Redirected {
-                    what: RedirectWhat::Damage,
-                    from_id,
-                    to_id,
-                    by_instance_id,
-                } => Some((from_id.clone(), to_id.clone(), by_instance_id.clone())),
-                _ => None,
-            })
-            .collect()
+        collect_events!(
+            events,
+            GameEvent::Redirected { what: RedirectWhat::Damage, from_id, to_id, by_instance_id } => {
+                (from_id.clone(), to_id.clone(), by_instance_id.clone())
+            },
+        )
     }
 
     fn face_up(def: &str) -> Value {
@@ -641,17 +613,10 @@ mod r1849006_units_cannot_be_in_defense {
         s.play(WARP, json!({}));
         assert_eq!(s.card(mine.as_str()).position, Some(Position::Atk));
         assert_eq!(s.card(theirs.as_str()).position, Some(Position::Atk));
-        let switched: Vec<String> = s
-            .last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::PositionSwitched {
-                    instance_id,
-                    position: Position::Atk,
-                } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let switched: Vec<String> = collect_events!(
+            s.last_events(),
+            GameEvent::PositionSwitched { instance_id, position: Position::Atk } => instance_id.clone(),
+        );
         assert_eq!(switched, vec![mine.clone(), theirs.clone()]);
         assert!(!s.card(mine.as_str()).exertion.switched);
         s.attack(mine.as_str(), theirs.as_str());
@@ -1007,14 +972,10 @@ mod r1884001_a_would_die_replacement_is_not_asked_inside_its_own_follow_up {
                 ..
             }
         )));
-        let bolts: Vec<Vec<String>> = s
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardAnnounced { def_id, targets, .. } if def_id == BOLT => Some(targets.clone()),
-                _ => None,
-            })
-            .collect();
+        let bolts: Vec<Vec<String>> = collect_events!(
+            s.events(),
+            GameEvent::CardAnnounced { def_id, targets, .. } if def_id == BOLT => targets.clone(),
+        );
         // R5762000 aims p2's bolt at p1's attacker; R5762001 keeps the grunt's death from reading as in combat
         // once the answer settles it, so the replacement answered once.
         assert_eq!(bolts, vec![vec![attacker.clone()]]);

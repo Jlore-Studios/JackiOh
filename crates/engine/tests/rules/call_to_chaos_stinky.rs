@@ -29,8 +29,7 @@ fn entry(name: &str) -> Effect {
 
 fn run(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
     let me = new_instance(&mut *state, ETHICS, P1, Zone::Resolving { player: P1 });
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(&mut *state, &mut events, &mut rng);
         let options = HookOptions {
@@ -202,8 +201,7 @@ mod r1882004_the_death_watch {
         let mut state = game("stinky-watch-casts");
         let step = death_watch_step();
         let casts = |state: &mut GameState| -> usize {
-            let mut events: Vec<GameEvent> = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(state);
             let mut sink = EngineSink::new(&mut *state, &mut events, &mut rng);
             let options = HookOptions {
                 controller: Some(P1),

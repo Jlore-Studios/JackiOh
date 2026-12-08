@@ -44,7 +44,7 @@ import { BurnNotice, PileNotice, noticesFrom, noticeTestid, type OverflowNotices
 import Zone from "./Zone.tsx";
 import { hasFace, listedFace, namedFace } from "./faces.ts";
 import GigaPlacement from "./GigaPlacement.tsx";
-import { glowAttr, hasMovesLeft } from "./glow.ts";
+import { glowAttr, hasMovesLeft, type GlowAttr } from "./glow.ts";
 import { HoveredHandCardProvider } from "./hoveredHandCard.tsx";
 import { revealedOpponentHand } from "./reveal.ts";
 import { CardListPreview, CardListSheet, useInspectTrigger, type CardListEntry, type InspectOverlayState } from "../cards/index.ts";
@@ -331,6 +331,7 @@ function Pile({
   back,
   children,
   riffle = false,
+  glow,
 }: {
   label: string;
   regionId: string;
@@ -347,6 +348,8 @@ function Pile({
   children?: ReactNode;
   /** #3347: a Deck pile draws the leaves its riffle plays with; board.css shows them only while the game marks it. */
   riffle?: boolean;
+  /** R5705000: the Deck's glow while a Tradable hand card is dragged. */
+  glow?: GlowAttr | undefined;
 }): ReactElement {
   const lookup = useContext(CatalogContext);
   const hoverPreviews = useSetting("hoverPreviews");
@@ -390,7 +393,7 @@ function Pile({
         data-testid={regionId}
         data-fatigue={fatigue}
         data-animating={animating?.get(regionId)}
-        data-glow={plays === undefined ? undefined : glowAttr(plays.highlight, regionId)}
+        data-glow={plays === undefined ? glow : glowAttr(plays.highlight, regionId)}
         data-browsable={browsable ? "true" : undefined}
         role={browsable ? "button" : undefined}
         tabIndex={browsable ? 0 : undefined}
@@ -494,6 +497,8 @@ function Seat({
           label={t("Deck")}
           regionId={animTestid.library(side)}
           testId={countId("library", side)}
+          // R5705000: lit while a hand card with a listed Trade is dragged (only ever the viewer's own).
+          glow={glowAttr(highlight, animTestid.library(side))}
           count={seat.libraryCount}
           fatigue={seat.fatigueCount}
           animating={animating}

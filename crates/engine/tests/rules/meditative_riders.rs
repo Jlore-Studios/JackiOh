@@ -318,8 +318,7 @@ fn r1107_grants_survive_json_vanilla_copy_and_reset_off_field() {
     assert_eq!(live(&state, &target.id).grants.as_ref().map(Vec::len), Some(1));
     // A copy keeps it (R57).
     let source = live(&state, &target.id);
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(&state);
     let copy = {
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         let mut ctx = make_context(&mut sink, None, HookOptions::default());
@@ -386,20 +385,12 @@ fn r1109_reports_play_and_activate_prices_when_heard() {
     let ReduceResult {
         state: after, events, ..
     } = act_ok(&state, activate(P1, &mic.id));
-    let spent: Vec<(i32, String)> = events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::ManaSpent { amount, for_, .. } => Some((
-                *amount,
-                serde_json::to_value(for_)
-                    .expect("serializes")
-                    .as_str()
-                    .unwrap_or("?")
-                    .to_string(),
-            )),
-            _ => None,
-        })
-        .collect();
+    let spent: Vec<(i32, String)> = collect_events!(
+        events,
+        GameEvent::ManaSpent { amount, for_, .. } => {
+            (*amount, serde_json::to_value(for_).expect("serializes").as_str().unwrap_or("?").to_string())
+        },
+    );
     assert_eq!(spent, vec![(2, "activate".to_string())]);
     assert_eq!(notes(&after), vec!["heard".to_string()]);
     // A play's price is reported too.
@@ -411,20 +402,12 @@ fn r1109_reports_play_and_activate_prices_when_heard() {
             json!({ "type": "play", "instanceId": played.id, "zone": { "row": "units", "lane": 3 }, "playerId": "p1" }),
         ),
     ).events;
-    let spent: Vec<(i32, String)> = events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::ManaSpent { amount, for_, .. } => Some((
-                *amount,
-                serde_json::to_value(for_)
-                    .expect("serializes")
-                    .as_str()
-                    .unwrap_or("?")
-                    .to_string(),
-            )),
-            _ => None,
-        })
-        .collect();
+    let spent: Vec<(i32, String)> = collect_events!(
+        events,
+        GameEvent::ManaSpent { amount, for_, .. } => {
+            (*amount, serde_json::to_value(for_).expect("serializes").as_str().unwrap_or("?").to_string())
+        },
+    );
     assert_eq!(spent, vec![(1, "play".to_string())]);
 }
 

@@ -333,8 +333,7 @@ fn view_json_mentions(view: &PlayerView, needle: &str) -> bool {
 }
 
 fn with_sink<R>(state: &mut GameState, run: impl FnOnce(&mut EngineSink) -> R) -> R {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     run(&mut sink)
 }

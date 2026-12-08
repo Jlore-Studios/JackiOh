@@ -291,8 +291,7 @@ mod r862_a_discard_clause_answers_its_own_discard {
     /// Discard from p1's hand as a rule does, then settle.
     fn discard_and_settle(state: &mut GameState, id: &str) -> Vec<GameEvent> {
         let card = find_instance(state, id).cloned().expect("the clause is in hand");
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let (mut events, mut rng) = events_and_rng(state);
         {
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             discard_from_hand(&mut sink, &card);

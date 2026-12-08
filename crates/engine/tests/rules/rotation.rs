@@ -79,8 +79,7 @@ fn game(seed: &str) -> GameState {
 
 /// One `rotate_rings` over a fresh sink.
 fn rotate(state: &mut GameState, direction: &str, options: Value) -> (Vec<GameEvent>, RotationResult) {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut args = json!({
         "direction": direction,
         "perspective": options.get("perspective").cloned().unwrap_or_else(|| json!("p1")),

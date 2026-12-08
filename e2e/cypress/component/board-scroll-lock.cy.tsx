@@ -16,6 +16,7 @@ import type { ActionBody, GameEvent } from "@jackioh/shared";
 
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { baseView, card, emptySide, heroPower, pendingFor, unit } from "../../../apps/web/src/test/fixtures.ts";
+import { ts } from "../../support/testids.ts";
 
 type GameProps = Parameters<typeof Game>[0];
 type View = GameProps["view"];
@@ -29,10 +30,6 @@ const GAME_SCROLL_LOCK = "data-game-scroll-lock";
 
 /** Past DragLayer's 8 px threshold, so no rounding keeps the lift below it. */
 const NUDGE_PX = 24;
-
-function ts(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 type Point = { x: number; y: number };
 

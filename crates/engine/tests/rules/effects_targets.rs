@@ -60,8 +60,7 @@ fn with_ctx<R>(
     f: impl FnOnce(&mut EffectContext<'_>) -> R,
 ) -> R {
     let self_ = self_.cloned();
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     let mut ctx = make_context(
         &mut sink,
@@ -701,8 +700,7 @@ mod r3806001_a_hand_pick_put_away_by_its_own_run {
 
     /// `effects` as one p1 run, its first choice hand card `picked`; its events.
     fn run_on(state: &mut GameState, picked: &str, effects: Vec<Effect>) -> Vec<GameEvent> {
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(state);
         {
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             let mut ctx = make_context(

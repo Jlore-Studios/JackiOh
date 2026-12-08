@@ -73,8 +73,7 @@ fn fuse_warden_onto_body(s: &mut Scenario, player: PlayerId) {
         .find(|card| card.def_id == body().id)
         .cloned()
         .expect("a body on the field");
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let mut sink = EngineSink::new(state, &mut events, &mut rng);
     fuse(
         &mut sink,

@@ -742,16 +742,10 @@ mod r2179000_indestructible_never_in_defense {
         assert_eq!(live(&state, &unit.id).position, Some(Position::Atk));
         assert!(!live(&state, &unit.id).exertion.switched);
         assert_eq!(live(&state, &other.id).position, Some(Position::Def));
-        let switched: Vec<String> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::PositionSwitched {
-                    instance_id,
-                    position: Position::Atk,
-                } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let switched: Vec<String> = collect_events!(
+            events,
+            GameEvent::PositionSwitched { instance_id, position: Position::Atk } => instance_id.clone(),
+        );
         assert_eq!(switched, vec![unit.id.clone()]);
     }
 
