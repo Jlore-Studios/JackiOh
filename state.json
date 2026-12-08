@@ -31147,7 +31147,7 @@
           "resets_at": "2026-12-08T18:48:00Z",
           "utilization": 0.0
         },
-        "observed_at": "2026-12-08T14:54:19Z",
+        "observed_at": "2026-12-08T15:06:14Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
           "utilization": 0.02
@@ -37313,7 +37313,8 @@
       "2026-12-08T14:29:58Z,muse-4,usage-command,before,48081177140,0,2026-12-08T18:48:00Z,2,2026-12-14T00:00:00Z,allowed,100,100,",
       "2026-12-08T14:10:27Z,claude-6,ping,before,48077419272,9,2026-12-08T14:20:00Z,,,allowed,100,,",
       "2026-12-08T14:28:02Z,claude-6,stream,call,48077419272,0,2026-12-08T19:20:00Z,,,allowed,70,,",
-      "2026-12-08T14:53:45Z,muse-2,usage-command,after,48085006179,0,2026-12-08T18:48:00Z,2,2026-12-14T00:00:00Z,allowed,100,100,"
+      "2026-12-08T14:53:45Z,muse-2,usage-command,after,48085006179,0,2026-12-08T18:48:00Z,2,2026-12-14T00:00:00Z,allowed,100,100,",
+      "2026-12-08T14:59:15Z,muse-2,usage-command,before,48087294558,0,2026-12-08T18:48:00Z,2,2026-12-14T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-08T14:32:57Z,48081530836,muse-1,muse-spark-1.3-contributor,review,5957,medium,reviewed,,0.9,0,0,0,,0,0,2,2,31.6,claude-7,none,,1",
