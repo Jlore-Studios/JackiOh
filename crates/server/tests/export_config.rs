@@ -430,3 +430,24 @@ fn r3207001_the_live_game_poll_is_exported_and_slower_than_the_queues() {
         json!(c::LIVE_GAME_POLL_SECONDS)
     );
 }
+
+// #2629: both Supabase projects' minimum password length.
+#[test]
+fn supabase_password_min_length_is_the_servers() {
+    let tf = include_str!("../../../infra/supabase.tf");
+    let lengths: Vec<usize> = tf
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("password_min_length"))
+        .map(|rest| {
+            let value = rest.trim().trim_start_matches('=').trim();
+            value
+                .parse()
+                .unwrap_or_else(|_| panic!("password_min_length = {value:?}"))
+        })
+        .collect();
+    assert_eq!(
+        lengths,
+        vec![c::AUTH_PASSWORD_MIN_LENGTH; 2],
+        "production's and staging's"
+    );
+}
