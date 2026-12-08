@@ -1,0 +1,41 @@
+# Temporary (#6031): the called side of tmp-6031-caller.yml. Removed before merge.
+name: tmp-6031-called
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: tmp-6031-called
+  cancel-in-progress: false
+env:
+  TOP_ENV: from-the-called-workflow
+jobs:
+  show:
+    if: github.event_name == 'push' || github.event_name == 'issue_comment'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: what the called workflow sees
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ACTOR: ${{ github.actor }}
+          WORKFLOW: ${{ github.workflow }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+          HEAD_SHA: ${{ github.event.head_commit.id }}
+          PUSHER: ${{ github.event.pusher.name }}
+          HAS_SECRET: ${{ secrets.BOT_GITHUB_TOKEN != '' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "event_name=$EVENT_NAME (GITHUB_EVENT_NAME=$GITHUB_EVENT_NAME)"
+          echo "actor=$ACTOR (GITHUB_ACTOR=$GITHUB_ACTOR)"
+          echo "workflow=$WORKFLOW workflow_ref=$WORKFLOW_REF"
+          echo "run_id=$GITHUB_RUN_ID"
+          echo "top-level env=$TOP_ENV"
+          echo "event file: $GITHUB_EVENT_PATH"
+          jq -c '{keys: keys, head_commit: .head_commit.id, pusher: .pusher.name, sender: .sender.login}' "$GITHUB_EVENT_PATH"
+          echo "event payload head_commit=$HEAD_SHA pusher=$PUSHER"
+          echo "inherited secret present=$HAS_SECRET"
+          curl -s -o /dev/null -w 'token reads issues: %{http_code}\n' -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/issues?per_page=1"
