@@ -1,7 +1,5 @@
-// The sound director (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, B22 and B24 to B27, and R203's hand-over clause).
-// The director is fed views and runner notifications and sends cues to a recording sink. Entries
-// come from the real `planEntries`, and views from the web fixtures, so an event is the very object
-// the view carries: the director matches events by identity, as the runner hands them out.
+// The sound director (docs/polish/2-sound.md, B22, B24 to B27, R203's hand-over clause). Entries come from
+// the real `planEntries` and views from fixtures, so events match by identity as the runner hands them out.
 
 import { DECK_SIZE } from "@jackioh/engine/config";
 import type { ActionBody, GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
@@ -352,8 +350,7 @@ describe("B25 events the runner never started are flushed once, condensed, by on
 
   it("R3497000 a flushed burst ending with the seat's turn start still sends the turn-start cue", () => {
     const { sink, director } = rig();
-    // More distinct sounds than FLUSH_MAX_SFX, then the viewer's turn begins: a hidden tab drains
-    // the whole burst and the runner goes idle with nothing started.
+    // More than FLUSH_MAX_SFX sounds, then the viewer's turn: a hidden tab drains it all unstarted.
     begin(director, [
       damage(2),
       healed(1),
@@ -528,7 +525,7 @@ describe("B22 the mana baseline", () => {
 
   it("B22 then follows each resolved manaChanged, not the view", () => {
     const { sink, director } = rig();
-    // Spend 4 → 1 (silent), then gain 1 → 3: a gain of 2 from the tracked 1, not a loss from the view's 4.
+    // 4 → 1 (silent), then 1 → 3: a gain of 2 from the tracked 1, not a loss from 4.
     const view = begin(director, [mana("p1", 1), mana("p1", 3)]);
     for (const entry of entriesOf(view, view.events)) director.onEntryStart(entry);
 
@@ -569,7 +566,7 @@ describe("B22 the mana baseline", () => {
     begin(director, [mana("p1", 1)]);
     director.onIdle();
 
-    // On p2's seat, p1's side shows 4: a manaChanged to 3 is no gain there, whatever p1 was tracked at.
+    // On p2's seat p1 shows 4: a manaChanged to 3 is no gain there.
     const arrived = p2View();
     director.onView(arrived);
     director.onView({ ...arrived, events: [mana("p1", 3)] });
@@ -673,10 +670,7 @@ function turn2(): GameEvent {
   return { type: "turnStarted", player: "p2", turn: 2 };
 }
 
-/**
- * A real game (cheap20 against cheap20) played until p2 plays a card it drew earlier in p1's
- * window, so p1's `drawn` for it turns from the sentinel into the card (R97).
- */
+/** A real game until p2 plays a card drawn earlier in p1's window, so p1's `drawn` un-redacts (R97). */
 function drawThenPlay(): { before: PlayerView; after: PlayerView; produced: number } | null {
   for (let seed = 1; seed <= 40; seed += 1) {
     const game = realGame(`audio-redraw-${String(seed)}`, [devDeck("cheap20"), devDeck("cheap20")]);
@@ -851,7 +845,7 @@ describe("B47 a trap that answers a play is heard over that play's line", () => 
 
     const lines = engine.log().flatMap((c) => (c.kind === "voice" ? [`${c.defId}-${c.line}:${c.outcome}`] : []));
     expect(lines).toEqual(["core-011-play:file", `${SHEEPISH}-cast:file`]);
-    // The decoded lines are 2 s long; the SFX noise buffer is 1 s and the unlock frame one sample.
+    // Decoded lines are 2 s; the noise buffer 1 s; the unlock frame one sample.
     const sources = audio.nodesOf("bufferSource").filter((n) => n.buffer !== null && Math.abs(n.buffer.duration - 2) < 1e-9);
     expect(sources, "two lines started").toHaveLength(2);
     expect(sources[0]?.stopTime, "Timmy's line was stopped early").not.toBeNull();
@@ -911,7 +905,7 @@ describe("issue #124 a sweep or a whole-pile impact is voiced condensed", () => 
 
 // R655: card effects ride the same path as the lines
 describe("R655 a card's effect is sent on its hook's moment, through the director", () => {
-  /** #66 The Rock: an effect and a line on its play, only an effect on its death; #5 a cast that is only an effect. */
+  /** #66 The Rock: effect and line on play, effect on death; #5: a cast that is only an effect. */
   const FX_LINES: CardAudioTable = {
     voices: LINES.voices,
     effects: {
@@ -1019,7 +1013,7 @@ describe("R5188000 a recurring hook's effect every time, its line the first time
       }),
     });
 
-  /** A director over REC_LINES whose cosmetic rng hands out `draws` in turn (then 0.99), counting each draw. */
+  /** A director over REC_LINES with an rng handing out `draws` (then 0.99), counted. */
   function recRig(draws: number[] = []): { sink: Recorder; director: SoundDirector; drawn: () => number } {
     const sink = recorder();
     let count = 0;
@@ -1055,7 +1049,7 @@ describe("R5188000 a recurring hook's effect every time, its line the first time
     expect(said()).toHaveLength(1);
     expect([effects(), drawn()]).toEqual([2, 0]);
 
-    // A new turn: a draw at or over the chance keeps it silent, one under it speaks, then the turn is spent.
+    // A new turn: a draw at or over the chance is silent, one under speaks, then the turn is spent.
     step(director, 3, [turn("p2", 4), marker("whenever")]);
     expect(said()).toHaveLength(1);
     expect([effects(), drawn()]).toEqual([3, 1]);
@@ -1066,7 +1060,7 @@ describe("R5188000 a recurring hook's effect every time, its line the first time
     expect(said()).toHaveLength(2);
     expect([effects(), drawn()]).toEqual([5, 2]);
 
-    // Another of its hooks, the first time it fires, speaks even in a turn the card has spoken in.
+    // Another hook's first fire speaks even after the card spoke this turn.
     step(director, 6, [marker("activate")]);
     expect(said().at(-1)).toBe(`${HOOKED}/activate!${String(VOICE_PRIORITY.recurring)}`);
     expect(drawn()).toBe(2);
@@ -1102,7 +1096,7 @@ describe("R5188000 a recurring hook's effect every time, its line the first time
     director.onEntryStart({ ...entry, events: [d1, d2] });
     const effects = sink.sent.filter((c) => c.kind === "effect").map((c) => `${c.defId}/${"hook" in c ? c.hook : ""}`);
     expect(effects).toEqual([`${HOOKED}/hurt`, `${HOOKED}/hit`]);
-    // Each card's first hurt and first hit still speak: the effect is what the entry holds to one.
+    // Each first hurt and hit still speak; only the effect is held to one per entry.
     expect(linesSent(sink).filter((line) => line.startsWith(HOOKED))).toHaveLength(4);
   });
 
@@ -1121,7 +1115,7 @@ describe("R5188000 a recurring hook's effect every time, its line the first time
       "effect:core-005/hit@0",
       `voice:core-005/hit@${String(CARD_EFFECT_DELAY_MS)}`,
     ]);
-    // The other seat's hidden card names nothing, even an instance this seat's events once named.
+    // The other seat's hidden card names nothing, even one this seat's events once named.
     const before = sink.sent.length;
     animate([played(HIDDEN_DEF_ID, "s1", "p2"), hit("s1", "hero-p1", 3)], 2);
     expect(sink.sent.slice(before).filter((c) => c.kind === "effect" && c.hook === "hit")).toEqual([]);
@@ -1158,7 +1152,7 @@ describe("R5189001 an attack's own hooks sound for both seats as the attack happ
       opponent: emptySide("p2", { hand: { count: 4 }, units: [unit("p2", { instanceId: "ub", defId: HOOKED }), null, null, null, null] }),
     });
 
-  /** A director over ATTACK_LINES whose cosmetic rng hands out 0.99 (a silent draw), counting each draw. */
+  /** A director over ATTACK_LINES with an rng of 0.99 (silent), counting draws. */
   function recRig(): { sink: Recorder; director: SoundDirector; drawn: () => number } {
     const sink = recorder();
     let count = 0;
@@ -1190,11 +1184,11 @@ describe("R5189001 an attack's own hooks sound for both seats as the attack happ
     step(director, 2, [struck, marker("afterAttack")]);
     expect(said()).toEqual([`${HOOKED}/whenAttacks!${recurring}`, `${HOOKED}/afterAttack!${recurring}`]);
     expect([effects("afterAttack"), drawn()]).toEqual([1, 0]);
-    // Its next attack this turn: the card has spoken this turn, so the effect plays alone, drawing nothing.
+    // Its next attack this turn: the effect plays alone, drawing nothing.
     step(director, 3, [declared, marker("whenAttacks")]);
     expect(said()).toHaveLength(2);
     expect([effects("whenAttacks"), drawn()]).toEqual([2, 0]);
-    // The attack hook stays the viewer's own pick-up (R655): no event of the other seat's attack plays it.
+    // The attack hook is the viewer's own pick-up (R655): the other seat's attack never plays it.
     expect(sink.sent.filter((c) => (c.kind === "voice" && c.line === "attack") || (c.kind === "effect" && c.hook === "attack"))).toEqual([]);
   });
 });
@@ -1261,7 +1255,7 @@ describe("#3347 one riffle sounds per action", () => {
 });
 
 describe("R3346000 a collapsed play and summon: the cost impact and the stats thud", () => {
-  /** The viewer's own Unit `c1` on the board, with `attack`/`health`, the catalog naming every card a Unit. */
+  /** The viewer's Unit `c1` with `attack`/`health`; the catalog names every card a Unit. */
   function pair(costPaid: number, attack: number, health: number): Recorder {
     const sink = recorder();
     const director = createSoundDirector(sink, LINES, () => ({ type: "Unit", tags: [] }));
