@@ -1321,13 +1321,11 @@ fn r5038000_written_words_keep_a_while_in_your_trigger_line_whole() {
             }
         }
     }
-    for held in ["classicplus-037"] {
-        assert_eq!(
-            kept.iter().filter(|id| **id == held).count(),
-            2,
-            "PREMISE: both of {held}'s written faces hold its deck trigger"
-        );
-    }
+    assert_eq!(
+        kept.iter().filter(|id| **id == "classicplus-037").count(),
+        2,
+        "PREMISE: both of Wardrum's written faces hold its deck trigger"
+    );
     let tatches = printed("meditative-087", false, Locale::En);
     assert!(!tatches.has_short_form, "Tatches the Totem prints its whole text");
     assert!(
