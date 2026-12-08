@@ -37,7 +37,8 @@ portraits?: PerPlayer<PortraitId>,
  */
 sandbox?: true, 
 /**
- * Issue #1113, tests only: the ids the AI deck is dealt without; absent, the live shadow ban.
+ * Issue #1113, tests only: the ids the AI deck is dealt without; absent, the live shadow ban. Present,
+ * the deck is dealt only from the frozen fixture pool's sets, whatever the live gate (R5678004).
  */
 aiBanned?: Array<string>, 
 /**

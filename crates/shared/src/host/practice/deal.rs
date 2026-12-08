@@ -2,7 +2,7 @@
 //! creates the game from. The one place both the page's worker and the server's claim check read, so a
 //! claim folds from exactly the game the worker dealt (R1303000, R2560000).
 
-use jackioh_ai::{AiDeckOptions, build_ai_deck};
+use jackioh_ai::{AiDeckOptions, build_ai_deck, fixture_gated_sets};
 use jackioh_engine::{
     AI_DIFFICULTY, AI_TUTORIAL, CreateGameOptions, DECK_SIZE, DeckMark, Handicap, LastBoardEntry, LeanPick,
     PerPlayerOpt, PlayerId, Rng, SetName, SetupKind, TUTORIAL_HUMAN,
@@ -125,6 +125,8 @@ fn deal_decks(config: &PracticeConfig) -> Result<Deal, String> {
             &AiDeckOptions {
                 mana_cap: Some(handicap.mana_cap),
                 banned: config.ai_banned.clone(),
+                // R5678004: a deal from the frozen fixture pool keeps to its sets, whatever the gate.
+                gated_sets: config.ai_banned.as_ref().map(|_| fixture_gated_sets()),
                 ..AiDeckOptions::default()
             },
         ),

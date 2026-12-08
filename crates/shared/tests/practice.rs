@@ -1995,7 +1995,8 @@ fn r1373_a_leaned_random_deck_holds_its_sets_floor() {
 }
 
 /// B38, R187: the AI's deck is its own deal for its difficulty's handicap, under its mana cap and the ban list it
-/// is given, so it holds no banned card.
+/// is given, so it holds no banned card. R5678004: given a ban list, it is dealt from the frozen fixture pool's
+/// sets alone, whatever the live gate.
 #[test]
 fn b38_the_ais_deck_is_dealt_under_its_handicaps_mana_cap_and_its_ban_list() {
     jackioh_cards::register_all();
@@ -2016,6 +2017,7 @@ fn b38_the_ais_deck_is_dealt_under_its_handicaps_mana_cap_and_its_ban_list() {
             &AiDeckOptions {
                 mana_cap: Some(handicap.mana_cap),
                 banned: Some(banned),
+                gated_sets: Some(jackioh_ai::fixture_gated_sets()),
                 ..AiDeckOptions::default()
             },
         )

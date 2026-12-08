@@ -14,6 +14,8 @@
 //! #306's generation 0, #1186's for #1173 with every set previewed by R1420, #1675's on #1477's
 //! learned evaluation). The table is `(defId, reason)` pairs sorted by id (SURFACE §9).
 
+use jackioh_engine::SetName;
+
 // BEGIN `cargo jackioh sweep --write`: the reports of record (R186), oldest first. Never edit by hand.
 // Report of record: training/history/sweep-2026-10-07.md
 // Sweep of record: 2026-10-07 (UTC), `cargo jackioh sweep`, pass 1 over 268 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 91 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), budget AI_GATE_BUDGET {"nodes":600,"lethalNodes":150,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
@@ -136,6 +138,30 @@ pub const FIXTURE_BANNED_IDS: &[&str] = &[
     "meditative-096",
     "meditative-099",
 ];
+
+/// R5678004: the sets the frozen fixture pool deals from, the shipped ones as #5678 lifted the AI's
+/// gate on Stinkyscape++. `FIXTURE_BANNED_IDS` holds a seeded fixture's deal still against the shadow
+/// ban; this holds it still against the gate and against every set that ships after it.
+pub const FIXTURE_SETS: &[SetName] = &[
+    SetName::Core,
+    SetName::Classic,
+    SetName::ClassicPlus,
+    SetName::Meditative,
+    SetName::MeditativePlus,
+    SetName::Stinkyscape,
+    SetName::TrainingGrounds,
+    SetName::StinkyscapePlus,
+    SetName::FelinorsVsHumans,
+];
+
+/// R5678004: the frozen fixture pool's `gated_sets`: every set but `FIXTURE_SETS`.
+pub fn fixture_gated_sets() -> Vec<SetName> {
+    SetName::ALL
+        .iter()
+        .copied()
+        .filter(|set| !FIXTURE_SETS.contains(set))
+        .collect()
+}
 
 /// R390, R600: the cards the last sweep of record found at risk by their own numbers and did not ban,
 /// each with those numbers. The next sweep counts them at risk from the start (`at_risk_ids`), so a

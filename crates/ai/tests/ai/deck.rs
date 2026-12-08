@@ -1640,6 +1640,36 @@ mod r1390_the_ai_decks_soft_gate {
         }
     }
 
+    /// R5678004: the frozen fixture pool deals only from `FIXTURE_SETS`, the sets the AI's decks were
+    /// dealt from before #5678 lifted the Stinkyscape++ gate, so neither a lift nor a set that ships later
+    /// re-deals a seeded fixture's games: the gate's smoke games here, the e2e practice games through
+    /// `PracticeConfig::ai_banned`.
+    #[test]
+    fn r5678004_the_fixture_pool_deals_from_its_frozen_sets_whatever_the_gate() {
+        use jackioh_ai::{
+            AI_GATE, AI_GATE_BUDGET, FIXTURE_SETS, Matchup, fixture_game_config, fixture_gated_sets,
+        };
+        register_cards();
+        let gated = fixture_gated_sets();
+        assert!(gated.contains(&SetName::StinkyscapePlusPlus));
+        assert!(!AI_DECK_GATED_SETS.contains(&SetName::StinkyscapePlusPlus));
+        for set in SetName::ALL {
+            assert_ne!(FIXTURE_SETS.contains(set), gated.contains(set), "{set:?}");
+        }
+        for matchup in Matchup::ALL {
+            for n in 1..=AI_GATE.full_seeds[*matchup] {
+                let config = fixture_game_config(*matchup, n, AI_GATE_BUDGET, AI_GATE.seed_series);
+                for deck in [&config.decks.0, &config.decks.1] {
+                    assert!(
+                        deck.iter().all(|id| FIXTURE_SETS.contains(&def_of(None, id).set)),
+                        "{}: a card outside the fixture pool's sets: {deck:?}",
+                        config.seed
+                    );
+                }
+            }
+        }
+    }
+
     /// R5223002: wave 2's sweep of record measured the AI on the Felinors vs Humans set (#5223), which
     /// wave 1's release had shipped gated (#5222, R5222000), so the gate holds none of it: the AI's own
     /// decks are dealt from it at every tier, every card the shadow ban leaves it, and a lean on it leans

@@ -114,7 +114,8 @@ pub struct PracticeConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub sandbox: Option<bool>,
-    /// Issue #1113, tests only: the ids the AI deck is dealt without; absent, the live shadow ban.
+    /// Issue #1113, tests only: the ids the AI deck is dealt without; absent, the live shadow ban. Present,
+    /// the deck is dealt only from the frozen fixture pool's sets, whatever the live gate (R5678004).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub ai_banned: Option<Vec<String>>,

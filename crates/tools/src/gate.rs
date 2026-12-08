@@ -29,7 +29,7 @@ use jackioh_ai::{
 };
 /// Issue #1113: only the `cargo test` smokes play the seeded fixtures, so these exist in test builds.
 #[cfg(test)]
-use jackioh_ai::{FIXTURE_BANNED_IDS, fixture_game_config, run_fixture_gate_games};
+use jackioh_ai::{FIXTURE_BANNED_IDS, fixture_game_config, fixture_gated_sets, run_fixture_gate_games};
 use jackioh_engine::config::{AI_DIFFICULTY, HUMAN_HANDICAP};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::{
@@ -191,6 +191,7 @@ fn fixture_gate_deck(seed: &str, seat: PlayerId, handicap: &Handicap) -> Vec<Str
         &AiDeckOptions {
             mana_cap: Some(handicap.mana_cap),
             banned: Some(FIXTURE_BANNED_IDS.iter().map(|id| id.to_string()).collect()),
+            gated_sets: Some(fixture_gated_sets()),
             ..AiDeckOptions::default()
         },
     )
@@ -564,7 +565,7 @@ fn check_game_config(matchup: Matchup) -> Result<()> {
 
 /// Issue #1113: `fixture_game_config` seats the subject and its opponent as the matchup says,
 /// alternating seats, on the specified handicaps, every deck from the frozen fixture pool
-/// (`build_ai_deck` under `FIXTURE_BANNED_IDS`).
+/// (`build_ai_deck` under `FIXTURE_BANNED_IDS` and, R5678004, only from `FIXTURE_SETS`).
 #[cfg(test)]
 fn check_fixture_game_config(matchup: Matchup) -> Result<()> {
     let name = matchup_name(matchup);
