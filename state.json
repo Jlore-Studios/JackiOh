@@ -11291,7 +11291,7 @@
       "pending_request": false,
       "provider": "claude-6",
       "round_tier": "",
-      "run_id": "48110763994",
+      "run_id": "pending:ad6c281e-1796758289",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "plan",
@@ -11310,7 +11310,7 @@
         "provider": "claude-6",
         "run": "48110763994"
       },
-      "started_at": "2026-12-08T16:49:38Z",
+      "started_at": "2026-12-08T19:32:07Z",
       "stop_requested": false,
       "strike_log": [
         "the run failed: RuntimeError: the planner on claude-opus-5-5 wrote no plan: timed out after 9000s"
@@ -11377,9 +11377,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T19:20:16Z",
+    "at": "2026-12-08T19:32:07Z",
     "url": "",
-    "what": "review #5939 on muse-1"
+    "what": "plan #5984 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-08T19:16:55Z",
