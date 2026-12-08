@@ -33,6 +33,20 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   got a 500). An open WebSocket counts as a request in flight, so a live match, a watcher or a co-op room keeps it
   awake, and a signed-in tab keeps it awake with its presence beat (`PRESENCE_HEARTBEAT_MS`, 45 s).
   Memory and disk are billed only while it is awake.
+- **It says what kept it awake** (#6002). The library's own count and idle timer are private, so the
+  `Server` object keeps its own (`src/activity.ts`, `Activity`): every request it hands the container
+  passes its `containerFetch`, which counts it open by its route's class (`api`, `ws/<kind>`, `cron` for
+  `/daily-sweep` and `/readyz`, `image-check` for `/healthz`, `next-due` for `/daily-next`) until its
+  answer is read to the end, cancelled or its client aborts, or, for a socket, until either side closes
+  (the object relays the library's socket through a pair of its own to see it). Each renewal of the
+  timer logs `server.activity.renewed` with `{ cause, open, causes }` (the open one with the latest
+  traffic, else the one that closed within `ACTIVITY_JUST_CLOSED_MS`, else `none`: a start, an alarm, or
+  something the library holds that the object does not know of), at most once per
+  `ACTIVITY_LOG_EVERY_MS` (a minute) per cause; each expiry logs `server.activity.expired` with
+  `{ last, quietSeconds, open, causes }`. A cause that keeps renewing with no player on the site is
+  what holds it. `src/activity.test.ts` holds, over a fake of the library's 0.3.7 timer and count
+  (`src/container.fake.ts`), that the container stops five minutes after the last answer is read, the
+  last socket closes, or a client hangs up mid-boot.
 - **A deploy reaches the running server.** A container keeps the image and the settings it started
   with, so the first request after a deploy asks the running server's `/healthz` for its
   `x-deployed-commit`; if that is not the Worker's `DEPLOYED_COMMIT`, it stops the old server (giving
