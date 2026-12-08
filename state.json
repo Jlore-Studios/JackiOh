@@ -7541,28 +7541,20 @@
       "asks": [],
       "failures": 0,
       "forced": false,
-      "hold": {
-        "ends": "2026-12-08T04:46:21Z",
-        "lifted": "2026-12-08T03:31:35Z",
-        "owner": "claude-6",
-        "since": "2026-12-08T02:46:21Z",
-        "until": "2026-12-08T03:30:00Z",
-        "why": "5-hour usage is 55%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
-      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-12-08T02:35:38Z",
-      "owner_why": "it plans it",
+      "owner": "muse-3",
+      "owner_since": "2026-12-08T03:46:24Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "muse-3",
       "queued_at": "2026-12-07T23:56:19Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47972092288",
+      "run_id": "pending:63ff4cce-1796701556",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T02:35:38Z",
+      "started_at": "2026-12-08T03:46:24Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 7503922625
@@ -8754,9 +8746,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T03:45:42Z",
+    "at": "2026-12-08T03:46:24Z",
     "url": "",
-    "what": "review #5942 on muse-2"
+    "what": "plan #5903 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-08T03:31:00Z",
