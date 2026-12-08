@@ -849,6 +849,11 @@ pub struct FaceModel {
     pub clamp: bool,
     /// The card has a short form for this face (issues #814, #1017), whether or not it cuts anything.
     pub has_short_form: bool,
+    /// R5693000: the card's long description (`long.rs`), its rules in whole sentences, filled and marked as `text`
+    /// is. Only on a collection face printing the build's catalog text, in the reader's language; absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub long: Option<RichText>,
     /// R2450000: a Quest card's rules box, or null for a face that prints its text as it is.
     pub quest_box: Option<QuestBox>,
     /// R279: the cards and tokens this card's text names (`CardDef.refs`).

@@ -1,6 +1,5 @@
-// The dashboard's one door onto the server (CLAUDE.md rule 7): every request is same-origin `/api/...`
-// (the Worker hands it to the site's, worker/index.ts), carries the account's bearer token, and sends
-// what the dev typed. The server decides; a refusal's `message` is shown to the dev word for word.
+// The dashboard's one door onto the server (CLAUDE.md rule 7): same-origin `/api/...` with the bearer
+// token, sending what the dev typed. The server decides; a refusal's `message` is shown verbatim.
 
 import type {
   AdminMe,
@@ -18,7 +17,7 @@ import type {
 } from "./types.ts";
 import { API_REQUEST_TIMEOUT_SECONDS, MS_PER_SECOND, type SetName } from "./wire.ts";
 
-/** A refusal from the server, `{ "error": { "code", "message" } }`, carrying both verbatim. */
+/** `{ "error": { "code", "message" } }`, both verbatim. */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -41,7 +40,7 @@ export class ApiUnreachableError extends Error {
   }
 }
 
-/** What a status line shows for a failed request: the server's own message, or the unreachable one. */
+/** The server's own message, or the unreachable one. */
 export function messageOf(cause: unknown): string {
   return cause instanceof Error && cause.message.length > 0 ? cause.message : UNREACHABLE_MESSAGE;
 }
@@ -57,12 +56,12 @@ function refusalOf(status: number, parsed: unknown): ApiError {
 
 export type Method = "GET" | "POST" | "PUT" | "DELETE";
 
-/** One request: the parsed body on 2xx, else `ApiError` (or `ApiUnreachableError`), so no caller reads a status. */
+/** Throws on non-2xx, so no caller reads a status. */
 export async function apiRequest<T>(path: string, token: string, method: Method = "GET", body?: unknown): Promise<T> {
   const headers: Record<string, string> = { authorization: `Bearer ${token}` };
   if (body !== undefined) headers["content-type"] = "application/json";
 
-  // Raced against our own timer as well as aborted, so a `fetch` that ignores its signal still gives up.
+  // Raced too, so a `fetch` that ignores its signal still gives up.
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<never>((_resolve, reject) => {
@@ -96,7 +95,7 @@ export async function apiRequest<T>(path: string, token: string, method: Method 
   return parsed as T;
 }
 
-/** A body as JSON; an empty or malformed one is `null` (a refusal's then names its status). */
+/** Empty or malformed is `null`. */
 function parsedOrNull(text: string): unknown {
   if (text.length === 0) return null;
   try {
@@ -106,10 +105,9 @@ function parsedOrNull(text: string): unknown {
   }
 }
 
-/** The account's current access token, renewed first when it is about to expire (session.ts). */
+/** Renewed first when about to expire. */
 export type TokenSource = () => Promise<string>;
 
-/** Every route the dashboard calls, with the bodies the server reads. */
 export function adminApi(token: TokenSource) {
   const call = async <T>(path: string, method: Method = "GET", body?: unknown): Promise<T> =>
     apiRequest<T>(path, await token(), method, body);
@@ -134,7 +132,7 @@ export function adminApi(token: TokenSource) {
       return call<AuditResponse>(text === "" ? "/api/admin/audit" : `/api/admin/audit?${text}`);
     },
 
-    // The holdings and the Dev tools (SPEC §14.10, R1300000), with exactly apps/web/src/net/api.ts's bodies.
+    // SPEC §14.10, R1300000: apps/web/src/net/api.ts's bodies exactly.
     wallet: () => call<WalletResponse>("/api/wallet"),
     quests: () => call<QuestsResponse>("/api/quests"),
     giveXp: (setId: SetName, xp: number) => call<{ track: unknown }>("/api/dev/xp", "POST", { setId, xp }),

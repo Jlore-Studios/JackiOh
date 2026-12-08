@@ -1,8 +1,6 @@
-// R3334000–R3334003 (issue #3334): each of the Starship's moments sounds its own (starshipSounds.ts), at
-// the beat the effects layer draws it (fx/starship.ts), sent by the director as its entry starts: a clank
-// for each piece a fuse run docks, its hum rising with the ship; one sound for each kind of weapon a
-// broadside fires, or an unarmed ship's ram; and the wreck's groan, in place of the death sting. A
-// Starship the seat cannot place, a wipe's and an entry of no duration sound none of it.
+// R3334000–R3334003 (#3334): the Starship's moments (starshipSounds.ts) at fx/starship.ts's beats, sent
+// as the entry starts: docking clanks, a sound per weapon kind or a ram, the wreck's groan in place of the
+// death sting. A hidden Starship, a wipe and a zero-length entry sound none.
 
 import { CATALOG } from "@jackioh/cards";
 import type { GameEvent, PlayerView, UnitView } from "@jackioh/shared";
@@ -91,10 +89,7 @@ function voiced(view: PlayerView, events: GameEvent[]): { entry: AnimationEntry;
   return out;
 }
 
-/**
- * `events` on `view` under Reduce Motion: the runner starts no entry (every one is 0 ms long), so the
- * director voices them all as it idles. What it sent.
- */
+/** `events` on `view` under Reduce Motion (every entry 0 ms), voiced at idle: what was sent. */
 function voicedStill(view: PlayerView, events: GameEvent[]): Sent[] {
   const before = withEvents(view, START);
   const after = withEvents(view, [...START, ...events]);
@@ -122,7 +117,7 @@ const sfxIds = (sent: readonly Sent[]): SfxId[] => sent.flatMap((s) => (s.kind =
 const asSent = (cues: readonly SoundCue[]): Sent[] =>
   cues.flatMap((cue): Sent[] => (cue.kind === "sfx" ? [cue.params === undefined ? { kind: "sfx", id: cue.id, delayMs: cue.delayMs } : { kind: "sfx", id: cue.id, params: cue.params, delayMs: cue.delayMs }] : []));
 
-/** A row's cues against `view`, as the director asks them; `sounded` when it has sent the Starship's own for the event. */
+/** A row's cues against `view`; `sounded` when the Starship's own were sent for the event. */
 const rowCues = (event: GameEvent, view: PlayerView, sounded = false): readonly SoundCue[] =>
   cuesFor(event, { view, lines: CARD_AUDIO, manaBefore: () => 0, starshipSounded: () => sounded } satisfies CueContext);
 const rowSfx = (event: GameEvent, view: PlayerView, sounded = false): SfxId[] => rowCues(event, view, sounded).flatMap((cue) => (cue.kind === "sfx" ? [cue.id] : []));
@@ -156,7 +151,7 @@ describe("R3334000 a docking piece's clank", () => {
     expect(delays).toEqual([...delays].sort((a, b) => a - b));
     expect(new Set(delays).size).toBe(3);
     for (const delay of delays) expect(delay).toBeLessThanOrEqual(D);
-    // The director sends them as the run starts, beside its condensed rows (the starshipFused row's buff once).
+    // Sent as the run starts, beside its condensed rows.
     expect(sent.filter((s) => s.kind === "sfx" && s.id === "starshipDock")).toEqual(asSent(bed));
     expect(sfxIds(sent).filter((id) => id === "buff")).toEqual(["buff"]);
 
@@ -168,7 +163,7 @@ describe("R3334000 a docking piece's clank", () => {
     });
     for (let k = 1; k < hums.length; k += 1) expect(hums[k] ?? 0, `piece ${String(k + 1)}`).toBeGreaterThan(hums[k - 1] ?? Infinity);
 
-    // A run the seat cannot place (R97's sentinel) docks nothing, nor an entry of no duration (Reduce Motion).
+    // A hidden run (R97's sentinel) docks nothing, nor a zero-length entry.
     const fuse = entry.fuse;
     if (fuse === undefined) throw new Error("no fuse run");
     expect(starshipSounds({ ...entry, fuse: { ...fuse, anchor: null } }, entry.view).cues).toEqual([]);
@@ -194,8 +189,7 @@ describe("R3334002 a broadside's weapons", () => {
     expect(bed).toEqual(expected);
     expect(new Set(bed.map((cue) => (cue.kind === "sfx" ? cue.id : ""))).size).toBe(kinds.length);
     for (const cue of bed) expect(cue.delayMs).toBeLessThanOrEqual(D);
-    // The broadside stands in for the swing: once the director has sent it the row sounds nothing, and
-    // the director sends only the guns.
+    // The broadside replaces the swing: once sent, the row sounds nothing.
     expect(rowCues(attack("ship"), view, true)).toEqual([]);
     expect(rowSfx(attack("ship"), view)).toEqual(["attack"]);
     expect(sent.filter((s) => s.kind === "sfx")).toEqual(asSent(bed));
@@ -219,7 +213,7 @@ describe("R3334002 a broadside's weapons", () => {
     expect(starshipSounds({ ...entry, events: [attack(HIDDEN_DEF_ID)] }, entry.view).cues).toEqual([]);
     expect(rowSfx(attack(HIDDEN_DEF_ID), view)).toEqual(["attack"]);
     expect(starshipSounds({ ...entry, durationMs: 0 }, entry.view).cues).toEqual([]);
-    // A launch's sounds are its bed's (setPieceBeds.ts): an entry that launches the ship sounds no broadside of its own.
+    // A launch's sounds are its bed's (setPieceBeds.ts): no broadside of its own.
     const launch = { shipId: "ship", player: "p1", anchor: "zone-you-units-3", pieces: 6, name: "The Ninth Life" } as const;
     expect(starshipSounds({ ...entry, launch }, entry.view)).toEqual({ cues: [], standsFor: [] });
   });
@@ -239,13 +233,12 @@ describe("R3334003 a wreck's groan", () => {
       const { entry, sent } = voicedOne(view, [destroyed("ship")], (e) => e.events.some((event) => event.type === "destroyed"));
       const bed = starshipSounds(entry, entry.view).cues;
       expect(bed).toEqual([{ kind: "sfx", id: "starshipWreck", delayMs: Math.round(STARSHIP_WRECK.breakAt * entry.durationMs) }]);
-      // The groan stands in for the death sting once the director has sent it; the hull's death line still speaks.
+      // The groan replaces the death sting once sent; the death line still speaks.
       expect(rowSfx(destroyed("ship"), view, true)).toEqual([]);
       expect(rowSfx(destroyed("ship"), view)).toEqual(["death"]);
       expect(sfxIds(sent)).toEqual(["starshipWreck"]);
       expect(sent).toContainEqual(expect.objectContaining({ kind: "voice", defId: HULL, line: "death" }));
-      // The groan stands in for the ship's death alone: the ship's other events in the entry keep their rows' sounds, and
-      // an entry where the ship only changes groans nothing.
+      // The groan replaces only the death; other events keep their sounds, and a mere change groans nothing.
       const buffed: GameEvent = { type: "buffed", instanceId: "ship", attack: 1, health: 1 };
       expect(starshipSounds({ ...entry, events: [buffed, ...entry.events] }, entry.view)).toEqual({ cues: bed, standsFor: entry.events });
       expect(starshipSounds({ ...entry, events: [buffed] }, entry.view)).toEqual({ cues: [], standsFor: [] });
