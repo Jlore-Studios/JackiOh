@@ -1514,7 +1514,7 @@ mod the_retime_margin_and_capped_games_r5248000 {
             first_sim_panic: None,
             played: jackioh_engine::PerPlayer::new(vec![], vec![]),
         };
-        assert_eq!(record_counts(&record), (0, 1));
+        assert_eq!(record_counts(&record, PlayerId::P1), (0, 1));
 
         let capped = results(&[result(spread(
             quiet(),
@@ -1535,6 +1535,40 @@ mod the_retime_margin_and_capped_games_r5248000 {
             sweep_verdict(&slow, &[]).reason.as_deref(),
             Some("timeout: easy: 2 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions")
         );
+    }
+
+    /// R5679004: sweep:easy:stinkyscapeplusplus-034:4's error was the greedy seat's Play of a Last Meow
+    /// its guessed deck priced at (4) and its true deck at (5).
+    #[test]
+    fn r5679004_the_sweep_charges_the_ai_seats_refusals_and_not_the_greedy_seats() {
+        let refused = |seat| RejectedAction {
+            seat,
+            action: ActionBody::EndTurn,
+            error: "The Last Meow costs 5, more than your mana".to_string(),
+        };
+        let record = MatchRecord {
+            result: Some(GameResult {
+                winner: Winner::P1,
+                reason: GameOverReason::Concede,
+            }),
+            log: vec![],
+            hash: String::new(),
+            turns: 0,
+            rejected: vec![
+                refused(PlayerId::P1),
+                refused(PlayerId::P2),
+                refused(PlayerId::P2),
+            ],
+            thrown: vec![],
+            fallbacks: 0,
+            decisions: 0,
+            nodes: 0,
+            sim_panics: 0,
+            first_sim_panic: None,
+            played: jackioh_engine::PerPlayer::new(vec![], vec![]),
+        };
+        assert_eq!(record_counts(&record, PlayerId::P1), (1, 0));
+        assert_eq!(record_counts(&record, PlayerId::P2), (2, 0));
     }
 
     #[test]
