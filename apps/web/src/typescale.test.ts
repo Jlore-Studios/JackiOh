@@ -150,7 +150,7 @@ const UNSCALED: Record<string, number> = {
   "routes/site-footer.css": 1,
   "settings/changeEmail.css": 1,
   "settings/settings.css": 10,
-  "shop/shop.css": 2,
+  "shop/shop.css": 1,
   "together/together.css": 6,
   "tutorial/path-visibility.css": 3,
   "tutorial/tutorial.css": 1,

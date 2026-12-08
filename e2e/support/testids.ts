@@ -519,6 +519,11 @@ export function shopBuyId(pack: string): string {
   return `shop-buy-${pack}`;
 }
 
+/** #5821: the Cosmetics category's chase grid and the Tokens category's two cards, mirroring the web's `cosmeticPacksTestid` and `tokenPickerTestid`. */
+export const COSMETIC_CHASE_GRID = "cosmetic-chase-grid";
+export const TOKEN_CARD_CARD = "token-card-card";
+export const TOKEN_COSMETIC_CARD = "token-cosmetic-card";
+
 /** §14.5: a card token held, spent from a locked card's preview in the Collection (R2730000). */
 export const TOKEN_HELD_CARD = "token-held-card";
 

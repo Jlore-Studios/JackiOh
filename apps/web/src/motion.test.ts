@@ -115,7 +115,6 @@ const UNTOKENED_MOTION: Record<string, number> = {
   "routes/lobby.css": 12,
   "routes/stats.css": 4,
   "settings/settings.css": 12,
-  "shop/shop.css": 1,
   "skeleton/skeleton.css": 2,
   "tutorial/tutorial.css": 20,
   "undo/undo.css": 2,

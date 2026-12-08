@@ -201,7 +201,8 @@ function cssFiles(dir: string): string[] {
 /** Each number that changes in place or stands in a column, by the sheet that draws it. */
 const TABULAR: Readonly<Record<string, readonly string[]>> = {
   "game/clock.css": [".clock-digits"],
-  "shop/shop.css": [".shop-wallet", ".token-held", ".cosmetic-packs-held"],
+  "shop/shop.css": [".shop-wallet"],
+  "shop/cosmetics-tokens.css": [".token-held", ".cosmetic-packs-held"],
   "shop/pack-grid.css": [
     ".shop-tile__price",
     ".shop-tile__badge",
@@ -369,7 +370,7 @@ const NO_ZOOM_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "settings/settings.css": [".settings-select"],
   "audio/audio.css": [".audio-controls__row select"],
   "replay/replay.css": [".replay-gif-panel select"],
-  "shop/shop.css": [".token-card-choice select"],
+  "shop/cosmetics-tokens.css": [".chase-tile__cards select"],
 };
 
 describe("#5748 #5759 the fields a touch screen focuses are 16 px, the size under which iOS zooms in", () => {

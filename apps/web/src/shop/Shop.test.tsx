@@ -1086,11 +1086,11 @@ describe("#1309 the cosmetic packs", () => {
     render(<CosmeticPacks token={TOKEN} />);
     await screen.findByTestId(T.shardChoice);
     // The shipped registry's chases the fixture account does not own, a per-card one for a card it owns.
-    const astral = screen.getByTestId(T.chasePick("table-astral")).closest(".token-row");
+    const astral = screen.getByTestId(T.chasePick("table-astral")).closest(".chase-tile");
     expect(astral).toHaveAttribute("data-rarity", "Mythic");
     expect(astral).toHaveTextContent("Astral · Mythic · Chase");
     expect(screen.getByTestId(T.chasePreview("table-astral")).querySelector(".collection-miniboard")).toHaveAttribute("data-table", "table-astral");
-    const molten = screen.getByTestId(T.chasePick("foil-molten-gold")).closest(".token-row");
+    const molten = screen.getByTestId(T.chasePick("foil-molten-gold")).closest(".chase-tile");
     expect(molten).toHaveTextContent("Molten gold · Legendary · Chase");
     expect(screen.getByTestId(T.chasePreview("foil-molten-gold")).querySelector(".cf")).toHaveAttribute("data-cosmetic-foil", "foil-molten-gold");
     expect(screen.getByTestId(T.chasePreview("card-back-nebula")).querySelector(".cf-back")).toHaveAttribute("data-card-back", "card-back-nebula");

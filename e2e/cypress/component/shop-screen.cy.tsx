@@ -4,6 +4,7 @@
 
 import {
   collectionOf,
+  cosmeticPacksFull,
   cosmeticPacksInfo,
   openedCosmeticPack,
   ownedCosmeticsOf,
@@ -19,6 +20,7 @@ import { storefrontTopBarTestid } from "../../../apps/web/src/shop/StorefrontTop
 import { newestShippedSet } from "../../../apps/web/src/wire/catalog.ts";
 import { resetTrayForTests } from "../../../apps/web/src/packs/HeldPacksTray.tsx";
 import {
+  COSMETIC_CHASE_GRID,
   PACKS_TRAY_ENTRY,
   SHOP_ASK,
   SHOP_BOUGHT,
@@ -36,6 +38,8 @@ import {
   SHOP_QTY,
   SHOP_STOREFRONT,
   SHOP_TOTAL,
+  TOKEN_CARD_CARD,
+  TOKEN_COSMETIC_CARD,
   packsStackId,
   shopBuyId,
   shopHeldId,
@@ -67,14 +71,14 @@ function byTestid(testid: string): string {
 }
 
 /** Answers each read the screen makes; other requests go on to the network. */
-function serveFixtures(over: { wallet?: unknown; buy?: unknown } = {}): void {
+function serveFixtures(over: { wallet?: unknown; buy?: unknown; shardFull?: boolean } = {}): void {
   const bodies: Record<string, unknown> = {
     "/api/packs": packsInfo(),
     "/api/wallet": over.wallet ?? walletInfo(),
     "/api/tokens": tokenBars(),
     "/api/collection": collectionOf(),
     "/api/cosmetics": ownedCosmeticsOf(),
-    "/api/cosmetic-packs": cosmeticPacksInfo(),
+    "/api/cosmetic-packs": over.shardFull === true ? cosmeticPacksFull() : cosmeticPacksInfo(),
     "/api/cosmetic-packs/open": openedCosmeticPack(),
   };
   if (over.buy !== undefined) bodies["/api/packs/buy"] = over.buy;
@@ -293,6 +297,54 @@ describe("#1999 a cosmetic pack opening on a phone", () => {
       // scrolls only up and down.
       cy.get(byTestid(shopTestid.body)).should("have.css", "overflow-x", "hidden");
       expectNoHorizontalOverflow(viewport);
+    });
+  }
+});
+
+describe("#5821 the Cosmetics and Tokens categories as storefront sections", () => {
+  for (const viewport of GRID_VIEWPORTS) {
+    const size = `${String(viewport.width)}x${String(viewport.height)}`;
+
+    it(`#5821 the Cosmetics section shows its held pack and the Chase Shard banner at ${size}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      serveFixtures();
+      cy.mount(<ShopRoute token="token-1" />);
+
+      waitForCosmetics();
+      cy.get(byTestid(shopTestid.cosmeticPackObject)).should("be.visible");
+      cy.get(byTestid(shopTestid.open)).should("be.visible");
+      cy.get(byTestid(shopTestid.shardBar)).should("be.visible");
+      cy.get(byTestid(shopTestid.body)).should("have.css", "overflow-x", "hidden");
+      expectNoHorizontalOverflow(viewport);
+      expectNoPageScroll(viewport);
+    });
+
+    it(`#5821 a full Chase Shard bar shows its chases as a grid of tiles at ${size}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      serveFixtures({ shardFull: true });
+      cy.mount(<ShopRoute token="token-1" />);
+
+      waitForCosmetics();
+      cy.get(byTestid(COSMETIC_CHASE_GRID)).should("be.visible");
+      cy.get(byTestid(COSMETIC_CHASE_GRID)).should("have.css", "display", "grid");
+      cy.get(byTestid(COSMETIC_CHASE_GRID)).find("button").should("have.length.at.least", 1);
+      cy.get(byTestid(shopTestid.body)).should("have.css", "overflow-x", "hidden");
+      expectNoHorizontalOverflow(viewport);
+      expectNoPageScroll(viewport);
+    });
+
+    it(`#5821 the Tokens section shows two cards, each with its link to the Collection at ${size}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      serveFixtures();
+      cy.mount(<ShopRoute token="token-1" />);
+
+      waitForTokens();
+      cy.get(byTestid(TOKEN_CARD_CARD)).should("be.visible");
+      cy.get(byTestid(TOKEN_COSMETIC_CARD)).should("be.visible");
+      cy.get(byTestid(shopTestid.cosmeticSpend)).should("have.attr", "href", "/collection?section=cosmetics");
+      cy.get(byTestid(shopTestid.body)).should("have.css", "overflow-x", "hidden");
+      expectNoHorizontalOverflow(viewport);
+      expectNoPageScroll(viewport);
     });
   }
 });

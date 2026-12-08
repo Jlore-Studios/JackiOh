@@ -1,19 +1,11 @@
-/* The Jlore shop, the token picker and the cosmetic packs (#1309): the Shop screen's four panels
-   (the pack opening's, in `packs.css`, is the fourth) in the account page's tavern frame, wearing
-   its brass and parchment. The rows stack for a phone screen; the reveal reuses the pack scene's
-   slot hooks (`packs.css` draws the rarity glow), and the cosmetic previews draw `CardFace` at a
-   hand size.
+/* The Jlore shop (#1309): the Shop screen's panels in the account page's tavern frame, wearing its
+   brass and parchment. The cosmetic packs' and the token cards' sections (the Chase Shard banner, the
+   chase tiles, the held pack and the reveal's slots) live in `cosmetics-tokens.css` (#5821).
 
    The Card Packs grid and its product detail live in `pack-grid.css` (#5819): the grid's tiles, the
-   detail's quantity stepper and the bought copy's flight up toward the top bar's badge. The only
-   keyframes here move transform and opacity, and they sit in the one gate below: with the system's
-   reduced motion or the settings' Reduce motion on <html> (`data-reduce-motion`) nothing bursts
-   (economy.css's gate). The Chase Shard bar's burst is economy.css's `fill-bar__burst`, placed
-   here. */
+   detail's quantity stepper and the bought copy's flight up toward the top bar's badge. */
 
-.shop-panel,
-.token-panel,
-.cosmetic-packs-panel {
+.shop-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -32,92 +24,6 @@
   font-size: 19px;
   color: var(--tavern-gold-pale);
   font-variant-numeric: tabular-nums;
-}
-
-.token-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--pal-brass-500) 30%, transparent);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--pal-parchment) 5%, transparent);
-}
-
-.token-row > span:first-child {
-  flex: 1 1 12rem;
-}
-
-.token-bar,
-.token-next,
-.token-held,
-.cosmetic-packs-held {
-  margin: 0;
-}
-
-/* The held counts stand one under another. */
-.token-held,
-.cosmetic-packs-held {
-  font-variant-numeric: tabular-nums;
-}
-
-.token-bar {
-  font-size: 17px;
-}
-
-/* The Chase Shard bar: the burst of a bar that just filled rides on its right end. The track is the
-   bar's last row, 14px high, so the burst is centered 7px up from the bottom. */
-.shard-bar {
-  position: relative;
-  margin: 0;
-}
-
-.shard-bar .shard-bar__burst {
-  top: auto;
-  bottom: -7px;
-}
-
-.token-preview {
-  flex-basis: 100%;
-  max-width: 11rem;
-}
-
-.token-card-choice {
-  display: flex;
-  flex-basis: 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-/* iOS Safari zooms into a focused field under 16 px and stays zoomed (#5759): the card menu sets no font, so it takes the
-   browser's own form-control size (about 13 px); a touch screen reads --type-lg. The row wraps, so it still fits. */
-@media (pointer: coarse), (max-width: 600px) {
-  .token-card-choice select {
-    font-size: var(--type-lg);
-  }
-}
-
-.cosmetic-packs-panel .pack-slots {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.pack-slot__card {
-  margin: 4px 0 0;
-}
-
-/* R1827000: a dropped portrait's art, beside its name. */
-.cosmetic-packs-panel .pack-slot__portrait {
-  width: 4rem;
-  aspect-ratio: 1;
-}
-
-/* R1833000: any other cosmetic's look, under its name, at a token row's preview size. */
-.cosmetic-packs-panel .pack-slot .cosmetic-look {
-  max-width: 11rem;
 }
 
 /* R1580000: the page never scrolls; the board shrinks and the body scrolls inside it (as R1579000). */
@@ -159,16 +65,4 @@
 .tavern.app-shell .shop-body > * {
   flex-shrink: 0;
   margin-top: 0;
-}
-
-/* The card-token pick (#2251): the deck builder's browse pane inside the token panel keeps its own
-   look (deckbuilder.css) and only gives up its minimum width, scrolling its pool frame so the bars and
-   held counts stay reachable on a 390px phone. */
-.token-panel .db-browse {
-  min-width: 0;
-}
-
-.token-panel .db-pool-frame {
-  max-height: 24rem;
-  overflow-y: auto;
 }
