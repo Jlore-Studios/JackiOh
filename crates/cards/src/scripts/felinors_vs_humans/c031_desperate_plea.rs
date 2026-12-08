@@ -93,7 +93,16 @@ mod tests {
             .filter(|unit| unit.def_id != VANILLA)
             .cloned()
             .collect();
-        assert!((1..=UNIT_ZONES).all(|lane| s.unit(P1, lane).is_some()), "every unit zone is filled");
+        // R3546000: a GIGA the fill draws (FvH #37 Old Grum, S+ #106 Spectre) fills the zone beside its own.
+        let filled_at = |lane| {
+            let slot = ZoneSlot {
+                player: P1,
+                row: Row::Units,
+                lane,
+            };
+            occupant_at(s.state(), slot).is_some()
+        };
+        assert!((1..=UNIT_ZONES).all(filled_at), "every unit zone is filled");
         for unit in nonempty(filled, "the Units the fill summoned") {
             let def = crate::card_def(&unit.def_id);
             assert_eq!(def.rarity, Rarity::Legendary, "{}", def.id);
