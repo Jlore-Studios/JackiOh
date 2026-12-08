@@ -33927,7 +33927,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "5969": {
+        "at": "2026-12-08T09:12:50Z",
+        "why": "The re-calibration is owed and nobody has run it: BOT_CALIBRATION_GENERATION is still 13 (crates/shared/src/config.rs:505) while crates/ai/generation.json is 14, the newest result in docs/bot-calibration.md is the generation 13 run of 2026-10-28 (line 152), and R4921000 leaves the new calibration as the follow-on that docs/bot-calibration.md:91-113 and training/README.md:178-185 assign to 'a perso"
+      }
+    },
     "auto_approved": [
       "2026-12-07T10:08:45Z",
       "2026-12-07T10:23:37Z",
