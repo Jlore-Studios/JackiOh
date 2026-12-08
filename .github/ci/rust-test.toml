@@ -1,54 +1,87 @@
-# ci.yml's `rust-test` groups, one `[[group]]` each: `.github/ci/matrix.py` expands them into the job's
-# matrix in the `changes` job (#3072). A group's `test` is what its `cargo test` step runs, `doc` its
-# doc tests, `scope` its scripts/ci-scope.sh line (`rust_<scope>`) and `cache` its Rust cache's key.
-# `binaries` lists every test binary of a crate split by binary, the crate first, checked against
-# Cargo so a new one cannot go unrun; the last group takes every crate no other group names, so a new
-# crate cannot either.
+# ci.yml's Rust test jobs, from the `[[build]]`s and `[[group]]`s here: `.github/ci/matrix.py` expands
+# them into the `rust-test-build` and `rust-test` matrices in the `changes` job (#3072, #6040). A
+# group's `test` is what its `cargo test` runs, `doc` its doc tests, `scope` its scripts/ci-scope.sh
+# line (`rust_<scope>`), `build` the build that compiles it and `job` the `rust-test` job that runs it
+# (the group's own name by default). `binaries` lists every test binary of a crate split by binary,
+# the crate first, checked against Cargo so a new one cannot go unrun; the last group takes every
+# crate no other group names, so a new crate cannot either.
+#
+# Each build is one job, `rust (build tests <build>)` (#6040): it compiles its groups' test binaries
+# once (`cargo test --no-run`, `.github/ci/rust_tests.py build`), runs their doc tests and the
+# binaries check, and uploads the binaries as the artifact `rust-tests-<build>`, kept a day. Each
+# `rust (test <job>)` job then downloads its build's artifact and runs its groups' binaries as
+# `cargo test` would (`rust_tests.py run`: each binary in its package's directory with the filters
+# after the `test`'s `--`), compiling nothing. Before #6040 every job compiled its group again, 96 of
+# CI's 151 Rust test runner-minutes (#5998). A build's `cache` keys its Rust cache, which holds the
+# dependencies its groups compile.
 #
 # Two things here may grow without an edit to this file, which only people change (the night bot may
 # not touch .github/):
 #
-# - `tests`, a pattern of the test targets `manifest` declares (`[[test]]`): the group runs once per
-#   target that matches, `{test}` in `test` the target's name, in the order the manifest declares
-#   them. A target `rules_2` of the pattern `rules*` is the job `engine rules 2`: the group's name
+# - `tests`, a pattern of the test targets `manifest` declares (`[[test]]`): the group has one part
+#   per target that matches, `{test}` in `test` the target's name, in the order the manifest declares
+#   them. A target `rules_2` of the pattern `rules*` is the part `engine rules 2`: the group's name
 #   with what follows the pattern's prefix, its underscores spaces. A pattern in `binaries` expands
 #   to the same targets, so the check still names every binary.
-# - Its shard count, in scripts/ci-shards.toml: a group with a count K above 1 runs as K jobs,
-#   `<group> k/K`, each running the tests whose names hash to it (`matrix.py shard`), every test in
-#   exactly one shard for any K. Each shard compiles the group's binaries again, so a count splits
-#   the run, not the compile: a group slow to compile needs its tests in more binaries instead (a new
-#   target that its `tests` pattern matches runs in a job of its own by itself). The doc tests and the
-#   binaries check run in shard 1.
+# - Its shard count, in scripts/ci-shards.toml: a group with a count K above 1 runs each of its parts
+#   as K jobs of their own, `<part> k/K`, each running the tests whose names hash to it
+#   (`matrix.py shard`), every test in exactly one shard for any K. Its build still compiles it once,
+#   so a count splits only the run: a slow group's tests spread over more jobs at no compile's cost.
 #
-# One job compiling the whole workspace took 14 minutes, nearly all of it compiling, so each group
-# compiles only its own crates and what they build on (the engine and the cards at opt-level 2,
-# about two minutes in every group but `engine`, which builds them at 0, and the `engine rules` and
-# `cards lib` groups), side by side. The engine and the cards each split further, by test binary:
-# the rule tests (in three, #2090, #2957), the engine's unit tests and the cards' unit tests (one per
-# card) each take two to three minutes to compile at opt-level 2 on their own, and the golden replay
-# runs apart from the engine's unit tests (#1608). So does the AI, whose tests take minutes to play
-# their games rather than to compile; the server and the tools split by test name instead, each
-# group running what its filters pick.
+# Groups that share a build compile side by side in one job, so a build is a set of groups whose
+# compiles fit in one: the engine and the cards build at the opt-levels each group names (the
+# engine and the cards at opt-level 2 everywhere a group names none, about two minutes), and a
+# build compiles each set of flags once, however many groups use it. The engine and the cards keep
+# their split by test binary: the rule tests (in three, #2090, #2957), the engine's unit tests and
+# the cards' unit tests (one per card) each take two to three minutes to compile at opt-level 2 on
+# their own, and the golden replay runs apart from the engine's unit tests (#1608). The AI's tests
+# take minutes to play their games rather than to compile; the server and the tools split by test
+# name instead, each group running what its filters pick.
 #
 # The engine's two features: testkit, which its `rules` binaries require, and ts, whose
 # export_bindings tests (in its unit tests) write apps/web/src/wire/generated/ (SURFACE §5.1); the
 # engine's and the server's export_config tests write engineConfig.ts and serverConfig.ts. What a
-# group wrote must be what is committed (V20), so every group checks.
+# job wrote must be what is committed (V20), so every `rust-test` job checks.
 #
-# Each `--config` stays one word: the `cargo test` step splits `test` and `doc` on spaces.
+# Each `--config` stays one word: the scripts split `test` and `doc` on spaces.
 
-# The engine's rule tests, one binary per job (#2090, #2957): `rules`, the modules of tests/rules/
+# The engine's rule tests, the cards' unit tests and the engine's own: about seven minutes of
+# compiling in three jobs before #6040, one build now. `engine rules` and `cards lib` build the
+# engine at opt-level 1 and the cards at 0 with the same features, so they share that compile.
+[[build]]
+build = "engine"
+cache = "engine"
+
+# The golden replay, the cross-card tests and the AI's, all on the engine and the cards at
+# Cargo.toml's opt-level 2, which they compile once here.
+[[build]]
+build = "cards, ai"
+cache = "ai"
+
+# The server's four groups, one set of flags since #6040 (`server practice` and `server practice
+# rulings` built the engine and the cards at opt-level 2, a second compile of all three crates).
+[[build]]
+build = "server"
+cache = "server"
+
+# The tools' three groups and every crate no other group names, one set of flags.
+[[build]]
+build = "tools"
+cache = "tools-wasm"
+
+# The engine's rule tests, one binary per part (#2090, #2957): `rules`, the modules of tests/rules/
 # from `a` to `o`, `rules_2` those from `p` to `r`, whose replays take the longest to run, and
 # `rules_3` the rest. As one binary at Cargo.toml's opt-level 2 they took the job past seven minutes,
 # five of them compiling the engine, the cards and then that binary, one after another, and
 # `rules_2` alone, then holding `p` to `z`, took it to 7m 17s again (#2957). Here the engine is at
 # opt-level 1 and the cards at 0 (of the rule tests only rule_benders runs a real card): on four
 # cores `rules` compiles in about 175 s and runs in 20. Without ts, which nothing in them reads:
-# ts-rs's derives only add to the compile. A fourth binary, `rules_4`, is the job `engine rules 4`.
+# ts-rs's derives only add to the compile. A fourth binary, `rules_4`, is the part `engine rules 4`.
 [[group]]
 group = "engine rules"
+build = "engine"
+job = "engine"
 scope = "engine_rules"
-cache = "engine-rules"
 manifest = "crates/engine/Cargo.toml"
 tests = "rules*"
 test = "-p jackioh-engine --features jackioh-engine/testkit --test {test} --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=0"
@@ -61,8 +94,8 @@ test = "-p jackioh-engine --features jackioh-engine/testkit --test {test} --conf
 # compiles both crates again at 2.
 [[group]]
 group = "engine"
+build = "engine"
 scope = "engine"
-cache = "engine"
 manifest = "crates/engine/Cargo.toml"
 test = "-p jackioh-engine --features jackioh-engine/testkit,jackioh-engine/ts --lib --test export_config --config profile.test.package.jackioh-engine.opt-level=0 --config profile.test.package.jackioh-cards.opt-level=0"
 doc = "-p jackioh-engine --features jackioh-engine/testkit,jackioh-engine/ts --config profile.test.package.jackioh-engine.opt-level=0 --config profile.test.package.jackioh-cards.opt-level=0"
@@ -70,12 +103,13 @@ binaries = "jackioh-engine export_config golden rules*"
 
 # The golden replay (§13) at Cargo.toml's opt-level 2, where its 240 games take under 20 s (over two
 # minutes at 0), and without ts, which it never reads. Everything it reads turns `rust_engine` on, so
-# it runs on that line; it builds on the dependencies `engine rules` does, so it shares that cache,
-# as `ai slow` shares `ai`'s (#1608).
+# it runs on that line (#1608); it builds the engine at the opt-level `cards` and `ai` do, so it
+# builds with them.
 [[group]]
 group = "engine golden"
+build = "cards, ai"
+job = "cards, ai"
 scope = "engine"
-cache = "engine-rules"
 test = "-p jackioh-engine --features jackioh-engine/testkit --test golden"
 
 # Every card's tests, ported from TypeScript (V5), and the cross-card tests. The cards' unit tests
@@ -86,89 +120,98 @@ test = "-p jackioh-engine --features jackioh-engine/testkit --test golden"
 # the engine at 0 too, 30 s less compiling and 57 s of tests).
 [[group]]
 group = "cards lib"
+build = "engine"
+job = "engine"
 scope = "cards_lib"
-cache = "cards-lib"
 test = "-p jackioh-cards --lib --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=0"
 
 [[group]]
 group = "cards"
+build = "cards, ai"
+job = "cards, ai"
 scope = "cards"
-cache = "cards"
 test = "-p jackioh-cards --test cards"
 doc = "-p jackioh-cards"
 binaries = "jackioh-cards cards"
 
-# The server's tests in four groups by test name, all on the `rust_server` line and sharing one
-# cache, as `ai slow` shares `ai`'s: in one group they took the job past seven minutes, over three of
-# them compiling and three and a half running (#2223). `server` runs every test whose path holds no
+# The server's tests in four groups by test name, all on the `rust_server` line and in one build:
+# in one group they took the job past seven minutes, over three of them compiling and three and a
+# half running (#2223). `server` runs every test whose path holds no
 # `api::`, `server api` the API's but the practice claims', and the two `server practice` groups
 # those, the ones named for a ruling (`api::practice::r`) apart from the rest: each claim has the
 # server re-run a whole practice game's AI. Only the lib and the `server` binary hold `api::` tests,
 # and only `server` holds `api::practice::` ones (crates/server/README.md), so a test elsewhere whose
-# path held either would run in no group: name none so. `server` and `server api` build the engine
-# and the cards at opt-level 1, as `engine rules` does: their tests play few games, and at 2 they
-# compiled 14 s longer and ran no faster.
+# path held either would run in no group: name none so. All four build the engine and the cards at
+# opt-level 1, as `engine rules` does, so the build compiles the server once: `server` and `server
+# api` play few games, and at 2 they compiled 14 s longer and ran no faster; the two `server
+# practice` groups were at 2 until #6040, where their tests ran in about 5 s each (#3314).
 [[group]]
 group = "server"
+build = "server"
 scope = "server"
-cache = "server"
 test = "-p jackioh-server --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=1 -- --skip api::"
 
 [[group]]
 group = "server api"
+build = "server"
 scope = "server"
-cache = "server"
 test = "-p jackioh-server --lib --test server --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=1 -- api:: --skip api::practice::"
 
 [[group]]
 group = "server practice"
+build = "server"
+job = "server"
 scope = "server"
-cache = "server"
-test = "-p jackioh-server --test server -- api::practice:: --skip api::practice::r"
+test = "-p jackioh-server --test server --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=1 -- api::practice:: --skip api::practice::r"
 
 [[group]]
 group = "server practice rulings"
+build = "server"
+job = "server"
 scope = "server"
-cache = "server"
-test = "-p jackioh-server --test server -- api::practice::r"
+test = "-p jackioh-server --test server --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=1 -- api::practice::r"
 
 # The AI's integration tests in two binaries (#873): `ai`, and the modules that play the most games
 # at AI_GATE_BUDGET, in `ai_slow`, whose many-game sweeps run daily (`#[ignore]`, super.yml's `daily
-# tests`). One cache: the two compile the same crates.
+# tests`). One build: the two compile the same crates.
 [[group]]
 group = "ai"
+build = "cards, ai"
+job = "cards, ai"
 scope = "ai"
-cache = "ai"
 test = "-p jackioh-ai --lib --test ai"
 doc = "-p jackioh-ai"
 binaries = "jackioh-ai ai ai_slow"
 
 [[group]]
 group = "ai slow"
+build = "cards, ai"
+job = "cards, ai"
 scope = "ai_slow"
-cache = "ai"
 test = "-p jackioh-ai --test ai_slow"
 
 # The tools' unit tests, the `jackioh` binary's (about 160 s of games on four threads), in three
-# groups by test name, all on the `rust_tools_wasm` line and sharing one cache, as `ai slow` shares
-# `ai`'s: in one group they took the job past seven minutes (#1929). A name filter matches anywhere
+# groups by test name, all on the `rust_tools_wasm` line and in one build: in one group they took
+# the job past seven minutes (#1929). A name filter matches anywhere
 # in a test's path, so `tools, wasm` skips exactly what the other two run (`fuzz::` matches
 # `duos_fuzz::` too). Those two run the binary alone, so a test elsewhere (an integration test, a doc
 # test) whose path held `fuzz::` or `selfplay::` would run in no group: name none so.
 [[group]]
 group = "tools fuzz"
+build = "tools"
+job = "tools"
 scope = "tools_wasm"
-cache = "tools-wasm"
 test = "-p jackioh-tools --bin jackioh -- fuzz:: --skip duos_fuzz::"
 
 [[group]]
 group = "tools duos, selfplay"
+build = "tools"
+job = "tools"
 scope = "tools_wasm"
-cache = "tools-wasm"
 test = "-p jackioh-tools --bin jackioh -- duos_fuzz:: selfplay::"
 
 [[group]]
 group = "tools, wasm"
+build = "tools"
 scope = "tools_wasm"
-cache = "tools-wasm"
 test = "--workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai -- --skip fuzz:: --skip selfplay::"

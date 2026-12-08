@@ -1682,7 +1682,7 @@ Two main binaries: `tests/server.rs` is the general one over `tests/{api,actor,b
 `store::` test lives in `server_store` only, and every other area in `server` only. `tests/stats_memory.rs`
 (#5129) stands alone because its allocator counts what each thread holds: it holds a kept card total's cost,
 heap included, to a budget, and the count would slow every other test in the binary that holds it. CI's four
-`rust (test server …)` groups split the suite by test name (.github/ci/rust-test.toml says how), so only
+server groups split the suite by test name (.github/ci/rust-test.toml says how), so only
 the lib and `server` hold tests whose path has `api::`, and only `server` ones with `api::practice::`.
 `support/test_app.rs` builds a test `App` on `Db::Fake` and `Auth::E2e`; `support/deps.rs` re-exports it and calls the router with
 `tower`'s `oneshot`;

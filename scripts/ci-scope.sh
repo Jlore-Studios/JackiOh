@@ -9,12 +9,14 @@
 #   db_store           the store contract against Postgres (crates/server/tests/db/run.sh)
 #   db_deploy          the deploy rehearsal (crates/server/tests/deploy/rehearse.sh)
 #   clippy             `rust (fmt, clippy)`
-#   rust_engine_rules  `rust (test engine rules)`, and so on: each `rust_<group>` is one of
+#   rust_engine_rules  the group `engine rules`, and so on: each `rust_<group>` is one of
 #   rust_engine        .github/ci/rust-test.toml's groups, by its `scope` (`tools, wasm` is
 #   rust_cards_lib     `rust_tools_wasm`, which also runs `tools fuzz` and `tools duos, selfplay`;
 #   rust_cards         `rust_engine` also runs `engine golden`, `rust_engine_rules` `engine
 #   rust_server        rules 2` and `engine rules 3`, and `rust_server` `server api`, `server
-#                      practice` and `server practice rulings`)
+#                      practice` and `server practice rulings`). A group compiles in its build's
+#                      `rust (build tests <build>)` and runs in a `rust (test <job>)` (#6040); each
+#                      of those jobs runs when any of its groups' lines is not `false`
 #   rust_ai
 #   rust_ai_slow
 #   rust_tools_wasm
@@ -199,8 +201,8 @@
 #    (crates/tools/fuzz-corpus/, crates/tools/perf-corpus/), so a change to the fuzz, the classifier, the perf
 #    or another command leaves e2e off. That is safe: `replay`'s shipped
 #    code names no other module of the crate (acceptance.rs's scan holds it and names the file to add here
-#    when that stops being true), replay.rs's own tests pin the hotseat game's hash in `rust (test tools,
-#    wasm)`, which every change under crates/tools/ runs, and the push to `main` runs e2e smoke after the
+#    when that stops being true), replay.rs's own tests pin the hotseat game's hash in `tools,
+#    wasm`'s jobs, which every change under crates/tools/ runs, and the push to `main` runs e2e smoke after the
 #    merge (#3564). crates/tools/Cargo.toml is not among them. The web's unit tests, the docs, spec/,
 #    training/, reviews/, analysis/, infra/, the top-level Markdown, the seven workflows above (#5002), the deploy files (the Dockerfile,
 #    wrangler.jsonc and the Worker, apps/edge/: e2e smoke boots jackioh-server itself, behind no
