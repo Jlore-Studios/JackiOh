@@ -1,4 +1,4 @@
-//! `cargo jackioh arena`: the training arena (SURFACE §14.2; docs/v0.3.0/README.md §8). A referee
+//! `cargo jackioh arena`: the training arena (SURFACE §14.2; training/README.md). A referee
 //! holds the true state and plays seeded games between two agents, each seeing only `redact(state,
 //! seat)` (R185): `self` (this build's AI), `random` (SPEC §10.7's random policy, the gates' baseline)
 //! or `bin:<path>` (another build's AI, spawned as `<path> agent`, SURFACE §14.1).
@@ -98,7 +98,7 @@ pub(crate) fn watch_unsettled<T: Send + 'static>(work: impl FnOnce() -> T + Send
     receiver.recv().ok().flatten()
 }
 
-/// The directory game records go to when `--out` names none (docs/v0.3.0/README.md §8).
+/// The directory game records go to when `--out` names none (SURFACE §14.2).
 pub(crate) const TRAINING_OUT_ENV: &str = "JACKIOH_TRAINING_OUT";
 
 const DUEL_PERCENTILE: f64 = 0.95;

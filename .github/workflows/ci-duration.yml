@@ -14,10 +14,12 @@
 #   commented on at most once a day.
 #
 # Never the daily super run (super.yml): CI is what every pull request waits on, so its jobs are held
-# under eight minutes (docs/v0.3.0/README.md §7, V24), while the super run carries what is slow on
-# purpose and waits on nobody. Nor the deploys, whose jobs build the server's image from nothing every
-# time and wait on nobody's pull request. Inside CI, `e2e all (k/8)` and `e2e component (chrome, k/3)`
-# are exempt too: super.yml's e2e jobs, which CI runs only when a person dispatches it with `e2e: all`.
+# under eight minutes (CLAUDE.md, CI; docs/v0.3.0/SURFACE.md §0, V24), while the super run carries what is slow on
+# purpose (10,000 fuzz seeds, the full AI gates, coverage, every e2e spec) and waits on nobody. It is
+# left off the list below by design; do not add it. Nor the deploys (promote-production.yml,
+# deploy-staging.yml), whose jobs build the server's image from nothing every time and wait on
+# nobody's pull request. Inside CI, `e2e all (k/8)` and `e2e component (chrome, k/3)` are exempt too:
+# super.yml's e2e jobs, which CI runs only when a person dispatches it with `e2e: all`.
 #
 # A person can dispatch it against any recorded run of CI (`run_id`): the report goes to the job's
 # summary, and is filed as issues only with `post`.

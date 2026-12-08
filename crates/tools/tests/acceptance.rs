@@ -1,4 +1,4 @@
-//! The v0.3.0 run's structural acceptance checks (docs/v0.3.0/README.md §6) that no crate's own tests held,
+//! The v0.3.0 run's structural acceptance checks (docs/v0.3.0/SURFACE.md §0) that no crate's own tests held,
 //! read off the repository itself, and the later ones beside them:
 //!
 //!  - V2: the pure crates (engine, cards, ai, run, shared) link nothing but serde, serde_json, indexmap

@@ -1,6 +1,6 @@
 # One shard of the e2e specs on Chrome (ci.yml's `e2e smoke`, super.yml's full run): this run's
 # built client and a fresh release jackioh-server in E2E mode, then the specs
-# `e2e/scripts/shard-specs.mjs` gives this shard. Electron is not run (docs/v0.3.0/README.md §7).
+# `e2e/scripts/shard-specs.mjs` gives this shard. Electron is not run (#306).
 #
 # Nothing is compiled here. The calling workflow builds once per run, in the order the client
 # needs: `scripts/build-wasm.sh` before `pnpm build:e2e` (super.yml in its `wasm` job; ci.yml builds

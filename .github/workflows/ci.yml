@@ -1,4 +1,4 @@
-# CI for JackiOh after v0.3.0 (#306, docs/v0.3.0/README.md §7): the essential checks on every pull
+# CI for JackiOh after v0.3.0 (#306, CLAUDE.md, CI): the essential checks on every pull
 # request, each job under eight minutes; everything slow or statistical runs once a day in super.yml.
 #
 # Branch protection and the bots' `required_checks` (.harness/config.json, .squishy/config.json)
@@ -358,7 +358,7 @@ jobs:
       - name: cargo fmt --check
         run: cargo fmt --check
       # Also after a formatting failure, so one run reports both. Clippy builds the whole workspace
-      # (V1, docs/v0.3.0/README.md §6), and each pure crate's clippy.toml is rule 4's ban (V2).
+      # (V1, docs/v0.3.0/SURFACE.md §0), and each pure crate's clippy.toml is rule 4's ban (V2).
       - name: cargo clippy
         if: ${{ !cancelled() }}
         run: cargo clippy --workspace --all-targets -- -D warnings
