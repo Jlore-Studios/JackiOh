@@ -7,6 +7,7 @@ use jackioh_engine::testkit::*;
 
 use jackioh_engine::subsystems::lethal::{defending_hero, is_lethal, projected_damage};
 
+use crate::rules::fixtures::blueprint::{cleaving_bunker, register_blueprint};
 use crate::rules::fixtures::board_geometry::{FUSE, register_geometry_fixtures};
 use crate::rules::fixtures::burn_toxic::{
     BOTH, FRAIL, NOXIOUS, PLAIN as BT_PLAIN, STONE, VOLCANIC, add_burn_toxic_fixtures,
@@ -476,6 +477,54 @@ mod r4156000_a_first_strike_sweeper_projects_its_plain_strike_back {
         assert_eq!(projected(&state, &attacker, &unit_now(&state, &fuse)), 4);
         state.players.p2.hero.health = 4;
         assert!(lethal(&state, &attacker, &unit_now(&state, &fuse)));
+    }
+}
+
+/// p1's 5/10 Trampler in lane 1, p2's lane-strike (3x) 2/10 Lifesteal on 2 health in `lane`, p2 on 1.
+fn lane_strike_lifesteal_board(seed: &str, lane: i32) -> (GameState, CardInstance, CardInstance) {
+    let mut state = board(seed);
+    register_blueprint();
+    let attacker = put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({}));
+    edit(&mut state, &attacker, |card| {
+        card.granted_keywords.push(Keyword::Trample)
+    });
+    let bunker = put(
+        &mut state,
+        &cleaving_bunker().id,
+        slot(P2, Row::Units, lane),
+        json!({}),
+    );
+    edit(&mut state, &bunker, |card| {
+        card.damage = 8;
+        card.granted_keywords.push(Keyword::Lifesteal);
+    });
+    state.players.p2.hero.health = 1;
+    (state, attacker, bunker)
+}
+
+mod r4156000_a_lane_strike_lifesteal_strike_back_heals_at_its_multiplier {
+    use super::*;
+
+    /// R4156000, R176: across its lane the strike back heals 2 x 3 = 6, past the 3 trampled.
+    #[test]
+    fn r4156000_a_trampler_into_a_lane_strike_lifestealer_across_its_lane_is_not_lethal() {
+        let (state, attacker, bunker) = lane_strike_lifesteal_board("r4156000-lane-lifesteal", 1);
+        assert_eq!(projected(&state, &attacker, &unit_now(&state, &bunker)), 3);
+        assert!(!lethal(&state, &attacker, &unit_now(&state, &bunker)));
+        let after = act_ok(&state, attack_of(&attacker, &bunker.id));
+        assert_eq!(after.state.players.p2.hero.health, 4);
+        assert!(after.state.result.is_none());
+    }
+
+    /// R4156000, R1283: one lane over the strike back heals its plain 2, so the 3 trampled kills.
+    #[test]
+    fn r4156000_one_lane_over_the_lifesteal_strike_back_heals_its_plain_attack_so_the_trample_is_lethal() {
+        let (state, attacker, bunker) = lane_strike_lifesteal_board("r4156000-lane-lifesteal-beside", 2);
+        assert_eq!(projected(&state, &attacker, &unit_now(&state, &bunker)), 3);
+        assert!(lethal(&state, &attacker, &unit_now(&state, &bunker)));
+        let after = act_ok(&state, attack_of(&attacker, &bunker.id));
+        assert_eq!(after.state.players.p2.hero.health, 0);
+        assert!(after.state.result.is_some());
     }
 }
 
