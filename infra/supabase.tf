@@ -1,5 +1,5 @@
-# Supabase: Authentication's Site URL, Redirect URLs and leaked-password check of each site's project,
-# and nothing else.
+# Supabase: Authentication's Site URL, Redirect URLs, provider linking and password, email-change and
+# refresh-token settings of each site's project, and nothing else.
 # The schema belongs to the migrations, which `jackioh-server release` applies, and the keys are
 # secrets (the Workers' `wrangler secret put` values, apps/edge/README.md).
 #
@@ -27,9 +27,14 @@ locals {
 # first five characters of the password's SHA-1 hash leave Supabase (k-anonymity). The client says
 # why (`weakPasswordPwned` in apps/web/src/net/auth.ts). An existing password is never checked.
 #
-# `auth` names only these four keys, and the provider then reads and writes only them. An import
-# reads every setting into state, so the first apply narrows the state to these four and sends
-# Supabase the four values (README.md, The first import).
+# #2629: a new password is at least AUTH_PASSWORD_MIN_LENGTH (crates/server/src/config.rs) long, as
+# the client already asks (crates/server/tests/export_config.rs holds the two equal); an address change is confirmed from both the old and the new address; a
+# refresh token is good for one use, so a stolen one dies at the player's next refresh. These three
+# are Supabase's defaults or tighter, written here so the dashboard cannot loosen them unseen.
+#
+# `auth` names only these keys, and the provider then reads and writes only them. An import
+# reads every setting into state, so the first apply narrows the state to these keys and sends
+# Supabase their values (README.md, The first import).
 resource "supabase_settings" "production" {
   project_ref = local.supabase_production_ref
 
@@ -39,6 +44,10 @@ resource "supabase_settings" "production" {
     password_hibp_enabled = true
     # R3025000: /account links and unlinks a provider for a signed-in player.
     security_manual_linking_enabled = true
+    # #2629, above.
+    password_min_length                = 12
+    mailer_secure_email_change_enabled = true
+    refresh_token_rotation_enabled     = true
   })
 }
 
@@ -51,6 +60,10 @@ resource "supabase_settings" "staging" {
     password_hibp_enabled = true
     # R3025000: /account links and unlinks a provider for a signed-in player.
     security_manual_linking_enabled = true
+    # #2629, above.
+    password_min_length                = 12
+    mailer_secure_email_change_enabled = true
+    refresh_token_rotation_enabled     = true
   })
 }
 

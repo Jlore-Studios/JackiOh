@@ -1,9 +1,5 @@
-// Card sound data access (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "voiceData.ts"; R655, #4130).
-//
-// Pure lookup helpers for card audio tables. Tables load lazily in `soundTables.ts` through
-// `soundTablesLoader.ts`.
-// Everything here reads a `PlayerView` or a defId and nothing else (CLAUDE.md rule 7, R203):
-// a redacted card carries `HIDDEN_DEF_ID`, which is never in the table, so it never yields a sound.
+// Card sound lookups (docs/polish/2-sound.md, "voiceData.ts"; R655, #4130); tables load lazily.
+// Reads only a `PlayerView` or a defId (rule 7, R203): `HIDDEN_DEF_ID` is never in the table.
 
 import { type PlayerView, type PortraitId, type VoiceEmoteId } from "@jackioh/shared";
 
@@ -30,10 +26,7 @@ export function voiceUrl(key: VoiceKey, hash: string): string {
   return `${import.meta.env.BASE_URL}audio/voice/${key}.m4a?v=${hash}`;
 }
 
-/**
- * The table entry for a card this viewer may name (R203's "readable"), or null: not the redaction
- * sentinel (R97, R154) and in the table (a fused transient definition, R77, has no entry).
- */
+/** The entry for a readable card (R203), or null for the sentinel (R97, R154) or no entry (R77's fused). */
 export function entryFor(table: CardAudioTable, defId: string): CardAudioEntry | null {
   if (defId === HIDDEN_DEF_ID || !Object.hasOwn(table.cards, defId)) return null;
   return table.cards[defId] ?? null;
@@ -44,10 +37,7 @@ export function hookFor(table: CardAudioTable, defId: string, hook: CardHook): H
   return entryFor(table, defId)?.[hook] ?? null;
 }
 
-/**
- * The hook's line and the voice that speaks it, or null. R644: an emote line resolves through the
- * emotes table instead, which lets `playVoice` carry emote defIds (`emote-vanilla`) unchanged (engine.ts).
- */
+/** The hook's line and voice, or null. R644: emote defIds (`emote-vanilla`) resolve through the emotes table. */
 export function lineFor(
   table: CardAudioTable,
   defId: string,
@@ -74,11 +64,7 @@ function isCardHook(name: string): name is CardHook {
   return (CARD_HOOK_NAMES as readonly string[]).includes(name);
 }
 
-/**
- * R1088, R5188000: every line a readable card's hook may speak, in the file's order: a trigger's
- * `trigger1` to `trigger<n>`, a pool's `<hook>`, `<hook>2` to `<hook><n>`, a single text's `<hook>`; none
- * without a voice.
- */
+/** R1088, R5188000: every line a readable card's hook may speak, in file order; none without a voice. */
 export function hookLines(table: CardAudioTable, defId: string, hook: CardHook): PlayableLineKind[] {
   const assignment = hookFor(table, defId, hook);
   if (assignment?.voice === undefined) return [];
@@ -86,10 +72,7 @@ export function hookLines(table: CardAudioTable, defId: string, hook: CardHook):
   return assignment.lines.map((_, i): PlayableLineKind => (hook === "trigger" ? `trigger${i + 1}` : i === 0 ? hook : `${hook}${i + 1}`));
 }
 
-/**
- * R1088, R5188000: the line a hook speaks this time, or null when it has none: one of a pool's, drawn
- * by the client's cosmetic `random` (never the match's), and a hook's only line without a draw.
- */
+/** R1088, R5188000: this time's line, drawn by the cosmetic `random` (never the match's); a sole line draws nothing. */
 export function pickLine(
   table: CardAudioTable,
   defId: string,
@@ -102,10 +85,7 @@ export function pickLine(
   return lines[Math.min(n - 1, Math.floor(random() * n))] ?? null;
 }
 
-/**
- * R655: the hook's effects, with their bank names, in the order they play: one, or (R5188000) a list's
- * each; none when the hook has no effect.
- */
+/** R655: the hook's effects with bank names, in play order (R5188000's list). */
 export function effectsFor(
   table: CardAudioTable,
   defId: string,
@@ -149,11 +129,7 @@ export function emoteVoiceDef(portrait: PortraitId): string {
   return `emote-${portrait}`;
 }
 
-/**
- * Keys worth preloading for a view, deduped, in order: the viewer's hand, every unit on both boards (death),
- * the viewer's own units (attack, R655), their face-up backrow traps (cast). Only hooks that have a line,
- * each line of a pool (R5188000).
- */
+/** Preload keys for a view, deduped: hand, all units (death), own units (attack, R655), face-up traps (cast); pools per R5188000. */
 export function voiceKeysForView(view: PlayerView, table: CardAudioTable): VoiceKey[] {
   const keys: VoiceKey[] = [];
   const seen = new Set<string>();

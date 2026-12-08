@@ -17,8 +17,7 @@ fn killed(radiant: bool) -> Option<GameEvent> {
         slot(P2, Row::Units, 1),
         json!({ "radiant": radiant }),
     );
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(&state);
     let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
     deal_damage(
         &mut sink,

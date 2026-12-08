@@ -14,7 +14,7 @@ import { CATALOG } from "@jackioh/cards";
 
 import { COSMETIC_OFFERS } from "../wire/generated/cosmeticOffers.ts";
 import { CardFace } from "./CardFace.tsx";
-import { CARD_PICKS_SETTINGS_KEY, resetCosmeticsForTests, writeCardLevel, writeCardPick } from "./cosmetics.ts";
+import { resetCosmeticsForTests, writeCardLevel, writeCardPick } from "./cosmetics.ts";
 import { faceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
@@ -44,12 +44,7 @@ import {
   isFullBleed,
   offeredOn,
 } from "./versions.ts";
-
-/** R3015005: `id`'s pick as a client stored it before #3015, a version and the augments layered on it, read afresh. */
-function storeOlderPick(id: string, fullArt: string, augments: readonly string[]): void {
-  localStorage.setItem(CARD_PICKS_SETTINGS_KEY, JSON.stringify({ [id]: { fullArt, augments } }));
-  resetCosmeticsForTests();
-}
+import { storeOlderPick } from "../test/lookups.ts";
 
 /** R3017000: #3017's six variants' first levels, in the registry's order. */
 const PART_SIX = [VERSION_NIGHT_ID, VERSION_NEON_ID, VERSION_WATERCOLOR_ID, VERSION_STAINED_GLASS_ID, VERSION_WOODCUT_ID, VERSION_TAROT_ID] as const;

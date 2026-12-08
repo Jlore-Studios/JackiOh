@@ -97,8 +97,7 @@ mod r849000_the_view_marks_sleeping_units_and_says_why_a_unit_cannot_attack {
 
         // Run as a script would (`rules/view_for.rs`'s `run`), p1 taking.
         let state = s.state_mut();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events: Vec<GameEvent> = Vec::new();
+        let (mut events, mut rng) = events_and_rng(state);
         {
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             let options = HookOptions {

@@ -68,11 +68,7 @@ fn clone_db(db: &Db) -> Db {
 /// The in-memory end: the fake the server's own tests run on, fresh per case (the reset).
 async fn memory_harness() -> Harness {
     let app = test_app().await;
-    Harness {
-        name: "fake store (in memory)",
-        db: clone_db(&app.db),
-        admin: None,
-    }
+    Harness { name: "fake store (in memory)", db: clone_db(&app.db), admin: None }
 }
 
 async fn postgres_harness(url: &str) -> Harness {
@@ -81,11 +77,7 @@ async fn postgres_harness(url: &str) -> Harness {
     seed_cards(&admin).await;
     // `app.settings` is not truncated (migration 0001 seeds it once), so the redemption switch is put
     // back by hand.
-    sqlx::query(REDEMPTION_ENABLED_SQL)
-        .bind(true)
-        .execute(&admin)
-        .await
-        .expect("redemption on");
+    sqlx::query(REDEMPTION_ENABLED_SQL).bind(true).execute(&admin).await.expect("redemption on");
     let pool = PgPool::connect(url).await.expect("the store's pool");
     Harness {
         name: "postgres store (src/db/pg.rs)",
@@ -113,11 +105,8 @@ impl Harness {
                 .fetch_all(admin)
                 .await
                 .expect("insert the auth user");
-        let id: uuid::Uuid = rows
-            .first()
-            .expect("auth.users insert returned no id")
-            .try_get("id")
-            .expect("id");
+        let id: uuid::Uuid =
+            rows.first().expect("auth.users insert returned no id").try_get("id").expect("id");
         // Remove 0001's trigger profile row so the contract tests `profiles.create` directly.
         sqlx::query("delete from public.profiles where id = $1")
             .bind(id)
@@ -175,26 +164,21 @@ async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
         if pending { Poll::Pending } else { Poll::Ready(()) }
     })
     .await;
-    outputs
-        .into_iter()
-        .map(|output| output.expect("every future finished"))
-        .collect()
+    outputs.into_iter().map(|output| output.expect("every future finished")).collect()
 }
 
 /// §9.4: pending until a code is redeemed, with a verified email (the harness default).
 async fn pending_profile(h: &Harness) -> String {
     let email = format!("{}@example.test", uuid());
     let user_id = h.new_user_id(&email).await;
-    let existing = once!(h.db, Some(user_id.as_str()), |tx| tx
-        .profiles_get_by_user_id(&user_id))
-    .expect("profiles.getByUserId");
+    let existing = once!(h.db, Some(user_id.as_str()), |tx| tx.profiles_get_by_user_id(&user_id))
+        .expect("profiles.getByUserId");
     if let Some(profile) = existing {
         return js(&profile)["id"].as_str().expect("a profile id").to_string();
     }
     let input = json!({ "userId": user_id, "email": email, "rating": 1000, "at": now_ms() });
-    let created = once!(h.db, Some(user_id.as_str()), |tx| tx
-        .profiles_create(&de(input.clone())))
-    .expect("profiles.create");
+    let created = once!(h.db, Some(user_id.as_str()), |tx| tx.profiles_create(&de(input.clone())))
+        .expect("profiles.create");
     js(&created)["id"].as_str().expect("a profile id").to_string()
 }
 
@@ -223,10 +207,7 @@ async fn uses_of(h: &Harness, code_hash: &str) -> i64 {
 async fn status_of(h: &Harness, profile_id: &str) -> String {
     let profile =
         once!(h.db, Some(profile_id), |tx| tx.profiles_get_by_id(profile_id)).expect("profiles.getById");
-    js(&must(profile, "the profile"))["status"]
-        .as_str()
-        .unwrap_or_default()
-        .to_string()
+    js(&must(profile, "the profile"))["status"].as_str().unwrap_or_default().to_string()
 }
 
 async fn redeem(h: &Harness, profile_id: &str, code_hash: &str, ip_hash: String) -> String {
@@ -366,12 +347,7 @@ mod b14_concurrent_redemptions {
             .await;
 
             assert_eq!(count(&results, "ok"), 1, "{}: {results:?}", h.name);
-            assert_eq!(
-                count(&results, "invalid_code"),
-                profiles.len() - 1,
-                "{}: {results:?}",
-                h.name
-            );
+            assert_eq!(count(&results, "invalid_code"), profiles.len() - 1, "{}: {results:?}", h.name);
             assert_eq!(uses_of(&h, &code_hash).await, 1, "{}", h.name);
             let mut active = 0;
             for profile in &profiles {
@@ -412,13 +388,7 @@ mod b14_concurrent_redemptions {
 
             // The first to get through sees the limit (not more than it) and reaches the lookup; every
             // other one then sees one more than the limit.
-            assert_eq!(
-                count(&results, "invalid_code"),
-                1,
-                "{}: {}",
-                h.name,
-                results.join(",")
-            );
+            assert_eq!(count(&results, "invalid_code"), 1, "{}: {}", h.name, results.join(","));
             assert_eq!(
                 count(&results, "rate_limited_ip"),
                 burst.len() - 1,
@@ -477,12 +447,7 @@ mod b14_concurrent_redemptions {
 
             let later = pending_profile(&h).await;
             let (_, fresh) = mint(&h, 1).await;
-            assert_eq!(
-                redeem(&h, &later, &fresh, "ip-later".to_string()).await,
-                "ok",
-                "{}",
-                h.name
-            );
+            assert_eq!(redeem(&h, &later, &fresh, "ip-later".to_string()).await, "ok", "{}", h.name);
             assert_eq!(status_of(&h, &later).await, "active", "{}", h.name);
             assert_eq!(uses_of(&h, &fresh).await, 1, "{}", h.name);
             h.close().await;

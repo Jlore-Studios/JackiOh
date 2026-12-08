@@ -44,7 +44,6 @@ fn sorted(mut values: Vec<String>) -> Vec<String> {
     values
 }
 
-/// An `answer` action's selection.
 fn selection_of(action: &ActionBody) -> Vec<Selection> {
     match action {
         ActionBody::Answer { selection, .. } => selection.clone(),
@@ -335,7 +334,6 @@ mod e18_the_number_kind {
     }
 }
 
-/// The first four answer letters.
 fn four_letters() -> Vec<String> {
     ANSWER_OPTION_IDS[..4].iter().map(|id| id.to_string()).collect()
 }
@@ -611,8 +609,7 @@ mod e18_the_reward_kind_classic_90 {
         put(&mut state, &quest().id, slot(P1, Row::Backrow, 1), json!({}));
         set_library(&mut state, P2, &[plain_id.as_str(), plain_id.as_str()]);
         state.active = P2;
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             jackioh_engine::draw::draw(&mut sink, P2, 1);
@@ -969,8 +966,7 @@ mod e17_the_other_players_hand_as_a_prompt_classic_11 {
     fn e17_a_hand_prompt_over_the_other_players_hand_is_the_choosers_to_answer_and_to_see() {
         let mut state = board("their-hand");
         let hand = in_hand(&mut state, &plain.id, P2, 2);
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let mut ctx = make_context(&mut sink, None, by(P1));

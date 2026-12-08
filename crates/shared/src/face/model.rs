@@ -31,6 +31,7 @@ use super::fused::{
 };
 use super::glitch::{glitch_def, glitch_words};
 use super::glossary::{glossary_for, state_terms};
+use super::long::long_words;
 use super::power::{
     HEROIC_POWER_ID, VANILLA_TEXT, concealed_in_play, concealed_text, power_text, printed_values,
 };
@@ -100,14 +101,18 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     // R5049000: a fused definition's parts each print their own numbers, as their texts read them.
     let view_tuning = source.in_play.as_ref().and_then(|play| play.tuning.as_ref());
     let find = |id: &str| lookup.def(id);
-    let part_numbers = |def: CardDef, radiant: bool, values: Option<&IndexMap<String, i32>>| {
-        let live = LiveNumbers {
-            tuning: view_tuning,
-            radiant,
-            values,
+    // R1301: a Chinese face fills its parts' Chinese templates (`chinese_def`) as the English fills its own.
+    let part_numbers =
+        |def: CardDef, radiant: bool, values: Option<&IndexMap<String, i32>>, chinese: bool| {
+            let def = if chinese { chinese_def(&def) } else { def };
+            let live = LiveNumbers {
+                tuning: view_tuning,
+                radiant,
+                values,
+                chinese,
+            };
+            with_part_numbers(&def, &find, live).unwrap_or(def)
         };
-        with_part_numbers(&def, &find, live).unwrap_or(def)
-    };
     // R5050000: a unit holding gear is printed as the card it was equipped into, its gear listed (`equipped`); a
     // Starship lists its own pieces (R2249000).
     let starship_in_view = source
@@ -121,12 +126,17 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         .and_then(|gear| find(&gear.host.def_id).map(|host| (gear, host)));
     let view_params = source.in_play.as_ref().and_then(|play| play.params.as_ref());
     let filled = with_view_params(
-        given.map(|def| part_numbers(def, source.radiant, view_params)),
+        given
+            .clone()
+            .map(|def| part_numbers(def, source.radiant, view_params, false)),
         view_params,
     );
     // R1301: a Chinese card's name and texts are the table's; all else stays the definition's.
-    let def: Option<CardDef> = match (&filled, chinese) {
-        (Some(filled), true) => Some(chinese_def(filled)),
+    let def: Option<CardDef> = match (given, chinese) {
+        (Some(given), true) => with_view_params(
+            Some(part_numbers(given, source.radiant, view_params, true)),
+            view_params,
+        ),
         // R3941002: a fused face prints its ingredients' keyword lines as one; a Chinese face keeps its lines.
         _ => filled.clone().map(with_merged_keyword_lines),
     };
@@ -164,11 +174,13 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     let copies = in_play.and_then(|play| play.copies.as_ref()).map(|copies| {
         let mut copies = copies.clone();
         // R5049000: a gained fused text (a Smoothie's Fruits, R4440006) fills as a fused card's own does.
-        let def = part_numbers(copies.def.clone(), copies.radiant, copies.params.as_ref());
+        let def = part_numbers(
+            copies.def.clone(),
+            copies.radiant,
+            copies.params.as_ref(),
+            chinese,
+        );
         copies.def = with_view_params(Some(def.clone()), copies.params.as_ref()).unwrap_or(def);
-        if chinese {
-            copies.def = chinese_def(&copies.def);
-        }
         copies
     });
     let live_text = match &copies {
@@ -441,6 +453,17 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         }),
     };
 
+    // R5693000: a collection face's long description, filled from its declared numbers (R386), a Radiant face
+    // marking what its base face's lacks (R277).
+    let long = if in_play.is_none() && prints_the_catalog_text(filled.as_ref(), radiant) {
+        filled
+            .as_ref()
+            .and_then(|def| long_def(def, &source.def_id, chinese))
+            .map(|def| text_of(Some(&def), radiant, None))
+    } else {
+        None
+    };
+
     // The collection's text beside a face that prints something else is marked as its face is, with no
     // values and no moved numbers (R277, R279).
     let printed_dressing = Dressing {
@@ -575,6 +598,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         ascent,
         clamp: form == Some(ShortForm::Clamp),
         has_short_form: form.is_some(),
+        long: long.as_ref().map(|text| rich(text, &printed_dressing, words)),
         quest_box,
         refs,
         mentions,
@@ -874,6 +898,17 @@ fn written_def(def: &CardDef, def_id: &str, chinese: bool) -> CardDef {
     written
 }
 
+/// R5693000: `def` printing its long descriptions (`long.rs`) as its faces' texts; `None` for a card without one
+/// in the reader's language.
+fn long_def(def: &CardDef, def_id: &str, chinese: bool) -> Option<CardDef> {
+    let base = long_words(def_id, false, chinese)?;
+    let radiant = long_words(def_id, true, chinese)?;
+    let mut long = def.clone();
+    long.base.text = base.to_string();
+    long.radiant.text = radiant.to_string();
+    Some(long)
+}
+
 /// A face's text with its `{key}` numbers filled in (B3.4 rule 5): printed values, or `values` in play. A
 /// Radiant face marks what the base text lacks (R277); a fused one's lines against its ingredients' (`diff.rs`).
 fn text_of(def: Option<&CardDef>, radiant: bool, values: Option<&IndexMap<String, i32>>) -> Text {
@@ -1126,6 +1161,7 @@ pub fn tag_short(tag: Tag) -> &'static str {
         Tag::RobloxTool => "Tool",
         Tag::Golem => "Glm",
         Tag::Losecon => "Lose",
+        Tag::Miner => "Minr",
         // Never a chip (R1177001).
         Tag::Token => "Tkn",
     }

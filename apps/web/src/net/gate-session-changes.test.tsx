@@ -17,6 +17,8 @@ import { paths } from "./navigate.ts";
 import { expireRead } from "./readCache.ts";
 import { SESSION_STORAGE_KEY, clearSession, readSession } from "./session.ts";
 import { tokenFromProtocols } from "./socketProtocols.ts";
+import { flush } from "../test/flush.ts";
+import { base64url } from "../test/lookups.ts";
 
 const { App } = await import("../main.tsx");
 
@@ -27,10 +29,6 @@ const SLOW = { timeout: 5_000 } as const;
 // A whole test's budget: most render <App /> and wait up to `SLOW` more than once, which vitest's 5 s
 // default for the entire test cannot hold on a loaded CI runner.
 const SLOW_TEST = { timeout: 30_000 } as const;
-
-function base64url(text: string): string {
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/(?:==?)?$/, "");
-}
 
 /** A token whose payload names a user id; the client reads it, the provider and server verify it. */
 function tokenFor(sub: string, tag: string): string {
@@ -326,13 +324,6 @@ function sessionToken(sub: string, sessionId: string, tag: string): string {
 /** The `storage` event for a write to the session key, which is how the gate is told to read it again. */
 function otherTabWrote(): void {
   window.dispatchEvent(new StorageEvent("storage", { key: SESSION_STORAGE_KEY }));
-}
-
-/** Lets the round trips already answered, and their renders, run. */
-async function flush(): Promise<void> {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
 }
 
 /** How often `/api/auth/me` was asked. */

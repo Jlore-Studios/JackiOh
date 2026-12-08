@@ -1,10 +1,14 @@
 //! The keyword glossary, and rules text as tokens: plain text, and glossary terms the face prints in
-//! bold (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B "Tokenizer"; R2098000 for the tooltips).
+//! bold (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, Surface B "Tokenizer"; R2098000, R5722000 for the tooltips).
 //!
 //! Every `rule` is reviewed data in a player's words (#133, `data/glossary.json`); each entry names its
 //! spec `section` (§6.1 unit keywords, §6.2 triggers, §6.3 verbs, §5.2 Radiant) and, if the spec row is
 //! spelled differently, its `row`. `label` is what the tokenizer matches, case-sensitively; `aliases` are
 //! other spellings.
+//!
+//! A row with `"tip": false` is a term whose label says what it does: it is matched and prints bold like
+//! any other, but has no tooltip and no glossary line. `entry` still returns it, with `tip` false, and
+//! `glossary_for` leaves it out (R5722000).
 //!
 //! Matching is case-sensitive and longest-first over every label and alias, and over the plain
 //! spellings, which match like terms but print plain (R910000: "your exile" is the pile), only at a word
@@ -35,6 +39,7 @@ fn entry_of(row: &GlossaryRow) -> GlossaryEntry {
         rule: row.rule.to_string(),
         section: row.section.to_string(),
         row: row.row.map(str::to_string),
+        tip: row.tip,
     }
 }
 
@@ -235,7 +240,8 @@ fn way_of(change: &TuneChange) -> Option<Way> {
 }
 
 /// The entries a face names: its text's terms, then its keywords, then its states'. ME-CN, R1301: a Chinese
-/// face's terms are found in its English text, and each entry reads in Chinese (R1303's table).
+/// face's terms are found in its English text, and each entry reads in Chinese (R1303's table). R5722000: a
+/// term whose `tip` is false prints bold but has no line here.
 pub fn glossary_for(
     text: &[char],
     keywords: &[KeywordKind],
@@ -259,6 +265,7 @@ pub fn glossary_for(
     }
     ids.iter()
         .filter_map(|id| entry(id))
+        .filter(|entry| entry.tip)
         .map(|entry| if in_chinese { chinese_entry(entry) } else { entry })
         .collect()
 }

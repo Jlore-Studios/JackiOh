@@ -65,33 +65,18 @@ fn hand_card(s: &Scenario, player: PlayerId, def_id: &str) -> CardInstance {
         .expect("the card is in hand")
 }
 
-/// Each hit's amount, in order, on `target_id`'s target.
 fn hits_on(s: &Scenario, target_id: &str) -> Vec<i32> {
-    s.events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                target_id: hit,
-                amount,
-                ..
-            } if hit == target_id => Some(*amount),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        s.events(),
+        GameEvent::Damage { target_id: hit, amount, .. } if hit == target_id => *amount,
+    )
 }
 
 fn heals_on(s: &Scenario, target_id: &str) -> Vec<i32> {
-    s.events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Healed {
-                target_id: healed,
-                amount,
-                ..
-            } if healed == target_id => Some(*amount),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        s.events(),
+        GameEvent::Healed { target_id: healed, amount, .. } if healed == target_id => *amount,
+    )
 }
 
 fn mods_of(s: &Scenario, player: PlayerId, pick: fn(&ModifierKind) -> bool) -> usize {
@@ -641,17 +626,12 @@ mod r1180005_after_a_spell_targeting_an_enemy {
     use super::*;
 
     fn answers(s: &Scenario) -> Vec<(String, SpellAnswer)> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardResolved {
-                    instance_id,
-                    answer: Some(answer),
-                    ..
-                } => Some((instance_id.clone(), answer.clone())),
-                _ => None,
-            })
-            .collect()
+        collect_events!(
+            s.events(),
+            GameEvent::CardResolved { instance_id, answer: Some(answer), .. } => {
+                (instance_id.clone(), answer.clone())
+            },
+        )
     }
 
     fn graveyard_count(s: &Scenario, player: PlayerId, def_id: &str) -> usize {

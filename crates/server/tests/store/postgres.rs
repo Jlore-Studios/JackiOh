@@ -35,10 +35,7 @@ const DECK_SIZE: usize = jackioh_engine::config::DECK_SIZE as usize;
 
 /// R1310000: the fixture's starter cards (R111's launch grant).
 fn starter_count() -> usize {
-    playable_ids()
-        .iter()
-        .filter(|id| STARTER_CARDS.contains(&id.as_str()))
-        .count()
+    playable_ids().iter().filter(|id| STARTER_CARDS.contains(&id.as_str())).count()
 }
 
 const TRUNCATE: &str = "truncate
@@ -108,10 +105,7 @@ async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
         if pending { Poll::Pending } else { Poll::Ready(()) }
     })
     .await;
-    outputs
-        .into_iter()
-        .map(|output| output.expect("every future finished"))
-        .collect()
+    outputs.into_iter().map(|output| output.expect("every future finished")).collect()
 }
 
 /// Records each `public.code_attempts` row's `current_user` and `auth.uid()`.
@@ -159,21 +153,11 @@ async fn setup() -> Option<Ctx> {
     sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate");
     seed_cards(&admin).await;
     crate::store::contract::seed_starter_cards(&admin).await;
-    sqlx::raw_sql(PROBE_SETUP)
-        .execute(&admin)
-        .await
-        .expect("the session probe");
-    sqlx::raw_sql("truncate probe.session_log")
-        .execute(&admin)
-        .await
-        .expect("truncate the probe");
+    sqlx::raw_sql(PROBE_SETUP).execute(&admin).await.expect("the session probe");
+    sqlx::raw_sql("truncate probe.session_log").execute(&admin).await.expect("truncate the probe");
     // One pooled connection, so "the role and the claim do not leak" is measured on the SAME
     // connection, not a lucky second one.
-    let pool = PgPoolOptions::new()
-        .max_connections(1)
-        .connect(&url)
-        .await
-        .expect("the store's pool");
+    let pool = PgPoolOptions::new().max_connections(1).connect(&url).await.expect("the store's pool");
     let db = Db::Pg(pool.clone(), super::test_only_engine_keys());
     Some(Ctx { url, admin, pool, db })
 }
@@ -181,20 +165,13 @@ async fn setup() -> Option<Ctx> {
 impl Ctx {
     async fn finish(self) {
         self.pool.close().await;
-        sqlx::raw_sql(PROBE_TEARDOWN)
-            .execute(&self.admin)
-            .await
-            .expect("drop the probe");
+        sqlx::raw_sql(PROBE_TEARDOWN).execute(&self.admin).await.expect("drop the probe");
         self.admin.close().await;
     }
 
     /// A store over its own pool of `max` connections, for calls at once.
     async fn racing(&self, max: u32) -> PgPool {
-        PgPoolOptions::new()
-            .max_connections(max)
-            .connect(&self.url)
-            .await
-            .expect("the racing pool")
+        PgPoolOptions::new().max_connections(max).connect(&self.url).await.expect("the racing pool")
     }
 
     async fn probe_rows(&self) -> Vec<ProbeRow> {
@@ -206,10 +183,7 @@ impl Ctx {
             .map(|row| ProbeRow {
                 who: row.try_get("who").expect("who"),
                 role_setting: row.try_get("role_setting").expect("role_setting"),
-                uid: row
-                    .try_get::<Option<uuid::Uuid>, _>("uid")
-                    .expect("uid")
-                    .map(|id| id.to_string()),
+                uid: row.try_get::<Option<uuid::Uuid>, _>("uid").expect("uid").map(|id| id.to_string()),
             })
             .collect()
     }
@@ -223,10 +197,7 @@ impl Ctx {
         rows.iter()
             .map(|row| {
                 let ip: String = row.try_get("ip_hash").expect("ip_hash");
-                let uid = row
-                    .try_get::<Option<uuid::Uuid>, _>("uid")
-                    .expect("uid")
-                    .map(|id| id.to_string());
+                let uid = row.try_get::<Option<uuid::Uuid>, _>("uid").expect("uid").map(|id| id.to_string());
                 (ip, uid)
             })
             .collect()
@@ -252,9 +223,8 @@ impl Ctx {
 
     async fn active_profile(&self) -> String {
         let user_id = self.sign_up().await;
-        once!(self.db, Some(user_id.as_str()), |tx| tx
-            .profiles_set_status(&user_id, de(json!("active"))))
-        .expect("profiles.setStatus");
+        once!(self.db, Some(user_id.as_str()), |tx| tx.profiles_set_status(&user_id, de(json!("active"))))
+            .expect("profiles.setStatus");
         user_id
     }
 }
@@ -265,9 +235,7 @@ fn attempt(profile_id: Option<&str>, ip_hash: &str, result: &str, reason: &str, 
 
 async fn log_attempt(db: &Db, attempt: Value) {
     let profile = attempt["profileId"].as_str().map(str::to_string);
-    once!(db, profile.as_deref(), |tx| tx
-        .codes_log_attempt(&de(attempt.clone())))
-    .expect("codes.logAttempt");
+    once!(db, profile.as_deref(), |tx| tx.codes_log_attempt(&de(attempt.clone()))).expect("codes.logAttempt");
 }
 
 /// `Store.redeem`: one of `app.redeem_invite_code`'s seven strings.
@@ -284,10 +252,7 @@ async fn profile(db: &Db, profile_id: &str) -> Value {
 }
 
 async fn code_by_hash(db: &Db, code_hash: &str) -> Value {
-    js(&must(
-        once!(db, None, |tx| tx.codes_find_by_hash(code_hash)).expect("codes.findByHash"),
-        "the code",
-    ))
+    js(&must(once!(db, None, |tx| tx.codes_find_by_hash(code_hash)).expect("codes.findByHash"), "the code"))
 }
 
 fn clocks(now: i64) -> Value {
@@ -321,11 +286,7 @@ mod the_acting_role {
     async fn runs_its_statements_as_service_role_with_auth_uid_set_to_the_profile_in_hand() {
         let Some(ctx) = setup().await else { return };
         let user_id = ctx.sign_up().await;
-        log_attempt(
-            &ctx.db,
-            attempt(Some(user_id.as_str()), "ip-1", "rejected", "missing", now_ms()),
-        )
-        .await;
+        log_attempt(&ctx.db, attempt(Some(user_id.as_str()), "ip-1", "rejected", "missing", now_ms())).await;
 
         let rows = ctx.probe_rows().await;
         assert_eq!(rows.len(), 1);
@@ -342,11 +303,7 @@ mod the_acting_role {
         let Some(ctx) = setup().await else { return };
         let user_id = ctx.sign_up().await;
         let at = now_ms();
-        log_attempt(
-            &ctx.db,
-            attempt(Some(user_id.as_str()), "ip-1", "ok", "redeemed", at),
-        )
-        .await;
+        log_attempt(&ctx.db, attempt(Some(user_id.as_str()), "ip-1", "ok", "redeemed", at)).await;
         // Pool size 1: SET LOCAL undone at commit so next transaction starts fresh.
         log_attempt(&ctx.db, attempt(None, "ip-2", "rejected", "missing", at)).await;
 
@@ -451,23 +408,18 @@ mod the_acting_role {
         let missing = uuid();
         let refused = once!(ctx.db, Some(user_id.as_str()), |tx| tx
             .profiles_set_in_match(&user_id, Some(missing.as_str())));
-        assert!(
-            refused.is_err(),
-            "setInMatch to a match that does not exist must fail"
-        );
+        assert!(refused.is_err(), "setInMatch to a match that does not exist must fail");
         let rows = sqlx::query("select current_match_id from public.profiles where id = $1")
             .bind(uid(&user_id))
             .fetch_all(&ctx.admin)
             .await
             .expect("read the profile");
-        let current: Option<uuid::Uuid> = must(rows.first(), "the profile row")
-            .try_get("current_match_id")
-            .expect("current_match_id");
+        let current: Option<uuid::Uuid> =
+            must(rows.first(), "the profile row").try_get("current_match_id").expect("current_match_id");
         assert_eq!(current, None);
         // The connection is still usable: no failed transaction is left.
-        let again = once!(ctx.db, Some(user_id.as_str()), |tx| tx
-            .profiles_get_by_id(&user_id))
-        .expect("getById");
+        let again =
+            once!(ctx.db, Some(user_id.as_str()), |tx| tx.profiles_get_by_id(&user_id)).expect("getById");
         assert!(again.is_some());
         ctx.finish().await;
     }
@@ -482,9 +434,8 @@ mod triggers_the_application_never_sees {
     async fn provisions_a_pending_profile_for_a_new_auth_user_0001_on_auth_user_created() {
         let Some(ctx) = setup().await else { return };
         let user_id = ctx.sign_up().await;
-        let found = once!(ctx.db, Some(user_id.as_str()), |tx| tx
-            .profiles_get_by_user_id(&user_id))
-        .expect("profiles.getByUserId");
+        let found = once!(ctx.db, Some(user_id.as_str()), |tx| tx.profiles_get_by_user_id(&user_id))
+            .expect("profiles.getByUserId");
         let profile = js(&must(found, "the auto-provisioned profile"));
         assert_eq!(profile["status"], "pending");
         assert_eq!(profile["id"], user_id.as_str());
@@ -496,9 +447,8 @@ mod triggers_the_application_never_sees {
     async fn r111_the_launch_grant_writes_both_ledger_tables_through_app_grant_cards() {
         let Some(ctx) = setup().await else { return };
         let user_id = ctx.sign_up().await;
-        once!(ctx.db, Some(user_id.as_str()), |tx| tx
-            .profiles_set_status(&user_id, de(json!("active"))))
-        .expect("profiles.setStatus");
+        once!(ctx.db, Some(user_id.as_str()), |tx| tx.profiles_set_status(&user_id, de(json!("active"))))
+            .expect("profiles.setStatus");
 
         let owned =
             once!(ctx.db, Some(user_id.as_str()), |tx| tx.collection_get(&user_id)).expect("collection.get");
@@ -551,16 +501,10 @@ mod app_redeem_invite_code {
         let user_id = ctx.sign_up().await;
         let code = mint(&ctx.db, 1, None, false).await;
 
-        assert_eq!(
-            redeem(&ctx.db, &user_id, Some(hash_of(&code).as_str()), "ip").await,
-            "ok"
-        );
+        assert_eq!(redeem(&ctx.db, &user_id, Some(hash_of(&code).as_str()), "ip").await, "ok");
 
         assert_eq!(profile(&ctx.db, &user_id).await["status"], "active");
-        assert_eq!(
-            code_by_hash(&ctx.db, &hash_of(&code)).await["uses"].as_i64(),
-            Some(1)
-        );
+        assert_eq!(code_by_hash(&ctx.db, &hash_of(&code)).await["uses"].as_i64(), Some(1));
         // §9.4 step 4, and R111's trigger: both ledgers written, the starter cards (R1310000).
         let owned =
             once!(ctx.db, Some(user_id.as_str()), |tx| tx.collection_get(&user_id)).expect("collection.get");
@@ -577,12 +521,9 @@ mod app_redeem_invite_code {
         let exhausted_id = exhausted["id"].as_str().expect("an id").to_string();
         once!(ctx.db, None, |tx| tx.codes_claim(&exhausted_id, now_ms())).expect("codes.claim");
 
-        for code_hash in [
-            "no-such-hash".to_string(),
-            hash_of(&expired),
-            hash_of(&revoked),
-            hash_of(&exhausted),
-        ] {
+        for code_hash in
+            ["no-such-hash".to_string(), hash_of(&expired), hash_of(&revoked), hash_of(&exhausted)]
+        {
             let user_id = ctx.sign_up().await;
             assert_eq!(
                 redeem(&ctx.db, &user_id, Some(code_hash.as_str()), "ip").await,
@@ -600,10 +541,7 @@ mod app_redeem_invite_code {
         let code = mint(&ctx.db, 5, None, false).await;
 
         let active = ctx.active_profile().await;
-        assert_eq!(
-            redeem(&ctx.db, &active, Some(hash_of(&code).as_str()), "ip").await,
-            "not_pending"
-        );
+        assert_eq!(redeem(&ctx.db, &active, Some(hash_of(&code).as_str()), "ip").await, "not_pending");
 
         let unverified = ctx.sign_up().await;
         sqlx::query("update auth.users set email_confirmed_at = null where id = $1")
@@ -625,11 +563,8 @@ mod app_redeem_invite_code {
         let user_id = ctx.sign_up().await;
         let code = mint(&ctx.db, 99, None, false).await;
         for _ in 0..6 {
-            log_attempt(
-                &ctx.db,
-                attempt(Some(user_id.as_str()), "ip", "rejected", "missing", now_ms()),
-            )
-            .await;
+            log_attempt(&ctx.db, attempt(Some(user_id.as_str()), "ip", "rejected", "missing", now_ms()))
+                .await;
         }
         assert_eq!(
             redeem(&ctx.db, &user_id, Some(hash_of(&code).as_str()), "ip").await,
@@ -682,9 +617,8 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
     /// `decks.upsert` in its own transaction.
     async fn upsert(db: &Db, deck: Value, cap: i64) -> Result<Value, String> {
         let profile_id = deck["profileId"].as_str().unwrap_or_default().to_string();
-        once!(db, Some(profile_id.as_str()), |tx| tx
-            .decks_upsert(&de(deck.clone()), cap))
-        .map(|outcome| js(&outcome))
+        once!(db, Some(profile_id.as_str()), |tx| tx.decks_upsert(&de(deck.clone()), cap))
+            .map(|outcome| js(&outcome))
     }
 
     async fn listed(db: &Db, profile_id: &str) -> Vec<Value> {
@@ -699,28 +633,15 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
         let profile_id = ctx.active_profile().await;
         let racing_pool = ctx.racing(6).await;
         let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
-        upsert(&racing, deck(&profile_id, json!({})), 3)
-            .await
-            .expect("the first create");
-        upsert(&racing, deck(&profile_id, json!({})), 3)
-            .await
-            .expect("the second create");
-        let outcomes = join_all(
-            (0..6)
-                .map(|_| upsert(&racing, deck(&profile_id, json!({})), 3))
-                .collect(),
-        )
-        .await;
+        upsert(&racing, deck(&profile_id, json!({})), 3).await.expect("the first create");
+        upsert(&racing, deck(&profile_id, json!({})), 3).await.expect("the second create");
+        let outcomes =
+            join_all((0..6).map(|_| upsert(&racing, deck(&profile_id, json!({})), 3)).collect()).await;
         racing_pool.close().await;
 
-        let outcomes: Vec<Value> = outcomes
-            .into_iter()
-            .map(|outcome| outcome.expect("decks.upsert"))
-            .collect();
-        assert_eq!(
-            outcomes.iter().filter(|outcome| **outcome == "created").count(),
-            1
-        );
+        let outcomes: Vec<Value> =
+            outcomes.into_iter().map(|outcome| outcome.expect("decks.upsert")).collect();
+        assert_eq!(outcomes.iter().filter(|outcome| **outcome == "created").count(), 1);
         assert_eq!(outcomes.iter().filter(|outcome| **outcome == "limit").count(), 5);
         assert_eq!(listed(&ctx.db, &profile_id).await.len(), 3);
         ctx.finish().await;
@@ -734,23 +655,13 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
         let racing_pool = ctx.racing(2).await;
         let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
         let draft = deck(&profile_id, json!({}));
-        let (first, second) = tokio::join!(
-            upsert(&racing, draft.clone(), 10),
-            upsert(&racing, draft.clone(), 10)
-        );
+        let (first, second) =
+            tokio::join!(upsert(&racing, draft.clone(), 10), upsert(&racing, draft.clone(), 10));
         racing_pool.close().await;
 
         let mut outcomes = vec![
-            first
-                .expect("decks.upsert")
-                .as_str()
-                .unwrap_or_default()
-                .to_string(),
-            second
-                .expect("decks.upsert")
-                .as_str()
-                .unwrap_or_default()
-                .to_string(),
+            first.expect("decks.upsert").as_str().unwrap_or_default().to_string(),
+            second.expect("decks.upsert").as_str().unwrap_or_default().to_string(),
         ];
         outcomes.sort();
         assert_eq!(outcomes, vec!["created", "updated"]);
@@ -776,10 +687,8 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
             .await
             .expect("restore the cap");
 
-        let outcomes: Vec<Value> = outcomes
-            .into_iter()
-            .map(|outcome| outcome.expect("decks.upsert"))
-            .collect();
+        let outcomes: Vec<Value> =
+            outcomes.into_iter().map(|outcome| outcome.expect("decks.upsert")).collect();
         assert_eq!(outcomes, vec![json!("created"), json!("created"), json!("limit")]);
         ctx.finish().await;
     }
@@ -796,12 +705,7 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
             "deck: D2",
         );
         assert_refused(
-            upsert(
-                &ctx.db,
-                deck(&profile_id, json!({ "cards": ["core-001", "core-001"] })),
-                10,
-            )
-            .await,
+            upsert(&ctx.db, deck(&profile_id, json!({ "cards": ["core-001", "core-001"] })), 10).await,
             "deck: D4",
         );
         assert_refused(
@@ -828,9 +732,8 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
             "createdAt": at, "updatedAt": at,
         });
         assert_refused(
-            once!(ctx.db, Some(pending.as_str()), |tx| tx
-                .trios_upsert(&de(trio.clone()), 5))
-            .map(|outcome| js(&outcome)),
+            once!(ctx.db, Some(pending.as_str()), |tx| tx.trios_upsert(&de(trio.clone()), 5))
+                .map(|outcome| js(&outcome)),
             "not active",
         );
         ctx.finish().await;
@@ -865,9 +768,8 @@ mod r250_r252_app_upsert_deck_and_app_upsert_trio {
             "id": uuid(), "profileId": profile_id, "name": "Ladder", "deckIds": ["not-a-uuid", null, null],
             "createdAt": at, "updatedAt": at,
         });
-        let outcome = once!(ctx.db, Some(profile_id.as_str()), |tx| tx
-            .trios_upsert(&de(trio.clone()), 5))
-        .expect("trios.upsert");
+        let outcome = once!(ctx.db, Some(profile_id.as_str()), |tx| tx.trios_upsert(&de(trio.clone()), 5))
+            .expect("trios.upsert");
         assert_eq!(js(&outcome), "unknown_deck");
         let got = once!(ctx.db, None, |tx| tx.decks_get("not-a-uuid")).expect("decks.get");
         assert!(got.is_none());
@@ -922,13 +824,8 @@ mod r263_matches_discard_open {
         once!(ctx.db, Some(a.as_str()), |tx| tx.tickets_insert(&de(ta.clone()))).expect("tickets.insert a");
         once!(ctx.db, Some(b.as_str()), |tx| tx.tickets_insert(&de(tb.clone()))).expect("tickets.insert b");
         let reserved = uuid();
-        let claimed = once!(ctx.db, None, |tx| tx.tickets_claim_pair(
-            &ta_id,
-            &tb_id,
-            &reserved,
-            now_ms()
-        ))
-        .expect("claimPair");
+        let claimed = once!(ctx.db, None, |tx| tx.tickets_claim_pair(&ta_id, &tb_id, &reserved, now_ms()))
+            .expect("claimPair");
         assert!(claimed);
         let before = once!(ctx.db, None, |tx| tx.tickets_get(&ta_id)).expect("tickets.get");
         assert_eq!(js(&must(before, "ticket a"))["matchId"], reserved.as_str());
@@ -942,10 +839,8 @@ mod r263_matches_discard_open {
             .expect("read the matches");
         assert_eq!(rows.len(), 0);
         // `tickets.match_id` is `on delete set null` (0004): the tickets stay matched.
-        let after = js(&must(
-            once!(ctx.db, None, |tx| tx.tickets_get(&ta_id)).expect("tickets.get"),
-            "ticket a",
-        ));
+        let after =
+            js(&must(once!(ctx.db, None, |tx| tx.tickets_get(&ta_id)).expect("tickets.get"), "ticket a"));
         assert_eq!(after["status"], "matched");
         assert_eq!(after["matchId"], Value::Null);
         ctx.finish().await;
@@ -955,11 +850,8 @@ mod r263_matches_discard_open {
     #[tokio::test]
     async fn r263_frees_a_claimed_rooms_code_for_the_next_room() {
         let Some(ctx) = setup().await else { return };
-        let (host, guest, next) = (
-            ctx.active_profile().await,
-            ctx.active_profile().await,
-            ctx.active_profile().await,
-        );
+        let (host, guest, next) =
+            (ctx.active_profile().await, ctx.active_profile().await, ctx.active_profile().await);
         let now = now_ms();
         let room = json!({
             "code": "BCD345",
@@ -977,9 +869,8 @@ mod r263_matches_discard_open {
         next_room["hostProfileId"] = json!(next);
 
         assert!(
-            once!(ctx.db, Some(host.as_str()), |tx| tx
-                .rooms_create(&de(room.clone())))
-            .expect("rooms.create")
+            once!(ctx.db, Some(host.as_str()), |tx| tx.rooms_create(&de(room.clone())))
+                .expect("rooms.create")
         );
         let reserved = uuid();
         let claimed = once!(ctx.db, Some(guest.as_str()), |tx| tx
@@ -987,22 +878,16 @@ mod r263_matches_discard_open {
         .expect("rooms.claim");
         must(claimed, "the claim");
         assert!(
-            !once!(ctx.db, Some(next.as_str()), |tx| tx
-                .rooms_create(&de(next_room.clone())))
-            .expect("rooms.create")
+            !once!(ctx.db, Some(next.as_str()), |tx| tx.rooms_create(&de(next_room.clone())))
+                .expect("rooms.create")
         );
 
         once!(ctx.db, None, |tx| tx.matches_discard_open(&reserved)).expect("matches.discardOpen");
 
+        assert!(once!(ctx.db, None, |tx| tx.rooms_get("BCD345")).expect("rooms.get").is_none());
         assert!(
-            once!(ctx.db, None, |tx| tx.rooms_get("BCD345"))
-                .expect("rooms.get")
-                .is_none()
-        );
-        assert!(
-            once!(ctx.db, Some(next.as_str()), |tx| tx
-                .rooms_create(&de(next_room.clone())))
-            .expect("rooms.create")
+            once!(ctx.db, Some(next.as_str()), |tx| tx.rooms_create(&de(next_room.clone())))
+                .expect("rooms.create")
         );
         ctx.finish().await;
     }
@@ -1034,24 +919,19 @@ mod r672_profiles_current_match_id {
         // Flagging before the row exists breaks the foreign key (0004), so a rematch starts its game
         // first (`src/api/rematch.rs`).
         assert_refused(
-            once!(ctx.db, Some(a.as_str()), |tx| tx
-                .profiles_set_in_match(&a, Some(match_id.as_str()))),
+            once!(ctx.db, Some(a.as_str()), |tx| tx.profiles_set_in_match(&a, Some(match_id.as_str()))),
             "current_match_id",
         );
         create_match(&ctx.db, match_row(&match_id, "seed-rematch", &a, &b, now)).await;
-        once!(ctx.db, Some(a.as_str()), |tx| tx
-            .profiles_set_in_match(&a, Some(match_id.as_str())))
-        .expect("setInMatch a");
-        once!(ctx.db, Some(b.as_str()), |tx| tx
-            .profiles_set_in_match(&b, Some(match_id.as_str())))
-        .expect("setInMatch b");
+        once!(ctx.db, Some(a.as_str()), |tx| tx.profiles_set_in_match(&a, Some(match_id.as_str())))
+            .expect("setInMatch a");
+        once!(ctx.db, Some(b.as_str()), |tx| tx.profiles_set_in_match(&b, Some(match_id.as_str())))
+            .expect("setInMatch b");
         let both = once!(ctx.db, None, |tx| tx.profiles_get_many(&[a.clone(), b.clone()]))
             .expect("profiles.getMany");
         let both: Vec<Value> = both.iter().map(js).collect();
         let in_match = |id: &str| {
-            both.iter()
-                .find(|profile| profile["id"] == id)
-                .map(|profile| profile["inMatchId"].clone())
+            both.iter().find(|profile| profile["id"] == id).map(|profile| profile["inMatchId"].clone())
         };
         assert_eq!(in_match(a.as_str()), Some(json!(match_id)));
         assert_eq!(in_match(b.as_str()), Some(json!(match_id)));
@@ -1086,8 +966,7 @@ mod app_append_match_action {
     }
 
     async fn append(db: &Db, row: MatchActionRow) -> Result<(), String> {
-        once!(db, None, |tx| tx
-            .matches_append_actions(std::slice::from_ref(&row)))
+        once!(db, None, |tx| tx.matches_append_actions(std::slice::from_ref(&row)))
     }
 
     #[tokio::test]
@@ -1104,9 +983,7 @@ mod app_append_match_action {
             .fetch_all(&ctx.admin)
             .await
             .expect("read the match");
-        let last: String = must(rows.first(), "the match row")
-            .try_get("last_seq")
-            .expect("last_seq");
+        let last: String = must(rows.first(), "the match row").try_get("last_seq").expect("last_seq");
         assert_eq!(last.parse::<i64>().expect("a seq"), 3);
         ctx.finish().await;
     }
@@ -1115,9 +992,7 @@ mod app_append_match_action {
     async fn records_the_seats_profile_id_alongside_the_action() {
         let Some(ctx) = setup().await else { return };
         let live = live_match(&ctx).await;
-        append(&ctx.db, action_row(&live.id, 1, "p2", "n1"))
-            .await
-            .expect("appendActions");
+        append(&ctx.db, action_row(&live.id, 1, "p2", "n1")).await.expect("appendActions");
         let rows = sqlx::query("select player_id, player_seat from public.match_actions where match_id = $1")
             .bind(uid(&live.id))
             .fetch_all(&ctx.admin)
@@ -1135,13 +1010,8 @@ mod app_append_match_action {
     async fn raises_rather_than_double_writing_when_a_nonce_is_replayed() {
         let Some(ctx) = setup().await else { return };
         let live = live_match(&ctx).await;
-        append(&ctx.db, action_row(&live.id, 1, "p1", "same"))
-            .await
-            .expect("appendActions");
-        assert_refused(
-            append(&ctx.db, action_row(&live.id, 2, "p1", "same")).await,
-            "append-only",
-        );
+        append(&ctx.db, action_row(&live.id, 1, "p1", "same")).await.expect("appendActions");
+        assert_refused(append(&ctx.db, action_row(&live.id, 2, "p1", "same")).await, "append-only");
         let logged = once!(ctx.db, None, |tx| tx.matches_actions(&live.id)).expect("matches.actions");
         assert_eq!(logged.len(), 1);
         ctx.finish().await;
@@ -1151,9 +1021,7 @@ mod app_append_match_action {
     async fn cannot_edit_or_delete_a_logged_action_app_deny_row_mutation() {
         let Some(ctx) = setup().await else { return };
         let live = live_match(&ctx).await;
-        append(&ctx.db, action_row(&live.id, 1, "p1", "n1"))
-            .await
-            .expect("appendActions");
+        append(&ctx.db, action_row(&live.id, 1, "p1", "n1")).await.expect("appendActions");
         let edited = sqlx::query("update public.match_actions set nonce = 'edited' where match_id = $1")
             .bind(uid(&live.id))
             .execute(&ctx.admin)
@@ -1194,10 +1062,8 @@ mod concurrency {
     }
 
     async fn replace(db: &Db, profile_id: &str, quest_id: &str, now: i64) -> ReplaceOutcome {
-        once!(db, Some(profile_id), |tx| replace_quest(
-            &mut tx, profile_id, quest_id, now
-        ))
-        .expect("quests.replace")
+        once!(db, Some(profile_id), |tx| replace_quest(&mut tx, profile_id, quest_id, now))
+            .expect("quests.replace")
     }
 
     /// R2210000.
@@ -1207,10 +1073,7 @@ mod concurrency {
         let profile_id = ctx.active_profile().await;
         let now = now_ms();
         once!(ctx.db, Some(profile_id.as_str()), |tx| tx
-            .economy_quests_set_next_due(
-                &profile_id,
-                Some(now + 1_000 * quest_interval_ms())
-            ))
+            .economy_quests_set_next_due(&profile_id, Some(now + 1_000 * quest_interval_ms())))
         .expect("economy.quests.setNextDue");
         let held = ["win-3", "traps-3", "units-10"];
         for (at, quest_id) in (now - 1_000..).zip(held) {
@@ -1219,21 +1082,19 @@ mod concurrency {
                 "reason": "quest", "reference": null, "dev": false, "at": at,
             }));
             assert!(
-                once!(ctx.db, Some(profile_id.as_str()), |tx| tx
-                    .economy_quests_change(&arrived))
-                .expect("economy.quests.change")
+                once!(ctx.db, Some(profile_id.as_str()), |tx| tx.economy_quests_change(&arrived))
+                    .expect("economy.quests.change")
             );
         }
         // The day's other replaces go on the newest quest, so the first two stay held.
         let others = usize::try_from(QUEST_REPLACES_PER_DAY - 1).unwrap_or(0);
         for _ in 0..others {
-            let newest = once!(ctx.db, Some(profile_id.as_str()), |tx| tx
-                .economy_quests_get(&profile_id))
-            .expect("economy.quests.get")
-            .held
-            .pop()
-            .expect("a held quest")
-            .quest_id;
+            let newest = once!(ctx.db, Some(profile_id.as_str()), |tx| tx.economy_quests_get(&profile_id))
+                .expect("economy.quests.get")
+                .held
+                .pop()
+                .expect("a held quest")
+                .quest_id;
             let outcome = replace(&ctx.db, &profile_id, &newest, now).await;
             assert!(matches!(outcome, ReplaceOutcome::Replaced(_)), "{outcome:?}");
         }
@@ -1253,24 +1114,19 @@ mod concurrency {
         ])
         .await;
         racing_pool.close().await;
-        let landed = outcomes
-            .iter()
-            .filter(|outcome| matches!(outcome, ReplaceOutcome::Replaced(_)))
-            .count();
+        let landed = outcomes.iter().filter(|outcome| matches!(outcome, ReplaceOutcome::Replaced(_))).count();
         assert_eq!(landed, 1, "{outcomes:?}");
         assert!(outcomes.contains(&ReplaceOutcome::Spent), "{outcomes:?}");
-        let ledger = once!(ctx.db, Some(profile_id.as_str()), |tx| tx
-            .economy_ledger_get(&profile_id))
-        .expect("economy.ledger.get");
+        let ledger = once!(ctx.db, Some(profile_id.as_str()), |tx| tx.economy_ledger_get(&profile_id))
+            .expect("economy.ledger.get");
         let removed = ledger
             .quests
             .iter()
             .filter(|row| row.change == jackioh_server::economy::store::QuestChange::Removed)
             .count();
         assert_eq!(removed, usize::try_from(QUEST_REPLACES_PER_DAY).expect("a count"));
-        let book = once!(ctx.db, Some(profile_id.as_str()), |tx| tx
-            .economy_quests_get(&profile_id))
-        .expect("economy.quests.get");
+        let book = once!(ctx.db, Some(profile_id.as_str()), |tx| tx.economy_quests_get(&profile_id))
+            .expect("economy.quests.get");
         assert_eq!(book.held.len(), 3);
         ctx.finish().await;
     }
@@ -1282,9 +1138,8 @@ mod concurrency {
         let profile_id = ctx.active_profile().await;
         let now = now_ms();
         let due = now - 1;
-        once!(ctx.db, Some(profile_id.as_str()), |tx| tx
-            .economy_quests_set_next_due(&profile_id, Some(due)))
-        .expect("economy.quests.setNextDue");
+        once!(ctx.db, Some(profile_id.as_str()), |tx| tx.economy_quests_set_next_due(&profile_id, Some(due)))
+            .expect("economy.quests.setNextDue");
 
         let racing_pool = ctx.racing(2).await;
         // Both connections open before the race, as above.
@@ -1294,16 +1149,11 @@ mod concurrency {
         );
         drop(warm);
         let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
-        let held = join_all(vec![
-            top_up(&racing, &profile_id, now),
-            top_up(&racing, &profile_id, now),
-        ])
-        .await;
+        let held = join_all(vec![top_up(&racing, &profile_id, now), top_up(&racing, &profile_id, now)]).await;
         racing_pool.close().await;
         assert_eq!(held, vec![1, 1]);
-        let book = once!(ctx.db, Some(profile_id.as_str()), |tx| tx
-            .economy_quests_get(&profile_id))
-        .expect("economy.quests.get");
+        let book = once!(ctx.db, Some(profile_id.as_str()), |tx| tx.economy_quests_get(&profile_id))
+            .expect("economy.quests.get");
         assert_eq!(book.held.len(), 1);
         assert_eq!(book.next_due_at, Some(due + quest_interval_ms()));
         ctx.finish().await;
@@ -1327,9 +1177,7 @@ mod concurrency {
             "guestProfileId": null,
             "matchId": null,
         });
-        once!(ctx.db, Some(host.as_str()), |tx| tx
-            .rooms_create(&de(room.clone())))
-        .expect("rooms.create");
+        once!(ctx.db, Some(host.as_str()), |tx| tx.rooms_create(&de(room.clone()))).expect("rooms.create");
 
         // Two connections, so the two claims really overlap.
         let racing_pool = ctx.racing(2).await;
@@ -1362,20 +1210,16 @@ mod concurrency {
                 "status": "open",
                 "matchId": null,
             });
-            once!(ctx.db, Some(profile_id.as_str()), |tx| tx
-                .tickets_insert(&de(ticket.clone())))
-            .expect("tickets.insert");
+            once!(ctx.db, Some(profile_id.as_str()), |tx| tx.tickets_insert(&de(ticket.clone())))
+                .expect("tickets.insert");
             ids.push(ticket["id"].as_str().unwrap_or_default().to_string());
         }
         let (ta, tb) = (must(ids.first(), "ticket a"), must(ids.get(1), "ticket b"));
 
         let racing_pool = ctx.racing(2).await;
         let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
-        let won = join_all(vec![
-            claim_pair(&racing, ta, tb, uuid()),
-            claim_pair(&racing, ta, tb, uuid()),
-        ])
-        .await;
+        let won =
+            join_all(vec![claim_pair(&racing, ta, tb, uuid()), claim_pair(&racing, ta, tb, uuid())]).await;
         racing_pool.close().await;
         assert_eq!(won.iter().filter(|claimed| **claimed).count(), 1);
         ctx.finish().await;
@@ -1432,9 +1276,8 @@ mod concurrency {
                 expires_at: now + 60_000,
             };
             assert!(
-                once!(ctx.db, Some(seeker.as_str()), |tx| tx
-                    .daily_invites_create(&seek, now))
-                .expect("dailyInvites.create")
+                once!(ctx.db, Some(seeker.as_str()), |tx| tx.daily_invites_create(&seek, now))
+                    .expect("dailyInvites.create")
             );
             seeks.push(seek.id);
         }
@@ -1442,15 +1285,9 @@ mod concurrency {
 
         let racing_pool = ctx.racing(2).await;
         let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
-        let mut first = racing
-            .begin(Some(me.as_str()))
-            .await
-            .expect("the first claim's transaction");
-        let peeked = first
-            .daily_seek_peek(QueueMode::Bo1, 3, &me, now)
-            .await
-            .expect("the peek")
-            .map(|row| row.id);
+        let mut first = racing.begin(Some(me.as_str())).await.expect("the first claim's transaction");
+        let peeked =
+            first.daily_seek_peek(QueueMode::Bo1, 3, &me, now).await.expect("the peek").map(|row| row.id);
         assert_eq!(peeked.as_deref(), Some(seeks[0].as_str()));
         let first_match = uuid();
         let took = first
@@ -1458,10 +1295,7 @@ mod concurrency {
             .await
             .expect("the first claim")
             .map(|row| row.id);
-        let mut second = racing
-            .begin(Some(you.as_str()))
-            .await
-            .expect("the second claim's transaction");
+        let mut second = racing.begin(Some(you.as_str())).await.expect("the second claim's transaction");
         let second_match = uuid();
         let (refused, committed) = tokio::time::timeout(SEEK_CLAIM_PATIENCE, async {
             tokio::join!(
@@ -1510,30 +1344,15 @@ async fn app_live_matches_backs_matches_live_and_an_open_room_is_not_one() {
         "guestProfileId": null,
         "matchId": null,
     });
-    once!(ctx.db, Some(host.as_str()), |tx| tx
-        .rooms_create(&de(room.clone())))
-    .expect("rooms.create");
-    assert!(
-        once!(ctx.db, None, |tx| tx.matches_live())
-            .expect("matches.live")
-            .is_empty()
-    );
+    once!(ctx.db, Some(host.as_str()), |tx| tx.rooms_create(&de(room.clone()))).expect("rooms.create");
+    assert!(once!(ctx.db, None, |tx| tx.matches_live()).expect("matches.live").is_empty());
 
     let match_id = uuid();
-    once!(ctx.db, Some(guest.as_str()), |tx| tx
-        .rooms_claim("ABC234", &guest, &match_id, now))
-    .expect("rooms.claim");
+    once!(ctx.db, Some(guest.as_str()), |tx| tx.rooms_claim("ABC234", &guest, &match_id, now))
+        .expect("rooms.claim");
     // Claimed but not created by the registry: not a match anyone can fold.
-    assert!(
-        once!(ctx.db, None, |tx| tx.matches_live())
-            .expect("matches.live")
-            .is_empty()
-    );
-    assert!(
-        once!(ctx.db, None, |tx| tx.matches_get(&match_id))
-            .expect("matches.get")
-            .is_none()
-    );
+    assert!(once!(ctx.db, None, |tx| tx.matches_live()).expect("matches.live").is_empty());
+    assert!(once!(ctx.db, None, |tx| tx.matches_get(&match_id)).expect("matches.get").is_none());
 
     create_match(&ctx.db, match_row(&match_id, "seed-1", &host, &guest, now)).await;
     let live = once!(ctx.db, None, |tx| tx.matches_live()).expect("matches.live");
@@ -1580,16 +1399,10 @@ mod r1435_seed_accounts {
         );
 
         let mut conn = ctx.admin.acquire().await.expect("a connection");
-        name_seeded_account(&mut conn, &first, 1)
-            .await
-            .expect("the first account named");
-        name_seeded_account(&mut conn, &second, 2)
-            .await
-            .expect("the second account named");
+        name_seeded_account(&mut conn, &first, 1).await.expect("the first account named");
+        name_seeded_account(&mut conn, &second, 2).await.expect("the second account named");
         // A second run writes the same name over itself.
-        name_seeded_account(&mut conn, &first, 1)
-            .await
-            .expect("the first account named again");
+        name_seeded_account(&mut conn, &first, 1).await.expect("the first account named again");
         drop(conn);
 
         assert_eq!(
@@ -1687,36 +1500,21 @@ mod migrate_on_a_wake {
             .execute(&admin)
             .await
             .expect("an earlier run's probe database is dropped");
-        sqlx::raw_sql(CREATE_PROBE)
-            .execute(&admin)
-            .await
-            .expect("the probe database is made");
-        let mut probe = PgConnection::connect(&probe_url)
-            .await
-            .expect("the probe connection");
-        sqlx::raw_sql(BOOTSTRAP)
-            .execute(&mut probe)
-            .await
-            .expect("the Supabase-managed pieces");
+        sqlx::raw_sql(CREATE_PROBE).execute(&admin).await.expect("the probe database is made");
+        let mut probe = PgConnection::connect(&probe_url).await.expect("the probe connection");
+        sqlx::raw_sql(BOOTSTRAP).execute(&mut probe).await.expect("the Supabase-managed pieces");
         probe.close().await.expect("the probe connection closes");
 
         let mut every_file: Vec<String> = MIGRATIONS.iter().map(|(name, _)| name.to_string()).collect();
         every_file.sort();
         assert_eq!(
-            migrate(&probe_url, &jackioh_server::seal::EngineKeys::default())
-                .await
-                .expect("a first migrate"),
+            migrate(&probe_url, &jackioh_server::seal::EngineKeys::default()).await.expect("a first migrate"),
             every_file
         );
 
         // A connection's own cost, then a second run with nothing pending: at most two more.
         let before = commits(&admin).await;
-        PgConnection::connect(&probe_url)
-            .await
-            .expect("a bare connection")
-            .close()
-            .await
-            .expect("it closes");
+        PgConnection::connect(&probe_url).await.expect("a bare connection").close().await.expect("it closes");
         let after_connection = commits(&admin).await;
         let opening = after_connection - before;
         assert_eq!(
@@ -1735,9 +1533,7 @@ mod migrate_on_a_wake {
         );
 
         // A file rewritten after it was applied keeps its checksum, as the loop accepts it.
-        let mut probe = PgConnection::connect(&probe_url)
-            .await
-            .expect("the probe connection");
+        let mut probe = PgConnection::connect(&probe_url).await.expect("the probe connection");
         set_checksum(&mut probe, REWRITTEN_FILE, rewritten(REWRITTEN_FILE)[0]).await;
         assert_eq!(
             migrate(&probe_url, &jackioh_server::seal::EngineKeys::default())
@@ -1763,16 +1559,11 @@ mod migrate_on_a_wake {
         let no_key = jackioh_server::seal::EngineKeys::default();
         let mut waiting = Box::pin(migrate(&probe_url, &no_key));
         assert!(
-            tokio::time::timeout(Duration::from_millis(500), &mut waiting)
-                .await
-                .is_err(),
+            tokio::time::timeout(Duration::from_millis(500), &mut waiting).await.is_err(),
             "a runner waits for the lock a pending file needs"
         );
         lock.commit().await.expect("the holder lets go");
-        assert_eq!(
-            waiting.await.expect("the waiting migrate"),
-            vec![REAPPLIED.to_string()]
-        );
+        assert_eq!(waiting.await.expect("the waiting migrate"), vec![REAPPLIED.to_string()]);
         holder.close().await.expect("the holder closes");
 
         // An applied file that was edited still fails with today's message.
@@ -1796,10 +1587,7 @@ mod migrate_on_a_wake {
         );
 
         probe.close().await.expect("the probe connection closes");
-        sqlx::raw_sql(DROP_PROBE)
-            .execute(&admin)
-            .await
-            .expect("the probe database is dropped");
+        sqlx::raw_sql(DROP_PROBE).execute(&admin).await.expect("the probe database is dropped");
         admin.close().await;
     }
 }
@@ -1826,9 +1614,7 @@ mod r5717000_sealed_at_rest {
     }
 
     fn contains(haystack: &[u8], needle: &str) -> bool {
-        haystack
-            .windows(needle.len())
-            .any(|window| window == needle.as_bytes())
+        haystack.windows(needle.len()).any(|window| window == needle.as_bytes())
     }
 
     async fn live_match(ctx: &Ctx, db: &Db) -> String {
@@ -1841,9 +1627,7 @@ mod r5717000_sealed_at_rest {
             "action": { "type": "endTurn", "playerId": "p1", "nonce": "n1" },
             "at": now_ms(),
         }));
-        once!(db, None, |tx| tx
-            .matches_append_actions(std::slice::from_ref(&action)))
-        .expect("the log row");
+        once!(db, None, |tx| tx.matches_append_actions(std::slice::from_ref(&action))).expect("the log row");
         match_id
     }
 
@@ -1881,23 +1665,16 @@ mod r5717000_sealed_at_rest {
         let Some(ctx) = setup().await else { return };
         let match_id = live_match(&ctx, &ctx.db).await;
         assert!(
-            once!(ctx.db, None, |tx| tx
-                .matches_put_checkpoint(&checkpoint(&match_id, 1)))
-            .expect("the put")
+            once!(ctx.db, None, |tx| tx.matches_put_checkpoint(&checkpoint(&match_id, 1))).expect("the put")
         );
 
         let (seed, body) = raw(&ctx, &match_id).await;
         let body = body.expect("the checkpoint row");
         assert!(!contains(&seed, SEED), "the seed is in the clear");
-        assert!(
-            !contains(&body, "r5717-hidden-hand"),
-            "the checkpoint is in the clear"
-        );
+        assert!(!contains(&body, "r5717-hidden-hand"), "the checkpoint is in the clear");
 
-        let row = must(
-            once!(ctx.db, None, |tx| tx.matches_get(&match_id)).expect("matches.get"),
-            "the match",
-        );
+        let row =
+            must(once!(ctx.db, None, |tx| tx.matches_get(&match_id)).expect("matches.get"), "the match");
         assert_eq!(row.seed, SEED);
         let back = must(
             once!(ctx.db, None, |tx| tx.matches_checkpoint(&match_id)).expect("the checkpoint"),
@@ -1925,9 +1702,7 @@ mod r5717000_sealed_at_rest {
         let before = Db::Pg(ctx.pool.clone(), keys(old, Vec::new()));
         let match_id = live_match(&ctx, &before).await;
         assert!(
-            once!(before, None, |tx| tx
-                .matches_put_checkpoint(&checkpoint(&match_id, 1)))
-            .expect("the put")
+            once!(before, None, |tx| tx.matches_put_checkpoint(&checkpoint(&match_id, 1))).expect("the put")
         );
         let old_id = seal::key_id(&old);
         let (seed, body) = raw(&ctx, &match_id).await;
@@ -1936,10 +1711,7 @@ mod r5717000_sealed_at_rest {
         // Rotated: the old key, listed as old, still opens both.
         let rotated = keys(new, vec![old]);
         let after = Db::Pg(ctx.pool.clone(), rotated.clone());
-        let row = must(
-            once!(after, None, |tx| tx.matches_get(&match_id)).expect("matches.get"),
-            "the match",
-        );
+        let row = must(once!(after, None, |tx| tx.matches_get(&match_id)).expect("matches.get"), "the match");
         assert_eq!(row.seed, SEED);
         // The next write seals under the new key.
         let mut second = checkpoint(&match_id, 2);
@@ -1950,51 +1722,35 @@ mod r5717000_sealed_at_rest {
             "action": { "type": "endTurn", "playerId": "p2", "nonce": "n2" },
             "at": now_ms(),
         }));
-        once!(after, None, |tx| tx
-            .matches_append_actions(std::slice::from_ref(&action)))
-        .expect("the log row");
+        once!(after, None, |tx| tx.matches_append_actions(std::slice::from_ref(&action)))
+            .expect("the log row");
         assert!(once!(after, None, |tx| tx.matches_put_checkpoint(&second)).expect("the second put"));
         let (_, resealed) = raw(&ctx, &match_id).await;
-        assert_eq!(
-            sealed_key_id(&resealed.expect("the checkpoint")),
-            rotated.current_id()
-        );
+        assert_eq!(sealed_key_id(&resealed.expect("the checkpoint")), rotated.current_id());
         assert_ne!(body, raw(&ctx, &match_id).await.1);
 
         // The boot without the old key refuses, naming it; with it, it re-seals the seed the old key sealed.
         let mut tx = ctx.admin.begin().await.expect("a transaction");
-        let refused = check_sealing_keys(
-            &mut tx,
-            &EngineKeys::new(Some(new), Vec::new()).expect("the new key"),
-        )
-        .await
-        .expect_err("a value under a key it does not hold");
-        assert!(
-            refused.to_string().contains("ENGINE_SECRET_KEYS_OLD"),
-            "{refused}"
-        );
+        let refused =
+            check_sealing_keys(&mut tx, &EngineKeys::new(Some(new), Vec::new()).expect("the new key"))
+                .await
+                .expect_err("a value under a key it does not hold");
+        assert!(refused.to_string().contains("ENGINE_SECRET_KEYS_OLD"), "{refused}");
         drop(tx);
         let mut tx = ctx.admin.begin().await.expect("a transaction");
-        check_sealing_keys(&mut tx, &rotated)
-            .await
-            .expect("the old key is held");
+        check_sealing_keys(&mut tx, &rotated).await.expect("the old key is held");
         tx.commit().await.expect("the re-seal commits");
         let (seed, _) = raw(&ctx, &match_id).await;
         assert_eq!(sealed_key_id(&seed), rotated.current_id());
         // Now the old key may go.
         let mut tx = ctx.admin.begin().await.expect("a transaction");
-        check_sealing_keys(
-            &mut tx,
-            &EngineKeys::new(Some(new), Vec::new()).expect("the new key"),
-        )
-        .await
-        .expect("no value names the old key");
+        check_sealing_keys(&mut tx, &EngineKeys::new(Some(new), Vec::new()).expect("the new key"))
+            .await
+            .expect("no value names the old key");
         drop(tx);
         let new_only = Db::Pg(ctx.pool.clone(), keys(new, Vec::new()));
-        let row = must(
-            once!(new_only, None, |tx| tx.matches_get(&match_id)).expect("matches.get"),
-            "the match",
-        );
+        let row =
+            must(once!(new_only, None, |tx| tx.matches_get(&match_id)).expect("matches.get"), "the match");
         assert_eq!(row.seed, SEED);
         ctx.finish().await;
     }
@@ -2046,24 +1802,16 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
             .execute(&admin)
             .await
             .expect("the probe database");
-        let mut probe = PgConnection::connect(&probe_url)
-            .await
-            .expect("the probe connection");
+        let mut probe = PgConnection::connect(&probe_url).await.expect("the probe connection");
         sqlx::raw_sql(include_str!("../db/bootstrap.sql"))
             .execute(&mut probe)
             .await
             .expect("the Supabase-managed pieces");
-        sqlx::raw_sql(LEDGER)
-            .execute(&mut probe)
-            .await
-            .expect("the ledger");
+        sqlx::raw_sql(LEDGER).execute(&mut probe).await.expect("the ledger");
         let mut files: Vec<(&str, &str)> = MIGRATIONS.to_vec();
         files.sort_by(|a, b| a.0.cmp(b.0));
         for (name, sql) in files.into_iter().take_while(|(name, _)| *name != SEAL_BEFORE) {
-            sqlx::raw_sql(sql)
-                .execute(&mut probe)
-                .await
-                .unwrap_or_else(|error| panic!("{name}: {error}"));
+            sqlx::raw_sql(sql).execute(&mut probe).await.unwrap_or_else(|error| panic!("{name}: {error}"));
             sqlx::query("insert into app.migrations (filename, checksum) values ($1, $2)")
                 .bind(name)
                 .bind(checksum(sql))
@@ -2071,23 +1819,16 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
                 .await
                 .expect("the ledger row");
         }
-        sqlx::raw_sql(PLAIN_ROWS)
-            .execute(&mut probe)
-            .await
-            .expect("the plain rows");
+        sqlx::raw_sql(PLAIN_ROWS).execute(&mut probe).await.expect("the plain rows");
 
-        let refused = migrate(&probe_url, &EngineKeys::default())
-            .await
-            .expect_err("no key");
+        let refused = migrate(&probe_url, &EngineKeys::default()).await.expect_err("no key");
         assert!(refused.to_string().contains("ENGINE_SECRET_KEY"), "{refused}");
 
         let filenodes = "select array_agg(pg_relation_filenode(t)::text order by t) from unnest(array[
             'public.matches', 'public.duos_matches', 'public.match_checkpoints',
             'public.duos_match_checkpoints']::regclass[]) t";
-        let before: Vec<String> = sqlx::query_scalar(filenodes)
-            .fetch_one(&mut probe)
-            .await
-            .expect("the files");
+        let before: Vec<String> =
+            sqlx::query_scalar(filenodes).fetch_one(&mut probe).await.expect("the files");
 
         // A server still running writes a checkpoint as the migration starts: it waits, and seals the newer.
         let mut writer = PgConnection::connect(&probe_url).await.expect("the writer");
@@ -2099,26 +1840,16 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
         let keys = test_only_engine_keys();
         let mut migrating = Box::pin(migrate(&probe_url, &keys));
         assert!(
-            tokio::time::timeout(std::time::Duration::from_millis(500), &mut migrating)
-                .await
-                .is_err(),
+            tokio::time::timeout(std::time::Duration::from_millis(500), &mut migrating).await.is_err(),
             "the migration waits for the write"
         );
         write.commit().await.expect("the write commits");
-        assert_eq!(
-            migrating.await.expect("the migration"),
-            vec![SEAL_BEFORE.to_string()]
-        );
+        assert_eq!(migrating.await.expect("the migration"), vec![SEAL_BEFORE.to_string()]);
         writer.close().await.expect("the writer closes");
         // Rewritten: the dropped plain columns' bytes are in no data file.
-        let after: Vec<String> = sqlx::query_scalar(filenodes)
-            .fetch_one(&mut probe)
-            .await
-            .expect("the files");
-        assert!(
-            before.iter().zip(&after).all(|(old, new)| old != new),
-            "{before:?} -> {after:?}"
-        );
+        let after: Vec<String> =
+            sqlx::query_scalar(filenodes).fetch_one(&mut probe).await.expect("the files");
+        assert!(before.iter().zip(&after).all(|(old, new)| old != new), "{before:?} -> {after:?}");
         let types: Vec<(String, String, String)> = sqlx::query_as(
             "select table_name::text, column_name::text, data_type::text from information_schema.columns
               where table_schema = 'public'
@@ -2152,28 +1883,20 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
         assert!(!contains(&duos, "duos-r5717-plain"));
         let live = "e5717000-0000-4000-8000-000000000001";
         assert_eq!(
-            keys.open_text(seal::MATCH_SEED, live, &seed)
-                .expect("the seed opens"),
+            keys.open_text(seal::MATCH_SEED, live, &seed).expect("the seed opens"),
             "seed-r5717-plain"
         );
         assert_eq!(
-            keys.open_text(seal::MATCH_CHECKPOINT, live, &body)
-                .expect("the body opens"),
+            keys.open_text(seal::MATCH_CHECKPOINT, live, &body).expect("the body opens"),
             "r5717-newer-hand"
         );
         assert_eq!(
-            keys.open_text(
-                seal::DUOS_MATCH_SEED,
-                "e5717000-0000-4000-8000-000000000002",
-                &duos
-            )
-            .expect("the co-op seed opens"),
+            keys.open_text(seal::DUOS_MATCH_SEED, "e5717000-0000-4000-8000-000000000002", &duos)
+                .expect("the co-op seed opens"),
             "duos-r5717-plain"
         );
         // The next boot, without the key, refuses: the database holds values sealed under it.
-        let refused = migrate(&probe_url, &EngineKeys::default())
-            .await
-            .expect_err("no key, sealed rows");
+        let refused = migrate(&probe_url, &EngineKeys::default()).await.expect_err("no key, sealed rows");
         assert!(refused.to_string().contains("ENGINE_SECRET_KEY"), "{refused}");
 
         probe.close().await.expect("the probe connection closes");

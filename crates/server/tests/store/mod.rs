@@ -24,9 +24,7 @@ pub mod timing_fit;
 pub fn test_only_engine_key() -> jackioh_server::seal::EngineKey {
     use ring::rand::SecureRandom;
     let mut key = [0; jackioh_server::config::ENGINE_KEY_BYTES];
-    ring::rand::SystemRandom::new()
-        .fill(&mut key)
-        .expect("random bytes");
+    ring::rand::SystemRandom::new().fill(&mut key).expect("random bytes");
     key
 }
 

@@ -1,5 +1,5 @@
 //! SPEC §8.12 S+ #136 Crawler Assembly Line (§6.3; R64, R384, R430, R1420, R1751000, R3535000, R4154301).
-//! One Activate of 1 use a turn (R384), the number declared as `summon` (R386). It summons a Crawler (S+ #120)
+//! One Activate of 1 use a turn (R384), its one Crawler a label and no param (R482). It summons a Crawler (S+ #120)
 //! by R64: the leftmost open unit zone, else the leftmost empty Locked one (R688); offered only while the unit
 //! row has a zone for it (R430, `first_entry_zone`). The arrival adds nothing; the Crawler's Death adds or
 //! cheapens a Toxopid (R4154301; through v0.6.6h the first to arrive added one, R3560000).

@@ -1995,5 +1995,41 @@
     "commit": "5ebd6d9533e867e27d1acf63ea2b9bfe1e0dd3ed",
     "blob": "6caf2403dc445b859b5dce1fbf94608da4744093",
     "cardMetricsBlob": "1b8b5d64cf023e2308640dc3a8153c22e93a5b15"
+  },
+  {
+    "version": "v0.7.5b",
+    "commit": "e126fd974e478be411b21098fed463286d7435e0",
+    "blob": "6caf2403dc445b859b5dce1fbf94608da4744093",
+    "cardMetricsBlob": "b9c98acf3bbd23edc497c175e4907ef9e3e1f8d4"
+  },
+  {
+    "version": "v0.7.5c",
+    "commit": "c93e98c91fdf4da4c03d7ea07cb068057603dd28",
+    "blob": "9383bcfad2aba56a94cdca2a21fa3e680e17cf64",
+    "cardMetricsBlob": "b9c98acf3bbd23edc497c175e4907ef9e3e1f8d4"
+  },
+  {
+    "version": "v0.7.5d",
+    "commit": "06c25c36fede6a6f0e4fccfe2c5e2328c0818cbc",
+    "blob": "9383bcfad2aba56a94cdca2a21fa3e680e17cf64",
+    "cardMetricsBlob": "b9c98acf3bbd23edc497c175e4907ef9e3e1f8d4"
+  },
+  {
+    "version": "v0.7.5e",
+    "commit": "04d31e0709fe0deb10811ae3b55a6e544240d513",
+    "blob": "8e0762e1d03a57ba8d780f81eb9a8bdcbddf225b",
+    "cardMetricsBlob": "b9c98acf3bbd23edc497c175e4907ef9e3e1f8d4"
+  },
+  {
+    "version": "v0.8.0",
+    "commit": "44ae8e69e012cc1485768ad006b4c1b282ecefea",
+    "blob": "d3ca2de193f722ecf9c2879446fd0e668f7bea3b",
+    "cardMetricsBlob": "b9c98acf3bbd23edc497c175e4907ef9e3e1f8d4"
+  },
+  {
+    "version": "v0.8.0b",
+    "commit": "6b10603fea2e6497e6fff3f6a447465d8ac3656f",
+    "blob": "d3ca2de193f722ecf9c2879446fd0e668f7bea3b",
+    "cardMetricsBlob": "b9c98acf3bbd23edc497c175e4907ef9e3e1f8d4"
   }
 ]

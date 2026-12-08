@@ -9,7 +9,7 @@ import {
   SERIES_POLL_SECONDS,
 } from "../../../apps/web/src/wire/serverConfig.ts";
 import { type InstalledLoadout } from "../../support/commands.ts";
-import { openQueuePanel } from "../../support/play.ts";
+import { landedOn, openQueuePanel } from "../../support/play.ts";
 import {
   accounts,
   apiUrl,
@@ -104,13 +104,6 @@ function me(account: E2EAccount): Cypress.Chainable<MeBody> {
   return cy
     .request<MeBody>({ method: "GET", url: apiUrl("/api/auth/me"), headers: bearerHeaders(account.token) })
     .its("body");
-}
-
-function landedOn(pattern: RegExp, timeout: number): Cypress.Chainable<string> {
-  return cy
-    .location("pathname", { timeout })
-    .should("match", pattern)
-    .then((pathname) => pattern.exec(pathname)?.[1] ?? "");
 }
 
 function installed(value: InstalledLoadout | null): InstalledLoadout {

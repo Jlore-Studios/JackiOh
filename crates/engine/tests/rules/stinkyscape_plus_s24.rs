@@ -351,8 +351,7 @@ mod r3570004_the_launch_watch {
     /// An entry resolved for `player` as their played card would.
     fn run(state: &mut GameState, effect: Effect, player: PlayerId) -> Vec<GameEvent> {
         let me = new_instance(&mut *state, SPELL, player, Zone::Resolving { player });
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(state);
         {
             let mut sink = EngineSink::new(&mut *state, &mut events, &mut rng);
             let options = HookOptions {
@@ -452,8 +451,7 @@ mod r3570004_the_launch_watch {
         let step = launch_watch_step();
         let state = s.state_mut();
         let answer = |state: &mut GameState| -> usize {
-            let mut events: Vec<GameEvent> = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(state);
             let mut sink = EngineSink::new(&mut *state, &mut events, &mut rng);
             let options = HookOptions {
                 controller: Some(P1),
