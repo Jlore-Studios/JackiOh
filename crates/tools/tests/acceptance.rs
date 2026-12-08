@@ -51,10 +51,10 @@
 //!  - Random fuses (R5560000): every card script whose code calls `fuse_random_into(` or `fuse_generated(`
 //!    names `simplest`, set or set off, so the next random fuse says whether it draws its pool's simplest
 //!    cards (CLAUDE.md rule 15).
-//!  - Core comments (#5880): a Core script cites the note of §8 that holds the card it names, no card
-//!    script names a token's only maker (§7's row lists them), and no Core script's header says one
-//!    effect's random picks repeat (R3563000), nor (#5876) does a Meditative, Meditative+ or Training
-//!    Grounds script's (`UNIQUE_DRAW_AUDITED_SETS`).
+//!  - Unique draws (R3563000, #5876, #5879, #5880): no script of a set in `UNIQUE_DRAW_AUDITED_SETS` says in its header
+//!    that its random picks repeat while its code calls a draw R3563000 makes unique.
+//!  - Core comments (#5880): a Core script cites the note of §8 that holds the card it names, and no card
+//!    script names a token's only maker (§7's row lists them).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -350,6 +350,99 @@ fn v23_the_scan_finds_each_reader() {
     let text = "a\nreadFileSync(join(HERE, \"SPEC.md\"), \"utf8\")\nconst X: &str = include_str!(\"../x.md\");\nfs::read_to_string(\"notes.json\")\n";
     assert_eq!(markdown_reads(text).len(), 2);
     assert!(markdown_reads(&text.replace(".md", ".json")).is_empty());
+}
+
+/// R3563000's verbs: each draws through the run's tally, so its picks repeat only once the pool runs out.
+const UNIQUE_DRAW_VERBS: &[&str] = &[
+    "add_random_from_catalog(",
+    "summon_random(",
+    "fill_board_random(",
+    "cast_random(",
+    "shuffle_random_from_catalog(",
+    "replace_hand_with_random(",
+    "transform_random(",
+    "swap_book(",
+    "fuse_random_into(",
+    "fuse_generated(",
+    "gain_resources(",
+];
+
+/// What a header said of one effect's random picks before R3563000 made them unique until the pool runs out.
+const REPEATING_PICKS: &[&str] = &["repeats allowed", "with replacement"];
+
+/// The script folders whose headers were audited against R3563000 (#5876, #5879, #5880); a set joins once
+/// its headers are fixed.
+const UNIQUE_DRAW_AUDITED_SETS: &[&str] = &[
+    "core",
+    "classic",
+    "classic_plus",
+    "meditative",
+    "meditative_plus",
+    "training_grounds",
+];
+
+/// Fewer scripts than this in an audited folder means the scan lost them (Meditative+, the smallest, has 33).
+const UNIQUE_DRAW_MIN_SCRIPTS: usize = 30;
+
+/// Whether a script's `//!` header says its random picks repeat while its code calls a unique draw. The
+/// verb gate keeps a true "repeats allowed" (a prompt's answers, a draw no tally reads) out of it.
+fn says_repeats_but_draws_unique(text: &str) -> bool {
+    let header = text
+        .lines()
+        .take_while(|line| line.starts_with("//!"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    REPEATING_PICKS.iter().any(|phrase| header.contains(phrase))
+        && UNIQUE_DRAW_VERBS.iter().any(|verb| text.contains(verb))
+}
+
+#[test]
+fn r3563000_no_audited_header_says_a_unique_draw_repeats() {
+    let root = repo();
+    let mut stale = Vec::new();
+    for set in UNIQUE_DRAW_AUDITED_SETS {
+        let dir = root.join("crates/cards/src/scripts").join(set);
+        let mut files: Vec<PathBuf> = fs::read_dir(&dir)
+            .unwrap_or_else(|error| panic!("{}: {error}", dir.display()))
+            .flatten()
+            .map(|entry| entry.path())
+            .collect();
+        files.sort();
+        assert!(
+            files.len() > UNIQUE_DRAW_MIN_SCRIPTS,
+            "only {} scripts in {set}",
+            files.len()
+        );
+        for file in files {
+            let text = fs::read_to_string(&file).unwrap_or_default();
+            if says_repeats_but_draws_unique(&text) {
+                stale.push(file.strip_prefix(&root).unwrap_or(&file).display().to_string());
+            }
+        }
+    }
+    assert!(
+        stale.is_empty(),
+        "R3563000 (#5876, #5879, #5880): these headers say the picks repeat, but their draws are unique until the pool runs out: {stale:?}"
+    );
+}
+
+#[test]
+fn r3563000_the_scan_finds_a_stale_header_and_passes_a_true_one() {
+    let stale =
+        "//! C #70 (R60).\n//! picks, repeats allowed (R60).\n\nfn f() { add_random_from_catalog(args) }\n";
+    assert!(says_repeats_but_draws_unique(stale));
+    assert!(!says_repeats_but_draws_unique(
+        &stale.replace("repeats allowed", "no repeat")
+    ));
+    assert!(!says_repeats_but_draws_unique(
+        "//! three questions, repeats allowed.\nfn f() { choose_mode(x) }\n"
+    ));
+    assert!(!says_repeats_but_draws_unique(
+        "//! C #1.\n// repeats allowed\nfn f() { cast_random(x) }\n"
+    ));
+    assert!(says_repeats_but_draws_unique(
+        "//! #54 (R60).\n//! R60: the two picks are draws with replacement.\nfn f() { add_random_from_catalog(x) }\n"
+    ));
 }
 
 #[test]
@@ -2546,44 +2639,6 @@ fn the_maker_scan_flags_each_claim_and_passes_a_pointer_to_section_7() {
     }
 }
 
-/// What a Core script's header said of one effect's random picks before R3563000 made them unique
-/// until the pool runs out (#5880).
-const REPEATING_PICKS: &[&str] = &["repeats allowed", "with replacement"];
-
-/// Whether a script's header (its leading `//!` lines) says one effect's random picks repeat.
-fn header_says_picks_repeat(source: &str) -> bool {
-    source
-        .lines()
-        .take_while(|line| line.starts_with("//!"))
-        .any(|line| REPEATING_PICKS.iter().any(|phrase| line.contains(phrase)))
-}
-
-#[test]
-fn no_core_script_header_says_one_effect_s_random_picks_repeat() {
-    let found: Vec<String> = core_script_texts(&repo())
-        .into_iter()
-        .filter(|(_, text)| header_says_picks_repeat(text))
-        .map(|(file, _)| file)
-        .collect();
-    assert!(
-        found.is_empty(),
-        "one effect's random picks are unique until the pool runs out (R3563000): {found:?}"
-    );
-}
-
-#[test]
-fn the_repeat_scan_reads_each_phrase_in_the_header_alone() {
-    assert!(header_says_picks_repeat(
-        "//! #57 (R60).\n//! Match RNG draws from it (R60, repeats allowed).\n\nuse x;\n"
-    ));
-    assert!(header_says_picks_repeat(
-        "//! #54 (R60).\n//! R60: the two picks are draws with replacement.\n"
-    ));
-    assert!(!header_says_picks_repeat(
-        "//! no repeat until the pool runs out (R3563000).\n\n// repeats allowed, with replacement\nfn f() {}\n"
-    ));
-}
-
 /// The Rust files directly under `crates/shared/tests` that `shared.rs` does not declare (#4610).
 fn undeclared_shared_tests(root: &Path) -> Vec<String> {
     let tests = root.join("crates/shared/tests");
@@ -4669,33 +4724,5 @@ fn r5715000_the_scan_finds_a_logged_password_and_passes_a_clean_tree() {
     assert_eq!(
         password_leak_sites(root),
         [format!("{PASSWORD_SCAN_ROOT}/planted.rs:3")]
-    );
-}
-
-/// The card script folders whose headers #5876 held to their §8 rows; another set's joins once its
-/// headers say what R3563000 does.
-const UNIQUE_DRAW_AUDITED_SETS: &[&str] = &["meditative", "meditative_plus", "training_grounds"];
-
-#[test]
-fn issue_5876_no_audited_card_script_header_says_its_random_picks_repeat() {
-    let root = repo();
-    let mut files = Vec::new();
-    for set in UNIQUE_DRAW_AUDITED_SETS {
-        rust_sources(&root.join(CARD_SCRIPTS).join(set), &mut files);
-    }
-    assert!(
-        files.len() > 200,
-        "only {} files found under {UNIQUE_DRAW_AUDITED_SETS:?}",
-        files.len()
-    );
-    let mut found: Vec<String> = files
-        .iter()
-        .filter(|file| header_says_picks_repeat(&fs::read_to_string(file).unwrap_or_default()))
-        .map(|file| file.strip_prefix(&root).unwrap_or(file).display().to_string())
-        .collect();
-    found.sort();
-    assert!(
-        found.is_empty(),
-        "a card script's header says its random picks repeat, but R3563000 makes one run's picks unique until the pool runs out: say so, as its §8 row does: {found:?}"
     );
 }

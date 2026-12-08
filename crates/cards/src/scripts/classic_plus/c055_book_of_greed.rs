@@ -1,6 +1,6 @@
 //! C+ #55 Book of Greed (SPEC §8.7 row 55, R380, R60, R97, §5).
 //! Non-token Legendary or Mythic cards of every set (R380); a token's rarity is "Token" and never feeds a
-//! pool (§5); repeats allowed (R60); the hand cap burns extras.
+//! pool (§5); no repeat until the pool runs out (R3563000); the hand cap burns extras.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
