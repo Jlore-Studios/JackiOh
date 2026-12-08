@@ -7546,15 +7546,8 @@
       "stop_requested": false
     },
     "5918": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "47951499351",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-08T00:32:47Z",
-        "until": "2026-12-08T01:02:47Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -7566,10 +7559,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- 2. In the same file, add at module scope `/** How often the readout repaints; not a SPEC value. */` plus `const SEQUENCE_TICK_MS = 250;` (the exact comment wording of `Clock.tsx:36`, constant name adapted), and change line 31's `250` to `SEQUENCE_TICK_MS`. Value stays 250; behavior unchanged.\n- 3. In `apps/web/src/game/Prompt.tsx`, extend the line-93 import to `import { closeSequence, useSequenceSecondsLeft } from \"./sequenceClock.ts\";`.\n- 4. In top-level `Prompt` (line 1978), immediately after `const pending = props.view.pending;` (line 1985) and before the first early return (line 1990; hooks must precede returns), add:\n- ```ts\n- // R1563006: whether the view carries a question of a sequence (an answer with a streak, as\n- // `pickerForPending` marks it): the host's clock input (`MatchClock::sync_sequence`). Anything\n- // else forgets the open sequence, as it does.\n- const sequenceOpen = pending !== null && pending.forYou && pending.kind === \"answer\" && pending.streak !== undefined;\n- useEffect(() => {\n- if (!sequenceOpen) closeSequence();\n- return () => closeSequence();\n- }, [sequenceOpen]);\n- ```\n- The dependency is the boolean, not the choice id, so moving from one question of a sequence to the next does not retrigger. Do not put this in `PromptModal` (it is keyed by `pending.choiceId` and remounts per question, so an unmount cleanup there would clear between questions) and do not call `clos\u2026\n- 5. Create `apps/web/src/game/sequenceClock.test.ts` (see Tests). Import `KY_COMPETITION_SECONDS` from `@jackioh/engine/config` (mapped to `src/wire/engineConfig.ts`; `driver.test.ts:25` precedent), `SEQUENCE_WINDOW_MS`, `closeSequence`, `sequenceStartedAt` from `./sequenceClock.ts`, and call `close\u2026\n- 6. In `apps/web/src/game/PromptE18.test.tsx`, inside the `describe` at line 180 after the test at line 219, add the render test (see Tests). It must call `closeSequence()` first (earlier tests in the file arm `open` with the same `\"ch1\"` choice id `pendingFor` defaults to), wrap timer work in `try \u2026\n- 7. Run: the new test file, `PromptE18.test.tsx`, then `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web`. No `cargo` work: no Rust file changes, and no `spec check` impact (no new R-id cited; every `R1563006` cite resolves to the existing note).\n- ## Tests\n- - `apps/web/src/game/sequenceClock.test.ts`:\n- - `it(\"R1563006 a closed sequence is forgotten, so a later first question with the same id starts a fresh window\")`: `sequenceStartedAt(\"q1\", 0, T)` is `T`; `closeSequence()`; at `T + 300_000`, `sequenceStartedAt(\"q1\", 0, T + 300_000)` is `T + 300_000`, and `Math.max(0, Math.ceil((started + SEQUENC\u2026\n- - `it(\"R1563006 a question first met mid-sequence with no window open begins a fresh one\")`: after `closeSequence()`, `sequenceStartedAt(\"q7\", 3, T)` is `T`.\n- - `it(\"R1563006 the second question of one sequence keeps the first question's window\")`: `sequenceStartedAt(\"q1\", 0, T)` then `sequenceStartedAt(\"q2\", 1, T + 10_000)` is `T` (no close between).\n- - `apps/web/src/game/PromptE18.test.tsx`:\n- - `it(\"R1563006 the prompt forgets a sequence once no question of it is open, so a later same-id first question reads the full window\")`: fake timers, `closeSequence()`, `setSystemTime(T)`, render `sequenceView(0)`, `cleanup()`, render a lone-problem view (`baseView({ pending: pendingFor(\"answer\", \u2026\n- - Commands: `pnpm --dir apps/web test src/game/sequenceClock.test.ts`, `pnpm --dir apps/web test src/game/PromptE18.test.tsx`, `pnpm --dir apps/web typecheck`, `pnpm exec eslint apps/web`.\n- ## Done when\n- - [ ] `closeSequence()` exists, is called exactly from the one `Prompt` effect (change-driven plus unmount cleanup), and nowhere during render.\n- - [ ] The repaint interval is the named `SEQUENCE_TICK_MS`, still 250.\n- - [ ] All four `it(\"R1563006 \u2026\")` tests are green, and each would fail without its corresponding change (the render test fails if the effect is removed; the unit tests fail if `closeSequence` stops clearing).\n- - [ ] The web typecheck, eslint, and both test files pass; no `spec/` change was needed and none was made.\n- ## Risks\n- - Clearing too eagerly (the issue's named risk: a view without the question between two questions of one sequence would grant a fresh window beyond the host's): avoided by keying the effect on the boolean, not the choice id, and pinned by the keep-window unit test plus direct Q1\u2192Q2 rendering with n\u2026\n- - React StrictMode double-invokes effects: `closeSequence` is idempotent, so mount-effect-cleanup-effect is safe.\n- - Module-level `open` leaks across tests in one file (all fixtures default to choiceId `\"ch1\"`): both test additions reset it explicitly (`beforeEach` / first line) and the render test restores real timers in `finally`.\n- ## Open questions\n- None. The task is fully specified; no ruling, account, or person-owned setting is involved.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5918 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5918/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-2",
       "owner_since": "2026-12-08T00:11:39Z",
       "owner_why": "it plans it",
@@ -7582,9 +7574,9 @@
       "provider": "muse-2",
       "queued_at": "2026-12-07T23:59:05Z",
       "requested_by": "jgoetzmann",
-      "run_id": "47951499351",
+      "run_id": "pending:5fd9d1b2-1796690146",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T00:11:39Z",
+      "started_at": "2026-12-08T00:36:20Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -7639,9 +7631,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T00:35:34Z",
+    "at": "2026-12-08T00:36:20Z",
     "url": "",
-    "what": "build #5909 on claude-8"
+    "what": "build #5918 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-08T00:19:06Z",
