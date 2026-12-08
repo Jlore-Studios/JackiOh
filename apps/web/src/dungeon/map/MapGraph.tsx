@@ -75,7 +75,8 @@ type MapGraphProps = {
   content: RunContent;
   /** The columns stepped onto, one per `go`, in order; a short trail simply marks what lines up. */
   trail: readonly number[];
-  send: SendRunAction;
+  /** Absent for a friend's run (R6063305): no node is live and the current one is where the run stopped. */
+  send?: SendRunAction;
 };
 
 /**
@@ -86,7 +87,7 @@ type MapGraphProps = {
  */
 export function MapGraph({ run, content, trail, send }: MapGraphProps): ReactElement {
   const next = (run.row ?? -1) + 1;
-  const open = nextCols(run);
+  const open = send === undefined ? [] : nextCols(run);
   const rowCount = run.map.length;
   const cols = Math.max(1, ...run.map.flatMap((nodes) => nodes.map((node) => node.column + 1)));
   const width = cols * MAP_COL_W;
@@ -177,7 +178,7 @@ export function MapGraph({ run, content, trail, send }: MapGraphProps): ReactEle
               aria-disabled={live ? undefined : "true"}
               title={label}
               onClick={() => {
-                if (live) {
+                if (live && send !== undefined) {
                   send({ type: "go", col });
                 } else {
                   setOpenKey(openKey === key ? null : key);
@@ -214,7 +215,7 @@ export function MapGraph({ run, content, trail, send }: MapGraphProps): ReactEle
               {walked ? <span className="dungeon-run-map__visited">{t("Visited")}</span> : null}
               {current ? (
                 <span className="dungeon-run-map__current" data-testid={dungeonMapTestid.mapCurrent}>
-                  {t("You are here")}
+                  {send === undefined ? t("Last stop") : t("You are here")}
                 </span>
               ) : null}
               <span

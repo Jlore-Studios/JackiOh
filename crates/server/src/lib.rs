@@ -20,6 +20,7 @@
 //! - `admin`: the dev dashboard's store (SPEC §14.10, §14.13): the audit, the hand-set ratings and their
 //!   ledger, and the news posts (R3074000, R3074001, R3074003).
 //! - `notifications`: the in-game feed, pushed over `/ws/social` (SPEC §9.4, §9.13; R4039000).
+//! - `runs`: friends' dungeon runs, kept as their owner sent them for friends to fold (SPEC §15.14; R6063300).
 
 pub mod actor;
 pub mod admin;
@@ -45,6 +46,8 @@ pub mod lobby;
 pub mod loops;
 pub mod notifications;
 pub use jackioh_shared::ranked;
+// Friends' dungeon runs (SPEC §15.14).
+pub mod runs;
 pub mod seats;
 // Social (SPEC S7).
 pub mod social;

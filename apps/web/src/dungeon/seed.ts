@@ -1,6 +1,7 @@
 // The run's seed as the start screen chooses it (DR2, B15): the day's, a random one or one typed.
 // The seed's letters are `crates/run`'s (`runSeed`, `runDailySeed`); the client only asks for them.
 
+import { paths } from "../net/navigate.ts";
 import { runSeed } from "../wasm/index.ts";
 import { DUNGEON_DATE_FORMAT } from "./config.ts";
 
@@ -20,6 +21,20 @@ export function seedLength(): number {
 /** B15: a typed seed is capital letters, as many as a seed has. */
 export function isTypedSeed(text: string): boolean {
   return /^[A-Z]+$/u.test(text) && text.length === seedLength();
+}
+
+/** R6063306: the query a "Play this seed" link sets on `/dungeon`. */
+export const SEED_PARAM = "seed";
+
+/** R6063306: the start screen with `seed` typed in, for a friend's run's "Play this seed". */
+export function playSeedPath(seed: string): string {
+  return `${paths.dungeon}?${new URLSearchParams({ [SEED_PARAM]: seed }).toString()}`;
+}
+
+/** R6063306: the seed a link typed in, when it is one the start screen takes, else null. */
+export function linkedSeed(search: string): string | null {
+  const seed = new URLSearchParams(search).get(SEED_PARAM);
+  return seed !== null && isTypedSeed(seed) ? seed : null;
 }
 
 /** DR2: a seed drawn from a random number, for a run that is not the daily one. */

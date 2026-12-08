@@ -18,7 +18,7 @@ import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
 import { runCheckSetup, runConstants, runDailySeed, runLevelCost, runSlotFill } from "../../wasm/index.ts";
 import { DUNGEON_FIRST_LEVEL, DUNGEON_LEVEL_STEP } from "../config.ts";
-import { isTypedSeed, randomSeed, seedLength, todayDate } from "../seed.ts";
+import { isTypedSeed, linkedSeed, randomSeed, seedLength, todayDate } from "../seed.ts";
 import { cursePointsOf, dailyRunNumber, runFinished, type Dungeon } from "../store.ts";
 import { dungeonTestid } from "../testids.ts";
 import "../../game/deckbuilder/deckbuilder.css";
@@ -138,10 +138,12 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
   const constants = useMemo(() => runConstants(), []);
   const length = useMemo(() => seedLength(), []);
 
-  // The seed: the day's (DR2), a random one, or one typed.
-  const [seedChoice, setSeedChoice] = useState<SeedChoice>("daily");
+  // The seed: the day's (DR2), a random one, or one typed. R6063306: a friend's run's "Play this seed"
+  // opens the screen with its seed typed in, still the player's to change.
+  const [linked] = useState(() => linkedSeed(window.location.search));
+  const [seedChoice, setSeedChoice] = useState<SeedChoice>(linked === null ? "daily" : "typed");
   const [random, setRandom] = useState(randomSeed);
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useState(linked ?? "");
   const date = todayDate();
   const seed = seedChoice === "daily" ? runDailySeed(date, dailyRunNumber(date)) : seedChoice === "random" ? random : typed;
   const typedWrong = seedChoice === "typed" && typed !== "" && !isTypedSeed(typed);

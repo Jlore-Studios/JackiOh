@@ -17,6 +17,8 @@
 //!    R4390001).
 //!  - a cancelled queue ticket (left, unheard from for `QUEUE_TICKET_STALE_MS`, or cleared at a match end)
 //!    in a step of its own (`purge_tickets`, R4446000). A queued ticket and a claimed one stay.
+//!  - a friend's-eye dungeon run, with its fights, `RUN_SHARE_RETENTION_DAYS` after its last upload, in a
+//!    step of its own (`runs::purge`, R6063300).
 //!  - a shipped version's card totals once it falls before the run the statistics' snapshot keeps as filed:
 //!    rolled up into one row per play version and a thin row of its breakdowns, then deleted, right after
 //!    the records are folded and refiled (`api::stats::roll_up_totals`, R5368000). No figure changes but
@@ -40,6 +42,7 @@ use crate::config::{
     CODE_ATTEMPT_RETENTION_DAYS, GAME_RECORD_RAW_RETENTION_DAYS, GAME_RECORD_REFILE_GRACE_SECONDS,
     GAME_RECORD_REFILE_WINDOW_SECONDS, MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_SECOND,
     PLAY_TELEMETRY_RETENTION_DAYS, QUEUE_TICKET_CANCELLED_KEEP_SECONDS, RETENTION_PURGE_INTERVAL_SECONDS,
+    RUN_SHARE_RETENTION_DAYS,
 };
 use crate::db::store::{RetentionPurgeInput, RetentionPurgeResult, StoreError};
 use crate::loops::FailingStreak;
@@ -126,6 +129,7 @@ pub async fn run_purge(app: Arc<App>) {
     let mut purging = FailingStreak::new("retention.purge");
     let mut sharing = FailingStreak::new("shares.purge");
     let mut ticketing = FailingStreak::new("tickets.purge");
+    let mut running = FailingStreak::new("runs.purge");
     let mut chatting = FailingStreak::new("chat.purge");
     let mut logging = FailingStreak::new("duos.logs.purge");
     let mut expiring = FailingStreak::new("idempotency.sweep");
@@ -190,6 +194,13 @@ pub async fn run_purge(app: Arc<App>) {
             Ok(0) => {}
             Ok(purged) => log_info("tickets.purged", json!({ "tickets": purged })),
             Err(error) => log_warn("tickets.purge_failed", json!({ "message": error.to_string() })),
+        }
+        // R6063300: friends' dungeon runs past their retention, with their fights.
+        match running.track(crate::runs::purge(&app, now_ms() - RUN_SHARE_RETENTION_DAYS * MS_PER_DAY).await)
+        {
+            Ok(0) => {}
+            Ok(purged) => log_info("runs.purged", json!({ "runs": purged })),
+            Err(error) => log_warn("runs.purge_failed", json!({ "message": error.to_string() })),
         }
         // Play together (#941): B53's chat retention, apart, so one failure never holds the other.
         match chatting.track(crate::social::chat::purge(&app).await) {

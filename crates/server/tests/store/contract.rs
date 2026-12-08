@@ -14253,3 +14253,148 @@ mod r4039000_notifications {
         r5604000_unread_counts_a_share_only_while_it_is_held,
     );
 }
+
+/// SPEC §15.14 (migration 0108): friends' dungeon runs (`runs/store.rs`), kept as their owner sent them.
+mod r6063300_run_shares {
+    use super::*;
+    use jackioh_server::runs::store::{RunShare, RunShareListing};
+
+    fn run(owner: &str, run_id: &str, finished: bool, updated_at: i64) -> RunShare {
+        from(json!({
+            "profileId": owner, "runId": run_id, "seed": "ABCDEF", "daily": false, "catalog": "v1",
+            "startedAt": updated_at - 1_000, "updatedAt": updated_at, "finished": finished,
+            "summary": {
+                "rowReached": 2, "hp": 30, "maxHp": 50, "score": 240, "cursePoints": 1,
+                "phase": "fight", "enemy": "Rogue Model",
+            },
+            "file": { "setup": { "seed": "ABCDEF" }, "unlocks": { "level": 1 }, "log": [{ "type": "go", "col": 1 }] },
+        }))
+    }
+
+    fn listed(rows: &[RunShareListing]) -> Vec<(String, String, i64)> {
+        rows.iter().map(|row| (row.profile_id.clone(), row.run_id.clone(), row.fights)).collect()
+    }
+
+    /// R6063300: a put writes the row whole; a prune keeps the newest unfinished run and the newest `kept`
+    /// finished ones, each run's fights going with it; a fight needs its run.
+    async fn r6063300_runs_are_put_whole_pruned_to_the_newest_and_their_fights_go_with_them(
+        harness: &StoreHarness,
+    ) {
+        let a = active_profile(harness, None).await;
+        let b = active_profile(harness, None).await;
+        let now = harness.now();
+        q!(harness, t => t.runs_put(&run(&a.id, "old-current", false, now - 5_000)));
+        q!(harness, t => t.runs_put(&run(&a.id, "current", false, now - 4_000)));
+        q!(harness, t => t.runs_put(&run(&a.id, "done-1", true, now - 3_000)));
+        q!(harness, t => t.runs_put(&run(&a.id, "done-2", true, now - 2_000)));
+        q!(harness, t => t.runs_put(&run(&a.id, "done-3", true, now - 1_000)));
+        q!(harness, t => t.runs_put(&run(&b.id, "theirs", true, now - 9_000)));
+        assert!(q!(harness, t => t.runs_fight_put(&a.id, "done-1", 0, &json!({ "log": [] }))));
+        assert!(q!(harness, t => t.runs_fight_put(&a.id, "current", 0, &json!({ "log": ["a"] }))));
+        assert!(q!(harness, t => t.runs_fight_put(&a.id, "current", 0, &json!({ "log": ["b"] }))));
+        assert!(q!(harness, t => t.runs_fight_put(&a.id, "current", 1, &json!({ "log": ["c"] }))));
+        assert!(!q!(harness, t => t.runs_fight_put(&a.id, "nowhere", 0, &json!({ "log": [] }))));
+        assert!(!q!(harness, t => t.runs_fight_put(&b.id, "current", 0, &json!({ "log": [] }))));
+        assert!(
+            call!(harness, t => t.runs_put(&run(&id(), "orphan", false, now))).is_err(),
+            "a run with no profile"
+        );
+
+        assert_eq!(q!(harness, t => t.runs_prune(&a.id, 2)), 2);
+        for gone in ["old-current", "done-1"] {
+            assert!(q!(harness, t => t.runs_get(&a.id, gone)).is_none(), "{gone} is pruned");
+        }
+        for kept in ["current", "done-2", "done-3"] {
+            assert!(q!(harness, t => t.runs_get(&a.id, kept)).is_some(), "{kept} is kept");
+        }
+        assert!(q!(harness, t => t.runs_fights(&a.id, "done-1")).is_empty(), "its fights went too");
+        let current = q!(harness, t => t.runs_get(&a.id, "current")).expect("the run in progress");
+        assert_eq!(current, run(&a.id, "current", false, now - 4_000));
+        let fights = q!(harness, t => t.runs_fights(&a.id, "current"));
+        assert_eq!(
+            fights.iter().map(|fight| (fight.fight, fight.replay.clone())).collect::<Vec<_>>(),
+            vec![(0, json!({ "log": ["b"] })), (1, json!({ "log": ["c"] }))]
+        );
+        assert!(q!(harness, t => t.runs_get(&b.id, "theirs")).is_some(), "another owner's runs stay");
+
+        // Written again, whole, its fights kept.
+        let mut again = run(&a.id, "current", true, now);
+        again.seed = "QWERTY".to_string();
+        q!(harness, t => t.runs_put(&again));
+        assert_eq!(q!(harness, t => t.runs_get(&a.id, "current")), Some(again));
+        assert_eq!(q!(harness, t => t.runs_fights(&a.id, "current")).len(), 2, "its fights stay");
+    }
+
+    /// R6063302: a reader lists its friends' runs, neither blocking, newest write first, with each run's
+    /// fight count; never its own or a stranger's.
+    async fn r6063302_a_reader_lists_its_friends_runs_newest_first(harness: &StoreHarness) {
+        let a = active_profile(harness, None).await;
+        let b = active_profile(harness, None).await;
+        let c = active_profile(harness, None).await;
+        let reader = active_profile(harness, None).await;
+        let now = harness.now();
+        q!(harness, t => t.friends_make(&a.id, &reader.id, now));
+        q!(harness, t => t.friends_make(&b.id, &reader.id, now));
+        q!(harness, t => t.runs_put(&run(&a.id, "a-1", true, now - 3_000)));
+        q!(harness, t => t.runs_put(&run(&a.id, "a-2", false, now - 1_000)));
+        q!(harness, t => t.runs_put(&run(&b.id, "b-1", false, now - 2_000)));
+        q!(harness, t => t.runs_put(&run(&c.id, "c-1", false, now)));
+        q!(harness, t => t.runs_put(&run(&reader.id, "mine", false, now)));
+        assert!(q!(harness, t => t.runs_fight_put(&a.id, "a-1", 0, &json!({ "log": [] }))));
+        assert!(q!(harness, t => t.runs_fight_put(&a.id, "a-1", 3, &json!({ "log": [] }))));
+
+        assert_eq!(
+            listed(&q!(harness, t => t.runs_of_friends(&reader.id, 10))),
+            vec![
+                (a.id.clone(), "a-2".to_string(), 0),
+                (b.id.clone(), "b-1".to_string(), 0),
+                (a.id.clone(), "a-1".to_string(), 2),
+            ]
+        );
+        let first = q!(harness, t => t.runs_of_friends(&reader.id, 1));
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0].summary, run(&a.id, "a-2", false, 0).summary);
+
+        q!(harness, t => t.blocks_add(&reader.id, &b.id, now));
+        assert_eq!(
+            listed(&q!(harness, t => t.runs_of_friends(&reader.id, 10))),
+            vec![(a.id.clone(), "a-2".to_string(), 0), (a.id.clone(), "a-1".to_string(), 2)]
+        );
+        assert!(q!(harness, t => t.runs_of_friends("not-a-uuid", 10)).is_empty());
+    }
+
+    /// R6063303, R6063300: a clear takes every run of one owner, the purge every run written before its
+    /// cutoff, and a deleted profile its runs, each with their fights.
+    async fn r6063303_a_clear_the_purge_and_a_deleted_profile_take_runs_with_their_fights(
+        harness: &StoreHarness,
+    ) {
+        let a = active_profile(harness, None).await;
+        let b = active_profile(harness, None).await;
+        let now = harness.now();
+        q!(harness, t => t.runs_put(&run(&a.id, "a-1", false, now)));
+        q!(harness, t => t.runs_put(&run(&a.id, "a-2", true, now)));
+        q!(harness, t => t.runs_put(&run(&b.id, "b-old", true, now - 10_000)));
+        q!(harness, t => t.runs_put(&run(&b.id, "b-new", false, now)));
+        assert!(q!(harness, t => t.runs_fight_put(&a.id, "a-1", 0, &json!({ "log": [] }))));
+        assert!(q!(harness, t => t.runs_fight_put(&b.id, "b-old", 0, &json!({ "log": [] }))));
+
+        assert_eq!(q!(harness, t => t.runs_clear(&a.id)), 2);
+        assert!(q!(harness, t => t.runs_get(&a.id, "a-1")).is_none());
+        assert!(q!(harness, t => t.runs_fights(&a.id, "a-1")).is_empty());
+        assert_eq!(q!(harness, t => t.runs_clear(&a.id)), 0);
+
+        assert_eq!(q!(harness, t => t.runs_purge(now - 5_000)), 1);
+        assert!(q!(harness, t => t.runs_get(&b.id, "b-old")).is_none());
+        assert!(q!(harness, t => t.runs_fights(&b.id, "b-old")).is_empty());
+        assert!(q!(harness, t => t.runs_get(&b.id, "b-new")).is_some());
+
+        assert!(q!(harness, t => t.profiles_remove(&b.id)));
+        assert!(q!(harness, t => t.runs_get(&b.id, "b-new")).is_none());
+    }
+
+    both_stores!(
+        r6063300_runs_are_put_whole_pruned_to_the_newest_and_their_fights_go_with_them,
+        r6063302_a_reader_lists_its_friends_runs_newest_first,
+        r6063303_a_clear_the_purge_and_a_deleted_profile_take_runs_with_their_fights,
+    );
+}

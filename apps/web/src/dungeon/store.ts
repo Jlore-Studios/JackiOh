@@ -16,6 +16,9 @@
 // `dead` settles once (B20): a `RunRecord` joins the history, what it extracted joins the unlocks and its
 // Embers join the balance, and the kept run is cleared. The finished state stays in memory, for the
 // run-over screen (part F), until `abandon()` leaves it; a reload finds the start screen.
+//
+// R6063304: a signed-in player's run also goes to the server for their friends (`share.ts`, §15.14) at its
+// start, after each fight and at its end; the device keeps the run all the same.
 
 import { useMemo, useSyncExternalStore } from "react";
 
@@ -33,8 +36,10 @@ import {
   runCreate,
   runDailySeed,
   runEmbers,
+  runFightSetup,
   runFold,
   runLevelCost,
+  runMaxHp,
   runReduce,
   runScore,
 } from "../wasm/index.ts";
@@ -55,6 +60,7 @@ import {
 } from "./config.ts";
 import { EMPTY_RUN_STATS } from "./emptyStats.ts";
 import { todayDate } from "./seed.ts";
+import { runShareId, shareRun, sharing } from "./share.ts";
 
 export type DungeonMode = "sandbox" | "campaign";
 
@@ -311,7 +317,7 @@ export function contentOf(): RunContent {
  * version's, or null when this build no longer carries it. A binding that throws lets the throw
  * out: `foldKept` drops it silently, since a transient failure must never mint a history record.
  */
-function contentForVersion(version: string | null): RunContent | null {
+export function contentForVersion(version: string | null): RunContent | null {
   if (version === null || version === catalogVersion()) return contentOf();
   return runContentAt(version);
 }
@@ -640,6 +646,42 @@ function settle(from: Core, live: Live, now: number): Core {
   };
 }
 
+/**
+ * R6063304: the run as its friends see it, sent whole (`share.ts`): the summary is this device's own fold's
+ * numbers, the enemy's name untranslated, as the reader translates it. A failure here never touches the run.
+ */
+function shareLive(live: Live): void {
+  if (!sharing()) return;
+  try {
+    const { run, content } = live;
+    const fight = run.phase.phase === "fight" ? runFightSetup(run, content) : null;
+    shareRun(runShareId(run.seed, live.startedAt), {
+      seed: run.seed,
+      daily: live.daily,
+      catalog: live.catalog,
+      startedAt: live.startedAt,
+      finished: runFinished(run),
+      summary: {
+        rowReached: run.row === null ? 0 : run.row + DUNGEON_ROW_OFFSET,
+        hp: run.hp,
+        maxHp: runMaxHp(run, content),
+        score: runScore(run, content),
+        cursePoints: cursePointsOf(run.curses, content),
+        phase: run.phase.phase,
+        enemy: fight?.enemy.name ?? null,
+      },
+      file: live.file,
+    });
+  } catch {
+    // The run is the device's; a friend's view of it can wait for the next send.
+  }
+}
+
+/** R6063304: after a fight, and when the run is over, its friends see it again. */
+function shareAfter(action: RunAction, live: Live | null): void {
+  if (live !== null && (action.type === "fightOver" || runFinished(live.run))) shareLive(live);
+}
+
 function startRun(setup: RunSetup): string | null {
   const from = current();
   if (from.live !== null && !runFinished(from.live.run)) return t("Finish or abandon the run in progress first.");
@@ -682,6 +724,7 @@ function startRun(setup: RunSetup): string | null {
     // R4733000: a new run stands on no fight the hold names.
     clearHeldReport();
     commit(next);
+    shareLive(live);
     return null;
   } catch (cause) {
     return messageOf(cause);
@@ -730,6 +773,7 @@ function actOn(action: RunAction): string | null {
   const next = step(from, from.live, action);
   if (typeof next === "string") return next;
   commit(next);
+  shareAfter(action, next.live);
   return null;
 }
 
@@ -750,7 +794,11 @@ function abandonRun(): void {
   if (live === null) return;
   // An unfinished run is given up first, which settles its loss; a finished one has settled already.
   const settled = runFinished(live.run) ? from : step(from, live, { type: "abandon" });
-  if (typeof settled !== "string") commit({ ...settled, live: null, notice: null });
+  if (typeof settled !== "string") {
+    // R6063304: a run given up is over, and its friends see it so; one already over was sent as it ended.
+    if (settled !== from) shareAfter({ type: "abandon" }, settled.live);
+    commit({ ...settled, live: null, notice: null });
+  }
   // R3476000: an abandoned run keeps no fight.
   clearStoredRunFight();
   // R4733000: an abandoned run stands on no fight the hold names.
