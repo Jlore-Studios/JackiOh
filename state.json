@@ -11616,15 +11616,14 @@
     "what": "revise #5968 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-08T16:45:50Z",
+    "at": "2026-12-08T16:56:53Z",
     "notes": [
-      "#5927 needs a plan",
-      "#5984 needs a plan",
-      "delivered review #5977 on claude-8 (run 48100596308): approved",
-      "started plan #5927 on claude-8 (run 48110590368)",
-      "started plan #5984 on claude-6 (run 48110763994)",
+      "#5968: `web (unit 4/8)` red in CI run 48073404279; its other early jobs have until 2026-12-08T16:59:28Z to report",
+      "delivered review #5943 on claude-1 (run 48105965007): approved",
+      "started revise #5968 on muse-2 (run 48112870756)",
       "nothing more to start: nothing is queued",
-      "#5984: typed it Bug",
+      "pruned 1 plan file(s) older than 7 days",
+      "#5945: closed, so `bot:merging` is off",
       "runner gate: started 0 of 15 waiting run(s); 15 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -12331,7 +12330,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T16:45:50Z",
+  "loop_tick": "2026-12-08T16:56:53Z",
   "machine_disk": {
     "issue": null,
     "reading": {
