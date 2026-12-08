@@ -286,7 +286,7 @@ mod tests {
         /// R458, R62, R3569007, R4154101, R5888000: one card at the start of every other one of the caster's
         /// turns from the next, before the draw, costing (3); none on the opponent's.
         #[test]
-        fn r5888000_every_other_one_of_your_turns_starts_with_a_3_cost_one_and_the_opponents_add_none() {
+        fn r3569007_r4154101_r5888000_every_other_one_of_your_turns_starts_with_a_3_cost_one_and_the_opponents_add_none() {
             let mut s = game("expedition-turns", false);
             s.play(ID, json!({}));
             let mut expected = 0;
