@@ -37603,22 +37603,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-08T13:40:27Z,claude-7,ping,before,48071757374,22,2026-12-08T15:20:00Z,,,allowed,70,,",
-      "2026-12-08T13:40:50Z,claude-7,stream,call,48071757374,23,2026-12-08T15:20:00Z,,,allowed,70,,",
-      "2026-12-08T13:46:05Z,claude-7,stream,call,48071757374,26,2026-12-08T15:20:00Z,,,allowed,70,,",
-      "2026-12-08T13:52:05Z,claude-7,stream,call,48071757374,29,2026-12-08T15:20:00Z,,,allowed,70,,",
-      "2026-12-08T13:00:19Z,claude-6,ping,before,48064868649,6,2026-12-08T14:20:00Z,,,allowed,70,,",
-      "2026-12-08T13:04:51Z,claude-6,stream,call,48064868649,7,2026-12-08T14:20:00Z,,,allowed,70,,",
-      "2026-12-08T13:00:08Z,muse-2,usage-command,before,48064565934,1,2026-12-08T13:34:00Z,2,2026-12-14T00:00:00Z,allowed,100,100,",
-      "2026-12-08T13:10:09Z,muse-2,usage-command,after,48064565934,1,2026-12-08T13:34:00Z,2,2026-12-14T00:00:00Z,allowed,100,100,"
-    ],
-    "runs": [
-      "2026-12-08T13:52:37Z,48071757374,claude-7,claude-sonnet-5-5+claude-opus-5-5,review,5957,medium,built,,12,28,6056,612101,0.5549,22,29,,,2.8,claude-7,none,,1",
-      "2026-12-08T13:43:38Z,48064868649,claude-6,claude-opus-5-5,revise,5937,hard,built,,4.4,16,2905,367057,0.4446,6,7,,,11.1,claude-7,fresh,other,1",
-      "2026-12-08T13:45:03Z,48064565934,muse-2,muse-spark-1.3-contributor,revise,5951,medium,built,,9.7,0,0,0,,1,1,2,2,0.9,muse-2,none,,1"
-    ]
-  },
   "version": 1
 }
