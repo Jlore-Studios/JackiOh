@@ -10594,18 +10594,23 @@
     "what": "plan #5966 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-08T08:47:44Z",
+    "at": "2026-12-08T08:57:46Z",
     "notes": [
       "#5940 is held for `claude-7` until 03:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
       "#5814 is held for `claude-4` until 03:00 (5-hour usage is 51%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
       "#5962 is held for `claude-7` until 03:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "delivered revise #5955 on muse-2 (run 48019781476): built",
-      "delivered revise #5939 on muse-3 (run 48011224072): built",
-      "started review #5939 on muse-3 (run 48023487401)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-08T10:10:00Z; it can start a build or a plan again in 18m; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 51%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-08T10:30:00Z; it can start a build or a plan again in 8m; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5814 held for `claude-4` until 03:00 (5-hour usage is 51%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); #5940 held for `claude-7` until 03:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); #5962 held for `claude-7` until 03:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+      "#5958 is held for `claude-7` until 03:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+      "delivered suggest on claude-8 (run 48021731484): suggested",
+      "delivered suggest on claude-1 (run 48021613326): suggested",
+      "delivered suggest on claude-1 (run 48021492126): suggested",
+      "delivered build #5936 on muse-4 (run 48005041136): built",
+      "started review #5814 on claude-4 (run 48025277320)",
+      "started review #5968 on muse-4 (run 48025406277)",
+      "started plan #5966 on muse-2 (run 48025534188)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-08T10:10:00Z; it can start a build or a plan again in 5m; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #5940 held for `claude-7` until 03:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); #5958 held for `claude-7` until 03:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)); #5962 held for `claude-7` until 03:10 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
       "pruned 2 plan file(s) older than 7 days",
-      "#5953: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 17 waiting run(s); 17 wait for a slot"
+      "#5966: typed it Task",
+      "runner gate: started 0 of 16 waiting run(s); 16 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11311,7 +11316,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T08:47:44Z",
+  "loop_tick": "2026-12-08T08:57:46Z",
   "machine_disk": {
     "issue": null,
     "reading": {
