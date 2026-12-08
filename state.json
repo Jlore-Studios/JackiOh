@@ -10739,7 +10739,7 @@
       "verdict_rounds": 2
     },
     "5971": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "medium",
       "ci_early": false,
@@ -10789,7 +10789,7 @@
           "where": "task"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "merge_owner": "muse-1",
       "pending_request": false,
       "provider": "claude-6",
@@ -10799,7 +10799,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "48120548186",
+      "run_id": "pending:5408123b-1796752862",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -10820,7 +10820,7 @@
         "run": "48080648968"
       },
       "source": "cross-review",
-      "started_at": "2026-12-08T17:37:34Z",
+      "started_at": "2026-12-08T18:01:45Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -11414,9 +11414,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T17:51:06Z",
+    "at": "2026-12-08T18:01:45Z",
     "url": "",
-    "what": "plan #5924 on claude-1"
+    "what": "revise #5971 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-08T17:44:41Z",
