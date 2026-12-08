@@ -27,6 +27,8 @@ concurrency:
 
 jobs:
   open:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: open the code audit for the night bot
     runs-on: ubuntu-latest
     timeout-minutes: 10

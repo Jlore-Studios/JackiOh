@@ -78,3 +78,4 @@ GitHub's runners have no IPv6.
 | --- | --- | --- |
 | `CI_GATE_ENVIRONMENT` | `ci-runners`, the environment the runner gate holds CI in ([bot/README.md](../bot/README.md), The runner gate). Deleting it turns the gate off | ci, super |
 | `GATHER_ON_PATCH` | `false` turns the gather lane off | gather |
+| `PIPELINE_OWNER` | `true` in the one repository that runs the pipeline; every workflow but ci, pr-title and voice starts only where it is set ([infra/README.md](../infra/README.md), The pipeline owner). Unset, a fork or a mirror runs CI alone | bot-broke, bot-cache, bot-commands, bot-night, bot-status, cf-spend, ci-duration, claude-3-cap, claude-wake, code-audit, cutover, db-size, deploy-staging, gather-production, gather, hygiene-delete, hygiene, lock-conversations, mutants, patches-ship, promote-production, promote-staging, releases, spec-fold, squishy-commands, squishy-run, super, sweep, triage, winrates-refresh |

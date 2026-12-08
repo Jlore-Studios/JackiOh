@@ -93,7 +93,8 @@ jobs:
   gate:
     name: gate
     # A run the status loop started with its plan needs no gate and no plan (#1455).
-    if: ${{ !inputs.plan_ref }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!inputs.plan_ref) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20     # no step waits any more (the quiet wait is retired): reads and a peek
     permissions:
@@ -288,7 +289,8 @@ jobs:
     needs: plan
     # After the plan job, or with no gate and no plan job in a run the status loop started with its
     # plan (`plan_ref`, #1455).
-    if: ${{ !cancelled() && (inputs.plan_ref || contains(fromJSON('["plan", "build", "revise", "review", "suggest"]'), needs.plan.outputs.action)) }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && (inputs.plan_ref || contains(fromJSON('["plan", "build", "revise", "review", "suggest"]'), needs.plan.outputs.action))) }}
     # The subscription's runner (providers.json `runs_on`). On the machine the CLIs, Node, pnpm,
     # each user's Rust and Python are installed already, and a login there never leaves it.
     runs-on: ${{ inputs.plan_ref && inputs.runs_on || needs.plan.outputs.runs_on || 'ubuntu-latest' }}
@@ -508,7 +510,8 @@ jobs:
   deliver:
     name: deliver
     needs: [plan, work]
-    if: ${{ always() && !inputs.plan_ref && contains(fromJSON('["plan", "build", "revise", "review", "suggest"]'), needs.plan.outputs.action) }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (always() && !inputs.plan_ref && contains(fromJSON('["plan", "build", "revise", "review", "suggest"]'), needs.plan.outputs.action)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

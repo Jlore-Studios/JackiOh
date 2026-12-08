@@ -49,6 +49,8 @@ env:
 
 jobs:
   gate:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: gate
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -297,7 +299,8 @@ jobs:
   deliver:
     name: deliver
     needs: [plan, work]
-    if: always() && contains(fromJSON('["plan", "build", "revise", "review"]'), needs.plan.outputs.action)
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true' && (always() && contains(fromJSON('["plan", "build", "revise", "review"]'), needs.plan.outputs.action))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

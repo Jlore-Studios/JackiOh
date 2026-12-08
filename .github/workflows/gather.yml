@@ -87,7 +87,8 @@ concurrency:
 jobs:
   gather:
     name: gather the newest patch, part ${{ matrix.part }}
-    if: ${{ github.event_name == 'workflow_dispatch' || vars.GATHER_ON_PATCH == 'true' }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (github.event_name == 'workflow_dispatch' || vars.GATHER_ON_PATCH == 'true') }}
     runs-on: ubuntu-latest
     # GitHub's runners stop a job at 6 hours.
     timeout-minutes: 350
@@ -162,7 +163,8 @@ jobs:
     name: start the next run
     needs: gather
     # A dispatch while the lane is off plays once.
-    if: ${{ !cancelled() && vars.GATHER_ON_PATCH == 'true' }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && vars.GATHER_ON_PATCH == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -197,7 +199,8 @@ jobs:
   file:
     name: file a day that has closed
     needs: gather
-    if: ${{ !cancelled() }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled()) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

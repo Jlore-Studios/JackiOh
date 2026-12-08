@@ -74,7 +74,8 @@ jobs:
   due:
     name: what is due
     # The AI that ships: a dispatch from another branch would sweep that branch's and write to main's.
-    if: ${{ github.ref == 'refs/heads/main' }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -277,7 +278,8 @@ jobs:
     name: pass 2 (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [due, pass1]
     # On with the pass-1 shards that finished: a lost one's cards are cut short.
-    if: ${{ !cancelled() && needs.due.outputs.run == 'true' }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && needs.due.outputs.run == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -366,7 +368,8 @@ jobs:
   record:
     name: report, deliver
     needs: [due, pass1, pass2]
-    if: ${{ !cancelled() && needs.due.outputs.run == 'true' }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && needs.due.outputs.run == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

@@ -19,12 +19,13 @@ concurrency:
 jobs:
   delete:
     name: delete the ticked branches
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
     if: >-
-      ${{ !github.event.issue.pull_request
+      ${{ vars.PIPELINE_OWNER == 'true' && (!github.event.issue.pull_request
       && startsWith(github.event.issue.title, 'Architecture: weekly hygiene')
       && startsWith(github.event.comment.body, '/delete-branches')
       && github.event.comment.user.type != 'Bot'
-      && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) }}
+      && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

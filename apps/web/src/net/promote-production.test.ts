@@ -1228,7 +1228,7 @@ describe("the super run as production's gate", () => {
   });
 
   it("runs the daily run on staging: its schedule starts it there, and every other job skips on the schedule (#3275)", () => {
-    expect(SUPER).toMatch(/^ {2}daily:\n {4}name: start the daily run on staging\n {4}if: github\.event_name == 'schedule'\n/mu);
+    expect(SUPER).toMatch(/^ {2}daily:\n {4}name: start the daily run on staging\n {4}# Runs only where this repository owns the pipeline \(infra\/README\.md, The pipeline owner\)\.\n {4}if: vars\.PIPELINE_OWNER == 'true' && \(github\.event_name == 'schedule'\)\n/mu);
     expect(SUPER).toContain("          gh workflow run super.yml --ref _staging\n");
     // A commit a finished run tested is not run again: the freeze starts the run on staging's next one.
     expect(SUPER).toContain('--commit "$sha" --status completed');
@@ -1243,7 +1243,7 @@ describe("the super run as production's gate", () => {
       const header = block.split("\n").slice(0, 4).join("\n");
       expect(/^ {4}needs: /mu.test(header) || header.includes("github.event_name != 'schedule'"), `${name} skips on the schedule`).toBe(true);
     }
-    expect(SUPER).toContain("    if: ${{ !cancelled() && github.event_name != 'schedule' }}");
+    expect(SUPER).toContain("    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && github.event_name != 'schedule') }}");
   });
 
   it("hands a failed promotion or deploy to the night bot, never Squishy, and closes it when a deploy passes", () => {

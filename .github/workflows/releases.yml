@@ -67,6 +67,8 @@ permissions:
 
 jobs:
   publish:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: publish the releases
     runs-on: ubuntu-latest
     # The WASM build takes about four minutes on a warm Rust cache (ci.yml's `web (wasm module)`) and
@@ -151,7 +153,8 @@ jobs:
   report:
     name: report
     needs: publish
-    if: ${{ !cancelled() && (needs.publish.result == 'failure' || needs.publish.result == 'success') }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && (needs.publish.result == 'failure' || needs.publish.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

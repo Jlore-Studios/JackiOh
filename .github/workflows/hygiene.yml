@@ -33,6 +33,8 @@ concurrency:
 
 jobs:
   research:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: research
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -72,7 +74,8 @@ jobs:
   sweep:
     name: sweep
     needs: research
-    if: ${{ !cancelled() }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled()) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
