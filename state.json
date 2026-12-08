@@ -6883,15 +6883,6 @@
       "failures": 0,
       "feedback_since": "2026-12-07T23:27:48Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-08T00:12:34Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "- Run 2 (ci revision): CI's only real failure is `bot selftest` gofmt on bot/go/internal/config/config.go (struct field alignment, from #5844 on main; not in my diff, under forbidden `bot/`). Other red jobs were cancelled. Nothing to change; report it.\n",
-        "provider": "claude-4",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"git status --short | head; git diff origin/main --stat | tail -5; cd bot/go && gofmt -l . ; git log --oneline -3 -- internal/config/config.go; git diff origin/main --stat -- . | tail -2\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5838 && gofmt -d bot/go/internal/config/config.go | head -20; git log origin/main -1 --format='%h %s'; git diff HEAD origin/main --stat -- bot/go/int\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- Run 2 (ci revision): CI's only real failure is `bot selftest` gofmt on bot/go/internal/config/config.go (struct field alignment, from #5844 on main; not i\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: a job ran over 10 minutes\"} --> I made no change this run. The one real red check, `bot selftest`, comes from a file I can't edit. ## The red check - **`bot selftest`, step gofmt:** `gofmt -l .` lists `bot/go/internal/config/config.go`. The `ForbiddenPaths\u2026"
-      },
       "interruptions": 0,
       "issue": 5787,
       "kind": "review",
