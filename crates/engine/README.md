@@ -105,8 +105,9 @@ more thread-local, `catalog.rs`'s `FOLDING`, names the shipped catalog a replay 
 so a fold of a game played on an older catalog version reads that version's cards (R767000). And
 `catalog.rs`'s `POOL_HOLD` says whether the step in flight holds Legendary and Mythic cards out of
 its random pools: `with_pool_hold` sets it from the game's handicaps for each `reduce`,
-`reduce_unpiloted` and `begin_game` and puts the previous one back after it, so every pool a step
-builds reads its own game's hold without the state (R2201001).
+`reduce_unpiloted` and `begin_game`, and for the Pareto hint's dry runs, which `view_for` makes
+outside any step (`pareto::pareto_hint_ids`, R1844001), and puts the previous one back after it, so
+every pool a step or the hint builds reads its own game's hold without the state (R2201001).
 
 ## Effects, reads and scripts
 
@@ -324,7 +325,7 @@ cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts
 | `rules` | `tests/rules.rs`, `tests/rules/<x>.rs` from `a` to `o` (`rules/mod.rs`) | one module per rule area; needs `--features testkit` |
 | `rules_2` | `tests/rules_2.rs`, `tests/rules/<x>.rs` from `p` through `r` (`rules/mod_2.rs`) | the same, apart so CI compiles the three side by side (#2090, #2957); all three take `rules/fixtures/` |
 | `rules_3` | `tests/rules_3.rs`, `tests/rules/<x>.rs` from `s` on (`rules/mod_3.rs`) | the same, apart so CI compiles the three side by side (#2957); all three take `rules/fixtures/` |
-| `golden` | `tests/golden.rs`, `tests/golden/` | the hotseat fixture's fold to `512357ea` (as `cargo jackioh golden check` folds it), the pre-Equip log (R781000), and both logs folded alike with every card or none in the card metrics' lists (R1846003); the 240 traces recorded from the TypeScript engine were retired in #2578; needs `--features testkit` |
+| `golden` | `tests/golden.rs`, `tests/golden/` | the hotseat fixture's fold to `ceea0935` (as `cargo jackioh golden check` folds it), the pre-Equip log (R781000), and both logs folded alike with every card or none in the card metrics' lists (R1846003); the 240 traces recorded from the TypeScript engine were retired in #2578; needs `--features testkit` |
 | `export_config` | `tests/export_config.rs` | writes `engineConfig.ts` |
 
 A test that proves a ruling is named after it: `fn r58_…` (CLAUDE.md rule 3).

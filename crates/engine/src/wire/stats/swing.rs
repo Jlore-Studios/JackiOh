@@ -617,8 +617,8 @@ pub struct SwingFigures {
     pub board: Option<f64>,
     /// Swing: `b` plus its and its made cards' board terms, per play.
     pub swing: Option<f64>,
-    /// The raw RMS of unexplained swing plus `b` over its play turns (a hand-less Created card's: acting
-    /// turns).
+    /// The raw RMS of unexplained swing plus `b` over its play turns (a Created card that is mostly made
+    /// by an effect: acting turns, R4704000).
     pub rms: Option<f64>,
     /// `rms`'s sampling variance (delta method, clustered by game).
     pub noise: Option<f64>,
@@ -673,9 +673,12 @@ fn terms_of(tally: &SwingTally, baseline: &SwingBaseline, spreads: &TermSpreads,
     let play = played.map(|read| shrunk(read.mean(), read.rows, spreads.play, baseline.row_variance));
     let board = board_read(tally, baseline)
         .map(|(rows, sum)| shrunk(sum / rows as f64, rows, spreads.board, baseline.row_variance));
-    // R4552002: a hand-less Created card reads its acting turns, its board term for a play's.
+    // R4552002: a hand-less Created card reads its acting turns, its board term for a play's; R4704000:
+    // so does one whose effect-made copies acted on more turns than it was played on.
+    let made_acting = tally.acting.rows() - tally.held_acting;
+    let by_acting = created && made_acting > tally.played.rows();
     let (rms, noise, rms_rows) = match (played, play) {
-        (Some(read), Some(play)) => {
+        (Some(read), Some(play)) if !by_acting => {
             let (rms, noise) = rms_of(&read, play, baseline.row_variance);
             (Some(rms), Some(noise), read.rows)
         }
@@ -1784,5 +1787,72 @@ mod tests {
         let from_board = copy.swing.unwrap() - copy.play.unwrap();
         assert!(copy.board.unwrap() > 0.0);
         assert!((from_board - 2.0 * copy.board.unwrap()).abs() < 1e-12, "{copy:?}");
+    }
+
+    #[test]
+    fn r4704000_a_created_card_mostly_made_by_an_effect_reads_its_acting_turns_not_its_few_plays() {
+        // The token acts 60 turns off core-015's plays and is played once from hand, quietly.
+        let rush = || {
+            ActingCard::Created(CreatedActing {
+                card: "core-t-rush".to_string(),
+                maker: Some("core-015".to_string()),
+            })
+        };
+        let quiet = |turns: usize| -> Vec<(f64, Vec<&str>, Vec<ActingCard>)> {
+            (0..turns).map(|_| (0.5, vec![], vec![])).collect()
+        };
+        let mut records: Vec<GameRecord> = (0..60)
+            .map(|n| {
+                let p1 = if n % 2 == 0 {
+                    seat(
+                        &["core-015"],
+                        true,
+                        &[
+                            (0.5, vec!["core-015"], vec![]),
+                            (0.5, vec![], vec![rush()]),
+                            (0.7, vec![], vec![rush()]),
+                            (0.9, vec![], vec![]),
+                        ],
+                    )
+                } else {
+                    seat(&["core-015"], true, &quiet(4))
+                };
+                let p2 = seat(&["other"], false, &quiet(2));
+                record(
+                    &format!("m{n:03}"),
+                    if n % 2 == 0 { Winner::P1 } else { Winner::P2 },
+                    p1,
+                    p2,
+                )
+            })
+            .collect();
+        let mut p1 = seat(&["core-015"], true, &quiet(4));
+        let used = CreatedUse {
+            card: "core-t-rush".to_string(),
+            turn: 1,
+            radiant: false,
+            variant: None,
+            source: None,
+        };
+        p1.created_used = Some(vec![used.clone()]);
+        p1.created_played = Some(vec![used]);
+        records.push(record("m060", Winner::P1, p1, seat(&["other"], false, &quiet(2))));
+        let (cards, report) = report_of(&totals_of(&records));
+        let tally = &cards
+            .created
+            .iter()
+            .find(|made| made.card == "core-t-rush")
+            .unwrap()
+            .swing;
+        assert_eq!(
+            (tally.played.rows(), tally.acting.rows(), tally.held_acting),
+            (1, 60, 0)
+        );
+        let token = &report.created["core-t-rush"];
+        let board = token.board.unwrap();
+        assert!(board > 0.0, "{token:?}");
+        // Off its one quiet play, the RMS would be near 0.
+        assert!(token.rms.unwrap() >= board, "{token:?}");
+        assert!(token.play.unwrap().abs() < board / 2.0, "{token:?}");
     }
 }

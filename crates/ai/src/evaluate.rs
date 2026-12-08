@@ -69,9 +69,9 @@ use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
     AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FRAGILE_KEPT_HEALTH,
     AI_HAND_ACTIVATION_PROBE_NODES, AI_INFINITE_MANA_MIN_FREED, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES,
-    AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_TAXED_PLAYS, AI_TRIGGER_PROBE_DAMAGE,
-    AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES,
-    EvalWeights,
+    AI_PLAGUE_BOMBS, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_SEARCH, AI_TAXED_PLAYS, AI_TRADED_UNFREED,
+    AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT,
+    AI_TURN_HOOK_PROBE_NODES, EvalWeights,
 };
 use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{create_sub_counter, events_surcharge, note_sim_panic, simulate};
@@ -1340,9 +1340,10 @@ fn next_turn_crystals(side: &PlayerState) -> i32 {
 /// turn's crystals nor its next refresh's (`next_turn_crystals`) pay for. A Trade swaps it for a card drawn
 /// and puts it back in the deck, under the top (R2657003), so the move order tries that Trade before the
 /// plays (`candidates.rs`) and `material` holds it at `dead_tradable_discount` off. R4812000: that refresh
-/// grows only while the count under the cap does.
+/// grows only while the count under the cap does. R5888008: so is an unfreed `AI_TRADED_UNFREED` card.
 pub fn dead_in_hand(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
-    own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
+    (own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
+        || (AI_TRADED_UNFREED.contains(&card.def_id.as_str()) && !crate::candidates::frees_held(state, seat)))
         && is_tradable(state, card)
 }
 
