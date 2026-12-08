@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/asks"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/cifail"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
@@ -550,6 +551,8 @@ func ciLogs(ctx *hctx.Context, runID any, early bool) string {
 	}); failed {
 		return prompts.Data(fmt.Sprintf("(could not read the CI run: %s)", exc.Error()), "CI failure")
 	}
+	// Each failed job's failing tests, from its failures.json, else its failed step's last lines (#6010).
+	blocks := cifail.Blocks(ctx.GH, runID, ctx.Cfg.Repo)
 	var parts []string
 	for _, job := range jobs[:min(CILogJobs, len(jobs))] {
 		var failedSteps []string
@@ -563,7 +566,10 @@ func ciLogs(ctx *hctx.Context, runID any, early bool) string {
 			steps = "?"
 		}
 		parts = append(parts, fmt.Sprintf("## Job: %s (%s)\nFailed steps: %s\n\n%s",
-			py.Str(job.Get("name")), py.Str(job.Get("conclusion")), steps, ctx.GH.JobLog(job.Get("id"), 6000)))
+			py.Str(job.Get("name")), py.Str(job.Get("conclusion")), steps,
+			cifail.ForJob(blocks, py.Str(job.Get("name")), func() string {
+				return ctx.GH.JobLog(job.Get("id"), cifail.LogChars)
+			})))
 	}
 	text := strings.Join(parts, "\n\n")
 	if text == "" {

@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/cifail"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/prompts"
@@ -29,11 +30,8 @@ var CheckFixRounds = 2
 // CIRed is the conclusions of a CI job that make a required check red (`config.CIRed`).
 var CIRed = config.CIRed
 
-// CILogJobs is how many red jobs' log tails a fix pass gets, and CILogChars how much of each.
-var (
-	CILogJobs  = 4
-	CILogChars = 6000
-)
+// CILogJobs is how many red jobs' failing tests or log tails a fix pass gets (`cifail`).
+var CILogJobs = 4
 
 // requiredJob is whether a CI job named `name` counts as one of the required checks (`config.RequiredJob`):
 // the check's own job (`rust`), one of the jobs it gathers (`rust (test engine)`), or a job a check needs that
@@ -75,6 +73,10 @@ func (x *Worker) ciRed(sha string) ([]*verdicts.Finding, string) {
 				red = append(red, job)
 			}
 		}
+		blocks := map[string]cifail.Failures{}
+		if len(red) > 0 {
+			blocks = cifail.Blocks(x.GH, latest.Get("id"), x.Cfg.Repo)
+		}
 		for _, job := range red {
 			name := py.Str(job.Get("name"))
 			if gathersRed(name, red) {
@@ -97,7 +99,7 @@ func (x *Worker) ciRed(sha string) ([]*verdicts.Finding, string) {
 				failed), url))
 			if len(logs) < CILogJobs {
 				logs = append(logs, fmt.Sprintf("## Job: %s (%s)\nFailed steps: %s\n\n%s", name, conclusion,
-					failed, x.GH.JobLog(job.Get("id"), CILogChars)))
+					failed, cifail.ForJob(blocks, name, func() string { return x.GH.JobLog(job.Get("id"), cifail.LogChars) })))
 			}
 		}
 		if len(red) == 0 {

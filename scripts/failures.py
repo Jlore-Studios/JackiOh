@@ -1,0 +1,360 @@
+#!/usr/bin/env python3
+"""A failed CI job's failing tests, small enough to read without its log (#6010).
+
+    python3 scripts/failures.py --job "<the job's name>" [--ignored] [--component] <dir>
+
+reads every log in <dir> that a test step of `.github/workflows/super.yml` or `ci.yml` wrote there
+(`… 2>&1 | tee -a "$RUNNER_TEMP/failures/<kind>.log"`), and writes `failures.json` (`--out`), which `.github/actions/failures` uploads as the artifact `failures-<slug>`. A
+log's kind is its file name's first word:
+
+  fuzz-*.log     `jackioh fuzz`'s report: each failure signature, its seeds and its message, the
+                 wave from the report's header (`fuzz-duos*.log`: the Duos wave's `seed N: …` lines)
+  cargo-*.log    `cargo test`: each failed test's full name and its panic, or the first compile error
+  cypress-*.log  Cypress: each failing test's spec, title and error block
+  vitest-*.log   vitest: each failing test's file, title and error block
+
+Each failure carries the command that replays it alone. The file is text only and at most
+FILE_BYTES; what does not fit is counted, not shown. With no failure found it writes nothing, and
+whoever reads it falls back to the job's log (super.yml's `report`, the harness's CI fix).
+
+The file is {"job": <name>, "count": <failures found>, "text": <the block>}: `text` is what the
+issue and the prompt show, fenced, so super.yml's `report` and the harness
+(bot/go/internal/cifail) print it as it is and never parse a log themselves.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shlex
+import sys
+from pathlib import Path
+
+#: The most a job's failures.json may hold (#6010: "capped at 4 KB a job").
+FILE_BYTES = 4096
+#: What the block may take of it, leaving room for the job's name and the JSON around it.
+TEXT_BYTES = 3600
+#: The longest one failure's detail is shown, so one long panic leaves room for the next.
+DETAIL_CHARS = 900
+#: The most lines of one failure's detail.
+DETAIL_LINES = 12
+#: The seeds one fuzz signature lists before it says how many more.
+FUZZ_SEEDS_SHOWN = 12
+#: The features every replayed `cargo test` takes, as CLAUDE.md's Commands run the workspace.
+CARGO_FEATURES = "--features jackioh-engine/testkit,jackioh-engine/ts"
+
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+#: GitHub's log prefix when a log is read back from the API (`2026-12-08T07:17:00.1234567Z `).
+STAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ?")
+
+
+def clean(text: str) -> list[str]:
+    return [STAMP.sub("", ANSI.sub("", line)).rstrip() for line in text.replace("\r", "").split("\n")]
+
+
+def detail(lines: list[str]) -> str:
+    kept = [line for line in lines if line.strip()][:DETAIL_LINES]
+    text = "\n".join(kept)
+    if len(text) > DETAIL_CHARS:
+        text = text[: DETAIL_CHARS - 1].rstrip() + "…"
+    return text
+
+
+def failure(test: str, lines: list[str], replay: str) -> dict:
+    return {"test": test.strip(), "detail": detail(lines), "replay": replay}
+
+
+# ---------------------------------------------------------------------------------------------
+# fuzz
+# ---------------------------------------------------------------------------------------------
+
+FUZZ_HEADER = re.compile(r"^(M4 fuzz gate|fuzz-handicap): \d+ of \d+ seeds failed")
+FUZZ_SIGNATURE = re.compile(r"^--- signature \d+/\d+ ")
+DUOS_SEED = re.compile(r"^seed (\d+): (.*)$")
+
+
+def fuzz(lines: list[str], duos: bool) -> list[dict]:
+    found: list[dict] = []
+    if duos:
+        for line in lines:
+            m = DUOS_SEED.match(line)
+            if m:
+                seed = m.group(1)
+                found.append(failure(f"duos wave, seed {seed}", [m.group(2)],
+                                     f"cargo jackioh fuzz --duos --from {seed} --seeds 1"))
+        return found
+    wave, flag = "plain", ""
+    i = 0
+    while i < len(lines):
+        header = FUZZ_HEADER.match(lines[i])
+        if header:
+            wave, flag = ("handicap", " --handicap") if header.group(1) == "fuzz-handicap" else ("plain", "")
+        if FUZZ_SIGNATURE.match(lines[i]):
+            signature = lines[i + 1].strip() if i + 1 < len(lines) else ""
+            message, seeds = "", []
+            j = i + 2
+            while j < len(lines) and not FUZZ_SIGNATURE.match(lines[j]) and not FUZZ_HEADER.match(lines[j]):
+                body = lines[j].strip()
+                if body.startswith("message: ") and not message:
+                    message = body[len("message: "):]
+                elif body.startswith("seeds: "):
+                    seeds = [s.strip() for s in body[len("seeds: "):].split(",")]
+                j += 1
+            shown = [s for s in seeds if s.isdigit()]
+            more = f", … ({len(seeds)} listed)" if len(shown) > FUZZ_SEEDS_SHOWN else ""
+            if shown:
+                found.append(failure(
+                    f"{wave} wave, seed(s) {', '.join(shown[:FUZZ_SEEDS_SHOWN])}{more}",
+                    [signature, message.split("\n")[0]],
+                    f"cargo jackioh fuzz --from {shown[0]} --seeds 1{flag}"))
+            i = j
+            continue
+        i += 1
+    return found
+
+
+# ---------------------------------------------------------------------------------------------
+# cargo test
+# ---------------------------------------------------------------------------------------------
+
+RUNNING = re.compile(r"^\s*Running (?:unittests )?(\S+) \(([^)]+)\)")
+DOC_TESTS = re.compile(r"^\s*Doc-tests (\S+)")
+FAILED = re.compile(r"^test (.+?) \.\.\. FAILED$")
+STDOUT = re.compile(r"^---- (.+?) stdout ----$")
+COMPILE_ERROR = re.compile(r"^error(\[E\d+\])?: (?!test failed|\d+ targets failed)")
+#: Where a panic's message ends: the backtrace, or the note that offers one.
+BACKTRACE = ("stack backtrace:", "note: run with", "note: Some details are omitted")
+
+
+def cargo_target(source: str, binary: str) -> str:
+    """The `cargo test` arguments that pick the test binary cargo printed as `Running <source> (<binary>)`."""
+    name = Path(binary).name.rsplit("-", 1)[0]
+    if source.startswith("tests/"):
+        return f"--workspace --test {Path(source).stem}"
+    if source.endswith("main.rs") or "/bin/" in source:
+        return f"--workspace --bin {name}"
+    return f"-p {name.replace('_', '-')} --lib"
+
+
+def cargo(lines: list[str], ignored: bool) -> list[dict]:
+    target = "--workspace"
+    failed: list[tuple[str, str]] = []
+    blocks: dict[str, list[str]] = {}
+    current: str | None = None
+    for line in lines:
+        running = RUNNING.match(line)
+        doc = DOC_TESTS.match(line)
+        if running:
+            target, current = cargo_target(running.group(1), running.group(2)), None
+            continue
+        if doc:
+            target, current = f"-p {doc.group(1).replace('_', '-')} --doc", None
+            continue
+        m = FAILED.match(line)
+        if m:
+            failed.append((m.group(1), target))
+            continue
+        m = STDOUT.match(line)
+        if m:
+            current = m.group(1)
+            blocks[current] = []
+            continue
+        if current is not None:
+            if line in ("failures:", "successes:") or line.startswith("test result: "):
+                current = None
+            else:
+                blocks[current].append(line)
+    found: list[dict] = []
+    seen: set[str] = set()
+    for name, where in failed:
+        if name in seen:
+            continue
+        seen.add(name)
+        block = blocks.get(name, [])
+        at = next((k for k, line in enumerate(block) if "panicked at" in line), None)
+        shown = block[at:] if at is not None else block
+        cut = next((k for k, line in enumerate(shown) if line.startswith(BACKTRACE)), len(shown))
+        shown = shown[:cut]
+        tail = " --ignored" if ignored else ""
+        found.append(failure(name, shown or ["(no output: the job's log has the rest)"],
+                             f"cargo test {where} {CARGO_FEATURES} -- --exact {shlex.quote(name)}{tail}"))
+    if not found:
+        for k, line in enumerate(lines):
+            if COMPILE_ERROR.match(line):
+                end = next((e for e in range(k + 1, len(lines)) if not lines[e].strip()), len(lines))
+                found.append(failure("the build", lines[k:end],
+                                     f"cargo test --workspace --no-run {CARGO_FEATURES}"))
+                break
+    return found
+
+
+# ---------------------------------------------------------------------------------------------
+# Cypress
+# ---------------------------------------------------------------------------------------------
+
+CY_RUNNING = re.compile(r"Running:\s+(\S+\.cy\.tsx?)")
+CY_FAILING = re.compile(r"^\s*\d+ failing\s*$")
+CY_NUMBERED = re.compile(r"^  (\d+)\) (.*)$")
+CY_END = re.compile(r"^\s*\(Results\)|^\s*\(Run Finished\)|Running:\s|^\s*[┌│└╔║╚]")
+CY_ERROR = re.compile(r"^\s+(\w*(Error|Exception)\b|Error:)")
+
+
+def cypress(lines: list[str], component: bool) -> list[dict]:
+    found: list[dict] = []
+    spec = "?"
+    i = 0
+    mode = "--component " if component else ""
+    while i < len(lines):
+        m = CY_RUNNING.search(lines[i])
+        if m:
+            spec = m.group(1)
+        if CY_FAILING.match(lines[i]):
+            i += 1
+            while i < len(lines) and not CY_END.search(lines[i]):
+                head = CY_NUMBERED.match(lines[i])
+                if not head:
+                    i += 1
+                    continue
+                title = [head.group(2).strip()]
+                i += 1
+                while i < len(lines) and lines[i].strip() and not CY_ERROR.match(lines[i]) \
+                        and not CY_NUMBERED.match(lines[i]):
+                    title.append(lines[i].strip())
+                    i += 1
+                error: list[str] = []
+                while i < len(lines) and not CY_NUMBERED.match(lines[i]) and not CY_END.search(lines[i]):
+                    stripped = lines[i].strip()
+                    if stripped and not stripped.startswith("at "):
+                        error.append(stripped)
+                    i += 1
+                name = " > ".join(t.rstrip(":") for t in title)
+                found.append(failure(f"{spec}: {name}", error,
+                                     f"pnpm --dir e2e exec cypress run {mode}--browser chrome "
+                                     f"--spec {shlex.quote('cypress/**/' + Path(spec).name)}"))
+            continue
+        i += 1
+    return found
+
+
+# ---------------------------------------------------------------------------------------------
+# vitest
+# ---------------------------------------------------------------------------------------------
+
+#: ` FAIL  |web| src/a.test.ts > block > test`; in colour the project is a bare word (` web `).
+VI_FAIL = re.compile(r"^\s*FAIL\s+(?:\|([^|]+)\|\s+|([\w-]+)\s+(?=\S*[/.]))?(\S+)(?: > (.+?))?(?:\s+\[.*\])?\s*$")
+#: A frame of vitest's stack outside our code.
+VI_FOREIGN = re.compile(r"^\s*❯ .*node_modules")
+VI_RULE = re.compile(r"^\s*⎯")
+
+
+def vitest(lines: list[str]) -> list[dict]:
+    found: list[dict] = []
+    seen: set[str] = set()
+    started = False
+    i = 0
+    while i < len(lines):
+        if "Failed Tests" in lines[i] or "Failed Suites" in lines[i]:
+            started = True
+        m = VI_FAIL.match(lines[i]) if started else None
+        if not m:
+            i += 1
+            continue
+        project, file, title = m.group(1) or m.group(2), m.group(3), m.group(4) or ""
+        i += 1
+        error: list[str] = []
+        while i < len(lines) and not VI_RULE.match(lines[i]) and not VI_FAIL.match(lines[i]):
+            if not VI_FOREIGN.match(lines[i]):
+                error.append(lines[i])
+            i += 1
+        key = f"{file} > {title}"
+        if key in seen:
+            continue
+        seen.add(key)
+        proj = f"--project {project.strip()} " if project else ""
+        last = title.split(" > ")[-1]
+        pick = f" -t {shlex.quote(last)}" if last else ""
+        found.append(failure(key if title else file, error,
+                             f"pnpm exec vitest run {proj}{shlex.quote(file)}{pick}"))
+    return found
+
+
+# ---------------------------------------------------------------------------------------------
+# the file
+# ---------------------------------------------------------------------------------------------
+
+
+def fence_safe(text: str) -> str:
+    """Text that cannot close the fence it is printed in."""
+    return re.sub(r"`{3,}", "'''", re.sub(r"~{3,}", "---", text))
+
+
+def render(found: list[dict]) -> str:
+    parts: list[str] = []
+    used = 0
+    for k, f in enumerate(found):
+        lines = [f["test"]]
+        lines += ["  " + line for line in f["detail"].split("\n") if line]
+        lines.append("  replay: " + f["replay"])
+        part = fence_safe("\n".join(lines))
+        size = len(part.encode()) + 2
+        if parts and used + size > TEXT_BYTES:
+            parts.append(f"… and {len(found) - k} more failure(s): the job's log has them")
+            break
+        if not parts and size > TEXT_BYTES:
+            part = part.encode()[:TEXT_BYTES - 4].decode(errors="ignore") + "…"
+        parts.append(part)
+        used += size
+    return "\n\n".join(parts)
+
+
+def collect(folder: Path, ignored: bool, component: bool) -> list[dict]:
+    found: list[dict] = []
+    for path in sorted(folder.glob("*.log")):
+        lines = clean(path.read_text(errors="replace"))
+        kind = path.name.split("-", 1)[0].split(".", 1)[0]
+        if kind == "fuzz":
+            found += fuzz(lines, path.name.startswith("fuzz-duos"))
+        elif kind == "cargo":
+            found += cargo(lines, ignored)
+        elif kind == "cypress":
+            found += cypress(lines, component)
+        elif kind == "vitest":
+            found += vitest(lines)
+    return found
+
+
+def document(job: str, found: list[dict]) -> str:
+    doc = json.dumps({"job": job, "count": len(found), "text": render(found)}, ensure_ascii=False)
+    assert len(doc.encode()) <= FILE_BYTES, len(doc.encode())
+    return doc
+
+
+def slug(job: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]+", "-", job).strip("-").lower()
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--job", required=True, help="the job's name, as the run lists it")
+    parser.add_argument("--ignored", action="store_true", help="the tests ran with -- --ignored")
+    parser.add_argument("--component", action="store_true", help="Cypress ran --component")
+    parser.add_argument("--out", default="failures.json")
+    parser.add_argument("folder", type=Path)
+    args = parser.parse_args(argv)
+    found = collect(args.folder, args.ignored, args.component) if args.folder.is_dir() else []
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a", encoding="utf-8") as fh:
+            fh.write(f"slug={slug(args.job)}\nfound={len(found)}\n")
+    if not found:
+        print(f"no failing test found in {args.folder}: the job's log is the record")
+        return 0
+    Path(args.out).write_text(document(args.job, found), encoding="utf-8")
+    print(f"{len(found)} failure(s) in {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

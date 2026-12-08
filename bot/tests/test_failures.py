@@ -1,0 +1,317 @@
+"""A failed CI job's failing tests (scripts/failures.py, .github/actions/failures, #6010): what each
+test runner prints on a failure becomes a test name, its error and the command that replays it, at
+most 4 KB a job, and every test job of ci.yml and super.yml uploads it under its own name, which
+super.yml's `report` and the harness (bot/go/internal/cifail) match to the job."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+#: The repository's root, two directories above this file (bot/tests/).
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = REPO_ROOT / "scripts" / "failures.py"
+WORKFLOWS = [REPO_ROOT / ".github" / "workflows" / "ci.yml", REPO_ROOT / ".github" / "workflows" / "super.yml"]
+E2E_SHARD = REPO_ROOT / ".github" / "actions" / "e2e-shard" / "action.yml"
+
+_spec = importlib.util.spec_from_file_location("failures", SCRIPT)
+failures = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(failures)
+
+#: `jackioh fuzz`'s report of a failed plain wave and a failed handicapped one (fuzz.rs `report`).
+FUZZ = """\
+M4 fuzz gate: 3 of 5000 seeds failed (2 distinct failure signature(s), 410s).
+Pool: 1279 deck-legal cards, 12 excluded.
+
+--- signature 1/2 — 2 seed(s) ---
+  invariant: I7 a unit's health is above its max
+  example: seed 1207 (turn 9, 311 actions)
+  start: plain
+  "start": "plain",
+  "endings": false,
+  message: I7: unit u42 has health 9 > max 8
+  seeds: 1207, 3311
+--- signature 2/2 — 1 seed(s) ---
+  replay: the hash differs
+  example: seed 4100 (turn 3, 50 actions)
+  message: replay hash mismatch at step 50
+  seeds: 4100
+fuzz-handicap: 1 of 5000 seeds failed (1 distinct failure signature(s), 400s).
+
+--- signature 1/1 — 1 seed(s) ---
+  invariant: I11 a token in the graveyard
+  example: seed 2222 (veteran p1, turn 4, 90 actions)
+  message: I11: token t9 in p1's graveyard
+  seeds: 2222
+"""
+
+#: `jackioh fuzz --duos`'s failure lines (duos_fuzz.rs `failure_report`).
+DUOS = """\
+Duos wave: 500 seeds from 1, 499 passed
+seed 77: the pool went negative at step 12
+  setup: plain
+  options: {}
+"""
+
+#: cargo test's output with one failed unit test, one failed integration test and the summaries.
+CARGO = """\
+\x1b[1m\x1b[92m     Running\x1b[0m unittests src/lib.rs (target/debug/deps/jackioh_engine-0123abcd)
+
+running 2 tests
+test tests::adds ... FAILED
+test tests::fine ... ok
+
+failures:
+
+---- tests::adds stdout ----
+
+thread 'tests::adds' (829) panicked at crates/engine/src/lib.rs:4:17:
+assertion `left == right` failed: math is off
+  left: 2
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::adds
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/rules.rs (target/debug/deps/rules-4567ef)
+
+running 1 test
+test r58_trap_fires ... FAILED
+
+failures:
+
+---- r58_trap_fires stdout ----
+
+thread 'r58_trap_fires' (832) panicked at crates/engine/tests/rules.rs:2:18:
+boom 5
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+
+
+failures:
+    r58_trap_fires
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+"""
+
+#: A compile error, which fails the job before any test runs.
+CARGO_BUILD = """\
+   Compiling jackioh-engine v0.1.0
+error[E0425]: cannot find value `x` in this scope
+ --> crates/engine/src/lib.rs:3:5
+  |
+3 |     x
+  |     ^ not found in this scope
+
+error: could not compile `jackioh-engine` (lib) due to 1 previous error
+"""
+
+#: Cypress's run of one spec with a failing test (mocha's spec reporter, then the run's table).
+CYPRESS = """\
+  Running:  07-trap-chain.cy.ts                                                            (3 of 10)
+
+
+  trap chains
+    \u2713 opens the chain (1200ms)
+    1) resolves in reverse order
+
+
+  1 passing (12s)
+  1 failing
+
+  1) trap chains
+       on the opponent's turn
+         resolves in reverse order:
+     AssertionError: Timed out retrying after 4000ms: expected '<div>' to have text '3', but the text was '2'
+      at Context.eval (webpack://jackioh-e2e/./cypress/e2e/07-trap-chain.cy.ts:41:12)
+
+
+
+  (Results)
+
+  \u250c\u2500\u2500\u2500\u2500\u2510
+"""
+
+#: vitest's "Failed Tests" section, coloured (the project a bare word) and plain (`|edge|`).
+VITEST = """\
+\x1b[31m\u23af\u23af\u23af\u23af\u23af\u23af\x1b[39m\x1b[1m\x1b[41m Failed Tests 2 \x1b[49m\x1b[22m\x1b[31m\u23af\u23af\u23af\u23af\x1b[39m
+
+\x1b[41m\x1b[1m FAIL \x1b[22m\x1b[49m \x1b[30m\x1b[46m web \x1b[49m\x1b[39m src/game/board.test.ts\x1b[2m > \x1b[22mthe board\x1b[2m > \x1b[22mR58 lays out ten units
+AssertionError: expected 9 to be 10 // Object.is equality
+
+- Expected
++ Received
+
+- 10
++ 9
+
+ \u276f src/game/board.test.ts:12:20
+ \u276f ../../node_modules/.pnpm/vitest/dist/runner.js:1:1
+
+\x1b[31m\x1b[2m\u23af\u23af\u23af\u23af\u23af\u23af[1/2]\u23af\x1b[22m\x1b[39m
+
+ FAIL  |edge| src/alerts.test.ts > alerts > fires once
+Error: boom
+ \u276f src/alerts.test.ts:3:9
+
+\u23af\u23af\u23af\u23af\u23af\u23af[2/2]\u23af
+"""
+
+
+def write(logs: dict[str, str], *args: str) -> tuple[dict | None, str]:
+    """failures.json for these logs (name: text), and what the script printed to $GITHUB_OUTPUT."""
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp) / "failures"
+        folder.mkdir()
+        for name, text in logs.items():
+            (folder / name).write_text(text)
+        out, gh = Path(tmp) / "failures.json", Path(tmp) / "output"
+        subprocess.run([sys.executable, str(SCRIPT), "--job", "the job (1/2)", *args, "--out", str(out),
+                        str(folder)], check=True, capture_output=True, env={"GITHUB_OUTPUT": str(gh)})
+        doc = json.loads(out.read_text()) if out.exists() else None
+        return doc, gh.read_text()
+
+
+class Parse(unittest.TestCase):
+    def test_fuzz_names_each_signatures_seeds_wave_and_finding(self):
+        doc, _ = write({"fuzz-plain.log": FUZZ, "fuzz-duos.log": DUOS})
+        text = doc["text"]
+        self.assertEqual(doc["count"], 4)
+        self.assertIn("plain wave, seed(s) 1207, 3311\n  invariant: I7 a unit's health is above its max\n"
+                      "  I7: unit u42 has health 9 > max 8\n"
+                      "  replay: cargo jackioh fuzz --from 1207 --seeds 1\n", text)
+        self.assertIn("replay: cargo jackioh fuzz --from 4100 --seeds 1\n", text)
+        self.assertIn("handicap wave, seed(s) 2222\n  invariant: I11 a token in the graveyard\n", text)
+        self.assertIn("replay: cargo jackioh fuzz --from 2222 --seeds 1 --handicap", text)
+        self.assertIn("duos wave, seed 77\n  the pool went negative at step 12\n"
+                      "  replay: cargo jackioh fuzz --duos --from 77 --seeds 1", text)
+
+    def test_cargo_names_each_failed_test_its_panic_and_its_binary(self):
+        doc, _ = write({"cargo-test.log": CARGO}, "--ignored")
+        text = doc["text"]
+        self.assertEqual(doc["count"], 2)
+        self.assertIn("tests::adds\n  thread 'tests::adds' (829) panicked at crates/engine/src/lib.rs:4:17:\n"
+                      "  assertion `left == right` failed: math is off\n    left: 2\n   right: 3\n"
+                      "  replay: cargo test -p jackioh-engine --lib " + failures.CARGO_FEATURES +
+                      " -- --exact tests::adds --ignored", text)
+        self.assertIn("replay: cargo test --workspace --test rules " + failures.CARGO_FEATURES +
+                      " -- --exact r58_trap_fires --ignored", text)
+        self.assertNotIn("RUST_BACKTRACE", text)
+        self.assertNotIn("rust_begin_unwind", text)
+
+    def test_cargo_with_no_test_failed_gives_the_compile_error(self):
+        doc, _ = write({"cargo-test.log": CARGO_BUILD})
+        self.assertIn("the build\n  error[E0425]: cannot find value", doc["text"])
+        self.assertIn("replay: cargo test --workspace --no-run", doc["text"])
+
+    def test_cypress_names_the_spec_the_test_and_its_error(self):
+        doc, _ = write({"cypress-e2e.log": CYPRESS})
+        text = doc["text"]
+        self.assertEqual(doc["count"], 1)
+        self.assertIn("07-trap-chain.cy.ts: trap chains > on the opponent's turn > resolves in reverse order\n"
+                      "  AssertionError: Timed out retrying after 4000ms", text)
+        self.assertNotIn("Context.eval", text)
+        self.assertIn("replay: pnpm --dir e2e exec cypress run --browser chrome --spec "
+                      "'cypress/**/07-trap-chain.cy.ts'", text)
+        doc, _ = write({"cypress-component.log": CYPRESS}, "--component")
+        self.assertIn("cypress run --component --browser chrome", doc["text"])
+
+    def test_vitest_names_the_file_the_test_and_its_error(self):
+        doc, _ = write({"vitest-unit.log": VITEST})
+        text = doc["text"]
+        self.assertEqual(doc["count"], 2)
+        self.assertIn("src/game/board.test.ts > the board > R58 lays out ten units\n"
+                      "  AssertionError: expected 9 to be 10", text)
+        self.assertIn("replay: pnpm exec vitest run --project web src/game/board.test.ts -t "
+                      "'R58 lays out ten units'", text)
+        self.assertIn("replay: pnpm exec vitest run --project edge src/alerts.test.ts -t 'fires once'", text)
+        self.assertNotIn("node_modules", text)
+
+
+class File(unittest.TestCase):
+    def test_no_failure_found_writes_nothing(self):
+        doc, out = write({"cargo-test.log": "test result: ok. 3 passed\n"})
+        self.assertIsNone(doc)
+        self.assertIn("slug=the-job-1-2\n", out)
+        self.assertIn("found=0\n", out)
+
+    def test_the_file_holds_at_most_4_kb_and_counts_what_it_leaves_out(self):
+        many = "".join(f"test t{i} ... FAILED\n" for i in range(400))
+        doc, out = write({"cargo-test.log": many})
+        self.assertIn("found=400\n", out)
+        self.assertEqual(doc["count"], 400)
+        self.assertLessEqual(len(json.dumps(doc, ensure_ascii=False).encode()), failures.FILE_BYTES)
+        self.assertRegex(doc["text"], r"… and \d+ more failure\(s\): the job's log has them$")
+        long = "---- big stdout ----\nthread 'big' panicked at a.rs:1:1:\n" + "x" * 9000 + "\n"
+        doc, _ = write({"cargo-test.log": "test big ... FAILED\n" + long})
+        self.assertLessEqual(len(json.dumps(doc, ensure_ascii=False).encode()), failures.FILE_BYTES)
+
+    def test_nothing_in_a_block_can_close_its_fence(self):
+        doc, _ = write({"cargo-test.log": "test a ... FAILED\n---- a stdout ----\nthread 'a' panicked at x:\n"
+                                          "```\n~~~~ end\n"})
+        self.assertNotIn("```", doc["text"])
+        self.assertNotIn("~~~", doc["text"])
+
+
+def jobs(path: Path) -> list[tuple[str, list[str]]]:
+    """Each job of a workflow: its `name:` and its lines."""
+    found: list[tuple[str, list[str]]] = []
+    for line in path.read_text().split("\n"):
+        if re.match(r"^  [a-z0-9-]+:$", line):
+            found.append(("", []))
+        elif found:
+            name = re.match(r"^    name: (.*)$", line)
+            if name and not found[-1][0]:
+                found[-1] = (name.group(1).strip(), found[-1][1])
+            found[-1][1].append(line)
+    return found
+
+
+class Wiring(unittest.TestCase):
+    def test_every_test_job_uploads_its_failures_under_its_own_name(self):
+        """A job whose name the report and the harness cannot match gives nobody its failures."""
+        wired = 0
+        for workflow in WORKFLOWS:
+            for name, lines in jobs(workflow):
+                text = "\n".join(lines)
+                uses = [k for k, line in enumerate(lines)
+                        if line.strip().endswith(("uses: ./.github/actions/failures",
+                                                  "uses: ./.github/actions/e2e-shard"))]
+                for k in uses:
+                    given = next((m.group(1) for line in lines[k:k + 8]
+                                  if (m := re.match(r"^\s+job: (.*)$", line))), None)
+                    self.assertEqual(given, name, f"{workflow.name}: the job `{name}`")
+                    wired += 1
+                if "$RUNNER_TEMP/failures/" in text:
+                    self.assertTrue(any(lines[k].strip().endswith("uses: ./.github/actions/failures")
+                                        for k in uses), f"{workflow.name}: `{name}` keeps a log nobody reads")
+                    self.assertIn("set -o pipefail", text, f"{workflow.name}: `{name}`'s tee hides a failure")
+        self.assertEqual(wired, 11)  # ci.yml six, super.yml five
+        action = E2E_SHARD.read_text()
+        self.assertIn("uses: ./.github/actions/failures", action)
+        self.assertIn("job: ${{ inputs.job }}", action)
+
+    def test_the_report_reads_the_artifacts_the_action_uploads(self):
+        report = (REPO_ROOT / ".github" / "workflows" / "super.yml").read_text()
+        action = (REPO_ROOT / ".github" / "actions" / "failures" / "action.yml").read_text()
+        self.assertIn("name: failures-${{ steps.write.outputs.slug }}", action)
+        self.assertIn("pattern: failures-*", report)
+        self.assertIn('"$(tested "$failed")"', report)
+        self.assertIn('"$(tested "$findings")"', report)
+        go = (REPO_ROOT / "bot" / "go" / "internal" / "cifail" / "cifail.go").read_text()
+        self.assertIn('Prefix = "failures-"', go)
+        self.assertIn(f"const FileBytes = {failures.FILE_BYTES}", go)
+
+
+if __name__ == "__main__":
+    unittest.main()
