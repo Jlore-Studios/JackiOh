@@ -10431,6 +10431,9 @@
           "claude": "strong"
         }
       }
+    },
+    "5966": {
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -35256,6 +35259,13 @@
         "at": "2026-12-08T00:06:49Z",
         "number": 5925,
         "title": "Patch: a failed notification-settings load offers Try again",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-08T08:59:15Z",
+        "number": 5966,
+        "title": "Patch: under Call to Chaos's lasting GIGA, a Unit cast on draw and the Activates and Traps that summon a Unit need room for all four of its zones",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
