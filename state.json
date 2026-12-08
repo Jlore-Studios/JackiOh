@@ -8342,16 +8342,9 @@
       "verdict_rounds": 1
     },
     "5924": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "audit_tier": "",
-      "build_next": {
-        "from_run": "48123213745",
-        "model": "claude-opus-5-5",
-        "provider": "claude-1",
-        "since": "2026-12-08T18:12:51Z",
-        "until": "2026-12-08T18:42:51Z"
-      },
       "died": 0,
       "difficulty_by": {
         "at": "2026-12-08T18:12:40Z",
@@ -8371,11 +8364,10 @@
         "reason": "planned on claude-opus-5-5",
         "trail": "/tests/acceptance.rs\", \"offset\": 290, \"limit\": 70}\n- Bash: {\"command\": \"cat crates/tools/comment-density.json | head -60; grep -n 'comment-density\\\\|fn comment_density\\\\|density' crates/tools/tests/acceptance.rs | head -20\", \"description\": \"Read comment-dens\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5924/crates/tools/tests/acceptance.rs\", \"offset\": 4395, \"limit\": 70}\n- Bash: {\"command\": \"ls -la target/release/jackioh 2>&1; ls target 2>&1 | head; grep -n 'comments report' crates/tools/README.md | cut -c1-600\", \"description\": \"Check for a built jackioh binary and comments \u2026\n- Bash: {\"command\": \"cargo build --release -p jackioh-tools 2>&1 | tail -3\", \"description\": \"Build the release jackioh binary for the comment report\", \"timeout\": 1800000, \"run_in_background\": true}\n- Bash: {\"command\": \"grep -n 'comments report' crates/tools/README.md | cut -c600-2000\", \"description\": \"Read the rest of the comments report row\"}\n- Bash: {\"command\": \"git show c98e2eab05 -- crates/tools/src/changed.rs | grep '^+' | grep -v '^+++' > /tmp/plan5924-added.txt; wc -c /tmp/plan5924-added.txt; grep -E '^\\\\+\\\\s*//' /tmp/plan5924-added.txt | s\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5924/.bot-plan.md\", \"content\": \"# Draft plan #5924 (planner run 2, claude-opus-5-5)\\n\\n## Found so far\\n- Prior PR #5960 (branch origin/bot/old/issue-\u2026\n- Bash: {\"command\": \"git show c98e2eab05 -- crates/tools/src/changed.rs | sed -n '1,400p' | grep -n '' | sed -n '60,200p'\", \"description\": \"Show old changed.rs test diff\"}\n- Bash: {\"command\": \"grep -n 'mutants' .github/workflows/ci.yml | head; grep -n 'comments report\\\\|comments diff' .github/workflows/ci.yml | head\", \"description\": \"Check whether CI runs mutants or comment ch\u2026\n- Bash: {\"command\": \"git show c98e2eab05 -- apps/web/src/net/e2e-smoke-selection.test.ts | sed -n '1,200p'\", \"description\": \"Show old web test diff\"}\n- Bash: {\"command\": \"sleep 5; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-5924/ed91d234-cc08-4b00-b6d2-958add0f029a/tasks/b567an2ff.output; ls target/release/ 2>/dev/null | head\", \"description\u2026\n- Bash: {\"command\": \"grep -rn '5562' --include=*.md . 2>/dev/null | grep -v '^./spec/history\\\\|^./.bot' | cut -c1-400 | head -20\", \"description\": \"Find docs describing the #5562 smoke selection\"}\n- Bash: {\"command\": \"sed -n 55,85p e2e/README.md\", \"description\": \"Read e2e README smoke selection section\"}\n- Bash: {\"command\": \"grep -rln '5099' --include=*.md . 2>/dev/null | grep -v '^./spec/history\\\\|^./.bot'; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-5924/ed91d234-cc08-4b00-b6d2-958add0f029a/\u2026\n- Bash: {\"command\": \"grep -rn 'e2e/README' crates/tools/tests/*.rs apps/web/src --include=*.rs --include=*.ts | head\", \"description\": \"Check whether tests read the e2e README\"}\n- Bash: {\"command\": \"sleep 60; cat /tmp/claude-1001/-home-runner-work--temp-work-item-5924/ed91d234-cc08-4b00-b6d2-958add0f029a/tasks/b567an2ff.output; ls target/release 2>/dev/null | head -3\", \"description\"\u2026\n- tool error: <tool_use_error>Blocked: sleep 60 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-5924/ed91d234-cc08-4b00-b6d2-958add0f029a/tasks/b567an2ff.output ls target/release head -3. To wa\u2026\n- Bash: {\"command\": \"cat vitest.config.ts; grep -n 'testTimeout\\\\|include\\\\|setupFiles' apps/web/vitest.config.ts | head\", \"description\": \"Read vitest project config\"}\n- Bash: {\"command\": \"grep -n 'e2e-smoke-selection' apps/web/src/test/*.ts | head\", \"description\": \"Check the test's shard weight entry\"}\n- Grep: {\"pattern\": \"changed-cards\", \"path\": \"/home/runner/work/_temp/work/item-5924\", \"glob\": \"!{spec/history/**,.bot-journal.md}\", \"output_mode\": \"files_with_matches\"}\n- Bash: {\"command\": \"until [ -x target/release/jackioh ] || ! pgrep -x cargo >/dev/null; do sleep 5; done; ls -la target/release/jackioh; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-5924/ed91d\u2026\n- Bash: {\"command\": \"cat .cargo/config.toml 2>/dev/null | head; echo $CARGO_TARGET_DIR; ls -d ../*/ 2>/dev/null | head\", \"description\": \"Locate the cargo target directory\"}\n- Bash: {\"command\": \"$CARGO_TARGET_DIR/release/jackioh comments report --json 2>&1 | python3 -c 'import json,sys; d=json.load(sys.stdin); [print(k,v) for k,v in d[\\\"units\\\"].items() if k in (\\\"crates/tools\\\"\u2026\n- Bash: {\"command\": \"P=$(git rev-parse c98e2eab05~1); for f in e2e/scripts/shard-specs.mjs crates/tools/src/changed.rs apps/web/src/net/e2e-smoke-selection.test.ts crates/tools/README.md e2e/README.md; do ec\u2026\n- Bash: {\"command\": \"mkdir -p /tmp/plan5924/scripts && git show c98e2eab05:e2e/scripts/shard-specs.mjs > /tmp/plan5924/scripts/shard-specs.mjs && cd /tmp/plan5924 && node -e '\\nimport(\\\"/tmp/plan5924/scripts\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5924/e2e && grep -rn 'do-nothing\\\\|50-busy\\\\|busy-' cypress/e2e/*.cy.ts cypress/support/*.ts 2>/dev/null | head\", \"description\": \"Find how specs refe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-5924 && grep -n 'wasm' apps/web/src/test/setup.ts | head -5; grep -n '\\\"test\\\"\\\\|\\\"pretest\\\"' apps/web/package.json\", \"description\": \"Check whether w\u2026\n- Bash: {\"command\": \"P=$(git rev-parse c98e2eab05~1); git diff $P 6212a2f82f -- crates/tools/README.md | grep '^[-+]|' | cut -c1-80; cat rustfmt.toml\", \"description\": \"Check which README row moved on main an\u2026\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'EOF'\\n\\n## Verified (run 2)\\n- comments report on main: crates/tools 185212 ppm (ceiling 187994), apps/web 160349 (ceiling 160415: ~1.7 KB comment headroom + 16% o\u2026\n- Bash: {\"command\": \"rm -rf /tmp/plan5924 /tmp/plan5924-added.txt; git status --short\", \"description\": \"Remove scratch files and confirm worktree is clean\"}\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Step-up already raised it to hard after 3 CI failures at medium, and a rating may not go lower. Rule 3 also arguably holds: crates/tools' changed-cards --json shape and e2e's shard-specs.mjs must agree on the new field.\"} --> ## Goal When a pull request edit\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-08T17:51:06Z",
       "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
@@ -8393,9 +8385,9 @@
       "queued_at": "2026-12-08T17:46:12Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "48123213745",
+      "run_id": "pending:0103c52c-1796753781",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T17:51:06Z",
+      "started_at": "2026-12-08T18:17:01Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -11419,9 +11411,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T18:16:05Z",
+    "at": "2026-12-08T18:17:01Z",
     "url": "",
-    "what": "review #5968 on muse-2"
+    "what": "build #5924 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-08T17:58:16Z",
