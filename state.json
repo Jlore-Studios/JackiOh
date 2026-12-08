@@ -11535,14 +11535,9 @@
     "what": "plan #6127 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-08T20:31:29Z",
+    "at": "2026-12-08T20:42:56Z",
     "notes": [
-      "#6127 approved itself",
-      "started plan #6127 on claude-4 (run 48155170927)",
-      "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days",
-      "#5963: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 46 waiting run(s); 46 wait for a slot"
+      "runner gate: started 0 of 18 waiting run(s); 18 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12248,7 +12243,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T20:31:29Z",
+  "loop_tick": "2026-12-08T20:42:56Z",
   "machine_disk": {
     "issue": null,
     "reading": {
