@@ -21,6 +21,7 @@ import { anchorOfTestid, gigaFootprintTestids, isGigaHandCard } from "../giga.ts
 import BlockedMark, { type Blocked } from "./BlockedMark.tsx";
 import { dragCue } from "./cues.ts";
 import { setLanding } from "./landing.ts";
+import { stackUnder } from "./hitStack.ts";
 import { DRAG_THRESHOLD_PX, planDrag, resolveDrop, type DragPlan, type DropSpot } from "./model.ts";
 import OptionDrag from "./OptionDrag.tsx";
 import { lockedZoneAt, pickDropSpot, targetFromElement } from "./targets.ts";
@@ -245,20 +246,15 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       return rect.width === 0 && rect.height === 0 ? null : centerOf(ghost);
     }
 
-    /** jsdom lacks `elementsFromPoint`, so tests stub it on `document`. */
-    function hits(x: number, y: number): readonly Element[] {
-      try {
-        // R2095000: a replay board (the Duos teammate's, beside this one) is no drop target of this
-        // board's drag: its test ids repeat this board's own, so a card dropped on it does nothing.
-        return document.elementsFromPoint(x, y).filter((element) => element.closest('[data-replay="true"]') === null);
-      } catch {
-        // jsdom has no elementsFromPoint: nothing is under the pointer.
-        return [];
-      }
+    /** jsdom lacks `elementsFromPoint`, so tests stub it on `document`. #6128: one hit test per event (`stackUnder`). */
+    function hits(event: PointerEvent): readonly Element[] {
+      // R2095000: a replay board (the Duos teammate's, beside this one) is no drop target of this
+      // board's drag: its test ids repeat this board's own, so a card dropped on it does nothing.
+      return stackUnder(event).filter((element) => element.closest('[data-replay="true"]') === null);
     }
 
-    function spotAt(plan: DragPlan, x: number, y: number): DropSpot {
-      return pickDropSpot(hits(x, y), plan.dropTestids);
+    function spotAt(plan: DragPlan, event: PointerEvent): DropSpot {
+      return pickDropSpot(hits(event), plan.dropTestids);
     }
 
     /**
@@ -371,7 +367,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
           return;
         }
         const pointer = { x: event.clientX, y: event.clientY };
-        const spot = spotAt(flight.plan, pointer.x, pointer.y);
+        const spot = spotAt(flight.plan, event);
         // #3347: only a card ghost leans, and only at "full": the tilt rides the pointer's speed.
         const tilt = flight.plan.kind === "play" && currentCardMotion() === "full" ? (tracker?.move(pointer.x) ?? 0) : 0;
         flight = {
@@ -418,7 +414,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
       }
 
       const pointer = { x: event.clientX, y: event.clientY };
-      const spot = spotAt(plan, pointer.x, pointer.y);
+      const spot = spotAt(plan, event);
       flight = {
         pointerId: event.pointerId,
         plan,
@@ -447,9 +443,9 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
           return;
         }
         const { view, legal, onInteraction, onAction, onBlocked, onRefused } = latest.current;
-        const spot = spotAt(flight.plan, event.clientX, event.clientY);
+        const spot = spotAt(flight.plan, event);
         const result = resolveDrop(view, legal, flight.plan, spot);
-        const refused = result.action === undefined ? lockedZoneAt(hits(event.clientX, event.clientY), flight.plan) : null;
+        const refused = result.action === undefined ? lockedZoneAt(hits(event), flight.plan) : null;
         const { plan } = flight;
         const reticle = reticleFor(spot, gigaPadFor(view, lookupRef.current, plan, spot));
         const at = reticle === null ? { x: event.clientX, y: event.clientY } : { x: reticle.x, y: reticle.y };

@@ -278,6 +278,32 @@ describe("B37 dragging an attacker shows the arrow and attacks where it is relea
     expectNoDrag();
   });
 
+  it("#6128 an attacker's drag hit-tests once per pointer event, and the release reads its own point", () => {
+    const { onAction } = renderGame();
+    lift(el("card-u1"));
+    const points: string[] = [];
+    document.elementsFromPoint = ((x: number, y: number) => {
+      points.push(`${x},${y}`);
+      return under;
+    }) as Document["elementsFromPoint"];
+
+    // The drag layer and the aim hover both read the move: one hit test between them.
+    over(el("hero-you"));
+    move(600, 700);
+    expect(points).toEqual(["600,700"]);
+    over(el("hero-opponent"));
+    move(600, 60);
+    expect(points).toEqual(["600,700", "600,60"]);
+    expect(el("drag-reticle")).toHaveAttribute("data-target", "hero-opponent");
+
+    // A release over nothing it attacks reads its drop and its refused zone off one hit test, at its own point.
+    over(el("hero-you"));
+    release(610, 710);
+    expect(points).toEqual(["600,700", "600,60", "610,710"]);
+    expect(onAction).not.toHaveBeenCalled();
+    expectNoDrag();
+  });
+
   it("B37 hovering something that is not a target shows no reticle and an invalid arrow", () => {
     renderGame();
     lift(el("card-u1"));
