@@ -1,7 +1,7 @@
 // Leaderboard: every row of a ladder, people and bots alike, as the server orders them (highest rating
 // first). A bot's strength and persona are shown beside its row, read-only; a hand-set rating is marked.
 
-import { useId, useState, type ReactElement } from "react";
+import { useCallback, useId, useState, type ReactElement } from "react";
 
 import { shown, useRead, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
@@ -35,7 +35,10 @@ function botText(row: AdminLeaderboardRow): string {
 export function Leaderboard({ api, revision }: SectionProps): ReactElement {
   const ids = useId();
   const [ladder, setLadder] = useState<Ladder>("constructed");
-  const read = useRead(() => api.leaderboard(ladder), [api, ladder, revision]);
+  const read = useRead(
+    useCallback(() => api.leaderboard(ladder), [api, ladder]),
+    revision,
+  );
   // The last answer is another ladder's until this one's arrives.
   const board = read.value !== null && read.value.ladder === ladder ? read.value : null;
 

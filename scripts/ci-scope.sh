@@ -162,7 +162,10 @@
 #    continuation of a block or JSDoc comment) runs tools, wasm, and so does a diff
 #    that removes a line that is not a comment from a Rust or TS/JS source under apps/ or crates/: it
 #    raises that unit's density without adding a line (the merge queue runs this script too, so nothing
-#    else would catch it before main's push). A text line added inside a block comment that starts
+#    else would catch it before main's push). R5715000's scan also reads every source under
+#    crates/server/src for a password that reaches a log, a message, a bind or a debug print, so a
+#    line added there that names `password` (in any case) or holds `derive(` runs tools, wasm (#5863).
+#    A text line added inside a block comment that starts
 #    with no `*` and no marker is the one rise this does not see; the daily run is its backstop.
 #  - web runs for everything but what no web test, build or typecheck reads: the server's and the
 #    tools' crates (except each manifest, which every cargo command loads, and the files
@@ -426,6 +429,8 @@ for file in $files; do
   case "$file" in
     crates/server/Cargo.toml | crates/tools/Cargo.toml) on web ;;
     crates/server/src/env.rs | crates/server/src/app.rs | crates/server/Dockerfile | crates/server/tests/deploy/* | crates/engine/tests/fixtures/*) on web ;;
+    # apps/edge's alerts.test.ts holds the Worker's alert constants to the server's (#5318).
+    crates/server/src/config.rs) on web ;;
     # i18n.test.ts reads the engine's Call to Chaos labels and modifier labels (R711000).
     crates/engine/src/view_for.rs | crates/engine/src/subsystems/*) on web ;;
     crates/server/tests/fixtures/practice-claim.json) on web ;;
@@ -468,6 +473,13 @@ done
 # acceptance.rs's scans, which read every source under apps/, crates/ and e2e/.
 if git diff --no-renames -U0 "$base...$head" -- apps crates e2e 2>/dev/null |
   grep -qE '^\+.*(readFileSync\(|include_str!\(|include_bytes!\(|read_to_string\(|CARGO_MANIFEST_DIR|#\[ignore|preview_sets\(|//|/\*)|^\+[[:space:]]*\*'; then
+  on rust_tools_wasm
+fi
+
+# R5715000's scan reads every source under crates/server/src for a password reaching a log, a message, a
+# bind or a debug print (#5863): an added line there that names a password (in any case) or derives a
+# trait runs it.
+if git diff --no-renames -U0 "$base...$head" -- crates/server/src 2>/dev/null | grep -qiE '^\+.*(password|derive\()'; then
   on rust_tools_wasm
 fi
 

@@ -1,10 +1,6 @@
-// scripts/promote-staging.sh, the logic of .github/workflows/promote-staging.yml (#3275): every two
-// hours `_staging` fast-forwards to main's newest commit whose push-to-main CI run passed, never
-// backwards, and deploy-staging.yml deploys each push of it, except while the super run on staging
-// is red (the freeze, the owners' call of 2026-11-10). Each case runs the real script in a fresh clone
-// of a throwaway "origin", with a stand-in for `gh` that answers the CI and super runs, the issues and
-// the repository's activity (when staging was last pushed) from a JSON file, and records the issues it
-// opens and the runs it starts.
+// scripts/promote-staging.sh (#3275): `_staging` fast-forwards to main's newest green commit, never
+// backwards, except while super on staging is red (the freeze). Each case runs the real script in a
+// throwaway clone with a JSON-backed `gh` stand-in.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -113,7 +109,6 @@ const edit = (w: World, change: (state: Gh) => void): void => {
   writeFileSync(stateFile(w), JSON.stringify(state));
 };
 const staging = (w: World): string => git(w.origin, "rev-parse", "refs/heads/_staging");
-/** The time `minutes` before NOW, as GitHub writes one. */
 const ago = (minutes: number): string => new Date((NOW - minutes * 60) * 1000).toISOString().replace(/\.\d+Z$/u, "Z");
 
 /** When staging was last pushed, `minutes` before NOW. */
@@ -137,8 +132,7 @@ function commit(w: World, name: string, green = true, minutes = 0): string {
   return sha;
 }
 
-/** origin with main at c3 (all green; c1, c2 and c3 pushed 60, 50 and 40 minutes ago) and staging at
- * c1, pushed three hours ago. */
+/** main at c3 (c1..c3 pushed 60, 50, 40 minutes ago, all green), staging at c1, three hours ago. */
 function world(): World {
   const root = mkdtempSync(join(tmpdir(), "promote-staging-"));
   roots.push(root);
@@ -343,8 +337,7 @@ describe("the freeze: staging holds still while the super run on it is red (the 
 
   it("#4284 moves at once to test the last closed issue's fix when the open issue's red run tested a commit pushed before that close", () => {
     const w = world();
-    // #7 closed 45 minutes ago, while a run on c1 (pushed 60 minutes ago) was still going; it ended red 10
-    // minutes ago and its report opened #8.
+    // #7 closed while a run on c1 still went; it ended red and opened #8.
     frozen(w, [
       { number: 7, title: GATE, state: "CLOSED", closedAt: ago(45) },
       { number: 8, title: GATE, state: "OPEN", closedAt: null },
