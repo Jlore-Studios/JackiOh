@@ -56,7 +56,7 @@
 #                          and the pull request record who, why and which commit.
 #   /cancel                closes the open promotion pull request; nothing merges.
 # `/hold`, `/resume` and `/delay`, from the countdown before 2026-11-02, are answered that there is
-# nothing to hold: production follows the super run. Each command gets a +1 reaction, or a confused
+# nothing to hold: production follows the super run (the hold below is a rollback's, not a command's). Each command gets a +1 reaction, or a confused
 # one when it was refused, and a reply saying what came of it.
 #
 # The promotion pull request. The candidate is pushed as promote/<date>-<sha> and a pull request into
@@ -82,6 +82,14 @@
 #                       (it keeps one waiting run, not all) is made up by the next.
 #   workflow_dispatch   by hand: `/promote` for INPUT_SHA, or staging's commit; with
 #                       INPUT_SKIP_REASON, `/skip-super` for it, recorded as ACTOR's.
+#
+# The hold (#6018). A deploy whose live check showed the build broke the site rolls itself back
+# (promote-production.yml's `deploy`, scripts/deploy-rollback.sh) and opens HOLD_TITLE: production's
+# branch then holds a commit the site does not serve. While that issue is open nothing promotes, the
+# daily promotion, `/promote`, `/skip-super`, a manual run and a promotion whose super run passed
+# alike; a passing super run on staging it held is promoted once a person closes the issue. A
+# promotion pull request lists the migrations it carries (new files under MIGRATIONS_DIR), since a
+# deploy of a migration is never rolled back by itself.
 #
 # When production moves it writes `promoted=true` to GITHUB_OUTPUT, which is what starts the
 # workflow's `deploy` job (GitHub Actions builds production's bundle and deploys it and the server's
@@ -157,6 +165,11 @@ export REPORT_ONLY_RUN
 # The patch history whose newest entry names the catalog version a commit ships (crates/cards/build.rs
 # compiles the same entry into the server and the bundle).
 : "${PATCHES_JSON:=crates/cards/patches/patches.json}"
+# The hold (the header says why): scripts/deploy-rollback.sh's ROLLBACK_TITLE for production; and the
+# server's migrations, which a promotion's pull request lists.
+: "${HOLD_TITLE:=CI: production deploy rolled back}"
+: "${MIGRATIONS_DIR:=crates/server/migrations}"
+export HOLD_TITLE
 REPO=$GITHUB_REPOSITORY
 SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/null}
 
@@ -209,11 +222,20 @@ newest_green() {
 }
 # staging's commit, or nothing when the branch does not exist.
 staging_head() { git rev-parse -q --verify "origin/$STAGING_BRANCH" || true; }
+# The hold (the header says why): true, with WHY_NOT, while a rolled-back deploy's issue is open.
+held() {
+  local number
+  number=$(gh issue list --state open --search "in:title \"$HOLD_TITLE\"" --limit 20 --json number,title \
+    --jq 'map(select(.title == env.HOLD_TITLE)) | .[0].number // empty')
+  [ -n "$number" ] || return 1
+  WHY_NOT="Production is held: #$number says its last deploy rolled back, so \`$PRODUCTION_BRANCH\` holds a commit the site does not serve. Nothing promotes until a person closes #$number."
+}
 # CAND: the full sha of a commit of staging (and so of main) whose push-to-main CI run passed, $1 or
 # staging's commit. When it is refused, returns 1 with WHY_NOT saying why.
 vet() {
   local c=$1 stage
   CAND='' WHY_NOT=''
+  if held; then return 1; fi
   stage=$(staging_head)
   if [ -z "$stage" ]; then WHY_NOT="The \`$STAGING_BRANCH\` branch does not exist, so nothing can be promoted (docs/deploy-cloudflare.md, section 2)."; return 1; fi
   [ -n "$c" ] || c=$stage
@@ -255,7 +277,7 @@ pending() {
 # With TESTED set (the link of a super run on staging that passed on CAND), it is the daily promotion's:
 # opened with GH_TOKEN, whose pull request starts no workflow, since super already passed on CAND.
 open_candidate() {
-  local cand=$CAND current p num head sha body url opener=promoter
+  local cand=$CAND current p num head sha body url opener=promoter migrations
   PR_NUMBER='' BRANCH='' COUNT=0 CATALOG=$(catalog "$cand")
   if ! has_production; then RESULT=noproduction; return 0; fi
   current=$(git rev-parse "origin/$PRODUCTION_BRANCH")
@@ -294,6 +316,8 @@ open_candidate() {
     echo
     echo "- Commit of main: \`${cand:0:12}\`"
     echo "- Catalog: $CATALOG"
+    migrations=$(git diff --name-only --diff-filter=A "$current" "$cand" -- "$MIGRATIONS_DIR" | tr '\n' ' ' | sed 's/ *$//')
+    [ -z "$migrations" ] || echo "- Migrations: $migrations. Migrations are forward-only, so if this deploy's live check fails it is not rolled back by itself: a person decides (scripts/deploy-rollback.sh)."
     echo "- Started by: $WHY"
     [ -z "${ISSUE:-}" ] || echo "- Production issue: #$ISSUE"
     echo
@@ -353,6 +377,7 @@ merge_pr() {
 # commit. Sets RESULT to merged, created, uptodate or waiting, or returns 1 with WHY_NOT.
 skip_super() {
   local who=$1 reason=$2 sha=$3 p='' num head
+  if held; then return 1; fi
   [ -n "$sha" ] || p=$(pending)
   if [ -n "$p" ]; then
     read -r num head CAND <<<"$p"
@@ -405,6 +430,9 @@ daily_promotion() {
   [ -n "$line" ] || return 0
   read -r id sha url <<<"$line"
   [ "$id" -gt "${daily//-/0}" ] || return 0
+  # Not acted on while held, so the run is promoted once the hold ends (#6018); the cap and the
+  # live check below set `daily` themselves (#6016).
+  if held; then echo "$WHY_NOT"; return 0; fi
   # A run on a commit production already has (the newest one that passed may be days old) is done
   # with, quietly: vetting it could only say why it is not promoted, about a commit that is live. The
   # first run after #2959 said so of 2026-10-29's run on 52bd29e11fb2, whose CI had aged out.
@@ -462,6 +490,7 @@ reconcile() {
   read -r id attempt status conclusion SUPER_URL <<<"$line"
   [ "$status" = completed ] || return 0
   if [ "$conclusion" = success ]; then
+    if held; then echo "#$num waits: $WHY_NOT"; return 0; fi
     WHY="the super run passed"
     merge_pr "$num" "$head" "$sha"
     STATUS=idle

@@ -318,6 +318,20 @@ JackiOh-Production.
   red for a reason the fix does not touch and it cannot wait, `/skip-super <why>` merges it at once,
   and the issue records who and why.
 - **Catalog bump:** nothing special. Client and server ship together, on each site's own schedule.
+- **A deploy rolled itself back** (#6018): a deploy whose server never reported its commit at
+  `/api/catalog`, or whose card statistics failed after it and loaded before it (each deploy checks
+  them against the build it replaces first), deploys the commit that was live again and opens
+  "CI: production deploy rolled back" (`human`, `priority:high`) or "CI: staging deploy rolled back"
+  (`human`), naming both commits, Worker versions and images and both statistics measurements. The
+  branch is not moved back, so `_production` (or `_staging`) and the site differ, and every promotion
+  of that site waits until the issue is closed (`scripts/promote-production.sh` and
+  `scripts/promote-staging.sh`, the hold; a manual promote staging still moves staging). Fix the cause
+  on `main`, then close the issue: the next promotion deploys the fix. Statistics failing before and
+  after are the database's load, and a deploy that carries a migration (a new file under
+  `crates/server/migrations/`; the promotion's pull request lists them) is never rolled back by
+  itself, since migrations go forward only: both open "CI: … deploy failed its live check" instead and
+  leave the new build live for a person to decide. `scripts/deploy-rollback.sh`'s header has the
+  rules.
 - **Roll back:** revert the change on main, wait for its CI, and promote it as a hotfix (above):
   the deploy rebuilds the web and the server from that commit, and the first request restarts the
   server on it. Workers & Pages -> the Worker -> Deployments -> Rollback is quicker for the Worker

@@ -67,6 +67,11 @@
 #     and the super run starts on it, as at the close; the open issue stays open until a run passes.
 # A manual run moves staging as ever, frozen or not.
 #
+# The hold (#6018). A deploy of staging whose live check showed the build broke the site rolls itself
+# back (deploy-staging.yml, scripts/deploy-rollback.sh) and opens HOLD_TITLE, so `_staging` and the site
+# differ: staging holds still, on the schedule and on main's green CI runs alike, until a person closes
+# that issue. A manual run moves it as ever.
+#
 # What runs it (EVENT is github.event_name):
 #   schedule            every two hours: moves staging when it is due, and not frozen.
 #   workflow_run        a green push-to-main CI run: the same, so a late schedule never holds it.
@@ -96,7 +101,9 @@ trap 'echo "::error::scripts/promote-staging.sh line $LINENO: \`$BASH_COMMAND\` 
 : "${GATE_TITLE:=CI: daily super run failed}"
 : "${BOT_LOGIN:=jgoetzmann-bot}"
 : "${REPORT_GRACE_MINUTES:=15}"
-export GATE_TITLE REPORT_ONLY_RUN
+# The hold (the header says why): scripts/deploy-rollback.sh's ROLLBACK_TITLE for staging.
+: "${HOLD_TITLE:=CI: staging deploy rolled back}"
+export GATE_TITLE HOLD_TITLE REPORT_ONLY_RUN
 REPO=$GITHUB_REPOSITORY
 SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/null}
 
@@ -151,6 +158,16 @@ report_red() {
     --add-label "priority:high" --add-label "difficulty:hard" \
     || echo "::warning::could not hand #$number to @$BOT_LOGIN"
 }
+
+# The hold (the header says why).
+if [ "$EVENT" != workflow_dispatch ]; then
+  rolled=$(gh issue list --state open --search "in:title \"$HOLD_TITLE\"" --limit 20 --json number,title \
+    --jq 'map(select(.title == env.HOLD_TITLE)) | .[0].number // empty')
+  if [ -n "$rolled" ]; then
+    echo "$STAGING_BRANCH holds still: #$rolled says staging's last deploy rolled back, so $STAGING_BRANCH and the site differ. It moves once a person closes #$rolled (or by hand)."
+    exit 0
+  fi
+fi
 
 # The freeze (the header says why). Sets `attempt` when staging should move to test a fix; exits when
 # it holds still.

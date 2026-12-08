@@ -35,6 +35,15 @@
 # (.github/actions/check-stats, #5174), and fails when the card statistics do not load within the
 # client's timeout.
 #
+# A deploy that breaks the site rolls itself back, as production's does (promote-production.yml's
+# header, #6018, scripts/deploy-rollback.sh): the job records what is live and checks its statistics
+# before the deploy, deploys the recorded commit again when the server never reports the new one or
+# the statistics fail after and not before, and opens "CI: staging deploy rolled back" for people
+# (`human`, no `priority:high`), which holds `_staging`'s moves until a person closes it
+# (scripts/promote-staging.sh, the hold). Statistics failing before and after, or a deploy carrying a
+# migration, open "CI: staging deploy failed its live check" instead and roll nothing back. All of it
+# needs the Access service token below, as the checks do.
+#
 # Needs CLOUDFLARE_API_TOKEN, the secret production's deploy uses, and for the live check an Access
 # service token that Cloudflare Access lets through to staging.jackioh.com, in CF_ACCESS_CLIENT_ID and
 # CF_ACCESS_CLIENT_SECRET: without them the check is skipped with a notice, since Access refuses
@@ -69,6 +78,8 @@ env:
 permissions:
   contents: read
   actions: read
+  # A deploy that rolls back, or whose check fails without rolling back, opens an issue (#6018).
+  issues: write
 
 jobs:
   deploy:
@@ -83,8 +94,8 @@ jobs:
       url: ${{ env.SITE }}
     runs-on: ubuntu-latest
     # A cold release build of the server's image when neither the registry nor CI has it, as
-    # production's deploy job (its comment says more).
-    timeout-minutes: 60
+    # production's deploy job (its comment says more, and why a rollback doubles it).
+    timeout-minutes: 120
     env:
       # The install covers the whole workspace, e2e/ included; no browser is needed here.
       CYPRESS_INSTALL_BINARY: "0"
@@ -168,17 +179,6 @@ jobs:
       - name: refuse a bundle that cannot sign in or reach the server
         run: node apps/web/scripts/check-production-bundle.mjs --staging
 
-      - name: deploy the site and its server
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          SHA: ${{ steps.sha.outputs.sha }}
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::The CLOUDFLARE_API_TOKEN secret is not set, so staging was built but not deployed. docs/deploy-cloudflare.md, section 4, says how to make one."
-            exit 1
-          fi
-          pnpm --dir apps/edge exec wrangler deploy --config ../../wrangler.jsonc --env staging --var "DEPLOYED_COMMIT:$SHA"
-
       # A step's `if` cannot read secrets, so this one says whether the token is there.
       - name: whether Access will let the check through
         id: access
@@ -193,7 +193,49 @@ jobs:
             echo "set=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # #6018: what is live, so a deploy whose check shows the build broke the site can put it back
+      # (scripts/deploy-rollback.sh's header), and the card statistics against it, so a failure after
+      # the deploy can be told the build's from the database's. The script is this workflow's
+      # commit's, as server-image.sh is.
+      - name: what is live before the deploy
+        id: before
+        if: steps.access.outputs.set == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCESS_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          ACCESS_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          WORKER: jackioh-staging
+          CONTAINER: jackioh-staging-server
+          NEW: ${{ steps.sha.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git fetch -q --depth 1 origin "$GITHUB_SHA"
+          git show FETCH_HEAD:scripts/deploy-rollback.sh > "$RUNNER_TEMP/deploy-rollback.sh"
+          bash "$RUNNER_TEMP/deploy-rollback.sh" record
+      - name: the card statistics load, before the deploy
+        id: stats_before
+        if: steps.before.outputs.previous != '' && hashFiles('.github/actions/check-stats/action.yml') != ''
+        continue-on-error: true
+        uses: ./.github/actions/check-stats
+        with:
+          site: ${{ env.SITE }}
+          access-client-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          access-client-secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+
+      - name: deploy the site and its server
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::The CLOUDFLARE_API_TOKEN secret is not set, so staging was built but not deployed. docs/deploy-cloudflare.md, section 4, says how to make one."
+            exit 1
+          fi
+          pnpm --dir apps/edge exec wrangler deploy --config ../../wrangler.jsonc --env staging --var "DEPLOYED_COMMIT:$SHA"
+
       - name: wait for the server on this commit
+        id: live
         if: steps.access.outputs.set == 'true'
         uses: ./.github/actions/poll-live
         with:
@@ -206,6 +248,7 @@ jobs:
       # #5174: the new server answers the /stats page's first read within the client's timeout. A commit
       # from before the check has no action to run.
       - name: the card statistics load
+        id: stats_after
         if: steps.access.outputs.set == 'true' && hashFiles('.github/actions/check-stats/action.yml') != ''
         uses: ./.github/actions/check-stats
         with:
@@ -248,3 +291,108 @@ jobs:
           else
             echo "### staging deployed \`${SHA:0:12}\` to $SITE (not checked: no Access service token)" >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # #6018: a check after the deploy went live failed: production's steps of the same names say more.
+      - name: whether the build broke the site
+        id: verdict
+        if: failure() && steps.deploy.outcome == 'success' && steps.before.outcome == 'success'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WORKER: jackioh-staging
+          NEW: ${{ steps.sha.outputs.sha }}
+          PREVIOUS: ${{ steps.before.outputs.previous }}
+          MIGRATIONS: ${{ steps.before.outputs.migrations }}
+          LIVE: ${{ steps.live.outcome }}
+          STATS_BEFORE: ${{ steps.stats_before.outcome }}
+          STATS_AFTER: ${{ steps.stats_after.outcome }}
+        run: bash "$RUNNER_TEMP/deploy-rollback.sh" decide
+
+      # The rollback: the commit that was live (a commit of `_staging`, which only moves forward),
+      # deployed again from its own checkout and waited for. `_staging` is not moved back.
+      - name: "roll back: check out what was live"
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.before.outputs.previous }}
+      - name: "roll back: the WASM module, if cached"
+        id: wasm_back
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        uses: actions/cache/restore@v4
+        with:
+          path: apps/web/src/wasm/pkg
+          key: ${{ env.WASM_CACHE }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates/**', 'scripts/build-wasm.sh') }}
+      - name: "roll back: setup"
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        uses: ./.github/actions/setup
+        with:
+          rust: ${{ steps.wasm_back.outputs.cache-hit == 'true' && 'false' || 'true' }}
+      - name: "roll back: the server's image"
+        id: image_back
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          IMAGE_COMMIT: ${{ steps.before.outputs.previous }}
+        run: bash "$RUNNER_TEMP/server-image.sh" use jackioh-staging-server
+      - name: "roll back: build the web app for staging"
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        env:
+          WASM_CACHED: ${{ steps.wasm_back.outputs.cache-hit }}
+        run: |
+          if [ "$WASM_CACHED" = true ]; then
+            cd apps/web && node --env-file=.env.staging node_modules/vite/bin/vite.js build
+          else
+            pnpm --filter @jackioh/web build:staging
+          fi
+      - name: "roll back: refuse a bundle that cannot sign in or reach the server"
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        run: node apps/web/scripts/check-production-bundle.mjs --staging
+      - name: "roll back: deploy what was live"
+        id: deploy_back
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PREVIOUS: ${{ steps.before.outputs.previous }}
+        run: |
+          set -o pipefail
+          pnpm --dir apps/edge exec wrangler deploy --config ../../wrangler.jsonc --env staging --var "DEPLOYED_COMMIT:$PREVIOUS" 2>&1 | tee "$RUNNER_TEMP/rollback.log"
+          echo "version=$(sed -n 's/.*Current Version ID: *//p' "$RUNNER_TEMP/rollback.log" | head -n 1)" >> "$GITHUB_OUTPUT"
+      - name: "roll back: wait for the server on that commit"
+        id: live_back
+        if: failure() && steps.verdict.outputs.action == 'rollback'
+        uses: ./.github/actions/poll-live
+        with:
+          site: ${{ env.SITE }}
+          commit: ${{ steps.before.outputs.previous }}
+          seconds: ${{ env.LIVE_SECONDS }}
+          access-client-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          access-client-secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+
+      # One issue for people (`human`, assigned, no `priority:high`): ROLLBACK_TITLE holds `_staging`'s
+      # moves until it is closed (scripts/promote-staging.sh's HOLD_TITLE).
+      - name: say what came of it, on an issue
+        if: failure() && steps.verdict.outputs.action != '' && steps.verdict.outputs.action != 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SITE_NAME: staging
+          BRANCH: _staging
+          PRIORITY: "false"
+          ASSIGNEES: jgoetzmann,MaxGoetzmann
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ACTION: ${{ steps.verdict.outputs.action }}
+          WHY: ${{ steps.verdict.outputs.why }}
+          NEW: ${{ steps.sha.outputs.sha }}
+          PREVIOUS: ${{ steps.before.outputs.previous }}
+          MIGRATIONS: ${{ steps.before.outputs.migrations }}
+          VERSION_BEFORE: ${{ steps.before.outputs.version }}
+          VERSION_AFTER: ${{ steps.verdict.outputs.version }}
+          VERSION_ROLLBACK: ${{ steps.deploy_back.outputs.version }}
+          IMAGE_BEFORE: ${{ steps.before.outputs.image }}
+          IMAGE_AFTER: ${{ steps.image.outputs.tag }}
+          IMAGE_ROLLBACK: ${{ steps.image_back.outputs.tag }}
+          ROLLED_BACK: ${{ steps.live_back.outcome }}
+          STATS_BEFORE_RESULT: ${{ steps.stats_before.outputs.result }}
+          STATS_AFTER_RESULT: ${{ steps.stats_after.outputs.result }}
+        run: bash "$RUNNER_TEMP/deploy-rollback.sh" report

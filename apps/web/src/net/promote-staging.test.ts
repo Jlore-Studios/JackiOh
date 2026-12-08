@@ -57,6 +57,10 @@ if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "ci.yml") {
 } else if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "super.yml") {
   if (flag["--branch"] !== "_staging") { process.stderr.write("unexpected super run list\n"); process.exit(2); }
   out(st.super);
+} else if (pos[0] === "issue" && pos[1] === "list" && flag["--search"] === 'in:title "CI: staging deploy rolled back"') {
+  // The hold (#6018): the open issues, which the script reads by their exact title.
+  if (flag["--state"] !== "open") { process.stderr.write("unexpected issue list\n"); process.exit(2); }
+  out(st.issues.filter((i) => i.state === "OPEN"));
 } else if (pos[0] === "issue" && pos[1] === "list") {
   if (flag["--state"] !== "all" || !flag["--search"].includes('in:title "CI: daily super run failed"')) { process.stderr.write("unexpected issue list\n"); process.exit(2); }
   out(st.issues);
@@ -478,6 +482,40 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     expect(/: "\$\{GATE_TITLE:=([^}]+)\}"/u.exec(script)?.[1]).toBe(GATE);
     expect(SUPER).toContain(`DAILY_TITLE: "${GATE}"`);
     expect(/: "\$\{BOT_LOGIN:=([^}]+)\}"/u.exec(script)?.[1]).toBe(/BOT_LOGIN: (\S+)/u.exec(SUPER)?.[1]);
+  });
+});
+
+describe("the hold: staging holds still while a rolled-back deploy's issue is open (#6018)", () => {
+  const HOLD = "CI: staging deploy rolled back";
+
+  it("holds on the schedule and on green CI alike, moves by hand all the same, and moves by itself once a person closes it", () => {
+    const w = world();
+    edit(w, (s) => {
+      s.issues = [{ number: 8, title: HOLD, state: "OPEN", closedAt: null }];
+    });
+    for (const event of ["schedule", "workflow_run"]) {
+      const r = ok(run(w, event));
+      expect(r.output).toBe("");
+      expect(r.text).toContain("_staging holds still: #8 says staging's last deploy rolled back, so _staging and the site differ. It moves once a person closes #8 (or by hand).");
+      expect(staging(w)).toBe(w.sha.c1);
+    }
+    edit(w, (s) => {
+      s.issues = [{ number: 8, title: HOLD, state: "CLOSED", closedAt: ago(5) }];
+    });
+    expect(ok(run(w, "schedule")).output).toContain("moved=true");
+    const manual = world();
+    edit(manual, (s) => {
+      s.issues = [{ number: 8, title: HOLD, state: "OPEN", closedAt: null }];
+    });
+    expect(ok(run(manual, "workflow_dispatch")).output).toContain("moved=true");
+  });
+
+  it("is held only by the issue of that exact title", () => {
+    const w = world();
+    edit(w, (s) => {
+      s.issues = [{ number: 8, title: `Re: ${HOLD}`, state: "OPEN", closedAt: null }];
+    });
+    expect(ok(run(w, "schedule")).output).toContain("moved=true");
   });
 });
 

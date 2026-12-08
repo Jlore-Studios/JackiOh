@@ -29,6 +29,9 @@
 # finished (`expectedMs`, R5186000); while a server has none under way and none finished, it asks for
 # the statistics, letting go after KICK_SECONDS, so a load starts.
 #
+# Its `result` output is the verdict's line (the cards and the time, or the last failure), which
+# scripts/deploy-rollback.sh quotes when it compares the check before a deploy with the one after (#6018).
+#
 # GitHub runs a composite step's `shell: bash` with `-e`, so each command whose failure the script reads
 # itself sits in an `if` or ends in `|| true`: a request curl itself gave up on (a timeout, a connection
 # the site closed) is an attempt that failed, not the end of the step. Until 2026-11-27 such a request
@@ -48,10 +51,15 @@ inputs:
     description: that service token's client secret
     required: false
     default: ""
+outputs:
+  result:
+    description: what the last attempt found, in a line
+    value: ${{ steps.check.outputs.result }}
 runs:
   using: composite
   steps:
-    - shell: bash
+    - id: check
+      shell: bash
       env:
         SITE: ${{ inputs.site }}
         ACCESS_ID: ${{ inputs.access-client-id }}
@@ -95,6 +103,7 @@ runs:
           if [ "$status" = 200 ] && [[ $cards =~ ^[0-9]+$ ]] && [ "$cards" -gt 0 ]; then
             echo "$SITE$STATS_PATH: $cards cards in ${seconds}s (attempt $attempt of $ATTEMPTS)"
             echo "$SITE: the card statistics loaded in ${seconds}s (attempt $attempt of $ATTEMPTS)" >> "$GITHUB_STEP_SUMMARY"
+            echo "result=loaded: $cards cards in ${seconds}s (attempt $attempt of $ATTEMPTS)" >> "${GITHUB_OUTPUT:-/dev/null}"
             exit 0
           fi
           case $status in
@@ -147,4 +156,5 @@ runs:
         done
         echo "::error::$SITE$STATS_PATH did not answer 200 with cards within ${timeout}s (API_REQUEST_TIMEOUT_SECONDS) in $ATTEMPTS attempts; last: $seen. Players see \"The card statistics didn't load.\" (#5174)"
         echo "$SITE: the card statistics did not load in $ATTEMPTS attempts; last: $seen" >> "$GITHUB_STEP_SUMMARY"
+        echo "result=did not load in $ATTEMPTS attempts; last: ${seen//$'\n'/ }" >> "${GITHUB_OUTPUT:-/dev/null}"
         exit 1

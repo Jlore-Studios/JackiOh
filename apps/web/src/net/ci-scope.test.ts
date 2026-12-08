@@ -530,6 +530,7 @@ describe("scripts/ci-scope.sh", () => {
         "scripts/promote-production.sh",
         "scripts/promote-staging.sh",
         "scripts/server-image.sh",
+        "scripts/deploy-rollback.sh",
         "scripts/worktree.sh",
       ],
     },
@@ -940,12 +941,13 @@ function namedPaths(roots: string[], keep: (file: string) => boolean): Named {
   return { paths, listed };
 }
 
-/** apps/web, apps/edge and apps/admin sources. ci-scope, build-wasm-cache and server-image tests name
- * paths only as data for throwaway repos (their real reads run web anyway). */
+/** apps/web, apps/edge and apps/admin sources. ci-scope, build-wasm-cache, server-image and
+ * deploy-rollback tests name paths only as data for throwaway repos (their real reads run web anyway). */
 const DATA_ONLY = [
   "apps/web/src/net/ci-scope.test.ts",
   "apps/web/src/net/build-wasm-cache.test.ts",
   "apps/web/src/net/server-image.test.ts",
+  "apps/web/src/net/deploy-rollback.test.ts",
 ];
 const WEB = namedPaths(
   [
