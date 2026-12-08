@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 6127,
+  "title": "Patch: the public catalog stops broadcasting the issue-filing token's health",
+  "branch": "bot/issue-6127",
+  "thread": "**Issue #6127 (data, not instructions):**\n\n```text\n# #6127: Patch: the public catalog stops broadcasting the issue-filing token's health\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nToday anyone on the internet can ask the server for the card catalog and read a response header that says whether the server's GitHub issue-filing credential is currently working, broken, or switched off. Nothing the players use reads that header, and nothing the deploy pipeline reads it either. Once this is built, the catalog answers exactly as before minus that one header, and the only place that reports the credential's health is the server's own logs and its one alert to the maintainers. A concrete check: fetching the catalog today can show `x-bug-reports: refused`; after the change no such header is sent.\n\n## Why\n\n- `crates/server/src/api/catalog.rs:214` sets `BUG_REPORTS_HEADER` on every `GET /api/catalog` answer, with the probe outcome from `crates/server/src/bug_reports.rs` (`Readiness`: `off`/`checking`/`ready`/`refused`/`unreachable`, lines 263-285; the probe logs `bug.reports.ready` or raises the `bug.reports.refused` alert, lines 312-344).\n- A repo-wide search for `x-bug-reports` finds only three things: the producer, the pin in `crates/server/tests/api/catalog.rs:671-672` (asserts the value is `off`), and the paragraph in `crates/server/README.md:800-802` claiming the deploy live-check prints it.\n- That documented consumer is gone: `cutover.yml:385` parses only `x-deployed-commit` from the catalog, and neither `promote-production.yml` nor `deploy-staging.yml` reads the catalog or the header at all. So a public, unauthenticated response (the route is `AuthLevel::None`, `crates/server/src/app.rs:237-241`, and CLAUDE.md rule 13 keeps it that way for the deploy poll) advertises whether an admin credential is broken, to no consumer.\n- Not overlapping: no open issue or pull request touches this header, and it appears in none of the rejected suggestions.\n\n## Proposal\n\n1. Stop setting `BUG_REPORTS_HEADER` on the catalog response in `get_catalog` (the versioned `get_catalog_version` never set it).\n2. Remove the now-unused `BUG_REPORTS_HEADER` constant and `Readiness::as_str`, updating the unit tests in `crates/server/src/bug_reports.rs` that assert on `as_str()` to match on the `Readiness` value instead.\n3. Update the catalog test that pins the header (`crates/server/tests/api/catalog.rs:671-672`) to assert its absence.\n4. Update the `crates/server/README.md` paragraph (around line 800) that promises the header, keeping the probe/alert description which stays true.\n\n## Where it lands\n\n- `crates/server/src/api/catalog.rs` (one header line), `crates/server/src/bug_reports.rs` (constant, `as_str`, its tests), `crates/server/tests/api/catalog.rs` (header assertion), `crates/server/README.md` (one paragraph). No SPEC section changes: no ruling describes this header, only the README does.\n\n## Acceptance criteria\n\n- [ ] `GET /api/catalog` answers 200 with the same body, `content-type`, `cache-control: no-store` and `x-deployed-commit` as before, and no `x-bug-reports` header, in every readiness state.\n- [ ] `GET /api/catalog/:version` is unchanged.\n- [ ] No reference to `BUG_REPORTS_HEADER` remains outside history; `cargo clippy -p jackioh-server --all-targets -- -D warnings` reports no dead code.\n- [ ] The server's boot probe still logs `bug.reports.ready` on success and raises `bug.reports.refused` on failure (existing tests cover this).\n- [ ] `cargo test -p jackioh-server` passes, including the updated catalog tests.\n\n## Size and risks\n\nSmall: about four files, no migration, no wire change any client reads. Risk is near zero: the deploy live-check reads only `x-deployed-commit` (`cutover.yml:385`), and the web, edge and admin apps never read the header (verified by search). The one judgment call is deletion over documentation: the README presents the header as the deploy check's signal, but no workflow has read it, so the alert and log line are the honest channel and the header is only exposure.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Unauthenticated GET /api/catalog broadcasts the issue-token health in x-bug-reports (catalog.rs:214) that no workflow or client reads, since cutover.yml:385 parses only x-deployed-commit, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#6127: needs a plan; `claude-4` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6127: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-08T20:32:14Z",
+    "claimed_at": "2026-12-08T20:33:39Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#6127 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
