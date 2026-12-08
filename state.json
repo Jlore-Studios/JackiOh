@@ -10342,6 +10342,13 @@
     "5966": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-08T09:30:37Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Engine rules: the fix changes the resolution loop in crates/engine/src (draw.rs room_to_cast, new giga.rs room helpers)"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
