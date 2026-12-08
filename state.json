@@ -10730,9 +10730,9 @@
       "question": "This turn ends while the run continues; the next run picks it up from the journal and .bot-notes.md. No person decision is needed.",
       "queued_at": "2026-12-08T14:37:06Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48055822780",
+      "run_id": "pending:7865774b-1796740976",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-08T12:03:51Z",
+      "started_at": "2026-12-08T14:43:34Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -11327,9 +11327,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T14:42:41Z",
+    "at": "2026-12-08T14:43:34Z",
     "url": "",
-    "what": "revise #5977 on claude-8"
+    "what": "build #5969 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-08T14:13:38Z",
