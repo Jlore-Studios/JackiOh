@@ -59,34 +59,38 @@ pub fn pareto_hint_active(state: &GameState, player: PlayerId) -> bool {
             || crate::query::acting_with_flag(state, player, |flags| flags.hints_plays))
 }
 
-/// R1844001: the playable cards `judge_play` calls optimal, in `legal_actions`' order; none while off.
+/// R1844001: the playable cards `judge_play` calls optimal, in `legal_actions`' order; none while off. Scored
+/// under the game's pool hold (R2201001), as the judge is inside its step: `view_for` runs outside any.
 pub fn pareto_hint_ids(state: &GameState, player: PlayerId) -> Vec<String> {
     if !pareto_hint_active(state, player) {
         return Vec::new();
     }
-    let Some(mut base) = crate::subsystems::scorer::dry_run_base(state, player) else {
-        return Vec::new();
-    };
-    // As in `judge_play`.
-    base.play_judgement = None;
-    let mut scored: Vec<(String, f64)> = Vec::new();
-    for action in crate::reduce::legal_actions(state, player) {
-        if let ActionBody::Play { instance_id: id, .. } = action
-            && !scored.iter().any(|(held, _)| *held == id)
-            && let Some(card) = crate::subsystems::scorer::score_instance(state, player, &id, Some(&mut base))
-        {
-            scored.push((id, card.score));
+    crate::catalog::with_pool_hold(state, || {
+        let Some(mut base) = crate::subsystems::scorer::dry_run_base(state, player) else {
+            return Vec::new();
+        };
+        // As in `judge_play`.
+        base.play_judgement = None;
+        let mut scored: Vec<(String, f64)> = Vec::new();
+        for action in crate::reduce::legal_actions(state, player) {
+            if let ActionBody::Play { instance_id: id, .. } = action
+                && !scored.iter().any(|(held, _)| *held == id)
+                && let Some(card) =
+                    crate::subsystems::scorer::score_instance(state, player, &id, Some(&mut base))
+            {
+                scored.push((id, card.score));
+            }
         }
-    }
-    let best = scored
-        .iter()
-        .map(|(_, score)| *score)
-        .fold(f64::NEG_INFINITY, f64::max);
-    scored
-        .into_iter()
-        .filter(|(_, score)| *score >= best)
-        .map(|(id, _)| id)
-        .collect()
+        let best = scored
+            .iter()
+            .map(|(_, score)| *score)
+            .fold(f64::NEG_INFINITY, f64::max);
+        scored
+            .into_iter()
+            .filter(|(_, score)| *score >= best)
+            .map(|(id, _)| id)
+            .collect()
+    })
 }
 
 /// The last stored verdict.

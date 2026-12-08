@@ -48,6 +48,14 @@ resource "cloudflare_zone_setting" "always_use_https" {
   value      = "on"
 }
 
+# #2629: no TLS 1.0 or 1.1 to the zone's edge; every browser the site supports speaks 1.2. Like
+# Always Use HTTPS, it updates the zone's existing setting in place, applied by a person.
+resource "cloudflare_zone_setting" "min_tls_version" {
+  zone_id    = data.cloudflare_zone.jackioh.id
+  setting_id = "min_tls_version"
+  value      = "1.2"
+}
+
 # The zone's records beyond the custom domains' own, read-only AAAAs, each with its import block
 # (<zone id>/<record id>, the zone's id written out, since an import's id must be known before the
 # plan reads the zone; README.md, The first import, step 2): a record this file does not name is one

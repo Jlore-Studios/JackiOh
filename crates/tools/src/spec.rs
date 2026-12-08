@@ -77,6 +77,11 @@ pub enum SpecCommand {
     Index,
     /// File each `spec/pending/<n>.md` under `spec/history/<n>.md`, delete it and rewrite `spec/INDEX.md` and `spec/CARDS.md` (spec-fold.yml, daily).
     Fold,
+    /// Print the lowest ruling id free in issue N's block, R(N×1000) to R(N×1000+999) (CLAUDE.md rule 3, #5861).
+    Next {
+        /// The issue (or pull request) the ruling comes from, a number.
+        issue: String,
+    },
 }
 
 pub fn run(args: Args) -> Result<()> {
@@ -85,7 +90,39 @@ pub fn run(args: Args) -> Result<()> {
         SpecCommand::Check => check(&root),
         SpecCommand::Index => index(&root),
         SpecCommand::Fold => fold(&root),
+        SpecCommand::Next { issue } => next(&root, &issue),
     }
+}
+
+/// How many ruling ids each issue owns: issue N owns R(N×`RULING_BLOCK`) up to the next block (CLAUDE.md rule 3).
+const RULING_BLOCK: u64 = 1000;
+
+/// `spec next <issue>`: print the lowest id in the issue's block that no note in `spec/rulings/` uses.
+fn next(root: &Path, issue: &str) -> Result<()> {
+    let Ok(issue) = issue.trim_start_matches('#').parse::<u64>() else {
+        bail!(
+            "usage: cargo jackioh spec next <issue>, where <issue> is an issue's number (5710 or #5710); got `{issue}`"
+        );
+    };
+    let free = lowest_free(issue, &used_ids(root)?).ok_or_else(|| {
+        anyhow::anyhow!("issue #{issue}'s block of {RULING_BLOCK} ruling ids is full or out of range")
+    })?;
+    println!("R{free}");
+    Ok(())
+}
+
+/// The numbers of every note's `id` under `spec/rulings/`.
+fn used_ids(root: &Path) -> Result<BTreeSet<u64>> {
+    Ok(read_notes(root)?
+        .iter()
+        .filter_map(|note| note.id.as_deref().and_then(ruling_number))
+        .collect())
+}
+
+/// The lowest number in issue `issue`'s block not in `used`, or `None` when the block is full.
+fn lowest_free(issue: u64, used: &BTreeSet<u64>) -> Option<u64> {
+    let start = issue.checked_mul(RULING_BLOCK)?;
+    (start..start.checked_add(RULING_BLOCK)?).find(|n| !used.contains(n))
 }
 
 /// The directories `check`'s third rule reads, recursively.
@@ -183,7 +220,7 @@ const UNREWRITTEN_PATH: &str = "crates/tools/ruling-notes-unrewritten.txt";
 
 /// The most notes `UNREWRITTEN_PATH` may list, so the list only shrinks (rule 15): a batch lowers it to
 /// what it leaves, and a new note is written on the template from the start.
-const UNREWRITTEN_MAX: usize = 2865;
+const UNREWRITTEN_MAX: usize = 2864;
 
 /// The newest ruling `UNREWRITTEN_PATH` may list: the highest id when it was written. A note numbered
 /// after it is new and is written on the template, so swapping a rewritten name for a new one fails too.
@@ -2290,6 +2327,42 @@ fn fold(root: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn next_skips_the_used_ids_of_its_own_block_only() {
+        let used = BTreeSet::from([5_709_000, 5_710_000, 5_710_001, 5_710_003, 5_711_000]);
+        assert_eq!(lowest_free(5710, &used), Some(5_710_002));
+        assert_eq!(lowest_free(5710, &BTreeSet::new()), Some(5_710_000));
+        assert_eq!(lowest_free(5709, &used), Some(5_709_001));
+        assert_eq!(lowest_free(7, &BTreeSet::from([7000])), Some(7001));
+    }
+
+    #[test]
+    fn next_finds_nothing_in_a_full_block() {
+        let full: BTreeSet<u64> = (5_861_000..5_862_000).collect();
+        assert_eq!(lowest_free(5861, &full), None);
+        assert_eq!(lowest_free(u64::MAX, &BTreeSet::new()), None);
+    }
+
+    #[test]
+    fn next_reads_the_notes_on_disk() {
+        let root = std::env::temp_dir().join(format!("jackioh-spec-next-{}", std::process::id()));
+        let rulings = root.join("spec").join("rulings");
+        fs::create_dir_all(&rulings).unwrap();
+        // Built from numbers, so `spec check` reads no ruling cited here.
+        for number in [5_710_000u64, 5_710_001, 5_711_000] {
+            let id = note_stem(number);
+            fs::write(
+                rulings.join(format!("{id}.md")),
+                format!("---\nid: {id}\ntitle: t\ncards: c\n---\n"),
+            )
+            .unwrap();
+        }
+        let used = used_ids(&root).unwrap();
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(lowest_free(5710, &used), Some(5_710_002));
+        assert!(next(&root, "abc").unwrap_err().to_string().starts_with("usage: "));
+    }
 
     const NOTE: &str = "---\nid: R195\ntitle: When a card glows yellow (`conditionActive`)\ncards: \"§10.8, §10.9, #10\"\nproven_in:\n  - crates/engine/tests/rules/condition_active.rs\n  - crates/cards/tests/cross/condition_active.rs\n---\nThe ruling ([[R113]], [[§10.8]]).\n";
 

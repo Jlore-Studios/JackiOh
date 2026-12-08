@@ -55,8 +55,7 @@ describe("issue #57 crowd director", () => {
     crowd.observeDamage(1);
     crowd.observeDamage(5);
     expect(scheduled.filter((task) => task.ms === CROWD_FEEL.reactionDebounceMs)).toHaveLength(0);
-    // Damage animation entries arrive 300 ms apart. Each one must move the same 400 ms quiet
-    // period forward, otherwise the 15 would cheer before the 25 has landed.
+    // Entries 300 ms apart each move the 400 ms quiet period, or the 15 would cheer before the 25 lands.
     crowd.observeDamage(8);
     crowd.observeDamage(15);
     crowd.observeDamage(25);
@@ -195,7 +194,7 @@ describe("background: the page hides mid-game and comes back (issue #2034)", () 
     crowd.start();
     const audio = factory.last();
     const bus = crowdBusOf(engine, audio);
-    // A GIGA hit lands while visible, then the tab goes to the background with the context still running.
+    // A GIGA hit, then the tab hides with the context still running.
     crowd.observeDamage(25);
     visibility = "hidden";
     // The patron and the roar come due on the hidden page and are dropped …
