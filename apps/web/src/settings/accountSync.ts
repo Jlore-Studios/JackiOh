@@ -231,7 +231,8 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
     // Use the server's lower timestamp for unchanged values, or a fast device resends forever.
     for (const [id, mine] of Object.entries(sent)) {
       const held = answer.groups[id];
-      if (held !== undefined && held.at < mine.at && sameValues(held.values, mine.values)) {
+      // A group changed again while the write was out keeps its newer time, or the next write ties and is lost.
+      if (held !== undefined && held.at < mine.at && clock[id] === mine.at && sameValues(held.values, mine.values)) {
         clock[id] = held.at;
         lowered.add(id);
       }
@@ -252,6 +253,8 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
 
   /** Sends again for changes that arrive during a request; never rejects. */
   const run = (first: () => Promise<void>): void => {
+    // R634, R1758000: signed out (a screen's token gone, inside the grace), nothing is sent and nothing fails.
+    if (options.token() === "") return;
     running = (async () => {
       try {
         await first();
@@ -260,7 +263,7 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
         if (!stopped) setState({ phase: "error" });
         return;
       }
-      while (again && !stopped) {
+      while (again && !stopped && options.token() !== "") {
         again = false;
         try {
           await send();
@@ -293,8 +296,9 @@ export function startSettingsAccountSync(options: SettingsAccountSyncOptions): S
     clock[id] = Math.max(now(), (clock[id] ?? 0) + 1);
     persist();
     owed.add(id);
-    // `reconcile` preserves changes made before the first load returns.
-    if (!loaded) return;
+    // `reconcile` preserves changes made before the first load returns; once it has failed, this change
+    // loads again (R634: the next change sends what is owed).
+    if (!loaded && running !== null) return;
     clearTimer();
     timer = setTimeout(() => {
       timer = null;

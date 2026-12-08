@@ -109,6 +109,7 @@ const WRAPPERS: readonly (readonly [string, (wasm: Wasm) => unknown])[] = [
   ["runContent", (w) => w.runContent()],
   ["runContentAt", (w) => w.runContentAt(ANY)],
   ["runCheckSetup", (w) => w.runCheckSetup(ANY, ANY, ANY)],
+  ["runSlotFill", (w) => w.runSlotFill(ANY, ANY, ANY)],
   ["runCreate", (w) => w.runCreate(ANY, ANY, ANY)],
   ["runReduce", (w) => w.runReduce(ANY, ANY, ANY)],
   ["runFold", (w) => w.runFold(ANY, ANY)],

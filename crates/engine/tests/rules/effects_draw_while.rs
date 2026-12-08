@@ -104,8 +104,7 @@ fn draw_to(
     state: &mut GameState,
     more: impl Fn(&EffectContext<'_>) -> bool + Send + Sync + 'static,
 ) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(

@@ -208,8 +208,7 @@ mod r27_combo_index_s8_93_m3_t7 {
     #[test]
     fn s8_93_does_nothing_at_the_end_of_a_turn_with_fewer_plays_than_the_grade() {
         let mut state = game("below-threshold");
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         let card = on_field(sink.state, Some(grade_value(Grade::C))); // grade 3 needs 3 plays
 
@@ -351,8 +350,7 @@ mod r27_combo_index_s8_93_m3_t7 {
     #[test]
     fn r27_grade_s_is_terminal_so_the_end_of_turn_check_does_nothing_at_s() {
         let mut state = game("terminal-s");
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         let card = on_field(sink.state, Some(grade_value(Grade::S)));
         in_hand(sink.state, &trick().id, P1, 3);
@@ -436,8 +434,7 @@ mod r27_combo_index_s8_93_m3_t7 {
     fn r60_grade_d_makes_2_different_random_hand_cards_cost_1_less() {
         let mut state = game("step-d");
         let hand_ids: Vec<String> = {
-            let mut events: Vec<GameEvent> = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(&state);
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let card = on_field(sink.state, None);
             let hand = in_hand(sink.state, &trick().id, P1, 4);
@@ -545,8 +542,7 @@ mod r27_combo_index_s8_93_m3_t7 {
      {
         let mut state = game("step-b");
         let (card_id, hand_ids) = {
-            let mut events: Vec<GameEvent> = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(&state);
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let card = on_field(sink.state, None);
             let hand = in_hand(sink.state, &trick().id, P1, 4);
@@ -672,8 +668,7 @@ mod r27_combo_index_s8_93_m3_t7 {
     #[test]
     fn r62_the_rise_is_an_ordinary_end_of_turn_trigger_so_ending_the_turn_runs_the_cascade() {
         let mut state = game("end-of-turn");
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         let card = on_field(sink.state, None);
         in_hand(sink.state, &trick().id, P1, 2);
@@ -727,8 +722,7 @@ mod r86_what_a_pool_of_cards_played_this_turn_holds {
     #[test]
     fn r86_skips_a_played_card_that_no_longer_exists_and_keeps_one_that_only_changed_zone() {
         let mut state = game("played-pool");
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         let card = on_field(sink.state, None);
 

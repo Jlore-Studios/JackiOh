@@ -224,7 +224,6 @@ fn offered(state: &GameState) -> Vec<String> {
         .collect()
 }
 
-/// The open prompt answered with `mode` option `option`.
 fn answer_mode(state: &GameState, option: &str) -> ReduceResult {
     let pending = state.pending.as_ref().expect("a prompt is open");
     act_result(
