@@ -153,6 +153,8 @@ pub fn reset_match(sink: &mut EngineSink<'_>) {
         // R3049000: the handed snapshot.
         win_rates: old.win_rates.clone(),
         deck_sets: Some(deck_sets),
+        // R6063202: each seat's Artifacts laid again, as setup laid them.
+        artifacts: crate::state::artifact_seeds_of(old),
         ..CreateGameOptions::default()
     };
     let mut fresh = create_game_for_reset(&options, old.next_id, resets);

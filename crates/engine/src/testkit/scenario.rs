@@ -454,6 +454,9 @@ pub struct SideSetup {
     pub graveyard: Option<Vec<PileSetup>>,
     #[serde(default)]
     pub exile: Option<Vec<PileSetup>>,
+    /// R6063201: the seat's artifact zone, in order (`radiant` as a pile entry's).
+    #[serde(default)]
+    pub artifacts: Option<Vec<PileSetup>>,
     #[serde(default)]
     pub health: Option<i32>,
     #[serde(default)]
@@ -540,6 +543,8 @@ enum Where {
     Any,
     Hand,
     Field,
+    /// R6063206: the field, then the artifacts: what an Activate names.
+    Activatable,
 }
 
 fn is_instance_id(text: &str) -> bool {
@@ -618,6 +623,11 @@ fn side_order(state: &GameState, player: PlayerId, scope: Where) -> Vec<&CardIns
     match scope {
         Where::Hand => side.hand.iter().collect(),
         Where::Field => units.into_iter().chain(backrow).collect(),
+        Where::Activatable => units
+            .into_iter()
+            .chain(backrow)
+            .chain(side.artifacts.iter().flatten())
+            .collect(),
         Where::Any => side
             .hand
             .iter()
@@ -627,6 +637,7 @@ fn side_order(state: &GameState, player: PlayerId, scope: Where) -> Vec<&CardIns
             .chain(side.exile.iter())
             .chain(side.library.iter())
             .chain(side.resolving.iter())
+            .chain(side.artifacts.iter().flatten())
             .collect(),
     }
 }
@@ -642,6 +653,7 @@ fn where_label(scope: Where) -> &'static str {
     match scope {
         Where::Hand => "a hand",
         Where::Field => "the field",
+        Where::Activatable => "the field or the artifacts",
         Where::Any => "any zone",
     }
 }
@@ -1086,6 +1098,31 @@ fn place_side(sink: &mut EngineSink<'_>, player: PlayerId, setup: &SideSetup) ->
         setup.exile.as_deref().unwrap_or(&[]),
         &format!("{seat}.exile"),
     )?;
+    place_artifacts(
+        sink,
+        player,
+        setup.artifacts.as_deref().unwrap_or(&[]),
+        &format!("{seat}.artifacts"),
+    )
+}
+
+/// R6063201: a seat's artifact zone, as setup lays it (`state::lay_artifacts`).
+fn place_artifacts(
+    sink: &mut EngineSink<'_>,
+    player: PlayerId,
+    refs: &[PileSetup],
+    label: &str,
+) -> Result<(), String> {
+    for (at, entry) in refs.iter().enumerate() {
+        let at_ = format!("{label}[{at}]");
+        let def_id = setup_def_id(sink.state, &ref_of(pile_ref(entry), &at_)?, &at_)?;
+        let mut card = new_instance(&mut *sink.state, &def_id, player, Zone::Artifacts { player });
+        card.radiant = matches!(entry, PileSetup::Entry(fields) if fields.radiant == Some(true));
+        sink.state.players[player]
+            .artifacts
+            .get_or_insert_with(Vec::new)
+            .push(card);
+    }
     Ok(())
 }
 
@@ -1445,7 +1482,7 @@ impl Scenario {
         ))
     }
 
-    /// "hand" | "library" | "graveyard" | "exile" | "resolving" | "field" | "gone".
+    /// "hand" | "library" | "graveyard" | "exile" | "resolving" | "artifacts" | "field" | "gone".
     fn locate(&self, id: &str) -> &'static str {
         for player in PLAYER_IDS {
             let side = &self.current.players[player];
@@ -1463,6 +1500,9 @@ impl Scenario {
             }
             if side.resolving.iter().any(|card| card.id == id) {
                 return "resolving";
+            }
+            if side.artifacts.iter().flatten().any(|card| card.id == id) {
+                return "artifacts";
             }
             if side.units.iter().flatten().flatten().any(|card| card.id == id) {
                 return "field";
@@ -1760,7 +1800,7 @@ impl Scenario {
     /// `opts`: `json!({ "targets"?, "ability"?, "modes"?, "tributes"? })`.
     pub fn activate(&mut self, card: impl Into<CardRef>, opts: Value) -> &mut Scenario {
         let opts: ActivateOptions = options_of(opts, "activate");
-        let id = or_fail(self.resolve(&card.into(), Where::Field, "activate"));
+        let id = or_fail(self.resolve(&card.into(), Where::Activatable, "activate"));
         let source = self.live(&id).clone();
         let who = source.controller;
         let what = format!("activate {}", describe_instance(&self.current, &source));

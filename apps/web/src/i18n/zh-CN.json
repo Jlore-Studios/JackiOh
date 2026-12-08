@@ -1492,6 +1492,8 @@
   "{count} active modifier": "{count}个生效中的效果",
   "{count} active modifiers": "{count}个生效中的效果",
   "Active modifiers": "生效中的效果",
+  "{name} (Radiant)": "{name}（光辉）",
+  "Disabled": "已停用",
   "AI": "电脑",
   "Leave this game?": "离开这场对局？",
   "Save and leave": "保存并离开",

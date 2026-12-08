@@ -159,13 +159,15 @@ pub struct DeckMark {
 }
 
 string_union! {
-    /// §5.1
+    /// §5.1. R6063200: an Artifact is a card of the dungeon run's that sits in its seat's artifact zone for the
+    /// whole game, never in a deck, a hand or a pool that does not name it.
     pub enum CardType {
         Unit = "Unit",
         Spell = "Spell",
         FieldSpell = "Field Spell",
         Trap = "Trap",
         FieldTrap = "Field Trap",
+        Artifact = "Artifact",
     }
 }
 
@@ -1526,6 +1528,8 @@ string_union! {
         Field = "field",
         Resolving = "resolving",
         Gone = "gone",
+        /// R6063201: a seat's artifact zone (§3), public, out of every other rule's reach.
+        Artifacts = "artifacts",
     }
 }
 
@@ -1562,6 +1566,10 @@ pub enum Zone {
     Gone {
         player: PlayerId,
     },
+    /// R6063201: an Artifact in its seat's artifact zone, there for the whole game.
+    Artifacts {
+        player: PlayerId,
+    },
 }
 
 impl Zone {
@@ -1575,6 +1583,7 @@ impl Zone {
             Zone::Field { .. } => ZoneName::Field,
             Zone::Resolving { .. } => ZoneName::Resolving,
             Zone::Gone { .. } => ZoneName::Gone,
+            Zone::Artifacts { .. } => ZoneName::Artifacts,
         }
     }
 
@@ -1587,7 +1596,8 @@ impl Zone {
             | Zone::Exile { player }
             | Zone::Field { player, .. }
             | Zone::Resolving { player }
-            | Zone::Gone { player } => player,
+            | Zone::Gone { player }
+            | Zone::Artifacts { player } => player,
         }
     }
 
@@ -1600,6 +1610,7 @@ impl Zone {
             ZoneName::Exile => Some(Zone::Exile { player }),
             ZoneName::Resolving => Some(Zone::Resolving { player }),
             ZoneName::Gone => Some(Zone::Gone { player }),
+            ZoneName::Artifacts => Some(Zone::Artifacts { player }),
             ZoneName::Field => None,
         }
     }

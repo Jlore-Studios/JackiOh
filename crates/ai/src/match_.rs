@@ -93,6 +93,9 @@ pub struct MatchSetup {
     /// hold the Infinite Assault's cards).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deck_sets: Option<PerPlayerOpt<Vec<SetName>>>,
+    /// R6063202: each seat's Artifacts, laid in its artifact zone at setup (a dungeon run's fight).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub artifacts: Option<PerPlayerOpt<Vec<jackioh_engine::ArtifactSeed>>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -126,6 +129,7 @@ impl MatchConfig {
             glitch_boards: self.setup.glitch_boards.clone(),
             deck_marks: self.setup.deck_marks.clone(),
             deck_sets: self.setup.deck_sets.clone(),
+            artifacts: self.setup.artifacts.clone(),
             ..FoldArgs::default()
         }
     }
@@ -312,6 +316,7 @@ pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord {
         glitch_boards: config.setup.glitch_boards.clone(),
         deck_marks: config.setup.deck_marks.clone(),
         deck_sets: config.setup.deck_sets.clone(),
+        artifacts: config.setup.artifacts.clone(),
         ..CreateGameOptions::default()
     });
     let mut state = begin_game(&created).state;

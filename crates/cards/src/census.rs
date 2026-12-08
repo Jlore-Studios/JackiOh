@@ -302,6 +302,26 @@ pub const CENSUS: &[SetCensus] = &[
     },
 ];
 
+/// R6063200: a set's Artifacts, counted apart from its cards and tokens: an Artifact is in no deck, so no card,
+/// token or rarity count holds it.
+pub struct ArtifactCensus {
+    /// The set's name, as `SetName::as_str` writes it.
+    pub set: &'static str,
+    /// Its Artifacts' indices, as the set's brief numbers them.
+    pub indices: &'static [&'static str],
+}
+
+/// Every set's Artifacts; a set it does not name holds none.
+pub const ARTIFACT_CENSUS: &[ArtifactCensus] = &[];
+
+/// R6063200: the indices of `set`'s Artifacts.
+pub fn artifact_indices(set: &str) -> &'static [&'static str] {
+    ARTIFACT_CENSUS
+        .iter()
+        .find(|census| census.set == set)
+        .map_or(&[], |census| census.indices)
+}
+
 /// §5, §7, §8, B2.4: how many catalog entries carry each tag, tokens included (R278: Jlockeed is
 /// Core #13 and #14's and the three Classic+ Jlockeed cards'), counted once its set ships (R1420,
 /// R1178000, R1857000, R2194000); Token is the census's token total.

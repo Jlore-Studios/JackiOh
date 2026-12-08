@@ -30,6 +30,7 @@
   --frame-field-spell: #3f7d5c;
   --frame-trap: #8e3a4c;
   --frame-field-trap: #6e3a8e;
+  --frame-artifact: #8a6d1f;
 
   --foil-gold: var(--pal-gold-300);
 }
@@ -227,6 +228,10 @@
 
 .cf[data-card-type="Field Trap"] {
   --cf-type: var(--frame-field-trap);
+}
+
+.cf[data-card-type="Artifact"] {
+  --cf-type: var(--frame-artifact);
 }
 
 /* Rarity: the outer edge and the gem. */

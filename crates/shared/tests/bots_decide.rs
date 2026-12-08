@@ -59,6 +59,7 @@ mod harness {
             deck_marks: None,
             win_rates: None,
             deck_sets: None,
+            artifacts: None,
         }
     }
 

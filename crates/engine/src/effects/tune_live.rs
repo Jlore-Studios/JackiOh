@@ -93,7 +93,8 @@ pub fn tune_zone_of(state: &GameState, card: &CardInstance) -> Option<TuneZone> 
         ZoneName::Field => TuneZone::Field,
         ZoneName::Graveyard => TuneZone::Graveyard,
         ZoneName::Exile => TuneZone::Exile,
-        ZoneName::Gone => return None,
+        // R6063208: no Buff or Nerf reaches an artifact.
+        ZoneName::Gone | ZoneName::Artifacts => return None,
     })
 }
 

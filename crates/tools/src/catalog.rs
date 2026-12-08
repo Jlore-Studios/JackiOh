@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{anyhow, bail};
 use indexmap::{IndexMap, IndexSet};
-use jackioh_cards::census::{CENSUS, tag_count};
+use jackioh_cards::census::{CENSUS, artifact_indices, tag_count};
 use jackioh_engine::wire::{
     CardType, Flavor, KEYWORD_KINDS, PrintedRarity, Rarity, SetName, Tag, param_placeholders, set_ships,
 };
@@ -88,6 +88,8 @@ struct SetExpectation {
     /// Tokens no one card defines, indexed T-name.
     shared_tokens: Vec<String>,
     rarities: &'static [(&'static str, usize)],
+    /// R6063200: its Artifacts' indices, counted apart from the cards and tokens.
+    artifacts: Vec<String>,
 }
 
 impl SetExpectation {
@@ -119,6 +121,7 @@ fn sets() -> Vec<SetExpectation> {
             card_defined_tokens: texts(census.card_defined_tokens),
             shared_tokens: texts(census.shared_tokens),
             rarities: census.rarities,
+            artifacts: texts(artifact_indices(census.set)),
         })
         .collect()
 }
@@ -128,6 +131,7 @@ fn expected_indices(set: &SetExpectation) -> Vec<String> {
     out.extend(set.shared_cards.iter().cloned());
     out.extend(set.card_defined_tokens.iter().cloned());
     out.extend(set.shared_tokens.iter().cloned());
+    out.extend(set.artifacts.iter().cloned());
     out
 }
 
@@ -999,6 +1003,8 @@ pub struct CatalogReport {
     pub entries: usize,
     pub non_token_count: usize,
     pub token_count: usize,
+    /// R6063200: the Artifacts, counted apart from the cards and tokens.
+    pub artifact_count: usize,
     /// R279: the entries that carry `refs`.
     pub refs_count: usize,
     pub param_count: usize,
@@ -1026,7 +1032,12 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
         .filter(|set| set.ships())
         .map(|set| set.card_defined_tokens.len() + set.shared_tokens.len())
         .sum();
-    let expected_total = expected_non_token + expected_token;
+    let expected_artifacts: usize = sets
+        .iter()
+        .filter(|set| set.ships())
+        .map(|set| set.artifacts.len())
+        .sum();
+    let expected_total = expected_non_token + expected_token + expected_artifacts;
     let (type_union, set_union, tag_union, rarity_union) = (card_types(), set_names(), tags(), rarities());
     let printed_union = printed_rarities();
     let flavor_union = flavors();
@@ -1057,6 +1068,7 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
 
     let mut non_token_count = 0;
     let mut token_count = 0;
+    let mut artifact_count = 0;
     // Per set: rarity counts over its non-token cards.
     let mut rarity_counts: IndexMap<String, IndexMap<String, usize>> = IndexMap::new();
     let mut tag_counts: IndexMap<String, usize> = IndexMap::new();
@@ -1251,7 +1263,16 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
                     );
                 }
                 let tagged_token = tag_list.iter().any(|tag| tag == "Token");
-                if token {
+                // R6063200: an Artifact is no token, and counts apart from the cards and their rarities.
+                let artifact = card_type.and_then(Json::as_str) == Some(CardType::Artifact.as_str());
+                if artifact && token {
+                    fail(&mut failures, &at, "an Artifact is no token (R6063200)");
+                }
+                if artifact && !token {
+                    if counted {
+                        artifact_count += 1;
+                    }
+                } else if token {
                     if counted {
                         token_count += 1;
                     }
@@ -1581,11 +1602,44 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
         }
     }
 
+    // R6063200: the Artifacts, apart, each at an index its set's census names as one.
+    if artifact_count != expected_artifacts {
+        fail(
+            &mut failures,
+            "catalog",
+            &format!("expected {expected_artifacts} artifacts, found {artifact_count}"),
+        );
+    }
+    for (key, value) in catalog {
+        let Json::Object(value) = value else {
+            continue;
+        };
+        let (Some(set), Some(index)) = (
+            value.get("set").and_then(Json::as_str),
+            value.get("index").and_then(Json::as_str),
+        ) else {
+            continue;
+        };
+        let Some(expectation) = sets.iter().find(|expectation| expectation.set == set) else {
+            continue;
+        };
+        let artifact = value.get("type").and_then(Json::as_str) == Some(CardType::Artifact.as_str());
+        if artifact != expectation.artifacts.iter().any(|each| each == index) {
+            let why = if artifact {
+                "an Artifact's index must be one of its set's artifacts (R6063200)"
+            } else {
+                "only an Artifact takes an index its set's census gives an artifact (R6063200)"
+            };
+            fail(&mut failures, &format!("catalog[\"{key}\"]"), why);
+        }
+    }
+
     CatalogReport {
         failures,
         entries,
         non_token_count,
         token_count,
+        artifact_count,
         refs_count: refs_by_card.len(),
         param_count,
         loc_count,
@@ -1844,6 +1898,9 @@ fn run_check() -> anyhow::Result<()> {
         "  {} entries ({} cards + {} tokens)",
         report.entries, report.non_token_count, report.token_count
     );
+    if report.artifact_count > 0 {
+        println!("  {} artifacts, counted apart (R6063200)", report.artifact_count);
+    }
     for expectation in sets() {
         let tokens = expectation.card_defined_tokens.len() + expectation.shared_tokens.len();
         let rarities: Vec<String> = expectation
@@ -2205,7 +2262,7 @@ mod tests {
 
     /// R1420's stand-in for a set being built, since the catalog holds none once Meditative+ ships
     /// (R1178000): `sets()` and the reserved Boss set, which `SHIPPED_SETS` does not list, with a
-    /// brief of three cards (one Common, two Rare) and the token #1.1.
+    /// brief of three cards (one Common, two Rare), the token #1.1 and the Artifact #A1 (R6063200).
     fn with_a_held_set() -> Vec<SetExpectation> {
         let mut sets = sets();
         sets.push(SetExpectation {
@@ -2216,8 +2273,60 @@ mod tests {
             card_defined_tokens: texts(&["1.1"]),
             shared_tokens: Vec::new(),
             rarities: &[("Common", 1), ("Rare", 2)],
+            artifacts: texts(&[HELD_ARTIFACT]),
         });
         sets
+    }
+
+    /// R6063200: the held Boss set's Artifact.
+    const HELD_ARTIFACT: &str = "A1";
+
+    /// The fixture entry at `index`, an Artifact: no stats on either face.
+    fn artifact_entry(index: &str) -> Json {
+        let id = id_for_index("boss", index);
+        let Json::Object(mut entry) = fixture_entry("Boss", index, &id) else {
+            panic!("a fixture entry is an object");
+        };
+        entry.insert("type".to_string(), Json::from(CardType::Artifact.as_str()));
+        for face in ["base", "radiant"] {
+            if let Some(Json::Object(face)) = entry.get_mut(face) {
+                face.shift_remove("attack");
+                face.shift_remove("health");
+                face.insert("keywords".to_string(), Json::Array(Vec::new()));
+            }
+        }
+        Json::Object(entry)
+    }
+
+    #[test]
+    fn r6063200_counts_an_artifact_apart_at_an_index_its_census_names() {
+        let shipped = check_catalog_against(&shipped_catalog(), with_a_held_set());
+        let mut held = shipped_catalog();
+        let id = id_for_index("boss", HELD_ARTIFACT);
+        held.insert(id.clone(), artifact_entry(HELD_ARTIFACT));
+        let report = check_catalog_against(&held, with_a_held_set());
+        assert_eq!(report.failures, Vec::<String>::new());
+        assert_eq!(
+            (report.non_token_count, report.unshipped_count),
+            (shipped.non_token_count, shipped.unshipped_count + 1),
+            "no card count holds it"
+        );
+
+        // An Artifact at a card's index fails, and so does a card at an Artifact's.
+        let mut wrong = shipped_catalog();
+        wrong.insert("boss-002".to_string(), artifact_entry("2"));
+        wrong.insert(id.clone(), fixture_entry("Boss", HELD_ARTIFACT, &id));
+        let failures = check_catalog_against(&wrong, with_a_held_set())
+            .failures
+            .join("\n");
+        assert!(
+            failures.contains("an Artifact's index must be one of its set's artifacts"),
+            "{failures}"
+        );
+        assert!(
+            failures.contains("only an Artifact takes an index its set's census gives an artifact"),
+            "{failures}"
+        );
     }
 
     #[test]

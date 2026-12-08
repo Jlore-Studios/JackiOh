@@ -11,6 +11,7 @@ pub mod wire;
 pub mod afflictions;
 pub mod alt_play;
 pub mod animated;
+pub mod artifacts;
 pub mod announce;
 pub mod attack_summon;
 pub mod book_swap;
@@ -125,6 +126,7 @@ pub mod testkit;
 pub use wire::*;
 
 pub use animated::*;
+pub use artifacts::*;
 pub use announce::*;
 pub use book_swap::*;
 pub use brittle::*;

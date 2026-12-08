@@ -39,7 +39,8 @@ pub struct PlayPayment {
 /// order. None from a Vanilla (R115), a card dormant under a Stack (§3.2, R13) or a face-down one (R1487000).
 pub fn graveyard_grants_of(state: &GameState, player: PlayerId) -> Vec<GraveyardGrant> {
     let mut out: Vec<GraveyardGrant> = Vec::new();
-    for source in crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane) {
+    // R6063203: an artifact's too.
+    for source in crate::artifacts::hook_sources(state, player, crate::zones::StandingAt::ItsLane) {
         if source.controller != player || crate::preview::lasting_text_off(state, source) {
             continue;
         }

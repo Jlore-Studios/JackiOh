@@ -151,6 +151,13 @@ every pool a step or the hint builds reads its own game's hold without the state
   `evolve_now` verb body, the settled state check's `evolve_standing`, the deck-marking
   `mark_library`, the `Evolved` event and the per-player `evolutions` count.
 - `afflictions.rs` is Burn and Toxic (§6.3, R3540000–R3540005); the verbs are `effects/burn_toxic.rs`.
+- `artifacts.rs` is the Artifact type's zone (§3, §5.1, R6063200–R6063209): a seat's artifacts, laid at
+  setup from `CreateGameOptions.artifacts` (`ArtifactSeed`, carried by `replay::ReplayInput`), whose
+  hooks answer as a permanent's. A reader of a side's lasting text takes `hook_sources` (the acting cards,
+  then the live artifacts); `layers::aura_sources`, the trigger registry's holders, `setup::finish_setup`
+  and `reduce`'s activations add the live artifacts each in one place, and nothing else walks the zone, so
+  no effect of another card reaches one (`restrictions::unaffected_by`). The verbs are
+  `effects/artifacts.rs`: `disable_artifact`, `disable_artifacts` and `discover_artifact`.
 - `giga.rs` is GIGA (§3, §6.1, R3546000–R3546004): the four-zone geometry (`spanned_slots`,
   `covering`, `fits`, `first_anchor`, `entry_anchor`), where a card a Fuse kept on the field anchors as
   the fusion makes it GIGA (`grown_anchor`, R5359000), and the both-lanes reads (`lanes_of`,

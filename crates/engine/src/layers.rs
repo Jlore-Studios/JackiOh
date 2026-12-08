@@ -329,7 +329,8 @@ fn lent_to_cards(state: &GameState, instance: &CardInstance, immune: bool) -> Ve
         .collect()
 }
 
-/// Permanents whose aura is in play, lane order per side (§10.4 layer 5); face-down ones sleep (R1487000).
+/// Permanents whose aura is in play, lane order per side, then the side's live artifacts (§10.4 layer 5,
+/// R6063203); face-down ones sleep (R1487000).
 pub(crate) fn aura_sources(state: &GameState) -> Vec<&CardInstance> {
     // Every unit read walks this, hence plain loops (#188), in `zones::active_units_of`'s order, carriers too
     // (R446).
@@ -363,6 +364,8 @@ pub(crate) fn aura_sources(state: &GameState) -> Vec<&CardInstance> {
                 sources.push(card);
             }
         }
+        // R6063203: then the side's live artifacts, in zone order.
+        sources.extend(crate::artifacts::live_artifacts_of(state, player));
     }
     sources
 }

@@ -89,7 +89,8 @@ fn acting_permanents(state: &GameState) -> Vec<&CardInstance> {
     };
     order
         .into_iter()
-        .flat_map(|player| crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane))
+        // R6063203: then each side's live artifacts.
+        .flat_map(|player| crate::artifacts::hook_sources(state, player, crate::zones::StandingAt::ItsLane))
         // R1487000: face-down text sleeps.
         .filter(|card| !crate::preview::lasting_text_off(state, card))
         .collect()
