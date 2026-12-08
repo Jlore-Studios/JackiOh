@@ -1,6 +1,6 @@
 //! C+ #75.1 J-lease J-Jungle EX-plorer Pack (SPEC §8.7 row 75.1, R58, R70, R97, §6.2, §7).
 //! Cast on draw (§6.2, R58); a spell token, so it goes to the graveyard after it resolves (§7). Pool:
-//! non-token Classic and Classic+ cards (R380), repeats allowed (R60), never this token (§5.1, R387). Each
+//! non-token Classic and Classic+ cards (R380), no repeat until the pool runs out (R3563000), never this token (§5.1, R387). Each
 //! card is made Radiant before it reaches the hand (R74); the hand cap burns extras (§2.4) and the Radiant
 //! price lands only on a card that reached it (R4).
 

@@ -55,7 +55,7 @@ const CLONE_MACHINE: &str = "core-033"; // Unstable Clone Machine
 const LIVING_ARMOR_POTION: &str = "meditativeplus-012";
 const LIVING_HEALTH_POTION: &str = "meditativeplus-013";
 
-const ACTIVATE_CARDS: [&str; 135] = [
+const ACTIVATE_CARDS: [&str; 136] = [
     HEROIC_POWER,
     TWINSPELL,
     UNBIASED_IMMIGRATION,
@@ -145,6 +145,7 @@ const ACTIVATE_CARDS: [&str; 135] = [
     "stinkyscapeplus-029",
     "stinkyscapeplus-035",
     "stinkyscapeplus-038",
+    "stinkyscapeplus-053",
     "stinkyscapeplus-055",
     "stinkyscapeplus-057",
     "stinkyscapeplus-059",
@@ -2491,6 +2492,7 @@ mod stinkyscape {
         const SCATTER: &str = "stinkyscapeplus-035";
         const ARC: &str = "stinkyscapeplus-038";
         const THORIUM: &str = "stinkyscapeplus-048";
+        const LASER_DRILL: &str = "stinkyscapeplus-053";
         const REACTOR: &str = "stinkyscapeplus-055";
         const PHASE_WEAVER: &str = "stinkyscapeplus-057";
         const PHASE_FABRIC: &str = "stinkyscapeplus-046";
@@ -2719,6 +2721,19 @@ mod stinkyscape {
                 "lane 4 is beside no Unit hit"
             );
             uses_left(&s, &id, if radiant { 5 } else { 2 });
+        });
+
+        // R5888007: three finds into the hand, Minerals or Resources, once a turn.
+        both_faces!(sp_n53_laser_drill, |radiant: bool| {
+            let mut s = open(scenario(json!({
+                "p1": { "backrow": [on(LASER_DRILL, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+                "p2": { "hand": [FILLER], "library": [X, X] },
+            })));
+            let id = s.card(LASER_DRILL).id.clone();
+            let before = s.hand(P1).len();
+            activate_listed(&mut s, LASER_DRILL, any);
+            assert_eq!(s.hand(P1).len(), before + 3, "three finds");
+            assert!(listed(&s, &id).is_empty(), "once a turn");
         });
 
         // R3556005: discards a chosen Thorium from hand to skip this turn's blow-up roll; not offered with none.
