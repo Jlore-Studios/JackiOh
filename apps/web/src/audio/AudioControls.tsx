@@ -1,9 +1,6 @@
-// The full audio panel (SPEC §10.11 "Settings", R631). Every control reads and writes the audio settings
-// store, the only place these values live.
-//
-// A volume is set by ear (B54): moving the master or effects slider ticks at the new level (the
-// engine's retrigger guard keeps a drag from rattling), and letting go of the voice slider speaks a
-// sample line at the lowest priority, so it never talks over a card.
+// The audio panel (SPEC §10.11 "Settings", R631), over the settings store. Volume is set by ear (B54):
+// master and effects tick (the retrigger guard stops a drag rattling); the voice slider's release speaks a
+// sample at the lowest priority, never over a card.
 
 import { useId, type ChangeEvent, type ReactElement, type ReactNode } from "react";
 
