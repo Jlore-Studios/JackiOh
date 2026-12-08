@@ -422,23 +422,18 @@ mod destroy_m3_t1 {
     fn r2618000_a_stolen_trap_that_fires_goes_to_its_controller_s_graveyard_as_theirs() {
         let mut state = default_game();
         // p2's Trap, face-down on p1's backrow as a steal, a swap or a rotation leaves it (R33).
-        let mut theirs = new_instance(
-            &mut state,
-            &watcher().id,
-            PlayerId::P2,
-            Zone::Hand { player: PlayerId::P2 },
-        );
+        let mut theirs = new_instance(&mut state, &watcher().id, P2, Zone::Hand { player: P2 });
         assert!(place_on_field(
             &mut state,
             &mut theirs,
-            slot(PlayerId::P1, Row::Backrow, 2),
+            slot(P1, Row::Backrow, 2),
             Default::default()
         ));
         let theirs = live(&state, &theirs.id).clone();
-        assert_eq!((theirs.owner, theirs.controller), (PlayerId::P2, PlayerId::P1));
+        assert_eq!((theirs.owner, theirs.controller), (P2, P1));
         // The unit whose arrival wakes it.
-        let arrival = put(&mut state, "fx-1", slot(PlayerId::P2, Row::Units, 1), json!({}));
-        let p2_health = state.players[PlayerId::P2].hero.health;
+        let arrival = put_at(&mut state, "fx-1", slot(P2, Row::Units, 1));
+        let p2_health = state.players[P2].hero.health;
         let mut run = Bench::new(&state);
         run.events.push(summoned(&arrival));
 
@@ -452,16 +447,13 @@ mod destroy_m3_t1 {
             ),
             vec![json!(theirs.id)]
         );
-        assert_eq!(state.players[PlayerId::P2].hero.health, p2_health - 3);
+        assert_eq!(state.players[P2].hero.health, p2_health - 3);
         // Spent: its zone is empty, and it is in p1's graveyard as p1's own card; p2's holds nothing.
-        assert_eq!(id_at(&state, slot(PlayerId::P1, Row::Backrow, 2)), None);
-        assert_eq!(
-            ids(&state.players[PlayerId::P1].graveyard),
-            vec![theirs.id.clone()]
-        );
-        let buried = &state.players[PlayerId::P1].graveyard[0];
-        assert_eq!((buried.owner, buried.controller), (PlayerId::P1, PlayerId::P1));
-        assert_eq!(state.players[PlayerId::P2].graveyard.len(), 0);
+        assert_eq!(id_at(&state, slot(P1, Row::Backrow, 2)), None);
+        assert_eq!(ids(&state.players[P1].graveyard), vec![theirs.id.clone()]);
+        let buried = &state.players[P1].graveyard[0];
+        assert_eq!((buried.owner, buried.controller), (P1, P1));
+        assert_eq!(state.players[P2].graveyard.len(), 0);
         // The event names p1.
         let landed = events_of_type(&run.events, GameEventType::EnteredGraveyard);
         assert_eq!(pluck(&landed, "instanceId"), vec![json!(theirs.id)]);

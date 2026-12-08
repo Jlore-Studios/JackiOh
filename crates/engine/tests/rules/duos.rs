@@ -1978,7 +1978,7 @@ mod b16_game_end {
             }
         }
         state.teams.a.pool = 1;
-        put(&mut state.duels[1], EMBER, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state.duels[1], EMBER, slot(P1, Row::Units, 1));
         let state = ok(&state, A2, end_turn());
         assert!(state.result.is_none());
         assert_eq!(state.ended, [false, true]);
