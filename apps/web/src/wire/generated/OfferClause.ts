@@ -15,7 +15,7 @@ export type OfferClause = { types?: Array<CardType>, rarities?: Array<Rarity>, s
  */
 except?: Array<string>, 
 /**
- * R2949001: takes only a seeded share of the cards the other fields take, so entries with the same
- * fields and different seeds land on different cards.
+ * R2949001: when set, takes only a seeded share of the cards the other fields take, so entries with the
+ * same fields and different seeds land on different cards.
  */
 sample?: OfferSample | null, };

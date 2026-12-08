@@ -2,12 +2,12 @@
   "apps/admin": 115050,
   "apps/edge": 186456,
   "apps/web": 165572,
-  "crates/ai": 170729,
+  "crates/ai": 170788,
   "crates/cards": 101190,
   "crates/engine": 135610,
-  "crates/run": 120028,
+  "crates/run": 120164,
   "crates/server": 126495,
-  "crates/shared": 151053,
-  "crates/tools": 128038,
-  "crates/wasm": 197969
+  "crates/shared": 151314,
+  "crates/tools": 128128,
+  "crates/wasm": 198594
 }

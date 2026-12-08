@@ -2186,7 +2186,8 @@ fn kept_key_problems(
         .collect()
 }
 
-/// R4779000: `kept_key_problems` over `jackioh_cards::KEPT_SCRIPTS`, the versions and the shipped and pending fragments.
+/// R4779000: `kept_key_problems` over `jackioh_cards::KEPT_SCRIPTS`, the versions and the shipped and pending
+/// fragments.
 pub fn check_kept_keys(paths: &PatchPaths) -> anyhow::Result<Vec<String>> {
     let patches = read_patches(&paths.patches_json)?;
     let versions: Vec<String> = patches.iter().map(|patch| patch.version.clone()).collect();

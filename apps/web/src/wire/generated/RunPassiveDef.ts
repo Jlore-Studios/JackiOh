@@ -6,7 +6,8 @@ import type { RunTier } from "./RunTier";
 
 export type RunPassiveDef = { id: string, name: string, kind: RunPassiveKind, text: string, tier: RunTier | null, 
 /**
- * What it does on the map. A Combat or Enemy artifact has none (`fight_effect` acts; R3586001).
+ * What it does on the map. A Combat or Enemy artifact has none: a Combat one acts through its
+ * `fight_effect`, an Enemy one changes nothing (R3586001).
  */
 effect: RunEffect | null, fightEffect?: RunFightEffect, starter: boolean, 
 /**

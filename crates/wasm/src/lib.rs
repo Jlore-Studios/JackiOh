@@ -12,8 +12,8 @@
 //! clock. The pure crates read none (CLAUDE.md rule 4, SURFACE §3): `ai_decide` hands the body
 //! `js_sys::Date::now` against the deadline the page computed.
 //!
-//! The `jackioh-shared` calls (series to economy) keep its host contract (`crates/shared/README.md`): the host
-//! holds the records, passes the time in and hands them back on every call.
+//! The `jackioh-shared` calls (series to economy) keep its host contract (`crates/shared/README.md`): the
+//! host holds the records, passes the time in and hands them back on every call.
 
 use jackioh_wasm_core as wasm_core;
 use wasm_bindgen::prelude::*;

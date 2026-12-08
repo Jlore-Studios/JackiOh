@@ -11,7 +11,7 @@ export type SeriesRow = { id: string, sides: [SeriesSide, SeriesSide], catalogVe
  */
 ranked?: boolean, 
 /**
- * Each game's seed is `{seed_base}:{game_no}` (R335); the server mints it (R143's e2e override).
+ * Each game's seed is `{seed_base}:{game_no}` (R335); the server mints it, R143's e2e override feeds it.
  */
 seedBase: string, status: SeriesStatus, games: Array<SeriesGame>, 
 /**
