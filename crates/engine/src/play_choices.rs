@@ -152,9 +152,13 @@ pub fn declared_targets(state: &GameState, card: &CardInstance) -> Vec<TargetDec
     crate::scripts::script_of(state, card).targets.clone()
 }
 
-/// The `modes` a card's running face declares (R81).
+/// The `modes` a card's running face declares (R81); a Heroic declaration as its price offers it (R5865020).
 pub fn declared_modes(state: &GameState, card: &CardInstance) -> Vec<ModeDecl> {
-    crate::scripts::script_of(state, card).modes.clone()
+    crate::scripts::script_of(state, card)
+        .modes
+        .iter()
+        .map(|decl| crate::heroic::as_declared(decl.clone(), card))
+        .collect()
 }
 
 /// R831008: whether this player may choose this mode option now (Meditative #98).

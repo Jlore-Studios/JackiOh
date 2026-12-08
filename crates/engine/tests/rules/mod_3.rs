@@ -69,6 +69,7 @@ pub mod validator;
 pub mod validator_drafts;
 pub mod vg_cast_on_discard;
 pub mod vg_crit;
+pub mod vg_heroic;
 pub mod view_for;
 pub mod view_hidden_ids;
 pub mod view_marks;

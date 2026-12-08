@@ -109,15 +109,17 @@ anything not listed (CLAUDE.md rule 3).
   discard is its own cast, in the order the cards were discarded. A cap per action
   (`CAST_ON_DISCARD_ACTION_CAP`, as R2067000's for cast on draw) bounds loops. A unit token that ceases to
   exist on discard (R11) is not cast.
-- **Heroic** (E3). A Heroic card has a list of three or four **Heroic options**, extra effects its own text
-  adds to. Played at its normal price, its controller declares one option with the play (a play choice, R81,
-  as Choose one's modes): its text runs, then that option. Played **Mighty**, it pays its Mighty premium as
-  well and runs its text and then every option, in the order printed. The premium is one of: mana (added to
-  the finished price, as Embiggen's, R5109000), Overload X (paid as the card resolves, R4751000), Tribute X
-  (an extra Tribute requirement of the play, R81), or giving the opponent a card (the card's own text names
-  which, paid as it resolves). A Radiant Heroic card's options are its Radiant face's. A cast (cast on draw,
-  a random cast) is never Mighty and takes its option at random from the match rng. Heroic is not Embiggen:
-  Mountaintop Garden (M+ #22) does not touch it.
+- **Heroic** (E3, R5865020). A Heroic card has a list of three or four **Heroic options**, extra effects its
+  own text adds to, declared as one mode declaration (R81, Choose one's) holding the options and then
+  `MIGHTY`. Its Mighty price is its Embiggen price (§2.3): it prints "A embiggen B" and labels its Mighty
+  version "Mighty (+N): …" as an embiggen card labels its Embiggened one. Played at the normal price its
+  player declares one option: its text runs, then that option. Played Mighty, the declaration offers `MIGHTY`
+  alone, and its text runs, then every option in the order printed. Mighty is being Embiggened, so
+  Mountaintop Garden's stamp (R5109000) plays a Heroic card Mighty at its normal price, as it does any
+  embiggen card. A premium other than mana (Overload, a card given to the opponent) is the Mighty version's
+  own text, paid as it resolves, at a dearer price equal to the normal one; a Tribute premium waits for a
+  card that prints one. A cast is never Mighty: one option, its caster's pick, or at random for a random
+  cast (R452).
 
 ### Cards
 
@@ -189,16 +191,17 @@ helpers; it may not rename these. "Exists" points at code on `main` today. Every
 - A Spell's numbers under Cast on Discard are its `cry` numbers; no new `ParamRead` is needed until a Unit
   prints a "Cast on Discard:" line of its own.
 
-### E3. Heroic (#5865)
+### E3. Heroic (#5865) — done on this branch (R5865020)
 
-- `Script.heroic: Option<Heroic>`, `pub struct Heroic { pub options: i32, pub mighty: MightyPremium }`,
-  `pub enum MightyPremium { Mana(i32), Overload(i32), Tribute(i32), GiveCard }`.
-- The play action's `mighty: Option<bool>` beside `embiggen`, its option in the existing `modes`; stamped on
-  the instance as `CardInstance.mighty: Option<bool>`, cleared by `reset_instance`.
-- `pub fn mighty(ctx: &EffectContext<'_>) -> bool` and `pub fn heroic_options(ctx: &EffectContext<'_>) ->
-  Vec<i32>` (the declared option, or every option when Mighty) in the prelude.
-- `legal_actions` lists the Mighty play beside the normal one; `validator` refuses a Mighty play its premium
-  is not met for, and a normal play with no option or an option out of range.
+- `heroic.rs`: `MIGHTY = "mighty"`, `heroic_modes(&OPTIONS)` (the card's `ModeDecl`, its options then
+  `MIGHTY`), `as_declared` (read by `play_choices::declared_modes`: `MIGHTY` alone on an Embiggened card,
+  the rest otherwise), `mighty(ctx)` (`ctx.embiggened`) and `heroic_options(ctx, &OPTIONS)` (every option
+  when Mighty, else the declared one), in reach through the prelude.
+- No new play field: the Mighty play is the embiggen play (`embiggen: true`), so `legal_actions`, the
+  refusal, the AI's enumeration, the view's `embiggenCost` and the client's embiggen choice all serve it.
+- Owed by the cards: the card-text lint (`tests/cross/card_text.rs`) names "Embiggened (+N):" for an
+  embiggen card's dearer version, so the first Heroic card teaches it "Mighty (+N):" for a card declaring
+  `MIGHTY`; the client's labels for the options (`modeText.ts`).
 
 ### E4. The Items' pieces (later parts)
 
@@ -233,8 +236,25 @@ helpers; it may not rename these. "Exists" points at code on `main` today. Every
 Discard and E3 Heroic, each with its ruling notes in #5865's block and its proving tests.
 
 **Part B: the balance changes.** Core #65 renamed Anguish Amulet; Stinkyscape+ #7 renamed Blood Bonder with
-the Human tag. A pending fragment claims both; the rename keeps both ids (a catalog name is display, the
-id is what a deck and a log hold).
+the Human tag. A pending fragment claims both (`cargo jackioh patches`, a player note under `balance`); the
+rename keeps both ids (a catalog name is display, the id is what a deck and a log hold). What it touches,
+found by grepping both names (history left alone: `crates/cards/patches/`, `crates/cards/src/history.rs`,
+`spec/rulings/`, `training/history/`, the older sections of `docs/radiant-audit.md`):
+- The data: `catalog.json` (name; Blood Bonder's `tags: ["Human"]`), the §8.3 row 65 and §8.12 row 7, the
+  fixture rows in `crates/cards/tests/cross/catalog.rs`, the census's Human count (`stinkyscape_plus(13)` to
+  14, `crates/cards/src/census.rs`), the name comments `cargo jackioh names` writes (`card-text.yaml`,
+  `card-audio.json5`, `fx/cards/core.json5`, `fx/cards/stinkyscapeplus.json5`), each `zh.name`, and the
+  last section of `docs/radiant-audit.md`.
+- Masochism Mask's prompts are literals ("Masochism Mask: choose one" and the two "choose twice"), and a
+  prompt is state, so a replay of an older version would change hash: build them from
+  `def_of(Some(&*ctx.state), ID).name` (ADDING_CARDS §3), which needs no kept script, and give
+  `apps/web/src/i18n/zh-CN.json` the new sentences (R711000); the script file keeps its name or moves to
+  `c065_anguish_amulet.rs` with the README's slug rule.
+- Churnwalker's intro: `apps/web/scripts/music/tracks.mjs` `INTRO_CARDS` prints its name and tags, and the
+  Human tag moves an intro to the `human` family (`INTRO_TAG_FAMILIES`), a new tune; pin its present
+  family or re-render it (`gen:music`, FluidSynth and ffmpeg) with `assets/music/LICENSES.md`'s row.
+- The e2e: `e2e/support/cards.ts` finds #65 by its name; the deck fixtures' descriptions name it.
+- A card that counts Humans now counts Blood Bonder: `cargo jackioh classify` names them for `--plays`.
 
 **Part C: set plumbing.** `SetName::Vainglorious` held, the tags, the §8.15 note, the catalog entries.
 
