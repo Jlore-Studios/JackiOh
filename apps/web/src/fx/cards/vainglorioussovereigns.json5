@@ -36,4 +36,26 @@
   "vainglorioussovereigns-069": { cry: { motif: "barrage", palette: "Holy" } }, // Star Aligner
   "vainglorioussovereigns-070": { cast: { motif: "conjure", palette: "Beast/wool" } }, // Scapegoat
   "vainglorioussovereigns-071": { cast: { motif: "vanish", palette: "Dark/shadow" } }, // Take 'Em Upstate
+  "vainglorioussovereigns-o1": "none: a Boss Aura is a seat's rules, with no hook to show", // Weak Aura
+  "vainglorioussovereigns-o2": "none: a Boss Aura is a seat's rules, with no hook to show", // Normal Aura
+  "vainglorioussovereigns-o3": "none: a Boss Aura is a seat's rules, with no hook to show", // Strong Aura
+  "vainglorioussovereigns-o4": "none: a Boss Aura is a seat's rules, with no hook to show", // Oppressive Aura
+  "vainglorioussovereigns-o5": "none: a Boss Aura is a seat's rules, with no hook to show", // Overpowering Aura
+  "vainglorioussovereigns-o6": "none: a Boss Aura is a seat's rules, with no hook to show", // Absolute Aura
+  "vainglorioussovereigns-o7": "none: the seat's deck rule, with no hook to show", // Regenerating Deck
+  "vainglorioussovereigns-a1-1": "none: an artifact acts from its zone, which plays no card animation", // Ooo Feeding Time?
+  "vainglorioussovereigns-a1-2": "none: an artifact acts from its zone, which plays no card animation", // Mana Ceiling: Fruit
+  "vainglorioussovereigns-a6-1": "none: an artifact acts from its zone, which plays no card animation", // Lucky Clover
+  "vainglorioussovereigns-a6-2": "none: an artifact acts from its zone, which plays no card animation", // Wishful
+  "vainglorioussovereigns-a8-1": "none: an artifact acts from its zone, which plays no card animation", // Persistence
+  "vainglorioussovereigns-a11-1": "none: an artifact acts from its zone, which plays no card animation", // Handlock
+  "vainglorioussovereigns-a12-1": "none: an artifact acts from its zone, which plays no card animation", // Lost Ones
+  "vainglorioussovereigns-a12-2": "none: an artifact acts from its zone, which plays no card animation", // Masked
+  "vainglorioussovereigns-a13-1": "none: an artifact acts from its zone, which plays no card animation", // Your Idol
+  "vainglorioussovereigns-a13-2": "none: an artifact acts from its zone, which plays no card animation", // Bias Immigration
+  "vainglorioussovereigns-a14-1": "none: an artifact acts from its zone, which plays no card animation", // The Chosen Tung
+  "vainglorioussovereigns-a17-1": "none: an artifact acts from its zone, which plays no card animation", // Not of this World
+  "vainglorioussovereigns-a17-2": "none: an artifact acts from its zone, which plays no card animation", // Purge
+  "vainglorioussovereigns-a18-1": "none: an artifact acts from its zone, which plays no card animation", // Honest Work
+  "vainglorioussovereigns-a18-2": "none: an artifact acts from its zone, which plays no card animation", // Bootstraps
 }

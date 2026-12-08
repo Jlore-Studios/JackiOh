@@ -16062,6 +16062,182 @@ vainglorioussovereigns-071: # Take 'Em Upstate
     name: 送去北边
     base: "献祭1\n放逐一个永久物。"
     radiant: "献祭1\n放逐一个永久物。使你献祭的牌获得闪回。"
+vainglorioussovereigns-o1: # Weak Aura
+  flavour: A faint shimmer, like heat off a puddle. Even the weakest sovereign insists on one.
+  voice:
+    cast: Barely a flicker.
+  zh:
+    name: 微弱光环
+    base: "你每回合的法力值依次为1、1，之后为2。你后手，且没有幸运币。"
+    radiant: "你每回合的法力值依次为1、1，之后为2。你后手，且没有幸运币。"
+vainglorioussovereigns-o2: # Normal Aura
+  flavour: The ordinary glow of someone used to being obeyed.
+  voice:
+    cast: Steady as ever.
+  zh:
+    name: 寻常光环
+    base: "你每回合的法力值依次为1、2、3，之后为4。你后手。"
+    radiant: "你每回合的法力值依次为1、2、3，之后为4。你后手。"
+vainglorioussovereigns-o3: # Strong Aura
+  flavour: The air thickens around them, and so does the silence of the crowd.
+  voice:
+    cast: Feel the pressure.
+  zh:
+    name: 强大光环
+    base: "你每回合的法力值依次为2、3、4，之后为5。你后手。你的起手为5张牌。"
+    radiant: "你每回合的法力值依次为2、3、4，之后为5。你后手。你的起手为5张牌。"
+vainglorioussovereigns-o4: # Oppressive Aura
+  flavour: Breathing near them feels like paying rent.
+  voice:
+    cast: Kneel before me.
+  zh:
+    name: 压迫光环
+    base: "你每回合的法力值依次为2、3、4、5、6，之后为7。你后手。你的起手为5张牌。你每回合抽2张牌。"
+    radiant: "你每回合的法力值依次为2、3、4、5、6，之后为7。你后手。你的起手为5张牌。你每回合抽2张牌。"
+vainglorioussovereigns-o5: # Overpowering Aura
+  flavour: Grown men have fainted from standing in the same room.
+  voice:
+    cast: You cannot breathe.
+  zh:
+    name: 压倒光环
+    base: "你每回合的法力值依次为2、4、6，之后为8。你后手。你的起手为6张牌。你每回合抽2张牌。你的手牌上限为12张。"
+    radiant: "你每回合的法力值依次为2、4、6，之后为8。你后手。你的起手为6张牌。你每回合抽2张牌。你的手牌上限为12张。"
+vainglorioussovereigns-o6: # Absolute Aura
+  flavour: There is no room left for anyone else's ego.
+  voice:
+    cast: All bow. Always.
+  zh:
+    name: 绝对光环
+    base: "你每回合的法力值依次为3、5、7、9，之后为11。你后手。你的起手为7张牌。你每回合抽3张牌。你的手牌上限为12张。"
+    radiant: "你每回合的法力值依次为3、5、7、9，之后为11。你后手。你的起手为7张牌。你每回合抽3张牌。你的手牌上限为12张。"
+vainglorioussovereigns-o7: # Regenerating Deck
+  flavour: Burn the pages and they grow back by morning.
+  voice:
+    cast: It all comes back.
+  zh:
+    name: 再生牌库
+    base: "你的牌库始终保有开局时的牌：每当一张牌离开，就洗入一张新的复制。你牌库中的牌无法被改变或夺取。"
+    radiant: "你的牌库始终保有开局时的牌：每当一张牌离开，就洗入一张新的复制。你牌库中的牌无法被改变或夺取。"
+vainglorioussovereigns-a1-1: # Ooo Feeding Time?
+  flavour: Every bite summons another mouth. The dinos are always hungry.
+  voice:
+    cast: Dinner bell rings!
+  zh:
+    name: 喂食时间到？
+    base: "在你打出一张水果后，召唤一只快乐恐龙，在它之前每有一张水果，它便获得+{growth}/+{growth}。"
+    radiant: "在你打出一张水果后，召唤一只快乐恐龙，在它之前每有一张水果，它便获得+{growth}/+{growth}，并具有突袭和复生。"
+vainglorioussovereigns-a1-2: # Mana Ceiling: Fruit
+  flavour: Grocery prices are a choice, and the choice is no.
+  voice:
+    cast: Cheap snacks only.
+  zh:
+    name: 法力天花板：水果
+    base: "你的水果的法力值消耗不能高于({cap})。"
+    radiant: "你的水果的法力值消耗不能高于({cap})。"
+vainglorioussovereigns-a6-1: # Lucky Clover
+  flavour: Four leaves, zero doubts.
+  voice:
+    cast: Four leaves, friend.
+  zh:
+    name: 幸运四叶草
+    base: "你拥有幸运{luck}。"
+    radiant: "你拥有幸运{luck}。"
+vainglorioussovereigns-a6-2: # Wishful
+  flavour: Toss a coin, make a wish, toss another coin.
+  voice:
+    cast: Make a wish.
+  zh:
+    name: 心愿
+    base: "你的许愿井的法力值消耗为(0)。\n对局开始时：将一口许愿井加入你的手牌。"
+    radiant: "你的许愿井的法力值消耗为(0)。\n对局开始时：将一口光辉许愿井加入你的手牌。"
+vainglorioussovereigns-a8-1: # Persistence
+  flavour: They kept coming back. Some of them even remembered why.
+  voice:
+    cast: We never quit.
+  zh:
+    name: 坚持不懈
+    base: "每当你的{deaths}个单位死亡，随机将其中一个的复制加入你的手牌。"
+    radiant: "每当你的{deaths}个单位死亡，随机将其中一个的光辉复制加入你的手牌。"
+vainglorioussovereigns-a11-1: # Handlock
+  flavour: Hold more, bleed more, win more.
+  voice:
+    cast: Pain is power.
+  zh:
+    name: 手牌术士
+    base: "激活：抽{tapDraw}张牌。受到{tapDamage}点伤害。"
+    radiant: "激活：从每名玩家的牌库中各抽{tapDraw}张牌。"
+vainglorioussovereigns-a12-1: # Lost Ones
+  flavour: Faces that never made it to the table, waiting just out of sight.
+  voice:
+    cast: Remember us.
+  zh:
+    name: 失落者
+    base: "对局开始时：将{cards}张随机光辉牌放入你的放逐区。"
+    radiant: "对局开始时：将{cards}张随机光辉牌放入你的放逐区。"
+vainglorioussovereigns-a12-2: # Masked
+  flavour: Two masks, both smiling, neither kind.
+  voice:
+    cast: Smile, behind it.
+  zh:
+    name: 假面
+    base: "对局开始时：召唤{masks}个受虐面具。"
+    radiant: "对局开始时：召唤{masks}个光辉受虐面具。"
+vainglorioussovereigns-a13-1: # Your Idol
+  flavour: Fans rush the stage. Fans never leave the stage.
+  voice:
+    cast: Love me, darlings!
+  zh:
+    name: 你的偶像
+    base: "攻击你英雄的单位中，每隔一个便迷惑一个。"
+    radiant: "迷惑每一个攻击你英雄的单位。"
+vainglorioussovereigns-a13-2: # Bias Immigration
+  flavour: Everyone is welcome, as long as they change sides.
+  voice:
+    cast: Welcome, newcomer.
+  zh:
+    name: 偏见移民
+    base: "每当你夺取一张牌，强化它{buffs}次。"
+    radiant: "每当你夺取一张牌，强化它{buffs}次。"
+vainglorioussovereigns-a14-1: # The Chosen Tung
+  flavour: When the end is near, the chosen one finally shines.
+  voice:
+    cast: I was chosen.
+  zh:
+    name: 天选之通
+    base: "当你的英雄首次降至{threshold}点生命值或更低时，使你的手牌和牌库变为光辉。"
+    radiant: "当你的英雄首次降至{threshold}点生命值或更低时，使你的手牌和牌库变为光辉。它们的法力值消耗减少({discount})点。"
+vainglorioussovereigns-a17-1: # Not of this World
+  flavour: Anything that bleeds here was never meant to be here.
+  voice:
+    cast: Not from here.
+  zh:
+    name: 非此世之物
+    base: "每当一个单位受到伤害，消灭它。"
+    radiant: "每当一个敌方单位受到伤害，消灭它。"
+vainglorioussovereigns-a17-2: # Purge
+  flavour: Every night, something is swept away.
+  voice:
+    cast: Cleanse the filth.
+  zh:
+    name: 清洗
+    base: "回合结束时：对所有敌方单位造成{damage}点伤害。"
+    radiant: "回合结束时：对所有敌方单位造成{damage}点伤害。"
+vainglorioussovereigns-a18-1: # Honest Work
+  flavour: No shortcuts. Put down the fancy stuff and get to work.
+  voice:
+    cast: Clock in, slacker.
+  zh:
+    name: 老实工作
+    base: "对局开始时：你的对手从其可获得的神器中发现一件。它失效。"
+    radiant: "对局开始时：你的对手从其可获得的神器中发现一件。其余的均失效。"
+vainglorioussovereigns-a18-2: # Bootstraps
+  flavour: Pull yourself up, then kick the ladder away behind you.
+  voice:
+    cast: Pull yourself up.
+  zh:
+    name: 自力更生
+    base: "对局开始时：你的对手从其可获得的神器中发现一件。其余的均失效。"
+    radiant: "对局开始时：你的对手持有的所有可获得的神器均失效。"
 emotes:
   vanilla:
     greetings: Hello. I'm Mr. Vanilla. That's it.

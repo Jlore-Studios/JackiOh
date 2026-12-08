@@ -46,7 +46,8 @@ function rankOf(card: CardDef): VsRank {
 
 describe("R3331001 R3340000 the held Vainglorious Sovereigns set's placeholder art (#6063)", () => {
   it("R3331001 the table is the set's every entry, tokens included, each drawn from a recipe of its own in the classic family", () => {
-    expect(SET.length).toBe(17);
+    expect(SET.length).toBe(39);
+    expect(SET.filter((card) => card.type === "Artifact")).toHaveLength(22);
     expect(SET.filter((card) => card.token)).toHaveLength(2);
     expect(SET.some((card) => (card.printedRarity ?? card.rarity) === "Mythic")).toBe(false);
     expect(VAINGLORIOUS_SOVEREIGNS_SCENE_CARDS.map(([id]) => id)).toEqual(SET.map((card) => card.id));

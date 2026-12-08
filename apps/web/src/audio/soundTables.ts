@@ -126,6 +126,8 @@ const KIND_OF_TYPE: Readonly<Record<string, CardKind>> = {
   "Field Spell": "spell",
   Trap: "trap",
   "Field Trap": "trap",
+  // R6063200: an Artifact speaks as a Spell: a cast line, and the hooks a Spell may carry.
+  Artifact: "spell",
 };
 
 /** What the parser needs of the catalog: each id's type. */

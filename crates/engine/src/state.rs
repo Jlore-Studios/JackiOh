@@ -645,6 +645,20 @@ pub struct CostRule {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub from_opponents_deck: Option<bool>,
+    /// R6063402 (VS #A1.2 Mana Ceiling: Fruit): reaches only a card carrying one of these tags as it stands
+    /// (`query::tags_of`, granted ones included); absent, every card.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tags: Option<Vec<Tag>>,
+    /// R6063402 (VS #A6.2 Wishful): reaches only cards of these catalog ids; absent, every card.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub def_ids: Option<Vec<String>>,
+    /// R6063402 ("can't cost more than (N)"): the ladder's last rung, the lowest cap holding; a card's own floor
+    /// still lifts it after.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub cap: Option<i32>,
 }
 
 /// What a player modifier does, discriminated on `kind` (TS: the union half of `PlayerModifier`).

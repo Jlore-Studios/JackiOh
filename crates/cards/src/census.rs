@@ -336,10 +336,24 @@ pub struct ArtifactCensus {
     pub set: &'static str,
     /// Its Artifacts' indices, as the set's brief numbers them.
     pub indices: &'static [&'static str],
+    /// R6063400: those of `indices` no player can win or hold (the brief's Unobtainable ones): an enemy's alone.
+    /// There is no Unobtainable rarity, so the census says it and the entry prints Common.
+    pub unobtainable: &'static [&'static str],
 }
 
 /// Every set's Artifacts; a set it does not name holds none.
-pub const ARTIFACT_CENSUS: &[ArtifactCensus] = &[];
+pub const ARTIFACT_CENSUS: &[ArtifactCensus] = &[
+    // R6063400: the Vainglorious Sovereigns' (docs/vainglorious-sovereigns-set.md VS1, VS10, §8.16): the Boss
+    // Auras #O1 to #O6 and the Regenerating Deck #O7, then the encounters' own under their numbers.
+    ArtifactCensus {
+        set: "Vainglorious Sovereigns",
+        indices: &[
+            "O1", "O2", "O3", "O4", "O5", "O6", "O7", "A1.1", "A1.2", "A6.1", "A6.2", "A8.1", "A11.1", "A12.1",
+            "A12.2", "A13.1", "A13.2", "A14.1", "A17.1", "A17.2", "A18.1", "A18.2",
+        ],
+        unobtainable: &["O1", "O2", "O3", "O4", "O5", "O6", "O7", "A18.2"],
+    },
+];
 
 /// R6063200: the indices of `set`'s Artifacts.
 pub fn artifact_indices(set: &str) -> &'static [&'static str] {
@@ -347,6 +361,15 @@ pub fn artifact_indices(set: &str) -> &'static [&'static str] {
         .iter()
         .find(|census| census.set == set)
         .map_or(&[], |census| census.indices)
+}
+
+/// R6063400: whether the Artifact at `index` of `set` is Unobtainable, an enemy's alone; any other index, and every
+/// index of a set the census does not name, is Obtainable.
+pub fn is_unobtainable(set: &str, index: &str) -> bool {
+    ARTIFACT_CENSUS
+        .iter()
+        .find(|census| census.set == set)
+        .is_some_and(|census| census.unobtainable.contains(&index))
 }
 
 /// §5, §7, §8, B2.4: how many catalog entries carry each tag, tokens included (R278: Jlockeed is

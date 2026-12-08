@@ -82,6 +82,10 @@ pub struct DiscoverArtifactArgs {
     /// How many are offered, drawn at random without replacement; default `DISCOVER_OPTIONS` (§6.3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count: Option<i32>,
+    /// R6063413: only these artifacts (instance ids) may be offered, the rest of the side's passed by (A18.1
+    /// Honest Work's "Obtainable" ones); absent, every live one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub only: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -96,6 +100,7 @@ pub fn discover_artifact(args: DiscoverArtifactArgs) -> Effect {
         let of = player_of(ctx, args.of.unwrap_or(PlayerSpec::Enemy));
         let chooser = args.by.map_or(of, |by| player_of(ctx, by));
         let pool: Vec<CardInstance> = crate::artifacts::live_artifacts_of(ctx.state, of)
+            .filter(|card| args.only.as_ref().is_none_or(|only| only.contains(&card.id)))
             .cloned()
             .collect();
         if pool.is_empty() {

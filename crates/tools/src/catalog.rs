@@ -167,8 +167,13 @@ fn fail(failures: &mut Vec<String>, at: &str, message: &str) {
 }
 
 /// §5, B2.2: "43" → "core-043", "90.1" → "core-090-1", "T-rush" → "core-t-rush",
-/// "T-AI-1" → "classicplus-t-ai-01" (a shared token's trailing number is two digits).
+/// "T-AI-1" → "classicplus-t-ai-01" (a shared token's trailing number is two digits). R6063400: an
+/// Artifact's letter-led index is written as it stands, lower-cased, its `.` a `-`: "O1" →
+/// "vainglorioussovereigns-o1", "A1.1" → "vainglorioussovereigns-a1-1".
 fn id_for_index(segment: &str, index: &str) -> String {
+    if index.starts_with(|c: char| c.is_ascii_alphabetic()) && !index.starts_with("T-") {
+        return format!("{segment}-{}", index.to_lowercase().replace('.', "-"));
+    }
     if index.starts_with("T-") {
         let lower = index.to_lowercase();
         let name = match lower.rfind('-') {
@@ -2402,6 +2407,15 @@ mod tests {
         assert_eq!(id_for_index("core", "T-rush"), "core-t-rush");
         assert_eq!(id_for_index("classicplus", "T-AI-1"), "classicplus-t-ai-01");
         assert_eq!(id_for_index("classicplus", "12.8"), "classicplus-012-8");
+    }
+
+    /// R6063400: an Artifact's letter-led index, lower-cased and its `.` a `-`, no number padded.
+    #[test]
+    fn r6063400_an_artifacts_letter_led_index_is_its_id_lower_cased() {
+        assert_eq!(id_for_index("vainglorioussovereigns", "O1"), "vainglorioussovereigns-o1");
+        assert_eq!(id_for_index("vainglorioussovereigns", "A1.1"), "vainglorioussovereigns-a1-1");
+        assert_eq!(id_for_index("vainglorioussovereigns", "A18.2"), "vainglorioussovereigns-a18-2");
+        assert_eq!(id_for_index("boss", HELD_ARTIFACT), "boss-a1");
     }
 
     #[test]

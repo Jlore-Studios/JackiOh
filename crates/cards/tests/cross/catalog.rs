@@ -14936,6 +14936,29 @@ const VAINGLORIOUS_SOVEREIGNS: &[SpecRow] = &[
         NO_STATS,
         NO_STATS,
     ),
+    // R6063400: the Artifacts, under the brief's letter-led numbers, each (0).
+    row("O1", "Weak Aura", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("O2", "Normal Aura", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("O3", "Strong Aura", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("O4", "Oppressive Aura", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("O5", "Overpowering Aura", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("O6", "Absolute Aura", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("O7", "Regenerating Deck", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("A1.1", "Ooo Feeding Time?", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("A1.2", "Mana Ceiling: Fruit", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("A6.1", "Lucky Clover", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("A6.2", "Wishful", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("A8.1", "Persistence", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("A11.1", "Handlock", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("A12.1", "Lost Ones", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("A12.2", "Masked", c(0), T::Artifact, &[], R::Rare, NO_STATS, NO_STATS),
+    row("A13.1", "Your Idol", c(0), T::Artifact, &[], R::Epic, NO_STATS, NO_STATS),
+    row("A13.2", "Bias Immigration", c(0), T::Artifact, &[], R::Epic, NO_STATS, NO_STATS),
+    row("A14.1", "The Chosen Tung", c(0), T::Artifact, &[], R::Epic, NO_STATS, NO_STATS),
+    row("A17.1", "Not of this World", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("A17.2", "Purge", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("A18.1", "Honest Work", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row("A18.2", "Bootstraps", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
 ];
 
 const FIXTURES: &[(SetName, &[SpecRow])] = &[
@@ -15570,7 +15593,9 @@ mod r6063100_the_vainglorious_sovereigns {
         assert_eq!(census.card_count(), 15);
         assert_eq!(census.token_count(), 2);
         let set: Vec<&CardDef> = entries().into_iter().filter(|entry| entry.set == VS).collect();
-        assert_eq!(set.len(), census.card_count() + census.token_count());
+        // R6063400: and its Artifacts, which the census lists apart.
+        let artifacts = jackioh_cards::census::artifact_indices(VS.as_str()).len();
+        assert_eq!(set.len(), census.card_count() + census.token_count() + artifacts);
         assert_eq!(VAINGLORIOUS_SOVEREIGNS.len(), set.len());
         let plain: Vec<&str> = VAINGLORIOUS_SOVEREIGNS
             .iter()
@@ -15585,6 +15610,35 @@ mod r6063100_the_vainglorious_sovereigns {
                 entry.id
             );
         }
+    }
+
+    /// R6063400: the census's Artifacts are the set's Artifact entries, each id its letter-led index lower-cased
+    /// with `-` for `.`, each (0); the Unobtainable ones are the Boss Auras, the Regenerating Deck and Bootstraps.
+    #[test]
+    fn r6063400_the_artifacts_are_the_census_list_each_id_its_index_lower_cased() {
+        let indices = jackioh_cards::census::artifact_indices(VS.as_str());
+        assert_eq!(indices.len(), 22);
+        let mut typed: Vec<&str> = entries()
+            .into_iter()
+            .filter(|entry| entry.set == VS && entry.type_ == T::Artifact)
+            .map(|entry| entry.index.as_str())
+            .collect();
+        typed.sort_unstable();
+        let mut listed = indices.to_vec();
+        listed.sort_unstable();
+        assert_eq!(typed, listed, "only the census's entries are Artifacts");
+        for index in indices {
+            let id = format!("vainglorioussovereigns-{}", index.to_lowercase().replace('.', "-"));
+            let entry = jackioh_cards::card_def(&id);
+            assert_eq!(entry.index, *index);
+            assert_eq!(entry.cost, c(0), "{id} costs (0)");
+            assert!(!entry.token);
+        }
+        let unobtainable: Vec<&str> =
+            indices.iter().copied().filter(|index| jackioh_cards::census::is_unobtainable(VS.as_str(), index)).collect();
+        assert_eq!(unobtainable, ["O1", "O2", "O3", "O4", "O5", "O6", "O7", "A18.2"]);
+        assert!(!jackioh_cards::census::is_unobtainable(VS.as_str(), "65"), "a card is no Artifact");
+        assert!(!jackioh_cards::census::is_unobtainable("Core", "O1"), "a set the census does not name");
     }
 }
 

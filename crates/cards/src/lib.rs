@@ -214,6 +214,89 @@ pub(crate) fn scenario(opts: serde_json::Value) -> jackioh_engine::testkit::Scen
     jackioh_engine::testkit::scenario(opts)
 }
 
+/// R6063204: a game whose seats hold these artifacts (`(id, radiant)` seeds, R6063202), dealt 25 Core cards each,
+/// both seats keeping their opening hands, so every start-of-game clause has run or opened its prompt; a scenario
+/// to drive on from there (its log starts after setup).
+#[cfg(test)]
+pub(crate) fn begun_with_artifacts(
+    seed: &str,
+    p1: &[(&str, bool)],
+    p2: &[(&str, bool)],
+) -> jackioh_engine::testkit::Scenario {
+    use jackioh_engine::testkit::*;
+    const DECK: [&str; 25] = [
+        "core-001", "core-002", "core-003", "core-004", "core-005", "core-006", "core-007", "core-008", "core-009",
+        "core-010", "core-011", "core-012", "core-013", "core-014", "core-016", "core-017", "core-019", "core-020",
+        "core-025", "core-026", "core-032", "core-036", "core-043", "core-044", "core-053",
+    ];
+    let seeds = |list: &[(&str, bool)]| -> Option<Vec<ArtifactSeed>> {
+        (!list.is_empty()).then(|| {
+            list.iter()
+                .map(|(id, radiant)| ArtifactSeed {
+                    id: (*id).to_string(),
+                    radiant: *radiant,
+                })
+                .collect()
+        })
+    };
+    let deck: Vec<String> = DECK.iter().map(|id| (*id).to_string()).collect();
+    let options = CreateGameOptions {
+        seed: seed.to_string(),
+        decks: (deck.clone(), deck),
+        artifacts: Some(PerPlayerOpt {
+            p1: seeds(p1),
+            p2: seeds(p2),
+        }),
+        ..CreateGameOptions::default()
+    };
+    let mut s = scenario(json!({}));
+    *s.state_mut() = begin_game(&create_game(&options)).state;
+    for player in [PlayerId::P1, PlayerId::P2] {
+        if s.state().pending.is_some() {
+            break;
+        }
+        let keep: Vec<String> = s.state().players[player]
+            .hand
+            .iter()
+            .map(|card| card.id.clone())
+            .collect();
+        s.act(ActionBody::Mulligan { keep }, player, "keep the opening hand");
+    }
+    s
+}
+
+/// R6063401: with `id` in p2's artifact zone, on the face asked, a turn cycle plays as it does with the zone empty:
+/// the same events, hands, libraries, mana and health; the artifact lies there all along, on that face.
+#[cfg(test)]
+pub(crate) fn expect_artifact_answers_nothing(id: &str, radiant: bool) {
+    use jackioh_engine::testkit::*;
+    let cycle = |artifacts: serde_json::Value| {
+        let mut s = scenario(json!({
+            "seed": "an-artifact-that-answers-nothing",
+            "p1": { "hand": ["core-008"], "library": filler(4), "field": [{ "def": "core-008", "lane": 1 }] },
+            "p2": { "hand": ["core-008"], "library": filler(4), "artifacts": artifacts },
+        }));
+        s.attack(s.unit_at(PlayerId::P1, 1), "hero");
+        s.end_turn();
+        s.end_turn();
+        s
+    };
+    let held = cycle(json!([{ "def": id, "radiant": radiant }]));
+    let empty = cycle(json!([]));
+    assert_eq!(events_json(&held), events_json(&empty), "{id}: the same events");
+    for player in [PlayerId::P1, PlayerId::P2] {
+        let (a, b) = (&held.state().players[player], &empty.state().players[player]);
+        assert_eq!(def_ids(&a.hand), def_ids(&b.hand), "{id}: {player:?}'s hand");
+        assert_eq!(a.library.len(), b.library.len(), "{id}: {player:?}'s library");
+        assert_eq!((a.mana.max, a.hero.health), (b.mana.max, b.hero.health), "{id}: {player:?}'s mana and health");
+    }
+    let laid: Vec<(String, bool)> = artifacts_of(held.state(), PlayerId::P2)
+        .iter()
+        .map(|card| (card.def_id.clone(), card.radiant))
+        .collect();
+    assert_eq!(laid, vec![(id.to_string(), radiant)]);
+}
+
 #[cfg(test)]
 pub(crate) fn run_as(
     s: &mut jackioh_engine::testkit::Scenario,

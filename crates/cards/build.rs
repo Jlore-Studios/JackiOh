@@ -729,7 +729,8 @@ fn is_identifier(name: &str) -> bool {
 }
 
 /// CLAUDE.md rule 6: an id's home, its set's folder and number prefix: `core-051-1` → `core`,
-/// `c051_1`. `None` when no folder in `folders` fits.
+/// `c051_1`. `None` when no folder in `folders` fits. A letter-led number is its own prefix: a shared token's
+/// `t_…`, and R6063400 an Artifact's (`vainglorioussovereigns-a1-1` → `a1_1`).
 fn home_of<'a>(id: &str, folders: &[&'a str]) -> Option<(&'a str, String)> {
     let (segment, number) = id.split_once('-')?;
     let set = folders
@@ -737,7 +738,7 @@ fn home_of<'a>(id: &str, folders: &[&'a str]) -> Option<(&'a str, String)> {
         .copied()
         .find(|set| set.replace('_', "") == segment)?;
     let stem = number.replace('-', "_");
-    let prefix = if number.starts_with("t-") {
+    let prefix = if number.starts_with(|c: char| c.is_ascii_alphabetic()) {
         stem
     } else {
         format!("c{stem}")

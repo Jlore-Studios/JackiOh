@@ -5,7 +5,8 @@
 //! Fixtures: `fx-` defs from 60630 (BUILD §0), test-only artifacts through the testkit's override.
 
 use jackioh_engine::effects::{
-    DisableArtifactArgs, DisableArtifactsArgs, DiscoverArtifactArgs, RememberArgs, StealTarget, SummonArgs,
+    DisableArtifactArgs, DisableArtifactsArgs, DiscoverArtifactArgs, ExileRandomFromCatalogArgs, RememberArgs,
+    StealTarget, SummonArgs, exile_random_from_catalog,
     destroy_all, disable_artifact, disable_artifacts, discover_artifact, draw, remember, steal, summon,
 };
 use jackioh_engine::subsystems::activate::{ARTIFACT_DISABLED_REFUSAL, why_cannot_activate_ability};
@@ -46,6 +47,17 @@ const SPELL_COST: i32 = 3;
 const TALLY_KEY: &str = "deaths";
 const TALLY_LABEL: &str = "deaths";
 const HONEST_STEP: &str = "pick";
+/// A (5) Spell with the Fruit tag.
+const FRUIT: &str = "fx-60641";
+/// Mana Ceiling: "Your Fruits can't cost more than (2)."
+const CEILING: &str = "fx-60642";
+/// Lost Ones: "At the start of the game, put 3 random Radiant cards into your exile."
+const LOST: &str = "fx-60643";
+/// "At the start of the game, the enemy Discovers one of their artifacts but Life Tap: it is disabled."
+const PICKY: &str = "fx-60644";
+const FRUIT_COST: i32 = 5;
+const CAP: i32 = 2;
+const LOST_CARDS: i32 = 3;
 
 fn pup() -> String {
     token_def(PUP_NAME, Vec::<Tag>::new()).id
@@ -90,6 +102,16 @@ fn defs() -> Vec<CardDef> {
             json!({ "cost": 0, "base": { "keywords": [], "text": "Disable every enemy artifact." } }),
         ),
         token_def(PUP_NAME, Vec::<Tag>::new()),
+        spell_def(60641, json!({ "cost": FRUIT_COST, "tags": ["Fruit"] })),
+        artifact_def(60642, "Your Fruits can't cost more than (2)."),
+        artifact_def(
+            60643,
+            "At the start of the game, put 3 random Radiant cards into your exile.",
+        ),
+        artifact_def(
+            60644,
+            "At the start of the game, the enemy Discovers one of their artifacts but Life Tap: it is disabled.",
+        ),
     ]
 }
 
@@ -234,6 +256,60 @@ fn scripts() -> Vec<(&'static str, CardScripts)> {
                 cry: Some(hook(|_ctx| {
                     vec![disable_artifacts(DisableArtifactsArgs::default())]
                 })),
+                ..Script::default()
+            }),
+        ),
+        (
+            CEILING,
+            both(Script {
+                cost_aura: Some(read_hook(|_args: CostAuraArgs<'_>| -> Vec<CostAura> {
+                    vec![CostAura {
+                        rule: CostRule {
+                            tags: Some(vec![Tag::Fruit]),
+                            cap: Some(CAP),
+                            ..CostRule::default()
+                        },
+                        whose: CostAuraWhose::Yours,
+                        ban: None,
+                    }]
+                })),
+                ..Script::default()
+            }),
+        ),
+        (
+            LOST,
+            both(Script {
+                start_of_game: Some(hook(|_ctx| {
+                    vec![exile_random_from_catalog(ExileRandomFromCatalogArgs {
+                        query: CatalogQueryArgs::default(),
+                        count: LOST_CARDS,
+                        player: None,
+                        radiant: Some(true),
+                    })]
+                })),
+                ..Script::default()
+            }),
+        ),
+        (
+            PICKY,
+            both(Script {
+                start_of_game: Some(hook(|ctx| {
+                    let only: Vec<String> = live_artifacts_of(&*ctx.state, ctx.controller.opponent())
+                        .filter(|card| card.def_id != TAP)
+                        .map(|card| card.id.clone())
+                        .collect();
+                    vec![discover_artifact(DiscoverArtifactArgs {
+                        step: HONEST_STEP.to_string(),
+                        only: Some(only),
+                        ..DiscoverArtifactArgs::default()
+                    })]
+                })),
+                resume: [(
+                    HONEST_STEP,
+                    hook(|_ctx| vec![disable_artifact(DisableArtifactArgs::default())]),
+                )]
+                .into_iter()
+                .collect(),
                 ..Script::default()
             }),
         ),
@@ -818,4 +894,156 @@ fn in_hand_of(s: &mut Scenario, def_id: &str, player: PlayerId) -> String {
     let id = card.id.clone();
     state.players[player].hand.push(card);
     id
+}
+
+mod r6063402_price_rules {
+    use jackioh_engine::cost_rules::{PriceRules, climb_price_rules, rule_reaches};
+
+    use super::*;
+
+    fn auras(rules: &[CostRule]) -> PriceRules {
+        PriceRules {
+            mods: vec![],
+            auras: rules
+                .iter()
+                .map(|rule| CostAura {
+                    rule: rule.clone(),
+                    whose: CostAuraWhose::Yours,
+                    ban: None,
+                })
+                .collect(),
+        }
+    }
+
+    fn capped(cap: i32) -> CostRule {
+        CostRule {
+            cap: Some(cap),
+            ..CostRule::default()
+        }
+    }
+
+    fn climbed(price: i32, rules: &[CostRule]) -> i32 {
+        climb_price_rules(price, &auras(rules), |_| 0).price
+    }
+
+    #[test]
+    fn r6063402_a_cap_is_the_last_rung_lowering_only_and_the_lowest_holds() {
+        assert_eq!(climbed(5, &[capped(2)]), 2);
+        assert_eq!(climbed(1, &[capped(2)]), 1, "a cheaper card keeps its price");
+        let add = CostRule {
+            amount: Some(3),
+            ..CostRule::default()
+        };
+        assert_eq!(climbed(1, &[capped(2), add]), 2, "after the flat rungs");
+        let set = CostRule {
+            set_to: Some(4),
+            ..CostRule::default()
+        };
+        assert_eq!(climbed(0, &[capped(2), set]), 2, "after a set price");
+        assert_eq!(climbed(9, &[capped(3), capped(1), capped(2)]), 1, "the lowest cap");
+    }
+
+    #[test]
+    fn r6063402_a_rule_of_tags_or_ids_reaches_only_those_cards() {
+        let mut s = board("r6063402-reach", json!([]), json!([]));
+        let fruit = in_hand_of(&mut s, FRUIT, P1);
+        let spell = in_hand_of(&mut s, SPELL, P1);
+        let (fruit, spell) = (s.card(fruit.as_str()).clone(), s.card(spell.as_str()).clone());
+        let by_tag = CostRule {
+            tags: Some(vec![Tag::Fruit]),
+            ..CostRule::default()
+        };
+        assert!(rule_reaches(s.state(), &by_tag, &fruit));
+        assert!(!rule_reaches(s.state(), &by_tag, &spell));
+        let by_id = CostRule {
+            def_ids: Some(vec![SPELL.to_string()]),
+            ..CostRule::default()
+        };
+        assert!(rule_reaches(s.state(), &by_id, &spell));
+        assert!(!rule_reaches(s.state(), &by_id, &fruit));
+    }
+
+    #[test]
+    fn r6063402_an_artifacts_cap_prices_its_seats_fruits_and_a_cards_floor_lifts_it() {
+        let mut s = board("r6063402-ceiling", json!([CEILING]), json!([]));
+        let fruit = in_hand_of(&mut s, FRUIT, P1);
+        let spell = in_hand_of(&mut s, SPELL, P1);
+        let theirs = in_hand_of(&mut s, FRUIT, P2);
+        let price = |s: &Scenario, id: &str| effective_cost(s.state(), s.card(id), CostOptions::default());
+        assert_eq!(price(&s, &fruit), CAP);
+        assert_eq!(price(&s, &spell), SPELL_COST, "no Fruit");
+        assert_eq!(price(&s, &theirs), FRUIT_COST, "the other seat's");
+        // A floor of 3 on the card ("can't cost less than (3)") lifts the capped price.
+        jackioh_engine::state::find_instance_mut(s.state_mut(), &fruit)
+            .expect("the Fruit")
+            .enchantments = Some(vec![Enchantment::ReturnAfterResolve { floor: CAP + 1 }]);
+        assert_eq!(price(&s, &fruit), CAP + 1);
+    }
+}
+
+mod r6063406_put_into_exile {
+    use super::*;
+
+    #[test]
+    fn r6063406_random_radiant_cards_are_put_into_the_seats_exile_and_none_is_exiled() {
+        register();
+        let options = options("r6063406-lost", &[(LOST, false)], &[]);
+        let mut state = begin_game(&create_game(&options)).state;
+        let mut events = Vec::new();
+        for player in [P1, P2] {
+            let keep: Vec<String> = state.players[player].hand.iter().map(|card| card.id.clone()).collect();
+            let result = act_result(
+                &state,
+                input(json!({ "type": "mulligan", "keep": keep, "playerId": player })),
+            );
+            events.extend(result.events);
+            state = result.state;
+        }
+        let exile = &state.players.p1.exile;
+        assert_eq!(exile.len(), LOST_CARDS as usize);
+        for card in exile {
+            assert!(card.radiant);
+            assert_eq!(card.owner, P1);
+            assert_eq!(card.zone, Zone::Exile { player: P1 });
+            let def = def_of(Some(&state), &card.def_id);
+            assert!(!def.token);
+            assert_ne!(def.type_, CardType::Artifact, "never an artifact, this one or another");
+        }
+        assert!(state.players.p2.exile.is_empty());
+        assert!(
+            !events.iter().any(|event| matches!(event, GameEvent::Exiled { .. })),
+            "put there, not exiled"
+        );
+    }
+}
+
+mod r6063413_a_narrowed_discover {
+    use super::*;
+
+    #[test]
+    fn r6063413_only_the_artifacts_named_are_offered() {
+        let mut log = Vec::new();
+        let state = begun(
+            &options("r6063413-picky", &[(AURA, false), (TAP, false)], &[(PICKY, false)]),
+            &mut log,
+        );
+        let pending = state.pending.clone().expect("the Discover is open");
+        let offered: Vec<String> = pending
+            .options
+            .iter()
+            .filter_map(|option| match &option.selection {
+                Selection::Instance { instance_id } => Some(instance_id.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(offered, vec![artifact_of(&state, P1, AURA).id], "Life Tap is passed by");
+    }
+
+    #[test]
+    fn r6063413_with_none_named_nothing_is_asked() {
+        let mut log = Vec::new();
+        let state = begun(&options("r6063413-none", &[(TAP, false)], &[(PICKY, false)]), &mut log);
+        assert!(state.pending.is_none());
+        assert!(!is_disabled(&artifact_of(&state, P1, TAP)));
+    }
 }
