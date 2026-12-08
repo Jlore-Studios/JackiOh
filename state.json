@@ -10789,6 +10789,15 @@
       "failures": 0,
       "feedback_since": "2026-12-08T20:20:28Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-08T21:33:01Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-2",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Verification in progress: acceptance greps pass, `fmt` passes, and the six gate counts check out exactly. Waiting on `spec check` (release build) before the final report.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5972 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5972/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
+      },
       "interruptions": 0,
       "issue": 5970,
       "kind": "revise",
