@@ -11149,13 +11149,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-4",
+        "approvals": [
+          "muse"
+        ],
+        "builder": "",
+        "built_by": "",
         "rejections": [],
-        "reviews": [],
-        "sha": "996ac47d8c22dbad11b623ddb36e7b7751956a59",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-1",
+            "run": "48118499889",
+            "tier": "medium"
+          }
+        ],
+        "sha": "7b420e964a33c7779b89d2fd1c67c5693b7a8ebe",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "5983": {
