@@ -9951,6 +9951,8 @@
       }
     },
     "5959": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T05:42:00Z",
@@ -9964,8 +9966,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: crates/wasm README and SURFACE name the seven bindings the web wrapper leaves out\"} -->\n- Two paragraphs of Markdown, no code changed. Both docs now say `apps/web/src/wasm/index.ts` holds one typed function for each binding the client calls, and both name `find_instance`, `run_fight_report`, `series`, `loadout`, `ranked`, `bot_decide` and `economy` as bound with no wrapper, each with a \u2026\n- How I tested it (commands I ran, what they printed):\n- - `comm -13 /tmp/web.txt /tmp/rs.txt` prints exactly `bot_decide economy find_instance loadout ranked run_fight_report series` (74 bindings, 67 wrapped); `comm -23` prints nothing, so the docs list exactly the unwrapped set.\n- - `grep -rn \"one typed function per binding\" crates/wasm/README.md docs/v0.3.0/SURFACE.md` prints nothing (exit 1).\n- - `cargo test -p jackioh-wasm --test export_parity`: 4 passed, 0 failed.\n- - `cargo jackioh spec check` and `cargo fmt --check`: both pass.\n- - `git status --porcelain` shows only `crates/wasm/README.md` and `docs/v0.3.0/SURFACE.md`.\n- Decisions the issue did not settle, with the alternative rejected: the why-bound clauses are copied from the code comments (engine read helper; run report via the practice machine behind `host` so only `assault_fight_report` is wrapped; the five shared-rules calls the server makes natively, kept bo\u2026\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: crates/wasm README and SURFACE name the seven bindings the web wrapper leaves out\"} -->\n- Pending checks now observed green: `cargo jackioh spec check` passes (3110 rulings, 7350 proofs, 85507 citations, 36704 links: ok) and `cargo fmt --check` passes. Everything from the prior report stands: only [crates/wasm/README.md](/home/runner/work/_temp/work/item-5919/crates/wasm/README.md) and \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-5919 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-5919/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 5919,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T06:45:13Z",
         "from_run": "47996308064",
         "gates": [
           {
@@ -10057,8 +10062,15 @@
         "source": "build",
         "until": "2026-12-08T07:13:22Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-08T06:43:22Z",
+      "run_id": "pending:2b110fd8-1796712283",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "started_at": "2026-12-08T06:45:13Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -10072,9 +10084,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T06:33:34Z",
+    "at": "2026-12-08T06:45:13Z",
     "url": "",
-    "what": "review #5958 on claude-7"
+    "what": "review #5959 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-08T06:28:00Z",
