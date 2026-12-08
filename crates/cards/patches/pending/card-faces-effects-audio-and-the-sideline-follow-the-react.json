@@ -1,0 +1,17 @@
+{
+  "title": "Card faces, effects, audio and the sideline follow the React hooks rules",
+  "sources": "#5881",
+  "notes": "R2529000: a code change under apps/web/src/cards/ (CardRef, TermTip, RulesText, fullscreen.ts, the inspect sheets) that moves ref writes into effects and makes deps honest; cards look and behave as before.",
+  "player": {
+    "title": "Steadier card tooltips and sheets",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Card tooltips, the hold to view full art and the card sheets run on steadier code. How they look and work is unchanged."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}
