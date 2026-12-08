@@ -376,7 +376,7 @@ pub fn tag_count(tag: Tag) -> usize {
                 + meditative_plus(1)
                 + stinkyscape(4)
                 + training_grounds(1)
-                + stinkyscape_plus(2)
+                + stinkyscape_plus(3)
                 + felinors_vs_humans(1)
                 + stinkyscape_plus_plus(1)
         }

@@ -222,8 +222,8 @@ pub const RUN_TIERS: [Handicap; RUN_ACTS * (RUN_ACT_TIERS + 1)] = [
 /// (R4159000): with one card fewer, the hand evaluation alone cost that player 7 HP over the band's
 /// six fights, against tier 1's 13.
 pub const RUN_ELITE_TIERS: [(usize, Handicap); RUN_ACTS * RUN_ACT_TIERS] = [
-    (1, tier_row(3, 0, 0, DRAW_EVERY_TURN, 18)),
-    (2, tier_row(3, 0, 0, DRAW_EVERY_TURN, 18)),
+    (1, tier_row(3, 0, 0, DRAW_EVERY_TURN, 19)),
+    (2, tier_row(3, 0, 0, DRAW_EVERY_TURN, 19)),
     (3, tier_row(3, 0, 0, DRAW_EVERY_TURN, 20)),
     (4, tier_row(4, 0, 0, DRAW_EVERY_TURN, 22)),
     (6, tier_row(4, 0, 0, DRAW_EVERY_TURN, 24)),

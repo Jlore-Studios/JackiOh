@@ -1869,6 +1869,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:plagiarized-rollback-point-s-radiant-face-brings-its-units",
         crate::scripts::felinors_vs_humans::c180_rollback_point::script_before_printed_face,
     ),
+    // #5874 (R4589002).
+    (
+        crate::scripts::infinite_assault::c120_eternal_return::ID,
+        "fragment:eternal-return-shuffles-back-an-earlier-eternal-return",
+        crate::scripts::infinite_assault::c120_eternal_return::script_kept_5874,
+    ),
     // #5475 (R5475000).
     (
         crate::scripts::infinite_assault::c141_logic_bomb::ID,
@@ -2170,6 +2176,62 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::felinors_vs_humans::c081_old_timer_catboy::ID,
         "fragment:old-timer-catboy-s-woozy-comes-with-each-discover-option-1-2",
         crate::scripts::felinors_vs_humans::c081_old_timer_catboy::script_before_5719,
+    ),
+    // #5888 (R5888000 to R5888007): Felinors vs Humans Balance Changes V.
+    (
+        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::script_before_5888,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_5888,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c034_half_true_craft_a_card::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::felinors_vs_humans::c034_half_true_craft_a_card::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c089_animosity::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c089_animosity::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c082_endless_expedition::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c082_endless_expedition::script_before_5888,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c087_bakus_bingeing::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::felinors_vs_humans::c087_bakus_bingeing::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c056_impact_reactor::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c056_impact_reactor::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c023_giga_ify::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c023_giga_ify::script_before_5888,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c053_laser_drill::ID,
+        "fragment:felinors-vs-humans-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c053_laser_drill::script_before_5888,
     ),
 ];
 
