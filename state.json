@@ -6322,7 +6322,8 @@
       "last_findings": [],
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2026-12-08T03:07:56Z",
+        "claimed": true,
+        "claimed_at": "2026-12-08T08:26:46Z",
         "from_run": "47950921208",
         "gates": [
           {
@@ -6421,7 +6422,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "47976377357",
+      "run_id": "pending:9ed674d0-1796718371",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -6442,7 +6443,7 @@
         "run": "47950921208"
       },
       "source": "",
-      "started_at": "2026-12-08T03:07:56Z",
+      "started_at": "2026-12-08T08:26:46Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -10285,9 +10286,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T08:21:20Z",
+    "at": "2026-12-08T08:26:46Z",
     "url": "",
-    "what": "plan #5962 on claude-7"
+    "what": "review #5814 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-08T08:17:13Z",
