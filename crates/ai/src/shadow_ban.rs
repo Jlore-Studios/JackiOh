@@ -63,28 +63,12 @@
 /// the reports under training/history/ and in git log.
 pub const SHADOW_BAN: &[(&str, &str)] = &[
     (
-        "stinkyscapeplusplus-005",
-        "neverPlayed: hard: affordable in hand on 37 turns and playable on 29 over 24 pass-2 games, never played",
-    ),
-    (
-        "stinkyscapeplusplus-016",
-        "neverPlayed: hard: affordable in hand on 28 turns and playable on 16 over 24 pass-2 games, never played",
-    ),
-    (
-        "stinkyscapeplusplus-018",
-        "neverPlayed: hard (Radiant): affordable in hand on 35 turns and playable on 27 over 24 pass-2 games, never played",
-    ),
-    (
         "stinkyscapeplusplus-028",
         "error: hard: 1 engine or search error(s) over 32 games",
     ),
     (
         "stinkyscapeplusplus-034",
         "error: easy: 1 engine or search error(s) over 8 games",
-    ),
-    (
-        "stinkyscapeplusplus-037",
-        "neverPlayed: hard: affordable in hand on 12 turns and playable on 10 over 24 pass-2 games, never played",
     ),
 ];
 
@@ -105,7 +89,9 @@ pub const SHADOW_BAN_IDS: &[&str] = &{
 /// `traininggrounds-025` Trigor, the two `neverPlayed` rows #2358 and #2397 wrote, so the AI deals
 /// itself every card of every set, #2452; #3575: `stinkyscapeplus-081` Doomsayer and
 /// `stinkyscapeplus-157` Phantom Shipyard, `neverPlayed` at Hard after fullsend 3's fixes, lifted at the
-/// owner's call, R3575000). `cargo jackioh sweep --write` leaves their rows out of
+/// owner's call, R3575000; #5679: S++ #5 Mineral Launcher, #16 Strip Miner mk5, #18 Ice Miner mk5 and
+/// #37 Splicing Matrix, each `neverPlayed` at Hard on one face alone in the sweep of record of 2026-12-08,
+/// R5679005). `cargo jackioh sweep --write` leaves their rows out of
 /// `SHADOW_BAN`, and refuses an id no report of record bans. The lane unbans a card by adding its id
 /// here and running `cargo jackioh sweep --write`; a new sweep of a set drops its own ids from this
 /// list. An id may be any card of a set the ban takes: one whose row of the set table gives it a
@@ -128,6 +114,10 @@ pub const SHADOW_UNBANNED: &[&str] = &[
     "stinkyscape-149",
     "stinkyscapeplus-081",
     "stinkyscapeplus-157",
+    "stinkyscapeplusplus-005",
+    "stinkyscapeplusplus-016",
+    "stinkyscapeplusplus-018",
+    "stinkyscapeplusplus-037",
     "traininggrounds-025",
 ];
 
