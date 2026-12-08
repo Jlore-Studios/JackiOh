@@ -243,7 +243,8 @@ wood (`auth/tavern.css`); both are drawn only once the panel shows, so a short w
 for a link, `onPress` for a button). The ruling lists what stays text.
 
 The 404 is a small game (R3119000, #3119). `main.tsx`'s `NotFound` keeps its words, its `not-found` and
-`not-found-home` testids and its shell panel, and adds `notfound/NotFoundPlay.tsx`: `GlitchPath` names the path in
+`not-found-home` testids and its shell panel, and adds `notfound/NotFoundPlay.tsx`, a lazy chunk off the first load (#6061): `GlitchPath`
+names the path in
 Glitch's glyphs (`cards/glitch.ts`), seeded by the path, settling one character at a time while the element's text
 stays the path; `NotFoundPlay` draws the lost card `notfound/lost.ts` picks by a hash of the path, which says its
 voice line through the audio engine when tapped, beside three face-down `CardBack`s that turn over into
