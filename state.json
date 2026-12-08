@@ -10735,13 +10735,16 @@
     "what": "revise #5945 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-08T10:14:39Z",
+    "at": "2026-12-08T10:24:38Z",
     "notes": [
-      "#5962: `claude-7` can start again, so its hold is lifted",
-      "delivered review #5945 on claude-6 (run 48036179068): approved",
-      "started build #5962 on claude-7 (run 48038139694)",
+      "delivered revise #5957 on claude-8 (run 48030391054): built",
+      "started review #5957 on claude-8 (run 48039844183)",
+      "started revise #5945 on claude-6 (run 48040004317)",
       "nothing more to start: nothing is queued",
       "pruned 1 plan file(s) older than 7 days",
+      "#5961: closed, so `bot:merging` is off",
+      "#5960: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
+      "merge queue: #5937: its queue build on 4d4783db never started, no CI run of it 5m0s after its ref was made; took it out of the merge queue and put it back at the back of it",
       "runner gate: started 0 of 11 waiting run(s); 11 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -11448,7 +11451,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T10:14:39Z",
+  "loop_tick": "2026-12-08T10:24:38Z",
   "machine_disk": {
     "issue": null,
     "reading": {
