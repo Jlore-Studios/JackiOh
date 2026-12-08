@@ -10959,7 +10959,7 @@
       }
     },
     "5978": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -10996,11 +10996,13 @@
       },
       "interruptions": 0,
       "issue": 5962,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "claude-7",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-08T22:04:58Z",
         "from_run": "48152133808",
         "gates": [
           {
@@ -11098,7 +11100,7 @@
       "queued_at": "2026-12-08T22:03:56Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "48152133808",
+      "run_id": "pending:21b2d06c-1796767466",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -11119,7 +11121,7 @@
         "run": "48152133808"
       },
       "source": "",
-      "started_at": "2026-12-08T20:17:53Z",
+      "started_at": "2026-12-08T22:04:58Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -11693,9 +11695,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T21:45:44Z",
+    "at": "2026-12-08T22:04:58Z",
     "url": "",
-    "what": "review #5972 on muse-2"
+    "what": "review #5978 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-08T21:53:17Z",
