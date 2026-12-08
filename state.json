@@ -6568,7 +6568,7 @@
       "queued_at": "2026-12-08T03:06:57Z",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "",
+      "round_tier": "strong",
       "run_id": "48089918605",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
@@ -6593,7 +6593,7 @@
       "started_at": "2026-12-08T15:08:40Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [],
         "builder": "claude",
