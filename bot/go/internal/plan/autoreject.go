@@ -28,21 +28,32 @@ const leftToAPerson = "leaves it to a person"
 // couldNotAnswer is how the judge's comment begins when later surveys could not judge it (#5290).
 const couldNotAnswer = "could not answer"
 
-// CloseRejected closes suggestion `number` as not planned on the judge's word: a comment with `why`, the issue
-// closed, and the decision logged as `auto-rejected` with `why` as its reason.
-func CloseRejected(ctx *hctx.Context, number int, title string, why string) {
+// CloseRejected closes suggestion `number` as not planned on the judge's word: a comment with `why`, and with
+// `salvage`, the narrower part it named worth building alone, when it named one; the issue closed; and the
+// decision logged as `auto-rejected` with `why` as its reason and `salvage` kept for the next survey
+// (`declined.SalvageLines`).
+func CloseRejected(ctx *hctx.Context, number int, title string, why string, salvage string) {
 	reason := strings.TrimRight(strings.TrimSpace(why), ".")
 	said := ""
 	if reason != "" {
 		said = ": " + reason
 	}
+	salvage = strings.TrimSpace(salvage)
+	kept := ""
+	if salvage != "" {
+		if !strings.HasSuffix(salvage, "…") {
+			salvage = strings.TrimRight(salvage, ".") + "."
+		}
+		kept = fmt.Sprintf("\n\n**Worth building alone:** %s A later survey is offered this part as a suggestion "+
+			"of its own.", salvage)
+	}
 	ctx.GH.CreateComment(number, fmt.Sprintf("Closed by itself as not planned, on the judge's word%s. The reason "+
-		"goes into the log of suggestions that came to nothing, which every survey reads, so a narrower "+
-		"change it names can come back as a suggestion of its own.\n\n%s", said, config.Marker))
+		"goes into the log of suggestions that came to nothing, which every survey reads.%s\n\n%s", said, kept,
+		config.Marker))
 	ctx.GH.UpdateIssue(number, pyjson.New("state", "closed", "state_reason", "not_planned"))
 	now := clock.ISO(ctx.Now())
 	ctx.Store.Update(func(s *pyjson.Object) any {
-		declined.AutoRejected(s, number, title, "rejected by the judge", reason, now)
+		declined.AutoRejected(s, number, title, "rejected by the judge", reason, salvage, now)
 		return nil
 	}, fmt.Sprintf("suggestion #%d rejected by the judge", number))
 }
@@ -94,7 +105,7 @@ func AutoReject(ctx *hctx.Context) []string {
 			continue
 		}
 		number := issue.Int("number")
-		CloseRejected(ctx, number, py.OrStr(issue.Get("title"), ""), why)
+		CloseRejected(ctx, number, py.OrStr(issue.Get("title"), ""), why, "")
 		notes = append(notes, fmt.Sprintf("#%d closed on the judge's word", number))
 	}
 	return notes
