@@ -11,30 +11,16 @@ use serde_json::{Value, json};
 
 /// Actions that would end the game or that only the server may send (R79, R84). The walk avoids
 /// them as SPEC §10.7's policy does: it looks for the first card play, not a way out of the match.
-const NEVER_CHOOSE: &[&str] = &[
-    "concede",
-    "offerDraw",
-    "answerDraw",
-    "timeout",
-    "disconnectExpired",
-    "ceilingReached",
-];
+const NEVER_CHOOSE: &[&str] =
+    &["concede", "offerDraw", "answerDraw", "timeout", "disconnectExpired", "ceilingReached"];
 
 fn deckable_pool() -> Vec<String> {
     jackioh_cards::register_all();
-    jackioh_cards::CATALOG
-        .iter()
-        .filter(|(_, def)| !def.is_token())
-        .map(|(id, _)| id.clone())
-        .collect()
+    jackioh_cards::CATALOG.iter().filter(|(_, def)| !def.is_token()).map(|(id, _)| id.clone()).collect()
 }
 
 fn args(seed: &str, decks: &(Vec<String>, Vec<String>)) -> CreateGameArgs {
-    CreateGameArgs {
-        seed: seed.to_string(),
-        decks: decks.clone(),
-        ..CreateGameArgs::default()
-    }
+    CreateGameArgs { seed: seed.to_string(), decks: decks.clone(), ..CreateGameArgs::default() }
 }
 
 /// What a caught panic said (`create_game` panics with the refusal text, SURFACE §4.4.9).
@@ -66,10 +52,7 @@ fn decks_the_engine_accepts(pool: &[String], seed: &str) -> (GameState, (Vec<Str
         }
         size += 1;
     }
-    panic!(
-        "the real engine refused every deck size built from the catalog:\n  {}",
-        refusals.join("\n  ")
-    );
+    panic!("the real engine refused every deck size built from the catalog:\n  {}", refusals.join("\n  "));
 }
 
 /// The instance ids of a seat's hand, read through its own view (§10.8).
@@ -79,10 +62,7 @@ fn hand_ids(state: &GameState, player: PlayerId) -> Vec<String> {
     view["you"]["hand"]
         .as_array()
         .map(|cards| {
-            cards
-                .iter()
-                .filter_map(|card| card["instanceId"].as_str().map(str::to_string))
-                .collect()
+            cards.iter().filter_map(|card| card["instanceId"].as_str().map(str::to_string)).collect()
         })
         .unwrap_or_default()
 }
@@ -132,10 +112,7 @@ mod the_real_engine_port_src_match_engine_real_ts {
             let at = snapshot(&state);
             // With a prompt open only its holder may act (§9.3); while both mulligans are open
             // (R265), the first seat still owing one; otherwise the active player.
-            let player = at
-                .pending_for
-                .or_else(|| at.mulligan_owed.first().copied())
-                .unwrap_or(at.active);
+            let player = at.pending_for.or_else(|| at.mulligan_owed.first().copied()).unwrap_or(at.active);
             let options: Vec<ActionBody> = legal_actions(Pinned::default(), &state, player)
                 .into_iter()
                 .filter(|body| !NEVER_CHOOSE.contains(&body.action_type().as_str()))
@@ -151,12 +128,7 @@ mod the_real_engine_port_src_match_engine_real_ts {
             let action = Action::new(choice.clone(), player, format!("step-{steps}"));
             let result = reduce(Pinned::default(), &state, &action);
 
-            assert_eq!(
-                result.error,
-                None,
-                "{} was offered but refused",
-                choice.action_type().as_str()
-            );
+            assert_eq!(result.error, None, "{} was offered but refused", choice.action_type().as_str());
             state = result.state;
             if matches!(choice, ActionBody::Play { .. }) {
                 played = Some(choice);
@@ -220,12 +192,7 @@ mod a_finished_matchs_record_r376_src_match_engine_real_ts {
     fn act(state: &mut GameState, log: &mut Vec<Action>, player: PlayerId, body: ActionBody) {
         let action = Action::new(body, player, format!("r376-{}", log.len()));
         let result = reduce(Pinned::default(), state, &action);
-        assert_eq!(
-            result.error,
-            None,
-            "{} refused",
-            action.body.action_type().as_str()
-        );
+        assert_eq!(result.error, None, "{} refused", action.body.action_type().as_str());
         log.push(action);
         *state = result.state;
     }
@@ -255,20 +222,11 @@ mod a_finished_matchs_record_r376_src_match_engine_real_ts {
         assert_eq!(summary["reason"], json!("concede"));
         assert_eq!(summary["turns"], json!(2));
         assert_eq!(summary["seats"]["p1"]["deck"], json!(decks.0));
-        assert_eq!(
-            summary["seats"]["p1"]["opening"].as_array().map(Vec::len),
-            Some(3)
-        );
+        assert_eq!(summary["seats"]["p1"]["opening"].as_array().map(Vec::len), Some(3));
         // §2.1, R244: the seat going second opens with its four cards and The Coin, which is Created,
         // so it is no opening-hand card but that seat's Created card, never used (R2089000).
-        assert_eq!(
-            summary["seats"]["p2"]["opening"].as_array().map(Vec::len),
-            Some(4)
-        );
-        assert_eq!(
-            summary["seats"]["p2"]["createdUnused"],
-            json!([jackioh_engine::COIN_DEF_ID])
-        );
+        assert_eq!(summary["seats"]["p2"]["opening"].as_array().map(Vec::len), Some(4));
+        assert_eq!(summary["seats"]["p2"]["createdUnused"], json!([jackioh_engine::COIN_DEF_ID]));
         assert_eq!(summary["seats"]["p2"]["drawn"].as_array().map(Vec::len), Some(1));
     }
 }
