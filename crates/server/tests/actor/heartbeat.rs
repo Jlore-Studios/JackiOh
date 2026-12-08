@@ -79,16 +79,9 @@ async fn served() -> Served {
     let (streams, incoming) = mpsc::unbounded_channel();
     let service = router(Arc::clone(&app));
     let server = tokio::spawn(async move {
-        axum::serve(MemoryListener(incoming), service)
-            .await
-            .expect("the listener serves");
+        axum::serve(MemoryListener(incoming), service).await.expect("the listener serves");
     });
-    Served {
-        app,
-        streams,
-        server,
-        tokens,
-    }
+    Served { app, streams, server, tokens }
 }
 
 impl Served {
@@ -112,27 +105,16 @@ impl Served {
              Sec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: {WS_SUBPROTOCOL}, {}\r\n\r\n",
             bearer_protocol(&self.tokens[0])
         );
-        client
-            .stream
-            .write_all(request.as_bytes())
-            .await
-            .expect("the handshake is written");
+        client.stream.write_all(request.as_bytes()).await.expect("the handshake is written");
         let mut head = Vec::new();
         let mut byte = [0u8; 1];
         while !head.ends_with(b"\r\n\r\n") {
-            let read = client
-                .stream
-                .read(&mut byte)
-                .await
-                .expect("the server answers the handshake");
+            let read = client.stream.read(&mut byte).await.expect("the server answers the handshake");
             assert_ne!(read, 0, "the server ended the connection during the handshake");
             head.push(byte[0]);
         }
         let head = String::from_utf8_lossy(&head);
-        assert!(
-            head.starts_with("HTTP/1.1 101"),
-            "the upgrade was not accepted: {head}"
-        );
+        assert!(head.starts_with("HTTP/1.1 101"), "the upgrade was not accepted: {head}");
         client
     }
 }
@@ -153,9 +135,8 @@ impl Client {
 
     async fn first_view(&mut self) -> Value {
         loop {
-            let (opcode, payload) = read_frame_now(&mut self.stream)
-                .await
-                .expect("a view frame after the attach");
+            let (opcode, payload) =
+                read_frame_now(&mut self.stream).await.expect("a view frame after the attach");
             if opcode != 0x1 {
                 continue;
             }
@@ -191,18 +172,11 @@ async fn r1441_drops_a_socket_that_answers_no_ping_after_the_idle_timeout_and_sh
     // The drop is a disconnect: the seat is absent and its grace runs, shown to the opponent. The
     // clock has not moved since the close, so the deadline is one grace from now.
     settle().await;
-    let presence = served
-        .app
-        .matches
-        .presence_of("match-1")
-        .expect("the match is live");
+    let presence = served.app.matches.presence_of("match-1").expect("the match is live");
     assert!(!presence.p1);
     assert!(presence.p2);
     let shown = opponent.of_type("clock").last().cloned().expect("a clock frame");
-    assert_eq!(
-        shown["clocks"]["graceDeadline"]["p1"],
-        json!(now_ms() + DISCONNECT_GRACE_MS)
-    );
+    assert_eq!(shown["clocks"]["graceDeadline"]["p1"], json!(now_ms() + DISCONNECT_GRACE_MS));
 }
 
 #[tokio::test(start_paused = true)]
@@ -216,9 +190,8 @@ async fn r1441_keeps_a_socket_that_answers_its_pings_open_past_the_idle_timeout(
 
     let mut pongs = 0;
     while opened.elapsed() < IDLE_TIMEOUT * 3 {
-        let (opcode, payload) = read_frame_now(&mut p1.stream)
-            .await
-            .expect("the server kept a socket that answers its pings");
+        let (opcode, payload) =
+            read_frame_now(&mut p1.stream).await.expect("the server kept a socket that answers its pings");
         assert_ne!(opcode, 0x8, "the server closed a socket that answers its pings");
         if opcode == PING {
             p1.send_frame(PONG, &payload).await;
@@ -227,11 +200,7 @@ async fn r1441_keeps_a_socket_that_answers_its_pings_open_past_the_idle_timeout(
     }
     assert!(pongs >= 3 * WS_IDLE_TIMEOUT_SECONDS / WS_PING_INTERVAL_SECONDS);
     settle().await;
-    let presence = served
-        .app
-        .matches
-        .presence_of("match-1")
-        .expect("the match is live");
+    let presence = served.app.matches.presence_of("match-1").expect("the match is live");
     assert!(presence.p1);
 }
 

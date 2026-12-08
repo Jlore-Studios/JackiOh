@@ -59,8 +59,8 @@ core-003: # Right-house defender
     death: Be right back.
   zh:
     name: 对门守卫者
-    base: 无法守备，嘲讽，圣盾，复生
-    radiant: "无法守备，嘲讽，圣盾，复生\n亡语：召唤一个基础版对门守卫者。"
+    base: 无法攻击，无法守备，嘲讽，圣盾，复生
+    radiant: "无法攻击，无法守备，嘲讽，圣盾，复生\n亡语：召唤一个基础版对门守卫者。"
 core-004: # Gary the Gambler
   flavour: Heads, he wins. Tails, he also wins. He thinks this is how coins work.
   voice:
@@ -8344,8 +8344,8 @@ stinkyscapeplus-008: # Drone Assembler mk3
     activate: Drone dispatched.
   zh:
     name: 无人机组装器mk3
-    base: "星舰部件\n激活：指定一个敌人，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。"
-    radiant: "星舰部件\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。使用后，你的下个回合无法使用。"
+    base: "星舰部件\n激活：遵循嘲讽指定一个敌方单位，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。"
+    radiant: "星舰部件\n激活：遵循嘲讽指定一个敌方单位，召唤一个光辉无人截击机攻击它。使用后，你的下个回合无法使用。"
 stinkyscapeplus-009: # Drone Assembler mk4
   flavour: Version four fixed the bugs. Version five will fix the fix.
   voice:
@@ -8355,8 +8355,8 @@ stinkyscapeplus-009: # Drone Assembler mk4
     activate: Another drone, coming up.
   zh:
     name: 无人机组装器mk4
-    base: "星舰部件\n激活：指定一个敌人，召唤一个无人截击机攻击它。"
-    radiant: "星舰部件\n激活：指定一个敌人，召唤一个光辉无人截击机攻击它。"
+    base: "星舰部件\n激活：遵循嘲讽指定一个敌方单位，召唤一个无人截击机攻击它。"
+    radiant: "星舰部件\n激活：遵循嘲讽指定一个敌方单位，召唤一个光辉无人截击机攻击它。"
 stinkyscapeplus-010: # Drone Assembler mk5
   flavour: By version five the drones had a union, a mascot and a retirement plan.
   voice:
@@ -8368,8 +8368,8 @@ stinkyscapeplus-010: # Drone Assembler mk5
     activate: Next drone, please.
   zh:
     name: 无人机组装器mk5
-    base: "星舰部件\n激活2：指定一个敌人，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。"
-    radiant: "星舰部件\n激活2：指定一个敌人，召唤一个光辉无人截击机攻击它。使用后，你的下个回合无法使用。"
+    base: "星舰部件\n激活2：遵循嘲讽指定一个敌方单位，召唤一个无人截击机攻击它。使用后，你的下个回合无法使用。"
+    radiant: "星舰部件\n激活2：遵循嘲讽指定一个敌方单位，召唤一个光辉无人截击机攻击它。使用后，你的下个回合无法使用。"
 stinkyscapeplus-011: # Energy Booster
   flavour: It runs on pure enthusiasm and one suspicious extension cord.
   voice:
@@ -8504,8 +8504,8 @@ stinkyscapeplus-023: # GIGA-ify
       - The room's too small!
   zh:
     name: 巨型化
-    base: 使你手牌中的一个永久物获得巨型和不可摧毁。
-    radiant: 使你手牌中的两个永久物获得巨型和不可摧毁。
+    base: 选择你手牌中的一个永久物。如果它是单位，使其获得+{buff}/+{buff}。使其获得巨型和不可摧毁。
+    radiant: 选择你手牌中的两个永久物。使其中每个单位获得+{buff}/+{buff}。使它们获得巨型和不可摧毁。
 stinkyscapeplus-024: # Forced Propagation
   flavour: One card goes in. A crowd comes out, and nobody asked for the crowd.
   voice:
@@ -8842,8 +8842,8 @@ stinkyscapeplus-053: # Laser Drill
     endOfTurn: Ore delivered.
   zh:
     name: 激光钻机
-    base: "巨型\n回合结束时：将三张法力值消耗为(0)的随机矿物牌或随机资源牌置入你的手牌。"
-    radiant: "巨型\n回合结束时：将三张法力值消耗为(0)的随机光辉矿物牌或随机光辉资源牌置入你的手牌。"
+    base: "巨型\n激活：将三张随机矿物牌或随机资源牌置入你的手牌。矿物牌的法力值消耗为(0)。"
+    radiant: "巨型\n激活：将三张随机光辉矿物牌或随机光辉资源牌置入你的手牌。矿物牌的法力值消耗为(0)。"
 stinkyscapeplus-054: # Pneumatic Drill
   flavour: Rattles the teeth, rattles the walls, rattles the manager.
   voice:
@@ -8873,8 +8873,8 @@ stinkyscapeplus-056: # Impact Reactor
       - Reactor online, folks!
   zh:
     name: 冲击反应堆
-    base: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时：获得无限法力值。"
-    radiant: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时：获得无限法力值。"
+    base: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时：获得无限法力值，并抽{draw}张牌。"
+    radiant: "巨型\n战吼：过载({mana})。\n休眠{dormant}个回合。\n苏醒时：获得无限法力值，并抽{draw}张牌。"
 stinkyscapeplus-057: # Phase Weaver
   flavour: She knits scarves out of light. They are very warm and slightly late.
   voice:
@@ -9068,8 +9068,8 @@ stinkyscapeplus-072: # Foreshadow
     whenever: As foretold.
   zh:
     name: 先兆
-    base: "献祭5，灵活，不可摧毁，不可变，法术免疫，无法攻击，远程\n结余使献祭需求减少1。\n当一个敌方单位被召唤时，攻击它，并过载({mana})。"
-    radiant: "献祭5，灵活，不可摧毁，不可变，法术免疫，远程\n结余使献祭需求减少1。\n当一个敌方单位被召唤时，攻击它，并过载({mana})。"
+    base: "献祭5，灵活，不可变，法术免疫，无法攻击，远程\n结余使献祭需求减少1。\n当一个敌方单位被召唤时，攻击它，并过载({mana})。"
+    radiant: "献祭5，灵活，不可变，法术免疫，远程\n结余使献祭需求减少1。\n当一个敌方单位被召唤时，攻击它，并过载({mana})。"
 stinkyscapeplus-073: # Ripple
   flavour: Calm as a pond until somebody steps in.
   voice:
@@ -9213,8 +9213,8 @@ stinkyscapeplus-082: # Endless Expedition
     delayed: Supplies from nowhere.
   zh:
     name: 无尽远征
-    base: 在本局对战剩余时间内，你的法力值减少({mana})点，并且在你的每个回合开始时，将一张随机终点牌置入你的手牌。其法力值消耗为(3)。
-    radiant: 在本局对战剩余时间内，你的法力值减少({mana})点，并且在你的每个回合开始时，将一张随机光辉终点牌置入你的手牌。其法力值消耗为(3)。
+    base: 放逐你的手牌。在本局对战剩余时间内，你的法力值减少({mana})点，并且每隔一个你的回合，在回合开始时，将一张随机终点牌置入你的手牌。其法力值消耗为(3)。
+    radiant: 放逐你的手牌。在本局对战剩余时间内，你的法力值减少({mana})点，并且每隔一个你的回合，在回合开始时，将一张随机光辉终点牌置入你的手牌。其法力值消耗为(3)。
 stinkyscapeplus-083: # Offworld Replicant
   flavour: Always has a spare. It is also the spare.
   voice:
@@ -9290,8 +9290,8 @@ stinkyscapeplus-089: # Animosity
       - Patience, finally rewarded.
   zh:
     name: 敌意
-    base: "始终从你牌库的底部开始。如果有多张牌如此，它们的顺序随机。\n当这张牌在你的牌库中时：你的放逐区有{card}张牌时，施放这张牌。\n将一张随机终点牌置入你的手牌。"
-    radiant: "始终从你牌库的底部开始。如果有多张牌如此，它们的顺序随机。\n当这张牌在你的牌库中时：你的放逐区有{card}张牌时，施放这张牌。\n将一张随机光辉终点牌置入你的手牌。"
+    base: "当这张牌在你的牌库中时：你的放逐区有{card}张牌时，施放这张牌。\n将一张随机终点牌置入你的手牌。"
+    radiant: "当这张牌在你的牌库中时：你的放逐区有{card}张牌时，施放这张牌。\n将一张随机光辉终点牌置入你的手牌。"
 stinkyscapeplus-090: # Meltdown
   flavour: Runs hot, hits hard, and has never once read the manual.
   voice:
@@ -9553,8 +9553,8 @@ stinkyscapeplus-113: # Scepter
     hit: Kneel and smoulder.
   zh:
     name: 权杖
-    base: "献祭1，风怒，远程，护甲4\n伤害同时附加燃烧{burns}。"
-    radiant: "献祭1，突袭，风怒，远程，护甲8\n伤害同时附加燃烧{burns}。"
+    base: "献祭1，风怒，远程，护甲3\n伤害同时附加燃烧{burns}。"
+    radiant: "献祭1，突袭，风怒，远程，护甲6\n伤害同时附加燃烧{burns}。"
 stinkyscapeplus-114: # Reign
   flavour: The last word in walkers. Also the first, the middle and the loudest.
   voice:
@@ -9852,8 +9852,8 @@ stinkyscapeplus-133-4: # Sceptumbra
     death: The throne goes dark.
   zh:
     name: 权影
-    base: "献祭1，突袭，风怒，飞行，远程，护甲4\n伤害同时附加燃烧{burns}。"
-    radiant: "献祭1，突袭，风怒，飞行，远程，穿透，护甲8\n伤害同时附加燃烧{burns}。"
+    base: "献祭1，突袭，风怒，飞行，远程，护甲3\n伤害同时附加燃烧{burns}。"
+    radiant: "献祭1，突袭，风怒，飞行，远程，穿透，护甲6\n伤害同时附加燃烧{burns}。"
 stinkyscapeplus-133-5: # Reignclipse
   flavour: Reign and Eclipse, glued together. Both still insist on going first.
   voice:
@@ -10810,8 +10810,8 @@ felinorsvshumans-034: # Half-True Craft a Card
     cast: Mix, match, and make it free.
   zh:
     name: 半真半假造牌
-    base: 发现2张牌。将它们融合，并将结果置入你的手牌。其法力值消耗为(0)。
-    radiant: 发现3张牌。将它们融合，并将结果置入你的手牌。其法力值消耗为(0)。
+    base: 发现2张牌。将它们融合，并将结果置入你的手牌。其法力值消耗为(0)。过载({mana})。
+    radiant: 发现3张牌。将它们融合，并将结果置入你的手牌。其法力值消耗为(0)。过载({mana})。
 felinorsvshumans-035: # Looksmaxxer
   flavour: He saw the strongest jaw on the field and simply decided it was his now.
   voice:
@@ -10838,8 +10838,8 @@ felinorsvshumans-037: # Old Grum
     death: Wake me later.
   zh:
     name: 老格鲁姆
-    base: "巨型，不可献祭，无法守备，复生\n光环：此单位在通过复生返回前一直处于召唤失调状态。"
-    radiant: "巨型，无法守备，复生\n光环：此单位在通过复生返回前一直处于召唤失调状态。"
+    base: "可交易，巨型，不可献祭，无法守备，复生\n光环：此单位在通过复生返回前一直处于召唤失调状态。"
+    radiant: "可交易，巨型，无法守备，复生\n光环：此单位在通过复生返回前一直处于召唤失调状态。"
 felinorsvshumans-038: # Short Term Loan
   flavour: Low rates, fast cash, and a very long conversation next week.
   voice:
@@ -11387,8 +11387,8 @@ felinorsvshumans-082: # The Last Meow
     cast: One last meow. Make it count.
   zh:
     name: 最后一声喵
-    base: "放逐你的手牌和场上的牌。用缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。\n你的手牌和牌库中每有一张猫族牌，这张牌的法力值消耗便增加({surcharge})点。"
-    radiant: "放逐你的手牌和场上的牌。用光辉缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。\n你的牌库中每有一张猫族牌，这张牌的法力值消耗便增加({surcharge})点。"
+    base: "放逐你的手牌和场上的牌。用{felinor}/{felinor}的缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。\n你的手牌和牌库中每有一张猫族牌，这张牌的法力值消耗便增加({surcharge})点。"
+    radiant: "放逐你的手牌和场上的牌。用光辉{felinor}/{felinor}的缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。\n你的牌库中每有一张猫族牌，这张牌的法力值消耗便增加({surcharge})点。"
 felinorsvshumans-083: # Maomao
   flavour: The apothecary's apprentice. Her tea is wonderful, and you should never ask what is in it.
   voice:
@@ -11435,8 +11435,8 @@ felinorsvshumans-087: # Baku's Bingeing
     cast: Odd dreams only. Delicious.
   zh:
     name: 巴库的暴食
-    base: 从你的牌库中抽出每张法力值消耗为(1)的牌。放逐你的牌库、手牌和墓地中每张法力值消耗为偶数的牌，法力值消耗为X的牌除外。获得{mana}点法力值。
-    radiant: 从你的牌库中抽出每张法力值消耗为(1)的牌。放逐你的牌库、手牌和墓地中每张法力值消耗为偶数的牌，法力值消耗为X的牌除外。获得{mana}点法力值。
+    base: 从你的牌库中抽出每张法力值消耗为(1)的牌。放逐你的牌库、手牌和墓地中每张法力值消耗为偶数的牌，法力值消耗为X的牌除外。使你的手牌和牌库中每张法力值消耗为奇数的牌的法力值消耗减少(1)点。获得{mana}点法力值。
+    radiant: 从你的牌库中抽出每张法力值消耗为(1)的牌。放逐你的牌库、手牌和墓地中每张法力值消耗为偶数的牌，法力值消耗为X的牌除外。使你的手牌和牌库中每张法力值消耗为奇数的牌的法力值消耗减少(1)点。获得{mana}点法力值。
 felinorsvshumans-088: # Cattail
   flavour: Is it a plant? Is it a cat? It is whichever one gets it out of trouble.
   voice:
@@ -12503,8 +12503,8 @@ felinorsvshumans-185: # Plagiarized: Bastion.exe
     death: Bastion fallen.
   zh:
     name: 抄袭：堡垒程序
-    base: "嘲讽，护甲5\n光环：你的英雄获得免疫。"
-    radiant: "嘲讽，护甲10\n光环：你的英雄获得免疫。"
+    base: "嘲讽，护甲3\n光环：你的英雄获得免疫。"
+    radiant: "嘲讽，护甲6\n光环：你的英雄获得免疫。"
 felinorsvshumans-186: # Plagiarized: Clone Vat
   flavour: Batch 189. Previous batch also 189. Every batch is 189.
   voice:

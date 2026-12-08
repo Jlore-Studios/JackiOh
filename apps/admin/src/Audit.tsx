@@ -1,7 +1,7 @@
 // Every recorded admin action, newest first, as `JSON.stringify` text. Older pages on with the filter
 // that produced the shown rows; an Older answer overtaken by a newer first page is dropped.
 
-import { useEffect, useId, useRef, useState, type ReactElement } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { messageOf } from "./api.ts";
 import { json, when, type SectionProps } from "./section.ts";
@@ -32,16 +32,18 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
   // The filter the shown rows were read with: Older continues this list, not the inputs.
   const [readFilter, setReadFilter] = useState(applied);
   const generation = useRef(0);
-  const [loading, setLoading] = useState(false);
+  const wanted = useMemo(() => ({ api, revision, asked, applied }), [api, revision, asked, applied]);
+  const [answeredFor, setAnsweredFor] = useState<typeof wanted | null>(null);
+  const [olderLoading, setOlderLoading] = useState(false);
+  const loading = answeredFor !== wanted || olderLoading;
   const [error, setError] = useState<string | null>(null);
 
   // Refresh and any dashboard write ask again.
   useEffect(() => {
     let live = true;
     generation.current += 1;
-    const read = applied;
-    setLoading(true);
-    api
+    const read = wanted.applied;
+    wanted.api
       .audit({
         profileId: read.profileId || undefined,
         route: read.route || undefined,
@@ -55,25 +57,25 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
           setNext(page.nextBeforeId);
           setReadFilter(read);
           setError(null);
-          setLoading(false);
+          setAnsweredFor(wanted);
         },
         (cause: unknown) => {
           if (!live) return;
           setError(messageOf(cause));
-          setLoading(false);
+          setAnsweredFor(wanted);
         },
       );
     return () => {
       live = false;
     };
-  }, [api, revision, asked, applied]);
+  }, [wanted]);
 
   const older = (): void => {
     if (next === null || loading) return;
     const my = generation.current;
     const query = readFilter;
     const cursor = next;
-    setLoading(true);
+    setOlderLoading(true);
     api
       .audit({
         beforeId: cursor,
@@ -84,16 +86,16 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
       })
       .then(
         (page) => {
+          setOlderLoading(false);
           if (generation.current !== my) return;
           setActions((previous) => [...(previous ?? []), ...page.actions]);
           setNext(page.nextBeforeId);
           setError(null);
-          setLoading(false);
         },
         (cause: unknown) => {
+          setOlderLoading(false);
           if (generation.current !== my) return;
           setError(messageOf(cause));
-          setLoading(false);
         },
       );
   };
