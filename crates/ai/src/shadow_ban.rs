@@ -45,6 +45,8 @@
 // Sweep of record: 2026-11-29 (UTC), `cargo jackioh sweep`, pass 1 over 197 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 93 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // Report of record: training/history/sweep-2026-11-29-2.md
 // Sweep of record: 2026-11-29 (UTC), `cargo jackioh sweep`, pass 1 over 5 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 5 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
+// Report of record: training/history/sweep-2026-12-08.md
+// Sweep of record: 2026-12-08 (UTC), `cargo jackioh sweep`, pass 1 over 43 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 28 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // END `cargo jackioh sweep --write`
 
 /// R186: defId → why the AI never deals it to itself. Each reason starts "<SweepFlag>: <tier>: ".
@@ -59,7 +61,32 @@
 /// 9: #732's `timeout` bans as R1390's gate lifted; 10–12: wall-clock bookkeeping, each table held to
 /// the seeded fixtures, R265, R677, B34; then #1186, #1675's R977000 and R1675000, and #1889) are in
 /// the reports under training/history/ and in git log.
-pub const SHADOW_BAN: &[(&str, &str)] = &[];
+pub const SHADOW_BAN: &[(&str, &str)] = &[
+    (
+        "stinkyscapeplusplus-005",
+        "neverPlayed: hard: affordable in hand on 37 turns and playable on 29 over 24 pass-2 games, never played",
+    ),
+    (
+        "stinkyscapeplusplus-016",
+        "neverPlayed: hard: affordable in hand on 28 turns and playable on 16 over 24 pass-2 games, never played",
+    ),
+    (
+        "stinkyscapeplusplus-018",
+        "neverPlayed: hard (Radiant): affordable in hand on 35 turns and playable on 27 over 24 pass-2 games, never played",
+    ),
+    (
+        "stinkyscapeplusplus-028",
+        "error: hard: 1 engine or search error(s) over 32 games",
+    ),
+    (
+        "stinkyscapeplusplus-034",
+        "error: easy: 1 engine or search error(s) over 8 games",
+    ),
+    (
+        "stinkyscapeplusplus-037",
+        "neverPlayed: hard: affordable in hand on 12 turns and playable on 10 over 24 pass-2 games, never played",
+    ),
+];
 
 /// `Object.keys(SHADOW_BAN)`, sorted. `SHADOW_BAN` is kept sorted by id, so its ids in order are it.
 pub const SHADOW_BAN_IDS: &[&str] = &{
@@ -1457,6 +1484,98 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     (
         "stinkyscapeplus-166",
         "at risk: hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 1.4",
+    ),
+    (
+        "stinkyscapeplusplus-001",
+        "at risk: hard: pass 1 affordable on 14 turns and playable on 9 over 8 games, never played; hard (Radiant): pass 1 affordable on 12 turns and playable on 10 over 8 games, never played",
+    ),
+    (
+        "stinkyscapeplusplus-002",
+        "at risk: easy: pass 1 affordable on 13 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 1.1; hard: pass 1 affordable on 16 turns and playable on 11 over 8 games, never played; hard (Radiant): pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 2.1",
+    ),
+    (
+        "stinkyscapeplusplus-003",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.8; hard: pass 1 affordable on 9 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.8",
+    ),
+    (
+        "stinkyscapeplusplus-006",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.8; pass 2 affordable on 22 turns and playable on 16 over 24 games, played 1 time(s), mean evaluate change 1.8; hard (Radiant): pass 1 affordable on 7 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 3.3",
+    ),
+    (
+        "stinkyscapeplusplus-007",
+        "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 4.3",
+    ),
+    (
+        "stinkyscapeplusplus-008",
+        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played",
+    ),
+    (
+        "stinkyscapeplusplus-009",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, never played",
+    ),
+    (
+        "stinkyscapeplusplus-012",
+        "at risk: hard: pass 1 affordable on 13 turns and playable on 13 over 8 games, never played; hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, never played",
+    ),
+    (
+        "stinkyscapeplusplus-013",
+        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; easy (Radiant): pass 1 affordable on 11 turns and playable on 9 over 8 games, never played",
+    ),
+    (
+        "stinkyscapeplusplus-014",
+        "at risk: easy: pass 1 affordable on 16 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 0.8; hard: pass 1 affordable on 12 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 1.8; pass 2 affordable on 22 turns and playable on 13 over 24 games, played 1 time(s), mean evaluate change -4.6",
+    ),
+    (
+        "stinkyscapeplusplus-015",
+        "at risk: easy: pass 1 affordable on 12 turns and playable on 11 over 8 games, never played; hard: pass 1 affordable on 6 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 0.9; pass 2 affordable on 38 turns and playable on 31 over 24 games, played 1 time(s), mean evaluate change -5.1",
+    ),
+    (
+        "stinkyscapeplusplus-017",
+        "at risk: easy (Radiant): pass 1 affordable on 14 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 2.1; hard: pass 1 affordable on 12 turns and playable on 8 over 8 games, never played; hard (Radiant): pass 1 affordable on 10 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 2.1",
+    ),
+    (
+        "stinkyscapeplusplus-023",
+        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -0.8",
+    ),
+    (
+        "stinkyscapeplusplus-024",
+        "at risk: easy: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; easy (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.0; hard (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 1.0",
+    ),
+    (
+        "stinkyscapeplusplus-025",
+        "at risk: easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 2.0",
+    ),
+    (
+        "stinkyscapeplusplus-029",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 14.6",
+    ),
+    (
+        "stinkyscapeplusplus-030",
+        "at risk: hard (Radiant): pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 41.3",
+    ),
+    (
+        "stinkyscapeplusplus-031",
+        "at risk: hard (Radiant): pass 1 affordable on 5 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 54.7",
+    ),
+    (
+        "stinkyscapeplusplus-036",
+        "at risk: hard: pass 1 affordable on 15 turns and playable on 8 over 8 games, never played; hard (Radiant): pass 1 affordable on 8 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 9.4; pass 2 affordable on 21 turns and playable on 8 over 24 games, played 1 time(s), mean evaluate change 5.9",
+    ),
+    (
+        "stinkyscapeplusplus-038",
+        "at risk: hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change -3.0",
+    ),
+    (
+        "stinkyscapeplusplus-039",
+        "at risk: hard: pass 1 affordable on 6 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 34.8",
+    ),
+    (
+        "stinkyscapeplusplus-040",
+        "at risk: easy: pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; easy (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 10.0; hard: pass 1 affordable on 9 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 7.5; hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 34.0",
+    ),
+    (
+        "stinkyscapeplusplus-042",
+        "at risk: easy: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change -2.9",
     ),
     (
         "traininggrounds-007",
