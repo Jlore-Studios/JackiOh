@@ -186,6 +186,12 @@ describe("scripts/ci-scope.sh", () => {
     }
   });
 
+  it("#6033 skips the heavy jobs for a diff of only CI's time budget script, which bot selftest tests", () => {
+    expect(onFor(".github/ci/duration.py")).toEqual([]);
+    expect(onFor(".github/ci/duration.py", ".github/workflows/ci-duration.yml")).toEqual(["full", "web"]);
+    expect(answerFor(".github/ci/duration.py", ".github/ci/matrix.py")).toEqual(answerFor(".github/ci/matrix.py"));
+  });
+
   it("scopes a shared-crate change beside .cargo/mutants.toml as the shared crate alone", () => {
     expect(answerFor(".cargo/mutants.toml")).toEqual(every(false));
     expect(answerFor("crates/shared/src/lib.rs", ".cargo/mutants.toml")).toEqual(answerFor("crates/shared/src/lib.rs"));
