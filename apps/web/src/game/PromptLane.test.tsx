@@ -79,13 +79,15 @@ function rect(left: number, top: number, width: number, height: number): DOMRect
   return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) };
 }
 
-/** jsdom has no layout: lane n's zones stand at x = 100 n, each row 60 below the last. */
+/** jsdom has no layout: lane n's zones stand at x = 100 n + `shift.x`, each row 60 below the last. */
+const shift = { x: 0 };
 function fakeLayout(): void {
+  shift.x = 0;
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     const match = /^zone-(you|opponent)-(units|backrow)-(\d+)$/.exec(this.getAttribute("data-testid") ?? "");
     if (match === null) return rect(0, 0, 0, 0);
     const row = ROWS.indexOf(`${match[1] ?? ""}-${match[2] ?? ""}`);
-    return rect(LANE_PITCH * Number(match[3]), ROW_PITCH * row, ZONE_WIDTH, ZONE_HEIGHT);
+    return rect(LANE_PITCH * Number(match[3]) + shift.x, ROW_PITCH * row, ZONE_WIDTH, ZONE_HEIGHT);
   });
 }
 
@@ -154,6 +156,20 @@ describe("#2757 a Choose one of lanes is answered on the board", () => {
     const building: Interaction = { stage: "playing", instanceId: "h1", candidates: PLAYS, picked: {} };
     expect(aimTargets(view, PLAYS, building).size).toBe(0);
     expect(highlightFor(view, PLAYS, building).glow?.size ?? 0).toBe(0);
+  });
+
+  it("#5873 an oblong follows its lane's zones on the next frame when the board moves without a render", async () => {
+    startPlay();
+    expect(el(laneOblongTestid(3)).style.left).toBe(laneBox(3).left);
+    shift.x = 7;
+    await act(async () => {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          resolve();
+        });
+      });
+    });
+    expect(el(laneOblongTestid(3)).style.left).toBe(`${String(LANE_PITCH * 3 + 7 - LANE_PICK_OUTSET_PX)}px`);
   });
 
   it("#2757 a click on any of a lit lane's four zones sends one play of that lane; a click on an unlit lane sends nothing", () => {

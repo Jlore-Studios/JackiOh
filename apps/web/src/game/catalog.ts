@@ -3,7 +3,7 @@
 // Match-made cards (R77, R102, R179) and rolled Heroic Powers come from `PlayerView.defs` and
 // `HeroView.powers` (R243), after the catalog in `useCardInfo`.
 
-import { createContext, createElement, useContext, useMemo, useRef, type ReactElement, type ReactNode } from "react";
+import { createContext, createElement, useContext, useMemo, type ReactElement, type ReactNode } from "react";
 
 import {
   fillParams,
@@ -18,6 +18,7 @@ import {
 } from "@jackioh/shared";
 
 import { glitchInfo, isGlitch } from "../cards/glitch.ts";
+import { useKept } from "./useKept.ts";
 import type { RolledPower } from "../wire/generated/RolledPower.ts";
 import type { NamedTally } from "../cards/tallies.ts";
 
@@ -94,9 +95,8 @@ export function sameMatchCards(a: MatchCards, b: MatchCards): boolean {
 export function MatchCardsProvider({ view, children }: { view: PlayerView; children?: ReactNode }): ReactElement {
   const fresh = useMemo(() => matchCardsOf(view), [view]);
   // #3633: a new view that makes and rolls nothing new keeps the value, so no card is drawn again for it.
-  const kept = useRef(fresh);
-  if (kept.current !== fresh && !sameMatchCards(kept.current, fresh)) kept.current = fresh;
-  return createElement(MatchCardsContext.Provider, { value: kept.current }, children);
+  const value = useKept(fresh, sameMatchCards);
+  return createElement(MatchCardsContext.Provider, { value }, children);
 }
 
 /** A lookup that reads the catalog first and the match's own definitions next (R243). */

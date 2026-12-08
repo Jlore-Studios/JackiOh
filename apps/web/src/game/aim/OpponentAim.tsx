@@ -44,10 +44,8 @@ export default function OpponentAim(props: { view: PlayerView; aim: Aim | null }
   const [geometry, setGeometry] = useState<Geometry | null>(null);
 
   useLayoutEffect(() => {
-    if (aim === null) {
-      setGeometry(null);
-      return undefined;
-    }
+    // No aim draws nothing (below), whatever geometry an earlier aim left.
+    if (aim === null) return undefined;
     const update = (): void => setGeometry(measure(view, aim));
     update();
     window.addEventListener("resize", update);

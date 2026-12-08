@@ -40,13 +40,12 @@ import { CardDefsProvider } from "../cards/index.ts";
 import { chineseName, drawnInChinese, readerName, readerTerms } from "../cards/chinese.ts";
 import { CardFace } from "../cards/CardFace.tsx";
 import { FullArtShown, OwnCopy, fullArtSource } from "../cards/fullArt.ts";
-import { faceModel } from "../cards/model.ts";
 import { RefsInteractive } from "../cards/refContext.tsx";
 import { useCardSettings } from "../cards/settings.ts";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
-import { useFaceModel } from "../game/faces.ts";
+import { faceModelIn, useFaceModel } from "../game/faces.ts";
 import { modeText } from "../game/modeText.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
@@ -1593,12 +1592,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const drillDownDef = cardDrillDownId ? catalog()[cardDrillDownId] : undefined;
   // #4511: built once per card, so a keystroke elsewhere on the page never rebuilds the open drill-down's faces.
   const drillDownFace = useMemo(
-    () => (drillDownDef ? faceModel({ defId: drillDownDef.id, def: drillDownDef, radiant: false }) : null),
+    () => (drillDownDef ? faceModelIn({ defId: drillDownDef.id, def: drillDownDef, radiant: false }, locale) : null),
     [drillDownDef, locale],
   );
   const drillDownRadiantFace = useMemo(
     () =>
-      drillDownDef && drillDownRadiant ? faceModel({ defId: drillDownDef.id, def: drillDownDef, radiant: true }) : null,
+      drillDownDef && drillDownRadiant ? faceModelIn({ defId: drillDownDef.id, def: drillDownDef, radiant: true }, locale) : null,
     [drillDownDef, drillDownRadiant, locale],
   );
   // R4673001: the open card's face line, never the card before's while its details load or after they fail;

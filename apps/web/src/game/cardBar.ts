@@ -51,10 +51,7 @@ export function useBoxes(
 ): ReadonlyMap<string, Box> {
   const [boxes, setBoxes] = useState<ReadonlyMap<string, Box>>(NO_BOXES);
   useLayoutEffect(() => {
-    if (idsKey === "") {
-      setBoxes(NO_BOXES);
-      return undefined;
-    }
+    if (idsKey === "") return undefined;
     const ids = idsKey.split("|");
     let live = true;
     let frame: number | null = null;
@@ -80,7 +77,8 @@ export function useBoxes(
       if (frame !== null && typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame);
     };
   }, [host, idsKey, origin]);
-  return boxes;
+  // No ids, no boxes, whatever an earlier set of ids left.
+  return idsKey === "" ? NO_BOXES : boxes;
 }
 
 /** The spot a bar of class `barClass` sits on inside `container`, and the way to take it off. */

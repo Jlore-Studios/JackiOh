@@ -20,7 +20,8 @@ import { MAX_COPIES } from "@jackioh/engine/config";
 import type { CardDef } from "@jackioh/shared";
 
 import { readerName } from "../cards/chinese.ts";
-import { CardFace, INSPECT_KEY_SHORTCUT, faceModel, useCardSettings } from "../cards/index.ts";
+import { CardFace, INSPECT_KEY_SHORTCUT, useCardSettings } from "../cards/index.ts";
+import { faceModelIn } from "../game/faces.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import {
   DEFAULT_CARD_COSMETICS,
@@ -266,7 +267,7 @@ export default function CardCosmeticsView({
   const hover = useLookHover();
   // A face is worded in the reader's language, so a switch of language makes it again.
   const locale = useLocale();
-  const face = useMemo(() => faceModel({ defId: def.id, def, radiant: false }), [def, locale]);
+  const face = useMemo(() => faceModelIn({ defId: def.id, def, radiant: false }, locale), [def, locale]);
   const strip = cardStrip(def.id, canEquip);
   const ladders = cardLadders(def.id, canEquip);
   const rungs = ladders.flatMap((ladder) => ladder.rungs);

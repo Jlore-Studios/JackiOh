@@ -29,11 +29,11 @@ export function useCardWinRates(sortKey: SortKey): CardWinRates {
   const [attempt, setAttempt] = useState(0);
   const wanted = sortKey === "winRate";
 
+  // Leaving the win-rate sort forgets a failure, so coming back asks again.
+  if (!wanted && failed) setFailed(false);
+
   useEffect(() => {
-    if (!wanted) {
-      setFailed(false);
-      return undefined;
-    }
+    if (!wanted) return undefined;
     if (rates !== null || failed) return undefined;
     let canceled = false;
     getCardStats()

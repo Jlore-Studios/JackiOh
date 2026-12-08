@@ -16,9 +16,10 @@ import type { CardDef, CardType, CardView, PlayerView } from "@jackioh/shared";
 import { faceModel, type FaceModel, type RolledPower } from "../cards/index.ts";
 import type { FaceSource } from "../cards/model.ts";
 import type { NamedTally } from "../cards/tallies.ts";
-import { getLocale, useLocale } from "../i18n/i18n.ts";
+import { getLocale, useLocale, type Locale } from "../i18n/i18n.ts";
 import { face } from "../wasm/index.ts";
 import { lookupFromDefs, matchCardsOf, unknownCard, type CardInfo, type CardLookup } from "./catalog.ts";
+import { useKept } from "./useKept.ts";
 
 /** R97: the id and definition an event or a prompt carries in place of a card the viewer may not read. */
 export const HIDDEN_CARD = "hidden";
@@ -50,15 +51,22 @@ export type LiveFacts = {
  * face model reads the card's account off the view (jackioh-shared `face/live.rs`); this passes the card, its
  * definition and the facts the view puts elsewhere.
  */
-export function liveFace(info: CardInfo, card: CardView, facts: LiveFacts = {}): FaceModel {
+export function liveFace(info: CardInfo, card: CardView, facts: LiveFacts = {}, locale: Locale = getLocale()): FaceModel {
   const answer = face({
     call: "live",
     card,
     ...(info.def === undefined ? {} : { def: info.def }),
     name: info.name,
     facts: { ...facts, tallies: facts.tallies === undefined ? undefined : [...facts.tallies] },
-    locale: getLocale(),
+    locale,
   });
+  if (answer.answer !== "face") throw new Error(`the face model answered ${answer.answer} for a card`);
+  return answer.face;
+}
+
+/** `faceModel` in the reader's language `locale`, for a memo that lists the locale it draws in (R711000). */
+export function faceModelIn(source: FaceSource, locale: Locale): FaceModel {
+  const answer = face({ call: "card", source, locale });
   if (answer.answer !== "face") throw new Error(`the face model answered ${answer.answer} for a card`);
   return answer.face;
 }
@@ -72,19 +80,17 @@ export function liveFace(info: CardInfo, card: CardView, facts: LiveFacts = {}):
  * switch rebuilds every face.
  */
 export function useFaceModel(source: FaceSource): FaceModel {
-  const { defId, def, name, type, radiant, liveCost, liveEmbiggenCost, fixedX, live, inPlay, chinese, tags } = source;
+  const { defId, def, name, type, radiant, liveCost, liveEmbiggenCost, fixedX, chinese } = source;
   // A language change recomputes the face, as CardFace's labels redraw.
   const locale = useLocale();
-  const tagsKey = (tags ?? []).join("\n");
-  const liveKey = JSON.stringify(live ?? null);
-  const inPlayKey = JSON.stringify(inPlay ?? null);
+  // `source`, its `tags` array and its `live`/`inPlay` objects are fresh per render; each keeps one
+  // identity while its contents do not change, so an unchanged card never crosses again.
+  const tags = useKept(source.tags, sameTags);
+  const live = useKept(source.live, sameJson);
+  const inPlay = useKept(source.inPlay, sameJson);
   return useMemo(
-    () => faceModel({ defId, def, name, type, radiant, liveCost, liveEmbiggenCost, fixedX, live, inPlay, chinese, tags }),
-    // `source` and the `tags` array are fresh objects per render; the deps key on their stable
-    // contents instead, so an unchanged card never crosses again. The callback still reads them
-    // through `source`/`tags`, which is sound because a dep change always recomputes with the
-    // latest render's values.
-    [def, defId, name, type, radiant, liveCost, liveEmbiggenCost, fixedX, liveKey, inPlayKey, chinese, tagsKey, locale],
+    () => faceModelIn({ defId, def, name, type, radiant, liveCost, liveEmbiggenCost, fixedX, live, inPlay, chinese, tags }, locale),
+    [def, defId, name, type, radiant, liveCost, liveEmbiggenCost, fixedX, live, inPlay, chinese, tags, locale],
   );
 }
 
@@ -98,28 +104,50 @@ export function useFaceModel(source: FaceSource): FaceModel {
  * does for a back (no identity to cross for).
  */
 export function useLiveFace(info: CardInfo, card: CardView | null, facts: LiveFacts = {}): FaceModel {
-  const { type, fieldPower, copied, tallies, inHand } = facts;
+  const { type, fieldPower, copied, inHand } = facts;
   // A language change recomputes the face, as CardFace's labels redraw.
   const locale = useLocale();
-  const { def, name } = info;
-  const talliesKey = (tallies ?? []).map((entry) => `${entry.name}\0${entry.value}\0${entry.goal}`).join("\n");
+  // `info` and the `tallies` array are fresh per render; each keeps one identity while what the face
+  // reads of it (`def`/`name`, the counts) does not change, so an unchanged card never crosses again.
+  const kept = useKept(info, sameFaceInfo);
+  const tallies = useKept(facts.tallies, sameTallies);
   return useMemo(
     () =>
       card === null
         ? faceModel({ defId: "", radiant: false })
-        : liveFace(info, card, {
-            ...(type === undefined ? {} : { type }),
-            ...(fieldPower === undefined ? {} : { fieldPower }),
-            ...(copied === undefined ? {} : { copied }),
-            ...(talliesKey === "" ? {} : { tallies }),
-            ...(inHand === undefined ? {} : { inHand }),
-          }),
-    // `info` and the `tallies` array are fresh objects per render; the deps key on their stable
-    // contents (`def`/`name`, `talliesKey`) instead, so an unchanged card never crosses again. The
-    // callback still reads them through `info`/`tallies`, which is sound because a dep change always
-    // recomputes with the latest render's values.
-    [def, name, card, type, fieldPower, copied, talliesKey, inHand, locale],
+        : liveFace(
+            kept,
+            card,
+            {
+              ...(type === undefined ? {} : { type }),
+              ...(fieldPower === undefined ? {} : { fieldPower }),
+              ...(copied === undefined ? {} : { copied }),
+              ...(tallies === undefined || tallies.length === 0 ? {} : { tallies }),
+              ...(inHand === undefined ? {} : { inHand }),
+            },
+            locale,
+          ),
+    [kept, card, type, fieldPower, copied, tallies, inHand, locale],
   );
+}
+
+/** What `liveFace` reads of a card's info: its definition and its name. */
+export function sameFaceInfo(kept: CardInfo, next: CardInfo): boolean {
+  return kept.def === next.def && kept.name === next.name;
+}
+
+function sameTags(kept: readonly string[] | undefined, next: readonly string[] | undefined): boolean {
+  return (kept ?? []).join("\n") === (next ?? []).join("\n");
+}
+
+function sameJson(kept: unknown, next: unknown): boolean {
+  return JSON.stringify(kept ?? null) === JSON.stringify(next ?? null);
+}
+
+function sameTallies(kept: readonly NamedTally[] | undefined, next: readonly NamedTally[] | undefined): boolean {
+  const key = (tallies: readonly NamedTally[] | undefined): string =>
+    (tallies ?? []).map((entry) => `${entry.name}\0${entry.value}\0${entry.goal}`).join("\n");
+  return key(kept) === key(next);
 }
 
 function backrowType(card: CardView): CardType | undefined {
