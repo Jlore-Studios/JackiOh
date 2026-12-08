@@ -1,18 +1,27 @@
-# The weekly hygiene run (#839, #888): two issues that hand the cleanup to a bot, one pull request each,
-# for a person to review and merge (`person merges`): dead files and archives (.github/hygiene/files.md),
-# the night bot's, which also lists the stale branches as checkboxes for a person to tick and delete with
-# a `/delete-branches` comment (hygiene-delete.yml), and the agent instructions held to Anthropic's
-# current guidance (instructions.md), Squishy's, since it alone may change `.claude/skills/`: the one
-# issue a workflow hands Squishy, which otherwise takes only what a person hands it (#3676). Nothing
-# here deletes or merges anything. Tuesdays at 22:07 UTC, just after Squishy's weekly usage resets at
-# 5pm Central: 5:07pm CDT, 4:07pm CST in winter, since GitHub's cron is UTC and actionlint 1.7.7
+# The weekly hygiene run (#839, #888, #6035): one reading list for a person and three issues that hand
+# cleanup to a bot, one pull request each, for a person to review and merge (`person merges`).
+# - `Architecture: weekly hygiene, <date>` (`human`, assigned to nobody; .github/hygiene/audit.py): the
+#   workflows registered with no file on main, those whose every run of the week was skipped or never
+#   started (from the Actions API: per workflow, runs by event and how they ended), the scheduled ones not
+#   green for a week, the stale branches as checkboxes to tick and delete with a `/delete-branches`
+#   comment (hygiene-delete.yml), the `cargo jackioh` and server subcommands and HTTP routes nothing in the
+#   tree calls (for a person to rule on, CLAUDE.md rule 13), and the code audit's issue. Each section lists
+#   only what is new since last week's issue and counts the rest, so it is short when nothing moved.
+# - dead files and archives (.github/hygiene/files.md) and the code audit (code.md, #900, #2142), the
+#   night bot's, each unless its last is still open;
+# - the agent instructions held to Anthropic's current guidance (instructions.md), Squishy's, since it
+#   alone may change `.claude/skills/`: the one issue a workflow hands Squishy, which otherwise takes only
+#   what a person hands it (#3676).
+# Nothing here deletes or merges anything. Tuesdays at 22:07 UTC, just after Squishy's weekly usage resets
+# at 5pm Central: 5:07pm CDT, 4:07pm CST in winter, since GitHub's cron is UTC and actionlint 1.7.7
 # refuses a `timezone:` key. And on demand: `gh workflow run hygiene.yml`, with `-f dry_run=true` to
 # open nothing.
 #
 # Two jobs, so the model never holds a GitHub token. `research` runs the model on the night bot's first
 # Claude account to read Anthropic's pages for the guidance, since a builder has no web access. `sweep`
-# reads the branches and opens the issues, with no model. The rule, the prompt and the issues' text are
-# in .github/hygiene/, where no bot may change them; bot/tests/test_hygiene.py tests the rule.
+# reads the branches, the runs and the tree and opens the issues, with no model. The rule, the prompt and
+# the issues' text are in .github/hygiene/, where no bot may change them; bot/tests/test_hygiene.py and
+# test_hygiene_audit.py test them.
 name: hygiene
 
 on:
@@ -77,16 +86,18 @@ jobs:
     # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
     if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled()) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
+      actions: read
       contents: read
       pull-requests: read
       issues: write
     steps:
+      # The whole tree: the audit reads the workflow files and looks for each subcommand's and route's
+      # callers.
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          sparse-checkout: .github/hygiene
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:
@@ -97,21 +108,37 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           python3 .github/hygiene/branches.py survey > survey.json
-          python3 .github/hygiene/branches.py report survey.json > report.md
-          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: audit the workflows, the runs and the callers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 .github/hygiene/audit.py gather survey.json > audit.json
+          python3 .github/hygiene/audit.py summary audit.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: survey
-          path: survey.json
+          path: |
+            survey.json
+            audit.json
           retention-days: 30
-      - name: open the two issues, for the night bot and Squishy
+      - name: open the reading list, for a person
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 .github/hygiene/audit.py issue audit.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: open the three issues, for the night bot and Squishy
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           DRY_RUN: ${{ inputs.dry_run || false }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          python3 .github/hygiene/branches.py issue files .github/hygiene/files.md report.md /dev/null \
+          python3 .github/hygiene/branches.py issue files .github/hygiene/files.md /dev/null /dev/null \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 .github/hygiene/branches.py issue code .github/hygiene/code.md /dev/null /dev/null \
             | tee -a "$GITHUB_STEP_SUMMARY"
           python3 .github/hygiene/branches.py issue instructions .github/hygiene/instructions.md /dev/null guidance.md \
             | tee -a "$GITHUB_STEP_SUMMARY"

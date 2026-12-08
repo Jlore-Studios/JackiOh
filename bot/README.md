@@ -2692,26 +2692,36 @@ Squishy still reads everything from `@jgoetzmann-bot` as the night bot's, since 
 the promotions post as that account without the harness's marker.
 
 **The weekly hygiene run.** Every Tuesday at 22:07 UTC, just after Squishy's weekly reset,
-`.github/workflows/hygiene.yml` (#839, #888) opens two issues (`difficulty:hard`, `person merges`),
-each unless its own last one is still open, so each cleanup is a pull request a person merges or
-closes on its own: `Architecture: weekly hygiene, dead files and archives, <date>` for the night bot
-(`bot:build`, #3676) and `…, agent instructions, <date>` for Squishy (`squishy:build`). The
-second carries a digest of Anthropic's current guidance that the workflow's model reads (on the night
-bot's first Claude account, `CLAUDE_CODE_OAUTH_TOKEN`, with no GitHub token), since a builder has no
-web access. The first lists the stale
-branches as checkboxes for a person: tick some and comment `/delete-branches`, and
-`hygiene-delete.yml` (an owner's, member's or collaborator's comment, no model) surveys again with the
-rule in `.github/hygiene/branches.py`, deletes the ticked ones it does not keep, strikes them and replies
-with each sha. For the second, Squishy alone may change
-`.claude/skills/` (`!.claude/skills/` in `.squishy/config.json`; `git.Matches` reads a leading `!` as
-an exception), and `go/tests/skills_test.go` holds every skill to Markdown and to frontmatter that grants
-no tool and adds no hook.
+`.github/workflows/hygiene.yml` (#839, #888, #6035) opens one reading list for a person and three
+issues that hand cleanup to a bot (`difficulty:hard`, `person merges`), each of those unless its own last
+one is still open, so each cleanup is a pull request a person merges or closes on its own:
+`Architecture: weekly hygiene, dead files and archives, <date>` for the night bot (`bot:build`, #3676),
+the code audit below, and `…, agent instructions, <date>` for Squishy (`squishy:build`). The last
+carries a digest of Anthropic's current guidance that the workflow's model reads (on the night bot's
+first Claude account, `CLAUDE_CODE_OAUTH_TOKEN`, with no GitHub token), since a builder has no web
+access. For it, Squishy alone may change `.claude/skills/` (`!.claude/skills/` in
+`.squishy/config.json`; `git.Matches` reads a leading `!` as an exception), and
+`go/tests/skills_test.go` holds every skill to Markdown and to frontmatter that grants no tool and adds
+no hook.
 
-**The code audit.** Every three days at 22:17 UTC, `.github/workflows/code-audit.yml` (#2142) opens
-`Patch: audit the codebase for dead code, duplicates and zombie routes, <date>` for the night bot
-(`bot:build`, `difficulty:hard`, `person merges`) through the same `branches.py issue`, unless the last
-one is still open: #900's three passes again, and a fourth that maps the states the code holds
-without naming them into `docs/implicit-states.md` and checks each, from `.github/hygiene/code.md`.
+**The reading list.** `Architecture: weekly hygiene, <date>` (`human`, assigned to nobody), from
+`.github/hygiene/audit.py`: the workflows GitHub lists with no file on `main`; those whose every run of
+the week skipped every job or failed before one started (from the Actions API: per workflow, runs by
+event and how they ended, all of it in the run's summary); the scheduled ones not green for a week; the
+stale branches as checkboxes; the `cargo jackioh` and server subcommands and HTTP routes nothing in the
+tree calls but a test, for a person to rule on (rule 13, #6055); and the code audit's issue. Each section
+lists only what last week's issue did not and counts the rest (the issue keeps its items in an HTML
+comment the next week reads), so it is short when nothing moved. Tick some branches and comment
+`/delete-branches`, and `hygiene-delete.yml` (an owner's, member's or collaborator's comment, no model)
+surveys again with the rule in `.github/hygiene/branches.py`, deletes the ticked ones it does not keep,
+strikes them and replies with each sha; a branch an older week listed is ticked in that week's issue.
+
+**The code audit.** Weekly, with the hygiene run (and on demand, `.github/workflows/code-audit.yml`,
+#2142, which keeps no schedule since #6035), `Patch: audit the codebase for dead code, duplicates and
+zombie routes, <date>` opens for the night bot (`bot:build`, `difficulty:hard`, `person merges`) through
+the same `branches.py issue`, unless the last one is still open: #900's three passes again, and a fourth
+that maps the states the code holds without naming them into `docs/implicit-states.md` and checks each,
+from `.github/hygiene/code.md`.
 
 **Status.** Squishy has a section of its own in the pinned **Night bot status** issue: the
 `bot-status` loop runs Squishy in a process of its own each tick (`harness dashboard --companions`),

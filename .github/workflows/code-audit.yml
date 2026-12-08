@@ -1,17 +1,14 @@
-# The code audit: every three days, one issue that hands the night bot #900's audit again (dead code,
-# duplicated logic, zombie routes) and a map of the states the code holds without naming them, checked
-# against what each should do (`bot:build`, `difficulty:hard`), for one pull request a person reviews
-# and merges (`person merges`).
-# Its text is .github/hygiene/code.md, where no bot may change it, and it opens through the weekly
-# hygiene run's own `branches.py issue`, which opens none while the last code audit is still open, so
-# the audits never stack up. Nothing here deletes or merges anything. At 22:17 UTC on the 1st, 4th, 7th
-# … of each month (cron's */3 starts again on the 1st), and on demand: `gh workflow run
-# code-audit.yml`, with `-f dry_run=true` to open nothing.
+# The code audit on demand: one issue that hands the night bot #900's audit again (dead code, duplicated
+# logic, zombie routes) and a map of the states the code holds without naming them, checked against what
+# each should do (`bot:build`, `difficulty:hard`), for one pull request a person reviews and merges
+# (`person merges`). The weekly hygiene run opens it every Tuesday (hygiene.yml, #6035), so this keeps no
+# schedule of its own; run it sooner with `gh workflow run code-audit.yml`, `-f dry_run=true` to open
+# nothing. Its text is .github/hygiene/code.md, where no bot may change it, and it opens through
+# `branches.py issue`, which opens none while the last code audit is still open, so the audits never
+# stack up. Nothing here deletes or merges anything.
 name: code audit
 
 on:
-  schedule:
-    - cron: "17 22 */3 * *"
   workflow_dispatch:
     inputs:
       dry_run:

@@ -1,8 +1,8 @@
 The weekly hygiene run ([this week's run](<!-- run -->)) asks for one pull request that removes dead files
 and archives nothing reads, and proves every removal. A person reviews and merges it (`person merges`), so
 make each removal easy to check. The agent instructions have their own issue this week: leave
-`CLAUDE.md`, `AGENTS.md` and the skills to it, except to drop a reference to a file you delete. Leave the
-branches at the end to a person.
+`CLAUDE.md`, `AGENTS.md` and the skills to it, except to drop a reference to a file you delete. The stale
+branches are on the week's reading list for a person (`Architecture: weekly hygiene, <date>`): leave them.
 
 ## 1. Dead files
 
@@ -44,10 +44,6 @@ The pull request body has a table of every deleted file: its path, its size, and
 reads it (the commands you ran and what they printed). The fast checks pass: `cargo fmt --check`,
 `cargo jackioh spec check`, the web's typecheck and eslint, the bot selftest, and the unit tests of any
 package you touched. Nothing to remove? Make no change and say so in your answer, with your evidence.
-
-## Branches (for a person, not the builder)
-
-<!-- branches -->
 
 ---
 _Opened by `.github/workflows/hygiene.yml`._
