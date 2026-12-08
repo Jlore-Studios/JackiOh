@@ -9795,24 +9795,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "48059336334",
-            "tier": "medium"
-          }
-        ],
-        "sha": "518460e501e999829c0ec06e0ccc202dfff84406",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "eb201816e0bfb5a5728265d33eadfe92de76a1d2",
+        "tiers": {}
       }
     },
     "5952": {
