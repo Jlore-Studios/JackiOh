@@ -235,6 +235,7 @@
   "Code": "代码",
   "Loading your decks…": "正在加载卡组…",
   "Your decks could not be loaded: {message}": "无法加载卡组：{message}",
+  "Your friends could not be loaded: {message}": "无法加载好友：{message}",
   "No deck needed: the server deals both of you one when the game starts.": "无需卡组：对局开始时服务器会为双方各发一套卡组。",
   "A room plays the mode it was made with; the joiner picks for the same mode.": "房间使用创建时的模式；加入者需选择该模式的卡组。",
   "Decks in {name}": "{name}中的卡组",
