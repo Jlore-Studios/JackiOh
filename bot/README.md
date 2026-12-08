@@ -734,8 +734,9 @@ triage.yml -f number=<n>` (or **Run workflow** on the triage workflow's Actions 
   alerts, the status issue), which never reaches triage, and any triage missed.
 - **When it can't:** a failure skips quietly. It leaves no comment.
 
-**Locked conversations.** `lock-conversations.yml` locks every issue and pull request as it opens,
-and an hourly sweep locks the rest, so only collaborators can comment: the people, the night bot
+**Locked conversations.** `lock-conversations.yml` locks every issue and pull request as it opens
+(a fork's pull request, which its read-only token cannot lock, waits for the sweep), and an hourly
+sweep locks the rest, so only collaborators can comment: the people, the night bot
 and Squishy, whose tokens have write access. The threads `github-actions[bot]` opened (the CI
 alerts, the production issue, the hygiene issues) stay unlocked, since the workflow's own
 token cannot comment on a locked thread; `patches ship`'s "Shipped as" comment unlocks a locked
@@ -963,7 +964,9 @@ and on the first (`providers.InfraAskAfter`; the third until #5779) the bot open
 that issue itself once a run there gets a model call through. Running out of usage is not such a
 failure and opens nothing. A `bot-night` run that ends red, which neither of those does, opens one
 issue too, "Night bot: a bot-night run broke" ([`bot-broke.yml`](../.github/workflows/bot-broke.yml)),
-and each further red run comments on it while it is open. A failure that was not the subscription's own (an install red on untouched
+and each further red run comments on it while it is open. Every hour the same workflow opens one
+issue, "Workflows GitHub could not start", labelled `human` and `priority:high`, for runs of any
+workflow that ended as a startup failure (#6029; infra/README.md, "pull_request_target"). A failure that was not the subscription's own (an install red on untouched
 `main`, a push GitHub refused, the machine's disk too full to start) waits 50 minutes without
 lengthening the streak. On the machine a job reads the disk before it starts, cleans it when short
 and does no work under 3 GB free, and a disk that fills up during the work pauses the item and
