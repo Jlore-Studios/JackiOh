@@ -36498,6 +36498,14 @@
         "title": "Patch: the busy-board frame budgets are re-baselined on current hardware measurements",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-08T20:15:17Z",
+        "number": 6126,
+        "reason": "It adds a replay-local speed control nobody asked for around a 700ms Play gap it never measures, while entries stay on the global Effects speed by design (ReplayPlayer.tsx:228-238)",
+        "title": "Patch: the replay toolbar gets its own playback speed",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -37505,6 +37513,13 @@
         "number": 6123,
         "reason": "No missed slowdown is cited \u2014 the gate-blind changes were improvements that should pass \u2014 so re-baselining the loose budgets in frameBudgets.ts guards against something that hasn't happened",
         "title": "Patch: the busy-board frame budgets are re-baselined on current hardware measurements",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-08T20:15:17Z",
+        "number": 6126,
+        "reason": "It adds a replay-local speed control nobody asked for around a 700ms Play gap it never measures, while entries stay on the global Effects speed by design (ReplayPlayer.tsx:228-238)",
+        "title": "Patch: the replay toolbar gets its own playback speed",
         "why": "rejected by the judge"
       }
     ],
