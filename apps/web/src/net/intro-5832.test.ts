@@ -2,7 +2,8 @@
 // intros, built without rendering (issue #5832).
 //
 // The five playful families are each a joke you can hear, not the orchestral fanfare:
-// this file builds every one of their 43 intros and checks the style each ruling claims.
+// this file builds every one of their 43 intros and checks the style each ruling claims,
+// and that each hands off on a bar line (R631).
 // It imports the scripts the way `intro-scores.test.ts` does, through `pathToFileURL`.
 
 import { dirname, join } from "node:path";
@@ -217,6 +218,31 @@ function checkFamily(seen: World, family: string, ruling: string): void {
       expect(file, card.card).toBeLessThanOrEqual(MUSIC_INTRO_MAX_S + 1e-9);
     } else {
       expect(file, card.card).toBeLessThanOrEqual(MUSIC_INTRO_LEGENDARY_MAX_S + 1e-9);
+    }
+  }
+  // R631: every sting hands off on a bar line, so its music (`parts.intro.beats`) is a whole
+  // number of bars: the family's own rows, and a Legendary and a Mythic probe of each row, held
+  // to the same length limits (a family may print no Mythic, or no Legendary, yet).
+  for (const card of rows) {
+    const probes = ["Legendary", "Mythic"].map((rarity) => ({
+      ...card,
+      card: `${card.card}-${rarity.toLowerCase()}-probe`,
+      rarity,
+    }));
+    for (const row of [card, ...probes]) {
+      const built = row === card ? (seen.songs.get(card.card) as { song: Song; tail: number }) : seen.index.cardIntro(row);
+      const { song } = built;
+      const bars = song.parts.intro.beats / song.beatsPerBar;
+      expect(Math.abs(bars - Math.round(bars)), `${row.card}: ${bars} bars`).toBeLessThan(1e-9);
+      expect(Math.round(bars), row.card).toBeGreaterThan(0);
+      const file = (song.parts.intro.beats * 60) / song.bpm + built.tail;
+      expect((song.parts.intro.beats * 60) / song.bpm, row.card).toBeGreaterThanOrEqual(MUSIC_INTRO_MIN_S - 1e-9);
+      if (row.rarity === "Mythic") {
+        expect(file, row.card).toBeGreaterThanOrEqual(seen.index.INTRO_MYTHIC_MIN_S - 1e-9);
+        expect(file, row.card).toBeLessThanOrEqual(MUSIC_INTRO_MAX_S + 1e-9);
+      } else {
+        expect(file, row.card).toBeLessThanOrEqual(MUSIC_INTRO_LEGENDARY_MAX_S + 1e-9);
+      }
     }
   }
   const legendaries = rows.filter((card) => card.rarity === "Legendary");

@@ -19,10 +19,14 @@ export const FRUIT_ENDING = "sunset-ring";
 export const FRUIT_ACCOMPANIMENT = "calypso";
 /** R5832003: the sunrise roll's length in beats (the opening, before the body). */
 export const FRUIT_OPEN_BEATS = 2;
-/** R5832003: the sunset ring's length in beats (the ending, after the body or a Mythic's restatement). */
-export const FRUIT_END_BEATS = 4;
 /** R5832003: the meter every fruit intro plays in (the calypso is written in four). */
 export const FRUIT_BEATS_PER_BAR = 4;
+/**
+ * R5832003: the sunset ring's length in beats (the ending, after the body or a Mythic's
+ * restatement): what the sunrise roll left of its bar, so the music hands off on a bar line
+ * (R631); its gesture is struck where it always was and the rest of the bar held.
+ */
+export const FRUIT_END_BEATS = FRUIT_BEATS_PER_BAR - (FRUIT_OPEN_BEATS % FRUIT_BEATS_PER_BAR) || FRUIT_BEATS_PER_BAR;
 /** R5832003: the channels, past the drums. */
 export const FRUIT_CH = { lead: 0, kalimba: 1, bass: 2, vibes: 3, glint: 6 };
 

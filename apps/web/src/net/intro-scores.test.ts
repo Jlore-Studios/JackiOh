@@ -144,8 +144,8 @@ describe("R5827000 the card intros' scores", () => {
     ].sort();
     expect(new Set(modules).size).toBe(modules.length);
     expect(modules).toEqual(Object.keys(index.INTRO_FAMILIES).sort());
-    // Each card's row is filed once, in the file named after its family; the files of the four generic families
-    // (spell, field-spell, trap, field-trap) hold the rows of the families that have a folder of their own.
+    // Each card's row is filed once, in the file named after its family; the files of the five type fallbacks
+    // (unit, spell, field-spell, trap, field-trap) hold the rows of the families that have a folder of their own.
     const filed = new Set<string>();
     for (const name of readdirSync(join(INTROS, "cards")).filter((file) => file.endsWith(".mjs"))) {
       const rows = (
@@ -153,7 +153,7 @@ describe("R5827000 the card intros' scores", () => {
       ).CARDS;
       for (const row of rows) {
         expect(filed.has(row.card), row.card).toBe(false);
-        const generic = ["spell", "field-spell", "trap", "field-trap"].includes(name.slice(0, -".mjs".length));
+        const generic = ["unit", "spell", "field-spell", "trap", "field-trap"].includes(name.slice(0, -".mjs".length));
         const owner = generic ? ownFolder : [name.slice(0, -".mjs".length)];
         expect(owner, row.card).toContain(row.family);
         filed.add(row.card);

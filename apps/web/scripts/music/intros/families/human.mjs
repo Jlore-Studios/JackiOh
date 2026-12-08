@@ -8,11 +8,11 @@
 import { createSong, line, section } from "../../compose.mjs";
 import { key } from "../../theory.mjs";
 import { mythicBars, octaveFor, pickup } from "../gestures.mjs";
-import { SUB as knight } from "./human/knight.mjs";
-import { SUB as peasant } from "./human/peasant.mjs";
-import { SUB as scholar } from "./human/scholar.mjs";
-import { SUB as rogue } from "./human/rogue.mjs";
-import { SUB as jester } from "./human/jester.mjs";
+import { SUB as knight } from "./human/_knight.mjs";
+import { SUB as peasant } from "./human/_peasant.mjs";
+import { SUB as scholar } from "./human/_scholar.mjs";
+import { SUB as rogue } from "./human/_rogue.mjs";
+import { SUB as jester } from "./human/_jester.mjs";
 
 const SUBS = { knight, peasant, scholar, rogue, jester };
 

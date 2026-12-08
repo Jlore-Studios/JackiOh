@@ -20,10 +20,14 @@ export const FELINOR_ENDING = "cheeky-tag";
 export const FELINOR_ACCOMPANIMENT = "sneak-and-pounce";
 /** R5832001: the sneak-in's length in beats (the opening, before the body). */
 export const FELINOR_OPEN_BEATS = 1;
-/** R5832001: the cheeky tag's length in beats (the ending, after the body or a Mythic's restatement). */
-export const FELINOR_END_BEATS = 2;
 /** R5832001: the meter every felinor intro plays in (the sneak is written in four). */
 export const FELINOR_BEATS_PER_BAR = 4;
+/**
+ * R5832001: the cheeky tag's length in beats (the ending, after the body or a Mythic's
+ * restatement): what the sneak-in left of its bar, so the music hands off on a bar line (R631);
+ * its gesture is struck where it always was and the rest of the bar held.
+ */
+export const FELINOR_END_BEATS = FELINOR_BEATS_PER_BAR - (FELINOR_OPEN_BEATS % FELINOR_BEATS_PER_BAR) || FELINOR_BEATS_PER_BAR;
 /** R5832001: the channels, past the drums. */
 export const FELINOR_CH = { lead: 0, violin: 1, bass: 2, glock: 3, glint: 6 };
 

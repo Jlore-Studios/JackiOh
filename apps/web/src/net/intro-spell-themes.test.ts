@@ -25,10 +25,10 @@ const DEGREE_RANGE = [-40, 70] as const;
 /** The lead's playable range, in MIDI notes. */
 const LEAD_RANGE = [36, 108] as const;
 
-/** The eight families and how many cards each holds. */
+/** The eight families and how many cards each holds: the 63 of this part, and the ten Units #5834 filed under heist and hymn (R5834000). */
 const FAMILIES = {
-  heist: 7,
-  hymn: 8,
+  heist: 13,
+  hymn: 12,
   workshop: 13,
   cosmos: 7,
   sanctum: 9,
@@ -37,7 +37,7 @@ const FAMILIES = {
   tripwire: 1,
 } as const;
 type FamilyId = keyof typeof FAMILIES;
-/** The four generic families these eight replaced: no card names them now. */
+/** The four generic families these eight replaced: no card names them, and none exists any more. */
 const RETIRED = ["spell", "field-spell", "trap", "field-trap"];
 /** The four card files the rows live in. */
 const CARD_FILES = ["spell", "field-spell", "trap", "field-trap"];
@@ -142,10 +142,10 @@ async function load(): Promise<World> {
 const rowsOf = (seen: World, family: FamilyId): IntroRow[] => seen.rows.filter((card) => card.family === family);
 const songOf = (seen: World, card: IntroRow): Song => seen.songs.get(card.card) as Song;
 
-/** The family's opening and ending, in beats: a pickup (none for the snare) and what is left of its bar. */
+/** The family's opening and ending, in beats: a pickup (none for the snare) and what is left of its bar (a whole bar for the snare). */
 function shape(song: Song, family: FamilyId): { open: number; end: number; bodyStart: number; endStart: number } {
   const open = family === "snare" ? 0 : 1;
-  const end = family === "snare" ? 1 : song.beatsPerBar - (open % song.beatsPerBar) || song.beatsPerBar;
+  const end = song.beatsPerBar - (open % song.beatsPerBar) || song.beatsPerBar;
   return { open, end, bodyStart: open, endStart: song.parts.intro.beats - end };
 }
 
@@ -223,11 +223,11 @@ describe("R5835000 the eight spell families' intros share what the issue asks of
     seen = await load();
   });
 
-  it("R5835000 files the 63 cards under eight families, none under the four generic ones", () => {
+  it("R5835000 files the 73 cards under eight families, none under the four generic ones, which are gone", () => {
     expect(seen.rows.length).toBe(Object.values(FAMILIES).reduce((a, b) => a + b, 0));
     for (const [id, count] of Object.entries(FAMILIES)) expect(rowsOf(seen, id as FamilyId).length, id).toBe(count);
     for (const card of seen.index.INTRO_CARDS) expect(RETIRED, card.card).not.toContain(card.family);
-    for (const id of RETIRED) expect(seen.index.INTRO_FAMILIES[id], id).toBeDefined();
+    for (const id of RETIRED) expect(seen.index.INTRO_FAMILIES[id], id).toBeUndefined();
   });
 
   it("R5835000 states each card's theme in the comment over its row", () => {
@@ -266,12 +266,12 @@ describe("R5835000 the eight spell families' intros share what the issue asks of
     expect(offenders).toEqual([]);
   });
 
-  it("R5835000 quotes the motif in none of the 63: no six notes in a row step out one of its contours", () => {
+  it("R5835000 quotes the motif in none of the 73: no six notes in a row step out one of its contours", () => {
     const quoting = seen.rows.filter((card) => quotesMotif(seen, songOf(seen, card)));
     expect(quoting.map((card) => card.card)).toEqual([]);
   });
 
-  it("R5835000 gives each card an intro of its own: no two of the 63 share a melody or a score", () => {
+  it("R5835000 gives each card an intro of its own: no two of the 73 share a melody or a score", () => {
     const melodies = new Set(seen.rows.map((card) => JSON.stringify((card.tune?.melody ?? []).map(([d, b]) => [d, b]))));
     expect(melodies.size).toBe(seen.rows.length);
     const scores = new Set(
@@ -584,11 +584,13 @@ describe("R5835006 the snare family's intros are a horror sting", () => {
       expect(stab.some((n) => stab.includes(n + 6)), card.card).toBe(true);
       expect(Math.max(...between(onChannel(song, 1), 0, 0.1).map((n) => n.vel)), card.card).toBeGreaterThan(100);
       const { endStart, end } = shape(song, "snare");
-      expect(end, card.card).toBe(1);
+      // The cut is a whole bar, so the sting hands off on a bar line (R631): a thud a beat long, then silence.
+      expect(end, card.card).toBe(song.beatsPerBar);
       const cut = song.parts.intro.notes.filter((n) => n.t >= endStart - SLACK_BEATS);
       expect(cut.length, card.card).toBeGreaterThan(0);
       for (const n of cut) {
         expect([2, 3], card.card).toContain(n.ch);
+        expect(n.t + n.dur, card.card).toBeLessThanOrEqual(endStart + 1 + SLACK_BEATS);
         expect(n.note, card.card).toBeLessThan(seen.pitch(song.key, 0) - 12);
       }
     }

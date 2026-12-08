@@ -1,6 +1,6 @@
-// The orchestral wrapper (R2722000, R5827000): the fanfare around the melody every family
-// builds with. A family that wants its own sound replaces build in its family file. See
-// README.md for who owns what.
+// The orchestral wrapper (R2722000, R5827000, R5825000): the fanfare around the melody, which only
+// the epic station builds with now; every other family writes its own build in its family file.
+// See README.md for who owns what.
 
 import { DRUMS, GM, KIT, createSong, instrument, line, pad, section } from "../compose.mjs";
 import { key } from "../theory.mjs";

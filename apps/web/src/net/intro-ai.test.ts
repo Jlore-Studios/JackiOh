@@ -20,9 +20,13 @@ const CHORD_SPREAD_BEATS = 0.03;
 const MOTIF_NOTES = 6;
 /** The boot's beat, less the jitter the body's first notes may start early by. */
 const BOOT_SLACK_BEATS = 0.9;
+/** The boot's length, in beats. */
+const BOOT_BEATS = 1;
 /** The glitch cut's length, in beats, and how many notes it stutters. */
 const CUT_BEATS = 1;
 const CUT_NOTES = 8;
+/** How long a note may ring past the cut, in beats. */
+const RING_BEATS = 0.5;
 
 interface IntroRow {
   card: string;
@@ -67,6 +71,7 @@ interface AiModule {
   AI_ENDING: string;
   AI_ACCOMPANIMENT: string;
   AI_CH: { lead: number; bass: number; color: number };
+  aiEndBeats: (bpb: number) => number;
   aiSubStyle: (card: IntroRow) => string;
 }
 
@@ -187,23 +192,41 @@ describe("R5828000 the AI family's intros are an electronic stinger", () => {
     }
   });
 
+  it("R631 R5828000 hands every AI intro off on a bar line: the ending is what the boot leaves of the bar", () => {
+    // The ending fills the bar the one-beat boot started: three beats in four.
+    expect(seen.ai.aiEndBeats(4)).toBe(4 - BOOT_BEATS);
+    for (const card of seen.cards) {
+      const song = songOf(seen, card);
+      const bars = song.parts.intro.beats / song.beatsPerBar;
+      expect(Number.isInteger(bars), `${card.card}: ${bars} bars`).toBe(true);
+    }
+  });
+
   it("R5828000 opens on a boot chime and ends on a glitch cut: the lead's last note stuttered, bent down, then nothing", () => {
     for (const card of seen.cards) {
       const song = songOf(seen, card);
       const notes = song.parts.intro.notes;
       const end = song.parts.intro.beats;
+      // The ending's downbeat, where the cut strikes; after its beat, dead air to the bar line.
+      const downbeat = end - seen.ai.aiEndBeats(song.beatsPerBar);
+      const silence = downbeat + CUT_BEATS;
       const lead = notes.filter((n) => n.ch === seen.ai.AI_CH.lead);
       // The boot: handshake blips on the lead and the chime's two notes in its first beat.
       expect(lead.filter((n) => n.t < BOOT_SLACK_BEATS).length, card.card).toBeGreaterThanOrEqual(4);
       expect(notes.filter((n) => n.ch === seen.ai.AI_CH.color && n.t < BOOT_SLACK_BEATS).length, card.card).toBe(2);
-      // The cut: eight thirty-seconds of one pitch in the last beat, and no note that outlives it.
-      const cut = lead.filter((n) => n.t >= end - CUT_BEATS - 1e-9);
+      // The cut: eight thirty-seconds of one pitch in the ending's first beat, from its downbeat, and no note that outlives it.
+      const cut = lead.filter((n) => n.t >= downbeat - 1e-9);
       expect(cut.length, card.card).toBe(CUT_NOTES);
+      expect((cut[0] as Note).t, card.card).toBeCloseTo(downbeat, 9);
+      for (const n of cut) expect(n.t, card.card).toBeLessThan(silence - 1e-9);
       expect(new Set(cut.map((n) => n.note)).size, card.card).toBe(1);
       expect((cut[0] as Note).vel, card.card).toBeGreaterThan((cut[cut.length - 1] as Note).vel);
-      const bends = song.parts.intro.bends.filter((b) => b.ch === seen.ai.AI_CH.lead && b.t >= end - CUT_BEATS - 1e-9);
+      const bends = song.parts.intro.bends.filter((b) => b.ch === seen.ai.AI_CH.lead && b.t >= downbeat - 1e-9);
       expect(Math.min(...bends.map((b) => b.value)), card.card).toBeLessThan(0);
-      for (const n of notes) expect(n.t + n.dur, `${card.card} ch ${n.ch}`).toBeLessThanOrEqual(end + 0.5);
+      for (const n of notes) {
+        expect(n.t, `${card.card} ch ${n.ch} starts after the cut`).toBeLessThan(silence - 1e-9);
+        expect(n.t + n.dur, `${card.card} ch ${n.ch}`).toBeLessThanOrEqual(silence + RING_BEATS);
+      }
     }
   });
 

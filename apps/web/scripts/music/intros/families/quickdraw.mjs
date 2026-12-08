@@ -19,10 +19,14 @@ export const QUICKDRAW_ENDING = "showdown-unison";
 export const QUICKDRAW_ACCOMPANIMENT = "trot";
 /** R5832000: the whistle call's length in beats (the opening, before the body). */
 export const QUICKDRAW_OPEN_BEATS = 2;
-/** R5832000: the showdown unison's length in beats (the ending, after the body or a Mythic's restatement). */
-export const QUICKDRAW_END_BEATS = 4;
 /** R5832000: the meter every quickdraw intro plays in (the trot is written in four). */
 export const QUICKDRAW_BEATS_PER_BAR = 4;
+/**
+ * R5832000: the showdown unison's length in beats (the ending, after the body or a Mythic's
+ * restatement): what the whistle call left of its bar, so the music hands off on a bar line
+ * (R631); its gesture is struck where it always was and the rest of the bar held.
+ */
+export const QUICKDRAW_END_BEATS = QUICKDRAW_BEATS_PER_BAR - (QUICKDRAW_OPEN_BEATS % QUICKDRAW_BEATS_PER_BAR) || QUICKDRAW_BEATS_PER_BAR;
 /** R5832000: the channels, past the drums. */
 export const QUICKDRAW_CH = { lead: 0, steel: 1, bass: 2, banjo: 3, glint: 6 };
 

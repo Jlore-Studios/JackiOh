@@ -1,13 +1,12 @@
 // R5834000–R5834004: the card intros of the Units no tag gives a family (issue #5834).
 //
-// Five families of this part's own (heist, hymn, monster, robot and anthem, under
-// `scripts/music/intros/families/units/`) and the four families the other rows borrow. Each
-// family's test builds its cards' scores and checks the style it claims: the opening, the
-// ending and the accompaniment in the notes, not only in the descriptors.
-//
-// The foundation's `intro-scores` and `intro-sameness` suites go through `index.mjs`, which does
-// not register these families until the tree's reconcile (issue #5825), so this file derives
-// the intros itself and never imports `index.mjs`.
+// Three families of this part's own (monster, robot and anthem, under
+// `scripts/music/intros/families/units/`), and the spells' heist and hymn, which its stealing and
+// singing Units share since the tree's reconcile (issue #5825) kept one heist and one hymn.
+// Each family's test builds its cards' scores through `index.mjs` and checks the style it claims:
+// the opening, the ending and the accompaniment in the notes, not only in the descriptors. The
+// Units it gave an existing family (terminus, human, starship, drone) are filed in that family's
+// own card file, whose test holds them to its style.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -24,9 +23,6 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const INTROS = join(HERE, "../../scripts/music/intros");
 
-/** Reconcile: delete these limits once index.mjs registers the units/ families; copied from index.mjs. */
-const INTRO_TAIL_S = 1.2;
-const INTRO_MYTHIC_MIN_S = 9.25;
 /** The opening and the ending every family of this part plays, in beats: together one bar. */
 const OPEN_BEATS = 1;
 const END_BEATS = 3;
@@ -136,17 +132,20 @@ interface Song {
   post: { fadeOutS?: number; loudnessOverFile?: boolean };
 }
 
-interface Rng {
-  next: () => number;
-  pick: <T>(list: T[]) => T;
-  chance: (p: number) => boolean;
+interface IntrosIndex {
+  INTRO_CARDS: IntroRow[];
+  INTRO_FAMILIES: Record<string, Family>;
+  INTRO_CONTOURS: number[][];
+  INTRO_TAIL_S: number;
+  INTRO_MYTHIC_MIN_S: number;
+  cardIntro: (card: IntroRow) => { song: Song; tail: number };
 }
 
 interface World {
   rows: IntroRow[];
+  all: IntroRow[];
   families: Record<string, Family>;
   novel: string[];
-  borrowed: string[];
   songs: Map<string, Song>;
   drums: number;
   dr: Record<string, number>;
@@ -159,11 +158,24 @@ interface World {
   probe: (row: IntroRow) => Song;
 }
 
-/** The families this part defines, in ruling order, and the families its other rows borrow. */
+/** The families this part's rows name, in ruling order: the spells' heist and hymn, and its own three. */
 const NOVEL = ["heist", "hymn", "monster", "robot", "anthem"];
-const BORROWED = ["terminus", "human", "starship", "drone"];
+/** The Units this part gave a family another part owns, and the family each is filed under. */
+const FILED_ELSEWHERE: Record<string, string> = {
+  "core-100": "terminus",
+  "felinorsvshumans-046": "human",
+  "felinorsvshumans-099": "human",
+  "stinkyscape-t-dormant-starship": "starship",
+  "stinkyscape-t-meltdown-layer": "drone",
+  "stinkyscape-t-propagation-layer": "drone",
+  "stinkyscape-t-shield-layer": "drone",
+  "stinkyscapeplus-156": "starship",
+  "stinkyscapeplus-157": "starship",
+};
 
 let world: World | undefined;
+let INTRO_TAIL_S = 0;
+let INTRO_MYTHIC_MIN_S = 0;
 
 const importMjs = async <T>(...parts: string[]): Promise<T> =>
   (await import(pathToFileURL(join(INTROS, ...parts)).href)) as unknown as T;
@@ -175,29 +187,21 @@ async function load(): Promise<World> {
     DRUMS: number;
     GM: Record<string, number>;
     KIT: Record<string, number>;
-    MOTIF_CELL: [number, number][];
   }>("..", "compose.mjs");
-  const theory = await importMjs<{
-    TONIC: Record<string, number>;
-    rng: (seed: number) => Rng;
-    seedOf: (text: string) => number;
-    pitch: World["pitch"];
-  }>("..", "theory.mjs");
-  const gestures = await importMjs<{ RISER_OPENING: string; TUTTI_ENDING: string; INTRO_SET_GLINT: Record<string, number> }>("gestures.mjs");
-  const cards = await importMjs<{ CARDS: IntroRow[] }>("cards", "unit.mjs");
-  const families: Record<string, Family> = {};
-  for (const id of [...NOVEL.map((n) => `units/${n}`), ...BORROWED]) {
-    const loaded = await importMjs<{ FAMILY: Family }>("families", `${id}.mjs`);
-    families[loaded.FAMILY.id] = loaded.FAMILY;
-  }
-  const derive = makeDeriver(compose, theory, gestures.INTRO_SET_GLINT, families);
+  const theory = await importMjs<{ pitch: World["pitch"] }>("..", "theory.mjs");
+  const gestures = await importMjs<{ RISER_OPENING: string; TUTTI_ENDING: string }>("gestures.mjs");
+  const index = await importMjs<IntrosIndex>("index.mjs");
+  INTRO_TAIL_S = index.INTRO_TAIL_S;
+  INTRO_MYTHIC_MIN_S = index.INTRO_MYTHIC_MIN_S;
+  const filed = new Set((await importMjs<{ CARDS: IntroRow[] }>("cards", "unit.mjs")).CARDS.map((row) => row.card));
+  const rows = index.INTRO_CARDS.filter((row) => filed.has(row.card));
   const songs = new Map<string, Song>();
-  for (const row of cards.CARDS) songs.set(row.card, derive.cardIntro(row).song);
+  for (const row of index.INTRO_CARDS) songs.set(row.card, index.cardIntro(row).song);
   world = {
-    rows: cards.CARDS,
-    families,
+    rows,
+    all: index.INTRO_CARDS,
+    families: index.INTRO_FAMILIES,
     novel: NOVEL,
-    borrowed: BORROWED,
     songs,
     drums: compose.DRUMS,
     dr: compose.DR,
@@ -206,8 +210,8 @@ async function load(): Promise<World> {
     pitch: theory.pitch,
     riserOpening: gestures.RISER_OPENING,
     tuttiEnding: gestures.TUTTI_ENDING,
-    contours: derive.contours,
-    probe: (row) => derive.cardIntro(row).song,
+    contours: index.INTRO_CONTOURS,
+    probe: (row) => index.cardIntro(row).song,
   };
   return world;
 }
@@ -215,119 +219,6 @@ async function load(): Promise<World> {
 /** The score of a card that is not in the file: a row of the family under a rarity (a probe of its Mythic). */
 const probeOf = (seen: World, row: IntroRow, rarity: string): Song =>
   seen.probe({ ...row, card: `${row.card}-${rarity.toLowerCase()}-probe`, rarity });
-
-/**
- * Reconcile: delete this copy once index.mjs registers the units/ families; copied from index.mjs.
- * The derivation of an intro's spec from its card and its `tune`, and `cardIntro` over it.
- */
-function makeDeriver(
-  compose: { MOTIF_CELL: [number, number][] },
-  theory: { TONIC: Record<string, number>; rng: (seed: number) => Rng; seedOf: (text: string) => number },
-  setGlint: Record<string, number>,
-  families: Record<string, Family>,
-) {
-  const { MOTIF_CELL } = compose;
-  const { TONIC, rng, seedOf } = theory;
-  const limits = { tailS: INTRO_TAIL_S, mythicMinS: INTRO_MYTHIC_MIN_S, spanS: [MUSIC_INTRO_MIN_S, 5] };
-  const feels = { slow: [4.2, 4.95], mid: [3.7, 4.6], fast: [3.2, 4.1] };
-  const tonics = Object.keys(TONIC);
-  const sets = ["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Infinite Assault", "Felinors vs Humans"];
-  const contours = [
-    MOTIF_CELL.map(([step]) => step),
-    [0, -1, -3, -2, -1, 0],
-    [0, 2, 4, 3, 2, 0],
-    [0, 1, 4, 3, 1, 0],
-    [0, 1, 3, 4, 3, 2],
-  ];
-  const cells: Record<number, number[][]> = {
-    4: [MOTIF_CELL.map(([, beats]) => beats), [0.75, 0.25, 1.5, 0.5, 0.5, 0.5], [0.5, 0.5, 1, 0.5, 0.5, 1], [0.25, 0.25, 2, 0.5, 0.5, 0.5]],
-    3: [[0.5, 0.5, 1, 0.5, 0.25, 0.25], [0.25, 0.25, 1.5, 0.5, 0.25, 0.25], [0.5, 0.25, 0.25, 1, 0.5, 0.5]],
-  };
-  const answers: Record<number, [number, number][][]> = {
-    4: [
-      [[4, 0.5], [3, 0.5], [2, 0.5], [1, 0.5], [0, 2]],
-      [[2, 1], [1, 0.5], [-1, 0.5], [0, 2]],
-      [[5, 0.5], [4, 0.5], [1, 1], [0, 2]],
-      [[4, 1], [6, 0.5], [7, 2.5]],
-      [[3, 0.5], [2, 0.5], [1, 0.5], [-1, 0.5], [0, 2]],
-      [[6, 0.5], [4, 0.5], [6, 1], [7, 2]],
-    ],
-    3: [
-      [[1, 0.5], [-1, 0.5], [0, 2]],
-      [[2, 1], [1, 0.5], [0, 1.5]],
-      [[4, 0.5], [6, 0.5], [7, 2]],
-    ],
-  };
-  type Progs = { 4: unknown; alt4: unknown[]; 3: unknown[] };
-  const progressions: Record<string, Progs> = {
-    major: { 4: ["I", ["V", "I"]], alt4: [[["I", "IV"], ["V", "I"]], [["I", "vi"], ["IV", "I"]], [["vi", "IV"], ["V", "I"]]], 3: [["I", "IV", ["V", "I"]], ["I", "vi", ["V", "I"]], ["I", "V", "I"]] },
-    minor: { 4: ["i", ["V+", "i"]], alt4: [[["i", "VI"], ["V+", "i"]], [["i", "iv"], ["V+", "i"]], [["VI", "iv"], ["V+", "i"]]], 3: [["i", "iv", ["V+", "i"]], ["i", "VI", ["V+", "i"]], ["i", "VII", "i"]] },
-    harmonic: { 4: ["i", ["V", "i"]], alt4: [[["i", "iv"], ["V", "i"]], [["i", "VI"], ["V", "i"]], [["iv", "VI"], ["V", "i"]]], 3: [["i", "iv", ["V", "i"]], ["i", "V", "i"], ["i", "VI", ["V", "i"]]] },
-    dorian: { 4: ["i", ["IV", "i"]], alt4: [[["i", "VII"], ["IV", "i"]], [["i", "III"], ["IV", "i"]]], 3: [["i", "IV", "i"], ["i", "VII", ["IV", "i"]]] },
-    mixolydian: { 4: ["I", ["VII", "I"]], alt4: [[["I", "IV"], ["VII", "I"]], [["I", "v"], ["IV", "I"]]], 3: [["I", "VII", "I"], ["I", "IV", ["VII", "I"]]] },
-    lydian: { 4: ["I", ["II", "I"]], alt4: [[["I", "V"], ["II", "I"]], [["I", "vi"], ["II", "I"]]], 3: [["I", "II", "I"], ["I", "vi", ["II", "I"]]] },
-    phrygian: { 4: ["i", ["II", "i"]], alt4: [[["i", "vii"], ["II", "i"]], [["i", "iv"], ["II", "i"]]], 3: [["i", "II", "i"], ["i", "iv", ["II", "i"]]] },
-  };
-  const waltzStyles = new Set(["pizz", "carnival", "sparkle", "swell", "baroque", "bounce", "chime"]);
-  const waltzChance = 0.3;
-
-  function melodyOf(r: Rng, bpb: number): [number, number][] {
-    const anchor = r.pick([4, 4, 0, 2]);
-    const contour = r.pick(contours);
-    const cell = r.pick(cells[bpb] as number[][]);
-    const motif = contour.map((step, i): [number, number] => [anchor + step, cell[i] as number]);
-    const answer = r.pick(answers[bpb] as [number, number][][]);
-    if (bpb === 4) return [...motif, ...answer];
-    const lift = r.pick([1, 2, -1]);
-    const again = r.pick(cells[3] as number[][]);
-    return [...motif, ...contour.map((step, i): [number, number] => [anchor + lift + step, again[i] as number]), ...answer];
-  }
-
-  const beatsOf = (notes: [number, number][]) => notes.reduce((sum, [, beats]) => sum + beats, 0);
-
-  function introSpec(card: IntroRow): Spec {
-    const family = families[card.family];
-    if (family === undefined) throw new Error(`intro ${card.card}: no family ${card.family}`);
-    const r = rng(seedOf(`intro:${card.card}`));
-    const tune = card.tune ?? {};
-    const base = family.paletteOf?.(card) ?? family.palette;
-    const palette: Palette = { ...base };
-    for (const [part, options] of Object.entries(base.alts ?? {})) palette[part] = r.pick(options);
-    Object.assign(palette, tune.palette ?? {});
-    const tonic = tune.tonic ?? r.pick(tonics);
-    const setAt = Math.max(0, sets.indexOf(card.set));
-    const preferred = palette.modes[setAt % palette.modes.length] as string;
-    const mode = tune.mode ?? (r.chance(0.65) ? preferred : r.pick(palette.modes));
-    const waltz = waltzStyles.has(palette.style) && r.chance(waltzChance) && tune.bpm === undefined;
-    const bpb = tune.beatsPerBar ?? (waltz ? 3 : 4);
-    const bars = tune.bars ?? (bpb === 3 ? 3 : 2);
-    const [lo, hi] = feels[palette.feel] as [number, number];
-    const span = lo + r.next() * (hi - lo);
-    const bpm = tune.bpm ?? Math.round((bars * bpb * 60) / span);
-    const derived = bpb === 4 || bpb === 3 ? melodyOf(r, bpb) : null;
-    const melody = tune.melody ?? derived;
-    const progs = progressions[mode] as Progs;
-    const prog = tune.prog ?? (bpb === 3 ? (r.pick(progs[3]) as unknown[]) : r.chance(0.4) ? (progs[4] as unknown[]) : (r.pick(progs.alt4) as unknown[]));
-    const seconds = (bars * bpb * 60) / bpm;
-    if (melody === null || Math.abs(beatsOf(melody) - bars * bpb) > 1e-9) throw new Error(`intro ${card.card}: its melody does not fill its bars`);
-    if (prog.length !== bars) throw new Error(`intro ${card.card}: its progression has ${prog.length} bars, not ${bars}`);
-    if (seconds < MUSIC_INTRO_MIN_S - 1e-9 || seconds > 5 + 1e-9) throw new Error(`intro ${card.card}: ${seconds.toFixed(2)} s is outside 3–5 s`);
-    return {
-      card, family: card.family, track: `intro-${card.card}`, palette, tonic, mode, bpm, bpb, bars, prog, melody,
-      mythic: card.rarity === "Mythic", glint: setGlint[card.set] ?? (setGlint["Classic+"] as number), extra: tune.extra ?? null, limits,
-    };
-  }
-
-  function cardIntro(card: IntroRow): { song: Song; tail: number } {
-    const s = introSpec(card);
-    const { song } = (families[card.family] as Family).build(s);
-    if (song.id !== s.track) throw new Error(`intro ${card.card}: its build changed its id to ${song.id}`);
-    if (song.parts.body.beats !== 0) throw new Error(`intro ${card.card}: its build left body beats`);
-    return { song, tail: INTRO_TAIL_S };
-  }
-
-  return { cardIntro, contours };
-}
 
 /* ----- reading a score ----- */
 
@@ -456,56 +347,18 @@ describe("R5834000–R5834004 the units' families", () => {
     seen = await load();
   });
 
-  it("R5834000 the heist family's stings sneak in on brushes and shut the vault", () => {
+  it("R5834000 the Units that steal take the heist family's caper, held to what every family of this part is", () => {
+    // The heist family's own gestures (the blip, the skulk, the slammed door) are held over all its rows,
+    // these included, by intro-spell-themes.test.ts (R5835000).
+    expect(seen.rows.filter((row) => row.family === "heist").length).toBe(6);
     expectFamily(seen, "heist");
-    for (const { card, song } of scoresOf(seen, "heist")) {
-      const label = `heist ${card.card}`;
-      expect(kitOf(song, seen), label).toBe(seen.kit.brush);
-      // Brush-roll: four brushed snares swelling inside the first beat, and a hat tick.
-      const open = within(song, seen, 0, OPEN_BEATS);
-      const snares = open.filter((n) => n.ch === seen.drums && n.note === seen.dr.snare);
-      expect(snares.length, label).toBe(4);
-      expect(snares[3]?.vel, label).toBeGreaterThan(snares[0]?.vel as number);
-      expect(open.some((n) => n.ch === seen.drums && n.note === seen.dr.pedal), label).toBe(true);
-      expect(open.some((n) => n.ch !== seen.drums), label).toBe(false);
-      // Sneak: a walking bass of quarters under offbeat chicks.
-      const bars = within(song, seen, OPEN_BEATS, endingAt(song));
-      expect(bars.filter((n) => n.ch === BASS).length, label).toBeGreaterThanOrEqual(8);
-      expect(bars.filter((n) => n.ch === 1).length, label).toBeGreaterThanOrEqual(8);
-      // Vault-shut: a low thump, a chick and a hat tick together, then nothing starts.
-      const shut = within(song, seen, endingAt(song), song.parts.intro.beats);
-      const last = Math.max(...shut.map((n) => n.t));
-      expect(last - endingAt(song), label).toBeLessThan(SLACK_BEATS * 2);
-      expect(shut.some((n) => n.ch === BASS), label).toBe(true);
-      expect(shut.some((n) => n.ch === 1), label).toBe(true);
-      expect(shut.some((n) => n.ch === seen.drums && n.note === seen.dr.pedal), label).toBe(true);
-      expect(shut.some((n) => n.ch === LEAD), label).toBe(false);
-    }
   });
 
-  it("R5834001 the hymn family's stings call on bells and sing to an amen, with no drums", () => {
+  it("R5834001 the Units that sing take the hymn family's chorale, held to what every family of this part is", () => {
+    // The hymn family's own gestures (one bell and a swelling choir, the chorale, the plagal amen) are held over
+    // all its rows, these included, by intro-spell-themes.test.ts (R5835001).
+    expect(seen.rows.filter((row) => row.family === "hymn").length).toBe(4);
     expectFamily(seen, "hymn");
-    for (const { card, song } of scoresOf(seen, "hymn")) {
-      const label = `hymn ${card.card}`;
-      expect(song.channels[String(seen.drums)], label).toBeUndefined();
-      expect(intro(song).some((n) => n.ch === seen.drums), label).toBe(false);
-      // Bell-call: two solo bell strikes with the choir swelling in on expression.
-      const open = within(song, seen, 0, OPEN_BEATS);
-      const bells = open.filter((n) => n.ch === COLOR);
-      expect(bells.length, label).toBe(2);
-      const swell = song.parts.intro.ccs.filter((c) => c.ch === EXTRA && c.cc === 11 && c.t < OPEN_BEATS + 1e-9);
-      expect(swell.length, label).toBeGreaterThan(4);
-      expect(swell[swell.length - 1]?.value, label).toBeGreaterThan(swell[0]?.value as number);
-      // Chorale: organ pads, choir blocks and bass roots in the body.
-      const body = within(song, seen, OPEN_BEATS, endingAt(song));
-      for (const ch of [1, BASS, EXTRA]) expect(body.some((n) => n.ch === ch), `${label} ch ${ch}`).toBe(true);
-      // Amen: two chords, the fourth then the tonic held to the bar line, no hit after the second.
-      const amen = within(song, seen, endingAt(song), song.parts.intro.beats);
-      const onsets = [...new Set(amen.map((n) => Math.round((n.t - endingAt(song)) * 10) / 10))].sort();
-      expect(onsets, label).toEqual([0, 1]);
-      const home = amen.filter((n) => n.t - endingAt(song) > 0.5);
-      expect(Math.min(...home.map((n) => n.dur)), label).toBeGreaterThan(1.5);
-    }
   });
 
   it("R5834002 the monster family's stings stomp in on a taiko and crush", () => {
@@ -606,10 +459,10 @@ describe("R5834000 the units' rows", () => {
   });
 
   it("R5834000 names a themed family in every row and none the generic unit palette", () => {
-    expect(seen.rows.length).toBe(56);
+    expect(seen.rows.length).toBe(47);
     for (const row of seen.rows) {
       expect(row.family, row.card).not.toBe("unit");
-      expect([...seen.novel, ...seen.borrowed], row.card).toContain(row.family);
+      expect(seen.novel, row.card).toContain(row.family);
       expect(["Legendary", "Mythic"], row.card).toContain(row.rarity);
     }
     for (const id of seen.novel) expect(seen.rows.some((row) => row.family === id), id).toBe(true);
@@ -622,30 +475,20 @@ describe("R5834000 the units' rows", () => {
     });
   });
 
-  it("R5834000 builds the rows that borrow another family's module unchanged inside the limits", () => {
-    const borrowed = seen.rows.filter((row) => seen.borrowed.includes(row.family));
-    expect(borrowed.map((row) => row.card).sort()).toEqual(
-      [
-        "core-100",
-        "felinorsvshumans-046",
-        "felinorsvshumans-099",
-        "stinkyscape-t-dormant-starship",
-        "stinkyscape-t-meltdown-layer",
-        "stinkyscape-t-propagation-layer",
-        "stinkyscape-t-shield-layer",
-        "stinkyscapeplus-156",
-        "stinkyscapeplus-157",
-      ].sort(),
-    );
-    for (const row of borrowed) {
-      const song = seen.songs.get(row.card) as Song;
+  it("R5834000 files the Units it gave another part's family in that family's file, inside the limits", () => {
+    for (const [card, family] of Object.entries(FILED_ELSEWHERE)) {
+      const row = seen.all.find((r) => r.card === card);
+      expect(row, card).toBeDefined();
+      expect(row?.family, card).toBe(family);
+      expect(seen.rows.some((r) => r.card === card), card).toBe(false);
+      const song = seen.songs.get(card) as Song;
       const music = (song.parts.intro.beats * 60) / song.bpm;
-      expect(music, row.card).toBeGreaterThanOrEqual(MUSIC_INTRO_MIN_S - 1e-9);
-      if (row.rarity === "Mythic") {
-        expect(fileSeconds(song), row.card).toBeGreaterThanOrEqual(INTRO_MYTHIC_MIN_S - 1e-9);
-        expect(fileSeconds(song), row.card).toBeLessThanOrEqual(MUSIC_INTRO_MAX_S + 1e-9);
+      expect(music, card).toBeGreaterThanOrEqual(MUSIC_INTRO_MIN_S - 1e-9);
+      if (row?.rarity === "Mythic") {
+        expect(fileSeconds(song), card).toBeGreaterThanOrEqual(INTRO_MYTHIC_MIN_S - 1e-9);
+        expect(fileSeconds(song), card).toBeLessThanOrEqual(MUSIC_INTRO_MAX_S + 1e-9);
       } else {
-        expect(fileSeconds(song), row.card).toBeLessThanOrEqual(MUSIC_INTRO_LEGENDARY_MAX_S + 1e-9);
+        expect(fileSeconds(song), card).toBeLessThanOrEqual(MUSIC_INTRO_LEGENDARY_MAX_S + 1e-9);
       }
     }
   });
@@ -658,7 +501,7 @@ describe("R5834000 the units' rows", () => {
     expect(new Set(scores).size).toBe(scores.length);
   });
 
-  it("R5834000 gives the five new families an opening, an ending and an accompaniment no other family shares", () => {
+  it("R5834000 gives the five families of its rows an opening, an ending and an accompaniment no other family shares", () => {
     const triples = new Map<string, string[]>();
     for (const family of Object.values(seen.families)) {
       const triple = [family.descriptors.opening, family.descriptors.ending, family.descriptors.accompaniment].join(" / ");

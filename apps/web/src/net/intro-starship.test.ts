@@ -13,8 +13,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const INTROS = join(HERE, "../../scripts/music/intros");
 const FAMILY = "starship";
-/** Rows the ruling's family holds today. */
-const ROWS = 10;
+/** Rows the ruling's family holds today: its ten, and the three Units #5834 filed under it (R5834000). */
+const ROWS = 13;
 /** Slack past a bar line that a humanized start may put a note's end at, in beats. */
 const END_SLACK = 0.05;
 /** The launch's arpeggio is at least this many notes on its channel in bar 0, its first this many climbing. */

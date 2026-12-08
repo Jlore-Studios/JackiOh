@@ -4,7 +4,7 @@
 
 import {
   DR, DRUMS, GM,
-  arp, bass, bend, cc, comp, drums, line, note, pad, roots, section,
+  bass, bend, cc, comp, drums, line, note, pad, roots, section,
   MOTIF_CELL,
   alterOf, chord, chordAt, chordPitches,
 } from "../compose.mjs";
@@ -226,13 +226,6 @@ export function droop(sec, ch, at) {
   bend(sec, ch, sec.beats + 0.5, 0);
 }
 
-/** A slot machine's reels: sixteenth notes spinning through the chord on `ch` (10, a glockenspiel), then a bell's ding per effect on 7. */
-export function slotMachine(sec, ch, dings) {
-  const last = lastBarOf(sec);
-  arp(sec, { ch, step: 0.25, pattern: [0, 3, 1, 4, 2, 5, 3, 6], center: 74, vel: 38, gate: 0.4, until: last });
-  for (let i = 0; i < dings; i += 1) note(sec, 7, last + i * 0.5, 1.5, pitch(sec.k, 7 + 2 * i, 1), 70, { exact: true });
-}
-
 /** The League of Losers' tune, which each Loser plays in their own lane's colors and lets fall flat. */
 export const LEAGUE_MOTIF = [[0, 0.5], [4, 0.5], [7, 1.5], [6, 0.5], [4, 0.5], [3, 0.5]];
 export const LOSER_MELODY = [...LEAGUE_MOTIF, [2, 0.5], [1, 0.5], [0, 1], [-3, 2]];
@@ -240,6 +233,4 @@ export const LOSER_PROG = [["i", "VI"], ["iv", "i"]];
 
 /** The motif from the fifth, as the menu theme states it and the Mythic themes did. */
 export const THEME_MOTIF = MOTIF_CELL.map(([step, beats]) => [4 + step, beats]);
-/** The motif an octave up from the fifth (degrees 7–10), where the airier themes' melodies sit. */
-export const HIGH_MOTIF = MOTIF_CELL.map(([step, beats]) => [7 + step, beats]);
 

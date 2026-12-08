@@ -1,8 +1,8 @@
 # Card intros
 
-One module per family of card intros (R1352, R5827000). Each Legendary and Mythic card,
-and every token printed Legendary or Mythic, has an intro of its own: a score per card in
-its family's own style, derived from its id and set, played once, with one intro per card
+One module per family of card intros (R1352, R5827000, R5825000). Each Legendary and Mythic
+card, and every token printed Legendary or Mythic, has an intro of its own: a score per card in
+its family's own idiom, which R5825000 lists family by family, derived from its id and set, played once, with one intro per card
 and the length limits and loudness below. `index.mjs` holds the families together and the
 length limits; `tracks.mjs` only lists the tracks.
 
@@ -19,14 +19,18 @@ length limits; `tracks.mjs` only lists the tracks.
   and the tracks (`INTRO_TRACKS`).
 - `gestures.mjs`: the riser, the Mythic motif (`MYTHIC_MOTIF_CONTOURS`), the full
   ensemble, the ending and the set glint, as helpers a family may use if it wants to.
-- `styles.mjs`: `INTRO_STYLES`, the accompaniment under the lead, one per style.
-- `orchestral.mjs`: `orchestralIntro(s)`, today's fanfare around the melody, which every
-  family builds with until its own part lands.
-- `families/<family>.mjs`: one file per family (the 27 of the old `INTRO_PALETTES` plus
-  `plagiarized`), holding its palette and accompaniment style as they are today.
+- `styles.mjs`: `INTRO_STYLES`, the orchestral wrapper's accompaniment.
+- `orchestral.mjs`: `orchestralIntro(s)`, R2722000's fanfare around the melody, which only
+  the epic station builds with.
+- `families/<family>.mjs`: one file per family, holding its palette, its descriptors and its
+  build. A family of several sub-styles keeps them in `families/<family>/_<sub>.mjs` (human),
+  and a part that kept a folder of its own puts its families there (`families/spells/`,
+  `families/units/`); a module whose name starts with an underscore is a helper, no family.
 - `cards/<family>.mjs`: the `INTRO_CARDS` rows grouped by the family they resolve to.
-  Cards with no family go in `cards/unit.mjs`, `cards/spell.mjs`, `cards/field-spell.mjs`,
-  `cards/trap.mjs` and `cards/field-trap.mjs`; the `Plagiarized` cards go in
+  Cards no tag gives a family are in `cards/unit.mjs`, `cards/spell.mjs`,
+  `cards/field-spell.mjs`, `cards/trap.mjs` and `cards/field-trap.mjs`, each naming a family of
+  a folder (`families/spells/` or `families/units/`) chosen by hand, its comment saying why; one
+  given an existing family is in that family's file. The `Plagiarized` cards go in
   `cards/plagiarized.mjs`. Each row names its family in an explicit `family` field.
 
 ## The `FAMILY` contract
@@ -69,10 +73,10 @@ its family, and a `tune` if it is hand-tuned), its `intro` in `music-cards.json`
 render and a license row: `music-assets.test.ts` refuses a shipped one without them. A
 new set also joins `INTRO_CARD_SETS`, `INTRO_SETS` and `INTRO_SET_GLINT`.
 
-## The scope rule
+## Adding a family
 
-Each later part of issue #5825 owns only its families' `families/*.mjs` and
-`cards/*.mjs` files and its own test files. `index.mjs`, `gestures.mjs`, `styles.mjs`,
-`orchestral.mjs`, this README and both `src/net/intro-*.test.ts` belong to the
-reconcile. A part that wants a gesture or accompaniment of its own writes it in its
-family file.
+A family joins `INTRO_FAMILIES` in `index.mjs` and R5825000's list in the same change, with
+descriptors no other family with intros shares (opening, ending and accompaniment) and a test
+that holds its score to them. `src/net/intro-sameness.test.ts` (R5827000, R5825000) fails when
+two families share all three, when more than a quarter of the intros use the orchestral wrapper
+or quote the motif, or when a family that is not orchestral opens with the timpani riser.

@@ -1,7 +1,7 @@
 // The snare family's card intros (R5835006): the Traps that spring, scored as a horror sting. A
 // screeching reed over tremolo strings, a contrabass and a piano's low thud; no pickup at all, a stab
-// on the first downbeat, and a cut that leaves one low note for the ending. No timpani, riser, crash,
-// tutti or hold.
+// on the first downbeat, and a cut that leaves one low note for the ending and silence to the bar line
+// (R631: a sting hands off on a bar line). No timpani, riser, crash, tutti or hold.
 // ../../README.md says who owns this file.
 
 import { DR, DRUMS, GM, KIT, arp, bass, cc, line, note, pad, section } from "../../../compose.mjs";
@@ -15,8 +15,8 @@ export const SNARE_OPENING = "knife-flash";
 export const SNARE_ENDING = "sting-cut";
 /** R5835006: the accompaniment this family declares, the stab: tremolo strings whispering under a screech, a creeping bass. */
 export const SNARE_ACCOMPANIMENT = "stab";
-/** The cut's length in beats. */
-const SNARE_CUT_BEATS = 1;
+/** The thud's length in beats: the cut is a whole bar, the thud on its downbeat and silence after it. */
+const SNARE_THUD_BEATS = 1;
 /** The stab's cluster, in semitones over the tonic of its octave (a tritone and a minor ninth), its length and velocity. */
 const SNARE_STAB = [0, 6, 7, 13];
 const SNARE_STAB_BEATS = 0.35;
@@ -47,7 +47,7 @@ export const FAMILY = {
 
     // A Mythic's preface: a hushed bar of tremolo and bass, its first stab a semitone under the one that follows.
     if (s.mythic) {
-      const n = mythicBars(s, 0, SNARE_CUT_BEATS);
+      const n = mythicBars(s, 0, s.bpb);
       const sec = section(song, "intro", n, s.prog);
       stab(sec, song.key.tonic, 0, -SNARE_FIRST_STAB_DROP);
       pad(sec, { ch: 1, center: 55, vel: 34 });
@@ -65,10 +65,10 @@ export const FAMILY = {
     note(sec, DRUMS, last, 0.25, DR.floorTom, 60, { exact: true });
     setGlint(sec);
 
-    // The cut: nothing rings on, one low thud of piano and bass.
-    const cut = pickup(song, SNARE_CUT_BEATS, "I");
-    note(cut, 3, 0, SNARE_CUT_BEATS - 0.05, pitch(cut.k, 0, -3), 110, { exact: true });
-    note(cut, 2, 0, SNARE_CUT_BEATS - 0.05, pitch(cut.k, 0, -3), 96, { exact: true });
+    // The cut: nothing rings on, one low thud of piano and bass, then silence to the bar line.
+    const cut = pickup(song, s.bpb, "I");
+    note(cut, 3, 0, SNARE_THUD_BEATS - 0.05, pitch(cut.k, 0, -3), 110, { exact: true });
+    note(cut, 2, 0, SNARE_THUD_BEATS - 0.05, pitch(cut.k, 0, -3), 96, { exact: true });
     return { song };
   },
 };

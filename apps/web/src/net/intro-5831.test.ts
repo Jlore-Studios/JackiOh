@@ -262,7 +262,8 @@ describe("R5831000 the Human intros' five sub-styles", () => {
 
   it("R5831000 builds every Human intro by its sub-style, five of them, none in the orchestral wrapper", () => {
     const rows = humanRows();
-    expect(rows.length).toBe(30);
+    // Its thirty, and the two Units #5834 filed under it (R5834000).
+    expect(rows.length).toBe(32);
     const subs = new Set(rows.map((card) => card.sub));
     expect([...subs].sort()).toEqual(["jester", "knight", "peasant", "rogue", "scholar"]);
     const family = familyOf(seen, "human");

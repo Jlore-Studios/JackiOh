@@ -20,10 +20,14 @@ export const PANCAKE_ENDING = "shout-hold";
 export const PANCAKE_ACCOMPANIMENT = "diner-swing";
 /** R5832002: the diner hit's length in beats (the opening, before the body). */
 export const PANCAKE_OPEN_BEATS = 1;
-/** R5832002: the shout hold's length in beats (the ending, after the body or a Mythic's chorus). */
-export const PANCAKE_END_BEATS = 4;
 /** R5832002: the meter every pancake intro plays in (the swing is written in four). */
 export const PANCAKE_BEATS_PER_BAR = 4;
+/**
+ * R5832002: the shout hold's length in beats (the ending, after the body or a Mythic's chorus):
+ * what the diner hit left of its bar, so the music hands off on a bar line (R631); its gesture is
+ * struck where it always was and the rest of the bar held.
+ */
+export const PANCAKE_END_BEATS = PANCAKE_BEATS_PER_BAR - (PANCAKE_OPEN_BEATS % PANCAKE_BEATS_PER_BAR) || PANCAKE_BEATS_PER_BAR;
 /** R5832002: the channels, past the drums. */
 export const PANCAKE_CH = { lead: 0, brass: 1, bass: 2, glock: 3, glint: 6 };
 

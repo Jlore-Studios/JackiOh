@@ -13,4 +13,12 @@ export const CARDS = [
   { card: "stinkyscapeplus-t-terminus-starship-farthest-shore", family: "starship", name: "Farthest Shore", set: "Stinkyscape+", type: "Unit", tags: ["Starship", "Token"], rarity: "Legendary" },
   { card: "stinkyscapeplus-t-terminus-starship-nightfall-covenant", family: "starship", name: "Nightfall Covenant", set: "Stinkyscape+", type: "Unit", tags: ["Starship", "Token"], rarity: "Legendary" },
   { card: "stinkyscapeplus-t-terminus-starship-vacuum-psalm", family: "starship", name: "Vacuum Psalm", set: "Stinkyscape+", type: "Unit", tags: ["Starship", "Token"], rarity: "Legendary" },
+  // ---- Rows #5834 filed under this family: Units no tag gave a family, themed by hand (R5834000) ----
+  // A hull waiting to launch, the swell its family plays.
+  { card: "stinkyscape-t-dormant-starship", family: "starship", name: "Dormant Starship", set: "Stinkyscape", type: "Unit", tags: [], rarity: "Legendary" },
+  // Issue #5691: patched Epic to Mythic.
+  // A Starship Piece that launches, which the starship family's swell sounds.
+  { card: "stinkyscapeplus-156", family: "starship", name: "Horizon Breaker", set: "Stinkyscape+", type: "Unit", tags: [], rarity: "Mythic" },
+  // A yard that builds and launches starships.
+  { card: "stinkyscapeplus-157", family: "starship", name: "Phantom Shipyard", set: "Stinkyscape+", type: "Unit", tags: [], rarity: "Legendary" },
 ];

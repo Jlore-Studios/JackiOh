@@ -16,7 +16,10 @@ export const CN_ENDING = "cn-erhu-slide-gong";
 /** R5833001: the accompaniment this family declares, one pentatonic line in several voices. */
 export const CN_ACCOMPANIMENT = "cn-pentatonic-heterophony";
 
-/** R5833001: the accelerando's and the gong's lengths in seconds (CLAUDE.md rule 9). */
+/**
+ * R5833001: the accelerando's and the slide-and-gong's lengths in seconds (CLAUDE.md rule 9);
+ * the gong then rings on to the next bar line (heldToBar, R631).
+ */
 export const CN_OPEN_S = 1.2;
 export const CN_END_S = 1.2;
 
@@ -58,6 +61,22 @@ const ACCEL_MIN_GAP = 0.125;
 
 /** R5833001: the seconds of the opening and the ending, in beats of the card's tempo. */
 const beatsFor = (seconds, bpm) => Math.max(1, Math.round((seconds * bpm) / 60));
+
+/** R5833001: a whole file's seconds, its ending `end` beats and a Mythic's preface counted, ring-out included. */
+const fileSeconds = (s, open, end) =>
+  ((open + (s.mythic ? mythicBars(s, open, end) * s.bpb : 0) + s.bars * s.bpb + end) * 60) / s.bpm + s.limits.tailS;
+
+/**
+ * R5833001, R631: the ending's length in beats, its `natural` beats held to the next bar line so
+ * the music hands off on one, or cut back to the bar line before when holding would push the
+ * file past its cap (a Legendary's INTRO_LEGENDARY_MAX_S, a Mythic's INTRO_MAX_S, its preface
+ * counted for the ending it closes).
+ */
+function heldToBar(s, open, natural) {
+  const up = natural + ((s.bpb - ((open + natural) % s.bpb)) % s.bpb);
+  const cap = s.mythic ? s.limits.maxS : s.limits.legendaryMaxS;
+  return up - s.bpb >= 1 && fileSeconds(s, open, up) > cap + 1e-9 ? up - s.bpb : up;
+}
 
 /** R5833001: the pentatonic's degree at index j, up and down the octaves. */
 const ep = (j) => PENTA[((j % 5) + 5) % 5] + 7 * Math.floor(j / 5);
@@ -159,11 +178,12 @@ function cnPreface(song, s, bars, penta, octave) {
 
 /**
  * R5833001: the ending, the erhu sliding down into the final tone, then a gong stroke
- * that is the only attack. A Mythic's gong is doubled.
+ * that is the only attack. A Mythic's gong is doubled. The slide keeps CN_END_S's timing
+ * and the gong rings on to the bar line `held` beats in (R631).
  */
-function cnEnding(song, s, penta, final, octave) {
-  const e = beatsFor(CN_END_S, song.bpm);
-  const sec = pickup(song, e, "I");
+function cnEnding(song, s, penta, final, octave, held) {
+  const e = Math.min(beatsFor(CN_END_S, song.bpm), held);
+  const sec = pickup(song, held, "I");
   const upper = ep(5 + penta + 1);
   const home = final + 7 * Math.round((upper - final) / 7);
   note(sec, CN_CH.erhu, 0, e * 0.2, pitch(sec.k, upper, octave), 84);
@@ -174,10 +194,10 @@ function cnEnding(song, s, penta, final, octave) {
   bend(sec, CN_CH.erhu, e * 0.2 + 0.15, 0);
   const gongAt = e * 0.35;
   note(sec, DRUMS, gongAt, 0.25, DR.crash, 92, { exact: true });
-  note(sec, CN_CH.gong, gongAt, e - gongAt - 0.05, pitch(sec.k, final, -2), 80);
+  note(sec, CN_CH.gong, gongAt, held - gongAt - 0.05, pitch(sec.k, final, -2), 80);
   if (s.mythic) {
     note(sec, DRUMS, gongAt + 0.25, 0.25, DR.splash, 80, { exact: true });
-    note(sec, CN_CH.gong, gongAt + 0.25, e - gongAt - 0.3, pitch(sec.k, final + 4, -2), 70);
+    note(sec, CN_CH.gong, gongAt + 0.25, held - gongAt - 0.3, pitch(sec.k, final + 4, -2), 70);
   }
 }
 
@@ -195,7 +215,7 @@ export function cnBuild(s) {
   instrument(song, DRUMS, KIT.standard, { volume: 78, reverb: 35 });
 
   const openBeats = beatsFor(CN_OPEN_S, s.bpm);
-  const endBeats = beatsFor(CN_END_S, s.bpm);
+  const endBeats = heldToBar(s, openBeats, beatsFor(CN_END_S, s.bpm));
   cnAccelerando(song, openBeats);
   const { melody, penta, final } = s.tune.melody !== undefined
     ? { melody: s.tune.melody, penta: s.tune.penta ?? 2, final: PENTA[s.tune.penta ?? 2] }
@@ -204,7 +224,7 @@ export function cnBuild(s) {
   if (s.mythic) cnPreface(song, s, mythicBars(s, openBeats, endBeats), penta, octave);
   const sec = section(song, "intro", s.bars, Array.from({ length: s.bars }, () => "I"));
   cnBody(sec, s, melody, final, octave, s.mythic);
-  cnEnding(song, s, penta, final, octave);
+  cnEnding(song, s, penta, final, octave, endBeats);
   return { song };
 }
 

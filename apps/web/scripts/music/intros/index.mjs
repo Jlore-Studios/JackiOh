@@ -1,42 +1,36 @@
 /* ------------------------------------------------------------------------------------------- *
- * Card intros (R1352; docs/meditative-set.md M8, MN04; R5827000)
+ * Card intros (R1352; docs/meditative-set.md M8, MN04; R5827000, R5825000)
  *
  * Every Legendary and Mythic card, and every token printed Legendary or Mythic, opens its play with a
  * few bars of its own, after Hearthstone's legendary music: src/audio/music-cards.json's `intro`
  * names each card's track, and the client plays it once over the board's music (R1350, R1351).
  *
- * An intro is derived from its card, so that no two sound alike:
+ * Each card's row names its family (`family`), and the family is the sound: R5825000 lists every
+ * family with its forces, its form, how it starts and how it ends. Families sound unlike each other
+ * on purpose (a theme of its own matters more than the intros hanging together), and
+ * src/net/intro-sameness.test.ts fails when they drift together again. No family has to quote the
+ * JackiOh motif or wear R2722000's orchestral fanfare (the riser, the tutti, the orchestra hit and
+ * the timpani ending); only the epic station builds with that wrapper (orchestral.mjs), and the
+ * Acclaimed sting keeps its riser.
+ *
+ * What every intro shares is only what the derivation below gives its family to build from:
  *   - its id seeds every choice the card does not make for itself: the key, the tempo, the meter,
- *     the motif's variant and the answer it gets, the progression, and a family's alternates;
- *   - its family picks the instruments, the accompaniment and the modes it may take: the row names
- *     it in its `family` field, and each family owns its opening, its body, its ending and its
- *     Mythic's growth (R5827000; README.md says which part owns which family's files);
- *   - its set lends a glint of its own into the cadence (Core a harp, Classic a dulcimer, Classic+ a
- *     celesta, Meditative a kalimba, Meditative+ a music box, Stinkyscape a crystal, Training Grounds
- *     a xylophone, Stinkyscape+ a glockenspiel, the Infinite Assault a digital bell, Felinors vs
- *     Humans a vibraphone), and a Mythic
- *     adds a prismatic shimmer over a soft choir.
- * The melody is the JackiOh motif (MOTIF_CELL's contour, varied) and an answer that cadences on the
- * tonic: two bars of 4/4 or three of 3/4, whose music runs INTRO_SPAN_S.
+ *     a melody (the motif varied, which a family may play, rewrite or ignore), the progression and
+ *     a family's alternates;
+ *   - its set's glint (`s.glint`: Core a harp, Classic a dulcimer, Classic+ a celesta, Meditative a
+ *     kalimba, Meditative+ a music box, Stinkyscape a crystal, Training Grounds a xylophone,
+ *     Stinkyscape+ a glockenspiel, the Infinite Assault a digital bell, Felinors vs Humans a
+ *     vibraphone), which a family may sweep into its cadence or leave out (R5825000);
+ *   - the length limits cardIntro holds it to: its music runs INTRO_SPAN_S at its core, a
+ *     Legendary's file at most INTRO_LEGENDARY_MAX_S and a Mythic's from INTRO_MYTHIC_MIN_S to
+ *     INTRO_MAX_S, so every Mythic outlasts every Legendary, growing in its family's own idiom; and
+ *     it rings out for INTRO_TAIL_S, the last INTRO_FADE_S faded.
  *
- * R2722000 makes each a fanfare around that melody, in this order:
- *   - a riser into the first downbeat: a timpani roll and a cymbal roll swelling on the dominant, and
- *     tremolo strings swelling under them (INTRO_LEGENDARY_RISER_BEATS, a Mythic's INTRO_MYTHIC_RISER_S);
- *   - a Mythic's own motif (MYTHIC_MOTIF_CONTOURS, picked by its id), stated by the brass and the choir
- *     in octaves over timpani, a step higher each bar, for as many bars as hold it past every Legendary;
- *   - the melody under the full ensemble: brass doubling the tune, the choir and the tremolo strings
- *     holding the chords, a trombone doubling the bass, an orchestra hit and a crash on the downbeat;
- *   - an ending, the tonic struck by everything with a second crash, held to the next bar line, and a
- *     timpani roll-off, so the music still ends on a bar line;
- * then it rings out for INTRO_TAIL_S, the last INTRO_FADE_S of it faded (gen-music.mjs's `tail` and
- * `post.fadeOutS`). A Legendary's file runs at most INTRO_LEGENDARY_MAX_S, a Mythic's from
- * INTRO_MYTHIC_MIN_S to INTRO_MAX_S, so every Mythic's runs longer than every Legendary's.
- *
- * The Mythics are hand-tuned from the themes they had until R822000 retired them (each theme's key,
- * tempo and forces, and the motif as the theme quoted it), and so are the best-known Legendaries:
- * `tune` holds what a card sets for itself, and the derivation fills in the rest. A card's facts are
- * written down here as the catalog printed them when its intro was composed, so a later change to a
- * card's tags moves no rendered file without a new render.
+ * The Mythics and the best-known Legendaries are hand-tuned, and every card no tag gave a family has
+ * one chosen by hand from its name, art and text, its row's comment saying why: `tune` holds what a
+ * card sets for itself, and the derivation fills in the rest. A card's facts are written down as the
+ * catalog printed them when its intro was composed, so a later change to a card's tags moves no
+ * rendered file without a new render.
  * ------------------------------------------------------------------------------------------- */
 
 import { MOTIF_CELL } from "../compose.mjs";
@@ -60,15 +54,7 @@ import { FAMILY as doctrineFamily } from "./families/doctrine.mjs";
 import { FAMILY as terminusFamily } from "./families/terminus.mjs";
 import { FAMILY as starshipFamily } from "./families/starship.mjs";
 import { FAMILY as mindustrialFamily } from "./families/mindustrial.mjs";
-import { FAMILY as tavernFamily } from "./families/tavern.mjs";
-import { FAMILY as edmFamily } from "./families/edm.mjs";
-import { FAMILY as lofiFamily } from "./families/lofi.mjs";
 import { FAMILY as epicFamily } from "./families/epic.mjs";
-import { FAMILY as unitFamily } from "./families/unit.mjs";
-import { FAMILY as spellFamily } from "./families/spell.mjs";
-import { FAMILY as fieldSpellFamily } from "./families/field-spell.mjs";
-import { FAMILY as trapFamily } from "./families/trap.mjs";
-import { FAMILY as fieldTrapFamily } from "./families/field-trap.mjs";
 import { FAMILY as plagiarizedFamily } from "./families/plagiarized.mjs";
 // R5835000–R5835007: the eight families of the Spells, Field Spells and Traps no family claimed.
 import { FAMILY as heistFamily } from "./families/spells/heist.mjs";
@@ -79,6 +65,10 @@ import { FAMILY as sanctumFamily } from "./families/spells/sanctum.mjs";
 import { FAMILY as racketFamily } from "./families/spells/racket.mjs";
 import { FAMILY as snareFamily } from "./families/spells/snare.mjs";
 import { FAMILY as tripwireFamily } from "./families/spells/tripwire.mjs";
+// R5834002–R5834004: the families of the Units no family claimed (their heist and hymn rows take the spells' heist and hymn).
+import { FAMILY as monsterFamily } from "./families/units/monster.mjs";
+import { FAMILY as robotFamily } from "./families/units/robot.mjs";
+import { FAMILY as anthemFamily } from "./families/units/anthem.mjs";
 import { CARDS as humanCards } from "./cards/human.mjs";
 import { CARDS as felinorCards } from "./cards/felinor.mjs";
 import { CARDS as kyCards } from "./cards/ky.mjs";
@@ -206,9 +196,9 @@ function introMelody(r, bpb) {
 /** The beats of the voices in a melody, which must fill its bars exactly. */
 const beatsOf = (notes) => notes.reduce((sum, [, beats]) => sum + beats, 0);
 
-/** Every family of card intros, in INTRO_PALETTES order with plagiarized last (R5827000). */
+/** Every family of card intros (R5827000, R5825000): the tag families, the epic station, the families of the cards no tag claims, and plagiarized last. */
 export const INTRO_FAMILIES = Object.fromEntries(
-  [humanFamily, felinorFamily, kyFamily, cnFamily, bookFamily, chaosFamily, aiFamily, pancakeFamily, fruitFamily, quickdrawFamily, jlockeedFamily, acclaimedFamily, droneFamily, weaponFamily, doctrineFamily, terminusFamily, starshipFamily, mindustrialFamily, tavernFamily, edmFamily, lofiFamily, epicFamily, unitFamily, spellFamily, fieldSpellFamily, trapFamily, fieldTrapFamily, ...[heistFamily, hymnFamily, workshopFamily, cosmosFamily, sanctumFamily, racketFamily, snareFamily, tripwireFamily], plagiarizedFamily].map((f) => [f.id, f]),
+  [humanFamily, felinorFamily, kyFamily, cnFamily, bookFamily, chaosFamily, aiFamily, pancakeFamily, fruitFamily, quickdrawFamily, jlockeedFamily, acclaimedFamily, droneFamily, weaponFamily, doctrineFamily, terminusFamily, starshipFamily, mindustrialFamily, epicFamily, heistFamily, hymnFamily, workshopFamily, cosmosFamily, sanctumFamily, racketFamily, snareFamily, tripwireFamily, monsterFamily, robotFamily, anthemFamily, plagiarizedFamily].map((f) => [f.id, f]),
 );
 
 /** Everything an intro is built from: the derivation, with the card's own `tune` laid over it. */

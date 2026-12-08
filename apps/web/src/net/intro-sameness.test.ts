@@ -1,10 +1,10 @@
-// R5827000: the check against sameness (issue #5827).
+// R5827000, R5825000: the check against sameness (issues #5827 and #5825).
 //
-// This test stays red until issue #5825's family parts land: every family still builds with
-// the orchestral wrapper on the motif, so alike families share their gestures and the shares
-// run over their limits. It must never be loosened to get green: the family parts make it
-// green, and the tree's reconcile owns the last stretch. It reads the scores, not the
-// declarations, wherever it can: the riser in the events, the motif quotes in the melody.
+// It fails when the intros become alike again: when two families share their gestures, when
+// the orchestral wrapper or the motif spreads past its share, or when a family the ruling does
+// not list appears. It must never be loosened to get green: a family that drifts toward another
+// is changed instead. It reads the scores, not the declarations, wherever it can: the riser in
+// the events, the motif quotes in the melody.
 // It imports the scripts the way `e2e-smoke-selection.test.ts` does, through `pathToFileURL`.
 
 import { dirname, join } from "node:path";
@@ -23,6 +23,17 @@ const CHORD_SPREAD_BEATS = 0.03;
 const ENDING_SLACK_BEATS = 0.05;
 /** The notes of a motif quote. */
 const MOTIF_NOTES = 6;
+/** R5825000: the families the ruling lists, each with its idiom. */
+const RULED_FAMILIES = [
+  "human", "acclaimed", "jlockeed", "doctrine", "weapon", "ai", "mindustrial", "drone", "starship", "terminus",
+  "quickdraw", "felinor", "pancake", "fruit", "chaos", "ky", "cn", "book", "plagiarized", "heist", "hymn",
+  "workshop", "cosmos", "sanctum", "racket", "snare", "tripwire", "monster", "robot", "anthem", "epic",
+];
+/** R5825000: the generic type families and the cardless stations it retires. */
+const RETIRED_FAMILIES = ["unit", "spell", "field-spell", "trap", "field-trap", "tavern", "edm", "lofi"];
+/** R5825000: the families whose theme is the orchestra, and the one that still builds with the wrapper. */
+const ORCHESTRAL_FAMILIES = ["acclaimed", "epic"];
+const WRAPPER_FAMILIES = ["epic"];
 
 interface IntroRow {
   card: string;
@@ -295,5 +306,29 @@ describe("R5827000 the intros stay unlike each other", () => {
         opensWithRiser(seen.songs.get(card.card) as Song, seen),
     );
     expect(risen.map((card) => card.card)).toEqual([]);
+  });
+});
+
+describe("R5825000 the families the ruling lists", () => {
+  let seen: World;
+  let orchestralIntro: unknown;
+
+  beforeAll(async () => {
+    seen = await load();
+    orchestralIntro = ((await import(pathToFileURL(join(INTROS, "orchestral.mjs")).href)) as { orchestralIntro: unknown }).orchestralIntro;
+  });
+
+  it("R5825000 files every intro under a family the ruling lists, and keeps no family it does not list", () => {
+    expect(Object.keys(seen.index.INTRO_FAMILIES).sort()).toEqual([...RULED_FAMILIES].sort());
+    for (const id of RETIRED_FAMILIES) expect(seen.index.INTRO_FAMILIES[id], id).toBeUndefined();
+    for (const card of seen.index.INTRO_CARDS) expect(RULED_FAMILIES, card.card).toContain(card.family);
+  });
+
+  it("R5825000 keeps the orchestral wrapper to the epic station's build and the orchestral forces to acclaimed and epic", () => {
+    const families = Object.values(seen.index.INTRO_FAMILIES);
+    expect(families.filter((family) => family.build === orchestralIntro).map((family) => family.id)).toEqual(WRAPPER_FAMILIES);
+    expect(families.filter((family) => family.descriptors.forces === "orchestral").map((family) => family.id).sort()).toEqual(ORCHESTRAL_FAMILIES);
+    const wrapped = seen.index.INTRO_CARDS.filter((card) => usesWrapper(seen.songs.get(card.card) as Song, seen));
+    for (const card of wrapped) expect(ORCHESTRAL_FAMILIES, card.card).toContain(card.family);
   });
 });

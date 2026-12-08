@@ -57,4 +57,9 @@ export const CARDS = [
   { card: "felinorsvshumans-100-2", family: "human", sub: "scholar", name: "Human Golem", set: "Felinors vs Humans", type: "Unit", tags: ["Human", "Golem", "Token"], rarity: "Legendary" },
   { card: "felinorsvshumans-109", family: "human", sub: "peasant", name: "Keymaster Kalabaster", set: "Felinors vs Humans", type: "Unit", tags: ["Human"], rarity: "Legendary" },
   { card: "felinorsvshumans-110", family: "human", sub: "knight", name: "Lord Jakrov", set: "Felinors vs Humans", type: "Unit", tags: ["Human"], rarity: "Legendary" },
+  // ---- Rows #5834 filed under this family: Units no tag gave a family, themed by hand (R5834000) ----
+  // Tagged Human: a trickster who conjures two Units and hides which one is Fragile, the jester's oom-pah.
+  { card: "felinorsvshumans-046", family: "human", sub: "jester", name: "Manifestor", set: "Felinors vs Humans", type: "Unit", tags: [], rarity: "Legendary" },
+  // Tagged Human: a sage who copies every Spell cast into its deck, the scholar's chamber strings.
+  { card: "felinorsvshumans-099", family: "human", sub: "scholar", name: "Jlorewalker Cho", set: "Felinors vs Humans", type: "Unit", tags: [], rarity: "Legendary" },
 ];

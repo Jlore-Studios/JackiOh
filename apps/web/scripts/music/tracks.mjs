@@ -16,7 +16,8 @@
 // corners of its genre, which the owner kept from auditions ("The stations' further in-game tracks"). The menu theme and the three result
 // stings with their loops are shared; no card plays a theme (R822000).
 // Every Legendary and Mythic card, tokens printed so included, has an intro of its own (R1352, R5827000,
-// built in intros/): a few bars on the motif, derived from the card and hand-tuned where it matters.
+// built in intros/): a few bars in its family's own idiom (R5825000 lists them), derived from the card
+// and hand-tuned where it matters.
 
 import {
   DR, DRUMS, GM, KIT, RHYTHMS,

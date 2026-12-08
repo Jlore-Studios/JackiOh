@@ -19,12 +19,17 @@ export const AI_ACCOMPANIMENT = "step-sequencer";
 
 /** R5828000: the boot's length in beats (the opening, before the body). */
 export const AI_BOOT_BEATS = 1;
-/** R5828000: the glitch cut's length in beats (the ending, after the body or a Mythic's overclock). */
-export const AI_END_BEATS = 1;
+/** R5828000: the glitch cut's length in beats, struck on the ending's downbeat (the rest of the ending is silence). */
+export const AI_CUT_BEATS = 1;
 /** R5828000: at most this many AI intros may state the motif (the family quotes it hardly at all). */
 export const AI_MOTIF_QUOTE_MAX = 2;
 /** R5828000: the meter every AI intro plays in (the figures are written in four). */
 export const AI_BEATS_PER_BAR = 4;
+/**
+ * R5828000, R631: the ending's length in beats, what the boot leaves of the bar, so the music hands off on a bar
+ * line: the glitch cut on its downbeat, then silence to the bar line (three beats in four).
+ */
+export const aiEndBeats = (bpb) => bpb - (AI_BOOT_BEATS % bpb) || bpb;
 
 /** R5828000: the channels, past the drums. */
 export const AI_CH = { lead: 0, arp: 1, bass: 2, color: 3, glint: 6 };
@@ -215,7 +220,7 @@ const AI_BODIES = { assistant: assistantBody, rogue: rogueBody, overclock: overc
 
 /** How many bars hold a Mythic's file to the limits' Mythic minimum at least: one or more (never imports the index). */
 function overclockBars(s) {
-  const fixed = AI_BOOT_BEATS + s.bars * s.bpb + AI_END_BEATS;
+  const fixed = AI_BOOT_BEATS + s.bars * s.bpb + aiEndBeats(s.bpb);
   let n = 1;
   while (((fixed + n * s.bpb) * 60) / s.bpm + s.limits.tailS < s.limits.mythicMinS - 1e-9) n += 1;
   return n;
@@ -246,15 +251,18 @@ function aiOverclock(song, s, style, bars) {
   }
 }
 
-/** The ending: the lead stutters its last note in thirty-seconds, bends down a semitone and stops dead. */
+/**
+ * The ending: on its downbeat the lead stutters its last note in thirty-seconds, bends down a semitone and stops
+ * dead; the dead air after the cut holds the ending to the next bar line (R631).
+ */
 function aiGlitchCut(song, s, last) {
-  const sec = pickup(song, AI_END_BEATS, "I");
+  const sec = pickup(song, aiEndBeats(s.bpb), "I");
   for (let i = 0; i < AI_CUT_NOTES; i += 1) {
-    const t = i * (AI_END_BEATS / AI_CUT_NOTES);
+    const t = i * (AI_CUT_BEATS / AI_CUT_NOTES);
     note(sec, AI_CH.lead, t, AI_CUT_NOTE_BEATS, last, 96 - i * 9, { exact: true });
     bend(sec, AI_CH.lead, t, (AI_CUT_BEND * i) / AI_CUT_NOTES);
   }
-  bend(sec, AI_CH.lead, AI_END_BEATS, 0);
+  bend(sec, AI_CH.lead, AI_CUT_BEATS, 0);
   note(sec, DRUMS, 0, 0.1, DR.kick, 100, { exact: true });
   note(sec, AI_CH.bass, 0, 0.25, pitch(sec.k, 0, -2), 84, { exact: true });
 }

@@ -20,4 +20,14 @@ export const CARDS = [
   { card: "stinkyscapeplus-t-the-enigmata", family: "terminus", name: "The Enigmata", set: "Stinkyscape+", type: "Spell", tags: ["Terminus", "Token"], rarity: "Mythic" },
   // ---- Felinors vs Humans (R5222001): derived, owed by the release that ships the set (R1420) ----
   { card: "felinorsvshumans-082", family: "terminus", name: "The Last Meow", set: "Felinors vs Humans", type: "Spell", tags: ["Terminus"], rarity: "Mythic" },
+  // ---- Rows #5834 filed under this family: Units no tag gave a family, themed by hand (R5834000) ----
+  {
+    // Tagged Terminus, it exiles everything on the board: the end of all things this family's organ drone sounds.
+    card: "core-100", family: "terminus", name: "Ceaseless Void", set: "Core", type: "Unit", tags: [], rarity: "Mythic",
+    // Its old theme's key and tempo: C phrygian, the line stretched long.
+    tune: {
+      tonic: "C", mode: "phrygian", bpm: 112, prog: ["i", ["ii", "i"]],
+      melody: [[0, 1], [1, 1], [3, 2.5], [2, 0.5], [1, 1], [0, 2]],
+    },
+  },
 ];
