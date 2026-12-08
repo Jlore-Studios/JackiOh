@@ -8829,17 +8829,17 @@
     "what": "plan #5906 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-08T03:41:03Z",
+    "at": "2026-12-08T03:53:11Z",
     "notes": [
-      "delivered review #5939 on muse-3 (run 47978336408): approved",
-      "delivered revise #5838 on muse-1 (run 47973647846): built",
-      "delivered build #5901 on muse-2 (run 47971731323): built",
-      "started review #5838 on muse-1 (run 47981245640)",
-      "started review #5942 on muse-2 (run 47981339453)",
-      "started plan #5903 on muse-3 (run 47981429532)",
+      "delivered plan #5903 on muse-3 (run 47981429532): planned",
+      "delivered review #5940 on claude-7 (run 47978253047): approved",
+      "delivered build #5825 on claude-1 (run 47968686889): built",
+      "started review #5943 on claude-1 (run 47982799836)",
+      "started build #5903 on muse-3 (run 47982878887)",
+      "started plan #5906 on claude-7 (run 47982959813)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` is busy; `gpt` is busy; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 27 waiting run(s); 27 wait for a slot"
+      "pruned 2 plan file(s) older than 7 days",
+      "runner gate: started 0 of 28 waiting run(s); 28 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9545,7 +9545,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T03:41:03Z",
+  "loop_tick": "2026-12-08T03:53:11Z",
   "machine_disk": {
     "issue": null,
     "reading": {
