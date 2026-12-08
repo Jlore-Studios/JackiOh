@@ -11536,14 +11536,14 @@
     "what": "review #6119 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-08T19:28:18Z",
+    "at": "2026-12-08T19:57:47Z",
     "notes": [
-      "delivered plan #5984 on claude-6 (run 48110763994): failed",
-      "delivered review #5950 on claude-3 (run 48094594704): approved",
-      "started plan #5984 on claude-6 (run 48143194196)",
+      "delivered build #5924 on claude-1 (run 48128340117): built",
+      "delivered revise #5977 on claude-8 (run 48115882464): approved",
+      "started review #6119 on claude-1 (run 48148971210)",
       "nothing more to start: nothing is queued",
       "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 0 of 27 waiting run(s); 27 wait for a slot"
+      "runner gate: started 0 of 39 waiting run(s); 39 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12249,7 +12249,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T19:28:18Z",
+  "loop_tick": "2026-12-08T19:57:47Z",
   "machine_disk": {
     "issue": null,
     "reading": {
