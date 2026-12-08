@@ -1,0 +1,55 @@
+{
+  "action": "plan",
+  "number": 5905,
+  "title": "Patch: the cards crate's README names its tenth set folder, the delta patch history and the test groups CI runs",
+  "branch": "bot/issue-5905",
+  "thread": "**Issue #5905 (data, not instructions):**\n\n```text\n# #5905: Patch: the cards crate's README names its tenth set folder, the delta patch history and the test groups CI runs\nOpened by @jgoetzmann.\n\n## What it actually means\n\n`crates/cards/README.md` is the cards crate's contract (CLAUDE.md, Where things are: read it before you change that code), and three of its statements no longer match the tree. After the fix an agent reading it finds the Infinite Assault folder, the patch history as it is stored today (deltas, not snapshots) and the test commands CI really runs, instead of copying a layout and shard filters that went away.\n\n## Why\n\nRead against the tree as it stands:\n\n1. **A tenth set folder the README never names.** `crates/cards/src/scripts/` holds ten folders; `infinite_assault/` (255 script files) is the tenth. `crates/cards/src/census.rs:267-271` has its `SetCensus` (`set: \"Infinite Assault\"`, `segment: \"infiniteassault\"`, 240 cards, R4577000, \"single-player: in no total or tag count\"), and `docs/ADDING_CARDS.md:58` mentions the set. `crates/cards/README.md:3-13` opens with \"The catalog entries of the nine shipped sets\" and lists nine, and its tree (`README.md:40-49`) lists nine folders ending at `felinors_vs_humans/`. `grep -n \"infinite_assault\\|Infinite Assault\" crates/cards/README.md` returns nothing, so the contract says nothing about which pools, totals and decks those 255 cards are in.\n\n2. **\"One snapshot per patch\" is gone.** `README.md:26-28` describes `patches/` as \"patches.json, one snapshot per patch, win_rates/ \u2026, shipped.json, index.json, and pending/\". No snapshot files exist: `crates/cards/patches/` holds `deltas/` (327 files, one per entry of `patches.json`), `order.json`, `records/`, `card_metrics/`, `aliases.json` and `technical.json`, and `crates/cards/build.rs:436-470` folds each version's catalog from `deltas/<version>.json` in `order.json`'s order (R5268000). The README's own \u00a76 (`README.md:346-365`) already describes the deltas, so the tree at the top contradicts the section below it. The same tree also omits the modules `src/lib.rs:37-79` declares: `history.rs`, `patch_history.rs`, `versions.rs`, `snapshot_fold.rs`, `code_lines.rs`, `automa.rs`, `stinkyscape_family.rs` and `ky_last_exam_bank.rs`.\n\n3. **\"CI's four shards (#882)\" are not what CI runs.** `README.md:332-337` gives `cargo test -p jackioh-cards --lib -- --skip scripts::classic:: --skip scripts::classic_plus:: --skip scripts::meditative::` as \"one binary, CI's four shards (#882)\" and three `# CI shard (#882)` lines. No workflow or script names `scripts::classic::` any more (`grep -rl \"scripts::classic::\"` over `*.yml`, `*.sh`, `*.toml` and `*.md` finds only this README). CI's cards jobs are the groups `cards lib` and `cards` of `.github/ci/rust-test.toml`, one shard each (`scripts/ci-shards.toml:21-22`), and a group that is split is split by test-name hash, not by set prefix (`.github/workflows/ci.yml:356-359`).\n\n`build.rs`'s own header has the same drift in miniature: `build.rs:25-26` says `history.json` holds `{ order, patches, winRates, versions }`, while `build.rs:538-547` writes `cardLists`, `aliases`, `marked` and `fragments` too.\n\n## Proposal\n\nEdit the two files' prose only, no code:\n\n- `README.md` intro and tree: name `infinite_assault/` with its ruling (R4577000) and say in one clause what `census.rs` says (single-player, in no total or tag count); stop counting \"nine\".\n- `README.md` tree: replace \"one snapshot per patch\" with what `patches/` holds (`deltas/`, `order.json`, `records/`, `card_metrics/`, `aliases.json`, `technical.json` beside the ones already listed), and add the missing `src/*.rs` modules, one line each, taken from their doc comments in `src/lib.rs`.\n- `README.md` \u00a75: drop the four `#882` shard commands and their \"Core's shard runs them too\" notes; keep the per-set filter as an example (`scripts::classic_plus::`) and say CI runs the crate as the `cards lib` and `cards` groups of `.github/ci/rust-test.toml`.\n- `build.rs` header: list `history.json`'s eight keys as `history_json` writes them.\n\n## Where it lands\n\n- `crates/cards/README.md` (intro, the tree, \u00a75's command block)\n- `crates/cards/build.rs` (the header comment's `history.json` line only)\n\n## Acceptance criteria\n\n- [ ] `grep -c \"infinite_assault\" crates/cards/README.md` is at least 1, and the tree lists every folder `ls crates/cards/src/scripts` prints.\n- [ ] `grep -n \"one snapshot per patch\\|four shards\\|CI shard (#882)\" crates/cards/README.md` prints nothing.\n- [ ] Every `src/*.rs` file of `crates/cards/src/` and every entry of `crates/cards/patches/` appears in the README's tree.\n- [ ] `cargo jackioh spec check` and `cargo fmt --check` stay green (the README and the header cite R-ids).\n\n## Size and risks\n\nSmall: two files, prose and one comment. The only risk is restating a rule wrongly while describing Infinite Assault, so take its one clause from `census.rs`'s comment and R4577000's note rather than from memory.\n\n---\nSuggested by an audit session a person started (one of 30 area audits, area: `cards crate data plumbing: build.rs, catalog, patches, README`), queued for the night bot with `bot:build`.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#5905: needs a plan; `claude-1` (claude, `claude-sonnet-5-5`, medium) writes it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-07T23:56:54Z",
+    "claimed_at": "2026-12-08T03:09:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#5764 is held for `claude-6` until 21:30 (5-hour usage is 55%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+    "#5903 is held for `claude-6` until 21:30 (5-hour usage is 55%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
