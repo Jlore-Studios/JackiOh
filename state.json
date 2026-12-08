@@ -8038,6 +8038,7 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-08T05:13:47Z",
@@ -8048,14 +8049,18 @@
       "planned_by_id": "claude-8",
       "planned_model": "claude-sonnet-5-5",
       "planned_tier": "medium",
+      "pr": 5957,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2026-12-07T23:59:02Z",
       "requested_by": "jgoetzmann",
+      "round_tier": "medium",
       "run_id": "47994234550",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-08T05:26:04Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "5918": {
       "action": "build",
