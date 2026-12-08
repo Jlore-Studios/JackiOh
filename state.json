@@ -11440,9 +11440,20 @@
     "what": "review #5939 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-08T19:08:38Z",
+    "at": "2026-12-08T19:16:55Z",
     "notes": [
-      "runner gate: started 0 of 22 waiting run(s); 22 wait for a slot"
+      "delivered revise #5939 on muse-1 (run 48125557157): built",
+      "started review #5939 on muse-1 (run 48140864864)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days",
+      "#5987: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
+      "#5983: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
+      "#5981: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
+      "#5972: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
+      "#5957: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
+      "#5951: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
+      "#5805: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
+      "runner gate: started 0 of 24 waiting run(s); 24 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12148,7 +12159,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T19:08:38Z",
+  "loop_tick": "2026-12-08T19:16:55Z",
   "machine_disk": {
     "issue": null,
     "reading": {
