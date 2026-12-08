@@ -10983,13 +10983,17 @@
     "what": "build #5969 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-08T11:48:46Z",
+    "at": "2026-12-08T11:59:01Z",
     "notes": [
-      "delivered review #5945 on muse-4 (run 48051027294): reviewed",
-      "delivered revise #5955 on muse-1 (run 48050758903): blocked",
-      "started revise #5963 on claude-1 (run 48053905363)",
+      "#5968: `web (unit 1/8)` red in CI run 48025055236; its other early jobs have until 2026-12-08T12:00:24Z to report",
+      "delivered revise #5957 on claude-8 (run 48045100250): built",
+      "delivered build #5969 on claude-6 (run 48030523124): infra (its model job left no upload)",
+      "started review #5957 on claude-8 (run 48055548111)",
+      "started revise #5968 on muse-4 (run 48055688872)",
+      "started build #5969 on muse-1 (run 48055822780)",
       "nothing more to start: nothing is queued",
-      "pruned 5 plan file(s) older than 7 days",
+      "pruned 2 plan file(s) older than 7 days",
+      "#5973: typed it Task",
       "runner gate: started 0 of 8 waiting run(s); 8 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -11696,7 +11700,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-08T11:48:46Z",
+  "loop_tick": "2026-12-08T11:59:01Z",
   "machine_disk": {
     "issue": null,
     "reading": {
