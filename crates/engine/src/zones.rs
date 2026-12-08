@@ -1182,8 +1182,7 @@ pub fn remove_from_any_zone(state: &mut GameState, instance: &mut CardInstance) 
     }
 }
 
-/// `remove_from_any_zone` without the refill, for `move_to_zone`, which refills once the card has landed (a
-/// card moved within its library never left it, R6063005); the library's owner when it left one.
+/// `remove_from_any_zone` without the refill (R6063005); the library's owner when it left one.
 fn lift_from_any_zone(state: &mut GameState, instance: &mut CardInstance) -> Option<PlayerId> {
     *instance = live_or(state, instance);
     if remove_from_field(state, instance, RemoveFromFieldOptions::default()) {
@@ -1512,7 +1511,7 @@ pub fn move_to_zone(
     moved
 }
 
-/// R6063005: the regenerating library holding `instance_id`, if any (a game without one asks nothing).
+/// R6063005: the regenerating library holding `instance_id`.
 fn library_holding(state: &GameState, instance_id: &str) -> Option<PlayerId> {
     PLAYER_IDS.into_iter().find(|&player| {
         crate::regenerating::regenerates(state, player)

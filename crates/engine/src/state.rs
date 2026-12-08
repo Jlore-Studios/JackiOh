@@ -2500,8 +2500,7 @@ fn is_human_handicap(handicap: &Handicap, standard: i32) -> bool {
         && handicap.hero_armor.is_none_or(|armor| armor == 0)
         && handicap.fewer_opening_cards.is_none_or(|fewer| fewer == 0)
         && handicap.draw_every.is_none_or(|every| every == DRAW_EVERY_TURN)
-        // R6063000, R6063002: a curve or a Coin count is stored whatever it holds (the seat's OPENING_COINS
-        // entry is not known here).
+        // R6063000, R6063002: stored whatever they hold.
         && handicap.mana_curve.is_none()
         && handicap.opening_coins.is_none()
         && handicap.hand_cap.is_none_or(|cap| cap == HAND_CAP)

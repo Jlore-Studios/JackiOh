@@ -20,8 +20,8 @@ pub fn max_mana_for(side: &PlayerState) -> i32 {
     held_mana(base + stolen_mana_crystals_of(side) + side.mana.perm_mod + turn_one_mana_of(side))
 }
 
-/// §2.3, R181, R5237003: the seat's `Handicap.mana_cap` plus effects' lasting raises (FvH #18). R6063001: a
-/// curve seat's cap is in crystals: its curve's length plus those raises.
+/// §2.3, R181, R5237003: the seat's `Handicap.mana_cap` plus effects' lasting raises (FvH #18); a curve's
+/// length instead (R6063001).
 pub fn mana_cap_of(side: &PlayerState) -> i32 {
     let handicap = handicap_of(side);
     let cap = handicap
@@ -30,9 +30,8 @@ pub fn mana_cap_of(side: &PlayerState) -> i32 {
     cap + side.mana_cap_bonus.unwrap_or(0)
 }
 
-/// R6063000, R6063001: the max mana `crystals` crystals give `side`, before anything on top (stolen crystals,
-/// persistent modifiers, turn one's): min(crystals, cap) (§2.3, R181) or, with a mana curve, its nth entry at
-/// n crystals, none at 0, and past its last one more a crystal up to the cap's raises (R5237003).
+/// R6063000, R6063001: the max mana `crystals` give before anything on top: min(crystals, cap), or the
+/// curve's nth entry, past its end one more a crystal.
 pub fn crystal_mana(side: &PlayerState, crystals: i32) -> i32 {
     let capped = crystals.min(mana_cap_of(side));
     let Some(curve) = handicap_of(side).mana_curve else {
@@ -56,8 +55,7 @@ pub fn crystal_mana(side: &PlayerState, crystals: i32) -> i32 {
         .unwrap_or(last)
 }
 
-/// R181, R6063000: the max mana `side`'s crystals give it at its turn `turns` with none moved: what a
-/// refresh then gives before anything on top (the AI's mulligan reads it, R2977000).
+/// R181, R6063000: `crystal_mana` at the seat's turn `turns`, no crystal moved (the AI's mulligan).
 pub fn turn_mana_at(side: &PlayerState, turns: i32) -> i32 {
     crystal_mana(side, turns.saturating_add(crystal_bonus_of(side)))
 }
@@ -67,8 +65,7 @@ fn curve_len(curve: &crate::config::ManaCurve) -> i32 {
     i32::try_from(curve.turns().len()).unwrap_or(i32::MAX)
 }
 
-/// R181, R6063000: the crystals a seat's handicap adds each turn: its `manaBonus`, none with a mana curve,
-/// which replaces it.
+/// R181, R6063000: `manaBonus`, which a curve replaces.
 fn crystal_bonus_of(side: &PlayerState) -> i32 {
     let handicap = handicap_of(side);
     if handicap.mana_curve.is_some() {
@@ -78,8 +75,7 @@ fn crystal_bonus_of(side: &PlayerState) -> i32 {
     }
 }
 
-/// R6063004: the handicap's `turnOneMana` while `side`'s turns started is TURN_ONE_MANA_TURN, else 0: on top
-/// of the maximum, no crystal a steal takes.
+/// R6063004: `turnOneMana` on the seat's first turn, else 0; no crystal.
 pub fn turn_one_mana_of(side: &PlayerState) -> i32 {
     if side.turns_started == TURN_ONE_MANA_TURN {
         handicap_of(side).turn_one_mana.unwrap_or(0).max(0)

@@ -69,8 +69,7 @@ pub fn draw_from_library(args: DrawFromLibraryArgs) -> Effect {
             return;
         }
 
-        // Out of the pile first, so a cast-on-draw card resolves against a library without it (refilled behind
-        // it if it regenerates, R6063005).
+        // Out of the pile first, so a cast-on-draw card resolves against a library without it (R6063005).
         let Some(card) = crate::regenerating::take_from_library(ctx.sink.state, player, at) else {
             return;
         };

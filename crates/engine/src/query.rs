@@ -117,8 +117,7 @@ pub fn hand_cap_of(state: &GameState, player: PlayerId) -> i32 {
     set_hand_cap_of(state, player).unwrap_or(HAND_CAP)
 }
 
-/// R1143, R6063003: the hand size set for this player, if any: one a card set, latest wins, else the
-/// handicap's `handCap` held to 0..=HAND_CAP_MAX. The view's `handCap` (§10.8).
+/// R1143, R6063003: a size a card set, else the handicap's; the view's `handCap`.
 pub fn set_hand_cap_of(state: &GameState, player: PlayerId) -> Option<i32> {
     let side = &state.players[player];
     side.hand_cap.or_else(|| {

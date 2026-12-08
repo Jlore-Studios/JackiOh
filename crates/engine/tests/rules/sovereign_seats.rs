@@ -1,9 +1,4 @@
-//! The Vainglorious Sovereigns' seat rules on `Handicap` (docs/vainglorious-sovereigns-set.md VS2, VS3, VS5;
-//! R6063000–R6063006): a Boss Aura's mana curve, Coins and hand size, Prepare's turn-one mana, and the
-//! Regenerating Deck.
-//!
-//! Fixtures: the vanilla `fx-1` up (`setup_catalog`), p1's deck `fx-1`…`fx-25`, p2's `fx-26`…`fx-50`, and a
-//! stand-in for The Coin where a test deals it.
+//! Issue #6063 part 1 (R6063000–R6063006): the handicap fields a Vainglorious Sovereigns fight sets.
 
 use jackioh_engine::effects::draw::{DrawArgs, DrawFromLibraryArgs, draw, draw_from_library};
 use jackioh_engine::effects::give::{
@@ -59,7 +54,7 @@ fn input(player: PlayerId, body: ActionBody) -> ActionInput {
     }
 }
 
-/// Both mulligans answered, p1 keeping all and p2 returning `p2_returns` cards: turn 1, p1's main phase.
+/// p2 returns `p2_returns` cards; turn 1.
 fn mulliganed(dealt: GameState, p2_returns: usize) -> GameState {
     let mut state = begin_game(&dealt).state;
     state.players.p1.auto_end_turn = Some(false);
@@ -78,7 +73,6 @@ fn pass_turn(state: &GameState) -> GameState {
     act(state, input(state.active, ActionBody::EndTurn))
 }
 
-/// endTurn until `seat` is active on its turn `turns`.
 fn advance_to(state: GameState, seat: PlayerId, turns: i32) -> GameState {
     let mut next = state;
     for _ in 0..200 {
@@ -90,7 +84,7 @@ fn advance_to(state: GameState, seat: PlayerId, turns: i32) -> GameState {
     panic!("{seat} never reached turn {turns}");
 }
 
-/// Each seat's max mana at its turn starts, `turns` of each.
+/// Max mana at each turn start.
 fn maxes_by_turn(seed: &str, handicaps: PerPlayerOpt<Handicap>, turns: usize) -> PerPlayer<Vec<i32>> {
     let mut state = started(seed, handicaps);
     let mut seen: PerPlayer<Vec<i32>> = PerPlayer::new(vec![state.players.p1.mana.max], vec![]);
@@ -104,7 +98,7 @@ fn maxes_by_turn(seed: &str, handicaps: PerPlayerOpt<Handicap>, turns: usize) ->
     seen
 }
 
-/// `effects` as `controller`'s, through `apply_effects` (each followed by R6063005's settle); its events.
+/// Through `apply_effects`, so R6063005 settles.
 fn apply(state: &mut GameState, effects: Vec<Effect>, controller: PlayerId) -> Vec<GameEvent> {
     let mut events: Vec<GameEvent> = Vec::new();
     let mut rng = Rng::new(&state.seed, state.rng_cursor);
@@ -124,7 +118,7 @@ fn apply(state: &mut GameState, effects: Vec<Effect>, controller: PlayerId) -> V
     events
 }
 
-/// A pile's cards as (definition, Radiant), sorted: what it holds, whichever copies.
+/// (def, Radiant), sorted.
 fn faces(cards: &[CardInstance]) -> Vec<(String, bool)> {
     let mut faces: Vec<(String, bool)> = cards
         .iter()
@@ -141,7 +135,7 @@ fn regenerating() -> Handicap {
     }
 }
 
-/// Stands in for The Coin: the engine deals the id and reads nothing else (as `rules/setup.rs`'s).
+/// As `rules/setup.rs`'s Coin.
 fn coin() -> CardDef {
     json_as(json!({
         "id": COIN_DEF_ID,
@@ -172,7 +166,6 @@ mod mana_curve {
     #[test]
     fn r6063000_a_mana_curve_is_the_seats_max_mana_turn_by_turn_holding_its_last_entry_its_bonus_and_cap_unread()
      {
-        // The Weak Aura's curve on a seat whose bonus and cap would say otherwise; the Absolute Aura's.
         let weak = Handicap {
             mana_curve: curve(&[1, 1, 2]),
             mana_bonus: 3,
@@ -186,7 +179,6 @@ mod mana_curve {
         let maxes = maxes_by_turn("r6063000-curves", seats(Some(absolute), Some(weak)), 7);
         assert_eq!(maxes.p1, vec![3, 5, 7, 9, 11, 11, 11]);
         assert_eq!(maxes.p2, vec![1, 1, 2, 2, 2, 2, 2]);
-        // The human's own refresh is unmoved beside it.
         let maxes = maxes_by_turn("r6063000-human", seats(None, Some(weak)), 5);
         assert_eq!(maxes.p1, vec![1, 2, 3, 4, 4]);
     }
@@ -199,7 +191,6 @@ mod mana_curve {
         };
         let mut state = advance_to(started("r6063000-on-top", seats(None, Some(normal))), P2, 2);
         assert_eq!(state.players.p2.mana.max, 2);
-        // A persistent modifier (S+ #95's) moves the maximum on top of the curve, now and at the next refresh.
         apply(
             &mut state,
             vec![change_max_mana(ChangeMaxManaArgs {
@@ -212,7 +203,6 @@ mod mana_curve {
         let state = advance_to(state, P2, 3);
         assert_eq!(state.players.p2.mana.max, 5);
 
-        // R5148000: an entry past MANA_CEILING holds MANA_CEILING.
         let towering = Handicap {
             mana_curve: curve(&[MANA_CEILING + 5]),
             ..HUMAN_HANDICAP
@@ -247,7 +237,6 @@ mod mana_curve {
             let refused = validate_handicap(&handicap, "p2").expect_err("refused");
             assert!(refused.message.contains("manaCurve"), "{}", refused.message);
         }
-        // Absent, a game hashes as before: nothing new is stored.
         let plain = created("r6063000-absent", seats(None, None));
         assert!(json_of(&plain.players.p2)["handicap"].is_null());
     }
@@ -260,11 +249,9 @@ mod mana_curve {
         };
         let mut state = advance_to(started("r6063001-steal", seats(None, Some(overpowering))), P2, 3);
         assert_eq!(state.players.p2.mana.max, 6);
-        // S #7's steal: every crystal goes, the thief holds the mana they gave past its cap (R4331001).
         let (lost, gained) = move_mana_crystals(&mut state, P1, P2, CrystalGain::PastTheCap);
         assert_eq!((lost, gained), (6, 6));
         assert_eq!(state.players.p2.mana.max, 0);
-        // Its next turn is its curve's first step again.
         let state = advance_to(state, P2, 4);
         assert_eq!(state.players.p2.mana.max, 2);
         let state = advance_to(state, P2, 5);
@@ -279,13 +266,11 @@ mod mana_curve {
         };
         let mut state = advance_to(started("r6063001-some", seats(None, Some(normal))), P2, 6);
         assert_eq!(state.players.p2.mana.max, 4);
-        // IA #135: one crystal off the held curve is one step down it.
         let (lost, gained) = move_some_mana_crystals(&mut state, P1, P2, 1);
         assert_eq!((lost, gained), (1, 1));
         assert_eq!(state.players.p2.mana.max, 3);
 
         let mut state = advance_to(started("r6063001-raise", seats(None, Some(normal))), P2, 6);
-        // FvH #18: the cap rises by 2 crystals, so a seat six turns in stands two past its curve's end.
         apply(
             &mut state,
             vec![raise_mana_cap(RaiseManaCapArgs {
@@ -328,7 +313,6 @@ mod coins_and_hand {
         assert_eq!(coins_in(&state, P2), 0);
         assert_eq!(coins_in(&state, P1), 2);
         assert_eq!(opening_coins_of(&state, P2), 0);
-        // Absent, the seat's OPENING_COINS entry.
         with_coin();
         let state = mulliganed(
             create_game(&options("r6063002-plain", seats(Some(twice), None))),
@@ -359,7 +343,6 @@ mod coins_and_hand {
         assert_eq!(state.players.p1.hand.len(), 12);
         let burned = collect_events!(&events, GameEvent::Burned { owner, .. } if *owner == P1 => ());
         assert_eq!(burned.len(), 1, "the 13th burns");
-        // Public, as a set hand size is (R1143).
         assert_eq!(view_for(&state, P2).opponent.hand_cap, Some(12));
         assert_eq!(view_for(&state, P2).you.hand_cap, None);
     }
@@ -371,7 +354,6 @@ mod coins_and_hand {
             ..HUMAN_HANDICAP
         };
         let mut state = started("r6063003-set", seats(Some(big), None));
-        // Meditative #79's "your hand size is N", latest wins.
         apply(
             &mut state,
             vec![set_hand_cap(SetHandCapArgs {
@@ -387,7 +369,6 @@ mod coins_and_hand {
         };
         let state = started("r6063003-max", seats(Some(huge), None));
         assert_eq!(hand_cap_of(&state, P1), HAND_CAP_MAX);
-        // HAND_CAP itself stores nothing.
         let same = Handicap {
             hand_cap: Some(HAND_CAP),
             ..HUMAN_HANDICAP
@@ -410,7 +391,6 @@ mod coins_and_hand {
         let maxes = maxes_by_turn("r6063004", seats(Some(prepared), Some(strong)), 3);
         assert_eq!(maxes.p1, vec![3, 2, 3]);
         assert_eq!(maxes.p2, vec![5, 3, 4]);
-        // Its first turn refreshes current to it too.
         let state = started("r6063004-current", seats(Some(prepared), None));
         assert_eq!(state.players.p1.mana.current, 3);
     }
@@ -427,7 +407,6 @@ mod regenerating_deck {
         assert_eq!(dealt.len() as i32, DECK_SIZE);
         assert_eq!(state.players.p2.library.len() as i32, DECK_SIZE);
         assert_eq!(faces(&state.players.p2.library), dealt);
-        // Past more draws than the deck holds: the count holds and no draw fatigues.
         let mut state = state;
         for turn in 1..=(DECK_SIZE + 2) {
             state = advance_to(state, P2, turn);
@@ -435,7 +414,6 @@ mod regenerating_deck {
             assert_eq!(faces(&state.players.p2.library), dealt, "turn {turn}");
             assert_eq!(state.players.p2.fatigue_count, 0);
         }
-        // The other seat's library runs out as ever.
         assert!(state.players.p1.library.len() < DECK_SIZE as usize);
     }
 
@@ -459,7 +437,6 @@ mod regenerating_deck {
             top.iter()
                 .all(|id| !state.players.p2.library.iter().any(|card| &card.id == id))
         );
-        // A tutor's named draw too.
         let wanted = state.players.p2.library[5].def_id.clone();
         let hand = state.players.p2.hand.len();
         apply(
@@ -501,7 +478,6 @@ mod regenerating_deck {
                 .find(|card| card.radiant)
                 .map(|card| card.id.clone())
         };
-        // Wherever the marked card went in the deal, a Radiant copy stands in the library.
         let first = in_library(&state).expect("a Radiant copy in the library");
         apply(
             &mut state,
@@ -541,7 +517,6 @@ mod regenerating_deck {
         );
         assert_eq!(state.players.p2.library.len() as i32, DECK_SIZE);
         assert!(!state.players.p2.library.iter().any(|card| card.def_id == "fx-1"));
-        // A mulligan's returned cards go back beside the copies that replaced them, as such cards.
         let state = mulliganed(created("r6063005-mulligan", seats(None, Some(regenerating()))), 2);
         assert_eq!(state.players.p2.library.len() as i32, DECK_SIZE + 2);
     }
@@ -592,7 +567,6 @@ mod regenerating_deck {
         let mut state = started("r6063006-change", seats(None, Some(regenerating())));
         let target = state.players.p2.library[0].clone();
         assert!(is_regenerating_copy(&state, &target.id));
-        // A verb that honours Immutable skips it, with no event.
         let events = apply(
             &mut state,
             vec![vanilla(TransformTarget {
@@ -602,7 +576,6 @@ mod regenerating_deck {
             P1,
         );
         assert!(events.is_empty());
-        // Any other change, a mark, a cost change or a transform written on it, is undone.
         let id = target.id.clone();
         let rewrite = Effect::new("test:rewrite", move |ctx| {
             if let Some(card) = find_instance_mut(ctx.state, &id) {
@@ -617,7 +590,6 @@ mod regenerating_deck {
         assert_eq!(after.id, target.id);
         assert_eq!(after.def_id, target.def_id);
         assert!(!after.radiant && after.cost_mod == 0 && !after.vanilla);
-        // A card shuffled in later is an ordinary card: the same verb changes it.
         let mut stranger = in_hand(&mut state, "fx-3", P2, 1).remove(0);
         move_to_zone(
             &mut state,
@@ -677,7 +649,6 @@ mod regenerating_deck {
         assert_eq!(ids(&state.players.p2.library), library);
         assert_eq!(ids(&state.players.p1.hand), hand);
         assert!(state.players.p2.library.iter().all(|card| !card.radiant));
-        // A card shuffled in later is an ordinary card: it can be stolen.
         let mut stranger = in_hand(&mut state, "fx-2", P2, 1).remove(0);
         move_to_zone(
             &mut state,

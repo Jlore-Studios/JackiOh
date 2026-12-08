@@ -872,7 +872,7 @@ pub fn draw_one(sink: &mut EngineSink, player: PlayerId, link: Option<ChainLinkO
         return DrawOutcome::Fatigue;
     }
 
-    // R6063005: a regenerating library refills behind it. Never `None`: the library held a card above.
+    // R6063005; never `None`, the library held a card.
     let Some(card) = crate::regenerating::take_from_library(sink.state, player, 0) else {
         return DrawOutcome::Limited;
     };

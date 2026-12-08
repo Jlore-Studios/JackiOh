@@ -1,26 +1,16 @@
-//! The Regenerating Deck (docs/vainglorious-sovereigns-set.md VS3; R6063005, R6063006): a seat whose handicap
-//! sets `regeneratingDeck` keeps its starting cards in its library. `PlayerState.regenerating` records each
-//! starting card as dealt and names the copy standing for it; whenever that copy leaves the library by any
-//! means, `regenerate` shuffles a fresh one in, so the library never empties and the seat never fatigues
-//! (§2.4, R3). The copies are immutable there: a steal or library swap refuses them, an Immutable-honouring
-//! verb skips them (`layers::is_immutable`) and `settle`, run after every effect, undoes any other change.
-//!
-//! Every library removal funnels here: `zones::move_to_zone` and `zones::remove_from_any_zone` call
-//! `regenerate` once the card is out, and `take_from_library` is the one direct removal by index;
-//! `crates/tools/tests/acceptance.rs` fails on a removal from a library anywhere else, and `settle` is the
-//! backstop behind both.
+//! The Regenerating Deck (VS3; R6063005, R6063006). `PlayerState.regenerating` records each starting card
+//! as dealt; a removal from the library refills it (`zones::move_to_zone`, `remove_from_any_zone`,
+//! `take_from_library`, held there by `acceptance.rs`), and `settle` is the backstop.
 
 use crate::config::LIBRARY_CAP;
 use crate::rng::Rng;
 use crate::state::{CardInstance, GameState};
 use crate::wire::{PLAYER_IDS, PlayerId, Zone};
 
-/// R6063005: the seed suffix of the stream a fresh copy's place is drawn from, keyed by its number, so the
-/// match's rng never moves and no other game's hash does (as R223's numbering stream).
+/// R6063005: the seed suffix a fresh copy's place is drawn from, so the match rng never moves (as R223).
 pub const REGENERATION_STREAM: &str = ":regeneration";
 
-/// R6063005: at the game's creation (`state::create_game`), after the deck marks' Buffs (R2702000): each
-/// regenerating seat's library as dealt, each card standing for itself.
+/// R6063005: at `create_game`, after the deck marks (R2702000): each regenerating library as dealt.
 pub(crate) fn arm(state: &mut GameState) {
     for player in PLAYER_IDS {
         let side = &mut state.players[player];
@@ -38,8 +28,7 @@ pub fn regenerates(state: &GameState, player: PlayerId) -> bool {
     state.players[player].regenerating.is_some()
 }
 
-/// R6063006: whether `instance_id` is the copy standing for a starting card in its owner's regenerating
-/// library, and so immutable there; a card shuffled in later is not.
+/// R6063006: whether `instance_id` is a starting card's copy in its regenerating library (immutable there).
 pub fn is_regenerating_copy(state: &GameState, instance_id: &str) -> bool {
     PLAYER_IDS.into_iter().any(|player| {
         let side = &state.players[player];
@@ -50,8 +39,7 @@ pub fn is_regenerating_copy(state: &GameState, instance_id: &str) -> bool {
     })
 }
 
-/// R6063005: the card at `index` of `player`'s library taken out, the library regenerating behind it: the one
-/// direct removal from a library by index (a draw, a steal's draw), so no path can miss `regenerate`.
+/// R6063005: the library's card at `index` taken out, the library refilled.
 pub fn take_from_library(state: &mut GameState, player: PlayerId, index: usize) -> Option<CardInstance> {
     if index >= state.players[player].library.len() {
         return None;
@@ -61,9 +49,8 @@ pub fn take_from_library(state: &mut GameState, player: PlayerId, index: usize) 
     Some(card)
 }
 
-/// R6063005: each starting card of `player`'s regenerating library whose copy is no longer in it gets a fresh
-/// one: the card as dealt under the next number, shuffled in at a place `REGENERATION_STREAM` draws, silently
-/// (nobody reads a library, R177; its count holds). A full library (R80's LIBRARY_CAP) waits for room.
+/// R6063005: a fresh copy, as dealt under the next number, for each starting card missing from the library,
+/// silently; a full library (R80) waits.
 pub fn regenerate(state: &mut GameState, player: PlayerId) {
     let Some(starting) = state.players[player].regenerating.as_ref() else {
         return;
@@ -101,9 +88,7 @@ pub fn regenerate(state: &mut GameState, player: PlayerId) {
     }
 }
 
-/// R6063006: each starting card's copy in `player`'s regenerating library back as dealt, keeping its id, its
-/// zone and what anyone was shown of it (`known_as`, `shownToOpponent`, `revealed`) and its memory: whatever
-/// an effect changed on it there is undone.
+/// R6063006: each starting card's copy back as dealt, keeping its zone, what was shown of it and its memory.
 fn restore(state: &mut GameState, player: PlayerId) {
     let side = &mut state.players[player];
     let Some(starting) = side.regenerating.as_ref() else {
@@ -123,8 +108,7 @@ fn restore(state: &mut GameState, player: PlayerId) {
     }
 }
 
-/// R6063005, R6063006: after every effect (`resolve::apply_effects`): each regenerating library refilled and
-/// its starting cards' copies restored. A game without one returns at once.
+/// R6063005, R6063006: after every effect and in the state check: refill, then restore.
 pub fn settle(state: &mut GameState) {
     for player in PLAYER_IDS {
         if regenerates(state, player) {

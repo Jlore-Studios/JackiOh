@@ -600,10 +600,9 @@ fn sealed_in(raw: Option<&Value>) -> Vec<SealedMulligan> {
         .collect()
 }
 
-/// §2.1 step 3's close, R244: `opening_coins_of` each (R6063002), after the mulligans so a Coin is never
-/// returned, redrawn or shuffled in (R9), whatever the handicap's cards (R182). An add to hand (§6.3), not a
-/// draw (§2.4, R4, R55), with no rng draw, so the fold is exact (§9.3, R187). None without The Coin in the
-/// catalog.
+/// §2.1 step 3's close, R244: `opening_coins_of` each, after the mulligans so a Coin is never returned,
+/// redrawn or shuffled in (R9). An add to hand (§6.3), not a draw (§2.4, R4, R55), with no rng draw, so the
+/// fold is exact (§9.3, R187). None without The Coin in the catalog.
 pub fn deal_coins(sink: &mut EngineSink) {
     if sink.state.result.is_some() {
         return;
@@ -620,8 +619,7 @@ pub fn deal_coins(sink: &mut EngineSink) {
     }
 }
 
-/// R244, R6063002: The Coins `player` is dealt after the mulligans: its handicap's `openingCoins`, else its
-/// seat's OPENING_COINS entry.
+/// R244, R6063002: the handicap's `openingCoins`, else the seat's OPENING_COINS entry.
 pub fn opening_coins_of(state: &GameState, player: PlayerId) -> i32 {
     handicap_of(&state.players[player])
         .opening_coins

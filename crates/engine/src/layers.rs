@@ -773,8 +773,8 @@ pub fn immutable_by(state: &GameState, instance: &CardInstance, keywords: &[Keyw
             && crate::faces::card_type_of_face(state, &instance.def_id, instance.radiant) == CardType::Unit)
 }
 
-/// R4353000: whether `instance`, layered where it is (§10.4), is Immutable. R6063006: so is a starting card's
-/// copy in a regenerating library.
+/// R4353000: whether `instance`, layered where it is (§10.4), is Immutable, as is a
+/// regenerating starting card (R6063006).
 pub fn is_immutable(state: &GameState, instance: &CardInstance) -> bool {
     (matches!(instance.zone, Zone::Library { .. })
         && crate::regenerating::is_regenerating_copy(state, &instance.id))

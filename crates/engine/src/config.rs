@@ -335,14 +335,12 @@ pub const DRAWS_PER_TURN: i32 = 1;
 pub const MIN_OPENING_HAND: i32 = 1;
 /// R3582000: a handicap's default and least `drawEvery`: every turn.
 pub const DRAW_EVERY_TURN: i32 = 1;
-/// R6063000: the most turns a handicap's `manaCurve` lists; past its last entry the curve holds.
+/// R6063000: the most entries a `manaCurve` lists.
 pub const MANA_CURVE_MAX_TURNS: usize = 16;
-/// R6063004: the seat's turn (its `turns_started`) whose maximum a handicap's `turnOneMana` raises: its first.
+/// R6063004: the `turns_started` that `turnOneMana` raises.
 pub const TURN_ONE_MANA_TURN: i32 = 1;
 
-/// R6063000 (VS2): a seat's max mana at each of its own turns from its first, the nth entry at its nth
-/// crystal and the last held from then on; at least one entry, none negative, at most MANA_CURVE_MAX_TURNS.
-/// A fixed array so `Handicap` stays `Copy`; `number[]` on the wire.
+/// R6063000: a seat's max mana by turn, its last entry held; a fixed array so `Handicap` stays `Copy`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ManaCurve {
     turns: [i32; MANA_CURVE_MAX_TURNS],
@@ -350,8 +348,7 @@ pub struct ManaCurve {
 }
 
 impl ManaCurve {
-    /// The curve listing `turns`, or `None` past MANA_CURVE_MAX_TURNS entries; `validate_handicap` refuses an
-    /// empty one or a negative entry (R6063000).
+    /// `None` past MANA_CURVE_MAX_TURNS entries (R6063000).
     pub const fn new(turns: &[i32]) -> Option<ManaCurve> {
         if turns.len() > MANA_CURVE_MAX_TURNS {
             return None;

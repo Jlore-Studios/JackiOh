@@ -27,8 +27,7 @@ fn stolen_from(instance: &CardInstance) -> Option<StolenFrom> {
 }
 
 /// E2, E16: `card` becomes `thief`'s, with `stolen`; the caller moves it. R311's record goes; R466: a library
-/// steal hides the rest. False if gone, or if it is a starting card's copy in a regenerating library, which
-/// no other player takes (R6063006).
+/// steal hides the rest. False if gone or a regenerating starting card (R6063006).
 pub fn change_owner(sink: &mut EngineSink<'_>, card: &CardInstance, thief: PlayerId) -> bool {
     let card = live_or(sink.state, card);
     let Some(zone) = stolen_from(&card) else {
@@ -125,8 +124,8 @@ pub enum LibraryEnd {
 }
 
 /// E16, E2: `drawer` draws from `from`'s library, bottom by default (Classic #58 Common Resources):
-/// `change_owner`, then §2.4's `draw::complete_draw` (R58's cast on draw, R4's hand cap). Empty, or a
-/// regenerating library's starting card no other player takes (R6063006): `None`, no fatigue.
+/// `change_owner`, then §2.4's `draw::complete_draw` (R58's cast on draw, R4's hand cap). Empty or refused
+/// (R6063006): `None`, no fatigue.
 pub fn draw_from_library_of(
     sink: &mut EngineSink<'_>,
     drawer: PlayerId,

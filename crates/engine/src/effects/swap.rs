@@ -187,7 +187,7 @@ fn claim_library(kept: bool, cards: &mut [CardInstance], player: PlayerId) {
 }
 
 /// R73 library: piles swap directly, since `move_to_zone` routes to the owner's pile (R12); nothing leaves,
-/// so no R11 (#75). R6063006: a regenerating library is no other player's, so then nothing swaps.
+/// so no R11 (#75). None with a regenerating library (R6063006).
 fn swap_library_now(ctx: &mut EffectContext<'_>) {
     let mine = ctx.controller;
     let theirs = opponent_of(mine);
