@@ -13003,6 +13003,7 @@
     "6256": {
       "action": "plan",
       "asks": [],
+      "failures": 1,
       "in_lane": true,
       "kind": "build",
       "live": "planning",
