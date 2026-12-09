@@ -39868,6 +39868,7 @@
         "number": 6239,
         "reason": "Its premise is wrong: bot-calibrate deals ungated decks (calibrate.rs:71 via engine.rs:256, gated_sets: Some(vec![])) and Stinkyscape++ was Shipped at 4d4783db29, so generation 14's run already played the set; what is left is two one-card AI fixes, with no case that either moves an offset",
         "salvage": "Correct the note at docs/bot-calibration.md:246-247: calibration deals every shipped set with no gate and no shadow ban (crates/server/src/actor/engine.rs:254-256), so lifting the set's gate needs no follow-up run.",
+        "salvaged_by": 6260,
         "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
         "why": "rejected by the judge"
       },
