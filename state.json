@@ -9222,15 +9222,6 @@
       "failures": 0,
       "feedback_since": "2026-12-09T02:25:54Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-09T04:31:13Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "## State\n\nPass 2: pass 1's code stands; the only red check was `R711000 every sentence the client wraps in t() has a zh-CN entry` because the new unsupported-device note had no `zh-CN.json` entry. Fix: added one entry after the existing vibration hint line, mirroring its tone. Decision: translate rather than reword the English string (plan and tests pin the exact English; rewording would churn tests). Rejected alternative: dropping `t()` on the new note \u2014 would pass the scan but break R711000 coverage for zh-CN readers. Verified: i18n (10) + controls (21) + haptics (26) = 57 passed, `typecheck` clean, `cargo fmt --check` clean, worktree holds only the one-line JSON addition over the committed pass-1 work. Next: harness-scope web gate (`--changed origin/main`) running; stop once it is green.\n\n## Log\n\n- Pass 1 (earlier builder): implemented `vibrationSupported()`, `VibrationSwitch` disabled state + note, 5 tests; controls (21) + haptics (26) + typecheck + eslint + fmt + spec check green.\n- Pass 2: read diff and red check; confirmed the single failure is the missing zh-CN entry for the new note (`settings/controls.tsx:338`).\n- Added the zh-CN entry; ran i18n/settings/haptics tests (57 passed), typecheck (clean), fmt (clean).\n- Running the harness-scope web gate over `--changed origin/main` as final proof.\n",
-        "provider": "muse-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Holding for the last check to land, then I will report.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6146 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6146/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
-      },
       "interruptions": 0,
       "issue": 6146,
       "kind": "review",
