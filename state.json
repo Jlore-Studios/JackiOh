@@ -37911,17 +37911,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "2": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-09T12:48:09Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "48305395099",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "taken_asks": []
   },
   "usage": null,
