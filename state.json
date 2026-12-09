@@ -9910,7 +9910,8 @@
     "6276": {
       "owner": "muse-2",
       "owner_since": "2026-12-09T23:34:36Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -34035,14 +34036,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T05:19:32Z",
-        "number": 4999,
-        "reason": "confirmed. `crates/run/src/assault/attempt.rs:204` says outright that \"a void still reads as a lost fight here, as it did before R4852000\", so a fight a Glitch voids, which R679 says never happened, costs an Infinite Assault player the level and the attempt's standing. The dungeon already reads it as no fight and redeals it, and the Assault's fix is one branch that mirrors it, with the void helper and its tests already in the tree.",
-        "title": "Patch: a Glitch-voided Infinite Assault fight is dealt again, as a dungeon fight is",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-26T06:46:53Z",
         "number": 5011,
         "reason": "confirmed. `assault/store.ts` caches the attempt in a module-level `core` (`:332`, loaded once by `current()`) and only listens for `storage` while a page is subscribed. So another tab's write made while this tab is away is missed, and starting, retrying or abandoning from the stale copy writes the old records over the newer ones, losing attempts, checkpoints and held reports. The Dungeon store had exactly this bug, and #4914 fixed it (`pageWasOpen`, `reloadCore`). This ports that fix to its sib",
@@ -35480,6 +35473,13 @@
         "at": "2026-12-09T23:34:41Z",
         "number": 6274,
         "title": "Patch: a lint refuses a committed focused test in the e2e and client suites",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T23:34:47Z",
+        "number": 6276,
+        "title": "Patch: the wasm export parity test also holds the bindings' logical signatures",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
