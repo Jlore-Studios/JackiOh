@@ -1,0 +1,144 @@
+/* The Shop storefront's frame (#5818, part of #5816, SPEC §14.1, §14.3–§14.6): the dark frame the
+   four categories fill, built from the palette, spacing, surfaces and type tokens, with the named
+   phone breakpoint and no other. The category nav is a left rail on desktop and a scrolling strip
+   on a phone; only the panels wrapper scrolls, never the page (R1579000). The frame adds no
+   animation and no transition, so the `data-reduce-motion` gate has nothing to stop. */
+
+.shop-storefront {
+  background: var(--pal-slate-900);
+  color: var(--pal-slate-100);
+}
+
+/* The frame's row: the rail beside the panels on desktop, stacked with the strip on a phone. */
+.shop-storefront .tabs {
+  flex: 0 1 auto;
+  flex-direction: row;
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+.shop-storefront .tabs__tablist {
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+/* The scrolling body (R1579000): up and down only, holding the tab's panels with room to spare. */
+.shop-storefront .storefront-panels {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.shop-storefront .storefront-panels > * {
+  flex-shrink: 0;
+  margin-top: 0;
+}
+
+/* The panels' action rows (today's Shop, packs, cosmetic and token panels): stacked and full-width,
+   as the tavern frame laid them, so the panels read unchanged in the new frame. */
+.storefront-panels .account-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.storefront-panels .account-actions > button {
+  width: 100%;
+}
+
+/* The held-packs badge: a control as tall as a tab (R2122000), opening the Card Packs category. */
+.storefront-held {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-min);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--pal-slate-100) 30%, transparent);
+  border-radius: var(--radius-sm);
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The Featured hero: the newest set's pack beside its name, its server price and its Buy. */
+.storefront-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--pal-slate-100) 22%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--pal-slate-100) 6%, transparent);
+}
+
+.storefront-hero__info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.storefront-hero__info > p {
+  margin: 0;
+}
+
+.storefront-hero__name {
+  font-size: var(--type-2xl);
+}
+
+.storefront-hero__price {
+  font-size: var(--type-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.storefront-hero__buy {
+  min-height: var(--hit-min);
+}
+
+/* The foot (R1665000): the Odds & pity link, outside the scrolling body. */
+.storefront-foot {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) 0;
+}
+
+.storefront-foot p {
+  margin: 0;
+}
+
+.storefront-foot a {
+  color: inherit;
+}
+
+/* A phone held upright (the named phone breakpoint): the rail becomes a scrolling top strip, and
+   the hero stacks its pack over its words. */
+@media (max-width: 600px) {
+  .shop-storefront .tabs {
+    flex-direction: column;
+  }
+
+  .shop-storefront .tabs__tablist {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: var(--space-1);
+  }
+
+  .storefront-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

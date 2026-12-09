@@ -33,11 +33,14 @@ import {
   DB_SEARCH,
   DB_SORT,
   DB_SORT_DIR,
+  DB_WINRATE_NOTICE,
+  DB_WINRATE_RETRY,
   filterCostId,
   filterRarityId,
   filterTagId,
   filterTypeId,
   poolCardId,
+  poolRateId,
 } from "../game/deckbuilder/testids.ts";
 import { navigate, SITE_ORIGIN, paths } from "../net/navigate.ts";
 import { NEW_RIBBON_SET } from "../patches/ribbon.ts";
@@ -67,11 +70,28 @@ function cardOf(id: string): CardDef {
   return def;
 }
 
+/**
+ * A browser's IntersectionObserver, which jsdom lacks, that never sees a card come near the view. Each
+ * card's art then stays the placeholder `lazyArt` draws until the card scrolls near (art/near.ts), as it
+ * does in a browser. Without one every card painted its procedural picture on every render: 11 of a
+ * render's 13 s here for the 1,510 cards of 2026-12-08, and past SLOW_GRID on CI (#5927). No test here
+ * looks at a picture; the card's art is art's own tests'.
+ */
+class ArtNeverNear {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+}
+
 beforeEach(() => {
   window.localStorage.clear();
   at("/");
   // An account read that never answers: a screen that asked the server would sit on it.
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+  vi.stubGlobal("IntersectionObserver", ArtNeverNear);
 });
 
 afterEach(() => {
@@ -82,7 +102,7 @@ afterEach(() => {
   document.head.querySelector('link[rel="canonical"]')?.remove();
 });
 
-/** The whole grid (710 cards and tokens since #1884), clicked through, takes up to 8 s under jsdom. */
+/** The whole grid (1,510 cards and tokens on 2026-12-08), its art lazy (ArtNeverNear), takes up to 8 s here under jsdom. */
 const SLOW_GRID = { timeout: 30_000 } as const;
 
 describe("R630 the /almanac route", SLOW_GRID, () => {
@@ -407,6 +427,82 @@ describe("R654 the almanac's card statistics block", SLOW_GRID, () => {
     expect(`${window.location.pathname}${window.location.search}`).toBe(here);
     expect(fireEvent.click(link, { button: 0 })).toBe(false);
     expect(`${window.location.pathname}${window.location.search}`).toBe(fullStats);
+  });
+});
+
+describe("the Almanac's Win % badges (R6124000)", SLOW_GRID, () => {
+  const [RATED, THIN] = CARDS.filter((def) => !def.token && def.set === "Core").map((def) => def.id);
+  if (RATED === undefined || THIN === undefined) throw new Error("the catalog has two Core cards");
+
+  const badges = (): NodeListOf<Element> => document.querySelectorAll(".db-rate");
+  const sortByWinRate = (): void => {
+    fireEvent.change(screen.getByTestId(DB_SORT), { target: { value: "winRate" } });
+  };
+  /** Answers the stats read with `read`; the loading probe, and anything else, with an error. */
+  const stubCards = (read: () => Promise<Response>): void => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) =>
+        String(input).includes("/api/stats/cards") ? read() : Promise.reject(new TypeError("Failed to fetch")),
+      ),
+    );
+  };
+  const ratesResponse = (): Promise<Response> =>
+    Promise.resolve(
+      new Response(
+        JSON.stringify({
+          cards: [
+            { id: RATED, winRate: 0.6, hasEnoughGames: true },
+            { id: THIN, winRate: 0.9, hasEnoughGames: false },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+
+  it("R6124000 the Almanac's Win % sort with the rates in prints each card's rate, or not enough games", async () => {
+    stubCards(ratesResponse);
+    render(<AlmanacRoute />);
+    sortByWinRate();
+    await waitFor(() => {
+      expect(screen.getByTestId(poolRateId(RATED))).toHaveTextContent("60%");
+    }, SLOW);
+    const thin = screen.getByTestId(poolRateId(THIN));
+    expect(thin).toHaveTextContent("not enough games");
+    expect(thin.textContent).not.toMatch(/\d%/);
+    const unknown = shownIds().find((id) => id !== RATED && id !== THIN);
+    if (unknown === undefined) throw new Error("the Almanac shows more than two cards");
+    expect(screen.getByTestId(poolRateId(unknown))).toHaveTextContent("not enough games");
+    expect(badges()).toHaveLength(shownIds().length);
+    expect(screen.queryByTestId(DB_WINRATE_NOTICE)).toBeNull();
+  });
+
+  it("R6124000 the Almanac's Win % sort while the rates load prints no badge, under the loading notice", () => {
+    stubCards(() => new Promise<Response>(() => {}));
+    render(<AlmanacRoute />);
+    sortByWinRate();
+    expect(screen.getByTestId(DB_WINRATE_NOTICE)).toHaveAttribute("data-state", "loading");
+    expect(badges()).toHaveLength(0);
+  });
+
+  it("R6124000 the Almanac's Win % sort after a failed read prints no badge, with the notice and Retry", async () => {
+    stubCards(() => Promise.reject(new TypeError("Failed to fetch")));
+    render(<AlmanacRoute />);
+    sortByWinRate();
+    await screen.findByTestId(DB_WINRATE_RETRY, undefined, SLOW);
+    expect(screen.getByTestId(DB_WINRATE_NOTICE)).toHaveAttribute("data-state", "failed");
+    expect(badges()).toHaveLength(0);
+  });
+
+  it("R6124000 the Almanac's leaving the Win % sort takes the badges off", async () => {
+    stubCards(ratesResponse);
+    render(<AlmanacRoute />);
+    sortByWinRate();
+    await waitFor(() => {
+      expect(badges().length).toBeGreaterThan(0);
+    }, SLOW);
+    fireEvent.change(screen.getByTestId(DB_SORT), { target: { value: "name" } });
+    expect(badges()).toHaveLength(0);
   });
 });
 

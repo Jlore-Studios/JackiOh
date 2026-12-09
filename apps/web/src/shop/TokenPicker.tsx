@@ -14,7 +14,14 @@ import { followInApp } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { nextStepWords, shopTestid, withOpeningBars } from "./shop.ts";
 import { messageOf } from "../net/errors.ts";
-import "./shop.css";
+import "./cosmetics-tokens.css";
+
+/** The cards' own ids (#5821); the bars, the next step and the held counts keep `shopTestid`'s. */
+export const tokenPickerTestid = {
+  card: "token-card-card",
+  cosmetic: "token-cosmetic-card",
+  cardSpend: "token-card-spend",
+} as const;
 
 /**
  * The panel. `revision` is how many times the page has asked it to read again (the held counts, which no
@@ -74,7 +81,7 @@ export default function TokenPicker({
   }, [opening]);
 
   return (
-    <div className="form-card token-panel" data-testid={shopTestid.tokenPanel}>
+    <div className="shop-section token-panel" data-testid={shopTestid.tokenPanel}>
       <h2 className="shop-heading">{t("Card and cosmetic tokens")}</h2>
       {loadError === null ? null : (
         <>
@@ -106,16 +113,45 @@ export default function TokenPicker({
   );
 }
 
+/**
+ * #5821: the two bars as two cards, each with its own link to the Collection where its tokens are spent
+ * (R1953001, R2730000); the shop keeps no picker.
+ */
 function TokenBody({ bars }: { bars: TokenBarsResponse }): ReactElement {
   return (
-    <>
-      <FillBar
-        label={t("Card token bar")}
-        size={bars.cardBar.size}
-        value={bars.cardBar.points}
-        testid={shopTestid.cardBar}
-      />
-      <div className="fill-bar-row">
+    <div className="token-cards">
+      <section className="token-card" aria-labelledby="token-card-title" data-testid={tokenPickerTestid.card}>
+        <h3 className="shop-subheading" id="token-card-title">
+          {t("Card tokens")}
+        </h3>
+        <FillBar
+          label={t("Card token bar")}
+          size={bars.cardBar.size}
+          value={bars.cardBar.points}
+          testid={shopTestid.cardBar}
+        />
+        <p className="token-held" data-testid={shopTestid.heldCard}>
+          {t("Card tokens held: {count}", { count: bars.tokens.card })}
+        </p>
+        {bars.tokens.card < 1 ? (
+          <p className="token-held" data-testid={shopTestid.cardHint}>
+            {t("A full card token bar pays a card token.")}
+          </p>
+        ) : null}
+        <a
+          className="button-secondary token-card__spend"
+          href={paths.collectionSection("cards")}
+          data-testid={tokenPickerTestid.cardSpend}
+          onClick={followInApp(paths.collectionSection("cards"))}
+        >
+          {t("Spend card tokens in the Collection")}
+        </a>
+      </section>
+
+      <section className="token-card" aria-labelledby="token-cosmetic-title" data-testid={tokenPickerTestid.cosmetic}>
+        <h3 className="shop-subheading" id="token-cosmetic-title">
+          {t("Cosmetic tokens")}
+        </h3>
         <FillBar
           label={t("Cosmetic token bar")}
           size={bars.cosmeticBar.size}
@@ -125,33 +161,24 @@ function TokenBody({ bars }: { bars: TokenBarsResponse }): ReactElement {
         <p className="token-next" data-testid={shopTestid.nextStep}>
           {t("Next: {step}", { step: nextStepWords(bars.nextStep) })}
         </p>
-      </div>
-
-      <h3 className="shop-subheading">{t("Card tokens")}</h3>
-      <p className="token-held" data-testid={shopTestid.heldCard}>
-        {t("Card tokens held: {count}", { count: bars.tokens.card })}
-      </p>
-      {bars.tokens.card < 1 ? (
-        <p className="token-held" data-testid={shopTestid.cardHint}>
-          {t("A full card token bar pays a card token.")}
+        <p className="token-held" data-testid={shopTestid.heldRare}>
+          {t("Rare tokens held: {count}", { count: bars.tokens.cosmeticRare })}
         </p>
-      ) : null}
-
-      <h3 className="shop-subheading">{t("Cosmetic tokens")}</h3>
-      <p className="token-held" data-testid={shopTestid.heldRare}>
-        {t("Rare tokens held: {count}", { count: bars.tokens.cosmeticRare })}
-      </p>
-      <p className="token-held" data-testid={shopTestid.heldEpic}>
-        {t("Epic tokens held: {count}", { count: bars.tokens.cosmeticEpic })}
-      </p>
-      <p className="token-held" data-testid={shopTestid.heldLegendary}>
-        {t("Legendary tokens held: {count}", { count: bars.tokens.cosmeticLegendary })}
-      </p>
-      <p>
-        <a href={paths.collection} data-testid={shopTestid.cosmeticSpend} onClick={followInApp(paths.collection)}>
-          {t("Hold a locked card or cosmetic in your Collection to spend a token")}
+        <p className="token-held" data-testid={shopTestid.heldEpic}>
+          {t("Epic tokens held: {count}", { count: bars.tokens.cosmeticEpic })}
+        </p>
+        <p className="token-held" data-testid={shopTestid.heldLegendary}>
+          {t("Legendary tokens held: {count}", { count: bars.tokens.cosmeticLegendary })}
+        </p>
+        <a
+          className="button-secondary token-card__spend"
+          href={paths.collectionSection("cosmetics")}
+          data-testid={shopTestid.cosmeticSpend}
+          onClick={followInApp(paths.collectionSection("cosmetics"))}
+        >
+          {t("Spend cosmetic tokens in the Collection")}
         </a>
-      </p>
-    </>
+      </section>
+    </div>
   );
 }
