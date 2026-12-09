@@ -8742,6 +8742,15 @@
     },
     "6142": {
       "action": "build",
+      "archived": {
+        "at": "2026-12-09T03:14:56Z",
+        "branch": "bot/issue-6142",
+        "head": "45c296ddf9e4155ae33dfa38af570c7812c86d8f",
+        "issue": 6142,
+        "item": 6145,
+        "pr": 6145,
+        "why": "In bot/tests/test_ci_matrix.py, update the JOBS pin for the server split. Line 30: replace \"cards\", \"server\", \"server api 1/4\", with \"cards\", \"server 1/4\", \"server 2/4\", \"server 3/4\", \"server 4/4\", followed by the unchanged \"server api 1/4\", line. Lines 25-27 comment: replace with #: every one, under its name; server is four shards since #6142, server api four since #3585 plus the unchanged third line. The (shard, shards) assertion already holds (1, 4) through (4, 4) and needs no change. Push to the bot PR branch as in #4721, or as a follow-up as in #3625; bot selftest stays red until then, and per rule 12 the PR merges only after it is green."
+      },
       "asks": [],
       "died": 0,
       "difficulty_by": {
@@ -8751,8 +8760,6 @@
         "tier": "medium",
         "why": "hard needs engine rules, the AI, cross-crate design, a migration, or ~40 files; this is one TOML count plus a pin update a person applies"
       },
-      "failures": 0,
-      "forced": false,
       "handoff": {
         "at": "2026-12-09T01:30:36Z",
         "family": "muse",
@@ -8763,13 +8770,9 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"CI: shard rust (test server) into four jobs\"} -->\n- Changed `scripts/ci-shards.toml`: `\"server\" = 1` becomes `\"server\" = 4`, with a dated comment citing the 11m 35s run (#6142), the 1,538 tests, and the `server api` precedent since #3585. No test is skipped or moved, and nothing under `.github/`, `bot/`, `crates/`, `apps/`, `e2e/`, or `spec/` is tou\u2026\n- How I tested it (all commands run, output seen):\n- - Listed the group exactly as CI does (`cargo test -p jackioh-server` with engine/cards at opt-level 1, `-- --skip api:: --list`): 1,538 `: test` lines \u2014 839 `store::`, 496 `actor::`, 47 `bots::`, 19 `loops::`.\n- - `python3 .github/ci/matrix.py matrix | grep \"rust (test server\"` prints exactly `server 1/4` through `server 4/4`, plus the unchanged `server api` and practice jobs, and no bare `server`.\n- - Partition check over the real list: shards hold 397/363/380/397 names, zero duplicates, and their union equals all runnable test names. The 1,538th line is a doctest (`crates/server/src/db/store.rs - db::store (line 5)`), which `matrix.py shard` excludes by design \u2014 ci.yml runs a group's doc test\u2026\n- - `cargo fmt --check` passes; `git status --porcelain -- apps/web/src/wire` is empty.\n- - `cd bot && python3 -m unittest tests.test_ci_matrix.ShardTests tests.test_ci_matrix.WorkflowTests`: 6 tests, OK.\n- - `python3 -m unittest tests.test_ci_matrix.MatrixTests`: 2 failures, both solely the stale pin \u2014 `test_the_committed_files_give_todays_jobs` diffs only on `server` becoming `server 1/4`\u2013`4/4`, and `test_a_count_splits_a_group_into_that_many_jobs` fails on `32 != 29` because the live matrix now yie\u2026\n- - `cargo jackioh spec check`: 3129 rulings, 7373 proofs, ok (no R-id cited, nothing new held).\n- Decisions not settled by the issue:\n- - Comment says 542 actor/bots/loops tests, not the plan's 543: I measured twice on this tree (`--test server` holds 544 tests, 542 under `actor|bots|loops::`, plus 2 `shared_helpers::`), so I wrote what I saw.\n- - Rejected a count of 2 (lands near 8 minutes with no headroom) and 8 (wastes runners; the job is partly compile-bound so extra shards buy nearly nothing), as the plan weighed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6142 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6142/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "interruptions": 0,
-      "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "muse-2",
-      "owner_since": "2026-12-09T02:55:47Z",
-      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-09T00:35:03Z",
       "planned_by": "`muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-1",
@@ -8778,13 +8781,10 @@
       "pr": 6145,
       "provider": "muse-1",
       "question": "",
-      "round_tier": "medium",
       "run_id": "48197703574",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-09T00:37:34Z",
-      "stop_requested": false,
-      "taken_asks": [],
-      "verdict_rounds": 1
+      "taken_asks": []
     },
     "6144": {
       "action": "review",
@@ -8843,12 +8843,15 @@
     },
     "6145": {
       "action": "revise",
+      "archived": {
+        "at": "2026-12-09T03:14:56Z",
+        "branch": "bot/issue-6142",
+        "head": "45c296ddf9e4155ae33dfa38af570c7812c86d8f",
+        "issue": 6142,
+        "pr": 6145,
+        "why": "In bot/tests/test_ci_matrix.py, update the JOBS pin for the server split. Line 30: replace \"cards\", \"server\", \"server api 1/4\", with \"cards\", \"server 1/4\", \"server 2/4\", \"server 3/4\", \"server 4/4\", followed by the unchanged \"server api 1/4\", line. Lines 25-27 comment: replace with #: every one, under its name; server is four shards since #6142, server api four since #3585 plus the unchanged third line. The (shard, shards) assertion already holds (1, 4) through (4, 4) and needs no change. Push to the bot PR branch as in #4721, or as a follow-up as in #3625; bot selftest stays red until then, and per rule 12 the PR merges only after it is green."
+      },
       "asks": [],
-      "ci_early": true,
-      "ci_fixes": 1,
-      "ci_on_head": true,
-      "ci_run_id": 48206483129,
-      "ci_sha": "45c296ddf9e4155ae33dfa38af570c7812c86d8f",
       "cleared": {
         "approver": {
           "family": "muse",
@@ -8863,23 +8866,15 @@
       },
       "died": 0,
       "difficulty": "medium",
-      "failures": 0,
       "feedback_since": "2026-12-09T00:37:34Z",
-      "forced": false,
       "interruptions": 0,
       "issue": 6142,
-      "kind": "revise",
       "live": "fixing-ci",
-      "merge_owner": "muse-1",
-      "pending_request": false,
       "provider": "muse-2",
-      "queued_at": "2026-12-09T02:53:33Z",
-      "requested_by": "jgoetzmann-bot",
+      "question": "In bot/tests/test_ci_matrix.py, update the JOBS pin for the server split. Line 30: replace \"cards\", \"server\", \"server api 1/4\", with \"cards\", \"server 1/4\", \"server 2/4\", \"server 3/4\", \"server 4/4\", followed by the unchanged \"server api 1/4\", line. Lines 25-27 comment: replace with #: every one, under its name; server is four shards since #6142, server api four since #3585 plus the unchanged third line. The (shard, shards) assertion already holds (1, 4) through (4, 4) and needs no change. Push to the bot PR branch as in #4721, or as a follow-up as in #3625; bot selftest stays red until then, and per rule 12 the PR merges only after it is green.",
       "run_id": "48216949789",
       "runs_on": "ubuntu-latest",
-      "source": "ci",
       "started_at": "2026-12-09T02:55:47Z",
-      "stop_requested": false,
       "taken_asks": [],
       "votes": {
         "approvals": [
