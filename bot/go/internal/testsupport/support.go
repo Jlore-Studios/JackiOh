@@ -126,40 +126,6 @@ func WithMachineMuse(raw *pyjson.Object) *pyjson.Object {
 		}
 	}
 	raw.Set("priority", priority)
-	return WithModelAliases(raw)
-}
-
-// PinnedModels are the Claude models the committed file pins (#5841), and the aliases the tests name
-// them by: the tests are about which seat and tier a call takes, not which release of a family it is.
-var PinnedModels = map[string]string{"claude-opus-5-5": "opus", "claude-sonnet-5-5": "sonnet"}
-
-// WithModelAliases is `raw` (providers.json's JSON) with each pinned Claude model (`PinnedModels`) named
-// by its alias, in the subscriptions, their extra seats and the tiers.
-func WithModelAliases(raw *pyjson.Object) *pyjson.Object {
-	alias := func(entry any) {
-		if obj, ok := entry.(*pyjson.Object); ok {
-			if to, pinned := PinnedModels[py.Str(obj.Get("model"))]; pinned {
-				obj.Set("model", to)
-			}
-		}
-	}
-	pyjson.Obj(item(raw, "providers")).Items(func(_ string, p any) bool {
-		alias(p)
-		if obj, ok := p.(*pyjson.Object); ok {
-			for _, extra := range pyjson.List(obj.Get("extra_models")) {
-				alias(extra)
-			}
-		}
-		return true
-	})
-	if tiers, ok := raw.Get("tiers").(*pyjson.Object); ok {
-		tiers.Items(func(_ string, list any) bool {
-			for _, entry := range pyjson.List(list) {
-				alias(entry)
-			}
-			return true
-		})
-	}
 	return raw
 }
 
