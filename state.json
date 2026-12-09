@@ -9732,7 +9732,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6173": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -9752,13 +9752,13 @@
           "where": "crates/cards/src/scripts/core/c007_jewelosco_scarab.rs:209"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-09T06:47:34Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "48243776160",
+      "run_id": "pending:6ec12548-1796799034",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -9778,7 +9778,7 @@
         "run": "48216848606"
       },
       "source": "cross-review",
-      "started_at": "2026-12-09T06:26:33Z",
+      "started_at": "2026-12-09T06:51:01Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -9939,9 +9939,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T06:50:21Z",
+    "at": "2026-12-09T06:51:01Z",
     "url": "",
-    "what": "review #6177 on muse-2"
+    "what": "revise #6173 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-09T06:35:03Z",
