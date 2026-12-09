@@ -61,6 +61,7 @@ import { expireRead } from "../net/readCache.ts";
 import { whileSpending } from "../net/spending.ts";
 import { writeHapticsSettings } from "../haptics/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
+import { cosmeticName } from "../shop/shop.ts";
 import { expectEmptyState } from "../test/empty.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { refusal, stubServer, type Reply } from "../test/stubServer.ts";
@@ -88,7 +89,6 @@ import {
   bestRaysCues,
   chargeCues,
   chargeMomentFor,
-  cosmeticName,
   haulEntries,
   haulTally,
   holdMsFor,
@@ -215,6 +215,27 @@ describe("#1308 the pack model", () => {
         0,
       ),
     ).toBe("New cosmetic: not-in-the-registry");
+  });
+
+  it("R711000 a cosmetic slot names its Chinese name for a Chinese reader", async () => {
+    vi.useFakeTimers();
+    await setLocale("zh-CN");
+    const [, , cosmetic] = openedPack().slots;
+    expect(slotOutcome(cosmetic!, 0)).toBe("新外观：赌徒加里全画");
+    expect(
+      slotOutcome(
+        {
+          rarity: "Common",
+          cardId: "core-004",
+          grant: { kind: "cosmetic", cosmeticId: "not-in-the-registry", cosmeticRarity: "Common" },
+        },
+        0,
+      ),
+    ).toBe("新外观：not-in-the-registry");
+    const opened = openedPack();
+    torn({ opened });
+    fireEvent.click(screen.getByTestId(T.flip(2)));
+    expect(screen.getByTestId(T.outcome(2))).toHaveTextContent("新外观：赌徒加里全画");
   });
 
   it("R1953000 a spent duplicate says the points the server gave each bar", () => {
