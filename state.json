@@ -8567,7 +8567,7 @@
       "verdict_rounds": 1
     },
     "6141": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -8605,11 +8605,13 @@
       },
       "interruptions": 0,
       "issue": 6125,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "muse-2",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T04:42:08Z",
         "from_run": "48221734830",
         "gates": [
           {
@@ -8709,11 +8711,11 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "48221734830",
+      "run_id": "pending:8a920f12-1796791302",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "source": "",
-      "started_at": "2026-12-09T03:33:00Z",
+      "started_at": "2026-12-09T04:42:08Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -9396,9 +9398,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T04:21:21Z",
+    "at": "2026-12-09T04:42:08Z",
     "url": "",
-    "what": "suggestions (tests) on claude-6"
+    "what": "review #6141 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-09T04:28:45Z",
