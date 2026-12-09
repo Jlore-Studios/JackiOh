@@ -13272,6 +13272,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6261": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -37332,13 +37335,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T02:46:37Z",
-        "number": 4991,
-        "title": "Patch: a Flickered card starts its printed Brittle again, and a Keymaster Keenus or Shockwave447 made by a Transform draws its Aura's keywords",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-26T02:47:37Z",
         "number": 4990,
         "title": "Patch: a GIGA Joro or Lava Golem is summoned only where all four of its zones are free, so neither is lost when the one zone picked for it is too small",
@@ -38779,6 +38775,13 @@
         "at": "2026-12-09T20:40:36Z",
         "number": 6260,
         "title": "Patch: the ladder-bot calibration notes say generation 14's run already dealt Stinkyscape++, so lifting the AI's gate needs no new run",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T20:40:44Z",
+        "number": 6261,
+        "title": "Patch: the server titles a match it cannot reproduce `Patch: match \u2026`, not with the retired `Patch v0.3.Y:` prefix",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
