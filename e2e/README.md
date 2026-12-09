@@ -71,7 +71,11 @@ line), and `--smoke` plays them ahead of the card-reached ones, edits before nam
 under the same budget. An edit that only touches comments, or one under `support/`, adds nothing;
 46 and 47 never join; an edited spec heavier than one shard's `SMOKE_EXTRA_BUDGET_S` stays
 daily-only, and the log names it with the `ci.yml` `e2e: all` dispatch as the way to prove one on
-a branch.
+a branch. A pull request that adds or edits a `fixtures/decks/*.json` deck also plays every spec
+that quotes the deck's id, whatever its `spec` field names (#5924): `changed-cards --json` carries
+the file names as `fixtures` (its text gains a `changed fixtures:` line), any content change
+counting, and `--smoke` ranks those specs with the edited ones, under the same budget and
+overweight rule, so spec 08, heavier than one shard's budget, stays daily-only.
 Specs 46, 47 and 51, and 38's block on the menus' shell, run the menus at each of `MENU_SIZES`
 (`support/config.ts`), issue #3728's device sizes from a 1440x900 desktop to a 390x844 phone (R3728000).
 47 measures the board at BUILD M5-T1's phone alone, and over 600 px emulates touch, as an iPad is held.

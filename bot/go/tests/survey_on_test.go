@@ -31,13 +31,13 @@ func TestSurveyOn_PlansAtTheSeatsEffortAndBuildsAtBuildEffort(t *testing.T) {
 		[]string{"claude-opus-5-5", "xhigh", "claude-sonnet-5-5", "xhigh"})
 	efforts := func(seat *providers.Seat) map[string]string {
 		got := map[string]string{}
-		for _, role := range []string{"plan", "suggest", "judge", "build", "revise", "self_check", "fix", "review"} {
+		for _, role := range []string{"plan", "suggest", "judge", "build", "revise", "fix", "review"} {
 			got[role] = work.RoleEffort(claude, seat, role)
 		}
 		return got
 	}
 	assertEqual(t, efforts(opus), map[string]string{"plan": "xhigh", "suggest": "xhigh", "judge": "xhigh",
-		"build": "high", "revise": "high", "self_check": "high", "fix": "high", "review": "high"})
+		"build": "high", "revise": "high", "fix": "high", "review": "high"})
 	assertEqual(t, efforts(sonnet)["build"], "high")
 	for _, p := range pool.Ordered() {
 		if p.CLI == "claude" {

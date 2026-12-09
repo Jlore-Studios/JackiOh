@@ -122,16 +122,13 @@ func TestSplitBuilders(t *testing.T) {
 	}
 }
 
-func TestAssignmentFillsInAndSelfCheck(t *testing.T) {
+func TestAssignmentFillsIn(t *testing.T) {
 	muse := &providers.Provider{ID: "muse", RunsOn: "night-vm-muse",
 		FillIn: &providers.FillIn{RunsOn: "night-vm-fill", Of: []string{"gpt"}}}
 	own := &Assignment{Provider: muse, RunsOn: "night-vm-muse"}
 	fill := &Assignment{Provider: muse, RunsOn: "night-vm-fill",
-		Build: &providers.Seat{Provider: muse, SelfCheck: true}}
+		Build: &providers.Seat{Provider: muse}}
 	if own.FillsIn() || !fill.FillsIn() {
 		t.Error("FillsIn: only the fill-in runners fill a lane")
-	}
-	if own.SelfCheck() || !fill.SelfCheck() {
-		t.Error("SelfCheck follows the builder's seat")
 	}
 }
