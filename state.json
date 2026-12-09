@@ -10562,7 +10562,8 @@
     "6192": {
       "owner": "muse-1",
       "owner_since": "2026-12-09T09:15:19Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6193": {
       "owner": "muse-1",
@@ -34403,13 +34404,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T17:35:01Z",
-        "number": 4761,
-        "title": "Patch: the AI prices Evasive units for what the keyword protects",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-24T18:41:45Z",
         "number": 4763,
         "title": "Patch: one shared draw for every random enemy permanent",
@@ -35860,6 +35854,13 @@
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T09:15:32Z",
+        "number": 6192,
+        "title": "Patch: the fuzz monitor fails a game that grants an Immutable card another card's ability or keyword",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
