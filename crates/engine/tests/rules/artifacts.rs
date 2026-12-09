@@ -5,9 +5,9 @@
 //! Fixtures: `fx-` defs from 60630 (BUILD §0), test-only artifacts through the testkit's override.
 
 use jackioh_engine::effects::{
-    DisableArtifactArgs, DisableArtifactsArgs, DiscoverArtifactArgs, ExileRandomFromCatalogArgs, RememberArgs,
-    StealTarget, SummonArgs, exile_random_from_catalog,
-    destroy_all, disable_artifact, disable_artifacts, discover_artifact, draw, remember, steal, summon,
+    DisableArtifactArgs, DisableArtifactsArgs, DiscoverArtifactArgs, ExileRandomFromCatalogArgs,
+    RememberArgs, StealTarget, SummonArgs, destroy_all, disable_artifact, disable_artifacts,
+    discover_artifact, draw, exile_random_from_catalog, remember, steal, summon,
 };
 use jackioh_engine::subsystems::activate::{ARTIFACT_DISABLED_REFUSAL, why_cannot_activate_ability};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -940,7 +940,11 @@ mod r6063402_price_rules {
             ..CostRule::default()
         };
         assert_eq!(climbed(0, &[capped(2), set]), 2, "after a set price");
-        assert_eq!(climbed(9, &[capped(3), capped(1), capped(2)]), 1, "the lowest cap");
+        assert_eq!(
+            climbed(9, &[capped(3), capped(1), capped(2)]),
+            1,
+            "the lowest cap"
+        );
     }
 
     #[test]
@@ -991,7 +995,11 @@ mod r6063406_put_into_exile {
         let mut state = begin_game(&create_game(&options)).state;
         let mut events = Vec::new();
         for player in [P1, P2] {
-            let keep: Vec<String> = state.players[player].hand.iter().map(|card| card.id.clone()).collect();
+            let keep: Vec<String> = state.players[player]
+                .hand
+                .iter()
+                .map(|card| card.id.clone())
+                .collect();
             let result = act_result(
                 &state,
                 input(json!({ "type": "mulligan", "keep": keep, "playerId": player })),
@@ -1007,11 +1015,17 @@ mod r6063406_put_into_exile {
             assert_eq!(card.zone, Zone::Exile { player: P1 });
             let def = def_of(Some(&state), &card.def_id);
             assert!(!def.token);
-            assert_ne!(def.type_, CardType::Artifact, "never an artifact, this one or another");
+            assert_ne!(
+                def.type_,
+                CardType::Artifact,
+                "never an artifact, this one or another"
+            );
         }
         assert!(state.players.p2.exile.is_empty());
         assert!(
-            !events.iter().any(|event| matches!(event, GameEvent::Exiled { .. })),
+            !events
+                .iter()
+                .any(|event| matches!(event, GameEvent::Exiled { .. })),
             "put there, not exiled"
         );
     }
@@ -1024,7 +1038,11 @@ mod r6063413_a_narrowed_discover {
     fn r6063413_only_the_artifacts_named_are_offered() {
         let mut log = Vec::new();
         let state = begun(
-            &options("r6063413-picky", &[(AURA, false), (TAP, false)], &[(PICKY, false)]),
+            &options(
+                "r6063413-picky",
+                &[(AURA, false), (TAP, false)],
+                &[(PICKY, false)],
+            ),
             &mut log,
         );
         let pending = state.pending.clone().expect("the Discover is open");
@@ -1036,13 +1054,20 @@ mod r6063413_a_narrowed_discover {
                 _ => None,
             })
             .collect();
-        assert_eq!(offered, vec![artifact_of(&state, P1, AURA).id], "Life Tap is passed by");
+        assert_eq!(
+            offered,
+            vec![artifact_of(&state, P1, AURA).id],
+            "Life Tap is passed by"
+        );
     }
 
     #[test]
     fn r6063413_with_none_named_nothing_is_asked() {
         let mut log = Vec::new();
-        let state = begun(&options("r6063413-none", &[(TAP, false)], &[(PICKY, false)]), &mut log);
+        let state = begun(
+            &options("r6063413-none", &[(TAP, false)], &[(PICKY, false)]),
+            &mut log,
+        );
         assert!(state.pending.is_none());
         assert!(!is_disabled(&artifact_of(&state, P1, TAP)));
     }

@@ -348,8 +348,8 @@ pub const ARTIFACT_CENSUS: &[ArtifactCensus] = &[
     ArtifactCensus {
         set: "Vainglorious Sovereigns",
         indices: &[
-            "O1", "O2", "O3", "O4", "O5", "O6", "O7", "A1.1", "A1.2", "A6.1", "A6.2", "A8.1", "A11.1", "A12.1",
-            "A12.2", "A13.1", "A13.2", "A14.1", "A17.1", "A17.2", "A18.1", "A18.2",
+            "O1", "O2", "O3", "O4", "O5", "O6", "O7", "A1.1", "A1.2", "A6.1", "A6.2", "A8.1", "A11.1",
+            "A12.1", "A12.2", "A13.1", "A13.2", "A14.1", "A17.1", "A17.2", "A18.1", "A18.2",
         ],
         unobtainable: &["O1", "O2", "O3", "O4", "O5", "O6", "O7", "A18.2"],
     },

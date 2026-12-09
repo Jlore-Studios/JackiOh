@@ -14937,28 +14937,226 @@ const VAINGLORIOUS_SOVEREIGNS: &[SpecRow] = &[
         NO_STATS,
     ),
     // R6063400: the Artifacts, under the brief's letter-led numbers, each (0).
-    row("O1", "Weak Aura", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("O2", "Normal Aura", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("O3", "Strong Aura", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("O4", "Oppressive Aura", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("O5", "Overpowering Aura", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("O6", "Absolute Aura", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("O7", "Regenerating Deck", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("A1.1", "Ooo Feeding Time?", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("A1.2", "Mana Ceiling: Fruit", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("A6.1", "Lucky Clover", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("A6.2", "Wishful", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("A8.1", "Persistence", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("A11.1", "Handlock", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("A12.1", "Lost Ones", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("A12.2", "Masked", c(0), T::Artifact, &[], R::Rare, NO_STATS, NO_STATS),
-    row("A13.1", "Your Idol", c(0), T::Artifact, &[], R::Epic, NO_STATS, NO_STATS),
-    row("A13.2", "Bias Immigration", c(0), T::Artifact, &[], R::Epic, NO_STATS, NO_STATS),
-    row("A14.1", "The Chosen Tung", c(0), T::Artifact, &[], R::Epic, NO_STATS, NO_STATS),
-    row("A17.1", "Not of this World", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("A17.2", "Purge", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("A18.1", "Honest Work", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
-    row("A18.2", "Bootstraps", c(0), T::Artifact, &[], R::Common, NO_STATS, NO_STATS),
+    row(
+        "O1",
+        "Weak Aura",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "O2",
+        "Normal Aura",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "O3",
+        "Strong Aura",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "O4",
+        "Oppressive Aura",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "O5",
+        "Overpowering Aura",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "O6",
+        "Absolute Aura",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "O7",
+        "Regenerating Deck",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A1.1",
+        "Ooo Feeding Time?",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A1.2",
+        "Mana Ceiling: Fruit",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A6.1",
+        "Lucky Clover",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A6.2",
+        "Wishful",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A8.1",
+        "Persistence",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A11.1",
+        "Handlock",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A12.1",
+        "Lost Ones",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A12.2",
+        "Masked",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A13.1",
+        "Your Idol",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Epic,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A13.2",
+        "Bias Immigration",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Epic,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A14.1",
+        "The Chosen Tung",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Epic,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A17.1",
+        "Not of this World",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A17.2",
+        "Purge",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A18.1",
+        "Honest Work",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "A18.2",
+        "Bootstraps",
+        c(0),
+        T::Artifact,
+        &[],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
 ];
 
 const FIXTURES: &[(SetName, &[SpecRow])] = &[
@@ -15083,11 +15281,18 @@ fn shipped_entries() -> Vec<&'static CardDef> {
         .collect()
 }
 
+/// Every entry the set's fixture lists: its cards, its tokens and its Artifacts (R6063200).
 fn set_size(set: &str) -> usize {
     CENSUS
         .iter()
         .find(|census| census.set == set)
         .map_or(0, |census| census.card_count() + census.token_count())
+        + jackioh_cards::census::artifact_indices(set).len()
+}
+
+/// R6063200: an Artifact is in no deck, so no card, token or rarity count holds it; the census counts it apart.
+fn is_artifact(entry: &CardDef) -> bool {
+    entry.type_ == T::Artifact
 }
 
 fn entries() -> Vec<&'static CardDef> {
@@ -15264,13 +15469,20 @@ mod catalog_membership_build_m4_t1_b2_1 {
 
     #[test]
     fn holds_b2_1_s_cards_and_tokens_every_entry_across_core_classic_and_classic_plus() {
-        let cards = shipped_entries().into_iter().filter(|entry| !entry.token).count();
+        let cards = shipped_entries()
+            .into_iter()
+            .filter(|entry| !entry.token && !is_artifact(entry))
+            .count();
         let tokens = shipped_entries().into_iter().filter(|entry| entry.token).count();
+        let artifacts = shipped_entries()
+            .into_iter()
+            .filter(|entry| is_artifact(entry))
+            .count();
         assert_eq!(cards, total_cards(), "entries with token: false");
         assert_eq!(tokens, total_tokens(), "entries with token: true");
         assert_eq!(
             shipped_entries().len(),
-            total_cards() + total_tokens(),
+            total_cards() + total_tokens() + artifacts,
             "shipped catalog entries"
         );
         for census in CENSUS {
@@ -15278,15 +15490,26 @@ mod catalog_membership_build_m4_t1_b2_1 {
                 .into_iter()
                 .filter(|entry| entry.set.as_str() == census.set)
                 .collect();
-            let (cards, tokens) = (
-                in_set.iter().filter(|entry| !entry.token).count(),
+            let (cards, tokens, artifacts) = (
+                in_set
+                    .iter()
+                    .filter(|entry| !entry.token && !is_artifact(entry))
+                    .count(),
                 in_set.iter().filter(|entry| entry.token).count(),
+                in_set.iter().filter(|entry| is_artifact(entry)).count(),
             );
             let most_cards = census.card_count();
+            let most_artifacts = jackioh_cards::census::artifact_indices(census.set).len();
             if ships(census.set) {
                 assert_eq!(cards, most_cards, "{} cards", census.set);
                 assert_eq!(tokens, census.token_count(), "{} tokens", census.set);
+                assert_eq!(artifacts, most_artifacts, "{} artifacts", census.set);
             } else {
+                assert!(
+                    artifacts <= most_artifacts,
+                    "{} artifacts: {artifacts} of at most {most_artifacts}",
+                    census.set
+                );
                 // R1420: a set being built holds no more than its brief lists.
                 assert!(
                     cards <= most_cards,
@@ -15628,17 +15851,29 @@ mod r6063100_the_vainglorious_sovereigns {
         listed.sort_unstable();
         assert_eq!(typed, listed, "only the census's entries are Artifacts");
         for index in indices {
-            let id = format!("vainglorioussovereigns-{}", index.to_lowercase().replace('.', "-"));
+            let id = format!(
+                "vainglorioussovereigns-{}",
+                index.to_lowercase().replace('.', "-")
+            );
             let entry = jackioh_cards::card_def(&id);
             assert_eq!(entry.index, *index);
             assert_eq!(entry.cost, c(0), "{id} costs (0)");
             assert!(!entry.token);
         }
-        let unobtainable: Vec<&str> =
-            indices.iter().copied().filter(|index| jackioh_cards::census::is_unobtainable(VS.as_str(), index)).collect();
+        let unobtainable: Vec<&str> = indices
+            .iter()
+            .copied()
+            .filter(|index| jackioh_cards::census::is_unobtainable(VS.as_str(), index))
+            .collect();
         assert_eq!(unobtainable, ["O1", "O2", "O3", "O4", "O5", "O6", "O7", "A18.2"]);
-        assert!(!jackioh_cards::census::is_unobtainable(VS.as_str(), "65"), "a card is no Artifact");
-        assert!(!jackioh_cards::census::is_unobtainable("Core", "O1"), "a set the census does not name");
+        assert!(
+            !jackioh_cards::census::is_unobtainable(VS.as_str(), "65"),
+            "a card is no Artifact"
+        );
+        assert!(
+            !jackioh_cards::census::is_unobtainable("Core", "O1"),
+            "a set the census does not name"
+        );
     }
 }
 
@@ -16031,7 +16266,7 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
             let mut counted: BTreeMap<String, usize> = BTreeMap::new();
             for entry in entries()
                 .into_iter()
-                .filter(|entry| entry.set.as_str() == *set && !entry.token)
+                .filter(|entry| entry.set.as_str() == *set && !entry.token && !is_artifact(entry))
             {
                 *counted.entry(entry.rarity.as_str().to_string()).or_insert(0) += 1;
             }
@@ -17085,6 +17320,9 @@ mod every_entry_has_a_radiant_face_of_its_own_spec_5_2_r276 {
             .filter(|entry| {
                 entry.radiant_fallback != Some(true)
                     && entry.id != GLITCH_DEF_ID
+                    // R6063401: an Unobtainable Artifact prints one face, as no player holds one.
+                    && !(is_artifact(entry)
+                        && jackioh_cards::census::is_unobtainable(entry.set.as_str(), &entry.index))
                     && printed(entry, FaceKind::Radiant) == printed(entry, FaceKind::Base)
             })
             .map(|entry| format!("{} (#{}) radiant is a copy of base", entry.id, entry.index))

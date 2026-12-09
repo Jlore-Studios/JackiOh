@@ -2412,9 +2412,18 @@ mod tests {
     /// R6063400: an Artifact's letter-led index, lower-cased and its `.` a `-`, no number padded.
     #[test]
     fn r6063400_an_artifacts_letter_led_index_is_its_id_lower_cased() {
-        assert_eq!(id_for_index("vainglorioussovereigns", "O1"), "vainglorioussovereigns-o1");
-        assert_eq!(id_for_index("vainglorioussovereigns", "A1.1"), "vainglorioussovereigns-a1-1");
-        assert_eq!(id_for_index("vainglorioussovereigns", "A18.2"), "vainglorioussovereigns-a18-2");
+        assert_eq!(
+            id_for_index("vainglorioussovereigns", "O1"),
+            "vainglorioussovereigns-o1"
+        );
+        assert_eq!(
+            id_for_index("vainglorioussovereigns", "A1.1"),
+            "vainglorioussovereigns-a1-1"
+        );
+        assert_eq!(
+            id_for_index("vainglorioussovereigns", "A18.2"),
+            "vainglorioussovereigns-a18-2"
+        );
         assert_eq!(id_for_index("boss", HELD_ARTIFACT), "boss-a1");
     }
 

@@ -225,9 +225,10 @@ pub(crate) fn begun_with_artifacts(
 ) -> jackioh_engine::testkit::Scenario {
     use jackioh_engine::testkit::*;
     const DECK: [&str; 25] = [
-        "core-001", "core-002", "core-003", "core-004", "core-005", "core-006", "core-007", "core-008", "core-009",
-        "core-010", "core-011", "core-012", "core-013", "core-014", "core-016", "core-017", "core-019", "core-020",
-        "core-025", "core-026", "core-032", "core-036", "core-043", "core-044", "core-053",
+        "core-001", "core-002", "core-003", "core-004", "core-005", "core-006", "core-007", "core-008",
+        "core-009", "core-010", "core-011", "core-012", "core-013", "core-014", "core-016", "core-017",
+        "core-019", "core-020", "core-025", "core-026", "core-032", "core-036", "core-043", "core-044",
+        "core-053",
     ];
     let seeds = |list: &[(&str, bool)]| -> Option<Vec<ArtifactSeed>> {
         (!list.is_empty()).then(|| {
@@ -288,7 +289,11 @@ pub(crate) fn expect_artifact_answers_nothing(id: &str, radiant: bool) {
         let (a, b) = (&held.state().players[player], &empty.state().players[player]);
         assert_eq!(def_ids(&a.hand), def_ids(&b.hand), "{id}: {player:?}'s hand");
         assert_eq!(a.library.len(), b.library.len(), "{id}: {player:?}'s library");
-        assert_eq!((a.mana.max, a.hero.health), (b.mana.max, b.hero.health), "{id}: {player:?}'s mana and health");
+        assert_eq!(
+            (a.mana.max, a.hero.health),
+            (b.mana.max, b.hero.health),
+            "{id}: {player:?}'s mana and health"
+        );
     }
     let laid: Vec<(String, bool)> = artifacts_of(held.state(), PlayerId::P2)
         .iter()
