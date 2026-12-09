@@ -71,6 +71,7 @@ export const SERVER_ROUTE_TABLE: readonly (readonly [string, string])[] = [
   ["POST", "/api/series/:id/pick"],
   ["POST", "/api/series/:id/forfeit"],
   ["GET", "/api/matches/:matchId/series"],
+  ["POST", "/api/runs/finished"],
   ["GET", "/api/tutorial"],
   ["PUT", "/api/tutorial"],
   ["GET", "/api/ranked"],
