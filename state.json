@@ -12437,7 +12437,7 @@
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-09T16:23:23Z",
-      "run_id": "pending:cdc750a3-1796833451",
+      "run_id": "48348715340",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
