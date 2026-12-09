@@ -495,6 +495,29 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       expect(later.headers.has(STATS_KEPT_AT_HEADER)).toBe(false);
     });
 
+    it("R6190000 amends R6128000: a kept players copy carries the server's Cache-Control unchanged, with no kept-at stamp and no commit key", async () => {
+      const cache = mapCache();
+      const url = "https://jackioh.com/api/stats/players?search=ann&page=2";
+      const load = figures("[]", "public, max-age=60");
+      const loadIfAwake = vi.fn(() => Promise.resolve<Response | undefined>(undefined));
+
+      const first = await read(cache, url, load, loadIfAwake);
+      expect(first.headers.get("Cache-Control")).toBe("public, max-age=60");
+      // Kept under its own full URL with the server's headers alone: no year-long copy, no edge marks.
+      expect([...cache.held.keys()]).toEqual([url]);
+      const [kept] = [...cache.held.values()];
+      expect(kept?.headers.get("Cache-Control")).toBe("public, max-age=60");
+      expect(kept?.headers.has(STATS_KEPT_AT_HEADER)).toBe(false);
+      expect(kept?.headers.has(STATS_BROWSER_CONTROL_HEADER)).toBe(false);
+
+      // No commit key: a new deploy shares the minute-old copy.
+      const other = figures("unreached", "public, max-age=60");
+      const second = await read(cache, url, other, loadIfAwake, "other-commit");
+      expect(other).not.toHaveBeenCalled();
+      expect(await second.text()).toBe("[]");
+      expect(second.headers.get("Cache-Control")).toBe("public, max-age=60");
+    });
+
     it("R5365000 answers from a stale stats copy, however old, and wakes no sleeping server to refresh it", async () => {
       const cache = mapCache();
       const load = figures("first");
