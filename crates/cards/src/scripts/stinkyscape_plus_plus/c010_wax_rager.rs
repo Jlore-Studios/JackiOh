@@ -1,4 +1,5 @@
-//! SPEC §8.15 S++ #10 Wax Rager (R64, R2197004, R2206000): Death summons another, chain-marked as Trigor.
+//! SPEC §8.15 S++ #10 Wax Rager (R64, R2197004, R5686000, R2206000).
+//! Death summons another, chain-marked as Trigor.
 
 use jackioh_engine::prelude::*;
 
@@ -87,7 +88,7 @@ mod tests {
     }
 
     #[test]
-    fn b39_its_faces_are_5_1_and_10_2() {
+    fn its_faces_are_5_1_and_10_2() {
         for (radiant, attack, health) in [(false, 5, 1), (true, 10, 2)] {
             let mut s = board(radiant, json!([FILLER]));
             let rager = s.unit_at(P1, 1).id;
@@ -99,7 +100,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b39_destroyed_it_summons_a_fresh_base_wax_rager() {
+        fn destroyed_it_summons_a_fresh_base_wax_rager() {
             let mut s = board(false, json!([HIT_JOB, FILLER]));
             let dying = s.unit_at(P1, 1).id;
             hit(&mut s, &dying);
@@ -112,7 +113,7 @@ mod tests {
         }
 
         #[test]
-        fn b39_bounced_it_has_no_death_and_summons_nothing() {
+        fn bounced_it_has_no_death_and_summons_nothing() {
             let mut s = board(false, json!([FLOOD, FILLER]));
             let rager = s.unit_at(P1, 1).id;
             s.play(FLOOD, json!({}));
@@ -122,7 +123,7 @@ mod tests {
         }
 
         #[test]
-        fn b39_exiled_it_has_no_death_and_summons_nothing() {
+        fn exiled_it_has_no_death_and_summons_nothing() {
             let mut s = board(false, json!([COLLATERAL, FILLER]));
             let rager = s.unit_at(P1, 1).id;
             s.play(COLLATERAL, pick::targets(pick::id(&rager)));
@@ -132,7 +133,7 @@ mod tests {
         }
 
         #[test]
-        fn b39_a_wax_rager_its_death_made_on_an_earlier_turn_still_summons_one() {
+        fn a_wax_rager_its_death_made_on_an_earlier_turn_still_summons_one() {
             let mut s = board(false, json!([HIT_JOB, HIT_JOB, FILLER]));
             let dying = s.unit_at(P1, 1).id;
             hit(&mut s, &dying);
@@ -146,7 +147,7 @@ mod tests {
         }
 
         #[test]
-        fn b39_under_its_own_aura_that_kills_each_new_one_the_chain_ends_without_the_loop_cap() {
+        fn r2197004_under_its_own_aura_that_kills_each_new_one_the_chain_ends_without_the_loop_cap() {
             let mut s = board(false, json!([SUPPRESSIVE, FILLER]));
             s.play(SUPPRESSIVE, json!({ "zone": 1 }));
             assert!(summoned_ragers(&s) >= 1, "the first Death still summons");
@@ -160,7 +161,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b39_destroyed_it_summons_a_radiant_wax_rager() {
+        fn destroyed_it_summons_a_radiant_wax_rager() {
             let mut s = board(true, json!([HIT_JOB, FILLER]));
             let dying = s.unit_at(P1, 1).id;
             hit(&mut s, &dying);
@@ -172,7 +173,7 @@ mod tests {
         }
 
         #[test]
-        fn b39_an_enemy_aura_that_kills_each_new_one_ends_the_chain_without_the_loop_cap() {
+        fn r2197004_an_enemy_aura_that_kills_each_new_one_ends_the_chain_without_the_loop_cap() {
             let mut s = scenario(json!({
                 "seed": "wax-rager-aura",
                 "active": "p2",

@@ -3779,6 +3779,7 @@ impl Wave {
                     "seat": failure.rotation.map(|(_, seat)| seat.to_string()),
                     "start": failure.start.as_str(),
                     "stage": failure.stage.as_str(),
+                    "signature": failure.signature,
                     "turn": failure.turn,
                     "step": failure.actions,
                     "message": failure.message,
@@ -6076,6 +6077,23 @@ pub(crate) mod tests {
             assert_eq!(failure["trace"]["eventCount"], json!(1));
             assert_eq!(failure["trace"]["events"].as_array().map(Vec::len), Some(1));
             assert_eq!(failure["trace"]["elided"], json!(0));
+        }
+
+        #[test]
+        fn json_carries_the_failure_signature_matching_the_text_report_grouping() {
+            let failure = failure_with(None);
+            let wave = Wave {
+                failures: vec![failure.clone()],
+                ..play_handicap_wave(1, 1, &Forcing::default())
+            };
+            let json = wave.json();
+            assert_eq!(json["failures"][0]["signature"], json!(failure.signature));
+            assert_eq!(
+                json["failures"][0]["signature"],
+                json!(signature_of(failure.stage, &failure.message))
+            );
+            let text = report(std::slice::from_ref(&failure), 1, 0.0);
+            assert!(text.contains(&format!("  {}", failure.signature)), "{text}");
         }
 
         #[test]

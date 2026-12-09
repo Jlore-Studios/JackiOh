@@ -681,6 +681,54 @@ describe("R3874000 an invite refused on Play together", () => {
   });
 });
 
+describe("#6254 refusals the server words in English", () => {
+  const FULL = "This lobby is full.";
+  const TAKING_OVER = "a new server is taking over; try again";
+
+  /** A visitor's lobby with an empty guest seat, so the Join lobby button shows. */
+  const visitor = (): LobbyView => lobby({ you: null, seats: [seat(), seat({ role: "guest", player: null })] });
+
+  function refusedEnter(): void {
+    serve([visitor()], (call) =>
+      call.method === "POST" && call.path === `/api/lobbies/${CODE}/enter` ? refusal(409, "full", FULL) : undefined,
+    );
+    show();
+  }
+
+  it("#6254 a full lobby refusing Join lobby reads in Chinese for a Chinese reader", async () => {
+    await setLocale("zh-CN");
+    refusedEnter();
+    fireEvent.click(await screen.findByTestId(lobbyTestid.enter, undefined, SLOW));
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent("这个大厅已满。");
+  });
+
+  it("#6254 a full lobby refusing Join lobby reads unchanged in English", async () => {
+    refusedEnter();
+    fireEvent.click(await screen.findByTestId(lobbyTestid.enter, undefined, SLOW));
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent(FULL);
+  });
+
+  it("#6254 a held invite refusal as full reads in Chinese for a Chinese reader", async () => {
+    await setLocale("zh-CN");
+    holdInviteRefusal(CODE, FULL);
+    serve([lobby()]);
+    show();
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent("这个大厅已满。");
+  });
+
+  it("#6254 a lobby action refused while a new server takes over reads in Chinese for a Chinese reader", async () => {
+    await setLocale("zh-CN");
+    serve([lobby()], (call) =>
+      call.method === "POST" && call.path === `/api/lobbies/${CODE}/settings`
+        ? refusal(503, "unavailable", TAKING_OVER)
+        : undefined,
+    );
+    show();
+    fireEvent.change(await screen.findByTestId(lobbyTestid.settings, undefined, SLOW), { target: { value: "bo1" } });
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent("新的服务器正在接管，请重试。");
+  });
+});
+
 /** R5801001: a co-op lobby where the member is Ready on Starter Deck and picks Pyre Control, the server refusing it. */
 function refusedPick(
   answer: Reply,

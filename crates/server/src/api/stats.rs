@@ -1511,9 +1511,8 @@ async fn write_answers(db: &Db, rows: &[StatsAnswerRow]) -> Result<(), ApiError>
 /// one figure the bot pool and a match start read (`kept_win_rates`, R6004001); no route answers it.
 const WIN_RATES_ANSWER_KEY: &str = "win-rates";
 
-/// R6004000: the win-rate table the last load kept for this catalog version, which the bot pool's deals
-/// lean on (R3049002) and a match starts with (`match_win_rates`) in place of loading the snapshot; none
-/// before a load has kept one, and none, logged, when the store fails or the row does not parse.
+/// R6004000: the win-rate table the last load kept for this catalog version (R3049002); none before one,
+/// and none, logged, when the store fails or the row does not parse.
 pub async fn kept_win_rates(app: &App) -> Option<WinRateTable> {
     let read = async {
         let mut tx = app.db.begin(None).await?;
@@ -2449,12 +2448,9 @@ async fn kept_window(
     Ok(Arc::new(window))
 }
 
-/// SPEC §11 R6004001 (amends R3049000, R5351000): the win-rate snapshot a match starts with: each card's
-/// in-deck wins and games over its own window at this build's version, as `/api/stats/cards` shows by
-/// default (every seat, every mode, R654's gate), read off the one row the card statistics' last load kept
-/// (`kept_win_rates`). It never loads the snapshot and waits on no load. With no row kept for this catalog
-/// version, or a store that cannot answer, it is the empty table, on which the cards that read it fall
-/// back (R3869005).
+/// SPEC §11 R6004001 (amends R3049000, R5351000): the win-rate snapshot a match starts with,
+/// `/api/stats/cards`'s default (R654's gate) read off the row the last load kept (`kept_win_rates`), never
+/// loaded; empty with none kept or no store (R3869005).
 pub async fn match_win_rates(app: &App) -> WinRateTable {
     kept_win_rates(app).await.unwrap_or_default()
 }

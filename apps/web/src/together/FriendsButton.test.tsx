@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Board from "../game/Board.tsx";
 import { NO_HIGHLIGHT } from "../game/contract.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { navTestid } from "../routes/nav.tsx";
 import { BackLink } from "../routes/nav.tsx";
 import type { Challenge, Friend, FriendRequest, PlayerRef } from "../net/social.ts";
@@ -141,6 +142,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetLocaleForTests();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -531,6 +533,26 @@ describe("#1831 the panel", () => {
       fireEvent.click(within(panel).getByTestId(togetherTestid.addSubmit));
       expect(await within(panel).findByTestId(togetherTestid.addSent, undefined, SLOW)).toHaveTextContent("dee#5");
       expect(within(panel).queryByTestId(togetherTestid.addError)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "#6254 the add form shows the unknown-username refusal in Chinese for a Chinese reader",
+    async () => {
+      signIn("tok-add-zh");
+      await setLocale("zh-CN");
+      serve(world(), (call) =>
+        call.method === "POST" && call.path === "/api/friends/requests"
+          ? refusal(404, "not_found", "no player has that username")
+          : undefined,
+      );
+      shell();
+      const panel = await openPanel();
+
+      fireEvent.change(within(panel).getByTestId(togetherTestid.addInput), { target: { value: "ghost#1" } });
+      fireEvent.click(within(panel).getByTestId(togetherTestid.addSubmit));
+      expect(await within(panel).findByTestId(togetherTestid.addError, undefined, SLOW)).toHaveTextContent("没有玩家使用这个用户名");
     },
     TEST_MS,
   );

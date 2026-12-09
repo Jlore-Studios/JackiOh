@@ -1,7 +1,5 @@
-//! R6003000: writes every route the server answers under the Worker's two prefixes, from `app::ROUTES`
-//! and `app::SOCKET_PATHS`, to `apps/edge/src/serverRoutes.ts`, which the site Worker matches a request
-//! against before it starts the container (apps/edge/README.md). A route added without the file
-//! regenerated fails here.
+//! R6003000: writes the routes the server answers under the Worker's two prefixes to
+//! `apps/edge/src/serverRoutes.ts` (apps/edge/README.md); a route added without regenerating it fails here.
 
 use jackioh_server::app::{ROUTES, SOCKET_PATHS};
 

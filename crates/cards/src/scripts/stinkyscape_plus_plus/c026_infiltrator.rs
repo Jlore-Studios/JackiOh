@@ -1,4 +1,4 @@
-//! Infiltrator (S++ #26).
+//! SPEC §8.15 S++ #26 Infiltrator (R383).
 
 use jackioh_engine::prelude::*;
 
@@ -42,7 +42,7 @@ mod tests {
     }
 
     #[test]
-    fn b35_it_is_a_field_spell_with_stats() {
+    fn it_is_a_field_spell_with_stats() {
         let def = crate::card_def(ID);
         assert_eq!(def.type_, CardType::FieldSpell);
         assert_eq!((def.base.attack, def.base.health), (Some(5), Some(1)));
@@ -52,7 +52,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b35_played_on_your_turn_it_is_a_5_1_unit() {
+        fn r383_played_on_your_turn_it_is_a_5_1_unit() {
             let mut s = played(false);
             let unit = standing(&s);
             assert!(in_units_row_or_standing(s.state(), &unit));
@@ -61,7 +61,7 @@ mod tests {
         }
 
         #[test]
-        fn b35_on_the_opponents_turn_it_is_back_in_its_backrow_zone_and_no_unit() {
+        fn r383_on_the_opponents_turn_it_is_back_in_its_backrow_zone_and_no_unit() {
             let mut s = played(false);
             s.end_turn();
             assert!(s.unit(P1, LANE).is_none());
@@ -72,7 +72,7 @@ mod tests {
         }
 
         #[test]
-        fn b35_at_your_next_turn_it_is_a_unit_again() {
+        fn r383_at_your_next_turn_it_is_a_unit_again() {
             let mut s = played(false);
             crate::next_turn_of(&mut s, P1);
             let unit = standing(&s);
@@ -80,7 +80,7 @@ mod tests {
         }
 
         #[test]
-        fn b35_the_base_face_has_no_divine_shield() {
+        fn the_base_face_has_no_divine_shield() {
             let s = played(false);
             assert!(!has(&s, KeywordKind::DivineShield));
         }
@@ -90,7 +90,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn b35_played_it_is_a_10_2_unit_with_divine_shield() {
+        fn played_it_is_a_10_2_unit_with_divine_shield() {
             let mut s = played(true);
             let unit = standing(&s);
             s.expect_stats(&unit, json!({ "attack": 10, "health": 2 }));

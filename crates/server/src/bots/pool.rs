@@ -335,8 +335,7 @@ pub async fn refresh_pool_after(
 
 /// R1454: refreshes the pool at boot and every `BOT_POOL_REFRESH_INTERVAL_SECONDS`; a failed one is logged
 /// and the next retries. `app.rs` spawns it only when `LADDER_BOTS=on`. R6004000: while bots wait on the
-/// win-rate table, it looks for the table every `BOT_POOL_WIN_RATES_RETRY_SECONDS` and refreshes once it is
-/// kept, so those bots are dealt again leaning on it.
+/// win-rate table, it looks again every `BOT_POOL_WIN_RATES_RETRY_SECONDS`.
 pub async fn run_bot_pool(app: Arc<App>) {
     let mut unleaned: Vec<String> = Vec::new();
     loop {
