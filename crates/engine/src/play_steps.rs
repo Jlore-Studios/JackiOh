@@ -2071,6 +2071,8 @@ fn resolve_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
                         run.extra_cries = Some(extra as u32);
                     }
                 }
+                // R6216002: a gained text's Overload, once, as it resolves.
+                crate::effects::mana::pay_gained_overload(sink, &card, run.player);
                 run_script_cry(sink, run, &face);
             }
         }

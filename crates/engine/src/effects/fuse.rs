@@ -403,6 +403,10 @@ pub struct FuseRandomIntoArgs {
     /// R5560000: draw the pool's simplest cards (`narrowed`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub simplest: Option<bool>,
+    /// R6216002: with `asText`, the kept card's own number under this key is the Overload it pays as it
+    /// resolves running the gained text (`effects::mana::pay_gained_overload`). Absent, none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub overload_key: Option<String>,
 }
 
 /// E23 (Classic+ #31, #73): fuse one random pool card (§5.1; not the running card or its ingredients, B4.1)
@@ -452,7 +456,13 @@ pub fn fuse_random_into(args: FuseRandomIntoArgs) -> Effect {
                 ));
             }
             if args.as_text == Some(true) {
-                gain_fused_text(ctx, &card, &ingredients, args.radiant == Some(true));
+                gain_fused_text(
+                    ctx,
+                    &card,
+                    &ingredients,
+                    args.radiant == Some(true),
+                    args.overload_key.as_deref(),
+                );
                 continue;
             }
             let on_field = card.zone.z() == ZoneName::Field;
@@ -487,12 +497,13 @@ pub fn fuse_random_into(args: FuseRandomIntoArgs) -> Effect {
 
 /// R4440006: `card` runs the fused text (Radiant with `radiant`, R469) by R1850000's record, ended by R215's
 /// reset on landing from a play or R78's on leaving the field. No event; its owner's view shows it
-/// (`CardView.copies`).
+/// (`CardView.copies`). R6216002: `overload_key` rides on the record.
 fn gain_fused_text(
     ctx: &mut EffectContext<'_>,
     card: &CardInstance,
     ingredients: &[CardInstance],
     radiant: bool,
+    overload_key: Option<&str>,
 ) {
     let forced = vec![radiant; ingredients.len()];
     let Some(def_id) = crate::subsystems::fuse::mint_text_def(ctx.sink.state, ingredients, &forced) else {
@@ -501,10 +512,12 @@ fn gain_fused_text(
     let Some(live) = crate::state::find_instance_mut(ctx.sink.state, &card.id) else {
         return;
     };
-    live.memory.insert(
-        crate::subsystems::unit_text::UNIT_TEXT_KEY.to_string(),
-        serde_json::json!({ "defId": def_id, "radiant": false }),
-    );
+    let mut record = serde_json::json!({ "defId": def_id, "radiant": false });
+    if let Some(key) = overload_key {
+        record[crate::subsystems::unit_text::OVERLOAD_KEY] = serde_json::json!(key);
+    }
+    live.memory
+        .insert(crate::subsystems::unit_text::UNIT_TEXT_KEY.to_string(), record);
 }
 
 // The weapon kit: Equip from a pick (#1841, R1841002; SPEC §6.1 Equip).
@@ -583,6 +596,7 @@ pub fn equip_picks(args: EquipPicksArgs) -> Effect {
                         unfused_only: None,
                         as_text: None,
                         simplest: None,
+                        overload_key: None,
                     });
                     (random.apply)(ctx);
                 }

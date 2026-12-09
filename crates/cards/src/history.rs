@@ -2308,6 +2308,16 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:stinkyscape-balance-changes-i",
         crate::scripts::felinors_vs_humans::c176_privilege_escalation::script_before_6216,
     ),
+    (
+        crate::scripts::stinkyscape_plus::c017_smoothie::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::stinkyscape_plus::c017_smoothie::script_before_6216,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c018_large_smoothie::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::stinkyscape_plus::c018_large_smoothie::script_before_6216,
+    ),
 ];
 
 pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {
