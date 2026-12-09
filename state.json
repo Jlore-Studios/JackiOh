@@ -9919,6 +9919,13 @@
     "6276": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T23:43:08Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "hard needs engine rules, AI, cross-crate design, migration, or ~40 files; this changes one test file in one crate, so medium"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
