@@ -198,14 +198,21 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
   });
 
-  it("R660 a card's detail shows its flavour line from the sidecar, a token's too", () => {
+  // One test per card, each opened by its ?card= link: a click re-renders the whole pool, and the two clicks
+  // with the one render ran past the 30 s timeout on a loaded CI shard (the unit 1/8 job, 2026-12-09).
+  const flavourOfLinked = (id: string) => {
+    at(paths.almanacCard(id));
     render(<AlmanacRoute />);
-    for (const id of ["core-001", "core-t-sheep"]) {
-      fireEvent.click(screen.getByTestId(poolCardId(id)));
-      const flavour = within(screen.getByTestId(INSPECT_DETAIL)).getByTestId(INSPECT_FLAVOUR);
-      expect(flavour).toHaveTextContent(flavourNow()?.[id]?.flavour ?? "missing");
-      closeInspect();
-    }
+    const flavour = within(screen.getByTestId(INSPECT_DETAIL)).getByTestId(INSPECT_FLAVOUR);
+    expect(flavour).toHaveTextContent(flavourNow()?.[id]?.flavour ?? "missing");
+  };
+
+  it("R660 a card's detail shows its flavour line from the sidecar", () => {
+    flavourOfLinked("core-001");
+  });
+
+  it("R660 a token's detail shows its flavour line from the sidecar", () => {
+    flavourOfLinked("core-t-sheep");
   });
 
   it("R630 a token's detail says it is a token and never goes in a deck", () => {
