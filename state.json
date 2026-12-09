@@ -36890,15 +36890,6 @@
         "rejudge": [],
         "run_id": "48264250056",
         "taken_asks": []
-      },
-      "3": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-09T08:48:10Z",
-        "provider": "claude-7",
-        "rejudge": [],
-        "run_id": "48264354087",
-        "taken_asks": []
       }
     },
     "taken_asks": []
