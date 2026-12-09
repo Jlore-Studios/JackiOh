@@ -115,7 +115,7 @@ pub struct LaunchRandomStarshipArgs {
     pub player: Option<PlayerSpec>,
     /// The hull definitions to pick from (`hull_def_of`).
     pub hulls: Vec<String>,
-    /// R6216004: only the weakest of them, by `starship::held_mana`, the pick random among those tied.
+    /// R6216004: only the weakest of them, by `starship::pieces_mana`, the pick random among those tied.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub weakest: Option<bool>,
 }
@@ -137,12 +137,12 @@ pub fn launch_random_starship(args: LaunchRandomStarshipArgs) -> Effect {
             .collect();
         let least = ships
             .iter()
-            .map(|card| crate::starship::held_mana(state, card))
+            .map(|card| crate::starship::pieces_mana(state, card))
             .min();
         let ids: Vec<String> = ships
             .into_iter()
             .filter(|card| {
-                args.weakest != Some(true) || Some(crate::starship::held_mana(state, card)) == least
+                args.weakest != Some(true) || Some(crate::starship::pieces_mana(state, card)) == least
             })
             .map(|card| card.id.clone())
             .collect();

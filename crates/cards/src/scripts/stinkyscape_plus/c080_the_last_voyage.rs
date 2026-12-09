@@ -589,7 +589,7 @@ mod tests {
         (s, voyage_id, filler_id, library_ids, ship, vanilla_id, dormant_id)
     }
 
-    /// The mana a loadout's pieces print (`query_cost`), as `held_mana` sums it (R6216004).
+    /// The mana a loadout's pieces print (`query_cost`), as `pieces_mana` sums it (R6216004).
     fn loadout_mana(pieces: &[&str]) -> i32 {
         pieces
             .iter()
