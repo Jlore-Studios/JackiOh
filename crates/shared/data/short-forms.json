@@ -272,10 +272,10 @@
     },
     "stinkyscape-077": {
       "base": {
-        "en": "Flying\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you."
+        "en": "Flying, Ranged\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you."
       },
       "radiant": {
-        "en": "Lucky 1, Flying\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you."
+        "en": "Lucky 1, Flying, Ranged\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you."
       }
     },
     "stinkyscape-087": {

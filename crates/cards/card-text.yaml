@@ -86,8 +86,8 @@ core-006: # Mana Well
     startOfTurn: Another coin, dearie.
   zh:
     name: 法力之井
-    base: 回合开始时：获得{mana}点法力值。
-    radiant: 回合开始时：获得{mana}点法力值。
+    base: "可交易\n回合开始时：获得{mana}点法力值。"
+    radiant: "可交易\n回合开始时：获得{mana}点法力值。"
 core-007: # Jewelosco Scarab
   flavour: Just a scarab. It clicks, it chitters, and it rolls whatever it finds into a very neat ball.
   voice:
@@ -6163,8 +6163,8 @@ stinkyscape-077: # Yuma
     hurt: Hey, renegotiate!
   zh:
     name: 尤马
-    base: "飞行\n战吼：在你对手的下个回合开始时，向其发起一次交易：你将手牌中的一张牌交给对方，然后对方从自己的手牌中发现一张牌交给你。"
-    radiant: "幸运1，飞行\n战吼：在你对手的下个回合开始时，向其发起一次交易：你将手牌中的一张牌交给对方，然后对方从自己的手牌中发现一张牌交给你。"
+    base: "飞行，远程\n战吼：在你对手的下个回合开始时，向其发起一次交易：你将手牌中的一张牌交给对方，然后对方从自己的手牌中发现一张牌交给你。"
+    radiant: "幸运1，飞行，远程\n战吼：在你对手的下个回合开始时，向其发起一次交易：你将手牌中的一张牌交给对方，然后对方从自己的手牌中发现一张牌交给你。"
 stinkyscape-078: # Ozark
   flavour: A mining barge that brings its own miners, and bills them rent.
   voice:
@@ -8449,8 +8449,8 @@ stinkyscapeplus-017: # Smoothie
     entersHand: Ooh, what's inside?
   zh:
     name: 奶昔
-    base: 奶昔里有X和Y。当加入你的手牌时，为它随机选择两种水果。
-    radiant: 奶昔里有光辉X和光辉Y。
+    base: 奶昔里有X和Y。当加入你的手牌时，为它随机选择两种水果。过载({mana})。
+    radiant: 奶昔里有光辉X和光辉Y。过载({mana})。
 stinkyscapeplus-018: # Large Smoothie
   flavour: It won't fit in the cupholder, and it won't fit in your stomach either.
   voice:
@@ -8458,8 +8458,8 @@ stinkyscapeplus-018: # Large Smoothie
     entersHand: Extra large, extra fruity.
   zh:
     name: 大杯奶昔
-    base: 奶昔里有X、Y和Z。当加入你的手牌时，为它随机选择三种水果。
-    radiant: 奶昔里有光辉X、光辉Y和光辉Z。
+    base: 奶昔里有X、Y和Z。当加入你的手牌时，为它随机选择三种水果。过载({mana})。
+    radiant: 奶昔里有光辉X、光辉Y和光辉Z。过载({mana})。
 stinkyscapeplus-019: # Normalization Module
   flavour: It strips the sparkle off anything that wanders too close, and calls this fairness.
   voice:
@@ -11587,8 +11587,8 @@ felinorsvshumans-100: # Call to Chaos (Felinors vs. Humans Edition)
     cast: Claws or crowns? Roll the dice!
   zh:
     name: 混沌召唤（猫族大战人类版）
-    base: 一个随机效果：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；在本局对战的剩余时间内，场上、对手手牌、牌库和墓地中的敌方单位和场地法术均为巨型；召唤一个耐久为{durability}的光辉混沌自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；在本局对战的剩余时间内，场上、对手手牌、牌库和墓地中的敌方单位和场地法术均为巨型；召唤一个耐久为{durability}的光辉混沌自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
+    base: 一个随机效果：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；使场上和对手手牌中的敌方单位成为巨型；召唤一个耐久为{durability}的光辉混沌自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：召唤{felinors}个具有亡语或复生的随机猫族；召唤{humans}个具有光环的随机人类；使场上、对手手牌和对手牌库中的敌方单位获得脆弱；施放{plagiarized}张随机抄袭牌；用随机光辉猫族填满你的单位区，并用随机人类填满你对手的单位区；用随机光辉人类填满你的单位区，并用随机猫族填满你对手的单位区；使场上和对手手牌中的敌方单位成为巨型；召唤一个耐久为{durability}的光辉混沌自动售货机；召唤一个猫族魔像和一个人类魔像；施放一张随机混沌召唤。
 felinorsvshumans-100-1: # Felinor Golem
   flavour: Built from whiskers, yarn and grudges, it simply refuses to notice humans.
   voice:
@@ -12431,8 +12431,8 @@ felinorsvshumans-176: # Plagiarized: Privilege Escalation
     cast: Admin rights acquired. Thanks.
   zh:
     name: 抄袭：权限提升
-    base: 夺取一个法力值消耗为(2)或更低的敌方单位。
-    radiant: 夺取一个法力值消耗为(3)或更低的敌方单位。
+    base: 夺取一个法力值消耗为(2)或更低的敌方单位。过载({mana})。
+    radiant: 夺取一个法力值消耗为(3)或更低的敌方单位。过载({mana})。
 felinorsvshumans-177: # Plagiarized: Overparameterized
   flavour: One billion knobs. Every unit you own turns one.
   voice:

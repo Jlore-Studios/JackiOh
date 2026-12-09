@@ -3,7 +3,7 @@
   "texts": {
     "core-006": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, gain {mana} mana. It is spent like the rest of your mana, lasts only that turn and can take you past your maximum."
+        "en": "Tradable.\nAt the start of each of your turns, before you draw, gain {mana} mana. It is spent like the rest of your mana, lasts only that turn and can take you past your maximum."
       }
     },
     "core-009": {
@@ -1197,18 +1197,18 @@
     },
     "stinkyscapeplus-017": {
       "base": {
-        "en": "When this is added to your hand, two random Fruit Spells, never a smoothie, are picked for it: they are the X and Y inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds."
+        "en": "When this is added to your hand, two random Fruit Spells, never a smoothie, are picked for it: they are the X and Y inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds. As it resolves it Overloads ({mana}): at the start of your next turn you get {mana} less mana, never below 0."
       },
       "radiant": {
-        "en": "When this is added to your hand, two random Radiant Fruit Spells, never a smoothie, are picked for it: they are the X and Y inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds."
+        "en": "When this is added to your hand, two random Radiant Fruit Spells, never a smoothie, are picked for it: they are the X and Y inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds. As it resolves it Overloads ({mana}): at the start of your next turn you get {mana} less mana, never below 0."
       }
     },
     "stinkyscapeplus-018": {
       "base": {
-        "en": "When this is added to your hand, three random Fruit Spells, never a smoothie, are picked for it: they are the X, Y and Z inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds."
+        "en": "When this is added to your hand, three random Fruit Spells, never a smoothie, are picked for it: they are the X, Y and Z inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds. As it resolves it Overloads ({mana}): at the start of your next turn you get {mana} less mana, never below 0."
       },
       "radiant": {
-        "en": "When this is added to your hand, three random Radiant Fruit Spells, never a smoothie, are picked for it: they are the X, Y and Z inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds."
+        "en": "When this is added to your hand, three random Radiant Fruit Spells, never a smoothie, are picked for it: they are the X, Y and Z inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds. As it resolves it Overloads ({mana}): at the start of your next turn you get {mana} less mana, never below 0."
       }
     },
     "stinkyscapeplus-021": {
