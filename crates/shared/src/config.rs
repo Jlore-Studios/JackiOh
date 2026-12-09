@@ -355,7 +355,7 @@ pub struct BotStrength {
 /// them equal). `jackioh-server bot-calibrate` measures the five strengths as built (budget, temperature,
 /// miss chance and skill together, which the arena's curve does not) against each other, and `--write`
 /// rewrites the table rows. A new bot takes `BOT_STRENGTHS[i]`'s; a bot already
-/// in the pool keeps the R610 rating it earned. Rows: generation 13's calibration with the skill miss
+/// in the pool keeps the R610 rating it earned. Rows: generation 14's calibration with the skill miss
 /// (R2214000).
 pub const BOT_SEED_RATINGS: [f64; SKILL_ELO_TABLE.len()] = seed_ratings_from_curve();
 
@@ -452,7 +452,7 @@ pub const BOT_STRENGTHS: &[BotStrength] = &[
 
 /// R748000: the AI generation (`crates/ai/generation.json`) `BOT_SEED_RATINGS` were measured on;
 /// `bot-calibrate` shifts its anchor by the promotions after it.
-pub const BOT_CALIBRATION_GENERATION: i64 = 13;
+pub const BOT_CALIBRATION_GENERATION: i64 = 14;
 
 /// R747000, R748000: the Elo the reference (this build's AI at full skill) is held at in `SKILL_ELO_TABLE`,
 /// and the strongest bot's seed (1200 from R1454 until generation 13's calibration added the promotions'
@@ -469,10 +469,10 @@ pub const SKILL_ELO_ANCHOR: f64 = 1832.0;
 /// miss since R2214000); `bot-calibrate --write` rewrites them (docs/bot-calibration.md). Live Glicko
 /// ratings (R603) are the ongoing calibration.
 pub const SKILL_ELO_TABLE: &[(f64, f64)] = &[
-    (0.0, 1517.0),
-    (0.25, 1576.0),
-    (0.5, 1666.0),
-    (0.75, 1716.0),
+    (0.0, 1486.0),
+    (0.25, 1539.0),
+    (0.5, 1627.0),
+    (0.75, 1721.0),
     (1.0, SKILL_ELO_ANCHOR),
 ];
 

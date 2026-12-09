@@ -1,7 +1,8 @@
 //! The cards a pull request changes, for `cargo jackioh fuzz`'s gate (#3113): the ids the gate deals into
 //! both decks of a forced wave (#2387's `--cards`) and whose fused pairs it plays (#2381). It also serves
 //! `cargo jackioh changed-cards` (#5099): the subcommand `shard-specs.mjs --smoke` reads to add the e2e
-//! specs whose seeded games deal or name those cards.
+//! specs whose seeded games deal or name those cards, and the fixture decks under `e2e/fixtures/decks/` a
+//! pull request adds or edits (#5924).
 //!
 //! `classify` names "the cards that play differently" (R1365000) but needs the base's build and history,
 //! and the `rust (checks, fuzz 200)` job has a one-commit checkout and only the head's binary; an
@@ -33,6 +34,8 @@ const SCRIPTS_DIR: &str = "crates/cards/src/scripts";
 
 const SPECS_DIR: &str = "e2e/cypress/e2e";
 
+const FIXTURES_DIR: &str = "e2e/fixtures/decks";
+
 const SHORT_SHA: usize = 7;
 
 #[derive(Debug, Default, PartialEq, Serialize)]
@@ -41,6 +44,9 @@ pub(crate) struct Changed {
     pub ids: Vec<String>,
     /// The sorted `.cy.ts` names under `e2e/cypress/e2e/` the pull request adds or code-changes (#5562).
     pub specs: Vec<String>,
+    /// The sorted `.json` names under `e2e/fixtures/decks/` the pull request adds or modifies (#5924);
+    /// `shard-specs.mjs` maps each to the specs quoting its deck id.
+    pub fixtures: Vec<String>,
     pub notes: Vec<String>,
     pub warning: Option<String>,
 }
@@ -57,13 +63,16 @@ pub(crate) fn changed_cards(root: &Path) -> Changed {
         match ensure_commit(root, &base)
             .and_then(|()| since_base(root, &base))
             .and_then(|diffed| specs_since_base(root, &base).map(|specs| (diffed, specs)))
-        {
-            Ok((diffed, specs)) => {
+            .and_then(|(diffed, specs)| {
+                fixtures_since_base(root, &base).map(|fixtures| (diffed, specs, fixtures))
+            }) {
+            Ok((diffed, specs, fixtures)) => {
                 changed
                     .notes
                     .push(format!("the base {short}: {} cards changed", diffed.len()));
                 ids.extend(diffed);
                 changed.specs = specs.into_iter().collect();
+                changed.fixtures = fixtures.into_iter().collect();
                 if let Ok(held) = fragments_at(root, &base) {
                     fragments.retain(|fragment| !held.contains(fragment));
                 }
@@ -132,6 +141,11 @@ fn render(changed: &Changed, json: bool) -> anyhow::Result<String> {
         "changed specs: none".to_string()
     } else {
         format!("changed specs: {}", changed.specs.join(", "))
+    });
+    lines.push(if changed.fixtures.is_empty() {
+        "changed fixtures: none".to_string()
+    } else {
+        format!("changed fixtures: {}", changed.fixtures.join(", "))
     });
     lines.extend(changed.notes.iter().cloned());
     lines.extend(
@@ -257,6 +271,31 @@ fn specs_since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>>
         }
     }
     Ok(specs)
+}
+
+/// The `.json` names under `e2e/fixtures/decks/` added or modified since `base` (#5924), whitespace
+/// included. Matched by full file name, which `check-fixtures.mjs` holds to the deck's `id`.
+fn fixtures_since_base(root: &Path, base: &str) -> anyhow::Result<BTreeSet<String>> {
+    let listing = git(
+        root,
+        &[
+            "diff",
+            "--no-renames",
+            "--name-only",
+            "--diff-filter=AM",
+            base,
+            "HEAD",
+            "--",
+            FIXTURES_DIR,
+        ],
+        &[],
+    )?;
+    Ok(listing
+        .lines()
+        .filter(|path| path.ends_with(".json"))
+        .filter_map(|path| path.rsplit('/').next())
+        .map(str::to_string)
+        .collect())
 }
 
 fn catalog_changes(before: Option<&str>, after: Option<&str>) -> anyhow::Result<BTreeSet<String>> {
@@ -636,6 +675,55 @@ mod tests {
     }
 
     #[test]
+    fn a_merge_commit_names_the_fixture_decks_it_adds_or_modifies_but_not_deleted_ones_or_other_files() {
+        const FIX_A: &str = "e2e/fixtures/decks/08-reserves-a.json";
+        const FIX_B: &str = "e2e/fixtures/decks/08-do-nothing-b.json";
+        const FIX_C: &str = "e2e/fixtures/decks/01-aggro-a.json";
+        const FIX_NEW: &str = "e2e/fixtures/decks/99-new.json";
+        const OTHER: &str = "e2e/fixtures/decks/notes.txt";
+        const OUTSIDE: &str = "e2e/fixtures/other.json";
+        let repo = TempRepo::new();
+        repo.write(FIX_A, r#"{"id":"08-reserves-a"}"#);
+        repo.write(FIX_B, r#"{"id":"08-do-nothing-b"}"#);
+        repo.write(FIX_C, r#"{"id":"01-aggro-a"}"#);
+        repo.write(OTHER, "a note");
+        repo.write(OUTSIDE, "{}");
+        repo.commit("base");
+        assert_eq!(
+            pull_request_cards(repo.path()).fixtures,
+            Vec::<String>::new(),
+            "HEAD with one parent names no fixtures"
+        );
+        repo.git(&["checkout", "-q", "-b", "topic"]);
+        repo.write(FIX_A, "{\n  \"id\": \"08-reserves-a\"\n}\n");
+        repo.write(FIX_B, r#"{"id":"08-do-nothing-b","spec":"x"}"#);
+        repo.write(FIX_NEW, r#"{"id":"99-new"}"#);
+        fs::remove_file(repo.path().join(FIX_C)).expect("remove the deleted fixture");
+        repo.write(OTHER, "another note");
+        repo.write(OUTSIDE, r#"{"a":1}"#);
+        repo.commit("topic");
+        repo.git(&["checkout", "-q", "main"]);
+        repo.git(&["merge", "-q", "--no-ff", "-m", "merge", "topic"]);
+        let cards = pull_request_cards(repo.path());
+        assert_eq!(
+            cards.fixtures,
+            ["08-do-nothing-b.json", "08-reserves-a.json", "99-new.json"],
+            "an edit, a whitespace-only edit and an add, not a deletion, a non-json file or one outside decks/"
+        );
+        assert!(
+            render(&cards, false)
+                .expect("renders text")
+                .contains("changed fixtures: 08-do-nothing-b.json, 08-reserves-a.json, 99-new.json")
+        );
+        let rendered = render(&cards, true).expect("renders json");
+        let parsed: serde_json::Value = serde_json::from_str(&rendered).expect("valid json");
+        assert_eq!(
+            parsed["fixtures"],
+            serde_json::json!(["08-do-nothing-b.json", "08-reserves-a.json", "99-new.json"])
+        );
+    }
+
+    #[test]
     fn a_commit_that_is_no_merge_names_no_card_even_with_pending_patches() {
         let (repo, _base) = base_repo();
         repo.write(&pending("a.json"), &fragment(r#""core-002""#, ""));
@@ -647,6 +735,7 @@ mod tests {
             Changed {
                 ids: vec![],
                 specs: vec![],
+                fixtures: vec![],
                 notes: vec![NOT_A_MERGE.to_string()],
                 warning: None,
             }
@@ -679,16 +768,17 @@ mod tests {
         let changed = Changed {
             ids: vec!["core-077".to_string()],
             specs: vec!["56-board-notices-overlay.cy.ts".to_string()],
+            fixtures: vec!["08-reserves-a.json".to_string()],
             notes: vec!["n".to_string()],
             warning: Some("w".to_string()),
         };
         assert_eq!(
             render(&changed, false).unwrap(),
-            "changed cards: core-077\nchanged specs: 56-board-notices-overlay.cy.ts\nn\nwarning: w"
+            "changed cards: core-077\nchanged specs: 56-board-notices-overlay.cy.ts\nchanged fixtures: 08-reserves-a.json\nn\nwarning: w"
         );
         assert_eq!(
             render(&Changed::default(), false).unwrap(),
-            "changed cards: none\nchanged specs: none"
+            "changed cards: none\nchanged specs: none\nchanged fixtures: none"
         );
     }
 }
