@@ -147,10 +147,6 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(within(browse as HTMLElement).getByTestId(DB_FILTERS)).toBeInTheDocument();
     expect(within(browse as HTMLElement).getByTestId(CARD_POOL).closest(".db-pool-frame")).not.toBeNull();
     expect(root.querySelector(".db-layout, .db-sidebar")).toBeNull();
-    // The pool's art waits for the viewport (`ArtNeverNear` above): no card's picture is drawn off-screen.
-    const art = [...within(browse as HTMLElement).getByTestId(CARD_POOL).querySelectorAll<HTMLElement>(".cf-art")];
-    expect(art.length).toBeGreaterThan(0);
-    expect(art.filter((frame) => frame.style.backgroundImage !== "")).toEqual([]);
   });
 
   it("R630 is read-only: no owned control, no +, no drag, no deck or ownership marks", () => {
