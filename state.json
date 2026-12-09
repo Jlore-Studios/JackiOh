@@ -11325,15 +11325,8 @@
       "taken_asks": []
     },
     "6209": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48308009590",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-09T13:33:09Z",
-        "until": "2026-12-09T14:03:09Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T13:32:56Z",
         "difficulty": "medium",
@@ -11352,10 +11345,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "ct, never during render (line 193's render-time `setWasMember` is the anti-pattern, not the model). Key on the `code` string and the `seated` boolean, not the `view` object, so poll and push re-reads do not refire it; `dropInvite` is a safe no-op when nothing is held (`invites.\u2026\n- 4. In `apps/web/src/lobby/LobbyScreen.test.tsx`, add a `describe(\"R6209000 taking a seat answers the lobby's invite\", \u2026)` block with its own `afterEach(() => { forgetInvites(); })` (the invites store is module-global). Copy the `Held` probe from `LobbyInviteToast.test.tsx:32-40` (a component readin\u2026\n- 5. Test one (seated drops, other lobby stays): `noteInvite` CODE (`\"K7Q2XM\"`, duel) and `\"OTHER1\"` (coop); `serve([lobby()])` (default `you: \"host\"`); render `LobbyScreen` plus `LobbyInviteToast` plus `Held`; await a seated-only marker (`lobbyTestid.leave`); then `await waitFor` until `Held` lists \u2026\n- 6. Test two (not seated keeps): `noteInvite` CODE only; `serve([lobby({ you: null, seats: [seat(), seat({ role: \"guest\", player: BO })] })])` (full lobby, viewer a visitor \u2014 the same client state as a just-removed member on first read, `you: null`); render as above; await `lobbyTestid.code`; assert\u2026\n- 7. Write `spec/rulings/R6209000.md` (exact file name must match `id`), front matter `cards: \"\u00a79.5, \u00a713.9, R3729002, R3730005, R5476000, issue #6209\"`, `proven_in: [apps/web/src/lobby/LobbyScreen.test.tsx]`, body on the template (`**Decision.**` first, \u22644 KB):\n- **Decision.** When the lobby screen's read seats the viewer, the tab drops that lobby's held invite at once, toast and inbox row together, however the viewer came in. The drop stays inside the tab and sends nothing.\n- **Why.** Hearthstone: answering a prompt clears its popup; R5476000 leaves seated members to the client on purpose, so only the tab that sat can clear its own invite.\n- **Covers.** Seating by any route; matching by lobby code only, so another lobby's invite stays; a non-seating read (full lobby, removed member, visitor) keeps the invite, since a seat may still free; amends R3729002 (the toast now also goes when its lobby seats the viewer) and R5476000 (whose seate\u2026\n- **Leaves alone.** No server change, no new frame; the gone frame still drops non-members' invites; `INBOX_INVITE_KEEP_MS` expiry and other tabs unchanged.\n- 8. Write `spec/pending/6209.md` as one paragraph in `spec/pending/6190.md`'s shape: `**[[R6209000]] Taking a seat in a lobby answers its invite in the tab that sat (issue #6209, 2026-12-09)**: seating by any route drops the tab's held invite, toast and inbox row, since the gone frame skips seated m\u2026\n- 9. In `spec/09-architecture/9.5-matchmaking-lifecycle.md` line 10, after the sentence `Once the host closes the lobby or starts its game, every invited friend's toast, bell and inbox drops the invite ([[R5476000]]).` insert ` Taking a seat in the lobby answers its invite in the tab that sat, howeve\u2026\n- 10. In `apps/web/README.md`, extend the entry at lines 1109\u20131110 keeping its continuation indent: `lobby/LobbyInviteToast.tsx mounted once beside the challenge toast: a friend's `+\"`lobbyInvite`\"+`, Open or Dismiss (R3730005); taking a seat in the lobby drops it however the viewer came in (R6209000\u2026\n- 11. Run, in order: `cargo jackioh spec check`; `pnpm --dir apps/web test src/lobby/`; `pnpm exec eslint apps/web/src/lobby/`. No Rust changed, so no clippy/fmt delta is expected, but report their result if the harness flags them.\n- ## Tests\n- - `apps/web/src/lobby/LobbyScreen.test.tsx`, `it(\"R6209000 taking a seat in the lobby drops its held invite, its toast with it, and keeps another lobby's invite\")`: seated read (`you: \"host\"`) removes CODE from the store and its toast, OTHER1's invite and toast stay. Command: `pnpm --dir apps/web t\u2026\n- - Same file, `it(\"R6209000 reading the lobby without a seat leaves its invite and its toast\")`: `you: null` read keeps CODE in the store and its toast up. Same command.\n- - Existing suites that must pass unchanged: `pnpm --dir apps/web test src/lobby/` (covers `LobbyInviteToast.test.tsx` R3730005/R3729002/R5476000), plus `cargo jackioh spec check` for the new ruling, its test, and the \u00a79.5 marker.\n- ## Done when\n- - [ ] A seated read of lobby X removes X's toast and inbox row, however the viewer arrived.\n- - [ ] A non-seating read of X (full lobby / removed / visitor) leaves X's invite as it was.\n- - [ ] An invite held for another lobby Y stays.\n- - [ ] The existing R3730005, R3729002 and R5476000 tests pass unchanged.\n- - [ ] `cargo jackioh spec check` passes with the new ruling note, pending paragraph, and `R6209000` cites.\n- - [ ] `pnpm --dir apps/web test src/lobby/` and the eslint run pass with no new suppression.\n- ## Risks\n- - Publishing the store drop during render (copying line 193's pattern) would notify listeners mid-render; the effect in step 3 avoids this. A red flag is a React \"cannot update during render\" warning in the lobby tests.\n- - Keying the effect on the `view` object instead of the `seated` boolean would refire on every poll/push re-read; harmless (idempotent no-op) but noisy \u2014 the boolean avoids it.\n- - React StrictMode double-invokes effects; `dropInvite`'s absent-code no-op covers the second run.\n- - Decisions the task left open, with the rejected alternative: effect in `LobbyScreen` rather than the `Lobby` child (the proposal names `LobbyScreen`, which alone owns both `code` and the read); non-seated coverage via one full-lobby visitor read rather than a scripted removal round-trip (identica\u2026\n- ## Open questions\n- None. The ruling id is the only unknown and step 1 resolves it mechanically (`R6209000` expected).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6209 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6209/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-1",
       "owner_since": "2026-12-09T13:02:47Z",
       "owner_why": "it plans it",
@@ -11368,9 +11360,9 @@
       "provider": "muse-1",
       "queued_at": "2026-12-09T12:58:34Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48308009590",
+      "run_id": "pending:f1263223-1796823285",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T13:02:47Z",
+      "started_at": "2026-12-09T13:35:22Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -11789,9 +11781,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T13:34:29Z",
+    "at": "2026-12-09T13:35:22Z",
     "url": "",
-    "what": "build #6211 on claude-6"
+    "what": "build #6209 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-09T13:12:28Z",
