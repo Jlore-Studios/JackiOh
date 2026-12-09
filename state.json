@@ -8960,14 +8960,13 @@
     "what": "revise #5977 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-09T00:14:40Z",
+    "at": "2026-12-09T00:25:05Z",
     "notes": [
-      "delivered plan #6140 on muse-3 (run 48193152099): planned",
-      "delivered review #5943 on claude-1 (run 48176814913): approved",
-      "started build #6140 on muse-3 (run 48194776400)",
+      "#5972: approved and green, so its strikes are cleared",
+      "started revise #5977 on claude-3 (run 48196097456)",
       "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 19 waiting run(s); 19 wait for a slot"
+      "#6132: closed, so `bot:merging` is off",
+      "runner gate: started 1 of 16 waiting run(s) (run 48174109959 on bot/issue-5816); 14 wait for a slot; run 48171255628 on claude/super-ci-workflows: it waits on nothing this account may approve"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9673,7 +9672,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T00:14:40Z",
+  "loop_tick": "2026-12-09T00:25:05Z",
   "machine_disk": {
     "issue": null,
     "reading": {
