@@ -36405,7 +36405,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6232": {
+        "at": "2026-12-09T16:34:44Z",
+        "why": "Confirmed e2e/support/config.ts:178-183 still hand-spells five engine numbers missing from export_config.rs:13-24 while LOADOUT_DECKS is already exported (engineConfig.ts:50), so it finishes #6198's approved pattern."
+      }
+    },
     "auto_approved": [
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
