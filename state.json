@@ -8790,15 +8790,6 @@
       "failures": 0,
       "feedback_since": "2026-12-08T20:56:49Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-09T01:04:32Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nPass 3: the only red check was two untouched almanac R630 tests timing out at 30s under gate load. Locally almanac.test.tsx passes 31/31 (275s), deckbuilder dir + stats + surfaces pass, typecheck/eslint/fmt/spec check clean. No code change this pass.\n## Log\nran almanac (31 pass), deckbuilder/stats/surfaces (581 pass), typecheck, eslint, fmt, spec check: all ok\n",
-        "provider": "claude-8",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; git diff c00a25231ebf793f2480f5221ec64951ddd71ade...HEAD -- apps/web/src/routes/almanac.test.tsx apps/web/src/surfaces.test.ts\"}\n- Bash: {\"command\": \"cd apps/web && (time pnpm exec vitest run --project web src/routes/almanac.test.tsx 2>&1 | grep -v \\\"^$\\\" | tail -40); sed -n 240,260p src/routes/almanac.test.tsx; grep -n \\\"SLOW_GRID\\\\|\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/routes/almanac.test.tsx --reporter=verbose 2>&1 | grep -E \\\"\\u2713|\\u2717|\\u00d7\\\" | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | head -40; nproc\", \"timeout\": 600\u2026\n- Bash: {\"command\": \"cd ../..; git diff c00a25231ebf793f2480f5221ec64951ddd71ade...HEAD -- apps/web/src/game/deckbuilder/PoolGrid.tsx apps/web/src/game/deckbuilder/CardBrowser.tsx\"}\n- Bash: {\"command\": \"cd apps/web && pnpm exec vitest run --project web src/game/deckbuilder src/stats/CardStatsBlock.test.tsx src/surfaces.test.ts 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -E \\\"Test Files|Te\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nPass 3: the only red check was two untouched almanac R630 tests timing out at 30s under gate load. Locally almanac.test.tsx passes 31/31 (275s), de\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the deck builder and the Almanac show each card's win rate while sorted by it\"} --> ## What the change does While the pool's sort is Win percent and its rates have loaded, each pool card in the deck editor and in the Almanac wears a small badge. The bad\u2026"
-      },
       "interruptions": 0,
       "issue": 6124,
       "kind": "review",
