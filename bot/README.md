@@ -875,7 +875,7 @@ when all its jobs end. The harness takes a failed build out sooner
   or passed whole). The look stops at the first build with a required job red: it goes out when
   the failure is its own, and otherwise waits for the builds ahead.
 - **A build that ended.** Left to the queue for a minute (`EvacEndedAfter`); still queued after
-  that, it waits on a check that never reported, for up to `check_response_timeout_minutes` (240,
+  that, it waits on a check that never reported, for up to `check_response_timeout_minutes` (90,
   `EvacEndedWithin`), so the look takes it out (`events.unstick`). With a required job red, it goes
   out as a red build; with none, it is requeued at the back, once per `main` commit (`requeued`,
   kept by `queue.RequeueCleared`). Stuck again, it stays out: the night bot's returns from
@@ -890,6 +890,12 @@ when all its jobs end. The harness takes a failed build out sooner
 - **Taking it out.** It dequeues with the bot's token and goes on only once GitHub says it is out,
   then records the build in `ci_stopped` and cancels the rest. If the queue keeps it, nothing is
   cancelled.
+- **The record** (#6042). A red build is cancelled and left nothing behind, so each leaves one
+  comment on its pull request, starting `<!-- queue-build <run> -->`: the jobs that failed and each
+  one's failing tests (its `failures.json`, #6010). The look writes it for a build it stops
+  (`events.recordQueueBuild`), and ci.yml's `queue-cancel-*` jobs for one they end
+  ([`.github/ci/queue_record.py`](../.github/ci/queue_record.py)). A test that fails in the queue
+  on two unrelated pull requests in a week is found by searching for its name.
 - **The fix.** A bot pull request gets its CI fix in the same tick (`events.queueFix`; held,
   people's and uncleared ones are left alone), marked early, so housekeeping does not requeue it. A
   person's gets a comment naming the failed job. Squishy's own `OnQueueCI` handles its pull
@@ -899,14 +905,17 @@ when all its jobs end. The harness takes a failed build out sooner
 
 GitHub runs a fixed number of hosted jobs at once for the organization (60 on the Team plan), first
 come first served. The CI and CD runs going hold at most `Budget` (45) jobs of the 60, the rest left
-to the bots' runs, **counted in jobs, not runs** (#6038: a pull request's full CI holds about 57 jobs,
+to the bots' runs, **counted in jobs, not runs** (#6038: a pull request's full CI holds about 50 jobs,
 a docs-only one a few); a run waits before its heavy jobs start, holding no runner, until the budget
 has room for it ([`go/internal/cigate/`](go/internal/cigate/)).
 
 - **A run's size.** ci.yml's `changes` job counts the jobs the run will do past it
   (`.github/ci/matrix.py jobs`; `bot/tests/test_ci_matrix.py` holds the count to ci.yml), and the
   `gate` job after it carries it in its name, `runner gate (N jobs)` (`cigate.GateJob`,
-  `cigate.Sizes`). A run with no such job counts by its kind: CI's `FullJobs` (57), a merge-queue
+  `cigate.Sizes`). The count takes the sharded jobs' matrices from the same files the `matrix` step
+  reads, whatever lines it is handed. A run whose `gate` job was skipped has only bot selftest to do
+  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (50, a pull
+  request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
   build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
 - **The order**, out of one budget:
   - **the merge queue** first, never waiting (`max_entries_to_build`, 3,
@@ -935,14 +944,25 @@ has room for it ([`go/internal/cigate/`](go/internal/cigate/)).
   sweep (bot-commands' scheduled one among them): it approves waiting runs in order while the budget
   has room, each with a comment why. GitHub lists some runs whose job waits in `ci-runners` as `pending`,
   as it lists a run held behind its concurrency group, so a tick also reads each gated `pending` run
-  for what it waits on and counts one waiting here as waiting (`cigate.Stalled`). When the runs
-  going cannot be read, it approves all. Squishy's
+  for what it waits on and counts one waiting here as waiting (`cigate.Stalled`). Squishy's
   sweep skips it.
+- **It counts what it can see** (#6037). The runs going are listed workflow by workflow
+  (`cigate.Counted`: ci.yml, super.yml and the `Deploys`), `queued` and `in_progress`, each list read
+  to its end (`gh.ListRunsWhole`, at most `Listed`, 1,000, GitHub's own most for a status), and the
+  waiting and `pending` runs the same way. The repository's one list holds every workflow's runs,
+  newest first: on 2026-12-08 its 100 newest queued runs held 97 of triage and lock conversations and
+  no CI run, the 29 CI runs live sat behind them, and the gate read an empty pool and started 22 runs in 102
+  seconds. **When a list fails or cannot be read to its end, the gate starts nothing that tick** and
+  says so (`cigate.Blind`), in its log and on the status issue; the tick after reads again. A
+  workflow GitHub does not know (its list answers 404: the file is not on the default branch) has
+  no runs and blinds nothing; each of `Counted` is a workflow file all the same
+  (`TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate`).
 - **Dead runs hold no room** (#6037). A run GitHub lists as `queued` with no job, unchanged for
   `DeadAfter` (30 minutes), is dead: the gate does not count it, cancels it and logs it; a run
   waiting in `ci-runners` has its `gate` job and still counts, as does one whose jobs cannot be read.
   The status issue's runners section shows the jobs the runs going hold of the budget, each run's
-  size, and any dead run (`dashboard.GateLine`).
+  size, and any dead run, as the gate itself reads them (`dashboard.GateLine`, `cigate.Read`), or
+  that the gate is blind.
 - **Why not GitHub's own queueing.** A `concurrency` group runs one at a time, clashes with
   `cancel-in-progress` and orders no group before another; `schedule:` fires hours late here.
 - **The way out.** An admin may approve a waiting run by hand. Deleting `CI_GATE_ENVIRONMENT`

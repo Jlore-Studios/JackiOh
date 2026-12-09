@@ -757,6 +757,45 @@ func (x *GitHub) ListBranchRuns(branch string, event string, status string, limi
 	return objs(x.Paginate(x.r()+"/actions/runs", params, "workflow_runs", limit, false))
 }
 
+// runsPage is how many runs GitHub lists a page at most.
+const runsPage = 100
+
+// ListRunsWhole is the runs of `workflow` with `status`, newest first and at most `limit`, and
+// whether that is the whole list: it was read to a page that was not full, and GitHub's
+// `total_count` names no more runs than were read. The runner gate counts the runs going from it
+// and starts nothing on a list it could not read to its end (#6037): the repository's own list
+// (`ListRepoRuns`) holds every workflow's runs, so a burst of other workflows' runs pushes CI's off
+// whatever part of it is read, and GitHub lists at most 1,000 runs of a status. A workflow GitHub
+// does not know (404: its file is not on the default branch yet, or no longer) has no runs, which
+// is a whole list and an empty one; any other failure raises.
+func (x *GitHub) ListRunsWhole(workflow string, status string, limit int) ([]*pyjson.Object, bool) {
+	path := x.r() + "/actions/workflows/" + workflow + "/runs"
+	items := []any{}
+	for page := 1; len(items) < limit; page++ {
+		var answer any
+		if exc, failed := herr.Catch[*herr.GitHubError](func() {
+			answer = x.Request("GET", path+"?"+urlencode(pyjson.New("status", status, "per_page", runsPage,
+				"page", page)), nil, "", false, true)
+		}); failed {
+			if exc.Status == 404 && page == 1 {
+				return []*pyjson.Object{}, true
+			}
+			herr.Raise(exc)
+		}
+		chunk, isDict := answer.(*pyjson.Object)
+		if !isDict {
+			break
+		}
+		list := pyjson.List(chunk.Get("workflow_runs"))
+		items = append(items, list...)
+		if len(list) < runsPage {
+			total, _ := pyjson.AsInt(chunk.Get("total_count"))
+			return objs(items), total <= len(items)
+		}
+	}
+	return objs(items[:min(len(items), max(limit, 0))]), false
+}
+
 // ListRepoRuns is the runs of every workflow with `status`, newest first.
 func (x *GitHub) ListRepoRuns(status string, limit int /* = 100 */, cached bool /* = False */) []*pyjson.Object {
 	return objs(x.Paginate(x.r()+"/actions/runs", pyjson.New("status", status), "workflow_runs", limit, cached))

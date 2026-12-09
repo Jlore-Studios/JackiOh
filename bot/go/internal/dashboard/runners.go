@@ -222,8 +222,6 @@ type Found struct {
 
 	// Read is every run read, with all its jobs: the early stop of red CI looks at them (#2948).
 	Read []RunJobs
-	// Runs is every run going and queued, read or not: the runner gate's line counts them (#6037).
-	Runs []*pyjson.Object
 }
 
 type RunJobs struct {
@@ -246,7 +244,7 @@ func ReadRunners(ctx *hctx.Context) *Found {
 	sort.SliceStable(runs, func(i, j int) bool {
 		return py.OrStr(runs[i].Get("created_at"), "") < py.OrStr(runs[j].Get("created_at"), "")
 	})
-	found := &Found{Unread: max(0, len(runs)-RunnerRuns), Runs: runs}
+	found := &Found{Unread: max(0, len(runs)-RunnerRuns)}
 	for _, run := range upTo(runs, RunnerRuns) {
 		var jobs []*pyjson.Object
 		id, has := run.Lookup("id")
@@ -291,18 +289,15 @@ func ReadRunners(ctx *hctx.Context) *Found {
 // GateTitle is how much of a run's title the runner gate's line shows.
 var GateTitle = 40
 
-// GateLine is the runner gate's budget (`cigate`, #6037, #6038): how many jobs the runs going hold
-// of it, by which runs and how many each, and the dead runs it does not count, from the runs and jobs already read; a run whose jobs were not read
-// counts, as the gate counts it.
-func GateLine(ctx *hctx.Context, found *Found) string {
-	jobs := map[string][]*pyjson.Object{}
-	for _, read := range found.Read {
-		jobs[py.Str(read.Run.Get("id"))] = read.Jobs
+// GateLine is the runner gate's budget (`cigate`, #6037, #6038) as the gate itself reads it
+// (`cigate.Read`: by workflow, each list to its end, every read conditional): how many jobs the runs
+// going hold of it, by which runs and how many each, and the dead runs it does not count; or that
+// the gate cannot see them and starts nothing, so a stuck budget and a blind gate both show here.
+func GateLine(ctx *hctx.Context) string {
+	going, read := cigate.Read(ctx)
+	if !read {
+		return "🚦 **The runner gate is blind**: " + cigate.Blind
 	}
-	going := cigate.Count(found.Runs, func(run *pyjson.Object) ([]*pyjson.Object, bool) {
-		got, read := jobs[py.Str(run.Get("id"))]
-		return got, read
-	}, func(run *pyjson.Object) int { return cigate.SizeOf(run, jobs[py.Str(run.Get("id"))]) }, ctx.Now())
 	name := func(run *pyjson.Object) string {
 		text := "run " + py.Str(run.Get("id"))
 		if title := py.OrStr(run.Get("display_title"), py.OrStr(run.Get("name"), "")); title != "" {
@@ -979,7 +974,7 @@ func RunnersSection(ctx *hctx.Context, state *pyjson.Object, found *Found /* = N
 	head = append(head, fmt.Sprintf("🟢 **%d %s busy**: ", len(busy), runnersWord)+
 		strings.Join(counts, ", ")+fmt.Sprintf(" · ⏳ **%d ", len(queued))+jobsWord+
 		" queued** for a runner · read at "+read,
-		"", GateLine(ctx, found),
+		"", GateLine(ctx),
 		"", fmt.Sprintf("<sub>Redrawn every %s from the runs going and queued and their jobs. "+
 			"%s</sub>", minutes(RunnersMinutes), explained), "")
 	items := nightItems(state)
