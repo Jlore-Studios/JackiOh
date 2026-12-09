@@ -4860,15 +4860,8 @@
       "suggestion": true
     },
     "5868": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48294192992",
-        "model": "claude-opus-5-5",
-        "provider": "claude-8",
-        "since": "2026-12-09T12:12:16Z",
-        "until": "2026-12-09T12:42:16Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -4880,10 +4873,9 @@
         "reason": "planned on claude-opus-5-5",
         "trail": "EvalWeights\\\\|: &EvalWeights\\\" | head -20; grep -n \\\"AI_TUNING_S\u2026\n- Bash: {\"command\": \"sed -n 528,600p crates/ai/tests/ai/evaluate.rs\", \"description\": \"Read the weights coverage test\"}\n- Bash: {\"command\": \"ls crates/; grep -rln \\\"AI_EVAL\\\\|AI_SEARCH\\\" crates/wasm* apps/web/src 2>/dev/null | head\", \"description\": \"Check whether WASM or web read AI_EVAL/AI_SEARCH\"}\n- Bash: {\"command\": \"grep -rn \\\"pub fn starship_pieces_of\\\" crates/engine/src; grep -n \\\"starship_pieces_of\\\" crates/engine/src/lib.rs crates/engine/src/prelude.rs 2>/dev/null | head; grep -rn \\\"starship_pie\u2026\n- Bash: {\"command\": \"sed -n 105,125p crates/engine/src/starship.rs; grep -n \\\"pub use\\\\|starship::\\\" crates/engine/src/lib.rs | grep -i \\\"starship\\\" | head\", \"description\": \"Read starship_pieces_of and its r\u2026\n- Bash: {\"command\": \"grep -rn \\\"stand-in (\\\" crates/engine/src/testkit* -r 2>/dev/null | head -5; grep -rn \\\"fn stand_in\\\\|\\\\\\\"stand-in\\\\\\\"\\\" crates/engine/src | head -5\", \"description\": \"Check the testkit's\u2026\n- Bash: {\"command\": \"cat crates/ai/src/lib.rs | sed -n 1,55p; grep -n \\\"fn r5858000\\\" -A 40 crates/ai/tests/ai/dark_skies.rs | head -90\", \"description\": \"Read AI lib exports and the R5858000 tests\"}\n- Bash: {\"command\": \"sed -n 1,66p crates/ai/tests/ai/dark_skies.rs; grep -n \\\"fn r5858000\\\" crates/ai/tests/ai/dark_skies.rs\", \"description\": \"Read dark_skies.rs scene helpers\"}\n- Bash: {\"command\": \"grep -n \\\"history\\\" training/README.md | head -20; grep -rn \\\"report of record\\\\|reports of record\\\" crates/tools/tests/acceptance.rs | head -5\", \"description\": \"Check rules for training\u2026\n- Bash: {\"command\": \"grep -n \\\"pub struct AiSearch\\\" -B 4 crates/ai/src/config.rs; grep -n \\\"turn_hook: 0.0\\\" -B2 -A2 crates/ai/src/config.rs; grep -n \\\"pub const GREEDY_EVAL\\\" crates/ai/src/config.rs\", \"des\u2026\n- Bash: {\"command\": \"grep -n \\\"AI_SEARCH\\\\|AI_EVAL\\\\|EvalWeights\\\\|config.rs\\\" crates/tools/tests/acceptance.rs | head -20\", \"description\": \"Check acceptance scans touching AI config\"}\n- Bash: {\"command\": \"grep -n \\\"R5858000\\\\|R5679001\\\\|R5156000\\\" spec/09-architecture/9.9-practice-ai.md | cut -c1-200; grep -n \\\"R5858000\\\\|clear_lines\\\" crates/ai/README.md | cut -c1-200\", \"description\": \"F\u2026\n- Bash: {\"command\": \"sed -n 19p spec/09-architecture/9.9-practice-ai.md | grep -o \\\"[^.]*R5858000[^.]*\\\\.\\\\|[^.]*R5679001[^.]*\\\\.\\\" ; grep -n \\\"beam keeps\\\\|past its width\\\" crates/ai/README.md | cut -c1-250\u2026\n- Bash: {\"command\": \"sed -n 19p spec/09-architecture/9.9-practice-ai.md | grep -o \\\".\\\\{700\\\\}R5858000.\\\\{10\\\\}\\\"; grep -n \\\"R5858000\\\\|R5679001\\\\|R4595002\\\" crates/ai/README.md | cut -c1-120\", \"description\"\u2026\n- Bash: {\"command\": \"sed -n 1280,1330p crates/tools/src/sweep.rs; grep -n \\\"stinkyscapeplus-157\\\" crates/ai/src/shadow_ban.rs\", \"description\": \"Read how pass 2 picks its at-risk ids\"}\n- Bash: {\"command\": \"sed -n 1,30p crates/tools/src/perf.rs | cut -c1-220\", \"description\": \"Read the perf tool header\"}\n- Bash: {\"command\": \"grep -n \\\"pub fn ai_options\\\\|pub fn register_cards\\\\|pub const AI\\\\b\\\\|pub const HUMAN\\\\|pub fn unit\\\\b\\\" -A 6 crates/ai/tests/ai/support.rs | head -40; grep -rn \\\"pub fn play_ai_turn\\\"\u2026\n- Bash: {\"command\": \"ls spec/rulings/ | grep \\\"^R5868\\\" ; ls spec/pending/5868.md 2>&1 | head -1; grep -rn \\\"R5868\\\" crates spec --include=*.rs --include=*.md | head -3\", \"description\": \"Confirm R5868000 is \u2026\n- Bash: {\"command\": \"cat > .bot-plan.md <<'EOF'\\n# Draft plan for #5868 (planner notes)\\n\\n## Findings\\n- Shipyard worth: evaluate.rs `slumber_worth` (l.1602): share*uw(awake) + turn_hook*yard_price (ONE fus\u2026\n- Bash: {\"command\": \"grep -rn \\\"beam_search(\\\" crates/ai/tests | head -5\", \"description\": \"Find tests that call beam_search directly\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5868/crates/ai/tests/ai/discount_lines.rs\", \"offset\": 1, \"limit\": 110}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json\\nd=json.load(open('crates/cards/catalog.json'))\\nfor i in ['core-016','core-008','stinkyscape-100','stinkyscape-098','stinkyscape-122','stinkyscapeplus-\u2026\n- Bash: {\"command\": \"grep -rn \\\"clear_lines\\\\|clearLines\\\\|slumber_waiting_share\\\\|slumberWaitingShare\\\" docs/ apps/ e2e/ --include=*.md --include=*.ts --include=*.tsx 2>/dev/null | head -5; grep -n \\\"AI_SEA\u2026\n- Bash: {\"command\": \"grep -n \\\"\\\\[workspace.lints\\\" -A 20 Cargo.toml | head -30; grep -n \\\"lints\\\" crates/ai/Cargo.toml\", \"description\": \"Check workspace clippy lint levels\"}\n- Bash: {\"command\": \"grep -rn \\\"mutants\\\" .github/workflows/*.yml | head -5\", \"description\": \"Check whether CI runs cargo-mutants\"}\n- Bash: {\"command\": \"cat crates/ai/Cargo.toml; sed -n 1,30p crates/ai/tests/ai.rs\", \"description\": \"Read the AI crate manifest and test entry\"}\n- Bash: {\"command\": \"sed -n 280,291p crates/ai/README.md; sed -n 975,981p crates/ai/src/config.rs; sed -n 1296,1302p crates/ai/src/config.rs\", \"description\": \"Confirm exact text at the planned edit points\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-5868/.bot-plan.md\", \"content\": \"## Goal\\n\\nHard plays S+ #157 Phantom Shipyard. Two changes do it, and R5156000's hull-keyed prices stay as they are. \u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; wc -c .bot-plan.md\", \"description\": \"Count the plan's words and characters\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\nrep=[\\n(\\\"Governing rules: \\u00a79.9, \\u00a76.1 Dormant, R3539004, R3575402 (amended: one fuse), R3575404, R5156000, R5419000 (`\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\nrep=[\\n(\\\"- anything under `training/history/`: no sweep report file, since #6188 removed #5862's;\\\",\\n \\\"- `training/history/`:\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-5868/.bot-plan.md\"}\n- said: ## Goal Hard plays S+ #157 Phantom Shipyard. Two changes do it, and R5156000's hull-keyed prices stay as they are. First, the evaluation counts a Dormant shipyard's fuses still to come before its launch, where today it counts one (R3575402). Second, the beam keeps a line that played a shipyard past\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-09T11:42:53Z",
       "owner_why": "it plans it",
@@ -4896,9 +4888,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-09T11:38:31Z",
       "requested_by": "squishy-squooby",
-      "run_id": "48294192992",
+      "run_id": "pending:95d78a3f-1796818371",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T11:42:53Z",
+      "started_at": "2026-12-09T12:13:25Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -11583,9 +11575,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T12:04:01Z",
+    "at": "2026-12-09T12:13:25Z",
     "url": "",
-    "what": "build #6203 on claude-7"
+    "what": "build #5868 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-09T11:57:30Z",
