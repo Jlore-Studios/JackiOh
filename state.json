@@ -8834,6 +8834,13 @@
     "6140": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T00:15:56Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "medium for the rest: a docs-only paragraph in one file, none of the hard lines (engine rules, AI decisions, cross-crate design, migration, 40+ files) holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
