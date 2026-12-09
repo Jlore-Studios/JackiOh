@@ -7799,7 +7799,11 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "claude-7",
+      "merge_owner_gave_up": {
+        "at": "2026-12-09T02:48:28Z",
+        "provider": "claude-7",
+        "sha": "956cc42e2072bc09c8617852aa943a9a8f75a424"
+      },
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
