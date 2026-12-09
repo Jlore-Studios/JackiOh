@@ -1,22 +1,20 @@
-//! The prompt kinds of docs/classic-sets.md B5 E18: `number`, `answer`, `cell`,
-//! `reward`, a budgeted `pick`, and a mode prompt held by the player who did not play the card. The AI
-//! needs nothing new for them: `legalActions` lists every answer, the beam scores each one through
-//! `reduce`, and `simulate` answers a prompt the other seat holds mid-line. Each test opens a kind for
-//! the AI's seat with a test-only continuation (the pattern of answer_key.rs, which proves R465's
-//! key-stripping) and checks that `decide` answers within its budget, with reason "prompt".
-//!
-//! The testkit's override is per thread (SURFACE §8), so every test calls `install()` first.
+//! The prompt kinds of docs/classic-sets.md B5 E18: `number`, `answer`, `cell`, `reward`, a budgeted
+//! `pick`, and a mode prompt held by the player who did not play the card. The AI needs nothing new:
+//! `legalActions` lists every answer, the beam scores each through `reduce`, `simulate` answers a prompt
+//! the other seat holds. Each test opens a kind for the AI's seat (the pattern of answer_key.rs, R465)
+//! and checks that `decide` answers within budget, reason "prompt". The testkit's override is per
+//! thread (SURFACE §8), so every test calls `install()` first.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{AI, HUMAN, act_with_nonce, ai_options, clone, in_graveyard, is_legal};
 
-/// Spell (1): the opponent chooses, three times (E18's mode held by the other player).
+/// Spell (1): the opponent chooses, three times (E18).
 const PICKLE: &str = "classic-008";
 
-/// The test-only card whose continuations the prompts below resume into: a Field Spell token, so a
-/// verb that asks whether its source is a Spell (E35) finds a definition, and no pool ever deals it.
+/// The test-only card the prompts' continuations resume into: a Field Spell token, so a verb that asks
+/// whether its source is a Spell (E35) finds a definition; no pool deals it.
 const E18: &str = "ai-test-e18";
 
 fn e18_def() -> CardDef {
@@ -115,8 +113,6 @@ fn continuations() -> Script {
     }
 }
 
-/// The real catalog and scripts plus the fixture card, installed through the testkit's override for
-/// this thread.
 fn install() {
     jackioh_cards::register_all();
     let mut catalog = registered_catalog().clone();
@@ -144,7 +140,6 @@ fn spread(base: Value, over: Option<&Value>) -> Value {
     out
 }
 
-/// `state` with `effect` applied for a card of `controller`'s, as a resolving card would apply it.
 fn opened(mut state: GameState, controller: PlayerId, effect: Effect) -> GameState {
     let mut events: Vec<GameEvent> = Vec::new();
     let mut rng = create_rng(&state.seed, state.rng_cursor);
@@ -165,7 +160,6 @@ fn opened(mut state: GameState, controller: PlayerId, effect: Effect) -> GameSta
     state
 }
 
-/// A scenario with libraries on both sides (no fatigue in any line) and `effect` opened for p1's card.
 fn asked(seed: &str, effect: Effect, setup: Value, controller: PlayerId) -> GameState {
     install();
     let mut options = spread(json!({ "seed": seed }), Some(&setup));
@@ -178,7 +172,6 @@ fn asked(seed: &str, effect: Effect, setup: Value, controller: PlayerId) -> Game
     opened(state, controller, effect)
 }
 
-/// decide on a prompt the AI holds: a legal answer, reason "prompt", within the budget.
 fn answered(state: &GameState, seed: &str) -> ActionBody {
     assert_eq!(state.pending.as_ref().map(|pending| pending.player_id), Some(AI));
     let decision = decide(&clone(state), AI, &mut ai_options(seed, AI_BUDGET));
@@ -327,7 +320,7 @@ mod e18_the_ai_answers_the_new_prompt_kinds {
         assert!(picked.first().is_some_and(|first| options.contains(first)));
     }
 
-    /// R881: a `craft` prompt is answered with one of its presets — the AI never freehands a recipe.
+    /// R881: never a freehanded recipe.
     #[test]
     fn r881_the_ai_answers_a_craft_prompt_with_one_of_its_presets() {
         install();
@@ -353,8 +346,7 @@ mod e18_the_ai_answers_the_new_prompt_kinds {
         assert!(picked.first().is_some_and(|first| options.contains(first)));
     }
 
-    /// R1182000, R1182001, R1563008: a potion prompt (Jazakus's, Jazakus Prime's) is answered with one
-    /// of its Potion presets, a Spell in the frame the prompt names.
+    /// R1182000, R1182001, R1563008: Jazakus's and Jazakus Prime's, with a Spell in the prompt's frame.
     #[test]
     fn r1182000_r1182001_r1563008_the_ai_answers_a_potion_prompt_with_one_of_its_potions() {
         install();
@@ -509,17 +501,14 @@ mod e18_the_ai_answers_the_new_prompt_kinds {
 mod e18_a_whole_game_with_the_new_prompts {
     use super::*;
 
-    /// The most games E18 plays for both kinds of prompt to open. R1279000 delays Pickle's
-    /// questions a turn, so short games never ask them: more games are needed.
+    /// The most games E18 plays for both kinds of prompt to open (R1279000 delays Pickle's questions).
     const E18_GAMES: usize = 20;
 
     #[test]
     fn e18_play_match_finishes_a_short_ai_vs_greedy_game_in_which_e18_prompts_open_with_no_refusal_throw_or_fallback()
      {
-        // Pickle (mode prompts the opponent holds), Back from the GY (a budgeted pick), Mind Melt (a
-        // pick of the opponent's hand) and Ancient Acquisition (no prompt since R684: its returns are
-        // random), beside cheap Units: eight cards and a hero of 20, so that the game is short and the
-        // prompt cards are drawn.
+        // Pickle (mode prompts the opponent holds), Back from the GY (a budgeted pick), Mind Melt (a pick
+        // of the opponent's hand) and Ancient Acquisition (no prompt since R684), beside cheap Units.
         install();
         let deck: Vec<String> = [
             PICKLE,
@@ -536,13 +525,11 @@ mod e18_a_whole_game_with_the_new_prompts {
         .collect();
         let handicap = Handicap {
             deck_size: deck.len() as i32,
-            // R1279000: the deferred questions open a turn after the cast, so these
-            // games need full-size heroes to live long enough to ask them.
+            // R1279000: the deferred questions open a turn after the cast, so heroes need full size.
             hero_health: Some(30),
             ..HUMAN_HANDICAP
         };
-        // Which prompts a game opens hangs on how the AI plays it, which a retrained network moves
-        // (#466): further seeds are played until both kinds have opened, every game held to the same.
+        // Which prompts a game opens depends on how the AI plays it (#466), so seeds run until both open.
         let mut opened: Vec<String> = Vec::new();
         for game in 0..E18_GAMES {
             let seed = if game == 0 {
@@ -608,8 +595,8 @@ mod e18_a_whole_game_with_the_new_prompts {
     }
 }
 
-/// ME-MARKET (Meditative #42, R1000): a night market's `market` prompt is answered like any other —
-/// the stall is fixed when the market opens, so every simulation sees the same lots.
+/// ME-MARKET (Meditative #42, R1000): a night market's `market` prompt is answered like any other; the
+/// stall is fixed when the market opens, so every simulation sees the same lots.
 mod me_market_the_ai_answers_a_night_market {
     use super::*;
 
@@ -645,14 +632,13 @@ mod me_market_the_ai_answers_a_night_market {
 }
 
 /// #891: a prompt the other seat holds inside a simulation (`simulate`'s auto-answers, the opponent's
-/// reply) gets its answerer's best of AI_SEARCH.max_auto_answer_options answers drawn from all of
-/// them (#1382), scored from the answerer's own seat, not the first one legal_actions lists. The
-/// greedy baseline keeps the first (`simulate_first_answers`), so the gates' yardstick stays put.
+/// reply) gets its answerer's best of AI_SEARCH.max_auto_answer_options answers drawn from all of them
+/// (#1382), scored from its seat. The greedy baseline keeps the first (`simulate_first_answers`).
 mod auto_answers_the_answerers_best {
     use super::*;
 
-    /// `state` with the AI's turn waiting for its End turn once nothing is left in it (R345), so an
-    /// answer that leaves the AI with nothing to do is scored mid-turn, not after a whole reply.
+    /// `state` with the AI's turn waiting for its End turn (R345): an answer leaving the AI nothing to
+    /// do is scored mid-turn.
     fn waiting(state: &GameState) -> GameState {
         act_with_nonce(
             state,
@@ -662,7 +648,6 @@ mod auto_answers_the_answerers_best {
         )
     }
 
-    /// Pickle is the AI's only card, against a hand of three and a library of three.
     fn pickle_turn() -> (GameState, ActionBody) {
         install();
         let state = waiting(
@@ -680,15 +665,14 @@ mod auto_answers_the_answerers_best {
         (state, play)
     }
 
-    /// The opponent's mode prompt carrying `options`, opened for the AI's card on the AI's turn.
     fn their_mode(seed: &str, options: &[String]) -> GameState {
         let effect = effects::choose_mode(json_as(json!({
             "step": "their-mode",
             "options": options,
             "by": "enemy",
         })));
-        // In play the engine draws a prompt held off turn at random (R5710000); held here, so the reply's search
-        // meets it as it meets a prompt the reply's own seat holds on its turn.
+        // In play the engine draws a prompt held off turn at random (R5710000); held here, so the reply's
+        // search meets it as one its own seat holds.
         let state = holding_off_turn(|| waiting(&asked(seed, effect, json!({}), AI)));
         assert_eq!(state.active, AI);
         assert_eq!(
@@ -698,8 +682,7 @@ mod auto_answers_the_answerers_best {
         state
     }
 
-    /// Pickle's questions wait for the opponent's turn (R1279000): simulating the play
-    /// schedules them and answers nothing mid-line, so every pile stays whole.
+    /// R1279000: Pickle's questions wait for the opponent's turn.
     #[test]
     fn simulate_schedules_pickle_s_deferred_questions_answering_nothing_mid_line() {
         let (state, play) = pickle_turn();
@@ -756,12 +739,11 @@ mod auto_answers_the_answerers_best {
         assert_eq!(counter.used(), options.len());
     }
 
-    /// #1382: the worlds (scenario seeds) a test of the drawn answers runs in, so that an answer one
-    /// world's draw leaves out is tried in another.
+    /// #1382: the worlds the drawn-answer tests run in, so an answer one world's draw leaves out is
+    /// tried in another.
     const WORLDS: usize = 8;
 
-    /// "chooser-hurt", AI_SEARCH.max_auto_answer_options - 1 answers that do nothing, then
-    /// "owner-hurt": one answer more than a prompt tries, the one that hurts the AI listed last.
+    /// "chooser-hurt", AI_SEARCH.max_auto_answer_options - 1 do-nothing answers, then "owner-hurt" last.
     fn past_the_cap() -> Vec<String> {
         let tried = AI_SEARCH.max_auto_answer_options as usize;
         let mut options = vec!["chooser-hurt".to_string()];
@@ -770,7 +752,6 @@ mod auto_answers_the_answerers_best {
         options
     }
 
-    /// The opponent's reply to `state` and the nodes it spent.
     fn replied(state: &GameState) -> (GameState, usize) {
         let counter = create_node_counter(AI_BUDGET.nodes, None);
         let after = simulate_reply(state, AI, &counter, &hidden_card_ids(state, AI), Prices::NONE)
@@ -778,10 +759,8 @@ mod auto_answers_the_answerers_best {
         (after, counter.used())
     }
 
-    /// #1382: "owner-hurt" comes after AI_SEARCH.max_auto_answer_options other answers, and the
-    /// answers a prompt tries are drawn from all of them, so some world tries it and takes it. Each
-    /// prompt still costs exactly AI_SEARCH.max_auto_answer_options nodes, and the chooser never
-    /// takes the answer that hurts it.
+    /// #1382: "owner-hurt" comes after AI_SEARCH.max_auto_answer_options other answers and the answers a
+    /// prompt tries are drawn from all of them, so some world takes it.
     #[test]
     fn an_answer_listed_after_the_first_max_auto_answer_options_is_tried_in_some_world() {
         let options = past_the_cap();
@@ -799,8 +778,7 @@ mod auto_answers_the_answerers_best {
         assert!(taken > 0, "\"owner-hurt\" was taken in none of {WORLDS} worlds");
     }
 
-    /// #1382: the same answers listed in another order are tried and taken alike: every rotation of
-    /// the list reaches the same state for the same nodes.
+    /// #1382: every rotation of the same answers is tried and taken alike.
     #[test]
     fn the_answers_a_prompt_tries_do_not_depend_on_the_order_it_lists_them_in() {
         let options = past_the_cap();
@@ -816,7 +794,6 @@ mod auto_answers_the_answerers_best {
         }
     }
 
-    /// The AI's own reward prompt over `rewards` (each its own label), on its turn, waiting.
     fn own_rewards(seed: &str, rewards: &[String]) -> GameState {
         let rewards: Vec<Value> = rewards
             .iter()
@@ -828,7 +805,6 @@ mod auto_answers_the_answerers_best {
         state
     }
 
-    /// `own_prompt_score` of `state`, which spends AI_SEARCH.max_auto_answer_options nodes.
     fn looked_past(state: &GameState) -> f64 {
         let counter = create_node_counter(AI_BUDGET.nodes, None);
         let score = own_prompt_score(state, AI, &counter, Prices::NONE)
@@ -837,9 +813,9 @@ mod auto_answers_the_answerers_best {
         score
     }
 
-    /// #1382: the beam's look past the seat's own prompt (`own_prompt_score`, #1112) draws its
-    /// answers the same way: "hurt-enemy", listed after AI_SEARCH.max_auto_answer_options rewards
-    /// that do nothing, raises the score in some world, and every rotation of the list scores alike.
+    /// #1382: the beam's look past the seat's own prompt (`own_prompt_score`, #1112) draws its answers
+    /// likewise: "hurt-enemy", listed after AI_SEARCH.max_auto_answer_options do-nothing rewards, raises
+    /// the score in some world, and every rotation scores alike.
     #[test]
     fn the_look_past_the_seats_own_prompt_draws_from_every_answer_in_any_order() {
         let tried = AI_SEARCH.max_auto_answer_options as usize;

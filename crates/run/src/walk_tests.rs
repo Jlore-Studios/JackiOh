@@ -1,10 +1,9 @@
-//! Seeded whole-run walks on both contents: a few hundred random full runs that check every
-//! fight starts and every count stays in bounds (§15.7, §15.8, R2701000, R2922001).
+//! Seeded whole-run walks on both contents: a few hundred random full runs that check every fight starts
+//! and every count stays in bounds (§15.7, §15.8, R2701000, R2922001).
 //!
-//! Each walk draws its choices from the engine's `Rng` on a fixed seed per walk (CLAUDE.md rule 4),
-//! never touching the run's own `rng_cursor`, so the accepted log still `run_fold`s to the same end
-//! state. A refused random pick is retried; the refusal-free `free_action` is the fallback, so no
-//! phase is a dead end.
+//! Each walk draws its choices from the engine's `Rng` on a fixed seed per walk (CLAUDE.md rule 4), never
+//! touching the run's `rng_cursor`, so the accepted log still `run_fold`s to the same end state. A refused
+//! random pick is retried; the refusal-free `free_action` is the fallback, so no phase is a dead end.
 
 use super::*;
 use crate::config::{
@@ -18,11 +17,10 @@ use jackioh_engine::rng::Rng;
 use jackioh_engine::state::create_recorded_game;
 use jackioh_engine::wire::PlayerId;
 
-/// A walk's start: the placeholder's first starting cards with one Greedy (as `tests.rs`), or the
-/// catalog's first starting cards with none (as `catalog_run`); both under a random subset of the
-/// content's curses, which need no unlock and stack in every fight's setup (R2922001). Its seed is
-/// `<prefix>-<tag>-<n>`; the map fuzz test's walks start here too. Draws come from the walk's own
-/// `Rng`, never the run's `rng_cursor` (rule 4).
+/// A walk's start: the placeholder's first starting cards with one Greedy (as `tests.rs`), or the catalog's
+/// first with none (as `catalog_run`); both under a random subset of the content's curses (R2922001). Its
+/// seed is `<prefix>-<tag>-<n>`; the map fuzz test starts here too. Draws come from the walk's own `Rng`,
+/// never the run's `rng_cursor` (rule 4).
 pub(crate) fn walk_setup(
     prefix: &str,
     tag: &str,
@@ -58,16 +56,14 @@ pub(crate) fn walk_setup(
     (setup, RunUnlocks::default())
 }
 
-/// The refusal-free way on from each phase: every clause is accepted while the run lives, so a
-/// refusal names a dead end. The event's is the last option that costs nothing (the placeholder's
-/// "Walk away"); content without one fails loudly here instead of hanging. Shared with the map
-/// fuzz test's driver.
+/// The refusal-free way on from each phase: every clause is accepted while the run lives, so a refusal
+/// names a dead end. The event's is the last option that costs nothing (the placeholder's "Walk away");
+/// content without one fails loudly. Shared with the map fuzz test.
 pub(crate) fn free_action(state: &RunState, content: &RunContent) -> RunAction {
     match &state.phase {
         RunPhase::Map => RunAction::Go {
             col: run_next_cols(state).first().copied().unwrap_or(0),
         },
-        // `fight_won` clamps HP, so any won report is accepted.
         RunPhase::Fight => RunAction::FightOver {
             won: true,
             hp: state.hp,
@@ -104,15 +100,12 @@ pub(crate) fn free_action(state: &RunState, content: &RunContent) -> RunAction {
     }
 }
 
-/// One index into a deck of `len` cards.
 fn deck_index(rng: &mut Rng, len: usize) -> usize {
     rng.int(len as i32) as usize
 }
 
-/// One random action of the phase's kinds with random indices: a column, a fight result mostly won
-/// at a random HP and sometimes lost, a take, a pack, a kept subset, an extraction, a shop or
-/// campfire pick, an event option, a blessing, or leaving. Refusals (what the run cannot pay) are
-/// the caller's to retry. Shared with the map fuzz test's driver.
+/// One random action of the phase's kinds with random indices (a fight mostly won at a random HP,
+/// sometimes lost; a kept subset; and so on). The caller retries refusals. Shared with the map fuzz test.
 pub(crate) fn random_action(state: &RunState, content: &RunContent, rng: &mut Rng) -> RunAction {
     match &state.phase {
         RunPhase::Map => {
@@ -143,8 +136,6 @@ pub(crate) fn random_action(state: &RunState, content: &RunContent, rng: &mut Rn
                 }
             }
         }
-        // Always takes: artifacts drive deck growth (KeepMore, PackSize), which is what strains
-        // the deck cap; the free way on still leaves them.
         RunPhase::Reward {
             artifact: Some(_), ..
         } => RunAction::TakeArtifact { take: true },
@@ -215,10 +206,10 @@ pub(crate) fn random_action(state: &RunState, content: &RunContent, rng: &mut Rn
     }
 }
 
-/// Every fight's setup is one the run can start, curses and Combat artifacts included (R2922001).
-/// On the catalog that means the engine takes it: `validate_setup` first (`begin_game` alone is
-/// infallible), then the created game's hero carries the setup's health and armor. The
-/// placeholder's pseudo cards are in no engine catalog, so it checks the enemy's deck and health.
+/// Every fight's setup is one the run can start, curses and Combat artifacts included (R2922001). On the
+/// catalog the engine takes it: `validate_setup` first (`begin_game` alone is infallible), then the game's
+/// hero carries the setup's health and armor. The placeholder's pseudo cards are in no engine catalog, so
+/// it checks the enemy's deck and health.
 fn check_fight(state: &RunState, content: &RunContent, engine: bool, tag: &str, n: usize) {
     let setup =
         run_fight_setup(state, content).unwrap_or_else(|| panic!("walk {tag} {n}: the fight has no setup"));
@@ -266,9 +257,6 @@ fn phase_name(phase: &RunPhase) -> &'static str {
     }
 }
 
-/// One whole run on `content`: random actions from a fixed seed, every accepted step checked, every
-/// fight's setup checked, no phase a dead end, the walk bounded, and the accepted log folded back
-/// to the same end state.
 fn walk(
     content: &RunContent,
     tag: &str,
@@ -362,7 +350,6 @@ fn walks_play_whole_runs_in_bounds_start_every_fight_and_replay() {
     }
 }
 
-/// A started placeholder run to break one field of.
 fn started() -> (RunState, RunContent) {
     let content = run_placeholder_content();
     let setup = RunSetup {

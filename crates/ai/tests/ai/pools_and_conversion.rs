@@ -1,9 +1,8 @@
 //! The AI's static reads of a hit through §4.4 steps 3a and 3b (#4064). Each side's damage pools (S+ #42
-//! Force Projector, S+ #123 Oct) soak what they have left, once across the hits the walk counts (R4064000),
-//! and a hit from a source whose damage is Toxic (S+ #153 Noxious Rounds) or Burns (S+ #151 Volcanic Rounds
+//! Force Projector, S+ #123 Oct) soak what they have left, once across the hits the walk counts (R4064000);
+//! a hit from a source whose damage is Toxic (S+ #153 Noxious Rounds) or Burns (S+ #151 Volcanic Rounds
 //! through v0.6.13h, R4783001) deals nothing and is its target's counter (R4064001). Each board is also
-//! played through the engine, which deals what the static read says. The stand-ins: Mr. Vanilla, a 4/4, and
-//! the `stand-in (1)` bodies.
+//! played through the engine, which deals what the static read says.
 
 use jackioh_ai::*;
 use jackioh_engine::hero_toxic_of;
@@ -17,18 +16,13 @@ const NOXIOUS: &str = "stinkyscapeplus-153";
 const VANILLA: &str = "core-008";
 const THREE_THREE: &str = "stand-in (1) 3/3";
 
-/// AI_EVAL with the pools and the conversions read off: every hit is damage and no pool soaks, as before
-/// #4064.
 const OFF: EvalWeights = EvalWeights {
     pool_and_conversion_read: false,
     ..AI_EVAL
 };
 
-/// The AI's life on the issue's board, and what its Force Projector soaks of the 7 coming at it.
 const LIFE: i32 = 6;
 
-/// p1 (the AI, on turn in its main phase) and p2 as given, each with plain cards to draw and no turn that
-/// ends by itself, so each test ends every turn it means to.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     register_cards();
     let mut p1 = p1;
@@ -43,8 +37,8 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     s
 }
 
-/// The issue's board: the AI at 6 behind `guard` (its backrow and field entries), a 4/4 and a 3/3 of
-/// the enemy's ready to swing, and the enemy's 5/20 in Defense Position across from the AI's Mr. Vanilla.
+/// The issue's board: the AI at 6 behind `guard`, an enemy 4/4 and 3/3 ready to swing, its 5/20 in
+/// Defense Position across from the AI's Mr. Vanilla.
 fn guarded(seed: &str, backrow: Value, field: Value) -> Scenario {
     let mut ai_field = json!([{ "def": VANILLA, "lane": 1 }]);
     if let (Some(units), Some(more)) = (ai_field.as_array_mut(), field.as_array()) {
@@ -69,8 +63,6 @@ fn health(s: &Scenario, player: PlayerId) -> i32 {
     s.state().players[player].hero.health
 }
 
-/// What the enemy's 4/4 and 3/3 deal the AI on the enemy's turn, from its health once that turn starts
-/// (Oct's end-of-turn heal comes before it).
 fn swung(mut s: Scenario) -> i32 {
     s.end_turn();
     let before = health(&s, AI);
@@ -81,10 +73,9 @@ fn swung(mut s: Scenario) -> i32 {
     before - health(&s, AI)
 }
 
-/// R4064000: behind its unspent Force Projector, the AI at 6 faces 2 of the 7 the enemy's board swings,
-/// not lethal: no wall is offered and the evaluation pays `threat_per_damage` for 2, not `lethal_threat`.
-/// The engine lands exactly 2. Once the AI's own attack has spent the pool on the 5/20's strike back,
-/// the 7 is lethal again. The old reading and the greedy yardstick count 7 throughout.
+/// R4064000: behind its unspent Force Projector, the AI at 6 faces 2 of the 7 the enemy swings, not
+/// lethal: no wall is offered and the evaluation pays `threat_per_damage`, not `lethal_threat`. The engine
+/// lands 2. Once the AI's attack has spent the pool on the 5/20's strike back, the 7 is lethal again.
 #[test]
 fn r4064000_an_unspent_pool_leaves_two_of_seven_and_no_lethal() {
     let s = guarded("ai-pool-unspent", projector(false), json!([]));
@@ -112,8 +103,7 @@ fn r4064000_an_unspent_pool_leaves_two_of_seven_and_no_lethal() {
     assert_eq!(swung(spent), 7);
 }
 
-/// R4064000: Oct's pool is read as the Force Projector's is, and a Radiant Force Projector's 10 soaks the
-/// whole 7; the engine lands what each read says.
+/// R4064000: Oct's pool is read as the Force Projector's, and a Radiant one's 10 soaks the whole 7.
 #[test]
 fn r4064000_oct_and_a_radiant_projector_read_alike() {
     let s = guarded("ai-pool-oct", json!([]), json!([{ "def": OCT, "lane": 4 }]));
@@ -127,8 +117,6 @@ fn r4064000_oct_and_a_radiant_projector_read_alike() {
     assert_eq!(swung(s), 0);
 }
 
-/// The AI at `ARMED_LIFE` behind its Force Projector and `walls` (Defense Position Taunts), facing the
-/// enemy's `attackers`.
 fn walled(seed: &str, walls: Value, attackers: Value) -> Scenario {
     board(
         seed,
@@ -137,12 +125,10 @@ fn walled(seed: &str, walls: Value, attackers: Value) -> Scenario {
     )
 }
 
-/// The AI's life on the walled boards, more than any of their reads.
 const ARMED_LIFE: i32 = 20;
 
-/// R4064000: the walk spends one pool across the hits on a Taunt: a 1/3 Taunt in Defense Position (Armor 1)
-/// takes 2 and then 3 of the pool's 5 and stands, so nothing reaches the hero, where the old reading breaks
-/// it with the 4 and sends the 3 face. The engine deals nothing in either order.
+/// R4064000: the walk spends one pool across the hits on a Taunt: a 1/3 Taunt in Defense Position takes
+/// 2 and then 3 of the pool's 5 and stands, so nothing reaches the hero.
 #[test]
 fn r4064000_the_walk_spends_one_pool_on_a_taunts_hits() {
     let walls = json!([{ "def": "stand-in (1) 1/3", "lane": 1, "position": "DEF" }]);
@@ -164,10 +150,9 @@ fn r4064000_the_walk_spends_one_pool_on_a_taunts_hits() {
     }
 }
 
-/// R4064000: a Cleave and Trample 8 into a 1/2 Taunt beside a 1/4 Taunt (each Armor 1 in Defense Position)
-/// lands its blow first (§4.4 step 10): the pool's 5 soaks the blow's 7, leaving 2 that destroys the 1/2
-/// with nothing past it, and the splash's 7 on the 1/4 tramples 3 onto the hero. So 3 lands, where the old
-/// reading counts 8; a splash read before the blow would have read 5. The engine lands 3.
+/// R4064000: a Cleave and Trample 8 into a 1/2 Taunt beside a 1/4 Taunt (Armor 1 each, Defense Position)
+/// lands its blow first (§4.4 step 10): the pool's 5 soaks 5 of 7, the rest destroys the 1/2, and the
+/// splash's 7 on the 1/4 tramples 3 onto the hero.
 #[test]
 fn r4064000_a_blow_meets_the_pool_before_its_cleave_splash() {
     let walls = json!([
@@ -194,11 +179,10 @@ fn r4064000_a_blow_meets_the_pool_before_its_cleave_splash() {
     assert_eq!(health(&s, AI), ARMED_LIFE - 3);
 }
 
-/// R4064000: each Burn and Toxic tick meets its side's pools full: a Toxic at its turn start, which refills
-/// them first, and a Burn at the end of the turn (R4154000), here the AI's own turn, whose pool nothing spent:
-/// the AI's hero with Toxic 3 and its Mr. Vanilla with Burn 3, each behind a Force Projector (two
-/// boards, since the engine ticks the hero first and the Vanilla would meet only what that tick left),
-/// lose nothing to their ticks, where the old reading counts them. The engine plays the ticks out alike.
+/// R4064000: each Burn and Toxic tick meets its side's pools full: a Toxic at turn start, which refills
+/// them first, and a Burn at turn end (R4154000), here the AI's own. The AI's hero with Toxic 3 and its
+/// Vanilla with Burn 3, each behind a Force Projector (two boards: the engine ticks the hero first),
+/// lose nothing to their ticks.
 #[test]
 fn r4064000_ticks_meet_a_refilled_pool() {
     const TOXIC: i32 = 3;
@@ -252,10 +236,9 @@ fn r4064000_ticks_meet_a_refilled_pool() {
     assert_eq!(unit_view(s.state(), s.card(vanilla.id.as_str())).health, before);
 }
 
-/// R4064001: a unit equipped with Noxious Rounds Toxics a hero for its attack instead of hurting it, so
-/// against a hero at exactly that much life the lethal solver's gap and the Taunt walk read no damage,
-/// where the old reading reads lethal. The engine's attack deals nothing. Volcanic Rounds Burned the same
-/// way until issue #4783, since when its hits land and also Burn (R4783001).
+/// R4064001: a unit with Noxious Rounds Toxics a hero for its attack instead of hurting it, so against a
+/// hero at exactly that much life the lethal solver's gap and the Taunt walk read no damage. Volcanic
+/// Rounds' hits land and also Burn (R4783001).
 #[test]
 fn r4064001_an_equipped_rounds_unit_has_no_lethal() {
     let mut s = board(
@@ -264,7 +247,7 @@ fn r4064001_an_equipped_rounds_unit_has_no_lethal() {
         json!({}),
     );
     let host = s.unit_at(AI, 1).id;
-    // R4285001: the Rounds print no Equip since issue #4285; one given in hand (R1878003) equips them.
+    // R4285001: the Rounds print no Equip; one in hand (R1878003) equips them.
     let held = s
         .hand(AI)
         .into_iter()

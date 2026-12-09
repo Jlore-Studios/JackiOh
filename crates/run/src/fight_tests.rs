@@ -24,7 +24,6 @@ pub(crate) fn catalog_content() -> RunContent {
     run_catalog_content(registered_catalog())
 }
 
-/// A run on the catalog's content, its starting deck the first `RUN_STARTER_SIZE` starting cards.
 fn catalog_run(content: &RunContent) -> RunState {
     let setup = RunSetup {
         seed: run_daily_seed("2026-11-01", 1),
@@ -38,16 +37,14 @@ fn catalog_run(content: &RunContent) -> RunState {
     run_create(&setup, &RunUnlocks::default(), content).unwrap()
 }
 
-/// `catalog_run` stepped onto node `col` of the first row, a fight row.
 fn fight_at(content: &RunContent, col: usize) -> RunState {
     run_reduce(&catalog_run(content), content, &RunAction::Go { col }).unwrap()
 }
 
 #[test]
 fn b5_catalog_content_pools_every_shipped_card_and_no_boss_card() {
-    // B5: every non-token card of the sets that ship, as `deckable` reads it (so no card only a rule
-    // makes, such as Dormant Starship, which `createGame` would refuse), and no boss card while the
-    // Boss set has none.
+    // B5: every non-token card of the shipping sets as `deckable` reads it (no rule-only card such as
+    // Dormant Starship), and no boss card while the Boss set has none.
     jackioh_cards::register_all();
     let catalog = registered_catalog();
     let content = run_catalog_content(catalog);
@@ -94,7 +91,6 @@ fn b5_catalog_content_pools_every_shipped_card_and_no_boss_card() {
         RUN_STARTER_CARDS.map(String::from).to_vec()
     );
 
-    // The map deals each enemy a full deck from the pool alone.
     let content = catalog_content();
     for node in catalog_run(&content).map.iter().flatten() {
         if let Some(enemy) = &node.enemy {
@@ -111,7 +107,6 @@ fn b5_catalog_content_pools_every_shipped_card_and_no_boss_card() {
 
 #[test]
 fn b6_the_starting_cards_are_twenty_training_grounds_commons_and_rares_of_the_catalog() {
-    // B6
     jackioh_cards::register_all();
     let catalog = registered_catalog();
     assert_eq!(RUN_STARTER_CARDS.len(), 20);
@@ -128,7 +123,6 @@ fn b6_the_starting_cards_are_twenty_training_grounds_commons_and_rares_of_the_ca
 
 #[test]
 fn b7_a_fights_setup_answers_only_in_a_fight_with_the_runs_hp_deck_and_marks() {
-    // B7
     let content = catalog_content();
     assert_eq!(run_fight_setup(&catalog_run(&content), &content), None);
 
@@ -178,9 +172,8 @@ fn b7_a_fights_setup_answers_only_in_a_fight_with_the_runs_hp_deck_and_marks() {
 
 #[test]
 fn b8_r3586001_the_enemys_handicap_and_health_are_its_tiers_row_an_elites_its_own() {
-    // B8, R3586001: the enemy plays its tier's row, hero health included, with its deck's length: an
-    // elite its row of `RUN_ELITE_TIERS`, every other fight (ghosts and bosses too) its row of
-    // `RUN_TIERS`. A boss's own artifact changes nothing.
+    // B8, R3586001: the enemy plays its tier's row, hero health included, with its deck's length: an elite
+    // its `RUN_ELITE_TIERS` row, any other fight `RUN_TIERS`'s. A boss's own artifact changes nothing.
     let content = catalog_content();
     let state = fight_at(&content, 0);
     let kind = run_node(&state).unwrap().kind;
@@ -235,8 +228,8 @@ fn b8_r3586001_the_enemys_handicap_and_health_are_its_tiers_row_an_elites_its_ow
         assert_eq!(engine_takes(&setup), Ok(()), "an elite at tier {tier}");
     }
 
-    // A tier its table lacks sets up no fight: an elite never stands on a boss's tier, and a fight kept
-    // before tiers (R3476000) reads 0.
+    // A tier its table lacks sets up no fight: an elite never stands on a boss's tier; a pre-tier fight
+    // (R3476000) reads 0.
     let boss_tier = RUN_ACT_TIERS + 1;
     for (kind, tier) in [
         (RunNodeKind::Elite, boss_tier),
@@ -254,8 +247,7 @@ fn b8_r3586001_the_enemys_handicap_and_health_are_its_tiers_row_an_elites_its_ow
 
 #[test]
 fn r3586001_tiers_5_10_and_15_are_easys_mediums_and_hards_resources() {
-    // R3586001: each act's boss tier is a practice tier's resources (R180), read from the engine's own
-    // constants, with its own hero health.
+    // R3586001: each act's boss tier is a practice tier's resources (R180).
     assert_eq!(RUN_TIERS.len(), 15);
     assert_eq!(RUN_TIERS.len(), RUN_ACTS * (RUN_ACT_TIERS + 1));
     let bosses = [
@@ -287,9 +279,8 @@ fn r3586001_tiers_5_10_and_15_are_easys_mediums_and_hards_resources() {
 
 #[test]
 fn r3586001_every_elite_row_stands_on_a_normal_tier_and_is_stronger() {
-    // R3586001: one elite row for each tier an elite can stand on (every tier but a boss's), none weaker
-    // than the one before, each at least as strong as that tier's normal row in every field and with more
-    // health.
+    // R3586001: one elite row per non-boss tier, none weaker than the one before, each at least as strong
+    // as that tier's normal row in every field, with more health.
     let tiers: Vec<usize> = RUN_ELITE_TIERS.iter().map(|(tier, _)| *tier).collect();
     let expected: Vec<usize> = (1..=RUN_TIERS.len())
         .filter(|tier| !tier.is_multiple_of(RUN_ACT_TIERS + 1))
@@ -316,7 +307,6 @@ fn r3586001_every_elite_row_stands_on_a_normal_tier_and_is_stronger() {
 
 #[test]
 fn r3586001_a_curse_strengthens_an_elite_on_top_of_its_tier() {
-    // R3586001, R2922001: an elite's row first, then each curse taken once.
     let content = catalog_content();
     let tier = 7;
     let row = RUN_ELITE_TIERS
@@ -343,8 +333,7 @@ fn r3586001_a_curse_strengthens_an_elite_on_top_of_its_tier() {
 
 #[test]
 fn r3586001_tier_ones_thin_opening_and_skipped_draws_reach_the_enemys_game() {
-    // R3586001, R3582000: tier 1's fewer opening cards and its turn draws every other turn are on the
-    // enemy's seat of the game its setup starts.
+    // R3586001, R3582000: tier 1's thin opening and skipped draws reach the enemy's seat.
     let content = catalog_content();
     let setup = run_fight_setup(&known_fight(&content, &[]), &content).unwrap();
     let row = RUN_TIERS[0];
@@ -359,7 +348,6 @@ fn r3586001_tier_ones_thin_opening_and_skipped_draws_reach_the_enemys_game() {
 
 #[test]
 fn b9_a_fights_seed_is_the_runs_seed_row_and_column() {
-    // B9: one run meets one deal at each node.
     let content = catalog_content();
     let seed = run_daily_seed("2026-11-01", 1);
     let setup = run_fight_setup(&fight_at(&content, 0), &content).unwrap();
@@ -373,10 +361,9 @@ fn tg(n: &str) -> String {
     format!("traininggrounds-{n}")
 }
 
-/// A short game of known totals. P1 (20 health) holds True Strike, Stockpile, Mr. Vanilla, Spikey
-/// Steven and Clobberer; P2 (10 health) five units. Both keep their opening hands. P1 casts Stockpile
-/// when it can, else True Strike at P2's hero, else ends its turn; P2 only ends its turn, and concedes
-/// on turn 4.
+/// A short game of known totals. P1 (20 health) holds True Strike, Stockpile, Mr. Vanilla, Spikey Steven
+/// and Clobberer; P2 (10 health) five units. Both keep their hands. P1 casts Stockpile if it can, else True
+/// Strike at P2's hero, else ends its turn; P2 only ends its turn and concedes on turn 4.
 fn scripted_game() -> ReplayInput {
     jackioh_cards::register_all();
     let seed = "ABCDEF-0-1".to_string();
@@ -452,9 +439,9 @@ fn scripted_game() -> ReplayInput {
 
 #[test]
 fn b10_a_finished_game_reports_the_winner_health_damage_healing_draws_and_turns() {
-    // B10. P1 ends at 19: 20, less 1 and 2 of fatigue, plus Stockpile's 2. It dealt 5: True Strike's 4
-    // and P2's own 1 of fatigue, a damage event on the enemy's hero, while P1's fatigue is no damage it
-    // dealt. It drew 2: turn 1's and Stockpile's first, its second a fatigue draw that draws no card.
+    // B10. P1 ends at 19: 20, less 1 and 2 of fatigue, plus Stockpile's 2. It dealt 5: True Strike's 4 and
+    // P2's 1 of fatigue (its own fatigue is none). It drew 2: turn 1's and Stockpile's first; the second
+    // is a fatigue draw, no card.
     let game = scripted_game();
     assert_eq!(
         run_fight_report(&game, PlayerId::P1),
@@ -467,8 +454,6 @@ fn b10_a_finished_game_reports_the_winner_health_damage_healing_draws_and_turns(
             turns: 4,
         })
     );
-    // P2 conceded at 5 (10, less True Strike's 4 and 1 of fatigue), and P1's 3 of fatigue are on its
-    // enemy's hero.
     assert_eq!(
         run_fight_report(&game, PlayerId::P2),
         Ok(RunAction::FightOver {
@@ -484,7 +469,6 @@ fn b10_a_finished_game_reports_the_winner_health_damage_healing_draws_and_turns(
 
 #[test]
 fn b10_an_unfinished_game_and_a_setup_the_engine_refuses_are_refused() {
-    // B10: only a finished game reports, and a setup `createGame` refuses is an error, not a panic.
     let mut unfinished = scripted_game();
     unfinished.log.pop();
     assert!(run_fight_report(&unfinished, PlayerId::P1).is_err());
@@ -495,9 +479,8 @@ fn b10_an_unfinished_game_and_a_setup_the_engine_refuses_are_refused() {
     assert!(error.contains("deck"), "{error}");
 }
 
-/// `scripted_game`'s decks and handicaps; both hands kept, P1 ends its turns, P2 puts a Glitch in its
-/// hand and plays it, on the first seed whose Glitch voids. A sandbox only to put the Glitch in hand; a
-/// run's fight is never one; the Assault's fight tests read it too.
+/// `scripted_game`'s decks and handicaps; both hands kept, P1 ends its turns, P2 plays a Glitch on the first
+/// seed whose Glitch voids. A sandbox only to put the Glitch in hand; the Assault's fight tests read it too.
 pub(crate) fn voided_game() -> ReplayInput {
     jackioh_cards::register_all();
     let decks = (
@@ -582,8 +565,8 @@ pub(crate) fn voided_game() -> ReplayInput {
 
 #[test]
 fn r4852000_a_fight_a_glitch_voided_is_refused_not_reported_as_a_lost_fight() {
-    // R4852000: a void has no result (§2.5, R679), so it is none of §15.6's "other ends": the human at
-    // full health is not reported as having lost, and neither seat reports at all.
+    // R4852000: a void has no result (§2.5, R679), so it is no "other end" of §15.6: the human at full
+    // health is not reported lost, and neither seat reports.
     let game = voided_game();
     let folded = fold(&game).state;
     assert_eq!(
@@ -603,7 +586,6 @@ fn r4852000_a_fight_a_glitch_voided_is_refused_not_reported_as_a_lost_fight() {
 
 #[test]
 fn b11_a_level_costs_its_embers_until_the_ladders_top_and_the_constants_are_the_configs() {
-    // B11
     for level in 1..RUN_SLOT_LADDER.len() {
         assert_eq!(
             run_level_cost(level),
@@ -646,8 +628,8 @@ fn b11_a_level_costs_its_embers_until_the_ladders_top_and_the_constants_are_the_
 
 #[test]
 fn r3584000_a_fights_setup_carries_the_runs_max_hp_past_hero_health() {
-    // R3584000: every fight's setup gives the human's hero health equal to the run's max HP, even
-    // past `HERO_HEALTH`, and the engine takes it (in-fight healing is uncapped for heroes).
+    // R3584000: every fight's setup gives the human a hero health equal to the run's max HP, even past
+    // `HERO_HEALTH`, and the engine takes it (in-fight healing is uncapped for heroes).
     use jackioh_engine::config::HERO_HEALTH;
     let content = catalog_content();
     let mut state = fight_at(&content, 0);
@@ -661,8 +643,6 @@ fn r3584000_a_fights_setup_carries_the_runs_max_hp_past_hero_health() {
 
 #[test]
 fn b12_preset_decks_are_ten_unlocked_starters_that_fit_level_one() {
-    // B12: each of `RUN_PRESET_DECKS` holds 10 distinct cards of `RUN_STARTER_CARDS`, passes
-    // `run_check_setup` at level 1 with no extractions, and `run_constants()` returns them all.
     use crate::config::RUN_PRESET_DECKS;
     let content = catalog_content();
     let expected: Vec<RunPresetDeck> = run_preset_decks();
@@ -704,7 +684,6 @@ fn b12_preset_decks_are_ten_unlocked_starters_that_fit_level_one() {
     assert_eq!(run_constants().presets, expected);
 }
 
-/// A fight's setup as the `createGame` options the caller builds from it.
 pub(crate) fn fight_options(setup: &RunFightSetup) -> CreateGameOptions {
     CreateGameOptions {
         seed: setup.seed.clone(),
@@ -721,7 +700,6 @@ pub(crate) fn fight_options(setup: &RunFightSetup) -> CreateGameOptions {
     }
 }
 
-/// The engine's verdict on a fight's setup, as `createGame` would take it.
 pub(crate) fn engine_takes(setup: &RunFightSetup) -> Result<(), String> {
     let options = fight_options(setup);
     validate_setup(&options, registered_catalog(), SetupKind::New).map_err(|e| e.to_string())
@@ -729,8 +707,7 @@ pub(crate) fn engine_takes(setup: &RunFightSetup) -> Result<(), String> {
 
 #[test]
 fn r2701000_a_run_deck_stops_at_the_engines_library_cap_so_every_fight_starts() {
-    // R2701000: a run deck holds at most `RUN_DECK_MAX`, the engine's `LIBRARY_CAP`, the most a
-    // handicapped deck may hold; a card a full deck would gain is not gained.
+    // R2701000: a full deck gains no card.
     let content = catalog_content();
     assert_eq!(RUN_DECK_MAX, usize::try_from(LIBRARY_CAP).unwrap());
     let mut state = fight_at(&content, 0);
@@ -747,13 +724,11 @@ fn r2701000_a_run_deck_stops_at_the_engines_library_cap_so_every_fight_starts() 
         .collect();
     state.deck.extend(more);
     assert_eq!(state.deck.len(), RUN_DECK_MAX + 1);
-    // Without the cap a fight could not start: the engine refuses a deck past its library cap.
     let error = engine_takes(&run_fight_setup(&state, &content).unwrap()).unwrap_err();
     assert!(error.contains("deckSize"), "{error}");
     let extra = state.deck.pop().unwrap().id;
     assert_eq!(engine_takes(&run_fight_setup(&state, &content).unwrap()), Ok(()));
 
-    // A pack keeps only what the deck has room for: none when full, fewer when nearly full.
     let reward = |state: &RunState| {
         let mut at = state.clone();
         at.phase = RunPhase::Reward {
@@ -770,7 +745,6 @@ fn r2701000_a_run_deck_stops_at_the_engines_library_cap_so_every_fight_starts() 
     nearly.deck.truncate(RUN_DECK_MAX - 2);
     assert!(matches!(reward(&nearly).phase, RunPhase::Pack { keep: 2, .. }));
 
-    // A shop refuses a card to a full deck, and takes it once there is room.
     let mut shop = state.clone();
     shop.coins = 500;
     shop.phase = RunPhase::Shop {
@@ -794,7 +768,6 @@ fn r2701000_a_run_deck_stops_at_the_engines_library_cap_so_every_fight_starts() 
         RUN_DECK_MAX - 1
     );
 
-    // An event's card is not gained by a full deck, while the rest of the option is paid.
     let event = content
         .events
         .iter()
@@ -814,7 +787,6 @@ fn r2701000_a_run_deck_stops_at_the_engines_library_cap_so_every_fight_starts() 
     assert_eq!(gained.deck.len(), RUN_DECK_MAX - 1);
 }
 
-/// `at` holding `deck`'s cards.
 fn with_deck_of(at: &RunState, deck: &RunState) -> RunState {
     RunState {
         deck: deck.deck.clone(),
@@ -822,8 +794,6 @@ fn with_deck_of(at: &RunState, deck: &RunState) -> RunState {
     }
 }
 
-/// `fight_at`'s first fight, a plain fight whose enemy is one at tier 1 with a known deck carrying
-/// `artifacts`.
 fn known_fight(content: &RunContent, artifacts: &[&str]) -> RunState {
     let mut state = fight_at(content, 0);
     let (row, col) = (state.row.unwrap(), state.col);
@@ -838,7 +808,6 @@ fn known_fight(content: &RunContent, artifacts: &[&str]) -> RunState {
     state
 }
 
-/// `state` with the node stood on a `kind` of fight and its enemy at `tier`.
 fn at_tier(state: &RunState, kind: RunNodeKind, tier: usize) -> RunState {
     let mut state = state.clone();
     let (row, col) = (state.row.unwrap(), state.col);
@@ -848,7 +817,6 @@ fn at_tier(state: &RunState, kind: RunNodeKind, tier: usize) -> RunState {
     state
 }
 
-/// `state` holding exactly `artifacts`, each at its level.
 fn holding(state: &RunState, artifacts: &[(&str, i32)]) -> RunState {
     RunState {
         artifacts: artifacts
@@ -862,7 +830,6 @@ fn holding(state: &RunState, artifacts: &[(&str, i32)]) -> RunState {
     }
 }
 
-/// `state` under exactly `curses`.
 fn cursed(state: &RunState, curses: &[&str]) -> RunState {
     RunState {
         curses: curses.iter().map(|id| (*id).to_string()).collect(),
@@ -870,7 +837,6 @@ fn cursed(state: &RunState, curses: &[&str]) -> RunState {
     }
 }
 
-/// The plain enemy handicap of `known_fight`: tier 1's row with its deck's length (R3586001).
 fn known_enemy() -> Handicap {
     Handicap {
         deck_size: 7,
@@ -880,9 +846,8 @@ fn known_enemy() -> Handicap {
 
 #[test]
 fn r2922001_a_run_with_no_curse_and_no_combat_artifact_gets_the_setup_it_got_before() {
-    // R2922001: with nothing that changes a fight, the setup is the one before curses and Combat
-    // artifacts acted, field for field. An Economic artifact, a blessing and an enemy's own artifact
-    // change no fight.
+    // R2922001: with nothing that changes a fight, the setup is the pre-curse one. An Economic artifact, a
+    // blessing and an enemy's artifact change no fight.
     let content = catalog_content();
     let state = known_fight(&content, &[]);
     assert!(state.curses.is_empty() && state.artifacts.is_empty());
@@ -920,8 +885,6 @@ fn r2922001_a_run_with_no_curse_and_no_combat_artifact_gets_the_setup_it_got_bef
 
 #[test]
 fn r2922001_each_curse_strengthens_the_enemy_by_its_effect_and_all_three_stack() {
-    // R2922001: each curse taken changes only its own fields of the enemy's handicap, once; the
-    // human's is untouched.
     let content = catalog_content();
     let state = known_fight(&content, &[]);
     let plain = run_fight_setup(&state, &content).unwrap();
@@ -973,8 +936,6 @@ fn r2922001_each_curse_strengthens_the_enemy_by_its_effect_and_all_three_stack()
 
 #[test]
 fn r2922001_each_combat_artifact_helps_the_human_by_its_effect_times_its_level() {
-    // R2922001: a Combat artifact held changes the human's handicap once per level; the enemy's is
-    // untouched.
     let content = catalog_content();
     let state = known_fight(&content, &[]);
     let plain = run_fight_setup(&state, &content).unwrap();
@@ -1025,9 +986,8 @@ fn r2922001_each_combat_artifact_helps_the_human_by_its_effect_times_its_level()
 
 #[test]
 fn r5243000_thick_skin_gives_3_armor_a_level_and_the_crown_6_and_it_reaches_the_hero() {
-    // R5243000: the two Armor artifacts are sized for Armor that wears (R5183000), so the held
-    // artifact's level times 3 (Thick Skin) or 6 (the Crown) is the human's `heroArmor`, and that
-    // Armor is on its hero when the game is created. The amounts are spelled out, not computed.
+    // R5243000: the Armor artifacts are sized for Armor that wears (R5183000): level times 3 (Thick Skin) or
+    // 6 (the Crown) is the human's `heroArmor` at game creation. Amounts are spelled out.
     let content = catalog_content();
     let state = known_fight(&content, &[]);
     let thick_skin = [3, 6, 9];
@@ -1052,8 +1012,6 @@ fn r5243000_thick_skin_gives_3_armor_a_level_and_the_crown_6_and_it_reaches_the_
 
 #[test]
 fn r2922001_only_known_curses_and_held_combat_artifacts_count_and_never_below_none() {
-    // R2922001: no other kind's fight effect is read, an unknown curse is none, and a negative amount
-    // counts as none.
     let mut content = catalog_content();
     let set = |content: &mut RunContent, id: &str, effect: RunFightEffect| {
         if let Some(def) = content.passives.iter_mut().find(|p| p.id == id) {
@@ -1102,8 +1060,8 @@ fn r2922001_only_known_curses_and_held_combat_artifacts_count_and_never_below_no
 
 #[test]
 fn r2922001_thick_skins_armor_reaches_the_fights_hero_and_every_cursed_setup_starts() {
-    // R2922001, R2922000: the human's starting Armor is on its hero when the game is created, and a
-    // setup with every curse and every Combat artifact at its highest level is one the engine takes.
+    // R2922001, R2922000: the human's starting Armor is on its hero at creation; a setup with every curse
+    // and Combat artifact at its highest level is one the engine takes.
     let content = catalog_content();
     let state = holding(&fight_at(&content, 0), &[("temp-thick-skin", 2)]);
     let setup = run_fight_setup(&state, &content).unwrap();
@@ -1128,8 +1086,7 @@ fn r2922001_thick_skins_armor_reaches_the_fights_hero_and_every_cursed_setup_sta
 
 #[test]
 fn r3496000_removed_cards_leave_the_fight_deck_but_stay_in_the_run() {
-    // R3496000: a card the run holds that the current catalog no longer knows is left out of the
-    // fight's deck, human and enemy alike, and stays in the run.
+    // R3496000: a card the catalog no longer knows is left out of the fight's deck, both seats', and stays.
     let content = catalog_content();
     let mut state = fight_at(&content, 0);
     state.deck.insert(
@@ -1154,7 +1111,6 @@ fn r3496000_removed_cards_leave_the_fight_deck_but_stay_in_the_run() {
     assert_eq!(setup.human_deck.len(), state.deck.len() - 1);
     assert!(!setup.enemy_deck.contains(&"removed-enemy-card-xyz".to_string()));
     assert_eq!(setup.enemy_deck.len(), RUN_ENEMY_DECK_SIZE);
-    // The marks index the fight's deck, not the run's.
     assert_eq!(
         setup.human_marks,
         vec![DeckMark {

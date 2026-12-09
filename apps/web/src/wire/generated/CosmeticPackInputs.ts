@@ -3,7 +3,6 @@ import type { Cosmetic } from "./Cosmetic";
 import type { PoolCard } from "./PoolCard";
 
 /**
- * What a cosmetic pack's roll draws from beyond the seed: the global pack's pool, the registry and the
- * catalog version (R1306003).
+ * A cosmetic roll's inputs beyond the seed: global pool, registry, catalog version (R1306003).
  */
 export type CosmeticPackInputs = { pool: Array<PoolCard>, registry: Array<Cosmetic>, catalog: string, };

@@ -2,8 +2,4 @@
 import type { AssaultPhase } from "./AssaultPhase";
 import type { AssaultSetup } from "./AssaultSetup";
 
-/**
- * IA6: an attempt: its setup, the level it stands on, its phase, the levels it beat and its turns
- * ([[R4579002]]).
- */
 export type AssaultState = { setup: AssaultSetup, level: number, phase: AssaultPhase, beaten: Array<number>, turns: number, };

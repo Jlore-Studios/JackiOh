@@ -3,29 +3,18 @@ import type { DeckMark } from "./DeckMark";
 import type { Handicap } from "./Handicap";
 import type { RunEnemy } from "./RunEnemy";
 
-/**
- * What the caller hands `createGame` for the fight being played: the human is P1, the enemy P2.
- */
 export type RunFightSetup = { 
 /**
- * The game's seed, `"{run seed}-{row}-{col}"`: one run meets one deal at each node (DR2).
+ * The game's seed, `"{run seed}-{row}-{col}"`: one deal per node (DR2).
  */
-seed: string, 
+seed: string, humanDeck: Array<string>, 
 /**
- * The run deck's ids, in the run's order, which `human_marks` index.
+ * `HUMAN_HANDICAP` with `deck_size` the deck's length and `hero_health` the run's HP (DR5), then each
+ * Combat artifact held, once per level (R2922001).
  */
-humanDeck: Array<string>, 
+humanHandicap: Handicap, humanMarks: Array<DeckMark>, enemyDeck: Array<string>, 
 /**
- * `HUMAN_HANDICAP`, its `deck_size` the deck's length and its `hero_health` the run's HP (DR5),
- * then each Combat artifact held, once per level (R2922001).
- */
-humanHandicap: Handicap, 
-/**
- * Each Radiant card of the run deck, and each buffed one with its buffs as upgrades.
- */
-humanMarks: Array<DeckMark>, enemyDeck: Array<string>, 
-/**
- * R3586001: its tier's row of `RUN_TIERS`, an elite's of `RUN_ELITE_TIERS`, hero health included,
- * its `deck_size` the enemy deck's length, then each curse taken (R2922001).
+ * R3586001: its tier's `RUN_TIERS` row (an elite's `RUN_ELITE_TIERS`), hero health included, `deck_size`
+ * the enemy deck's length, then each curse taken (R2922001).
  */
 enemyHandicap: Handicap, enemy: RunEnemy, };

@@ -2,7 +2,6 @@
 import type { CardCosmetic } from "./CardCosmetic";
 
 /**
- * An account's cosmetics (§14.2): per card, and the account cosmetics by id. The starter
- * cosmetics, owned by every account, have no row.
+ * An account's cosmetics (§14.2): per card, and the account cosmetics by id. Starter cosmetics have no row.
  */
 export type OwnedCosmetics = { cards: Array<CardCosmetic>, account: Array<string>, };

@@ -21,18 +21,16 @@ fn concede_fit(share: f64, deficit_sigma: f64) -> ConcedeFit {
     }
 }
 
-/// A seat `deficit` behind on R1442's scale that trails its opponent by `behind`.
 fn standing_at(deficit: f64, behind: f64) -> Standing {
     Standing { deficit, behind }
 }
 
-/// How many of `trials` came out true.
 fn share_of(trials: usize, mut trial: impl FnMut(usize) -> bool) -> f64 {
     (0..trials).filter(|at| trial(*at)).count() as f64 / trials as f64
 }
 
-/// R639000: the standard normal the think time's spread is drawn from (Box–Muller): over many draws
-/// its mean is 0, its variance 1, half of it falls below 0 and about 68.3% within 1 of 0.
+/// R639000: the standard normal the think time's spread is drawn from (Box–Muller): mean 0, variance 1, half
+/// below 0 and about 68.3% within 1 of 0.
 #[test]
 fn r639000_a_standard_normal_draw_has_mean_0_variance_1_and_half_of_it_below_0() {
     const DRAWS: usize = 40_000;
@@ -52,7 +50,6 @@ fn r639000_a_standard_normal_draw_has_mean_0_variance_1_and_half_of_it_below_0()
 
 #[test]
 fn r2660000_a_bot_concedes_only_doomed_and_by_its_temper() {
-    // Every bot a conceder: the proof of the lethal decides alone.
     let sure = concede_fit(1.0, 0.0);
     for seed in ["temper-a", "temper-b", "temper-c"] {
         for home in [PlayerId::P1, PlayerId::P2] {
@@ -61,7 +58,6 @@ fn r2660000_a_bot_concedes_only_doomed_and_by_its_temper() {
                 !concedes(seed, home, || false, &sure),
                 "{seed} {home}: not doomed"
             );
-            // A bot that never concedes never runs the search either.
             assert!(!concedes(
                 seed,
                 home,
@@ -70,7 +66,6 @@ fn r2660000_a_bot_concedes_only_doomed_and_by_its_temper() {
             ));
         }
     }
-    // The fit's turn and deficit are no longer read: a conceder doomed on any turn concedes.
     let unread = ConcedeFit {
         min_turn: i32::MAX,
         deficit_mu: f64::MAX,
@@ -78,7 +73,6 @@ fn r2660000_a_bot_concedes_only_doomed_and_by_its_temper() {
     };
     assert!(concedes("temper-unread", PlayerId::P1, || true, &unread));
 
-    // The temper is the match's: the same seed and seat answer the same when asked again.
     let fit = concede_fit(0.5, 20.0);
     for at in 0..60 {
         let seed = format!("temper-{at}");
@@ -89,7 +83,6 @@ fn r2660000_a_bot_concedes_only_doomed_and_by_its_temper() {
         );
     }
 
-    // The share of conceders is the fit's.
     let share = share_of(4_000, |at| {
         concedes(
             &format!("share-{at}"),
@@ -142,7 +135,6 @@ fn r2660001_a_bot_offers_a_draw_only_well_behind_at_the_rules_chance() {
         )
     });
     assert!((0.04..=0.06).contains(&share), "{share}");
-    // A turn's roll is its own: asked again, it answers the same.
     for turn in 0..100 {
         assert_eq!(
             offers_draw("again", PlayerId::P1, turn, &standing_at(50.0, 20.0), &rule(0.5)),
@@ -200,7 +192,6 @@ fn r639000_a_draw_is_accepted_only_behind_at_the_fitted_share() {
         )
     });
     assert!((0.22..=0.28).contains(&share), "{share}");
-    // One offer's answer is the turn's own: asked again, it answers the same.
     for at in 0..100 {
         let seed = format!("again-{at}");
         assert_eq!(
@@ -231,8 +222,7 @@ fn r639000_an_idle_turn_follows_the_fitted_chance() {
 
 #[test]
 fn r639000_a_rematch_plan_stays_inside_its_windows() {
-    // The windows nest: an offer always goes inside the linger, and the linger ends long before an
-    // offer would lapse.
+    // The windows nest: an offer goes inside the linger, which ends long before an offer would lapse.
     const { assert!(BOT_REMATCH_DELAY_MAX_MS < BOT_REMATCH_LINGER_MIN_MS) };
     const { assert!(BOT_REMATCH_LINGER_MAX_MS < REMATCH_OFFER_TTL_MS) };
     for at in 0..500 {
@@ -275,7 +265,6 @@ fn r639000_a_rematch_plan_stays_inside_its_windows() {
 
 #[test]
 fn r639000_aim_lead_stays_inside_its_window() {
-    // Never so short the relay could not send the aim before the move.
     const { assert!(BOT_AIM_LEAD_MIN_MS >= AIM_RELAY_INTERVAL_MS) };
     let mut leads = Vec::new();
     for seq in 0..500 {
@@ -287,7 +276,6 @@ fn r639000_aim_lead_stays_inside_its_window() {
         );
         leads.push(lead);
     }
-    // Drawn, not fixed: the leads spread over the window.
     leads.sort_unstable();
     leads.dedup();
     assert!(leads.len() > 100, "{} distinct leads", leads.len());

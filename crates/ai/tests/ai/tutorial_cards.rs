@@ -1,8 +1,7 @@
-//! R2533000 (replacing R2433000's Core-only bar): the tutorial opponent plays only Training Grounds
-//! cards that are not Legendary or Mythic, whatever reaches its hand (SPEC §9.10). The bar is on
-//! `AI_TUTORIAL`'s seat and the engine keeps it in its legal moves, so the AI, which chooses among
-//! them, never plays another card: not a Core card (#8 Mr. Vanilla), and not the set's Legendary or
-//! Mythic cards (TG #37 Seance, TG #40 Goetzmann Game Design).
+//! R2533000 (replacing R2433000's Core-only bar): the tutorial opponent plays only Training Grounds cards
+//! that are not Legendary or Mythic, whatever reaches its hand (SPEC §9.10). The engine keeps the bar on
+//! `AI_TUTORIAL`'s seat in its legal moves, so the AI never plays another card: not a Core card (#8 Mr.
+//! Vanilla), nor the set's Legendary or Mythic cards (TG #37 Seance, TG #40 Goetzmann Game Design).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -33,7 +32,6 @@ fn board(bar: bool) -> GameState {
     state.clone()
 }
 
-/// The def ids the AI's turn played.
 fn played(turn: &AiTurnResult, start: &GameState) -> Vec<String> {
     turn.actions
         .iter()
@@ -72,7 +70,6 @@ mod r2533000_the_tutorial_opponent_plays_only_the_tutorials_cards {
             assert!(hand.contains(&id), "{id} stays in hand: {hand:?}");
         }
 
-        // Without the bar, the same AI plays one: the bar, not the AI's taste, keeps them in hand.
         let open = board(false);
         let mut ai = AiOptions::with_budget(create_rng("r2533000-ai-open", 0), AI_BUDGET);
         let turn = play_ai_turn(&open, AI, &mut ai);

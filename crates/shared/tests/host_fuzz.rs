@@ -1,10 +1,8 @@
 //! The two match host machines on seeded random events (#4392; SPEC §9.3, §9.5, §13, R79, R744, R776000,
-//! R1253000, R1452, R4013000, R4848000): `DuelHost` and `DuosHost` played the way a server's actor plays them, with a
-//! harness standing in for the host. It keeps the timers the machine sets and takes back, a virtual clock it
-//! moves forward, the rows the machine asks it to append (written, refused, or taken by another host) and
-//! the last clocks it was asked to persist, and it rebuilds a host from the written rows the way the server
-//! does (`match_actor.rs`, `duos/actor.rs`). Each step draws one event from a weighted mix, and after it the
-//! harness checks:
+//! R1253000, R1452, R4013000, R4848000): `DuelHost` and `DuosHost` played the way a server's actor plays
+//! them, with a harness standing in for the host (timers, a virtual clock, rows written, refused or taken by
+//! another host, persisted clocks) that rebuilds a host from the written rows as the server does
+//! (`match_actor.rs`, `duos/actor.rs`). Each step draws one weighted event; after it the harness checks:
 //!
 //!  1. the log rebuilds the game: whenever no write is outstanding, folding the written rows gives the
 //!     game the host holds;
@@ -54,28 +52,18 @@ use jackioh_shared::host::{
 const EPOCH: i64 = 1_700_000_000_000;
 const SECOND: i64 = 1000;
 
-/// How many matches each machine plays on every pull request.
 const HOST_FUZZ_SEEDS: u64 = 16;
-/// How many each plays in the daily sweep.
 const HOST_FUZZ_DAILY_SEEDS: u64 = 400;
-/// The most steps a match is played for.
 const HOST_FUZZ_MAX_STEPS: usize = 600;
-/// How many more steps a match that has ended is played for: nothing may change.
 const HOST_FUZZ_AFTER_END_STEPS: usize = 30;
 /// Every this many steps, the incremental fold is checked against a fold of the whole log from its start.
 const HOST_FUZZ_FULL_FOLD_EVERY: usize = 25;
-/// How many timers a silent probe lets come due (invariant 6): past a turn clock, a chain of questions for the
-/// seat not on turn and the next turn's clock.
+/// How many timers a silent probe lets come due (invariant 6): a turn clock, questions, the next clock.
 const HOST_FUZZ_SILENT_EXPIRIES: usize = 8;
-/// The chance, in percent, that an `Append` is left unanswered until a later step.
 const HOST_FUZZ_HOLD_PERCENT: u32 = 25;
-/// Every this many 1v1 matches, one seats a ladder bot at P2.
 const HOST_FUZZ_BOT_EVERY: u64 = 3;
-/// How many appends in a hundred a restart finds landed, when it comes while one is outstanding.
 const HOST_FUZZ_LANDED_PERCENT: u32 = 50;
-/// The chance, in percent, that a bot's answer is for the request before the newest one.
 const HOST_FUZZ_STALE_ANSWER_PERCENT: u32 = 15;
-/// The chance, in percent, that a legal action drawn is a concession or a draw offer (a quick end).
 const HOST_FUZZ_CONCEDE_PERCENT: u32 = 1;
 /// Issue #5761: the Duos seed whose rebuilt host's first write diverged too.
 const HOST_FUZZ_REBUILT_TWICE_SEED: u64 = 292;
@@ -123,7 +111,6 @@ fn violation(invariant: Invariant, detail: impl Into<String>) -> Violation {
     }
 }
 
-/// What a failed match reports: where, and which check.
 #[derive(Debug)]
 struct Failure {
     machine: Machine,
@@ -153,7 +140,6 @@ impl fmt::Display for Failure {
     }
 }
 
-// ---------------------------------------------------------------------------------------------------
 // The draws
 
 struct Draw(Rng);
@@ -163,7 +149,6 @@ impl Draw {
         Draw(Rng::new(&format!("host-fuzz:{machine}:{n}"), 0))
     }
 
-    /// A number in `0..n`; `n` must not be 0.
     fn below(&mut self, n: usize) -> usize {
         usize::try_from(self.0.int(i32::try_from(n).expect("a small range"))).expect("a draw is not negative")
     }
@@ -190,10 +175,8 @@ impl Draw {
     }
 }
 
-// ---------------------------------------------------------------------------------------------------
 // The timers a host keeps
 
-/// What the machine has asked for: the timers it holds, by key, and every one it ever set.
 #[derive(Default)]
 struct Timers {
     live: IndexMap<TimerKey, (u32, i64)>,
@@ -216,7 +199,6 @@ impl Timers {
         }
     }
 
-    /// The timer due first (ties in the order they were set), taken off the host's list.
     fn take_next(&mut self) -> Option<(TimerKey, u32, i64)> {
         let (key, (id, at)) = self
             .live
@@ -228,7 +210,6 @@ impl Timers {
         Some((key, id, at))
     }
 
-    /// The timers the machine set that it no longer holds: fired, replaced or taken back.
     fn stale(&self) -> Vec<(TimerKey, u32)> {
         self.seen
             .iter()
@@ -237,14 +218,12 @@ impl Timers {
             .collect()
     }
 
-    /// A rebuilt host numbers its timers again.
     fn clear(&mut self) {
         self.live.clear();
         self.seen.clear();
     }
 }
 
-// ---------------------------------------------------------------------------------------------------
 // What a run reached
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -303,10 +282,8 @@ impl Coverage {
     }
 }
 
-/// The least a run must reach, counter by counter, in the order of `Coverage::named`.
 type Floors = Coverage;
 
-// ---------------------------------------------------------------------------------------------------
 // The checks, each on plain values so a test can break one by hand
 
 /// Invariant 2: seqs are 1, 2, 3, … and no nonce is in two rows.
@@ -329,8 +306,7 @@ fn check_log_well_formed(rows: &[(i64, &str)]) -> Result<(), Violation> {
     Ok(())
 }
 
-/// Invariant 1 (and 5's, for a rebuilt host): the host's game and the log's fold are one game, and the fold
-/// refused no row.
+/// Invariant 1 (and 5's): the host's game and the log's fold are one game, and the fold refused no row.
 fn check_same_game(
     invariant: Invariant,
     host_hash: &str,
@@ -352,8 +328,7 @@ fn check_same_game(
     Ok(())
 }
 
-/// Invariant 4: `endings` results written, `over` whether the game is over, `rows_after_end` rows
-/// written after the first of them.
+/// Invariant 4: `endings` results written, `over` whether the game is over, `rows_after_end` rows after.
 fn check_ends_once(endings: usize, over: bool, rows_after_end: usize) -> Result<(), Violation> {
     let expected = usize::from(over);
     if endings != expected {
@@ -374,7 +349,6 @@ fn check_ends_once(endings: usize, over: bool, rows_after_end: usize) -> Result<
     Ok(())
 }
 
-/// Invariant 5: a rebuilt host holds the game and the next seq of the one it replaces.
 fn check_restart(before: (&str, i64), after: (&str, i64)) -> Result<(), Violation> {
     if before.0 != after.0 {
         return Err(violation(
@@ -397,7 +371,6 @@ fn check_restart(before: (&str, i64), after: (&str, i64)) -> Result<(), Violatio
     Ok(())
 }
 
-/// Invariant 3: a timer the host does not hold gave `outputs` outputs and moved it from `before` to `after`.
 fn check_stale_unchanged(before: &str, after: &str, outputs: usize) -> Result<(), Violation> {
     if outputs > 0 {
         return Err(violation(
@@ -411,7 +384,7 @@ fn check_stale_unchanged(before: &str, after: &str, outputs: usize) -> Result<()
     Ok(())
 }
 
-/// A `Panicked` output is a failure (R1253000 makes it a recorded one, and nothing here may reach it).
+/// A `Panicked` output is a failure (R1253000 makes it a recorded one).
 fn check_no_panic(panicked_outputs: usize) -> Result<(), Violation> {
     if panicked_outputs > 0 {
         return Err(violation(
@@ -422,8 +395,8 @@ fn check_no_panic(panicked_outputs: usize) -> Result<(), Violation> {
     Ok(())
 }
 
-/// Invariant 6 (R79, R4848000): with every seat silent the game still moves on. While it is not over and no
-/// write is outstanding, one of the match clock's own timers other than the ceiling is armed.
+/// Invariant 6 (R79, R4848000): with every seat silent the game still moves on: while it is not over and no
+/// write is outstanding, a match clock timer other than the ceiling is armed.
 fn check_live(over: bool, held: bool, armed: &[TimerKey]) -> Result<(), Violation> {
     if over
         || held
@@ -439,8 +412,7 @@ fn check_live(over: bool, held: bool, armed: &[TimerKey]) -> Result<(), Violatio
     ))
 }
 
-/// Plays `outputs` out as a host whose every write lands: the timers kept, each row written and each result
-/// recorded. Whether the match ended.
+/// Plays `outputs` out as a host whose every write lands; whether the match ended.
 fn play_out(host: &mut DuelHost, timers: &mut Timers, outputs: Vec<DuelOutput>, now: i64) -> bool {
     let mut queue: VecDeque<DuelOutput> = outputs.into();
     while let Some(output) = queue.pop_front() {
@@ -466,10 +438,9 @@ fn play_out(host: &mut DuelHost, timers: &mut Timers, outputs: Vec<DuelOutput>, 
     host.game().result.is_some()
 }
 
-/// Invariant 6's probe (R79, R4848000), the one that found #4848: a copy of `host` from `now`, with every seat
-/// silent (no action, no bot's answer), its `timers` let come due in deadline order and every row it asks for
-/// written, keeps a clock other than the ceiling armed until the game ends or `HOST_FUZZ_SILENT_EXPIRIES` have
-/// come due. What it is given is left as it was.
+/// Invariant 6's probe (R79, R4848000, found #4848): a copy of `host` with every seat silent, its `timers`
+/// coming due in deadline order and every row written, keeps a clock other than the ceiling armed until the
+/// game ends or `HOST_FUZZ_SILENT_EXPIRIES` have come due. Its arguments are left as they were.
 fn check_silent(host: &DuelHost, timers: &Timers, now: i64) -> Result<(), Violation> {
     let mut host = host.clone();
     let mut timers = Timers {
@@ -497,7 +468,6 @@ fn check_silent(host: &DuelHost, timers: &Timers, now: i64) -> Result<(), Violat
     Ok(())
 }
 
-/// The run reached every path it is held to: each counter at its floor.
 fn check_floors(coverage: &Coverage, floors: &Floors) -> Result<(), Violation> {
     for ((name, reached), (_, floor)) in coverage.named().into_iter().zip(floors.named()) {
         if reached < floor {
@@ -510,25 +480,18 @@ fn check_floors(coverage: &Coverage, floors: &Floors) -> Result<(), Violation> {
     Ok(())
 }
 
-// ---------------------------------------------------------------------------------------------------
 // One machine played
 
-/// What both machines' rigs give the loop that plays a match.
 trait Rig: Sized {
     const MACHINE: Machine;
     fn new(n: u64) -> Self;
-    /// One random event, and the checks after it.
     fn step(&mut self) -> Result<(), Violation>;
-    /// Whether the game is over (a result written, or the match voided).
     fn over(&self) -> bool;
-    /// Whether nothing more can happen (a voided match is forgotten).
     fn gone(&self) -> bool;
-    /// The checks of a match's end: the whole log folded from its start.
     fn finish(&mut self) -> Result<(), Violation>;
     fn steps(&self) -> usize;
     fn last_event(&self) -> String;
     fn coverage(&self) -> Coverage;
-    /// The log's nonces and the game's hash, for comparing two plays of one seed.
     fn fingerprint(&self) -> String;
 }
 
@@ -563,7 +526,6 @@ fn play<R: Rig>(n: u64) -> Result<Played, Failure> {
     })
 }
 
-/// The deck a seat is dealt, as the `opening` helpers of `duel.rs` and `duos.rs` deal it.
 fn deck_for(seed: &str, salt: &str) -> Vec<String> {
     build_ai_deck(
         &mut Rng::new(&format!("{seed}:{salt}"), 0),
@@ -576,7 +538,6 @@ fn deck_for(seed: &str, salt: &str) -> Vec<String> {
     )
 }
 
-/// The body of a legal action to try: never a concession or a draw offer, but now and then.
 fn tame<T: Clone>(draw: &mut Draw, legal: &[T], quick_end: impl Fn(&T) -> bool) -> Option<T> {
     if draw.chance(HOST_FUZZ_CONCEDE_PERCENT) {
         return draw.pick(legal).cloned();
@@ -630,7 +591,6 @@ const PRESENCE: [(u32, Presence); 5] = [
     (20, Presence::Disconnected),
 ];
 
-/// The chance, in percent, that a seat whose socket dropped is back before its grace runs out.
 const HOST_FUZZ_RETURN_PERCENT: u32 = 80;
 
 const FREE_STEP: [(u32, Pick); 10] = [
@@ -673,7 +633,7 @@ fn write_outcome(draw: &mut Draw, may_diverge: bool) -> LogOutcome {
     }
 }
 
-/// The nonce another host wrote a row at the same seq with: its own, unless the row is a server's (R270).
+/// Another host's nonce at the same seq: its own, unless the row is a server's (R270).
 fn other_nonce(nonce: &str, seq: i64) -> String {
     if nonce.starts_with(SERVER_NONCE_PREFIX) {
         nonce.to_string()
@@ -682,7 +642,6 @@ fn other_nonce(nonce: &str, seq: i64) -> String {
     }
 }
 
-// ---------------------------------------------------------------------------------------------------
 // The 1v1 machine
 
 struct DuelStore {
@@ -691,7 +650,6 @@ struct DuelStore {
     finished: bool,
 }
 
-/// What a 1v1 match is, whatever its log holds.
 struct DuelBase {
     seed: String,
     decks: (Vec<String>, Vec<String>),
@@ -732,7 +690,6 @@ impl DuelBase {
         }
     }
 
-    /// The game and the refused rows of the written rows folded from the opening.
     fn fold_rows(&self, rows: &[(i64, Action)]) -> (GameState, usize) {
         let mut input = self.opening();
         input.log = rows.iter().map(|(_, action)| action.clone()).collect();
@@ -740,7 +697,7 @@ impl DuelBase {
         (folded.state, folded.errors.len())
     }
 
-    /// R639000: each bot's last move's turn, read off the log as `bot_moved_turns` does.
+    /// R639000: each bot's last move's turn, read off the log.
     fn bot_moved_turn(&self, rows: &[(i64, Action)]) -> PerPlayer<Option<i32>> {
         let mut moved = PerPlayer::new(None, None);
         let mut state = jackioh_engine::fold(&self.opening()).state;
@@ -764,7 +721,6 @@ impl DuelBase {
         moved
     }
 
-    /// What `match_actor.rs` builds a host from: the match row and its log.
     fn setup(&self, store: &DuelStore) -> DuelSetup {
         let rows = &store.rows;
         DuelSetup {
@@ -804,11 +760,8 @@ impl DuelRig {
         self.drive(outputs);
     }
 
-    /// Carries out what the machine asked for, in order; what a fed answer gives goes first, as a host that
-    /// answers at once would run it.
     fn drive(&mut self, outputs: Vec<DuelOutput>) {
         let mut queue: VecDeque<DuelOutput> = outputs.into();
-        // The view last sent each home since the last `Pushed`: what the next one must hand over.
         let mut sent: PerPlayer<Option<PlayerView>> = PerPlayer::new(None, None);
         while let Some(output) = queue.pop_front() {
             let mut next: Vec<DuelOutput> = Vec::new();
@@ -892,8 +845,6 @@ impl DuelRig {
         }
     }
 
-    /// The store's answer to a row: written, refused, or taken by another host (R776000), and the machine
-    /// told it.
     fn resolve(&mut self, seq: i64, action: Action, outcome: LogOutcome) -> Vec<DuelOutput> {
         match outcome {
             LogOutcome::Written => self.store.rows.push((seq, action)),
@@ -935,7 +886,6 @@ impl DuelRig {
         }
     }
 
-    /// Invariant 1, on the incremental fold, and on a fold from the start now and then.
     fn check_rebuilds(&mut self) -> Result<(), Violation> {
         self.advance_shadow();
         let host_hash = hash_state(self.host.game());
@@ -977,10 +927,8 @@ impl DuelRig {
         check_silent(&self.host, &self.timers, self.now)
     }
 
-    /// A restart: the host stops, and a new one is built from what the store holds and armed. Invariant 5.
     fn restart(&mut self) -> Result<(), Violation> {
         self.coverage.restarts += 1;
-        // An append in flight either landed or did not.
         let mut landed = false;
         if let Some((seq, action)) = self.held.take()
             && self.draw.chance(HOST_FUZZ_LANDED_PERCENT)
@@ -993,7 +941,6 @@ impl DuelRig {
         self.host.step(DuelEvent::Stop, self.now);
         let (host, outputs) = DuelHost::new(self.base.setup(&self.store), self.now);
         self.host = host;
-        // Before the host is armed, which may write rows of its own: what the rebuild alone holds.
         let after = (hash_state(self.host.game()), self.host.next_seq());
         self.timers.clear();
         self.decides.clear();
@@ -1010,7 +957,6 @@ impl DuelRig {
         Ok(())
     }
 
-    /// Fires a timer and checks it changed nothing, which a timer the host does not hold must not.
     fn fire_checked(&mut self, key: TimerKey, id: u32) -> Result<(), Violation> {
         self.last_event = format!("TimerFired {{ key: {key:?}, id: {id} }} (stale)");
         let before = serde_json::to_string(&self.host).expect("the host serializes");
@@ -1019,7 +965,6 @@ impl DuelRig {
         check_stale_unchanged(&before, &after, outputs.len())
     }
 
-    /// An event for a seat that is not a bot's, or any when none is.
     fn random_person(&mut self) -> PlayerId {
         let people: Vec<PlayerId> = [P1, P2]
             .into_iter()
@@ -1093,7 +1038,6 @@ impl DuelRig {
         self.feed(event);
     }
 
-    /// Moves the clock on to the next timer due and fires it.
     fn time(&mut self) {
         let Some((key, id, at)) = self.timers.take_next() else {
             self.now += SECOND;
@@ -1148,7 +1092,6 @@ impl DuelRig {
         }
     }
 
-    /// A bot's decided move, as the search would give it: any legal move, or none (the machine falls back).
     fn bot_answer(&mut self) {
         if self.decides.is_empty() {
             return;
@@ -1218,7 +1161,6 @@ impl DuelRig {
         Ok(())
     }
 
-    /// With a write outstanding the machine awaits the log: only what a host may feed meanwhile is fed.
     fn held_step(&mut self) -> Result<(), Violation> {
         match self.draw.weighted(&HELD_STEP) {
             HeldPick::Resolve => self.resolve_held(),
@@ -1266,7 +1208,6 @@ impl Rig for DuelRig {
             clocks: initial_clocks(EPOCH),
             finished: false,
         };
-        // The first host is built as the server builds one from an empty log, then armed.
         let setup = base.setup(&store);
         let shadow = (setup.game.clone(), 0);
         let (host, outputs) = DuelHost::new(setup, EPOCH);
@@ -1323,9 +1264,8 @@ impl Rig for DuelRig {
         self.check_all()
     }
 
-    /// Invariant 4's "over", read off the game itself, not off the outputs it is counted against: a result
-    /// in the game, a ceiling draw (R1253000, which leaves the game as it is) or a voided match. While a
-    /// write is outstanding the game is not yet the log's, so only an ending already seen counts.
+    /// Invariant 4's "over", read off the game itself: a result, a ceiling draw (R1253000) or a voided match;
+    /// while a write is outstanding, only an ending already seen counts.
     fn over(&self) -> bool {
         if self.held.is_some() {
             return self.endings > 0;
@@ -1373,7 +1313,6 @@ impl Rig for DuelRig {
     }
 }
 
-// ---------------------------------------------------------------------------------------------------
 // The co-op machine
 
 struct DuosStore {
@@ -1414,7 +1353,6 @@ impl DuosRig {
         (folded.state, folded.refused_at)
     }
 
-    /// What `duos/actor.rs` builds a host from after a restart.
     fn setup(&self) -> DuosSetup {
         let rows = &self.store.rows;
         DuosSetup {
@@ -1598,7 +1536,6 @@ impl DuosRig {
         self.host.step(DuosHostEvent::Stop, self.now);
         let (host, outputs) = DuosHost::new(self.setup(), self.now);
         self.host = host;
-        // Before the host is armed, which may write rows of its own: what the rebuild alone holds.
         let after = (duos_hash(self.host.game()), self.host.next_seq());
         self.timers.clear();
         self.decides.clear();
@@ -1715,7 +1652,6 @@ impl DuosRig {
         }
     }
 
-    /// The AI's search, as it would answer: any legal move, none (the machine falls back), or a failure.
     fn ai_answer(&mut self) {
         if self.decides.is_empty() {
             return;
@@ -1769,7 +1705,6 @@ impl DuosRig {
                     self.fire_checked(key, id)?;
                 }
             }
-            // Co-op has no aims, hovers or emotes: the slot answers an AI's search instead.
             Pick::Relay | Pick::Bot => self.ai_answer(),
             Pick::Restart => self.restart()?,
         }
@@ -1801,7 +1736,6 @@ impl DuosRig {
         Ok(())
     }
 
-    /// Who is here changes as the host learns it, even with a write outstanding.
     fn presence_while_held(&mut self) {
         let seat = self.random_person();
         let event = if self.draw.chance(50) {
@@ -1906,9 +1840,8 @@ impl Rig for DuosRig {
         self.check_all()
     }
 
-    /// Invariant 4's "over", read off the game itself, not off the outputs it is counted against: a result
-    /// in the game or a ceiling draw (R1253000, which leaves the game as it is). While a write is outstanding
-    /// the game is not yet the log's, so only an ending already seen counts.
+    /// Invariant 4's "over", read off the game itself: a result or a ceiling draw (R1253000); while a write
+    /// is outstanding, only an ending already seen counts.
     fn over(&self) -> bool {
         if self.held.is_some() {
             return self.endings > 0;
@@ -1956,11 +1889,9 @@ impl Rig for DuosRig {
     }
 }
 
-// ---------------------------------------------------------------------------------------------------
 // The tests
 
-/// What each machine's pull-request run must reach, about half of what it measured (the run is the same
-/// every time, so a harness that stops reaching a path fails here instead of passing on less).
+/// What each machine's pull-request run must reach, about half of what it measured.
 fn floors(machine: Machine) -> Floors {
     match machine {
         Machine::Duel => Floors {
@@ -2114,7 +2045,6 @@ fn the_log_checker_fails_a_nonce_in_two_rows() {
     assert_eq!(error.invariant, Invariant::LogWellFormed);
 }
 
-/// Plays a rig until its log holds two rows and no write is outstanding.
 fn rig_with_rows<R: Rig>(rows: impl Fn(&R) -> (usize, bool)) -> R {
     for n in 0..50 {
         let mut rig = R::new(n);
@@ -2163,7 +2093,6 @@ fn the_restart_checker_fails_a_different_game() {
     assert_eq!(seq.invariant, Invariant::RestartHolds);
     assert_eq!(check_restart(("a", 3), ("a", 3)), Ok(()));
 
-    // A host rebuilt from a log that lost its last row holds another game.
     let mut duel = rig_with_rows::<DuelRig>(|rig| (rig.store.rows.len(), rig.held.is_some()));
     duel.store.rows.pop();
     let error = duel.restart().expect_err("a rebuilt host one row behind");
@@ -2182,7 +2111,6 @@ fn the_stale_checker_fails_a_timer_that_changed_the_host() {
     assert_eq!(error.invariant, Invariant::StaleTimer);
     assert_eq!(check_stale_unchanged("a", "a", 0), Ok(()));
 
-    // A timer the host does hold is not stale: firing it changes the host.
     let mut duel = DuelRig::new(1);
     let (key, (id, _)) = duel
         .timers
@@ -2236,9 +2164,9 @@ fn the_liveness_checker_fails_a_game_waiting_on_the_ceiling_alone() {
     );
 }
 
-/// Invariant 6's probe meets #4848's board: p1's Mr. Vanilla attacks into p2's face-down S #22 Gatinsir, whose
-/// two Phalanxes' Cries once asked p2 four Discovers on p1's turn (R2176000, R4848000). They are answered at
-/// random inside the attack now (R5710000), so the silent probe finds p1's turn moving on and p2 asked nothing.
+/// Invariant 6's probe meets #4848's board: p1's Mr. Vanilla attacks into p2's face-down S #22 Gatinsir,
+/// whose Phalanxes' Cries once asked p2 four Discovers on p1's turn (R2176000, R4848000); they are
+/// answered at random inside the attack now (R5710000), so p1's turn moves on and p2 is asked nothing.
 #[test]
 fn r5710000_the_silent_probe_meets_a_board_that_once_asked_the_seat_not_on_turn_and_finds_nothing_asked() {
     use jackioh_engine::testkit::{cursor_where, json, scenario};
@@ -2258,7 +2186,6 @@ fn r5710000_the_silent_probe_meets_a_board_that_once_asked_the_seat_not_on_turn_
         },
         "p2": { "backrow": [{ "def": GATINSIR, "lane": 5 }], "library": filler },
     }));
-    // Gatinsir's 30% roll is the match rng's next draw: the cursor is put where it reveals.
     let seed = built.state().seed.clone();
     built.state_mut().rng_cursor = cursor_where(&seed, |cursor| Rng::new(&seed, cursor).next() < 0.30);
     let attacker = built.unit(P1, 1).expect("p1's Mr. Vanilla").id;
@@ -2309,7 +2236,7 @@ fn r5710000_the_silent_probe_meets_a_board_that_once_asked_the_seat_not_on_turn_
         .iter()
         .flatten()
         .flatten()
-        // Its Weapons fuse into it (R77), so the Phalanx's definition is named inside the fused one.
+        // Its Weapons fuse into it (R77).
         .filter(|card| card.def_id.contains("stinkyscape-082"))
         .count();
     assert_eq!(

@@ -1,23 +1,22 @@
 //! R4803000, R602, R150: the redaction moves a Unit's Attack only where a hidden card changed the Attack
-//! it shows. A Unit below 0 Attack that no hidden card touches keeps its buffs, so no simulation and no
-//! lethal hint counts damage it does not deal; a hidden aura of an older shipped catalog that floors a
-//! Unit at 0 leaves it at 0 in the AI's view, not at how far below 0 it went.
+//! it shows. A Unit below 0 Attack that no hidden card touches keeps its buffs, so no simulation or lethal
+//! hint counts damage it does not deal; a hidden aura that floors a Unit at 0 leaves it at 0 in the AI's
+//! view, not at how far below 0 it went.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::AI;
 
-/// `state` with the permanent Attack buff of `id` (a Unit with no buff or aura yet) set so that its raw
-/// Attack, before §10.4's floor at 0, is `raw`.
+/// `state` with `id`'s permanent Attack buff set so its raw Attack, before §10.4's floor at 0, is `raw`.
 fn set_raw_attack(state: &mut GameState, id: &str, raw: i32) {
     let printed = unit_view(state, find_instance(state, id).expect("the unit")).attack;
     find_instance_mut(state, id).expect("the unit").buffs.attack = raw - printed;
 }
 
 /// R4803000: Tempo Timmy at raw Attack −2 (shown 0, as C+ #50 Adaptive Growth's −2/−2 leaves a small
-/// Unit), touched by no hidden card, leaves the redaction with its buffs and raw Attack as they were,
-/// for either seat and on a second pass
+/// Unit), touched by no hidden card, keeps its buffs and raw Attack through the redaction, for either
+/// seat and on a second pass
 #[test]
 fn r4803000_redact_leaves_a_public_unit_with_attack_below_zero_as_it_is() {
     jackioh_cards::register_all();
@@ -52,8 +51,8 @@ fn r4803000_redact_leaves_a_public_unit_with_attack_below_zero_as_it_is() {
     }
 }
 
-/// p1, the seat to move in its main phase, holds Tempo Timmy at raw Attack `raw` and Core #14 Jlockeed's
-/// Weapons ("Your Units have +1 Attack", 4 mana) with 4 mana; p2 is on 1 Health with no Units.
+/// p1, to move, holds Tempo Timmy at raw Attack `raw` and Core #14 Jlockeed's Weapons ("Your Units have
+/// +1 Attack", 4 mana) with 4 mana; p2 is on 1 Health with no Units.
 fn weapons_board(raw: i32) -> GameState {
     jackioh_cards::register_all();
     let mut state = scenario(json!({
@@ -70,7 +69,7 @@ fn weapons_board(raw: i32) -> GameState {
     state
 }
 
-/// R4803000, R2102000: at raw 0 the Weapons' +1 makes Timmy a 1-Attack swing at a hero on 1, and the
+/// R4803000, R2102000: at raw 0 the Weapons' +1 makes Timmy a 1-Attack swing at a hero on 1 and the
 /// hint lights; at raw −1 or −2 Timmy still shows 0 Attack after them, so it stays dark
 #[test]
 fn r4803000_r2102000_lethal_hint_counts_no_damage_from_a_unit_below_zero_attack() {
@@ -87,9 +86,9 @@ fn r4803000_r2102000_lethal_hint_counts_no_damage_from_a_unit_below_zero_attack(
 }
 
 /// R4803000, R602, R767000: on v0.3.0c, whose C #88 Siphon Squad is live while set and unrevealed, p2's
-/// face-down base Siphon Squad gives the AI's two Units −4 Attack (−2 per enemy Unit): Midrange Menace
-/// 9 → 5, Tempo Timmy 3 → raw −1, shown 0. The redaction keeps what both show, and Timmy at raw 0: how
-/// far below 0 the hidden card took it is not on the board (R185)
+/// face-down Siphon Squad gives the AI's two Units −4 Attack: Midrange Menace 9 → 5, Tempo Timmy 3 → raw
+/// −1, shown 0. The redaction keeps what both show, and Timmy at raw 0: how far below 0 the hidden card
+/// took it is not on the board (R185)
 #[test]
 fn r4803000_r602_on_v0_3_0c_a_hidden_aura_leaves_the_attack_it_shows_and_nothing_below_it() {
     jackioh_cards::register_all();

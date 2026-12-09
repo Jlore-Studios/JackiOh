@@ -1,18 +1,17 @@
-//! #1505, #3093: the browser module (`crates/wasm`, wasm-bindgen) and the C module (`crates/wasm/c`, a
-//! plain `wasm32-unknown-unknown` link, the module a Roblox port translates, #2898) wrap one set of
-//! bodies in `jackioh-wasm-core`, so a binding cannot be added to one and forgotten in the other.
+//! #1505, #3093: the browser module (`crates/wasm`, wasm-bindgen) and the C module (`crates/wasm/c`, a plain
+//! `wasm32-unknown-unknown` link, the module a Roblox port translates, #2898) wrap one set of bodies in
+//! `jackioh-wasm-core`, so a binding cannot be added to one and forgotten in the other.
 //!
-//! The shape is one rule with no list of bindings: the C module exports every binding the browser
-//! module binds, and nothing else but `C_ONLY`, its memory interface. A binding added for the web is
-//! added in `crates/wasm/src/lib.rs` (`#[wasm_bindgen]`), in `crates/wasm/c/src/lib.rs`
-//! (`#[unsafe(no_mangle)]`) and in `crates/wasm/c/src/tests.rs`, and this file needs no edit; a binding
-//! the browser module alone binds fails it. It uses `std` only and reads files at run time.
+//! One rule, no list of bindings: the C module exports every binding the browser module binds, and nothing
+//! else but `C_ONLY`, its memory interface. A new binding goes in `crates/wasm/src/lib.rs`
+//! (`#[wasm_bindgen]`), `crates/wasm/c/src/lib.rs` (`#[unsafe(no_mangle)]`) and `crates/wasm/c/src/tests.rs`;
+//! this file needs no edit. It uses `std` only and reads files at run time.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-/// What only the C module exports, and why: its memory interface, since a host that is not JavaScript
-/// reads and writes the module's memory itself.
+/// What only the C module exports: its memory interface, since a non-JavaScript host reads and writes the
+/// module's memory itself.
 const C_ONLY: &[(&str, &str)] = &[
     ("jackioh_alloc", C_MEMORY),
     ("jackioh_free", C_MEMORY),
@@ -30,8 +29,7 @@ fn read(path: &str) -> String {
     std::fs::read_to_string(repo().join(path)).unwrap_or_else(|_| panic!("cannot read {path}"))
 }
 
-/// The functions a module binds: for each line that trims to `attribute`, the `fn` name on the
-/// next line.
+/// The functions a module binds: for each line that trims to `attribute`, the `fn` name on the next line.
 fn exported(source: &str, attribute: &str) -> BTreeSet<String> {
     let lines: Vec<&str> = source.lines().collect();
     let mut names = BTreeSet::new();
@@ -61,8 +59,8 @@ fn c_exports() -> BTreeSet<String> {
     exported(&read("crates/wasm/c/src/lib.rs"), "#[unsafe(no_mangle)]")
 }
 
-/// One message for every difference between the two modules: a browser binding the C module lacks, an
-/// export of the C module's own that `C_ONLY` does not name, and a `C_ONLY` name that no longer holds.
+/// One message per difference: a browser binding the C module lacks, a C export `C_ONLY` does not name, and
+/// a `C_ONLY` name that no longer holds.
 fn parity_problems(normal: &BTreeSet<String>, c: &BTreeSet<String>) -> Vec<String> {
     let c_only: BTreeSet<&str> = C_ONLY.iter().map(|(name, _)| *name).collect();
     let mut problems = Vec::new();
@@ -99,7 +97,6 @@ fn the_c_module_exports_every_browser_binding_and_its_memory_interface_alone() {
     assert!(problems.is_empty(), "export parity:\n{}", problems.join("\n"));
 }
 
-/// The acceptance criterion as a test: a browser binding the C module lacks fails parity.
 #[test]
 fn a_browser_binding_the_c_module_lacks_fails_parity() {
     let text = read("crates/wasm/src/lib.rs") + "\n#[wasm_bindgen]\npub fn only_here() {}\n";
@@ -111,7 +108,6 @@ fn a_browser_binding_the_c_module_lacks_fails_parity() {
     );
 }
 
-/// The other way round: a C export the browser module lacks, and `C_ONLY` does not name, fails parity.
 #[test]
 fn a_c_export_the_browser_module_lacks_fails_parity() {
     let text =
@@ -124,10 +120,9 @@ fn a_c_export_the_browser_module_lacks_fails_parity() {
     );
 }
 
-/// The C module is one plain `wasm32-unknown-unknown` link with an empty import section (#3093):
-/// nothing it depends on or calls comes from the host. `scripts/build-wasm.sh` checks the built
-/// module's imports when it builds it (`JACKIOH_WASM_C=1`, which ci.yml's `web (wasm module)` job sets);
-/// this holds the sources to the same, where no build runs.
+/// The C module is one plain `wasm32-unknown-unknown` link with an empty import section (#3093).
+/// `scripts/build-wasm.sh` checks the built module's imports (`JACKIOH_WASM_C=1`, which ci.yml's
+/// `web (wasm module)` job sets); this holds the sources to the same, where no build runs.
 #[test]
 fn the_c_module_imports_nothing_from_the_host() {
     // Comments may name what the module avoids; code and manifest lines may not.
