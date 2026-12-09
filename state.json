@@ -11421,7 +11421,8 @@
     "6211": {
       "owner": "muse-1",
       "owner_since": "2026-12-09T12:59:23Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -35326,14 +35327,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T20:42:20Z",
-        "number": 4780,
-        "reason": "confirmed. `forgetPaidReads` in `apps/web/src/net/api.ts` drops the wallet, quests, tracks, packs, tokens and both ladders after a paid game, but not the owned cosmetics, and nothing calls `forgetOwnedCosmetics()` after a game. So a Fleet track level's reward shows as locked and can't be equipped until a reload, right as the player earns it. It's a few lines in one place, at the cost of one more read per paid game.",
-        "title": "Patch: a cosmetic a Fleet track level pays shows owned in the Collection as soon as the game ends, not after a reload",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-24T20:57:28Z",
         "number": 4781,
         "reason": "confirmed. An open target prompt lights its options on the board as clickable (`pendingHighlight`, whose own comment says it is \"so a `target` prompt can be answered there\"), but `Game.tsx`'s click handler answers only Plague placement (`answerPlaguePlacement`). A click on a glowing card does nothing, or on an own unit shows an unrelated attack notice. The board promises an action it doesn't take. The fix copies placement's existing board answer and keeps the list.",
@@ -36779,6 +36772,13 @@
         "at": "2026-12-09T12:58:41Z",
         "number": 6210,
         "title": "Patch: the Shop's panels follow the React hooks rules, with no suppressions",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T12:59:31Z",
+        "number": 6211,
+        "title": "Patch: Glitch boards replay GIGA units into a fit they can hold",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
