@@ -27,9 +27,11 @@ const SOURCE = join(SRC, "patches/source.ts");
  * raises it on purpose, with its measurement in the commit or pull request. Raised by #3394, #3596
  * and #4039; lowered by #4130, #4180, #4222, #4435, #4428, #4444, #4517, #4714 and #6061, each of
  * which would cross it again if its moved data came back. #6061 (R6061000) moved the 404 play into
- * its own chunk: 372,952 bytes before, 371,615 after; now 91 × 4096, under the before.
+ * its own chunk: 372,952 bytes before, 371,615 after. `main`'s growth since (#6141's rope buzz, #6156's
+ * vibration switch) brought it to 373,013 without the play (run 48251454278), so it is 92 × 4096 again,
+ * `main`'s; the R6061000 content tests below are what keep the play out.
  */
-const FIRST_LOAD_GZIP_BUDGET_BYTES = 372_736;
+const FIRST_LOAD_GZIP_BUDGET_BYTES = 376_832;
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
