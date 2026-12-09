@@ -509,7 +509,8 @@
       "rule": "Playing this also costs X of your Units, which go to the graveyard",
       "section": "§6.3",
       "aliases": [
-        "Tributes"
+        "Tributes",
+        "Tributed"
       ],
       "row": "Tribute X"
     },
