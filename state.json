@@ -39255,6 +39255,7 @@
         "number": 6226,
         "reason": "R2108000 (spec/rulings/R2108000.md:20) offers no next step where the Shop's buttons already sit beside the list, and rejects a step on every empty state, so the scroll button contradicts the ruling it cites, and it rejects dropping the action, which is the fix that ruling gives",
         "salvage": "Drop the self-link action from the empty shelf (apps/web/src/packs/HeldPacksTray.tsx:110), which #5950 added and which goes nowhere (net/navigate.ts:142), as R2108000 says; change PackOpening.test.tsx:1798-1800 to check that no action shows.",
+        "salvaged_by": 6236,
         "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
         "why": "rejected by the judge"
       }
