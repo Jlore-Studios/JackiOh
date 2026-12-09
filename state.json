@@ -11430,7 +11430,8 @@
     "6212": {
       "owner": "muse-4",
       "owner_since": "2026-12-09T13:14:48Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -35354,14 +35355,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T20:57:28Z",
-        "number": 4781,
-        "reason": "confirmed. An open target prompt lights its options on the board as clickable (`pendingHighlight`, whose own comment says it is \"so a `target` prompt can be answered there\"), but `Game.tsx`'s click handler answers only Plague placement (`answerPlaguePlacement`). A click on a glowing card does nothing, or on an own unit shows an unrelated attack notice. The board promises an action it doesn't take. The fix copies placement's existing board answer and keeps the list.",
-        "title": "Patch: a card or hero an open target prompt lights on the board answers it when clicked, as the Plague Counter placement already does",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-25T02:04:32Z",
         "number": 4830,
         "reason": "no bug, regression or measurement shows co-op view size costing anyone anything. A new budget judged on every pull request, set from a single co-op game, is upkeep every later change to the Duos view must satisfy. Worth adding the first time co-op payloads grow enough to matter.",
@@ -36806,6 +36799,13 @@
         "at": "2026-12-09T12:59:31Z",
         "number": 6211,
         "title": "Patch: Glitch boards replay GIGA units into a fit they can hold",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T13:14:58Z",
+        "number": 6212,
+        "title": "Patch: the recent-games list pages by cursor, so a match ending mid-scroll skips or repeats no row",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
