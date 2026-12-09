@@ -270,6 +270,29 @@ pub(crate) struct CoopTeamB<'a> {
     pub b2_choice: &'a DuosChoice,
 }
 
+/// [[R6244000]]: what `run_coop_start` owns on its task: every borrow of `CoopStart` cloned, so the
+/// request may go away while the start runs to its end.
+pub(crate) struct CoopStartOwned {
+    pub match_id: String,
+    pub a1: String,
+    pub a2: String,
+    pub host_choice: DuosChoice,
+    pub guest_choice: DuosChoice,
+    pub difficulty: Difficulty,
+    pub joiner_seed: Option<String>,
+    pub claim_room: Option<String>,
+    /// R3731002: a 2v2's team B; none for the AI team at `difficulty`.
+    pub team_b: Option<CoopTeamBOwned>,
+}
+
+/// [[R6244000]]: the owned half of `CoopTeamB` for `CoopStartOwned`.
+pub(crate) struct CoopTeamBOwned {
+    pub b1: String,
+    pub b2: String,
+    pub b1_choice: DuosChoice,
+    pub b2_choice: DuosChoice,
+}
+
 /// What `start_coop_match`'s transaction found. `Blocked` and `Unavailable` are the room claim's.
 pub(crate) enum CoopStartOutcome {
     Started,
@@ -278,12 +301,41 @@ pub(crate) enum CoopStartOutcome {
 }
 
 /// Starts one co-op match for `a1` and `a2` (host is a1, §13.9), shared with Play again (R2092000), or a
-/// 2v2 with `team_b` (R3731002). Pins the running catalog (R767000), deals and begins under `catch_unwind`,
-/// reserves every seat (R1523000), and in one transaction claims the room, writes the match row and
-/// cancels open tickets. The actor starts after commit.
+/// 2v2 with `team_b` (R3731002). [[R6244000]]: from the seat reserve on the start runs on its own task
+/// (`app::spawn_start`), so a request cut off midway still ends with the game started or the join undone.
 pub(crate) async fn start_coop_match(
     app: &Arc<App>,
     start: CoopStart<'_>,
+    busy: impl FnOnce(Taken) -> ApiError + Send + 'static,
+) -> Result<CoopStartOutcome, ApiError> {
+    let task = CoopStartOwned {
+        match_id: start.match_id.clone(),
+        a1: start.a1.to_string(),
+        a2: start.a2.to_string(),
+        host_choice: start.host_choice.clone(),
+        guest_choice: start.guest_choice.clone(),
+        difficulty: start.difficulty,
+        joiner_seed: start.seed.clone(),
+        claim_room: start.claim_room.clone(),
+        team_b: start.team_b.map(|team_b| CoopTeamBOwned {
+            b1: team_b.b1.to_string(),
+            b2: team_b.b2.to_string(),
+            b1_choice: team_b.b1_choice.clone(),
+            b2_choice: team_b.b2_choice.clone(),
+        }),
+    };
+    let task_app = Arc::clone(app);
+    crate::app::spawn_start(app, async move { run_coop_start(&task_app, task, busy).await })
+        .await
+        .map_err(|error| ApiError::internal(format!("the co-op start stopped: {error}")))?
+}
+
+/// [[R6244000]]: the co-op start itself, on its own task: pins the running catalog (R767000), deals and
+/// begins under `catch_unwind`, reserves every seat (R1523000), and in one transaction claims the room,
+/// writes the match row and cancels open tickets. The actor starts after commit.
+async fn run_coop_start(
+    app: &Arc<App>,
+    start: CoopStartOwned,
     busy: impl FnOnce(Taken) -> ApiError,
 ) -> Result<CoopStartOutcome, ApiError> {
     // Match is pinned to running catalog (R767000) and settled before writing.
@@ -294,19 +346,25 @@ pub(crate) async fn start_coop_match(
         ))
     })?;
     // R1523000: every person's seat before writing. A busy seat meets the `busy` refusal (R1065000).
-    let mut people = vec![start.a1, start.a2];
-    if let Some(team_b) = start.team_b {
-        people.extend([team_b.b1, team_b.b2]);
+    let mut people = vec![start.a1.as_str(), start.a2.as_str()];
+    if let Some(team_b) = &start.team_b {
+        people.extend([team_b.b1.as_str(), team_b.b2.as_str()]);
     }
     let lease = app
         .seats
         .reserve(&people, Seat::Duos(start.match_id.clone()))
         .map_err(busy)?;
-    let seed = start.seed.unwrap_or_else(new_seed);
-    let team_b = match start.team_b {
+    // R143: the held end-to-end seed is consumed here, at the same relative point as before (after the
+    // request-side checks, before the claim), as the 1v1 join's `take_seed_for_room` runs on-task.
+    let seed = match &start.claim_room {
+        Some(code) => take_seed(code, start.joiner_seed),
+        None => start.joiner_seed,
+    }
+    .unwrap_or_else(new_seed);
+    let team_b = match &start.team_b {
         Some(team_b) => TeamBChoices::People {
-            b1: team_b.b1_choice,
-            b2: team_b.b2_choice,
+            b1: &team_b.b1_choice,
+            b2: &team_b.b2_choice,
         },
         None => TeamBChoices::Ai(start.difficulty),
     };
@@ -316,8 +374,8 @@ pub(crate) async fn start_coop_match(
             &catalog_version,
             &seed,
             team_b,
-            start.host_choice,
-            start.guest_choice,
+            &start.host_choice,
+            &start.guest_choice,
         )
     }))
     .map_err(|payload| ApiError::internal(panic_text(payload)))?;
@@ -325,15 +383,17 @@ pub(crate) async fn start_coop_match(
     let row = DuosMatch {
         id: start.match_id.clone(),
         seed,
-        a1: start.a1.to_string(),
-        a2: start.a2.to_string(),
+        a1: start.a1.clone(),
+        a2: start.a2.clone(),
         b1: start
             .team_b
-            .map(|team_b| team_b.b1.to_string())
+            .as_ref()
+            .map(|team_b| team_b.b1.clone())
             .unwrap_or_default(),
         b2: start
             .team_b
-            .map(|team_b| team_b.b2.to_string())
+            .as_ref()
+            .map(|team_b| team_b.b2.clone())
             .unwrap_or_default(),
         difficulty: start.difficulty,
         options,
@@ -353,7 +413,7 @@ pub(crate) async fn start_coop_match(
         t.seats_fence(app.seats.epoch()).await?;
         if let Some(code) = start.claim_room.as_deref() {
             match t
-                .duos_rooms_claim(code, start.a2, start.guest_choice, &start.match_id, now)
+                .duos_rooms_claim(code, &start.a2, &start.guest_choice, &start.match_id, now)
                 .await?
             {
                 DuosRoomClaimOutcome::Claimed(_) => {}
@@ -417,6 +477,8 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     let guest_choice = freeze(app, &profile.id, &choice).await?;
 
     let match_id = new_uuid();
+    // [[R6244000]]: the start runs on its own task, so the busy refusal must own what it reads.
+    let busy_profile = profile.id.clone();
     let outcome = start_coop_match(
         app,
         CoopStart {
@@ -426,13 +488,13 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
             host_choice: &room.host_choice,
             guest_choice: &guest_choice,
             difficulty: room.difficulty,
-            seed: take_seed(&room.code, joiner_seed),
+            seed: joiner_seed,
             claim_room: Some(room.code.clone()),
             team_b: None,
         },
         // R1523000: a guest who holds a game meets `assert_free_to_play`'s refusal, a host the host's
         // (R1065000).
-        |taken| join_refusal(&profile.id, &taken),
+        move |taken| join_refusal(&busy_profile, &taken),
     )
     .await?;
     match outcome {
