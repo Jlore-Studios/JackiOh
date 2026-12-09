@@ -10146,15 +10146,11 @@
     "what": "plan #6181 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-09T07:33:58Z",
+    "at": "2026-12-09T07:43:10Z",
     "notes": [
-      "#6181 needs a plan",
-      "delivered review #6179 on muse-3 (run 48250786896): approved",
-      "started plan #6181 on claude-7 (run 48253414844)",
-      "nothing more to start: nothing is queued",
-      "pruned 4 plan file(s) older than 7 days",
-      "#6181: typed it Bug",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for a slot"
+      "#5764: green and waiting for a person to merge it, so `claude-6` gives up its claim on it",
+      "delivered review #5977 on claude-3 (run 48250698155): approved",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10860,7 +10856,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T07:33:58Z",
+  "loop_tick": "2026-12-09T07:43:10Z",
   "machine_disk": {
     "issue": null,
     "reading": {
