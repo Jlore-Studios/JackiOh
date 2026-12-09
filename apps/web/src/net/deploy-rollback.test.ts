@@ -332,6 +332,17 @@ describe("report: the issue for people", () => {
     expect(only?.body).toContain("- Migrations the deploy carries: crates/server/migrations/0002_second.sql");
   });
 
+  it("says first when the check was made to fail on purpose, a rehearsal, and nothing of it otherwise", () => {
+    const w = world();
+    ok(run(w, "report", { ...REPORT, SITE_NAME: "staging", BRANCH: "_staging", PRIORITY: "false", ACTION: "rollback", WHY: "x", ROLLED_BACK: "success", REHEARSAL: "catalog" }));
+    expect(issues(w)[0]?.body.startsWith("A rehearsal (`rehearse=catalog`): the check below was made to fail on purpose, and nothing is known to be wrong with the build. Close this once it has been read.\n\n[The deploy]")).toBe(true);
+    for (const REHEARSAL of ["none", ""]) {
+      const plain = world();
+      ok(run(plain, "report", { ...REPORT, ACTION: "rollback", WHY: "x", ROLLED_BACK: "success", REHEARSAL }));
+      expect(issues(plain)[0]?.body.startsWith("[The deploy]")).toBe(true);
+    }
+  });
+
   it("reads the migrations where the promotion's pull request lists them from", () => {
     const dir = (script: string): string | undefined => /^: "\$\{MIGRATIONS_DIR:=(.+)\}"$/mu.exec(read(`scripts/${script}`))?.[1];
     expect(dir("deploy-rollback.sh")).toBe(dir("promote-production.sh"));
@@ -396,6 +407,28 @@ describe("the deploy workflows (#6018)", () => {
       expect(report).toContain('bash "$RUNNER_TEMP/deploy-rollback.sh" report');
     });
   }
+
+  // #6018's acceptance is three dispatches against staging with a check made to fail.
+  it("staging alone can rehearse: a dispatch makes the catalog's commit check, or the statistics' check before and after, fail on purpose", () => {
+    expect(STAGING).toMatch(/^ {6}rehearse:\n {8}description: [^\n]+\n {8}type: choice\n {8}options: \[none, catalog, stats\]\n {8}default: none\n/mu);
+    // A commit no server reports, asked for briefly: the build's verdict.
+    expect(STAGING).toContain(`  REHEARSE_COMMIT: "${"0".repeat(40)}"\n`);
+    const live = step(STAGING, "wait for the server on this commit");
+    expect(live).toContain("commit: ${{ inputs.rehearse == 'catalog' && env.REHEARSE_COMMIT || steps.sha.outputs.sha }}\n");
+    expect(live).toContain("seconds: ${{ inputs.rehearse == 'catalog' && env.REHEARSE_SECONDS || env.LIVE_SECONDS }}\n");
+    const waits = Number(/^ {2}REHEARSE_SECONDS: "(\d+)"$/mu.exec(STAGING)?.[1]);
+    expect(waits).toBeGreaterThan(0);
+    expect(waits).toBeLessThan(Number(/^ {2}LIVE_SECONDS: "(\d+)"$/mu.exec(STAGING)?.[1]));
+    // A path under /api/ that is no route of the server's, so the Worker answers 404 itself, before and after.
+    expect(STAGING).toContain("  REHEARSE_STATS_PATH: /api/rehearse\n");
+    const site = "site: ${{ inputs.rehearse == 'stats' && format('{0}{1}', env.SITE, env.REHEARSE_STATS_PATH) || env.SITE }}\n";
+    expect(step(STAGING, "the card statistics load, before the deploy")).toContain(site);
+    expect(step(STAGING, "the card statistics load")).toContain(site);
+    // The rollback waits for what was live as ever, and the issue says it was a rehearsal.
+    expect(step(STAGING, '"roll back: wait for the server on that commit"')).toContain("seconds: ${{ env.LIVE_SECONDS }}\n");
+    expect(step(STAGING, "say what came of it, on an issue")).toContain("REHEARSAL: ${{ inputs.rehearse }}\n");
+    expect(PRODUCTION).not.toMatch(/inputs\.rehearse|REHEARS/u);
+  });
 
   it("may open the issue from staging's deploy too", () => {
     expect(STAGING).toMatch(/^permissions:\n(?: {2}.+\n)* {2}issues: write\n/mu);

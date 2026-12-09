@@ -36,7 +36,9 @@
 # assigned to ASSIGNEES, and `priority:high` when PRIORITY is true (production's, not staging's). After
 # a rollback its title is ROLLBACK_TITLE, which holds the site's next promotion until a person closes
 # it (scripts/promote-production.sh's and scripts/promote-staging.sh's HOLD_TITLE): BRANCH is not moved
-# back, so the branch and the site now differ. Otherwise CHECK_TITLE, which holds nothing.
+# back, so the branch and the site now differ. Otherwise CHECK_TITLE, which holds nothing. With
+# REHEARSAL set to anything but `none` (deploy-staging.yml's `rehearse` input, which made the check
+# fail on purpose), the issue says so first.
 #
 # apps/web/src/net/deploy-rollback.test.ts holds it, against stand-ins for curl, wrangler and gh.
 # The backticks in the printf formats below are Markdown for GitHub, not command substitutions.
@@ -148,6 +150,9 @@ report() {
   esac
   f=$(mktemp)
   {
+    if [ -n "${REHEARSAL:-}" ] && [ "$REHEARSAL" != none ]; then
+      printf 'A rehearsal (`rehearse=%s`): the check below was made to fail on purpose, and nothing is known to be wrong with the build. Close this once it has been read.\n\n' "$REHEARSAL"
+    fi
     printf '[The deploy](%s) put `%s` live on %s, and %s.\n\n' "$RUN_URL" "$(short "$NEW")" "$SITE_NAME" "$WHY"
     case $ACTION in
       rollback)

@@ -333,7 +333,13 @@ JackiOh-Production.
   `crates/server/migrations/`; the promotion's pull request lists them) is never rolled back by
   itself, since migrations go forward only: both open "CI: … deploy failed its live check" instead and
   leave the new build live for a person to decide. `scripts/deploy-rollback.sh`'s header has the
-  rules.
+  rules. To see it work on staging, which is the only site that can rehearse it, run
+  `gh workflow run deploy-staging.yml -f sha=$(git rev-parse origin/_staging~1) -f rehearse=catalog`
+  (an older commit of `_staging` with no migration between it and the head: the wait asks for a
+  commit no server reports, so the job puts the head, which was live, back and opens the hold's
+  issue) or `-f rehearse=stats` (the statistics' check fails before and after, so nothing rolls back
+  and the issue gives both measurements). Each issue says it was a rehearsal: close it once read,
+  since staging holds still while the rollback's is open.
 - **Roll back:** revert the change on main, wait for its CI, and promote it as a hotfix (above):
   the deploy rebuilds the web and the server from that commit, and the first request restarts the
   server on it. Workers & Pages -> the Worker -> Deployments -> Rollback is quicker for the Worker

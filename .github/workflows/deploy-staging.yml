@@ -41,8 +41,22 @@
 # the statistics fail after and not before, and opens "CI: staging deploy rolled back" for people
 # (`human`, no `priority:high`), which holds `_staging`'s moves until a person closes it
 # (scripts/promote-staging.sh, the hold). Statistics failing before and after, or a deploy carrying a
-# migration, open "CI: staging deploy failed its live check" instead and roll nothing back. All of it
-# needs the Access service token below, as the checks do.
+# migration (a file the deployed commit adds under crates/server/migrations/, which the server's
+# `release` applies forward-only), open "CI: staging deploy failed its live check" instead and roll
+# nothing back. All of it needs the Access service token below, as the checks do.
+#
+# The rehearsal (#6018's acceptance): a dispatch's `rehearse` input makes one live check fail on
+# purpose, here and never on production, so the rollback is seen working before a deploy needs it.
+#   rehearse=catalog  the wait for the server asks for REHEARSE_COMMIT, a commit no server reports, for
+#                     REHEARSE_SECONDS: the build's verdict, so the job deploys what was live again and
+#                     opens the hold's issue. Give `sha` an older commit of `_staging` with no migration
+#                     between it and the head (`git rev-parse origin/_staging~1`): the head is what is
+#                     live, so the rollback puts the head back, and the site and the branch agree again.
+#                     Without `sha` the deploy is the commit already live, and nothing is rolled back to.
+#   rehearse=stats    the statistics' check, before and after, asks under REHEARSE_STATS_PATH, a path
+#                     the Worker answers 404 itself (R6003000): the database's verdict, so nothing rolls
+#                     back and the issue gives both measurements.
+# Each issue says it was a rehearsal; close it once read, since the rollback's holds `_staging` still.
 #
 # Needs CLOUDFLARE_API_TOKEN, the secret production's deploy uses, and for the live check an Access
 # service token that Cloudflare Access lets through to staging.jackioh.com, in CF_ACCESS_CLIENT_ID and
@@ -60,6 +74,11 @@ on:
         description: "Commit of staging to deploy (default: staging's head)"
         required: false
         default: ""
+      rehearse:
+        description: "Rehearse the rollback: make a live check fail on purpose (the header says what each does)"
+        type: choice
+        options: [none, catalog, stats]
+        default: none
 
 env:
   # The Cloudflare account both Workers live in, as promote-production.yml has it: an identifier, not
@@ -69,6 +88,11 @@ env:
   SITE: https://staging.jackioh.com
   # How long the live check waits for the server to report the deployed commit, as production's.
   LIVE_SECONDS: "900"
+  # The rehearsal (the header): a commit no server reports and how long the wait asks for it, and the
+  # path under which the statistics' check finds nothing.
+  REHEARSE_COMMIT: "0000000000000000000000000000000000000000"
+  REHEARSE_SECONDS: "60"
+  REHEARSE_STATS_PATH: /api/rehearse
   # The cache key's prefix for the production build of the WASM module, shared with
   # promote-production.yml's deploy job (the same module), and the layer cache CI's deploy image
   # jobs write, which a server image built here reads.
@@ -218,7 +242,7 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/check-stats
         with:
-          site: ${{ env.SITE }}
+          site: ${{ inputs.rehearse == 'stats' && format('{0}{1}', env.SITE, env.REHEARSE_STATS_PATH) || env.SITE }}
           access-client-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           access-client-secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
 
@@ -240,8 +264,8 @@ jobs:
         uses: ./.github/actions/poll-live
         with:
           site: ${{ env.SITE }}
-          commit: ${{ steps.sha.outputs.sha }}
-          seconds: ${{ env.LIVE_SECONDS }}
+          commit: ${{ inputs.rehearse == 'catalog' && env.REHEARSE_COMMIT || steps.sha.outputs.sha }}
+          seconds: ${{ inputs.rehearse == 'catalog' && env.REHEARSE_SECONDS || env.LIVE_SECONDS }}
           access-client-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           access-client-secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
 
@@ -252,7 +276,7 @@ jobs:
         if: steps.access.outputs.set == 'true' && hashFiles('.github/actions/check-stats/action.yml') != ''
         uses: ./.github/actions/check-stats
         with:
-          site: ${{ env.SITE }}
+          site: ${{ inputs.rehearse == 'stats' && format('{0}{1}', env.SITE, env.REHEARSE_STATS_PATH) || env.SITE }}
           access-client-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           access-client-secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
 
@@ -395,4 +419,5 @@ jobs:
           ROLLED_BACK: ${{ steps.live_back.outcome }}
           STATS_BEFORE_RESULT: ${{ steps.stats_before.outputs.result }}
           STATS_AFTER_RESULT: ${{ steps.stats_after.outputs.result }}
+          REHEARSAL: ${{ inputs.rehearse }}
         run: bash "$RUNNER_TEMP/deploy-rollback.sh" report

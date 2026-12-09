@@ -59,9 +59,12 @@ describe("the card statistics' check (#5174)", () => {
       expect(before).toBeLessThan(deployed);
       expect(workflow.slice(before, workflow.indexOf("uses: ./.github/actions/check-stats", before))).toContain("continue-on-error: true");
     }
-    expect(STAGING).toMatch(
-      /uses: \.\/\.github\/actions\/check-stats\n {8}with:\n {10}site: \$\{\{ env\.SITE \}\}\n {10}access-client-id: \$\{\{ secrets\.CF_ACCESS_CLIENT_ID \}\}\n/u,
-    );
+    // Staging's asks its own site unless a dispatch rehearses the rollback (deploy-staging.yml's header).
+    expect(
+      STAGING.split(
+        "uses: ./.github/actions/check-stats\n        with:\n          site: ${{ inputs.rehearse == 'stats' && format('{0}{1}', env.SITE, env.REHEARSE_STATS_PATH) || env.SITE }}\n          access-client-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}\n",
+      ),
+    ).toHaveLength(3);
     expect(PRODUCTION).toMatch(/uses: \.\/\.github\/actions\/check-stats\n {8}with:\n {10}site: \$\{\{ env\.SITE \}\}\n/u);
   });
 
