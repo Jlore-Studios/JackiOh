@@ -1,12 +1,6 @@
-//! Issue #5858 (R5858000): Felinors vs Humans #104 Dark Skies, "Deal 1 damage (Radiant 2) to a random Unit.
-//! Repeat this 2 times for each card in your hand. Combo: Draw 1 card." Its hits land on both sides' units, so
-//! one step in the cast reads as a card spent and the seat's own units hit, while what it pays for (the
-//! attacks past the cleared board, the reply it leaves the opponent) shows only further on: the beam cut the
-//! line before it got there. `AI_SEARCH.clear_lines` keeps one such line past the width; its end-of-turn score
-//! still judges it, so the AI holds the card where the split would cost it more than the enemy.
-//!
-//! The scenes were found by playing 150 random ones with `clear_lines` at 0 (the search as it was) and at 1;
-//! each of the first four held the card at 0 and casts it at 1, to a better line score.
+//! Issue #5858 (R5858000): Felinors vs Humans #104 Dark Skies hits both sides' units, so the beam cut its
+//! line before what it buys showed. `AI_SEARCH.clear_lines` keeps one past the width; the AI still holds the
+//! card where the split costs it more than the enemy.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -18,8 +12,8 @@ const VANILLA: &str = "core-008";
 const STOCKPILE: &str = "core-005";
 const LIBRARY: &[&str] = &[VANILLA, STOCKPILE, VANILLA, STOCKPILE];
 
-/// The AI on its turn with `mana`, Dark Skies (on its Radiant face when `radiant`) and `hand`, its own
-/// field `own` against the human's `enemy` and the human's hero at `life`.
+/// The AI's turn: `mana`, Dark Skies (Radiant when `radiant`), `hand`, its field `own` against `enemy`,
+/// the human's hero at `life`.
 fn scene(
     seed: &str,
     radiant: bool,
@@ -61,8 +55,7 @@ fn cast_at(state: &GameState, seed: &str) -> Option<usize> {
         .position(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == skies))
 }
 
-/// Whether the line plays a card before Dark Skies, so its Combo draws (a step of the line before the cast
-/// that is a play).
+/// Whether the line plays a card before Dark Skies, so its Combo draws.
 fn combo_line(state: &GameState, seed: &str, at: usize) -> bool {
     let decision = decide(state, AI, &mut AiOptions::new(create_rng(seed, 0))).expect("the AI acts");
     decision.line[..at]
@@ -96,8 +89,7 @@ fn r5858000_hard_casts_base_dark_skies_on_a_lone_enemy_with_seven_cards_in_hand(
 
 #[test]
 fn r5858000_hard_casts_base_dark_skies_on_its_combo_line() {
-    // Its own two Taunts against the enemy's 6/6: the (0) Spell first, then Dark Skies with five cards
-    // left (eleven hits of 1) and its Combo draw.
+    // Two Taunts against a 6/6: the (0) Spell, then Dark Skies with five cards (eleven hits) and Combo.
     let seed = "rs44";
     let state = scene(
         seed,

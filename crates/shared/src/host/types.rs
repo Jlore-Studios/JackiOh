@@ -1,6 +1,6 @@
-//! What crosses the host machine's boundary: the events a host feeds it, the outputs it carries out,
-//! and the messages a seat is sent (the host contract, `crates/shared/README.md`). Every type is serde
-//! and, behind `ts`, ts-rs, so a host in TypeScript or Luau reads the same shapes.
+//! What crosses the host machine's boundary: the events a host feeds it, the outputs it carries out and
+//! the messages a seat is sent (host contract, `crates/shared/README.md`). Every type is serde and, behind
+//! `ts`, ts-rs, so a TypeScript or Luau host reads the same shapes.
 
 use serde::{Deserialize, Serialize};
 
@@ -16,11 +16,10 @@ use super::rematch::RematchStakes;
 use super::snapshot::MatchSnapshot;
 use super::timer::{TimerCommand, TimerKey};
 
-/// R270: the prefix of every nonce the host mints for an action of its own (a clock's, a bot's, an
-/// emote's). No client may send one, so none can pre-empt it.
+/// R270: the prefix of every nonce the host mints for its own actions (a clock's, a bot's, an emote's);
+/// no client may send one, so none can pre-empt it.
 pub const SERVER_NONCE_PREFIX: &str = "srv-";
 
-/// Who an action is for.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -29,14 +28,13 @@ pub const SERVER_NONCE_PREFIX: &str = "srv-";
 )]
 #[serde(tag = "by", rename_all = "camelCase")]
 pub enum ActionBy {
-    /// The account that began the match in `home`: the seat it plays is read when the action runs
-    /// (R677), so a swap queued ahead of it has already moved the account.
+    /// The account that began the match in `home`: its seat is read when the action runs (R677), so a
+    /// swap queued ahead has already moved it.
     Home { home: PlayerId },
     /// The engine seat itself (the host's own submit).
     Seat { seat: PlayerId },
 }
 
-/// How an action came out: the answer its sender is given.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -45,37 +43,35 @@ pub enum ActionBy {
 )]
 #[serde(tag = "answer", rename_all = "camelCase")]
 pub enum ActionAnswer {
-    /// §9.3: the nonce was accepted (or had been) and the log holds it at `seq`.
+    /// §9.3: the nonce was accepted (or had been); the log holds it at `seq`.
     Ack {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         seq: i64,
     },
-    /// §9.3: the reducer refused the action; `reason` is its message, relayed verbatim.
+    /// §9.3: the reducer refused the action; `reason` is its message, verbatim.
     Illegal { reason: String },
     /// The match already has a result; no further action will be applied.
     MatchOver,
     /// R1253000: `reduce` panicked on the action, now and on every resend of its nonce.
     Panicked,
-    /// The log did not take the row: the action was not applied, and may be sent again.
+    /// The log did not take the row: not applied, may be sent again.
     NotRecorded,
-    /// Duos and 1v1: the nonce was first used by the other seat (§9.3, R4013000), so it is neither acked nor applied.
+    /// Duos and 1v1: the nonce was first used by the other seat (§9.3, R4013000): neither acked nor applied.
     NonceTaken,
 }
 
 impl ActionAnswer {
-    /// Whether this is the `internal` family of answers: the host failed, not the action.
     pub fn is_internal(&self) -> bool {
         matches!(self, ActionAnswer::Panicked | ActionAnswer::NotRecorded)
     }
 
-    /// Whether the answer is a refusal of the action itself.
     pub fn is_illegal(&self) -> bool {
         matches!(self, ActionAnswer::Illegal { .. })
     }
 }
 
-/// What a seat is sent. The host encodes it for its own transport; a seat's `View` holds `view_for` of
-/// that seat and nothing else (CLAUDE.md rule 7).
+/// What a seat is sent. The host encodes it for its transport; a seat's `View` holds `view_for` of that
+/// seat and nothing else (CLAUDE.md rule 7).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -84,7 +80,7 @@ impl ActionAnswer {
 )]
 #[serde(tag = "message", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SeatMessage {
-    /// §10.8: the seat's view, with its clock filled in (R79), and its own legal actions.
+    /// §10.8: the seat's view, its clock filled in (R79), and its own legal actions.
     View {
         view: Box<PlayerView>,
         legal: Vec<ActionBody>,
@@ -93,7 +89,7 @@ pub enum SeatMessage {
         #[cfg_attr(feature = "ts", ts(optional))]
         forecast: Option<CombatForecast>,
     },
-    /// §9.5: the deadlines both clients render; `now` is the host's clock at send time.
+    /// §9.5: the deadlines both clients render; `now` is the host's clock at send.
     Clock {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
@@ -113,14 +109,14 @@ pub enum SeatMessage {
         #[cfg_attr(feature = "ts", ts(type = "number | null"))]
         deadline: Option<i64>,
     },
-    /// R738: the opponent's aim, relayed — never to the sender.
+    /// R738: the opponent's aim, relayed, never to the sender.
     Aim { from: PlayerId, aim: Option<Aim> },
-    /// R2739001: the option the opponent's open card picker hovers, relayed — never to the sender.
+    /// R2739001: the option the opponent's card picker hovers, relayed, never to the sender.
     ChoiceHover { from: PlayerId, index: Option<i32> },
 }
 
-/// Where in a seat's greeting the host adds what is its own (loadouts before the view, portraits after
-/// the clock, the watchers' count last): the machine orders the greeting, the host composes these.
+/// Where in a seat's greeting the host adds its own (loadouts before the view, portraits after the clock,
+/// the watchers' count last): the machine orders the greeting, the host composes these.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -134,7 +130,6 @@ pub enum GreetingPart {
     Watchers,
 }
 
-/// Something worth a line in the host's log.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -145,7 +140,7 @@ pub enum GreetingPart {
 pub enum HostNote {
     /// A clock ran out and the host acts for the seat.
     ClockExpired { kind: String, player: PlayerId },
-    /// The action of a clock that ran out could not be logged: the clock runs out again in `in_ms`.
+    /// A clock's action could not be logged: the clock runs out again in `in_ms`.
     ClockRetrying {
         kind: String,
         player: PlayerId,
@@ -162,10 +157,9 @@ pub enum HostNote {
     BotMoveRefused { player: PlayerId, answer: ActionAnswer },
 }
 
-/// The host must decide a move for the AI or ladder bot at `home`, and answer with
-/// [`DuelEvent::Decided`]: one deadline-bounded step, apart from every other (`DuelHost::job` makes the
-/// job to run, `bots::decide` is what it runs). The machine paces the move it is told: its think time,
-/// its aim, the moment it is played.
+/// The host must decide a move for the AI or ladder bot at `home` and answer [`DuelEvent::Decided`]: one
+/// deadline-bounded step (`DuelHost::job` makes the job, `bots::decide` runs it). The machine paces the
+/// move: think time, aim, the moment it is played.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -176,31 +170,27 @@ pub enum HostNote {
 pub struct DecideRequest {
     /// The account's home seat, which the bot's streams are keyed by.
     pub home: PlayerId,
-    /// The engine seat it plays now (R677).
     pub seat: PlayerId,
-    /// The log's next seq when the request was made: a move decided on an older state is stale.
+    /// The log's next seq at the request: a move decided on an older state is stale.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub version: i64,
     pub turn: i32,
-    /// Whether this is the bot's first move of the turn.
     pub first_in_turn: bool,
-    /// R639000: whether this is the first move of the bot's own turn, the one a concession comes at.
+    /// R639000: whether this is the first move of the bot's own turn, where a concession comes.
     pub own_turn_start: bool,
-    /// The acting clock the bot has left (R79), or none when none runs for it.
+    /// The acting clock the bot has left (R79), or none when none runs.
     #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub clock_left_ms: Option<i64>,
-    /// R1452: the most wall-clock time the decision may take (`BOT_DECISION_DEADLINE_MS`, and never so
-    /// long that less than `BOT_CLOCK_MARGIN_MS` is left on the clock), past which it plays the best line
-    /// found so far. A host with no clock may ignore it: the search ends at the strength's budget.
+    /// R1452: the most wall-clock time the decision may take (`BOT_DECISION_DEADLINE_MS`, leaving at least
+    /// `BOT_CLOCK_MARGIN_MS` on the clock), after which it plays the best line so far. A host with no
+    /// clock may ignore it: the search ends at the strength's budget.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub deadline_ms: i64,
-    /// Where the bot's search stream stands.
     pub ai_cursor: u32,
 }
 
 /// What the store must record when the game ends (SPEC §9.5: every ending records a result and clears
-/// both players' in-match state). The host knows who the accounts are; the machine says which of them
-/// each engine seat is credited to.
+/// both players' in-match state). The host knows the accounts; the machine says which each seat credits.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -213,16 +203,15 @@ pub struct RecordRequest {
     pub turns: i32,
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub at: i64,
-    /// R677: whether the accounts hold each other's seat, so engine seat p1 is credited to the account
-    /// that began in p2 (its win, its rating, its deck's last board).
+    /// R677: whether the accounts hold each other's seat, so seat p1 is credited to the account that began
+    /// in p2 (its win, rating, last board).
     pub seats_swapped: bool,
-    /// R417, R565: each seat's board as the game ended, from its own side, in engine seat order.
+    /// R417, R565: each seat's board as the game ended, from its own side, in seat order.
     pub last_boards: (Vec<LastBoardEntry>, Vec<LastBoardEntry>),
-    /// R768: the final state's hash, which the match's replay is held to.
+    /// R768: the final state's hash, which the replay is held to.
     pub final_hash: String,
 }
 
-/// Why a host should let the match go.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -231,13 +220,13 @@ pub struct RecordRequest {
 )]
 #[serde(rename_all = "camelCase")]
 pub enum LetGo {
-    /// R776000: the log holds the host's next seq already; a rebuilt host takes over.
+    /// R776000: the log holds the next seq already; a rebuilt host takes over.
     Diverged,
 }
 
-/// An event the host feeds the machine. Events that stand for one fact the host learns at once
-/// (`Connected`, `Left`, `Aim`, `Hover`) may be fed the moment it is learned; the rest are the host's
-/// turns, one at a time, in order (the machine awaits the log between an action and its `Logged`).
+/// An event the host feeds the machine. Events for one fact the host learns at once (`Connected`, `Left`,
+/// `Aim`, `Hover`) may be fed as learned; the rest are the host's turns, in order (the machine awaits
+/// the log between an action and its `Logged`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -246,12 +235,11 @@ pub enum LetGo {
 )]
 #[serde(tag = "event", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum DuelEvent {
-    /// The host is up (a new one, or one made from a checkpoint): the clocks are brought up to date with
-    /// the game, and a game already over is ended.
+    /// The host is up (new, or from a checkpoint): the clocks are brought up to date, a finished game ended.
     Arm,
     /// The account that began in `home` has a socket (R744: it has now been here).
     Connected { home: PlayerId },
-    /// Its greeting: the fresh full view, never a log replay (§9.5), and its disconnect grace ends.
+    /// Its greeting: the fresh full view, never a log replay (§9.5); its disconnect grace ends.
     Attached { home: PlayerId },
     /// A hello from a socket already attached: the fresh full view again.
     Hello { home: PlayerId },
@@ -259,7 +247,6 @@ pub enum DuelEvent {
     Left { home: PlayerId },
     /// Its grace begins (§9.5), and the opponent is told.
     Disconnected { home: PlayerId },
-    /// An action for a seat, a client's, the host's own or an emote's.
     Action {
         by: ActionBy,
         nonce: String,
@@ -278,7 +265,6 @@ pub enum DuelEvent {
     Aim { home: PlayerId, aim: Option<Aim> },
     /// R2739001: the account's choice hover, or its end.
     Hover { home: PlayerId, index: Option<i32> },
-    /// A bot's move, decided as [`DuelOutput::Decide`] asked (`bots::decide`).
     Decided {
         home: PlayerId,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
@@ -286,12 +272,12 @@ pub enum DuelEvent {
         turn: i32,
         choice: BotChoice,
     },
-    /// R1351000: the two accounts block each other, or one does: from now on a person's emote is
-    /// answered by no persona (the host relays none either), though a card that hears emotes still hears it.
+    /// R1351000: the two accounts block each other, or one does: no persona answers a person's emote (the
+    /// host relays none), though a card that hears emotes still does.
     EmotesMuted,
     /// The result [`DuelOutput::Record`] asked for has been written.
     ResultRecorded,
-    /// A rematch offer the account at `from` made reached the host (R639000: a bot may meet it).
+    /// A rematch offer from the account at `from` reached the host (R639000: a bot may meet it).
     RematchOffered { from: PlayerId, stakes: RematchStakes },
     /// A rematch offer the bot at `home` was asked to make has been sent.
     RematchSent { home: PlayerId },
@@ -299,7 +285,6 @@ pub enum DuelEvent {
     Stop,
 }
 
-/// What the log did with a row.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -311,11 +296,10 @@ pub enum LogOutcome {
     Written,
     /// The row was not taken; the action was not applied.
     Failed,
-    /// R776000: the log holds this seq already: another host has taken the match over.
+    /// R776000: the log holds this seq already: another host took the match over.
     Diverged,
 }
 
-/// An output the host carries out, in the order given.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -351,8 +335,8 @@ pub enum DuelOutput {
         seq: i64,
         message: String,
     },
-    /// An action was applied and logged: what play telemetry (R1442) reads. `before` is the state it
-    /// was made on; it is for a host in the same process, and is not serialized.
+    /// An action was applied and logged: what play telemetry (R1442) reads. `before` is the prior state,
+    /// for a host in the same process; not serialized.
     Applied {
         #[serde(skip)]
         #[cfg_attr(feature = "ts", ts(skip))]
@@ -362,7 +346,6 @@ pub enum DuelOutput {
         seq: i64,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         at: i64,
-        /// The acting seat's clock as the change landed.
         #[cfg_attr(feature = "ts", ts(type = "number | null"))]
         clock_left_ms: Option<i64>,
         last_event: Option<GameEventType>,
@@ -371,10 +354,9 @@ pub enum DuelOutput {
     SeatsSwapped { swapped: bool },
     /// The change produced `fresh` events, which a bot's persona reads (R645).
     Changed { fresh: usize },
-    /// Every view, prompt and clock of a change has been sent: the point a think time starts from, and
-    /// where watchers' views are recorded. `views` is each home's view as it was sent, clock included,
-    /// `None` for a home with no socket; it is for a host in the same process, and is not serialized (a
-    /// caller that gets none builds the view itself).
+    /// Every view, prompt and clock of a change has been sent: where a think time starts and watchers'
+    /// views are recorded. `views` is each home's view as sent (`None`: no socket), for a host in the same
+    /// process, not serialized (a caller handed none builds the view itself).
     Pushed {
         snapshot: MatchSnapshot,
         #[serde(skip)]
@@ -385,31 +367,30 @@ pub enum DuelOutput {
     Decide { request: DecideRequest },
     /// The game is over: record it. Feed [`DuelEvent::ResultRecorded`] once written.
     Record { request: RecordRequest },
-    /// R679: a Glitch voided the match: no result, no ratings, no records. The host closes its
-    /// sockets and forgets the match.
+    /// R679: a Glitch voided the match: no result, ratings or records. The host closes its sockets and
+    /// forgets the match.
     Voided {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         at: i64,
     },
-    /// R1253000, R112: a clock action's `reduce` panicked: the match ends as a ceiling draw with turns
-    /// 0 and ratings unchanged. Record it, then let the match go.
+    /// R1253000, R112: a clock action's `reduce` panicked: a ceiling draw with turns 0 and ratings
+    /// unchanged. Record it, then let the match go.
     CeilingDraw {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         at: i64,
     },
-    /// R645: the bot at `home` sends an emote of its persona. The host sends it as it sends a person's
-    /// (the hand check, the rate gate (R643), the relay to the opponent, telemetry) and feeds
-    /// [`DuelEvent::Emote`] if it let it through, so a card that hears emotes hears the bot's too (R1127).
+    /// R645: the bot at `home` sends its persona's emote, handled as a person's (hand check, rate gate
+    /// R643, relay, telemetry); if let through, feed [`DuelEvent::Emote`] so a card hearing emotes hears
+    /// the bot's too (R1127).
     BotEmote { home: PlayerId, emote: EmoteId },
-    /// R639000: the bot at `home` makes a rematch offer at `stakes` (`reply`: in answer to a person's).
-    /// A reply is awaited: feed [`DuelEvent::RematchSent`] once it has been made, so the bot stays on the
-    /// match until then.
+    /// R639000: the bot at `home` makes a rematch offer at `stakes` (`reply`: answering a person's). A
+    /// reply is awaited: feed [`DuelEvent::RematchSent`] once made, so the bot stays on the match.
     OfferRematch {
         home: PlayerId,
         stakes: RematchStakes,
         reply: bool,
     },
-    /// R3213000: who is here (R672) changed with no socket arriving or leaving: a bot's linger ended. The
+    /// R3213000: who is here (R672) changed with no socket arriving or leaving (a bot's linger ended): the
     /// host tells each seat its rematch status again.
     PresenceChanged,
     /// Let the match go: forget it and stop.
@@ -419,7 +400,7 @@ pub enum DuelOutput {
 }
 
 /// A clock expiry and what is left of its server actions: R268's mulligan clock times out every seat
-/// still owing, in seat order, one after the other.
+/// still owing, in seat order.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -436,8 +417,8 @@ pub struct ExpiryRun {
 mod tests {
     use super::*;
 
-    /// §9.3: only the reducer's refusal is the action's own fault, and only a panic or a missed log row the
-    /// host's.
+    /// §9.3: only the reducer's refusal is the action's own fault, and only a panic or a missed log row
+    /// the host's.
     #[test]
     fn s9_3_an_answer_says_whether_the_action_or_the_host_failed() {
         let illegal = ActionAnswer::Illegal {

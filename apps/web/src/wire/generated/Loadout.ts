@@ -4,9 +4,8 @@ import type { CardStamp } from "./CardStamp";
 import type { SeatLoadout } from "./SeatLoadout";
 
 /**
- * R1834002: one seat's frozen loadout: its seat-level half, and the cards of its deck that wear
- * something of their own, by card id. A card left out wears the seat's picks and no full art.
- * R3013002: and the cards of its deck that wear a stamp, by card id; a loadout frozen before #3013,
- * and a bot's, has none, and a loadout without one keeps its shape.
+ * R1834002: one seat's frozen loadout: its seat-level half, and the cards of its deck that wear something
+ * of their own, by card id (a card left out wears the seat's picks and no full art). R3013002: and the
+ * cards that wear a stamp; a loadout frozen before #3013, and a bot's, has none.
  */
 export type Loadout = { seat: SeatLoadout, cards: Array<CardPicks>, stamps?: Array<CardStamp>, };

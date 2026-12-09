@@ -1,12 +1,12 @@
-//! #1779: the move order (`candidate_actions`) tries each attacker's best kill at an even trade or
-//! better, by the opponent model's own static read (`reply.rs`'s `trade_value`: the target's worth less
-//! the attacker's when it dies too, at least 0), just after the winning trades and ahead of the plays.
-//! A losing trade, and every other even trade of the same attacker, stays behind the plays.
-//! #1821: a Cleave attack whose splash kills a neighbour is a kill, though its target lives.
+//! #1779: the move order (`candidate_actions`) tries each attacker's best kill at an even trade or better, by
+//! the opponent model's static read (`reply.rs`'s `trade_value`: the target's worth less the attacker's when
+//! it dies too, at least 0), just after the winning trades and ahead of the plays. A losing trade, and every
+//! other even trade of the same attacker, stays behind the plays. #1821: a Cleave attack whose splash kills a
+//! neighbour is a kill, though its target lives.
 //!
-//! The cards: Wrong-House Attacker 1/1 Rush, Lifesteal, Poisonous; Midrange Menace 9/9 Taunt; Hit Job
-//! (3 mana: destroy a Unit); Mr. Vanilla 4/4; Reno 4/6; Tempo Timmy 3/3 Rush, First Strike; Mommy
-//! Barker, Radiant 4/4 Reborn; Nurse Cleaver 3/6 Rush, Cleave, Lifesteal; and Zoomerbin Oomen 1/2.
+//! The cards: Wrong-House Attacker 1/1 Rush, Lifesteal, Poisonous; Midrange Menace 9/9 Taunt; Hit Job (3
+//! mana: destroy a Unit); Mr. Vanilla 4/4; Reno 4/6; Tempo Timmy 3/3 Rush, First Strike; Mommy Barker,
+//! Radiant 4/4 Reborn; Nurse Cleaver 3/6 Rush, Cleave, Lifesteal; Zoomerbin Oomen 1/2.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -29,7 +29,6 @@ fn board(setup: Value) -> GameState {
     scenario(setup).state().clone()
 }
 
-/// The id of `player`'s unit of `def_id` on the field.
 fn unit_id(state: &GameState, player: PlayerId, def_id: &str) -> String {
     active_units_of(state, player)
         .into_iter()
@@ -72,7 +71,6 @@ fn keys(actions: &[ActionBody]) -> Vec<String> {
     actions.iter().map(action_key).collect()
 }
 
-/// The enemy's Midrange Menace 9/9 Taunt in lane 3.
 fn menace_side() -> Value {
     json!({ "field": [{ "def": MENACE, "lane": 3 }], "library": LIBRARY })
 }
@@ -207,9 +205,8 @@ fn a_losing_trade_stays_behind_the_plays() {
 
 #[test]
 fn of_two_targets_with_equal_stats_the_even_trade_goes_into_the_one_without_reborn() {
-    // #1796: Mommy Barker's Radiant Reborn, set to a 4/4 as Mr. Vanilla is (its face prints 4/2 since
-    // issue #4783), comes back at 1 health, so the kill that trades Mr. Vanilla for it is a losing one,
-    // and the trade into the other Mr. Vanilla is the even one.
+    // #1796: Mommy Barker's Radiant Reborn, set to a 4/4 as Mr. Vanilla is, comes back at 1 health, so the
+    // kill trading Mr. Vanilla for it is a losing one and the trade into the other Mr. Vanilla the even one.
     let state = board(json!({
         "seed": "ai-even-trades-reborn",
         "p1": { "hand": [VANILLA], "field": [VANILLA] },
@@ -233,7 +230,6 @@ fn of_two_targets_with_equal_stats_the_even_trade_goes_into_the_one_without_rebo
 
 #[test]
 fn a_cleave_attack_whose_only_kills_are_its_splash_is_tried_ahead_of_the_plays() {
-    // #1821: Nurse Cleaver's 3 leaves Reno standing, but its splash kills the Oomen on each side.
     let state = board(json!({
         "seed": "ai-even-trades-cleave",
         "p1": { "hand": [VANILLA], "field": [CLEAVER] },

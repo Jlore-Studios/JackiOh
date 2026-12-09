@@ -1,11 +1,11 @@
 //! Issue #3575, fullsend 3's Starship Pieces, Equip and launches in the AI:
 //!
 //! - R3575400: the seat's own hand cards' Activates are priced at its root, as a card on the field is
-//!   priced a turn later (`activation_prices`), so a play whose worth is the Activate it leaves reads it.
+//!   priced a turn later (`activation_prices`), so a play worth the Activate it leaves reads it.
 //! - R3575402: a shipyard's turn-start fuse (R3539004) is priced as its turn text (`turn_hook_prices`),
 //!   outside the slumber share, since it fuses while the card sleeps.
-//! - R3575404: a Dormant card's awakening Activate is priced, the launch among them (R1839002), and for
-//!   that use alone the card need not be the instance left standing (R3539004).
+//! - R3575404: a Dormant card's awakening Activate is priced, the launch among them (R1839002); for that use
+//!   alone the card need not be the instance left standing (R3539004).
 //! - R4799003: a Dormant Starship whose one ability is the engine's launch counts it in full too.
 
 use jackioh_ai::*;
@@ -15,13 +15,11 @@ use super::support::{AI, HUMAN, ai_options, register_cards, unit};
 
 /// Stinkyscape #100 AP Rounds: a Starship Piece that prints only keywords (Pierce).
 const AP_ROUNDS: &str = "stinkyscape-100";
-/// Core #16 Hit Job: "Destroy a Unit".
 const HIT_JOB: &str = "core-016";
 
-/// Stinkyscape #56 Cannon mk4: (3) 0/3, Starship Piece, "Activate: Deal 6 damage to an enemy Unit", enough to
-/// destroy the Twisted Sorcerer (5/5); Cannon mk3 until issue #4783 took its damage to 4.
+/// Stinkyscape #56 Cannon mk4: (3) 0/3, Starship Piece, "Activate: Deal 6 damage to an enemy Unit" (kills the
+/// Twisted Sorcerer, 5/5).
 const CANNON: &str = "stinkyscape-056";
-/// The mana that plays the Cannon and leaves none for the Vanilla beside it.
 const CANNON_MANA: i32 = 3;
 /// Stinkyscape+ #157 Phantom Shipyard: (4) 0/0, a shipyard Dormant until launched (R3539004).
 const SHIPYARD: &str = "stinkyscapeplus-157";
@@ -29,7 +27,6 @@ const SORCERER: &str = "core-068";
 const VANILLA: &str = "core-008";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA];
 
-/// The AI's turn with the AI's side `p1` and the human's `p2`, each with `LIBRARY` added.
 fn board(seed: &str, mut p1: Value, mut p2: Value) -> Scenario {
     register_cards();
     p1["library"] = json!(LIBRARY);
@@ -73,7 +70,6 @@ fn r3575400_an_own_hand_cards_activate_is_priced_and_the_enemys_hand_never() {
         counter.used()
     );
 
-    // The Cannon the AI plays reads the price the root gave it.
     let mut played = board(
         "ai-r3575400-hand",
         json!({ "hand": [CANNON, VANILLA], "mana": CANNON_MANA }),
@@ -168,8 +164,8 @@ fn r3575402_a_shipyards_turn_start_fuse_is_priced_in_hand_and_on_the_field() {
 
 #[test]
 fn r3575404_a_dormant_shipyards_launch_is_priced_though_it_exiles_the_hull() {
-    // Played, the shipyard lies Dormant with no piece, so its launch is refused; at the seat's next
-    // turn start its yard has fused one in (R3539004) and the probe prices that launch.
+    // Played, the shipyard is Dormant with no piece; at the next turn start its yard has fused one in
+    // (R3539004) and the probe prices that launch.
     let mut s = board(
         "ai-r3575404-launch",
         json!({ "hand": [SHIPYARD, VANILLA], "mana": 5 }),
@@ -215,8 +211,8 @@ fn r3575404_a_dormant_shipyards_launch_is_priced_though_it_exiles_the_hull() {
 
 #[test]
 fn r4799003_a_launch_only_starships_launch_counts_in_full() {
-    // The AI's AP Rounds dies to its own Hit Job and builds it a Dormant Starship whose one ability is
-    // the engine's launch (R1852003), which it has only while it slumbers: its awake copy prices none.
+    // The AI's AP Rounds dies to its own Hit Job and builds a Dormant Starship whose one ability is the
+    // engine's launch (R1852003), held only while it slumbers: its awake copy prices none.
     let mut s = board(
         "ai-r4799003-launch",
         json!({ "hand": [HIT_JOB, VANILLA], "field": [{ "def": AP_ROUNDS, "lane": 1 }], "mana": 10 }),

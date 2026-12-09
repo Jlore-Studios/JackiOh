@@ -1,27 +1,25 @@
-//! `cargo jackioh arena --forks`: the fork screen (R4397000). Where the deal screen plays the
-//! candidate against the control and reads whole games, the fork screen measures a change at the
-//! moves it changes, each played out both ways from where it was made.
+//! `cargo jackioh arena --forks`: the fork screen (R4397000). Where the deal screen plays the candidate
+//! against the control and reads whole games, the fork screen measures a change at the moves it
+//! changes, each played out both ways from where it was made.
 //!
-//! The trunk plays each deal of the set once with the control on both seats. At each trunk decision
-//! the candidate gets the same request the control's seat got — the same `redact(state, seat)`, seat,
-//! stream seed and cursor (CLAUDE.md rule 7: never the true state) — and when its action differs
-//! (`fork_key`) that decision is a fork. The trunk always plays on with the control's action; a game
-//! keeps its first `FORK_MAX_PER_GAME` forks, and the candidate is not asked after that.
+//! The trunk plays each deal once with the control on both seats. At each trunk decision the candidate
+//! gets the control's request (the same `redact(state, seat)`, seat, stream seed and cursor; CLAUDE.md
+//! rule 7: never the true state), and when its action differs (`fork_key`) that decision is a fork.
+//! The trunk plays on with the control's action; a game keeps its first `FORK_MAX_PER_GAME` forks.
 //!
-//! Each fork plays `FORK_ROLLOUTS` pairs from the fork's state: pair r plays the state once after the
-//! candidate's action and once after the control's, each through the referee's `accept` (a refused
-//! action is replaced as today; a `None` first action is a fault), then both arms play on to the end
-//! with the control on both seats, on the streams `<deal>:fork:<k>:<r>:ctl:<seat>`. A fork's edge is
-//! the forking seat's wins after the candidate's action less its wins after the control's, over
-//! `FORK_ROLLOUTS`. The control plays both arms on, so a fork measures the changed move alone and
-//! not what the changed AI would do later: a change whose gain compounds reads low, never high.
-//! Rejected: playing the candidate's arm on with the candidate (the arms would then differ by more
-//! than the fork, and the read is the deal screen's again), and forcing the knob's cards into the
-//! deals (helps only knobs tied to named cards; #4246's change diverged in 21 deals unaided).
+//! Each fork plays `FORK_ROLLOUTS` pairs from its state: pair r plays once after the candidate's action
+//! and once after the control's, each through the referee's `accept` (a refused action is replaced as
+//! today; a `None` first action is a fault), then both arms play on with the control on both seats, on
+//! the streams `<deal>:fork:<k>:<r>:ctl:<seat>`. A fork's edge is the forking seat's wins after the
+//! candidate's action less its wins after the control's, over `FORK_ROLLOUTS`. The control plays both
+//! arms on, so a fork measures the changed move alone: a change whose gain compounds reads low, never
+//! high. Rejected: playing the candidate's arm on with the candidate (the read becomes the deal
+//! screen's again), and forcing the knob's cards into the deals (#4246's change diverged in 21 deals
+//! unaided).
 //!
-//! Every rollout arm that throws, falls back, catches a search panic or aborts (R1489000)
-//! contributes no win and is counted and named by its deal, fork and pair. Arms assemble in
-//! `(deal, fork, pair, arm)` order, so the tally is byte-identical whatever the thread count.
+//! Every rollout arm that throws, falls back, catches a search panic or aborts (R1489000) contributes
+//! no win and is counted and named by its deal, fork and pair. Arms assemble in `(deal, fork, pair,
+//! arm)` order, so the tally is byte-identical whatever the thread count.
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -44,22 +42,17 @@ use crate::arena::{
     play_game_probed, replays, round_share, screen_done, won_by, write_duel_output,
 };
 
-/// R4397000: the most forks one trunk game keeps, its first ones.
 pub(crate) const FORK_MAX_PER_GAME: usize = 2;
 
-/// R4397000: the pairs each fork plays, once after each action.
 pub(crate) const FORK_ROLLOUTS: usize = 8;
 
-/// R4397000: the trunk deals the fork screen plays by default, each once: the dev set's deals
-/// (`training/improve.md`, How you measure), the same deals the paired screen plays twice.
+/// R4397000: the trunk deals the fork screen plays by default, once each: the dev set's deals.
 pub(crate) const FORK_TRUNK_DEALS: i32 = 200;
 
-/// R4607000: the save file's format version, in its header: a save written by another version is
-/// refused, since its lines may read differently.
+/// R4607000: the save file's format version, in its header; another version's save is refused.
 pub(crate) const FORK_SAVE_VERSION: u32 = 1;
 
-/// R4607000: the save file's first line: what the run that wrote it screened, so running the same
-/// command again on the file refuses a run that would play something else, naming the field.
+/// R4607000: the save file's first line: what its run screened, so a mismatching rerun is refused.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SaveHeader {
@@ -73,13 +66,11 @@ pub(crate) struct SaveHeader {
     pub catalog: String,
     pub a_label: String,
     pub b_label: String,
-    /// The agents' `info` answers: `None` for `random`, which is no generation of the AI.
     pub a_info: Option<AgentInfo>,
     pub b_info: Option<AgentInfo>,
 }
 
-/// R4607000: one saved fork: where the candidate differed and the two actions it is played both
-/// ways from.
+/// R4607000: one saved fork: where the candidate differed and the two actions played both ways.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SavedFork {
@@ -89,8 +80,7 @@ pub(crate) struct SavedFork {
     pub control: Option<ActionBody>,
 }
 
-/// R4607000: what one rollout arm came to, in its fork's `(pair, arm)` slot order (the
-/// candidate's arm then the control's, pair by pair). A faulted arm contributes no win.
+/// R4607000: what one rollout arm came to, in `(pair, arm)` slot order; a faulted arm wins nothing.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SavedArm {
@@ -98,11 +88,8 @@ pub(crate) struct SavedArm {
     pub fault: Option<String>,
 }
 
-/// R4607000: one finished deal as the save file holds it: its number, its duel line (which
-/// carries the decision times, so the saved string is replayed, never recomputed), its record,
-/// its trunk hash, its forks and each arm's win and fault. `rollouts` counts the arms that
-/// played (faulted ones included), as the tally's `rollouts` does: slots that faulted before
-/// they could play are faults but no rollouts.
+/// R4607000: one finished deal as the save file holds it; its duel line carries the decision times, so
+/// it is replayed, never recomputed. `rollouts` counts the arms that played (faulted included).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DealLine {
@@ -116,24 +103,18 @@ pub(crate) struct DealLine {
     pub rollouts: usize,
 }
 
-/// R4607000: what resuming a save read back: the tally and the duel lines in deal
-/// order. The records stay in the save file, which is the record store. How many games a
-/// resume played is observed through the probe factory's calls, so the report carries no
-/// counter of its own.
+/// R4607000: what resuming a save read back: the tally and the duel lines in deal order.
 #[derive(Debug)]
 pub(crate) struct SaveReport {
     pub tally: String,
     pub duels: Vec<String>,
 }
 
-/// What a scripted probe answers with: the deal, the move and the control's final played body.
 type ScriptedAnswer = fn(i32, usize, &ActionBody) -> Option<ActionBody>;
 
-/// One trunk game played with its probe: the outcome, the forks and the probe faults.
 type TrunkPlayed = (ArenaOutcome, Vec<ForkPoint>, Vec<String>);
 
-/// The action's identity for the fork comparison: the canonical JSON of a body
-/// (`jackioh_ai::action_key`), `"none"` for "no move".
+/// The action's identity for the fork comparison: its canonical JSON, `"none"` for no move.
 pub(crate) fn fork_key(action: &Option<ActionBody>) -> String {
     match action {
         None => "none".to_string(),
@@ -141,22 +122,17 @@ pub(crate) fn fork_key(action: &Option<ActionBody>) -> String {
     }
 }
 
-/// Where the candidate would have made a different move: the trunk decision both actions answer,
-/// with the candidate's and the control's final played bodies (`None` for "no move").
+/// Where the candidate would have moved differently, with both final played bodies.
 #[derive(Clone, Debug)]
 pub(crate) struct ForkPoint {
-    /// 1-based: the trunk game (hence the deal) the fork was found in.
     pub deal: i32,
-    /// 1-based within the game.
     pub fork_no: usize,
     pub seat: PlayerId,
-    /// The trunk log's length at the decision.
     pub at_move: usize,
     pub candidate: Option<ActionBody>,
     pub control: Option<ActionBody>,
 }
 
-/// Asks the candidate at each trunk decision until the game's fork cap (R4397000).
 pub(crate) struct Probe {
     live: Option<Live>,
     scripted: Option<ScriptedAnswer>,
@@ -168,8 +144,7 @@ pub(crate) struct Probe {
 }
 
 impl Probe {
-    /// Finishes the probe's candidate agent at the trunk game's end, mirroring `Live::finish`:
-    /// a `bin:` child gets its `quit`, so no agent process outlives its game (R4397000).
+    /// Finishes the candidate agent at the trunk game's end, as `Live::finish` does (R4397000).
     pub(crate) fn finish(mut self) -> (Vec<ForkPoint>, Vec<String>) {
         if let Some(live) = self.live.take() {
             live.finish();
@@ -177,8 +152,7 @@ impl Probe {
         (self.points, self.faults)
     }
 
-    /// A probe of `candidate` at `budget` for trunk deal `deal`. Spawning a `bin:` candidate that
-    /// cannot start fails the run before any game is counted, as a seated agent's does.
+    /// A probe of `candidate` for trunk deal `deal`; a `bin:` candidate that cannot start fails the run.
     pub(crate) fn for_game(candidate: &AgentSpec, budget: SearchBudget, deal: i32) -> anyhow::Result<Probe> {
         Ok(Probe {
             live: Some(Live::start(candidate)?),
@@ -191,9 +165,7 @@ impl Probe {
         })
     }
 
-    /// A probe answering `f` of the deal, the move and the control's final played body, for the
-    /// tests. Echoing the control is `|_, _, control| Some(control.clone())`: a scripted candidate
-    /// that truly has no move answers `None`.
+    /// A probe answering `f` of the deal, move and control's final played body, for the tests.
     #[cfg(test)]
     pub(crate) fn scripted(deal: i32, answered: ScriptedAnswer) -> Probe {
         Probe {
@@ -207,10 +179,8 @@ impl Probe {
         }
     }
 
-    /// Asks the candidate the same request the control's seat got — the same redacted view, seat,
-    /// stream seed and pre-decision cursor — and records the fork when its action differs from the
-    /// control's final played body. The trunk always plays on with the control's action. A
-    /// throwing or erroring candidate query is recorded and yields no fork.
+    /// Asks the candidate the control's request (same redacted view, seat, seed and cursor) and records a
+    /// fork when its action differs from the control's final played body; a failing query yields no fork.
     pub(crate) fn check(
         &mut self,
         state: &GameState,
@@ -227,8 +197,7 @@ impl Probe {
             (_, Some(answered)) => answered(self.deal, at_move, control),
             (Some(live), None) => {
                 let mut moved = rng.clone();
-                // At full skill (CLAUDE.md rule 9's `AI_SKILL_MAX`), exactly as `choose_for` asks a
-                // seated agent: the candidate sees what the control's seat saw.
+                // At full skill (CLAUDE.md rule 9's `AI_SKILL_MAX`), as `choose_for` asks a seated agent.
                 match choose_for(live, AI_SKILL_MAX, state, seat, ctl_seed, &mut moved, self.budget) {
                     Ok(choice) => choice.action,
                     Err(fault) => {
@@ -256,7 +225,6 @@ impl Probe {
     }
 }
 
-/// One arm of a fork pair: after the candidate's action or after the control's.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Arm {
     Cand,
@@ -272,21 +240,17 @@ impl Arm {
     }
 }
 
-/// What one rollout arm came to. A faulted arm contributes no win; its fault names its deal, fork,
-/// pair and arm (R1489000).
+/// What one rollout arm came to; a faulted arm wins nothing, its fault names its arm (R1489000).
 pub(crate) struct ArmOutcome {
-    /// The arm's final hash and log, for the tests that rerun a pair to show both arms start from
-    /// the same state and play on the same streams; the tally reads only `won` and `fault`.
+    /// The arm's final hash and log, for the tests that rerun a pair.
     #[cfg(test)]
     pub hash: String,
     #[cfg(test)]
     pub log: Vec<Action>,
-    /// Whether the forking seat won: false when faulted, drawn or without a result.
     pub won: bool,
     pub fault: Option<String>,
 }
 
-/// Refolds the trunk game's prefix before the fork: the state both arms start from (R4397000).
 fn refold(game: &ArenaGame, log: &[Action]) -> jackioh_engine::ReplayResult {
     let input = ReplayInput {
         seed: game.seed.clone(),
@@ -297,7 +261,6 @@ fn refold(game: &ArenaGame, log: &[Action]) -> jackioh_engine::ReplayResult {
     fold(&input)
 }
 
-/// An arm ready to play on: the fork's state after the arm's first action, with the prefix log.
 struct ArmJob {
     game: ArenaGame,
     deal: i32,
@@ -309,15 +272,12 @@ struct ArmJob {
     state: GameState,
 }
 
-/// A slot of a fork's pair in `(pair, arm)` order: an arm to play, or the fault it faulted with
-/// before it could play. The job rides boxed: it holds the game and its state, thousands of times
-/// the fault's size.
+/// A slot of a fork's pair: an arm to play, or the fault it faulted with. The job is boxed (large).
 enum ArmSlot {
     Play(Box<ArmJob>),
     Fault(String),
 }
 
-/// Each arm's stream seeds: pair r plays both arms on the same streams, and every pair on its own.
 fn arm_streams(seed: &str, fork_no: usize, pair: usize) -> (String, String) {
     (
         format!("{seed}:fork:{fork_no}:{pair}:ctl:p1"),
@@ -325,10 +285,9 @@ fn arm_streams(seed: &str, fork_no: usize, pair: usize) -> (String, String) {
     )
 }
 
-/// Builds a fork's slots: one refold for the pair's shared state, each arm's first action through
-/// the referee's `accept` with the trunk's nonce (R4397000). A refold error faults every arm of
-/// every pair, so each pair still holds its two slots; a `None` first action or an action with no
-/// legal replacement faults that arm.
+/// Builds a fork's slots: one refold for the shared state, each arm's first action through the referee's
+/// `accept` with the trunk's nonce (R4397000). A refold error faults every arm of every pair, so each pair
+/// still holds its two slots; a `None` action or one with no legal replacement faults its arm.
 fn fork_slots(outcome: &ArenaOutcome, fork: &ForkPoint) -> Vec<ArmSlot> {
     let prefix = &outcome.log[..fork.at_move.min(outcome.log.len())];
     let refolded = refold(&outcome.game, prefix);
@@ -400,9 +359,8 @@ fn fork_slots(outcome: &ArenaOutcome, fork: &ForkPoint) -> Vec<ArmSlot> {
     slots
 }
 
-/// Plays one arm to the end with the control on both seats (R4397000): the trunk's skills, budget
-/// and unsettled handling, fresh fork streams, this turn's count restarted (the ceiling still
-/// bounds the arm, from a full turn's allowance).
+/// Plays one arm to the end with the control on both seats (R4397000): the trunk's skills, budget and
+/// unsettled handling, fresh fork streams.
 fn play_arm(job: ArmJob) -> anyhow::Result<ArmOutcome> {
     let (p1, p2) = arm_streams(&job.game.seed, job.fork_no, job.pair);
     let ctl = PerPlayer::new(p1, p2);
@@ -456,15 +414,11 @@ fn play_arm(job: ArmJob) -> anyhow::Result<ArmOutcome> {
     })
 }
 
-/// One fork with its rollout edge: the forking seat's candidate-arm wins less its control-arm
-/// wins, over `FORK_ROLLOUTS` (-1 to 1).
 pub(crate) struct ForkEdge {
     pub deal: i32,
     pub edge: f64,
 }
 
-/// Plays one pair of a fork's arms, the candidate's then the control's, for the tests that rerun a
-/// pair to show both arms start from the same state and play on the same streams.
 #[cfg(test)]
 pub(crate) fn play_pair(
     outcome: &ArenaOutcome,
@@ -499,21 +453,17 @@ pub(crate) fn play_pair(
     Ok((arms.next().unwrap(), arms.next().unwrap()))
 }
 
-/// R4607000: what one rollout slot came to: whether its arm won and faulted, and whether it
-/// played at all. A slot that faulted before it could play (a refold error, no move, no legal
-/// replacement, a refused reduce) is a fault but no rollout; an arm that played and faulted on
-/// the way is both.
+/// R4607000: what one rollout slot came to: whether its arm won, faulted and played. A slot that faulted
+/// before it could play is a fault but no rollout.
 struct SlotDone {
     won: bool,
     fault: Option<String>,
     played: bool,
 }
 
-/// Plays every fork's pairs and reads each fork's edge (R4397000). Slots build sequentially in
-/// `(deal, fork, pair, arm)` order; arms play on rayon's pool but assemble in that same order, so
-/// completion order never reaches the output. Returns the edges in fork order, the faults in slot
-/// order (refold and accept faults among them), and the arms that played, faulted arms included. A
-/// control agent that cannot start fails the run before anything is counted, as a trunk game's does.
+/// Plays every fork's pairs and reads each fork's edge (R4397000). Arms play on rayon's pool but
+/// assemble in `(deal, fork, pair, arm)` order. Returns the edges, the faults in slot order, and the arms
+/// that played. A control agent that cannot start fails the run before anything is counted.
 pub(crate) fn play_forks(
     jobs: &[(&ArenaOutcome, &ForkPoint)],
 ) -> anyhow::Result<(Vec<ForkEdge>, Vec<String>, usize)> {
@@ -537,10 +487,8 @@ pub(crate) fn play_forks(
     Ok((edges, faults, rollouts))
 }
 
-/// R4607000: one fork's edge from its arms' wins in `(pair, arm)` slot order: the forking seat's
-/// candidate-arm wins less its control-arm wins, over `FORK_ROLLOUTS` (-1 to 1). Slots run (cand,
-/// ctl) per pair, so even slots are the candidate's arms. Shared by the live tally and the saved
-/// one, so the two cannot diverge.
+/// R4607000: one fork's edge from its arms' wins in slot order (even slots the candidate's), over
+/// `FORK_ROLLOUTS` (-1 to 1); shared by the live and saved tallies.
 fn edge_of_slots(won: &[bool]) -> f64 {
     let (mut cand_wins, mut ctl_wins) = (0i32, 0i32);
     for (slot, win) in won.iter().enumerate() {
@@ -555,15 +503,13 @@ fn edge_of_slots(won: &[bool]) -> f64 {
     f64::from(cand_wins - ctl_wins) / FORK_ROLLOUTS as f64
 }
 
-/// Plays every fork's pairs into their slots: one `SlotDone` per `(pair, arm)` slot, in fork
-/// order. What assembly order the pool finishes in never reaches the grid. R4607000: the save
-/// path plays one deal's forks through this, so a saved arm is the arm the live tally read.
+/// Plays every fork's pairs into their slots, in fork order. R4607000: the save path plays one deal's
+/// forks through this, so a saved arm is the arm the live tally read.
 fn play_arm_grid(jobs: &[(&ArenaOutcome, &ForkPoint)]) -> anyhow::Result<Vec<Vec<SlotDone>>> {
     let mut slots: Vec<Vec<ArmSlot>> = jobs
         .iter()
         .map(|(outcome, fork)| fork_slots(outcome, fork))
         .collect();
-    // The playable arms, each tagged with its (fork, slot) home.
     let mut runs: Vec<(usize, usize, Box<ArmJob>)> = Vec::new();
     for (fork, arms) in slots.iter_mut().enumerate() {
         for (slot, arm) in arms.iter_mut().enumerate() {
@@ -600,8 +546,7 @@ fn play_arm_grid(jobs: &[(&ArenaOutcome, &ForkPoint)]) -> anyhow::Result<Vec<Vec
                     fault: Some(fault.clone()),
                     played: false,
                 }),
-                // No playable arm and no fault: no slot builder leaves this, but an empty
-                // placeholder must not read as a played arm.
+                // No playable arm and no fault: an empty placeholder must not read as a played arm.
                 _ => fork_done.push(SlotDone {
                     won: false,
                     fault: None,
@@ -614,11 +559,10 @@ fn play_arm_grid(jobs: &[(&ArenaOutcome, &ForkPoint)]) -> anyhow::Result<Vec<Vec
     Ok(out)
 }
 
-/// The fork screen's tally, closing its trunk duel lines: the trunk games and forks, the live
-/// forks (whose edge is not 0), the forks per game, the rollout arms played (faulted ones
-/// included), and the fork edge — the mean over forked deals of the deal's forks' mean edge — with
-/// its 95% interval over the forked deals (a deal's forks are not independent, so each deal counts
-/// once). `faults` holds probe faults in trunk order, then rollout faults in slot order.
+/// The fork screen's tally, closing its trunk duel lines: trunk games and forks, live forks (edge not
+/// 0), forks per game, rollout arms played (faulted included), and the fork edge: the mean over forked
+/// deals of the deal's forks' mean edge, with its 95% interval over the forked deals (a deal's forks
+/// are not independent). `faults` holds probe faults in trunk order, then rollout faults in slot order.
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ForkTally {
@@ -633,8 +577,7 @@ pub(crate) struct ForkTally {
     pub fork_edge_low: f64,
     pub fork_edge_high: f64,
     pub faults: Vec<String>,
-    /// On a screen with fewer than `SCREEN_MIN_DECIDED` live forks, which says nothing; absent
-    /// otherwise, as the deal screen's `inconclusive` is (R4319000).
+    /// On a screen with fewer than `SCREEN_MIN_DECIDED` live forks; absent otherwise (R4319000).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inconclusive: Option<bool>,
 }
@@ -649,7 +592,6 @@ pub(crate) fn fork_tally(
 ) -> ForkTally {
     let forks = edges.len();
     let live_forks = edges.iter().filter(|edge| edge.edge != 0.0).count();
-    // One mean per forked deal, in deal order: one game's forks are not independent.
     let mut deals: Vec<(i32, f64, usize)> = Vec::new();
     for edge in edges {
         match deals.last_mut() {
@@ -685,9 +627,7 @@ pub(crate) fn fork_tally(
     }
 }
 
-/// R4607000: plays one deal as a unit: its trunk game, then its forks' arms. Returns the
-/// deal's save line: the duel line with its decision times, the game record, the trunk hash,
-/// the forks and each arm's win and fault.
+/// R4607000: plays one deal as a unit: its trunk game, then its forks' arms; returns its save line.
 pub(crate) fn play_deal(game: &ArenaGame, mut probe: Probe) -> anyhow::Result<DealLine> {
     probe.deal = game.n;
     let (outcome, points, probe_faults) = play_game_probed(game, Some(probe))?;
@@ -724,8 +664,7 @@ pub(crate) fn play_deal(game: &ArenaGame, mut probe: Probe) -> anyhow::Result<De
     })
 }
 
-/// R4607000: appends one finished deal's line to the save file and flushes it, so a killed run
-/// loses at most its unfinished deals.
+/// R4607000: appends one finished deal's line to the save file and flushes it.
 fn append_deal_line(path: &Path, line: &DealLine) -> anyhow::Result<()> {
     let mut file = std::fs::OpenOptions::new()
         .create(true)
@@ -738,10 +677,9 @@ fn append_deal_line(path: &Path, line: &DealLine) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// R4607000: reads a save file: its header and its deal lines by deal number. A last line that
-/// does not parse is the torn tail a killed run leaves and is dropped with a warning; a failing
-/// earlier line and a repeated deal number are errors naming the line, since the file is not the
-/// run's own torn tail.
+/// R4607000: reads a save file: its header and deal lines by deal number. A last line that does not
+/// parse is a killed run's torn tail, dropped with a warning; a failing earlier line or a repeated deal
+/// number is an error naming the line.
 fn load_save(path: &Path) -> anyhow::Result<(SaveHeader, BTreeMap<i32, DealLine>, bool)> {
     let text =
         std::fs::read_to_string(path).with_context(|| format!("arena: cannot read {}", path.display()))?;
@@ -755,7 +693,6 @@ fn load_save(path: &Path) -> anyhow::Result<(SaveHeader, BTreeMap<i32, DealLine>
     let mut map = BTreeMap::new();
     let mut torn = false;
     for (index, line) in rest.iter().enumerate() {
-        // The header is line 1, so the first deal line is line 2.
         let at = index + 2;
         let is_last = index + 1 == rest.len();
         match serde_json::from_str::<DealLine>(line) {
@@ -792,8 +729,7 @@ fn load_save(path: &Path) -> anyhow::Result<(SaveHeader, BTreeMap<i32, DealLine>
     Ok((header, map, torn))
 }
 
-/// R4607000: refuses a save that is not this run's, naming the first field that differs, before
-/// any game is played.
+/// R4607000: refuses a save that is not this run's, naming the first differing field, before any game.
 fn check_header(saved: &SaveHeader, expected: &SaveHeader, path: &Path) -> anyhow::Result<()> {
     let at = path.display();
     if saved.v != expected.v {
@@ -867,9 +803,8 @@ fn check_header(saved: &SaveHeader, expected: &SaveHeader, path: &Path) -> anyho
     Ok(())
 }
 
-/// R4607000: the identity check: plays the first saved deal's trunk again and refuses the file
-/// unless its hash and its forks match. This is one game, and it catches a rebuilt binary of
-/// another AI behind the same labels.
+/// R4607000: the identity check: plays the first saved deal's trunk again and refuses the file unless
+/// its hash and forks match; one game catches a rebuilt binary of another AI behind the same labels.
 fn identity_check(game: &ArenaGame, probe: Probe, saved: &DealLine) -> anyhow::Result<()> {
     let (outcome, points, _) = play_game_probed(game, Some(probe))?;
     if outcome.hash != saved.hash {
@@ -896,8 +831,7 @@ fn identity_check(game: &ArenaGame, probe: Probe, saved: &DealLine) -> anyhow::R
     Ok(())
 }
 
-/// R4607000: the saved deals' edges in deal order, recomputed from the saved arms through the
-/// same `edge_of_slots` the live tally reads.
+/// R4607000: the saved deals' edges in deal order, from the saved arms through `edge_of_slots`.
 fn edges_of(lines: &[&DealLine]) -> Vec<ForkEdge> {
     let mut edges = Vec::new();
     for line in lines {
@@ -912,10 +846,8 @@ fn edges_of(lines: &[&DealLine]) -> Vec<ForkEdge> {
     edges
 }
 
-/// R4607000: the tally and the duel lines from the saved deals' lines in deal order: what
-/// one uninterrupted run prints. Probe faults read in deal order, then arm faults in slot
-/// order, as the live screen's single batch orders them; the duel lines are the saved strings,
-/// since they carry the decision times.
+/// R4607000: the tally and duel lines from the saved deals in deal order, as one uninterrupted run prints
+/// them; the duel lines are the saved strings.
 fn tally_from_lines(header: &SaveHeader, lines: &[&DealLine]) -> anyhow::Result<(String, Vec<String>)> {
     let edges = edges_of(lines);
     let rollouts = lines.iter().map(|line| line.rollouts).sum();
@@ -944,16 +876,12 @@ fn tally_from_lines(header: &SaveHeader, lines: &[&DealLine]) -> anyhow::Result<
     ))
 }
 
-/// R4607000: the live forks (edge not 0) of one saved deal.
 fn live_forks(line: &DealLine) -> usize {
     edges_of(&[line]).iter().filter(|edge| edge.edge != 0.0).count()
 }
 
-/// R4607000: the next batch after `games_done` games with `live` live forks, matching the live
-/// screen's stops: the first batch plays `initial_deals`, later batches only with `--extend`,
-/// none once the screen is decided or capped. `live` counts the live forks of the deals up to
-/// `games_done` only, as the uncut loop reads them after each batch; `save_plan` walks a save's
-/// batches with it.
+/// R4607000: the next batch after `games_done` games with `live` live forks, as the live screen stops:
+/// the first plays `initial_deals`, later ones only with `--extend`, none once decided or capped.
 fn next_batch(games_done: i32, live: usize, extend: bool, initial_deals: i32) -> Option<(i32, i32)> {
     if games_done == 0 {
         return Some((1, initial_deals));
@@ -971,11 +899,9 @@ fn next_batch(games_done: i32, live: usize, extend: bool, initial_deals: i32) ->
     Some((games_done + 1, len))
 }
 
-/// R4607000: which deals a rerun plays next, decided as the uncut run decides them. Walks the
-/// batches from `initial_deals`, then `next_batch`'s, and at each boundary counts only the live
-/// forks of the deals up to it, never those of a cut batch past it. `Some(target)` is the
-/// boundary of the first batch the save leaves incomplete (play every deal up to `target` the
-/// save lacks); `None` is a finished save, whose boundary the screen stops at.
+/// R4607000: which deals a rerun plays next, as the uncut run decides: walks the batches, counting at
+/// each boundary only the live forks of the deals up to it. `Some(target)` is the first incomplete
+/// batch's boundary; `None` a finished save.
 fn save_plan(map: &BTreeMap<i32, DealLine>, extend: bool, initial_deals: i32) -> Option<i32> {
     let mut target = initial_deals;
     loop {
@@ -988,11 +914,9 @@ fn save_plan(map: &BTreeMap<i32, DealLine>, extend: bool, initial_deals: i32) ->
     }
 }
 
-/// R4607000: resumes a save file: refuses a foreign file by field name, replays nothing when the
-/// save is finished (a finished save is never read a second time, R850001), else plays the first
-/// saved deal's trunk once as an identity check and then only the deals the file is missing, in
-/// batches the live screen would stop at. Each finished deal is appended and flushed at once;
-/// readers sort by deal, so completion order never reaches the output.
+/// R4607000: resumes a save file: refuses a foreign file by field name, replays nothing when it is
+/// finished (R850001), else plays the first saved deal's trunk as an identity check and then only the
+/// missing deals, in the batches the live screen would stop at.
 pub(crate) fn resume_save(
     path: &Path,
     expected: &SaveHeader,
@@ -1006,8 +930,7 @@ pub(crate) fn resume_save(
         let (header, map, torn) = load_save(path)?;
         check_header(&header, expected, path)?;
         if torn {
-            // Heal the file the killed run left: the torn tail is dropped and the kept
-            // lines are rewritten in deal order, so the next append lands on whole lines.
+            // Heal the file: drop the torn tail and rewrite the kept lines in deal order.
             let mut healed = serde_json::to_string(&header)?;
             healed.push('\n');
             for line in map.values() {
@@ -1036,8 +959,7 @@ pub(crate) fn resume_save(
             .with_context(|| format!("arena: cannot write {}", path.display()))?;
         BTreeMap::new()
     };
-    // R4607000: where the uncut run stands over the saved deals. A finished save plays nothing
-    // and reprints its tally, without even the identity game.
+    // R4607000: where the uncut run stands; a finished save plays nothing, not even the identity game.
     let Some(mut target) = save_plan(&map, extend, initial_deals) else {
         let (tally, duels) = tally_from_lines(expected, &map.values().collect::<Vec<_>>())?;
         return Ok(SaveReport { tally, duels });
@@ -1054,10 +976,7 @@ pub(crate) fn resume_save(
     loop {
         let missing: Vec<i32> = (1..=target).filter(|deal| !map.contains_key(deal)).collect();
         if !missing.is_empty() {
-            // Each finished deal reaches the file as soon as it is done, under one
-            // writer at a time with each line flushed at once, so a kill mid-batch
-            // loses only the deals still playing; readers sort by deal, so
-            // completion order never reaches the output.
+            // Each finished deal reaches the file at once, one writer at a time.
             let append = Mutex::new(());
             let played: Vec<(i32, DealLine)> = missing
                 .par_iter()
@@ -1088,9 +1007,8 @@ pub(crate) fn resume_save(
     Ok(SaveReport { tally, duels })
 }
 
-/// Trunk deal games `first..first+batch`, each played once with the control on both seats: the
-/// game `game_setup` deals for the control's shadow ban on each seat, with both record labels the
-/// control's, so the records read control-vs-control honestly (R4397000).
+/// Trunk deal games `first..first+batch`, each once with the control on both seats and both record
+/// labels the control's (R4397000).
 fn trunk_setups(b: &Entrant, base: &str, first: i32, batch: i32) -> anyhow::Result<Vec<ArenaGame>> {
     (0..batch)
         .map(|i| {
@@ -1100,8 +1018,6 @@ fn trunk_setups(b: &Entrant, base: &str, first: i32, batch: i32) -> anyhow::Resu
         .collect()
 }
 
-/// R4607000: an entrant's `info` answer for the save header: `None` for `random`, which is no
-/// generation of the AI.
 fn info_of(entrant: &Entrant) -> Option<AgentInfo> {
     Some(AgentInfo {
         generation: entrant.generation?,
@@ -1110,9 +1026,8 @@ fn info_of(entrant: &Entrant) -> Option<AgentInfo> {
     })
 }
 
-/// Plays the trunk games in parallel, each with its own candidate probe, collecting outcomes and
-/// points in game order (R4397000). A candidate that cannot start fails the run before any game is
-/// counted, as a seated agent's does.
+/// Plays the trunk games in parallel, each with its own probe (R4397000); a candidate that cannot start
+/// fails the run.
 fn play_trunk(games: &[ArenaGame], candidate: &AgentSpec) -> anyhow::Result<Vec<TrunkPlayed>> {
     games
         .par_iter()
@@ -1123,10 +1038,9 @@ fn play_trunk(games: &[ArenaGame], candidate: &AgentSpec) -> anyhow::Result<Vec<
         .collect()
 }
 
-/// Runs the fork screen: the trunk, each fork's rollout pairs, and the tally closing the trunk
-/// duel lines (R4397000). `--extend` plays on in 100-deal batches until `SCREEN_MIN_DECIDED` forks
-/// are live or `SCREEN_MAX_GAMES` games are played, reading the edge only at the end; the stop
-/// looks at how many forks are live, never which way they went.
+/// Runs the fork screen: the trunk, each fork's rollout pairs, and the tally closing the trunk duel
+/// lines (R4397000). `--extend` plays on in 100-deal batches until `SCREEN_MIN_DECIDED` forks are live
+/// or `SCREEN_MAX_GAMES` games are played; the stop counts live forks, never which way they went.
 pub fn run(args: crate::arena::Args) -> anyhow::Result<()> {
     jackioh_cards::register_all();
     let Some(set) = args.set else {
@@ -1145,9 +1059,8 @@ pub fn run(args: crate::arena::Args) -> anyhow::Result<()> {
     let base = set.base().to_string();
     let a = entrant_at(&args.a, args.a_skill)?;
     let b = entrant_at(&args.b, args.b_skill)?;
-    // R4607000: with `--save` each finished deal is appended to the file as soon as it is done,
-    // and a rerun plays only the deals still missing. `--out` names no records file here: the
-    // save file is the record store, so resuming never files a record twice.
+    // R4607000: with `--save` each finished deal is appended as it finishes and a rerun plays only the
+    // missing deals. `--out` names no records file here: the save file is the record store.
     if let Some(save) = args.save.as_deref() {
         let expected = SaveHeader {
             v: FORK_SAVE_VERSION,
@@ -1226,13 +1139,11 @@ mod tests {
     use crate::arena::{TEST_BUDGET, entrant};
     use jackioh_ai::AI_GATE_BUDGET;
 
-    /// The whole tally of `jobs` as one JSON line, for the thread-count test.
     fn tally_of(jobs: &[(&ArenaOutcome, &ForkPoint)], games: usize) -> String {
         let (edges, faults, rollouts) = play_forks(jobs).unwrap();
         serde_json::to_string(&fork_tally("flip", "self", games, &edges, rollouts, faults)).unwrap()
     }
 
-    /// A trunk game with the control on both seats at the tests' budget.
     fn trunk_game(seed: &str, n: i32) -> ArenaGame {
         jackioh_cards::register_all();
         let control = entrant(&AgentSpec::SelfAi).unwrap();
@@ -1241,8 +1152,6 @@ mod tests {
         game
     }
 
-    /// The candidate's answer with every bit flipped: `EndTurn` for anything else, a mulligan for
-    /// it, so it differs from whatever the control played.
     fn flip(_deal: i32, _at_move: usize, control: &ActionBody) -> Option<ActionBody> {
         Some(match control {
             ActionBody::EndTurn => ActionBody::Mulligan { keep: Vec::new() },
@@ -1250,7 +1159,6 @@ mod tests {
         })
     }
 
-    /// The candidate echoing the control's final played body.
     fn echo(_deal: i32, _at_move: usize, control: &ActionBody) -> Option<ActionBody> {
         Some(control.clone())
     }
@@ -1300,9 +1208,7 @@ mod tests {
         }
         assert_eq!(forks.len(), games.len() * FORK_MAX_PER_GAME);
 
-        // One pair played twice: both arms start from the trunk's prefix and play on the same
-        // streams, so both runs hash the same.
-        // The second fork: the first sits at move 0, whose prefix is empty.
+        // The second fork: the first sits at move 0, with no prefix.
         let (index, fork) = &forks[1];
         assert!(
             fork.at_move >= 1,
@@ -1318,17 +1224,14 @@ mod tests {
             assert_eq!(arm.log[..fork.at_move], prefix[..]);
             assert_eq!(arm.log[fork.at_move].nonce, format!("m{}", fork.at_move));
         }
-        // The control's arm replays the accepted trunk action as-is. The candidate's arm plays its
-        // fork action through the same `accept` as the trunk, so a refused flip reads back as the
-        // trunk's replacement; either way the fork itself is real.
+        // A refused flip reads back as the trunk's replacement.
         assert_eq!(ctl.log[fork.at_move].body, fork.control.clone().unwrap());
         assert_ne!(fork_key(&fork.candidate), fork_key(&fork.control));
     }
 
-    /// R4397000's tally over one fork, byte-identical on one thread and on four: one fork's
-    /// 16 arms twice, several minutes, so the daily run holds it (#4462) while
-    /// `r4397000_an_always_differing_candidate_forks_every_game_at_the_cap` keeps the trunk
-    /// cap and the pair determinism on every pull request.
+    /// R4397000's tally over one fork, identical on one and four threads: several minutes, so the daily
+    /// run holds it (#4462) while `r4397000_an_always_differing_candidate_forks_every_game_at_the_cap`
+    /// keeps the cap per pull request.
     #[test]
     #[ignore = "daily: one fork's 16 arms on one thread and on four, several minutes; r4397000_an_always_differing_candidate_forks_every_game_at_the_cap keeps the trunk cap and the pair determinism per pull request"]
     fn r4397000_fork_tally_is_byte_identical_on_one_thread_and_on_four() {
@@ -1350,10 +1253,7 @@ mod tests {
         }
         assert_eq!(forks.len(), games.len() * FORK_MAX_PER_GAME);
 
-        // The whole tally is byte-identical on one thread and on four. One fork is enough to show
-        // the order does not follow completion (its 16 arms play on rayon's pool); the last fork
-        // of a game has the fewest moves left to play. All four forks played 64 arms twice and
-        // took 8 minutes (#4441).
+        // One fork shows the order does not follow completion (all four took 8 minutes, #4441).
         let (index, last) = &forks[FORK_MAX_PER_GAME - 1];
         let jobs: Vec<(&ArenaOutcome, &ForkPoint)> = vec![(&played[*index].0, last)];
         let one = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
@@ -1406,8 +1306,8 @@ mod tests {
         let (mut outcome, points, _) = play_game_probed(&game, Some(probe)).unwrap();
         assert_eq!(points.len(), 1);
         let fork = points.into_iter().next().unwrap();
-        // The rollout decides starved, as `r1489000_a_self_seat_starved_of_budget_counts_its_fallbacks_in_the_outcome`
-        // starves the trunk: every decision falls back, so both arms fault and neither wins.
+        // Starved as `r1489000_a_self_seat_starved_of_budget_counts_its_fallbacks_in_the_outcome` does:
+        // both arms fault, neither wins.
         outcome.game.self_budget = SearchBudget {
             nodes: 0,
             lethal_nodes: 0,
@@ -1429,8 +1329,7 @@ mod tests {
 
     #[test]
     fn r4397000_fork_edge_averages_a_deals_forks_first() {
-        // Deal 1's forks read +1 twice, deal 2's reads +0.5, deal 3's reads 0: the plain mean of
-        // the four forks would be +0.625, but the tally means each deal first.
+        // Each deal is meaned first (not +0.625).
         let edges = vec![
             ForkEdge { deal: 1, edge: 1.0 },
             ForkEdge { deal: 1, edge: 1.0 },
@@ -1443,7 +1342,6 @@ mod tests {
         assert_eq!(tally.rollouts, 64);
         assert_eq!(tally.fork_edge, 0.5);
         assert_eq!(tally.inconclusive, Some(true));
-        // Deal means [1.0, 0.5, 0.0]: the mean 0.5 with the deals' spread, not the forks'.
         let (edge, low, high) = paired_interval(&[1.0, 0.5, 0.0]);
         assert_eq!(
             (tally.fork_edge_low, tally.fork_edge_high),
@@ -1460,14 +1358,10 @@ mod tests {
         assert!(!screen_done(0, SCREEN_MAX_GAMES - 2));
     }
 
-    /// R4607000: a path of its own in the temp dir, so the tests' saves never touch the
-    /// worktree (the builder deletes the save before finishing; the tests delete theirs).
     fn save_path(name: &str) -> std::path::PathBuf {
         std::env::temp_dir().join(format!("jackioh-fork-save-{}-{name}.jsonl", std::process::id()))
     }
 
-    /// R4607000: the candidate differing only at `at_move == 1`, echoing the control elsewhere:
-    /// one fork a deal, late enough that its arms are cheap.
     fn late_fork(deal: i32, at_move: usize, control: &ActionBody) -> Option<ActionBody> {
         if (deal, at_move) == (deal, 1) {
             flip(deal, at_move, control)
@@ -1476,7 +1370,6 @@ mod tests {
         }
     }
 
-    /// R4607000: the candidate differing only at another move, for the identity check's refusal.
     fn other_fork(deal: i32, at_move: usize, control: &ActionBody) -> Option<ActionBody> {
         if at_move == 0 {
             flip(deal, at_move, control)
@@ -1485,7 +1378,6 @@ mod tests {
         }
     }
 
-    /// R4607000: the tests' header: two dev-set deals at the tests' budget, self against self.
     fn test_header(games: i32) -> SaveHeader {
         let own = crate::agent::own_info();
         SaveHeader {
@@ -1504,7 +1396,6 @@ mod tests {
         }
     }
 
-    /// R4607000: one header line then one line per deal, as the save file holds them.
     fn write_save(path: &std::path::Path, header: &SaveHeader, lines: &[DealLine]) {
         let mut text = serde_json::to_string(header).unwrap();
         text.push('\n');
@@ -1515,7 +1406,6 @@ mod tests {
         std::fs::write(path, text).unwrap();
     }
 
-    /// R4607000: the save file's deal lines, parsed.
     fn read_lines(path: &std::path::Path) -> Vec<DealLine> {
         let text = std::fs::read_to_string(path).unwrap();
         text.lines()
@@ -1524,7 +1414,6 @@ mod tests {
             .collect()
     }
 
-    /// R4607000: the tests' probe factory: scripted, answering `answered`, counting its calls.
     fn scripted_factory(
         calls: &std::sync::atomic::AtomicUsize,
         answered: ScriptedAnswer,
@@ -1535,18 +1424,14 @@ mod tests {
         }
     }
 
-    /// R4607000: a deal line as the assertions compare it: everything but the duel line, whose
-    /// decision times a rerun never reproduces.
     fn line_without_duel(line: &DealLine) -> serde_json::Value {
         let mut value = serde_json::to_value(line).unwrap();
         value.as_object_mut().unwrap().remove("duel");
         value
     }
 
-    /// A finished deal line as a save file holds it, without playing anything: one fork with
-    /// `cand` candidate-arm wins and `ctl` control-arm wins of `FORK_ROLLOUTS` pairs, so its
-    /// edge is (`cand` − `ctl`) over `FORK_ROLLOUTS`. The duel line and hash are opaque strings:
-    /// the tally reads only the wins, the faults and the line order.
+    /// A finished deal line without playing: one fork with `cand` candidate-arm and `ctl` control-arm
+    /// wins; opaque duel line and hash.
     fn hand_line(deal: i32, cand: usize, ctl: usize) -> DealLine {
         let mut arms = Vec::with_capacity(FORK_ROLLOUTS * 2);
         for pair in 0..FORK_ROLLOUTS {
@@ -1576,10 +1461,8 @@ mod tests {
         }
     }
 
-    /// R4607000: a deal line from the trunk game alone: it plays one game and no fork's arms, so
-    /// its hash and fork points are what `play_deal` would save, and each fork holds
-    /// `FORK_ROLLOUTS * 2` placeholder arms, the count `load_save` checks and the only thing the
-    /// identity game reads of them (it compares the trunk hash and the fork points).
+    /// R4607000: a deal line from the trunk game alone, each fork holding `FORK_ROLLOUTS * 2` placeholder
+    /// arms (the count `load_save` checks).
     fn trunk_only_line(game: &ArenaGame, answered: ScriptedAnswer) -> DealLine {
         let (outcome, points, probe_faults) =
             play_game_probed(game, Some(Probe::scripted(game.n, answered))).unwrap();
@@ -1609,10 +1492,8 @@ mod tests {
         }
     }
 
-    /// R4607000's tally from saved lines is the live tally over the same lines: a hand-written
-    /// finished save reprints without playing a game, so the daily run holds
-    /// `r4607000_resume_after_cut_prints_the_same_tally` (a live cut and resume, several
-    /// minutes) while this keeps the saved-lines-to-tally wiring on every pull request.
+    /// R4607000's tally from saved lines is the live tally over them: the daily run holds
+    /// `r4607000_resume_after_cut_prints_the_same_tally` while this keeps the wiring per pull request.
     #[test]
     fn r4607000_a_hand_written_save_reprints_its_tally_without_playing() {
         jackioh_cards::register_all();
@@ -1622,8 +1503,6 @@ mod tests {
         let path = save_path("hand");
         let _ = std::fs::remove_file(&path);
 
-        // Deal 1's fork reads +0.5 (6 candidate arms to 2), deal 2's reads 0: the tally means
-        // each deal first, so the edge is 0.25 over 2 forks and 32 rollouts.
         let lines = vec![hand_line(1, 6, 2), hand_line(2, 0, 0)];
         write_save(&path, &header, &lines);
         let file = std::fs::read(&path).unwrap();
@@ -1641,7 +1520,6 @@ mod tests {
         .unwrap();
         assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
         assert_eq!(report.duels, vec!["duel 1".to_string(), "duel 2".to_string()]);
-        // The saved path prints what the live tally reads over the same lines, byte for byte.
         let refs: Vec<&DealLine> = lines.iter().collect();
         let expected = serde_json::to_string(&fork_tally(
             "self",
@@ -1656,16 +1534,13 @@ mod tests {
         assert!(report.tally.contains("\"forks\":2"), "{}", report.tally);
         assert!(report.tally.contains("\"forkEdge\":0.25"), "{}", report.tally);
         assert!(report.tally.contains("\"rollouts\":32"), "{}", report.tally);
-        // A finished save is never written a second time: the file is byte-identical.
         assert_eq!(std::fs::read(&path).unwrap(), file);
 
         let _ = std::fs::remove_file(&path);
     }
 
-    /// R4607000's tally over a cut file resumed: a live two-deal run cut back to its first deal
-    /// prints the uninterrupted tally, several minutes, so the daily run holds it (#4690) while
-    /// `r4607000_a_hand_written_save_reprints_its_tally_without_playing` keeps the
-    /// saved-lines-to-tally wiring on every pull request.
+    /// R4607000's tally over a cut file resumed: several minutes, so the daily run holds it (#4690) while
+    /// `r4607000_a_hand_written_save_reprints_its_tally_without_playing` keeps the wiring per pull request.
     #[test]
     #[ignore = "daily: a live two-deal run plus the identity game and the replayed deal, 810 s on two threads here; r4607000_a_hand_written_save_reprints_its_tally_without_playing keeps the saved-lines-to-tally wiring per pull request"]
     fn r4607000_resume_after_cut_prints_the_same_tally() {
@@ -1678,7 +1553,6 @@ mod tests {
         let _ = std::fs::remove_file(&full);
         let _ = std::fs::remove_file(&cut);
 
-        // One uninterrupted run over both deals.
         let fresh_calls = std::sync::atomic::AtomicUsize::new(0);
         let report = resume_save(
             &full,
@@ -1697,7 +1571,6 @@ mod tests {
             assert_eq!(line.forks.len(), 1, "deal {}", line.deal);
         }
 
-        // The same file cut back to its first deal's line, as a killed run leaves it.
         let text = std::fs::read_to_string(&full).unwrap();
         let mut kept = text.lines().take(2).collect::<Vec<_>>().join("\n");
         kept.push('\n');
@@ -1713,12 +1586,8 @@ mod tests {
             &scripted_factory(&resume_calls, late_fork),
         )
         .unwrap();
-        // The identity game plus the one missing deal, and nothing else.
         assert_eq!(resume_calls.load(std::sync::atomic::Ordering::SeqCst), 2);
         assert_eq!(resumed.tally, report.tally);
-        // The resumed file ends with the same deal lines: the same deals with the same
-        // hashes, forks, arms and records. Only the duel lines differ, in their decision
-        // times, which no rerun reproduces.
         let cut_lines = read_lines(&cut);
         assert_eq!(cut_lines.len(), 2);
         for (cut_line, full_line) in cut_lines.iter().zip(full_lines.iter()) {
@@ -1730,10 +1599,8 @@ mod tests {
         let _ = std::fs::remove_file(&cut);
     }
 
-    /// R4607000 drops a killed run's torn tail and heals the file: a hand-written save with one
-    /// whole line and a torn fragment reprints without playing a game, so the daily run holds
-    /// `r4607000_a_torn_last_line_is_played_again` (a live torn tail and its replay, several
-    /// minutes) while this keeps the torn-tail drop and heal on every pull request.
+    /// R4607000 drops a torn tail and heals the file; the daily run holds
+    /// `r4607000_a_torn_last_line_is_played_again` while this keeps it per pull request.
     #[test]
     fn r4607000_a_hand_written_torn_tail_is_dropped_and_reprinted() {
         jackioh_cards::register_all();
@@ -1759,12 +1626,10 @@ mod tests {
             &scripted_factory(&calls, late_fork),
         )
         .unwrap();
-        // The torn tail is dropped, not played: no game, and the whole line's tally reprinted.
         assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
         assert_eq!(report.duels, vec!["duel 1".to_string()]);
         assert!(report.tally.contains("\"forks\":1"), "{}", report.tally);
         assert!(report.tally.contains("\"forkEdge\":0.5"), "{}", report.tally);
-        // The file is healed to the header and the one whole line.
         let healed = read_lines(&path);
         assert_eq!(healed.len(), 1);
         assert_eq!(
@@ -1775,10 +1640,8 @@ mod tests {
         let _ = std::fs::remove_file(&path);
     }
 
-    /// R4607000's torn tail replayed: a live two-deal run with its last line torn plays that deal
-    /// again and prints the uninterrupted tally, several minutes, so the daily run holds it
-    /// (#4690) while `r4607000_a_hand_written_torn_tail_is_dropped_and_reprinted` keeps the
-    /// torn-tail drop and heal on every pull request.
+    /// R4607000's torn tail replayed: several minutes, so the daily run holds it (#4690) while
+    /// `r4607000_a_hand_written_torn_tail_is_dropped_and_reprinted` keeps it per pull request.
     #[test]
     #[ignore = "daily: a live two-deal run plus the identity game and the replayed torn deal, 517 s on two threads here; r4607000_a_hand_written_torn_tail_is_dropped_and_reprinted keeps the torn-tail drop and heal per pull request"]
     fn r4607000_a_torn_last_line_is_played_again() {
@@ -1805,7 +1668,6 @@ mod tests {
         let text = std::fs::read_to_string(&full).unwrap();
         let kept: Vec<&str> = text.lines().collect();
         assert_eq!(kept.len(), 3);
-        // The first deal's line whole, then a torn fragment of the second's.
         let mut torn_text = kept[..2].join("\n");
         torn_text.push('\n');
         torn_text.push_str(&kept[2][..kept[2].len().min(20)]);
@@ -1822,7 +1684,6 @@ mod tests {
             &scripted_factory(&resume_calls, late_fork),
         )
         .unwrap();
-        // The identity game plus the replayed torn deal, and nothing else.
         assert_eq!(resume_calls.load(std::sync::atomic::Ordering::SeqCst), 2);
         assert_eq!(resumed.tally, report.tally);
         let torn_lines = read_lines(&torn);
@@ -1836,16 +1697,12 @@ mod tests {
         let _ = std::fs::remove_file(&torn);
     }
 
-    /// R4607000: how long the partial-batch test's deal 2 waits for deal 1's line before it calls
-    /// the save broken: deal 1 is one `echo` game at the tests' budget, which takes about a
-    /// minute on a small runner and longer under the pool probe, whose suites run at once.
+    /// R4607000: how long deal 2 waits for deal 1's line before calling the save broken (deal 1 takes
+    /// about a minute on a small runner).
     const PARTIAL_DEAL_BOUND_SECS: u64 = 1200;
 
     #[test]
     fn r4607000_a_deal_finished_before_a_batch_error_stays_in_the_file() {
-        // Each finished deal reaches the file as soon as it is done, not when its
-        // batch ends: a batch that fails on one deal still keeps the deals that
-        // finished first, so a kill mid-batch loses only the deals still playing.
         jackioh_cards::register_all();
         let control = entrant(&AgentSpec::SelfAi).unwrap();
         let header = test_header(2);
@@ -1853,18 +1710,12 @@ mod tests {
         let path = save_path("partial");
         let _ = std::fs::remove_file(&path);
 
-        // Deal 2's probe fails, but only once deal 1's line has reached the file,
-        // so the test never depends on which thread finishes first. The batch runs on
-        // a pool of its own, a thread for each deal, so deal 2's wait holds only its
-        // own thread: on rayon's global pool, whose threads the binary's other tests
-        // keep busy, deal 1 could sit unstarted behind the wait until the bound (the
-        // pool probe's run, staging's super run 45477694511).
+        // Deal 2's probe fails once deal 1's line is in the file. The batch runs on its own pool: on
+        // rayon's global pool deal 1 could sit unstarted until the bound (staging's super run 45477694511).
         let deals = rayon::ThreadPoolBuilder::new().num_threads(2).build().unwrap();
         let refused = deals.install(|| {
             resume_save(&path, &header, base, &control, 2, false, &|game: &ArenaGame| {
                 if game.n == 2 {
-                    // Deal 1 is one game at the tests' budget; the bound only stops a run
-                    // where it never lands.
                     let deadline =
                         std::time::Instant::now() + std::time::Duration::from_secs(PARTIAL_DEAL_BOUND_SECS);
                     loop {
@@ -1885,7 +1736,6 @@ mod tests {
             .unwrap_err()
         });
         assert!(refused.to_string().contains("deal 2 fails"), "{refused}");
-        // The finished deal survived the failed batch.
         let lines = read_lines(&path);
         assert_eq!(lines.len(), 1, "{lines:?}");
         assert_eq!(lines[0].deal, 1);
@@ -1906,8 +1756,6 @@ mod tests {
         let file = std::fs::read(&path).unwrap();
         assert_eq!(read_lines(&path).len(), 1);
 
-        // Each mutation refuses the file by naming its field, plays nothing, and leaves the
-        // file byte-identical.
         let own = crate::agent::own_info();
         let mut other_info = own.clone();
         other_info.generation += 1;
@@ -1953,7 +1801,6 @@ mod tests {
         mutated.push((header.clone(), "control"));
         for (saved, field) in mutated {
             write_save(&path, &saved, &read_lines(&path));
-            // The refusal must leave the file as this mutation wrote it.
             let before = std::fs::read(&path).unwrap();
             let calls = std::sync::atomic::AtomicUsize::new(0);
             let refused = resume_save(
@@ -1969,10 +1816,8 @@ mod tests {
             assert!(refused.to_string().contains(field), "{field}: {refused}");
             assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
             assert_eq!(std::fs::read(&path).unwrap(), before);
-            // Restore the good header for the next mutation.
             write_save(&path, &test_header(1), &read_lines(&path));
         }
-        // The file ends as the uninterrupted run wrote it.
         assert_eq!(std::fs::read(&path).unwrap(), file);
 
         let _ = std::fs::remove_file(&path);
@@ -1982,8 +1827,7 @@ mod tests {
     fn r4607000_a_different_candidate_fails_the_identity_game() {
         jackioh_cards::register_all();
         let control = entrant(&AgentSpec::SelfAi).unwrap();
-        // A screen of two deals with only the first saved: not finished, so the resume runs
-        // the identity game on the saved deal.
+        // Two deals, only the first saved: not finished, so the resume runs the identity game.
         let header = test_header(2);
         let base = "r4607000-identity";
         let path = save_path("identity");
@@ -1994,8 +1838,7 @@ mod tests {
         assert_eq!(line.forks.len(), 1, "deal {}", line.deal);
         write_save(&path, &header, &[line]);
 
-        // The same header but a candidate that differs at another move: exactly one trunk
-        // game is played, then the file is refused for its forks.
+        // Another candidate move: one trunk game, then the file is refused for its forks.
         let calls = std::sync::atomic::AtomicUsize::new(0);
         let refused = resume_save(
             &path,
@@ -2017,8 +1860,7 @@ mod tests {
     fn r4607000_a_rebuilt_trunk_fails_the_identity_game() {
         jackioh_cards::register_all();
         let control = entrant(&AgentSpec::SelfAi).unwrap();
-        // A screen of two deals with only the first saved: not finished, so the resume runs
-        // the identity game on the saved deal.
+        // Two deals, only the first saved: not finished, so the resume runs the identity game.
         let header = test_header(2);
         let base = "r4607000-rebuilt";
         let path = save_path("rebuilt");
@@ -2029,8 +1871,7 @@ mod tests {
         assert_eq!(line.forks.len(), 1, "deal {}", line.deal);
         write_save(&path, &header, &[line]);
 
-        // The same header on another seed base replays the trunk to another hash: exactly one
-        // trunk game is played, then the file is refused for its trunk hash.
+        // Another seed base: one trunk game, then the file is refused for its trunk hash.
         let calls = std::sync::atomic::AtomicUsize::new(0);
         let refused = resume_save(
             &path,
@@ -2069,7 +1910,6 @@ mod tests {
         )
         .unwrap();
         let file = std::fs::read(&path).unwrap();
-        // `echo` never forks, so each deal was one game: the test plays no fork's arm.
         let lines = read_lines(&path);
         assert_eq!(lines.len(), 2);
         assert!(
@@ -2079,8 +1919,6 @@ mod tests {
             "{lines:?}"
         );
 
-        // Run again on the finished save: no game is played, not even the identity game, and
-        // the tally is the same string.
         let calls = std::sync::atomic::AtomicUsize::new(0);
         let again = resume_save(
             &path,
@@ -2103,18 +1941,13 @@ mod tests {
     #[test]
     fn r4607000_extend_counts_saved_and_new_live_forks_together() {
         assert_eq!(next_batch(0, 0, false, 200), Some((1, 200)));
-        // Saved 200 games with 19 live forks keep going at deal 201; the 20th stops.
         assert_eq!(next_batch(200, 19, true, 200), Some((201, 100)));
         assert_eq!(next_batch(200, 20, true, 200), None);
-        // Without `--extend` the first batch is the whole screen.
         assert_eq!(next_batch(200, 0, false, 200), None);
-        // The cap is respected: 10 deals left, then nothing.
         assert_eq!(next_batch(1990, 0, true, 200), Some((1991, 10)));
         assert_eq!(next_batch(2000, 0, true, 200), None);
     }
 
-    /// R4607000: a hand-written save's deals: each of `deals` holds one live fork when `live`
-    /// says so, else one dead fork.
     fn hand_map(deals: impl IntoIterator<Item = i32>, live: impl Fn(i32) -> bool) -> BTreeMap<i32, DealLine> {
         deals
             .into_iter()
@@ -2124,30 +1957,23 @@ mod tests {
 
     #[test]
     fn r4607000_a_cut_inside_an_extended_batch_plays_the_rest_of_it() {
-        // Deals 1-200 hold 18 live forks, so the screen extends; the cut batch's 15 saved deals
-        // hold 2 more, which made the old plan read 20 live forks and call the save finished.
+        // Deals 1-200 hold 18 live forks, so the screen extends; the cut batch's 15 deals hold 2 more.
         let mut map = hand_map(1..=215, |deal| deal <= 18 || deal == 201 || deal == 202);
         assert_eq!(save_plan(&map, true, 200), Some(300));
-        // Once the batch is whole its 20 live forks stop the screen at deal 300, as the uncut run.
         map.extend(hand_map(216..=300, |_| false));
         assert_eq!(save_plan(&map, true, 200), None);
-        // Without `--extend` the first batch is the whole screen, the cut deals notwithstanding.
         let cut = hand_map(1..=215, |deal| deal <= 18 || deal == 201 || deal == 202);
         assert_eq!(save_plan(&cut, false, 200), None);
     }
 
     #[test]
     fn r4607000_a_cut_batch_without_live_forks_plans_as_before() {
-        // A part-played batch with no live fork plans the same batch as before: the rest of it.
         let mut map = hand_map(1..=215, |deal| deal <= 18);
         assert_eq!(save_plan(&map, true, 200), Some(300));
-        // Whole, it still leaves 18 live forks, so the screen goes on to the next batch.
         map.extend(hand_map(216..=300, |_| false));
         assert_eq!(save_plan(&map, true, 200), Some(400));
-        // The first batch: nothing saved, or one deal short of it.
         assert_eq!(save_plan(&BTreeMap::new(), true, 200), Some(200));
         assert_eq!(save_plan(&hand_map(1..=199, |_| false), true, 200), Some(200));
-        // Twenty live forks stop the screen at its first batch; so does a missing `--extend`.
         assert_eq!(save_plan(&hand_map(1..=200, |deal| deal <= 20), true, 200), None);
         assert_eq!(save_plan(&hand_map(1..=200, |_| false), false, 200), None);
         assert_eq!(save_plan(&hand_map(1..=150, |_| false), false, 200), Some(200));
@@ -2155,7 +1981,6 @@ mod tests {
 
     #[test]
     fn r4607000_a_save_stopped_at_the_cap_plays_no_game() {
-        // 2000 deals short of 20 live forks stop at the cap; one deal fewer is not finished.
         assert_eq!(save_plan(&hand_map(1..=1999, |_| false), true, 200), Some(2000));
         assert_eq!(save_plan(&hand_map(1..=2000, |_| false), true, 200), None);
 
@@ -2170,8 +1995,6 @@ mod tests {
         write_save(&path, &header, &lines);
         let file = std::fs::read(&path).unwrap();
 
-        // The old finished check stopped at deal 200 with no live fork, planned a next batch and
-        // played the identity game before reprinting.
         let calls = std::sync::atomic::AtomicUsize::new(0);
         let report = resume_save(
             &path,
