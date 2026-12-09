@@ -7,6 +7,7 @@ import { useId, type CSSProperties, type ReactElement } from "react";
 import { CARD_SETTINGS_FIELDS, isBoardNamesOption, useCardSettings, writeCardSettings, type CardSettings } from "../cards/settings.ts";
 import { FX_SPEED_DEFAULT, FX_SPEED_MAX, FX_SPEED_MIN, FX_SPEED_STEP } from "../fx/constants.ts";
 import { setFxSettings, useChosenFxSettings, type FxBigMoments, type FxIntensity } from "../fx/settings.ts";
+import { vibrationSupported } from "../haptics/haptics.ts";
 import { useHapticsSettings, writeHapticsSettings } from "../haptics/settings.ts";
 import { LOCALES, parseLocale, setLocale, t, useLocale, useLocaleSettled } from "../i18n/i18n.ts";
 import { useSetting } from "./store.ts";
@@ -312,6 +313,7 @@ export function BoardNamesSelect(): ReactElement {
 export function VibrationSwitch(): ReactElement {
   const settings = useHapticsSettings();
   const hintId = useId();
+  const supported = vibrationSupported();
   return (
     <div className="settings-row">
       <label className="settings-control">
@@ -323,13 +325,17 @@ export function VibrationSwitch(): ReactElement {
           data-testid="setting-vibration"
           checked={settings.vibration}
           aria-describedby={hintId}
+          disabled={!supported}
           onChange={(event) => {
+            if (!supported) return;
             writeHapticsSettings({ vibration: event.currentTarget.checked });
           }}
         />
       </label>
       <p className="settings-hint" id={hintId}>
-        {t("A short buzz when your card lands, a hit lands and your turn starts, on a phone that can. Off under Reduce motion.")}
+        {supported
+          ? t("A short buzz when your card lands, a hit lands and your turn starts, on a phone that can. Off under Reduce motion.")
+          : t("This device cannot vibrate, so nothing buzzes here. Your choice is kept and applies on a phone that can.")}
       </p>
     </div>
   );

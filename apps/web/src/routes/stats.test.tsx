@@ -2751,18 +2751,18 @@ describe("R3887000 the Statistics page's Plain text button", () => {
   it("R3887000 the breakdown shows base and Radiant text and a Reference cards list of every ref, token or not", async () => {
     window.localStorage.setItem(PLAIN_TEXT_KEY, "1");
     holdFetch((url) => url.pathname.startsWith("/api/stats/cards/"));
-    at("/stats?card=meditativeplus-001");
+    at("/stats?card=core-041");
     render(<StatsRoute />);
     const dialog = await screen.findByRole("dialog", undefined, SLOW);
 
-    const { base, radiant } = facesOf("meditativeplus-001");
+    const { base, radiant } = facesOf("core-041");
     expect(base.text.full).not.toBe("");
     expect(radiant.text.full).not.toBe("");
     const plain = within(dialog).getByTestId(statsTestid.drillDownPlain);
     expect(plain.querySelector('[data-face="base"]')?.textContent).toContain(base.text.full);
     expect(plain.querySelector('[data-face="radiant"]')?.textContent).toContain(radiant.text.full);
 
-    const expected = referencedBy("meditativeplus-001");
+    const expected = referencedBy("core-041");
     expect(expected.some((id) => CATALOG[id]?.token === true)).toBe(true);
     expect(expected.some((id) => CATALOG[id]?.token !== true)).toBe(true);
     const entries = within(within(dialog).getByTestId(statsTestid.drillDownRefs)).getAllByTestId(statsTestid.drillDownRef);
