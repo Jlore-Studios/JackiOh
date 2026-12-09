@@ -95,7 +95,7 @@ const UNMIGRATED: Record<string, number> = {
   "routes/top-bar.css": 9,
   "settings/changeEmail.css": 4,
   "settings/settings.css": 35,
-  "shop/shop.css": 6,
+  "shop/shop.css": 5,
   "shortcuts/kbd.css": 1,
   "sideline/sideline.css": 7,
   "skeleton/skeleton.css": 5,

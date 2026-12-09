@@ -14,6 +14,7 @@ import {
 import { packsInfo } from "../../../apps/web/src/packs/fixtures.ts";
 import { packTestid } from "../../../apps/web/src/packs/packs.ts";
 import ShopRoute, { shopRouteTestid } from "../../../apps/web/src/routes/shop.tsx";
+import { grantTestid } from "../../../apps/web/src/economy/GrantReveal.tsx";
 import { shopPacks, shopTestid } from "../../../apps/web/src/shop/shop.ts";
 import { featuredHeroTestid } from "../../../apps/web/src/shop/FeaturedHero.tsx";
 import { storefrontTopBarTestid } from "../../../apps/web/src/shop/StorefrontTopBar.tsx";
@@ -21,6 +22,7 @@ import { newestShippedSet } from "../../../apps/web/src/wire/catalog.ts";
 import { resetTrayForTests } from "../../../apps/web/src/packs/HeldPacksTray.tsx";
 import {
   COSMETIC_CHASE_GRID,
+  NAV_BACK,
   PACKS_TRAY_ENTRY,
   SHOP_ASK,
   SHOP_BOUGHT,
@@ -59,6 +61,11 @@ const PHONES = [
   { width: 360, height: 640 },
 ] as const;
 
+/** #6203: a desktop, where the bars are drawn over the middle of the Shop's top bar. */
+const DESKTOP = { width: 1280, height: 800 } as const;
+/** #6203: the sizes the bars are measured against the Shop's top bar at. */
+const OPENING_VIEWPORTS = [...PHONES, DESKTOP] as const;
+
 type Viewport = { readonly width: number; readonly height: number };
 
 /** A browser rounds a fixed box's edges to a device pixel. */
@@ -69,6 +76,9 @@ const HUD_MAX_SHARE = 0.1;
 function byTestid(testid: string): string {
   return `[data-testid="${testid}"]`;
 }
+
+/** The storefront's top bar: BackLink's `nav.screen-nav` (routes/nav.tsx), with Back, the title, the badge and the Jlore pill. */
+const TOP_BAR = `${byTestid(SHOP_STOREFRONT)} > nav.screen-nav`;
 
 /** Answers each read the screen makes; other requests go on to the network. */
 function serveFixtures(over: { wallet?: unknown; buy?: unknown; shardFull?: boolean } = {}): void {
@@ -109,6 +119,19 @@ function expectNoPageScroll(viewport: Viewport): void {
     const where = `${String(viewport.width)}x${String(viewport.height)}`;
     expect(win.document.documentElement.scrollHeight, `the page does not scroll at ${where}`).to.be.at.most(win.innerHeight);
   });
+}
+
+/** #6203: what a tap at the middle of `control` lands on: the control or something in it, not a box drawn over it. */
+function expectTappable(control: Element, what: string): void {
+  const box = control.getBoundingClientRect();
+  const hit = control.ownerDocument.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  expect(hit !== null && control.contains(hit), `a tap on ${what} lands on it, not on a box over it`).to.eq(true);
+}
+
+/** #6203: the reveal's scene covers the window until the player moves on; Skip ends it, and the bars stay. */
+function skipGrantScene(): void {
+  cy.get(byTestid(grantTestid.skip)).click();
+  cy.get(byTestid(grantTestid.scene)).should("not.exist");
 }
 
 /** One category tab, opened from wherever the storefront stands. */
@@ -297,6 +320,62 @@ describe("#1999 a cosmetic pack opening on a phone", () => {
       // scrolls only up and down.
       cy.get(byTestid(shopTestid.body)).should("have.css", "overflow-x", "hidden");
       expectNoHorizontalOverflow(viewport);
+    });
+  }
+});
+
+describe("#6203 a cosmetic pack opening's token bars and the Shop's top bar", () => {
+  for (const viewport of OPENING_VIEWPORTS) {
+    const size = `${String(viewport.width)}x${String(viewport.height)}`;
+
+    it(`the top bar starts below the token bars, and Back and the badge can be tapped, at ${size}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      serveFixtures();
+      cy.mount(<ShopRoute token="token-1" />);
+
+      waitForCosmetics();
+      cy.get(byTestid(shopTestid.open)).click();
+      cy.get(byTestid(shopTestid.reveal)).should("exist");
+      cy.get(byTestid(shopTestid.openingBars)).should(($hud) => {
+        const hud = $hud[0]!.getBoundingClientRect();
+        const bar = $hud[0]!.ownerDocument.querySelector(TOP_BAR)!.getBoundingClientRect();
+        expect(bar.top, `the top bar's top under the token bars' bottom at ${size}`).to.be.at.least(hud.bottom - EDGE_TOLERANCE_PX);
+      });
+      skipGrantScene();
+      cy.get(byTestid(shopTestid.openingBars)).should("exist");
+      cy.get(byTestid(NAV_BACK)).should(($back) => {
+        expectTappable($back[0]!, `Back at ${size}`);
+      });
+      cy.get(byTestid(storefrontTopBarTestid.badge)).should(($badge) => {
+        expectTappable($badge[0]!, `the held-packs badge at ${size}`);
+      });
+      expectNoHorizontalOverflow(viewport);
+      expectNoPageScroll(viewport);
+    });
+
+    it(`the room above the top bar goes when the Card Packs tab shows at ${size}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      serveFixtures();
+      cy.mount(<ShopRoute token="token-1" />);
+
+      waitForCosmetics();
+      let restTop = 0;
+      cy.get(TOP_BAR).then(($bar) => {
+        restTop = $bar[0]!.getBoundingClientRect().top;
+      });
+      cy.get(byTestid(shopTestid.open)).click();
+      cy.get(byTestid(shopTestid.openingBars)).should(($hud) => {
+        const top = $hud[0]!.ownerDocument.querySelector(TOP_BAR)!.getBoundingClientRect().top;
+        expect(top, `the top bar moved down for the token bars at ${size}`).to.be.greaterThan(restTop + EDGE_TOLERANCE_PX);
+      });
+      skipGrantScene();
+      openCategory(SHOP_CATEGORY_PACKS);
+      cy.get(TOP_BAR).should(($bar) => {
+        expect($bar[0]!.getBoundingClientRect().top, `the top bar's top with no bars on screen at ${size}`).to.be.closeTo(
+          restTop,
+          EDGE_TOLERANCE_PX,
+        );
+      });
     });
   }
 });
