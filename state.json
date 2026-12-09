@@ -12472,7 +12472,8 @@
     "6232": {
       "owner": "muse-1",
       "owner_since": "2026-12-09T16:34:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -36442,14 +36443,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:18:48Z",
-        "number": 4819,
-        "reason": "a convenience, not a fix. Each replay's row in the list already saves its JSON (R1141000), and since #4619 one Back closes the viewer onto that list. A second save control in the viewer, with game facts carried into it and its own saving and failure states, is a nice-to-have nobody asked for.",
-        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
-        "verdict": "came to nothing",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
         "at": "2026-11-25T17:15:43Z",
         "number": 4938,
         "title": "Patch: give the Jlockeed-Unit pool a named function and call it from Headquarters",
@@ -37891,6 +37884,13 @@
         "at": "2026-12-09T14:52:15Z",
         "number": 6225,
         "title": "Patch: a level bought on a card's Equip or buy screen plays its reveal on the card, as the token offer and the Shop's Chase Shard buy already do",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T16:34:51Z",
+        "number": 6232,
+        "title": "Patch: e2e's shared constants read the engine's five remaining numbers instead of restating them",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
