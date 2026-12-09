@@ -12185,15 +12185,17 @@
     "what": "build #6224 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-09T15:03:54Z",
+    "at": "2026-12-09T15:16:27Z",
     "notes": [
-      "delivered plan #6225 on claude-8 (run 48330021541): planned",
-      "delivered review #6223 on muse-1 (run 48327328918): approved",
-      "started review #6173 on claude-8 (run 48332414344)",
-      "started build #6225 on claude-8 (run 48332607003)",
+      "delivered plan #6224 on claude-3 (run 48329846141): planned",
+      "delivered review #6196 on claude-7 (run 48329657643): blocked",
+      "delivered review #6222 on muse-2 (run 48327148331): approved",
+      "delivered build #6211 on claude-6 (run 48313822105): built",
+      "started review #6227 on claude-6 (run 48335476766)",
+      "started build #6224 on claude-3 (run 48335665790)",
       "nothing more to start: nothing is queued",
       "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for a slot"
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -12899,7 +12901,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T15:03:54Z",
+  "loop_tick": "2026-12-09T15:16:27Z",
   "machine_disk": {
     "issue": null,
     "reading": {
