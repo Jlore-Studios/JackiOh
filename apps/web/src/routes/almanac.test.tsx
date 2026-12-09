@@ -198,14 +198,14 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
   });
 
-  it("R660 a card's detail shows its flavour line from the sidecar, a token's too", () => {
-    render(<AlmanacRoute />);
-    for (const id of ["core-001", "core-t-sheep"]) {
+  // One card per test: rendering the whole pool and opening two details in one test ran 33 s on a busy runner.
+  describe("R660 a card's detail shows its flavour line from the sidecar, a token's too", () => {
+    it.each(["core-001", "core-t-sheep"])("%s", (id) => {
+      render(<AlmanacRoute />);
       fireEvent.click(screen.getByTestId(poolCardId(id)));
       const flavour = within(screen.getByTestId(INSPECT_DETAIL)).getByTestId(INSPECT_FLAVOUR);
       expect(flavour).toHaveTextContent(flavourNow()?.[id]?.flavour ?? "missing");
-      closeInspect();
-    }
+    });
   });
 
   it("R630 a token's detail says it is a token and never goes in a deck", () => {
