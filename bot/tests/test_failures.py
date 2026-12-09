@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -277,6 +278,43 @@ class File(unittest.TestCase):
         self.assertNotIn("~~~", doc["text"])
 
 
+class OutOfTime(unittest.TestCase):
+    """A job at its time limit ends cancelled, not failed (#6010): super run 47939306997's
+    `e2e component (2/3)` skipped every `failure()` step at 40 minutes and wrote nothing."""
+
+    def test_a_job_out_of_time_says_where_it_was_and_keeps_what_it_found(self):
+        running = "".join(f"test sweep_{i} has been running for over 60 seconds\n" for i in range(30))
+        doc, out = write({"cargo-test.log": "test early ... FAILED\n" + running}, "--status", "cancelled")
+        self.assertIn("found=2\n", out)
+        self.assertEqual(doc["count"], 1)  # the failing tests: the note of where it stopped is not one
+        first, rest = doc["text"].split("\n\n", 1)
+        self.assertTrue(first.startswith("the job ran out of time (or was stopped) in the step that writes "
+                                         "cargo-test.log, whose last lines were:\n"), first)
+        self.assertIn("  test sweep_29 has been running for over 60 seconds", first)
+        self.assertNotIn("sweep_17 ", first)  # the last DETAIL_LINES lines, not the whole log
+        self.assertEqual(len(first.split("\n")), 1 + failures.DETAIL_LINES)
+        self.assertNotIn("replay:", first)
+        self.assertIn("early\n", rest)
+
+    def test_the_log_written_last_is_the_step_it_was_in(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            for age, name in enumerate(["fuzz-duos.log", "fuzz-handicap.log", "fuzz-plain.log"]):
+                (folder / name).write_text(f"{name} seeds\n")
+                os.utime(folder / name, (1_000_000 - age, 1_000_000 - age))
+            self.assertIn("the step that writes fuzz-duos.log", failures.ran_out(folder)["test"])
+
+    def test_a_job_out_of_time_before_any_test_wrote_still_says_so(self):
+        doc, out = write({}, "--status", "cancelled")
+        self.assertIn("found=1\n", out)
+        self.assertEqual(doc["count"], 0)
+        self.assertIn("before a test step wrote any output", doc["text"])
+
+    def test_a_failed_job_gets_no_such_note(self):
+        doc, _ = write({"cargo-test.log": "test early ... FAILED\n"}, "--status", "failure")
+        self.assertNotIn("ran out of time", doc["text"])
+
+
 def jobs(path: Path) -> list[tuple[str, list[str]]]:
     """Each job of a workflow: its `name:` and its lines."""
     found: list[tuple[str, list[str]]] = []
@@ -305,6 +343,9 @@ class Wiring(unittest.TestCase):
                     given = next((m.group(1) for line in lines[k:k + 8]
                                   if (m := re.match(r"^\s+job: (.*)$", line))), None)
                     self.assertEqual(given, name, f"{workflow.name}: the job `{name}`")
+                    if lines[k].strip().endswith("actions/failures"):
+                        self.assertIn("failure() || cancelled()", lines[k - 1],
+                                      f"{workflow.name}: `{name}` writes nothing when it runs out of time")
                     wired += 1
                 if "$RUNNER_TEMP/failures/" in text:
                     self.assertTrue(any(lines[k].strip().endswith("uses: ./.github/actions/failures")
@@ -312,8 +353,25 @@ class Wiring(unittest.TestCase):
                     self.assertIn("set -o pipefail", text, f"{workflow.name}: `{name}`'s tee hides a failure")
         self.assertEqual(wired, 14)  # ci.yml nine, super.yml five
         action = E2E_SHARD.read_text()
-        self.assertIn("uses: ./.github/actions/failures", action)
+        self.assertIn("    - if: failure() || cancelled()\n      uses: ./.github/actions/failures", action)
         self.assertIn("job: ${{ inputs.job }}", action)
+
+    def test_the_action_runs_for_a_job_out_of_time_and_says_so_to_the_script(self):
+        action = (REPO_ROOT / ".github" / "actions" / "failures" / "action.yml").read_text()
+        steps = action.split("  steps:\n")[1]
+        self.assertEqual(steps.count("if: ${{ always() && "), 2)
+        self.assertNotIn("!cancelled()", steps)
+        self.assertIn("STATUS: ${{ job.status }}", steps)
+        self.assertIn('--status "$STATUS"', steps)
+        self.assertEqual(failures.CANCELLED, "cancelled")
+
+    def test_super_ymls_header_says_the_fuzz_waves_sizes(self):
+        """#6010: the header said seeds 1-12,500 while FUZZ_SEEDS was 20000."""
+        text = (REPO_ROOT / ".github" / "workflows" / "super.yml").read_text()
+        header = text.split("\nname: super\n")[0]
+        for name in ("FUZZ_SEEDS", "DUOS_FUZZ_SEEDS"):
+            size = int(re.search(rf'^  {name}: "(\d+)"$', text, re.M).group(1))
+            self.assertIn(f"seeds 1-{size:,} ({name}", header)
 
     def test_the_report_reads_the_artifacts_the_action_uploads(self):
         report = (REPO_ROOT / ".github" / "workflows" / "super.yml").read_text()

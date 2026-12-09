@@ -3,8 +3,9 @@
 # (`gh workflow run super.yml --ref <branch>`). CI (ci.yml) keeps the essential checks per pull
 # request; this keeps the rest from rotting.
 #
-#   fuzz            `jackioh fuzz` seeds 1-12,500, plain and with the rotating handicap, and the Duos
-#                   co-op wave's seeds 1-2,000 (`fuzz --duos`), in quarters (V7, V9, #936 B25)
+#   fuzz            `jackioh fuzz` seeds 1-20,000 (FUZZ_SEEDS), plain and with the rotating handicap,
+#                   and the Duos co-op wave's seeds 1-2,000 (DUOS_FUZZ_SEEDS, `fuzz --duos`), in
+#                   quarters (V7, V9, #936 B25)
 #   ai gates        `jackioh gate --full` in shards, held together by `gate merge` (V10)
 #   (no golden job: `jackioh golden check` folds the hotseat fixture, which every pull request's
 #   `engine golden` test group (in `rust (test cards, ai)`, #6040) already folds with the 240 golden games, and production's promotion
@@ -26,7 +27,9 @@
 # when it is already open, naming each failed job with a link to its log; a run that passes closes it
 # (V25). Under the table, each failed job that runs tests gives its failing tests, their errors and the
 # command that replays each, from the `failures-*` artifact .github/actions/failures uploads (#6010):
-# the night bot cannot open a job's log. The run is long on purpose and ci-duration.yml does not watch it.
+# the night bot cannot open a job's log. A job that ran out of time ends `cancelled`: its row names
+# the step it was in, and its artifact that step's last lines. The run is long on purpose and
+# ci-duration.yml does not watch it.
 #
 # Two halves, one command (#6016). The gating jobs and the report-only jobs below run apart, chosen by
 # the `halves` input: `both` (the default, so `gh workflow run super.yml --ref <branch>` runs
@@ -293,7 +296,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           target/release/jackioh fuzz --duos --from "$from" --seeds "$per" | tee -a "$RUNNER_TEMP/failures/fuzz-duos.log"
       # Each failing seed with its wave and finding, for the run's report (#6010).
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: fuzz (${{ matrix.shard }}/${{ strategy.job-total }})
@@ -427,7 +430,7 @@ jobs:
           # shellcheck disable=SC2086 # TARGETS and ARGS are several arguments on purpose.
           cargo test $TARGETS --features jackioh-engine/testkit,jackioh-engine/ts -- --ignored $ARGS 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/cargo-test.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: daily tests (${{ matrix.leg }})
@@ -519,7 +522,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           pnpm --dir e2e exec cypress run --component --browser chrome --spec "$specs" 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/cypress-component.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: e2e component (${{ matrix.shard }}/${{ strategy.job-total }})
@@ -561,7 +564,7 @@ jobs:
           pnpm exec vitest run --project web src/audio/ src/fx/ src/cards/art/convention.test.ts \
             src/net/promote-production.test.ts src/net/promote-staging.test.ts src/tutorial/scripts/ 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/vitest-web.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: web (audio, fx, asset and daily tests)
@@ -764,8 +767,9 @@ jobs:
 
           # This attempt's jobs that ended badly, as rows of the issue's table: the report-only ones
           # (REPORT_ONLY_JOBS) for `report-only`, the gating ones for `gating`. A job skipped because one
-          # it needs failed is left out: the one that failed is listed. The filter's `\(...)` is jq's,
-          # not the shell's.
+          # it needs failed is left out: the one that failed is listed. A job that ran out of time ends
+          # `cancelled` with the step it was in `cancelled` too, which its row names (#6010); a run a
+          # person cancels never gets here. The filter's `\(...)` is jq's, not the shell's.
           ended_badly() {
             # shellcheck disable=SC2016 # $only, $name and $job are jq's variables, not the shell's.
             KIND=$1 gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" --jq '
@@ -774,7 +778,9 @@ jobs:
               | select(.status == "completed")
               | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral")
               | select((.name as $name | any($only[]; . as $job | $name == $job or ($name | startswith($job + " (")))) == (env.KIND == "report-only"))
-              | "| [\(.name | gsub("\\|"; "\\|"))](\(.html_url)) | \(.conclusion) |"'
+              | ([.steps[]? | select(.conclusion == "cancelled") | .name][0] // "") as $step
+              | (if .conclusion == "cancelled" then "cancelled: out of time" + (if $step == "" then "" else " in the step \"\($step | gsub("\\|"; "\\|"))\"" end) else .conclusion end) as $how
+              | "| [\(.name | gsub("\\|"; "\\|"))](\(.html_url)) | \($how) |"'
           }
           # The failing tests of the jobs in the table rows $1, each job's failures.json block fenced
           # under its name (#6010): the night bot reads them here, since it cannot open a job's log.

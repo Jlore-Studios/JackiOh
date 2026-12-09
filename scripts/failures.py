@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A failed CI job's failing tests, small enough to read without its log (#6010).
 
-    python3 scripts/failures.py --job "<the job's name>" [--ignored] [--component] <dir>
+    python3 scripts/failures.py --job "<the job's name>" [--ignored] [--component] [--status <job.status>] <dir>
 
 reads every log in <dir> that a test step of `.github/workflows/super.yml` or `ci.yml` wrote there
 (`… 2>&1 | tee -a "$RUNNER_TEMP/failures/<kind>.log"`), and writes `failures.json` (`--out`), which `.github/actions/failures` uploads as the artifact `failures-<slug>`. A
@@ -16,6 +16,11 @@ log's kind is its file name's first word:
 Each failure carries the command that replays it alone. The file is text only and at most
 FILE_BYTES; what does not fit is counted, not shown. With no failure found it writes nothing, and
 whoever reads it falls back to the job's log (super.yml's `report`, the harness's CI fix).
+
+A job that ran out of time ends `cancelled`, not failed (`--status cancelled`, the job's own
+`job.status`): the file then starts with where it was, which is the log written last and that
+log's last lines, since a job cannot read its own steps' names (super.yml's `report` adds the
+step's name from the API). The failures found before the time ran out follow it.
 
 The file is {"job": <name>, "count": <failures found>, "text": <the block>}: `text` is what the
 issue and the prompt show, fenced, so super.yml's `report` and the harness
@@ -42,6 +47,8 @@ DETAIL_CHARS = 900
 DETAIL_LINES = 12
 #: The seeds one fuzz signature lists before it says how many more.
 FUZZ_SEEDS_SHOWN = 12
+#: `job.status` of a job that ran out of time, or that a person stopped.
+CANCELLED = "cancelled"
 #: The features every replayed `cargo test` takes, as CLAUDE.md's Commands run the workspace.
 CARGO_FEATURES = "--features jackioh-engine/testkit,jackioh-engine/ts"
 
@@ -312,7 +319,8 @@ def render(found: list[dict]) -> str:
     for k, f in enumerate(found):
         lines = [f["test"]]
         lines += ["  " + line for line in f["detail"].split("\n") if line]
-        lines.append("  replay: " + f["replay"])
+        if f["replay"]:
+            lines.append("  replay: " + f["replay"])
         part = fence_safe("\n".join(lines))
         size = len(part.encode()) + 2
         if parts and used + size > TEXT_BYTES:
@@ -341,8 +349,22 @@ def collect(folder: Path, ignored: bool, component: bool) -> list[dict]:
     return found
 
 
-def document(job: str, found: list[dict]) -> str:
-    doc = json.dumps({"job": job, "count": len(found), "text": render(found)}, ensure_ascii=False)
+def ran_out(folder: Path) -> dict:
+    """Where a job that ran out of time was: the log written last, and its last lines."""
+    logs = sorted(folder.glob("*.log"), key=lambda path: (path.stat().st_mtime_ns, path.name)) if folder.is_dir() else []
+    if not logs:
+        return failure("the job ran out of time (or was stopped) before a test step wrote any output: "
+                       "a build or a setup step, which the job's page names", [], "")
+    last = logs[-1]
+    lines = [line for line in clean(last.read_text(errors="replace")) if line.strip()]
+    return failure(f"the job ran out of time (or was stopped) in the step that writes {last.name}, whose last lines were:",
+                   lines[-DETAIL_LINES:], "")
+
+
+def document(job: str, found: list[dict], count: int | None = None) -> str:
+    """The file: `count` is the failing tests found, which leaves out the note of a job out of time."""
+    doc = json.dumps({"job": job, "count": len(found) if count is None else count, "text": render(found)},
+                     ensure_ascii=False)
     assert len(doc.encode()) <= FILE_BYTES, len(doc.encode())
     return doc
 
@@ -356,10 +378,14 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--job", required=True, help="the job's name, as the run lists it")
     parser.add_argument("--ignored", action="store_true", help="the tests ran with -- --ignored")
     parser.add_argument("--component", action="store_true", help="Cypress ran --component")
+    parser.add_argument("--status", default="", help="the job's `job.status`: `cancelled` is a job that ran out of time")
     parser.add_argument("--out", default="failures.json")
     parser.add_argument("folder", type=Path)
     args = parser.parse_args(argv)
     found = collect(args.folder, args.ignored, args.component) if args.folder.is_dir() else []
+    count = len(found)
+    if args.status == CANCELLED:
+        found.insert(0, ran_out(args.folder))
     out = os.environ.get("GITHUB_OUTPUT")
     if out:
         with open(out, "a", encoding="utf-8") as fh:
@@ -367,8 +393,8 @@ def main(argv: list[str]) -> int:
     if not found:
         print(f"no failing test found in {args.folder}: the job's log is the record")
         return 0
-    Path(args.out).write_text(document(args.job, found), encoding="utf-8")
-    print(f"{len(found)} failure(s) in {args.out}")
+    Path(args.out).write_text(document(args.job, found, count), encoding="utf-8")
+    print(f"{count} failure(s) in {args.out}")
     return 0
 
 

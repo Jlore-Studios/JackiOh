@@ -463,7 +463,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           python3 .github/ci/rust_tests.py build "$RUNNER_TEMP/rust-tests.tar.zst" 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/cargo-build.log"
-      - if: ${{ failure() && steps.scope.outputs.run == 'true' }}
+      - if: ${{ (failure() || cancelled()) && steps.scope.outputs.run == 'true' }}
         uses: ./.github/actions/failures
         with:
           job: rust (build tests ${{ matrix.build }})
@@ -538,7 +538,7 @@ jobs:
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/failures"
           python3 .github/ci/rust_tests.py run 2>&1 | tee -a "$RUNNER_TEMP/failures/cargo-test.log"
-      - if: ${{ failure() && steps.scope.outputs.run == 'true' }}
+      - if: ${{ (failure() || cancelled()) && steps.scope.outputs.run == 'true' }}
         uses: ./.github/actions/failures
         with:
           job: rust (test ${{ matrix.group }})
@@ -652,7 +652,7 @@ jobs:
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/failures"
           target/release/jackioh fuzz --seeds 200 | tee -a "$RUNNER_TEMP/failures/fuzz-plain.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: rust (checks, fuzz 200)
@@ -1244,7 +1244,7 @@ jobs:
             --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' \
             --exclude '**/src/net/promote-production.test.ts' --exclude '**/src/net/promote-staging.test.ts' 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/vitest-unit.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: web (unit ${{ matrix.shard }}/${{ strategy.job-total }})
@@ -1280,7 +1280,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           pnpm exec vitest run --project web src/net/promote-production.test.ts src/net/promote-staging.test.ts 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/vitest-promote.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: web (promote-production)
@@ -1345,7 +1345,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           # shellcheck disable=SC2086 # PATHS is several arguments on purpose.
           pnpm exec vitest run --project web $PATHS 2>&1 | tee -a "$RUNNER_TEMP/failures/vitest-left-out.log"
-      - if: ${{ failure() && steps.scope.outputs.run == 'true' }}
+      - if: ${{ (failure() || cancelled()) && steps.scope.outputs.run == 'true' }}
         uses: ./.github/actions/failures
         with:
           job: web (${{ matrix.part }})
@@ -1556,7 +1556,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           pnpm --dir e2e exec cypress run --component --browser chrome --spec "$specs" 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/cypress-component.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: e2e component (chrome, ${{ matrix.shard }}/${{ strategy.job-total }})
@@ -1609,7 +1609,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           pnpm --dir e2e exec cypress run --component --browser chrome --spec "$SPECS" 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/cypress-component.log"
-      - if: ${{ failure() && steps.specs.outputs.specs != '' }}
+      - if: ${{ (failure() || cancelled()) && steps.specs.outputs.specs != '' }}
         uses: ./.github/actions/failures
         with:
           job: e2e component (changed)

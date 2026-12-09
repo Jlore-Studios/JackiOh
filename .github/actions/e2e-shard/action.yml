@@ -118,7 +118,7 @@ runs:
         pnpm --dir e2e exec cypress run --browser chrome --spec "$specs" 2>&1 | tee -a "$RUNNER_TEMP/failures/cypress-e2e.log"
 
     # Each failing spec's test and error, for the run's report and the harness (#6010).
-    - if: failure()
+    - if: failure() || cancelled()
       uses: ./.github/actions/failures
       with:
         job: ${{ inputs.job }}
