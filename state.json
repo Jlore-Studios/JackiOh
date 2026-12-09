@@ -9522,7 +9522,7 @@
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
-      "queued_at": "2026-12-09T20:29:34Z",
+      "queued_at": "2026-12-09T20:42:37Z",
       "requested_by": "jgoetzmann-bot",
       "requeued": {
         "859bc61f644c664aa10000d809d2f46c101f821b": "8f81604839b38d81ce10f00d8da3b96b8c99ae56"
