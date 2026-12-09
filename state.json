@@ -11368,15 +11368,8 @@
       "taken_asks": []
     },
     "6210": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48308167369",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-09T13:32:10Z",
-        "until": "2026-12-09T14:02:10Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T13:31:57Z",
         "difficulty": "medium",
@@ -11395,10 +11388,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "s `readKey`/`readDone`; `readChoice` (:159) is inlined into the settled effect (:172, cancel-guarded) and into `open` (:211, as today); `useMemo(chaseReveal, [])` (:465) becomes a `useState` initializer; drop `useMemo` from\u2026\n- | `eslint-suppressions.json` | change | The three `apps/web/src/shop/` entries removed by the prune command only |\n- Do not touch `apps/web/src/fx/FxLayer.tsx`, `apps/web/src/game/deckbuilder/DeckWorkshop.tsx` (their entries stay), anything under `spec/`, or anything under `.github/`, `.harness/`, `.squishy/`, `bot/`. Governing spec: \u00a714.3\u2013\u00a714.6; rulings R2125000 (kept reads) and R3211000 (folding). No spec chang\u2026\n- ## Steps\n- 0. Check sequencing: run `git log --oneline -5 -- apps/web/src/shop/CosmeticPacks.tsx` and confirm #6203 (cosmetic pack phone layout) has landed; build on current `main` so its lines are the ones below.\n- 1. `apps/web/src/shop/Shop.tsx`, read state: replace `const [reading, setReading] = useState(true);` (:59) with the pattern #5884 used in `apps/web/src/packs/PackOpening.tsx`:\n- `const readKey = JSON.stringify([token, revision, attempt]);` with comment `// The read in flight is the one for this token, revision and attempt until it answers.`, then `const [readDone, setReadDone] = useState<string | null>(null);` and `const reading = readDone !== readKey;`. `attempt` stays (T\u2026\n- 2. Same file, read effect (:64): delete the `setReading(true);` line; replace both `setReading(false);` with `setReadDone(readKey);`; change deps `[token, revision, attempt]` to `[token, readKey]` (`token` stays because the body calls `getPacks(token)`).\n- 3. Same file, `opened` fold: delete the effect (:110\u2013114) and add a render-adjust block directly after the `bought` fold, copying its shape:\n- `const [foldedOpened, setFoldedOpened] = useState(opened);` then `if (opened !== foldedOpened) { setFoldedOpened(opened); if (opened !== undefined && opened !== null) { setInfo((before) => (before === null ? before : withOpening(before, opened))); } }`.\n- 4. `apps/web/src/shop/TokenPicker.tsx`: repeat steps 1\u20132 on :46/:48\u201376 (`getTokens`, `setBars`), and replace the `opening` effect (:78\u201381) with the same render-adjust shape using `foldedOpening`/`setFoldedOpening`, `withOpeningBars` into `setBars`, and the same null-skip (`before === null ? before \u2026\n- 5. `apps/web/src/shop/CosmeticPacks.tsx`: repeat steps 1\u20132 on :116\u2013117/:121\u2013156 (deps `[token, revision, attempt]` to `[token, readKey]`).\n- 6. Same file, `readChoice`: delete the function (:158\u2013169). In the settled effect (:172\u2013188), replace the `if (shardFull(packs.shardBar)) readChoice();` line with the collection/owned re-read inline under the effect's existing `canceled` flag, keeping the R3211000 comment: on success `if (canceled)\u2026\n- 7. Same file, `open` (:190\u2013219): replace `if (shardFull(next.shardBar)) readChoice();` with the same `Promise.all([getCollection(token), getOwnedCosmetics(token)])` block inline, unguarded exactly as `readChoice` was (set both on success, `setError(messageOf(cause))` on failure).\n- 8. Same file, chase reveal: replace `const reveal = useMemo(chaseReveal, []);` (:465) with `const [reveal] = useState(chaseReveal);` (stable identity like the memo, so the full-bar moment in `ShardBar` does not restart), and remove `useMemo` from the `react` import (:21).\n- 9. Run `pnpm exec eslint --prune-suppressions apps/web apps/edge apps/admin e2e`, then `git diff eslint-suppressions.json` and confirm only the three shop entries left and the `FxLayer.tsx` and `DeckWorkshop.tsx` entries are byte-identical.\n- ## Tests\n- No new test file is expected: the kept-read tests (`Shop.test.tsx:654`, `:682`), the Try-again disabled tests (`Shop.test.tsx:716`, `TokenPicker.test.tsx:215`), the revision tests (`TokenPicker.test.tsx:180`, `:201`), and the R3211000 folding tests (`Shop.test.tsx:1885`, `:1920`, `:1954`; `TokenPic\u2026\n- - `pnpm --dir apps/web test src/shop/ src/routes/shop.test.tsx src/packs/`\n- - `pnpm exec eslint apps/web apps/edge apps/admin e2e`\n- - `pnpm --dir apps/web typecheck`\n- ## Done when\n- - [ ] `eslint-suppressions.json` has no `apps/web/src/shop/` entry; `FxLayer.tsx` and `DeckWorkshop.tsx` entries unchanged.\n- - [ ] `pnpm exec eslint apps/web apps/edge apps/admin e2e` passes with no inline directive added anywhere.\n- - [ ] `pnpm --dir apps/web test src/shop/ src/routes/shop.test.tsx src/packs/` passes with existing tests unchanged, including the R2125000 kept-read and Try-again tests and the R3211000 folding tests.\n- - [ ] `pnpm --dir apps/web typecheck` passes.\n- ## Risks\n- - `reading` drives the Try-again `disabled` state and hangs on R2125000's kept-read path. The `readKey`/`readDone` derivation keeps both: a revisit starts `readDone (null) !== readKey` (reading, but the kept panel draws, not the skeleton, exactly as today), and Try again flips `readKey` during the \u2026\n- - Render-adjust folds run on every render, so the `opened !== foldedOpened` / `opening !== foldedOpening` guard must compare by identity and set the marker before folding; otherwise StrictMode double-render folds twice (harmless here \u2014 `withOpening`/`withOpeningBars` recompute the same counts \u2014 but\u2026\n- - A stale in-flight read answers after `attempt` moved on: it sets `readDone` to its old key, which still differs from the current `readKey`, so `reading` stays true until the newest answer lands; the old effect's `canceled` flag still drops its data. Do not \"fix\" this by comparing keys inside sett\u2026\n- - If #6203 has not landed or has reshaped `CosmeticPacks.tsx`, the line numbers above shift; follow the same named functions, not the numbers.\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6210 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6210/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-2",
       "owner_since": "2026-12-09T13:03:39Z",
       "owner_why": "it plans it",
@@ -11411,9 +11403,9 @@
       "provider": "muse-2",
       "queued_at": "2026-12-09T12:58:45Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48308167369",
+      "run_id": "pending:37965d80-1796823338",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T13:03:39Z",
+      "started_at": "2026-12-09T13:36:14Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -11791,9 +11783,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T13:35:22Z",
+    "at": "2026-12-09T13:36:14Z",
     "url": "",
-    "what": "build #6209 on muse-1"
+    "what": "build #6210 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-09T13:12:28Z",
