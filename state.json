@@ -11411,6 +11411,13 @@
         "sha": "0664386bab69eb6d2b5f670de7b9f57accb57416",
         "tiers": {}
       }
+    },
+    "6207": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-09T09:36:48Z",
+      "issue": 6192,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
