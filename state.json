@@ -4850,6 +4850,16 @@
       "stop_requested": false,
       "suggestion": true
     },
+    "5868": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-09T11:38:31Z",
+      "requested_by": "squishy-squooby",
+      "stop_requested": false
+    },
     "5871": {
       "action": "review",
       "cleared": {
