@@ -14,21 +14,15 @@ import type { RunStats } from "@jackioh/run";
 import "../../auth/tavern.css";
 import { EmptyState } from "../../empty/EmptyState.tsx";
 import { Dialog } from "../../game/Dialog.tsx";
-import { MS_PER_SECOND } from "../../game/clockConstants.ts";
 import { formatDateTime, formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
+import { formatElapsedTime } from "../elapsed.ts";
 import { curseName } from "../map/RunDisplay.tsx";
 import { RUN_STAT_LABELS } from "../map/RunOverScreen.tsx";
 import { contentOf, readRunHistory, type DungeonMode, type RunRecord } from "../store.ts";
 import { dungeonStatsTestid, type DungeonLeaderboard } from "./testids.ts";
 import "./dungeon-stats.css";
-
-/** Unit conversions for a run's elapsed time, shown whole-second as `M:SS`, or `H:MM:SS` past the hour. */
-const SECONDS_PER_MINUTE = 60;
-const MINUTES_PER_HOUR = 60;
-/** The seconds, and the minutes past the hour, are always written with this many digits ("1:02:03"). */
-const CLOCK_DIGITS = 2;
 
 /** The mode filter's options, in the order the picker offers them. */
 const MODES: readonly DungeonMode[] = ["sandbox", "campaign"];
@@ -82,20 +76,9 @@ function boardRuns(board: DungeonLeaderboard, matching: readonly RankedRun[]): R
   return pool.sort((a, b) => direction * (metricOf(board, a.record) - metricOf(board, b.record)) || a.index - b.index);
 }
 
-/** A run's elapsed time, whole seconds: `M:SS` below the hour, `H:MM:SS` past it. */
-function formatElapsed(timeMs: number): string {
-  const totalSeconds = Math.floor(timeMs / MS_PER_SECOND);
-  const seconds = totalSeconds % SECONDS_PER_MINUTE;
-  const totalMinutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
-  const minutes = totalMinutes % MINUTES_PER_HOUR;
-  const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
-  const rest = `${hours > 0 ? String(minutes).padStart(CLOCK_DIGITS, "0") : String(minutes)}:${String(seconds).padStart(CLOCK_DIGITS, "0")}`;
-  return hours > 0 ? `${String(hours)}:${rest}` : rest;
-}
-
 /** A board entry's metric: the clock for the fastest board, a localized number elsewhere. */
 function formatMetric(board: DungeonLeaderboard, record: RunRecord): string {
-  return board === "fastest" ? formatElapsed(record.timeMs) : formatNumber(metricOf(board, record));
+  return board === "fastest" ? formatElapsedTime(record.timeMs) : formatNumber(metricOf(board, record));
 }
 
 /** One run's entry on one board: its rank and metric, seed, mode, date and daily status. */
@@ -220,7 +203,7 @@ function RunDetails({ record, onClose }: { record: RunRecord; onClose: () => voi
         </div>
         <div className="dungeon-stats__meta-row">
           <dt>{t("Time")}</dt>
-          <dd data-testid={dungeonStatsTestid.detailTime}>{formatElapsed(record.timeMs)}</dd>
+          <dd data-testid={dungeonStatsTestid.detailTime}>{formatElapsedTime(record.timeMs)}</dd>
         </div>
       </dl>
       <h3 className="dungeon-stats__subhead">{t("Curses")}</h3>

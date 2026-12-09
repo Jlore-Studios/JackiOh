@@ -15,11 +15,12 @@ afterEach(() => {
 });
 
 describe("B24 the run's timer", () => {
-  it("B24 formatRunTime writes minutes and whole seconds, floored and never negative", () => {
+  it("B24 formatRunTime writes whole seconds, M:SS below the hour and H:MM:SS past it", () => {
     expect(formatRunTime(0)).toBe("0:00");
     expect(formatRunTime(65_000)).toBe("1:05");
     expect(formatRunTime(65_999)).toBe("1:05");
-    expect(formatRunTime(3_725_000)).toBe("62:05");
+    expect(formatRunTime(3_725_000)).toBe("1:02:05");
+    expect(formatRunTime(3_723_000)).toBe("1:02:03");
     expect(formatRunTime(-5)).toBe("0:00");
   });
 
