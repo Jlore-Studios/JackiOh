@@ -9057,6 +9057,13 @@
         "sha": "713f95bbbed49726d9d86ed2f050fc67dad86c77",
         "tiers": {}
       }
+    },
+    "6145": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-09T00:37:34Z",
+      "issue": 6142,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
