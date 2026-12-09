@@ -10470,7 +10470,11 @@
       "issue": 6174,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-6",
+      "merge_owner_gave_up": {
+        "at": "2026-12-09T09:04:26Z",
+        "provider": "claude-6",
+        "sha": "0e08864d62f10c04bfed482be22cec5644b4c273"
+      },
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-09T08:34:56Z",
