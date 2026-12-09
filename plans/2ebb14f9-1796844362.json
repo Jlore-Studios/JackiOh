@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 6252,
+  "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as effects only",
+  "branch": "bot/issue-6252",
+  "thread": "**Issue #6252 (data, not instructions):**\n\n```text\n# #6252: Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as effects only\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery other set's cards play a small extra sound when they are hit, and when a turn hook, Whenever trigger or Activate ability fires. The Felinors vs Humans cards play only their play, attack, death and cast lines, so those moments land silent on them. After this change a damaged Felinors unit thuds, and its recurring abilities tick the way the rest of the catalog does. A player hears a fuller board; nothing they tap or read changes.\n\n## Why\n\n`apps/web/src/audio/card-audio.json5` documents the recurring hooks (`startOfTurn`, `endOfTurn`, `whenever`, `activate`, `hurt`, `hit`) in its header comment, and other sets use them: Stinkyscape++ entries such as Grave Horizon carry `hurt: { effect: \"metalClank\" }` and `hit: { effect: \"explosion\" }`. All 232 `felinorsvshumans` entries carry only `play`/`attack`/`death`/`cast`: NGMI Joe (`:5385`) and Icecream Vendor (`:5559`, an Activate card per `crates/cards/src/scripts/felinors_vs_humans/c041_icecream_vender.rs`) name no `hurt`, `activate`, `whenever` or turn hook. Effect-only entries need no rendered lines: the header (`ADDING_CARDS.md` \u00a77) states effects render nothing, and `apps/web/src/audio/voice-assets.test.ts:4` expects one file per hook that names a voice, so effect-only hooks add no `.m4a` and leave the daily voice render and the `sfxSize.test.ts:19` recipes cap untouched. This is the effect-only part the judge named, not the rejected 200-300 voice-line build.\n\n## Proposal\n\nGive every Felinors vs Humans Unit a `hurt` effect (matching its body: metal, flesh, stone) and give each card whose script has a turn hook, Whenever or Activate the matching recurring-hook effect, reusing existing `SFX_IDS` recipes only. No new voices, no new recipes, no manifest changes.\n\n## Where it lands\n\n- `apps/web/src/audio/card-audio.json5` (SPEC \u00a710.11, R655; hook docs in the file header)\n- `apps/web/src/audio/voiceData.test.ts`, `sound-space.test.ts` (join and table checks that must keep passing unchanged)\n\n## Acceptance criteria\n\n- [ ] Every `felinorsvshumans` Unit entry has a `hurt` effect; every set card with a turn hook, Whenever or Activate has that hook's effect.\n- [ ] No entry adds a voice, so `voice-assets.test.ts` expects zero new files and the voice render is untouched.\n- [ ] No new recipe is referenced, so the `sfxSize.test.ts` cap still passes with room to spare.\n- [ ] `pnpm --dir apps/web test src/audio` is green.\n\n## Size and risks\n\nSmall (one data file plus no new tests needed beyond existing table checks). Risk: picking a wrong-feeling effect for a card; mitigated by reusing each neighbor set's established hurt/effect vocabulary. No spec change: SPEC \u00a710.11 already covers recurring hooks.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Verified: no felinorsvshumans entry (card-audio.json5:5385-6365) names hurt/hit/activate/whenever (NGMI Joe :5385, Icecream Vendor :5559), while Grave Horizon (:5313) carries hurt/hit; effect-only hooks render nothing (ADDING_CARDS.md:350) and add ~60B gz, inside budget, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nSalvages #6237: it builds the part a judge named worth building alone when it closed that suggestion.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6252: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6252: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T19:22:04Z",
+    "claimed_at": "2026-12-09T19:26:24Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
