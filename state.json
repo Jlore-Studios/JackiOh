@@ -8653,9 +8653,11 @@
     "6141": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T20:57:36Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-08T23:55:16Z",
         "family": "claude",
@@ -8665,6 +8667,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next, with 1 finding(s) of its checks still open",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125; cat .bot-notes.md 2>/dev/null | head -40; git status --short | head; grep -rn \\\"haptics\\\\|Clock\\\" apps/web/src/routes/almanac.test.tsx | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125; ls apps/web/src/wasm/pkg 2>/dev/null | head -3; (timeout 900 pnpm exec vitest run --project web apps/web/src/routes/almanac.test.tsx 2>&1 | tai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125; git diff 31973a03d6...HEAD -- apps/web/src/game/Clock.tsx; grep -rln \\\"game/Clock\\\\|haptics/haptics\\\" apps/web/src --include=*.ts --include=*.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125; pnpm exec vitest run --project web apps/web/src/haptics apps/web/src/game/Clock.test.tsx 2>&1 | tail -12; pnpm --dir apps/web typecheck 2>&1 | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125; printf '\\\\n## State (pass 3)\\\\nOnly red check: almanac.test.tsx timeout/SIGABRT in harness web run. Passes alone here (27 tests, 339 s). No cod\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a short buzz when your own turn clock enters its last seconds\"} --> ## What changed When the viewer's own running turn clock reads 10 seconds or less (`CLOCK_ALARM_SHARP_FROM_MS`), a touch device now buzzes once with a new `rope` haptic moment. - **Patt\u2026"
       },
+      "interruptions": 0,
       "issue": 6125,
       "kind": "review",
       "live": "reviewing",
