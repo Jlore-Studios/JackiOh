@@ -1,12 +1,17 @@
 // A6: routes, endpoints, and fixtures are overridden through Cypress `expose`.
 
 import {
+  BACKROW_ZONES,
   DECK_SIZE,
+  HAND_CAP,
   HERO_HEALTH,
   LIBRARY_CAP,
+  LOADOUT_DECKS,
   MAX_COPIES,
   MAX_MANA,
+  OPENING_DRAW,
   TURN_CAP_PLAYER_TURNS,
+  UNIT_ZONES,
 } from "../../apps/web/src/wire/engineConfig.ts";
 import { ROOM_CODE_LENGTH } from "../../apps/web/src/wire/serverConfig.ts";
 
@@ -175,12 +180,12 @@ export const constants = {
   MAX_MANA,
   HERO_HEALTH,
   TURN_CAP_PLAYER_TURNS,
-  HAND_CAP: 10,
-  UNIT_ZONES: 5,
-  BACKROW_ZONES: 5,
-  OPENING_DRAW: [3, 4] as const,
+  HAND_CAP,
+  UNIT_ZONES,
+  BACKROW_ZONES,
+  OPENING_DRAW,
   ROOM_CODE_LENGTH,
-  DECKS_PER_LOADOUT: 3,
+  DECKS_PER_LOADOUT: LOADOUT_DECKS,
   /** R80: a library holds at most this many cards (`LIBRARY_CAP`), so no handicap deck is larger. */
   LIBRARY_CAP,
 };
