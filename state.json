@@ -32713,12 +32713,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6149": {
-        "at": "2026-12-09T02:22:54Z",
-        "why": "Confirmed on main: 8.15 rows 1-3 and 6 cite R5682000 while c001/c002/c003/c006 headers omit it (c001:1), though R5682000 names c001/c006 as proving files and c001:324 holds its proving test, repeating the drift older-set passes fixed"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-08T08:59:11Z",
       "2026-12-08T09:12:54Z",
@@ -32728,7 +32723,8 @@
       "2026-12-08T20:32:10Z",
       "2026-12-09T00:03:16Z",
       "2026-12-09T02:10:10Z",
-      "2026-12-09T02:22:14Z"
+      "2026-12-09T02:22:14Z",
+      "2026-12-09T02:22:55Z"
     ],
     "decided": [
       {
