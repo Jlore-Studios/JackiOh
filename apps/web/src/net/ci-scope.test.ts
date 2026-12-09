@@ -33,8 +33,11 @@ const NAMES = [
   "rust_tools_wasm",
   "web",
   "web_promote",
+  "web_audio",
+  "web_fx",
   "e2e",
   "infra",
+  "wasm_c",
 ] as const;
 type Name = (typeof NAMES)[number];
 type Answer = Record<Name, boolean>;
@@ -184,6 +187,12 @@ describe("scripts/ci-scope.sh", () => {
       expect(onFor(file), file).toEqual([]);
       expect(onFor("bot/harness/state.py", file), `bot + ${file}`).toEqual([]);
     }
+  });
+
+  it("#6033 skips the heavy jobs for a diff of only CI's time budget script, which bot selftest tests", () => {
+    expect(onFor(".github/ci/duration.py")).toEqual([]);
+    expect(onFor(".github/ci/duration.py", ".github/workflows/ci-duration.yml")).toEqual(["full", "web"]);
+    expect(answerFor(".github/ci/duration.py", ".github/ci/matrix.py")).toEqual(answerFor(".github/ci/matrix.py"));
   });
 
   it("scopes a shared-crate change beside .cargo/mutants.toml as the shared crate alone", () => {
@@ -351,14 +360,14 @@ describe("scripts/ci-scope.sh", () => {
 
   it("runs every job but the db suites for the workspace's manifests, toolchain, cargo settings, workflows and this script", () => {
     for (const file of ["Cargo.toml", "rust-toolchain.toml", ".cargo/config.toml"]) {
-      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "e2e"]);
+      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "web_audio", "web_fx", "e2e", "wasm_c"]);
     }
     // The workflows and this script also run infra/'s terraform steps, which a workflow holds.
     for (const file of [".github/workflows/ci.yml", ".github/actions/setup/action.yml", "scripts/ci-scope.sh"]) {
-      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "e2e", "infra"]);
+      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "web_audio", "web_fx", "e2e", "infra", "wasm_c"]);
     }
     // The lockfile also picks the store's sqlx, so it runs two of the db suites besides.
-    expect(onFor("Cargo.lock")).toEqual(["full", "db", "db_store", "db_deploy", "clippy", ...RUST, "web", "web_promote", "e2e"]);
+    expect(onFor("Cargo.lock")).toEqual(["full", "db", "db_store", "db_deploy", "clippy", ...RUST, "web", "web_promote", "web_audio", "web_fx", "e2e", "wasm_c"]);
   });
 
   // [db_sql, db_store, db_deploy], one path for each pattern the script's db block names.
@@ -399,7 +408,7 @@ describe("scripts/ci-scope.sh", () => {
     });
   }
 
-  const SCOPED: Record<"clippy" | "web" | "e2e", { on: string[]; off: string[] }> = {
+  const SCOPED: Record<"clippy" | "web" | "e2e" | "wasm_c", { on: string[]; off: string[] }> = {
     clippy: {
       on: [
         "crates/server/src/main.rs",
@@ -424,7 +433,7 @@ describe("scripts/ci-scope.sh", () => {
         "crates/engine/src/subsystems/call_to_chaos_stinky.rs",
         "crates/server/Cargo.toml",
         "crates/tools/Cargo.toml",
-        // `web (wasm c module)` builds the C module and reads its imports (#3093, #3097).
+        // build-wasm-cache.test.ts reads the C module's source (#3097); `wasm_c` builds it (#6032).
         "crates/wasm/c/Cargo.toml",
         "crates/wasm/c/src/lib.rs",
         "luau/tools/reference-host.mjs",
@@ -524,7 +533,44 @@ describe("scripts/ci-scope.sh", () => {
         "scripts/promote-production.sh",
         "scripts/promote-staging.sh",
         "scripts/server-image.sh",
+        "scripts/deploy-rollback.sh",
         "scripts/worktree.sh",
+      ],
+    },
+    // #6032: `web (wasm c module)` runs for what jackioh-wasm-c compiles, never for the web or e2e alone.
+    wasm_c: {
+      on: [
+        "crates/engine/src/reduce.rs",
+        "crates/cards/catalog.json",
+        "crates/cards/build.rs",
+        "crates/ai/src/decide.rs",
+        "crates/run/src/lib.rs",
+        "crates/shared/quests.json",
+        "crates/wasm/core/src/lib.rs",
+        "crates/wasm/c/src/lib.rs",
+        "crates/wasm/c/Cargo.toml",
+        // A crate's source may include data under its tests/ (the engine's code-input cases).
+        "crates/engine/tests/fixtures/code-input-cases.json",
+        "scripts/build-wasm.sh",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".github/workflows/ci.yml",
+      ],
+      off: [
+        "apps/web/src/main.tsx",
+        "apps/web/src/game/Board.test.tsx",
+        "apps/edge/src/index.ts",
+        "e2e/support/commands.ts",
+        "e2e/cypress/e2e/01-hotseat-full-game.cy.ts",
+        "package.json",
+        "pnpm-lock.yaml",
+        "crates/server/src/main.rs",
+        "crates/tools/src/fuzz.rs",
+        "crates/engine/tests/rules/after_attack.rs",
+        "crates/wasm/c/src/tests.rs",
+        "crates/wasm/c/README.md",
+        "crates/engine/README.md",
+        "docs/architecture.md",
       ],
     },
   };
@@ -616,6 +662,47 @@ describe("scripts/ci-scope.sh", () => {
     expect(answerFor(file).web_promote, file).toBe(false);
     expect(answerFor(ENGINE, file).web_promote, `engine + ${file}`).toBe(false);
     expect(answerFor("scripts/promote-production.sh", file).web_promote, `script + ${file}`).toBe(true);
+  });
+
+  // #6013: the web's tests the shards leave out (the audio layer's, the fx layer's and the art convention
+  // test), each per pull request for its own folder and what every web test runs on.
+  const LEFT_OUT = {
+    web_audio: {
+      on: [
+        "apps/web/src/audio/soundTables.ts",
+        "apps/web/src/audio/voice-manifest.json",
+        "apps/web/src/audio/music-manifest.json",
+        "apps/web/src/audio/sfx.test.ts",
+        "apps/web/public/audio/voice/core-001.ogg",
+      ],
+      off: ["apps/web/src/fx/director.ts", "apps/web/src/game/Board.tsx", "crates/cards/catalog.json", "apps/web/public/fonts/a.woff2"],
+    },
+    web_fx: {
+      on: ["apps/web/src/fx/director.ts", "apps/web/src/fx/cards/classicplus.test.ts", "apps/web/src/cards/art/manifest.ts", "apps/web/src/cards/art/convention.test.ts"],
+      off: ["apps/web/src/audio/sfx.ts", "apps/web/src/cards/CardFace.tsx", "crates/cards/catalog.json", "apps/web/public/audio/voice/core-001.ogg"],
+    },
+  } as const;
+  for (const [line, { on, off }] of Object.entries(LEFT_OUT) as [keyof typeof LEFT_OUT, (typeof LEFT_OUT)[keyof typeof LEFT_OUT]][]) {
+    it.each(on)(`#6013 runs ${line}, and web, for %s`, (file) => {
+      const answer = answerFor(file);
+      expect({ web: answer.web, [line]: answer[line] }, file).toEqual({ web: true, [line]: true });
+    });
+    it.each(off)(`#6013 leaves ${line} off for %s, alone or beside the engine`, (file) => {
+      expect(answerFor(file)[line], file).toBe(false);
+      expect(answerFor(ENGINE, file)[line], `engine + ${file}`).toBe(false);
+    });
+  }
+  it("#6013 runs both for what every web test runs on, as web_promote does", () => {
+    for (const file of ["pnpm-lock.yaml", "apps/web/vitest.config.ts", "apps/web/src/test/setup.ts"]) {
+      const { web_audio, web_fx } = answerFor(file);
+      expect({ web_audio, web_fx }, file).toEqual({ web_audio: true, web_fx: true });
+    }
+  });
+  it("#6013 replays #4158 and #5624 (the sound tables, the sfx chunk): each turns web_audio on", () => {
+    const P4158 = ["apps/web/README.md", "apps/web/src/audio/soundTables.ts", "apps/web/src/audio/soundTablesLoader.ts", "apps/web/src/routes/chunks.tsx", "e2e/cypress/component/audio-recipes.cy.tsx"];
+    const P5624 = ["apps/web/src/audio/sfx.ts", "apps/web/src/audio/types.ts", "apps/web/src/packs/PackOpening.tsx", "e2e/cypress/component/pack-opening.cy.tsx"];
+    expect(answerFor(...P4158).web_audio).toBe(true);
+    expect(answerFor(...P5624).web_audio).toBe(true);
   });
 
   // infra/'s terraform steps in `rust (checks, fuzz 200)` (#1708): nothing but infra/ reads it.
@@ -934,12 +1021,13 @@ function namedPaths(roots: string[], keep: (file: string) => boolean): Named {
   return { paths, listed };
 }
 
-/** apps/web, apps/edge and apps/admin sources. ci-scope, build-wasm-cache and server-image tests name
- * paths only as data for throwaway repos (their real reads run web anyway). */
+/** apps/web, apps/edge and apps/admin sources. ci-scope, build-wasm-cache, server-image and
+ * deploy-rollback tests name paths only as data for throwaway repos (their real reads run web anyway). */
 const DATA_ONLY = [
   "apps/web/src/net/ci-scope.test.ts",
   "apps/web/src/net/build-wasm-cache.test.ts",
   "apps/web/src/net/server-image.test.ts",
+  "apps/web/src/net/deploy-rollback.test.ts",
 ];
 const WEB = namedPaths(
   [

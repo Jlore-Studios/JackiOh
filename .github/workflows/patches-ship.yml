@@ -89,11 +89,24 @@ permissions:
 jobs:
   ship:
     name: promote pending fragments
-    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.schedule == '41 3 * * *' }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.schedule == '41 3 * * *') }}
     runs-on: ubuntu-latest
     # A release build of the CLI first (the cache holds its dependencies, not the crates themselves).
     timeout-minutes: 20
     steps:
+      # BOT_GITHUB_TOKEN's check (.github/actions/bot-token) from its own files, checked out with
+      # the run's token and kept nowhere; the checkout after it empties the workspace first.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/bot-token
+          path: .bot-token
+          persist-credentials: false
+      - name: BOT_GITHUB_TOKEN is accepted
+        id: token
+        uses: ./.bot-token/.github/actions/bot-token
+        with:
+          token: ${{ secrets.BOT_GITHUB_TOKEN }}
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -209,9 +222,10 @@ jobs:
       # that failed in any other step (`ship` passed or never ran) is no refusal: #3714's `ship` shipped
       # and then the bot's token ran out of GitHub API calls at `gh api user`, yet its issue read as a
       # refusal and went to the night bot, which can neither read a run's log nor start a workflow.
-      # That issue says so and goes to people (`human`, as cf-spend.yml's does).
+      # That issue says so and goes to people (`human`, as cf-spend.yml's does). A refused
+      # BOT_GITHUB_TOKEN reports nothing here: its check opened the issue titled for it (#6012).
       - name: report a refused promotion
-        if: failure()
+        if: failure() && steps.token.outputs.refused != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -254,7 +268,8 @@ jobs:
   # starts no workflow, and nothing fires on a title edit anyway.
   retitle:
     name: retitle what shipped
-    if: ${{ github.event_name == 'push' }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (github.event_name == 'push') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -285,7 +300,8 @@ jobs:
   # its checks, or green and only waiting to merge, is left alone.
   watch:
     name: escalate a stuck promotion or log
-    if: ${{ (github.event_name == 'schedule' && github.event.schedule != '41 3 * * *') || github.event_name == 'workflow_run' }}
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && ((github.event_name == 'schedule' && github.event.schedule != '41 3 * * *') || github.event_name == 'workflow_run') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

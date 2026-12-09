@@ -48,6 +48,8 @@ env:
 
 jobs:
   end:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: end claude-3's cap
     runs-on: ubuntu-latest
     timeout-minutes: 10

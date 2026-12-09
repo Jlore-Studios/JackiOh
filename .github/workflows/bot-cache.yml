@@ -48,6 +48,8 @@ concurrency:
 
 jobs:
   warm:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: warm the night bot's build cache
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -104,6 +106,8 @@ jobs:
         run: sh scripts/build-wasm.sh
 
   mergiraf:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: build the night bot's Mergiraf
     runs-on: ubuntu-latest
     timeout-minutes: 45

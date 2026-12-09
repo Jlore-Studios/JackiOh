@@ -3,7 +3,8 @@
 a person ticks (.github/workflows/hygiene.yml, code-audit.yml, hygiene-delete.yml).
 
   survey                             every branch, its pull requests and what its bot name points at
-  report SURVEY                      the stale branches as checkboxes, for a person to tick
+  report SURVEY                      the stale branches as checkboxes, for a person to tick (the weekly
+                                     run lists them in its reading list instead, audit.py)
   skills                             each skill's size, what loads it and its lines settled for
                                      SETTLED_DAYS, read from git, as the `skills` issue's table
   issue KIND TEMPLATE REPORT GUIDE   open the week's `files` issue or the `code` audit for the night
@@ -42,7 +43,7 @@ NAMED = re.compile(r"(?:bot|squishy)/(?:issue-(?P<issue>\d+)|old/issue-(?P<old>\
                    r"|oneshot-(?P<oneshot>\d+)/.+|wip/(?P<pr>\d+))")
 TITLE = "Architecture: weekly hygiene"
 #: Each issue's title before its date: the three a week opens, so each cleanup is a pull request of its
-#: own (#888, #6044), and the code audit code-audit.yml opens every three days (#900, #2142).
+#: own (#888, #6044), and the code audit, which the weekly run opens too (#900, #2142, #6035).
 KINDS = {"files": f"{TITLE}, dead files and archives", "instructions": f"{TITLE}, agent instructions",
          "skills": f"{TITLE}, skills",
          "code": "Patch: audit the codebase for dead code, duplicates and zombie routes"}

@@ -1,0 +1,40 @@
+# Checks BOT_GITHUB_TOKEN before a job uses it (#6012): check.sh, beside this file, says what each
+# call proves. On a refusal it opens (or comments once on) the one issue for people titled
+# "`BOT_GITHUB_TOKEN` was refused", with the run's own token, sets the `refused` output and fails,
+# so the job stops there and its own failure report stays quiet (each caller's report reads
+# `refused`; bot-broke.yml skips a bot-night run that failed at this step alone).
+#
+# Every workflow that reads the BOT_GITHUB_TOKEN secret runs it, as the step named
+# "BOT_GITHUB_TOKEN is accepted", before the first step that uses the token
+# (bot/go/tests/bot_token_test.go holds them to it). A job that checks out with the bot's token
+# first checks out this directory alone into `.bot-token/` with its own token, kept nowhere; the
+# checkout after it empties the workspace before it clones. The job needs `issues: write`.
+name: BOT_GITHUB_TOKEN is accepted
+description: Check that BOT_GITHUB_TOKEN can still read and push, and tell people once when it cannot
+inputs:
+  token:
+    description: the bot's token, the BOT_GITHUB_TOKEN secret
+    required: true
+  daily:
+    description: "\"true\" for spec-fold.yml's daily check: an unset secret is reported, and so is a token within 14 days of its expiry"
+    required: false
+    default: "false"
+  assignees:
+    description: who the issue is assigned to, .harness/config.json's decision_assignees (never the bot)
+    required: false
+    default: jgoetzmann MaxGoetzmann
+outputs:
+  refused:
+    description: "\"true\" when the token was refused"
+    value: ${{ steps.check.outputs.refused }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.token }}
+        GH_TOKEN: ${{ github.token }}
+        DAILY: ${{ inputs.daily }}
+        ASSIGNEES: ${{ inputs.assignees }}
+      run: bash "$GITHUB_ACTION_PATH/check.sh"

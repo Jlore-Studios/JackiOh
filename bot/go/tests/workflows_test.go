@@ -368,9 +368,9 @@ func TestWorkflows_ARunTheLoopStartedSkipsGatePlanAndDeliverAndChecksBeforeAnySe
 	text := workflowsNight(t)
 	assertIn(t, "run-name: ${{ inputs.plan_ref && format('bot-night {0} on {1}', "+
 		"inputs.plan_ref, inputs.runs_on) || 'bot-night' }}", text)
-	assertIn(t, "if: ${{ !inputs.plan_ref }}", workflowsJob(t, text, "gate"))
+	assertIn(t, "if: ${{ vars.PIPELINE_OWNER == 'true' && (!inputs.plan_ref) }}", workflowsJob(t, text, "gate"))
 	work := workflowsJob(t, text, "work")
-	assertIn(t, "if: ${{ !cancelled() && (inputs.plan_ref || ", work)
+	assertIn(t, "if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && (inputs.plan_ref || ", work)
 	afterSteps := strings.SplitN(work, "    steps:\n", 2)
 	if len(afterSteps) < 2 {
 		t.Fatal("IndexError: the work job has no steps")
@@ -401,7 +401,7 @@ func TestWorkflows_ARunTheLoopStartedSkipsGatePlanAndDeliverAndChecksBeforeAnySe
 	assertIn(t, `harness plan-fetch --ref "$PLAN_REF" --out `+
 		`"$RUNNER_TEMP/plan/plan.json" --check`, work)
 	deliver := workflowsJob(t, text, "deliver")
-	assertIn(t, "if: ${{ always() && !inputs.plan_ref && contains(", deliver)
+	assertIn(t, "if: ${{ vars.PIPELINE_OWNER == 'true' && (always() && !inputs.plan_ref && contains(", deliver)
 	assertNotIn(t, "plan-fetch", deliver)
 	assertIn(t, "name: plan\n", deliver)
 }
@@ -665,7 +665,10 @@ func TestWorkflows_TheBotDoesNotWakeItself(t *testing.T) {
 
 func TestWorkflows_EveryWayARequestArrivesIsHeard(t *testing.T) {
 	text := workflowsCommands(t)
-	for _, trigger := range []string{"issue_comment:\n    types: [created, edited]",
+	// A comment arrives through comments.yml, which calls this file (#6031).
+	assertIn(t, "issue_comment:\n    types: [created, edited]", workflowsRead(t, "comments.yml"))
+	assertIn(t, "uses: ./.github/workflows/bot-commands.yml", workflowsJob(t, workflowsRead(t, "comments.yml"), "bot-commands"))
+	for _, trigger := range []string{"workflow_call:",
 		"pull_request_review_comment:\n    types: [created, edited]",
 		"pull_request_review:", "issues:", "pull_request_target:", "workflow_run:",
 		"workflow_dispatch:"} {
@@ -766,7 +769,8 @@ func TestWorkflows_StartupFailuresOpenOneIssueEachHour(t *testing.T) {
 	assertRegex(t, text, `(?m)^  schedule:\n    - cron: "\d+ \* \* \* \*"`)
 	assertIn(t, "github.event_name == 'workflow_run'", workflowsJob(t, text, "report"))
 	job := workflowsJob(t, text, "startup")
-	assertIn(t, "if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'", job)
+	assertIn(t, "if: vars.PIPELINE_OWNER == 'true' && (github.event_name == 'schedule' || "+
+		"github.event_name == 'workflow_dispatch')", job)
 	window := workflowsInt(t, workflowsSearch(t, `STARTUP_WINDOW_MINUTES: "(\d+)"`, text, 1))
 	assertLessEqual(t, 60, window) // no run falls between two hours
 	assertIn(t, "actions/runs?status=startup_failure&created=>=${since}", job)
@@ -828,7 +832,8 @@ func TestWorkflows_ItStartsTheNextLoopAndAScheduleRestartsAStoppedOne(t *testing
 	assertIn(t, "workflow_dispatch: {}", text)
 	assertIn(t, "group: bot-status\n  cancel-in-progress: false", text)
 	nxt := text[strIndex(t, text, "- name: Start the next loop"):]
-	assertIn(t, "if: success() || failure()", nxt) // not after a cancellation
+	// Not after a cancellation, nor after a refused BOT_GITHUB_TOKEN, whose loops would fail at once (#6012).
+	assertIn(t, "if: (success() || failure()) && steps.token.outputs.refused != 'true'", nxt)
 	assertIn(t, `gh workflow run bot-status.yml --repo "${REPO}" --ref "${REF}"`, nxt)
 	assertIn(t, "actions: write", workflowsJob(t, text, "refresh"))
 }
@@ -886,8 +891,8 @@ func TestWorkflows_OneJobOnGithubsRunnerThatRunsNoModel(t *testing.T) {
 }
 
 func TestWorkflows_OnlyHumanOfTheLabelsStartsIt(t *testing.T) {
-	assertIn(t, "if: github.event_name != 'issues' || github.event.action == 'opened' || "+
-		"github.event.label.name == 'human'", workflowsJob(t, workflowsTriage(t), "triage"))
+	assertIn(t, "if: vars.PIPELINE_OWNER == 'true' && (github.event_name != 'issues' || github.event.action == 'opened' || "+
+		"github.event.label.name == 'human')", workflowsJob(t, workflowsTriage(t), "triage"))
 }
 
 func workflowsWake(t *testing.T) string {
@@ -939,7 +944,7 @@ func TestWorkflows_GatherPlaysTheNewestMainWithoutAPause(t *testing.T) {
 	assertIn(t, `--out "$dir" > /dev/null || status=$?`, play)
 	assertIn(t, `[ "$status" -ne 0 ] && [ "$status" -ne 124 ]`, play)
 	next := workflowsJob(t, text, "next")
-	assertIn(t, "if: ${{ !cancelled() && vars.GATHER_ON_PATCH == 'true' }}", next)
+	assertIn(t, "if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && vars.GATHER_ON_PATCH == 'true') }}", next)
 	assertIn(t, `[ "$minutes" -lt "$GATHER_NEXT_MIN_MINUTES" ]`, next)
 	assertIn(t, `gh workflow run gather.yml -R "$REPO" --ref main`, next)
 	assertTrue(t, workflowsLinted(t, "gather.yml"))
@@ -975,7 +980,7 @@ func TestWorkflows_GatherPlaysAndKeepsItsGames(t *testing.T) {
 	assertIn(t, `--from "$from" --games "$slice" --out-every "$GATHER_FILE_GAMES" --out "$dir"`, play)
 	assertNotIn(t, "stats-import", gather)
 	assertNotIn(t, "file-records.sh", gather)
-	assertIn(t, `sh training/file-day.sh target/release/jackioh-server "$day"`, workflowsRead(t, "gather-production.yml"))
+	assertIn(t, `sh "$RUNNER_TEMP/$site/training/file-day.sh" "$RUNNER_TEMP/$site-server" "$day"`, workflowsRead(t, "gather-production.yml"))
 }
 
 var (
@@ -1084,7 +1089,11 @@ func TestWorkflows_TheSpecFoldsTokenStopsOnlyItsPullRequest(t *testing.T) {
 	assertIn(t, "persist-credentials: false", checkout)
 	assertNotIn(t, "secrets.", checkout)
 	open := workflowsStep(t, text, "name: open the fold pull request")
-	assertEqual(t, strings.Count(open, "secrets.BOT_GITHUB_TOKEN"), strings.Count(text, "secrets.BOT_GITHUB_TOKEN"))
+	// That step and the token's daily check, which goes on past a refusal so the fold still goes up (#6012).
+	check := workflowsStep(t, text, "name: BOT_GITHUB_TOKEN is accepted")
+	assertIn(t, "continue-on-error: true", check)
+	assertEqual(t, strings.Count(open, "secrets.BOT_GITHUB_TOKEN")+strings.Count(check, "secrets.BOT_GITHUB_TOKEN"),
+		strings.Count(text, "secrets.BOT_GITHUB_TOKEN"))
 	assertIn(t, "RUN_TOKEN: ${{ github.token }}", open)
 	assertIn(t, `if ! user=$(gh api user`, open)
 	assertIn(t, `echo "refused=true" >> "$GITHUB_OUTPUT"`, open)
@@ -1098,4 +1107,64 @@ func TestWorkflows_TheSpecFoldsTokenStopsOnlyItsPullRequest(t *testing.T) {
 	assertEqual(t, strings.Count(report, `who="human"`), 2)
 	assertIn(t, `--label "$who"`, report)
 	assertNotIn(t, `--label "bot:build"`, report)
+}
+
+// A comment starts one workflow, comments.yml, which calls each workflow that answers a command in
+// one, under a copy of that workflow's filter (#6031). The copies must not drift: every test of the
+// comment, its issue or its actor in a called job's `if:` is in the calling job's, so a comment the
+// called job would answer is never skipped by the caller. And a called workflow's token holds no
+// more than its caller's job grants, so the caller grants every permission the called one asks for.
+var workflowsCommentListeners = []struct{ file, job string }{
+	{"bot-commands.yml", "event"},
+	{"squishy-commands.yml", "event"},
+	{"promote-production.yml", "promote"},
+	{"hygiene-delete.yml", "delete"},
+}
+
+var (
+	workflowsCommentTest = regexp.MustCompile(`(?:contains|startsWith)\(github\.event\.(?:comment|issue)\.[^)]*\)` +
+		`|!?github\.event\.(?:comment|issue)\.[a-z_.]+(?: != '[^']*')?|github\.actor != '[^']*'`)
+	workflowsPermission = regexp.MustCompile(`(?m)^ {2,6}([a-z-]+): (read|write)\b`)
+	workflowsIf         = regexp.MustCompile(`(?s)\n    if: >-\n(.*?)\n    [a-z-]+:`)
+)
+
+func TestWorkflows_CommentsCallEachListenerUnderItsFilter(t *testing.T) {
+	comments := workflowsRead(t, "comments.yml")
+	for _, listener := range workflowsCommentListeners {
+		called := workflowsRead(t, listener.file)
+		assertIn(t, "\n  workflow_call: {}\n", called, listener.file)
+		assertNotRegex(t, called, `(?m)^  issue_comment:`)
+		caller := workflowsJob(t, comments, strings.TrimSuffix(listener.file, ".yml"))
+		assertIn(t, "uses: ./.github/workflows/"+listener.file+"\n", caller)
+		m := workflowsIf.FindStringSubmatch(workflowsJob(t, called, listener.job))
+		if m == nil {
+			t.Fatalf("%s: no `if:` on job %s", listener.file, listener.job)
+		}
+		tests := workflowsCommentTest.FindAllString(m[1], -1)
+		assertTrue(t, len(tests) >= 3, listener.file, tests)
+		for _, test := range tests {
+			assertIn(t, test, caller, listener.file)
+		}
+		for _, p := range workflowsPermission.FindAllStringSubmatch(called, -1) {
+			assertIn(t, "      "+p[1]+": "+p[2]+"\n", caller, listener.file)
+		}
+		// Only a workflow that reads a secret is handed them.
+		assertEqual(t, strings.Contains(caller, "secrets: inherit"), strings.Contains(called, "secrets."), listener.file)
+	}
+}
+
+func TestWorkflows_OnlyCommentsListensForAComment(t *testing.T) {
+	paths, err := filepath.Glob(filepath.Join(workflowsDir, "*.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	listening := []string{}
+	for _, path := range paths {
+		if regexp.MustCompile(`(?m)^  issue_comment:`).MatchString(workflowsRead(t, filepath.Base(path))) {
+			listening = append(listening, filepath.Base(path))
+		}
+	}
+	assertEqual(t, listening, []string{"comments.yml"})
+	assertEqual(t, len(regexp.MustCompile(`(?m)^    uses: \./\.github/workflows/`).FindAllString(workflowsRead(t, "comments.yml"), -1)),
+		len(workflowsCommentListeners))
 }

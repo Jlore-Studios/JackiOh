@@ -120,6 +120,9 @@ def fuzz(lines: list[str], duos: bool) -> list[dict]:
 # ---------------------------------------------------------------------------------------------
 
 RUNNING = re.compile(r"^\s*Running (?:unittests )?(\S+) \(([^)]+)\)")
+#: ci.yml's `rust (test …)` jobs start each test binary themselves (.github/ci/rust_tests.py, #6040),
+#: and say so as `Running <kind> <target> (<binary>)`, the kind cargo gives the target.
+BUILT = re.compile(r"^\s*Running (\S+) (\S+) \(([^)]+)\)")
 DOC_TESTS = re.compile(r"^\s*Doc-tests (\S+)")
 FAILED = re.compile(r"^test (.+?) \.\.\. FAILED$")
 STDOUT = re.compile(r"^---- (.+?) stdout ----$")
@@ -138,6 +141,15 @@ def cargo_target(source: str, binary: str) -> str:
     return f"-p {name.replace('_', '-')} --lib"
 
 
+def built_target(kind: str, name: str) -> str:
+    """The same for a binary rust_tests.py printed as `Running <kind> <target> (<binary>)`."""
+    if kind == "test":
+        return f"--workspace --test {name}"
+    if kind == "bin":
+        return f"--workspace --bin {name}"
+    return f"-p {name.replace('_', '-')} --lib"
+
+
 def cargo(lines: list[str], ignored: bool) -> list[dict]:
     target = "--workspace"
     failed: list[tuple[str, str]] = []
@@ -145,9 +157,13 @@ def cargo(lines: list[str], ignored: bool) -> list[dict]:
     current: str | None = None
     for line in lines:
         running = RUNNING.match(line)
+        built = BUILT.match(line)
         doc = DOC_TESTS.match(line)
         if running:
             target, current = cargo_target(running.group(1), running.group(2)), None
+            continue
+        if built:
+            target, current = built_target(built.group(1), built.group(2)), None
             continue
         if doc:
             target, current = f"-p {doc.group(1).replace('_', '-')} --doc", None

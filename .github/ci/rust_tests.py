@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""ci.yml's Rust tests, compiled once per build and run where the shards are (#6040).
+
+    python3 .github/ci/rust_tests.py build <archive>   in `rust (build tests <build>)`: the binaries
+                                                       check, `cargo test --no-run` for each part,
+                                                       the doc tests, and <archive> (a .tar.zst of
+                                                       every test binary and the manifest)
+    python3 .github/ci/rust_tests.py run               in `rust (test <job>)`, once the archive is
+                                                       unpacked at the workspace's root: each part's
+                                                       binaries, or its shard of their tests
+
+Both read the matrix entry's `parts` from $PARTS (.github/ci/matrix.py's `rust_test_build` or
+`rust_test`) and the `changes` job's outputs from $SCOPES, and do only the parts whose
+scripts/ci-scope.sh line (`rust_<scope>`) is not exactly `false`. `build` prints `built=true` or
+`built=false` to $GITHUB_OUTPUT.
+
+`run` runs a binary as `cargo test` does: in its package's directory, with the variables cargo sets
+for a test (CARGO, CARGO_MANIFEST_DIR, CARGO_PKG_NAME and the rest below), and the filters after the
+part's ` -- `. The binaries were compiled at the same workspace path on another runner, so every path
+compiled into them (`env!("CARGO_MANIFEST_DIR")`, `CARGO_BIN_EXE_<name>`) holds here too; the bins
+the tests start (`jackioh`, for `CARGO_BIN_EXE_jackioh`) are in the archive beside them. Every
+binary runs even when one fails, as `cargo test --no-fail-fast` would. Python's standard library
+only, as on GitHub's runners; bot/tests/test_ci_matrix.py tests it.
+"""
+
+import importlib.util
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+#: Where the archive's manifest sits, under the workspace's target directory.
+MANIFEST = Path("target") / "ci-tests" / "manifest.json"
+#: `cargo test` flags that pick targets: a part with none of them runs its packages' doc tests too.
+TARGET_FLAGS = {"--lib", "--bin", "--bins", "--test", "--tests", "--example", "--examples", "--bench",
+                "--benches", "--all-targets", "--doc"}
+
+_spec = importlib.util.spec_from_file_location("ci_matrix", Path(__file__).resolve().parent / "matrix.py")
+matrix = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(matrix)
+
+
+def split(test):
+    """A part's `test` as its cargo arguments and its filters (what follows ` -- `)."""
+    if " -- " in f" {test} ":
+        cargo, _, filters = f" {test} ".partition(" -- ")
+        return cargo.split(), filters.split()
+    return test.split(), []
+
+
+def wanted(parts, scopes):
+    """The parts whose scripts/ci-scope.sh line is not exactly `false`: a doubt runs the part."""
+    return [part for part in parts if scopes.get(f"rust_{part['scope']}") != "false"]
+
+
+def selects_targets(cargo):
+    return any(arg.split("=", 1)[0] in TARGET_FLAGS for arg in cargo)
+
+
+def artifacts(lines):
+    """From `cargo test --no-run --message-format=json` lines: the test binaries, each with what `run`
+    needs, and every other executable (the bins integration tests start), in the order cargo built them."""
+    tests, others = [], []
+    for line in lines:
+        if not line.startswith("{"):
+            continue
+        message = json.loads(line)
+        if message.get("reason") != "compiler-artifact" or not message.get("executable"):
+            continue
+        if message["profile"]["test"]:
+            tests.append({
+                "executable": message["executable"],
+                "manifest_path": message["manifest_path"],
+                "package": message["package_id"],
+                "target": message["target"]["name"],
+                "kind": message["target"]["kind"][0],
+            })
+        else:
+            others.append(message["executable"])
+    return tests, others
+
+
+def package(package_id, metadata):
+    """The package `package_id` names in `cargo metadata`, for its name and version."""
+    for found in metadata["packages"]:
+        if found["id"] == package_id:
+            return found
+    raise SystemExit(f"rust_tests.py: cargo metadata has no package {package_id}")
+
+
+def check_binaries(part, metadata):
+    """The crate's test binaries are the ones its groups run (.github/ci/rust-test.toml's `binaries`)."""
+    crate, *named = part["binaries"].split()
+    for found in metadata["packages"]:
+        if found["name"] == crate:
+            have = sorted(t["name"] for t in found["targets"] if t["kind"] not in (["lib"], ["custom-build"]))
+            if have != sorted(named):
+                print(f"::error::{crate} has the test binaries {' '.join(have)} but .github/ci/rust-test.toml's "
+                      f"groups run {' '.join(sorted(named))}: give a new one a group, or a name its group's "
+                      "pattern matches")
+                return False
+            return True
+    print(f"::error::.github/ci/rust-test.toml names the crate {crate}, which cargo metadata does not hold")
+    return False
+
+
+def cargo(args):
+    print(f"$ cargo {shlex.join(args)}", flush=True)
+    return subprocess.run(["cargo", *args], cwd=ROOT).returncode == 0
+
+
+def build(archive, parts, scopes):
+    parts = wanted(parts, scopes)
+    output = os.environ.get("GITHUB_OUTPUT")
+    if not parts:
+        print("nothing these groups' tests read changed (scripts/ci-scope.sh), so nothing is built")
+        if output:
+            with open(output, "a", encoding="utf-8") as file:
+                file.write("built=false\n")
+        return True
+    metadata = json.loads(subprocess.run(["cargo", "metadata", "--format-version", "1"], cwd=ROOT,
+                                         check=True, capture_output=True, text=True).stdout)
+    ok = True
+    manifest = {"parts": {}, "packages": {}}
+    keep = []
+    for part in parts:
+        if part.get("binaries"):
+            ok = check_binaries(part, metadata) and ok
+        args, _ = split(part["test"])
+        print(f"$ cargo test --no-run {shlex.join(args)}", flush=True)
+        run = subprocess.run(["cargo", "test", "--no-run", "--message-format=json-render-diagnostics", *args],
+                             cwd=ROOT, stdout=subprocess.PIPE, text=True)
+        if run.returncode != 0:
+            print(f"::error::{part['name']}: its tests do not compile")
+            ok = False
+            continue
+        tests, others = artifacts(run.stdout.splitlines())
+        manifest["parts"][part["name"]] = tests
+        for test in tests:
+            found = package(test["package"], metadata)
+            manifest["packages"][test["package"]] = {"name": found["name"], "version": found["version"]}
+            print(f"  {test['kind']} {test['target']}: {test['executable']}")
+        keep += [test["executable"] for test in tests] + others
+    # The doc tests compile as they run, so they run here: a part's `doc`, or, for a part that picks
+    # no target, its packages' own, under its filters, as `cargo test` with no target flag runs them.
+    for part in parts:
+        if part["name"] not in manifest["parts"]:
+            continue
+        args, filters = split(part["test"])
+        if part.get("doc"):
+            ok = cargo(["test", "--doc", *part["doc"].split()]) and ok
+        elif not selects_targets(args):
+            ok = cargo(["test", "--doc", *args, "--", *filters]) and ok
+    if not ok:
+        return False
+    path = ROOT / MANIFEST
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    files = sorted({os.path.relpath(file, ROOT) for file in keep} | {str(MANIFEST)})
+    listed = Path(archive).with_suffix(".list")
+    listed.write_text("".join(f"{file}\n" for file in files), encoding="utf-8")
+    pack = f"tar -cf - -C {shlex.quote(str(ROOT))} -T {shlex.quote(str(listed))} | zstd -q -T0 -3 -o {shlex.quote(archive)}"
+    subprocess.run(["bash", "-o", "pipefail", "-c", pack], check=True)
+    print(f"packed {len(files)} files into {archive}, {Path(archive).stat().st_size // 1_000_000} MB")
+    if output:
+        with open(output, "a", encoding="utf-8") as file:
+            file.write("built=true\n")
+    return True
+
+
+def environment(test, packages):
+    """What cargo sets for a test binary it runs (the Cargo book, "Environment variables Cargo sets
+    for crates"), which a test may read at run time."""
+    manifest = Path(test["manifest_path"])
+    found = packages[test["package"]]
+    major, minor, patch = (found["version"].split("-", 1)[0].split(".") + ["0", "0"])[:3]
+    env = dict(os.environ)
+    env.update({
+        "CARGO_MANIFEST_DIR": str(manifest.parent),
+        "CARGO_MANIFEST_PATH": str(manifest),
+        "CARGO_PKG_NAME": found["name"],
+        "CARGO_PKG_VERSION": found["version"],
+        "CARGO_PKG_VERSION_MAJOR": major,
+        "CARGO_PKG_VERSION_MINOR": minor,
+        "CARGO_PKG_VERSION_PATCH": patch,
+        "CARGO_CRATE_NAME": test["target"].replace("-", "_"),
+    })
+    if test["kind"] == "bin":
+        env["CARGO_BIN_NAME"] = test["target"]
+    real = shutil.which("rustup") and subprocess.run(["rustup", "which", "cargo"], cwd=ROOT,
+                                                     capture_output=True, text=True)
+    if real and real.returncode == 0:
+        env["CARGO"] = real.stdout.strip()
+    elif shutil.which("cargo"):
+        env["CARGO"] = shutil.which("cargo")
+    return env
+
+
+def execute(test, args, packages, **kwargs):
+    return subprocess.run([test["executable"], *args], cwd=Path(test["manifest_path"]).parent,
+                          env=environment(test, packages), **kwargs)
+
+
+def run(parts, scopes):
+    for part in parts:
+        if scopes.get(f"rust_{part['scope']}") == "false":
+            print(f"rust_{part['scope']}=false: nothing {part['name']}'s tests read changed, so it is skipped")
+    parts = wanted(parts, scopes)
+    if not parts:
+        return True
+    manifest = json.loads((ROOT / MANIFEST).read_text(encoding="utf-8"))
+    failed = []
+    for part in parts:
+        if part["name"] not in manifest["parts"]:
+            raise SystemExit(f"rust_tests.py: the build compiled no binaries for {part['name']}")
+        _, filters = split(part["test"])
+        k, total = part["shard"], part["shards"]
+        print(f"::group::{part['name']}" + (f" {k}/{total}" if total > 1 else ""), flush=True)
+        ran = 0
+        for test in manifest["parts"][part["name"]]:
+            label = f"{test['kind']} {test['target']} ({os.path.relpath(test['executable'], ROOT)})"
+            if total > 1:
+                listing = execute(test, [*filters, "--list", "--format", "terse"], manifest["packages"],
+                                  stdout=subprocess.PIPE, text=True, check=True).stdout
+                names = matrix.shard(k, total, listing.splitlines())
+                listed = sum(1 for line in listing.splitlines() if line.endswith(": test"))
+                print(f"     Running {label}: shard {k} of {total}, {len(names)} of its {listed} tests", flush=True)
+                if not names:
+                    continue
+                args = ["--exact", *names]
+            else:
+                print(f"     Running {label}", flush=True)
+                args = filters
+            ran += 1
+            if execute(test, args, manifest["packages"]).returncode != 0:
+                failed.append(f"{part['name']}: {label}")
+        print("::endgroup::", flush=True)
+        print(f"{part['name']}: {ran} binaries run")
+    for name in failed:
+        print(f"::error::{name} failed")
+    return not failed
+
+
+def main(argv):
+    parts = json.loads(os.environ.get("PARTS", "[]"))
+    scopes = json.loads(os.environ.get("SCOPES") or "{}")
+    if argv[1:2] == ["build"] and len(argv) == 3:
+        return 0 if build(argv[2], parts, scopes) else 1
+    if argv[1:] == ["run"]:
+        return 0 if run(parts, scopes) else 1
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

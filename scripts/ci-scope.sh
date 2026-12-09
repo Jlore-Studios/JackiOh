@@ -9,12 +9,14 @@
 #   db_store           the store contract against Postgres (crates/server/tests/db/run.sh)
 #   db_deploy          the deploy rehearsal (crates/server/tests/deploy/rehearse.sh)
 #   clippy             `rust (fmt, clippy)`
-#   rust_engine_rules  `rust (test engine rules)`, and so on: each `rust_<group>` is one of
+#   rust_engine_rules  the group `engine rules`, and so on: each `rust_<group>` is one of
 #   rust_engine        .github/ci/rust-test.toml's groups, by its `scope` (`tools, wasm` is
 #   rust_cards_lib     `rust_tools_wasm`, which also runs `tools fuzz` and `tools duos, selfplay`;
 #   rust_cards         `rust_engine` also runs `engine golden`, `rust_engine_rules` `engine
 #   rust_server        rules 2` and `engine rules 3`, and `rust_server` `server api`, `server
-#                      practice` and `server practice rulings`)
+#                      practice` and `server practice rulings`). A group compiles in its build's
+#                      `rust (build tests <build>)` and runs in a `rust (test <job>)` (#6040); each
+#                      of those jobs runs when any of its groups' lines is not `false`
 #   rust_ai
 #   rust_ai_slow
 #   rust_tools_wasm
@@ -23,9 +25,16 @@
 #   web_promote        `web (promote-production)`, ci.yml's run of
 #                      apps/web/src/net/promote-production.test.ts, which the shards leave out (the
 #                      daily super run runs it whatever changed)
+#   web_audio          `web (audio)`, ci.yml's run of the audio layer's tests (apps/web/src/audio/), which the
+#                      shards leave out and super.yml's `web-extra` runs daily whatever changed (#6013)
+#   web_fx             `web (fx, art)`, the same for the fx layer's tests (apps/web/src/fx/) and the card art
+#                      convention test (apps/web/src/cards/art/convention.test.ts, #6013)
 #   e2e                `e2e smoke`
 #   infra              `rust (checks, fuzz 200)`'s terraform steps over infra/ (#1708): fmt, init
 #                      without the backend, validate, and the lock file
+#   wasm_c             `web (wasm c module)` (#6032): what it compiles, the crates jackioh-wasm-c
+#                      builds on (engine, cards, ai, run, shared, wasm) but their test sources and
+#                      READMEs, scripts/build-wasm.sh, and what runs every job; never the web or e2e
 #
 # ci.yml's `changes` job runs `main`'s copy of this script, the base's, not a pull request's own
 # (#2986): an edit here scopes the pull requests after it lands, never the one that makes it, which
@@ -55,7 +64,10 @@
 # crates/engine/src/testkit/pool_probe.rs:7, the two Stryker configs, .github/mutants-floor.txt's
 # header, mutants.yml itself), and no per-pull-request job runs them (no workflow names
 # pool-probe.sh; `grep mutants .github/workflows/ci.yml` finds nothing). A later CI job that
-# starts reading one of these files must take it off the list in the same pull request.
+# starts reading one of these files must take it off the list in the same pull request. So is CI's time
+# budget, .github/ci/duration.py (#6033): ci-duration.yml runs it from the default branch after a
+# merge-queue build, `bot selftest` tests it (bot/tests/test_ci_duration.py), and nothing in crates/,
+# apps/, e2e/ or spec/ names it; a change to ci-duration.yml itself runs `web`, as below.
 # Nothing a test, a build or a check reads is on the list, and nothing under crates/: ci.yml's
 # `rust (classify)` (#1370) reads every change to the cards, the engine and the AI, and runs exactly
 # when `full` does. The other docs are
@@ -101,7 +113,7 @@
 #    server's settings, which the rehearsal reads as wrangler builds and runs them),
 #    crates/server/.env.example (the catalog version it boots on) and tests/deploy/ the deploy
 #    rehearsal. A suite
-#    a pull request leaves runs in the daily super run (docs/v0.3.0/README.md §7), and its skip
+#    a pull request leaves runs in the daily super run (CLAUDE.md, CI), and its skip
 #    passes the check.
 #  - clippy: any Rust source, manifest, lockfile, clippy.toml, rustfmt.toml, the toolchain or
 #    .cargo/ but .cargo/mutants.toml.
@@ -175,7 +187,7 @@
 #    engine's, the cards', the AI's, the shared crate's tests (its source and data run it: the shared crate's
 #    quest pool, quests.json, has titles the quests panel's test holds to zh-CN, #3104) and the WASM crate's tests (except the engine's tests/fixtures/,
 #    which two web tests read), the C module's tests (crates/wasm/c/src/tests.rs; its other sources run
-#    `web`, since `web (wasm c module)` builds them, #3097), docs/, training/ (but training/file-day.sh,
+#    `web`, since build-wasm-cache.test.ts reads them, #3097; `wasm_c` builds them, #6032), docs/, training/ (but training/file-day.sh,
 #    training/file-production.sh, training/file-staging.sh, training/gather-due.sh and training/gather-alert.sh,
 #    which env-production.test.ts holds to R1933001, R5335000, R5363000 and R5664000), reviews/, analysis/, infra/ but
 #    infra/cloudflare.tf (#4011) and the top-level
@@ -188,6 +200,14 @@
 #    and for what any web test runs on (the root and the web's package.json, the lockfile, the pnpm
 #    workspace, .nvmrc, both vitest configs and apps/web/src/test/). It turns `web` on too, so the
 #    job that runs it runs.
+#  - web_audio and web_fx run for their own folders (#6013), as `web_promote` does for its tests: web_audio
+#    for apps/web/src/audio/ (its tests, the sound tables and the voice, music and card-audio manifests
+#    in it) and apps/web/public/audio/ (the recorded voice and music those tests hold to the manifests),
+#    web_fx for apps/web/src/fx/ and apps/web/src/cards/art/ (the convention test reads the art's
+#    manifest and recipes there), each for the workflows (under .github/, so every job runs), this script,
+#    and what any web test runs on (the list `web_promote` names). Each turns `web` on too, so the job that
+#    runs it runs. Nothing else does: a new card's catalog entry, which breaks the asset tests on Linux
+#    until its assets are rendered, leaves both off, so a card's pull request is not held to its art.
 #  - e2e runs for everything but what neither the client, the server, the `jackioh` binary (of whose
 #    commands it runs two: `replay`, whose specs 01 and 13 fold the browser's game, and `catalog-version`,
 #    which the shard action runs to boot the server) nor a spec reads: every crate's tests (except the
@@ -199,8 +219,8 @@
 #    (crates/tools/fuzz-corpus/, crates/tools/perf-corpus/), so a change to the fuzz, the classifier, the perf
 #    or another command leaves e2e off. That is safe: `replay`'s shipped
 #    code names no other module of the crate (acceptance.rs's scan holds it and names the file to add here
-#    when that stops being true), replay.rs's own tests pin the hotseat game's hash in `rust (test tools,
-#    wasm)`, which every change under crates/tools/ runs, and the push to `main` runs e2e smoke after the
+#    when that stops being true), replay.rs's own tests pin the hotseat game's hash in `tools,
+#    wasm`'s jobs, which every change under crates/tools/ runs, and the push to `main` runs e2e smoke after the
 #    merge (#3564). crates/tools/Cargo.toml is not among them. The web's unit tests, the docs, spec/,
 #    training/, reviews/, analysis/, infra/, the top-level Markdown, the seven workflows above (#5002), the deploy files (the Dockerfile,
 #    wrangler.jsonc and the Worker, apps/edge/: e2e smoke boots jackioh-server itself, behind no
@@ -208,7 +228,7 @@
 #    it; only the daily dashboard spec builds and previews it, spec 49, whose one dashboard read is
 #    apps/admin/src/testids.ts, #4371), the lint and unit-test configs, and the scripts no build runs (scripts/browse.sh,
 #    scripts/promote-production.sh, scripts/promote-staging.sh, scripts/server-image.sh,
-#    scripts/worktree.sh).
+#    scripts/deploy-rollback.sh, scripts/worktree.sh).
 #
 # apps/web/src/net/ci-scope.test.ts holds every line both ways, and holds `web` and `e2e` to every
 # repository path the web's, the Worker's and the dashboard's sources name (apps/web, apps/edge,
@@ -229,7 +249,7 @@ head=$2
 # a glob.
 set -f
 
-LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm web web_promote e2e infra"
+LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm web web_promote web_audio web_fx e2e infra wasm_c"
 RUST="rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm"
 
 # Every line, set to $1.
@@ -265,6 +285,7 @@ skipped() {
     analysis/fixtures/counts.jsonl | analysis/fixtures/counts.report.json) return 1 ;;
     analysis/*) ;;
     .cargo/mutants.toml | scripts/mutants.sh | scripts/mutants-runner.sh | scripts/pool-probe.sh) ;;
+    .github/ci/duration.py) ;;
     *) return 1 ;;
   esac
 }
@@ -362,12 +383,19 @@ for file in $files; do
   case "$file" in
     Cargo.toml | Cargo.lock | rust-toolchain.toml | .cargo/* | .github/* | scripts/ci-scope.sh)
       echo "ci-scope: $file runs every job" >&2
-      on clippy $RUST web web_promote e2e
+      on clippy $RUST web web_promote web_audio web_fx e2e wasm_c
       ;;
   esac
 
   case "$file" in
     infra/* | .github/* | scripts/ci-scope.sh) on infra ;;
+  esac
+
+  # What `web (wasm c module)` compiles: jackioh-wasm-c's crates (crates/wasm/c/Cargo.toml and
+  # crates/wasm/core/Cargo.toml), data under a tests/ directory included (a crate's src may include it).
+  case "$file" in
+    crates/*/tests/*.rs | crates/*/README.md | crates/wasm/c/src/tests.rs) ;;
+    crates/engine/* | crates/cards/* | crates/ai/* | crates/run/* | crates/shared/* | crates/wasm/* | scripts/build-wasm.sh) on wasm_c ;;
   esac
 
   case "$file" in
@@ -448,8 +476,14 @@ for file in $files; do
   case "$file" in
     scripts/promote-production.sh | apps/web/src/net/promote-production.test.ts) on web web_promote ;;
     scripts/promote-staging.sh | apps/web/src/net/promote-staging.test.ts) on web web_promote ;;
-    package.json | apps/web/package.json | pnpm-lock.yaml | pnpm-workspace.yaml | .nvmrc) on web web_promote ;;
-    vitest.config.ts | apps/web/vitest.config.ts | apps/web/src/test/*) on web web_promote ;;
+    package.json | apps/web/package.json | pnpm-lock.yaml | pnpm-workspace.yaml | .nvmrc) on web web_promote web_audio web_fx ;;
+    vitest.config.ts | apps/web/vitest.config.ts | apps/web/src/test/*) on web web_promote web_audio web_fx ;;
+  esac
+
+  # The web's tests the shards leave out, each on its own folder (#6013).
+  case "$file" in
+    apps/web/src/audio/* | apps/web/public/audio/*) on web web_audio ;;
+    apps/web/src/fx/* | apps/web/src/cards/art/*) on web web_fx ;;
   esac
 
   # e2e runs two commands of the `jackioh` binary (header, #4219): the four tools sources they run keep it
@@ -462,7 +496,7 @@ for file in $files; do
     docs/* | spec/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
     crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | apps/admin/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;
-    scripts/browse.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/server-image.sh | scripts/worktree.sh) ;;
+    scripts/browse.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/server-image.sh | scripts/deploy-rollback.sh | scripts/worktree.sh) ;;
     scripts/fuzz-slice.sh | scripts/comments-go.go) ;;
     crates/tools/src/main.rs | crates/tools/src/replay.rs | crates/tools/src/catalog.rs | crates/tools/src/patches.rs) on e2e ;;
     crates/tools/src/* | crates/tools/fuzz-corpus/* | crates/tools/perf-corpus/*) ;;

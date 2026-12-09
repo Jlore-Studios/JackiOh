@@ -102,6 +102,8 @@ concurrency:
 
 jobs:
   run:
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true'
     name: cutover (${{ inputs.step }})
     runs-on: ubuntu-latest
     timeout-minutes: 30

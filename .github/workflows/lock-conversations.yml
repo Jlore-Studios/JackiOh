@@ -37,10 +37,11 @@ jobs:
   # cancels the rest, and locking is idempotent.
   opened:
     name: lock the new thread
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
     if: >-
-      github.event_name == 'issues'
+      vars.PIPELINE_OWNER == 'true' && (github.event_name == 'issues'
       || (github.event_name == 'pull_request'
-        && github.event.pull_request.head.repo.full_name == github.repository)
+        && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -64,7 +65,8 @@ jobs:
 
   sweep:
     name: lock the rest
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:

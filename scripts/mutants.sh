@@ -83,7 +83,7 @@ SIZE_WASM=200
 # crosses a cut (a whole function's body, say) falls in neither range.
 SIZE_WEB_LINES=400
 # cargo-mutants' --jobs: mutants tested at once, each in its own copy of the tree. The server's one at a
-# time, since its test binary alone takes 4 GB of a runner's 16 (TEST_MEMORY_SERVER, below).
+# time, since its test binary alone takes 8 GB of a runner's 16 (TEST_MEMORY_SERVER, below).
 JOBS=${MUTANTS_JOBS:-2}
 JOBS_SERVER=${MUTANTS_JOBS:-1}
 # The memory, in bytes, one test binary may take: 4 GiB of data (its heap and its other private
@@ -95,11 +95,17 @@ JOBS_SERVER=${MUTANTS_JOBS:-1}
 # allocation past it fails, the test binary aborts, and the mutant is caught. Without prlimit
 # (macOS), no cap.
 TEST_MEMORY=${MUTANTS_TEST_MEMORY:-4294967296}
-# The server's test binary, `server`, runs all of its 1,690 tests in one process (CI splits them four
-# ways), and its data grows to 5.3 GB of address space, 4.0 GB resident, by the end (measured on #3813's
-# branch, 2026-11-13, with the Stinkyscape+ catalog): under the 4 GiB cap every baseline aborted
-# (mutants.yml run 43376574076), so no server mutant could be tested. It takes 8 GiB.
-TEST_MEMORY_SERVER=${MUTANTS_TEST_MEMORY:-8589934592}
+# The server's test binary, `server`, runs all of its tests in one process (CI splits them four ways),
+# and its data grows as they run: at 1,690 tests to 5.3 GB of address space, 4.0 GB resident, by the end
+# (measured on #3813's branch, 2026-11-13, with the Stinkyscape+ catalog), so under the 4 GiB cap every
+# baseline aborted (mutants.yml run 43376574076) and it took 8 GiB. At 2,075 tests that cap failed every
+# baseline in turn: week 2970's shard tested none of its 20 (mutants.yml run 47645791224). Under a 16 GiB
+# cap the binary passed in 9.5 minutes, its data past 8 GiB by its 1,871st test and at 8.45 GiB at most
+# (sampled every 10 s), 7.8 GiB resident (#5728, 2026-12-07, mutants.toml's flags, 4 cores). It takes
+# 11 GiB: that peak and 2 GiB for the tests still to come, one binary at a time (JOBS_SERVER) under the
+# runner's 16 GB. A mutant then rebuilds the server in 1.5 minutes, so a shard of 20 is about 20 times 11
+# minutes after the baseline's build and run, inside the step's five hours.
+TEST_MEMORY_SERVER=${MUTANTS_TEST_MEMORY:-11811160064}
 # The engine's `rules` test binary runs its 3,014 tests in one process, and each test's testkit
 # registers its catalog and scripts afresh (tests/rules/fixtures/harness.rs, setup_catalog) and leaks
 # them (testkit/scenario.rs), so its data grows past 4 GiB though its resident peak is 3.4 GB: under the

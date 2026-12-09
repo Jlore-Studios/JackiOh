@@ -60,21 +60,6 @@ impl Mismatch {
         if let Some(diff) = &self.diff {
             text.push_str(&format!("\n    Rust side: {diff}"));
         }
-        if let Some(k) = seed_number(&self.seed) {
-            // A refusal is compared with the state the previous step left.
-            let step = match (self.which, self.step.parse::<usize>()) {
-                ("refused", Ok(0)) => "begin".to_string(),
-                ("refused", Ok(n)) => (n - 1).to_string(),
-                _ => self.step.clone(),
-            };
-            if step != "end" {
-                text.push_str(&format!(
-                    "\n    TS side:   in a checkout of 05f5cfd, the last commit with the TypeScript \
-                     (git worktree add ../jackioh-ts 05f5cfd, then pnpm install there):\
-                     \n               pnpm exec tsx scripts/golden/record.ts --seed {k} --dump-step {step}"
-                ));
-            }
-        }
         text
     }
 }

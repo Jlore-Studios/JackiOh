@@ -46,12 +46,18 @@ describe("the card statistics' check (#5174)", () => {
     expect(ACTION).toContain("s/^export const API_REQUEST_TIMEOUT_SECONDS = ([0-9_]+);.*/\\1/p");
   });
 
-  it("runs on both deploys once their server reports the deployed commit", () => {
+  it("runs on both deploys once their server reports the deployed commit, and once before the deploy (#6018)", () => {
     for (const workflow of [STAGING, PRODUCTION]) {
+      const deployed = workflow.indexOf("--var \"DEPLOYED_COMMIT:");
       const polled = workflow.indexOf("uses: ./.github/actions/poll-live");
-      const checked = workflow.indexOf("uses: ./.github/actions/check-stats");
-      expect(polled).toBeGreaterThan(-1);
-      expect(checked).toBeGreaterThan(polled);
+      const after = workflow.indexOf("id: stats_after\n        if:");
+      const before = workflow.indexOf("id: stats_before\n");
+      expect(polled).toBeGreaterThan(deployed);
+      expect(after).toBeGreaterThan(polled);
+      // The check before the deploy reads the build it replaces, and a failure there fails nothing.
+      expect(before).toBeGreaterThan(-1);
+      expect(before).toBeLessThan(deployed);
+      expect(workflow.slice(before, workflow.indexOf("uses: ./.github/actions/check-stats", before))).toContain("continue-on-error: true");
     }
     expect(STAGING).toMatch(
       /uses: \.\/\.github\/actions\/check-stats\n {8}with:\n {10}site: \$\{\{ env\.SITE \}\}\n {10}access-client-id: \$\{\{ secrets\.CF_ACCESS_CLIENT_ID \}\}\n/u,
@@ -90,7 +96,7 @@ afterEach(() => {
 function check(
   answers: string[],
   loading: string[] = [],
-): { status: number | null; out: string; loadingAsks: number; kicked: number } {
+): { status: number | null; out: string; loadingAsks: number; kicked: number; result: string } {
   const root = mkdtempSync(join(tmpdir(), "stats-check-"));
   roots.push(root);
   writeFileSync(join(root, "answers"), `${answers.join("\n")}\n`);
@@ -161,6 +167,7 @@ printf '%s 1.5' "$answer"
       LOAD_POLL_SECONDS: "0",
       KICK_SECONDS: setting("KICK_SECONDS"),
       GITHUB_STEP_SUMMARY: join(root, "summary"),
+      GITHUB_OUTPUT: join(root, "output"),
     },
   });
   return {
@@ -168,6 +175,7 @@ printf '%s 1.5' "$answer"
     out: `${result.stdout}${result.stderr}`,
     loadingAsks: Number(readFileSync(join(root, "loading-asked"), "utf8")),
     kicked: Number(readFileSync(join(root, "kicked"), "utf8")),
+    result: readFileSync(join(root, "output"), { encoding: "utf8", flag: "a+" }),
   };
 }
 
@@ -247,5 +255,11 @@ describe("the card statistics' check, run as GitHub runs it (bash -e)", () => {
     const gaveUp = check(["gave-up", "gave-up"]);
     expect(gaveUp.status).toBe(1);
     expect(gaveUp.out).toContain("last: HTTP 000 after 62.0s, no body; curl: (52) Empty reply from server.");
+  });
+
+  it("gives its verdict as one `result` line, which the deploy's rollback compares before and after (#6018)", () => {
+    expect(ACTION).toMatch(/^outputs:\n {2}result:\n {4}description: .+\n {4}value: \$\{\{ steps\.check\.outputs\.result \}\}$/mu);
+    expect(check(["gave-up", "200"]).result).toBe("result=loaded: 1 cards in 1.5s (attempt 2 of 2)\n");
+    expect(check(["500", "500"]).result).toBe("result=did not load in 2 attempts; last: HTTP 500 after 1.5s, no cards list\n");
   });
 });

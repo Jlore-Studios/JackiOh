@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""ci.yml's sharded jobs (#3072): the `rust-test` matrix, the web unit, e2e smoke and fuzz slice shard
-lists, and which tests one shard of a `rust-test` group runs.
+"""ci.yml's sharded jobs (#3072): the `rust-test-build` and `rust-test` matrices (#6040), the web unit,
+e2e smoke and fuzz slice shard lists, and which tests one shard of a `rust-test` group runs.
 
     python3 .github/ci/matrix.py matrix          `<output>=<json>` lines for the `changes` job's
-                                                 $GITHUB_OUTPUT: rust_test, web_unit_shards,
-                                                 e2e_smoke_shards and fuzz_slice_shards
+                                                 $GITHUB_OUTPUT: rust_test_build, rust_test,
+                                                 web_unit_shards, e2e_smoke_shards and
+                                                 fuzz_slice_shards
     python3 .github/ci/matrix.py shard <k> <K>   the test names of shard k of K, one a line, from
                                                  `cargo test … -- --list --format terse` on stdin
     python3 .github/ci/matrix.py jobs <event> <lines>
@@ -40,10 +41,10 @@ COUNT_TABLES = {"web": "unit", "e2e": "smoke", "fuzz": "slice"}
 # summaries and the merge queue's cancels take a runner for seconds, and `e2e-component` runs only on
 # a person's dispatch. WorkflowTests holds the two to ci.yml's jobs, so a job added there is counted.
 COUNTED = {
-    "rust-lint", "rust-test", "rust-build", "rust-checks", "rust-fuzz-slice", "rust-base-build",
-    "rust-classify", "wasm", "wasm-c", "web-build", "web-check", "web-unit", "web-promote",
-    "bot-selftest", "e2e-smoke-shard", "db-suite", "db-deploy-deps", "db-deploy-crates",
-    "db-deploy-image", "db-deploy-boot",
+    "rust-lint", "rust-test-build", "rust-test", "rust-build", "rust-checks", "rust-fuzz-slice",
+    "rust-base-build", "rust-classify", "wasm", "wasm-c", "web-build", "web-check", "web-unit",
+    "web-promote", "web-left-out", "bot-selftest", "e2e-smoke-shard", "e2e-component-changed",
+    "db-suite", "db-deploy-deps", "db-deploy-crates", "db-deploy-image", "db-deploy-boot",
 }
 NOT_COUNTED = {
     "changes", "gate", "rust", "web", "e2e-smoke", "db", "e2e-component", "queue-cancel-rust",
@@ -52,6 +53,8 @@ NOT_COUNTED = {
 }
 # db-suite's matrix, by scope line, and db-deploy-boot's count (ci.yml).
 DB_SUITES = ("sql", "store")
+# web-left-out's matrix, by scope line (ci.yml, #6013).
+WEB_LEFT_OUT = ("web_audio", "web_fx")
 DEPLOY_BOOTS = 2
 
 
@@ -102,44 +105,89 @@ def binaries(root, group):
     return " ".join(words)
 
 
-def rust_test(root, groups, counts):
-    """The `rust-test` matrix: every group's jobs, each in its shards. The doc tests and the binaries
-    check go to the group's first job only."""
-    entries = []
+def slug(name):
+    """A name as an artifact's: letters, digits and dashes."""
+    return "-".join("".join(c if c.isalnum() else " " for c in name).split())
+
+
+def rust_test(root, builds, groups, counts):
+    """The `rust-test-build` and `rust-test` matrices (#6040). Each build compiles its groups' test
+    binaries once and uploads them; each `rust-test` job downloads one build's and runs its parts.
+    A group's part is one per target its `tests` matches. A group of count 1 runs in the job its `job`
+    names (its own name by default) beside the other groups that name it; a group of count K above 1
+    runs each of its parts in K jobs of its own, `<part> k/K`, each the tests whose names hash to it.
+    The doc tests and the binaries check run in the build, with the group's first part."""
+    known = {}
+    for build in builds:
+        if build["build"] in known:
+            raise Bad(f"{GROUPS}: two builds have the name {build['build']}")
+        known[build["build"]] = build
+    built = {}
+    jobs_ = {}
+    sharded = set()
     for group in groups:
+        build = group.get("build")
+        if build not in known:
+            raise Bad(f"{GROUPS}: {group['group']}: `build` names no [[build]]: {build!r}")
         total = count(counts.get(group["group"], 1), f'rust-test."{group["group"]}"')
         for index, (name, test) in enumerate(jobs(root, group)):
+            first = index == 0
+            built.setdefault(build, []).append({
+                "name": name,
+                "scope": group["scope"],
+                "test": test,
+                "doc": group.get("doc", "") if first else "",
+                "binaries": binaries(root, group) if first else "",
+            })
             for shard in range(1, total + 1):
-                first = index == 0 and shard == 1
-                entries.append({
-                    "group": name if total == 1 else f"{name} {shard}/{total}",
-                    "scope": group["scope"],
-                    "cache": group["cache"],
-                    "test": test,
-                    "doc": group.get("doc", "") if first else "",
-                    "binaries": binaries(root, group) if first else "",
-                    "shard": shard,
-                    "shards": total,
-                })
+                job = group.get("job", group["group"]) if total == 1 else f"{name} {shard}/{total}"
+                entry = jobs_.setdefault(job, {"group": job, "build": build, "artifact": slug(build), "parts": []})
+                if entry["build"] != build:
+                    raise Bad(f"{GROUPS}: the job {job} runs parts of two builds, {entry['build']} and {build}")
+                if (total > 1 or job in sharded) and entry["parts"]:
+                    raise Bad(f"{GROUPS}: two jobs would have the name {job}")
+                if total > 1:
+                    sharded.add(job)
+                entry["parts"].append({"name": name, "scope": group["scope"], "test": test,
+                                       "shard": shard, "shards": total})
     names = [group["group"] for group in groups]
     unknown = sorted(set(counts) - set(names))
     if unknown:
         raise Bad(f"{COUNTS}: [rust-test] names no group of {GROUPS}: {', '.join(unknown)}")
-    seen = [entry["group"] for entry in entries]
+    idle = sorted(set(known) - set(built))
+    if idle:
+        raise Bad(f"{GROUPS}: no group names the build {', '.join(idle)}")
+    seen = [part["name"] for parts in built.values() for part in parts]
     twice = sorted({name for name in seen if seen.count(name) > 1})
     if twice:
         raise Bad(f"{GROUPS}: two jobs would have the name {', '.join(twice)}")
-    return entries
+    build_entries = []
+    for build in builds:
+        parts = built[build["build"]]
+        build_entries.append({
+            "build": build["build"],
+            "artifact": slug(build["build"]),
+            "cache": build["cache"],
+            "lines": " ".join(dict.fromkeys(f"rust_{part['scope']}" for part in parts)),
+            "parts": parts,
+        })
+    run_entries = []
+    for entry in jobs_.values():
+        entry["lines"] = " ".join(dict.fromkeys(f"rust_{part['scope']}" for part in entry["parts"]))
+        run_entries.append(entry)
+    return build_entries, run_entries
 
 
 def outputs(root=ROOT):
     """Every output of the `matrix` command, by name."""
-    groups = load(root, GROUPS)["group"]
+    loaded = load(root, GROUPS)
+    groups = loaded["group"]
     counts = load(root, COUNTS)
     unknown = sorted(set(counts) - {"rust-test", *COUNT_TABLES})
     if unknown:
         raise Bad(f"{COUNTS}: no job reads the table {', '.join(unknown)}")
-    out = {"rust_test": rust_test(root, groups, counts.get("rust-test", {}))}
+    build, run = rust_test(root, loaded.get("build", []), groups, counts.get("rust-test", {}))
+    out = {"rust_test_build": build, "rust_test": run}
     for table, key in COUNT_TABLES.items():
         held = counts.get(table, {})
         extra = sorted(set(held) - {key})
@@ -156,7 +204,7 @@ def shard(k, total, lines):
     lands in the shard its CRC-32 says, so every name lands in exactly one shard for any total. A doc
     test's name holds spaces (`src/lib.rs - f (line 3)`), which no other test's path does, and cargo
     splits what it hands rustdoc on spaces, so none can be run by name: they are left out here, and
-    ci.yml runs a group's doc tests whole in its shard 1."""
+    ci.yml runs a group's doc tests whole in its build (`rust_tests.py build`)."""
     names = set()
     for line in lines:
         line = line.rstrip("\n")
@@ -168,8 +216,9 @@ def shard(k, total, lines):
 def expected_jobs(lines, event):
     """How many jobs that do work a run of `event` holds past `changes`, from the `<name>=<value>`
     lines `changes` wrote, each counted as ci.yml's `if:` reads its lines: `== 'true'` where the job
-    asks for it, else anything but an exact `false`. A `rust-test` or `db-suite` job whose own line
-    is `false` ends in seconds and is not counted."""
+    asks for it, else anything but an exact `false`. A `rust-test-build`, `rust-test`, `web-left-out`
+    or `db-suite` job whose every line is `false` ends in seconds and is not counted, nor is
+    `e2e-component-changed` off a pull request, where it has no diff to pick specs from."""
     def on(name):
         return lines.get(name) == "true"
 
@@ -184,17 +233,26 @@ def expected_jobs(lines, event):
         return bot
     pull = event == "pull_request"
     n = bot + (1 if on("clippy") else 0) + 2 + 1  # rust-lint; rust-build's two; rust-checks
-    n += sum(1 for job in json.loads(lines.get("rust_test") or "[]") if not_off(f"rust_{job['scope']}"))
+    # rust-test-build and rust-test (#6040): each job its lines do not all turn off.
+    for output in ("rust_test_build", "rust_test"):
+        n += sum(1 for job in json.loads(lines.get(output) or "[]")
+                 if any(not_off(line) for line in job["lines"].split()))
     if pull:
         n += 2  # rust-base-build, rust-classify
     elif on("rust_tools_wasm"):
         n += shards("fuzz_slice_shards")
-    if on("web") or on("e2e"):
-        n += 3  # wasm, wasm-c, web-build
+    client = on("web") or on("e2e")
+    if client or event == "push":
+        n += 1  # wasm: a push to main builds the module for the cache whatever changed (#6032)
+    if on("wasm_c"):
+        n += 1
+    if client:
+        n += 1  # web-build
     if on("web"):
         n += 1 + shards("web_unit_shards") + (1 if not_off("web_promote") else 0)
+        n += sum(1 for line in WEB_LEFT_OUT if not_off(line))
     if on("e2e"):
-        n += shards("e2e_smoke_shards")
+        n += shards("e2e_smoke_shards") + (1 if pull else 0)  # and e2e-component-changed
     if on("db"):
         n += sum(1 for scope in DB_SUITES if not_off(f"db_{scope}"))
     if on("db_deploy"):
@@ -208,6 +266,8 @@ def main(argv):
         for name, value in values.items():
             print(f"{name}={json.dumps(value, separators=(',', ':'))}")
         # What the run will hold, for its log: stdout is $GITHUB_OUTPUT's.
+        for job in values["rust_test_build"]:
+            print(f"rust (build tests {job['build']})", file=sys.stderr)
         for job in values["rust_test"]:
             print(f"rust (test {job['group']})", file=sys.stderr)
         print(f"web (unit k/{len(values['web_unit_shards'])}), e2e smoke (k/{len(values['e2e_smoke_shards'])}), "

@@ -457,10 +457,15 @@ func TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate(t *testing.T) {
 	assertIn(t, "    needs: changes\n    if: ${{ needs.changes.outputs.full == 'true' }}\n", gate)
 	assertEqual(t, strings.Count(text, "environment:"), 1, "only `gate` names an environment")
 	assertIn(t, "      jobs: ${{ steps.jobs.outputs.jobs }}\n", workflowsJob(t, text, "changes"))
-	for _, job := range []string{"rust-lint", "rust-test", "rust-build", "rust-base-build", "wasm", "wasm-c",
+	for _, job := range []string{"rust-lint", "rust-test-build", "rust-build", "rust-base-build", "wasm", "wasm-c",
 		"db-suite", "db-deploy-deps"} {
 		assertIn(t, "    needs: [changes, gate]\n", workflowsJob(t, text, job))
 	}
+	// `rust (test …)` starts on `!cancelled()`, whatever its build did (#6040), so it asks for the
+	// gate's approval itself.
+	rustTest := workflowsJob(t, text, "rust-test")
+	assertIn(t, "    needs: [changes, gate, rust-test-build]\n", rustTest)
+	assertIn(t, "needs.gate.result == 'success'", rustTest)
 	// Every other job needs one of those, or is a summary, bot selftest, or the queue's own.
 	for _, m := range regexp.MustCompile(`(?m)^  ([a-z0-9-]+):\n`).FindAllStringSubmatch(text[strings.Index(text, "\njobs:\n"):], -1) {
 		if job := workflowsJob(t, text, m[1]); strings.Contains(job, "    needs: changes\n") {

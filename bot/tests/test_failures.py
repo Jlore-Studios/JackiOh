@@ -209,6 +209,20 @@ class Parse(unittest.TestCase):
         self.assertNotIn("RUST_BACKTRACE", text)
         self.assertNotIn("rust_begin_unwind", text)
 
+    def test_cargo_reads_the_binaries_a_rust_test_job_starts_itself(self):
+        """ci.yml's `rust (test …)` jobs run the built binaries (.github/ci/rust_tests.py, #6040), which
+        names each as `Running <kind> <target> (<binary>)`, not as cargo does."""
+        log = (CARGO.replace("unittests src/lib.rs (target", "lib jackioh_engine (target")
+               .replace("Running tests/rules.rs (target/debug/deps/rules-4567ef)",
+                        "Running test rules (target/debug/deps/rules-4567ef): shard 1 of 2, 1 of its 9 tests"))
+        self.assertNotEqual(log, CARGO)
+        doc, _ = write({"cargo-test.log": log})
+        self.assertEqual(doc["count"], 2)
+        self.assertIn("replay: cargo test -p jackioh-engine --lib " + failures.CARGO_FEATURES +
+                      " -- --exact tests::adds", doc["text"])
+        self.assertIn("replay: cargo test --workspace --test rules " + failures.CARGO_FEATURES +
+                      " -- --exact r58_trap_fires", doc["text"])
+
     def test_cargo_with_no_test_failed_gives_the_compile_error(self):
         doc, _ = write({"cargo-test.log": CARGO_BUILD})
         self.assertIn("the build\n  error[E0425]: cannot find value", doc["text"])
@@ -296,7 +310,7 @@ class Wiring(unittest.TestCase):
                     self.assertTrue(any(lines[k].strip().endswith("uses: ./.github/actions/failures")
                                         for k in uses), f"{workflow.name}: `{name}` keeps a log nobody reads")
                     self.assertIn("set -o pipefail", text, f"{workflow.name}: `{name}`'s tee hides a failure")
-        self.assertEqual(wired, 11)  # ci.yml six, super.yml five
+        self.assertEqual(wired, 14)  # ci.yml nine, super.yml five
         action = E2E_SHARD.read_text()
         self.assertIn("uses: ./.github/actions/failures", action)
         self.assertIn("job: ${{ inputs.job }}", action)

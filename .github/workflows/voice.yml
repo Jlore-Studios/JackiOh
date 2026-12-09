@@ -15,8 +15,10 @@
 # and the text, or a file of the wrong size) and leaves the other backends' keys alone, so the three
 # render steps exit 1 on purpose and only `check` decides.
 #
-# Opt-in: a push whose head commit's message holds `[gen:voice]`, or a manual run (Actions → voice →
-# Run workflow) on any branch. Never on `main` or `_production`, whose lines arrive rendered by the pull
+# Opt-in: a push whose head commit's message holds `[gen:voice]` and that touches a file a voice line
+# is made from (the `paths:` below), or a manual run (Actions → voice → Run workflow) on any branch. The
+# paths keep every other push from starting a run whose jobs all skip (#6031: 616 of 625 in a week); a
+# `[gen:voice]` push that touches none of them starts nothing, and the manual run covers that case. Never on `main` or `_production`, whose lines arrive rendered by the pull
 # request that changed them. The commits this pushes are the GITHUB_TOKEN's, which start no workflow
 # of their own (GitHub's rule, so this never loops), so a pull request's CI runs again on the next
 # push a person makes.
@@ -25,6 +27,17 @@ name: voice
 on:
   push:
     branches-ignore: [main, _production]
+    # What gen-voice.mjs reads and writes: the lines' words and voices, the catalog and engine
+    # numbers it checks them against, the renderer itself, and the rendered files and manifest.
+    paths:
+      - crates/cards/card-text.yaml
+      - crates/cards/catalog.json
+      - apps/web/src/audio/**
+      - apps/web/public/audio/voice/**
+      - apps/web/src/wire/engineConfig.ts
+      - apps/web/scripts/gen-voice.mjs
+      - apps/web/scripts/kokoro-*
+      - .github/workflows/voice.yml
   workflow_dispatch:
 
 # One render at a time per branch: the second waits, then renders whatever the first left.

@@ -25,6 +25,38 @@ row in the same pull request.
 | `BOT_GITHUB_TOKEN` | A classic token of `@jgoetzmann-bot` (`public_repo`, `workflow`). A pull request or push made with it starts CI, which one made with `GITHUB_TOKEN` never does. It also moves `_production`, and pushes and opens the shadow-ban sweep's pull request (R1678000), which a pull request opened with a run's own token would leave without CI; without it, the sweep fails at its push and leaves its record as the run's artifact (`record.patch`). [bot/README.md](../bot/README.md), Setting it up | bot-night, bot-commands, bot-status, patches-ship, spec-fold, winrates-refresh, promote-staging, promote-production, releases, sweep, claude-3-cap (until it reverts itself on 2026-12-11) |
 | `SQUISHY_GITHUB_TOKEN` | A classic token of `@squishy-squooby`, Squishy's account ([bot/README.md](../bot/README.md), Squishy) | squishy-run, squishy-commands, bot-status |
 
+### When `BOT_GITHUB_TOKEN` is refused
+
+Every workflow that reads `BOT_GITHUB_TOKEN` checks it before its first step that uses it
+(`.github/actions/bot-token`, whose `check.sh` says which call proves what; #6012), and spec-fold
+checks it every day as well. A token that is refused (expired, revoked, its scopes cut, or its
+account no longer able to push) opens one issue, titled "`BOT_GITHUB_TOKEN` was refused", labelled
+`human` and `priority:high` and assigned to both owners, never the bot; each other workflow that
+meets it comments there once, and the workflow opens no failure issue of its own. Fourteen days
+before a token with an expiry date runs out, spec-fold's daily check opens the same issue. To fix it:
+
+1. Signed in as `@jgoetzmann-bot`, make a new classic token (Settings -> Developer settings ->
+   Personal access tokens -> Tokens (classic)) with the `public_repo` and `workflow` scopes and
+   nothing else ([bot/README.md](../bot/README.md), Setting it up, says why). Give it an expiry
+   date: the daily check warns two weeks ahead.
+2. Replace the secret's value (Settings -> Secrets and variables -> Actions -> `BOT_GITHUB_TOKEN` ->
+   Update). Revoke the old token if it still works.
+3. Run spec-fold by hand (Actions -> spec fold -> Run workflow, or `gh workflow run spec-fold.yml`):
+   its check passes once the new token is in.
+4. Run again what stopped while the token was refused, newest failure first: each one's failed run
+   is named on the issue. These read the token:
+   - `promote-staging.yml` (staging, and production after it, waits on it)
+   - `patches-ship.yml`
+   - `promote-production.yml`
+   - `spec-fold.yml`
+   - `winrates-refresh.yml`
+   - `releases.yml`
+   - `sweep.yml` (re-run the failed run: its record is the run's artifact)
+   - `bot-night.yml`, `bot-commands.yml` and `bot-status.yml`, which the next schedule restarts on its
+     own within the hour
+   - `claude-3-cap.yml`, until it reverts itself on 2026-12-11 (it predates the check)
+5. Close the issue.
+
 ## Model subscriptions
 
 The bots' logins, one secret per subscription ([bot/README.md](../bot/README.md), Subscriptions and
@@ -78,3 +110,5 @@ GitHub's runners have no IPv6.
 | --- | --- | --- |
 | `CI_GATE_ENVIRONMENT` | `ci-runners`, the environment the runner gate holds CI in ([bot/README.md](../bot/README.md), The runner gate). Deleting it turns the gate off | ci, super |
 | `GATHER_ON_PATCH` | `false` turns the gather lane off | gather |
+| `HUMAN_ALERT_ASSIGNEES` | The logins, comma-separated, that an issue a workflow opens for a person is assigned to (#6078). Unset, such an issue opens assigned to nobody and its run warns | winrates-refresh |
+| `PIPELINE_OWNER` | `true` in the one repository that runs the pipeline; every workflow but ci, pr-title and voice starts only where it is set ([infra/README.md](../infra/README.md), The pipeline owner). Unset, a fork or a mirror runs CI alone | bot-broke, bot-cache, bot-commands, bot-night, bot-status, cf-spend, ci-duration, claude-3-cap, claude-wake, code-audit, comments, cutover, db-size, deploy-staging, gather-production, gather, hygiene-delete, hygiene, lock-conversations, mutants, patches-ship, promote-production, promote-staging, releases, spec-fold, squishy-commands, squishy-run, super, sweep, triage, winrates-refresh |

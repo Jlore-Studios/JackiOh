@@ -1,0 +1,543 @@
+#!/usr/bin/env python3
+"""The weekly hygiene audit (.github/workflows/hygiene.yml, #6035): one issue a week, a reading list for a
+person (`human`, assigned to nobody), of what keeps the pipeline's dead weight from growing back (#5997,
+#6001).
+
+  gather SURVEY     the week's facts as JSON: the registered workflows and their files, every run of
+                    the last WEEK by workflow, event and how it ended, the scheduled workflows' last
+                    green run, the stale branches (from `branches.py survey`'s SURVEY), the
+                    `cargo jackioh` and server subcommands and HTTP routes nothing in the tree calls,
+                    and the code audit's issues
+  summary AUDIT     every item and every workflow's runs, for the run's summary
+  issue AUDIT       open `Architecture: weekly hygiene, <date>` with only what is new since last week's
+
+Each section lists only the items last week's issue did not, and counts the ones it did, so the issue is
+short when nothing moved; the items are kept, base64 JSON in an HTML comment, in the issue itself
+(`STATE`), which the next week reads back. Nothing here deletes anything: a subcommand or a route with no
+caller is for a person to rule on (CLAUDE.md rule 13, #6055), and a stale branch for a person to tick
+(`hygiene-delete.yml`). Standard library only; GitHub through the `gh` CLI, as `GH_TOKEN` and `REPO` say,
+and the tree from the working directory. `DRY_RUN=true` opens nothing.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Callable, Iterable
+from urllib.parse import quote
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import branches  # noqa: E402  (the branch rule and its report, beside this file)
+
+#: How far back the audit looks at runs, and how long a scheduled workflow may go without a green run.
+WEEK = timedelta(days=7)
+#: The newest runs of the week read per workflow: its breakdown by event, and whether any did something.
+SAMPLE = 100
+#: The Actions API counts no further than this for a query filtered by `created` (`total_count` stops
+#: there), so a window that reaches it is split in two until each half counts, down to `MIN_WINDOW`.
+#: Listing every run instead would take over a thousand calls a week, past the token's hourly limit.
+COUNT_CAP = 2500
+MIN_WINDOW = timedelta(minutes=10)
+#: How a run ends when it never did anything: every job skipped, or GitHub refused it before one started.
+NEVER_DID = ("skipped", "startup_failure")
+#: Every other way a run can end; a workflow with one of these this week did something.
+DID = ("success", "failure", "cancelled", "timed_out", "action_required", "neutral", "stale")
+#: Scheduled runs read back to find the newest that was not skipped.
+SCHEDULED_LOOKBACK = 20
+TITLE = branches.TITLE
+WEEKLY = re.compile(rf"^{re.escape(TITLE)}, \d{{4}}-\d{{2}}-\d{{2}}$")
+LABELS = ("architecture", "human")
+STATE = re.compile(r"<!-- hygiene-state ([A-Za-z0-9+/=]+) -->")
+#: Issues read back to find last week's.
+PREVIOUS_LOOKBACK = 20
+#: The issue body's limit is 65,536 characters; each section's new items give way first.
+SECTION_LIMIT = 9_000
+
+#: The tree the caller scan reads: code and configuration, never Markdown (a mention is not a call).
+CODE = re.compile(r"\.(rs|ts|tsx|js|mjs|cjs|py|go|sh|ya?ml|toml|tf|html)$|(^|/)(Dockerfile[^/]*|package\.json"
+                  r"|Makefile)$")
+#: A file larger than this is generated or data, not a caller.
+CODE_MAX_BYTES = 1_000_000
+#: Where a caller is only a test: listed beside the item, but it does not count as a caller.
+TEST_PATH = re.compile(r"(^|/)(tests?|e2e|cypress|__tests__|testdata|fixtures)/|\.(test|spec|cy)\.\w+$"
+                       r"|_test\.go$|(^|/)test_[^/]*\.py$")
+COMMENT = re.compile(r"^\s*(//|/\*|\*|#|--)")
+ROUTE = re.compile(r'\(\s*"(GET|POST|PUT|PATCH|DELETE)",\s*"(/[^"]*)"')
+#: Where each kind of entry point is defined; a caller inside its own crate is its implementation or
+#: its tests, not a caller; its Dockerfile, beside them, is one.
+TOOLS_MAIN, TOOLS_CRATE = "crates/tools/src/main.rs", re.compile(r"^crates/tools/(src|tests|benches)/")
+SERVER_MAIN, SERVER_APP = "crates/server/src/main.rs", "crates/server/src/app.rs"
+SERVER_CRATE = re.compile(r"^crates/server/(src|tests|benches)/")
+
+
+def iso(at: datetime) -> str:
+    return at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def gh(*args: str) -> str:
+    return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
+
+
+def gh_json(*args: str) -> Any:
+    return json.loads(gh(*args))
+
+
+# ---- the runs ------------------------------------------------------------------------------------------
+
+Total = Callable[[str], int]
+
+
+def count(start: datetime, end: datetime, total: Total) -> int:
+    """How many runs were created from `start` to `end`, splitting the window while the API's count stops
+    at its cap. `total(created)` is `total_count` of one query filtered by `created=…`."""
+    n = total(f"{iso(start)}..{iso(end)}")
+    if n < COUNT_CAP or end - start <= MIN_WINDOW:
+        return n
+    mid = start + (end - start) / 2
+    return count(start, mid, total) + count(mid + timedelta(seconds=1), end, total)
+
+
+def runs_api(repo: str, wf_id: int, query: str, jq: str) -> Any:
+    return gh_json("api", f"repos/{repo}/actions/workflows/{wf_id}/runs?{query}", "--jq", jq)
+
+
+def total_of(repo: str, wf_id: int, extra: str = "") -> Total:
+    return lambda created: runs_api(repo, wf_id, f"per_page=1&created={quote(created, safe='')}{extra}",
+                                    ".total_count")
+
+
+RUN_JQ = "{id, e: .event, s: .status, c: .conclusion, at: .created_at, url: .html_url}"
+
+
+def ended(run: dict[str, Any]) -> str:
+    """How a run ended, or its status while it has not."""
+    return run.get("c") or run.get("s") or "unknown"
+
+
+def breakdown(runs: Iterable[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """{event: {how it ended: runs}}."""
+    out: dict[str, Counter[str]] = {}
+    for run in runs:
+        out.setdefault(run["e"], Counter())[ended(run)] += 1
+    return {event: dict(counts.most_common()) for event, counts in sorted(out.items())}
+
+
+def breakdown_cell(by_event: dict[str, dict[str, int]]) -> str:
+    return "; ".join(f"{event} " + ", ".join(f"{how} {n:,}" for how, n in hows.items())
+                     for event, hows in by_event.items())
+
+
+def did_nothing(sample: list[dict[str, Any]], did: Callable[[str], bool]) -> bool:
+    """Whether every run of the week skipped every job or failed before one started: none of the newest
+    (`sample`) did anything, and `did(conclusion)` finds no older run of the week that ended any other
+    way. Asked only when the sample holds nothing else, so most workflows cost one call."""
+    if not sample:
+        return False
+    if any(run.get("s") != "completed" or run.get("c") not in NEVER_DID for run in sample):
+        return False
+    return not any(did(conclusion) for conclusion in DID)
+
+
+def scheduled(text: str) -> bool:
+    """Whether a workflow file starts on a schedule."""
+    return re.search(r"(?m)^\s+schedule:\s*$", text) is not None
+
+
+def not_green(history: list[dict[str, Any]], green: dict[str, Any] | None, since: str) -> dict[str, Any] | None:
+    """Why a scheduled workflow has not been green for a week, or None: its newest finished scheduled run
+    that was not skipped (`history`, newest first, of any date) did not succeed, and neither did any since
+    `since` (`green`, its newest successful scheduled run, if any)."""
+    latest = next((run for run in history if run.get("s") == "completed" and run.get("c") != "skipped"), None)
+    if latest is None or latest.get("c") == "success" or (green is not None and green["at"] >= since):
+        return None
+    return {"latest": latest, "green": green}
+
+
+# ---- the callers ---------------------------------------------------------------------------------------
+
+def kebab(name: str) -> str:
+    return re.sub(r"(?<!^)(?=[A-Z])", "-", name).lower()
+
+
+def subcommands(main_rs: str) -> list[str]:
+    """The clap subcommands of a `main.rs`'s `enum Command`, as typed on the command line."""
+    m = re.search(r"enum Command \{(.*?)\n\}", main_rs, re.S)
+    return [kebab(v) for v in re.findall(r"^\s{4}([A-Z]\w*)\s*[(,{]", m.group(1), re.M)] if m else []
+
+
+def routes(app_rs: str) -> list[tuple[str, str]]:
+    return list(dict.fromkeys(ROUTE.findall(app_rs)))
+
+
+def segments(path: str) -> list[str]:
+    return path.split("?", 1)[0].split("#", 1)[0].rstrip(".,;:").split("/")[1:]
+
+
+def route_score(route: str, used: str) -> int | None:
+    """How closely a path the code builds matches a route, or None when it is not that route. A segment
+    the two spell alike, or a `${…}` (or an empty last segment the code appends to) against a `:param`,
+    scores 2; a literal against a `:param` scores 1, and a `${…}` against a literal 0, so the route that
+    names a segment beats the one that takes it as a parameter."""
+    want, got = segments(route), segments(used)
+    if len(want) != len(got):
+        return None
+    score = 0
+    for w, g in zip(want, got):
+        param, built = w.startswith(":"), g in ("", ":p")
+        if w == g or (param and built):
+            score += 2
+        elif param:
+            score += 1
+        elif not built:
+            return None
+    return score
+
+
+def built_path(token: str) -> str:
+    """A path as the code spells it, with each `/${…}` segment as `:p` and what a template appends to a
+    segment (`${query}`, a `?…`) dropped."""
+    return re.sub(r"/\$\{[^}/]*\}?", "/:p", token).split("$", 1)[0]
+
+
+def route_key(path: str, methods: list[str]) -> str:
+    return f"{path} ({', '.join(methods)})"
+
+
+def scan(files: dict[str, str], tools: list[str], server: list[str], served: list[tuple[str, str]]
+         ) -> list[dict[str, Any]]:
+    """Each subcommand and route with no caller outside its own crate but a test, with the tests that
+    call it. `files` is {path: text} of the tree's code. A route counts as called when the code names its
+    path, whatever the method: a client's wrapper (`spendRequest`, a path held in a constant) hides which
+    method it sends, so a route served by several methods is called as soon as one is."""
+    items: dict[str, dict[str, Any]] = {}
+    for cmd in tools:
+        items[f"cargo jackioh {cmd}"] = {"crate": TOOLS_CRATE, "calls": set(), "tests": set()}
+    for cmd in server:
+        items[f"jackioh-server {cmd}"] = {"crate": SERVER_CRATE, "calls": set(), "tests": set()}
+    by_path: dict[str, list[str]] = {}
+    for method, path in served:
+        by_path.setdefault(path, []).append(method)
+    for path, methods in by_path.items():
+        items[route_key(path, methods)] = {"crate": SERVER_CRATE, "calls": set(), "tests": set()}
+    tool_re = {c: re.compile(rf"\bjackioh(?:-tools)?\b[^\n]{{0,60}}?(?<![\w-]){re.escape(c)}(?![\w-])", re.I)
+               for c in tools}
+    server_re = {c: re.compile(rf"jackioh-server\b[^\n]{{0,60}}?(?<![\w-]){re.escape(c)}(?![\w-])", re.I)
+                 for c in server}
+    roots = sorted({segments(path)[0] for _, path in served})
+    path_re = re.compile(r"/(?:%s)(?![\w-])[^\s\"'`]*" % "|".join(map(re.escape, roots))) if roots else None
+
+    def credit(key: str, path: str) -> None:
+        item = items[key]
+        if item["crate"].search(path):
+            return
+        item["tests" if TEST_PATH.search(path) else "calls"].add(path)
+
+    files = {path: text for path, text in files.items() if CODE.search(path)}
+    for path, text in files.items():
+        for line in text.split("\n"):
+            if COMMENT.match(line):
+                continue
+            if "jackioh" in line.lower():
+                for cmd, rx in tool_re.items():
+                    if rx.search(line):
+                        credit(f"cargo jackioh {cmd}", path)
+                for cmd, rx in server_re.items():
+                    if rx.search(line):
+                        credit(f"jackioh-server {cmd}", path)
+            if path_re is None or "/" not in line:
+                continue
+            for m in path_re.finditer(line):
+                used = built_path(m.group(0))
+                scores = {p: route_score(p, used) for p in by_path}
+                scores = {p: s for p, s in scores.items() if s is not None}
+                if not scores:
+                    continue
+                best = max(scores.values())
+                for p, s in scores.items():
+                    if s == best:
+                        credit(route_key(p, by_path[p]), path)
+    # A path built on a variable that holds its stem (`${base}/enter`, `base` being `/api/lobbies/${code}`,
+    # or `lobbyPath(code, "enter")`): called where one file names both the stem before its first `:param`
+    # and the tail after its last, as a path or a string.
+    for p, methods in by_path.items():
+        item = items[route_key(p, methods)]
+        if item["calls"] or ":" not in p:
+            continue
+        stem, tail = p.split(":", 1)[0], p.rsplit(":", 1)[1].partition("/")[2]
+        if not tail:
+            continue
+        tail_re = re.compile(rf"""/{re.escape(tail)}(?![\w-])|["'`]{re.escape(tail)}["'`]""")
+        for path, text in files.items():
+            if stem in text and tail_re.search(text):
+                credit(route_key(p, methods), path)
+    return [{"key": key, "tests": sorted(item["tests"])} for key, item in items.items() if not item["calls"]]
+
+
+def tree(root: Path) -> dict[str, str]:
+    out = {}
+    for path in ls_files(root):
+        file = root / path
+        if not CODE.search(path) or not file.is_file() or file.stat().st_size > CODE_MAX_BYTES:
+            continue
+        try:
+            out[path] = file.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+    return out
+
+
+def ls_files(root: Path) -> list[str]:
+    return subprocess.run(["git", "ls-files"], cwd=root, check=True, capture_output=True,
+                          text=True).stdout.splitlines()
+
+
+def no_callers(root: Path) -> list[dict[str, Any]]:
+    def read(rel: str) -> str:
+        return (root / rel).read_text(encoding="utf-8")
+    return scan(tree(root), subcommands(read(TOOLS_MAIN)), subcommands(read(SERVER_MAIN)),
+                routes(read(SERVER_APP)))
+
+
+# ---- gathering -----------------------------------------------------------------------------------------
+
+def weekly(repo: str, wf: dict[str, Any], now: datetime) -> None:
+    """A workflow's week: how many runs, the newest `SAMPLE` by event and how they ended, and whether it
+    did nothing; for one that did nothing, every run of the week counted by event and how it ended."""
+    start = now - WEEK
+    created = quote(f"{iso(start)}..{iso(now)}", safe="")
+    page = runs_api(repo, wf["id"], f"per_page={SAMPLE}&created={created}",
+                    f"{{t: .total_count, r: [.workflow_runs[] | {RUN_JQ}]}}")
+    sample = page["r"]
+    wf["runs"] = page["t"] if page["t"] < COUNT_CAP else count(start, now, total_of(repo, wf["id"]))
+    wf["by_event"] = breakdown(sample)
+    wf["sampled"] = len(sample) < wf["runs"]
+    wf["never_did"] = did_nothing(sample, lambda how: total_of(repo, wf["id"], f"&status={how}")(
+        f"{iso(start)}..{iso(now)}") > 0)
+    if wf["never_did"]:
+        exact = {event: {how: count(start, now, total_of(repo, wf["id"], f"&event={event}&status={how}"))
+                         for how in NEVER_DID} for event in wf["by_event"]}
+        exact = {event: {how: n for how, n in hows.items() if n} for event, hows in exact.items()}
+        rest = wf["runs"] - sum(n for hows in exact.values() for n in hows.values())
+        if rest > 0:
+            exact["other events"] = {"skipped or startup_failure": rest}
+        wf["by_event"], wf["sampled"] = exact, False
+
+
+def gather(repo: str, survey: dict[str, Any], root: Path, now: datetime) -> dict[str, Any]:
+    workflows = []
+    page = 1
+    while True:
+        batch = gh_json("api", f"repos/{repo}/actions/workflows?per_page=100&page={page}",
+                        "--jq", "[.workflows[] | {id, name, path, state}]")
+        workflows += batch
+        if len(batch) < 100:
+            break
+        page += 1
+    since = iso(now - WEEK)
+    for wf in workflows:
+        file = root / wf["path"]
+        wf["file"] = wf["path"].startswith(".github/") and file.is_file()
+        wf["scheduled"] = wf["file"] and scheduled(file.read_text(encoding="utf-8"))
+        weekly(repo, wf, now)
+        wf["not_green"] = None
+        if wf["scheduled"] and wf["state"] == "active":
+            history = runs_api(repo, wf["id"], f"event=schedule&per_page={SCHEDULED_LOOKBACK}",
+                               f"[.workflow_runs[] | {RUN_JQ}]")
+            green = runs_api(repo, wf["id"], "event=schedule&status=success&per_page=1",
+                             "[.workflow_runs[] | {at: .created_at, url: .html_url}]")
+            wf["not_green"] = not_green(history, green[0] if green else None, since)
+    audits = gh_json("issue", "list", "--repo", repo, "--state", "all", "--limit", "10", "--search",
+                     f'in:title "{branches.KINDS["code"]}"', "--json", "number,title,state,createdAt,closedAt")
+    audits = [a for a in audits if a["title"].startswith(branches.KINDS["code"])
+              and (a["state"] == "OPEN" or (a.get("closedAt") or "") >= iso(now - WEEK))]
+    return {"repo": repo, "at": iso(now), "since": iso(now - WEEK), "workflows": workflows,
+            "branches": [b for b in survey.get("branches", []) if b.get("bucket") in ("candidate", "list")],
+            "callers": no_callers(root), "audits": audits}
+
+
+# ---- the sections --------------------------------------------------------------------------------------
+
+def sections(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """Each section's heading, what it lists, and its items as {key, line}."""
+    wfs = data["workflows"]
+    out = [
+        {"id": "no-file", "title": "Workflows registered with no file on main",
+         "what": "GitHub still lists these, though `main` has no file for them; deleting all of a workflow's"
+                 " runs removes it from the list.",
+         "items": [{"key": wf["path"], "line": f"- `{wf['path']}` ({wf['name']}, {wf['state']}), "
+                                              f"{wf['runs']:,} runs this week"}
+                   for wf in wfs if not wf["file"] and wf["path"].startswith(".github/")]},
+        {"id": "never-did", "title": "Workflows whose every run this week did nothing",
+         "what": "Every run of the week skipped every job or failed before one started (by event, and how"
+                 " each ended).",
+         "items": [{"key": wf["path"], "line": f"- `{wf['path']}`: {wf['runs']:,} runs: "
+                                              f"{breakdown_cell(wf['by_event'])}"}
+                   for wf in wfs if wf["file"] and wf["never_did"]]},
+        {"id": "not-green", "title": "Scheduled workflows not green for a week",
+         "what": "No scheduled run succeeded in the last week, and the newest that ran did not.",
+         "items": [{"key": wf["path"], "line": not_green_line(wf)} for wf in wfs if wf.get("not_green")]},
+        {"id": "branches", "title": "Stale branches",
+         "what": f"No push for {branches.STALE_DAYS} days and no open pull request; nothing has been deleted."
+                 " Tick the ones to remove, then comment `/delete-branches`: `hygiene-delete.yml` surveys"
+                 " again, deletes each ticked branch the rule in `.github/hygiene/branches.py` does not keep,"
+                 " strikes it here and replies with its sha. The ones last week listed stay tickable there.",
+         "items": [{"key": b["name"], "line": branch_line(b)} for b in data["branches"]]},
+        {"id": "callers", "title": "Subcommands and routes with no caller in the tree",
+         "what": "Nothing outside its own crate but a test calls these (Markdown is not read). That is no"
+                 " proof they are dead: an operator, an outside monitor or an old client may call them, so a"
+                 " person rules on each before anything is removed (CLAUDE.md rule 13, #6055). The scan is"
+                 " a heuristic: a path built at run time reads as uncalled.",
+         "items": [{"key": c["key"], "line": callers_line(c)} for c in data["callers"]]},
+        {"id": "code-audit", "title": "The code audit",
+         "what": "The code audit's issue for the night bot, open or closed this week: its pull request holds"
+                 " the findings.",
+         "items": [{"key": f"#{a['number']} {a['state'].lower()}",
+                    "line": f"- #{a['number']} ({a['state'].lower()})"} for a in data["audits"]]},
+    ]
+    return out
+
+
+def not_green_line(wf: dict[str, Any]) -> str:
+    why = wf["not_green"]
+    latest, green = why["latest"], why.get("green")
+    last = f"last green scheduled run [{green['at'][:10]}]({green['url']})" if green else "never green on a schedule"
+    return f"- `{wf['path']}`: {last}; the newest, [{latest['at'][:10]}]({latest['url']}), {latest.get('c')}"
+
+
+def branch_line(b: dict[str, Any]) -> str:
+    """A checkbox `branches.TICKED` reads back, as the branch report's are."""
+    if b.get("prs"):
+        tail = f" · {branches.pr_cell(b)}"
+    elif b["bucket"] == "list":
+        tail = " · no pull request, and commits main lacks"
+    else:
+        tail = " · no pull request; main holds every commit"
+    return f"- [ ] `{b['name']}` · {branches.commit_cell(b)}{tail}"
+
+
+def callers_line(item: dict[str, Any]) -> str:
+    tests = item["tests"]
+    if not tests:
+        return f"- `{item['key']}`"
+    shown = ", ".join(f"`{t}`" for t in tests[:3])
+    more = f" and {len(tests) - 3} more" if len(tests) > 3 else ""
+    return f"- `{item['key']}` (tests: {shown}{more})"
+
+
+def encode(state: dict[str, list[str]]) -> str:
+    return base64.b64encode(json.dumps(state, sort_keys=True, separators=(",", ":")).encode()).decode()
+
+
+def decode(body: str) -> dict[str, list[str]] | None:
+    m = STATE.search(body or "")
+    if not m:
+        return None
+    try:
+        return json.loads(base64.b64decode(m.group(1)))
+    except ValueError:
+        return None
+
+
+def render(data: dict[str, Any], previous: dict[str, list[str]] | None, previous_number: int | None,
+           run_url: str) -> tuple[str, dict[str, list[str]]]:
+    """The issue body and the state it carries for next week."""
+    secs = sections(data)
+    state = {s["id"]: [i["key"] for i in s["items"]] for s in secs}
+    since = f"#{previous_number}" if previous_number else "last week's issue"
+    lines = [f"The weekly hygiene audit ([this week's run]({run_url})): a reading list for a person, not a task"
+             " for a bot. Each section lists only what is new since " +
+             (since if previous is not None else "last week's issue (this is the first, so all of it)") +
+             " and counts what is unchanged; the run's summary has everything. Nothing here deletes"
+             " anything. Close it once read.", ""]
+    for s in secs:
+        before = set((previous or {}).get(s["id"], []))
+        new = [i for i in s["items"] if i["key"] not in before]
+        kept = len(s["items"]) - len(new)
+        gone = len(before - set(state[s["id"]]))
+        lines += [f"## {s['title']}", ""]
+        if new:
+            lines += [s["what"], ""]
+            body = "\n".join(i["line"] for i in new)
+            if len(body) > SECTION_LIMIT:
+                body = body[:SECTION_LIMIT].rsplit("\n", 1)[0] + "\n- _…cut short; the run's summary has all._"
+            lines += [f"**New ({len(new)}).**", "", body, ""]
+        counts = [f"{kept} unchanged since {since}" if previous is not None and kept else "",
+                  f"{gone} gone" if gone else ""]
+        counts = [c for c in counts if c]
+        tally = "; ".join(counts)
+        if not new:
+            lines += [f"Nothing new{'; ' + tally if tally else ''}.", ""]
+        elif tally:
+            lines += [f"{tally[0].upper()}{tally[1:]}.", ""]
+    lines += [f"<!-- hygiene-state {encode(state)} -->", "", "---",
+              "_Opened by `.github/workflows/hygiene.yml` (`.github/hygiene/audit.py`)._"]
+    return "\n".join(lines), state
+
+
+def summary(data: dict[str, Any]) -> str:
+    lines = [f"## Every workflow's runs, {data['since'][:10]} to {data['at'][:10]}", "",
+             f"By event and how they ended: every run for a workflow that did nothing, else its newest {SAMPLE}"
+             " (marked _newest_).", "",
+             "| Workflow | File on main | Runs | By event, and how they ended |", "|---|---|---|---|"]
+    for wf in sorted(data["workflows"], key=lambda w: -w["runs"]):
+        cell = breakdown_cell(wf["by_event"]) or "—"
+        lines.append(f"| `{wf['path']}` | {'yes' if wf['file'] else 'no'} | {wf['runs']:,} | "
+                     f"{'_newest_ ' if wf.get('sampled') else ''}{cell} |")
+    for s in sections(data):
+        lines += ["", f"## {s['title']} ({len(s['items'])})", ""] + [i["line"] for i in s["items"]]
+    return "\n".join(lines)
+
+
+# ---- the issue -----------------------------------------------------------------------------------------
+
+def previous_issue(repo: str) -> tuple[int | None, dict[str, list[str]] | None]:
+    """Last week's audit and the items it listed, if any issue carries them."""
+    found = gh_json("issue", "list", "--repo", repo, "--state", "all", "--limit", str(PREVIOUS_LOOKBACK),
+                    "--search", f'in:title "{TITLE}" sort:created-desc', "--json", "number,title,body")
+    for issue in sorted(found, key=lambda i: -i["number"]):
+        state = decode(issue.get("body") or "")
+        if WEEKLY.match(issue["title"]) and state is not None:
+            return issue["number"], state
+    return None, None
+
+
+def open_issue(repo: str, data: dict[str, Any], run_url: str, today: str, *, dry_run: bool) -> str:
+    number, state = previous_issue(repo)
+    body, _ = render(data, state, number, run_url)
+    title = f"{TITLE}, {today}"
+    if dry_run:
+        return f"(dry run) would open {title!r}, labelled {', '.join(LABELS)}:\n\n{body}"
+    args = ["issue", "create", "--repo", repo, "--title", title, "--body", body]
+    for label in LABELS:
+        args += ["--label", label]
+    return f"opened {gh(*args).strip()}"
+
+
+def main(argv: list[str]) -> int:
+    repo = os.environ.get("REPO", "")
+    dry_run = os.environ.get("DRY_RUN", "false") == "true"
+    now = datetime.now(timezone.utc)
+    command, *rest = argv or [""]
+    if command == "gather":
+        survey = json.loads(Path(rest[0]).read_text(encoding="utf-8")) if rest else {}
+        print(json.dumps(gather(repo, survey, Path.cwd(), now), indent=1))
+    elif command == "summary":
+        print(summary(json.loads(Path(rest[0]).read_text(encoding="utf-8"))))
+    elif command == "issue":
+        print(open_issue(repo, json.loads(Path(rest[0]).read_text(encoding="utf-8")),
+                         os.environ.get("RUN_URL", ""), now.date().isoformat(), dry_run=dry_run))
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

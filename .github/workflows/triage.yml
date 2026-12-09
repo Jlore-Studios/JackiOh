@@ -32,7 +32,8 @@ jobs:
   triage:
     name: triage
     # Any label but `human` asks nothing of triage, so its run is skipped at once.
-    if: github.event_name != 'issues' || github.event.action == 'opened' || github.event.label.name == 'human'
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: vars.PIPELINE_OWNER == 'true' && (github.event_name != 'issues' || github.event.action == 'opened' || github.event.label.name == 'human')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

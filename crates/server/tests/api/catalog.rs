@@ -1,4 +1,4 @@
-//! Catalog and validator bindings (`src/api/catalog.rs`, SPEC §9.4, §11, docs/v0.3.0/README.md V18).
+//! Catalog and validator bindings (`src/api/catalog.rs`, SPEC §9.4, §11, docs/v0.3.0/SURFACE.md §0, V18).
 //! - R163: unauthenticated catalog endpoint (R105).
 //! - R164: server-side ban list.
 //! - R388: GET /api/catalog/:version for shipped patches (§10.1).
