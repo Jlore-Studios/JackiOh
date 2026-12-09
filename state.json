@@ -9008,6 +9008,9 @@
       "owner": "muse-1",
       "owner_since": "2026-12-09T02:10:03Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
+    },
+    "6148": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -32702,14 +32705,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:18:37Z",
-        "number": 4697,
-        "reason": "this is a regression #4608 caused, and it's measured: the AI wins a draw-then-lethal scene on 13 of 40 seeds as shipped, and on 40 of 40 with `replay_fill_steps` at 3, while every `r4608000_` test still passes. The fill already exists and is tested (R4447000), so this turns it on rather than adding new search code. Hold its fork screen to `training/improve.md`'s own rule, not the issue's looser one: keep 3 only when `forkEdgeLow` is above 0, or, if the screen is inconclusive, by the scene tests ",
-        "title": "Patch: the AI takes a lethal it reaches by drawing first, as it did before #4608, by finishing a cut-short replay's turn on each sampled world",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-24T09:18:40Z",
         "number": 4688,
         "reason": "nothing breaks today. `SMOKE` names neither 56 spec, the shared weight only nudges the nightly shards, and the miscount is in a README. A rename is polish only the maintainer sees, and it risks breaking whatever refers to the spec by its file name, for no change players or CI would notice. Fine to fold into the next change that touches these specs.",
@@ -34159,6 +34154,13 @@
         "at": "2026-12-09T02:10:14Z",
         "number": 6146,
         "title": "Patch: the Vibration switch is disabled where the device cannot vibrate",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T02:22:16Z",
+        "number": 6148,
+        "title": "Patch: the Duos AI team counts infinite mana when it decides what to pass",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
