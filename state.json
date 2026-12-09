@@ -9065,9 +9065,15 @@
     "what": "suggestions (server) on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-09T00:44:28Z",
+    "at": "2026-12-09T00:52:17Z",
     "notes": [
-      "runner gate: started 0 of 15 waiting run(s); 15 wait for a slot"
+      "started suggest on claude-7 (run 48200099358)",
+      "started suggest on claude-4 (run 48200199046)",
+      "started suggest on claude-4 (run 48200304371)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days",
+      "#5972: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 11 waiting run(s); 11 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9773,7 +9779,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T00:44:28Z",
+  "loop_tick": "2026-12-09T00:52:17Z",
   "machine_disk": {
     "issue": null,
     "reading": {
