@@ -34194,13 +34194,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:47:00Z",
-        "number": 4733,
-        "title": "Patch: a dungeon or Assault fight that has ended keeps its result when the player leaves before Continue",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-24T13:47:25Z",
         "number": 4734,
         "title": "Patch: a finished game's board stops reading Enemy turn, and a board opened on a finished game shows its result at once",
@@ -35649,6 +35642,14 @@
         "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T08:22:36Z",
+        "number": 6185,
+        "reason": "Its collision claim is wrong: a sync pass sends only dirty decks/trios (sync.ts:531-533; R3212001 sends every unsaved deck), not every deck the profile holds, so an idle second tab overwrites nothing; no incident shows a same-deck race, and R2100000 History already keeps the overwritten copy",
+        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -36712,6 +36713,13 @@
         "reason": "deckableIds() at e2e/support/commands.ts:209-216 keeps every id with token!==true, so it admits stinkyscape-t-dormant-starship (catalog token:false), the same hole that sank #5967, letting a deck-banned card pass the helper",
         "salvage": "Import MAX_COPIES, MAX_MANA, HERO_HEALTH, TURN_CAP_PLAYER_TURNS and LIBRARY_CAP from apps/web/src/wire/engineConfig.ts into e2e/support/config.ts:163-178 and delete the five literals, as DECK_SIZE already is.",
         "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T08:22:36Z",
+        "number": 6185,
+        "reason": "Its collision claim is wrong: a sync pass sends only dirty decks/trios (sync.ts:531-533; R3212001 sends every unsaved deck), not every deck the profile holds, so an idle second tab overwrites nothing; no incident shows a same-deck race, and R2100000 History already keeps the overwritten copy",
+        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
         "why": "rejected by the judge"
       }
     ],
