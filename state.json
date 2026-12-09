@@ -3454,22 +3454,21 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "apps/web/src/settings/accountSync.test.tsx",
-            "apps/web/src/settings/accountSync.ts"
+            "apps/web/src/audio/voice-lines.test.ts"
           ],
-          "from": "d77ec2ad0373d93559815eb0b139dd0d7852c5d6",
-          "main": "d76bef19bf663358ee15c19772c18023bcf4c398"
+          "from": "c05f77423162a7a267199e7b350d423fcf66c21e",
+          "main": "32a23e5009887f0b12e41b5bc803c21e1014d342"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "47979766625",
+            "run": "48233899203",
             "tier": "strong"
           }
         ],
-        "sha": "c05f77423162a7a267199e7b350d423fcf66c21e",
+        "sha": "a88e44761580210e1f8696543ac7158d381e2ea8",
         "tiers": {
           "claude": "strong"
         }
