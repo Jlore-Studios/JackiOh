@@ -36545,13 +36545,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T19:07:13Z",
-        "number": 4937,
-        "title": "Patch: route six held-set hooks through the engine's read helpers instead of `GameState` fields",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-25T19:07:48Z",
         "number": 4931,
         "title": "Patch: screen the reply's open-lethal switch again on today's reply",
@@ -37996,6 +37989,14 @@
         "title": "Patch: the empty held-packs shelf offers no Card packs button, since the packs for sale already sit above it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T18:07:12Z",
+        "number": 6239,
+        "reason": "Its premise is wrong: bot-calibrate deals ungated decks (calibrate.rs:71 via engine.rs:256, gated_sets: Some(vec![])) and Stinkyscape++ was Shipped at 4d4783db29, so generation 14's run already played the set; what is left is two one-card AI fixes, with no case that either moves an offset",
+        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -39099,6 +39100,14 @@
         "reason": "Its 200-300 new voice lines must be rendered, and the bot's own #5187 parts added no .m4a. A person had to render their 1,081 owed lines and raise the gzip cap after B35 failed the daily run (#5796, R5663000). This build would leave the daily super run red the same way, and no issue asks for it",
         "salvage": "Effect-only sounds for Felinors vs Humans in card-audio.json5: a hurt effect per Unit and effects on its turn-hook, Whenever and Activate cards (NGMI Joe at :5315 has none). An effect renders nothing (ADDING_CARDS.md \u00a77) and about 7,900 bytes remain under the gzip cap.",
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T18:07:12Z",
+        "number": 6239,
+        "reason": "Its premise is wrong: bot-calibrate deals ungated decks (calibrate.rs:71 via engine.rs:256, gated_sets: Some(vec![])) and Stinkyscape++ was Shipped at 4d4783db29, so generation 14's run already played the set; what is left is two one-card AI fixes, with no case that either moves an offset",
+        "salvage": "Correct the note at docs/bot-calibration.md:246-247: calibration deals every shipped set with no gate and no shadow ban (crates/server/src/actor/engine.rs:254-256), so lifting the set's gate needs no follow-up run.",
+        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
         "why": "rejected by the judge"
       }
     ],
