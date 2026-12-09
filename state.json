@@ -13239,15 +13239,8 @@
       "taken_asks": []
     },
     "6262": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48406474740",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-09T21:28:38Z",
-        "until": "2026-12-09T21:58:38Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T21:28:29Z",
         "difficulty": "medium",
@@ -13266,10 +13259,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "us({ kind: \"failed\", text: messageOf(cause) });\n- if (cause instanceof ApiError) setRevision((count) => count + 1);\n- },\n- ```\n- A refusal is an `ApiError` (the server answered, `apps/admin/src/api.ts:22-32`); a timeout or network fault is an `ApiUnreachableError` (`api.ts:37-42`) and moves nothing. Do not touch `busy`, `status`, or the success branch.\n- 4. `apps/admin/src/Dashboard.tsx`, header comment (lines 1-3). Change `each answer moves `revision`, so every section reads what the request left` to `each answer from the server, success or refusal, moves `revision`, so every section reads what the request left; no answer moves nothing`. Keep the \u2026\n- 5. `apps/admin/README.md`, \"What it does\" intro (lines 53-54). Change `one request at a time; each answered request reads every section again.` to `one request at a time; each request the server answers, success or refusal, reads every section again (an unreachable one reads nothing).`\n- 6. `apps/admin/README.md`, News line (line 73). Change `post (`POST /api/admin/news`), every post newest first, Take down` to `post (`POST /api/admin/news`), the newest `NEWS_POSTS_PAGE` posts newest first, Take down`. Keep the rest of the line (Take down route, reward note pointer) unchanged.\n- 7. `apps/admin/README.md`, Audit line (lines 76-80). Change `A filter row narrows the list to one acting account or one route (`?profile_id=`, `?route=`),` to `A filter row narrows the list to one acting account or one route, optionally within a Since/Until window (`?profile_id=`, `?route=`, `?sinc\u2026\n- 8. `apps/admin/README.md`, test-id list (lines 189-193). Change `` `admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-apply`, `admin-audit-clear` `` to `` `admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin\u2026\n- 9. `apps/admin/src/Dashboard.test.tsx`, new test in `describe(\"Audit\")` after the \"lists every action\" test (line 385): name it `names a deleted account as gone when both profileId and username are empty`. Open with `GET /api/admin/audit` overridden to `{ body: { actions: [{ ...AUDIT.actions[0], id\u2026\n- 10. `apps/admin/src/Dashboard.test.tsx`, new test in `describe(\"News posts\")` after \"Take down sends the post's id\" (line 365): name it `a refused Take down reads the News panel again`. Routes: `\"DELETE /api/admin/news/n-2\"` to `{ status: 409, body: { error: { code: \"conflict\", message: \"That post \u2026\n- 11. `apps/admin/src/Dashboard.test.tsx`, new test in `describe(\"Holdings and Dev tools\")` after \"an answered request reads every section again\" (line 201): name it `a failure with no answer reads nothing again`. Route: `\"POST /api/dev/fill\": () => { throw new Error(\"boom\"); }` (a throwing function \u2026\n- ## Tests\n- - `apps/admin/src/Dashboard.test.tsx`: the three new tests above (gone audit row; refused take-down re-reads News; unreachable re-reads nothing). Each asserts the exact user-visible outcome: gone text in the Who cell; status shows the 409 message and the News list shows the taken-down post; status \u2026\n- - Existing suites that must stay green: the full `apps/admin/src/Dashboard.test.tsx` file (in particular the `Audit` \"lists every action\" test still expecting `p-gone` for the username-only-empty row, and \"an answered request reads every section again\"), plus `src/api.test.ts`, `src/session.test.ts\u2026\n- - Commands, from the repository root after `pnpm install`:\n- - `pnpm exec vitest run --project admin`\n- - `pnpm --dir apps/admin typecheck`\n- - `pnpm exec eslint apps/admin`\n- - `cargo jackioh spec check` (no ruling or spec change is expected; run to confirm nothing cited broke)\n- ## Done when\n- - [ ] An audit row with empty `profileId` and `username` shows \"an account that is gone\"; the username-only-empty row still shows the profile id.\n- - [ ] A 409 take-down refusal shows the server's message and re-reads the News panel (the post shows taken down).\n- - [ ] An unreachable failure shows the unreachable message and triggers no panel re-read.\n- - [ ] `pnpm exec vitest run --project admin`, `pnpm --dir apps/admin typecheck`, and `pnpm exec eslint apps/admin` are clean; `cargo jackioh spec check` passes.\n- - [ ] The README's intro, News (`NEWS_POSTS_PAGE`), Audit (Since/Until bounds), and test-id (`admin-audit-since`, `admin-audit-until`) lines match the code.\n- ## Risks\n- - Form input loss on re-read after refusal: none. Panel inputs are component state (`News.tsx:17-18` title/summary; Audit filter inputs), and only the read results refresh, so the existing \"keeps the form\" behavior (`Dashboard.test.tsx:343`) is preserved; the new take-down test uses an empty form.\n- - Over-broad re-read: only `cause instanceof ApiError` bumps `revision`. Validation 400s, 404s, 403s and the 409 all re-read; timeouts and network faults (`ApiUnreachableError`, or any non-`ApiError` throw) do not. The unreachable test pins this.\n- - Adjacent staleness left untouched: `apps/admin/src/section.ts:1-2` still says each success moves `revision`. The issue's file list does not include it (see Open questions); behavior is unchanged there either way since `useRead` only follows `revision`.\n- - Scope: no server, migration, or spec change. Canned fixtures (`test/canned.ts`, `test/fakes.ts`) and `testids.ts` need no edits.\n- ## Open questions\n- - None that blocks building. One naming question for a person on review: should `apps/admin/src/section.ts:1-2` (\"each success moves `revision`\") be updated to \"each answer from the server\" in the same PR for consistency with the `Dashboard.tsx` comment fix, even though issue #6262's file list omit\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6262 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6262/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-1",
       "owner_since": "2026-12-09T21:12:34Z",
       "owner_why": "it plans it",
@@ -13282,9 +13274,9 @@
       "provider": "muse-1",
       "queued_at": "2026-12-09T20:40:58Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48406474740",
+      "run_id": "pending:e69905ee-1796851884",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T21:12:34Z",
+      "started_at": "2026-12-09T21:31:47Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13564,9 +13556,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T21:31:10Z",
+    "at": "2026-12-09T21:31:47Z",
     "url": "",
-    "what": "build #6258 on claude-1"
+    "what": "build #6262 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-09T21:19:21Z",
