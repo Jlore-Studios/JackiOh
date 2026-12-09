@@ -11285,6 +11285,13 @@
           "claude": "strong"
         }
       }
+    },
+    "6206": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-09T10:59:09Z",
+      "issue": 6200,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
