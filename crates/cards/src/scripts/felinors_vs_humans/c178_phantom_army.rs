@@ -1,6 +1,6 @@
 //! SPEC §8.14 FvH #178 Plagiarized: Phantom Army, a frozen copy of IA #41 (R2195003, R4577000, FV4; §8.13).
 //! A copy, not a re-export, so later IA patches do not move it.
-//! Every empty unit zone takes a Phantom (§3.2); a full board summons none (R129). `fill_board` (R4586009).
+//! Every empty unit zone takes a Phantom (§3.2); a full board summons none (R129). `fill_board`.
 
 use jackioh_engine::prelude::*;
 

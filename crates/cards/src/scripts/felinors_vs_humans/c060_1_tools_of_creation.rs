@@ -74,6 +74,33 @@ mod tests {
         s.play(card, json!({}));
     }
 
+    /// R70: p1's turn draws Hinder, which casts itself on draw from no hand place; only the turn's draw
+    /// and the draw its cast repeats take cards from the deck.
+    fn a_cast_never_counts(radiant: bool) {
+        let mut s = weapon_board(
+            "fvh060-1-cast",
+            json!({
+                "backrow": [{ "def": ID, "radiant": radiant }],
+                "hand": [SPELL],
+                "library": [HINDER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER],
+            }),
+            json!({ "hand": vec![SPELL; 3], "library": filler(8) }),
+        );
+        next_turn_of(&mut s, P1);
+        s.expect_in_zone(HINDER, "graveyard");
+        let cast = s.events_of("cardPlayed").into_iter().filter(|event| {
+            matches!(event, GameEvent::CardPlayed { player: P1, def_id, .. } if def_id == HINDER)
+        });
+        assert_eq!(cast.count(), 1, "radiant {radiant}: Hinder's cast is a play");
+        assert_eq!(s.pile(P1, "library").len(), 7 - 2, "radiant {radiant}: no draw of the Tools'");
+    }
+
+    #[test]
+    fn r70_a_card_cast_on_draw_never_counts() {
+        a_cast_never_counts(false);
+        a_cast_never_counts(true);
+    }
+
     mod base {
         use super::*;
 

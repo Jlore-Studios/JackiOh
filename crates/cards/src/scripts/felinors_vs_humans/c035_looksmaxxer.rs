@@ -58,14 +58,19 @@ mod tests {
 
     /// p1 plays it into lane 3 beside a Strong, facing a Sturdy with `wound` damage: the Unit it became.
     fn played(radiant: bool, wound: i32) -> (Scenario, CardInstance) {
+        played_beside(radiant, json!(STRONG), json!({ "def": STURDY, "damage": wound }))
+    }
+
+    /// As `played`, `strong` in p1's lane 1 and `sturdy` across.
+    fn played_beside(radiant: bool, strong: Value, sturdy: Value) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "p1": {
                 "hand": [{ "def": ID, "radiant": radiant }, FILLER],
-                "field": [STRONG],
+                "field": [strong],
                 "library": filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "field": [{ "def": STURDY, "damage": wound }], "library": filler(4) },
+            "p2": { "hand": [FILLER], "field": [sturdy], "library": filler(4) },
         }));
         s.play(ID, json!({ "zone": 3 }));
         let looks = s.unit_at(P1, 3);
@@ -78,8 +83,23 @@ mod tests {
         assert!(crate::card_def(ID).params.is_none());
     }
 
+    /// The Strong's +3 Attack and the Sturdy's +2 Health, buffs over their printed lines, are what it reads.
+    fn read_through_the_layers(radiant: bool) -> (Scenario, CardInstance) {
+        played_beside(
+            radiant,
+            json!({ "def": STRONG, "buffs": { "attack": 3, "health": 0 } }),
+            json!({ "def": STURDY, "buffs": { "attack": 0, "health": 2 } }),
+        )
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn the_highest_attack_and_health_are_read_through_the_layers() {
+            let (mut s, looks) = read_through_the_layers(false);
+            s.expect_stats(&looks, json!({ "attack": 7 + 3, "health": 12 + 2 }));
+        }
 
         #[test]
         fn r4577007_it_takes_the_highest_attack_and_the_highest_health_among_units_of_both_sides() {
@@ -97,6 +117,14 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn the_highest_attack_and_health_are_read_through_the_layers_then_buffed() {
+            let (s, looks) = read_through_the_layers(true);
+            assert_eq!(s.count("upgraded"), 2);
+            let view = s.stats(&looks);
+            assert!(view.attack >= 7 + 3 && view.health >= 12 + 2, "{view:?}");
+        }
 
         #[test]
         fn r386_it_copies_the_best_line_then_buffs_itself_twice() {

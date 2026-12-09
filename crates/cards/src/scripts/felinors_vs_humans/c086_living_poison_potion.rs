@@ -75,6 +75,16 @@ mod tests {
         assert_eq!(hero_toxic_of(s.state(), P1), 0);
     }
 
+    /// R3540001: the Toxic ticks past Armor at the start of their controller's turn, and stays.
+    fn ticks_past_armor(radiant: bool) {
+        let mut s = brewed(radiant);
+        s.activate(ID, json!({}));
+        s.end_turn();
+        s.expect_stats(ENEMY, json!({ "health": 5 - TOXIC }));
+        s.expect_stats(ARMORED, json!({ "health": 7 - TOXIC }));
+        enemy_units_toxic(&s, TOXIC);
+    }
+
     mod base {
         use super::*;
 
@@ -85,16 +95,26 @@ mod tests {
             s.activate(ID, json!({}));
             s.expect_in_zone(&potion, "graveyard");
             enemy_units_toxic(&s, TOXIC);
+            // Paid first: the potion dies before the first Toxic lands.
+            let events = s.last_events();
+            let died = must(
+                events.iter().position(
+                    |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == potion.id),
+                ),
+                "the potion's death",
+            );
+            let poisoned = must(
+                events
+                    .iter()
+                    .position(|event| matches!(event, GameEvent::CounterChanged { counter: CounterKind::Toxic, .. })),
+                "a Toxic",
+            );
+            assert!(died < poisoned, "the tribute at {died} comes before the Toxic at {poisoned}");
         }
 
         #[test]
         fn r3540001_the_toxic_ticks_past_armor_at_the_start_of_their_controllers_turn_and_stays() {
-            let mut s = brewed(false);
-            s.activate(ID, json!({}));
-            s.end_turn();
-            s.expect_stats(ENEMY, json!({ "health": 5 - TOXIC }));
-            s.expect_stats(ARMORED, json!({ "health": 7 - TOXIC }));
-            enemy_units_toxic(&s, TOXIC);
+            ticks_past_armor(false);
         }
 
         #[test]
@@ -118,6 +138,11 @@ mod tests {
             enemy_units_toxic(&s, TOXIC);
             s.expect_refused(|s| s.activate(ID, json!({})));
             enemy_units_toxic(&s, TOXIC);
+        }
+
+        #[test]
+        fn r3540001_the_toxic_ticks_past_armor_at_the_start_of_their_controllers_turn_and_stays() {
+            ticks_past_armor(true);
         }
     }
 }

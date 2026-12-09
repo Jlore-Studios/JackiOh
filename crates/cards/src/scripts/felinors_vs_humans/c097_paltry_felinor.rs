@@ -79,6 +79,20 @@ mod tests {
         assert_eq!(slumber_turns_of(s.card(&unit)), Some(2), "for 2 turns");
     }
 
+    /// R1839001: the summoned Unit sleeps through two of its controller's turns, waking at the second's start.
+    fn sleeps_through_two_turns(radiant: bool) {
+        let mut s = board(radiant, 0);
+        kill(&mut s);
+        let unit = summoned(&s);
+        s.end_turn();
+        assert!(is_slumbering(s.card(&unit)), "the opponent's turn does not count");
+        s.end_turn();
+        assert!(is_slumbering(s.card(&unit)), "one of its controller's turns has started");
+        s.end_turn();
+        s.end_turn();
+        assert!(!is_slumbering(s.card(&unit)), "it awakens at the start of the second");
+    }
+
     mod base {
         use super::*;
 
@@ -89,16 +103,7 @@ mod tests {
 
         #[test]
         fn r1839001_the_unit_sleeps_through_two_of_its_controllers_turns() {
-            let mut s = board(false, 0);
-            kill(&mut s);
-            let unit = summoned(&s);
-            s.end_turn();
-            assert!(is_slumbering(s.card(&unit)), "the opponent's turn does not count");
-            s.end_turn();
-            assert!(is_slumbering(s.card(&unit)), "one of its controller's turns has started");
-            s.end_turn();
-            s.end_turn();
-            assert!(!is_slumbering(s.card(&unit)), "it awakens at the start of the second");
+            sleeps_through_two_turns(false);
         }
     }
 
@@ -108,6 +113,11 @@ mod tests {
         #[test]
         fn r5239001_its_death_summons_a_random_4_cost_unit_dormant_for_2_turns_not_radiant() {
             summons_a_dormant_unit_of(true, RADIANT_UNIT_COST);
+        }
+
+        #[test]
+        fn r1839001_the_unit_sleeps_through_two_of_its_controllers_turns() {
+            sleeps_through_two_turns(true);
         }
     }
 }

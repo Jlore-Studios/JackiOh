@@ -67,6 +67,20 @@ mod tests {
         assert_eq!(mana(&s), (MAX_MANA + crystals, MAX_MANA + crystals));
     }
 
+    /// R5148000: played one crystal short of `MANA_CEILING`, the maximum stops there.
+    fn stops_at_the_ceiling(radiant: bool) {
+        let mut s = board(radiant);
+        s.state_mut().players[P1].mana.max = MANA_CEILING - 1;
+        s.play(ID, json!({}));
+        assert_eq!(mana(&s).0, MANA_CEILING, "radiant {radiant}");
+    }
+
+    #[test]
+    fn r5148000_the_maximum_never_passes_the_mana_ceiling() {
+        stops_at_the_ceiling(false);
+        stops_at_the_ceiling(true);
+    }
+
     mod base {
         use super::*;
 

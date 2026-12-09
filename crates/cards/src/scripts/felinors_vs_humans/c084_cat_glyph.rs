@@ -56,6 +56,16 @@ mod tests {
         s.state().players[player].jade
     }
 
+    /// R172, R961: p1 controls a 𓃠 p2 owns; its Death gains p1, its controller as it died, the Jade.
+    fn a_stolen_one_gains_its_controller_the_jade(radiant: bool) {
+        let mut s = board(radiant);
+        let me = glyph(&s);
+        s.card_mut(&me).owner = PlayerId::P2;
+        kill(&mut s);
+        assert_eq!(jade(&s, P1), Some(1), "its controller as it died");
+        assert_eq!(jade(&s, PlayerId::P2), None, "its owner gains none");
+    }
+
     mod base {
         use super::*;
 
@@ -77,6 +87,11 @@ mod tests {
             assert_eq!(jade(&s, P1), Some(2));
             assert!(active_units_of(s.state(), P1).iter().all(|unit| unit.def_id != ID), "it stays dead");
         }
+
+        #[test]
+        fn r172_a_stolen_one_gains_its_controller_the_jade() {
+            a_stolen_one_gains_its_controller_the_jade(false);
+        }
     }
 
     mod radiant {
@@ -89,6 +104,11 @@ mod tests {
             assert_eq!(jade(&s, P1), Some(1));
             kill(&mut s);
             assert_eq!(jade(&s, P1), Some(2));
+        }
+
+        #[test]
+        fn r172_a_stolen_one_gains_its_controller_the_jade() {
+            a_stolen_one_gains_its_controller_the_jade(true);
         }
 
         #[test]

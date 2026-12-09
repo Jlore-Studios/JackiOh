@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #105 Maddened Felinor (R5235000, R1, R5257000, R60, R53, R5238012, R174).
-//! The name keeps the designer's spelling. Cry (R1), R5257000 (FV2 #105): the other Units on the field,
+//! Cry (R1), R5257000 (FV2 #105): the other Units on the field,
 //! both sides (Radiant: the enemy's), are read once as the Cry resolves and put in a random order by the
 //! match rng (R60), drawn inside the effect. Each is a forced attack (`forced_attack`, R53), with `allies`
 //! on the base face so its own side is attacked too (R5238012): each its own combat and state check, the

@@ -94,6 +94,18 @@ mod tests {
         use super::*;
 
         #[test]
+        fn it_may_be_given_to_an_enemy_unit() {
+            let mut s = board(true);
+            let theirs = s.unit_at(P2, 1).id;
+            s.play(ID, pick::targets(pick::id(&theirs)));
+            assert!(shielded(&s, &theirs));
+            assert!(
+                !shielded(&s, &s.unit_at(P1, 1).id),
+                "the caster's own Unit gets nothing"
+            );
+        }
+
+        #[test]
         fn r5237001_holds_through_the_casters_next_turn_and_ends_as_their_second_starts() {
             let mut s = board(true);
             let wall = s.unit_at(P1, 1).id;

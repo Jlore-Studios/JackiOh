@@ -87,6 +87,29 @@ mod tests {
             && s.card(ID).divine_shield_spent != Some(true)
     }
 
+    /// R70: p1's next turn draws Hinder, which casts itself on draw; that cast is a Spell played.
+    fn a_cast_counts(radiant: bool, attack: i32) {
+        let mut s = scenario(json!({
+            "p1": {
+                "field": [{ "def": ID, "radiant": radiant }],
+                "hand": [FILLER],
+                "library": [HINDER, FILLER, FILLER],
+            },
+            "p2": { "hand": [SPELL, FILLER], "library": filler(3) },
+        }));
+        let before = s.stats(ID).attack;
+        next_turn_of(&mut s, P1);
+        s.expect_in_zone(HINDER, "graveyard");
+        assert_eq!(s.stats(ID).attack, before + attack, "radiant {radiant}");
+        assert!(shielded(&s), "radiant {radiant}");
+    }
+
+    #[test]
+    fn r70_a_spell_cast_on_draw_counts() {
+        a_cast_counts(false, 3);
+        a_cast_counts(true, 6);
+    }
+
     mod base {
         use super::*;
 

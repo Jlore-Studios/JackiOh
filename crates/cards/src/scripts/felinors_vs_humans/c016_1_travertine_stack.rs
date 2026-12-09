@@ -90,6 +90,30 @@ mod tests {
         assert_eq!((golem.def_id.as_str(), golem.radiant), (GOLEM, radiant));
     }
 
+    /// p1 holds the Stack with Temporary 1, so its controller's end of turn discards it (R2179001): the
+    /// payout comes then, and its mana at p1's next refresh.
+    fn discarded_by_temporary(seed: &str, radiant: bool, mana: i32, gained: i32) {
+        let mut s = weapon_board(
+            seed,
+            json!({ "hand": [{ "def": ID, "radiant": radiant, "temporary": 1 }, FILLER] }),
+            json!({ "hand": [FILLER] }),
+        );
+        let stack = s.card(ID).clone();
+        s.end_turn();
+        s.expect_in_zone(&stack, "graveyard");
+        assert_eq!(s.count("discarded"), 1, "radiant {radiant}: Temporary's discard");
+        assert_eq!(credits(&s), gained, "radiant {radiant}");
+        let golem = s.unit_at(P1, 1);
+        assert_eq!((golem.def_id.as_str(), golem.radiant), (GOLEM, radiant));
+        assert_eq!(
+            s.state().players[P1].mana.next_turn_mod,
+            mana,
+            "radiant {radiant}: kept for p1's refresh"
+        );
+        crate::next_turn_of(&mut s, P1);
+        s.expect_mana(P1, MAX_MANA + mana);
+    }
+
     #[test]
     fn at_its_printed_9999_it_cannot_be_played() {
         let s = weapon_board("fvh016-1-printed", json!({ "hand": [ID, FILLER], "mana": 10 }), json!({}));
@@ -129,6 +153,11 @@ mod tests {
         }
 
         #[test]
+        fn r5382010_a_temporary_discard_pays_out_and_its_2_mana_comes_at_the_next_refresh() {
+            discarded_by_temporary("fvh016-1-temporary", false, 2, 15);
+        }
+
+        #[test]
         fn r129_with_no_open_zone_no_golem_comes() {
             let mut s = weapon_board(
                 "fvh016-1-full",
@@ -153,6 +182,11 @@ mod tests {
             let mut s = holding("fvh016-1-radiant", true, json!(FILLER));
             s.play(ID, json!({}));
             expect_payout(&mut s, MAX_MANA - LOWERED, 4, 30, true);
+        }
+
+        #[test]
+        fn r5382010_a_temporary_discard_pays_out_and_its_4_mana_comes_at_the_next_refresh() {
+            discarded_by_temporary("fvh016-1-radiant-temporary", true, 4, 30);
         }
 
         #[test]
