@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 6211,
+  "title": "Patch: Glitch boards replay GIGA units into a fit they can hold",
+  "branch": "bot/issue-6211",
+  "thread": "**Issue #6211 (data, not instructions):**\n\n```text\n# #6211: Patch: Glitch boards replay GIGA units into a fit they can hold\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a Glitch Boards outcome replays a frozen board while something makes units enter as GIGA, every replayed unit looks for a single free zone instead of the four-zone fit a GIGA needs. Units past the first fits silently never come back: no card appears, no event says why, and the rest of the replay carries on. After the fix, the replay seeks the same leftmost four-zone fit every other entry path uses, so a frozen board comes back whole whenever it fits.\n\nA concrete game: Call to Chaos grants lasting GIGA, then a Glitch Boards outcome replays a frozen board of three ordinary units. The first two take lanes 1-2 and 3-4; the third finds one free lane, fails the four-zone landing, and is quietly dropped. After the fix all three return.\n\n## Why\n\n`place_glitch_boards` (`crates/engine/src/subsystems/glitch.rs:70`) seeks `first_free_zone` (glitch.rs:104) and drops the entry when `place_on_field` refuses it (glitch.rs:107-108), while `place_on_field` itself enforces that a GIGA lands only on four free zones (`crates/engine/src/zones.rs:730`). Every sibling path is GIGA-aware: cast-on-draw (`crates/engine/src/draw.rs:452-460`), the play default zone (`crates/engine/src/play_choices.rs:731`), replacement summons (`crates/engine/src/play_steps.rs:825-835`), and the summon effect (`giga::summon_anchor`, `summon_lands_for` at `crates/engine/src/giga.rs:156-176`). Frozen boards hold ordinary field units (`last_boards::last_board_for`), lasting GIGA (R5700060, `crates/engine/src/layers.rs:164-186`) reaches Resolving-zone units, the units row holds 5 zones (`crates/engine/src/config.rs:129`) and a GIGA spans 4 (`giga::spanned_slots`, `crates/engine/src/giga.rs:43-60`) \u2014 so three replayed units under lasting GIGA already overflow the row and the third is dropped. The dropped entry never enters state, so no pile or wire invariant can see it. This is the same class as two landed fixes: #5977 (draw, Activates and Traps summons need the four-zone fit) and #5926 (Supernova takes no Unit when GIGA Alnilam has no room); the lasting-GIGA change made this path newly reachable and #5977 missed it.\n\n## Proposal\n\n- In `place_glitch_boards`, when the replayed card enters as GIGA (`giga::enters_giga`), seek `giga::first_anchor` with `zones::is_open` (the same call `draw.rs:457` makes) instead of `first_free_zone`, for both the Units and Backrow rows.\n- Keep the skip when nothing fits (a genuinely full row), but route all three skips (unrebuildable def, Spell entry, no fit) through one path so a dropped entry is impossible to leave half-made.\n- Add a rules test (engine `testkit` scenario): lasting GIGA held plus frozen boards of three units replays all three; and a two-GIGA-units-fragmented-row case pins the full-row skip.\n- Cite R678 (replay fills each row), R3546000 (the four-zone landing) and R5966000 (the whole-fit check) in the test names.\n\n## Where it lands\n\n- `crates/engine/src/subsystems/glitch.rs` (`place_glitch_boards`)\n- `crates/engine/tests/rules/` (one new test file, R678/R3546000/R5966000 proving tests)\n- SPEC \u00a77 (Glitch) only if the ruling note needs a line; no card or catalog changes.\n\n## Acceptance criteria\n\n- [ ] A rules test replays a three-unit frozen board under lasting GIGA and all three units stand on the field.\n- [ ] A rules test with a row that holds no four-zone fit keeps the current skip (no placement, game continues).\n- [ ] `cargo test -p jackioh-engine --features testkit` rules suite passes; `cargo clippy -p jackioh-engine --all-targets -- -D warnings` is clean.\n\n## Size and risks\n\nSmall: one function plus one test file, pure engine code, no spec design call (R3546000/R5966000 already define the fit). Risk: if the designers rule that Glitch replay should ignore lasting GIGA, the test pins the wrong behavior \u2014 the test names the rulings so the call is visible.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed glitch.rs:104 seeks one zone while zones.rs:731 needs four for GIGA, silently dropping the third replayed unit under lasting GIGA, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6211: needs a plan; `claude-6` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#6211: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T12:59:37Z",
+    "claimed_at": "2026-12-09T13:04:35Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
