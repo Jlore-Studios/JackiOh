@@ -9051,7 +9051,8 @@
     "6151": {
       "owner": "muse-2",
       "owner_since": "2026-12-09T02:23:37Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -32760,14 +32761,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:38Z",
-        "number": 4693,
-        "reason": "it is reachable (a Nerf may add Crater to a card in hand, `TUNE_NERF_HAND_KEYWORDS`, a GIGA one included), but what Crater should lock on a GIGA Unit is unruled. R783010 locks \"its own unit zone\", and a GIGA's span includes the other row's zones, so \"all four\" would also lock backrow zones. That is a design call on a rare interaction. Rule it first, and the fix is small.",
-        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
-        "verdict": "came to nothing",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
         "at": "2026-11-24T09:30:44Z",
         "number": 4692,
         "reason": "real rules bugs on shipped cards, confirmed in `crates/engine/src/effects/plague.rs`. The placement prompt itself is fine: it is a `PromptKind::Target` prompt, and `open_prompt` already filters its options through `targeting_point::targetable_options`, which asks `evasive_bars`. The random branch (a random cast, or while Mayor acts) skips that filter and draws with a plain `sink.rng.int`. So it can place a Spell's counter on an Evasive card (R452 and R1200: a random target draws from the legal o",
@@ -34214,6 +34207,13 @@
         "at": "2026-12-09T02:23:44Z",
         "number": 6150,
         "title": "Patch: the fuzz changed-cards summary names the changed cards it could not force",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T02:23:52Z",
+        "number": 6151,
+        "title": "Patch: the smoke selection finds an edited fixture deck by its path and its support helper, not only its quoted key",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
