@@ -10335,6 +10335,13 @@
       "owner": "muse-1",
       "owner_since": "2026-12-09T08:22:32Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
+    },
+    "6188": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-09T07:18:54Z",
+      "issue": 6174,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
