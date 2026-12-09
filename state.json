@@ -274,9 +274,9 @@
     }
   },
   "pruned": {
-    "at": "2026-12-07T18:08:43Z",
+    "at": "2026-12-09T06:56:34Z",
     "dropped": 0,
-    "shed": 2
+    "shed": 0
   },
   "rate_limited_until": null,
   "secrets": {
