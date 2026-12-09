@@ -13091,6 +13091,8 @@
       "taken_asks": []
     },
     "6257": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T18:39:59Z",
@@ -13104,8 +13106,11 @@
         "trail": "- The implementation reads correct on re-check. Still waiting on the two background jobs (`spec next`, proving tests); the remaining gates (wider suites, fmt, clippy, `spec check`) follow once they land.\n- Since my last message the only change is confirmation: R6244000 is this issue's first ruling number. The proving-test run is still going; fmt, clippy, wider suites, and `spec check` remain after it.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a co-op start runs on its own task from its seat claim\"} -->\n- What changed and why: every co-op match start now runs from its seat reserve to the actor start on `app::spawn_start`, awaited by its door exactly as the 1v1 join does, so a guest join or Play again create cut off mid-request still ends with the game started or the join undone, both seats held eith\u2026\n- How tested: two new proving tests in `crates/server/tests/api/duos_rooms.rs` (`r6244000_a_coop_start_outlives_its_request`) abort the join request while the start waits inside its claim transaction, then release it: one shows the game started (row, actor, both `Seat::Duos`, ledger refuses both, `/a\u2026\n- Decisions the issue did not settle, with rejected alternatives: gated the cut-off test on the first `seats.fence` instead of R5352000's second-fence gate, because a random-pick join does no store I/O and never fences before the task (asserted by the gate firing on first call); kept `take_seed` on-t\u2026\n- Reviewers should look at: the owned-clone boundary in `start_coop_match` (every borrow must be cloned \u2014 a missed borrow would not compile, and clippy is clean); the lobby's single `refusal` closure moved in two match arms (compiles only because arms are exclusive); and the test's premise that no re\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6244 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6244/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6244,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T19:57:32Z",
         "from_run": "48376600574",
         "gates": [
           {
@@ -13197,7 +13202,14 @@
         "source": "build",
         "until": "2026-12-09T20:26:39Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-09T19:56:39Z",
+      "run_id": "pending:aac760a9-1796846231",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-09T19:57:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -13211,9 +13223,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T19:48:14Z",
+    "at": "2026-12-09T19:57:32Z",
     "url": "",
-    "what": "build #6252 on claude-4"
+    "what": "review #6257 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-09T19:45:20Z",
