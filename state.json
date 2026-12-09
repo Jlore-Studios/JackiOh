@@ -9049,27 +9049,15 @@
     "what": "plan #6149 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-09T02:20:05Z",
+    "at": "2026-12-09T02:36:46Z",
     "notes": [
-      "delivered plan #6146 on muse-1 (run 48211241393): planned",
-      "delivered suggest on claude-8 (run 48208561886): suggested",
-      "delivered suggest on muse-3 (run 48208434536): suggested",
-      "delivered suggest on muse-2 (run 48208324085): suggested",
-      "delivered review #6141 on claude-6 (run 48192785913): built",
-      "started build #6146 on muse-1 (run 48213027111)",
-      "started review #6141 on muse-2 (run 48213125316)",
-      "started plan #6148 on muse-3 (run 48213222484)",
-      "started plan #6149 on muse-4 (run 48213315656)",
-      "started plan #6150 on claude-7 (run 48213408831)",
-      "started plan #6151 on claude-8 (run 48213503889)",
+      "delivered plan #6149 on muse-4 (run 48213315656): planned",
+      "delivered review #6141 on muse-2 (run 48213125316): reviewed",
+      "started plan #6149 on claude-1 (run 48214903575)",
       "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days",
-      "#6151: typed it Feature",
-      "#6150: typed it Task",
-      "#6149: typed it Task",
-      "#6148: typed it Task",
-      "#5950: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 8 waiting run(s); 8 wait for a slot"
+      "#6144: closed, so `bot:merging` is off",
+      "#5943: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 9 waiting run(s); 9 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9775,7 +9763,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T02:20:05Z",
+  "loop_tick": "2026-12-09T02:36:46Z",
   "machine_disk": {
     "issue": null,
     "reading": {
