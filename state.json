@@ -8956,6 +8956,13 @@
     "6146": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T02:21:23Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard-rule line holds: web-only polish in one component plus one shared check, no engine rules, no AI, no cross-crate design, no migration, four files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
