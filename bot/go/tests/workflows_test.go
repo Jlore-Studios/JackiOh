@@ -8,7 +8,9 @@
 package tests
 
 import (
+	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -20,6 +22,7 @@ import (
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/dashboard"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
 	gatespkg "github.com/Jlore-Studios/JackiOh/bot/go/internal/gates"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/providers"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
@@ -465,46 +468,101 @@ func TestWorkflows_NoCheckoutKeepsCredentials(t *testing.T) {
 	}
 }
 
-// #6049: the bots' checkouts keep every commit (deliver's ancestry checks read them) but fetch no old
-// blob, and only a run that runs no check (bot-night's plan and suggest, Squishy's plan) leaves the
-// audio out of its tree: the checks' web tests read it, so a build, revision, review or deliver
-// that left it out would fail them or push without it.
-func TestWorkflows_TheBotsCheckoutsFetchNoOldBlobs(t *testing.T) {
-	for _, c := range []struct {
-		file, sparse string
-	}{
-		{"bot-night.yml", `!inputs.plan_ref && contains(fromJSON('["plan", "suggest"]'), needs.plan.outputs.action)`},
-		{"squishy-run.yml", `needs.plan.outputs.action == 'plan'`},
-	} {
-		text := workflowsRead(t, c.file)
+// workflowsWholeHistory is the `fetch-depth` of the bots' checkouts (#6049): git's own "infinite"
+// depth, what `--unshallow` sends, which a server answers with the ref's whole history and no
+// shallow commit. `fetch-depth: 0` would also fetch every other branch and every tag.
+const workflowsWholeHistory = math.MaxInt32
+
+// workflowsWiderCheckout is an input that makes a checkout fetch more refs than its own, or less than
+// its whole tree: every branch and tag, the tags, a blob filter or a sparse checkout.
+var workflowsWiderCheckout = regexp.MustCompile(`(?m)^ +(fetch-depth: 0|fetch-tags:|filter:|sparse-checkout[a-z-]*:).*$`)
+
+// #6049: the bots' checkouts fetch the default branch alone, with all of its history (deliver's
+// ancestry checks read it) and all of its tree: no other branch, no tag, no blob filter and no
+// sparse checkout. The harness fetches by name every other ref it reads.
+func TestWorkflows_TheBotsCheckoutsFetchTheDefaultBranchAlone(t *testing.T) {
+	depth := "fetch-depth: " + strconv.Itoa(workflowsWholeHistory)
+	for _, file := range []string{"bot-night.yml", "squishy-run.yml"} {
+		text := workflowsRead(t, file)
 		for _, name := range []string{"work", "deliver"} {
 			checkout := workflowsStep(t, workflowsJob(t, text, name), "name: Checkout the default branch")
-			assertIn(t, "fetch-depth: 0", checkout, c.file, name)
-			assertIn(t, "filter: blob:none", checkout, c.file, name)
+			assertIn(t, "ref: ${{ github.event.repository.default_branch || 'main' }}\n", checkout, file, name)
+			assertIn(t, depth+"\n", checkout, file, name)
+			assertIn(t, "persist-credentials: false", checkout, file, name)
 		}
-		assertEqual(t, len(regexp.MustCompile(`(?m)^ +fetch-depth: 0$`).FindAllString(text, -1)),
-			len(regexp.MustCompile(`(?m)^ +filter: blob:none$`).FindAllString(text, -1)), c.file)
-		work := workflowsJob(t, text, "work")
-		assertIn(t, "SPARSE: ${{ "+c.sparse, work, c.file)
-		assertIn(t, "SPARSE_PATTERNS: |\n        /*\n        !/apps/web/public/audio/\n", work, c.file)
-		checkout := workflowsStep(t, work, "name: Checkout the default branch")
-		assertIn(t, "sparse-checkout: ${{ env.SPARSE == 'true' && env.SPARSE_PATTERNS || '' }}", checkout, c.file)
-		assertIn(t, "sparse-checkout-cone-mode: false", checkout, c.file)
-		sparse := workflowsSearch(t, `SPARSE: (.*)`, work, 1)
-		for _, kind := range []string{"build", "revise", "review"} {
-			assertNotIn(t, `"`+kind+`"`, sparse, c.file, kind)
-			assertNotIn(t, `'`+kind+`'`, sparse, c.file, kind)
-		}
-		assertNotIn(t, "sparse-checkout", workflowsJob(t, text, "deliver"), c.file)
+		// Every branch and every tag, a partial clone and a partial tree, wherever in the file.
+		assertEqual(t, workflowsFindall(workflowsWiderCheckout, text), []string{}, file)
+		assertNotIn(t, "SPARSE", text, file)
 	}
-	// What it leaves out is what the web's asset tests read: moving the audio moves this test's pattern.
-	for _, test := range []string{"music-assets.test.ts", "voice-assets.test.ts"} {
-		body, err := os.ReadFile(filepath.Join(config.RepoRoot, "apps", "web", "src", "audio", test))
-		if err != nil {
-			t.Fatal(err)
-		}
-		assertIn(t, "public/audio", string(body), test)
+}
+
+// The depth does what the checkouts' comment says, against a remote with another branch and a tag:
+// the action's fetch of `main` at that depth brings all of main's commits, leaves the repository
+// whole (not shallow) and brings nothing else.
+func TestWorkflows_TheCheckoutsDepthFetchesAllOfOneBranch(t *testing.T) {
+	root := t.TempDir()
+	origin, clone := fakes.MakeOrigin(root)
+	for _, n := range []string{"2", "3"} {
+		fakes.PushBranch(origin, root, "main", map[string]string{"src/game.txt": "rules v" + n + "\n"})
 	}
+	fakes.PushBranch(origin, root, "bot/issue-7", map[string]string{"other.txt": "elsewhere\n"})
+	fakes.Git(clone, "fetch", "-q", "origin")
+	fakes.Git(clone, "tag", "v1", "origin/main")
+	fakes.Git(clone, "push", "-q", "origin", "v1")
+
+	fresh := filepath.Join(root, "fresh")
+	fakes.Git(root, "init", "-q", fresh)
+	fakes.Git(fresh, "remote", "add", "origin", "file://"+origin)
+	// actions/checkout's fetch of the branch `main` at a depth, verbatim but for its credentials.
+	fetch := []string{"-c", "protocol.version=2", "fetch", "--no-tags", "--prune", "--no-recurse-submodules",
+		"--depth=" + strconv.Itoa(workflowsWholeHistory), "origin",
+		"+refs/heads/main*:refs/remotes/origin/main*", "+refs/tags/main*:refs/tags/main*"}
+	for range 2 { // a second fetch, as on the bots' machines, leaves it as whole
+		fakes.Git(fresh, fetch...)
+		assertEqual(t, fakes.Git(fresh, "rev-parse", "--is-shallow-repository"), "false")
+		assertEqual(t, fakes.Git(fresh, "rev-list", "--count", "origin/main"), "3")
+		assertEqual(t, fakes.Git(fresh, "for-each-ref", "--format=%(refname)"), "refs/remotes/origin/main")
+	}
+	// One commit deep, the same fetch leaves a shallow repository, which is what the depth avoids.
+	shallow := filepath.Join(root, "shallow")
+	fakes.Git(root, "init", "-q", shallow)
+	fakes.Git(shallow, "remote", "add", "origin", "file://"+origin)
+	fakes.Git(shallow, "fetch", "--no-tags", "--depth=1", "origin", "+refs/heads/main*:refs/remotes/origin/main*")
+	assertEqual(t, fakes.Git(shallow, "rev-parse", "--is-shallow-repository"), "true")
+}
+
+// #6049: on the bots' machines the checkout stays between jobs, and the checkout's fetch prunes the
+// default branch alone. The step before it drops every other remote-tracking ref, so a branch
+// deleted on GitHub cannot read as there from an earlier job, and it never fails the job.
+func TestWorkflows_TheMachineForgetsTheLastJobsBranches(t *testing.T) {
+	work := workflowsJob(t, workflowsNight(t), "work")
+	const name = "Forget the last job's branches"
+	step := workflowsStep(t, work, "name: "+name)
+	assertIn(t, "if: ${{ !startsWith(env.PLAN_RUNS_ON, 'ubuntu-') }}", step)
+	assertIn(t, "DEFAULT_REF: refs/remotes/origin/${{ github.event.repository.default_branch || 'main' }}\n", step)
+	assertLess(t, strIndex(t, work, "- name: "+name), strIndex(t, work, "- name: Checkout the default branch"))
+	script := workflowsScript(t, work, name)
+
+	root := t.TempDir()
+	origin, clone := fakes.MakeOrigin(root)
+	for _, branch := range []string{"bot/issue-7", "bot/wip/7", "main-old"} {
+		fakes.PushBranch(origin, root, branch, map[string]string{"other.txt": branch + "\n"})
+	}
+	fakes.Git(clone, "fetch", "-q", "origin")
+	run := func(workspace string) error {
+		cmd := exec.Command("bash", "-e", "-c", script)
+		cmd.Env = append(os.Environ(), "GITHUB_WORKSPACE="+workspace, "DEFAULT_REF=refs/remotes/origin/main")
+		return cmd.Run()
+	}
+	assertEqual(t, run(clone), nil)
+	left := strings.Fields(fakes.Git(clone, "for-each-ref", "--format=%(refname)", "refs/remotes"))
+	slices.Sort(left)
+	// `origin/HEAD` points at the default branch: it stays, and deleting it would delete `origin/main`.
+	assertEqual(t, left, []string{"refs/remotes/origin/HEAD", "refs/remotes/origin/main"})
+	assertEqual(t, fakes.Git(clone, "rev-parse", "HEAD"), fakes.Git(clone, "rev-parse", "origin/main"))
+	// Nothing left to forget, and no checkout there yet: neither fails the job.
+	assertEqual(t, run(clone), nil)
+	assertEqual(t, run(filepath.Join(root, "nowhere")), nil)
 }
 
 func TestWorkflows_EveryJobHasATimeoutAndTheGroupNeverCancels(t *testing.T) {
