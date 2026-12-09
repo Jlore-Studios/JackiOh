@@ -11785,15 +11785,8 @@
       "taken_asks": []
     },
     "6218": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48314470998",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-4",
-        "since": "2026-12-09T13:59:43Z",
-        "until": "2026-12-09T14:29:43Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -11805,10 +11798,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "--include=*.ts --include=*.tsx | gr\u2026\n- Bash: {\"command\": \"grep -n \\\"pending\\\" crates/tools/src/spec.rs | head -40\", \"description\": \"See how spec tools read pending fragments\"}\n- Bash: {\"command\": \"grep -rhn \\\"takes no new\\\\|takes no number\\\\|no new number\\\\|amends the note\\\" spec/history spec/pending 2>/dev/null | cut -c1-420 | head -6; cd /home/runner/work/_temp/work/item-6218; g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6218; awk 'BEGIN{c=0} /^---$/{c++; next} c>=2{print}' spec/rulings/R6058000.md | wc -c; grep -n \\\"6058\\\" crates/tools/ruling-notes-unrewritten.txt | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6218; grep -n \\\"requestAnimationFrame\\\" apps/web/src/cards/pointerFrame.test.tsx | head; sed -n 1,45p apps/web/src/routes/chunks.test.tsx; sed -n 300\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6218; grep -n \\\"routeChunk.tsx\\\\|chunks.tsx\\\" apps/web/README.md | cut -c1-240 | head; grep -rn \\\"README\\\" crates/tools/tests/acceptance.rs | grep -i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6218; grep -rln \\\"routeChunks\\\\|\\\\\\\"load\\\\\\\")\\\" apps/web/src --include=*.test.ts --include=*.test.tsx | head; grep -n \\\"useShownAfterDelay\\\" -A14 app\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6218; grep -n \\\"routeChunks\\\\|\\\\\\\"load\\\\\\\")\\\" apps/web/src/dungeon/route.test.tsx apps/web/src/assault/route.test.tsx apps/web/src/routes/shell-gate.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6218; sed -n 55,90p apps/web/src/dungeon/route.test.tsx; sed -n 205,225p apps/web/src/routes/shell-gate.test.tsx\", \"description\": \"Check whether othe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6218; grep -n \\\"data-testid\\\" apps/web/src/routes/practice.tsx | head -8; grep -n \\\"serviceWorker\\\" -r apps/web/src --include=*.ts --include=*.tsx -l\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6218; grep -rn \\\"practiceTestid = \\\" -A12 apps/web/src | head -20; sed -n 1060,1090p apps/web/src/routes/practice.tsx\", \"description\": \"Read the prac\u2026\n- Bash: {\"command\": \"mkdir -p /tmp/measure-6218 && cat > /tmp/measure-6218/measure.mjs <<'EOF'\\n// Throwaway measurement for #6218 (never committed). node measure.mjs <before-dist> <after-dist> [runs] [path]\u2026\n- Bash: {\"command\": \"cd /tmp/measure-6218 && for v in a b; do mkdir -p fake-$v/assets; done\\nhead -c 300000 /dev/urandom | base64 > /tmp/measure-6218/rnd.txt\\nfor v in a b; do\\ncat > fake-$v/index.html <<'EO\u2026\n- Bash: {\"command\": \"cd /tmp/measure-6218 && python3 - <<'EOF'\\nimport re\\np='/tmp/measure-6218/measure.mjs'\\ns=open(p).read()\\ns=s.replace(' const fcp = await read(\\\"window.__m && window.__m.fcp\\\");',' awai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6218; sed -n 105,128p apps/web/src/cards/pointerFrame.test.tsx; grep -rn \\\"from \\\\\\\"../test/setup.ts\\\\\\\"\\\" apps/web/src --include=*.ts --include=*.ts\u2026\n- Bash: {\"command\": \"cat > /tmp/measure-6218/m.mjs <<'EOF'\\n// node m.mjs <before-dist> <after-dist> [runs=7] [path=/practice] [chunk-regex]: 10 Mbps, 40 ms, CPU x4; prints medians + runs.\\nimport { createSe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6218; grep -n \\\"BUILT\\\\|existsSync\\\" apps/web/src/net/first-load.test.ts | head -12; grep -n \\\"describe.skipIf\\\\|skipIf\\\\|it.skipIf\\\" apps/web/src/ne\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6218; sed -n 1556,1572p apps/web/README.md | cut -c1-400\", \"description\": \"Read README's chunks.tsx paragraph\"}\n- Bash: {\"command\": \"cat > .bot-plan.md <<'EOF'\\n# Draft plan for #6218 (planner notes; the final message is the plan)\\n\\nRead so far: apps/web/src/main.tsx (EngineGate effect, line ~419 `startScreen(current\u2026\n- Bash: {\"command\": \"cat > /tmp/plan-6218.md <<'PLANEOF'\\n## Goal\\n\\n`EngineGate` (`apps/web/src/main.tsx`) stops asking for the current screen's code as it mounts and asks just after the first paint: `reque\u2026\n- Bash: {\"command\": \"cd /tmp && python3 - <<'EOF'\\ns = open('/tmp/plan-6218.md').read()\\n\\ndef rep(old, new, count=1):\\n global s\\n assert old in s, old[:60]\\n s = s.replace(old, new, count)\\n\\nrep(\\\"\\\"\\\"`En\u2026\n- Bash: {\"command\": \"cd /tmp && python3 - <<'EOF'\\ns = open('/tmp/plan-6218.md').read()\\ndef rep(old, new):\\n global s\\n assert old in s, old[:70]\\n s = s.replace(old, new, 1)\\n\\n# Tests section: tighter\\nst\u2026\n- Bash: {\"command\": \"cd /tmp && python3 - <<'EOF'\\ns = open('/tmp/plan-6218.md').read()\\ndef rep(old, new):\\n global s\\n assert old in s, old[:70]\\n s = s.replace(old, new, 1)\\n\\nrep(\\\"\\\"\\\"**1. Baseline buil\u2026\n- Bash: {\"command\": \"cd /tmp && python3 - <<'EOF'\\ns = open('/tmp/plan-6218.md').read()\\ndef rep(old, new):\\n global s\\n assert old in s, old[:70]\\n s = s.replace(old, new, 1)\\n\\nrep(\\\"\\\"\\\"**6.** Write the t\u2026\n- Bash: {\"command\": \"cd /tmp && python3 - <<'EOF'\\ns = open('/tmp/plan-6218.md').read()\\ndef rep(old, new):\\n global s\\n assert old in s, old[:70]\\n s = s.replace(old, new, 1)\\nrep(\\\"\\\"\\\"Doc comment: a frame\u2026\n- Bash: {\"command\": \"cd /tmp && python3 - <<'EOF'\\ns = open('/tmp/plan-6218.md').read()\\ndef rep(old, new):\\n global s\\n assert old in s, old[:70]\\n s = s.replace(old, new, 1)\\nrep(\\\"\\\"\\\"- **Entry budget:** \u2026\n- Bash: {\"command\": \"cd /tmp && python3 - <<'EOF'\\ns = open('/tmp/plan-6218.md').read()\\nold = \\\"report the medians table, saying a person closes #6218 with it. Skip Steps 10-12.\\\"\\nassert old in s\\ns = s.re\u2026\n- Bash: {\"command\": \"sed -n 22,40p /tmp/plan-6218.md | cut -c1-80; echo ....; awk '/^\\\\*\\\\*3\\\\. /,/^\\\\*\\\\*5\\\\. /' /tmp/plan-6218.md\", \"description\": \"Verify the code blocks in steps 3 and 4 are intact\"}\n- Bash: {\"command\": \"sed -n 24,78p /tmp/plan-6218.md\", \"description\": \"Print the script block to copy into the final message\"}\n- said: The plan is below. I couldn't run any of the repo's tests or checks: `node_modules` isn't installed in this worktree. I tested only the measurement script, against a stand-in page. ## Goal `EngineGate` (`apps/web/src/main.tsx`) asks for the screen's code just after the first paint (`requestAnimatio\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-09T13:38:00Z",
       "owner_why": "it plans it",
@@ -11821,18 +11813,18 @@
       "provider": "claude-4",
       "queued_at": "2026-12-09T13:35:54Z",
       "requested_by": "squishy-squooby",
-      "run_id": "48314470998",
+      "run_id": "pending:14c28e8e-1796825055",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T13:38:00Z",
+      "started_at": "2026-12-09T14:04:49Z",
       "stop_requested": false,
       "taken_asks": []
     }
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T14:03:58Z",
+    "at": "2026-12-09T14:04:49Z",
     "url": "",
-    "what": "build #6208 on claude-7"
+    "what": "build #6218 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-09T13:45:51Z",
