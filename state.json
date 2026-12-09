@@ -9025,6 +9025,13 @@
     "6151": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48213503889",
+        "model": "claude-sonnet-5-5",
+        "provider": "claude-8",
+        "since": "2026-12-09T02:49:09Z",
+        "until": "2026-12-09T03:19:09Z"
+      },
       "difficulty_by": {
         "at": "2026-12-09T02:48:58Z",
         "difficulty": "medium",
