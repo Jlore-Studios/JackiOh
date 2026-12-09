@@ -12920,6 +12920,8 @@
       "suggestion": true
     },
     "6255": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T17:18:28Z",
@@ -12933,8 +12935,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a co-op board reads Game over and plays the result's music and sting however the team's game ended, not only when its own duel decided it\"} -->\n- # Patch: a co-op board reads Game over however the team's game ended\n- ## What changed and why\n- A co-op game often ends somewhere other than the shown duel (both seats concede, or a hit in the teammate's duel empties the shared pool while the seat's own hero stands). The engine sets only the team's result for these endings, and `DuosBoard` passed each duel's own (null) result to `Game` unchan\u2026\n- This branch (passes 1+2) fixes the client only; the wire is untouched:\n- - `apps/web/src/duos/DuosBoard.tsx`: `foldedDuel` folds the team result into each shown duel view whose duel is undecided (seat wins when its team won, its duel opponent wins when it lost, draw stays draw; a deciding duel keeps its own result). The three `<Game>`s receive the folded views, the resu\u2026\n- - `apps/web/src/duos/sounds.ts`: `playResultSting` mirrors the `gameOver` row of `cues.ts` (win `victory`, loss `defeat`, draw `notify`).\n- - `apps/web/src/duos/testids.ts`: `resultOpen: \"duos-result-open\"` for the chip.\n- - `spec/rulings/R6234000.md`, `spec/pending/6234.md`, plus one paragraph in `spec/13-duos.md` \u00a713.6 and one sentence in `spec/10-engine-guide/10.10-client-rendering.md`.\n- - Pass 2 fixed the one red check (below); no production code changed in this pass.\n- ## How it was tested\n- - `sh scripts/build-wasm.sh && pnpm exec vitest run --project web src/duos/DuosReplay.test.tsx src/duos/DuosBoard.test.tsx`: 2 files, 121 tests, all pass \u2014 including the 7 new `R6234000` tests (Game over plate and `data-turn-state=over` for concede losses and wins, `poolEmptied` ending both boards,\u2026\n- - `pnpm --dir apps/web typecheck`: clean. `pnpm exec eslint` on all five touched web files: clean.\n- - `cargo jackioh spec check`: 3197 rulings, 7482 proofs, 85415 citations \u2014 ok. `cargo fmt --check`: clean.\n- - No Rust crates touched, so no cargo tests or clippy run applied to this change.\n- ## Decisions the task did not settle\n- - Folded stand-in reasons reuse real `GameOverReason`s (`concede`\u2192`concede`, `poolEmptied`\u2192`hero-death`, `turnCap`\u2192`turn-cap`, `ceiling`\u2192`match-ceiling`, `voided`\u2192`voided`, `duelResult`\u2192the deciding duel's own reason) so `data-reason` stays meaningful; all words still come from `resultWords`, never\u2026\n- - The sting is played by `DuosBoard` (not each `Game`) so Both-boards mode and portal flips sound it once; it fires in replay too. Rejected: synthesising a `gameOver` event into the folded view, which would corrupt the log and animations.\n- - The replay's last step folds like the live board (chip shows, defeat track wanted), matching 1v1 replay parity where the final game-over step wants the result track.\n- ## Finding disposition\n- - **Blocking `DuosReplay.test.tsx` R4606000 failure \u2014 held, and fixed in test, not code.** The test's last move lands on the replay's final step, which carries the `CONCEDED` team result with undecided duels. After the fold that step is correctly a game-over board wanting `defeat` (observed: `expec\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6234 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6234/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6234,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T19:24:00Z",
         "from_run": "48360014147",
         "gates": [
           {
@@ -13026,7 +13031,14 @@
         "source": "build",
         "until": "2026-12-09T19:53:05Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-09T19:23:05Z",
+      "run_id": "pending:3176675e-1796844217",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-09T19:24:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -13040,9 +13052,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T19:12:34Z",
+    "at": "2026-12-09T19:24:00Z",
     "url": "",
-    "what": "revise #6161 on claude-1"
+    "what": "review #6255 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-09T19:11:23Z",
