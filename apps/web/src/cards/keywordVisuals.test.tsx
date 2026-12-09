@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { CATALOG } from "@jackioh/cards";
 import { KEYWORD_KINDS, UNPRINTED_KEYWORD_KINDS, type Keyword, type KeywordKind, type UnitView } from "@jackioh/shared";
 
-import { unit } from "../test/fixtures.ts";
+import { keywordOf, unit } from "../test/fixtures.ts";
 import { isFullArtCard } from "./fullArt.ts";
 import { DRAWN_BY_MINION } from "./KeywordFx.tsx";
 import { KEYWORD_MARK } from "./keywordMarks.ts";
@@ -40,25 +40,6 @@ afterEach(() => {
 const DEF_ID = "core-002";
 /** Gary the Gambler, a full-art card (R1017001): its unit's art fills the face (R3046000). */
 const FULL_ART_DEF_ID = "core-004";
-
-/** A keyword of `kind`, with a number where the kind carries one. */
-function keywordOf(kind: KeywordKind, n = 2): Keyword {
-  switch (kind) {
-    case "Armor":
-    case "Lucky":
-    case "Brittle":
-    case "Spell Damage":
-    case "Burn":
-    case "Toxic":
-    case "Woozy":
-    case "Durability":
-    case "Unlucky":
-    case "Crit":
-      return { kind, n };
-    default:
-      return { kind } as Keyword;
-  }
-}
 
 function renderUnit(over: Partial<UnitView>, defId: string = DEF_ID): HTMLElement {
   const u = unit("p1", { defId, ...over });
