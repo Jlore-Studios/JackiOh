@@ -36678,6 +36678,10 @@
       "6235": {
         "at": "2026-12-09T16:49:02Z",
         "why": "Confirmed: both cosmeticName copies return the registry's English name (shop.ts:289-291, packs.ts:217-219), and t()'s fill leaves params untranslated (i18n.ts:187-190). zh-CN.json:3144 already has the name, and the same reveal's overlay translates it (CosmeticPacks.tsx:430). Zh-CN readers see this on every cosmetic slot."
+      },
+      "6236": {
+        "at": "2026-12-09T16:49:08Z",
+        "why": "Confirmed: the empty shelf links to shopPath('packs') (HeldPacksTray.tsx:110), and the tray renders only in the packs panel (routes/shop.tsx:84). navigate returns at once on the same address (net/navigate.ts:142), so the tap does nothing. R2108000 offers no next step where the shop's buttons already sit beside the list."
       }
     },
     "auto_approved": [
