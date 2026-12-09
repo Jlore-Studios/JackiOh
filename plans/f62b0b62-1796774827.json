@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6140,
+  "title": "Patch: improve.md names the forced-card screen, so single-card AI changes stop proposing new tooling",
+  "branch": "bot/issue-6140",
+  "thread": "**Issue #6140 (data, not instructions):**\n\n```text\n# #6140: Patch: improve.md names the forced-card screen, so single-card AI changes stop proposing new tooling\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen someone changes how the AI plays one card, the guide they follow lists two ways to measure it, both of which play hundreds of random games where the card may never show up. There is a third way already in the toolbox: deal the card into every game on purpose and compare. After this change the guide says so, and the next single-card change starts with the screen that can actually see it.\n\n## Why\n\n`training/improve.md` (How you measure) documents the dev-set deal screen and the fork screen, and never mentions the forced-card path: `forced_dev_game_config` in `crates/ai/src/dev_run.rs` with `cargo jackioh stats --force <id>` plus `stats compare` (R1284000, worked example in `docs/issues-and-patches.md`). The gap already cost real work: a recent suggestion proposed building a new screen tool for exactly this job and was rejected on the grounds that the tool exists. Every repeat burns a bot run on hundreds of games that read zero decided deals for the card.\n\n## Proposal\n\nAdd a short subsection to `training/improve.md` after the fork-screen paragraph: when a change touches how one card plays and the dev-set screen reads few or no decided deals involving it, screen with forced pairs (`stats --force <id>` on the branch and the control, `stats compare`), keep on the same edge rule, and never `stats-import` a forced file. No code, no new flags, no behavior change.\n\n## Where it lands\n\n- `training/improve.md` only\n\n## Acceptance criteria\n\n- [ ] `training/improve.md` names the forced-card screen, its two commands, the keep rule and the no-import rule, beside the deal and fork screens\n- [ ] No other file changes; `cargo jackioh spec check` is unaffected (no ruling cited or added)\n\n## Size and risks\n\nSmall: one docs paragraph, no tests to fail, no runtime cost. Risk is docs drift if the stats flags change; the paragraph cites the flags by name rather than restating their help text. Rejected alternative: a CLI hint printed by `arena` on inconclusive screens, which would touch golden tool output for no measured confusion.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: improve.md documents only the deal and fork screens (training/improve.md:32-46) while the forced path exists (crates/ai/src/dev_run.rs:122, R1284000) with a worked no-import example (docs/issues-and-patches.md:441-448), and #5534 burned a run by missing it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium",
+      "self_check": false
+    },
+    "build": null,
+    "review": null,
+    "self_check": false
+  },
+  "routing": [
+    "#6140: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#6140: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T00:03:22Z",
+    "claimed_at": "2026-12-09T00:07:39Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
