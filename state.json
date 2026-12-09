@@ -9859,6 +9859,8 @@
       }
     },
     "6178": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T05:58:49Z",
@@ -9872,8 +9874,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a craft-editor drag that the browser cancels for a scroll drops nothing, so a later tap adds no hat\"} -->\n- ## What changed\n- - [CraftEditor.tsx](/home/runner/work/_temp/work/item-6169/apps/web/src/game/craft/CraftEditor.tsx): the drag press now records its `pointerId`, move/up/cancel handlers ignore any other pointer, and `pointercancel` plus window `blur` end the press through a shared `endWithoutDrop` \u2014 no drop, no gho\u2026\n- - [CraftEditor.test.tsx](/home/runner/work/_temp/work/item-6169/apps/web/src/game/craft/CraftEditor.test.tsx): new `R6169000 a scroll cancels the craft drag` block (cancel, blur, foreign-pointer tests). Existing tests byte-identical.\n- - `spec/rulings/R6169000.md` + `spec/pending/6169.md`: the craft editor was silent on cancelled drags (only R3734001 ruled it, for the deck), so the ruling lands next to it.\n- ## How tested\n- - Repro: component temporarily reverted to base, `vitest run src/game/craft/CraftEditor.test.tsx` \u2192 exactly the 3 new tests fail, other 29 pass. Fix restored \u2192 32/32 pass.\n- - `pnpm --dir apps/web test src/game/craft/CraftEditor.test.tsx` (full, with wasm build): 32 passed.\n- - `pnpm --dir apps/web typecheck`: clean. `eslint` on both touched files: clean.\n- - `cargo jackioh spec check`: ok (3182 rulings, 7441 proofs). `cargo fmt --check`: clean. No clippy: no Rust changed.\n- ## Decisions the task left open\n- - One shared `forget()`/`endWithoutDrop()` instead of repeating four `removeEventListener` calls in up/cancel/cleanup paths \u2014 same behavior, less drift to go stale (rejected: literal per-path duplication).\n- - One R6169000 comment line in the drag effect so the code cites the ruling it implements, matching how the test block names it.\n- - Reviewer note: the first full `pnpm test` run had already imported the fixed file, so the fail-before evidence comes from the explicit revert run above, not that run.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6169 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6169/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6169,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T07:05:10Z",
         "from_run": "48240121536",
         "gates": [
           {
@@ -9965,7 +9970,14 @@
         "source": "build",
         "until": "2026-12-09T07:32:16Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-09T07:02:16Z",
+      "run_id": "pending:29cc52c5-1796799877",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-09T07:05:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -9979,9 +9991,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T06:52:17Z",
+    "at": "2026-12-09T07:05:10Z",
     "url": "",
-    "what": "plan #6176 on claude-7"
+    "what": "review #6178 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-09T06:44:48Z",
