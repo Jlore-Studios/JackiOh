@@ -35266,6 +35266,10 @@
       "6209": {
         "at": "2026-12-09T12:58:19Z",
         "why": "Confirmed: dropInvite (invites.ts:43) is called only by the toast's Open, the inbox and the gone frame; Join on a friend's row (FriendRows.tsx:217-220) and by code (LobbyPanel.tsx:102) just navigate, and the server skips seated members (lobby/mod.rs:394-397), so the toast lasts the tab."
+      },
+      "6210": {
+        "at": "2026-12-09T12:58:23Z",
+        "why": "Confirmed: 7 of eslint-suppressions.json's 9 entries are in apps/web/src/shop/, #5884 (5fcf81a0f8) left them for #5816's rebuild, which landed as #5950 (1cc6d52e40), and rule 15 and eslint.config.js:72-76 say the list only shrinks; R2125000/R3211000 tests pin the behaviour."
       }
     },
     "auto_approved": [
