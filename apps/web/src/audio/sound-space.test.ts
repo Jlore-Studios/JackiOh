@@ -18,72 +18,28 @@ import { isRecord } from "../wire/json.ts";
 import { CENSUS_SOUND_FLOOR, CENSUS_VOICE_CEILING, SOUND_TABLES_GZIP_BUDGET_BYTES } from "./constants.ts";
 import { withVoiceText } from "./soundTables.ts";
 import { census, idsIn, lineWords, repeatedLines, soundUnits } from "./test/census.ts";
+import { censusSetFaults, parseCensusSet, readCensusSets } from "./test/censusSets.ts";
 import baselineJson from "./census-baseline.json";
 
 const AUDIO = dirname(fileURLToPath(import.meta.url));
 /** The sound tables the client loads with its first sound (soundTables.ts). */
 const SOUND_TABLES = ["card-audio.json5", "voice-text.json", "voice-manifest.json"] as const;
 
+/** What the census holds per set, one file each in `census/` (#6050): a card part edits its own set's. */
+const CENSUS_SETS = readCensusSets();
+
 /**
  * R5188001: the cards each card part has given its sounds, one range of catalog ids per line, both
- * ends included. A part adds its own range as it lands.
+ * ends included. A part adds its own range to its set's file as it lands.
  */
-const CENSUS_RANGES: readonly (readonly [string, string])[] = [
-  // #5191: Core's 100 cards and 11 tokens.
-  ["core-001", "core-t-ghoul"],
-  // #5192: Classic 1 to 90 and its token.
-  ["classic-001", "classic-t-glitch"],
-  // #5199: Stinkyscape+ #91–#166, their tokens and the set's named tokens.
-  ["stinkyscapeplus-091", "stinkyscapeplus-t-ai-07"],
-  // #5194: Meditative's 102 cards and its 30 tokens.
-  ["meditative-001", "meditative-102"],
-  // #5200: Infinite Assault #1 to #120 and their tokens.
-  ["infiniteassault-001", "infiniteassault-120"],
-  // #5193: Classic+ and its 38 tokens.
-  ["classicplus-001", "classicplus-t-ai-10"],
-  // #5201: the Infinite Assault's #121 to #240 and their five tokens.
-  ["infiniteassault-121", "infiniteassault-240"],
-  // #5195 (part 8 of #5187): Meditative+ and Training Grounds, tokens included.
-  ["meditativeplus-001", "meditativeplus-026"],
-  ["traininggrounds-001", "traininggrounds-060"],
-  // #5196 (part 9 of #5187): Stinkyscape #1 to #100 and their 20 tokens.
-  ["stinkyscape-001", "stinkyscape-100"],
-  // #5197: Stinkyscape #101 to #177, the tokens they make and the set's 23 named tokens.
-  ["stinkyscape-101", "stinkyscape-t-ai-10"],
-  // #5198 (part 11 of #5187): Stinkyscape+ #1–#90 and their tokens.
-  ["stinkyscapeplus-001", "stinkyscapeplus-090"],
-];
+const CENSUS_RANGES: readonly (readonly [string, string])[] = CENSUS_SETS.flatMap(({ ranges }) => ranges);
 
 /**
  * R5200000: the census's cards that sound on their cast alone: a Spell, Field Spell, Trap or Field Trap
  * that deals no damage and has no turn hook, Whenever or delayed effect (a Trap's trigger is its cast,
- * R2783000), held to its cast's effect and its ceiling of lines. Each card part lists its own.
+ * R2783000), held to its cast's effect and its ceiling of lines. Each card part lists its own in its set's file.
  */
-const CENSUS_CAST_ONLY: readonly string[] = [
-  // #5191: Core lists none; counted effect by effect (R5192000), each of its cards holds its floor.
-  // #5192: Classic lists none; counted effect by effect (R5192000), each of its casts holds its floor.
-  // #5199: Stinkyscape+, its casts of one effect; its casts of a wind-up, a release and a tail (#95, #98, #99, #132,
-  // #133, #138, #139, #142, #155, #164) hold theirs.
-  "stinkyscapeplus-094", "stinkyscapeplus-100", "stinkyscapeplus-137", "stinkyscapeplus-158",
-  // #5194: Meditative, its Rare casts of one effect; its casts of a wind-up, a release and a tail hold their floor.
-  "meditative-033", "meditative-034", "meditative-043", "meditative-050", "meditative-052", "meditative-055",
-  "meditative-062", "meditative-081", "meditative-096",
-  // #5200: Infinite Assault, the casts that still fall under their floor counted so; its casts of a wind-up, a
-  // release and a tail (#19, #20, #24, #41, #43, #45, #47, #48, #90, #91, #95, #96, #113, #116, #117, #120) hold theirs.
-  "infiniteassault-012", "infiniteassault-013", "infiniteassault-016", "infiniteassault-034", "infiniteassault-036",
-  "infiniteassault-037", "infiniteassault-039", "infiniteassault-083", "infiniteassault-085", "infiniteassault-087",
-  "infiniteassault-088", "infiniteassault-108", "infiniteassault-111",
-  // #5201: Infinite Assault #121 to #240 lists none; counted effect by effect (R5192000), each of its casts, a
-  // wind-up, a release and a tail, holds its floor.
-  // #5196: Stinkyscape #1 to #100 lists none; counted effect by effect (R5192000), each of its casts holds its floor.
-  // #5197: Stinkyscape #101 to #177 lists none; counted effect by effect (R5192000), each of its casts, a
-  // wind-up, a release and a tail, holds its floor.
-  // #5198: Stinkyscape+, the casts that still fall under their floor counted so; its casts of a wind-up, a release
-  // and a tail (#20, #23, #24, #32, #45, #46, #47, #48, #56, #62, #63, #69, #70, #77, #78, #89) hold theirs.
-  "stinkyscapeplus-022", "stinkyscapeplus-028", "stinkyscapeplus-030", "stinkyscapeplus-039", "stinkyscapeplus-042",
-  "stinkyscapeplus-043", "stinkyscapeplus-044", "stinkyscapeplus-049", "stinkyscapeplus-050", "stinkyscapeplus-068",
-  "stinkyscapeplus-071", "stinkyscapeplus-085",
-];
+const CENSUS_CAST_ONLY: readonly string[] = CENSUS_SETS.flatMap(({ castOnly }) => castOnly);
 
 /**
  * R5200000: words in a card's text that name a turn hook's or a delayed effect's moment, or a Whenever,
@@ -93,7 +49,10 @@ const CENSUS_CAST_ONLY: readonly string[] = [
 const NOT_CAST_ONLY_WORDS = /\bat the (start|end) of\b|\bwhenever\b/i;
 
 /** R5200000: listed cards whose text holds NOT_CAST_ONLY_WORDS though no hook of theirs fires on them, with why. */
-const CAST_ONLY_DESPITE_WORDS: Readonly<Record<string, string>> = {};
+const CAST_ONLY_DESPITE_WORDS: Readonly<Record<string, string>> = Object.assign(
+  {},
+  ...CENSUS_SETS.map(({ castOnlyDespiteWords }) => castOnlyDespiteWords),
+);
 
 const BASELINE = baselineJson as Readonly<Record<string, readonly string[]>>;
 const CATALOG_IDS = Object.keys(CATALOG);
@@ -132,6 +91,30 @@ describe("the sound tables' room (R5188001)", () => {
     expect(total).toBeGreaterThan(90_000);
     expect(total, `${SOUND_TABLES.map((file, i) => `${file} ${String(sizes[i])}`).join(", ")}`).toBeLessThanOrEqual(
       SOUND_TABLES_GZIP_BUDGET_BYTES,
+    );
+  });
+
+  it("R5188001 every set in the catalog has its file in census/, and a file only its own set's cards (#6050)", () => {
+    expect(censusSetFaults(CENSUS_SETS, CATALOG_IDS)).toEqual([]);
+    // A set with no file, a file for no set and another set's card in a file are each named.
+    const core = parseCensusSet("core", '{ ranges: [["core-001", "classic-002"]], castOnly: ["core-005"], castOnlyDespiteWords: {}, silentHooks: { "meditative-001": ["whenever"] } }');
+    const none = parseCensusSet("nosuchset", "{ ranges: [], castOnly: [], castOnlyDespiteWords: {}, silentHooks: {} }");
+    expect(censusSetFaults([core, none], ["core-001", "core-005", "classic-002", "meditative-001"])).toEqual([
+      "classic: no census/classic.json5",
+      "meditative: no census/meditative.json5",
+      "core.json5: classic-002 belongs in classic.json5",
+      "core.json5: meditative-001 belongs in meditative.json5",
+      "nosuchset.json5: no catalog id starts with nosuchset-",
+    ]);
+  });
+
+  it("R5188001 refuses a set's file with a key it does not know, a key missing or a hook no card has (#6050)", () => {
+    const rest = "castOnly: [], castOnlyDespiteWords: {}, silentHooks: {}";
+    expect(() => parseCensusSet("core", `{ ranges: [], range: [], ${rest} }`)).toThrow("core.json5: unknown keys range");
+    expect(() => parseCensusSet("core", `{ ${rest} }`)).toThrow("core.json5: lacks ranges");
+    expect(() => parseCensusSet("core", `{ ranges: [["core-001"]], ${rest} }`)).toThrow("core.json5: a range is not [first, last]");
+    expect(() => parseCensusSet("core", '{ ranges: [], castOnly: [], castOnlyDespiteWords: {}, silentHooks: { "core-001": ["whenver"] } }')).toThrow(
+      "core.json5: silentHooks names no hook of a card for core-001: whenver",
     );
   });
 
