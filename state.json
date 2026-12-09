@@ -11793,6 +11793,8 @@
         "why": "Close #6218 with the measurements below: they fail its own acceptance rule (\"If first paint does not improve or the screen ends up shown later, close this with the numbers instead of merging\"). Nothing was delivered and the branch has no diff."
       },
       "asks": [],
+      "died": 0,
+      "forced": false,
       "handoff": {
         "at": "2026-12-09T13:55:04Z",
         "family": "claude",
@@ -11806,6 +11808,7 @@
       "last_findings": [],
       "live": "building",
       "owner": "",
+      "pending_request": false,
       "planned_at": "2026-12-09T13:59:34Z",
       "planned_by": "`claude-4` (claude, `claude-sonnet-5-5`, medium)",
       "planned_by_id": "claude-4",
