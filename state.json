@@ -9754,15 +9754,8 @@
       "taken_asks": []
     },
     "6176": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48247199745",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-7",
-        "since": "2026-12-09T07:00:32Z",
-        "until": "2026-12-09T07:30:32Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T07:00:22Z",
         "difficulty": "medium",
@@ -9781,10 +9774,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6176/crates/tools/src/sweep.rs\", \"offset\": 380, \"limit\": 260}\n- Grep: {\"pattern\": \"fn |#\\\\[test\\\\]|mod tests\", \"path\": \"/home/runner/work/_temp/work/item-6176/crates/tools/src/sweep.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6176/crates/tools/src/sweep.rs\", \"offset\": 1326, \"limit\": 260}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6176/crates/tools/src/sweep.rs\", \"offset\": 1995, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6176/crates/tools/src/sweep.rs\", \"offset\": 1, \"limit\": 240}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6176/crates/tools/src/sweep.rs\", \"offset\": 640, \"limit\": 150}\n- Grep: {\"pattern\": \"Pass 2|pass-2 table|\\\"cleared\\\"|reads .cleared|not judged\", \"path\": \"/home/runner/work/_temp/work/item-6176\", \"glob\": \"!{training/history/**,spec/history/**,target/**,node_modules/**,spe\u2026\n- Grep: {\"pattern\": \"\\\\bcleared\\\\b\", \"path\": \"/home/runner/work/_temp/work/item-6176\", \"glob\": \"{crates/tools/README.md,training/README.md,docs/**/*.md,crates/ai/README.md,spec/rulings/R1675000.md,spec/pendi\u2026\n- Bash: {\"command\": \"git show --stat --format='%h %s' 8d02a97ae4 | head -30; git show --stat --format='%h %s' 3a102b34d9 | head -30; ls spec/pending 2>/dev/null | head; ls patches 2>/dev/null | head\"}\n- Bash: {\"command\": \"sed -n 42p crates/tools/README.md | cut -c1-1500; grep -n \\\"Pass 2\\\\|pass 2\\\" spec/*.md | grep -i \\\"sweep\\\\|9.9\\\" | head -10\"}\n- Grep: {\"pattern\": \"pub fn sweep_verdict|pub struct SweepVerdict|pub fn pass2_stats|pub fn at_risk_ids\", \"path\": \"/home/runner/work/_temp/work/item-6176/crates/ai/src\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6176/crates/ai/src/sweep.rs\", \"offset\": 245, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6176/crates/ai/src/sweep.rs\", \"offset\": 1075, \"limit\": 120}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6176/crates/ai/src/sweep.rs\", \"offset\": 915, \"limit\": 60}\n- Bash: {\"command\": \"grep -n \\\"core-011\\\\|core-012\\\" crates/ai/src/shadow_ban.rs | head; grep -n \\\"\\\\\\\"classic-006\\\\\\\"\\\\|\\\\\\\"classic-037\\\\\\\"\\\" crates/ai/src/shadow_ban.rs | head; sed -n 1,12p spec/rulings/R1\u2026\n- Bash: {\"command\": \"sed -n 12,40p spec/rulings/R1675000.md | cut -c1-900; grep -rn \\\"Pass 2 table\\\\|pass-2 table\\\\|pass-2 row\\\\|pass 2's table\\\" spec/ --include=*.md -l | grep -v \\\"history\\\\|INDEX\\\\|CARDS\\\"\u2026\n- Bash: {\"command\": \"grep -n \\\"proven_in\\\\|fn r[0-9]\\\\|proving\\\\|named after\\\" crates/tools/src/spec.rs | head -30\"}\n- Bash: {\"command\": \"grep -n \\\"cleared\\\\|Pass 2 table\\\\|pass-2 table\\\\|pass-2 row\\\" spec/09-architecture/9.9-practice-ai.md spec/rulings/R5248000.md spec/rulings/R5309000.md | cut -c1-700\"}\n- Bash: {\"command\": \"grep -rln \\\"## Pass 2\\\\|Pass 2:\\\" --include=*.rs --include=*.ts --include=*.py --include=*.sh --include=*.go --include=*.yml . 2>/dev/null | grep -v \\\"node_modules\\\\|^./target\\\" | head; \u2026\n- Bash: {\"command\": \"cat rustfmt.toml .rustfmt.toml 2>/dev/null; cat crates/tools/clippy.toml 2>/dev/null | head -20; grep -n \\\"sweep\\\" crates/tools/Cargo.toml | head -3; git log --oneline -3 -- crates/tools\u2026\n- Bash: {\"command\": \"grep -c \\\"a pass-2 row shows only the flags its own tier raised (R5248000),\\\" crates/tools/README.md; sed -n 1655,1680p crates/tools/src/sweep.rs; grep -n \\\"R1675000\\\" crates/tools/READM\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6176/.bot-plan.md\", \"content\": \"# Draft plan #6176 (planner notes)\\n\\nRead: crates/tools/src/sweep.rs (report() 433-633, tests 1330+), crates/ai/src/s\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One file of tooling (`crates/tools/src/sweep.rs`) plus a README clause: no engine rules, no AI decisions (`crates/ai` is read, not changed), no cross-crate contract, no migration, about 2 files.\"} --> ## Goal In `cargo jackioh sweep`'s report, a Pass 2 tab\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-09T06:52:17Z",
       "owner_why": "it plans it",
@@ -9797,9 +9789,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-09T06:46:54Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48247199745",
+      "run_id": "pending:48a7697c-1796799969",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T06:52:17Z",
+      "started_at": "2026-12-09T07:06:37Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -9991,9 +9983,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T07:05:55Z",
+    "at": "2026-12-09T07:06:37Z",
     "url": "",
-    "what": "revise #5814 on claude-8"
+    "what": "build #6176 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-09T06:44:48Z",
