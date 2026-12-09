@@ -34343,12 +34343,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6191": {
-        "at": "2026-12-09T09:05:36Z",
-        "why": "Confirmed all 13 suspect lines share one game (sweep-2026-12-08.md:874-886), SweepSuspect keeps seed and counts but no message (sweep.rs:228-234), record_counts drops messages (sweep.rs:148-159), and ThrownError already holds seat and message (match_.rs:166-169)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-08T09:12:54Z",
       "2026-12-08T09:12:54Z",
@@ -34367,7 +34362,8 @@
       "2026-12-09T05:44:22Z",
       "2026-12-09T05:44:22Z",
       "2026-12-09T06:46:48Z",
-      "2026-12-09T09:04:55Z"
+      "2026-12-09T09:04:55Z",
+      "2026-12-09T09:05:37Z"
     ],
     "decided": [
       {
