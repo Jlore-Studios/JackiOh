@@ -10215,24 +10215,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "48250869901",
-            "tier": "medium"
-          }
-        ],
-        "sha": "7b8b080753d2ef3b5e05c6c99fa434bf63177298",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "292b3fef4601c16ce4cfbf67e2bbec720d8373e4",
+        "tiers": {}
       }
     },
     "6181": {
