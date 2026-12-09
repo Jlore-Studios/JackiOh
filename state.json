@@ -12952,7 +12952,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-09T19:22:04Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:bcb0a720-1796845669",
+      "run_id": "48390203987",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-09T19:48:14Z",
       "stop_requested": false,
