@@ -87,10 +87,16 @@ mod tests {
         s.end_turn();
         assert!(is_slumbering(s.card(&unit)), "the opponent's turn does not count");
         s.end_turn();
-        assert!(is_slumbering(s.card(&unit)), "one of its controller's turns has started");
+        assert!(
+            is_slumbering(s.card(&unit)),
+            "one of its controller's turns has started"
+        );
         s.end_turn();
         s.end_turn();
-        assert!(!is_slumbering(s.card(&unit)), "it awakens at the start of the second");
+        assert!(
+            !is_slumbering(s.card(&unit)),
+            "it awakens at the start of the second"
+        );
     }
 
     mod base {

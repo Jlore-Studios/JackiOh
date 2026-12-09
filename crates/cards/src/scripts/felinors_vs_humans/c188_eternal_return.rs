@@ -146,7 +146,11 @@ mod tests {
         #[test]
         fn r4589002_an_earlier_eternal_return_is_a_logged_play_shuffled_back() {
             let returned = returned_returns(&returned_twice(false));
-            assert_eq!(returned.len(), 1, "the first cast is shuffled back, only the second is itself");
+            assert_eq!(
+                returned.len(),
+                1,
+                "the first cast is shuffled back, only the second is itself"
+            );
             assert_eq!(returned[0].cost_mod, -1, "it costs (1) less too");
         }
     }
@@ -172,7 +176,11 @@ mod tests {
         #[test]
         fn r4589002_radiant_shuffles_back_an_earlier_eternal_return_2_cheaper() {
             let returned = returned_returns(&returned_twice(true));
-            assert_eq!(returned.len(), 1, "the first cast is shuffled back, only the second is itself");
+            assert_eq!(
+                returned.len(),
+                1,
+                "the first cast is shuffled back, only the second is itself"
+            );
             assert!(returned[0].radiant, "on the face it was played with");
             assert_eq!(returned[0].cost_mod, -2, "it costs (2) less");
         }
@@ -185,7 +193,9 @@ mod tests {
         /// R767000: a game from before #6168 left out every Plagiarized: Eternal Return.
         #[test]
         fn r767000_the_kept_script_leaves_out_an_earlier_eternal_return() {
-            let returned = crate::under_kept(ID, script_before_6168(), || returned_returns(&returned_twice(false)));
+            let returned = crate::under_kept(ID, script_before_6168(), || {
+                returned_returns(&returned_twice(false))
+            });
             assert!(returned.is_empty(), "the earlier cast stays out");
         }
     }

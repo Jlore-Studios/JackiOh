@@ -114,7 +114,9 @@ mod tests {
     fn swiped_with_spell_damage(radiant: bool, amount: i32, splash: i32) {
         let mut s = board(radiant, 0);
         let (left, chosen, mine) = (s.unit_at(P2, 1), s.unit_at(P2, 2), s.unit_at(P1, 1));
-        s.card_mut(&mine).granted_keywords.push(Keyword::SpellDamage { n: 1 });
+        s.card_mut(&mine)
+            .granted_keywords
+            .push(Keyword::SpellDamage { n: 1 });
 
         s.play(ID, pick::targets(pick::instance(&chosen)));
 

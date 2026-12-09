@@ -103,7 +103,11 @@ mod tests {
         s.end_turn();
         assert_eq!(s.state().active, P1, "p1's next turn");
         assert!(fragile(&s, &theirs), "the enemy's Unit is still Fragile");
-        assert_eq!(fragile(&s, &ours), !radiant, "its own side's other Unit, on the base face");
+        assert_eq!(
+            fragile(&s, &ours),
+            !radiant,
+            "its own side's other Unit, on the base face"
+        );
     }
 
     mod base {

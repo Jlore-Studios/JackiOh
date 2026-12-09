@@ -111,8 +111,15 @@ mod tests {
         s.card_mut(wall.id.as_str()).granted_tags = Some(vec![Tag::Felinor]);
         let golem = s.unit_at(P1, 1).id;
         s.attack(&wall, golem.as_str());
-        assert_eq!(s.stats(golem.as_str()).health, health, "radiant {radiant}: Immune to Felinors");
-        assert!(s.stats(wall.id.as_str()).health < 9, "radiant {radiant}: it strikes back");
+        assert_eq!(
+            s.stats(golem.as_str()).health,
+            health,
+            "radiant {radiant}: Immune to Felinors"
+        );
+        assert!(
+            s.stats(wall.id.as_str()).health < 9,
+            "radiant {radiant}: it strikes back"
+        );
     }
 
     /// R5237010: a card carrying Felinor may not aim at it; a Unit beside it is aimed at still.
@@ -129,8 +136,16 @@ mod tests {
         s.card_mut(HIT_JOB).granted_tags = Some(vec![Tag::Felinor]);
         let (wall, golem) = (s.unit_at(P1, 1), s.unit_at(P1, 2));
         let targets = s.play_targets(HIT_JOB);
-        assert!(targets.contains(&Selection::Instance { instance_id: wall.id }), "{targets:?}");
-        assert!(!targets.contains(&Selection::Instance { instance_id: golem.id }), "{targets:?}");
+        assert!(
+            targets.contains(&Selection::Instance { instance_id: wall.id }),
+            "{targets:?}"
+        );
+        assert!(
+            !targets.contains(&Selection::Instance {
+                instance_id: golem.id
+            }),
+            "{targets:?}"
+        );
     }
 
     #[test]

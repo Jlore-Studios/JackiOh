@@ -223,7 +223,10 @@ mod tests {
             assert_eq!(s.unit_at(P1, 1).def_id, BODY, "radiant {radiant}");
             assert_eq!(s.unit_at(P1, 3).def_id, BODY, "radiant {radiant}");
             for lane in [1, 3] {
-                assert!(!fragile(&s, &s.unit_at(P1, lane).id), "radiant {radiant}: lane {lane}");
+                assert!(
+                    !fragile(&s, &s.unit_at(P1, lane).id),
+                    "radiant {radiant}: lane {lane}"
+                );
             }
         }
     }

@@ -104,12 +104,21 @@ mod tests {
                 "the potion's death",
             );
             let poisoned = must(
-                events
-                    .iter()
-                    .position(|event| matches!(event, GameEvent::CounterChanged { counter: CounterKind::Toxic, .. })),
+                events.iter().position(|event| {
+                    matches!(
+                        event,
+                        GameEvent::CounterChanged {
+                            counter: CounterKind::Toxic,
+                            ..
+                        }
+                    )
+                }),
                 "a Toxic",
             );
-            assert!(died < poisoned, "the tribute at {died} comes before the Toxic at {poisoned}");
+            assert!(
+                died < poisoned,
+                "the tribute at {died} comes before the Toxic at {poisoned}"
+            );
         }
 
         #[test]

@@ -140,7 +140,11 @@ mod tests {
                     radiant_drawn.push(got[0].radiant);
                 }
             }
-            assert_eq!(radiant_drawn.len(), 2, "either Rush card is drawn, by the seed: {radiant_drawn:?}");
+            assert_eq!(
+                radiant_drawn.len(),
+                2,
+                "either Rush card is drawn, by the seed: {radiant_drawn:?}"
+            );
         }
 
         #[test]
@@ -210,8 +214,11 @@ mod tests {
                     json!([RUSHER, PLAIN, OTHER_RUSHER, FILLER]),
                 );
                 dives(&mut s, true);
-                let got: Vec<CardInstance> =
-                    s.hand(P1).into_iter().filter(|card| [RUSHER, OTHER_RUSHER].contains(&card.def_id.as_str())).collect();
+                let got: Vec<CardInstance> = s
+                    .hand(P1)
+                    .into_iter()
+                    .filter(|card| [RUSHER, OTHER_RUSHER].contains(&card.def_id.as_str()))
+                    .collect();
                 assert_eq!(got.len(), 1, "{seed}: one of the two Rush cards is drawn");
                 assert!(got[0].radiant, "{seed}: and made Radiant");
                 assert_eq!(s.pile(P1, "library").len(), 3, "{seed}: the rest stay");
@@ -226,7 +233,9 @@ mod tests {
         fn r5261006_a_given_rush_counts() {
             let mut s = board(true, json!([FILLER, PLAIN, FILLER]));
             let plain = must(
-                s.pile(P1, "library").into_iter().find(|card| card.def_id == PLAIN),
+                s.pile(P1, "library")
+                    .into_iter()
+                    .find(|card| card.def_id == PLAIN),
                 "the plain card",
             );
             s.card_mut(&plain).granted_keywords.push(Keyword::Rush);

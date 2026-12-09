@@ -67,7 +67,10 @@ mod tests {
             for n in 0..SEEDS {
                 let (unit, hits) = hits_on_a_unit_and_hero(&format!("fvh-043-base-{n}"), false);
                 assert_eq!(hits.len(), 1, "one hit: {hits:?}");
-                assert!(hits[0] == (unit.clone(), 5) || hits[0] == ("hero-p2".to_string(), 5), "{hits:?}");
+                assert!(
+                    hits[0] == (unit.clone(), 5) || hits[0] == ("hero-p2".to_string(), 5),
+                    "{hits:?}"
+                );
                 on_the_unit += usize::from(hits[0].0 == unit);
             }
             assert!(on_the_unit > 0, "some seed picks the enemy Unit");
@@ -123,7 +126,11 @@ mod tests {
                 assert_eq!(hits.len(), 2, "two hits: {hits:?}");
                 if hits[0].0 == unit {
                     unit_first += 1;
-                    assert_eq!(hits[1], ("hero-p2".to_string(), 5), "the destroyed Unit is passed by");
+                    assert_eq!(
+                        hits[1],
+                        ("hero-p2".to_string(), 5),
+                        "the destroyed Unit is passed by"
+                    );
                 }
             }
             assert!(unit_first > 0, "some seed picks the enemy Unit first");

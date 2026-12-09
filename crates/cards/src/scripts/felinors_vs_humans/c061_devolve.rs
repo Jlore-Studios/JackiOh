@@ -106,14 +106,20 @@ mod tests {
     /// The dearest printed price of a shipped non-token Unit.
     fn dearest_unit() -> i32 {
         let units = crate::query::query(&json_as(json!({ "type": "Unit" })));
-        must(units.into_iter().map(|def| query_cost(def)).max(), "a shipped Unit")
+        must(
+            units.into_iter().map(query_cost).max(),
+            "a shipped Unit",
+        )
     }
 
     #[test]
     fn r5238010_with_no_unit_at_the_asked_price_it_takes_the_closest_cheaper_one() {
         let dearest = dearest_unit();
         for radiant in [false, true] {
-            let new = devolved(radiant, json!({ "def": format!("stand-in ({}) 1/1", dearest + 5) }));
+            let new = devolved(
+                radiant,
+                json!({ "def": format!("stand-in ({}) 1/1", dearest + 5) }),
+            );
             assert_eq!(printed(&new.def_id), dearest, "radiant {radiant}: {}", new.def_id);
         }
     }

@@ -73,8 +73,14 @@ mod tests {
         let yile = s.unit_at(P2, 1).id;
         s.card_mut(&yile).owner = P1;
         s.play(KILL, pick::targets(pick::id(&yile)));
-        assert!(of_def(s.pile(P1, "library"), PRIME).is_empty(), "radiant {radiant}: none for its owner");
-        let primes = nonempty(of_def(s.pile(P2, "library"), PRIME), "the Prime in the thief's deck");
+        assert!(
+            of_def(s.pile(P1, "library"), PRIME).is_empty(),
+            "radiant {radiant}: none for its owner"
+        );
+        let primes = nonempty(
+            of_def(s.pile(P2, "library"), PRIME),
+            "the Prime in the thief's deck",
+        );
         assert_eq!(primes.len(), 1);
         assert_eq!(primes[0].radiant, radiant);
     }

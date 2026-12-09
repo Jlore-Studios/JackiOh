@@ -110,7 +110,11 @@ mod tests {
         let jakrov = s.unit_at(P1, 2);
         s.play(HIT_JOB, pick::targets(pick::instance(&jakrov)));
         s.expect_in_zone(&jakrov, "graveyard");
-        assert_eq!(copies(&s, WHIRLWIND), [(radiant, true)], "Jakrov's Death cast a Whirlwind");
+        assert_eq!(
+            copies(&s, WHIRLWIND),
+            [(radiant, true)],
+            "Jakrov's Death cast a Whirlwind"
+        );
         assert_eq!(copies(&s, HIT_JOB), [(radiant, true)]);
     }
 

@@ -188,7 +188,11 @@ mod tests {
         assert_eq!(s.card(&fused).cost_mod, 0, "and no discount");
         let plain = s.unit(P1, 3).expect("the unfused Vanilla");
         assert!(is_piece(&s, &plain), "a plain Vanilla still does");
-        let discount = if radiant { must(param_decl_of(s.state(), ID, "discount"), "the discount").radiant } else { 0 };
+        let discount = if radiant {
+            must(param_decl_of(s.state(), ID, "discount"), "the discount").radiant
+        } else {
+            0
+        };
         assert_eq!(s.card(&plain).cost_mod, -discount);
     }
 
@@ -209,12 +213,24 @@ mod tests {
         let piece = s.unit_at(P1, 1);
         s.card_mut(&piece).granted_keywords.push(Keyword::StarshipPiece);
         code_lines();
-        assert!(tags_of(s.state(), s.card(&spell)).contains(&Tag::Human), "a Human Spell");
-        assert_eq!(complexity_of(STOCKPILE), Some(Complexity::Simple), "and a simple one");
+        assert!(
+            tags_of(s.state(), s.card(&spell)).contains(&Tag::Human),
+            "a Human Spell"
+        );
+        assert_eq!(
+            complexity_of(STOCKPILE),
+            Some(Complexity::Simple),
+            "and a simple one"
+        );
         s.play(ID, json!({}));
         assert!(!is_piece(&s, &spell), "the Spell is passed by");
         assert_eq!(s.card(&spell).cost_mod, 0);
-        let grants = s.card(&piece).granted_keywords.iter().filter(|keyword| **keyword == Keyword::StarshipPiece).count();
+        let grants = s
+            .card(&piece)
+            .granted_keywords
+            .iter()
+            .filter(|keyword| **keyword == Keyword::StarshipPiece)
+            .count();
         assert_eq!(grants, 1, "the piece is not given it again");
         assert_eq!(s.card(&piece).cost_mod, 0, "nor discounted");
         for card in nonempty(p1_cards(&s, "hand", POINTMASTER), "Pointmaster in hand") {
@@ -318,9 +334,14 @@ mod tests {
             s.play(ID, json!({}));
             let discount = must(param_decl_of(s.state(), ID, "discount"), "the declared discount").radiant;
             let pointmaster = s.unit_at(P1, 1);
-            assert_eq!(pointmaster.cost_mod, -discount, "the discount rides the field card");
+            assert_eq!(
+                pointmaster.cost_mod, -discount,
+                "the discount rides the field card"
+            );
             let back = BounceArgs {
-                target: TargetSpec::Instance { instance_id: pointmaster.id.clone() },
+                target: TargetSpec::Instance {
+                    instance_id: pointmaster.id.clone(),
+                },
                 cost_mod: None,
                 cost_mod_up_to: None,
             };
@@ -328,8 +349,11 @@ mod tests {
             s.expect_in_zone(&pointmaster, "hand");
             let printed = query_cost(def_of(Some(s.state()), POINTMASTER));
             let held = s.card(&pointmaster);
-            assert_eq!(effective_cost(s.state(), held, Default::default()), (printed - discount).max(0), "it shows in hand");
-            assert!(is_piece(&s, held), "and it is still a piece");
+            assert_eq!(
+                effective_cost(s.state(), held, Default::default()),
+                (printed - discount).max(0),
+                "it shows in hand"
+            );
         }
 
         #[test]

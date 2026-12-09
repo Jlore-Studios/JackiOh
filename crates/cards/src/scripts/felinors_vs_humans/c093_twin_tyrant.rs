@@ -135,7 +135,10 @@ mod tests {
     /// R60: with the hero alone standing, one enemy is hit once.
     fn hits_the_lone_hero_once(radiant: bool, amount: i32) {
         let mut s = cast(radiant, 0, json!([]));
-        assert_eq!(crate::hits(s.last_events()), vec![("hero-p2".to_string(), amount)]);
+        assert_eq!(
+            crate::hits(s.last_events()),
+            vec![("hero-p2".to_string(), amount)]
+        );
         s.expect_health(P2, HERO_HEALTH - amount);
     }
 
@@ -148,8 +151,16 @@ mod tests {
     fn pairs_hit(radiant: bool) -> Vec<Vec<String>> {
         (0..8)
             .map(|n| {
-                let s = cast_seeded(&format!("fvh-93-tie-{n}"), radiant, 0, json!([STURDY, STURDY, STURDY]));
-                crate::hits(s.last_events()).into_iter().map(|(id, _)| id).collect()
+                let s = cast_seeded(
+                    &format!("fvh-93-tie-{n}"),
+                    radiant,
+                    0,
+                    json!([STURDY, STURDY, STURDY]),
+                );
+                crate::hits(s.last_events())
+                    .into_iter()
+                    .map(|(id, _)| id)
+                    .collect()
             })
             .collect()
     }
@@ -196,7 +207,11 @@ mod tests {
             distinct.dedup();
             assert!(distinct.len() > 1, "the seeds draw different pairs: {plain:?}");
             assert!(plain.iter().all(|pair| pair.len() == 2), "{plain:?}");
-            assert_eq!(pairs_hit(true), plain, "the Radiant face keeps the first draw of each seed");
+            assert_eq!(
+                pairs_hit(true),
+                plain,
+                "the Radiant face keeps the first draw of each seed"
+            );
         }
     }
 }

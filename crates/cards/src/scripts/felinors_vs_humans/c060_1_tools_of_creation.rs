@@ -88,11 +88,15 @@ mod tests {
         );
         next_turn_of(&mut s, P1);
         s.expect_in_zone(HINDER, "graveyard");
-        let cast = s.events_of("cardPlayed").into_iter().filter(|event| {
-            matches!(event, GameEvent::CardPlayed { player: P1, def_id, .. } if def_id == HINDER)
-        });
+        let cast = s.events_of("cardPlayed").into_iter().filter(
+            |event| matches!(event, GameEvent::CardPlayed { player: P1, def_id, .. } if def_id == HINDER),
+        );
         assert_eq!(cast.count(), 1, "radiant {radiant}: Hinder's cast is a play");
-        assert_eq!(s.pile(P1, "library").len(), 7 - 2, "radiant {radiant}: no draw of the Tools'");
+        assert_eq!(
+            s.pile(P1, "library").len(),
+            7 - 2,
+            "radiant {radiant}: no draw of the Tools'"
+        );
     }
 
     #[test]

@@ -146,7 +146,9 @@ mod tests {
     fn a_forced_attack_on_the_hero_evolves_it(radiant: bool) {
         let mut s = board(radiant, json!([]));
         let fledgeling = s.unit_at(P1, 1);
-        let attacker = TargetSpec::Instance { instance_id: fledgeling.id.clone() };
+        let attacker = TargetSpec::Instance {
+            instance_id: fledgeling.id.clone(),
+        };
         let forced = jackioh_engine::effects::forced_attack_random(ForcedAttackRandomArgs {
             attacker,
             among: None,
@@ -155,7 +157,10 @@ mod tests {
         let events = run_as(&mut s, forced, P1);
         let attacks: Vec<bool> = collect_events!(events, GameEvent::AttackDeclared { attacker_id, target_id, forced, .. } if *attacker_id == fledgeling.id && target_id == "hero-p2" => *forced);
         assert_eq!(attacks, vec![true], "one forced attack, on the enemy hero");
-        let evolved = events.iter().filter(|event| event.event_type() == GameEventType::Evolved).count();
+        let evolved = events
+            .iter()
+            .filter(|event| event.event_type() == GameEventType::Evolved)
+            .count();
         assert_eq!(evolved, 1, "it evolved");
         let picked = pick_all(&mut s);
         assert_eq!(picked.len(), if radiant { 2 } else { 1 });
@@ -184,7 +189,11 @@ mod tests {
         let mut distinct = picked.clone();
         distinct.sort();
         distinct.dedup();
-        assert_eq!(distinct.len(), picked.len(), "no keyword it holds is offered again: {picked:?}");
+        assert_eq!(
+            distinct.len(),
+            picked.len(),
+            "no keyword it holds is offered again: {picked:?}"
+        );
         for keyword in nonempty(picked, "the keywords gained") {
             assert!(has(&s, &fledgeling, &keyword), "it gained {keyword}");
         }
@@ -288,7 +297,10 @@ mod tests {
             s.attack(&fledgeling, "hero");
             assert_eq!(s.count(GameEventType::Evolved), 2, "it evolved a second time");
             let modes = keyword_offer(&s);
-            assert!(first.iter().all(|keyword| !modes.contains(keyword)), "what it gained is not offered again");
+            assert!(
+                first.iter().all(|keyword| !modes.contains(keyword)),
+                "what it gained is not offered again"
+            );
             let second = pick_all(&mut s);
             assert_eq!(second.len(), 2, "two Discovers again");
             for keyword in nonempty([first, second].concat(), "the keywords gained") {

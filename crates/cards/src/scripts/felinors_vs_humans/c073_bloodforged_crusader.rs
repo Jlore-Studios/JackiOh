@@ -117,7 +117,11 @@ mod tests {
     fn a_granted_human_tag_counts(radiant: bool, stats: i32) {
         let mut s = crusade_game(radiant);
         let on_field = s.unit_at(P1, 1).id;
-        let in_hand = must(s.hand(P1).into_iter().find(|card| card.def_id == OTHER), "the hand's 3/3").id;
+        let in_hand = must(
+            s.hand(P1).into_iter().find(|card| card.def_id == OTHER),
+            "the hand's 3/3",
+        )
+        .id;
         for id in [&on_field, &in_hand] {
             s.card_mut(id).granted_tags = Some(vec![Tag::Human]);
         }
@@ -126,7 +130,10 @@ mod tests {
         s.expect_in_zone(on_field.as_str(), "field");
         s.expect_in_zone(in_hand.as_str(), "hand");
         let after = s.stats(on_field.as_str());
-        assert_eq!((after.attack, after.max_health), (before.attack + stats, before.max_health + stats));
+        assert_eq!(
+            (after.attack, after.max_health),
+            (before.attack + stats, before.max_health + stats)
+        );
     }
 
     #[test]
@@ -139,7 +146,11 @@ mod tests {
     fn r3563000_no_shuffled_human_repeats_while_the_pool_lasts() {
         for radiant in [false, true] {
             let mut s = crusade_game(radiant);
-            let held = s.pile(P1, "library").into_iter().map(|card| card.id).collect::<Vec<_>>();
+            let held = s
+                .pile(P1, "library")
+                .into_iter()
+                .map(|card| card.id)
+                .collect::<Vec<_>>();
             s.play(ID, json!({}));
             let mut fresh: Vec<String> = s
                 .pile(P1, "library")

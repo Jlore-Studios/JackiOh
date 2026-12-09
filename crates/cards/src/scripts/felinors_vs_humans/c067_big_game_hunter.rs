@@ -70,7 +70,10 @@ mod tests {
         let (grown, shrunk) = (s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);
         s.card_mut(&grown).buffs.attack = 1;
         s.card_mut(&shrunk).buffs.attack = -1;
-        assert_eq!((s.stats(grown.as_str()).attack, s.stats(shrunk.as_str()).attack), (7, 6));
+        assert_eq!(
+            (s.stats(grown.as_str()).attack, s.stats(shrunk.as_str()).attack),
+            (7, 6)
+        );
         (s, grown, shrunk)
     }
 

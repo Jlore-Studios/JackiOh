@@ -100,12 +100,18 @@ mod tests {
     fn a_full_hand_burns_the_pick_and_tags_nothing(radiant: bool) {
         let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
         hand.extend(vec![json!(FILLER); HAND_CAP as usize]);
-        let mut s = scenario(json!({ "seed": "fvh-064-full", "p1": { "hand": hand }, "p2": { "hand": [FILLER] } }));
+        let mut s =
+            scenario(json!({ "seed": "fvh-064-full", "p1": { "hand": hand }, "p2": { "hand": [FILLER] } }));
         let picked = discover_first(&mut s);
-        let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
+        let burned: Vec<String> =
+            collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
         assert_eq!(burned, [picked], "radiant {radiant}");
         for card in nonempty(s.hand(P1), "p1's hand") {
-            assert!(!is_felinor(&s, &card), "radiant {radiant}: {} is not tagged", card.def_id);
+            assert!(
+                !is_felinor(&s, &card),
+                "radiant {radiant}: {} is not tagged",
+                card.def_id
+            );
         }
     }
 

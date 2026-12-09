@@ -121,7 +121,12 @@ mod tests {
     fn each_attacks_a_random_enemy_once(radiant: bool, enemy: &str) {
         let mut seen: Vec<String> = Vec::new();
         for seed in 0..12 {
-            let mut s = board(radiant, json!([]), json!([enemy]), &format!("rush-token-boss-{radiant}-{seed}"));
+            let mut s = board(
+                radiant,
+                json!([]),
+                json!([enemy]),
+                &format!("rush-token-boss-{radiant}-{seed}"),
+            );
             s.end_turn();
             let sponge = s.unit_at(P2, 1);
             let made = tokens(&s);
@@ -129,14 +134,25 @@ mod tests {
             for token in nonempty(made, "the tokens") {
                 let targets = targets_of(&s, &token);
                 assert_eq!(targets.len(), 1, "{seed}: one attack each: {targets:?}");
-                let target = if targets[0] == sponge.id { "the Unit" } else { "the hero" };
-                assert!(targets[0] == sponge.id || targets[0] == "hero-p2", "{seed}: {targets:?} is an enemy");
+                let target = if targets[0] == sponge.id {
+                    "the Unit"
+                } else {
+                    "the hero"
+                };
+                assert!(
+                    targets[0] == sponge.id || targets[0] == "hero-p2",
+                    "{seed}: {targets:?} is an enemy"
+                );
                 if !seen.iter().any(|each| each == target) {
                     seen.push(target.to_string());
                 }
             }
             let dealt = HERO_HEALTH - enemy_hero_health(&s) + sponge.damage;
-            assert_eq!(dealt, 2 * token_attack(radiant), "{seed}: two attacks, one each, on an enemy");
+            assert_eq!(
+                dealt,
+                2 * token_attack(radiant),
+                "{seed}: two attacks, one each, on an enemy"
+            );
         }
         assert_eq!(seen.len(), 2, "the enemy is drawn at random: {seen:?}");
     }
@@ -144,7 +160,12 @@ mod tests {
     /// R5261005: with one zone left, one token is summoned and only it attacks.
     fn one_zone_one_token(radiant: bool) {
         let crowd = json!([VANILLA, VANILLA, VANILLA]);
-        let mut s = board(radiant, crowd, json!([]), &format!("rush-token-boss-crowded-{radiant}"));
+        let mut s = board(
+            radiant,
+            crowd,
+            json!([]),
+            &format!("rush-token-boss-crowded-{radiant}"),
+        );
         s.end_turn();
         assert_eq!(tokens(&s).len(), 1, "one zone, one token");
         assert_eq!(enemy_hero_health(&s), HERO_HEALTH - token_attack(radiant));

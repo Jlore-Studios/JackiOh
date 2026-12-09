@@ -450,7 +450,11 @@ pub(crate) mod tests {
             let s = fused_with(&format!("jilliax-cost-{radiant}-{x}"), radiant, x, first, second);
             let fused = s.unit_at(P1, 1);
             let def = def_of(Some(s.state()), &fused.def_id);
-            assert!(matches!(def.cost, CardCost::Fixed(printed) if printed == cost), "X {x}: {:?}", def.cost);
+            assert!(
+                matches!(def.cost, CardCost::Fixed(printed) if printed == cost),
+                "X {x}: {:?}",
+                def.cost
+            );
             assert!(!is_x_cost(s.state(), &fused), "X {x}: no X card");
         }
     }
@@ -486,7 +490,11 @@ pub(crate) mod tests {
             assert_eq!(pending.prompt, RADIANT_PROMPT);
             let offer = s.prompt_modes();
             assert_eq!(offer.len(), 4);
-            assert_eq!(sorted(offer[..3].to_vec()), set_of(&[TWIN, VIRAL, PERFECT]), "the three (4) modules first");
+            assert_eq!(
+                sorted(offer[..3].to_vec()),
+                set_of(&[TWIN, VIRAL, PERFECT]),
+                "the three (4) modules first"
+            );
             assert!(offer[3] == HEAVY || offer[3] == UTILITY, "{offer:?}");
             s.answer(json!(VIRAL));
             assert_eq!(sorted(s.prompt_modes()), set_of(&[TWIN, PERFECT, HEAVY, UTILITY]));
@@ -497,7 +505,10 @@ pub(crate) mod tests {
             let s = fused_with("jilliax-radiant-starpiece", true, 1, STARPIECE, HAYWIRE);
             let fused = s.unit_at(P1, 1);
             assert!(fused.radiant);
-            assert!(has_keyword(&s.stats(fused.id.as_str()).keywords, KeywordKind::StarshipPiece));
+            assert!(has_keyword(
+                &s.stats(fused.id.as_str()).keywords,
+                KeywordKind::StarshipPiece
+            ));
             assert_eq!(modules_at(&s, 1), set_of(&[STARPIECE, HAYWIRE]));
         }
 

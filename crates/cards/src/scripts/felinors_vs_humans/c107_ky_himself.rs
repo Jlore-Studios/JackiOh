@@ -56,7 +56,11 @@ mod tests {
         let mut s = weapon_board("fvh107-full", json!({ "hand": mine }), json!({ "hand": theirs }));
         s.play(ID, json!({}));
         assert_eq!(def_ids(&s.hand(P1)), vec![THEIRS; HAND_CAP as usize], "ten over");
-        assert_eq!(def_ids(&s.hand(P2)), vec![MINE; HAND_CAP as usize - 1], "nine back");
+        assert_eq!(
+            def_ids(&s.hand(P2)),
+            vec![MINE; HAND_CAP as usize - 1],
+            "nine back"
+        );
         assert_eq!(s.count(GameEventType::Burned), 0, "nothing burned");
     }
 
@@ -64,7 +68,11 @@ mod tests {
     fn a_card_drawn_after_the_swap_stays(radiant: bool) {
         let mut s = swapped(&format!("fvh107-later-{radiant}"), radiant);
         let before = ids(&s.hand(P1));
-        run_as(&mut s, jackioh_engine::effects::draw(json_as(json!({ "count": 1 }))), P1);
+        run_as(
+            &mut s,
+            jackioh_engine::effects::draw(json_as(json!({ "count": 1 }))),
+            P1,
+        );
         let later = must(
             s.hand(P1).into_iter().find(|card| !before.contains(&card.id)),
             "the card drawn after the swap",
@@ -73,8 +81,18 @@ mod tests {
         s.expect_in_zone(&later, "hand");
         let held = s.card(&later);
         assert_eq!((held.owner, held.controller), (P1, P1), "it stays with p1");
-        assert_eq!(def_ids(&s.hand(P1)).iter().filter(|id| id.as_str() == MINE).count(), 3, "two back and the draw");
-        assert!(s.hand(P1).iter().all(|card| card.def_id != THEIRS), "the swapped cards went back");
+        assert_eq!(
+            def_ids(&s.hand(P1))
+                .iter()
+                .filter(|id| id.as_str() == MINE)
+                .count(),
+            3,
+            "two back and the draw"
+        );
+        assert!(
+            s.hand(P1).iter().all(|card| card.def_id != THEIRS),
+            "the swapped cards went back"
+        );
     }
 
     mod base {

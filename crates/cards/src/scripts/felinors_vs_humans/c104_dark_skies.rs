@@ -102,7 +102,12 @@ mod tests {
     fn a_unit_that_dies_mid_split_takes_no_more(radiant: bool) {
         let mut killed = 0;
         for seed in 0..6 {
-            let mut s = cast(radiant, &format!("dark-skies-frail-{radiant}-{seed}"), &[BIG], &[FRAIL]);
+            let mut s = cast(
+                radiant,
+                &format!("dark-skies-frail-{radiant}-{seed}"),
+                &[BIG],
+                &[FRAIL],
+            );
             let landed = hits(s.last_events());
             let frail = s.card(FRAIL).id.clone();
             let big = s.card(BIG).id.clone();

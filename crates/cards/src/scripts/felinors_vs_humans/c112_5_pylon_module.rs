@@ -73,9 +73,17 @@ mod tests {
     fn fused_it_powers_every_other_unit(radiant: bool, buff: i32, fused_stats: (i32, i32)) {
         let mut s = fused_with(&format!("pylon-fused-{radiant}"), radiant, 2, ID, STARPIECE);
         for player in [P1, P2] {
-            run_as(&mut s, jackioh_engine::effects::summon(json_as(json!({ "defId": BODY }))), player);
+            run_as(
+                &mut s,
+                jackioh_engine::effects::summon(json_as(json!({ "defId": BODY }))),
+                player,
+            );
         }
-        assert_eq!(stats_at(&s, P1, 1), fused_stats, "the fused card: Jilliax, Pylon and Starpiece summed, unbuffed");
+        assert_eq!(
+            stats_at(&s, P1, 1),
+            fused_stats,
+            "the fused card: Jilliax, Pylon and Starpiece summed, unbuffed"
+        );
         assert_eq!(stats_at(&s, P1, 2), (3 + buff, 3 + buff), "your other Unit");
         assert_eq!(stats_at(&s, P2, 1), (3, 3), "an enemy Unit");
     }

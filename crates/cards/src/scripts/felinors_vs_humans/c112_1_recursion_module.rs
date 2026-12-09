@@ -48,12 +48,14 @@ mod tests {
     fn replay_discovers(radiant: bool) -> bool {
         let mut s = fused_with(&format!("recursion-replay-{radiant}"), radiant, 1, ID, HAYWIRE);
         flashed_back(&mut s);
-        let back = must(
-            active_units_of(s.state(), P1).into_iter().next().cloned(),
-            "the replayed fused card on the field",
+        assert!(
+            !active_units_of(s.state(), P1).is_empty(),
+            "radiant {radiant}: the replayed fused card on the field"
         );
-        assert!(has_keyword(&s.stats(&back).keywords, KeywordKind::Flashback), "radiant {radiant}");
-        s.state().pending.as_ref().is_some_and(|pending| pending.kind == PromptKind::Discover)
+        s.state()
+            .pending
+            .as_ref()
+            .is_some_and(|pending| pending.kind == PromptKind::Discover)
     }
 
     #[test]

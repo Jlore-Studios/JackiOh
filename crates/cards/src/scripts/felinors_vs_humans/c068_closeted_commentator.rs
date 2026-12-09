@@ -109,8 +109,11 @@ mod tests {
                 "p2": { "field": [OTHER, OTHER], "hand": [FILLER] },
             }));
             let (first, second) = (s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);
-            let polymorphs: Vec<CardInstance> =
-                s.hand(P1).into_iter().filter(|card| card.def_id == POLYMORPH).collect();
+            let polymorphs: Vec<CardInstance> = s
+                .hand(P1)
+                .into_iter()
+                .filter(|card| card.def_id == POLYMORPH)
+                .collect();
             s.play(&polymorphs[0], pick::targets(pick::id(&first)));
             assert!(evolved(&s));
             s.play(&polymorphs[1], pick::targets(pick::id(&second)));
@@ -164,7 +167,11 @@ mod tests {
                 "p1": { "hand": [SPELL, FILLER] },
                 "p2": { "field": [OTHER], "hand": [FILLER] },
             }));
-            run_as(&mut s, summon(json_as(json!({ "defId": ID, "radiant": true }))), P1);
+            run_as(
+                &mut s,
+                summon(json_as(json!({ "defId": ID, "radiant": true }))),
+                P1,
+            );
             s.expect_in_zone(ID, "field");
             s.play(SPELL, json!({}));
             assert!(evolved(&s));

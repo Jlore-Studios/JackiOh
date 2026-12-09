@@ -321,7 +321,10 @@ mod tests {
                     .iter()
                     .filter(|def_id| card_def(def_id).tags.contains(&Tag::Plagiarized))
                     .count();
-                assert!(cast >= PRINTED_COUNT as usize, "game {n}: {cast} Plagiarized casts");
+                assert!(
+                    cast >= PRINTED_COUNT as usize,
+                    "game {n}: {cast} Plagiarized casts"
+                );
                 assert!(s.state().pending.is_none(), "game {n}: every choice is random");
             }
         }

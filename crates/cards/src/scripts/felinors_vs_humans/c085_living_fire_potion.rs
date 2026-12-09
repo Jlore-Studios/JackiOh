@@ -110,12 +110,21 @@ mod tests {
                 "the potion's death",
             );
             let burned = must(
-                events
-                    .iter()
-                    .position(|event| matches!(event, GameEvent::CounterChanged { counter: CounterKind::Burn, .. })),
+                events.iter().position(|event| {
+                    matches!(
+                        event,
+                        GameEvent::CounterChanged {
+                            counter: CounterKind::Burn,
+                            ..
+                        }
+                    )
+                }),
                 "a Burn",
             );
-            assert!(died < burned, "the tribute at {died} comes before the Burn at {burned}");
+            assert!(
+                died < burned,
+                "the tribute at {died} comes before the Burn at {burned}"
+            );
         }
 
         #[test]

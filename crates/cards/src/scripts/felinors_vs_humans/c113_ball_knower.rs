@@ -104,12 +104,18 @@ mod tests {
         let s = played(radiant, &format!("ball-knower-offer-{radiant}"));
         let cards = offer_cards(&s);
         assert_eq!(cards.len(), DISCOVER_OPTIONS as usize);
-        assert_eq!(cards.iter().filter(|id| split_past_id(id).is_some()).count(), PAST_OPTIONS as usize);
+        assert_eq!(
+            cards.iter().filter(|id| split_past_id(id).is_some()).count(),
+            PAST_OPTIONS as usize
+        );
         for id in nonempty(cards, "the offered cards") {
             assert_eq!(def_of(Some(s.state()), &id).type_, CardType::Unit, "{id}");
         }
         for mode in nonempty(s.prompt_modes(), "the options") {
-            assert!(mode.starts_with(OFFER_OPTION_PREFIX), "{mode} names its place, never its card");
+            assert!(
+                mode.starts_with(OFFER_OPTION_PREFIX),
+                "{mode} names its place, never its card"
+            );
         }
     }
 

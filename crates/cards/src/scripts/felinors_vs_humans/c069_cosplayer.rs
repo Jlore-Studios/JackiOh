@@ -69,10 +69,13 @@ mod tests {
     /// R923: an untagged Unit granted `tag` counts, `per` a head, on the face `radiant`.
     fn a_granted_tag_counts(radiant: bool, tag: Tag, per: i32) {
         let mut s = board(radiant, json!([UNTAGGED]), json!([]));
-        let before = s.stats(&cosplayer(&s));
+        let before = s.stats(cosplayer(&s));
         let untagged = s.unit_at(P1, 2);
         s.card_mut(&untagged).granted_tags = Some(vec![tag]);
-        s.expect_stats(cosplayer(&s), json!({ "attack": before.attack + per, "health": before.health + per }));
+        s.expect_stats(
+            cosplayer(&s),
+            json!({ "attack": before.attack + per, "health": before.health + per }),
+        );
     }
 
     #[test]

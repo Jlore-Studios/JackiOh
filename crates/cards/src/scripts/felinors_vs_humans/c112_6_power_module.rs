@@ -53,11 +53,23 @@ mod tests {
     fn fused_it_doubles_the_fused_card_s_attack(radiant: bool, attack: i32) {
         let mut s = fused_with(&format!("power-fused-{radiant}"), radiant, 2, ID, STARPIECE);
         let fused = s.unit_at(P1, 1);
-        assert_eq!(unit_view(s.state(), &fused).attack, attack, "Jilliax, Power and Starpiece summed");
+        assert_eq!(
+            unit_view(s.state(), &fused).attack,
+            attack,
+            "Jilliax, Power and Starpiece summed"
+        );
         s.end_turn();
-        assert_eq!(unit_view(s.state(), s.card(&fused)).attack, attack, "not at the opponent's start of turn");
+        assert_eq!(
+            unit_view(s.state(), s.card(&fused)).attack,
+            attack,
+            "not at the opponent's start of turn"
+        );
         s.end_turn();
-        assert_eq!(unit_view(s.state(), s.card(&fused)).attack, 2 * attack, "doubled at yours");
+        assert_eq!(
+            unit_view(s.state(), s.card(&fused)).attack,
+            2 * attack,
+            "doubled at yours"
+        );
     }
 
     #[test]

@@ -32,10 +32,17 @@ mod tests {
     fn fused_it_makes_the_fused_card_a_piece(radiant: bool) {
         let mut s = fused_with(&format!("starpiece-fused-{radiant}"), radiant, 1, ID, DURABILITY);
         let fused = s.unit_at(P1, 1);
-        assert!(has_keyword(&s.stats(&fused).keywords, KeywordKind::StarshipPiece), "radiant {radiant}");
+        assert!(
+            has_keyword(&s.stats(&fused).keywords, KeywordKind::StarshipPiece),
+            "radiant {radiant}"
+        );
         s.play(HIT_JOB, pick::targets(pick::instance(&fused)));
         s.expect_in_zone(&fused, "graveyard");
-        assert_eq!(s.last_count(GameEventType::StarshipFused), 1, "radiant {radiant}: into the Starship");
+        assert_eq!(
+            s.last_count(GameEventType::StarshipFused),
+            1,
+            "radiant {radiant}: into the Starship"
+        );
     }
 
     #[test]

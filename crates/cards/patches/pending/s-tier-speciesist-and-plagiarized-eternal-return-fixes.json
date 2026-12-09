@@ -1,7 +1,7 @@
 {
   "title": "S-Tier Speciesist and Plagiarized: Eternal Return fixes",
   "sources": "Issue #6168",
-  "notes": "Issue #6168: FvH #63 S-Tier Speciesist's sweep spared a face-down Human card, since destroy_all's notTags reads a face-down card's printed tags, so its surviving told the opponent what it was; its Cry now also destroys each face-down card those tags call Human, on the sides it reaches. FvH #188 Plagiarized: Eternal Return was copied from IA #120's script before issue #5874 fixed it, so it left out every Plagiarized: Eternal Return; it now leaves out only the cast resolving, so an earlier one is shuffled back (R4589002). Each keeps the script before, keyed by this fragment (R767000).",
+  "notes": "Issue #6168: FvH #63 S-Tier Speciesist's sweep spared a face-down Human card, since destroy_all's notTags reads a face-down card's printed tags, so its surviving told the opponent what it was; its Cry now also destroys each face-down card those tags call Human, on the sides it reaches. FvH #188 Plagiarized: Eternal Return was copied from IA #120's script before issue #5874 fixed it, so it left out every Plagiarized: Eternal Return; it now leaves out only the cast resolving, so an earlier one is shuffled back (R4589002). Each keeps the script before, keyed by this fragment (R767000). Each script now runs past 40 code lines (R5558000), Standard to Involved, so the cards that read the complexity levels are claimed too, as #5874 claimed them.",
   "player": {
     "title": "S-Tier Speciesist and Eternal Return play as printed",
     "new": [],
@@ -15,7 +15,17 @@
   },
   "cards": [],
   "plays": [
+    "classicplus-031",
+    "classicplus-043",
     "felinorsvshumans-063",
-    "felinorsvshumans-188"
+    "felinorsvshumans-114",
+    "felinorsvshumans-188",
+    "meditative-059",
+    "stinkyscape-109",
+    "stinkyscape-111",
+    "stinkyscapeplus-005",
+    "stinkyscapeplus-006",
+    "stinkyscapeplus-017",
+    "stinkyscapeplus-018"
   ]
 }

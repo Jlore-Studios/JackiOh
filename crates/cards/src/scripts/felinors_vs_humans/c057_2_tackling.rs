@@ -124,11 +124,20 @@ mod tests {
         let s = tackled(radiant, json!([TOP_A, TOP_B, TOP_C, REST_D]));
         let looked = nonempty(looked_at(&s), "the cards looked at");
         assert_eq!(must(s.state().pending.as_ref(), "the pick").player_id, P1);
-        assert!(matches!(s.view(P1).pending, Some(PendingView::ForYou(_))), "radiant {radiant}");
-        assert!(matches!(s.view(P2).pending, Some(PendingView::Elsewhere(_))), "radiant {radiant}");
+        assert!(
+            matches!(s.view(P1).pending, Some(PendingView::ForYou(_))),
+            "radiant {radiant}"
+        );
+        assert!(
+            matches!(s.view(P2).pending, Some(PendingView::Elsewhere(_))),
+            "radiant {radiant}"
+        );
         let theirs = js(&s.view(P2).pending).to_string();
         for id in &looked {
-            assert!(!theirs.contains(id.as_str()), "radiant {radiant}: {id} in {theirs}");
+            assert!(
+                !theirs.contains(id.as_str()),
+                "radiant {radiant}: {id} in {theirs}"
+            );
         }
     }
 

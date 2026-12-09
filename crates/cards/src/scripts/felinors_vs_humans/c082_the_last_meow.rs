@@ -295,7 +295,10 @@ mod tests {
 
         #[test]
         fn r5260000_you_lose_once_the_last_of_the_radiant_fill_s_chain_dies() {
-            let mut s = meowed(true, json!([PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE]));
+            let mut s = meowed(
+                true,
+                json!([PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE, PLAGUE_NUKE]),
+            );
             s.end_turn();
             // 13/13s to 10/10s, 7/7s, 4/4s and 1/1s (R5888002): each death summons the next.
             for _ in 0..4 {

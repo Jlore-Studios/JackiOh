@@ -157,7 +157,11 @@ mod tests {
         assert!(first_cast(&s).is_some(), "the first use cast an edition");
         s.state_mut().players.p1.mana.current = 2 * PRICE;
         s.expect_refused(|s| s.activate(&card, json!({})));
-        assert_eq!(durability_left(s.state(), s.card(&card)), Some(DURABILITY - 1), "one use spent");
+        assert_eq!(
+            durability_left(s.state(), s.card(&card)),
+            Some(DURABILITY - 1),
+            "one use spent"
+        );
     }
 
     #[test]
@@ -210,7 +214,9 @@ mod tests {
         #[test]
         fn r767000_r5700051_the_script_kept_from_before_issue_5700_casts_a_base_edition_for_nothing() {
             crate::under_kept(ID, script_before_5700(), || {
-                vends_at_random(|n| vends_one_edition(&format!("fvh-115-radiant-kept-{n}"), true, 0, 0, false));
+                vends_at_random(|n| {
+                    vends_one_edition(&format!("fvh-115-radiant-kept-{n}"), true, 0, 0, false)
+                });
             });
         }
     }

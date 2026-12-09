@@ -119,8 +119,16 @@ mod tests {
         s.card_mut(HIT_JOB).granted_tags = Some(vec![Tag::Human]);
         let (wall, golem) = (s.unit_at(P1, 1), s.unit_at(P1, 2));
         let targets = s.play_targets(HIT_JOB);
-        assert!(targets.contains(&Selection::Instance { instance_id: wall.id }), "{targets:?}");
-        assert!(!targets.contains(&Selection::Instance { instance_id: golem.id }), "{targets:?}");
+        assert!(
+            targets.contains(&Selection::Instance { instance_id: wall.id }),
+            "{targets:?}"
+        );
+        assert!(
+            !targets.contains(&Selection::Instance {
+                instance_id: golem.id
+            }),
+            "{targets:?}"
+        );
     }
 
     #[test]

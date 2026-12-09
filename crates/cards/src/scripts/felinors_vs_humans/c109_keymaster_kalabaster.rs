@@ -106,7 +106,10 @@ mod tests {
             assert_eq!(drawn.radiant, drawn_radiant);
             let copy = must(copies_in_hand(&s, P1, THEIR_DRAW).pop(), "the copy");
             assert_ne!(copy.id, drawn.id, "a fresh card");
-            assert_eq!(copy.radiant, drawn_radiant, "the drawn card's face, this card's being {radiant}");
+            assert_eq!(
+                copy.radiant, drawn_radiant,
+                "the drawn card's face, this card's being {radiant}"
+            );
         }
     }
 
@@ -192,7 +195,11 @@ mod tests {
             let mut s = board(true, json!([FILLER]));
             s.end_turn();
             s.end_turn();
-            assert_eq!(copies_in_hand(&s, P1, OUR_DRAW).len(), 1, "p1's own draw, and no copy of it");
+            assert_eq!(
+                copies_in_hand(&s, P1, OUR_DRAW).len(),
+                1,
+                "p1's own draw, and no copy of it"
+            );
             assert_eq!(copies_in_hand(&s, P2, OUR_DRAW).len(), 0);
         }
     }

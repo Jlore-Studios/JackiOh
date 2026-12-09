@@ -121,7 +121,11 @@ mod tests {
     fn a_summoned_one_pays_no_overload(radiant: bool) {
         let mut s = board(radiant);
         let [(mine, _, my_spell), (theirs, _, their_trap)] = sides(&s);
-        run_as(&mut s, summon(json_as(json!({ "defId": ID, "radiant": radiant, "lane": 3 }))), P1);
+        run_as(
+            &mut s,
+            summon(json_as(json!({ "defId": ID, "radiant": radiant, "lane": 3 }))),
+            P1,
+        );
         assert_eq!(s.unit_at(P1, 3).def_id, ID, "radiant {radiant}: summoned");
         assert_eq!(s.state().players.p1.mana.next_turn_mod, 0, "radiant {radiant}");
         for kept in [&mine, &my_spell, &theirs, &their_trap] {
