@@ -34403,13 +34403,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T14:20:54Z",
-        "number": 4743,
-        "title": "Patch: a play still being built closes when the game ends on your turn, instead of covering the result",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-24T17:35:01Z",
         "number": 4761,
         "title": "Patch: the AI prices Evasive units for what the keyword protects",
@@ -35859,6 +35852,14 @@
         "title": "Patch: a sweep suspect names the game and error it came from",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T09:15:28Z",
+        "number": 6193,
+        "reason": "It guards against something that hasn't happened: no card in crates/cards sets castOnDiscard, so every shipping path is byte-identical and it cites no bug, failing seed or incident; the divergence (draw.rs:452 GIGA-aware vs discard_cast.rs:19 single-zone) is real but unfired",
+        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -36929,6 +36930,14 @@
         "number": 6185,
         "reason": "Its collision claim is wrong: a sync pass sends only dirty decks/trios (sync.ts:531-533; R3212001 sends every unsaved deck), not every deck the profile holds, so an idle second tab overwrites nothing; no incident shows a same-deck race, and R2100000 History already keeps the overwritten copy",
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T09:15:28Z",
+        "number": 6193,
+        "reason": "It guards against something that hasn't happened: no card in crates/cards sets castOnDiscard, so every shipping path is byte-identical and it cites no bug, failing seed or incident; the divergence (draw.rs:452 GIGA-aware vs discard_cast.rs:19 single-zone) is real but unfired",
+        "salvage": "When a shipping card first sets castOnDiscard, route discard_cast.rs's room check through the GIGA-aware fit shared from draw.rs:452 (R5966000), with the refused-with-one-free-zone rules test.",
+        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
         "why": "rejected by the judge"
       }
     ],
