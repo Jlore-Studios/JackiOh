@@ -16183,7 +16183,7 @@ vainglorioussovereigns-a12-2: # Masked
     base: "对局开始时：召唤{masks}个受虐面具。"
     radiant: "对局开始时：召唤{masks}个光辉受虐面具。"
 vainglorioussovereigns-a13-1: # Your Idol
-  flavour: Fans rush the stage. Fans never leave the stage.
+  flavour: Fans storm the stage. Fans never leave the stage.
   voice:
     cast: Love me, darlings!
   zh:
