@@ -9674,6 +9674,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6169": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -33443,13 +33446,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:45:03Z",
-        "number": 4723,
-        "title": "Patch: co-op Play again status reports when Play again cannot work",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-24T13:45:16Z",
         "number": 4725,
         "title": "Patch: the AI's Taunt walk reads the slash's halves",
@@ -34894,6 +34890,13 @@
         "at": "2026-12-09T05:31:36Z",
         "number": 6168,
         "title": "Patch: Felinors vs Humans scripts' headers, test names and tests agree with their \u00a78.14 rows",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T05:44:26Z",
+        "number": 6169,
+        "title": "Patch: a craft-editor drag that the browser cancels for a scroll drops nothing, so a later tap adds no hat",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
