@@ -1,8 +1,8 @@
-//! R1184002: the AI's answer to Meditative+ #20 KY's Competition's question sequence (R1184000). The
-//! AI works each question out from the statement its redacted prompt shows, at once and with no
-//! search, and never stops: thirty questions cost it what one redaction does, inside its decision
-//! budget, and it never reads the key (R465). R1563005: it answers right 85% of the time on the base
-//! face and 93% on the Radiant one, a miss one of the wrong answers, drawn from its own stream.
+//! R1184002: the AI's answer to Meditative+ #20 KY's Competition's question sequence (R1184000). It works
+//! each question out from the statement its redacted prompt shows, at once and with no search, and never
+//! stops: thirty questions cost what one redaction does and it never reads the key (R465). R1563005: it
+//! answers right 85% of the time on the base face and 93% on the Radiant one, a miss one of the wrong
+//! answers, drawn from its own stream.
 
 use jackioh_ai::{
     AI_BUDGET, AI_KY_COMPETITION_ACCURACY, AI_KY_COMPETITION_EXPECTED_STREAK,
@@ -23,7 +23,6 @@ const KENNY: &str = "meditativeplus-020-1";
 const FILLER: &str = "core-005";
 const VANILLA: &str = "core-008";
 
-/// The AI's seat, p1, mid-turn with the Competition cast and its first question open.
 fn asked(seed: &str, radiant: bool) -> GameState {
     register_cards();
     let mut s = scenario(json!({
@@ -37,7 +36,6 @@ fn asked(seed: &str, radiant: bool) -> GameState {
     s.state().clone()
 }
 
-/// The right option's selection, read where only the engine reads it.
 fn right_selection(state: &GameState) -> Selection {
     let pending = state.pending.as_ref().unwrap_or_else(|| panic!("a question"));
     let key = answer_key_of(&pending.resume.data).unwrap_or_else(|| panic!("its key"));
@@ -52,8 +50,8 @@ fn kenny_x(state: &GameState) -> Vec<i32> {
         .collect()
 }
 
-/// The AI's seat, p1, in its main phase with the Competition (`radiant` or not) and a filler in hand
-/// and the 2 mana to cast either, each side a library to draw from.
+/// The AI's seat, p1, in its main phase with the Competition (`radiant` or not), a filler in hand and the
+/// 2 mana to cast either.
 fn holding(seed: &str, radiant: bool) -> GameState {
     register_cards();
     let library = [VANILLA; 6];
@@ -66,7 +64,6 @@ fn holding(seed: &str, radiant: bool) -> GameState {
     .clone()
 }
 
-/// The cast of the Competition `state`'s AI holds.
 fn cast(state: &GameState) -> ActionBody {
     let id = state.players[AI]
         .hand
@@ -80,7 +77,6 @@ fn cast(state: &GameState) -> ActionBody {
         .unwrap_or_else(|| panic!("its cast is legal"))
 }
 
-/// The right answers the search expects of the face's sequence (#2929).
 fn expected_streak(radiant: bool) -> i32 {
     if radiant {
         AI_KY_COMPETITION_RADIANT_EXPECTED_STREAK
@@ -186,7 +182,6 @@ mod r1184002_the_ai_works_a_question_out_from_its_statement {
             .map(|decision| decision.action)
         };
         assert_eq!(answer(&state), answer(&twin));
-        // What it reads is the redacted prompt: its statement and options, with no key in it.
         let seen = redact(&state, AI);
         let pending = seen.pending.unwrap_or_else(|| panic!("the AI sees its question"));
         assert!(!pending.resume.data.contains_key(ANSWER_KEY));
@@ -237,7 +232,6 @@ mod r1184002_the_ai_works_a_question_out_from_its_statement {
                 .take(answers)
                 .all(|decision| decision.stats.nodes == 0)
         );
-        // Every answer but a last miss was right: the Kenny's X is the streak.
         let kenny = kenny_x(&turn.state);
         assert!(kenny.is_empty() || kenny == vec![answers as i32] || kenny == vec![answers as i32 - 1]);
         assert!(
@@ -250,9 +244,8 @@ mod r1184002_the_ai_works_a_question_out_from_its_statement {
     }
 }
 
-// #2929: the search expects the AI's own sequence to be answered as `decide` answers it, right until the
-// streak its accuracy earns on average and then Stop, so a cast is worth that Kenny and not the 1/1 of
-// the best immediate answer, which is to stop at once.
+// #2929: the search expects the sequence answered as `decide` answers it, right until the streak its
+// accuracy earns on average and then Stop, so a cast is worth that Kenny, not the 1/1 of stopping.
 mod r1563005_the_search_expects_the_streak_the_ai_will_answer_to {
     use super::*;
 
@@ -270,7 +263,6 @@ mod r1563005_the_search_expects_the_streak_the_ai_will_answer_to {
             );
             let expected = expected_streak(radiant);
             assert_eq!(kenny_x(&next), vec![expected], "radiant {radiant}");
-            // One node for the cast, one for each right answer and one for the Stop.
             assert_eq!(counter.used(), expected as usize + 2, "radiant {radiant}");
         }
     }
@@ -297,7 +289,6 @@ mod r1563005_the_search_expects_the_streak_the_ai_will_answer_to {
             };
             let (score, used) = ahead(&state);
             assert!(score.is_some(), "radiant {radiant}: the sequence is scored");
-            // One node for each right answer and one for the Stop.
             assert_eq!(used, expected_streak(radiant) as usize + 1, "radiant {radiant}");
             assert_eq!(
                 ahead(&twin),

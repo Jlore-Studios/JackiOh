@@ -3,7 +3,6 @@ import type { GrapeTier } from "./GrapeTier";
 import type { RankTier } from "./RankTier";
 
 /**
- * The JSON shape of [`VisibleRank`] and [`PeakBadge`]: every arm's fields, each present only on its
- * own arm.
+ * The JSON shape of [`VisibleRank`] and [`PeakBadge`]; each arm's fields are present only on its arm.
  */
 export type VisibleRankWire = { seasonId?: string | null, tier: RankTier, placementsPlayed?: number | null, placementGames?: number | null, position?: number | null, division?: number | null, pips?: number | null, pipsPerDivision?: number | null, floor?: GrapeTier | null, };

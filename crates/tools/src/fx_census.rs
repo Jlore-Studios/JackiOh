@@ -8,12 +8,12 @@
 //! random splits, the graveyard returns, the own-unit costs and the `via` keywords, plus a motif
 //! suggested through the motif table's "Reads" column (`https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md`).
 //!
-//! A play's window runs from its `cardPlayed` to its `cardResolved` or `countered`. A hook's
-//! window runs from its `hookResolving` marker to the next marker or `cardResolved`; a Trap's
-//! firing opens a `fire` window, since Traps carry no marker. A prompt keeps a window open:
-//! windows close only on their closing event or on `settle`, which runs once the state holds no
-//! paused work. The tool reads the raw stream offline and prints only aggregates, so nothing
-//! pure changes (CLAUDE.md rule 4); every number it plays by is a named constant (rule 9).
+//! A play's window runs from its `cardPlayed` to its `cardResolved` or `countered`. A hook's window runs
+//! from its `hookResolving` marker to the next marker or `cardResolved`; a Trap's firing opens a `fire`
+//! window, since Traps carry no marker. A prompt keeps a window open: windows close only on their
+//! closing event or on `settle`, which runs once the state holds no paused work. The tool reads the raw
+//! stream offline and prints only aggregates, so nothing pure changes (CLAUDE.md rule 4); every number it
+//! plays by is a named constant (rule 9).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -45,9 +45,7 @@ pub(crate) const FX_CENSUS_MAX_FORCED_GAMES: u32 = 20;
 const FX_CENSUS_STEP_CAP: usize = 3000;
 /// Stream head every census game seed, policy seed and nonce hangs off, so `--seeds` replays.
 const FX_CENSUS_STREAM: &str = "jackioh-fx-census";
-/// A played card whose windows show nothing suggests this.
 const VANILLA: &str = "none: vanilla";
-/// A card with no window at all suggests this.
 const UNSEEN: &str = "none: unseen";
 /// Event types no window counts: the play's own frame and the mana bookkeeping around it.
 const IGNORED_EVENTS: &[&str] = &[
@@ -136,7 +134,6 @@ fn place_in(before: &GameState, after: &GameState, id: &str) -> Place {
     }
 }
 
-/// One open window's facts, before they fold into a tally.
 #[derive(Default)]
 struct WindowFacts {
     events: BTreeMap<String, u32>,
@@ -147,7 +144,6 @@ struct WindowFacts {
     via: BTreeMap<String, u32>,
 }
 
-/// The string field `key` of `event`, or empty when it is missing or no string.
 fn text_of(event: &Value, key: &str) -> String {
     event
         .get(key)
@@ -166,8 +162,8 @@ fn seat_of(event: &Value, key: &str) -> PlayerId {
 }
 
 impl WindowFacts {
-    /// Fold one event of `source_id`'s window in: nothing about the card itself, only what it
-    /// did to the board. `place` reads the step's states, so targets keep their seat and lane.
+    /// Fold one event of `source_id`'s window in: only what it did to the board. `place` reads the step's
+    /// states, so targets keep their seat and lane.
     fn add(&mut self, event: &Value, source_id: &str, place: &dyn Fn(&str) -> Place) {
         let kind = text_of(event, "type");
         if IGNORED_EVENTS.contains(&kind.as_str()) {
@@ -220,10 +216,8 @@ struct Open {
     facts: WindowFacts,
 }
 
-/// Tallies by definition id, then hook.
 pub(crate) type Tallies = BTreeMap<String, BTreeMap<String, HookTally>>;
 
-/// The open plays and hook of one game, folding windows into tallies as they close.
 #[derive(Default)]
 pub(crate) struct Tracker {
     plays: Vec<Open>,
@@ -308,7 +302,6 @@ impl Tracker {
         }
     }
 
-    /// Close the open hook, if any, folding its window into the tallies.
     fn close_hook(&mut self) {
         if let Some(open) = self.hook.take() {
             self.tallies
@@ -320,7 +313,6 @@ impl Tracker {
         }
     }
 
-    /// Close the innermost open play, folding its window into the tallies.
     fn close_play(&mut self) {
         if let Some(open) = self.plays.pop() {
             self.tallies
@@ -332,7 +324,6 @@ impl Tracker {
         }
     }
 
-    /// Close the hook and every play: the game settled, so no window stays open.
     fn settle(&mut self) {
         self.close_hook();
         while !self.plays.is_empty() {
@@ -360,7 +351,6 @@ pub(crate) struct HookTally {
     motif: String,
 }
 
-/// Add `count` to `hist`'s `key`.
 fn bump(hist: &mut BTreeMap<String, u32>, key: &str, count: u32) {
     *hist.entry(key.to_string()).or_default() += count;
 }
@@ -433,7 +423,6 @@ impl HookTally {
     }
 }
 
-/// Fold `from` into `into`, card by card and hook by hook.
 fn merge_tallies(into: &mut Tallies, from: Tallies) {
     for (def, hooks) in from {
         for (hook, tally) in hooks {
@@ -446,7 +435,6 @@ fn merge_tallies(into: &mut Tallies, from: Tallies) {
     }
 }
 
-/// Which seats `targets` touches from `controller`'s side: both, own, enemy or none.
 fn sides_of(targets: &BTreeMap<String, (PlayerId, Option<i32>)>, controller: PlayerId) -> &'static str {
     let mut own = false;
     let mut enemy = false;
@@ -465,7 +453,6 @@ fn sides_of(targets: &BTreeMap<String, (PlayerId, Option<i32>)>, controller: Pla
     }
 }
 
-/// Which lanes `targets` touches: none, one, all, adjacent or spread.
 fn lanes_of(targets: &BTreeMap<String, (PlayerId, Option<i32>)>) -> &'static str {
     let lanes: BTreeSet<i32> = targets.values().filter_map(|(_, lane)| *lane).collect();
     match lanes.len() {
@@ -487,7 +474,6 @@ fn lanes_of(targets: &BTreeMap<String, (PlayerId, Option<i32>)>) -> &'static str
 
 // The motif table: https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md, "The motifs" (its "Reads" column)
 
-/// The event types each motif family reads.
 const FAMILY_EVENTS: &[(&str, &str)] = &[
     ("damage", "damage"),
     ("destroyed", "damage"),
@@ -496,7 +482,6 @@ const FAMILY_EVENTS: &[(&str, &str)] = &[
     ("countered", "counter"),
 ];
 
-/// The family an event type reads as, if any.
 fn family_of(kind: &str) -> Option<&'static str> {
     FAMILY_EVENTS
         .iter()
@@ -504,9 +489,9 @@ fn family_of(kind: &str) -> Option<&'static str> {
         .map(|(_, family)| *family)
 }
 
-/// The motif each family suggests, in tie-break order: the earlier family wins a tied tally.
-/// `rise` (a unit back from a graveyard) and `offering` (own units paid as a cost) are the set
-/// passes' names, not yet in the doc's table.
+/// The motif each family suggests, in tie-break order: the earlier family wins a tied tally. `rise` (a unit
+/// back from a graveyard) and `offering` (own units paid as a cost) are the set passes' names, not yet in
+/// the doc's table.
 const FAMILY_MOTIFS: &[(&str, &str)] = &[
     ("cost", "offering"),
     ("return", "rise"),
@@ -515,7 +500,6 @@ const FAMILY_MOTIFS: &[(&str, &str)] = &[
     ("damage", "bolt"),
 ];
 
-/// The key with the highest count; the first key wins a tie.
 fn commonest<K: Ord + Clone>(hist: &BTreeMap<K, u32>) -> Option<K> {
     let mut best: Option<(K, u32)> = None;
     for (key, count) in hist {
@@ -526,7 +510,6 @@ fn commonest<K: Ord + Clone>(hist: &BTreeMap<K, u32>) -> Option<K> {
     best.map(|(key, _)| key)
 }
 
-/// The damage family's motif: how the hits landed picks the shape.
 fn damage_motif(tally: &HookTally) -> &'static str {
     let targets = commonest(&tally.targets).unwrap_or(0);
     if tally.random_split > 0 && 2 * tally.random_split >= tally.windows {
@@ -544,7 +527,6 @@ fn damage_motif(tally: &HookTally) -> &'static str {
     }
 }
 
-/// The tally's suggested motif: its most common family, or why no family reads it.
 pub(crate) fn suggest(tally: &HookTally) -> String {
     let mut best: Option<(&str, u32)> = None;
     for (family, _) in FAMILY_MOTIFS {
@@ -567,7 +549,6 @@ pub(crate) fn suggest(tally: &HookTally) -> String {
     }
 }
 
-/// The card's motif: its first hook in `HOOK_ORDER` with a real suggestion.
 fn card_motif(hooks: &BTreeMap<String, HookTally>) -> String {
     if hooks.is_empty() {
         return UNSEEN.to_string();
@@ -604,7 +585,6 @@ struct GameSpec {
     decks: (Vec<String>, Vec<String>),
 }
 
-/// Base game `k`: seed `k`'s deal from every shipped set.
 fn base_spec(k: u32) -> GameSpec {
     GameSpec {
         name: format!("{FX_CENSUS_STREAM}-{k}"),
@@ -612,7 +592,6 @@ fn base_spec(k: u32) -> GameSpec {
     }
 }
 
-/// Forced game `a` of card `id`: seed `a`'s deal with the card in both decks.
 fn forced_spec(id: &str, a: u32) -> GameSpec {
     let (mut p1, mut p2) = decks_for_seed_from(a, &SHIPPED_FUZZ_POOL);
     let forced = [id.to_string()];
@@ -624,7 +603,6 @@ fn forced_spec(id: &str, a: u32) -> GameSpec {
     }
 }
 
-/// The tributes an action pays: its Tribute cost's units, else none.
 fn tributes_of(body: &ActionBody) -> u32 {
     let count = match body {
         ActionBody::Play { tributes, .. } | ActionBody::Activate { tributes, .. } => {
@@ -635,7 +613,6 @@ fn tributes_of(body: &ActionBody) -> u32 {
     u32::try_from(count).unwrap_or(u32::MAX)
 }
 
-/// The step's events as values, so the tracker reads them like the tests' fixtures.
 fn values_of(events: &[jackioh_engine::GameEvent]) -> Result<Vec<Value>> {
     let array = serde_json::to_value(events)?;
     array
@@ -718,7 +695,6 @@ struct CensusCard {
     deckable: bool,
 }
 
-/// Every shipped card in catalog order, with what the rows need of each.
 fn catalog_cards() -> Vec<CensusCard> {
     CATALOG
         .iter()
@@ -733,7 +709,6 @@ fn catalog_cards() -> Vec<CensusCard> {
         .collect()
 }
 
-/// How many games the census plays.
 #[derive(Clone, Copy, Debug)]
 struct CensusOptions {
     seeds: u32,
@@ -741,7 +716,6 @@ struct CensusOptions {
     max_forced: u32,
 }
 
-/// One game that refused, stalled or panicked; reported, never fatal.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct FailedGame {
@@ -749,7 +723,6 @@ struct FailedGame {
     error: String,
 }
 
-/// One card's report row.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct CardRow {
@@ -765,7 +738,6 @@ struct CardRow {
     hooks: BTreeMap<String, HookTally>,
 }
 
-/// The whole census, as `--format json` writes it.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 struct Report {
@@ -776,7 +748,6 @@ struct Report {
     cards: Vec<CardRow>,
 }
 
-/// `id`'s `play` windows in `tallies`.
 fn plays(tallies: &Tallies, id: &str) -> u32 {
     tallies
         .get(id)
@@ -784,8 +755,8 @@ fn plays(tallies: &Tallies, id: &str) -> u32 {
         .map_or(0, |tally| tally.windows)
 }
 
-/// Run the census over `cards`: the base games, then forced games for the rarely seen cards,
-/// merged in order so the same seeds give the same report on any thread count.
+/// Run the census over `cards`: the base games, then forced games for the rarely seen cards, merged in
+/// order so the same seeds give the same report on any thread count.
 fn census(options: CensusOptions, cards: &[CensusCard]) -> Report {
     let base: Vec<Result<Tallies, String>> = (1..=options.seeds)
         .into_par_iter()
@@ -846,7 +817,6 @@ fn census(options: CensusOptions, cards: &[CensusCard]) -> Report {
     }
 }
 
-/// The report's rows: every non-token card, and each token seen, with motifs suggested.
 fn rows(
     cards: &[CensusCard],
     tallies: &Tallies,
@@ -897,17 +867,14 @@ fn rows(
 
 // Rendering
 
-/// The report as JSON a test can read.
 fn render_json(report: &Report) -> Result<String> {
     Ok(serde_json::to_string_pretty(report)? + "\n")
 }
 
-/// Escape a table cell's pipes.
 fn cell(text: &str) -> String {
     text.replace('|', "\\|")
 }
 
-/// `name count` pairs, or the empty mark.
 fn pairs(hist: &BTreeMap<String, u32>) -> String {
     if hist.is_empty() {
         return "—".to_string();
@@ -918,7 +885,6 @@ fn pairs(hist: &BTreeMap<String, u32>) -> String {
         .join(", ")
 }
 
-/// One hook's one-line shape: its events, targets, sides, lanes, split, return, cost and motif.
 fn hook_cell(hook: &str, tally: &HookTally) -> String {
     let targets = commonest(&tally.targets).unwrap_or(0);
     let sides = commonest(&tally.sides).unwrap_or("none".to_string());
@@ -935,7 +901,6 @@ fn hook_cell(hook: &str, tally: &HookTally) -> String {
     )
 }
 
-/// The report as a table with one row per card, grouped by set.
 fn render_md(report: &Report) -> String {
     let mut out = "# fx census\n".to_string();
     out.push_str(&format!(
@@ -991,7 +956,6 @@ fn render_md(report: &Report) -> String {
     out
 }
 
-/// Play the census and print it, to stdout or `--out`; failed games are reported, never fatal.
 pub fn run(args: Args) -> Result<()> {
     register_all();
     let FxCommand::Census(asked) = args.command;
@@ -1032,7 +996,6 @@ mod tests {
             .collect()
     }
 
-    /// A unit of `side` in `lane`.
     fn unit(side: PlayerId, lane: i32) -> Place {
         Place {
             board: Some((side, Some(lane))),
@@ -1040,7 +1003,6 @@ mod tests {
         }
     }
 
-    /// The hero of `side`, which sits in no lane.
     fn hero(side: PlayerId) -> Place {
         Place {
             board: Some((side, None)),

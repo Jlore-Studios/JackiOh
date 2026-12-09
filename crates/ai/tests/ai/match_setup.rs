@@ -1,8 +1,8 @@
-//! #1697, SPEC §9.3: a self-play match carries the setup inputs `create_game` takes beyond its decks
-//! and handicaps: dealt seats (R433), last boards (R417, R564), Glitch boards (R678) and deck marks
-//! (R2702000, a dungeon run's fight, #3065). Each reaches the game `play_match` creates and the fold
-//! `MatchConfig::fold_args` hands `fold`, a config that sets none is the game and the JSON it was
-//! before, and C+ #29 Portal to the Past, which reads the last board, resolves in an AI game.
+//! #1697, SPEC §9.3: a self-play match carries the setup inputs `create_game` takes beyond its decks and
+//! handicaps: dealt seats (R433), last boards (R417, R564), Glitch boards (R678) and deck marks (R2702000,
+//! a dungeon run's fight, #3065). Each reaches the game `play_match` creates and the fold
+//! `MatchConfig::fold_args` hands `fold`; a config that sets none is unchanged; C+ #29 Portal to the Past,
+//! which reads the last board, resolves in an AI game.
 
 use jackioh_ai::{MatchConfig, MatchHooks, MatchRecord, MatchSetup, SeatController, play_match};
 use jackioh_engine::testkit::{
@@ -13,18 +13,12 @@ use jackioh_engine::tuning::is_tuned;
 
 use super::support::{random_decks, register_cards};
 
-/// C+ #29 Portal to the Past: Discovers from the caster's last board.
 const PORTAL: &str = "classicplus-029";
-/// Classic cards, which no Core deck holds, so one in a hand came from a board.
 const P1_BOARD_CARD: &str = "classic-086";
 const P2_BOARD_CARD: &str = "classic-041";
-/// The deck slot each seat's Portal takes.
 const PORTAL_SLOT: usize = 0;
-/// How many seeds the Portal test tries looking for a game in which a Portal is played.
 const PORTAL_SEEDS: i32 = 8;
-/// Actions the all-inputs game plays: enough for the first turns, short enough to stay fast.
 const SETUP_ACTIONS: usize = 12;
-/// R2702000: the Buffs each marked card takes.
 const MARK_UPGRADES: i32 = 1;
 
 fn board(def_id: &str) -> Vec<LastBoardEntry> {
@@ -52,7 +46,6 @@ fn random_vs_random(seed: &str, setup: MatchSetup) -> MatchConfig {
     }
 }
 
-/// Game n of the Portal test: each seat's last board is one card of its own, and each deck holds a Portal.
 fn portal_game(n: i32) -> MatchConfig {
     let seed = format!("match-setup-portal-{n}");
     let setup = MatchSetup {
@@ -65,7 +58,6 @@ fn portal_game(n: i32) -> MatchConfig {
     config
 }
 
-/// The play of a Portal `seat` holds, when it is legal.
 fn portal_play(state: &GameState, seat: PlayerId) -> Option<ActionBody> {
     legal_actions(state, seat).into_iter().find(|action| {
         let ActionBody::Play { instance_id, .. } = action else {
@@ -79,7 +71,7 @@ fn portal_play(state: &GameState, seat: PlayerId) -> Option<ActionBody> {
 }
 
 /// Plays `config` with a Portal played whenever one can be, and says which seats then held their own
-/// board's card at cost (0): Portal's answer, since no deck holds it.
+/// board's card at cost (0).
 fn play_forcing_portal(config: &MatchConfig) -> (MatchRecord, PerPlayer<bool>) {
     let mut resolved = PerPlayer::new(false, false);
     let record = {
@@ -123,7 +115,7 @@ fn r417_a_config_with_last_boards_lets_portal_to_the_past_resolve_and_its_record
     assert!(replayed.errors.is_empty(), "{:?}", replayed.errors);
     assert_eq!(hash_state(&replayed.state), record.hash);
 
-    // Without the boards it is not the same game: the Portal gives nothing (R129) and its answer is refused.
+    // Without the boards the Portal gives nothing (R129).
     let without = fold(&FoldArgs {
         last_boards: None,
         ..config.fold_args(record.log.clone())
@@ -188,7 +180,6 @@ fn every_setup_input_reaches_the_game_and_its_fold() {
     });
     assert_ne!(hash_state(&bare.state), record.hash);
 
-    // The inputs are written beside the config's other keys, and read back from them.
     let written = serde_json::to_value(&config).expect("a config serializes");
     for key in ["dealt", "lastBoards", "glitchBoards"] {
         assert!(written.get(key).is_some(), "{key}");
@@ -200,7 +191,6 @@ fn every_setup_input_reaches_the_game_and_its_fold() {
     );
 }
 
-/// Every card `seat` holds in hand and library.
 fn hand_and_library(state: &GameState, seat: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[seat];
     side.hand.iter().chain(side.library.iter()).collect()
@@ -209,7 +199,6 @@ fn hand_and_library(state: &GameState, seat: PlayerId) -> Vec<&CardInstance> {
 #[test]
 fn r2702000_a_config_with_deck_marks_deals_its_cards_radiant_and_buffed_and_its_record_folds_with_them() {
     register_cards();
-    // Every card of P1's list is marked, so that some card took a Buff never rests on one card's draw.
     let decks = random_decks("match-setup-marks");
     let marks = PerPlayerOpt {
         p1: Some(
@@ -278,7 +267,6 @@ fn r2702000_a_config_with_deck_marks_deals_its_cards_radiant_and_buffed_and_its_
     });
     assert_ne!(hash_state(&unmarked.state), record.hash);
 
-    // The marks are written beside the config's other keys, and read back from them.
     let written = serde_json::to_value(&config).expect("a config serializes");
     assert!(written.get("deckMarks").is_some());
     assert!(written.get("setup").is_none());

@@ -1,12 +1,9 @@
 //! Conquest series pure transitions over `SeriesRow` (SPEC §9.5, R330–R337, R262–R264).
 //!
-//! Winning with each of three decks locks them (R330). Simultaneous sealed picks (R331);
-//! single remaining deck auto-picked (R332). State changes advance `version` for CAS updates (R263).
-//! Deck win history is derived from `games` (R259, R337).
-//!
-//! The server stores the rows (`db/store.rs` re-exports them) and calls the transitions; a client
-//! reaches the same functions through [`SeriesCall`] and [`SeriesAnswer`], the one JSON in and out of
-//! `jackioh-wasm-core`'s `series` body (README.md, the host contract).
+//! Winning with each of three decks locks them (R330). Picks are sealed and simultaneous (R331); a lone
+//! remaining deck is auto-picked (R332). Each change advances `version` for CAS updates (R263); deck wins
+//! are derived from `games` (R259, R337). The server stores the rows and calls the transitions; a client
+//! reaches them through [`SeriesCall`] and [`SeriesAnswer`] (README.md, the host contract).
 
 use indexmap::IndexSet;
 use jackioh_engine::{GameOverReason, PlayerId, Winner};
@@ -15,9 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::config::{MS_PER_SECOND, SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_WINS_NEEDED};
 use crate::deck::{FrozenDeck, FrozenTrio, MatchSeat};
 
-// The row
-
-/// A series seat. Index 0 of `SeriesRow.sides` is `p1`; it is not the seat a game's match uses.
+/// A series seat; index 0 of `SeriesRow.sides` is `p1`, not necessarily the match's seat.
 pub type SeriesSeat = PlayerId;
 
 /// `picking` — both players are choosing the next game's deck (R331, R333);
@@ -38,10 +33,9 @@ pub enum SeriesStatus {
     Over,
 }
 
-/// Why a series ended (R334): a side won with every deck, `SERIES_WINS_NEEDED` wins
-/// (`decided`, R330); `SERIES_MAX_GAMES` were played without that (`exhausted`); a side left
-/// between games (`forfeit`); or neither side picked before the pick clock ran out, or a game
-/// could not be started (`abandoned`, unrated, R333, R263).
+/// Why a series ended (R334): `decided` (`SERIES_WINS_NEEDED` wins, R330); `exhausted` (`SERIES_MAX_GAMES`
+/// played without that); `forfeit` (a side left between games); `abandoned` (no pick before the clock ran
+/// out, or a game could not start; unrated, R333, R263).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(
     feature = "ts",
@@ -67,16 +61,13 @@ pub enum SeriesEnd {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct SeriesGame {
-    /// 1-based.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub game_no: i64,
     pub match_id: String,
-    /// The trio slot each side played, index 0 being series `p1`.
     #[cfg_attr(feature = "ts", ts(type = "[number, number]"))]
     pub slots: (i64, i64),
-    /// Which side went first — was the match's `p1` (R335: odd games p1, even games p2).
+    /// The side that was the match's `p1` (R335).
     pub first: SeriesSeat,
-    /// Null while the game is being played.
     pub winner: Option<Winner>,
     pub reason: Option<GameOverReason>,
 }
@@ -91,13 +82,11 @@ pub struct SeriesGame {
 pub struct SeriesSide {
     pub profile_id: String,
     pub trio: FrozenTrio,
-    /// Games this side has won. Each win locks the deck it was won with (R330), so this is also
-    /// how many of its decks have won; which ones is read off `games`.
+    /// Games won; each win locks its deck (R330).
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub wins: i64,
-    /// The trio slot this side picked for the next game, or null. Sealed: final once in, and
-    /// hidden from the other side until both have picked (R331): it leaves the server only in its
-    /// owner's projection. Set by the server when one deck is left (R332).
+    /// Trio slot picked for the next game, or null. Sealed and final (R331): only its owner's projection
+    /// carries it. Set by the server when one deck is left (R332).
     #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub pick: Option<i64>,
 }
@@ -113,26 +102,21 @@ pub struct SeriesRow {
     pub id: String,
     pub sides: (SeriesSide, SeriesSide),
     pub catalog_version: String,
-    /// R604: a series the queue paired is ranked and moves the rating when it ends; a room's is
-    /// not. Carried on `series.ranked` (migration 0022), a false flag read back as an absent one.
+    /// R604: queue-paired series are ranked; a room's is not. Stored in `series.ranked` (migration 0022).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub ranked: Option<bool>,
-    /// Each game's seed is `{seed_base}:{game_no}` (R335). The server mints it; R143's e2e
-    /// override feeds it.
+    /// Each game's seed is `{seed_base}:{game_no}` (R335); the server mints it, R143's e2e override feeds it.
     pub seed_base: String,
     pub status: SeriesStatus,
     pub games: Vec<SeriesGame>,
-    /// The match id of the game being picked for or played. Minted when the pick phase opens — for
-    /// game 1, when the series is made — so a restart finds the same id (R263).
+    /// Match id of the game being picked for or played, minted when its pick phase opens (R263).
     pub next_match_id: String,
-    /// Epoch ms the pick phase closes (R333); null outside it.
     #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub pick_deadline: Option<i64>,
     pub winner: Option<Winner>,
     pub end_reason: Option<SeriesEnd>,
-    /// R262: the one rating move a series makes, recorded when it ends; null until then, when
-    /// abandoned and for an unranked series (R604).
+    /// R262: the one rating move, recorded at the end; null until then, if abandoned or unranked (R604).
     pub rating_before: Option<(f64, f64)>,
     pub rating_after: Option<(f64, f64)>,
     #[cfg_attr(feature = "ts", ts(type = "number"))]
@@ -141,19 +125,15 @@ pub struct SeriesRow {
     pub updated_at: i64,
     #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub ended_at: Option<i64>,
-    /// Optimistic concurrency: `series_update` writes only over the version before this one.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub version: i64,
 }
 
-/// Games are numbered from one (`SeriesGame.game_no`).
 const FIRST_GAME: i32 = 1;
 
 const SEATS: [SeriesSeat; 2] = [SeriesSeat::P1, SeriesSeat::P2];
 
-// The projection's shape
-
-/// What `GET /api/series/:id` answers: client wire representation of a series.
+/// `GET /api/series/:id`'s answer: a series on the wire.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -164,32 +144,24 @@ const SEATS: [SeriesSeat; 2] = [SeriesSeat::P1, SeriesSeat::P2];
 pub struct SeriesView {
     pub id: String,
     pub status: SeriesStatus,
-    /// The game being picked for or played, or the last one played once the series is over.
     pub game_no: i32,
-    /// R330: game wins that take the series — one with each deck of the trio.
     pub wins_needed: i32,
-    /// R334: the most games a series plays.
     pub max_games: i32,
-    /// Epoch ms the pick clock runs out (R333), or null outside the pick phase.
     #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub pick_deadline: Option<i64>,
-    /// The server's clock when it answered, so a countdown does not depend on the device's.
+    /// The server's clock at the answer, so a countdown does not use the device's.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub now: i64,
-    /// The match to open while `status` is `playing`.
     pub current_match_id: Option<String>,
-    /// R604: the queue paired this series, so it is rated; a room's is not. Always known — the
-    /// player chose the mode — so it is projected from the start, not only in `result`.
+    /// R604: queue-paired, so rated; known from the start.
     pub ranked: bool,
     pub you: SeriesViewYou,
     pub opponent: SeriesViewOpponent,
     pub games: Vec<SeriesViewGame>,
-    /// Null until the series is over. `ranked`: the series moved your rank (R604); the rating it moved
-    /// is never sent (R612), and the rank it left is `GET /api/ranked`'s.
+    /// Null until over. `ranked`: the series moved your rank (R604); the rating is never sent (R612).
     pub result: Option<SeriesViewResult>,
 }
 
-/// `SeriesView.you`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -203,13 +175,11 @@ pub struct SeriesViewYou {
     pub trio_name: String,
     /// `won`: the deck has won a game in this series and is locked (R330). `games`: games it played.
     pub decks: Vec<SeriesViewDeck>,
-    /// Your sealed pick for the next game, or null (R331).
     pub pick: Option<usize>,
-    /// R332: your pick was made for you, because one deck is left that has not won.
+    /// R332: your pick was made for you (one unwon deck left).
     pub auto_pick: bool,
 }
 
-/// One of `SeriesView.you.decks`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -225,7 +195,6 @@ pub struct SeriesViewDeck {
     pub games: usize,
 }
 
-/// `SeriesView.opponent`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -237,11 +206,9 @@ pub struct SeriesViewOpponent {
     pub wins: i32,
     /// Only which slots have won: names, cards and picks stay hidden (R336).
     pub decks: Vec<SeriesViewOpponentDeck>,
-    /// Whether their pick is in; never what (R331).
     pub picked: bool,
 }
 
-/// One of `SeriesView.opponent.decks`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -283,7 +250,6 @@ pub enum SeriesOutcome {
     Abandoned,
 }
 
-/// One of `SeriesView.games`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -301,7 +267,6 @@ pub struct SeriesViewGame {
     pub reason: Option<GameOverReason>,
 }
 
-/// `SeriesView.result`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -315,11 +280,8 @@ pub struct SeriesViewResult {
     pub ranked: bool,
 }
 
-// Refusals
-
-/// Why a transition did not apply. The first five reach a player (the server's `api/series.rs` maps them to 409 or
-/// 400); the rest are the server calling a transition out of turn — a CAS retry that re-read a row
-/// another writer had already moved, which the caller treats as "nothing to do".
+/// Why a transition did not apply. The first five reach a player (the server's `api/series.rs` maps them to
+/// 409 or 400); the rest are out-of-turn calls (a CAS retry on a moved row): "nothing to do".
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(
     feature = "ts",
@@ -328,29 +290,20 @@ pub struct SeriesViewResult {
 )]
 #[serde(rename_all = "snake_case")]
 pub enum SeriesRefusalReason {
-    /// A game is being played, so there is nothing to pick and no series to forfeit.
     NotPicking,
-    /// The series has ended.
     Over,
-    /// The pick clock has run out; the sweeper is about to settle the picks (R333).
+    /// The clock has run out; the sweeper settles the picks (R333).
     PickClosed,
-    /// The slot is not one of the trio's, or not a whole number.
     SlotOutOfRange,
-    /// That deck has already won a game in this series, so it is locked (R330).
     SlotWon,
-    /// This player's pick for the game is already in, and a pick is final (R331).
     PickSealed,
-    /// The pick names a game other than the one being picked for: a late duplicate (R331).
+    /// A late duplicate for another game (R331).
     StalePick,
-    /// The pick clock has not run out yet.
     PickOpen,
-    /// There is no game in play to end or to seat.
     NotPlaying,
-    /// A game cannot begin before both players have picked.
     PicksMissing,
 }
 
-/// The reason and the sentence a player can read.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -379,14 +332,11 @@ impl std::fmt::Display for SeriesRefusal {
 
 impl std::error::Error for SeriesRefusal {}
 
-/// A refusal as the `Err` a transition returns.
 fn refuse<T>(reason: SeriesRefusalReason, message: impl Into<String>) -> Result<T, SeriesRefusal> {
     Err(SeriesRefusal::new(reason, message))
 }
 
 const OVER_MESSAGE: &str = "This series is over.";
-
-// Small reads
 
 pub fn seat_index(seat: SeriesSeat) -> usize {
     if seat == SeriesSeat::P1 { 0 } else { 1 }
@@ -400,7 +350,6 @@ pub fn other_seat(seat: SeriesSeat) -> SeriesSeat {
     }
 }
 
-/// A series seat as the `Winner` it is when it wins (`SeriesSeat | "draw"` is `Winner`'s literals).
 fn winner_of_seat(seat: SeriesSeat) -> Winner {
     if seat == SeriesSeat::P1 {
         Winner::P1
@@ -409,7 +358,6 @@ fn winner_of_seat(seat: SeriesSeat) -> Winner {
     }
 }
 
-/// The caller's seat in this series, or null when they are not one of its two players.
 pub fn seat_of(series: &SeriesRow, profile_id: &str) -> Option<SeriesSeat> {
     if series.sides.0.profile_id == profile_id {
         return Some(SEATS[0]);
@@ -420,7 +368,7 @@ pub fn seat_of(series: &SeriesRow, profile_id: &str) -> Option<SeriesSeat> {
     None
 }
 
-/// `series.sides[index]` (the sides are a pair, SURFACE §4.3).
+/// `series.sides[index]` (a pair, SURFACE §4.3); `slot_at` likewise.
 fn side_at(series: &SeriesRow, index: usize) -> &SeriesSide {
     if index == 0 {
         &series.sides.0
@@ -445,27 +393,22 @@ fn side_of_mut(series: &mut SeriesRow, seat: SeriesSeat) -> &mut SeriesSide {
     side_at_mut(series, seat_index(seat))
 }
 
-/// `game.slots[index]` (the slots are a pair, SURFACE §4.3).
 fn slot_at(game: &SeriesGame, index: usize) -> usize {
     (if index == 0 { game.slots.0 } else { game.slots.1 }) as usize
 }
 
-/// A frozen trio's three decks, in slot order.
 fn trio_decks(trio: &FrozenTrio) -> [&FrozenDeck; 3] {
     [&trio.decks.0, &trio.decks.1, &trio.decks.2]
 }
 
-/// `trio.decks[slot]`, or `None` past the end.
 pub fn trio_deck(trio: &FrozenTrio, slot: usize) -> Option<&FrozenDeck> {
     trio_decks(trio).get(slot).copied()
 }
 
-/// How many decks this seat's trio holds: three, by L1, frozen at queue.
 fn slot_count(series: &SeriesRow, seat: SeriesSeat) -> usize {
     trio_decks(&side_of(series, seat).trio).len()
 }
 
-/// R330: the trio slots whose deck has won a game for this seat — each one locked.
 pub fn won_slots(seat: SeriesSeat, games: &[SeriesGame]) -> IndexSet<usize> {
     let index = seat_index(seat);
     let won = Some(winner_of_seat(seat));
@@ -476,7 +419,6 @@ pub fn won_slots(seat: SeriesSeat, games: &[SeriesGame]) -> IndexSet<usize> {
         .collect()
 }
 
-/// The slots this seat may still pick: every slot of its trio whose deck has not won (R330).
 pub fn unwon_slots(series: &SeriesRow, seat: SeriesSeat, games: &[SeriesGame]) -> Vec<usize> {
     let won = won_slots(seat, games);
     let mut open = Vec::new();
@@ -488,8 +430,7 @@ pub fn unwon_slots(series: &SeriesRow, seat: SeriesSeat, games: &[SeriesGame]) -
     open
 }
 
-/// R333: the deck a player who did not pick is given — their first deck in trio order that has not
-/// won — or null when every deck has won (the series is then already over).
+/// R333: a non-picker's deck: their first unwon deck, or null when every deck has won.
 pub fn first_unwon(series: &SeriesRow, seat: SeriesSeat, games: &[SeriesGame]) -> Option<usize> {
     unwon_slots(series, seat, games).first().copied()
 }
@@ -507,7 +448,6 @@ pub fn first_seat_of(game_no: i32) -> SeriesSeat {
     }
 }
 
-/// The game in play: the last recorded one, while it has no result.
 fn game_in_play(series: &SeriesRow) -> Option<&SeriesGame> {
     let last = series.games.last()?;
     if series.status == SeriesStatus::Playing && last.winner.is_none() {
@@ -517,7 +457,6 @@ fn game_in_play(series: &SeriesRow) -> Option<&SeriesGame> {
     }
 }
 
-/// R332: a seat with exactly one deck left that has not won has its pick made for it.
 fn automatic_pick(series: &SeriesRow, seat: SeriesSeat) -> Option<usize> {
     let open = unwon_slots(series, seat, &series.games);
     if open.len() == 1 {
@@ -527,8 +466,7 @@ fn automatic_pick(series: &SeriesRow, seat: SeriesSeat) -> Option<usize> {
     }
 }
 
-/// R262: series `p1`'s score once the series is over — 1 for a series win, 0 for a loss, 0.5
-/// for a series draw — or null while it is not over and when it was abandoned (unrated, R333).
+/// R262: series `p1`'s score once over (1 win, 0 loss, 0.5 draw); null while not over or abandoned.
 pub fn series_score(series: &SeriesRow) -> Option<f64> {
     if series.status != SeriesStatus::Over {
         return None;
@@ -541,13 +479,10 @@ pub fn series_score(series: &SeriesRow) -> Option<f64> {
     }
 }
 
-// Transitions
-
 fn copy(series: &SeriesRow) -> SeriesRow {
     series.clone()
 }
 
-/// One write: the version moves by exactly one from the row the transition was applied to.
 fn stamp(mut next: SeriesRow, from: &SeriesRow, now: i64) -> SeriesRow {
     next.version = from.version + 1;
     next.updated_at = now;
@@ -558,9 +493,7 @@ fn pick_deadline_from(now: i64) -> i64 {
     now + SERIES_PICK_SECONDS * MS_PER_SECOND
 }
 
-/// Records the next game from both picks and starts playing it (R331, R335). Mutates `series`.
-/// Refused when a pick is missing or names a deck that has won: both are guarded before a pick is
-/// stored, so this is the last word, not the first.
+/// Records the next game from both picks and starts it (R331, R335).
 fn begin(series: &mut SeriesRow) -> Result<(), SeriesRefusal> {
     let (Some(a_pick), Some(b_pick)) = (series.sides.0.pick, series.sides.1.pick) else {
         return refuse(
@@ -596,9 +529,8 @@ fn begin(series: &mut SeriesRow) -> Result<(), SeriesRefusal> {
     Ok(())
 }
 
-/// Opens the pick phase for the next game under a freshly reserved match id (R263), with its clock
-/// running from `now` (R333). A seat with one deck left gets it picked for it (R332); when both have,
-/// there is nothing to choose and the game begins at once. Mutates `series`.
+/// Opens the next pick phase under a fresh match id (R263), clock from `now` (R333); lone unwon decks are
+/// picked (R332), and when both are the game begins at once.
 fn open_picks(series: &mut SeriesRow, match_id: &str, now: i64) -> Result<(), SeriesRefusal> {
     series.status = SeriesStatus::Picking;
     series.next_match_id = match_id.to_string();
@@ -613,7 +545,7 @@ fn open_picks(series: &mut SeriesRow, match_id: &str, now: i64) -> Result<(), Se
     Ok(())
 }
 
-/// Ends the series. `winner` null is an abandoned series (R333, R263). Mutates `series`.
+/// Ends the series; `winner` null is abandoned (R333, R263).
 fn end(series: &mut SeriesRow, winner: Option<Winner>, reason: SeriesEnd, now: i64) {
     series.status = SeriesStatus::Over;
     series.winner = winner;
@@ -634,7 +566,6 @@ fn assert_picking(series: &SeriesRow, not_picking_message: &str) -> Result<(), S
     Ok(())
 }
 
-/// One side of `NewSeriesInput.sides`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -656,19 +587,14 @@ pub struct NewSeriesSide {
 #[serde(rename_all = "camelCase")]
 pub struct NewSeriesInput {
     pub series_id: String,
-    /// The match id `tickets_claim_pair` or `rooms_claim` reserved: game 1's (R263).
     pub first_match_id: String,
-    /// Index 0 is series p1: R1989000's coin winner on the seed base, who goes first in odd
-    /// games (R335).
+    /// Index 0 is series p1: R1989000's coin winner on the seed base, first in odd games (R335).
     pub sides: (NewSeriesSide, NewSeriesSide),
-    /// Each game's seed is `{seed_base}:{game_no}` (R335).
     pub seed_base: String,
     pub catalog_version: String,
-    /// R604: true when the queue paired it; a room's series is unranked.
     pub ranked: bool,
 }
 
-/// R331, R333, R263: a series in game 1's pick phase, its clock running from `now`.
 pub fn new_series(input: &NewSeriesInput, now: i64) -> SeriesRow {
     let side = |entry: &NewSeriesSide| SeriesSide {
         profile_id: entry.profile_id.clone(),
@@ -697,11 +623,10 @@ pub fn new_series(input: &NewSeriesInput, now: i64) -> SeriesRow {
     }
 }
 
-/// R331: `seat` picks trio slot `slot` for the next game. A pick is final once in (`pick_sealed`, checked
-/// first; the server's `api/series.rs` answers a repeat of the same slot as a success) and the other side learns only that
-/// it is in. A `game_no` other than the one being picked for is `stale_pick`, so game n's late duplicate
-/// never becomes game n + 1's. The pick that completes both begins the game. Refused after the clock ran
-/// out (R333), for a slot the trio lacks, and for a won deck (R330).
+/// R331: `seat` picks trio slot `slot`. A pick is final (`pick_sealed`, checked first; the server's
+/// `api/series.rs` answers a repeat as a success); the other side learns only that it is in. Another
+/// `game_no` is `stale_pick`. The pick completing both begins the game. Refused after the clock (R333), for
+/// a slot the trio lacks and for a won deck (R330).
 pub fn pick_deck(
     series: &SeriesRow,
     seat: SeriesSeat,
@@ -759,7 +684,6 @@ pub fn pick_deck(
     Ok(stamp(next, series, now))
 }
 
-/// R331: both have picked, so the game begins: recorded, seated and `playing`.
 pub fn begin_game(series: &SeriesRow, now: i64) -> Result<SeriesRow, SeriesRefusal> {
     assert_picking(series, "This game has already begun.")?;
     let mut next = copy(series);
@@ -767,11 +691,9 @@ pub fn begin_game(series: &SeriesRow, now: i64) -> Result<SeriesRow, SeriesRefus
     Ok(stamp(next, series, now))
 }
 
-/// R330, R334: the game in play ended. `winner` is the series seat that won it, whose deck is locked from
-/// now on, or `Draw`, which counts for neither and locks nothing. A side at `SERIES_WINS_NEEDED` wins takes
-/// the series (`decided`); after `SERIES_MAX_GAMES` games more wins takes it and equal wins is a draw
-/// (`exhausted`). Otherwise the next pick phase opens under `new_match_id` (R263), picks made for a side
-/// with one deck left (R332).
+/// R330, R334: the game in play ended; `winner`'s deck is locked (`Draw` locks nothing). `SERIES_WINS_NEEDED`
+/// wins takes the series (`decided`); after `SERIES_MAX_GAMES` games more wins takes it, equal is a draw
+/// (`exhausted`). Else the next pick phase opens under `new_match_id` (R263, R332).
 pub fn game_ended(
     series: &SeriesRow,
     winner: Winner,
@@ -832,10 +754,9 @@ pub fn game_ended(
     Ok(stamp(next, series, now))
 }
 
-/// R333: the pick clock ran out. A player who has not picked gets their first deck in trio order that
-/// has not won, and the game begins; if neither has a pick in, the series is abandoned — no winner,
-/// unrated. A pick made for a player (R332) is a pick. Refused before the deadline, so a stale sweep
-/// cannot close a pick phase that opened after it read.
+/// R333: the pick clock ran out. A non-picker gets their first unwon deck and the game begins; if neither
+/// has picked, the series is abandoned, unrated. Refused before the deadline, so a stale sweep cannot close
+/// a later pick phase.
 pub fn timeout_picks(series: &SeriesRow, now: i64) -> Result<SeriesRow, SeriesRefusal> {
     assert_picking(series, "A game of this series is being played.")?;
     match series.pick_deadline {
@@ -864,10 +785,8 @@ pub fn timeout_picks(series: &SeriesRow, now: i64) -> Result<SeriesRow, SeriesRe
     Ok(stamp(next, series, now))
 }
 
-/// R263: a game whose picks are in but whose match could not be started for
-/// `SERIES_START_GIVE_UP_SECONDS` ends the series abandoned — no winner, unrated (R262) — so no player
-/// is held in a series that cannot go on. The unplayed game is taken off the record: it never
-/// happened. The sweeper decides the time has come; this only makes the change.
+/// R263: a game whose picks are in but whose match could not start for `SERIES_START_GIVE_UP_SECONDS` ends
+/// the series abandoned, unrated (R262), and is taken off the record. The sweeper decides when.
 pub fn abandon_unstarted(series: &SeriesRow, now: i64) -> Result<SeriesRow, SeriesRefusal> {
     if series.status == SeriesStatus::Over {
         return refuse(SeriesRefusalReason::Over, OVER_MESSAGE);
@@ -894,8 +813,7 @@ pub fn abandon_unstarted(series: &SeriesRow, now: i64) -> Result<SeriesRow, Seri
     Ok(stamp(next, series, now))
 }
 
-/// R334: `seat` leaves the series between games and the other side wins it (`forfeit`). During a
-/// game the way out is to concede that game, so a forfeit is refused while one is being played.
+/// R334: `seat` leaves between games and the other side wins (`forfeit`); during a game one concedes it.
 pub fn forfeit_series(series: &SeriesRow, seat: SeriesSeat, now: i64) -> Result<SeriesRow, SeriesRefusal> {
     assert_picking(
         series,
@@ -911,7 +829,6 @@ pub fn forfeit_series(series: &SeriesRow, seat: SeriesSeat, now: i64) -> Result<
     Ok(stamp(next, series, now))
 }
 
-/// R262's one rating move of a series: series p1's rating then p2's, before and after.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -924,9 +841,8 @@ pub struct RatingMove {
     pub after: (f64, f64),
 }
 
-/// R262: records the series' one rating move on a row that has just ended: series p1's rating, then
-/// p2's, before and after (the server's `api/series.rs` rates it, R603). Not a transition — it rides on the ending's
-/// own write, so the version is left alone. An abandoned or unranked series keeps both fields null.
+/// R262: records the one rating move on a just-ended row (the server's `api/series.rs` rates it, R603), on
+/// the ending's write: version untouched. Abandoned or unranked: null.
 pub fn rate_series(series: &SeriesRow, rating_move: Option<RatingMove>) -> SeriesRow {
     let mut next = copy(series);
     let rating_move = match rating_move {
@@ -942,9 +858,6 @@ pub fn rate_series(series: &SeriesRow, rating_move: Option<RatingMove>) -> Serie
     next
 }
 
-// The game in play
-
-/// `game_seats`'s answer.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -957,9 +870,8 @@ pub struct GameSeats {
     pub seed: String,
 }
 
-/// R335: the two seats and the seed of the game in play. The match's `p1` is the side that goes
-/// first in this game (series `p1` in odd games, `p2` in even ones), each playing the deck in the
-/// trio slot they picked, and the seed is `{seed_base}:{game_no}`.
+/// R335: seats and seed of the game in play: the match's `p1` goes first (series `p1` in odd games), each
+/// with their picked slot; the seed is `{seed_base}:{game_no}`.
 pub fn game_seats(series: &SeriesRow) -> Result<GameSeats, SeriesRefusal> {
     let Some(game) = game_in_play(series) else {
         return refuse(
@@ -994,10 +906,8 @@ pub fn game_seats(series: &SeriesRow) -> Result<GameSeats, SeriesRefusal> {
     })
 }
 
-/// R331: whether `slot` is the pick `seat` already made — for game `game_no` when the request named
-/// one, else for the game now picked for or in play — which is what a retried pick request finds
-/// after its first attempt landed. The server's `api/series.rs` answers such a retry as the success it was, rather
-/// than as a refusal the player did nothing to earn.
+/// R331: whether `slot` is the pick `seat` already made (for `game_no`, else the current game): what a
+/// retried pick finds; the server's `api/series.rs` answers it as the success it was.
 pub fn already_picked(series: &SeriesRow, seat: SeriesSeat, slot: i32, game_no: Option<i32>) -> bool {
     let wanted = if slot < 0 { None } else { Some(slot as usize) };
     if let Some(game_no) = game_no {
@@ -1022,19 +932,14 @@ pub fn already_picked(series: &SeriesRow, seat: SeriesSeat, slot: i32, game_no: 
     }
 }
 
-// The projection
-
-/// What one player may see of a series (R336): all of their own trio, and of the opponent's only
-/// which slots have won and whether a pick is in — never its slot before both have picked (by then
-/// the game has begun and it is history), never a deck name, never a card. Null for a profile that is
-/// not one of the two players.
+/// What one player may see (R336): their own trio; of the opponent's only which slots have won and whether
+/// a pick is in, never its slot before both pick, a deck name or a card. Null for non-players.
 pub fn project_series(series: &SeriesRow, viewer_profile_id: &str, now: i64) -> Option<SeriesView> {
     project_series_when(series, viewer_profile_id, now, true)
 }
 
-/// `project_series`, with R5417000's gate: the game a `playing` series names is named only to a viewer who
-/// can open it, `joinable`, the condition the socket checks (their in-match flag names the game). Until
-/// then the series stays `playing` and `currentMatchId` is null.
+/// `project_series` with R5417000's gate: a `playing` series names its game only to a viewer who can open it
+/// (`joinable`); until then `currentMatchId` is null.
 pub fn project_series_when(
     series: &SeriesRow,
     viewer_profile_id: &str,
@@ -1156,12 +1061,9 @@ pub fn project_series_when(
     })
 }
 
-// The boundary
-
-/// One call of this module as a host makes it through `jackioh-wasm-core`'s `series` body: the function
-/// and its arguments as one JSON object, `{ "call": "pickDeck", "series": …, "seat": "p1", … }`. A host
-/// holds the [`SeriesRow`] and hands it back on every call (README.md, the host contract), and passes in
-/// the time (`now`, epoch ms). The server calls the functions themselves.
+/// One call as a host makes it through `jackioh-wasm-core`'s `series` body, as one JSON object:
+/// `{ "call": "pickDeck", "series": …, "seat": "p1", … }`. The host holds the [`SeriesRow`], hands it back
+/// each call (README.md, the host contract) and passes `now` (epoch ms).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -1170,13 +1072,11 @@ pub fn project_series_when(
 )]
 #[serde(tag = "call", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SeriesCall {
-    /// [`new_series`].
     NewSeries {
         input: NewSeriesInput,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// [`pick_deck`].
     PickDeck {
         series: SeriesRow,
         seat: SeriesSeat,
@@ -1187,13 +1087,11 @@ pub enum SeriesCall {
         #[cfg_attr(feature = "ts", ts(optional))]
         game_no: Option<i32>,
     },
-    /// [`begin_game`].
     BeginGame {
         series: SeriesRow,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// [`game_ended`].
     GameEnded {
         series: SeriesRow,
         winner: Winner,
@@ -1202,26 +1100,22 @@ pub enum SeriesCall {
         now: i64,
         new_match_id: String,
     },
-    /// [`timeout_picks`].
     TimeoutPicks {
         series: SeriesRow,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// [`abandon_unstarted`].
     AbandonUnstarted {
         series: SeriesRow,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// [`forfeit_series`].
     ForfeitSeries {
         series: SeriesRow,
         seat: SeriesSeat,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// [`rate_series`].
     RateSeries {
         series: SeriesRow,
         #[serde(default)]
@@ -1230,7 +1124,6 @@ pub enum SeriesCall {
     },
     /// [`game_seats`].
     GameSeats { series: SeriesRow },
-    /// [`already_picked`].
     AlreadyPicked {
         series: SeriesRow,
         seat: SeriesSeat,
@@ -1239,7 +1132,6 @@ pub enum SeriesCall {
         #[cfg_attr(feature = "ts", ts(optional))]
         game_no: Option<i32>,
     },
-    /// [`project_series`].
     ProjectSeries {
         series: SeriesRow,
         viewer_profile_id: String,
@@ -1250,8 +1142,8 @@ pub enum SeriesCall {
     SeriesScore { series: SeriesRow },
 }
 
-/// What a [`SeriesCall`] answers, as one JSON object with one key: the host writes a `row` back over
-/// the one it sent (R263), or tells the player the `refused` sentence, and the rest are reads.
+/// A [`SeriesCall`]'s answer, one JSON object with one key: a `row` to write back (R263), the `refused`
+/// sentence, or a read.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -1260,22 +1152,16 @@ pub enum SeriesCall {
 )]
 #[serde(rename_all = "camelCase")]
 pub enum SeriesAnswer {
-    /// A transition applied (`newSeries`, `pickDeck`, `beginGame`, `gameEnded`, `timeoutPicks`,
-    /// `abandonUnstarted`, `forfeitSeries`, `rateSeries`): the next row, to write.
     Row(Box<SeriesRow>),
-    /// A transition did not apply: nothing to write.
     Refused(SeriesRefusal),
-    /// `gameSeats`: the two seats and the seed of the game in play.
     Seats(GameSeats),
-    /// `alreadyPicked`.
     Picked(bool),
-    /// `projectSeries`: null for a profile that is not one of the two players.
+    /// `projectSeries`: null for non-players.
     View(Option<SeriesView>),
-    /// `seriesScore`: null while the series is not over and when it was abandoned.
+    /// `seriesScore`: null while not over or abandoned.
     Score(Option<f64>),
 }
 
-/// A transition's result as the answer a host reads.
 fn transition(result: Result<SeriesRow, SeriesRefusal>) -> SeriesAnswer {
     match result {
         Ok(row) => SeriesAnswer::Row(Box::new(row)),

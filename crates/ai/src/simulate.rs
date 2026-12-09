@@ -1,8 +1,6 @@
 //! Simulation through the real reducer (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md, SPEC §9.9). Every engine `reduce`
-//! costs one node of the decision's counter, ensuring deterministic search budgets.
-//!
-//! Node counters use interior mutability (`&dyn NodeCounter`, `types.rs`). Engine panics are
-//! caught via `catch_unwind` and tracked in `SearchStats.simPanics` (#1429).
+//! costs one node of the decision's counter, so budgets are deterministic; an engine panic is caught and
+//! counted in `SearchStats.simPanics`. Counters use interior mutability (`types.rs`).
 
 use std::cell::{Cell, OnceCell};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -33,7 +31,7 @@ pub enum LineStatus {
     Over,
 }
 
-/// What a `CountingNodeCounter` is: a root counter of its own, or a slice of a parent.
+/// A root counter, or a slice of a parent.
 enum CounterKind<'a> {
     Root {
         used: Cell<usize>,
@@ -50,11 +48,11 @@ enum CounterKind<'a> {
         start: usize,
         limit: usize,
         capped: Cell<bool>,
-        /// R3498000: the beam's stop short of the clock, polled once `root_tried` (R4801000).
+        /// R3498000: the beam's early stop, polled once `root_tried` (R4801000).
         wrap_up: Option<&'a dyn Fn() -> bool>,
-        /// R4801000: `end_root` was called: the beam has tried every move at its root.
+        /// R4801000: `end_root` was called (the beam tried every root move).
         root_tried: Cell<bool>,
-        /// R4604014: the beam's slice (`create_beam_counter`), whose own limit binds once `root_tried`.
+        /// R4604014: the beam's slice, its own limit binding once `root_tried`.
         root_free: bool,
         /// The wrap-up fired: no node is taken until `closing`.
         wrapped: Cell<bool>,
@@ -128,7 +126,7 @@ impl NodeCounter for CountingNodeCounter<'_> {
                 wrapped,
                 closing,
             } => {
-                // R4604014: the beam's root takes the parent's nodes however many its moves cost.
+                // R4604014: the slice's limit binds only once `root_tried`.
                 if parent.used().saturating_sub(*start) >= *limit && !(*root_free && !root_tried.get()) {
                     capped.set(true);
                     return false;
@@ -162,7 +160,7 @@ impl NodeCounter for CountingNodeCounter<'_> {
                 if parent.stopped_by() != StoppedBy::Exhausted {
                     return parent.stopped_by();
                 }
-                // R3498000: the wrap-up is the host's clock, ahead of its deadline.
+                // R3498000: the wrap-up is the host's clock.
                 if wrapped.get() {
                     return StoppedBy::Clock;
                 }
@@ -239,8 +237,7 @@ impl NodeCounter for CountingNodeCounter<'_> {
     }
 }
 
-/// R3575603: one step a decision simulated and found expensive (`surcharge_nodes`, `announced_surcharge_nodes`): the state it
-/// stepped from, the seat and the action, and the engine's answer.
+/// R3575603: an expensive step a decision simulated, and the engine's answer.
 struct MemoEntry {
     state: GameState,
     seat: PlayerId,
@@ -248,15 +245,10 @@ struct MemoEntry {
     stepped: ReduceResult,
 }
 
-/// R3575603: the expensive steps one decision has simulated, at most `AI_SEARCH.memo_steps`, so the
-/// same step from the same state (the lethal solver's and the beam's on one world, a line scored again,
-/// the same play reached by two orders) is answered by the engine once. A step is a function of its
-/// state and action: its random draws read the state's seed and cursor (CLAUDE.md rule 4), and nothing
-/// it does reads the nonces of the steps before it (`GameState.applied`), which only the dedupe asks.
-/// So two states are the same step's input when they differ in those nonces alone, and the answer is
-/// the one a second run would give, its record of nonces rebuilt as the engine's `remember_nonce` builds
-/// it: the input's, then this step's nonce with the events it produced, the oldest dropped past
-/// `NONCE_HISTORY`.
+/// R3575603: the expensive steps one decision simulated (at most `AI_SEARCH.memo_steps`), so the engine runs
+/// a repeated step once. A step is a function of its state and action (CLAUDE.md rule 4) and only the
+/// dedupe reads earlier nonces (`GameState.applied`), so states differing only there are one input; the
+/// answer's nonces are rebuilt as the engine's `remember_nonce` does, capped at `NONCE_HISTORY`.
 #[derive(Default)]
 pub struct SimMemo {
     entries: Cell<Vec<MemoEntry>>,
@@ -273,7 +265,6 @@ fn same_but_nonces(a: &GameState, b: &GameState) -> bool {
 }
 
 impl SimMemo {
-    /// The steps kept.
     pub fn len(&self) -> usize {
         let entries = self.entries.take();
         let len = entries.len();
@@ -281,7 +272,6 @@ impl SimMemo {
         len
     }
 
-    /// Whether no step is kept.
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -345,16 +335,14 @@ pub fn create_node_counter<'a>(
     }
 }
 
-/// A slice of `parent`: at most `limit` more nodes, drawn from the parent. Running out of the slice
-/// does not stop the parent, so the lethal solver can hand what it left over to the beam.
+/// A slice of `parent`, at most `limit` more nodes; running out does not stop the parent, so the solver's
+/// rest goes to the beam.
 pub fn create_sub_counter<'a>(parent: &'a dyn NodeCounter, limit: usize) -> CountingNodeCounter<'a> {
     create_wrap_up_counter(parent, limit, None)
 }
 
-/// R3498000: `create_sub_counter` that also refuses once `wrap_up` answers true, polled before each node
-/// once `end_root` is called (R4801000: the beam has tried every move at its root), until
-/// `end_exploring`; its parent runs on. The beam's slice: with `wrap_up` None it is
-/// `create_sub_counter`'s, node for node.
+/// R3498000: `create_sub_counter` that also refuses once `wrap_up` is true, polled per node from `end_root`
+/// (R4801000) to `end_exploring`; its parent runs on.
 pub fn create_wrap_up_counter<'a>(
     parent: &'a dyn NodeCounter,
     limit: usize,
@@ -375,11 +363,8 @@ pub fn create_wrap_up_counter<'a>(
     }
 }
 
-/// R4604014: the beam's slice, `create_wrap_up_counter`'s, whose own `limit` binds, as its wrap-up does
-/// (R4801000), only once `end_root` is called: the moves at the beam's root draw on the parent however
-/// many nodes they cost, so a root move dearer than the whole slice still closes a line (run-sim seed 0's
-/// turn 31, two answers of a prompt at 206 nodes each against a slice of 193, fell back with none).
-/// The parent's own limit and clock still stop it.
+/// R4604014: the beam's slice, whose `limit` binds, like its wrap-up (R4801000), only from `end_root`, so a
+/// dear root move still closes a line; the parent's limit and clock still bind.
 pub fn create_beam_counter<'a>(
     parent: &'a dyn NodeCounter,
     limit: usize,
@@ -392,8 +377,7 @@ pub fn create_beam_counter<'a>(
     counter
 }
 
-/// #1429: a caught panic is a failed simulation, counted apart too, its message kept when first;
-/// returns the message.
+/// A caught panic counts as a failed simulation and a panic, the first's message kept; returns it.
 pub(crate) fn note_sim_panic(counter: &dyn NodeCounter, payload: &(dyn std::any::Any + Send)) -> String {
     counter.note_sim_error();
     let message = panic_message(payload);
@@ -401,8 +385,7 @@ pub(crate) fn note_sim_panic(counter: &dyn NodeCounter, payload: &(dyn std::any:
     message
 }
 
-/// A panic payload's message: the one reader every caller shares (the AI's simulations and match runner,
-/// the server's match tasks, the tools' agent, fuzz and arena).
+/// A panic payload's message.
 pub fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
     if let Some(text) = payload.downcast_ref::<&str>() {
         (*text).to_string()
@@ -443,7 +426,7 @@ pub fn ranks_every_card(state: &GameState, action: &ActionBody) -> bool {
 }
 
 /// Up-front node surcharge for heavy actions (expensive scorers §10.7, an attack a turn-granting trap
-/// would answer (§8.5 core-096, R4809001), watching players, or R186 sweep flags; #1240).
+/// would answer (§8.5 core-096, R4809001), watching players, or R186 sweep flags).
 pub fn surcharge_nodes(state: &GameState, actor: PlayerId, action: &ActionBody) -> usize {
     let scorer = if ranks_every_card(state, action) {
         AI_SEARCH.expensive_def_nodes.max(0) as usize
@@ -471,9 +454,9 @@ pub fn surcharge_nodes(state: &GameState, actor: PlayerId, action: &ActionBody) 
                 .iter()
                 .flatten()
                 .any(|card| stands_for_any(state, &card.def_id, AI_SEARCH.ai_turn_trap_ids));
-            // R4809001: only an attack the trap would answer, one its own projection calls lethal to its
-            // controller's hero (`subsystems::is_lethal`, R44): through a Unit only by Trample excess
-            // (R176), against effective_life (R964000), never to a hero that cannot lose (R2201000).
+            // R4809001: only an attack the trap answers, one its projection calls lethal
+            // (`subsystems::is_lethal`, R44): Trample excess through a Unit (R176), effective_life (R964000),
+            // never a hero that cannot lose (R2201000).
             let answered = trapped
                 && find_instance(state, attacker_id)
                     .zip(attack_target_of(state, target_id))
@@ -496,9 +479,8 @@ pub fn event_surcharge_nodes(stepped: &ReduceResult) -> usize {
     events_surcharge(stepped.events.len())
 }
 
-/// R4595003: the nodes a step that emitted `events` costs beyond its one: one for every
-/// `AI_SEARCH.events_per_node` past `AI_SEARCH.free_events`. The trigger probes' casts and hits pay it too
-/// (R5247000).
+/// R4595003: a step's event nodes beyond its one, one per `AI_SEARCH.events_per_node` past
+/// `AI_SEARCH.free_events`; the trigger probes' casts and hits pay it too (R5247000).
 pub(crate) fn events_surcharge(events: usize) -> usize {
     let free = usize::try_from(AI_SEARCH.free_events).unwrap_or(0);
     match usize::try_from(AI_SEARCH.events_per_node) {
@@ -507,7 +489,7 @@ pub(crate) fn events_surcharge(events: usize) -> usize {
     }
 }
 
-/// Post-step surcharge for unannounced expensive card resolves like random/graveyard casts (#1347), and
+/// Post-step surcharge for unannounced expensive card resolves like random/graveyard casts, and
 /// R5679000 for each ranking a turn's start ran (`turn_scorer_nodes`).
 pub fn announced_surcharge_nodes(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
     announced_cast_nodes(state, action, stepped) + turn_scorer_nodes(stepped)
@@ -534,7 +516,7 @@ fn turn_scorer_nodes(stepped: &ReduceResult) -> usize {
     scorers * AI_SEARCH.expensive_def_nodes.max(0) as usize
 }
 
-/// #1347: what a step's casts of `expensive_def_ids` cards it did not pay for up front cost.
+/// What a step's casts of `expensive_def_ids` cards it did not pay for up front cost.
 fn announced_cast_nodes(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
     let ids = AI_SEARCH.expensive_def_ids;
     let announced = stepped
@@ -553,8 +535,8 @@ fn announced_cast_nodes(state: &GameState, action: &ActionBody, stepped: &Reduce
     announced.saturating_sub(prepaid) * AI_SEARCH.expensive_def_nodes.max(0) as usize
 }
 
-/// Takes a step's `announced_surcharge_nodes` and `event_surcharge_nodes` (R4595003) from `counter`, as many as it still gives: the step's
-/// work is done and kept, and a spent counter stops the search at its next node.
+/// Takes a step's `announced_surcharge_nodes` and `event_surcharge_nodes` (R4595003) while `counter` gives
+/// them: the step stands, and a spent counter stops the search at its next node.
 pub(crate) fn charge_announced(
     counter: &dyn NodeCounter,
     state: &GameState,
@@ -568,8 +550,8 @@ pub(crate) fn charge_announced(
     }
 }
 
-/// #1240: whether `def_id` is one of `ids`, or a fused definition (R77) one of whose ingredients is
-/// (`self_def_ids`, fused ingredients included), since a fused card runs every ingredient's script.
+/// Whether `def_id`, or a fused definition's ingredient (R77, `self_def_ids`), is among `ids`: a
+/// fused card runs every ingredient's script.
 fn stands_for_any(state: &GameState, def_id: &str, ids: &[&str]) -> bool {
     self_def_ids(Some(state), def_id)
         .iter()
@@ -585,10 +567,9 @@ pub(crate) enum AnswersTried {
     Drawn,
 }
 
-/// The answers `best_auto_answer` tries of `answerer`'s prompt (excluding Concede).
-/// `Drawn` (#1382) sorts by `action_key` and samples up to `AI_SEARCH.max_auto_answer_options` (R185), but
-/// takes every answer of a Plague Counter's placement under a Living Bomb, the enemy's permanents first
-/// (`plague_aims_first`, R4154402).
+/// The answers `best_auto_answer` tries, Concede left out; `Drawn` samples
+/// `AI_SEARCH.max_auto_answer_options` in `action_key` order (R185), but a Plague Counter's placement under
+/// a Living Bomb, which aims a destroy, takes all, the enemy's permanents first (R4154402).
 fn auto_answers(state: &GameState, answerer: PlayerId, tried: AnswersTried) -> Vec<ActionBody> {
     let answers = legal_actions(state, answerer)
         .into_iter()
@@ -599,8 +580,6 @@ fn auto_answers(state: &GameState, answerer: PlayerId, tried: AnswersTried) -> V
     let mut keyed: Vec<(String, ActionBody)> = answers.map(|answer| (action_key(&answer), answer)).collect();
     keyed.sort_by(|a, b| a.0.cmp(&b.0));
     let ordered: Vec<ActionBody> = keyed.into_iter().map(|(_, answer)| answer).collect();
-    // R4154402: a Plague Counter placed under a Living Bomb is a destroy aimed, so every answer is tried,
-    // the enemy's permanents first, never a draw of a few.
     if plague_placement_open(state, answerer) {
         return plague_aims_first(state, answerer, ordered);
     }
@@ -615,9 +594,8 @@ fn auto_answers(state: &GameState, answerer: PlayerId, tried: AnswersTried) -> V
     drawn
 }
 
-/// R5224002: the first card of `seat`'s hand in `next` that its hand in `before` did not hold, at a
-/// `play_cost` below its own printed cost (`printed_cost`): the card a listed discount play added at a
-/// discount, Half-True Craft a Card's fused card at (0).
+/// R5224002: the first card new to `seat`'s hand in `next` whose `play_cost` is below its printed cost:
+/// what a listed discount play added (Half-True Craft a Card's fused card at (0)).
 pub(crate) fn added_below_printed(
     before: &GameState,
     next: &GameState,
@@ -631,12 +609,10 @@ pub(crate) fn added_below_printed(
         })
 }
 
-/// R5419002: what an answer of an `AI_SEARCH.discount_def_ids` card's prompt (`before`'s) is worth to
-/// `answerer` once it plays the card the answer handed it below its printed cost
-/// (`added_below_printed`): the first `candidate_actions` play of that card, simulated, scored as the
-/// held answer is, with `swing`. `Some(None)` when there is no such answer, card or play, or the play
-/// fails or opens the answerer's own prompt; `None` once the counter is spent. It reads the answerer's
-/// own hand and prompt alone, on its own world (R185).
+/// R5419002: what an answer of an `AI_SEARCH.discount_def_ids` card's prompt is worth to `answerer` once it
+/// plays the card handed it below printed cost (its first play, scored as the held answer is). `Some(None)`
+/// with no such answer, card or play, or when the play fails or opens its own prompt; `None` once spent.
+/// Reads only the answerer's own hand and prompt (R185).
 fn played_added_score(
     before: &GameState,
     next: &GameState,
@@ -680,10 +656,9 @@ fn played_added_score(
     Some(Some(evaluate_priced(&after, answerer, swing, &AI_EVAL, prices)))
 }
 
-/// Finds best auto-answer by evaluating from the answerer's perspective (#891, R185).
-/// Costs one node per answer tried; returns `None` on counter exhaustion. R5419002: an answer of a listed
-/// discount card's prompt that hands the answerer a card below its printed cost scores the better of
-/// holding that card and playing it (`played_added_score`).
+/// The best auto-answer from the answerer's side (R185), one node each; `None` once spent.
+/// R5419002: a listed discount answer scores the better of holding and playing its card
+/// (`played_added_score`).
 pub(crate) fn best_auto_answer(
     state: &GameState,
     answerer: PlayerId,
@@ -737,12 +712,10 @@ pub(crate) fn best_auto_answer(
     Some(best.map(|(state, _)| state).ok_or(failure))
 }
 
-/// #2929 (R1563005, R1184002): the answer `seat`'s own open question gets in a simulation when `decide`
-/// would work it out (`worked_answer`: KY's Competition, KY's Test's Easy problem), and the copy of
-/// `state` to step it on. The copy's `ANSWER_KEY` is the worked option's letter, written over any key it
-/// held, so the step judges it right on a world with no key and the true key is never read (R465). A
-/// sequence is answered right until its streak is the face's expected one, then Stopped, which summons
-/// that Kenny (R1184000). `None` for any other prompt, which keeps `best_auto_answer`.
+/// R1563005, R1184002: `decide`'s worked answer to `seat`'s question (`worked_answer`:
+/// KY's Competition, KY's Test's Easy problem), on a copy of `state` keyed with it so the step judges it
+/// right without the true key (R465); at the face's expected streak, Stopped, summoning that Kenny
+/// (R1184000).
 pub(crate) fn worked_step(state: &GameState, seat: PlayerId) -> Option<(GameState, ActionBody)> {
     let pending = state.pending.as_ref()?;
     if pending.player_id != seat || pending.kind != PromptKind::Answer {
@@ -781,8 +754,7 @@ pub(crate) fn worked_step(state: &GameState, seat: PlayerId) -> Option<(GameStat
     Some((keyed, answer))
 }
 
-/// `seat`'s `answer` stepped on `state`, as `best_auto_answer` steps each it tries and #2929 the one the
-/// seat works out: one node (`None` once `counter` is spent), a refused step a failed simulation. Its
+/// `seat`'s `answer` stepped on `state`: one node (`None` once spent), a refusal a failed simulation;
 /// callers catch a panic.
 fn step_answer(
     state: &GameState,
@@ -804,12 +776,9 @@ fn step_answer(
     Some(Ok(next.state))
 }
 
-/// #1112: what a state waiting on `seat`'s own prompt is worth once its prompts are answered, which is
-/// how the beam ranks a child that waits there (search.rs): every prompt open on the way, either seat's,
-/// gets its holder's best auto-answer (`best_auto_answer`, each answer one node of `counter`), but the
-/// seat's own question it works out answered as `decide` would (`worked_step`, #2929), at most
-/// AI_SEARCH.max_auto_answers prompts, and the state reached is scored by the hand eval. Only a score: the
-/// child stays at its prompt, and keeps its plain evaluation on `None`.
+/// How the beam ranks a child waiting on `seat`'s own prompt (search.rs): its prompts answered
+/// (`best_auto_answer`, worked ones by `worked_step`), at most AI_SEARCH.max_auto_answers, then the hand
+/// eval. Only a score; `None` keeps the plain evaluation.
 pub fn own_prompt_score(
     state: &GameState,
     seat: PlayerId,
@@ -862,13 +831,11 @@ pub fn own_prompt_answered(
     })
 }
 
-/// `simulate`'s refusal of a step whose up-front surcharge (`surcharge_nodes`) the counter's slice
-/// cannot pay once the step's own node is taken: a refusal of the slice, not of the step. The lethal
-/// solver's first walk reads it as a cut, not a searched tree (R4807000).
+/// R4807000: `simulate`'s refusal when a step's up-front surcharge does not fit the slice: the slice's
+/// refusal, not the step's, which the lethal solver's first walk reads as a cut.
 pub(crate) const UNPAID_SURCHARGE: &str = "the step's surcharge does not fit the budget's slice";
 
-/// Simulates one AI action on determinized state and auto-answers subsequent opponent prompts.
-/// Returns `None` when node counter exhausts.
+/// One AI action on a determinized state, later prompts auto-answered; `None` once the counter is spent.
 pub fn simulate(
     state: &GameState,
     seat: PlayerId,
@@ -879,7 +846,7 @@ pub fn simulate(
     simulate_answering(state, seat, action, counter, AnswersTried::Drawn, prices)
 }
 
-/// `simulate` variant using first legal action for opponent prompts (baseline before #891).
+/// `simulate` answering each opponent prompt with its first legal action (the greedy baseline).
 pub fn simulate_first_answers(
     state: &GameState,
     seat: PlayerId,
@@ -889,10 +856,8 @@ pub fn simulate_first_answers(
     simulate_answering(state, seat, action, counter, AnswersTried::First, Prices::NONE)
 }
 
-/// R4799000: the greedy baseline's and the skill miss's one-ply simulation of `action` on `det`
-/// (`simulate_first_answers`), on a counter of its own sized to what the step may take: its own node, its
-/// up-front surcharge (`surcharge_nodes`) and `max_auto_answers` answers. So every candidate gets its one
-/// simulation, a surcharged one included, whatever the candidates before it took.
+/// R4799000: the greedy baseline's and skill miss's one-ply step, on a counter sized for it alone, so each
+/// candidate gets its simulation.
 pub fn one_ply_step(det: &GameState, seat: PlayerId, action: &ActionBody) -> Option<SimStep> {
     let nodes = 1 + AI_SEARCH.max_auto_answers as usize + surcharge_nodes(det, seat, action);
     simulate_first_answers(det, seat, action, &create_node_counter(nodes, None))
@@ -909,12 +874,9 @@ fn simulate_answering(
     if !counter.take() {
         return None;
     }
-    // An action whose surcharge the slice cannot pay must not drain it node by node and then
-    // return `None`: `None` is the callers' "the budget is spent, stop the wave" signal, so one
-    // expensive step would stop every cheaper sibling beside it. Refuse the step like any refused
-    // action instead (Some(Err): the beam's `continue`). The reply checks a try's surcharge before
-    // it calls this and cuts instead (`best_try`, R4809000). The lethal solver's first walk tells it
-    // apart by `UNPAID_SURCHARGE` (R4807000).
+    // An unpayable surcharge is refused (Some(Err)), not drained to the callers' `None` ("budget spent"),
+    // which would stop every cheaper sibling. The reply checks first (`best_try`, R4809000); the solver's
+    // first walk spots `UNPAID_SURCHARGE` (R4807000).
     let surcharge = surcharge_nodes(state, seat, action);
     if counter.used() + surcharge > counter.limit() {
         counter.note_sim_error();
@@ -926,14 +888,14 @@ fn simulate_answering(
         }
     }
     let run = catch_unwind(AssertUnwindSafe(|| -> Option<SimStep> {
-        // R3575603: an expensive step this decision already took from this state is answered again.
+        // R3575603: a repeated expensive step is answered from the memo.
         let nonce = format!("sim:{}", counter.used());
         let memo = counter.sim_memo();
         let first = match memo.and_then(|memo| memo.find(state, seat, action, &nonce)) {
             Some(stepped) => stepped,
             None => {
                 let stepped = reduce_unpiloted(state, &Action::new(action.clone(), seat, nonce));
-                // R3575603: the memo keeps only a step the search pays more than its node for.
+                // R3575603: only a step dearer than its node is kept.
                 if let Some(memo) = memo
                     && stepped.error.is_none()
                     && (surcharge_nodes(state, seat, action) > 0
@@ -956,9 +918,8 @@ fn simulate_answering(
         while let (None, Some(pending)) = (&current.result, &current.pending) {
             let other = pending.player_id;
             if other == seat {
-                // #2929: the seat's own question it works out is answered as `decide` answers it; the
-                // greedy baseline's simulation (`First`, the gates' yardstick) leaves the seat's prompts
-                // open, as before.
+                // A worked question is answered as `decide` would; the greedy baseline (`First`)
+                // leaves the seat's prompts open.
                 let step = if tried == AnswersTried::Drawn {
                     worked_step(&current, seat)
                 } else {
@@ -996,8 +957,7 @@ fn simulate_answering(
     }
 }
 
-/// A passed turn's value: the line's hand eval, less the crystals the seat left unspent,
-/// plus what that Float brought its Float-discount cards (R3695000).
+/// A passed turn's value: its hand eval less the unspent crystals, plus their Float discounts (R3695000).
 fn passed_score(state: &GameState, seat: PlayerId, prices: &Prices) -> f64 {
     let unspent = state.players[seat].turn_log.unspent_at_end.unwrap_or(0);
     evaluate_priced(state, seat, NextSwing::Enemy, &AI_EVAL, prices)
@@ -1005,8 +965,7 @@ fn passed_score(state: &GameState, seat: PlayerId, prices: &Prices) -> f64 {
         + float_credit(state, seat, unspent, &AI_EVAL)
 }
 
-/// Where a line stops: a line still open in the seat's main phase ends its turn here (one node, when
-/// one is left). Anything else stops where it stands.
+/// Where a line stops: one open in the seat's main phase ends its turn (one node, if left).
 pub fn close_line(
     state: &GameState,
     seat: PlayerId,
@@ -1034,17 +993,15 @@ pub fn static_score(state: &GameState, seat: PlayerId, root_turn: i32, prices: &
     }
 }
 
-/// `items` sorted and joined by commas: a part of `search_signature` that two orders of the same moves
-/// must sign alike.
+/// `items` sorted and joined by commas, so two orders of the same moves sign alike.
 fn sorted(items: impl Iterator<Item = String>) -> String {
     let mut items: Vec<String> = items.collect();
     items.sort();
     items.join(",")
 }
 
-/// What rides a card through its zones and changes how it plays later (#898): its memory, keys sorted
-/// so the order a script wrote them in splits nothing, and its tuning (B3.4, R386). Each only when it
-/// holds something, so a card without them signs as before.
+/// What rides a card through its zones and changes its later play: its memory, keys sorted, and its
+/// tuning (B3.4, R386), each only when held.
 fn rides_signature(card: &CardInstance) -> String {
     let mut signature = String::new();
     if !card.memory.is_empty() {
@@ -1057,9 +1014,8 @@ fn rides_signature(card: &CardInstance) -> String {
     signature
 }
 
-/// R4793000: what a card off the field was given, which rides it onto the field (R1878003): its buffs and
-/// its granted keywords, sorted so two orders of the same grants split nothing. Each only when it holds
-/// something, and only with `AI_SEARCH.hand_grants_signed`, so every other card signs as before.
+/// R4793000: a card's buffs and granted keywords off the field, which ride it onto the field (R1878003),
+/// sorted, only with `AI_SEARCH.hand_grants_signed`.
 fn grants_signature(card: &CardInstance) -> String {
     let mut signature = String::new();
     if !AI_SEARCH.hand_grants_signed {
@@ -1075,7 +1031,7 @@ fn grants_signature(card: &CardInstance) -> String {
     signature
 }
 
-/// What a card off the field is, for `search_signature` (B5 E39, #898; its grants, R4793000).
+/// What a card off the field is, for `search_signature` (B5 E39; its grants, R4793000).
 fn card_signature(card: &CardInstance) -> String {
     let enchantments = match &card.enchantments {
         Some(enchantments) if !enchantments.is_empty() => format!(";e{enchantments:?}"),
@@ -1093,11 +1049,11 @@ fn card_signature(card: &CardInstance) -> String {
     )
 }
 
-/// Unit signature for search duplicate detection, incorporating layers (§10.4), #898, and freeze thaw (R1174000).
+/// A unit's part of `search_signature`: its layered view (§10.4) and freeze thaw (R1174000).
 fn unit_play_signature(state: &GameState, unit: &CardInstance) -> String {
     let view = unit_view(state, unit);
     let frozen = unit.frozen.map(|thaw| format!(":f{thaw}")).unwrap_or_default();
-    // R4808000: the damage chain a Churnwalker put the unit in (R3554007), only while it is in one.
+    // R4808000: the damage chain a Churnwalker put the unit in (R3554007).
     let shared = unit
         .shared_chain
         .map(|chain| format!(":c{chain}"))
@@ -1125,7 +1081,8 @@ fn unit_play_signature(state: &GameState, unit: &CardInstance) -> String {
     )
 }
 
-/// Non-default player parts for `search_signature` (mana, riders R844, locks, fatigue, graveyard, R1854003, R4331001, R1224, #898).
+/// A side's non-default `search_signature` parts (mana, riders R844, locks, fatigue, graveyard; R1854003,
+/// R4331001, R1224).
 fn push_side_parts(state: &GameState, player: PlayerId, parts: &mut Vec<String>) {
     let side = &state.players[player];
     let mana = &side.mana;
@@ -1135,15 +1092,15 @@ fn push_side_parts(state: &GameState, player: PlayerId, parts: &mut Vec<String>)
             mana.max, mana.next_turn_mod, mana.perm_mod
         ));
     }
-    // R844: a lost refresh still to come, only while one is.
+    // R844: a lost refresh still to come.
     if let Some(through) = side.lost_refresh_through {
         parts.push(format!("R{player}{through}"));
     }
-    // R1854003: mana crystals a steal moved, which every later refresh reads, only while some are.
+    // R1854003: crystals a steal moved, which every later refresh reads.
     if let Some(crystals) = side.mana_crystals {
         parts.push(format!("C{player}{crystals}"));
     }
-    // R4331001: crystals a steal took past the cap, only while some stand.
+    // R4331001: crystals a steal took past the cap.
     if let Some(crystals) = side.stolen_mana_crystals {
         parts.push(format!("S{player}{crystals}"));
     }
@@ -1167,8 +1124,8 @@ fn push_side_parts(state: &GameState, player: PlayerId, parts: &mut Vec<String>)
         );
         parts.push(format!("X{player}{mods}"));
     }
-    // The log's counts, not `unspentAtEnd`: the close of the other player's last turn stays in their
-    // log all through the seat's turn (`turn.rs`), the same in every position a search compares.
+    // The log's counts, not `unspentAtEnd`: the other player's log keeps its last turn's close all through
+    // the seat's turn (`turn.rs`), alike in every position compared.
     let log = &side.turn_log;
     let quiet = TurnLog {
         unspent_at_end: log.unspent_at_end,
@@ -1229,21 +1186,20 @@ fn push_side_parts(state: &GameState, player: PlayerId, parts: &mut Vec<String>)
 }
 
 /// Position signature for the beam's duplicate check and, with the units' lanes (`position_key`, R4806000),
-/// the lethal solver's visited set (R1224, #898, #1797, R3772000, R4808000).
+/// the lethal solver's visited set (R1224, R3772000, R4808000).
 pub fn search_signature(state: &GameState, seat: PlayerId) -> String {
     position_signature(state, seat, false)
 }
 
-/// R4132000: `search_signature` without where its cards stand: each side's unit parts sorted (each
-/// leads with its unit's id, so the order is canonical) and its backrow signed as its cards sorted,
-/// empty zones left out. The beam's lane variants read it; a lane that changes a card (an aura's
-/// stats, a Cry's work) still splits two positions.
+/// R4132000: `search_signature` without where its cards stand (unit parts sorted, each led by its id, and
+/// backrow cards sorted), for the beam's lane variants; a lane that changes a card (an aura's stats, a
+/// Cry's work) still splits.
 pub fn lane_free_signature(state: &GameState, seat: PlayerId) -> String {
     position_signature(state, seat, true)
 }
 
-/// R5344001: each zone of `player`'s two rows, in lane order: the card standing there, `-` when it is
-/// open and `x` when it is not (a GIGA's covered zone, a Locked or reserved one).
+/// R5344001: each zone of `player`'s two rows by lane: its card's id, `-` open, `x` closed (a GIGA's
+/// covered zone, a Locked or reserved one).
 fn side_zones(state: &GameState, player: PlayerId) -> String {
     [Row::Units, Row::Backrow]
         .into_iter()
@@ -1267,15 +1223,16 @@ fn row_zones(state: &GameState, player: PlayerId, row: Row) -> String {
         .join(",")
 }
 
-/// R5344008: whether any active Unit of `player` has Cleave, whose splash meets the Units beside the one
-/// it attacks (§6.1), so where the other side's Units stand is part of what it threatens.
+/// R5344008: whether an active Unit of `player` has Cleave, whose splash meets the Units beside its target
+/// (§6.1).
 fn fields_a_cleave(state: &GameState, player: PlayerId) -> bool {
     active_units_of(state, player)
         .into_iter()
         .any(|unit| has_keyword(&unit_view(state, unit).keywords, KeywordKind::Cleave))
 }
 
-/// The two signatures' one body; `lane_free` is R4132000's.
+/// The two signatures' one body (`lane_free`: R4132000's). A part a rule adds is said only while it holds
+/// something.
 fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> String {
     let opp = opponent_of(seat);
     let mut parts: Vec<String> = vec![
@@ -1310,8 +1267,8 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
                     .exertion
                     .attacks
                     .unwrap_or(if unit.exertion.attacked { 1 } else { 0 });
-                // R1829000: a card a Stack pile uncovers keeps its id and is summoning sick again, so the
-                // sickness is part of the position, or two children that differ only in it would merge.
+                // R1829000: a card a Stack pile uncovers keeps its id but is sick again, so its sickness is
+                // signed, lest two children differing only in it merge.
                 let exerted = format!(
                     "{}{}{}",
                     attacks,
@@ -1335,20 +1292,17 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
             units.sort();
         }
         parts.extend(units);
-        // R5344008: while the other side fields a Cleave unit, its splash meets this side's Units beside
-        // the one it attacks, so which of them stand side by side is part of the position (the Units above
-        // list no lane); said only then, so every other signature stays as it was. The lane-free signature
-        // leaves it out: such placements stay lane variants, which the reply tells apart (#1797).
+        // R5344008: facing a Cleave unit, which Units stand side by side counts (the Units above list no
+        // lane); the lane-free signature leaves that to the reply.
         if !lane_free && fields_a_cleave(state, opponent_of(player)) {
             parts.push(format!("c{}", row_zones(state, player, Row::Units)));
         }
-        // R1839000: a Dormant card is no active unit, yet it fills its zone and counts down: it is part of
-        // the position, said only when there is one, so every other signature stays as it was.
+        // R1839000: a Dormant card is no active unit, yet it fills its zone and counts down.
         for unit in units_on_field_of(state, player) {
             if let Some(slumber) = unit.slumber {
                 parts.push(format!("z{}:{:?}", unit.id, slumber.turns));
             }
-            // R1852000: and a Dormant Starship is the pieces fused into it, which its definition names.
+            // R1852000: a Dormant Starship's pieces, which its definition names.
             if let Some(ship) = unit.starship.as_ref().filter(|_| unit.slumber.is_some()) {
                 parts.push(format!("s{}:{}:{}", unit.id, unit.def_id, ship.pieces.len()));
             }
@@ -1387,9 +1341,8 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
             .collect::<Vec<_>>()
             .join(",")
     ));
-    // R5344001: while the seat holds a card that enters GIGA, where its own cards stand decides where that
-    // card fits (four zones, two lanes wide, R3546000), so each zone of its two rows is part of the
-    // position; said only then, so every other signature stays as it was.
+    // R5344001: holding a card that enters GIGA (four zones, two lanes wide, R3546000), the seat's zones
+    // decide where it fits.
     if state.players[seat]
         .hand
         .iter()
@@ -1397,14 +1350,12 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
     {
         parts.push(format!("g{}", side_zones(state, seat)));
     }
-    // R1224: a debt is part of the position — but only when one is owed, so signatures without debt
-    // stay exactly as they were.
+    // R1224: a debt, when one is owed.
     let owed = owed_mana_of(state, seat);
     if owed > 0 {
         parts.push(format!("d{owed}"));
     }
-    // #898: the game's delayed effects and marks, by the same rule — only when there are some, sorted,
-    // and without the sequence ids the engine names them by.
+    // Delayed effects and marks, sorted, without the engine's sequence ids.
     if !state.delayed.is_empty() {
         let delayed = sorted(state.delayed.iter().map(|entry| {
             format!(
@@ -1424,9 +1375,8 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
         );
         parts.push(format!("K{marks}"));
     }
-    // R3772000: the secrets a Mind Games kept, by the same rule: each one's owner, choice and whether
-    // it is revealed, sorted and without the id the engine minted it, so the three choices of one cast
-    // stay three positions.
+    // R3772000: a Mind Games' secrets (owner, choice, revealed), sorted, without their minted ids, so one
+    // cast's three choices are three positions.
     if let Some(secrets) = &state.secrets
         && !secrets.is_empty()
     {
@@ -1440,9 +1390,8 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
         }));
         parts.push(format!("S{secrets}"));
     }
-    // R1853004: an open Marketplace's deals change the seat's Credits and its stock, which are part of
-    // the position only while it is open, so every other signature stays as it was (a card bought or
-    // sold is in the hand's part).
+    // R1853004: while a Marketplace is open, the seat's Credits and its stock (a card bought or sold is in
+    // the hand's part).
     if let Some(market) = &state.marketplace {
         let side = &state.players[seat];
         parts.push(format!(
@@ -1455,18 +1404,14 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
                 .collect::<Vec<_>>()
         ));
     }
-    // R3951100: while a Feng Shui acts, the seat's last element judges its next play and the evaluation
-    // reads it (`feng_shui_outlook`), so two orders of the same plays that end on different elements are
-    // two positions; said only then, so every other signature stays as it was.
+    // R3951100: while a Feng Shui acts, the last element judges the next play (`feng_shui_outlook`).
     if feng_shui_acts(state)
         && let Some(element) = subsystems::feng_shui::last_element(state, seat)
     {
         parts.push(format!("E{}", element.as_str()));
     }
-    // R4808000: while a card that copies the last Spell (C #57 Echo) is where the seat could play it
-    // (its hand or its graveyard), the last Spell is that card's text (`subsystems::copied_text_of`),
-    // so two orders of the same plays that end on different Spells are two positions; said only then,
-    // so every other signature stays as it was.
+    // R4808000: while a card that copies the last Spell (C #57 Echo) is in the seat's hand or graveyard,
+    // the last Spell is its text (`subsystems::copied_text_of`).
     let side = &state.players[seat];
     if side
         .hand
@@ -1482,11 +1427,9 @@ fn position_signature(state: &GameState, seat: PlayerId, lane_free: bool) -> Str
     parts.join("|")
 }
 
-/// Every unit's lane, Dormant cards included, with an animated card's home zone beside it (R4808000),
-/// each side's in `units_on_field_of` order, the sides in `PLAYER_IDS` order (#1797): what
-/// `search_signature` leaves out. The beam's duplicate check reads the two together, as `position_key` does
-/// for the lethal solver's and the concession check's walks, so two placements of one play that differ only
-/// in lane stay two positions, while two orders of the same moves into the same lanes stay one.
+/// Every unit's lane (Dormant ones too), with an animated card's home (R4808000), in `units_on_field_of`
+/// and `PLAYER_IDS` order: what `search_signature` leaves out. Read with it (by the beam and
+/// `position_key`), one play in two lanes makes two positions, two orders of the same moves one.
 pub fn unit_lanes(state: &GameState) -> String {
     PLAYER_IDS
         .into_iter()
@@ -1495,7 +1438,7 @@ pub fn unit_lanes(state: &GameState) -> String {
                 .into_iter()
                 .map(|unit| {
                     let lane = slot_of(state, unit).map_or(0, |slot| slot.lane);
-                    // R4808000: an animated card's home, the backrow zone it goes back to.
+                    // R4808000: its home, the backrow zone it goes back to.
                     match home_of(state, &unit.id) {
                         Some(home) => format!("{lane}h{}{}", home.zone.player, home.zone.lane),
                         None => lane.to_string(),
@@ -1508,10 +1451,8 @@ pub fn unit_lanes(state: &GameState) -> String {
         .join("/")
 }
 
-/// A position of the lethal solver's and the concession check's walks (R4806000, R2660000): the
-/// search's own identity for it (`search_signature`) and the units' lanes, which that leaves out, so a
-/// unit played into another lane is another position, while two orders of the same moves into the same
-/// lanes stay one.
+/// A position of the lethal solver's and the concession check's walks (R4806000, R2660000):
+/// `search_signature` and `unit_lanes`.
 pub(crate) fn position_key(state: &GameState, seat: PlayerId) -> String {
     format!("{}|{}", search_signature(state, seat), unit_lanes(state))
 }

@@ -4,8 +4,4 @@ import type { RichText } from "./RichText";
 /**
  * R2450000: what a Quest card's rules box prints, and whether it is less than the whole text.
  */
-export type QuestBox = { text: RichText, 
-/**
- * A staged Quest's one stage is less than the whole text.
- */
-less: boolean, };
+export type QuestBox = { text: RichText, less: boolean, };

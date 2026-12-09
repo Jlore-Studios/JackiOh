@@ -3,8 +3,7 @@ import type { Cosmetic } from "./Cosmetic";
 import type { PoolCard } from "./PoolCard";
 
 /**
- * What a card pack's roll draws from beyond the seed: the pack, its pool in catalog order (`pack_pool`),
- * the cosmetics registry and the catalog version the pool was built from (logged, so the opening replays,
- * R1301003).
+ * A card roll's inputs beyond the seed: the pack, its pool in catalog order (`pack_pool`), the registry and
+ * the catalog version (logged so the opening replays, R1301003).
  */
 export type PackInputs = { pack: string, pool: Array<PoolCard>, registry: Array<Cosmetic>, catalog: string, };

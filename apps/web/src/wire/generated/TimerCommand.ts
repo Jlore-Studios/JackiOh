@@ -2,6 +2,6 @@
 import type { TimerKey } from "./TimerKey";
 
 /**
- * One instruction about a timer, in the order the machine gave it.
+ * One instruction about a timer, in the order given.
  */
 export type TimerCommand = { "command": "set", key: TimerKey, id: number, at: number, } | { "command": "cancel", key: TimerKey, id: number, };

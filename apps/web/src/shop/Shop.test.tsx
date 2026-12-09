@@ -19,7 +19,7 @@ import { announceWallet } from "../economy/wallet.ts";
 import { resetFxSettingsForTests } from "../fx/settings.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import zhCN from "../i18n/zh-CN.json";
-import { keptPaths, type BoughtPackResponse, type OpenedCosmeticPackResponse } from "../net/api.ts";
+import { keptPaths, type BoughtPackResponse, type CollectionResponse, type OpenedCosmeticPackResponse, type OwnedCosmeticsResponse } from "../net/api.ts";
 import { clearReadCache, expireRead } from "../net/readCache.ts";
 import { whileSpending } from "../net/spending.ts";
 import { openedPack, packsInfo } from "../packs/fixtures.ts";
@@ -1293,6 +1293,17 @@ const AURORA: RegistryCosmetic = {
   chase: true,
 };
 
+/** A per-card Legendary chase no offer places, so it fits every card held at `MAX_COPIES`. */
+const FOIL: RegistryCosmetic = {
+  id: "foil-legendary-test",
+  kind: "foil",
+  name: "Test foil",
+  rarity: "Legendary",
+  default: false,
+  starter: false,
+  chase: true,
+};
+
 /** Lets the stubbed requests answer and React render them, without moving a timer. */
 async function flush(): Promise<void> {
   await act(async () => {
@@ -1439,6 +1450,19 @@ describe("#1667 the Chase Shard bar", () => {
     });
   }
 
+  /** A full bar read with the given collection and owned cosmetics: the chase card list's stub. */
+  function chaseCardServer(collection: CollectionResponse, owned: OwnedCosmeticsResponse): ReturnType<typeof stubServer> {
+    return stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/cosmetic-packs") return { status: 200, body: cosmeticPacksFull() };
+      if (call.method === "GET" && call.path === "/api/collection") return { status: 200, body: collection };
+      if (call.method === "GET" && call.path === "/api/cosmetics") return { status: 200, body: owned };
+      if (call.method === "POST" && call.path === "/api/cosmetic-packs/chase") {
+        return { status: 200, body: { shardBar: { points: 0, size: 20 }, unopened: 1, odds: cosmeticPacksFull().odds } };
+      }
+      return undefined;
+    });
+  }
+
   it("R2683000 Confirm sends exactly one chase purchase, empties the bar, and takes the choice with it", async () => {
     const server = chaseServer();
     render(<CosmeticPacks token={TOKEN} registry={[AURORA]} />);
@@ -1466,6 +1490,61 @@ describe("#1667 the Chase Shard bar", () => {
     expect(shardFill()).toBe("scaleX(0)");
     expect(screen.queryByTestId(T.shardChoice)).toBeNull();
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("R3015004 a chase card list offers only cards that do not already wear the cosmetic", async () => {
+    const collection = collectionOf({
+      entries: [
+        { cardId: "core-001", quantity: 1 },
+        { cardId: "core-004", quantity: 1 },
+        { cardId: "core-008", quantity: 1 },
+      ],
+    });
+    const owned = ownedCosmeticsOf({ cards: [{ cardId: "core-001", cosmeticId: FOIL.id }] });
+    const server = chaseCardServer(collection, owned);
+    render(<CosmeticPacks token={TOKEN} registry={[FOIL]} />);
+    await flush();
+
+    // The tile defaults to the second card, the first one the bar can buy the foil for.
+    expect(screen.getByTestId(T.chasePick(FOIL.id))).toBeInTheDocument();
+    const select = screen.getByTestId(T.chaseCards(FOIL.id)) as HTMLSelectElement;
+    expect(select.value).toBe("core-004");
+    expect(Array.from(select.options).map((option) => option.value)).toEqual(["core-004", "core-008"]);
+
+    fireEvent.click(screen.getByTestId(T.chasePick(FOIL.id)));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await flush();
+
+    expect(server.to("POST", "/api/cosmetic-packs/chase")).toHaveLength(1);
+    expect(server.to("POST", "/api/cosmetic-packs/chase")[0]?.body).toEqual({ cosmeticId: FOIL.id, cardId: "core-004" });
+  });
+
+  it("R3015004 with one buyable card the chase hides its card select and buys that card", async () => {
+    // NOTE (plan step 7): the plan assumed the default fixture's `core-051-1` token is skipped by the
+    // `CATALOG` check, but `CATALOG` holds it ("KY's Empty Notebook"), so it is offered. The collection
+    // is pinned to two cards instead.
+    const collection = collectionOf({
+      entries: [
+        { cardId: "core-001", quantity: 1 },
+        { cardId: "core-004", quantity: 1 },
+      ],
+    });
+    const owned = ownedCosmeticsOf({ cards: [{ cardId: "core-001", cosmeticId: FOIL.id }] });
+    const server = chaseCardServer(collection, owned);
+    render(<CosmeticPacks token={TOKEN} registry={[FOIL]} />);
+    await flush();
+
+    expect(screen.getByTestId(T.chasePick(FOIL.id))).toBeEnabled();
+    expect(screen.queryByTestId(T.chaseCards(FOIL.id))).toBeNull();
+
+    fireEvent.click(screen.getByTestId(T.chasePick(FOIL.id)));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await flush();
+
+    expect(server.to("POST", "/api/cosmetic-packs/chase")).toHaveLength(1);
+    expect(server.to("POST", "/api/cosmetic-packs/chase")[0]?.body).toEqual({ cosmeticId: FOIL.id, cardId: "core-004" });
   });
 
   it("R3349000 a chase buy takes the screen", async () => {

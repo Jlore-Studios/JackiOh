@@ -1,17 +1,17 @@
 //! The timers the machine asks its host to keep (the host contract's "timers to set", README.md).
 //!
 //! The machine reads no clock and starts no timer: it states, as data, a [`TimerCommand::Set`] naming the
-//! moment (epoch ms) a [`TimerKey`] is due and an `id`, and the host feeds [`crate::host::DuelEvent::TimerFired`]
-//! with that key and id when the moment comes. A timer the machine has since replaced or cancelled is told
-//! apart by its id, so a host that cannot take a timer back in time (a callback already running, a Roblox
-//! `task.delay`) is harmless: the stale firing finds no timer armed by that id and does nothing.
+//! moment (epoch ms) a [`TimerKey`] is due and an `id`; the host feeds [`crate::host::DuelEvent::TimerFired`]
+//! with that key and id when it comes. A timer since replaced or cancelled is told apart by its id, so a
+//! host that cannot take a timer back (a running callback, a Roblox `task.delay`) is harmless: the stale
+//! firing finds no timer armed by that id and does nothing.
 
 use serde::{Deserialize, Serialize};
 
 use jackioh_engine::PlayerId;
 use jackioh_engine::wire::DuosSeat;
 
-/// Which timer. One of each is armed at most, so a host keeps them by key and replaces on `Set`.
+/// Which timer. At most one of each is armed, so a host keeps them by key and replaces on `Set`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -32,43 +32,43 @@ pub enum TimerKey {
     Ceiling,
     /// §9.5, R744: the seat's disconnect grace.
     Grace { player: PlayerId },
-    /// R738: the wait that relays the seat's newest aim.
+    /// R738: relays the seat's newest aim.
     Aim { player: PlayerId },
-    /// R2739001: the wait that relays the seat's newest choice hover.
+    /// R2739001: relays the seat's newest choice hover.
     Hover { player: PlayerId },
-    /// R639000: the wait before the bot at this home seat offers a rematch itself.
+    /// R639000: the wait before the bot at this home seat offers a rematch.
     BotOffer { player: PlayerId },
-    /// R639000: the wait before the bot at this home seat answers a person's rematch offer.
+    /// R639000: the wait before the bot at this home seat answers a rematch offer.
     BotReply { player: PlayerId },
     /// R1452: the wait before a bot whose move could not be written decides again.
     BotRetry,
-    /// R1452, R639000: the end of the think time of the bot at this home seat: its move is played.
+    /// R1452, R639000: the end of the bot's think time: its move is played.
     BotMove { player: PlayerId },
-    /// R738, R639000: the moment the bot at this home seat starts to show its aim.
+    /// R738, R639000: the moment the bot starts to show its aim.
     BotAim { player: PlayerId },
-    /// R645: the moment the next emote of the bot at this home seat is due.
+    /// R645: the moment the bot's next emote is due.
     BotEmote { player: PlayerId },
-    /// R645: the wait that makes a person's turn long to the bot at this home seat.
+    /// R645: the wait that makes a person's turn long to the bot.
     BotLongTurn { player: PlayerId },
-    /// R3213000: the end of the post-game linger of the bot at this home seat (R639000).
+    /// R3213000: the end of the bot's post-game linger (R639000).
     BotLeaves { player: PlayerId },
-    /// Duos' (`host::duos`, S6): the one mulligan clock over the four open mulligans (B2, R268).
+    /// Duos' (`host::duos`, S6): the one mulligan clock over the four mulligans (B2, R268).
     DuosMulligan,
     /// Duos': the clock of the current round (B38).
     DuosRound,
-    /// Duos': the clock of a prompt a person holds outside its round (S6).
+    /// Duos': a prompt a person holds outside its round (S6).
     DuosPrompt { seat: DuosSeat },
     /// Duos': a person's disconnect grace, after which the AI plays the seat (B37).
     DuosGrace { seat: DuosSeat },
     /// Duos': the hard ceiling (R1047000), and its retry (R776000).
     DuosCeiling,
-    /// Duos': the pause before an AI seat decides its next action (B36).
+    /// Duos': the pause before an AI seat decides (B36).
     DuosAi { seat: DuosSeat },
     /// Duos': the wait before an AI seat whose action could not be written decides again.
     DuosAiRetry,
 }
 
-/// One instruction about a timer, in the order the machine gave it.
+/// One instruction about a timer, in the order given.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -77,8 +77,8 @@ pub enum TimerKey {
 )]
 #[serde(tag = "command", rename_all = "camelCase")]
 pub enum TimerCommand {
-    /// Keep a timer for `key` that fires at `at` (epoch ms; due at once if already past), replacing any
-    /// the host holds under that key.
+    /// Keep a timer for `key` that fires at `at` (epoch ms; due at once if past), replacing any under that
+    /// key.
     Set {
         key: TimerKey,
         id: u32,
@@ -89,9 +89,8 @@ pub enum TimerCommand {
     Cancel { key: TimerKey, id: u32 },
 }
 
-/// The machine's timer ledger: the next id and the commands given since the host last took them.
-/// Ids are drawn from a counter in the state, so they are the same on every host that replays the same
-/// events.
+/// The machine's timer ledger: the next id and the commands given since the host last took them. Ids
+/// come from a counter in the state, so every host replaying the same events gets the same ones.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -126,8 +125,7 @@ impl Fx {
     }
 }
 
-/// A countdown the machine keeps: the deadline it states to players and the id of the timer that
-/// reports it.
+/// A countdown the machine keeps: the deadline it states to players and the id of its timer.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",

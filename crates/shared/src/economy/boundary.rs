@@ -1,8 +1,8 @@
-//! The economy's JSON boundary: `jackioh-wasm-core`'s `economy(call)` takes one [`EconomyCall`] and answers one
-//! [`EconomyAnswer`], so the browser and a host that is not Rust (the C module's, #3093) make the same
-//! decisions the server makes natively (`crates/shared/README.md`, the host contract). [`apply`] is the one
-//! function behind it. A call names the records the store read and the host's seed and clock; a pool, a
-//! registry or a catalog version it leaves out is the one compiled in.
+//! The economy's JSON boundary: `jackioh-wasm-core`'s `economy(call)` takes one [`EconomyCall`] and answers
+//! one [`EconomyAnswer`], so the browser and a non-Rust host (the C module's, #3093) make the server's
+//! decisions (`crates/shared/README.md`, the host contract). [`apply`] is the one function behind it. A call
+//! names the records the store read and the host's seed and clock; a pool, registry or catalog version it
+//! leaves out is the one compiled in.
 
 use serde::{Deserialize, Serialize};
 
@@ -20,7 +20,6 @@ use crate::economy::rewards::{
 use crate::economy::roll::{PackKind, PoolCard, pack_pool};
 use crate::economy::track_rewards::{LevelReward, reward_for_level};
 
-/// One call of the economy's decisions, as one JSON object tagged by `call`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -29,8 +28,7 @@ use crate::economy::track_rewards::{LevelReward, reward_for_level};
 )]
 #[serde(tag = "call", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum EconomyCall {
-    /// [`open_card_pack`]. `pool` is the pack's cards in catalog order; left out, it is `pack`'s pool in the
-    /// compiled-in catalog.
+    /// [`open_card_pack`]; `pool` left out is `pack`'s in the compiled-in catalog.
     OpenCardPack {
         records: PackRecords,
         #[cfg_attr(feature = "ts", ts(type = "string"))]
@@ -48,7 +46,7 @@ pub enum EconomyCall {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// [`open_cosmetic_pack`]. `pool` left out is the global pack's in the compiled-in catalog.
+    /// [`open_cosmetic_pack`]; `pool` left out is the global pack's, compiled in.
     OpenCosmeticPack {
         records: PackRecords,
         #[serde(default)]
@@ -66,19 +64,16 @@ pub enum EconomyCall {
     },
     /// [`fill_bar`]: a dev account's fill of one token bar.
     FillBar { bar: BarKind, counters: AccountCounters },
-    /// [`reward_for_level`]: what a set-track level pays.
     LevelReward {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         level: i64,
     },
-    /// [`pay_game`]: a finished game's pay over the records the store read; `seed` draws the quests that fall
-    /// due as it ends. The game's own time is `summary.at`.
+    /// [`pay_game`]; `seed` draws the quests falling due. The game's time is `summary.at`.
     PayGame {
         records: GameRecords,
         summary: GameSummary,
         seed: String,
     },
-    /// [`pay_xp`]: an XP payout onto every active track, each row naming `reference`.
     PayXp {
         tracks: Vec<SetTrack>,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
@@ -88,14 +83,13 @@ pub enum EconomyCall {
     },
     /// [`starting_rewards`]: a new account's first-level reward.
     StartingRewards { tracks: Vec<SetTrack> },
-    /// [`top_up_book`]: the quests that fell due.
     TopUpQuests {
         quests: QuestBook,
         seed: String,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// [`replace_quest`]: a held quest swapped for another; `removedToday` counts the day's replaces.
+    /// [`replace_quest`]; `removedToday` counts the day's replaces.
     ReplaceQuest {
         quests: QuestBook,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
@@ -105,14 +99,12 @@ pub enum EconomyCall {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// [`give_quest`]: a dev tool's quest at once.
     GiveQuest {
         quests: QuestBook,
         seed: String,
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         now: i64,
     },
-    /// [`complete_quest`]: a dev tool's completion of a held quest.
     CompleteQuest {
         quests: QuestBook,
         tracks: Vec<SetTrack>,
@@ -126,8 +118,7 @@ pub enum EconomyCall {
     },
 }
 
-/// What an [`EconomyCall`] answers, as one JSON object with one key: an opening to write, a refusal to tell the
-/// player, or a read.
+/// What an [`EconomyCall`] answers, as one JSON object with one key.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -136,26 +127,18 @@ pub enum EconomyCall {
 )]
 #[serde(rename_all = "camelCase")]
 pub enum EconomyAnswer {
-    /// `openCardPack`: the opening, to write and to answer.
     Opened(Box<PackOpening>),
-    /// `openCosmeticPack`: the opening, to write and to answer.
     CosmeticOpened(Box<CosmeticPackOpening>),
-    /// `fillBar`: the writes of the fill.
     Filled(BarFill),
-    /// `levelReward`.
     Reward(LevelReward),
-    /// `payGame`: the game's pay and the writes.
     Paid(Box<GamePayout>),
-    /// `payXp`, `startingRewards`, `replaceQuest`, `giveQuest` and `completeQuest`: the writes, in order.
+    /// `payXp`, `startingRewards`, `replaceQuest`, `giveQuest`, `completeQuest`: the writes, in order.
     Granted(Vec<LedgerGrant>),
-    /// `topUpQuests`: the quests after, and the writes that make it so.
     ToppedUp(QuestTopUp),
-    /// A decision that did not apply: nothing to write.
     Refused(EconomyRefusal),
 }
 
-/// Makes `call`: the decision it names, over its records, answered as data. Nothing is read but the call
-/// and what is compiled in, and nothing is kept.
+/// Makes `call`, answered as data: nothing is read but the call and what is compiled in, and nothing is kept.
 pub fn apply(call: &EconomyCall) -> EconomyAnswer {
     match call {
         EconomyCall::OpenCardPack {
@@ -243,12 +226,10 @@ pub fn apply(call: &EconomyCall) -> EconomyAnswer {
     }
 }
 
-/// The catalog version compiled in: the one an opening logs when its call names none.
 fn compiled_catalog() -> String {
     jackioh_cards::catalog_version().to_string()
 }
 
-/// A quest refusal as the refusal a host reads.
 fn quest_refusal(refusal: QuestRefusal) -> EconomyRefusal {
     EconomyRefusal {
         reason: match refusal {
