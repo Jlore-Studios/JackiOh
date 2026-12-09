@@ -130,6 +130,7 @@ describe("R1303002 the claim the server folds", () => {
       writeFileSync(FIXTURE_PATH, `${JSON.stringify(fixture, null, 2)}\n`);
       return;
     }
+    process.stdout.write(`PRACTICE_CLAIM_FIXTURE ${JSON.stringify(fixture)}\n`);
     let recorded: unknown = null;
     try {
       recorded = JSON.parse(readFileSync(FIXTURE_PATH, "utf8"));

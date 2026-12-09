@@ -417,14 +417,18 @@ mod tests {
                 2,
                 "the Vanilla it covers is still Bounced (R5359001)"
             );
-            for card in s.hand(P2) {
-                assert_eq!(
-                    giga(&s, &card),
-                    card.def_id == VANILLA,
-                    "in hand, Units only: {}",
-                    card.def_id
-                );
-            }
+            let held: Vec<String> = s
+                .hand(P2)
+                .into_iter()
+                .filter(|card| giga(&s, card))
+                .map(|card| card.def_id)
+                .collect();
+            // The Bounced Vanilla left the field, so it is back in hand a fresh card, without the GIGA it gained there.
+            assert_eq!(
+                held,
+                vec![VANILLA.to_string()],
+                "in hand, Units only, and the Vanilla held there from the start"
+            );
             let mut elsewhere = s.pile(P2, "library");
             elsewhere.extend(s.pile(P2, "graveyard"));
             for card in nonempty(elsewhere, "an enemy card in deck or graveyard") {
