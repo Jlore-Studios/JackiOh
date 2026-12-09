@@ -703,8 +703,12 @@ describe("R503 R3331002: a shipped Stinkyscape card keeps the picture v0.5.0 shi
       const [base, radiant] = recorded[card.id] ?? [];
       expect(hashId(shown(card, false)), card.id).not.toBe(base);
       expect(hashId(shown(card, true)), card.id).not.toBe(radiant);
-      // Its painter's own picture is still the one recorded, which a scene passes over.
-      expect(hashId(svgOf(card, false)), card.id).toBe(base);
+      // Its painter's own picture is still the one recorded, which a scene passes over, but a name's swarm (R6216006).
+      if (card.name.toLowerCase().includes("swarm") && !card.tags.includes("Swarm")) {
+        expect(hashId(svgOf(card, false)), card.id).not.toBe(base);
+      } else {
+        expect(hashId(svgOf(card, false)), card.id).toBe(base);
+      }
     }
   });
 });

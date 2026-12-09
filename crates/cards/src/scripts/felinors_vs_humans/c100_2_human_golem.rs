@@ -37,7 +37,7 @@ fn golem() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    // One script: the Radiant face's +10/+10 is its declared `buff`, read off the running face.
+    // One script: the Radiant face's +8/+8 is its declared `buff`, read off the running face (R6216000).
     let base = golem();
     let radiant = base.clone();
     CardScripts { base, radiant }
@@ -52,8 +52,9 @@ mod tests {
     const ALLY: &str = "stand-in (1) 2/2";
     const OTHER: &str = "stand-in (1) 2/2";
     const WALL: &str = "stand-in (1) 3/9";
-    const BUFF: i32 = 5;
-    const RADIANT_BUFF: i32 = 10;
+    /// R6216000: +4/+4 (Radiant +8/+8) since issue #6216.
+    const BUFF: i32 = 4;
+    const RADIANT_BUFF: i32 = 8;
     const HEALTH: i32 = 4;
 
     /// p1: the Golem in lane 1, a Human ALLY in lane 2, an untagged OTHER in lane 3; p2: a Human in lane 1.
@@ -164,7 +165,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s10_4_your_other_humans_have_plus_5_plus_5() {
+        fn s10_4_your_other_humans_have_plus_4_plus_4() {
             aura_gives(false, BUFF, (HEALTH, HEALTH));
         }
 
@@ -194,7 +195,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s10_4_your_other_humans_have_plus_10_plus_10() {
+        fn s10_4_your_other_humans_have_plus_8_plus_8() {
             aura_gives(true, RADIANT_BUFF, (2 * HEALTH, 2 * HEALTH));
         }
 

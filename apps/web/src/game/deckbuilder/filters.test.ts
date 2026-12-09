@@ -1106,7 +1106,7 @@ describe("the chips follow what ships (R1380, R1381)", () => {
     expect(new Set(all).size).toBe(6);
   });
 
-  it("R3038000 the Starship tag, the Dormant Starship's and the ten Terminus Starships' alone, gets a chip in the almanac's list only", () => {
+  it("R3038000 the Starship tag, the Dormant Starship's and the twenty Terminus Starships' alone, gets a chip in the almanac's list only", () => {
     // The Dormant Starship is no card a deck may hold: only a rule makes it (R1857001); the Terminus
     // Starships are tokens too (the Stinkyscape+ release, #3573).
     const shipped = Object.values(CORE_CATALOG).filter((d) => setShips(d.set));
@@ -1125,6 +1125,16 @@ describe("the chips follow what ships (R1380, R1381)", () => {
           "farthest-shore",
           "nightfall-covenant",
           "vacuum-psalm",
+          "last-light",
+          "ashen-skiff",
+          "final-ferry",
+          "dusk-tender",
+          "cinder-barge",
+          "grave-horizon",
+          "long-goodbye",
+          "cold-sun",
+          "final-harvest",
+          "starless-hymn",
         ].map((name) => `stinkyscapeplus-t-terminus-starship-${name}`),
       ].sort(),
     );

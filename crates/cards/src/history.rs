@@ -2302,6 +2302,42 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
         c060_bear_honeypot::script_kept_5966,
     ),
+    // #6216 (R6216001 to R6216005): Stinkyscape++ Balance Changes I.
+    (
+        crate::scripts::felinors_vs_humans::c176_privilege_escalation::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::felinors_vs_humans::c176_privilege_escalation::script_before_6216,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c017_smoothie::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::stinkyscape_plus::c017_smoothie::script_before_6216,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c018_large_smoothie::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::stinkyscape_plus::c018_large_smoothie::script_before_6216,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c100_call_to_chaos_felinors_vs_humans_edition::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::felinors_vs_humans::c100_call_to_chaos_felinors_vs_humans_edition::script_before_6216,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_6216,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_6216,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c037_splicing_matrix::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::stinkyscape_plus_plus::c037_splicing_matrix::script_before_6216,
+    ),
     // #6168 (R767000): S-Tier Speciesist spared a face-down Human card.
     (
         crate::scripts::felinors_vs_humans::c063_s_tier_speciesist::ID,
