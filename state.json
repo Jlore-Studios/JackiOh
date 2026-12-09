@@ -11091,18 +11091,16 @@
     "what": "plan #6200 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-09T10:35:16Z",
+    "at": "2026-12-09T10:46:16Z",
     "notes": [
       "#6168 is held for `claude-4` until 05:20 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "delivered suggest on claude-8 (run 48278991474): suggested",
-      "delivered suggest on claude-6 (run 48278871143): suggested",
-      "delivered suggest on claude-1 (run 48278635044): suggested",
-      "delivered build #6191 on claude-3 (run 48270863211): built",
-      "started review #6199 on claude-3 (run 48283303814)",
-      "started plan #6198 on claude-1 (run 48283399784)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is busy; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-09T12:20:00Z; it can start a build or a plan again in 39m; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6168 held for `claude-4` until 05:20 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "#6198: typed it Task",
-      "#6194: closed, so `bot:merging` is off"
+      "delivered plan #6198 on claude-1 (run 48283399784): planned",
+      "delivered review #6195 on muse-3 (run 48281068599): approved",
+      "delivered suggest on claude-1 (run 48278748531): suggested",
+      "started build #6198 on claude-1 (run 48285113089)",
+      "started plan #6200 on muse-3 (run 48285221734)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-09T12:20:00Z; it can start a build or a plan again in 29m; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6168 held for `claude-4` until 05:20 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+      "#6200: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11808,7 +11806,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T10:35:16Z",
+  "loop_tick": "2026-12-09T10:46:16Z",
   "machine_disk": {
     "issue": null,
     "reading": {
