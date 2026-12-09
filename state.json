@@ -9703,6 +9703,13 @@
       "owner": "muse-3",
       "owner_since": "2026-12-09T05:45:17Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
+    },
+    "6173": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-09T02:54:59Z",
+      "issue": 5984,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
