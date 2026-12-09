@@ -231,15 +231,15 @@ pub struct RunCampfireTierRow {
 /// `sovereigns.json` as written.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct SovereignsFile {
-    auras: Vec<RunAuraDef>,
-    regenerating_deck: String,
-    unobtainable: Vec<String>,
-    curses: Vec<RunCurseDef>,
-    encounters: Vec<RunEncounterDef>,
+pub(crate) struct SovereignsFile {
+    pub(crate) auras: Vec<RunAuraDef>,
+    pub(crate) regenerating_deck: String,
+    pub(crate) unobtainable: Vec<String>,
+    pub(crate) curses: Vec<RunCurseDef>,
+    pub(crate) encounters: Vec<RunEncounterDef>,
 }
 
-fn sovereigns_file() -> SovereignsFile {
+pub(crate) fn sovereigns_file() -> SovereignsFile {
     serde_json::from_str(include_str!("sovereigns.json")).expect("sovereigns.json is valid")
 }
 

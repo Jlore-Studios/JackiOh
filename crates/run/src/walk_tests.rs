@@ -13,6 +13,7 @@ use crate::config::{
 };
 use crate::fight_tests::{catalog_content, engine_takes, fight_options};
 use crate::invariants::check_run_invariants;
+use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::reduce::begin_game;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::state::create_recorded_game;
@@ -54,7 +55,7 @@ pub(crate) fn walk_setup(
         starter,
         artifacts,
         curses,
-        sovereigns: false,
+        sovereigns: content.sovereigns.is_some(),
     };
     (setup, RunUnlocks::default())
 }
@@ -346,11 +347,17 @@ fn walk(
 
 #[test]
 fn walks_play_whole_runs_in_bounds_start_every_fight_and_replay() {
-    for (tag, engine) in [("placeholder", false), ("catalog", true)] {
-        let content = if tag == "placeholder" {
-            run_placeholder_content()
+    // R6063506: a Sovereigns run walks its encounters and tiered campfires too.
+    for (tag, engine) in [("placeholder", false), ("catalog", true), ("sovereigns", true)] {
+        let content = match tag {
+            "placeholder" => run_placeholder_content(),
+            "catalog" => catalog_content(),
+            _ => run_sovereigns_content(registered_catalog()),
+        };
+        let campfire = if tag == "sovereigns" {
+            "TieredCampfire"
         } else {
-            catalog_content()
+            "Campfire"
         };
         let mut seen: Vec<&'static str> = Vec::new();
         for n in 0..WALK_SEEDS {
@@ -371,7 +378,7 @@ fn walks_play_whole_runs_in_bounds_start_every_fight_and_replay() {
             "ExtractCard",
             "ExtractArtifact",
             "Shop",
-            "Campfire",
+            campfire,
             "Event",
             "Shrine",
         ] {

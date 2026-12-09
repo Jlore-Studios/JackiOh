@@ -23,6 +23,8 @@ mod map_fuzz_tests;
 #[cfg(test)]
 mod map_tests;
 #[cfg(test)]
+mod sovereigns_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod walk_tests;
@@ -1166,11 +1168,15 @@ fn fight_node(
         .as_ref()
         .and_then(|data| sovereigns::deal_encounter(data, kind, tier, deal.raise, &mut deal.met, rng));
     if let Some(enemy) = sovereign {
+        // A mini-boss's drop is a random artifact, as a placeholder's with none of its own.
+        let artifact = (kind == RunNodeKind::MiniBoss)
+            .then(|| random_artifact(content, held, Some(RUN_MINI_BOSS_DROP_TIER), rng))
+            .flatten();
         return RunNode {
             kind,
             enemy: Some(enemy),
             event: None,
-            artifact: None,
+            artifact,
             column: 0,
             next: Vec::new(),
         };
