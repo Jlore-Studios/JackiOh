@@ -635,7 +635,7 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         }
     }
     // R419: C+ #35 Rollback's history holds whole instances — face-down traps, cards since gone to a hand.
-    // maxi-tail: dropped whole, so the AI simulates a Rollback as restoring nothing; redact each snapshot's
+    // It is dropped whole, so the AI simulates a Rollback as restoring nothing; redact each snapshot's
     // hidden cards instead if the AI should ever plan around one.
     next.board_history = None;
     // R3560000: the opponent's once-a-game marks (a hand arrival's among them) are theirs alone.

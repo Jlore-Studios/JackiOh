@@ -352,6 +352,56 @@ fn v23_the_scan_finds_each_reader() {
     assert!(markdown_reads(&text.replace(".md", ".json")).is_empty());
 }
 
+/// The comment tag of a skill #6043 removed. Its meaning lived only in that skill's Markdown, so the six
+/// comments that carried it now say their ceiling in plain words, and no source names the tag again
+/// (CLAUDE.md rule 15: a word no check holds is copied, not understood). Spelled in two parts so this
+/// file is not the one place it is left.
+const RETIRED_COMMENT_TAG: &str = concat!("maxi", "-tail");
+
+/// The lines of `text` that name the retired tag, in any letter case.
+fn retired_tag_lines(text: &str) -> Vec<usize> {
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| line.to_lowercase().contains(RETIRED_COMMENT_TAG))
+        .map(|(at, _)| at + 1)
+        .collect()
+}
+
+#[test]
+fn no_source_carries_the_removed_skills_comment_tag() {
+    let root = repo();
+    let mut files = Vec::new();
+    for dir in ["apps", "crates", "e2e"] {
+        sources(&root.join(dir), &mut files);
+    }
+    let mut tagged: Vec<String> = Vec::new();
+    for file in &files {
+        let relative = file
+            .strip_prefix(&root)
+            .unwrap_or(file)
+            .to_string_lossy()
+            .replace('\\', "/");
+        let Ok(text) = fs::read_to_string(file) else {
+            continue;
+        };
+        for line in retired_tag_lines(&text) {
+            tagged.push(format!("{relative}:{line}"));
+        }
+    }
+    assert!(
+        tagged.is_empty(),
+        "a comment carries the tag of the skill #6043 removed; say what the shortcut does not cover in plain words: {tagged:?}"
+    );
+}
+
+#[test]
+fn the_removed_tag_scan_finds_each_tagged_line() {
+    let shouted = RETIRED_COMMENT_TAG.to_uppercase();
+    let tagged = format!("fn a() {{}}\n// {RETIRED_COMMENT_TAG}: one page\n//! {shouted}: a counter\n");
+    assert_eq!(retired_tag_lines(&tagged), [2, 3]);
+    assert!(retired_tag_lines("// One page, GitHub's largest, is read.\n").is_empty());
+}
+
 /// R3563000's verbs: each draws through the run's tally, so its picks repeat only once the pool runs out.
 const UNIQUE_DRAW_VERBS: &[&str] = &[
     "add_random_from_catalog(",
