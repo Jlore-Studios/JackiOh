@@ -2,6 +2,7 @@
 
 import { afterAll, describe, expect, it, vi } from "vitest";
 
+import { settle } from "../test/settle.ts";
 import type { PracticeResponse } from "./protocol.ts";
 
 const COMPILED = { compiled: true } as unknown as WebAssembly.Module;
@@ -38,14 +39,10 @@ afterAll(() => {
   vi.unstubAllGlobals();
 });
 
-async function settle(): Promise<void> {
-  for (let i = 0; i < 20; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
-}
-
 describe("#6128 the practice worker's engine handoff", () => {
   it("#6128 answers no request before the handoff, then loads from the handed module and answers in order", async () => {
     scope.onmessage?.({ data: { id: 1, type: "debug" } });
-    await settle();
+    await settle({ macrotasks: 20, act: false });
     expect(handed.calls).toEqual([]);
     expect(posted).toEqual([]);
 
