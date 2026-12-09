@@ -9769,6 +9769,9 @@
         "sha": "5c6f47deb477cc4ee08d10e7cc6f9943223d268c",
         "tiers": {}
       }
+    },
+    "6176": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -33545,13 +33548,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:46:35Z",
-        "number": 4737,
-        "title": "Patch: board scopes and Cleave treat a card lying on a unit zone as backrow, not a Unit",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-24T13:46:44Z",
         "number": 4732,
         "title": "Patch: the C module's build refuses an export named like a maths function again, now that it strips the names the old check read",
@@ -34999,6 +34995,13 @@
         "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T06:46:50Z",
+        "number": 6176,
+        "title": "Patch: the sweep's Pass 2 table marks a card dealt only as filler as not judged, not cleared",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
