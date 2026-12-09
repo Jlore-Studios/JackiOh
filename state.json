@@ -36130,7 +36130,8 @@
     "runs": [
       "2026-12-09T06:33:52Z,48240199957,claude-4,claude-opus-5-5,plan,6168,hard,planned,,28,276,134915,22111941,19.9436,7,51,,,27.8,claude-4,fresh,,1",
       "2026-12-09T06:44:13Z,48245226187,claude-4,claude-opus-5-5,build,6168,hard,interrupted,5-hour cap,0,0,0,0,,52,52,,,65.8,claude-4,none,,0",
-      "2026-12-09T06:43:00Z,48243956935,claude-1,claude-opus-5-5,suggest,,,suggested,,6.7,116,31379,4517797,2.9252,37,45,,,,,none,,2"
+      "2026-12-09T06:43:00Z,48243956935,claude-1,claude-opus-5-5,suggest,,,suggested,,6.7,116,31379,4517797,2.9252,37,45,,,,,none,,2",
+      "2026-12-09T06:36:15Z,48243868932,claude-4,claude-opus-5-5,suggest,,,interrupted,5-hour cap,0,0,0,0,,52,52,,,,,none,,0"
     ]
   },
   "version": 1
