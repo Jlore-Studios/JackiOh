@@ -15,6 +15,7 @@ export type HapticMoment =
   | "drop"
   | "hit"
   | "turn"
+  | "rope"
   | "touch"
   | "pickup"
   | "tile"
@@ -36,6 +37,8 @@ export const HAPTIC_PATTERNS: { readonly [K in HapticMoment]: readonly number[] 
   drop: [12],
   hit: [24],
   turn: [16, 70, 16],
+  /** #6125: the viewer's own turn clock entering its last seconds, one short buzz. */
+  rope: [18],
   touch: [8],
   /** #3347: lifting a card from the hand, lighter than the drop that ends the drag. */
   pickup: [8],
