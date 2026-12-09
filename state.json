@@ -9586,6 +9586,13 @@
     "6169": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T05:56:55Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: not engine rules, AI, cross-crate, migration, or big; it is one component plus its tests and a ruling note"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
