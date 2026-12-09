@@ -793,6 +793,9 @@ pub struct ReplayInput {
     /// R6063202: the live game's Artifacts, each seat's as its setup laid them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub artifacts: Option<PerPlayerOpt<Vec<crate::state::ArtifactSeed>>>,
+    /// R6063501: the live game's deck orders.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deck_order: Option<PerPlayerOpt<crate::state::DeckOrder>>,
 }
 
 pub type FoldArgs = ReplayInput;
@@ -850,6 +853,7 @@ fn opening(input: &ReplayInput) -> GameState {
         win_rates: input.win_rates.clone(),
         deck_sets: input.deck_sets.clone(),
         artifacts: input.artifacts.clone(),
+        deck_order: input.deck_order.clone(),
     });
     crate::reduce::begin_game(&start).state
 }

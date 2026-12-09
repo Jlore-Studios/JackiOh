@@ -181,6 +181,7 @@ fn deal_from(sink: &mut EngineSink, seat: usize) {
     for (at, &player) in PLAYER_IDS.iter().enumerate().skip(seat) {
         let size = opening_hand_size(sink.state, player);
         let shuffled = sink.rng.shuffle(&sink.state.players[player].library);
+        let shuffled = ordered(sink.state, player, shuffled);
         let (quickdraw, set_aside, drawable) = {
             let state: &GameState = &*sink.state;
             let quickdraw: Vec<CardInstance> = shuffled
@@ -239,6 +240,20 @@ fn deal_from(sink: &mut EngineSink, seat: usize) {
     }
 
     open_mulligans(sink);
+}
+
+/// R6063501: the seat's top cards first, in order, and its bottom cards last.
+fn ordered(state: &GameState, player: PlayerId, mut shuffled: Vec<CardInstance>) -> Vec<CardInstance> {
+    let Some(order) = &state.players[player].deck_order else {
+        return shuffled;
+    };
+    let mut take = |id: &String| {
+        let at = shuffled.iter().position(|card| &card.def_id == id)?;
+        Some(shuffled.remove(at))
+    };
+    let top: Vec<CardInstance> = order.top.iter().filter_map(&mut take).collect();
+    let bottom: Vec<CardInstance> = order.bottom.iter().filter_map(&mut take).collect();
+    top.into_iter().chain(shuffled).chain(bottom).collect()
 }
 
 /// R225, R640: the Quickdraw cards at the library's bottom, read off it so the owed step (R113) names none in

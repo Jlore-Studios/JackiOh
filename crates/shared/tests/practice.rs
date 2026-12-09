@@ -1071,7 +1071,12 @@ fn run_config(seed: &str) -> PracticeConfig {
             tier: 1,
             deck: Vec::new(),
             artifacts: Vec::new(),
+            encounter: None,
         },
+        human_artifacts: Vec::new(),
+        enemy_artifacts: Vec::new(),
+        enemy_marks: Vec::new(),
+        enemy_order: jackioh_engine::DeckOrder::default(),
     });
     asked
 }

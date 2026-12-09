@@ -133,6 +133,7 @@ pub fn reset_match(sink: &mut EngineSink<'_>) {
     let mut handicaps = PerPlayerOpt::default();
     // R4595000: and each deck's sets.
     let mut deck_sets = PerPlayerOpt::default();
+    let mut deck_order = PerPlayerOpt::default();
     for player in PLAYER_IDS {
         if let Some(handicap) = old.players[player].handicap {
             *handicaps.slot(player) = Some(handicap);
@@ -140,6 +141,7 @@ pub fn reset_match(sink: &mut EngineSink<'_>) {
         if let Some(sets) = &old.players[player].deck_sets {
             *deck_sets.slot(player) = Some(sets.clone());
         }
+        *deck_order.slot(player) = old.players[player].deck_order.clone();
     }
     let options = CreateGameOptions {
         seed: old.seed.clone(),
@@ -155,6 +157,8 @@ pub fn reset_match(sink: &mut EngineSink<'_>) {
         deck_sets: Some(deck_sets),
         // R6063202: each seat's Artifacts laid again, as setup laid them.
         artifacts: crate::state::artifact_seeds_of(old),
+        // R6063501: and each deck's order.
+        deck_order: Some(deck_order),
         ..CreateGameOptions::default()
     };
     let mut fresh = create_game_for_reset(&options, old.next_id, resets);

@@ -1294,6 +1294,7 @@ mod run_body_tests {
             starter: content.starter_access[..jackioh_run::run_constants().starter_size].to_vec(),
             artifacts: Vec::new(),
             curses: Vec::new(),
+            sovereigns: false,
         }
     }
 

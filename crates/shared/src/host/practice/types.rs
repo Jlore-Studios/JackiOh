@@ -318,6 +318,10 @@ pub struct PracticeReplaySetup {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub artifacts: Option<PerPlayerOpt<Vec<jackioh_engine::ArtifactSeed>>>,
+    /// R6063501: a fight's deck orders; absent on every other game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub deck_order: Option<PerPlayerOpt<jackioh_engine::DeckOrder>>,
 }
 
 /// R5125000: the Infinite Assault level a kept fight was, as the replay list names it.

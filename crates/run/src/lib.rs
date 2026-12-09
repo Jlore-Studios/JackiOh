@@ -12,6 +12,7 @@
 pub mod assault;
 pub mod config;
 mod fight;
+mod sovereigns;
 
 #[cfg(test)]
 mod fight_tests;
@@ -34,11 +35,16 @@ pub use assault::{
     assault_fight_report, assault_fight_setup, assault_fold, assault_placeholder_content, assault_record,
     assault_reduce,
 };
-pub use fight::{RunFightSetup, run_catalog_content, run_fight_report, run_fight_setup};
+pub use fight::{RunFightSetup, run_catalog_content, run_fight_options, run_fight_report, run_fight_setup};
+pub use sovereigns::{
+    RunAuraDef, RunCampfireTier, RunCampfireTierRow, RunDeckRow, RunEncounterAt, RunEncounterDef,
+    RunEncounterStep, RunEncounterTier, RunSovereigns, RunStepArtifact, run_encounter_enemy,
+    run_sovereigns_content,
+};
 
 use jackioh_engine::config::PERCENT;
 use jackioh_engine::rng::Rng;
-use jackioh_engine::wire::{CardType, PrintedRarity, SINGLE_PLAYER_SETS, SetName};
+use jackioh_engine::wire::{CardType, HELD_SINGLE_PLAYER_SETS, PrintedRarity, SINGLE_PLAYER_SETS, SetName};
 use serde::{Deserialize, Serialize};
 
 use crate::config::{
@@ -76,6 +82,11 @@ pub struct RunContent {
     pub passives: Vec<RunPassiveDef>,
     pub events: Vec<RunEventDef>,
     pub curses: Vec<RunCurseDef>,
+    /// R6063502: the Vainglorious Sovereigns' auras and encounters (`run_sovereigns_content`); absent on
+    /// the content a run deals as shipped.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub sovereigns: Option<RunSovereigns>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -93,6 +104,10 @@ pub struct RunPoolCard {
     pub card_type: CardType,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// Its printed cost, an X card's 0 and an Embiggen card's normal price: what a campfire's Rest reads
+    /// (R6063506).
+    #[serde(default)]
+    pub cost: i32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -183,6 +198,11 @@ pub struct RunPassiveDef {
     /// A blessing's god.
     #[serde(default)]
     pub god: Option<String>,
+    /// R6063505: an Artifact card of the catalog under the same id, which each fight lays in its holder's
+    /// artifact zone, Radiant once Smithed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub card: bool,
 }
 
 /// A passive's effect on the map. An artifact's counts once per level.
@@ -240,6 +260,8 @@ pub enum RunFightEffect {
     OwnOpeningCards { n: i32 },
     /// The human's hero starts with this much Armor (R2922000).
     OwnArmor { n: i32 },
+    /// R6063504: every Sovereigns encounter is dealt this many difficulty steps higher, up to its last.
+    EnemyStep { n: i32 },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -419,6 +441,11 @@ pub struct RunSetup {
     pub artifacts: Vec<String>,
     #[serde(default)]
     pub curses: Vec<String>,
+    /// R6063507: the run deals the Vainglorious Sovereigns (`run_sovereigns_content`), which its content
+    /// must hold; absent, the run as shipped.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub sovereigns: bool,
 }
 
 /// A whole run as one file: what it started from and every choice made. `run_fold` replays it.
@@ -476,6 +503,11 @@ pub struct RunEnemy {
     pub tier: usize,
     pub deck: Vec<String>,
     pub artifacts: Vec<String>,
+    /// R6063503: the Sovereigns encounter it is, at its difficulty step; absent for a placeholder's or a
+    /// ghost's enemy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub encounter: Option<RunEncounterAt>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -504,6 +536,10 @@ pub struct RunCard {
 pub struct RunArtifact {
     pub id: String,
     pub level: i32,
+    /// R6063506: made Radiant at a campfire's Smith; only an artifact that is a card is.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub radiant: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -589,6 +625,12 @@ pub enum RunPhase {
     },
     /// `GainMaxHp`, `MakeRadiant`, `Buff` or `RemoveCards`, free.
     Campfire,
+    /// R6063506: a Sovereigns run's campfire, of its act's tier: Meditate (`RemoveCards`), Rest
+    /// (`MakeRadiant`), Smith, Forage (one of `forage` or none) or Prepare, one of them, free.
+    TieredCampfire {
+        tier: RunCampfireTier,
+        forage: Vec<String>,
+    },
     Event {
         id: String,
     },
@@ -659,6 +701,16 @@ pub enum RunAction {
     /// Spelled `heal` in logs kept before #3644, which reads as it.
     #[serde(alias = "heal")]
     GainMaxHp,
+    /// R6063506: a tiered campfire's Smith: the held artifact at `index` made Radiant.
+    Smith {
+        index: usize,
+    },
+    /// R6063506: a tiered campfire's Forage: one of its offers, or none.
+    Forage {
+        index: Option<usize>,
+    },
+    /// R6063506: a tiered campfire's Prepare, for the next fight.
+    Prepare,
     /// An event's option.
     Choose {
         index: usize,
@@ -742,6 +794,14 @@ pub struct RunState {
     pub extracted_artifacts: Vec<String>,
     pub phase: RunPhase,
     pub stats: RunStats,
+    /// R6063506: a campfire's Prepare, its cards and turn-one mana for the next fight, spent by it.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub prepare: i32,
+}
+
+fn is_zero(n: &i32) -> bool {
+    *n == 0
 }
 
 // Seeds
@@ -780,8 +840,9 @@ fn passive_def<'a>(content: &'a RunContent, id: &str) -> Option<&'a RunPassiveDe
     content.passives.iter().find(|p| p.id == id)
 }
 
+/// §15.6: a single-player set's card, a held one's too (R6063502).
 fn is_boss_card(card: &RunPoolCard) -> bool {
-    SINGLE_PLAYER_SETS.contains(&card.set)
+    SINGLE_PLAYER_SETS.contains(&card.set) || HELD_SINGLE_PLAYER_SETS.contains(&card.set)
 }
 
 /// The lowest slot a card fits (`SLOT_NAMES`): its rarity's, or Anything for a boss card.
@@ -948,9 +1009,14 @@ fn check_content(content: &RunContent) -> Result<(), String> {
 pub fn run_create(setup: &RunSetup, unlocks: &RunUnlocks, content: &RunContent) -> Result<RunState, String> {
     run_check_setup(setup, unlocks, content)?;
     check_content(content)?;
+    // R6063507: a Sovereigns run deals from the content that holds them, and only it does.
+    if setup.sovereigns != content.sovereigns.is_some() {
+        return Err("a run deals the Vainglorious Sovereigns exactly when its setup says so".into());
+    }
     let mut rng = Rng::new(&setup.seed, 0);
     let held: Vec<&str> = setup.artifacts.iter().map(String::as_str).collect();
-    let map = deal_map(content, &held, &mut rng);
+    let raise = sovereigns::step_raise(&setup.curses, content);
+    let map = deal_map(content, &held, raise, &mut rng);
     let mut state = RunState {
         seed: setup.seed.clone(),
         rng_cursor: 0,
@@ -974,6 +1040,7 @@ pub fn run_create(setup: &RunSetup, unlocks: &RunUnlocks, content: &RunContent) 
             .map(|id| RunArtifact {
                 id: id.clone(),
                 level: 1,
+                radiant: false,
             })
             .collect(),
         blessings: Vec::new(),
@@ -984,6 +1051,7 @@ pub fn run_create(setup: &RunSetup, unlocks: &RunUnlocks, content: &RunContent) 
         extracted_artifacts: Vec::new(),
         phase: RunPhase::Map,
         stats: RunStats::default(),
+        prepare: 0,
     };
     state.hp = run_max_hp(&state, content);
     state.rng_cursor = rng.cursor();
@@ -1056,8 +1124,24 @@ fn roll_reward_artifact(
     }
 }
 
-/// A fight node of `kind` at `tier` (R3586000): its enemy, its deck dealt, and a boss's drop.
-fn fight_node(content: &RunContent, kind: RunNodeKind, tier: usize, held: &[&str], rng: &mut Rng) -> RunNode {
+/// What dealing the map's fights carries from node to node: the artifacts held, the curses' step raise
+/// and the encounters dealt so far (R6063503).
+struct FightDeal<'a> {
+    held: &'a [&'a str],
+    raise: u8,
+    met: Vec<String>,
+}
+
+/// A fight node of `kind` at `tier` (R3586000): its enemy, its deck dealt, and a boss's drop. R6063503: a
+/// Sovereigns run deals an encounter of its kind and tier where one is written, else a placeholder.
+fn fight_node(
+    content: &RunContent,
+    kind: RunNodeKind,
+    tier: usize,
+    deal: &mut FightDeal,
+    rng: &mut Rng,
+) -> RunNode {
+    let held = deal.held;
     if kind == RunNodeKind::Ghost {
         // DR5: a ghost is a player's deck from a death near here; until snapshots exist, a random one.
         let enemy = RunEnemy {
@@ -1066,7 +1150,22 @@ fn fight_node(content: &RunContent, kind: RunNodeKind, tier: usize, held: &[&str
             tier,
             deck: deal_deck(content, &[], rng),
             artifacts: Vec::new(),
+            encounter: None,
         };
+        return RunNode {
+            kind,
+            enemy: Some(enemy),
+            event: None,
+            artifact: None,
+            column: 0,
+            next: Vec::new(),
+        };
+    }
+    let sovereign = content
+        .sovereigns
+        .as_ref()
+        .and_then(|data| sovereigns::deal_encounter(data, kind, tier, deal.raise, &mut deal.met, rng));
+    if let Some(enemy) = sovereign {
         return RunNode {
             kind,
             enemy: Some(enemy),
@@ -1084,6 +1183,7 @@ fn fight_node(content: &RunContent, kind: RunNodeKind, tier: usize, held: &[&str
         tier,
         deck: deal_deck(content, &def.deck, rng),
         artifacts: def.artifacts.clone(),
+        encounter: None,
     };
     let artifact = match kind {
         RunNodeKind::Boss => def.drop.clone(),
@@ -1322,7 +1422,12 @@ fn fight_kind(rng: &mut Rng) -> RunNodeKind {
 /// the bounds (R3583001), then each node's kind and what it holds: a fight's an Elite at
 /// `RUN_ELITE_PERCENT`, else a Ghost at `RUN_GHOST_PERCENT`, else a Fight, each enemy at its row's
 /// tier (R3586000, which draws nothing), and a tile's by `RUN_TILE_WEIGHTS`.
-fn deal_map(content: &RunContent, held: &[&str], rng: &mut Rng) -> Vec<Vec<RunNode>> {
+fn deal_map(content: &RunContent, held: &[&str], raise: u8, rng: &mut Rng) -> Vec<Vec<RunNode>> {
+    let mut deal = FightDeal {
+        held,
+        raise,
+        met: Vec::new(),
+    };
     let mut spots = lay_out(rng);
     place_fights(&mut spots, rng);
     let last = spots.len().saturating_sub(1);
@@ -1336,9 +1441,10 @@ fn deal_map(content: &RunContent, held: &[&str], rng: &mut Rng) -> Vec<Vec<RunNo
                 } else {
                     RunNodeKind::MiniBoss
                 };
-                fight_node(content, boss, row_tier(r), held, rng)
+                fight_node(content, boss, row_tier(r), &mut deal, rng)
             } else if spot.fight {
-                fight_node(content, fight_kind(rng), row_tier(r), held, rng)
+                let kind = fight_kind(rng);
+                fight_node(content, kind, row_tier(r), &mut deal, rng)
             } else {
                 tile_node(content, weighted(&RUN_TILE_WEIGHTS, rng), rng)
             };
@@ -1507,6 +1613,8 @@ pub struct RunConstants {
     pub campfire_remove: usize,
     /// `RUN_PRESET_DECKS`: the named starting decks the start screen offers.
     pub presets: Vec<RunPresetDeck>,
+    /// R6063506: a Sovereigns run's campfire tiers, Comfy to Cozy-comfy, and what each choice does.
+    pub campfire_tiers: Vec<RunCampfireTierRow>,
 }
 
 /// DR3: a named starting deck the start screen offers (`RUN_PRESET_DECKS`).
@@ -1548,6 +1656,7 @@ pub fn run_constants() -> RunConstants {
         campfire_max_hp: RUN_CAMPFIRE_MAX_HP,
         campfire_remove: RUN_CAMPFIRE_REMOVE,
         presets: run_preset_decks(),
+        campfire_tiers: sovereigns::campfire_tier_rows(),
     }
 }
 
@@ -1672,7 +1781,13 @@ fn with_max_hp(state: &mut RunState, content: &RunContent, change: impl FnOnce(&
 }
 
 fn gain_artifact(state: &mut RunState, content: &RunContent, id: String) {
-    with_max_hp(state, content, |s| s.artifacts.push(RunArtifact { id, level: 1 }));
+    with_max_hp(state, content, |s| {
+        s.artifacts.push(RunArtifact {
+            id,
+            level: 1,
+            radiant: false,
+        })
+    });
     state.stats.artifacts_taken += 1;
 }
 
@@ -1730,7 +1845,14 @@ fn open_pack(state: &RunState, content: &RunContent, kind: &RunPackKind, rng: &m
             let deck = run_node(state)
                 .and_then(|n| n.enemy.as_ref())
                 .map_or(&[][..], |e| &e.deck[..]);
-            distinct(deck.iter().filter(|id| !in_deck(state, id)).cloned())
+            // R6063502: only a card of the pool, never an encounter's Token.
+            let pooled = |id: &&String| card_def(content, id).is_some();
+            distinct(
+                deck.iter()
+                    .filter(|id| !in_deck(state, id))
+                    .filter(pooled)
+                    .cloned(),
+            )
         }
         _ => open_pool(content)
             .filter(|c| !in_deck(state, &c.id))
@@ -1802,7 +1924,7 @@ fn enter(state: &mut RunState, content: &RunContent, rng: &mut Rng) {
         RunNodeKind::Shop => RunPhase::Shop {
             stock: roll_shop(state, content, rng),
         },
-        RunNodeKind::Campfire => RunPhase::Campfire,
+        RunNodeKind::Campfire => sovereigns::campfire(state, content, rng),
         RunNodeKind::Event => {
             state.stats.events_seen += 1;
             RunPhase::Event {
@@ -1939,6 +2061,8 @@ fn apply(
                 turns,
             },
         ) => {
+            // R6063506: Prepare is spent by the next fight, won or not.
+            state.prepare = 0;
             if *won {
                 let report = FightReport {
                     hp: *hp,
@@ -2126,6 +2250,10 @@ fn apply(
                 state.deck.remove(i);
             }
             state.stats.cards_removed += i32::try_from(RUN_CAMPFIRE_REMOVE).unwrap_or(0);
+            state.phase = RunPhase::Map;
+        }
+        (RunPhase::TieredCampfire { tier, forage }, action) => {
+            sovereigns::tend(state, content, tier, &forage, action)?;
             state.phase = RunPhase::Map;
         }
         (RunPhase::Event { id }, RunAction::Choose { index }) => {

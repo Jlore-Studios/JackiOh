@@ -87,6 +87,7 @@ mod tests {
             starter: content.starter_access[..RUN_STARTER_SIZE].to_vec(),
             artifacts: vec!["temp-greedy".into()],
             curses: Vec::new(),
+            sovereigns: false,
         };
         let state = run_create(&setup, &RunUnlocks::default(), &content).unwrap();
         (state, content)

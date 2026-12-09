@@ -65,8 +65,8 @@ use jackioh_run::config::{
 use jackioh_run::{
     RunAction, RunContent, RunFightSetup, RunFile, RunNodeKind, RunPassiveKind, RunPhase, RunScoreTerms,
     RunSetup, RunShopGood, RunState, RunUnlocks, run_catalog_content, run_check_setup, run_create,
-    run_embers, run_enemy, run_fight_report, run_fight_setup, run_fold, run_next_cols, run_node, run_reduce,
-    run_score, run_score_terms, run_seed, run_shop_prices,
+    run_embers, run_enemy, run_fight_options, run_fight_report, run_fight_setup, run_fold, run_next_cols,
+    run_node, run_reduce, run_score, run_score_terms, run_seed, run_shop_prices,
 };
 use rayon::prelude::*;
 
@@ -185,7 +185,7 @@ pub(crate) fn budget_of(name: &str) -> SearchBudget {
 /// The match a fight's setup plays: the human (P1) is the AI at `skill`, the enemy (P2) the AI at full
 /// skill, both at `budget`, and the human's marks dealt (R2702000; an empty list stores nothing).
 fn fight_config(setup: &RunFightSetup, skill: f64, budget: SearchBudget) -> MatchConfig {
-    ai_fight_config(
+    let mut config = ai_fight_config(
         setup.seed.clone(),
         (setup.human_deck.clone(), setup.enemy_deck.clone()),
         PerPlayerOpt {
@@ -198,7 +198,19 @@ fn fight_config(setup: &RunFightSetup, skill: f64, budget: SearchBudget) -> Matc
         },
         skill,
         budget,
-    )
+    );
+    // R6063505: an encounter's marks, both seats' artifacts and its deck order, as the run deals them.
+    let options = run_fight_options(setup, PlayerId::P1);
+    if options
+        .deck_marks
+        .as_ref()
+        .is_some_and(|marks| marks.p2.is_some())
+    {
+        config.setup.deck_marks = options.deck_marks;
+    }
+    config.setup.artifacts = options.artifacts;
+    config.setup.deck_order = options.deck_order;
+    config
 }
 
 /// The match a fight plays, the dungeon run's and Infinite Assault's alike: the human (P1) is the AI at
@@ -245,6 +257,7 @@ pub(crate) fn play_clean_match(config: &MatchConfig) -> Result<(FoldArgs, FoldRe
         deck_marks: config.setup.deck_marks.clone(),
         deck_sets: config.setup.deck_sets.clone(),
         artifacts: config.setup.artifacts.clone(),
+        deck_order: config.setup.deck_order.clone(),
         ..CreateGameOptions::default()
     };
     validate_setup(&options, registered_catalog(), SetupKind::New)
@@ -318,6 +331,7 @@ fn phase_name(phase: &RunPhase) -> &'static str {
         RunPhase::ExtractArtifact => "extractArtifact",
         RunPhase::Shop { .. } => "shop",
         RunPhase::Campfire => "campfire",
+        RunPhase::TieredCampfire { .. } => "tieredCampfire",
         RunPhase::Event { .. } => "event",
         RunPhase::Shrine { .. } => "shrine",
         RunPhase::Won => "won",
@@ -329,8 +343,9 @@ fn phase_name(phase: &RunPhase) -> &'static str {
 /// step onto (R3583000: every node leads on, so this is never a dead end), then the first; the artifact; a random pack, then the first; a random `keep` of the pack, then its first; no
 /// extraction; at a shop each unsold good in a random order, a random card made Radiant, a random card
 /// Buffed, then leaving (each but leaving spends, so the shop ends); at a campfire more max HP, then
-/// a random card made Radiant, then one Buffed; a random event option, then the last that costs
-/// nothing; a random blessing, then none.
+/// a random card made Radiant, then one Buffed; at a tiered campfire (R6063506) the first Forage offer,
+/// a held artifact Smithed, a random card made Radiant, then Prepare; a random event option, then the
+/// last that costs nothing; a random blessing, then none.
 fn candidates(state: &RunState, content: &RunContent, rng: &mut Rng) -> Result<Vec<RunAction>, String> {
     let deck = state.deck.len();
     Ok(match &state.phase {
@@ -395,6 +410,20 @@ fn candidates(state: &RunState, content: &RunContent, rng: &mut Rng) -> Result<V
             out.push(RunAction::Buff {
                 index: index(rng, deck),
             });
+            out
+        }
+        RunPhase::TieredCampfire { forage, .. } => {
+            let mut out: Vec<RunAction> = (!forage.is_empty())
+                .then_some(RunAction::Forage { index: Some(0) })
+                .into_iter()
+                .collect();
+            out.push(RunAction::Smith {
+                index: index(rng, state.artifacts.len()),
+            });
+            out.push(RunAction::MakeRadiant {
+                index: index(rng, deck),
+            });
+            out.push(RunAction::Prepare);
             out
         }
         RunPhase::Event { id } => {
@@ -502,6 +531,7 @@ fn run_setup(n: u32, start: &Start) -> (RunSetup, RunUnlocks) {
             .collect(),
         artifacts: start.artifacts.clone(),
         curses: start.curses.clone(),
+        sovereigns: false,
     };
     let unlocks = RunUnlocks {
         level: start.level,
@@ -1288,6 +1318,7 @@ mod tests {
             starter: false,
             unobtainable: false,
             god: None,
+            card: false,
         });
         let content = content;
         let refused = |start: &Start| check_start(start, &content).expect_err("the start is refused");

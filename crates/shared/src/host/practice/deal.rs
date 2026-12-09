@@ -78,17 +78,9 @@ struct Deal {
 
 /// §9.10, R291: a lesson's fixed decks, the tutorial handicap on the AI (R290) and `TUTORIAL_HUMAN` on
 /// the human, whose fixed deck is smaller than `DECK_SIZE` (R1705005); or a free game's (§9.9), none on
-/// the human. R2706000: a dungeon run's fight plays its setup's two decks and two handicaps, whatever
-/// `deck` and `difficulty` say, and R4582000: so does an Infinite Assault fight.
+/// the human. R4582000: an Infinite Assault fight plays its setup's two decks and two handicaps, whatever
+/// `deck` and `difficulty` say (a dungeon run's fight is `deal`'s, R2706000).
 fn deal_decks(config: &PracticeConfig) -> Result<Deal, String> {
-    if let Some(run) = &config.run {
-        return Ok(Deal {
-            human_deck: run.human_deck.clone(),
-            ai_deck: run.enemy_deck.clone(),
-            handicap: run.enemy_handicap,
-            human_handicap: Some(run.human_handicap),
-        });
-    }
     if let Some(assault) = &config.assault {
         return Ok(Deal {
             human_deck: assault.human_deck.clone(),
@@ -156,10 +148,15 @@ fn only_at<T>(seat: PlayerId, value: T) -> PerPlayerOpt<T> {
 /// a lesson with no decks): no game, and the page is told why.
 pub fn deal(asked: &PracticeConfig) -> Result<Opening, String> {
     // R2706000: a run fight plays on its setup's seed (the run's, row and column: DR14 B9), whatever the
-    // config's own says, so everything below, the AI's stream included, reads that one.
+    // config's own says, so everything below, the AI's stream included, reads that one. R6063505: its
+    // options are the run's own, both seats' marks, artifacts and the encounter's deck order among them.
     let mut config = asked.clone();
     if let Some(run) = &asked.run {
         config.seed = run.seed.clone();
+        let options = jackioh_run::run_fight_options(run, config.human_seat);
+        jackioh_engine::validate_setup(&options, jackioh_engine::registered_catalog(), SetupKind::New)
+            .map_err(|error| error.to_string())?;
+        return Ok(Opening { options, config });
     }
     // R4582000: an Assault fight plays on its level's seed (`{day seed}-L{level}-A{attempt}`), likewise.
     if let Some(assault) = &asked.assault {
@@ -187,20 +184,13 @@ pub fn deal(asked: &PracticeConfig) -> Result<Opening, String> {
         config.last_board.clone().unwrap_or_default()
     };
     let last_boards = (!board.is_empty()).then(|| seat_ordered(human, board, Vec::new()));
-    // R2706000: the run deck's Radiant and buffed cards, at the human's seat; R4582000: the Assault
-    // enemy's, at the AI's. None, no key, so a game without marks is created and hashes as before (DR14 B3).
+    // R4582000: the Assault enemy's Radiant cards, at the AI's seat. None, no key, so a game without marks
+    // is created and hashes as before (DR14 B3).
     let deck_marks = config
-        .run
+        .assault
         .as_ref()
-        .filter(|run| !run.human_marks.is_empty())
-        .map(|run| only_at::<Vec<DeckMark>>(human, run.human_marks.clone()))
-        .or_else(|| {
-            config
-                .assault
-                .as_ref()
-                .filter(|assault| !assault.enemy_marks.is_empty())
-                .map(|assault| only_at::<Vec<DeckMark>>(human.opponent(), assault.enemy_marks.clone()))
-        });
+        .filter(|assault| !assault.enemy_marks.is_empty())
+        .map(|assault| only_at::<Vec<DeckMark>>(human.opponent(), assault.enemy_marks.clone()));
     // R4595000: an Assault enemy's deck is dealt from the sets its setup names, at the AI's seat. None
     // named, no key, so every other game is created and hashes as before.
     let deck_sets = config

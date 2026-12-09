@@ -209,6 +209,7 @@ fn create_duel(
         win_rates: None,
         deck_sets: None,
         artifacts: None,
+        deck_order: None,
     };
     let mut game = match kind {
         SetupKind::New => create_game(&duel_options),

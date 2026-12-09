@@ -54,6 +54,7 @@ pub(crate) fn walk_setup(
         starter,
         artifacts,
         curses,
+        sovereigns: false,
     };
     (setup, RunUnlocks::default())
 }
@@ -86,6 +87,7 @@ pub(crate) fn free_action(state: &RunState, content: &RunContent) -> RunAction {
         RunPhase::ExtractCard | RunPhase::ExtractArtifact => RunAction::Extract { index: None },
         RunPhase::Shop { .. } => RunAction::Leave,
         RunPhase::Campfire => RunAction::GainMaxHp,
+        RunPhase::TieredCampfire { .. } => RunAction::Prepare,
         RunPhase::Event { id } => {
             let options = &content
                 .events
@@ -198,6 +200,21 @@ pub(crate) fn random_action(state: &RunState, content: &RunContent, rng: &mut Rn
                 }
             }
         },
+        RunPhase::TieredCampfire { forage, .. } => match rng.int(5) {
+            0 => RunAction::RemoveCards {
+                indices: vec![deck_index(rng, state.deck.len())],
+            },
+            1 => RunAction::MakeRadiant {
+                index: deck_index(rng, state.deck.len()),
+            },
+            2 => RunAction::Smith {
+                index: rng.int(state.artifacts.len().max(1) as i32) as usize,
+            },
+            3 => RunAction::Forage {
+                index: rng.coin().then(|| rng.int(forage.len().max(1) as i32) as usize),
+            },
+            _ => RunAction::Prepare,
+        },
         RunPhase::Event { id } => {
             let len = content
                 .events
@@ -259,6 +276,7 @@ fn phase_name(phase: &RunPhase) -> &'static str {
         RunPhase::ExtractArtifact => "ExtractArtifact",
         RunPhase::Shop { .. } => "Shop",
         RunPhase::Campfire => "Campfire",
+        RunPhase::TieredCampfire { .. } => "TieredCampfire",
         RunPhase::Event { .. } => "Event",
         RunPhase::Shrine { .. } => "Shrine",
         RunPhase::Won => "Won",
@@ -370,6 +388,7 @@ fn started() -> (RunState, RunContent) {
         starter: content.starter_access[..RUN_STARTER_SIZE].to_vec(),
         artifacts: vec!["temp-greedy".into()],
         curses: Vec::new(),
+        sovereigns: false,
     };
     let state = run_create(&setup, &RunUnlocks::default(), &content).unwrap();
     (state, content)
