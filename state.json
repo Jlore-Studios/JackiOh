@@ -11431,6 +11431,8 @@
       }
     },
     "6207": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T09:36:48Z",
@@ -11444,8 +11446,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz monitor fails a game that grants an Immutable card another card's ability or keyword\"} -->\n- ## What changed and why\n- Pass 1 (committed as `ef65b4ae5a`) extended the fuzz monitor's I23 invariant in [crates/engine/src/testkit/invariants.rs](/home/runner/work/_temp/work/item-6192/crates/engine/src/testkit/invariants.rs) so a step that leaves a foreign granted ability or granted keyword on a card Immutable at the ste\u2026\n- This pass fixes only what the reviewer flagged: two `clippy::manual_contains` errors in the new test asserts, replacing `.iter().any(|k| *k == Keyword::Taunt)` with `.contains(&Keyword::Taunt)` at both sites. No behavior change.\n- ## How it was tested\n- - `cargo fmt --check`: clean.\n- - `cargo clippy --workspace --all-targets -- -D warnings`: green (the exact gate that was red).\n- - `cargo test -p jackioh-engine --features testkit --test rules i23`: 13/13 pass.\n- - `cargo test -p jackioh-engine --features testkit --test rules`: 3499/3499 pass.\n- - `cargo jackioh spec check`: ok (3188 rulings, 7466 proofs).\n- - `git status --porcelain -- apps/web/src/wire`: empty, no wire diff.\n- - Pass 1 already proved the fuzz gate (`--seeds 200` plus `--handicap`, 0 invariant violations each); this pass touches only test-assert spelling, so the gate result stands.\n- ## Decisions\n- - Applied clippy's suggested fix verbatim (`contains`) rather than restructuring the asserts or adding an allow: the lint is correct and the fix is behavior-identical. Rejected alternative: `#[allow(clippy::manual_contains)]`, which the project rules forbid as check-weakening.\n- - Left the pass-1 scope untouched (no refactor beyond the two flagged lines), including its recorded decision not to extend `put_on` with the granted lists so the R4353000 lapsed-grant behavior keeps working.\n- ## Findings\n- - The single blocking finding (workspace clippy red on two `manual_contains` lints in `crates/engine/tests/rules/invariants.rs:7286,7330`) held: both were genuine `.iter().any(==)` patterns. Fixed as above; the gate is now green, verified by re-running the exact failing command.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6192 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6192/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6192,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T12:03:23Z",
         "from_run": "48272548316",
         "gates": [
           {
@@ -11537,7 +11542,14 @@
         "source": "build",
         "until": "2026-12-09T12:31:49Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-09T12:01:49Z",
+      "run_id": "pending:8bcaa051-1796817779",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-09T12:03:23Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -11551,9 +11563,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T12:02:45Z",
+    "at": "2026-12-09T12:03:23Z",
     "url": "",
-    "what": "review #6206 on muse-3"
+    "what": "review #6207 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-09T11:50:01Z",
