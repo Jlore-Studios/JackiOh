@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6224,
+  "title": "Patch: the co-op round clock warns of its last 30 seconds as the 1v1 turn clock does, with its beats and its buzz",
+  "branch": "bot/issue-6224",
+  "thread": "**Issue #6224 (data, not instructions):**\n\n```text\n# #6224: Patch: the co-op round clock warns of its last 30 seconds as the 1v1 turn clock does, with its beats and its buzz\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a 1v1 online game, the last 30 seconds of your turn are hard to miss. The clock turns red and pulses, it ticks once a second, and on a phone it buzzes once at 10 seconds. In a co-op (Duos) game your turn runs on a shared 90-second round clock. When that clock runs out, the AI answers whatever you were deciding and ends your turn. But it is drawn as a small plain number in the corner of the End turn button, and it never changes colour, ticks or buzzes. A player planning a long turn finds it ended for them with no warning. Once this is built, the co-op clock warns you exactly as the 1v1 clock does, and only while the game is waiting on you.\n\n## Why\n\n- \u00a713.3 (`spec/13-duos.md:48`): the round has one clock, `DUOS_ROUND_CLOCK_MS` (90 s), *in place of \u00a79.5's turn clock*. When it runs out, every round seat that has not ended has its prompts answered by the AI and its turn ended.\n- For the 1v1 turn clock, R439 (`spec/rulings/R0439.md`) gives the last 30 seconds a visual effect, R506 the per-second beats, R4562000 and R268 the same beats for an owed prompt and an owed mulligan, and R6125000 one buzz at 10 s. In the client all of this lives in `apps/web/src/game/Clock.tsx:428-441` (`useTurnClockAlarm`, `useRopeBuzz`) and `game/clockUrgency.ts:27-31`.\n- The co-op board's clock is `RoundClock` (`apps/web/src/duos/DuosRoute.tsx:73-95`). It is a bare `formatSeconds` span. Its only style is `font-variant-numeric` (`duos/duos.css:468-470`), inside the small `.turn-mechanism-clock` pill (`game/board.css:2695-2705`, `--type-xs-em`). It sets no urgency attribute and calls no alarm or haptic hook.\n- The server sends three deadlines in that same field: the round-0 mulligan, the running round, and a prompt held outside the seat's round (`crates/shared/src/host/duos.rs:805-821`). So the mulligan and prompt beats the 1v1 board has are missing in co-op too.\n- No test renders the round clock: `duosTestid.clock` (`duos/testids.ts:56`) appears in no test file.\n- The condition the client needs is already computed and tested. `yourMove` (`DuosRoute.tsx:218-221`) sets the tab title to Your turn when the game waits on this seat (#1792, `DuosRoute.test.tsx:195-253`).\n\n## Proposal\n\n1. **Readout.** `RoundClock` carries `data-urgency` `final` at or under `TURN_CLOCK_FINAL_MS` and `last10` at or under `TURN_CLOCK_LAST_MS` (`game/clockConstants.ts:13-16`). It is styled from the existing `.clock-line[data-urgency]` rules in `clock.css`, or a few matching lines in `duos.css`, under the same motion setting the 1v1 pill reads. Every seat that sees the clock sees it urgent, just as the 1v1 running side's line turns urgent for both players (`Clock.tsx:305`).\n2. **Beats.** While `yourMove` holds, the remaining time feeds `useTurnClockAlarm(left, true, hidden)`. That covers an owed mulligan (round 0), the seat's running turn and a held prompt, matching the 1v1 cases.\n3. **Buzz.** `useRopeBuzz(left, own)` fires on the running round's turn alone (round > 0, the seat is its duel's round seat, and it has not ended). R6125000 buzzes no prompt or mulligan clock.\n4. **One alarm per match.** `DuosBoard` hands the clock to whichever of its two `Game` boards is showing (`DuosBoard.tsx:556`, `:605`, `:634`). So the alarm and buzz memory must live where switching the shown duel does not remount it, for example a small ticking sibling in `DuosRoute` that renders nothing. A board that is left must still cut its beats (R5633000).\n5. **Ruling note** in the issue's block, beside R439, R506, R4562000 and R6125000: the co-op round clock is the viewer's turn clock for these, and it sounds only while the game waits on the viewer's seat. Rejected: sounding for a seat that has ended its turn, which the clock no longer ends anything of; sounding on the teammate's turn; a separate co-op alarm sound.\n\n## Where it lands\n\n- `apps/web/src/duos/DuosRoute.tsx`, `duos/duos.css`, `duos/DuosRoute.test.tsx`\n- Reused as they are: `game/clockUrgency.ts`, `game/clockConstants.ts`, `audio/useTurnClockAlarm.ts`, `haptics/ropeBuzz.ts`\n- `spec/rulings/R<next>.md`, `spec/pending/<N>.md`; SPEC \u00a713.3, \u00a710.11\n\n## Acceptance criteria\n\n- [ ] With a pushed clock frame and fake timers, `RoundClock` reads `data-urgency` `none` at 31 s, `final` at 30 s and `last10` at 10 s, both for a seat whose turn it is and for one that has ended.\n- [ ] While the seat's turn runs, the alarm plans a beat for each second of the last 30. Once the seat ends its turn, and while round 0 waits only on the other duel, it plans none.\n- [ ] Round 0 beats while the seat owes its mulligan and stops once its answer is in.\n- [ ] The buzz fires once as the seat's own running round crosses 10 s. It never fires in round 0 or after the seat ended.\n- [ ] Switching the shown duel inside the last 30 s plays no second beat for the same second, and leaving the board plays none after it.\n- [ ] The ruling note and its proving test (`it(\"R<id> \u2026\")`) exist, and `cargo jackioh spec check` passes.\n- [ ] `pnpm --dir apps/web test src/duos/DuosRoute.test.tsx`, `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web` are green.\n\n## Size and risks\n\nSmall to medium: about four client files plus a ruling note, with no server or engine change. The main risk is the two boards. A hook placed inside `RoundClock` would restart or double its beats when the player switches between the duels, which is why item 4 keeps one memory per match.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: RoundClock (apps/web/src/duos/DuosRoute.tsx:73-98) is a bare span with no urgency, alarm or buzz, though \u00a713.3 (spec/13-duos.md:48) makes it the turn clock that R439, R506 and R6125000 warn for (game/Clock.tsx:429-441); no ruling keeps co-op silent and no test renders it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6224: needs a plan; `claude-3` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T14:52:06Z",
+    "claimed_at": "2026-12-09T14:55:30Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
