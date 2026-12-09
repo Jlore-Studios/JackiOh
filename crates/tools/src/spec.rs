@@ -220,7 +220,7 @@ const UNREWRITTEN_PATH: &str = "crates/tools/ruling-notes-unrewritten.txt";
 
 /// The most notes `UNREWRITTEN_PATH` may list, so the list only shrinks (rule 15): a batch lowers it to
 /// what it leaves, and a new note is written on the template from the start.
-const UNREWRITTEN_MAX: usize = 2864;
+const UNREWRITTEN_MAX: usize = 2863;
 
 /// The newest ruling `UNREWRITTEN_PATH` may list: the highest id when it was written. A note numbered
 /// after it is new and is written on the template, so swapping a rewritten name for a new one fails too.
