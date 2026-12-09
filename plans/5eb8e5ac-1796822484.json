@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6212,
+  "title": "Patch: the recent-games list pages by cursor, so a match ending mid-scroll skips or repeats no row",
+  "branch": "bot/issue-6212",
+  "thread": "**Issue #6212 (data, not instructions):**\n\n```text\n# #6212: Patch: the recent-games list pages by cursor, so a match ending mid-scroll skips or repeats no row\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a player scrolls their recent games past the first page, every row stays where it was: no game appears twice and none silently vanishes while they page. Today a game that finishes, or an old log the hourly cleanup takes, while the player scrolls can shift the list under them, so one replay is skipped or shown twice. Nobody new sees anything; the list just stops lying during normal play.\n\n## Why\n\n`GET /api/replays` pages a newest-first list with `OFFSET` (`crates/server/src/api/replays.rs:481-526`, query at `crates/server/src/db/pg.rs:3494-3511`, `limit $2 offset $3`). Rows arrive at the top of that ordering whenever any match ends, and rows leave from anywhere in it whenever the hourly retention purge takes logs past `MATCH_ACTION_RETENTION_DAYS` (the rows must pass the `exists match_actions` test). Either event landing between the page-1 and page-2 fetches shifts every later row by one, so the player skips or repeats a replay. The proving case is deterministic: insert one finished match (or purge one log) between two page reads and a row is skipped or doubled. The rest of the codebase already pages unstable lists this way: chat pages by cursor (R1384000), the notification feed by a `before` id cursor (`crates/server/src/notifications/store.rs:263-292`, `GET /api/notifications?before=`), and chat marks exactly the rows it showed read (`crates/server/src/social/chat.rs:103-109`). The replays list is the one list that still uses offset, and it is the only reader with a nonzero offset (`crates/server/src/social/recent.rs:37` passes 0).\n\n## Proposal\n\nReplace `?offset=` with a keyset cursor over the list's own ordering `(ended_at desc, id desc)`: the route takes `before` (the last row shown, timestamp plus id), the store query keeps rows strictly below it, and the answer returns the next cursor instead of `next_offset`. Mirror the change in the fake store, update the single client reader (`apps/web/src/net/api.ts:1571-1572`, `getReplays`), and hold the new behavior with a test that inserts a finished match and purges a log between two page reads and asserts no row is skipped or repeated. Remove `offset`; do not keep both params.\n\n## Where it lands\n\n- `crates/server/src/api/replays.rs` (list route, docs, `next_offset`)\n- `crates/server/src/db/pg.rs` (`replays_list_with_modes`), `crates/server/src/db/fake.rs` (same function), `crates/server/src/db/store.rs` (dispatch signature)\n- `apps/web/src/net/api.ts` (`getReplays`; one call site, small accompanying change)\n- SPEC \u00a79.5 Replays paragraph (paging description), if it names the param\n\n## Acceptance criteria\n\n- [ ] A test finishes a match (and purges another's log) between two page reads and asserts the two pages concatenate with no skip and no duplicate\n- [ ] Same-page rereads are stable: identical cursor answers identical rows while nothing changes\n- [ ] The fake store and Postgres answer the same pages for the same fixture, cursor included\n- [ ] No caller passes `offset` anymore; the route answers 400 for it as for other bad params\n- [ ] Recent-opponents scan (`recent.rs`, offset 0) and the replay step pages (immutable folds) are untouched\n\n## Size and risks\n\nMedium: one query, one route, one store each in `pg`/`fake`, one client reader, tests. Main risk is the client param rename; it is atomic in-repo with one call site. Rejected alternative: leave offset and document the shift, which keeps a wrong list. Open decision for the builder: cursor as two query params (`beforeEndedAt`, `beforeId`) versus one opaque token; either is fine as long as fake and Postgres share it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: OFFSET paging confirmed at api/replays.rs:481 with query at pg.rs:3494-3511, and chat (R1384000) plus notifications already page by cursor, so the mid-scroll skip/duplicate is real and the fix follows the codebase pattern, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6212: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T13:15:01Z",
+    "claimed_at": "2026-12-09T13:22:01Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
