@@ -29,6 +29,10 @@
 # within 14 days opens the one issue for people titled for it; a refusal does not stop the fold, which
 # goes up on its branch as above, and this workflow's own report stays quiet about it, but the run
 # ends red.
+#
+# And the daily list of what waits on a person (#6078, scripts/waiting.py): every open issue a
+# workflow opened that is labelled `human` or `human required`, oldest first, in the run's summary;
+# an unassigned one is assigned, and one that passes 2 days, and again 5, says so once.
 name: spec fold
 
 on:
@@ -193,6 +197,44 @@ jobs:
             echo "opened $url"
             people "${url##*/}"
           fi
+
+      # #6078: the open issues a workflow opened that wait on a person, oldest first, in the run's
+      # summary and the `waiting-on-a-person` artifact (the data branch of #6009 takes the file once
+      # there is one). An issue nobody is assigned to gets the people HUMAN_ALERT_ASSIGNEES lists, and
+      # one that passes 2 days, and again 5 (scripts/waiting.py's NUDGE_DAYS), gets one comment naming
+      # them. It runs whatever the fold did: this is the daily job, and the list is not the fold's.
+      - name: the issues that wait on a person, oldest first
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
+        run: |
+          set -euo pipefail
+          work=$RUNNER_TEMP/waiting
+          mkdir -p "$work"
+          # scripts/waiting.py's LABELS, a call each: `--label` twice asks for both on one issue.
+          fields=number,title,url,createdAt,author,labels,assignees,comments
+          gh issue list --repo "$REPO" --state open --label "human" --limit 200 --json "$fields" > "$work/human.json"
+          gh issue list --repo "$REPO" --state open --label "human required" --limit 200 --json "$fields" > "$work/required.json"
+          jq -s 'add | unique_by(.number)' "$work/human.json" "$work/required.json" > "$work/issues.json"
+          python3 scripts/waiting.py --issues "$work/issues.json" --people "$ASSIGNEES" --plan "$work/waiting.json" |
+            tee -a "$GITHUB_STEP_SUMMARY"
+          jq -r '.assign[] | "\(.number) \(.login)"' "$work/waiting.json" | while read -r number login; do
+            gh issue edit "$number" --repo "$REPO" --add-assignee "$login" ||
+              echo "::warning::could not assign $login to #$number"
+          done
+          jq -c '.comments[]' "$work/waiting.json" | while read -r row; do
+            gh issue comment "$(jq -r .number <<<"$row")" --repo "$REPO" --body "$(jq -r .body <<<"$row")"
+          done
+      - name: keep the list of what waits
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: waiting-on-a-person
+          path: ${{ runner.temp }}/waiting/waiting.json
+          if-no-files-found: ignore
+          retention-days: 90
 
       # The check above went on past a refusal so the fold could go up; the run still ends red.
       - name: a refused BOT_GITHUB_TOKEN fails the run
