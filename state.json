@@ -13770,23 +13770,15 @@
     "what": "plan #6262 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-09T20:51:52Z",
+    "at": "2026-12-09T21:07:43Z",
     "notes": [
-      "delivered plan #6260 on claude-3 (run 48401247040): planned",
-      "delivered review #6161 on claude-6 (run 48401083711): reviewed",
-      "delivered plan #6259 on claude-1 (run 48398657939): planned",
-      "delivered plan #6258 on muse-2 (run 48398542098): planned",
-      "delivered build #6252 on claude-4 (run 48390203987): built",
-      "delivered build #6250 on muse-3 (run 48388013876): built",
-      "started review #6264 on claude-4 (run 48403635643)",
-      "started review #6265 on muse-3 (run 48403746779)",
-      "started build #6260 on claude-3 (run 48403867164)",
-      "started plan #6258 on claude-1 (run 48403976332)",
-      "started plan #6259 on claude-8 (run 48404101277)",
-      "started plan #6261 on muse-2 (run 48404261116)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-09T23:20:00Z; it can start a build or a plan again in 1h 18m; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "#6161: closed, so `bot:merging` is off",
-      "runner gate: started 1 of 1 waiting run(s) (run 48404345783 on main)"
+      "delivered plan #6261 on muse-2 (run 48404261116): planned",
+      "delivered review #6249 on muse-1 (run 48400951111): approved",
+      "delivered build #6254 on claude-6 (run 48388144958): built",
+      "started review #6266 on claude-6 (run 48406236155)",
+      "started build #6261 on muse-2 (run 48406350748)",
+      "started plan #6262 on muse-1 (run 48406474740)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-09T23:20:00Z; it can start a build or a plan again in 1h 06m; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -14490,7 +14482,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T20:51:52Z",
+  "loop_tick": "2026-12-09T21:07:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
