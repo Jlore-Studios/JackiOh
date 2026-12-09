@@ -9891,7 +9891,8 @@
     "6274": {
       "owner": "muse-2",
       "owner_since": "2026-12-09T23:34:25Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6275": {
       "owner": "muse-2",
@@ -34026,14 +34027,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T05:19:20Z",
-        "number": 5002,
-        "reason": "confirmed. It breaks two written rules. `scripts/ci-scope.sh`'s header says \"Nothing a test, a build or a check reads is on the list\", and CLAUDE.md lets a path join the skip list only with proof that nothing in `apps/` reads it. Yet `apps/web/src/net/env-production.test.ts:137` reads every workflow, the seven skip-listed ones included, to hold R1933000's rule that only two workflows may name production's statistics login. A pull request touching only those seven skips that check and the merge q",
-        "title": "Patch: a pull request that changes only a bot workflow runs the web test that reads every workflow, and the scope test checks each file of a directory a source reads",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-26T05:19:32Z",
         "number": 4999,
         "reason": "confirmed. `crates/run/src/assault/attempt.rs:204` says outright that \"a void still reads as a lost fight here, as it did before R4852000\", so a fight a Glitch voids, which R679 says never happened, costs an Infinite Assault player the level and the attempt's standing. The dungeon already reads it as no fight and redeals it, and the Assault's fix is one branch that mirrors it, with the void helper and its tests already in the tree.",
@@ -35474,6 +35467,13 @@
         "title": "Patch: the pool probe also rotates the shared and run suites on the daily run",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T23:34:41Z",
+        "number": 6274,
+        "title": "Patch: a lint refuses a committed focused test in the e2e and client suites",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
