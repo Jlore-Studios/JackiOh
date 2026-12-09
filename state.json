@@ -8200,24 +8200,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "48122859930",
-            "tier": "medium"
-          }
-        ],
-        "sha": "1b1d50a4bcde5696a211dafd93fe16f9ec57e066",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "7fa4d50810a8532b57c1d810ba082fbdc5fd0ec1",
+        "tiers": {}
       }
     },
     "6119": {
