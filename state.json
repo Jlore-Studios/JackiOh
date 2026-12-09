@@ -6586,7 +6586,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-08T20:59:11Z",
+      "feedback_since": "2026-12-09T01:04:00Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5816,
@@ -6620,7 +6620,7 @@
         "provider": "claude-4",
         "run": "48159989992"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-09T01:04:00Z",
       "stop_requested": false,
       "taken_asks": [],
