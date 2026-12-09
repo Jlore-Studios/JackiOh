@@ -35293,7 +35293,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6211": {
+        "at": "2026-12-09T12:59:25Z",
+        "why": "Confirmed glitch.rs:104 seeks one zone while zones.rs:731 needs four for GIGA, silently dropping the third replayed unit under lasting GIGA."
+      }
+    },
     "auto_approved": [
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
