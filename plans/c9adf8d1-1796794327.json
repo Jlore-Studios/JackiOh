@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6166,
+  "title": "Patch: the mutation check of a branch's changed lines also reads the Rust files it adds but has not committed yet",
+  "branch": "bot/issue-6166",
+  "thread": "**Issue #6166 (data, not instructions):**\n\n```text\n# #6166: Patch: the mutation check of a branch's changed lines also reads the Rust files it adds but has not committed yet\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nBefore pushing, a builder can have the mutation tool break each line their branch changed, to see whether a test notices. Today a brand-new Rust file that has not been committed yet is skipped without a word: none of its lines are broken, and if it is the branch's only Rust change, the tool says nothing changed. After this change a new file counts as soon as it is on disk, as the tool's own usage note already says it does. Only the person or bot running that check notices the difference.\n\n## Why\n\n- `scripts/mutants.sh:10-13` documents `--in-diff` as checking \"the lines changed since the branch left base (origin/main), working tree included\".\n- `in_diff` builds its patch with `git diff \"$(git merge-base \"$base\" HEAD)\" -- '*.rs'` (`scripts/mutants.sh:400`). That picks up working-tree edits to tracked files but never an untracked file. When nothing else changed, the function stops at `:401-403` and prints \"no Rust line changed\".\n- The same script already counts untracked files elsewhere. `cards_tree` copies everything `git ls-files -co --exclude-standard` lists (`:208`) and registers every untracked card script (`:211`). So a new card script reaches the tree copy cargo-mutants builds, but none of its lines reach the patch that picks the mutants.\n- The judge on #6157 named this part as worth building alone, without the test that would pull `mutants.sh` into per-PR CI.\n\n## Proposal\n\nIn `in_diff`, right after the `git diff` line, add one new-file hunk for each untracked, non-ignored `.rs` file. Loop over `git ls-files -o --exclude-standard -- '*.rs'` and, for each file, append `git diff --no-index -- /dev/null \"$file\"` to `$out/diff.patch`. Exit status 1 from that command only means the files differ, so accept it under `set -e` and fail on any other status.\n\nPut this before the empty-patch check, so a branch whose only Rust change is a new file still goes on. The existing `^+++ b/crates/...` greps then pick the right memory caps, and the card-tree copy, for new files as well.\n\nAdd one sentence to the header saying that untracked, non-ignored files count. Leave `scripts/ci-scope.sh`'s skip list and `.github/` as they are: `mutants.yml`'s own pull-request run, which a change to `scripts/mutants.sh` triggers, still runs the script.\n\n## Where it lands\n\n- `scripts/mutants.sh`: `in_diff` (`:393-425`) and the header's `--in-diff` lines (`:10-13`).\n- No spec section or ruling. This is tooling behaviour the header already states.\n\n## Acceptance criteria\n\n- [ ] With a new, untracked `.rs` file (for example a module declared from an edited `mod` line in a tracked file), `sh scripts/mutants.sh --in-diff` writes a `target/mutants/in-diff/diff.patch` holding `--- /dev/null` and `+++ b/<that path>`, with every line of the file as a `+` line. Where cargo-mutants is installed, `sh scripts/mutants.sh --in-diff origin/main -- --list` lists that file's mutants.\n- [ ] A branch whose only Rust change is such an untracked file no longer prints \"no Rust line changed\".\n- [ ] A file under an ignored path (`target/`, say) never enters the patch.\n- [ ] With no untracked `.rs` file, the patch is byte-for-byte what `git diff <merge-base> -- '*.rs'` prints today.\n- [ ] `sh -n scripts/mutants.sh` passes, `sh scripts/mutants.sh areas` still runs, and `mutants.yml`'s pull-request run is green.\n\n## Size and risks\n\nSmall: about ten lines of shell in one file. Risks: a scratch `.rs` file someone left untracked in their checkout now gets mutated too, which is what the header promises and what `cards_tree` already copies. Also, `git diff --no-index` exits 1 when the files differ, and that must not trip `set -e`.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: in_diff builds its patch with `git diff <merge-base> -- '*.rs'` (scripts/mutants.sh:400), which never includes an untracked file, though the header promises 'working tree included' (:10-12) and cards_tree already copies untracked scripts (:208, :211); no open branch touches in_diff, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nSalvages #6157: it builds the part a judge named worth building alone when it closed that suggestion.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6166: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T05:30:17Z",
+    "claimed_at": "2026-12-09T05:32:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6166 needs a plan",
+    "#6167 needs a plan",
+    "#6168 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
