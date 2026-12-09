@@ -11429,6 +11429,8 @@
       "suggestion": true
     },
     "6213": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T12:04:01Z",
@@ -11442,8 +11444,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; head -c 1500 .bot-notes.md; echo ----; sed -n 20,60p apps/web/src/shop/shop.css; ls node_modules 2>/dev/null | head -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; sed -n 1,125p e2e/cypress/component/shop-screen.cy.tsx; sed -n 270,310p e2e/cypress/component/shop-screen.cy.tsx; grep -n \\\"NAV_BACK\\\\|openingB\u2026\n- said: Now the spec edits (steps 4\u20137), shop.css untouched first.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; python3 - <<'EOF'\\np='e2e/cypress/component/shop-screen.cy.tsx'\\ns=open(p).read()\\ns=s.replace(\\\" COSMETIC_CHASE_GRID,\\\\n PACKS_TRAY_ENTRY,\\\",\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; echo \\\"- run2: spec edits (steps 4-7) done; next: run cypress against old css, then css edits\\\" >> .bot-notes.md; (sh scripts/build-wasm.sh 2>&\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; timeout 580 pnpm --dir e2e exec cypress run --component --browser chrome --spec cypress/component/shop-screen.cy.tsx 2>&1 | sed 's/\\\\x1b\\\\[[0-9\u2026\n- said: Now the CSS and spacing test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; python3 - <<'EOF'\\np='apps/web/src/shop/shop.css'\\ns=open(p).read()\\na=s.index(\\\"/* R1580000: the page never scrolls\\\")\\nb=s.index(\\\"/* #1999: \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; timeout 580 pnpm --dir e2e exec cypress run --component --browser chrome --spec cypress/component/shop-screen.cy.tsx 2>&1 | sed 's/\\\\x1b\\\\[[0-9\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; grep -rn \\\"reveal\\\\|grant\\\" e2e/cypress/component/shop-screen.cy.tsx | head -20; grep -rn \\\"reveal\\\\|grantScene\\\\|grant-scene\\\\|dismiss\\\\|Conti\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; sed -n 1774,1830p apps/web/src/shop/Shop.test.tsx; grep -n \\\"GRANT_\\\\|grant\\\" e2e/support/testids.ts | head -20; sed -n 115,170p apps/web/src/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; grep -rn \\\"grantTestid\\\\|data-testid\\\" apps/web/src/packs/GrantScene.tsx 2>/dev/null | head -20; grep -rln \\\"grant-scene\\\" apps/web/src | head;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; grep -n \\\"testid\\\\|Testid\\\\|onClose\\\\|onDone\\\\|dismiss\\\\|Escape\\\\|stage\\\" apps/web/src/economy/GrantReveal.tsx | head -40; grep -rn \\\"grantTest\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; sed -n 56,80p apps/web/src/economy/GrantReveal.tsx; sed -n 128,150p apps/web/src/economy/GrantReveal.tsx; sed -n 234,250p apps/web/src/economy/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; python3 - <<'EOF'\\np='e2e/cypress/component/shop-screen.cy.tsx'\\ns=open(p).read()\\ns=s.replace('import { shopPacks, shopTestid }','import { gra\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; cp apps/web/src/shop/shop.css /tmp/shop.css.new; git show HEAD:apps/web/src/shop/shop.css > apps/web/src/shop/shop.css; timeout 580 pnpm --dir \u2026\n- said: Now the remaining checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; pnpm --dir e2e typecheck:component 2>&1 | tail -5; pnpm --dir apps/web test src/spacing.test.ts src/shop/Shop.test.tsx src/routes/shop.test.tsx\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6203; pnpm --dir apps/web test src/spacing.test.ts src/shop/Shop.test.tsx src/routes/shop.test.tsx 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -E \\\"Tes\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a cosmetic pack opening's token bars no longer cover the Shop's Back button and Jlore balance on a phone\"} --> While a cosmetic pack opening's token bars show on the Cosmetics tab, the whole Shop storefront now starts below them. That puts Back and the \u2026"
       },
       "issue": 6203,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T13:20:12Z",
         "from_run": "48297763745",
         "gates": [
           {
@@ -11535,7 +11540,11 @@
         "source": "build",
         "until": "2026-12-09T13:46:28Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-09T13:16:28Z",
+      "run_id": "pending:2f4902e2-1796822376",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16287675810,
@@ -11553,6 +11562,9 @@
         "provider": "claude-7",
         "run": "48297763745"
       },
+      "started_at": "2026-12-09T13:20:12Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -11713,9 +11725,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T13:19:19Z",
+    "at": "2026-12-09T13:20:12Z",
     "url": "",
-    "what": "review #6214 on claude-4"
+    "what": "review #6213 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-09T12:56:31Z",
