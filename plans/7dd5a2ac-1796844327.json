@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6250,
+  "title": "Patch: the fuzz slice fails a seed its change breaks differently than its base does",
+  "branch": "bot/issue-6250",
+  "thread": "**Issue #6250 (data, not instructions):**\n\n```text\n# #6250: Patch: the fuzz slice fails a seed its change breaks differently than its base does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a change breaks a fuzz game, the merge queue replays that exact game on the unchanged code. Today it asks only whether the game also fails there. If it does, the failure is assumed to be old and the change passes. But a game can fail for a new reason: the old failure and the new one just happen to share a seed number. After this change, the queue compares what the failure was, not only whether there was one, so a change that breaks an already-failing game in a new way is stopped before it lands.\n\n## Why\n\n- `scripts/fuzz-slice.sh` documents the hole itself: `judge()` replays each failed seed on the base build and `A seed that fails on both builds but for a different reason counts as main's (a known gap: the messages carry turns and ids that any change to the game moves); the daily run still plays it`. The verdict today is pass/fail only (`judge()` swallows the base's output with `> /dev/null 2>&1` and checks the exit code).\n- The engine side already has the stable identity this needs: `signature_of` in `crates/tools/src/fuzz.rs:2916` blanks what varies between runs (instance ids, hashes, numbers, quoted strings) but keeps the stage and the ruling citations, and the text report groups failures by it (`fuzz.rs:2971-3016`). Every `Failure` already carries its `signature` (`fuzz.rs:2699-2707`, populated at `:3454`, held by the test at `:4920`).\n- But the machine-readable report drops it: `json()` at `fuzz.rs:3667-3676` emits `seed`, `stage`, `step`, `message` and `trace`, with no `signature`, so no script can compare reasons. `play()` already keeps the head build's report at `$OUT/<wave>.json`, so only `judge()` and the JSON field are missing.\n- This is distinct from the rejected #5448 (replaying a failed game's own decks instead of its seed number): the seed-number replay stays exactly as it is; only the comparison of two failures of one seed changes.\n\n## Proposal\n\n1. Emit `\"signature\": failure.signature` in each entry of `failures` in `fuzz --json` (`crates/tools/src/fuzz.rs`, `json()`), with a tools test asserting it equals the text report's grouping signature for the same failure.\n2. In `judge()` in `scripts/fuzz-slice.sh`, replay each failed seed on the base with `--json` into a file, extract both sides' signatures with `jq` (already used by `play()`), and fail the job when the base fails the same seed with a different signature, naming both signatures and the existing `replay it: cargo jackioh fuzz ... --from <seed> --seeds 1` line. When either side's record has no signature (older binaries, unreadable output, a crash with nothing to read), keep today's verdict: base failure means main's, base pass means the change broke it.\n3. Change no asserted output line: `bot/tests/test_fuzz_slice.py:111-125` pins `judge()`'s verdict and tally lines (`fails on the base too`, `N seed(s) this change broke, M main's already`, the replay command), and that file lives under `bot/`, which the builder cannot edit, so it must pass unmodified. Its stand-in emits failures with no `signature`, which therefore also exercises the fallback path.\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs` (`json()` near `:3667`; the `Failure.signature` field near `:2707` already exists)\n- `scripts/fuzz-slice.sh` (`judge()`; `play()` already archives the head side)\n- Constraint, not a change: `bot/tests/test_fuzz_slice.py` stays untouched and green\n\n## Acceptance criteria\n\n- [ ] `cargo jackioh fuzz --from <seed> --seeds 1 --json` names a `signature` per failure that matches the text report's `--- signature ... ---` grouping for the same run\n- [ ] A seed failing on both builds with the same signature still warns and passes the change (today's behavior, and `bot/tests/test_fuzz_slice.py` passes unmodified)\n- [ ] A seed failing on both builds with different signatures fails `judge()` with an `::error::` naming the seed, both signatures and the replay command\n- [ ] A base run with no readable report (crash, missing field) keeps today's verdict instead of erroring on the comparison\n- [ ] `cargo test -p jackioh-tools` tests covering the change pass\n\n## Size and risks\n\nMedium: one JSON field plus a test, and about twenty lines of shell with `jq` comparisons. Main risk is over-blanking: two genuinely different failures can share a signature, in which case the verdict is today's (pass as main's) \u2014 the safe direction. Under-blanking (a turn or id leaking into the signature) would fail a change for main's failure; the existing `a_failure_signature_blanks_what_varies_between_seeds_and_keeps_spec_and_ruling_references` test (`fuzz.rs:4393`) plus the fallback bound that risk.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: fuzz-slice.sh:27-28 admits a different-reason failure counts as main's, judge() at :109 drops the base output, and fuzz.rs json() at :3660 omits Failure.signature (:2707, set at :3454) that the text report groups by at :2971, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6250: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T19:21:03Z",
+    "claimed_at": "2026-12-09T19:25:49Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
