@@ -59,17 +59,13 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BOX: &str = "classicplus-047";
     /// The declared `casts` (R386).
     const CASTS: usize = 8;
     const RADIANT_CASTS: usize = 16;
     const STEP: usize = 2;
-    const FILLER: &str = "core-005";
     const VANILLA: &str = "core-008";
     /// Every Call to Chaos edition (R380, R2200004).
     const CALLS: [&str; 8] = [
@@ -325,7 +321,7 @@ mod tests {
         #[test]
         fn r387_with_jogg_s_box_and_fig_of_life_the_only_spells_all_eight_casts_are_fig_of_life() {
             crate::register_all();
-            const FIG: &str = "core-047"; // Fig of Life
+            const FIG: &str = "core-047";
             let _restore = with_catalog(only_spells(FIG));
             let mut s = scenario(json!({
                 "seed": "jogg-only-fig",
@@ -368,7 +364,7 @@ mod tests {
         #[test]
         fn r452_r471_a_cast_book_of_plague_c_n70_places_its_tokens_at_random_its_caster_is_never_asked() {
             crate::register_all();
-            const PLAGUE_BOOK: &str = "classic-070"; // Book of Plague
+            const PLAGUE_BOOK: &str = "classic-070";
             let _restore = with_catalog(only_spells(PLAGUE_BOOK));
             let mut s = scenario(json!({
                 "seed": "jogg-only-plague",

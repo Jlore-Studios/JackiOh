@@ -25,15 +25,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
 
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MAYOR: &str = "meditative-086";
-    const FILLER: &str = "core-005";
     const BURN: &str = "classic-036"; // Burn: deal 2 damage to any unit or hero
     const GRUNT: &str = "core-011"; // Tempo Timmy: A plain Unit for the board.
 

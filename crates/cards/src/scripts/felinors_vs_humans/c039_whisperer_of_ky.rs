@@ -55,12 +55,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::weapon_board;
-
-    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
     const SPELL: &str = "stand-in (0) Spell";
     const UNIT: &str = "stand-in (1) 1/1";
 

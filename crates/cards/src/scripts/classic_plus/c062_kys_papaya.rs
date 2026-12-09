@@ -35,16 +35,13 @@ pub fn script_v0_4_0f() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{cast_new, lock};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const PAPAYA: &str = "classicplus-062";
-    const UNIT: &str = "core-008"; // Mr. Vanilla
-    const FIELD: &str = "core-006"; // Mana Well
-    const TRAP: &str = "core-041"; // Sheepish
+    const UNIT: &str = "core-008";
+    const FIELD: &str = "core-006";
+    const TRAP: &str = "core-041";
     const TOKEN: &str = "core-t-rush";
-    const FILLER: &str = "core-005";
-
-    use crate::scenario;
 
     fn full_side() -> Value {
         json!({
@@ -473,13 +470,7 @@ mod tests {
                         .any(|event| matches!(event, GameEvent::PromptOpened { .. }))
                 );
                 // A full board: the curve's four cells at least, never two cards of one lane.
-                let lanes: Vec<Option<i32>> = events
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Destroyed { instance_id, .. } => Some(lane_of.get(instance_id).copied()),
-                        _ => None,
-                    })
-                    .collect();
+                let lanes: Vec<Option<i32>> = collect_events!(events, GameEvent::Destroyed { instance_id, .. } => lane_of.get(instance_id).copied());
                 assert!(lanes.len() >= 4);
                 assert_eq!(lanes.iter().collect::<IndexSet<_>>().len(), lanes.len());
                 assert!(lanes.iter().all(|lane| lane.is_some()));

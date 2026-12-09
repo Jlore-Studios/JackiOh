@@ -54,23 +54,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
-    use crate::def_ids;
 
-    use crate::events_json;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GIFT: &str = "classicplus-042-1";
-    const FILLER: &str = "core-005";
-    const MENACE: &str = "core-019";
     const TIMMY: &str = "core-011";
-
-    use crate::scenario;
-
-    use crate::merged;
 
     fn gift(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({

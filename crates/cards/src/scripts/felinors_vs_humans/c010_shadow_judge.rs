@@ -54,13 +54,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
+    use crate::testing::*;
 
     const BODY: &str = "stand-in (1) 2/2";
-    const FILLER: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
 
     /// p1 holds the Judge; each side has a Unit in lanes 1 to 4.
     fn board(radiant: bool) -> Scenario {

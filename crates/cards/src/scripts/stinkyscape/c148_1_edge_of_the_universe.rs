@@ -47,13 +47,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{DRAW, ID, LOSS, script};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VANILLA: &str = "core-008";
-    const FILLER: &str = "core-005";
 
     /// The health loss that kills a hero outright (losing health is not damage, R18).
     const LETHAL: i32 = 100 * HERO_HEALTH;
@@ -74,13 +70,7 @@ mod tests {
     }
 
     fn flights(events: &[GameEvent]) -> Vec<(PlayerId, FleeOpponent)> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Fled { player, opponent } => Some((*player, *opponent)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Fled { player, opponent } => (*player, *opponent))
     }
 
     fn tail(events: &[GameEvent]) -> Vec<GameEventType> {

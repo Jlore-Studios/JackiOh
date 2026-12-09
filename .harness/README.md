@@ -94,4 +94,4 @@ force when a run starts), `start_headroom`, `run_costs` (what each kind of Claud
 5-hour window, so a run starts only where its window can hold it), `balance`, `priority` (the usage
 order) and `tiers` (each tier's model order). A retired key (`self_check`) or tier (`weak`) fails
 setup with a message saying so. See [Subscriptions](../bot/README.md#subscriptions) and [the
-machine](../bot/machine/README.md).
+machine](../bot/archive/aws-machine/README.md).

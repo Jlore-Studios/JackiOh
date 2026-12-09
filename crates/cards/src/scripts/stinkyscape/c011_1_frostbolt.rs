@@ -61,16 +61,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FROSTBOLT: &str = "stinkyscape-011-1";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const FILLER: &str = "core-005";
 
     fn frozen(s: &Scenario, card: &CardInstance) -> bool {
         s.card(card).frozen.is_some()

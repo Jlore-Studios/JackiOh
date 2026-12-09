@@ -77,13 +77,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SCARAB: &str = "core-007";
     const VANILLA: &str = "core-008";
@@ -204,9 +198,6 @@ mod tests {
         );
         s.expect_events(json!(["attackDeclared", "trapFired", "redirected"]));
     }
-
-    const MOTHS: &str = "core-009";
-    const MENACE: &str = "core-019";
 
     fn kinds_of(events: &[GameEvent]) -> Vec<&'static str> {
         events.iter().map(|event| event.event_type().as_str()).collect()

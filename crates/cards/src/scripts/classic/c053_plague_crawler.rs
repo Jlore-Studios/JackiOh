@@ -66,26 +66,13 @@ pub fn script() -> CardScripts {
 // one card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const CRAWLER: &str = "classic-053";
-    const SLIME: &str = "classic-027"; // Pestilent Slime
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const UNLICENSED: &str = "core-085"; // Unlicensed Experimentation
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const FLOOD: &str = "core-017"; // Flood
-    const FILLER: &str = "core-005"; // Stockpile: keeps a hand from auto-ending (§2.5)
-    const ANCHOR: &str = "core-010"; // Rapid Replenish
-    const X: &str = "core-020"; // Pointmaster
-
-    use crate::js;
+    const SLIME: &str = "classic-027";
+    const UNLICENSED: &str = "core-085";
+    const ANCHOR: &str = "core-010";
+    const X: &str = "core-020";
 
     fn lib(n: usize) -> Vec<&'static str> {
         (0..n).map(|_| X).collect()

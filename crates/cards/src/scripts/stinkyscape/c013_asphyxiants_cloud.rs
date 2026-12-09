@@ -65,20 +65,15 @@ pub fn script_v0_5_11o() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, script_v0_5_11o};
-    use crate::{filler, scenario, upgrade_number};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const CLOUD: &str = ID;
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
     const JILLIAX: &str = "core-056"; // Jilliax: Rush, Taunt, Lifesteal, Divine Shield
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const WHIRLWIND: &str = "classicplus-021"; // Whirlwind: 1 damage to all Units
-    const FILLER: &str = "core-005";
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a Field Spell
     const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
 

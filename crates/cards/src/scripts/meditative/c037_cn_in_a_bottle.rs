@@ -105,19 +105,10 @@ pub fn script_v0_3_7b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BOTTLE: &str = "meditative-037";
     const SURCHARGE: i32 = 2;
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2
-    const FILLER: &str = "core-005";
 
     fn apply_for_p1(s: &mut Scenario, effects: &[Effect]) -> Vec<GameEvent> {
         let mut rng = create_rng(&s.state().seed, s.state().rng_cursor);
@@ -250,14 +241,7 @@ mod tests {
                 assert_eq!(s.hand(P1).len(), 10);
                 assert!(s.hand(P1).iter().all(|card| card.def_id == FILLER));
                 assert_eq!(in_graveyard(&s, BOTTLE), 1);
-                let burned: Vec<String> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::Burned { def_id, .. } if def_id != FILLER => Some(def_id.clone()),
-                        _ => None,
-                    })
-                    .collect();
+                let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } if def_id != FILLER => def_id.clone());
                 assert_eq!(burned.len(), 1, "{burned:?}");
                 assert_ne!(burned[0], BOTTLE, "the bottle was cast, not burned");
             }

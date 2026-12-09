@@ -101,12 +101,7 @@ pub fn script_v0_6_9j() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, js, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const WARDRUM: &str = "classicplus-037";
     const BIG_MAX: &str = "classic-080";
@@ -131,7 +126,6 @@ mod tests {
         "felinorsvshumans-107",
     ];
     const VANILLA: &str = "core-008";
-    const FILLER: &str = "core-005";
 
     fn siva_against(seed: &str, radiant: bool, p1_field: Value, p2_field: Value) -> Scenario {
         scenario(json!({

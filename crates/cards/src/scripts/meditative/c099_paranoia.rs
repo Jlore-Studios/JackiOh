@@ -41,25 +41,17 @@ pub fn script_v0_6_0g() -> CardScripts {
 mod tests {
     use jackioh_engine::alt_play::CLOAKED_REVEAL;
     use jackioh_engine::prelude::keywords_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::script_v0_6_0g;
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const PARANOIA: &str = "meditative-099";
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw, heal; no declared targets
     const ECLIPSE: &str = "core-035"; // Lunar Eclipse: Deal 3 to a target
     const VANILLA: &str = "core-008";
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
     const TOE_CRACKER: &str = "classic-006"; // Cloaked Toe Cracker: Aura: your Traps cost nothing
     const COUNTERSPELL: &str = "classic-017"; // Counterspell: counters the opponent's next Spell
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
     const SURGERY: &str = "core-063"; // Plastic Surgery: buff a Unit, a needed target (R703)
     const GREAT_WALL: &str = "meditative-097-7"; // The Great Wall: Immutable
-    const TRUE_STRIKE: &str = "core-044"; // True Strike: deal 4 to a target, exile this
     const CATALYST_COMET: &str = "stinkyscape-156"; // Catalyst Comet: add a Catalyst card, shuffle this into your deck
 
     fn answer_hero(s: &mut Scenario) {

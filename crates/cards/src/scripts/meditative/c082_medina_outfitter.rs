@@ -39,17 +39,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const OUTFITTER: &str = "meditative-082";
     const VANILLA: &str = "core-008"; // Mr. Vanilla: Human Unit, no text
-    const STOCKPILE: &str = "core-005"; // Stockpile: draw 2
-    const MENACE: &str = "core-019"; // Midrange Menace: Radiant: Immutable
     /// Field Spell, none of the hand cards: a Stockpile filler would put its id in p2's view and hide the leak the check looks for.
     const FILLER: &str = "core-006";
 

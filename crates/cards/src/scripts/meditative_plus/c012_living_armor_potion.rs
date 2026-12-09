@@ -63,13 +63,9 @@ pub fn script_kept_5183() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::damage::hero_armor_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-
-    const STOCKPILE: &str = "core-005";
     const FILLER: &str = "core-010";
-    const MENACE: &str = "core-019";
     const X: &str = "core-020";
 
     fn game(seed: &str, p1: Value, p2: Value) -> Scenario {

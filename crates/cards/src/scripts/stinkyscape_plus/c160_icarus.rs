@@ -78,15 +78,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{next_turn_of, weapon_board};
     use jackioh_engine::effects::EQUIP_PICK_STEP;
     use jackioh_engine::play_choices::tribute_cost_of;
     use jackioh_engine::subsystems::activate::activate_actions_for;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const CRYO: &str = "stinkyscapeplus-022"; // Cryofluid: a Spell that declares one Unit, for the "no Spell picks it" check.
 
     /// E35: Immune to Spells on both faces, so no Spell may pick it, yet the Cry's Weapon lands.

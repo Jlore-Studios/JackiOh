@@ -56,14 +56,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const UNDERCLASSMAN: &str = "meditative-058";
-    const FILLER: &str = "core-005";
     const VANILLA: &str = "core-008";
     const DOUBLE_COUNTING: &str = "meditative-010";
 

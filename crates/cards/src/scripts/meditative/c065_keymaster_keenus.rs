@@ -82,13 +82,7 @@ pub fn script_v0_6_0c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const KEENUS: &str = "meditative-065";
     /// R5691005.
@@ -99,7 +93,6 @@ mod tests {
     const WEAPONS: &str = "core-014";
     /// Indestructible, so Immutable innately (R4353000): no Equip host.
     const THE_ROCK: &str = "core-066";
-    const FILLER: &str = "core-005";
     const NEW_WRAPS: &str = "classicplus-010";
     use crate::BOOK_OF_BUFF;
 

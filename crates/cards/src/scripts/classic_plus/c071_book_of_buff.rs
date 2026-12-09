@@ -38,21 +38,12 @@ pub fn script_v0_5_2() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BOOK: &str = "classicplus-071";
-    const UNIT: &str = "core-008"; // Mr. Vanilla
-    const MENACE: &str = "core-019"; // Midrange Menace: Immutable when Radiant
-    const TRAP: &str = "core-041"; // Sheepish
-    const FIELD: &str = "core-006"; // Mana Well
-    const FILLER: &str = "core-005";
-
-    use crate::js;
+    const UNIT: &str = "core-008";
+    const TRAP: &str = "core-041";
+    const FIELD: &str = "core-006";
 
     fn upgrades(events: &[GameEvent]) -> Vec<Value> {
         events.iter().filter(|event| matches!(event, GameEvent::Upgraded { .. })).map(js).collect()
