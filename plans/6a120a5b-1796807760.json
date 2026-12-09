@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 6192,
+  "title": "Patch: the fuzz monitor fails a game that grants an Immutable card another card's ability or keyword",
+  "branch": "bot/issue-6192",
+  "thread": "**Issue #6192 (data, not instructions):**\n\n```text\n# #6192: Patch: the fuzz monitor fails a game that grants an Immutable card another card's ability or keyword\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice and fuzz bots play thousands of random games on every change. Today, if a new card effect forgets to keep another card's gift off an Immutable card, those games stay green and a player finds it first. After this change, the game fails loudly in testing instead. For example, if a new aura grants Taunt to an enemy Immutable wall, the fuzz run stops on that seed rather than shipping the leak.\n\n## Why\n\nKeeping another card's lasting change off an Immutable card has been fixed four times, each time found by reading code rather than by a test: the keyword gift (R5226000), stat buffs, debuffs, keyword grants, auras and lends (R5113000), granted Death and End-of-turn abilities (R5653000), and text changes, which also bought the I23 monitor oracle plus a per-card sweep test. I23 judges from step data and events, never through the engine's own restriction helpers, which is the house rule for oracles.\n\nThe gap is concrete: I23's text record compares definition, Vanilla flag, tuning, hidden nerfs, stats override and copied or fused text, but it never looks at the granted-ability list or the granted-keyword list. A new grant path that misses its refusal would therefore pass the fuzz gate silently, exactly the class that has already shipped four times. A per-card sweep keyed off a hand-written verb list was already tried and rejected because any verb added or missed without updating the list slips through; a monitor needs no list at all, so it cannot rot that way.\n\n## Proposal\n\nExtend the I23 step comparison to the granted-ability and granted-keyword fields, judged the way I23 already judges text: compare the step-start record with the step-end state for cards marked Immutable at the step's start, using step data and game events only, never the restriction or layer helpers. Exempt a card's own grants, which Immutable never stops, keyed off the grant's recorded granter, and mirror the secret-grant disguise handling so decoys are not misread. No per-card enumeration is added anywhere.\n\n## Where it lands\n\n- [invariants.rs](/home/runner/work/_temp/work/suggest/crates/engine/src/testkit/invariants.rs) (I23 record and comparison, beside the existing text record)\n- The fuzz gate in [fuzz.rs](/home/runner/work/_temp/work/suggest/crates/tools/src/fuzz.rs) (already runs I23 every step; no stride change)\n- SPEC sections: \u00a76.1 Immutable, R4353000, R5113000, R5653000, R23 (own text still changes it), R5696000 (granter credit), R5238001 (secret grants)\n\n## Acceptance criteria\n\n- [ ] A hand-broken state with a foreign granted ability on an Immutable-marked card fails I23, naming the field\n- [ ] A hand-broken state with a foreign granted keyword on an Immutable-marked card fails I23, naming the field\n- [ ] A card granting itself an ability or keyword stays silent, as do the existing I23 text cases\n- [ ] The fuzz gate (200 seeds plus the handicap wave) is green with the extension on\n- [ ] No new per-card or per-verb list: the check reads every step's data, so a new grant path is covered without updating it\n\n## Size and risks\n\nSmall: one record struct extension, one comparison, and unit tests beside the existing invariant tests. The main risk is misreading the secret-grant disguise, which marks decoys as well as the target; the acceptance cases pin the target-versus-decoy behavior before the monitor ships. The rejected alternative is a sweep over a hand-kept verb list, which was already shown to miss whatever the list forgets.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: I23's TextRecord (crates/engine/src/testkit/invariants.rs:1766) compares six text fields but never granted_keywords (state.rs:287) or grants (state.rs:471), the two lists behind four shipped Immutable fixes (R5113000, R5226000, R5653000 plus the text fix that bought I23), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6192: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T09:15:35Z",
+    "claimed_at": "2026-12-09T09:16:26Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6192 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
