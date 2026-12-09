@@ -387,7 +387,7 @@ export const MUSIC_INTRO_BYTES_MAX = 12;
 export const MUSIC_INTRO_DECODED_MAX = 4;
 /**
  * R1352: an intro's music runs at least this long to its last bar line, and its whole file at most
- * MUSIC_INTRO_MAX_S (scripts/music/tracks.mjs INTRO_SPAN_S; R2722000 raised it from 6 s, INTRO_MAX_S).
+ * MUSIC_INTRO_MAX_S (scripts/music/intros/index.mjs INTRO_SPAN_S; R2722000 raised it from 6 s, INTRO_MAX_S).
  */
 export const MUSIC_INTRO_MIN_S = 3;
 export const MUSIC_INTRO_MAX_S = 12;
@@ -402,7 +402,7 @@ export const MUSIC_STING_FADE_S = 0.3;
 /** R3332002: the sting's gain on the effects bus, level with the effects around it (an intro sits above them). */
 export const MUSIC_STING_GAIN = 0.6;
 /**
- * R2722000: a Legendary's whole file runs at most this, and every Mythic's longer (tracks.mjs
+ * R2722000: a Legendary's whole file runs at most this, and every Mythic's longer (intros/index.mjs
  * INTRO_LEGENDARY_MAX_S), so a Mythic's entrance always outlasts a Legendary's.
  */
 export const MUSIC_INTRO_LEGENDARY_MAX_S = 9;

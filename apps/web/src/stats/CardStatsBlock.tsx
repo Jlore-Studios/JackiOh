@@ -20,7 +20,7 @@ import { winPercent } from "./model.ts";
 import { collectedOn } from "./patches.ts";
 import { usePlayerStats } from "./store.ts";
 import { statsTestid } from "./testids.ts";
-import { TierChip, adjustedText, decisivenessText } from "./TierChip.tsx";
+import { TierChip, adjustedText, decisivenessText, winRateText } from "./TierChip.tsx";
 
 export type CardStatsBlockProps = {
   cardId: string;
@@ -188,7 +188,7 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
               <span className="inspect-stats-metric-label">{t("Win rate")}</span>
               <span className="inspect-stats-metric-value">
                 {stat.hasEnoughGames && rates.winRate !== null
-                  ? `${Math.round(rates.winRate * 100)}%`
+                  ? winRateText(rates.winRate)
                   : t("not enough games")}
                 {stat.hasEnoughGames ? null : (
                   <span className="inspect-stats-sample-hint"> (&lt; {minSample})</span>

@@ -402,6 +402,8 @@ for file in $files; do
       on $RUST
       ;;
     apps/web/src/wire/*) on rust_engine rust_server rust_tools_wasm ;;
+    # export_routes.rs holds the Worker's list of the server's routes to the router (R6003000).
+    apps/edge/src/serverRoutes.ts) on rust_server ;;
     docs/radiant-audit.md | spec/07-tokens.md) on rust_cards ;;
     # §8 is one note a subsection: radiant_stats.rs reads each, and the tools' acceptance test holds its
     # list to the folder.
