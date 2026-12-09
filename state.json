@@ -12677,9 +12677,11 @@
         "by": "`claude` (strong)",
         "sha": "7d03f519388e4eb3645d56f1973666138af36bb9"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T17:20:08Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-09T18:13:41Z",
         "family": "claude",
@@ -12689,6 +12691,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 15,30p apps/web/src/packs/HeldPacksTray.tsx; sed -n 98,118p apps/web/src/packs/HeldPacksTray.tsx; sed -n 136,142p apps/web/src/packs/packs.ts; sed -n\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/packs/HeldPacksTray.tsx'\\ns=open(p).read()\\ns=s.replace('import { shopPath } from \\\"../shop/storefront.ts\\\";\\\\n','')\\ns=s.replace(''' <EmptyState\\n text=\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/packs 2>&1 | tail -10\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 100; tail -15 /tmp/claude-1001/-home-runner-work--temp-work-item-6236/cf0d424c-ca6b-4d81-bb0c-38af3cf86acd/tasks/bx86o0t11.output\", \"timeout\": 130000}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: tail -15 /tmp/claude-1001/-home-runner-work--temp-work-item-6236/cf0d424c-ca6b-4d81-bb0c-38af3cf86acd/tasks/bx86o0t11.output. To wait for a condition, \u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -10\", \"timeout\": 400000}\n- said: The typecheck errors are all in `src/wasm`, because the WASM package isn't built yet. The running test's pretest builds it. I'll wait for that run to finish.\n- Monitor: {\"command\": \"until grep -qE \\\"Tests +[0-9]+|ELIFECYCLE|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6236/cf0d424c-ca6b-4d81-bb0c-38af3cf86acd/tasks/bx86o0t11.output; do sleep 5; done; t\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"until grep -qE \\\"Tests +[0-9]+|ELIFECYCLE|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6236/cf0d424c-ca6b-4d81-bb0c-38af3cf86acd/tasks/bx86o0t11.output; do sleep 5; done; t\u2026\n- said: The packs tests pass (128). The WASM package is built now, so I'll rerun the typecheck.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm --dir apps/web exec vitest run src/typography.test.ts 2>&1 | tail -6; grep -rn \\\"packs-tray-packs\\\\|trayPacks\\\" apps/web/src e2e; git s\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the empty held-packs shelf offers no Card packs button, since the packs for sale already sit above it\"} --> The empty held-packs shelf on the Shop's Card packs page now shows only \"No unopened packs.\" It no longer has a Card packs button. That button li\u2026"
       },
+      "interruptions": 0,
       "issue": 6236,
       "kind": "review",
       "live": "reviewing",
