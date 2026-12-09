@@ -1,11 +1,15 @@
-"""The weekly hygiene audit (.github/hygiene/audit.py, #6035): the week's runs read past the API's cap, what
-each section flags, the subcommands and routes it finds no caller for, and how each week's issue lists only
+"""The weekly hygiene run's report (.github/hygiene/audit.py, #6035, #6056): the week's runs read past
+the API's cap, what each section flags, the registered workflows with no file on main and the branches
+that hold each, the subcommands and routes it finds no caller for, and how each week's report lists only
 what is new since last week's, so the second is shorter than the first."""
 
 from __future__ import annotations
 
 import importlib.util
+import json
+import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -33,7 +37,7 @@ def workflow(path, *, file=True, runs=(), scheduled=False, not_green=None, state
 
 def week(**rest):
     data = {"repo": "o/r", "at": audit.iso(NOW), "since": audit.iso(NOW - audit.WEEK), "workflows": [],
-            "branches": [], "callers": [], "audits": []}
+            "branches": [], "callers": []}
     data.update(rest)
     return data
 
@@ -148,7 +152,7 @@ class CallerTests(unittest.TestCase):
         self.assertIn("/api/decks/sync (GET)", found)
 
 
-class IssueTests(unittest.TestCase):
+class ReportTests(unittest.TestCase):
     def first_week(self):
         no_file = [workflow(f".github/workflows/tmp-{i}.yml", file=False) for i in range(21)]
         red = run(9, "schedule", "failure")
@@ -160,49 +164,125 @@ class IssueTests(unittest.TestCase):
         stale = [{"name": f"claude/old-{i}", "sha": "a" * 40, "date": "2026-11-01T00:00:00Z", "headline": "x",
                   "prs": [], "bucket": "list"} for i in range(41)]
         return week(workflows=no_file + [winrates, idle], branches=stale,
-                    callers=[{"key": "cargo jackioh hash-state", "tests": []}],
-                    audits=[{"number": 5962, "state": "OPEN"}])
+                    callers=[{"key": "cargo jackioh hash-state", "tests": []}])
 
-    def test_the_first_issue_lists_the_workflows_with_no_file_and_the_red_schedule(self):
-        body, state = audit.render(self.first_week(), None, None, "https://example.test/run")
-        self.assertEqual(len(state["no-file"]), 21)
+    def test_the_first_report_lists_the_workflows_with_no_file_and_the_red_schedule(self):
+        first = self.first_week()
+        body = audit.render(first, None, "https://example.test/run")
+        self.assertEqual(len(audit.listed(first)["no-file"]), 21)
         self.assertIn("**New (21).**", body)
+        self.assertIn("this is the first, so all of it", body)
         self.assertIn("`.github/workflows/winrates-refresh.yml`: last green scheduled run [2026-12-02]", body)
         self.assertIn("`.github/workflows/bot-commands.yml`: 2 runs: issue_comment skipped 1; "
                       "pull_request_target startup_failure 1", body)
-        self.assertIn("- [ ] `claude/old-0` · 2026-11-01", body)
-        self.assertEqual(audit.decode(body), state)
+        self.assertIn("- `claude/old-0` · 2026-11-01", body)
+        self.assertIn("- `cargo jackioh hash-state`", body)
 
     def test_the_second_week_lists_only_what_moved_and_is_shorter(self):
         first = self.first_week()
-        body1, state1 = audit.render(first, None, None, "https://example.test/run")
+        body1 = audit.render(first, None, "https://example.test/run")
         second = self.first_week()
+        second["at"] = audit.iso(NOW + audit.WEEK)
         second["workflows"] = second["workflows"][1:]  # one registration is gone
         second["branches"].append({"name": "claude/new", "sha": "b" * 40, "date": "2026-11-20T00:00:00Z",
                                    "headline": "y", "prs": [], "bucket": "list"})
-        body2, _ = audit.render(second, state1, 6100, "https://example.test/run")
+        body2 = audit.render(second, first, "https://example.test/run")
         self.assertLess(len(body2), len(body1))
         self.assertNotIn("tmp-1.yml", body2)
-        self.assertIn("20 unchanged since #6100; 1 gone.", body2)
-        self.assertIn("- [ ] `claude/new`", body2)
-        self.assertIn("41 unchanged since #6100.", body2)
+        self.assertIn("20 unchanged since the report of 2026-12-08; 1 gone.", body2)
+        self.assertIn("- `claude/new`", body2)
+        self.assertIn("41 unchanged since the report of 2026-12-08.", body2)
         self.assertNotIn("claude/old-0", body2)
-        self.assertIn("Nothing new; 1 unchanged since #6100.", body2)
+        self.assertIn("Nothing new; 1 unchanged since the report of 2026-12-08.", body2)
+        # A week in which nothing moved lists nothing.
+        self.assertNotIn("**New", audit.render(second, second, ""))
 
-    def test_a_ticked_box_in_the_audit_is_one_hygiene_delete_reads(self):
-        body, _ = audit.render(self.first_week(), None, None, "")
-        body = body.replace("- [ ] `claude/old-3`", "- [x] `claude/old-3`")
-        self.assertEqual(audit.branches.TICKED.findall(body), ["claude/old-3"])
+    def test_r6056_a_registered_workflow_with_no_file_on_main_is_listed_with_the_branches_that_hold_it(self):
+        # #6056's acceptance: the survey's report lists them, and a test feeds it one.
+        surveyed = [{"name": "claude/probe", "workflows": ["tmp-probe.yml", "ci.yml"], "bucket": "keep"},
+                    {"name": "bot/issue-9", "workflows": ["tmp-probe.yml"], "bucket": "list"},
+                    {"name": "claude/gone", "workflows": ["tmp-probe.yml"], "bucket": "deleted"},
+                    {"name": "main", "workflows": ["ci.yml"], "bucket": "keep"}]
+        self.assertEqual(audit.holders(".github/workflows/tmp-probe.yml", surveyed), ["bot/issue-9", "claude/probe"])
+        self.assertEqual(audit.holders(".github/workflows/tmp-none.yml", surveyed), [])
+        self.assertEqual(audit.holders("dynamic/pages/pages-build-deployment", surveyed), [])
+        probe = dict(workflow(".github/workflows/tmp-probe.yml", file=False), branches=["bot/issue-9", "claude/probe"])
+        orphan = dict(workflow(".github/workflows/tmp-none.yml", file=False), branches=[])
+        here = workflow(".github/workflows/ci.yml")
+        body = audit.render(week(workflows=[probe, orphan, here]), None, "")
+        self.assertIn("## Workflows registered with no file on main", body)
+        self.assertIn("- `.github/workflows/tmp-probe.yml` (tmp-probe, active), 0 runs this week; its file is on "
+                      "`bot/issue-9`, `claude/probe`", body)
+        self.assertIn("- `.github/workflows/tmp-none.yml` (tmp-none, active), 0 runs this week; its file is on no "
+                      "branch", body)
+        self.assertNotIn("`.github/workflows/ci.yml`", body)
+        self.assertIn("tmp-probe.yml", audit.summary(week(workflows=[probe, orphan, here])))
 
-    def test_the_title_is_one_hygiene_delete_answers_to(self):
-        title = f"{audit.TITLE}, 2026-12-08"
-        self.assertRegex(title, audit.WEEKLY)
-        self.assertTrue(title.startswith("Architecture: weekly hygiene"))
-        self.assertNotRegex(f"{audit.branches.KINDS['files']}, 2026-12-08", audit.WEEKLY)
+    def test_gather_reads_the_holders_from_the_survey(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".github" / "workflows").mkdir(parents=True)
+            (root / ".github" / "workflows" / "ci.yml").write_text("on:\n  push:\n")
+            registered = [{"id": 1, "name": "CI", "path": ".github/workflows/ci.yml", "state": "active"},
+                          {"id": 2, "name": "tmp", "path": ".github/workflows/tmp-probe.yml", "state": "active"}]
+            survey = {"branches": [{"name": "claude/probe", "workflows": ["tmp-probe.yml"], "bucket": "keep"}]}
+            with mock.patch.object(audit, "gh_json", return_value=registered), \
+                    mock.patch.object(audit, "weekly", lambda repo, wf, now: wf.update(runs=0, by_event={}, never_did=False)), \
+                    mock.patch.object(audit, "no_callers", return_value=[]):
+                data = audit.gather("o/r", survey, root, NOW)
+        found = {wf["path"]: wf for wf in data["workflows"]}
+        self.assertEqual(found[".github/workflows/tmp-probe.yml"]["branches"], ["claude/probe"])
+        self.assertEqual(found[".github/workflows/ci.yml"]["branches"], [])
+        self.assertNotIn("audits", data)
 
-    def test_it_is_a_reading_list_for_a_person(self):
+    def test_the_branches_boxes_stay_in_the_task_issue_and_the_report_has_no_code_audit(self):
+        body = audit.render(self.first_week(), None, "")
+        self.assertEqual(audit.branches.TICKED.findall(body.replace("- `claude/old-3`", "- [x] `claude/old-3`")),
+                         ["claude/old-3"], "the regex still reads a box")
+        self.assertNotIn("- [ ]", body, "the report offers no box: the dead-files issue does")
+        self.assertNotIn("code audit", body.lower())
+
+    def test_last_weeks_facts_come_from_a_file_or_not_at_all(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "audit.json"
+            self.assertIsNone(audit.load(str(path)))
+            self.assertIsNone(audit.load(None))
+            path.write_text("not json")
+            self.assertIsNone(audit.load(str(path)))
+            path.write_text(json.dumps(self.first_week()))
+            self.assertEqual(len(audit.load(str(path))["workflows"]), 23)
+
+    def test_as_an_issue_it_is_for_a_person_and_assigned_to_nobody(self):
         self.assertEqual(audit.LABELS, ("architecture", "human"))
-        self.assertNotIn("bot:build", audit.LABELS)
+        calls = []
+        with mock.patch.object(audit, "gh", lambda *args: calls.append(args) or "https://github.com/o/r/issues/1\n"):
+            out = audit.open_issue("o/r", self.first_week(), None, "https://run", "2026-12-08", dry_run=False)
+        self.assertEqual(out, "opened https://github.com/o/r/issues/1")
+        [call] = calls
+        self.assertEqual(call[call.index("--title") + 1], "Architecture: weekly hygiene, report, 2026-12-08")
+        self.assertEqual([call[i + 1] for i, a in enumerate(call) if a == "--label"], ["architecture", "human"])
+        self.assertNotIn("--assignee", call)
+        self.assertNotIn("bot:build", call)
+        # No title of a task issue: no bot's queue reads it as one of the two.
+        for kind in ("files", "instructions", "code"):
+            self.assertFalse(f"{audit.TITLE}, 2026-12-08".startswith(audit.branches.KINDS[kind]), kind)
+        with mock.patch.object(audit, "gh", lambda *args: self.fail("a dry run opens nothing")):
+            self.assertIn("(dry run) would open", audit.open_issue("o/r", self.first_week(), None, "", "2026-12-08",
+                                                                   dry_run=True))
+
+    def test_the_weekly_run_writes_the_report_to_its_summary_and_opens_an_issue_only_where_the_owners_chose(self):
+        # #6035: as a third issue or as the run's summary is the owners' pick; it is never folded into
+        # the two task issues.
+        text = (REPO_ROOT / ".github" / "workflows" / "hygiene.yml").read_text(encoding="utf-8")
+        self.assertIn('audit.py report audit.json previous/audit.json >> "$GITHUB_STEP_SUMMARY"', text)
+        issue = text.index("audit.py issue audit.json previous/audit.json")
+        step = text[text.rindex("      - name:", 0, issue):issue]
+        self.assertIn("if: ${{ vars.HYGIENE_REPORT_ISSUE == 'true' }}", step)
+        self.assertIn("gh run download \"$id\" -R \"$REPO\" -n survey -D previous", text)
+        self.assertIn("name: survey${{ inputs.dry_run && '-dry-run' || '' }}", text)
+        for kind in ("files", "instructions"):
+            template = (REPO_ROOT / ".github" / "hygiene" / f"{kind}.md").read_text(encoding="utf-8")
+            self.assertNotIn("Workflows registered with no file", template, kind)
 
 
 if __name__ == "__main__":
