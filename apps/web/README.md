@@ -255,7 +255,7 @@ writes it from the built `index.html` (entry script, `noindex`, the 404 title, n
 starts and draws that `NotFound` with the real path. Its body, which shows with no script and until the client
 replaces `#root`, is a fallback in the app's look (`shellTestid.notFoundStatic`: the tavern board, the stacked logo,
 the button home) whose hand is three placeholder `CardFace` Spells, Error 4, Not 0 and Found 4, that deal in, fan out,
-turn over from the brand's card back and float in CSS alone (`notfound/notfound.css` `.nf-hand`, still under Reduce
+turn over from the brand's card back and float in CSS alone (`notfound/hand.css` `.nf-hand`, which `main.tsx` imports so the entry stylesheet carries it, #6256; still under Reduce
 motion). `handCardHtml` writes their markup from the art builders `CardArt` calls, and `static-pages.test.ts` holds it
 to `CardFace`'s own render. No `public/404.html` ships beside it.
 

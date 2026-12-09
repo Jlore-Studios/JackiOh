@@ -5,7 +5,7 @@
 
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 
@@ -47,6 +47,7 @@ import CopyrightRoute from "./routes/copyright.tsx";
 import PrivacyRoute from "./routes/privacy.tsx";
 import TermsRoute from "./routes/terms.tsx";
 import { SHIPPED_SETS } from "./wire/catalog.ts";
+import { cssFiles } from "./test/sourceFiles.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = readFileSync(join(HERE, "../index.html"), "utf8");
@@ -617,7 +618,7 @@ describe("R3127000 the 404 page", () => {
   });
 
   it("R3127000 the hand deals, fans, turns over and floats, and lies still and face up under Reduce motion", () => {
-    const css = readFileSync(join(HERE, "notfound/notfound.css"), "utf8");
+    const css = readFileSync(join(HERE, "notfound/hand.css"), "utf8");
     const block = (selector: string): string => {
       const start = css.indexOf(`${selector} {`);
       expect(start, selector).toBeGreaterThanOrEqual(0);
@@ -656,6 +657,16 @@ describe("R3127000 the 404 page", () => {
     const used = new Set([...page().html.matchAll(/class="(nf-hand[^"]*)"/gu)].flatMap((match) => (match[1] ?? "").split(" ")));
     expect([...used].sort()).toEqual(["nf-hand", "nf-hand__card", "nf-hand__side", "nf-hand__side--back", "nf-hand__side--face", "nf-hand__slot"]);
     for (const name of used) expect(css, name).toContain(`.${name}`);
+  });
+
+  it("#6256 R3127000 the hand's rules are the entry's own: main.tsx imports hand.css, and no other sheet styles the hand", () => {
+    // 404.html runs no script when the entry fails to load, so it has only the entry's stylesheets; a rule for the
+    // hand in a sheet that only a lazy chunk imports (notfound.css rides NotFoundPlay.tsx's, #6061) never reaches it.
+    expect(readFileSync(join(HERE, "main.tsx"), "utf8")).toMatch(/^import "\.\/notfound\/hand\.css";$/mu);
+    const others = cssFiles(HERE)
+      .filter((path) => relative(HERE, path).replaceAll("\\", "/") !== "notfound/hand.css")
+      .filter((path) => /\.nf-hand/u.test(readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//gu, " ")));
+    expect(others.map((path) => relative(HERE, path))).toEqual([]);
   });
 
   it("R3127000 no public/404.html ships beside the generated one", () => {
