@@ -10029,9 +10029,11 @@
         "by": "`muse` (medium)",
         "sha": "8a9fd63ef1003934490bff5af874c5afbc14545b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T06:09:00Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-09T07:09:24Z",
         "family": "muse",
@@ -10041,6 +10043,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Verification commands are still running in the background (eslint, `cargo fmt --check`, `cargo jackioh spec check`); I'll record their results and finish the report once they complete.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Chase Shard's card list offers only cards that do not already wear the cosmetic\"} -->\n- ## What changed\n- - [CosmeticPacks.tsx](/home/runner/work/_temp/work/item-6170/apps/web/src/shop/CosmeticPacks.tsx): the chase tile's `open` list is now built with `buyableThere` instead of `nextThere` (import swapped accordingly, comment updated). The default pick, the preview, and the select now only ever point at\u2026\n- - [Shop.test.tsx](/home/runner/work/_temp/work/item-6170/apps/web/src/shop/Shop.test.tsx): added a `FOIL` per-card Legendary chase fixture (a novel id no offer places, so it fits every card held at `MAX_COPIES`), a `chaseCardServer` stub helper, and two `R3015004` tests: a three-card list showing o\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web test src/shop/Shop.test.tsx`: 81 passed, including the 2 new tests and all existing chase tests unchanged.\n- - `pnpm --dir apps/web typecheck`: clean.\n- - `pnpm exec eslint apps/web/src/shop/CosmeticPacks.tsx apps/web/src/shop/Shop.test.tsx`: clean.\n- - `cargo fmt --check`: clean.\n- - `cargo jackioh spec check`: ok (3182 rulings, 7443 proofs, 85901 citations). No new ruling was added; the new tests prove existing `R3015004`.\n- ## Decisions the task did not settle\n- - Departed from plan step 7: the plan said the default fixture's `core-051-1` token is skipped by the `CATALOG` check, but `CATALOG` actually holds it (\"KY's Empty Notebook\"), so with the default collection the one-buyable case still offered two cards. The test pins a two-card collection (`core-001\u2026\n- - Kept the `nextThere` export in `shop.ts` untouched since `buyableThere` and `chaseCandidates` still use it.\n- ## For the reviewer\n- - The novel `FOIL` id relies on `isOfferedId` returning false for it (no offers entry) and `isNextLevel` holding vacuously for a non-level, which the first green run confirms; if the shipped registry ever gains that id the tests would fail loudly rather than silently pass.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6170 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6170/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6170,
       "kind": "review",
       "live": "reviewing",
