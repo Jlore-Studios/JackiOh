@@ -148,6 +148,7 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("PING_SHOW_MS", json!(c::PING_SHOW_MS)),
         // Economy constants (SPEC §14, CLAUDE.md rule 9, R1313000).
         ("PACK_PRICE_JLORE", json!(c::PACK_PRICE_JLORE)),
+        ("PACKS_BUY_MAX", json!(c::PACKS_BUY_MAX)),
         ("PACKS_OPEN_ALL_MAX", json!(c::PACKS_OPEN_ALL_MAX)),
         ("PACK_SLOTS", json!(c::PACK_SLOTS)),
         (
@@ -205,7 +206,31 @@ fn every_name_is_listed_once() {
         // Count verified across features (R2210000, R3212000, R3212001 among them): every one the client
         // reads, less the 69 that no file under apps/ or e2e/ reads any more (CLAUDE.md rule 9).
         listed,
-        87 + 35 + 1 + 1 + 1 + 1 + 6 + 2 + 1 + 1 + 1 + 6 + 6 + 4 + 7 + 2 + 2 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1
+        87 + 35
+            + 1
+            + 1
+            + 1
+            + 1
+            + 6
+            + 2
+            + 1
+            + 1
+            + 1
+            + 6
+            + 6
+            + 4
+            + 7
+            + 2
+            + 2
+            + 2
+            + 1
+            + 2
+            + 1
+            + 1
+            + 1
+            + 2
+            + 1
+            + 1
             - 69,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
@@ -230,7 +255,8 @@ fn every_name_is_listed_once() {
          NEWS_POST_SUMMARY_MAX_CHARS and NEWS_SUMMARY_MAX_SENTENCES (R3074000, R3074001, R3074003), \
          and #3013's PROFICIENCY_LEVEL_PLAYS and PROFICIENCY_LEVELS (R3013000), and #3207's \
          QUEUE_POPULATION_POLL_SECONDS and LIVE_GAME_POLL_SECONDS (R3207000, R3207001), and #3212's \
-         PACKS_OPEN_ALL_MAX and DECK_SYNC_ITEMS_MAX (R3212000, R3212001), and #3213's \
+         PACKS_OPEN_ALL_MAX and DECK_SYNC_ITEMS_MAX (R3212000, R3212001), and #5817's PACKS_BUY_MAX \
+         (R5817000), and #3213's \
          POST_GAME_FRAME_VERSION (R3213000), and #3694's MATCH_OVER_CLOSE_CODE (R3694000), and #3730's \
          LOBBY_START_COUNTDOWN_SECONDS (R3730002), and #3767's SEAT_TAKEN_CLOSE_CODE (R3767000), and #3619's CLIENT_ERROR_MESSAGE_MAX_CHARS and \
          CLIENT_ERROR_STACK_MAX_CHARS, and #4669's TOTP_CODE_FORMAT (R4669000)"

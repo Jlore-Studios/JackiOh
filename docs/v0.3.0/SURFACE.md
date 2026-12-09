@@ -365,6 +365,9 @@ for state, views and events; the server's tests prove it for REST and WebSocket 
   `crates/server/tests/export_config.rs` writes `apps/web/src/wire/serverConfig.ts` (every constant of
   `apps/server/src/config.ts` that a file under `apps/web/src` or `e2e/` imports today; part 18 lists
   them). Each line is `export const NAME = <JSON value>;`. Same diff check.
+- **The site Worker's list of the server's routes is generated** (R6003000): `crates/server/tests/export_routes.rs`
+  writes `apps/edge/src/serverRoutes.ts` from the router's `ROUTES` and `SOCKET_PATHS`, and fails when the
+  committed file differs, so the Worker never wakes the server for a path it does not route.
 
 ### 5.2 The state hash
 
@@ -817,7 +820,7 @@ keeps behind its opaque `EngineState` brand.
     // call ∈ validateDeck | validateTrio | validateLoadout | checkDeckDraft | checkTrioDraft | checkImportRoom | trioConflicts | normalizeName;
     // the input and output are those TS functions' argument and result, as JSON
 #[wasm_bindgen] pub fn constants() -> String;
-    // one flat object of every rules, AI and run number a client reads (#3093): AI_BUDGET, AI_GATE_BUDGET, SHADOW_BAN_IDS, FIXTURE_BANNED_IDS, AI_DECK (practice, the tutorial harness, the lean toggle, R1370, and their tests),
+    // one flat object of every rules, AI and run number a client reads (#3093): AI_BUDGET, AI_GATE_BUDGET, SHADOW_BAN_IDS, FIXTURE_BANNED_IDS, FIXTURE_GATED_SETS, AI_DECK (practice, the tutorial harness, the lean toggle, R1370, and their tests),
     // RUN (run_constants's object) and each constant of engineConfig.ts (§5.1) under its own name (DECK_SIZE, …), so a host that is not the web restates none (CLAUDE.md rule 9)
 #[wasm_bindgen] pub fn find_instance(state_json: &str, instance_id: &str) -> String;  // CardInstance JSON or "null" (state.rs's find_instance)
 #[wasm_bindgen] pub fn combat_forecast(state_json: &str, seat: &str) -> String;      // R3100000: CombatForecast { attacks: AttackForecast[], lethal } (query.rs's combat_forecast): what each attack `seat` may declare would do, as the board shows it, for the tutorial's coach; the browser and C modules bind it
