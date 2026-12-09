@@ -9527,7 +9527,7 @@
         "859bc61f644c664aa10000d809d2f46c101f821b": "8f81604839b38d81ce10f00d8da3b96b8c99ae56"
       },
       "round_tier": "strong",
-      "run_id": "48396686379",
+      "run_id": "pending:e52e0422-1796848191",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -9547,7 +9547,7 @@
         "run": "48351605262"
       },
       "source": "",
-      "started_at": "2026-12-09T20:21:14Z",
+      "started_at": "2026-12-09T20:30:15Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -13227,7 +13227,7 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T20:21:14Z",
+    "at": "2026-12-09T20:30:15Z",
     "url": "",
     "what": "review #6161 on claude-3"
   },
