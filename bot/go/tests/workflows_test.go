@@ -197,7 +197,7 @@ func workflowsNight(t *testing.T) string {
 func TestWorkflows_FourJobsInOrder(t *testing.T) {
 	text := workflowsNight(t)
 	assertIn(t, "needs: gate", workflowsJob(t, text, "plan"))
-	assertIn(t, "if: needs.gate.outputs.go == 'true'", workflowsJob(t, text, "plan"))
+	assertIn(t, "if: vars.RELEASE_LINE_OWNER == 'true' && (needs.gate.outputs.go == 'true')", workflowsJob(t, text, "plan"))
 	assertIn(t, "needs: plan", workflowsJob(t, text, "work"))
 	assertIn(t, "needs: [plan, work]", workflowsJob(t, text, "deliver"))
 	assertIn(t, "always()", workflowsJob(t, text, "deliver"))
@@ -368,9 +368,9 @@ func TestWorkflows_ARunTheLoopStartedSkipsGatePlanAndDeliverAndChecksBeforeAnySe
 	text := workflowsNight(t)
 	assertIn(t, "run-name: ${{ inputs.plan_ref && format('bot-night {0} on {1}', "+
 		"inputs.plan_ref, inputs.runs_on) || 'bot-night' }}", text)
-	assertIn(t, "if: ${{ vars.PIPELINE_OWNER == 'true' && (!inputs.plan_ref) }}", workflowsJob(t, text, "gate"))
+	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!inputs.plan_ref) }}", workflowsJob(t, text, "gate"))
 	work := workflowsJob(t, text, "work")
-	assertIn(t, "if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && (inputs.plan_ref || ", work)
+	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && (inputs.plan_ref || ", work)
 	afterSteps := strings.SplitN(work, "    steps:\n", 2)
 	if len(afterSteps) < 2 {
 		t.Fatal("IndexError: the work job has no steps")
@@ -401,7 +401,7 @@ func TestWorkflows_ARunTheLoopStartedSkipsGatePlanAndDeliverAndChecksBeforeAnySe
 	assertIn(t, `harness plan-fetch --ref "$PLAN_REF" --out `+
 		`"$RUNNER_TEMP/plan/plan.json" --check`, work)
 	deliver := workflowsJob(t, text, "deliver")
-	assertIn(t, "if: ${{ vars.PIPELINE_OWNER == 'true' && (always() && !inputs.plan_ref && contains(", deliver)
+	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (always() && !inputs.plan_ref && contains(", deliver)
 	assertNotIn(t, "plan-fetch", deliver)
 	assertIn(t, "name: plan\n", deliver)
 }
@@ -660,7 +660,8 @@ func TestWorkflows_TheBotDoesNotWakeItself(t *testing.T) {
 	cfg := config.Load("", map[string]string{})
 	assertIn(t, "github.actor != '"+cfg.BotLogin+"'", text)
 	assertIn(t, "'@"+cfg.BotLogin+"'", text)
-	assertIn(t, "workflows: ["+cfg.CIWorkflow+"]", text)
+	// A finished CI run arrives through ci-finished.yml, which calls this file (#6083).
+	assertIn(t, "workflows: ["+cfg.CIWorkflow+"]", workflowsRead(t, "ci-finished.yml"))
 }
 
 func TestWorkflows_EveryWayARequestArrivesIsHeard(t *testing.T) {
@@ -668,12 +669,18 @@ func TestWorkflows_EveryWayARequestArrivesIsHeard(t *testing.T) {
 	// A comment arrives through comments.yml, which calls this file (#6031).
 	assertIn(t, "issue_comment:\n    types: [created, edited]", workflowsRead(t, "comments.yml"))
 	assertIn(t, "uses: ./.github/workflows/bot-commands.yml", workflowsJob(t, workflowsRead(t, "comments.yml"), "bot-commands"))
+	// An issue's label or assignment arrives through issues.yml, which calls it too (#6083).
+	assertIn(t, "issues:\n    types: [opened, labeled, assigned]", workflowsRead(t, "issues.yml"))
+	assertIn(t, "uses: ./.github/workflows/bot-commands.yml", workflowsJob(t, workflowsRead(t, "issues.yml"), "bot-commands"))
 	for _, trigger := range []string{"workflow_call:",
 		"pull_request_review_comment:\n    types: [created, edited]",
-		"pull_request_review:", "issues:", "pull_request_target:", "workflow_run:",
+		"pull_request_review:", "pull_request_target:",
 		"workflow_dispatch:"} {
 		assertIn(t, trigger, text)
 	}
+	// And a finished CI run through ci-finished.yml (#6083).
+	assertIn(t, "workflow_run:\n    workflows: [CI]\n    types: [completed]", workflowsRead(t, "ci-finished.yml"))
+	assertIn(t, "uses: ./.github/workflows/bot-commands.yml", workflowsJob(t, workflowsRead(t, "ci-finished.yml"), "bot-commands"))
 	assertIn(t, "harness sweep", text)
 }
 
@@ -769,7 +776,7 @@ func TestWorkflows_StartupFailuresOpenOneIssueEachHour(t *testing.T) {
 	assertRegex(t, text, `(?m)^  schedule:\n    - cron: "\d+ \* \* \* \*"`)
 	assertIn(t, "github.event_name == 'workflow_run'", workflowsJob(t, text, "report"))
 	job := workflowsJob(t, text, "startup")
-	assertIn(t, "if: vars.PIPELINE_OWNER == 'true' && (github.event_name == 'schedule' || "+
+	assertIn(t, "if: vars.RELEASE_LINE_OWNER == 'true' && (github.event_name == 'schedule' || "+
 		"github.event_name == 'workflow_dispatch')", job)
 	window := workflowsInt(t, workflowsSearch(t, `STARTUP_WINDOW_MINUTES: "(\d+)"`, text, 1))
 	assertLessEqual(t, 60, window) // no run falls between two hours
@@ -859,7 +866,9 @@ var (
 
 func TestWorkflows_IssuesAndPullRequestsWhenOpenedNeverTheirCode(t *testing.T) {
 	text := workflowsTriage(t)
-	assertRegex(t, text, `issues:\n\s+types: \[opened, labeled\]`)
+	// A new issue and the label `human` arrive through issues.yml, which calls this file (#6083).
+	assertIn(t, "\n  workflow_call: {}\n", text)
+	assertIn(t, "uses: ./.github/workflows/triage.yml", workflowsJob(t, workflowsRead(t, "issues.yml"), "triage"))
 	// `pull_request`, not `_target` (infra/README.md, "pull_request_target"): the checkout below is
 	// the default branch's, never the pull request's.
 	assertRegex(t, text, `(?m)^  pull_request:\n\s+types: \[opened\]`)
@@ -891,7 +900,7 @@ func TestWorkflows_OneJobOnGithubsRunnerThatRunsNoModel(t *testing.T) {
 }
 
 func TestWorkflows_OnlyHumanOfTheLabelsStartsIt(t *testing.T) {
-	assertIn(t, "if: vars.PIPELINE_OWNER == 'true' && (github.event_name != 'issues' || github.event.action == 'opened' || "+
+	assertIn(t, "if: vars.RELEASE_LINE_OWNER == 'true' && (github.event_name != 'issues' || github.event.action == 'opened' || "+
 		"github.event.label.name == 'human')", workflowsJob(t, workflowsTriage(t), "triage"))
 }
 
@@ -944,7 +953,7 @@ func TestWorkflows_GatherPlaysTheNewestMainWithoutAPause(t *testing.T) {
 	assertIn(t, `--out "$dir" > /dev/null || status=$?`, play)
 	assertIn(t, `[ "$status" -ne 0 ] && [ "$status" -ne 124 ]`, play)
 	next := workflowsJob(t, text, "next")
-	assertIn(t, "if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && vars.GATHER_ON_PATCH == 'true') }}", next)
+	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && vars.GATHER_ON_PATCH == 'true') }}", next)
 	assertIn(t, `[ "$minutes" -lt "$GATHER_NEXT_MIN_MINUTES" ]`, next)
 	assertIn(t, `gh workflow run gather.yml -R "$REPO" --ref main`, next)
 	assertTrue(t, workflowsLinted(t, "gather.yml"))
@@ -1167,4 +1176,118 @@ func TestWorkflows_OnlyCommentsListensForAComment(t *testing.T) {
 	assertEqual(t, listening, []string{"comments.yml"})
 	assertEqual(t, len(regexp.MustCompile(`(?m)^    uses: \./\.github/workflows/`).FindAllString(workflowsRead(t, "comments.yml"), -1)),
 		len(workflowsCommentListeners))
+}
+
+// An issue's opening, label or assignment starts one workflow, issues.yml, which calls each
+// workflow that acts on one, under a copy of that workflow's filter (#6083), as comments.yml does
+// for a comment. The copies must not drift: every test of the label, the assignee or the actor in a
+// called job's `if:` is in the calling job's, and the caller grants every permission the called
+// workflow asks for.
+var workflowsIssueListeners = []struct {
+	file, job string
+	// what of the event the calling job must test, beside what the called job's `if:` tests
+	tests []string
+}{
+	{"bot-commands.yml", "event", []string{"github.event.action == 'labeled'", "github.event.action == 'assigned'"}},
+	{"squishy-commands.yml", "event", []string{"github.event.action == 'labeled'", "github.event.action == 'assigned'"}},
+	{"triage.yml", "triage", []string{"github.event.action == 'opened'", "github.event.action == 'labeled'"}},
+	{"lock-conversations.yml", "opened", []string{"github.event.action == 'opened'"}},
+}
+
+var workflowsIssueTest = regexp.MustCompile(`startsWith\(github\.event\.label\.name, '[^']*'\)` +
+	`|github\.event\.label\.name == '[^']*'|github\.event\.assignee\.login == '[^']*'|github\.actor != '[^']*'`)
+
+func TestWorkflows_IssuesCallEachListenerUnderItsFilter(t *testing.T) {
+	issues := workflowsRead(t, "issues.yml")
+	for _, listener := range workflowsIssueListeners {
+		called := workflowsRead(t, listener.file)
+		assertIn(t, "\n  workflow_call: {}\n", called, listener.file)
+		caller := workflowsJob(t, issues, strings.TrimSuffix(listener.file, ".yml"))
+		assertIn(t, "uses: ./.github/workflows/"+listener.file+"\n", caller)
+		job := workflowsJob(t, called, listener.job)
+		tests := workflowsIssueTest.FindAllString(job[:strings.Index(job, "\n    name:")], -1)
+		for _, test := range append(tests, listener.tests...) {
+			assertIn(t, test, caller, listener.file)
+		}
+		for _, p := range workflowsPermission.FindAllStringSubmatch(called, -1) {
+			assertIn(t, "      "+p[1]+": "+p[2]+"\n", caller, listener.file)
+		}
+		// Only a workflow that reads a secret is handed them.
+		assertEqual(t, strings.Contains(caller, "secrets: inherit"), strings.Contains(called, "secrets."), listener.file)
+	}
+	// The bots' filters hold a label and an assignee each; triage's holds `human`.
+	assertIn(t, "startsWith(github.event.label.name, 'bot:')", workflowsJob(t, issues, "bot-commands"))
+	assertIn(t, "github.event.assignee.login == 'squishy-squooby'", workflowsJob(t, issues, "squishy-commands"))
+	assertIn(t, "github.event.label.name == 'human'", workflowsJob(t, issues, "triage"))
+}
+
+func TestWorkflows_OnlyIssuesListensForAnIssuesEvent(t *testing.T) {
+	paths, err := filepath.Glob(filepath.Join(workflowsDir, "*.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	listening := []string{}
+	for _, path := range paths {
+		if regexp.MustCompile(`(?m)^  issues:$`).MatchString(workflowsRead(t, filepath.Base(path))) {
+			listening = append(listening, filepath.Base(path))
+		}
+	}
+	assertEqual(t, listening, []string{"issues.yml"})
+	assertEqual(t, len(regexp.MustCompile(`(?m)^    uses: \./\.github/workflows/`).FindAllString(workflowsRead(t, "issues.yml"), -1)),
+		len(workflowsIssueListeners))
+}
+
+// A finished CI run starts one workflow for the bots' ears and CI's budget, ci-finished.yml, which
+// calls each under a copy of its filter (#6083). The listeners that do not mostly skip keep their own
+// trigger: patches-ship reads every finished run, and the promotions' `branches:` keep them quiet.
+var workflowsCIFinishedListeners = []struct{ file, job string }{
+	{"bot-commands.yml", "event"},
+	{"squishy-commands.yml", "event"},
+	{"ci-duration.yml", "check"},
+}
+
+var workflowsRunTest = regexp.MustCompile(`contains\(fromJSON\('[^']*'\), github\.event\.workflow_run\.conclusion\)` +
+	`|startsWith\(github\.event\.workflow_run\.head_branch, '[^']*'\)|github\.event\.workflow_run\.event == '[^']*'`)
+
+func TestWorkflows_CIFinishedCallsEachListenerUnderItsFilter(t *testing.T) {
+	finished := workflowsRead(t, "ci-finished.yml")
+	for _, listener := range workflowsCIFinishedListeners {
+		called := workflowsRead(t, listener.file)
+		assertIn(t, "\n  workflow_call: {}\n", called, listener.file)
+		assertNotRegex(t, called, `(?m)^  workflow_run:$`)
+		caller := workflowsJob(t, finished, strings.TrimSuffix(listener.file, ".yml"))
+		assertIn(t, "uses: ./.github/workflows/"+listener.file+"\n", caller)
+		job := workflowsJob(t, called, listener.job)
+		tests := workflowsRunTest.FindAllString(job[:strings.Index(job, "\n    name:")], -1)
+		assertTrue(t, len(tests) >= 1, listener.file, tests)
+		for _, test := range tests {
+			assertIn(t, test, caller, listener.file)
+		}
+		for _, p := range workflowsPermission.FindAllStringSubmatch(called, -1) {
+			assertIn(t, "      "+p[1]+": "+p[2]+"\n", caller, listener.file)
+		}
+		assertEqual(t, strings.Contains(caller, "secrets: inherit"), strings.Contains(called, "secrets."), listener.file)
+	}
+	assertEqual(t, len(regexp.MustCompile(`(?m)^    uses: \./\.github/workflows/`).FindAllString(finished, -1)),
+		len(workflowsCIFinishedListeners))
+}
+
+// Who still listens for a finished run by itself: the three that do not mostly skip, and bot-broke,
+// which listens for bot-night's runs. A new listener joins ci-finished.yml, or this list with its count.
+func TestWorkflows_WhoListensForAFinishedRun(t *testing.T) {
+	paths, err := filepath.Glob(filepath.Join(workflowsDir, "*.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	listening := []string{}
+	for _, path := range paths {
+		if regexp.MustCompile(`(?m)^  workflow_run:$`).MatchString(workflowsRead(t, filepath.Base(path))) {
+			listening = append(listening, filepath.Base(path))
+		}
+	}
+	assertEqual(t, listening, []string{"bot-broke.yml", "ci-finished.yml", "patches-ship.yml",
+		"promote-production.yml", "promote-staging.yml"})
+	assertRegex(t, workflowsRead(t, "promote-staging.yml"), `(?m)^  workflow_run:\n    workflows: \[CI\]\n    types: \[completed\]\n    branches: \[main\]`)
+	assertRegex(t, workflowsRead(t, "promote-production.yml"), `(?m)^  workflow_run:\n(    .*\n)*?    branches: `)
+	assertIn(t, "workflows: [bot-night]", workflowsRead(t, "bot-broke.yml"))
 }

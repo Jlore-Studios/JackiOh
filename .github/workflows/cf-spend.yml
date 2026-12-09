@@ -38,7 +38,7 @@ concurrency:
 
 jobs:
   check:
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: vars.PIPELINE_OWNER == 'true'
     name: warn when Cloudflare's usage spend nears its alert
     runs-on: ubuntu-latest

@@ -97,8 +97,8 @@ env:
 
 jobs:
   refresh:
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true'
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER == 'true'
     name: refresh
     runs-on: ubuntu-latest
     timeout-minutes: 345

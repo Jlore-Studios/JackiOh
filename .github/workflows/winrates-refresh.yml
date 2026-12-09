@@ -55,8 +55,8 @@ env:
 
 jobs:
   refresh:
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true'
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER == 'true'
     name: refresh the win-rate table when it is due
     runs-on: ubuntu-latest
     # Two release builds (production's server and main's CLI) on a warm dependency cache, then one read.

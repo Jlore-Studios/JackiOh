@@ -47,12 +47,12 @@ permissions:
 
 jobs:
   promote:
-    name: promote staging
-    # A workflow_run fires for every completed CI run on main; only a green push gets past here.
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: >-
       vars.PIPELINE_OWNER == 'true' && (github.event_name != 'workflow_run'
       || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    name: promote staging
+    # A workflow_run fires for every completed CI run on main; only a green push gets past here.
     # One at a time, and none cancelled: the next reads what the last one pushed.
     concurrency:
       group: promote-staging
@@ -100,10 +100,10 @@ jobs:
   # moved staging closes it. It never checks out or runs code. A refused BOT_GITHUB_TOKEN is not
   # reported here: its check opened the issue titled for it, for people (#6012).
   report:
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && needs.promote.outputs.refused != 'true' && (needs.promote.result == 'failure' || needs.promote.outputs.moved == 'true')) }}
     name: report
     needs: promote
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && needs.promote.outputs.refused != 'true' && (needs.promote.result == 'failure' || needs.promote.outputs.moved == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -102,7 +102,7 @@ concurrency:
 
 jobs:
   run:
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: vars.PIPELINE_OWNER == 'true'
     name: cutover (${{ inputs.step }})
     runs-on: ubuntu-latest

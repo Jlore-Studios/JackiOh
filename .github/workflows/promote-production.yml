@@ -127,15 +127,7 @@ permissions:
 
 jobs:
   promote:
-    name: promote production
-    # A workflow_run fires for every completed CI or super run, and an issue_comment for every comment
-    # in the repository; only a green push to main, a passing super run on staging, a super run on a
-    # promotion pull request, or a command on the production issue gets past here. The label is `RELEASE_LABEL` in
-    # scripts/promote-production.sh, which the test holds equal. The concurrency group is the job's,
-    # not the workflow's, so a comment that wakes nothing never takes the place of a run waiting its
-    # turn; and every run reconciles with the super run, so one that GitHub drops from the group's
-    # queue is made up by the next.
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: >-
       vars.PIPELINE_OWNER == 'true' && (github.event_name == 'workflow_dispatch'
       || (github.event_name == 'workflow_run'
@@ -154,6 +146,14 @@ jobs:
           || contains(github.event.comment.body, '/hold') || contains(github.event.comment.body, '/resume')
           || contains(github.event.comment.body, '/release') || contains(github.event.comment.body, '/unhold')
           || contains(github.event.comment.body, '/delay'))))
+    name: promote production
+    # A workflow_run fires for every completed CI or super run, and an issue_comment for every comment
+    # in the repository; only a green push to main, a passing super run on staging, a super run on a
+    # promotion pull request, or a command on the production issue gets past here. The label is `RELEASE_LABEL` in
+    # scripts/promote-production.sh, which the test holds equal. The concurrency group is the job's,
+    # not the workflow's, so a comment that wakes nothing never takes the place of a run waiting its
+    # turn; and every run reconciles with the super run, so one that GitHub drops from the group's
+    # queue is made up by the next.
     concurrency:
       group: promote-production
       cancel-in-progress: false
@@ -205,9 +205,10 @@ jobs:
   # commit: its second parent the main commit it brought in, its first the production before. The
   # range starts at the newest main commit production already held.
   technical-log:
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (needs.promote.outputs.promoted == 'true') }}
     name: log what went live
     needs: promote
-    if: ${{ needs.promote.outputs.promoted == 'true' }}
     concurrency:
       group: patches-ship
       cancel-in-progress: false
@@ -298,11 +299,12 @@ jobs:
           echo "$url" >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: >-
+      vars.PIPELINE_OWNER == 'true' && (needs.promote.outputs.promoted == 'true' ||
+      (github.event_name == 'workflow_dispatch' && inputs.redeploy))
     name: build and deploy to Cloudflare
     needs: promote
-    if: >-
-      needs.promote.outputs.promoted == 'true' ||
-      (github.event_name == 'workflow_dispatch' && inputs.redeploy)
     # Two deploys never overlap; a deploy waiting its turn builds whatever production is by then.
     concurrency:
       group: deploy-production
@@ -632,13 +634,13 @@ jobs:
   # manual run that fails is the asker's to read, and is not reported. It never checks out or runs code.
   # Nor is a refused BOT_GITHUB_TOKEN: its check opened the issue titled for it, for people (#6012).
   report:
-    name: report
-    needs: [promote, deploy]
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: >-
       vars.PIPELINE_OWNER == 'true' && (!cancelled() && (needs.deploy.result == 'success' || needs.deploy.result == 'failure'
         || (needs.promote.result == 'failure' && github.event_name == 'workflow_run'
           && github.event.workflow_run.name == 'super' && needs.promote.outputs.refused != 'true')))
+    name: report
+    needs: [promote, deploy]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

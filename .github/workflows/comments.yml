@@ -29,10 +29,9 @@ jobs:
   # The night bot's ears (bot-commands.yml): `/harness`, `@jgoetzmann-bot`, or a vote's approve or
   # reject, from someone GitHub calls an owner, member or collaborator, never from the bot itself.
   bot-commands:
-    name: bot-commands
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      vars.PIPELINE_OWNER == 'true' && (github.actor != 'jgoetzmann-bot' && github.actor != 'github-actions[bot]'
+      vars.RELEASE_LINE_OWNER == 'true' && (github.actor != 'jgoetzmann-bot' && github.actor != 'github-actions[bot]'
       && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
       && (contains(github.event.comment.body, '/harness')
           || contains(github.event.comment.body, '@jgoetzmann-bot')
@@ -42,6 +41,7 @@ jobs:
           || contains(github.event.comment.body, 'reject')
           || contains(github.event.comment.body, 'Reject')
           || contains(github.event.comment.body, 'REJECT')))
+    name: bot-commands
     uses: ./.github/workflows/bot-commands.yml
     secrets: inherit
     permissions:
@@ -52,13 +52,13 @@ jobs:
 
   # Squishy's ears (squishy-commands.yml): `/squishy` or `@squishy-squooby`.
   squishy-commands:
-    name: squishy-commands
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      vars.PIPELINE_OWNER == 'true' && (github.actor != 'squishy-squooby' && github.actor != 'github-actions[bot]'
+      vars.RELEASE_LINE_OWNER == 'true' && (github.actor != 'squishy-squooby' && github.actor != 'github-actions[bot]'
       && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
       && (contains(github.event.comment.body, '/squishy')
           || contains(github.event.comment.body, '@squishy-squooby')))
+    name: squishy-commands
     uses: ./.github/workflows/squishy-commands.yml
     secrets: inherit
     permissions:
@@ -69,8 +69,7 @@ jobs:
 
   # A command on the production issue (promote-production.yml); a new comment only, never an edit.
   promote-production:
-    name: promote-production
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: >-
       vars.PIPELINE_OWNER == 'true' && (github.event.action == 'created' && !github.event.issue.pull_request
       && contains(github.event.issue.labels.*.name, 'production merge')
@@ -81,6 +80,7 @@ jobs:
         || contains(github.event.comment.body, '/hold') || contains(github.event.comment.body, '/resume')
         || contains(github.event.comment.body, '/release') || contains(github.event.comment.body, '/unhold')
         || contains(github.event.comment.body, '/delay')))
+    name: promote-production
     uses: ./.github/workflows/promote-production.yml
     secrets: inherit
     permissions:
@@ -92,14 +92,14 @@ jobs:
 
   # `/delete-branches` on a weekly hygiene issue (hygiene-delete.yml); a new comment only.
   hygiene-delete:
-    name: hygiene-delete
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      vars.PIPELINE_OWNER == 'true' && (github.event.action == 'created' && !github.event.issue.pull_request
+      vars.RELEASE_LINE_OWNER == 'true' && (github.event.action == 'created' && !github.event.issue.pull_request
       && startsWith(github.event.issue.title, 'Architecture: weekly hygiene')
       && startsWith(github.event.comment.body, '/delete-branches')
       && github.event.comment.user.type != 'Bot'
       && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))
+    name: hygiene-delete
     uses: ./.github/workflows/hygiene-delete.yml
     permissions:
       contents: write

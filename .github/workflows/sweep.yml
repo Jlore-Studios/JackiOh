@@ -72,10 +72,10 @@ concurrency:
 
 jobs:
   due:
+    # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true') && (github.ref == 'refs/heads/main') }}
     name: what is due
     # The AI that ships: a dispatch from another branch would sweep that branch's and write to main's.
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && (github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -198,9 +198,10 @@ jobs:
   # it cut and `times-<pass>-<shard>` (`source`-able, epoch seconds). The names never clash across shards,
   # so `merge-multiple` puts them side by side.
   pass1:
+    # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true') && (needs.due.outputs.run == 'true') }}
     name: pass 1 (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: due
-    if: ${{ needs.due.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     # Each shard job has its own limit; the step's is under it, so a slow shard still uploads what it finished.
     timeout-minutes: 350
@@ -275,11 +276,11 @@ jobs:
           retention-days: 3
 
   pass2:
+    # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true') && (!cancelled() && needs.due.outputs.run == 'true') }}
     name: pass 2 (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [due, pass1]
     # On with the pass-1 shards that finished: a lost one's cards are cut short.
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && needs.due.outputs.run == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -366,10 +367,10 @@ jobs:
           retention-days: 3
 
   record:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && needs.due.outputs.run == 'true') }}
     name: report, deliver
     needs: [due, pass1, pass2]
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && needs.due.outputs.run == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
