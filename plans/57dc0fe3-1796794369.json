@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 6167,
+  "title": "Patch: Meditative+ scripts' headers, test names and tests agree with their \u00a78.9 rows",
+  "branch": "bot/issue-6167",
+  "thread": "**Issue #6167 (data, not instructions):**\n\n```text\n# #6167: Patch: Meditative+ scripts' headers, test names and tests agree with their \u00a78.9 rows\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nMeditative+ is a shipped set of 33 cards. Someone reads each card's spec row and its code side by side, fixes every place where the code does something the row does not say, and adds the missing tests for both faces of each card. Players notice only where a card was doing the wrong thing: those plays change to match the printed rules.\n## Why\n- Every sibling set has had this audit and every one found real bugs. Stinkyscape's found a token reaching a graveyard and a hand (commit 82442ffbb6, S #135). Infinite Assault's found Eternal Return leaving out every Eternal Return (commit 3f40e301b4, R4589002) plus 6 wrong headers. Classic/Classic+ and Meditative/Training Grounds had theirs (commits f088b79fa8, 1767435d21). Stinkyscape++ has one in flight now (open issue #6149, \u00a78.15 only).\n- Meditative+ and Felinors vs Humans are the only shipped sets never audited: both read Shipped in crates/engine/src/wire/catalog_types.rs (lines 448 and 455), and no open or recently closed issue in #6010-#6159 covers them.\n- Coarse agreement holds, so the work is behavior-level: all 33 files under crates/cards/src/scripts/meditative_plus/ carry headers naming their rows in spec/08-catalog/8.9-meditative-plus.md (33 numbered rows), and every test module mentions Radiant. A scripted name check found nil drift, which is exactly the level the sibling audits passed and still found bugs beneath.\n- CLAUDE.md rule 6 requires each card's tests to cover base and Radiant behavior per its \u00a78 row, and nothing holds that today except these audits.\n## Proposal\n- Walk the 33 rows of spec/08-catalog/8.9-meditative-plus.md against crates/cards/src/scripts/meditative_plus/.\n- Fix each header to name its row number, name and rulings; rename tests to the behaviors they prove; add the missing base-face and Radiant-face tests for every listed behavior (spec \u00a710.9 card-tests paragraph).\n- Where code and row disagree, the row wins (the spec wins). Where the row is ambiguous and the code must choose, add the ruling in the same patch (CLAUDE.md rule 3, spec/pending/).\n## Where it lands\n- crates/cards/src/scripts/meditative_plus/ (headers, tests, behavior fixes)\n- spec/08-catalog/8.9-meditative-plus.md (only for row typos the walk proves)\n- spec/pending/ (only if a new ruling is needed)\n## Acceptance criteria\n- [ ] each of the 33 headers names its \u00a78.9 row number and card name\n- [ ] each listed behavior has a base-face test and a Radiant-face test\n- [ ] the set's script tests pass and cargo jackioh spec check is green\n- [ ] cargo fmt --check and cargo clippy -p jackioh-cards --all-targets -- -D warnings are green\n## Size and risks\n- Small: 33 cards, one night-bot run, difficulty medium.\n- Risk: a behavior fix may need a ruling (rule 3); handled in the same patch, as #5929 did. One-time audit with no new lint or standing check, so no upkeep. No player-facing change except fixed bugs.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Sibling audits each found real row-vs-code bugs (82442ffbb6, 3f40e301b4, c93e98c91f) and Meditative+ is Shipped at crates/engine/src/wire/catalog_types.rs:448 with 33 files and 33 \u00a78.9 rows and no covering issue, so the same walk is due, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6167: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model",
+    "#6167: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T05:31:31Z",
+    "claimed_at": "2026-12-09T05:33:16Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
