@@ -2066,7 +2066,10 @@ fn r6063505_a_run_fights_artifacts_marks_and_deck_order_are_dealt_at_their_seats
     let session = Session::start(&setup).expect("starts");
     let args = session.host.fold_args();
     let artifacts = args.artifacts.clone().expect("both seats' artifacts");
-    assert_eq!(artifacts.p1, Some(vec![seed("vainglorioussovereigns-a1-1", true)]));
+    assert_eq!(
+        artifacts.p1,
+        Some(vec![seed("vainglorioussovereigns-a1-1", true)])
+    );
     assert_eq!(artifacts.p2, Some(vec![seed("vainglorioussovereigns-o2", false)]));
     let marks = args.deck_marks.clone().expect("the enemy's marks");
     assert!(marks.p1.is_none() && marks.p2.is_some_and(|marks| marks.len() == 1));
