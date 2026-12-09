@@ -9023,7 +9023,7 @@
       "pending_request": false,
       "provider": "claude-8",
       "round_tier": "",
-      "run_id": "pending:20ab511b-1796854619",
+      "run_id": "48418883743",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "plan",
