@@ -12677,6 +12677,13 @@
     "6234": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T17:16:58Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "client-only change in apps/web plus a ruling note; no engine-rules, AI, cross-crate, migration, or 40-file rule holds, so medium"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
