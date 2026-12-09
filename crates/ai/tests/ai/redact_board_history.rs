@@ -5,7 +5,6 @@ use jackioh_engine::testkit::*;
 
 use super::support::{AI, clone, dealt_game, trap_pool};
 
-/// The defId of the card in p2's backrow lane 2 in the newest board snapshot.
 fn snapshot_lane_two(state: &GameState) -> Option<String> {
     state
         .board_history

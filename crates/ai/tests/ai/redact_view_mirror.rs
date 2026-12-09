@@ -1,5 +1,5 @@
-//! R185, R177, R97, R227 and R448 (#1593): `redact` hides what the seat's view hides. Prompt options
-//! stay placeholders and match view; queue events stripped by `redact_event`.
+//! R185, R177, R97, R227 and R448 (#1593): `redact` hides what the seat's view hides. Prompt options stay
+//! placeholders and match the view; queue events are stripped by `redact_event`.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -7,23 +7,17 @@ use jackioh_engine::view_for::{HIDDEN_COST, HIDDEN_ID, HIDDEN_OPTION_LABEL, HIDD
 
 use super::support::{AI, HUMAN, card_by_id, every_card, register_cards};
 
-/// Classic #70 Book of Plague: the (1) Spell whose "counters" mode asks for a target that reaches the backrow.
+/// Classic #70 Book of Plague: the (1) Spell whose "counters" mode targets the backrow.
 const BOOK: &str = "classic-070";
-/// Core #96 My Pawn: a (1) Trap.
 const PAWN: &str = "core-096";
-/// Core #60 Bear Honeypot: a (1) Trap.
 const HONEYPOT: &str = "core-060";
-/// Core #41 Sheepish: the face-down backrow card the event test hides.
 const SHEEPISH: &str = "core-041";
-/// Core #6 Mana Well: a Field Spell, public in the backrow.
 const MANA_WELL: &str = "core-006";
-/// Core #8 Vanilla: a face-up unit.
 const VANILLA: &str = "core-008";
-/// Core #19 Menace: a face-up unit.
 const MENACE: &str = "core-019";
 
-/// A Book of Plague cast whose target prompt offers the five permanents: Vanilla, Sheepish,
-/// Menace, Mana Well and the face-down `trap`.
+/// A Book of Plague cast whose target prompt offers Vanilla, Sheepish, Menace, Mana Well and the
+/// face-down `trap`.
 fn plague_prompt(trap: &str) -> Scenario {
     register_cards();
     let mut s = scenario(json!({
@@ -49,7 +43,6 @@ fn option_for<'a>(state: &'a GameState, id: &str) -> Option<&'a PromptOption> {
         .find(|option| matches!(&option.selection, Selection::Instance { instance_id } if instance_id == id))
 }
 
-/// The id of the card of this definition the state holds.
 fn id_of(state: &GameState, def: &str) -> String {
     every_card(state)
         .into_iter()
@@ -69,8 +62,7 @@ fn captured_by(owner: &CardInstance, seq: usize, event: &Value) -> QueuedTrigger
 mod r185_the_ai_reads_what_its_view_shows {
     use super::*;
 
-    /// R185, R177: an enemy face-down card the seat's own prompt offers stays a placeholder and its
-    /// option reads as the view's.
+    /// R185, R177: an enemy face-down card the seat's own prompt offers stays a placeholder.
     #[test]
     fn r185_r177_an_enemy_face_down_card_the_seats_own_prompt_offers_stays_a_placeholder_and_its_option_reads_as_the_views()
      {
@@ -107,8 +99,8 @@ mod r185_the_ai_reads_what_its_view_shows {
         assert_eq!(redact(&seen, AI), seen);
     }
 
-    /// R185, R177: two states that differ only in which trap the prompt offers face-down redact to
-    /// one hash and one decision.
+    /// R185, R177: states that differ only in which trap the prompt offers face-down redact to one hash
+    /// and one decision.
     #[test]
     fn r185_r177_two_states_that_differ_only_in_which_trap_the_prompt_offers_face_down_redact_to_one_hash_and_one_decision()
      {
@@ -127,8 +119,7 @@ mod r185_the_ai_reads_what_its_view_shows {
         );
     }
 
-    /// R185, R686: the cards the seat may read keep their definitions and options, a revealed enemy
-    /// trap included.
+    /// R185, R686: the cards the seat may read, a revealed enemy trap included, keep definitions and options.
     #[test]
     fn r185_r686_the_cards_the_seat_may_read_keep_their_definitions_and_options_a_revealed_enemy_trap_included()
      {
@@ -285,8 +276,7 @@ mod r185_the_ai_reads_what_its_view_shows {
         assert_eq!(redact(&seen, AI), seen);
     }
 
-    /// R185, R1180005: the card that answers the seat's own spell stays named while it is in the
-    /// seat's own hand, and a deck's goes.
+    /// R185, R1180005: the card answering the seat's own spell stays named in its hand, not in a deck.
     #[test]
     fn r185_r1180005_the_card_that_answers_the_seats_own_spell_stays_named_while_it_is_in_the_seats_own_hand_and_a_decks_goes()
      {

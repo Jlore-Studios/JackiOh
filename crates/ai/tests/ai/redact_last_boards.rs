@@ -27,7 +27,6 @@ mod redact_keeps_only_the_seats_own_last_board_r185_r417 {
     #[test]
     fn r417_the_other_seats_board_is_gone_the_seats_own_stays() {
         let state = with_last_boards(json!([mine(), theirs()]));
-        // `{ [AI]: MINE }` and `{ [HUMAN]: THEIRS }`: the AI is p1 and the human p2 (support.rs).
         assert_eq!(js(&redact(&state, AI).last_boards), json!({ "p1": mine() }));
         assert_eq!(js(&redact(&state, HUMAN).last_boards), json!({ "p2": theirs() }));
     }

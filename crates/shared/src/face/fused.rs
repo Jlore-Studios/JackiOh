@@ -1,11 +1,9 @@
 //! What a fused definition is made of, for how its card is named (R3045000, issue #3045). The engine's Fuse
-//! (`crates/engine/src/subsystems/fuse.rs` `build_def`) unions the ingredients' tags and joins their names, so a
-//! Starship that took a piece is named "Dormant Starship + Miner mk1". What a fused Dormant Starship is called is
-//! the face's: the hull's own name, whatever was fused into it (`model.rs`, `chinese.rs`). The engine's names and
-//! tags stay as they are, since a rule can read them (R2529000). Presentation only (CLAUDE.md rule 7).
-//!
-//! The web's art code reads the same shapes in `apps/web/src/cards/fused.ts` (which ingredient a fused card is
-//! drawn as); the two walk an id the same way.
+//! (`crates/engine/src/subsystems/fuse.rs` `build_def`) unions the ingredients' tags and joins their names,
+//! so a Starship that took a piece is named "Dormant Starship + Miner mk1". A fused Dormant Starship is
+//! called the hull's own name (`model.rs`, `chinese.rs`); the engine's names and tags stay, since a rule can
+//! read them (R2529000). Presentation only (CLAUDE.md rule 7). The web's art code
+//! (`apps/web/src/cards/fused.ts`) walks an id the same way.
 
 use std::str::FromStr;
 
@@ -29,8 +27,8 @@ const OPEN: char = '(';
 const CLOSE: char = ')';
 const JOIN: char = '+';
 
-/// An ingredient as a fused id spells it (R179: a fused one in parentheses, R469: a Radiant one marked), as its id
-/// and whether it carries the Radiant mark.
+/// An ingredient as a fused id spells it (R179: a fused one in parentheses, R469: a Radiant one marked): its
+/// id and whether it carries the Radiant mark.
 fn bare_id(spelled: &str) -> (&str, bool) {
     let unmarked = spelled.strip_suffix(RADIANT_MARK).unwrap_or(spelled);
     let id = match unmarked
@@ -71,9 +69,9 @@ fn spelled_ingredients(id: &str) -> Option<Vec<(String, bool)>> {
 
 /// The catalog cards a definition is made of, in ingredient order, a fusion of fusions walked to its leaves:
 /// `[id]` for a card that is no fusion. `listed` answers the ingredient ids a definition the reader holds
-/// lists (R468); one it does not hold (the view carries the definitions its cards name, R243, not the ones
-/// inside them) is read from its readable id (R179). `None` when a digest hides some of them (R468), or a
-/// definition lists itself.
+/// lists (R468); one it does not hold (the view carries the definitions its cards name, R243, not those
+/// inside them) is read from its readable id (R179). `None` when a digest hides some (R468), or a definition
+/// lists itself.
 pub fn fused_parts(
     id: &str,
     listed: &dyn Fn(&str) -> Option<Vec<String>>,
@@ -88,17 +86,15 @@ pub fn fused_parts(
 /// R469, R5049000: the ingredients a held definition lists, each with its Radiant mark (`CardDef.ingredients`).
 pub type MarkedListing<'a> = &'a dyn Fn(&str) -> Option<Vec<(String, bool)>>;
 
-/// R469, R5049000: one catalog card a fused definition is made of, and whether it went in on its Radiant face:
-/// marked so itself, or inside a fused ingredient that was (`fuse.rs` `fused_face` puts such a fusion in on
-/// its Radiant face, every part of it with it).
+/// R469, R5049000: one catalog card a fused definition is made of, and whether it went in on its Radiant
+/// face: marked so itself, or inside a fused ingredient that was (`fuse.rs` `fused_face`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FusedLeaf {
     pub def_id: String,
     pub radiant: bool,
 }
 
-/// R469, R5049000: `fused_parts` with each leaf's Radiant mark. `listed` answers the ingredients a held
-/// definition lists, each with its mark (`CardDef.ingredients`).
+/// R469, R5049000: `fused_parts` with each leaf's Radiant mark.
 pub fn fused_leaves(id: &str, listed: MarkedListing<'_>) -> Option<Vec<FusedLeaf>> {
     leaves_in(id, false, listed, &[])
 }
@@ -152,7 +148,7 @@ fn leaves_in(
 }
 
 /// Whether `def` is a fusion with the Dormant Starship's hull among its ingredients, in any depth. Only `def`
-/// itself is held: a fusion inside it is read from the id it spells.
+/// itself is held.
 pub fn holds_dormant_starship(def: &CardDef) -> bool {
     let listed = |id: &str| -> Option<Vec<String>> {
         if id != def.id {
@@ -169,7 +165,7 @@ pub fn holds_dormant_starship(def: &CardDef) -> bool {
         .is_some_and(|parts| parts.len() > 1 && parts.iter().any(|part| part == DORMANT_STARSHIP_ID))
 }
 
-/// R3045000, R5050000: the Stinkyscape Miners, Miner mk1 to mk5, gear that prints no Weapon tag; the web's
+/// R3045000, R5050000: the Stinkyscape Miners, Miner mk1 to mk5, gear that prints no Weapon tag;
 /// `fusedArt.ts` `MINER_IDS` and `tests/face.rs` hold both to the catalog's.
 pub const MINER_IDS: [&str; 5] = [
     "stinkyscape-062",
@@ -179,8 +175,8 @@ pub const MINER_IDS: [&str; 5] = [
     "stinkyscape-066",
 ];
 
-/// R5482006: FvH #112 Jilliax Deluxe's thirteen Modules, #112.1 to #112.13, gear that prints no Weapon tag: its
-/// Cry Equips two into it. `tests/face.rs` holds the list to the cards the catalog's Jilliax Deluxe refers to.
+/// R5482006: FvH #112 Jilliax Deluxe's thirteen Modules, #112.1 to #112.13, gear that prints no Weapon tag:
+/// its Cry Equips two into it. `tests/face.rs` holds the list to the catalog's.
 pub const JILLIAX_MODULE_IDS: [&str; 13] = [
     "felinorsvshumans-112-1",
     "felinorsvshumans-112-2",
@@ -197,27 +193,27 @@ pub const JILLIAX_MODULE_IDS: [&str; 13] = [
     "felinorsvshumans-112-13",
 ];
 
-/// R5050000: a unit holding gear, a Miner or a Weapon, Equipped into it (§6.1 Equip, R1841002): the card it was
-/// equipped into, and the gear, oldest first, each with R469's mark.
+/// R5050000: a unit holding gear, a Miner or a Weapon, Equipped into it (§6.1 Equip, R1841002): the card it
+/// was equipped into and the gear, oldest first, each with R469's mark.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Equipped {
     pub host: FusedLeaf,
     pub gear: Vec<FusedLeaf>,
 }
 
-/// R3045000, R5050000, R5482006: whether the catalog card `id` (its definition `def`, where found) is gear: a
-/// Miner, a Weapon, or one of Jilliax Deluxe's Modules.
+/// R3045000, R5050000, R5482006: whether the catalog card `id` is gear: a Miner, a Weapon, or a Module of
+/// Jilliax Deluxe.
 pub fn is_gear(id: &str, def: Option<&CardDef>) -> bool {
     MINER_IDS.contains(&id)
         || JILLIAX_MODULE_IDS.contains(&id)
         || def.is_some_and(|def| def.tags.contains(&Tag::Weapon))
 }
 
-/// R5050000: `def` as a unit holding gear: a fusion whose leaves are gear but one, its host, the card the gear
-/// was equipped into. An Equip fuses onto its host as `[equip, host]`, a fusion again for each pick (`[newest,
-/// (older + host)]`), so the gear comes oldest first by reversing the leaves. `None` for any other definition: no
-/// gear, gear fused onto gear, two cards that are no gear (a host that was itself a fusion), a Dormant Starship
-/// (its pieces are its own list, R2249000), or a fusion a digest hides (R468).
+/// R5050000: `def` as a unit holding gear: a fusion whose leaves are gear but one, its host. An Equip fuses
+/// onto its host as `[equip, host]`, a fusion again for each pick (`[newest, (older + host)]`), so the gear
+/// comes oldest first by reversing the leaves. `None` for any other definition: no gear, gear fused onto
+/// gear, two cards that are no gear, a Dormant Starship (its pieces are its own list, R2249000), or a fusion
+/// a digest hides (R468).
 pub fn equipped_of(def: &CardDef, lookup: &dyn Fn(&str) -> Option<CardDef>) -> Option<Equipped> {
     let leaves = leaves_of(def, lookup)?;
     if leaves.len() < 2 || leaves.iter().any(|leaf| leaf.def_id == DORMANT_STARSHIP_ID) {
@@ -236,8 +232,8 @@ pub fn equipped_of(def: &CardDef, lookup: &dyn Fn(&str) -> Option<CardDef>) -> O
     })
 }
 
-/// R5050000: the card a unit holding gear was equipped into (`equipped_of`), its definition the catalog's: what the
-/// unit is named for where nothing but the catalog is held (a log line, a Chinese name).
+/// R5050000: the card a unit holding gear was equipped into (`equipped_of`), its definition the catalog's:
+/// what the unit is named for where only the catalog is held (a log line, a Chinese name).
 pub fn equipped_host(def: &CardDef) -> Option<CardDef> {
     let in_catalog = |id: &str| jackioh_engine::catalog::find_def(None, id).cloned();
     let gear = equipped_of(def, &in_catalog)?;
@@ -249,8 +245,8 @@ pub fn is_fused(id: &str) -> bool {
     fused_head_len(id).is_some()
 }
 
-/// R3941002: an item of a keyword line: a keyword kind's label, numbered or not ("Armor 3", "Spell Damage +1",
-/// "Armor X"), or a Tribute or Echo count (R366).
+/// R3941002: an item of a keyword line: a keyword kind's label, numbered or not ("Armor 3", "Armor X"), or a
+/// Tribute or Echo count (R366).
 fn is_keyword_item(item: &str) -> bool {
     let counted = item.rsplit_once(' ').filter(|(_, n)| {
         let digits = n.strip_prefix('+').unwrap_or(*n);
@@ -263,14 +259,13 @@ fn is_keyword_item(item: &str) -> bool {
         || (counted.is_some() && (name == "Tribute" || name == "Echo"))
 }
 
-/// R3941002: whether `line` is a keyword line, every item of it a keyword kind's label or a count.
+/// R3941002: whether `line` is a keyword line.
 fn is_keyword_line(line: &str) -> bool {
     !line.is_empty() && line.split(", ").all(is_keyword_item)
 }
 
-/// R4747000: an item's place in the merged line: Tribute counts first, Echo counts next, then
-/// every keyword kind in the line order (a numbered item ranks by its kind, mirroring
-/// `is_keyword_item`'s split).
+/// R4747000: an item's place in the merged line: Tribute counts, Echo counts, then keyword kinds in line
+/// order.
 fn merged_item_rank(item: &str) -> (u8, usize) {
     let counted = item.rsplit_once(' ').filter(|(_, n)| {
         let digits = n.strip_prefix('+').unwrap_or(*n);
@@ -292,12 +287,11 @@ fn merged_item_rank(item: &str) -> (u8, usize) {
     }
 }
 
-/// R5359005: the items whose counts a fused keyword line adds up, as the fusion sums them (R5359002: Armor, Lucky,
-/// Unlucky and Durability; R5359003: Tribute X).
+/// R5359005: the items whose counts a fused keyword line adds up (R5359002: Armor, Lucky, Unlucky and
+/// Durability; R5359003: Tribute X).
 const SUMMED_ITEMS: [&str; 5] = ["Tribute", "Armor", "Lucky", "Unlucky", "Durability"];
 
-/// R5359005: an item's name and its plain count, when the item is one of `SUMMED_ITEMS` with a written number
-/// ("Armor 7"; never "Armor X" or "Spell Damage +1").
+/// R5359005: an item's name and plain count, when it is one of `SUMMED_ITEMS` ("Armor 7"; never "Armor X").
 fn summed_item(item: &str) -> Option<(&str, i32)> {
     let (name, n) = item.rsplit_once(' ')?;
     if !SUMMED_ITEMS.contains(&name) || n.is_empty() || !n.bytes().all(|b| b.is_ascii_digit()) {
@@ -306,20 +300,18 @@ fn summed_item(item: &str) -> Option<(&str, i32)> {
     Some((name, n.parse().ok()?))
 }
 
-/// R3941002 (issue #3941): a fused text with its ingredients' keyword lines as one, at its head. Each ingredient's
-/// text opens with its own keyword line (R366) and a fusion joins the texts (R77, R102), so an Equipped Unit
-/// printed `Equip` and `Starship Piece` again on a line of their own, and a keyword its host has twice. The items
-/// print once each, in the line order (R4747000), and every other line keeps its place after them; a counted
-/// Tribute, Armor, Lucky, Unlucky or Durability prints once with the counts added up, as the fusion has it
-/// (R5359005). A text with fewer than two keyword lines is unchanged. The fusion's keywords are their union
-/// already (R77): only the words change.
+/// R3941002 (issue #3941): a fused text with its ingredients' keyword lines as one, at its head. Each
+/// ingredient's text opens with its own keyword line (R366) and a fusion joins the texts (R77, R102), so
+/// keywords printed again on lines of their own. The items print once each, in line order (R4747000), and
+/// every other line keeps its place after them; a counted Tribute, Armor, Lucky, Unlucky or Durability prints
+/// once with the counts added up (R5359005). A text with fewer than two keyword lines is unchanged. The
+/// keywords are their union already (R77): only the words change.
 pub fn merged_keyword_lines(text: &str) -> String {
     let lines: Vec<&str> = text.split('\n').collect();
     if lines.iter().filter(|line| is_keyword_line(line)).count() < 2 {
         return text.to_string();
     }
     let mut items: Vec<String> = Vec::new();
-    // R5359005: each summed name's place among the items and its running count.
     let mut sums: IndexMap<&str, (usize, i32)> = IndexMap::new();
     for line in lines.iter().filter(|line| is_keyword_line(line)) {
         for item in line.split(", ") {
@@ -339,7 +331,6 @@ pub fn merged_keyword_lines(text: &str) -> String {
     for (name, (at, sum)) in &sums {
         items[*at] = format!("{name} {sum}");
     }
-    // R4747000: a stable sort, so repeats of a numbered keyword stay together in arrival order.
     items.sort_by_key(|item| merged_item_rank(item));
     let merged = items.join(", ");
     std::iter::once(merged.as_str())
@@ -348,7 +339,7 @@ pub fn merged_keyword_lines(text: &str) -> String {
         .join("\n")
 }
 
-/// R3941002: `def` with its faces' keyword lines merged, when it is a fused definition; any other as it is.
+/// R3941002: `def` with its faces' keyword lines merged when it is fused; any other as it is.
 pub fn with_merged_keyword_lines(mut def: CardDef) -> CardDef {
     if is_fused(&def.id) {
         def.base.text = merged_keyword_lines(&def.base.text);
@@ -361,7 +352,6 @@ pub fn with_merged_keyword_lines(mut def: CardDef) -> CardDef {
 mod tests {
     use super::*;
 
-    /// The definitions held: id to the ingredient ids it lists.
     fn held(table: Vec<(&'static str, Vec<&'static str>)>) -> impl Fn(&str) -> Option<Vec<String>> {
         move |id| {
             table
@@ -379,8 +369,7 @@ mod tests {
         Some(ids.iter().map(ToString::to_string).collect())
     }
 
-    /// R3941002: a fusion's keyword lines print as one at its head, each item once, its other lines in order.
-    /// R4747000: the merged line is in the line order, not first-seen order.
+    /// R3941002: a fusion's keyword lines print as one at its head, each item once. R4747000: in line order.
     #[test]
     fn r3941002_a_fused_text_prints_its_ingredients_keyword_lines_as_one() {
         assert_eq!(
@@ -393,7 +382,6 @@ mod tests {
             merged_keyword_lines("Tribute 1, Armor 3\nTaunt, Spell Damage +1, Armor X, Can't Defend"),
             "Tribute 1, Spell Damage +1, Can't Defend, Taunt, Armor 3, Armor X"
         );
-        // One keyword line or none: unchanged, and a sentence is never a keyword line.
         assert_eq!(
             merged_keyword_lines("Rush\nCry: Draw 1 card."),
             "Rush\nCry: Draw 1 card."
@@ -406,8 +394,8 @@ mod tests {
         assert!(!is_fused("core-001"));
     }
 
-    /// R5359005: a fused keyword line prints each counted Tribute, Armor, Lucky, Unlucky and Durability once, its
-    /// counts added up as the fusion sums them (R5359002, R5359003), at the first one's place in the line order.
+    /// R5359005: a fused keyword line prints each counted keyword once, its counts added up (R5359002,
+    /// R5359003), at the first one's place.
     #[test]
     fn r5359005_a_fused_keyword_line_sums_tribute_armor_lucky_and_durability() {
         assert_eq!(
@@ -421,7 +409,7 @@ mod tests {
             merged_keyword_lines("Tribute 2, Taunt\nTribute 1, Taunt"),
             "Tribute 3, Taunt"
         );
-        // An X is no count to add, nor is a signed Spell Damage, which keeps R3941002's once-each.
+        // An X is no count to add, nor is a signed Spell Damage (R3941002).
         assert_eq!(merged_keyword_lines("Armor 3\nArmor X"), "Armor 3, Armor X");
         assert_eq!(
             merged_keyword_lines("Spell Damage +1\nSpell Damage +1"),
@@ -441,7 +429,6 @@ mod tests {
         let inner = "t-1:stinkyscape-050+core-020";
         let outer = "t-2:stinkyscape-063+(t-1:stinkyscape-050+core-020)";
         let want = strings(&["stinkyscape-063", "stinkyscape-050", "core-020"]);
-        // The outer definition is held, the inner one is not: its id spells the rest (R243).
         let outer_held = held(vec![(outer, vec!["stinkyscape-063", inner])]);
         assert_eq!(parts(outer, &outer_held), want);
         assert_eq!(parts(outer, &held(vec![])), want);
@@ -470,12 +457,11 @@ mod tests {
         assert_eq!(parts(digest, &held(vec![])), None);
         let own = held(vec![(digest, vec!["stinkyscape-050", "core-020"])]);
         assert_eq!(parts(digest, &own), strings(&["stinkyscape-050", "core-020"]));
-        // One hidden inside a fusion hides the whole list, since its place in it is unknown.
         let outer = held(vec![("t-7:x", vec!["stinkyscape-063", digest])]);
         assert_eq!(parts("t-7:x", &outer), None);
     }
 
-    /// R179: a fused ingredient's parentheses close where they open, so a `+` after them splits the id again.
+    /// R179: a fused ingredient's parentheses close where they open.
     #[test]
     fn r3045000_a_spelled_fusion_first_in_an_id_closes_before_the_next_ingredient() {
         assert_eq!(
@@ -487,8 +473,7 @@ mod tests {
         );
     }
 
-    /// R3045000: the Dormant Starship itself is no fusion, so it holds no hull: only a fusion of it with something
-    /// is named for it.
+    /// R3045000: the Dormant Starship itself holds no hull; only a fusion of it is named for it.
     #[test]
     fn r3045000_the_dormant_starship_alone_is_no_fusion_holding_its_hull() {
         jackioh_cards::register_all();

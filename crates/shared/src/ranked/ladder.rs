@@ -1,12 +1,8 @@
-//! The visible ladder (SPEC §9.12, R605–R608): the Grape tiers a player climbs, read off the hidden
-//! rating (`glicko2.rs`) without ever showing it.
-//!
-//! A placed player's rank is one integer, `ladder`: the pips they stand above the bottom of Rotten
-//! Grape III. Each tier has `RANK_DIVISIONS_PER_TIER` divisions of `RANK_PIPS_PER_DIVISION` pips, so
-//! the division and the pips are that integer divided out, and a full division is the next one's
-//! bottom (R605). Above the Grape tiers is Jlorious, which is not a ladder position at all but the top
-//! `JLORIOUS_SIZE` Mythic Grape players by rating (R608), and below them all is Raisin, the season's
-//! placements (R605).
+//! The visible ladder (SPEC §9.12, R605–R608): the Grape tiers a player climbs, read off the hidden rating
+//! (`glicko2.rs`) without showing it. A placed player's rank is one integer, `ladder`: pips above the bottom
+//! of Rotten Grape III, `RANK_DIVISIONS_PER_TIER` divisions of `RANK_PIPS_PER_DIVISION` pips a tier (R605).
+//! Above the Grape tiers is Jlorious, not a position but the top `JLORIOUS_SIZE` Mythic Grape players by
+//! rating (R608); below is Raisin, the placements (R605).
 
 use serde::{Deserialize, Serialize};
 
@@ -16,7 +12,6 @@ use crate::config::{
     RANK_TIER_PERCENTS, RANK_WIN_PIPS,
 };
 
-/// One Grape tier. Declared lowest first, so a variant's discriminant is its index in `GRAPE_TIERS`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(
     feature = "ts",
@@ -32,7 +27,7 @@ pub enum GrapeTier {
     Mythic,
 }
 
-/// R605: the Grape tiers, lowest first. Raisin sits below them and Jlorious above.
+/// R605: the Grape tiers, lowest first; Raisin sits below and Jlorious above.
 pub const GRAPE_TIERS: &[GrapeTier] = &[
     GrapeTier::Rotten,
     GrapeTier::Normal,
@@ -41,7 +36,6 @@ pub const GRAPE_TIERS: &[GrapeTier] = &[
     GrapeTier::Mythic,
 ];
 
-/// Every tier a player can be shown in, lowest first.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(
     feature = "ts",
@@ -72,7 +66,6 @@ impl From<GrapeTier> for RankTier {
 }
 
 impl RankTier {
-    /// The Grape tier this is, or `None` for Raisin and Jlorious.
     pub fn grape(self) -> Option<GrapeTier> {
         match self {
             RankTier::Rotten => Some(GrapeTier::Rotten),
@@ -86,9 +79,8 @@ impl RankTier {
 }
 
 pub const PIPS_PER_TIER: i32 = RANK_DIVISIONS_PER_TIER * RANK_PIPS_PER_DIVISION;
-/// The highest ladder position: Mythic Grape I with every pip but the last. Wins past it hold it.
 pub const LADDER_TOP: i32 = GRAPE_TIERS.len() as i32 * PIPS_PER_TIER - 1;
-/// The index of Mythic Grape, the tier Jlorious is drawn from and the one no streak bonus reaches.
+/// The index of Mythic Grape: Jlorious is drawn from it; no streak bonus reaches it.
 const MYTHIC: i32 = GrapeTier::Mythic as i32;
 
 const PERCENT: i32 = 100;
@@ -103,7 +95,6 @@ const fn percent_of(tier: GrapeTier) -> i32 {
     }
 }
 
-// Checked at compile time; the percents are integers by type, so "whole" holds already.
 const _: () = {
     let mut total = 0;
     let mut index = 0;
@@ -135,10 +126,9 @@ pub enum GameResult {
     Draw,
 }
 
-/// R2778000: the two ranked ladders a season holds, each with its own hidden rating, placements,
-/// rank, floor, peaks, streak, record and Jlorious: Constructed (the Best of 1 and Conquest queues)
-/// and All Random. A ranked game moves only its own mode's ladder. On the wire and in the database
-/// it is `constructed` or `random`.
+/// R2778000: the two ranked ladders a season holds, each with its own rating, placements, rank, floor, peaks,
+/// streak, record and Jlorious: Constructed (Best of 1, Conquest) and All Random. Literal: `constructed`,
+/// `random`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -153,10 +143,8 @@ pub enum Ladder {
 }
 
 impl Ladder {
-    /// Both ladders, Constructed first.
     pub const ALL: [Ladder; 2] = [Ladder::Constructed, Ladder::Random];
 
-    /// The literal the wire and the database hold.
     pub fn as_str(self) -> &'static str {
         match self {
             Ladder::Constructed => "constructed",
@@ -164,8 +152,7 @@ impl Ladder {
         }
     }
 
-    /// `?ladder=` as a read takes it: `random` is All Random, and anything else (or nothing) is
-    /// Constructed, the ladder every read answered before R2778000.
+    /// `?ladder=`: `random` is All Random, anything else Constructed (R2778000).
     pub fn parse(raw: Option<&str>) -> Ladder {
         match raw.map(|value| value.trim().to_lowercase()).as_deref() {
             Some("random") => Ladder::Random,
@@ -173,16 +160,13 @@ impl Ladder {
         }
     }
 
-    /// The literal read back, or `None` for one no ladder names.
     pub fn from_literal(text: &str) -> Option<Ladder> {
         Ladder::ALL.into_iter().find(|ladder| ladder.as_str() == text)
     }
 }
 
-/// One player's season on the ladder: the store's `season_ranks` row (R605). `ladder` is null until
-/// the placements are played. `floor` is the Grape tier the player has reached this season (its index
-/// in `GRAPE_TIERS`), which the ladder never drops below (R607); `peak_ladder` and `peak_jlorious` are
-/// the best the season has seen, for the profile's badge.
+/// One player's season on a ladder: the `season_ranks` row (R605). `ladder` is null until placed; `floor` is
+/// the Grape tier index reached, below which the ladder never drops (R607).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -193,26 +177,22 @@ impl Ladder {
 pub struct SeasonRank {
     pub season_id: String,
     pub profile_id: String,
-    /// R2778000: the ladder the row is on; a player holds one row per ladder per season.
     #[serde(default)]
     pub format: Ladder,
-    /// Rated games played this season, placements included.
     pub games: i32,
     pub wins: i32,
     pub losses: i32,
     pub draws: i32,
     pub ladder: Option<i32>,
     pub floor: i32,
-    /// Consecutive wins, ended by a loss. A draw neither extends nor ends it (R606).
+    /// Consecutive wins, ended by a loss; a draw neither extends nor ends it (R606).
     pub streak: i32,
     pub peak_ladder: Option<i32>,
-    /// The best (lowest) Jlorious position held this season, or null.
     pub peak_jlorious: Option<i32>,
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub updated_at: i64,
 }
 
-/// A placed or placing player's standing, as the season's percentiles and Jlorious read it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -226,8 +206,7 @@ pub struct Standing {
     pub rating: f64,
 }
 
-/// A season row before its first game, on the Constructed ladder (R2778000: set `format` for the
-/// other).
+/// A season row before its first game, on Constructed (R2778000: set `format` for the other).
 pub fn fresh_rank(season_id: &str, profile_id: &str, at: i64) -> SeasonRank {
     SeasonRank {
         season_id: season_id.to_string(),
@@ -246,7 +225,6 @@ pub fn fresh_rank(season_id: &str, profile_id: &str, at: i64) -> SeasonRank {
     }
 }
 
-/// The Grape tier index a ladder position is in.
 pub fn tier_index_of(ladder: i32) -> i32 {
     ladder
         .div_euclid(PIPS_PER_TIER)
@@ -254,7 +232,6 @@ pub fn tier_index_of(ladder: i32) -> i32 {
         .min(GRAPE_TIERS.len() as i32 - 1)
 }
 
-/// The lowest ladder position of a Grape tier: its Division III with no pip.
 pub fn tier_bottom(tier_index: i32) -> i32 {
     tier_index * PIPS_PER_TIER
 }
@@ -267,7 +244,6 @@ fn grape_at(index: i32, fallback: GrapeTier) -> GrapeTier {
         .unwrap_or(fallback)
 }
 
-/// A position inside a Grape tier, as the client draws it: division III to I, and pips.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LadderPlace {
@@ -276,7 +252,6 @@ pub struct LadderPlace {
     pub pips: i32,
 }
 
-/// R605: where a ladder position sits. Division 3 is the bottom of a tier (III), 1 the top (I).
 pub fn place_of(ladder: i32) -> LadderPlace {
     let tier_index = tier_index_of(ladder);
     let within = ladder - tier_bottom(tier_index);
@@ -288,7 +263,6 @@ pub fn place_of(ladder: i32) -> LadderPlace {
     }
 }
 
-/// A rating's percentile among the others, as an exact fraction (R606).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Percentile {
@@ -312,9 +286,8 @@ pub fn percentile_of(rating: f64, others: &[f64]) -> Percentile {
     }
 }
 
-/// R606: the ladder position a percentile calls for. The tiers take `RANK_TIER_PERCENTS` of the
-/// range in order, a percentile exactly on a boundary belonging to the tier above it, and inside a
-/// tier the percentile is spread evenly over its pips.
+/// R606: the ladder position a percentile calls for: the tiers take `RANK_TIER_PERCENTS` of the range in
+/// order, a boundary belonging to the tier above, spread evenly over its pips.
 pub fn target_ladder(percentile: &Percentile) -> i32 {
     let scaled = percentile.numerator * i64::from(PERCENT);
     let mut below: i64 = 0;
@@ -340,7 +313,6 @@ pub struct PipDeltaInput {
     pub streak: i32,
 }
 
-/// R606: the pips one game moves a placed player, before the floor and the top clamp it.
 pub fn pip_delta(input: &PipDeltaInput) -> i32 {
     let gap = input.target - input.ladder;
     match input.result {
@@ -376,7 +348,6 @@ pub struct ApplyRankedGameInput {
     pub at: i64,
 }
 
-/// R605–R607: one rated game on a player's season.
 pub fn apply_ranked_game(rank: &SeasonRank, input: &ApplyRankedGameInput) -> SeasonRank {
     let games = rank.games + 1;
     let streak = match input.result {
@@ -423,15 +394,13 @@ pub fn apply_ranked_game(rank: &SeasonRank, input: &ApplyRankedGameInput) -> Sea
     }
 }
 
-/// R608: the lowest ladder position `jlorious_order` reads, Mythic Grape's bottom. A row below it is
-/// never Jlorious, so a read that needs only Jlorious's rows may skip it (#2022).
+/// R608: the lowest ladder position `jlorious_order` reads (Mythic Grape's bottom, #2022).
 pub fn jlorious_floor() -> i32 {
     tier_bottom(MYTHIC)
 }
 
-/// R608: Jlorious, in order: the season's placed Mythic Grape players by hidden rating, highest
-/// first, ties broken by profile id, the first `JLORIOUS_SIZE` of them. When fewer qualify, every one
-/// of them is Jlorious. A player who falls out is in Mythic Grape again, where the floor holds them.
+/// R608: Jlorious, in order: placed Mythic Grape players by hidden rating, highest first, ties by profile
+/// id, the first `JLORIOUS_SIZE`. One who falls out is Mythic Grape again, held by the floor.
 pub fn jlorious_order(standings: &[Standing]) -> Vec<String> {
     let mut mythic: Vec<&Standing> = standings
         .iter()
@@ -455,7 +424,7 @@ pub fn jlorious_order(standings: &[Standing]) -> Vec<String> {
         .collect()
 }
 
-/// R608: the rank row with a Jlorious position it has just held, kept if it is its best.
+/// R608: the rank row with a Jlorious position just held, kept if best.
 pub fn with_jlorious_peak(rank: &SeasonRank, position: i32) -> SeasonRank {
     if rank.peak_jlorious.is_some_and(|peak| peak <= position) {
         return rank.clone();
@@ -466,8 +435,7 @@ pub fn with_jlorious_peak(rank: &SeasonRank, position: i32) -> SeasonRank {
     }
 }
 
-/// What a player is shown as (R612): Raisin with their placements, a Grape tier with its division,
-/// pips and the floor that holds them, or a Jlorious position. Never the rating.
+/// What a player is shown (R612): Raisin with placements, a Grape tier or a Jlorious position; no rating.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -493,8 +461,7 @@ pub enum VisibleRank {
     },
 }
 
-/// The JSON shape of [`VisibleRank`] and [`PeakBadge`]: every arm's fields, each present only on its
-/// own arm.
+/// The JSON shape of [`VisibleRank`] and [`PeakBadge`]; each arm's fields are present only on its arm.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -596,7 +563,6 @@ impl TryFrom<VisibleRankWire> for VisibleRank {
     }
 }
 
-/// A player's rank, given their season row (`None` before their first game) and Jlorious position.
 pub fn visible_rank(rank: Option<&SeasonRank>, jlorious_position: Option<i32>) -> VisibleRank {
     let Some(placed) = rank.filter(|row| row.ladder.is_some()) else {
         return VisibleRank::Raisin {
@@ -617,7 +583,6 @@ pub fn visible_rank(rank: Option<&SeasonRank>, jlorious_position: Option<i32>) -
     }
 }
 
-/// A season's best, as the profile's badge shows it (R607): a Jlorious position or a Grape division.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -677,7 +642,6 @@ impl TryFrom<VisibleRankWire> for PeakBadge {
     }
 }
 
-/// The season's badge, or `None` for a season whose placements were never finished.
 pub fn peak_badge(rank: &SeasonRank) -> Option<PeakBadge> {
     if let Some(position) = rank.peak_jlorious {
         return Some(PeakBadge::Jlorious {

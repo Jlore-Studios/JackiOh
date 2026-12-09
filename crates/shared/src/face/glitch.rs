@@ -1,35 +1,31 @@
-//! Glitch (issue #170, SPEC §7): the blank token whose every word is corrupted. Presentation only
-//! (CLAUDE.md rule 7): a card the viewer may read whose id is `GLITCH_DEF_ID` wears these words instead of
-//! the catalog's, and a face-down card stays a back, since its id is the hidden sentinel.
-//!
-//! The corruption is deterministic (a fixed seed and a small LCG, Numerical Recipes' constants), so every
-//! client prints the same jumble. A string's seed folds its own characters into `GLITCH_SEED`, so the name
-//! and the text jumble differently.
+//! Glitch (issue #170, SPEC §7): the blank token whose every word is corrupted. Presentation only (CLAUDE.md
+//! rule 7): a readable card whose id is `GLITCH_DEF_ID` wears these words; a face-down card stays a back.
+//! The corruption is deterministic (a fixed seed, a small LCG with Numerical Recipes' constants), so every
+//! client prints the same jumble. A string's seed folds its characters into `GLITCH_SEED`, so name and text
+//! jumble differently.
 
 use jackioh_engine::wire::CardDef;
 
 use crate::config::{GLITCH_MARK_IN, GLITCH_ODDS_SCALE, GLITCH_SEED, GLITCH_SWAP_IN};
 
-/// The words a Glitch would have, before corruption.
 const NAME: &str = "Glitch";
 const TYPE: &str = "Spell";
 const TEXT: &str = "When played, the match is no longer the match. Nothing here is what it was.";
 const COST: &str = "0?";
 
-/// The glyphs a corrupted character becomes: block, box and symbol characters, never a brace (B3.4's `{key}`).
+/// The glyphs a corrupted character becomes: never a brace (B3.4 `{key}`).
 const GLYPHS: &str = "\u{2588}\u{2593}\u{2592}\u{2591}\u{259a}\u{259e}\u{2599}\u{259f}\u{25e2}\u{25e3}\u{25e4}\u{25e5}\u{bf}\u{a1}\u{a7}\u{a4}\u{2206}\u{2211}\u{2260}\u{2248}#%&@*?!/\\|<>~^\u{d8}\u{c6}\u{de}\u{df}\u{f0}\u{b5}\u{b6}";
 
-/// Combining marks that stack on a kept character (the "zalgo" look), one at most per character.
+/// Combining marks that stack on a kept character, at most one each.
 const MARKS: &str =
     "\u{336}\u{334}\u{338}\u{300}\u{301}\u{315}\u{31b}\u{340}\u{341}\u{358}\u{321}\u{322}\u{327}\u{328}";
 
 /// The LCG: state' = (state × MULTIPLIER + INCREMENT) mod 2^32.
 const LCG_MULTIPLIER: u32 = 1_664_525;
 const LCG_INCREMENT: u32 = 1_013_904_223;
-/// A character code is folded into the seed by this odd factor (the FNV prime).
+/// The FNV prime: a character code is folded into the seed by it.
 const FOLD_PRIME: u32 = 16_777_619;
 
-/// `source` corrupted from `seed`: the same pair always gives the same string.
 fn corrupt(source: &str, seed: u32, swap_in: u32) -> String {
     let mut state = seed;
     for c in source.chars() {
@@ -62,12 +58,10 @@ fn corrupt(source: &str, seed: u32, swap_in: u32) -> String {
     out
 }
 
-/// Everything a Glitch prints, corrupted once.
 pub struct GlitchWords {
     pub name: String,
     pub type_: String,
     pub text: String,
-    /// The gem never shows a readable number: every character of it is a glyph.
     pub cost: String,
 }
 
@@ -80,7 +74,6 @@ pub fn glitch_words() -> GlitchWords {
     }
 }
 
-/// Glitch's definition with its name and both faces' text corrupted.
 pub fn glitch_def(def: &CardDef) -> CardDef {
     let words = glitch_words();
     let mut out = def.clone();
@@ -103,8 +96,7 @@ mod tests {
         assert!(once.cost.chars().all(|c| GLYPHS.contains(c)), "{}", once.cost);
     }
 
-    /// Issue #170: every client prints the same jumble, so it is pinned, each of Glitch's words folded into
-    /// `GLITCH_SEED` and rolled through the LCG, the cost's every character a glyph.
+    /// Issue #170: the jumble is pinned.
     #[test]
     fn glitchs_words_jumble_exactly_so() {
         let words = glitch_words();
@@ -120,11 +112,10 @@ mod tests {
         assert_eq!(words.cost, "\u{2248}\u{de}");
     }
 
-    /// A character becomes a glyph on a roll below `GLITCH_SWAP_IN` (of `GLITCH_ODDS_SCALE`) and gains a mark on
-    /// one below `GLITCH_SWAP_IN + GLITCH_MARK_IN`, never on a roll at either; a space becomes a glyph or stays.
+    /// A roll below `GLITCH_SWAP_IN` (of `GLITCH_ODDS_SCALE`) makes a glyph, below `GLITCH_SWAP_IN +
+    /// GLITCH_MARK_IN` a mark, never at either edge.
     #[test]
     fn a_roll_at_an_odds_edge_falls_past_it() {
-        // A one-character source's first roll: the character folded into the seed, then one step of the LCG.
         let roll = |source: char, seed: u32| {
             (seed ^ source as u32)
                 .wrapping_mul(FOLD_PRIME)

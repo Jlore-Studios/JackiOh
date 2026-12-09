@@ -1,12 +1,11 @@
 //! `cargo jackioh gate --duos [--games N]`: the Duos gate (#936 B32, S5). `jackioh_ai::duos` plays and
 //! measures the games; this file runs them, prints the report and fails under the floor.
 //!
-//! Two matchups (#1760), one per `DuosOpponent`: the Easy AI team against §10.7's random policy and
-//! against a team on the 1v1 greedy baseline, `DUOS_GATE_GAMES_SMOKE` games each without `--games`. A
-//! game is a pure function of its opponent and number, so the games run in parallel. A matchup passes
-//! when the AI team wins at least `DuosOpponent::win_floor` of the games (a draw counts for nothing)
-//! with no refused action, AI fallback or caught search panic (#1429); else the gate exits 1, one
-//! message per failed matchup.
+//! Two matchups (#1760), one per `DuosOpponent`: the Easy AI team against §10.7's random policy and against
+//! a team on the 1v1 greedy baseline, `DUOS_GATE_GAMES_SMOKE` games each without `--games`. Games are pure
+//! in their opponent and number, so they run in parallel. A matchup passes when the AI team wins at least
+//! `DuosOpponent::win_floor` of them (a draw counts for nothing) with no refused action, AI fallback or
+//! caught search panic (#1429); else the gate exits 1, one message per failed matchup.
 
 use anyhow::{Result, anyhow};
 use rayon::prelude::*;
@@ -16,7 +15,6 @@ use jackioh_ai::{
     duos_gate_report,
 };
 
-/// `cargo jackioh gate --duos [--games N]`.
 pub fn run(games: Option<usize>) -> Result<()> {
     jackioh_cards::register_all();
     let games = games.unwrap_or(DUOS_GATE_GAMES_SMOKE);
@@ -49,10 +47,7 @@ pub fn run(games: Option<usize>) -> Result<()> {
     }
 }
 
-/// Pass, or an `Err` naming the opponent, the floor, the counts, every game the AI team did not win, every game
-/// with a refused action (its seed, the AI's team and how many of its refusals the AI team sent),
-/// every game with a fallback (its seed and count, nothing else) and every game whose AI searches
-/// caught a panic (its seed, the count, and the first one's seat and message, #1429).
+/// Pass, or an `Err` naming the opponent, the floor, the counts and every offending game (#1429).
 fn verdict(report: &DuosGateReport, played: &[DuosGateGame]) -> Result<()> {
     if report.passes() {
         return Ok(());
@@ -115,7 +110,6 @@ fn verdict(report: &DuosGateReport, played: &[DuosGateGame]) -> Result<()> {
     ))
 }
 
-/// The verdict's list: its items joined, or "none".
 fn listed(items: &[String]) -> String {
     if items.is_empty() {
         "none".to_string()
@@ -126,7 +120,6 @@ fn listed(items: &[String]) -> String {
 
 #[cfg(test)]
 mod tests {
-    //! The verdict alone: playing the games is the AI crate's test (B32).
 
     use super::*;
     use jackioh_ai::{DUOS_GATE_GREEDY_WIN_FLOOR, DUOS_GATE_WIN_FLOOR, DuosSimPanic};

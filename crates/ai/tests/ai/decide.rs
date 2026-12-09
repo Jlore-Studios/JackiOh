@@ -1,13 +1,12 @@
 //! decide's short-circuits: forced moves, not its turn, the mulligan and draw offers
 //! (SPEC §9.9, R188; https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md B16, B20, B21).
 //!
-//! B16: one candidate is played without searching (no node, no draw from the AI's rng), and a seat
-//! that owes nothing gets null. B20: the mulligan returns the cards costing more than
-//! AI_MULLIGAN.keepMaxCost plus the seat's mana bonus within its cap (R2977000), nothing dearer kept
-//! (R4110000), and keeps the cheap ones to AI_MULLIGAN_CURVE's curve (#993), ranked by the evaluation's
-//! price of a card in hand (R4110000), a Tribute card priced by its units too (R3936000).
-//! B21 and R188: the AI answers an unanswered draw offer at once with a
-//! decline, and never concedes, offers a draw or accepts one.
+//! B16: one candidate is played without searching (no node, no draw from the AI's rng), and a seat that
+//! owes nothing gets null. B20: the mulligan returns the cards costing more than AI_MULLIGAN.keepMaxCost
+//! plus the seat's mana bonus within its cap (R2977000) and keeps the cheap ones to AI_MULLIGAN_CURVE
+//! (#993), ranked by the evaluation's price of a card in hand (R4110000), a Tribute card priced by its
+//! units too (R3936000). B21, R188: the AI declines an unanswered draw offer at once, and never concedes,
+//! offers a draw or accepts one.
 
 use jackioh_ai::{
     AI_GATE, AI_GATE_BUDGET, AI_MULLIGAN, AI_MULLIGAN_CURVE, AiMulliganCurve, AiOptions, Decision,
@@ -32,7 +31,6 @@ fn must_decide(state: &GameState, seat: PlayerId, seed: &str) -> Decision {
         .unwrap_or_else(|| panic!("decide returned null for {seat}"))
 }
 
-/// The opponent's turn at turn 10, both sides with something to do.
 fn humans_turn(seed: &str) -> GameState {
     register_cards();
     scenario(json!({
@@ -59,7 +57,6 @@ fn hand_ids(state: &GameState, seat: PlayerId) -> Vec<String> {
         .collect()
 }
 
-/// The ids of `player`'s cards `kind` (drawn or shuffled in) names in `events`.
 fn ids_where(events: &[GameEvent], player: PlayerId, shuffled: bool) -> Vec<String> {
     events
         .iter()
@@ -218,7 +215,6 @@ mod forced_moves_and_nothing_to_do_b16 {
      {
         let dealt = dealt_game("decide-null-mulligan");
         assert!(dealt.pending.is_none());
-        // Neither seat waits on the other: each is asked for its own mulligan straight away.
         for seat in [PlayerId::P1, PlayerId::P2] {
             assert!(ai_to_act(&dealt, seat), "{seat}");
             let decision = decide(
@@ -301,10 +297,8 @@ mod the_mulligan_b20 {
                     })
                     .map(|card| card.id.clone())
                     .collect();
-                // The plain keep: exactly the cards within the bound by mulligan cost (R3936000, R4110000).
                 let plain_keep = sorted(mulligan_keep_plain(&state, seat, AI_MULLIGAN.keep_max_cost));
                 assert_eq!(plain_keep, sorted(plain.clone()), "{seed} {seat}");
-                // #993: the curve only sends more back, so the AI keeps part of the plain keep.
                 let keep = sorted(mulligan_keep_curved(
                     &state,
                     seat,
@@ -357,8 +351,7 @@ mod the_mulligan_b20 {
                 returned_by[seat] = returned;
             }
             // Both answers are in, so both resolved in the second one (R265). R9: the replacements were
-            // drawn before the returned cards went back, so none of setup's draws brought one back.
-            // With no turn started, the last event is left out.
+            // drawn before the returned cards went back.
             let end = events
                 .iter()
                 .position(|event| matches!(event, GameEvent::TurnStarted { .. }))
@@ -378,18 +371,15 @@ mod the_mulligan_b20 {
                 }
             }
         }
-        // Not vacuous: the seeds dealt both kinds of card.
         assert!(returned_total > 0);
         assert!(kept_total > 0);
     }
 }
 
-/// p1's mulligan with its hand's defs replaced, so the costs are chosen by the test.
 fn mulligan_with(seed: &str, def_ids: &[&str]) -> GameState {
     seat_mulligan_with(seed, PlayerId::P1, def_ids)
 }
 
-/// `seat`'s mulligan with its hand's defs replaced, so the costs are chosen by the test.
 fn seat_mulligan_with(seed: &str, seat: PlayerId, def_ids: &[&str]) -> GameState {
     let mut state = clone(&dealt_game(seed));
     for (at, card) in state.players[seat].hand.iter_mut().enumerate() {
@@ -402,12 +392,12 @@ mod the_mulligan_at_its_bounds_b20 {
     use super::*;
 
     #[test]
-    /// A curve, so #993's caps send none of it back: the three-drop at the bound stays with the rest.
+    /// A curve, so #993's caps send none of it back.
     fn b20_a_curve_topped_by_a_card_costing_exactly_keep_max_cost_is_kept_whole() {
         register_cards();
-        let three = "core-019"; // Midrange Menace, 3
-        let one = "core-008"; // Mr. Vanilla, 1
-        let two = "core-020"; // Pointmaster, 2
+        let three = "core-019";
+        let one = "core-008";
+        let two = "core-020";
         assert_eq!(query_cost(def_of(None, three)), AI_MULLIGAN.keep_max_cost);
         assert!(query_cost(def_of(None, one)) <= AI_MULLIGAN_CURVE.first_turn_max_cost);
         assert!(query_cost(def_of(None, two)) <= AI_MULLIGAN_CURVE.early_turn);
@@ -424,14 +414,13 @@ mod the_mulligan_at_its_bounds_b20 {
     #[test]
     fn b20_a_hand_of_cards_costing_more_than_keep_max_cost_is_returned_whole() {
         register_cards();
-        // Six mana, dearer than the bound: the whole hand goes back.
         let six = "core-029";
         assert!(query_cost(def_of(None, six)) > AI_MULLIGAN.keep_max_cost + 1);
         let state = mulligan_with("decide-mulligan-return-all", &[six]);
         let decision = must_decide(&state, PlayerId::P1, "decide-mulligan-return-all");
         assert_eq!(decision.reason, DecisionReason::Mulligan);
         assert_eq!(decision.action, ActionBody::Mulligan { keep: vec![] });
-        // Sealed until p2 answers (R265); p2's answer resolves both, and every card p1 held goes back.
+        // Sealed until p2 answers (R265); then every card p1 held goes back.
         let sealed = act(&state, PlayerId::P1, &decision.action);
         let resolved = reduce(
             &sealed,
@@ -452,8 +441,8 @@ mod the_mulligan_at_its_bounds_b20 {
     #[test]
     fn b20_r4110000_a_hand_of_four_drops_goes_back_whole_however_the_old_table_rated_them() {
         register_cards();
-        let proven = "core-054"; // Straaza, 4
-        let unproven = "core-034"; // Collateral Damage, 4
+        let proven = "core-054";
+        let unproven = "core-034";
         assert_eq!(query_cost(def_of(None, proven)), AI_MULLIGAN.keep_max_cost + 1);
         assert_eq!(query_cost(def_of(None, unproven)), AI_MULLIGAN.keep_max_cost + 1);
         let state = mulligan_with("decide-mulligan-shaped", &[unproven, proven, unproven]);
@@ -464,10 +453,7 @@ mod the_mulligan_at_its_bounds_b20 {
     }
 }
 
-// #993: the curve
-
-/// p2's mulligan on Hard's handicap, whose extra opening card (R182) makes it five cards, with its
-/// hand's defs replaced.
+/// p2's mulligan on Hard's handicap (five cards with its extra opening card, R182), its hand's defs replaced.
 fn hard_p2_mulligan_with(seed: &str, def_ids: &[&str]) -> GameState {
     register_cards();
     let mut state = begin_game(&create_game(&CreateGameOptions {
@@ -493,14 +479,13 @@ mod the_mulligans_curve {
     const ONE: &str = "core-008"; // Mr. Vanilla, 1
     const TWO: &str = "core-020"; // Pointmaster, 2
     const THREE: &str = "core-019"; // Midrange Menace, 3
-    const PROVEN_FOUR: &str = "core-054"; // Straaza, 4: the old exception kept it at the bound of 3
+    const PROVEN_FOUR: &str = "core-054"; // Straaza, 4
 
     const OFF: AiMulliganCurve = AiMulliganCurve {
         on: false,
         ..AI_MULLIGAN_CURVE
     };
 
-    /// The sorted `keep` of a mulligan decision.
     fn kept(decision: &Decision) -> Vec<String> {
         match &decision.action {
             ActionBody::Mulligan { keep } => sorted(keep.clone()),
@@ -508,7 +493,6 @@ mod the_mulligans_curve {
         }
     }
 
-    /// The sorted ids of the hand cards at those indexes.
     fn hand_at(state: &GameState, seat: PlayerId, at: impl IntoIterator<Item = usize>) -> Vec<String> {
         let mut ids: Vec<String> = at
             .into_iter()
@@ -518,7 +502,6 @@ mod the_mulligans_curve {
         ids
     }
 
-    /// The card costs the tests below assume, against the curve's bounds.
     fn costs_hold() {
         register_cards();
         assert!(query_cost(def_of(None, ONE)) <= AI_MULLIGAN_CURVE.first_turn_max_cost);
@@ -639,21 +622,18 @@ mod the_mulligans_curve {
         costs_hold();
         let state = seat_mulligan_with("decide-curve-four", PlayerId::P1, &[PROVEN_FOUR, THREE, THREE]);
         let decision = must_decide(&state, PlayerId::P1, "decide-curve-four");
-        // The four goes back (R4110000); the threes are no early play, so the hand digs, keeping the
-        // first of them.
+        // The four goes back (R4110000).
         assert_eq!(AI_MULLIGAN_CURVE.keep_without_early, 1);
         assert_eq!(kept(&decision), hand_at(&state, PlayerId::P1, [1]));
         act(&state, PlayerId::P1, &decision.action);
     }
 
-    // R2977000: the bound moves up by the seat's mana bonus, within its mana cap.
-
-    const PROVEN_THREE: &str = "core-013"; // Jlockeed Shredder-10, 3: the old exception kept it at a bound of 2
+    const PROVEN_THREE: &str = "core-013"; // Jlockeed Shredder-10, 3
     const FOUR: &str = "core-034"; // Collateral Damage, 4
     const FIVE: &str = "classicplus-064"; // Mulch Muncher, 5
     const SIX: &str = "core-029"; // GIGA Glowy Jelly Bean, 6
 
-    /// `costs_hold`, and the dearer cards' costs the R2977000 tests assume.
+    /// `costs_hold`, and the dearer costs the R2977000 tests assume.
     fn dearer_costs_hold() {
         costs_hold();
         assert_eq!(query_cost(def_of(None, PROVEN_THREE)), AI_MULLIGAN.keep_max_cost);
@@ -662,7 +642,6 @@ mod the_mulligans_curve {
         }
     }
 
-    /// A human's resources but for the crystals.
     fn mana(mana_bonus: i32, mana_cap: i32) -> Handicap {
         Handicap {
             mana_bonus,
@@ -671,20 +650,17 @@ mod the_mulligans_curve {
         }
     }
 
-    /// A dungeon run's enemy with `bonus` extra crystals: a run raises its bonus and its cap together
-    /// (R2922001).
+    /// A dungeon run's enemy with `bonus` extra crystals: bonus and cap rise together (R2922001).
     fn run_enemy(bonus: i32) -> Handicap {
         mana(bonus, MAX_MANA + bonus)
     }
 
-    /// `state` with p2's handicap replaced (`None` is Easy's, a human's, which no game stores).
     fn on(state: &GameState, handicap: Option<Handicap>) -> GameState {
         let mut state = state.clone();
         state.players[PlayerId::P2].handicap = handicap;
         state
     }
 
-    /// p2's sorted keep, at the bound `decide` passes.
     fn curved(state: &GameState) -> Vec<String> {
         sorted(mulligan_keep_curved(
             state,
@@ -704,11 +680,9 @@ mod the_mulligans_curve {
         assert_eq!(decision.reason, DecisionReason::Mulligan);
         assert_eq!(kept(&decision), hand_at(&hard, PlayerId::P2, 0..4));
         act(&hard, PlayerId::P2, &decision.action);
-        // The same hand on Easy's resources: the fours go back with the six.
         let easy = on(&hard, None);
         let decision = must_decide(&easy, PlayerId::P2, seed);
         assert_eq!(kept(&decision), hand_at(&easy, PlayerId::P2, 2..4));
-        // The greedy baseline's frozen mulligan reads no bonus.
         assert_eq!(
             sorted(mulligan_keep(&hard, PlayerId::P2, GREEDY_MULLIGAN.keep_max_cost)),
             hand_at(&hard, PlayerId::P2, 2..4)
@@ -729,7 +703,7 @@ mod the_mulligans_curve {
             (Some(run_enemy(3)), 6),
             (Some(mana(3, MAX_MANA)), MAX_MANA),
             (Some(mana(1, 2)), 2),
-            // A handicap the engine refuses (`validate_handicap`, R180), built by hand to show the floor.
+            // A handicap the engine refuses (R180), built by hand to show the floor.
             (Some(mana(-5, MAX_MANA)), 0),
             (Some(mana(i32::MAX, i32::MAX)), i32::MAX),
         ];
@@ -742,10 +716,8 @@ mod the_mulligans_curve {
         }
     }
 
-    /// R5223000: the bound's cap is the engine's `mana_cap_of`, so a cap raised for the rest of the game (FvH
-    /// #18, `PlayerState.mana_cap_bonus`) lifts it as the handicap's own cap would. A seat with 3 bonus
-    /// crystals at a cap of `MAX_MANA` opens at `keep_max_cost` + 3, which the cap holds to `MAX_MANA` until a
-    /// raise lets it through.
+    /// R5223000: the bound's cap is the engine's `mana_cap_of` (`PlayerState.mana_cap_bonus` included): 3
+    /// bonus crystals at `MAX_MANA` open at `keep_max_cost` + 3.
     #[test]
     fn r5223000_the_bound_reads_a_cap_raised_for_the_rest_of_the_game() {
         costs_hold();
@@ -792,19 +764,16 @@ mod the_mulligans_curve {
             "decide-r2977000-shaped",
             &[ONE, TWO, PROVEN_FOUR, PROVEN_FOUR, PROVEN_FOUR],
         );
-        // No bonus: the bound is 3, and every proven four goes back.
         assert_eq!(curved(&on(&fours, None)), hand_at(&fours, PlayerId::P2, 0..2));
-        // One crystal more: every four is within the bound.
         assert_eq!(
             curved(&on(&fours, Some(run_enemy(1)))),
             hand_at(&fours, PlayerId::P2, 0..5)
         );
-        // A cap of 3 holds the bound at 3: the fours go back.
         assert_eq!(
             curved(&on(&fours, Some(mana(1, 3)))),
             hand_at(&fours, PlayerId::P2, 0..2)
         );
-        // A hand-built bound of 2 (a negative bonus no game holds, R180): every proven three goes back.
+        // A hand-built bound of 2 (negative bonus, R180): every proven three goes back.
         let threes = hard_p2_mulligan_with(
             "decide-r2977000-shaped-threes",
             &[ONE, TWO, PROVEN_THREE, PROVEN_THREE, PROVEN_THREE],
@@ -825,22 +794,19 @@ mod the_mulligans_curve {
         );
     }
 
-    // R3936000: a Tribute card's units count toward its mulligan cost.
-
     const FELINOR: &str = "meditative-025"; // Blue-Eyes White Felinor, 1, Tribute 2
     const LAVA_GOLEM: &str = "core-055"; // Lava Golem, 3, Tribute 3
     const TRIGOR: &str = "traininggrounds-025"; // Trigor, 3, Tribute 3
-    const RAVEN: &str = "stinkyscapeplus-159"; // Raven, 0, Tribute 2 (Tribute 1 until issue #4440)
+    const RAVEN: &str = "stinkyscapeplus-159"; // Raven, 0, Tribute 2
 
-    /// `dearer_costs_hold`, and the printed costs the R3936000 tests assume: the evaluation prices
-    /// Felinor by its printed 1, below a plain three (R4110000).
+    /// `dearer_costs_hold`, and the printed costs the R3936000 tests assume: Felinor is priced by its
+    /// printed 1, below a plain three (R4110000).
     fn tribute_costs_hold() {
         dearer_costs_hold();
         assert_eq!(query_cost(def_of(None, FELINOR)), 1);
         assert_eq!(query_cost(def_of(None, LAVA_GOLEM)), AI_MULLIGAN.keep_max_cost);
     }
 
-    /// Each of `seat`'s hand cards as (mana cost, Tribute, mulligan cost).
     fn priced(state: &GameState, seat: PlayerId) -> Vec<(i32, i32, i32)> {
         state.players[seat]
             .hand
@@ -863,7 +829,7 @@ mod the_mulligans_curve {
             .insert(TRIBUTE_LOWERED_KEY.to_string(), json!(lowered));
     }
 
-    /// The hand card at `at` as if a Nerf had taken one off its Tribute (R386).
+    /// The hand card at `at` as if a Nerf took one off its Tribute (R386).
     fn nerfed(state: &mut GameState, seat: PlayerId, at: usize) {
         state.players[seat].hand[at].tuning = Some(Tuning {
             x: Some(IndexMap::from([(NumberedKey::Tribute.as_str().to_string(), -1)])),
@@ -871,8 +837,7 @@ mod the_mulligans_curve {
         });
     }
 
-    /// p1's mulligan, the first seat (so no Coin, R244) on a human's crystals, with two extra opening
-    /// cards making it five, with its hand's defs replaced.
+    /// p1's mulligan, the first seat (no Coin, R244) on a human's crystals with five cards, defs replaced.
     fn wide_p1_mulligan_with(seed: &str, def_ids: &[&str]) -> GameState {
         register_cards();
         let mut state = begin_game(&create_game(&CreateGameOptions {
@@ -905,19 +870,18 @@ mod the_mulligans_curve {
             priced(&state, PlayerId::P1),
             [(1, 2, 3), (3, 3, 4), (3, 3, 4), (3, 0, 3), (3, 0, 3)]
         );
-        // Lava Golem and Trigor go back; Felinor costs three, so the hand has no early play and digs,
-        // keeping the first plain three, which the evaluation prices above Felinor (R4110000).
+        // Lava Golem and Trigor go back; Felinor costs three, so the hand digs, keeping the first plain three
+        // (priced above Felinor, R4110000).
         let decision = must_decide(&state, PlayerId::P1, seed);
         assert_eq!(decision.reason, DecisionReason::Mulligan);
         assert_eq!(AI_MULLIGAN_CURVE.keep_without_early, 1);
         assert_eq!(kept(&decision), hand_at(&state, PlayerId::P1, [3]));
         act(&state, PlayerId::P1, &decision.action);
-        // The greedy baseline's frozen mulligan reads mana alone and keeps all five.
         assert_eq!(
             sorted(mulligan_keep(&state, PlayerId::P1, GREEDY_MULLIGAN.keep_max_cost)),
             sorted(hand_ids(&state, PlayerId::P1))
         );
-        // A real one-drop is the early play: the threes stay beside it, the Tribute threes still go back.
+        // A real one-drop is the early play: the threes stay, the Tribute threes go back.
         let control = wide_p1_mulligan_with(seed, &[ONE, LAVA_GOLEM, TRIGOR, THREE, THREE]);
         let decision = must_decide(&control, PlayerId::P1, seed);
         assert_eq!(kept(&decision), hand_at(&control, PlayerId::P1, [0, 3, 4]));
@@ -927,14 +891,13 @@ mod the_mulligans_curve {
     #[test]
     fn r3936000_a_one_mana_tribute_two_card_is_neither_a_one_drop_nor_an_early_play() {
         tribute_costs_hold();
-        // Two one-drops fill the cap; Felinor, at three, takes no one-drop slot and stays as a three.
+        // Two one-drops fill the cap; Felinor, at three, stays as a three.
         let seed = "decide-r3936000-ones";
         let ones = seat_mulligan_with(seed, PlayerId::P1, &[ONE, ONE, FELINOR]);
         assert_eq!(priced(&ones, PlayerId::P1)[2], (1, 2, 3));
         let decision = must_decide(&ones, PlayerId::P1, seed);
         assert_eq!(kept(&decision), sorted(hand_ids(&ones, PlayerId::P1)));
-        // Beside two threes it is no early play: the hand digs, keeping the first three, which the
-        // evaluation prices above Felinor (R4110000).
+        // Beside two threes it is no early play: the hand digs, keeping the first three (R4110000).
         let seed = "decide-r3936000-early";
         let early = seat_mulligan_with(seed, PlayerId::P1, &[FELINOR, THREE, THREE]);
         let decision = must_decide(&early, PlayerId::P1, seed);
@@ -948,7 +911,6 @@ mod the_mulligans_curve {
         tribute_costs_hold();
         let seed = "decide-r3936000-zero";
         let dealt = seat_mulligan_with(seed, PlayerId::P1, &[FELINOR, LAVA_GOLEM, TRIGOR]);
-        // Floats alone.
         let mut state = dealt.clone();
         for (at, lowered) in [(0, 2), (1, 3), (2, 3)] {
             floated(&mut state, PlayerId::P1, at, lowered);
@@ -956,7 +918,6 @@ mod the_mulligans_curve {
         assert_eq!(priced(&state, PlayerId::P1), [(1, 0, 1), (3, 0, 3), (3, 0, 3)]);
         let decision = must_decide(&state, PlayerId::P1, seed);
         assert_eq!(kept(&decision), sorted(hand_ids(&state, PlayerId::P1)));
-        // A Nerf, then Floats.
         let mut state = dealt.clone();
         nerfed(&mut state, PlayerId::P1, 0);
         floated(&mut state, PlayerId::P1, 0, 1);
@@ -966,14 +927,12 @@ mod the_mulligans_curve {
         assert_eq!(priced(&state, PlayerId::P1), [(1, 0, 1), (3, 0, 3), (3, 0, 3)]);
         let decision = must_decide(&state, PlayerId::P1, seed);
         assert_eq!(kept(&decision), sorted(hand_ids(&state, PlayerId::P1)));
-        // Brought down but not to zero: each still costs its Tribute plus the allowance.
         let mut state = dealt.clone();
         floated(&mut state, PlayerId::P1, 0, 1);
         nerfed(&mut state, PlayerId::P1, 1);
         assert_eq!(priced(&state, PlayerId::P1), [(1, 1, 2), (3, 2, 3), (3, 3, 4)]);
         let decision = must_decide(&state, PlayerId::P1, seed);
         assert_eq!(kept(&decision), hand_at(&state, PlayerId::P1, [0, 1]));
-        // A free card with Tribute 2 costs three, then two, until Floats take the Tribute off.
         let mut raven = seat_mulligan_with(seed, PlayerId::P1, &[RAVEN]);
         assert_eq!(priced(&raven, PlayerId::P1)[0], (0, 2, 3));
         floated(&mut raven, PlayerId::P1, 0, 1);
@@ -985,7 +944,6 @@ mod the_mulligans_curve {
     #[test]
     fn r3936000_r4110000_nothing_dearer_than_the_bound_stays_whether_its_tribute_or_its_print_made_it_so() {
         tribute_costs_hold();
-        // A hand-built bound of 2 (R180's negative bonus): Lava Golem, dearer by its Tribute, goes back.
         let golems = hard_p2_mulligan_with(
             "decide-r3936000-exception",
             &[ONE, TWO, LAVA_GOLEM, LAVA_GOLEM, LAVA_GOLEM],
@@ -994,7 +952,6 @@ mod the_mulligans_curve {
             curved(&on(&golems, Some(mana(-1, MAX_MANA)))),
             hand_at(&golems, PlayerId::P2, [0, 1])
         );
-        // A three with no Tribute, dearer than the bound by its print, goes back too.
         let proven = hard_p2_mulligan_with(
             "decide-r3936000-exception",
             &[ONE, TWO, LAVA_GOLEM, LAVA_GOLEM, PROVEN_THREE],
@@ -1010,30 +967,23 @@ mod the_mulligans_curve {
         tribute_costs_hold();
         let seed = "decide-r3936000-hard";
         let hard = hard_p2_mulligan_with(seed, &[LAVA_GOLEM, TRIGOR, TRIGOR, ONE, TWO]);
-        // Hard's bound is four (R2977000), so a Tribute 3 three-drop is a keep.
         let decision = must_decide(&hard, PlayerId::P2, seed);
         assert_eq!(kept(&decision), hand_at(&hard, PlayerId::P2, 0..5));
         act(&hard, PlayerId::P2, &decision.action);
-        // On Easy's crystals they go back.
         assert_eq!(curved(&on(&hard, None)), hand_at(&hard, PlayerId::P2, [3, 4]));
     }
 
-    // R4110000: nothing dearer than the bound stays, and the cheap cards are ranked by the evaluation's
-    // price of a card in hand, not by the unban lane's old table.
-
-    /// The four-drops the old exception kept on Easy, at its bound of 3 (and Core #52 Silly Silas, until
-    /// issue #4353 made him (6)).
+    /// The four-drops the old exception kept on Easy, at its bound of 3.
     const EASY_FOURS: [&str; 4] = [
         "core-054",        // Straaza, 4
         "core-094",        // Genn's Greed, 4
         "classic-068",     // Small Card Lobbyist, 4
         "classicplus-019", // League of Losers, 4
     ];
-    const SNOM_BUNNY_MIND_CONTROL: &str = "core-049"; // 6 ((5) until issue #4154): the old exception kept it at a bound of 4
-    const LATER: &str = "traininggrounds-001"; // Spikey Steven, 1, no row in the old table
+    const SNOM_BUNNY_MIND_CONTROL: &str = "core-049"; // 6: the old exception kept it at a bound of 4
+    const LATER: &str = "traininggrounds-001"; // Spikey Steven, 1
     const PROVEN_ONE: &str = "core-015"; // Me and Mr Token, 1
 
-    /// `seat`'s hand cards made plain, as a test deck deals them.
     fn plain_hand(state: &mut GameState, seat: PlayerId) {
         for card in &mut state.players[seat].hand {
             card.radiant = false;
@@ -1081,7 +1031,6 @@ mod the_mulligans_curve {
                 SNOM_BUNNY_MIND_CONTROL,
             ],
         );
-        // Medium's crystals are Hard's, so its bound is too.
         for handicap in [AI_DIFFICULTY.hard, AI_DIFFICULTY.medium] {
             let state = on(&dealt, Some(handicap));
             assert_eq!(
@@ -1108,7 +1057,6 @@ mod the_mulligans_curve {
         let mut state = seat_mulligan_with(seed, PlayerId::P1, &[ONE]);
         assert_eq!(state.players[PlayerId::P1].hand.len(), 3);
         plain_hand(&mut state, PlayerId::P1);
-        // Three plain copies tie: the first two in hand order stay.
         let decision = must_decide(&state, PlayerId::P1, seed);
         assert_eq!(kept(&decision), hand_at(&state, PlayerId::P1, [0, 1]));
         // A Radiant copy is priced above the plain ones, so it stays beside the first of them.
@@ -1126,13 +1074,11 @@ mod the_mulligans_curve {
             assert_eq!(query_cost(def_of(None, id)), 1, "{id}");
         }
         let seed = "decide-r4110000-later";
-        // Equal prices keep hand order: the later set's card goes back, where the old table (the unban
-        // lane's, gone with R4702001) kept it over Mr. Vanilla.
+        // Equal prices keep hand order: the later set's card goes back.
         let mut state = seat_mulligan_with(seed, PlayerId::P1, &[ONE, ONE, LATER]);
         plain_hand(&mut state, PlayerId::P1);
         let decision = must_decide(&state, PlayerId::P1, seed);
         assert_eq!(kept(&decision), hand_at(&state, PlayerId::P1, [0, 1]));
-        // A Radiant copy of it is priced above the cards that table rated highest, and stays.
         let mut state = seat_mulligan_with(seed, PlayerId::P1, &[PROVEN_ONE, PROVEN_ONE, LATER]);
         plain_hand(&mut state, PlayerId::P1);
         state.players[PlayerId::P1].hand[2].radiant = true;
@@ -1174,7 +1120,6 @@ mod draw_offers_b21 {
         let answered = act(&offered, AI, &decision.expect("a decision").action);
         assert!(answered.result.is_none());
         assert_eq!(answered.active, HUMAN);
-        // Answered once: the AI owes nothing more, so it cannot loop on the same offer.
         assert!(!unanswered_draw_offer(&answered, AI));
         assert!(!ai_to_act(&answered, AI));
         assert!(
@@ -1349,15 +1294,15 @@ mod draw_offers_b21 {
     }
 }
 
-/// R3822000: a unit its own Burn kills at the end of this turn (R4154000) is worth less than its
-/// twin without the counter, so of two equal kills the AI makes the one the Burn will not.
+/// R3822000: a unit its own Burn kills at the end of this turn (R4154000) is worth less than its twin
+/// without the counter, so of two equal kills the AI makes the one the Burn will not.
 mod r3822000_afflicted_targets {
     use super::*;
     use jackioh_ai::{Prices, candidate_actions};
     use jackioh_engine::testkit::active_units_of;
 
     /// Reno (Core #53, a 4/6) in lane 1 against a Mr. Vanilla (a 4/4) in each of lanes 1 and 2, the one in
-    /// `lane` carrying Burn 4: its next tick deals 4 and kills it. The AI on turn.
+    /// `lane` carrying Burn 4, which kills it next tick. The AI on turn.
     fn burning_board(lane: i32) -> GameState {
         register_cards();
         let vanilla = |at: i32| {
@@ -1376,7 +1321,6 @@ mod r3822000_afflicted_targets {
         .clone()
     }
 
-    /// Reno's attack on the enemy Vanilla with the Burn (`burning`) or without it.
     fn attack_on(state: &GameState, burning: bool) -> ActionBody {
         let attacker_id = active_units_of(state, AI)[0].id.clone();
         let target_id = active_units_of(state, HUMAN)

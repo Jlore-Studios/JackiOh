@@ -1,44 +1,38 @@
 //! `cargo jackioh run-sim --seeds N [--from N] [--skill S,…] [--budget tiny|full] [--curses ID,…]
 //! [--artifacts ID,…] [--level N]` (#3065, #3481): whole dungeon runs on the catalog's content (§15), each
 //! fight played to its end. Run `n` starts from the seed `run_seed("run-sim-{n}")`, the first
-//! `RUN_STARTER_SIZE` starting cards, the `--curses`, the `--artifacts` (which count as unlocked) and the
+//! `RUN_STARTER_SIZE` starting cards, the `--curses`, the `--artifacts` (counted as unlocked) and the
 //! `--level`'s unlocks: none, none and level 1 by default. An id the content lacks and a level past the
-//! ladder are refused before any fight is played. Today the level changes only the slot check of the
-//! starting cards, which are Commons and Rares, so the first ten fit every level. Each fight is
-//! `run_fight_setup`'s game, its marked cards dealt Radiant and Buffed (R2702000), played by `play_match`
-//! with the AI in both seats: the player's at R747000's skill (each `--skill`, full by default), the
-//! enemy's at full skill, both at the budget. Its record must end clean (no throw, refusal, fallback or
-//! caught search panic, and a result) and fold to its hash, and its report goes back through
-//! `run_fight_report`, which refuses a fight a Glitch voided (R4852000), so one is a fault: the AI in
-//! both seats would deal it to the same void again. Every other choice (a node it may step onto, the artifact, a pack and what to
-//! keep, a shop's buys and upgrades, a campfire, an event, a blessing) follows a seeded policy.
+//! ladder are refused before any fight. Each fight is `run_fight_setup`'s game, its marked cards dealt
+//! Radiant and Buffed (R2702000), played by `play_match` with the AI in both seats: the player's at
+//! R747000's skill (each `--skill`, full by default), the enemy's at full skill, both at the budget. Its
+//! record must end clean (no throw, refusal, fallback or caught search panic, and a result) and fold to
+//! its hash, and its report goes back through `run_fight_report`, which refuses a fight a Glitch voided
+//! (R4852000), so one is a fault. Every other choice (node, artifact, pack and what to keep, shop buys and
+//! upgrades, campfire, event, blessing) follows a seeded policy.
 //!
-//! For each skill it prints, by kind of fight, by act and by tier, the elites apart (R3586001), how many
-//! were played and won, the HP they cost and their turns, then the max HP entering each boss, the rows reached, the fights on each run's
-//! route (R3583001: 12 to 16 on any route to the final boss), the runs won, the score by term
-//! (rows, wins, damage, healing, cards drawn, and what the boss percents and the curse percent add, each
-//! mean and max: only a breakdown shows whether stalling pays), the score and the Embers, then the economy: the Coins and Tickets earned, the shops entered, the Coins and
-//! Tickets held entering one, the cheapest shop card and the Remove, Radiant and buff prices charged
-//! (§15.7, §15.8). The AI plays
-//! the player's seat better or worse than a person would, so the table is a guide to tuning the strawmen
-//! (§15.13), not a target. A lost fight is data; an unclean fight, a dead end of the policy
-//! or a run file that does not fold to the run's end is a fault, which exits 1 and names the command
-//! that plays its run again.
+//! For each skill it prints, by kind of fight, act and tier, the elites apart (R3586001), how many were
+//! played and won, the HP they cost and their turns, then the max HP entering each boss, the rows reached,
+//! the fights on each run's route (R3583001: 12 to 16 on any route to the final boss), the runs won, the
+//! score by term (rows, wins, damage, healing, cards drawn, the boss percents and the curse percent, each
+//! mean and max: only a breakdown shows whether stalling pays), the score and the Embers, then the economy:
+//! Coins and Tickets earned, shops entered, Coins and Tickets held entering one, the cheapest shop card and
+//! the Remove, Radiant and buff prices charged (§15.7, §15.8). The AI plays the player's seat better or
+//! worse than a person would, so the table guides tuning the strawmen (§15.13), not a target. A lost fight
+//! is data; an unclean fight, a dead end of the policy or a run file that does not fold to the run's end is
+//! a fault, which exits 1 and names the command that plays its run again.
 //!
 //! The policy draws from a stream of its own, never the run's `rng_cursor`, so the run's log still
-//! `run_fold`s to the same end; nothing reads a clock, and each run's results are kept in seed order, so
-//! the output is the same on any thread count.
+//! `run_fold`s to the same end; nothing reads a clock, and results are kept in seed order, so the output is
+//! the same on any thread count.
 //!
-//! A pull request's tests also hold the enemy tiers to wide win-rate bands (R3586000, R3586001). A whole
-//! run dies by its first mini-boss at the tiny budget, so they play fights one at a time from the first
-//! `BAND_SEEDS` runs' starts, the starting deck at full HP, and fail when tier 1 is no longer clearly
-//! winnable, the final boss no longer clearly hard, or an elite no harder than its tier's normal fight. A
-//! deliberate retune of `RUN_TIERS` or `RUN_ELITE_TIERS` changes the bands in the same patch.
-//!
-//! They also hold the economy to wide bands (`ECONOMY_RUNS` stub-won runs for the Coins, Tickets and shops,
-//! `BAND_SEEDS` AI runs of `ECONOMY_AI_FIGHTS` fights for the score and Embers): a deliberate retune of
-//! the prices, the drops or the score row changes them in the same patch. That test adds about 40 s to
-//! `cargo test -p jackioh-tools --bin jackioh run_sim` (about 65 s in all, a debug build on four cores).
+//! A pull request's tests also hold the enemy tiers to wide win-rate bands (R3586000, R3586001): they play
+//! fights one at a time from the first `BAND_SEEDS` runs' starts, the starting deck at full HP, and fail
+//! when tier 1 is no longer clearly winnable, the final boss no longer clearly hard, or an elite no harder
+//! than its tier's normal fight. A deliberate retune of `RUN_TIERS` or `RUN_ELITE_TIERS` changes the bands
+//! in the same patch. The economy has wide bands too (`ECONOMY_RUNS` stub-won runs for Coins, Tickets and
+//! shops, `BAND_SEEDS` AI runs of `ECONOMY_AI_FIGHTS` fights for score and Embers), retuned the same way.
+//! That test adds about 40 s to `cargo test -p jackioh-tools --bin jackioh run_sim` (about 65 s in all).
 //!
 //! ```text
 //! cargo jackioh run-sim --seeds 8                              # eight runs at full skill and budget
@@ -72,11 +66,10 @@ use rayon::prelude::*;
 
 use crate::arena::TEST_BUDGET;
 
-/// The steps one run may take before it is a fault: a whole run with every fight won takes about a
-/// hundred, so this fires only on a policy that never moves on.
+/// The steps one run may take before it is a fault.
 const MAX_STEPS: usize = 2000;
 
-/// The kinds of fight the table breaks down, each with its row's name (the kind's serialized name).
+/// The kinds of fight the table breaks down, each with its row's name.
 const KINDS: [(RunNodeKind, &str); 5] = [
     (RunNodeKind::Fight, "fight"),
     (RunNodeKind::Elite, "elite"),
@@ -116,8 +109,7 @@ pub struct Args {
     level: Option<usize>,
 }
 
-/// What every run of a sweep starts with beyond its seed and starting cards: its curses, its artifacts
-/// (counted as unlocked) and the level of its starting deck's slots.
+/// What every run of a sweep starts with beyond its seed and starting cards.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Start {
     curses: Vec<String>,
@@ -144,7 +136,7 @@ impl Start {
         }
     }
 
-    /// The flags that give this start back, each with its leading space; none for the default start.
+    /// The flags that give this start back, each with a leading space; none for the default.
     fn flags(&self) -> String {
         let mut out = String::new();
         if self.level != Start::default().level {
@@ -160,7 +152,7 @@ impl Start {
     }
 }
 
-/// R747000: a skill is in `AI_SKILL_MIN..=AI_SKILL_MAX`; a NaN is outside it.
+/// R747000: a skill is in `AI_SKILL_MIN..=AI_SKILL_MAX`; a NaN is outside.
 pub(crate) fn parse_skill(text: &str) -> Result<f64, String> {
     let skill: f64 = text
         .parse()
@@ -173,8 +165,7 @@ pub(crate) fn parse_skill(text: &str) -> Result<f64, String> {
     Ok(skill)
 }
 
-/// The search budget `--budget` names: `tiny` is the tests' (`arena.rs`'s `TEST_BUDGET`, which decides
-/// clean at a fraction of the time), `full` the practice AI's.
+/// The search budget `--budget` names: `tiny` is the tests' (`TEST_BUDGET`), `full` the practice AI's.
 pub(crate) fn budget_of(name: &str) -> SearchBudget {
     match name {
         "tiny" => TEST_BUDGET,
@@ -182,8 +173,8 @@ pub(crate) fn budget_of(name: &str) -> SearchBudget {
     }
 }
 
-/// The match a fight's setup plays: the human (P1) is the AI at `skill`, the enemy (P2) the AI at full
-/// skill, both at `budget`, and the human's marks dealt (R2702000; an empty list stores nothing).
+/// The match a fight's setup plays: P1 is the AI at `skill`, P2 at full skill, both at `budget`, the human's
+/// marks dealt (R2702000).
 fn fight_config(setup: &RunFightSetup, skill: f64, budget: SearchBudget) -> MatchConfig {
     ai_fight_config(
         setup.seed.clone(),
@@ -201,8 +192,7 @@ fn fight_config(setup: &RunFightSetup, skill: f64, budget: SearchBudget) -> Matc
     )
 }
 
-/// The match a fight plays, the dungeon run's and Infinite Assault's alike: the human (P1) is the AI at
-/// `skill` and the enemy (P2) the AI at full skill, both at `budget`, with `marks` dealt (R2702000).
+/// The match a fight plays, the dungeon run's and Infinite Assault's alike.
 pub(crate) fn ai_fight_config(
     seed: String,
     decks: (Vec<String>, Vec<String>),
@@ -233,9 +223,7 @@ pub(crate) fn ai_fight_config(
     }
 }
 
-/// `config` played to its end by `play_match`, its fold input and what that folds to; or why the match
-/// is not clean: a setup the engine refuses, a throw, a refusal, a fallback, a caught search panic, no
-/// result, or a record that does not fold to its hash.
+/// `config` played to its end by `play_match`: its fold input and what that folds to, or why it is unclean.
 pub(crate) fn play_clean_match(config: &MatchConfig) -> Result<(FoldArgs, FoldResult), String> {
     // `create_game` panics on a setup it refuses, outside the match's `catch_unwind`: refuse it here.
     let options = CreateGameOptions {
@@ -288,8 +276,7 @@ pub(crate) fn play_clean_match(config: &MatchConfig) -> Result<(FoldArgs, FoldRe
     Ok((game, replayed))
 }
 
-/// The fight `state` stands on, played to its end, and the `FightOver` its record reports; or why the
-/// fight is not clean.
+/// The fight `state` stands on, played to its end, and its `FightOver`; or why it is not clean.
 fn play_fight(
     state: &RunState,
     content: &RunContent,
@@ -301,7 +288,7 @@ fn play_fight(
     run_fight_report(&game, PlayerId::P1)
 }
 
-/// One index into a list of `len`, drawn from `rng` (0 for an empty list).
+/// One index into a list of `len` (0 for an empty list).
 fn index(rng: &mut Rng, len: usize) -> usize {
     rng.int(i32::try_from(len).unwrap_or(i32::MAX)) as usize
 }
@@ -324,12 +311,12 @@ fn phase_name(phase: &RunPhase) -> &'static str {
     }
 }
 
-/// The policy's choices at a phase other than a fight, most wanted first: a random node of those it may
-/// step onto (R3583000: every node leads on, so this is never a dead end), then the first; the artifact; a random pack, then the first; a random `keep` of the pack, then its first; no
-/// extraction; at a shop each unsold good in a random order, a random card made Radiant, a random card
-/// Buffed, then leaving (each but leaving spends, so the shop ends); at a campfire more max HP, then
-/// a random card made Radiant, then one Buffed; a random event option, then the last that costs
-/// nothing; a random blessing, then none.
+/// The policy's choices at a non-fight phase, most wanted first: a random node it may step onto (R3583000:
+/// every node leads on), then the first; the artifact; a random pack, then the first; a random `keep`,
+/// then its first; no extraction; at a shop each unsold good in random order, a random card Radiant, a
+/// random card Buffed, then leaving (each but leaving spends, so the shop ends); at a campfire more max
+/// HP, then a Radiant card, then a Buffed one; a random event option, then the last that costs nothing; a
+/// random blessing, then none.
 fn candidates(state: &RunState, content: &RunContent, rng: &mut Rng) -> Result<Vec<RunAction>, String> {
     let deck = state.deck.len();
     Ok(match &state.phase {
@@ -429,8 +416,7 @@ fn candidates(state: &RunState, content: &RunContent, rng: &mut Rng) -> Result<V
     })
 }
 
-/// The policy's choice at a phase other than a fight: the first candidate the run takes, with the run
-/// after it.
+/// The policy's choice at a non-fight phase: the first candidate the run takes, with the run after it.
 fn choose(state: &RunState, content: &RunContent, rng: &mut Rng) -> Result<(RunAction, RunState), String> {
     let mut last = String::from("no choice");
     for action in candidates(state, content, rng)? {
@@ -445,9 +431,7 @@ fn choose(state: &RunState, content: &RunContent, rng: &mut Rng) -> Result<(RunA
     ))
 }
 
-/// One fight of a run: its kind, its act, its enemy's tier, the HP entering it, the HP leaving it (the
-/// refilled max for a won fight, 0 for a lost one), the report's final HP, whether it was won, and its
-/// turns.
+/// One fight of a run: the HP leaving it is the refilled max for a won fight, 0 for a lost one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct FightRow {
     kind: RunNodeKind,
@@ -480,7 +464,7 @@ fn fight_row(state: &RunState, action: &RunAction, next: &RunState) -> Result<Fi
     })
 }
 
-/// One run as played: its file, where it ended, its fights and what went wrong (nothing, for a clean run).
+/// One run as played: its file, where it ended, its fights and what went wrong (nothing if clean).
 #[derive(Debug)]
 struct RunOutcome {
     file: RunFile,
@@ -489,9 +473,8 @@ struct RunOutcome {
     faults: Vec<String>,
 }
 
-/// Run `n`'s start: its seed, the first `RUN_STARTER_SIZE` starting cards, `start`'s artifacts and curses,
-/// and unlocks at `start`'s level with its artifacts among them (a starting artifact needs no unlock; a
-/// relic that is not one needs it to start a run).
+/// Run `n`'s start: its seed, starting cards, `start`'s artifacts and curses, and unlocks at `start`'s
+/// level with its artifacts among them (a starting artifact needs no unlock).
 fn run_setup(n: u32, start: &Start) -> (RunSetup, RunUnlocks) {
     let setup = RunSetup {
         seed: run_seed(&format!("run-sim-{n}")),
@@ -510,8 +493,8 @@ fn run_setup(n: u32, start: &Start) -> (RunSetup, RunUnlocks) {
     (setup, unlocks)
 }
 
-/// Why `start` cannot begin a run on `content`, before any fight is played: a curse or an artifact the
-/// content lacks, a level past the ladder, or what `run_check_setup` refuses of the whole start.
+/// Why `start` cannot begin a run on `content`: an unknown curse or artifact, a level past the ladder, or
+/// what `run_check_setup` refuses.
 fn check_start(start: &Start, content: &RunContent) -> Result<(), String> {
     let ids = |ids: Vec<&str>| ids.join(", ");
     if let Some(id) = start
@@ -550,7 +533,7 @@ fn check_start(start: &Start, content: &RunContent) -> Result<(), String> {
 }
 
 /// The 0-based act `state` stands in: the mini-boss and boss rows before its row, each the last of an act
-/// (§15.5); 0 before the first step. A boss's own row is in its act.
+/// (§15.5). A boss's own row is in its act.
 fn act_of(state: &RunState) -> usize {
     let Some(row) = state.row else {
         return 0;
@@ -563,9 +546,9 @@ fn act_of(state: &RunState) -> usize {
         .count()
 }
 
-/// Run `n` from `start`, played until it is won or lost, or until `max_fights` fights when given: each
-/// fight by `fight`, every other choice by the policy on its own stream. A fault stops the run; a clean
-/// run's file must fold to its end. Only a run `run_create` refuses is an `Err`.
+/// Run `n` from `start` until won or lost, or `max_fights` fights when given: each fight by `fight`, every
+/// other choice by the policy on its own stream. A fault stops the run; a clean run's file must fold to its
+/// end. Only a run `run_create` refuses is an `Err`.
 fn play_run(
     n: u32,
     content: &RunContent,
@@ -647,8 +630,8 @@ impl KindTally {
     fn add(&mut self, fight: &FightRow) {
         self.fights += 1;
         self.won += usize::from(fight.won);
-        // A won fight refills to a higher max, so the HP leaving it is no loss: what the fight
-        // cost is the HP entering it minus the report's final HP. A lost fight loses all of it.
+        // A won fight refills the max, so its cost is the HP entering minus the report's final HP; a lost
+        // fight loses all of it.
         self.hp_lost += if fight.won {
             i64::from(fight.hp_before - fight.final_hp)
         } else {
@@ -658,8 +641,7 @@ impl KindTally {
     }
 }
 
-/// One run's score by term (§15.10, `run_score`'s): what each part of a run adds, the percents' share
-/// beside the sums. The terms add up to the run's score.
+/// One run's score by term (§15.10, `run_score`'s); the terms add up to the run's score.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct ScoreParts {
     rows: i64,
@@ -688,8 +670,7 @@ impl ScoreParts {
     }
 }
 
-/// `end`'s score by term. The five sums are `run_score`'s own; the percents' shares are what `run_score`
-/// adds to them, uncursed first and then cursed, so its percent rules are not repeated here.
+/// `end`'s score by term: five sums are `run_score`'s own, the percents' shares what it adds to them.
 fn score_parts(end: &RunState, content: &RunContent) -> ScoreParts {
     let terms = run_score_terms(end);
     let RunScoreTerms {
@@ -718,8 +699,7 @@ fn score_parts(end: &RunState, content: &RunContent) -> ScoreParts {
     }
 }
 
-/// One shop as a run first stands in it (§15.8): what it holds and what it asks, the prices after the
-/// relic discount, as `run_shop_prices` gives them.
+/// One shop as a run first stands in it (§15.8): its stock and prices after the relic discount.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct ShopVisit {
     coins: i32,
@@ -731,8 +711,8 @@ struct ShopVisit {
     buff: i32,
 }
 
-/// Every shop `file`'s log enters, in order, read by folding the log again. A run `run_create` or
-/// `run_reduce` refuses ends the list there (a faulty run is reported by its own faults).
+/// Every shop `file`'s log enters, in order, found by folding it again; a run `run_create` or `run_reduce`
+/// refuses ends the list there.
 fn shop_visits(file: &RunFile, content: &RunContent) -> Vec<ShopVisit> {
     let Ok(mut state) = run_create(&file.setup, &file.unlocks, content) else {
         return Vec::new();
@@ -1051,7 +1031,7 @@ mod tests {
 
     use super::*;
 
-    /// The fights the per-PR run plays at `TEST_BUDGET` before it stops.
+    /// The fights the per-PR run plays at `TEST_BUDGET`.
     const PR_FIGHTS: usize = 3;
     /// The runs the daily sweep plays for each skill, at full budget.
     const DAILY_SEEDS: u32 = 4;
@@ -1167,8 +1147,8 @@ mod tests {
         })
     }
 
-    /// The first curse, and the first Combat artifact any start may take, of the content: a start that
-    /// sets all three flags, with its ids read from the content so the designer's lists may change.
+    /// The first curse and first Combat artifact any start may take, of the content: a start setting all
+    /// three flags, ids read from the content so the designer's lists may change.
     fn full_start(content: &RunContent) -> Start {
         let curse = content
             .curses
@@ -1274,8 +1254,8 @@ mod tests {
     #[test]
     fn check_start_refuses_what_the_content_lacks() {
         let mut content = content();
-        // An enemy's artifact, which no start may take: the placeholder content holds none since the
-        // Presence artifacts retired (R3586001).
+        // An enemy's artifact, which no start may take (no placeholder holds one since the Presence
+        // artifacts retired, R3586001).
         content.passives.push(RunPassiveDef {
             id: "test-enemy-banner".into(),
             name: "Test Enemy Banner".into(),
@@ -1364,8 +1344,8 @@ mod tests {
         assert_eq!(start.flags(), " --level 2 --curses a,b --artifacts x");
     }
 
-    /// A fight entered at `hp_before`, leaving at `hp_after` (the refilled max for a won fight,
-    /// 0 for a lost one), whose report ended at `final_hp`.
+    /// A fight entered at `hp_before`, leaving at `hp_after` (refilled max if won, 0 if lost), whose report
+    /// ended at `final_hp`.
     fn row(
         kind: RunNodeKind,
         hp_before: i32,
@@ -1526,8 +1506,8 @@ mod tests {
 
     #[test]
     fn r3586001_the_tally_splits_normal_and_elite_fights_by_tier() {
-        // R3586001: every fight but an elite counts under its tier's row, an elite under its own
-        // table's, ghosts and bosses among the first; a tier its table lacks counts under none.
+        // R3586001: an elite counts under its own table's tier row, the rest under theirs (ghosts and bosses
+        // in the first); a tier its table lacks counts under none.
         let content = content();
         let (setup, unlocks) = run_setup(0, &Start::default());
         let start = run_create(&setup, &unlocks, &content).expect("run 0 is created");
@@ -1571,7 +1551,7 @@ mod tests {
         );
 
         let text = sums.render("header");
-        // The tier table's lines, after the kind table's own `elite` line.
+        // After the kind table's own `elite` line.
         let table = &text[text.find("\ntier ").expect("the tier table")..];
         let find = |first: &str, second: &str| {
             table
@@ -1612,7 +1592,7 @@ mod tests {
             unlocks,
             log: Vec::new(),
         };
-        // No boss won and no curse: only the five sums.
+        // No boss won, no curse: only the five sums.
         let plain = RunState {
             row: Some(3),
             phase: RunPhase::Dead,
@@ -1627,7 +1607,7 @@ mod tests {
             },
             ..start.clone()
         };
-        // A mini-boss and the final boss won, and a curse held: the percents add.
+        // A mini-boss and the final boss won, a curse held: the percents add.
         let cursed = RunState {
             row: Some(8),
             phase: RunPhase::Won,
@@ -1726,18 +1706,16 @@ mod tests {
         }
     }
 
-    /// The runs, from `run-sim --from 0`, whose fights the tier bands play.
+    /// The runs, from `run-sim --from 0`, whose fights the bands play.
     const BAND_SEEDS: u32 = 6;
-    /// The fewest tier-1 fights, in percent, the starting deck may win before the early game is no longer
-    /// clearly winnable (measured at `TEST_BUDGET`: all of 24).
+    /// The fewest tier-1 fights, in percent, the deck may win.
     const TIER_ONE_WIN_PERCENT_MIN: i64 = 75;
-    /// The most final-boss fights, in percent, the starting deck may win before the boss is no longer
-    /// clearly hard (measured: 2 of 24, 2 of the first 6).
+    /// The most final-boss fights, in percent, it may win.
     const FINAL_BOSS_WIN_PERCENT_MAX: i64 = 50;
-    /// The tiers whose elite is played beside the normal fight it stands on (the cheap ones).
+    /// The tiers whose elite is played beside its normal fight (the cheap ones).
     const ELITE_BAND_TIERS: [usize; 2] = [1, 2];
 
-    /// A kind of fight the bands play, each from run `n`'s start at full HP with its starting deck.
+    /// A kind of fight the bands play, from run `n`'s start at full HP with its starting deck.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     enum BandFight {
         /// A normal fight at this tier, on the run's first row.
@@ -1759,7 +1737,7 @@ mod tests {
         }
     }
 
-    /// Run `n`'s start (nothing taken, level 1), standing in a `which` fight.
+    /// Run `n`'s start (nothing taken, level 1) standing in a `which` fight.
     fn band_state(n: u32, which: BandFight, content: &RunContent) -> RunState {
         let (setup, unlocks) = run_setup(n, &Start::default());
         let start = run_create(&setup, &unlocks, content).expect("the run is created");
@@ -1795,8 +1773,8 @@ mod tests {
         fight_row(&state, &action, &next)
     }
 
-    /// Each fight the bands read, `BAND_SEEDS` times, summed as the tally's tier table sums them, in the
-    /// order listed. The fights play on every core, the slowest first, and come back in input order.
+    /// Each fight the bands read, `BAND_SEEDS` times, summed as the tier table sums them, on every core,
+    /// slowest first, back in input order.
     fn play_bands(content: &RunContent) -> Result<Vec<(BandFight, KindTally)>, String> {
         let mut fights = vec![BandFight::FinalBoss];
         for tier in std::iter::once(1).chain(ELITE_BAND_TIERS) {
@@ -1812,10 +1790,8 @@ mod tests {
         let rows: Vec<(BandFight, Result<FightRow, String>)> = jobs
             .into_par_iter()
             .map(|(which, n)| {
-                // The bands pin tuned outcomes, not rolls (#3117): each job reads the pools as they
-                // are, the recorded pins `deck.rs` keeps under `with_pool_shift(0)`. The hold sits in
-                // the job so a shared rayon worker draws unshifted pools and puts its shift back for
-                // the next test.
+                // The bands pin tuned outcomes, not rolls (#3117): each job reads the pools unshifted
+                // (`deck.rs`'s pins); the hold sits in the job so a shared rayon worker restores its shift.
                 let _unshifted = jackioh_engine::testkit::hold_pool_shift(0);
                 let row = play_band_fight(n, which, content).map_err(|e| format!("run {n}, {which:?}: {e}"));
                 (which, row)
@@ -1834,7 +1810,7 @@ mod tests {
 
     /// The bands `sample` breaks, each named with its numbers: tier 1 won at least
     /// `TIER_ONE_WIN_PERCENT_MIN` percent, the final boss at most `FINAL_BOSS_WIN_PERCENT_MAX` percent,
-    /// each elite costing more HP than the normal fight at its tier. A fight not played breaks its band.
+    /// each elite costing more HP than its tier's normal fight. A fight not played breaks its band.
     fn broken_bands(sample: &[(BandFight, KindTally)]) -> Vec<String> {
         let sums = |which: BandFight| {
             sample
@@ -1882,9 +1858,8 @@ mod tests {
 
     #[test]
     fn the_enemy_tiers_hold_run_sims_win_rate_bands() {
-        // R3586000, R3586001: `RUN_TIERS` and `RUN_ELITE_TIERS` are strawmen to tune, not to break. A
-        // whole run dies by its first mini-boss at this budget, so the climb is read from the fights a
-        // run meets, played one at a time from each seed's start (the same game `run-sim` plays there).
+        // R3586000, R3586001: `RUN_TIERS` and `RUN_ELITE_TIERS` are strawmen to tune, not to break. A whole
+        // run dies by its first mini-boss at this budget, so the climb is read from single fights.
         let content = content();
         let sample = play_bands(&content).expect("the band fights end clean");
         let broken = broken_bands(&sample);
@@ -1937,34 +1912,25 @@ mod tests {
         assert_eq!(broken_bands(&[]).len(), 2 + ELITE_BAND_TIERS.len());
     }
 
-    /// The stub-won runs the economy bands read (a prefix of them is `BAND_SEEDS`' runs). A won run costs
-    /// no AI, so there are more of them than of the AI's.
+    /// The stub-won runs the economy bands read (a prefix is `BAND_SEEDS`'); a won run costs no AI.
     const ECONOMY_RUNS: u32 = 24;
-    /// The fights each AI run plays before it stops (the first mini-boss ends act 1's route); whole AI runs
-    /// are the test's slow part, so the score and Embers bands are measured on this many.
+    /// The fights each AI run plays before it stops (the first mini-boss ends act 1's route).
     const ECONOMY_AI_FIGHTS: usize = 6;
-    /// The fewest Coins, on average, a won run earns (§15.7) before shops are decoration (measured: mean 707
-    /// over 24 runs, max 870).
+    /// The fewest Coins, on average, a won run earns (§15.7) before shops are decoration.
     const COINS_PER_RUN_MIN: i64 = 353;
-    /// The most Coins, on average, a won run earns before nothing in a shop is a choice (measured: as above).
+    /// The most Coins, on average, before nothing in a shop is a choice.
     const COINS_PER_RUN_MAX: i64 = 1414;
-    /// The fewest Tickets, on average, a won run earns (measured: mean 43, max 55).
+    /// The fewest Tickets, on average, a won run earns.
     const TICKETS_PER_RUN_MIN: i64 = 21;
-    /// The most Tickets, on average, a won run earns (measured: as above).
+    /// The most Tickets, on average, a won run earns.
     const TICKETS_PER_RUN_MAX: i64 = 86;
-    /// The fewest points, on average, an AI run at `TEST_BUDGET` scores (§15.10): half the measured mean,
-    /// as the most is twice it. Measured again on issue #5382's tree (mean 1033 over `BAND_SEEDS` runs of
-    /// `ECONOMY_AI_FIGHTS` fights, max 1240), whose Tribute and Automa cuts deal the AI's run decks stronger
-    /// cards; the card patches since the band was first drawn (mean 470, max 1084) had already taken
-    /// `main` to mean 843, max 1180, so the score row itself is as it was.
+    /// The fewest points, on average, an AI run at `TEST_BUDGET` scores (§15.10); the most is twice it.
     const SCORE_PER_RUN_MIN: i64 = 516;
-    /// The most points, on average, an AI run at `TEST_BUDGET` scores (measured: as above).
+    /// The most points, on average, an AI run at `TEST_BUDGET` scores.
     const SCORE_PER_RUN_MAX: i64 = 2066;
-    /// The fewest Embers, on average, an AI run pays: half the measured mean, as the most is twice it
-    /// (measured on issue #5382's tree: mean 9.8, max 12; `main` before it 7.8, max 11; first drawn at
-    /// mean 4, max 10).
+    /// The fewest Embers, on average, an AI run pays; the most is four times it.
     const EMBERS_PER_RUN_MIN: i64 = 5;
-    /// The most Embers, on average, an AI run pays (measured: as above).
+    /// The most Embers, on average, an AI run pays.
     const EMBERS_PER_RUN_MAX: i64 = 20;
     /// The fewest stub-won runs, in percent, that enter a shop.
     const SHOP_RUNS_MIN_PERCENT: i64 = 50;
@@ -1986,7 +1952,7 @@ mod tests {
     }
 
     /// The stub-won runs' Coins, Tickets and first shops, and `BAND_SEEDS` whole AI runs at `TEST_BUDGET`
-    /// and full skill (the tiers test's seeds and budget) for the score and Embers.
+    /// and full skill for score and Embers.
     fn play_economy(content: &RunContent) -> Result<EconomySample, String> {
         let mut sample = EconomySample {
             runs: ECONOMY_RUNS as usize,
@@ -2037,8 +2003,8 @@ mod tests {
         i64::try_from(values.len()).map_or(0, |n| values.iter().sum::<i64>() / n.max(1))
     }
 
-    /// The bands `s` breaks, each named with its numbers and the edit that breaks it. A sample with no
-    /// runs breaks every band.
+    /// The bands `s` breaks, each named with its numbers and the edit that breaks it; an empty sample breaks
+    /// every band.
     fn broken_economy(s: &EconomySample) -> Vec<String> {
         let percent = i64::from(PERCENT);
         let mut broken = Vec::new();
@@ -2070,7 +2036,7 @@ mod tests {
                 "median run cannot afford the cheapest shop card by its first shop: {held} held, {cheapest} asked: RUN_CARD_PRICE or RUN_COINS"
             ));
         }
-        // The cards beside the Coins held on the same visits, so the percent compares like with like.
+        // Cards beside the Coins held on the same visits, so the percent compares like with like.
         let priced: Vec<&ShopVisit> = s
             .first_shops
             .iter()
@@ -2191,8 +2157,7 @@ mod tests {
             ],
         );
         assert!(dear.iter().all(|b| b.contains("RUN_CARD_PRICE")), "{dear:?}");
-        // RUN_COINS zeroed: no income cannot keep affordability, and its bands go with it; Tickets and the
-        // score stay.
+        // RUN_COINS zeroed: no income cannot keep affordability; Tickets and the score stay.
         let mut broke = with_shops(&|v| v.coins = 0);
         broke.coins = vec![0; 24];
         has(
@@ -2204,13 +2169,13 @@ mod tests {
                 "median run cannot afford a Remove",
             ],
         );
-        // RUN_SCORE_PER_EMBER tenfold: the score is the same and its Embers fall to a tenth.
+        // RUN_SCORE_PER_EMBER tenfold: same score, Embers a tenth.
         let mut stingy = sound.clone();
         stingy.embers = vec![0; 6];
         let stingy = broken_economy(&stingy);
         has(&stingy, &["Embers per run 0 "]);
         assert!(stingy[0].contains("RUN_SCORE_PER_EMBER"), "{stingy:?}");
-        // The score row tenfold at the same price: the score and the Embers both leave their bands.
+        // The score row tenfold at the same price: score and Embers both leave their bands.
         let mut rich = sound.clone();
         rich.scores = vec![10330; 6];
         rich.embers = vec![100; 6];

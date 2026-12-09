@@ -2,25 +2,11 @@
 import type { Ladder } from "./Ladder";
 
 /**
- * One player's season on the ladder: the store's `season_ranks` row (R605). `ladder` is null until
- * the placements are played. `floor` is the Grape tier the player has reached this season (its index
- * in `GRAPE_TIERS`), which the ladder never drops below (R607); `peak_ladder` and `peak_jlorious` are
- * the best the season has seen, for the profile's badge.
+ * One player's season on a ladder: the `season_ranks` row (R605). `ladder` is null until placed; `floor` is
+ * the Grape tier index reached, below which the ladder never drops (R607).
  */
-export type SeasonRank = { seasonId: string, profileId: string, 
+export type SeasonRank = { seasonId: string, profileId: string, format: Ladder, games: number, wins: number, losses: number, draws: number, ladder: number | null, floor: number, 
 /**
- * R2778000: the ladder the row is on; a player holds one row per ladder per season.
+ * Consecutive wins, ended by a loss; a draw neither extends nor ends it (R606).
  */
-format: Ladder, 
-/**
- * Rated games played this season, placements included.
- */
-games: number, wins: number, losses: number, draws: number, ladder: number | null, floor: number, 
-/**
- * Consecutive wins, ended by a loss. A draw neither extends nor ends it (R606).
- */
-streak: number, peakLadder: number | null, 
-/**
- * The best (lowest) Jlorious position held this season, or null.
- */
-peakJlorious: number | null, updatedAt: number, };
+streak: number, peakLadder: number | null, peakJlorious: number | null, updatedAt: number, };

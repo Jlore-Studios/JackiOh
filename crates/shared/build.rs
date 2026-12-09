@@ -1,23 +1,22 @@
-//! The face model's data, compiled in (CLAUDE.md rule 4: data reaches a pure crate only at compile
-//! time; `crates/shared/README.md`, host contract 6). It reads the JSON beside this file and the cards'
-//! Chinese tables and writes `$OUT_DIR/face_data.rs`: immutable sorted tables the face model looks
-//! things up in by binary search, so a call parses no JSON and the crate keeps no static of its own
-//! state or cache.
+//! The face model's data, compiled in (CLAUDE.md rule 4: data reaches a pure crate only at compile time;
+//! `crates/shared/README.md`, host contract 6). It reads the JSON beside this file and the cards' Chinese
+//! tables and writes `$OUT_DIR/face_data.rs`: immutable sorted tables, binary-searched, so a call parses no
+//! JSON and the crate keeps no static of its own.
 //!
-//! - `data/glossary.json`: the keyword glossary, in the order its tokenizer sorts (`glossary.rs`); an
-//!   entry's `"tip": false` marks a term that prints bold with no tooltip (R5722000);
+//! - `data/glossary.json`: the keyword glossary, in tokenizer order (`glossary.rs`); `"tip": false` marks a
+//!   term printed bold with no tooltip (R5722000);
 //! - `data/power-words.json`: the thirteen powers of #98 Heroic Power (`power.rs`);
 //! - `data/short-forms.json`: the faces that print a short form (`short.rs`);
-//! - `data/long-texts.json`: the long descriptions of the cards whose text is shorthand (`long.rs`, R5693000);
-//! - `data/chaos-names.json`: the effects of the three Call to Chaos cards, the clause the engine names to
-//!   the words a reel and the log show (`log/chaos.rs`; the web's `fx/chaos.ts` reads the same file);
-//! - `data/zh-CN.json`: the face, glossary and log strings in Simplified Chinese, English sentence to words
-//!   (`words.rs`), the keys with `{name}` tokens listed again in matching order;
-//! - `../cards/chinese.json` and `../cards/chinese-terms.json`: the Chinese card and frame tables
-//!   (ME-CN, R1300 to R1303), which `crates/cards` writes from `card-text.yaml` (`chinese.rs`).
+//! - `data/long-texts.json`: long descriptions of the cards whose text is shorthand (`long.rs`, R5693000);
+//! - `data/chaos-names.json`: the Call to Chaos cards' clauses to the words a reel and the log show
+//!   (`log/chaos.rs`; the web's `fx/chaos.ts` reads the same file);
+//! - `data/zh-CN.json`: face, glossary and log strings in Simplified Chinese, English sentence to words
+//!   (`words.rs`), with `{name}`-token keys listed again in matching order;
+//! - `../cards/chinese.json` and `../cards/chinese-terms.json`: the Chinese card and frame tables (ME-CN,
+//!   R1300 to R1303), which `crates/cards` writes from `card-text.yaml` (`chinese.rs`).
 //!
-//! The crate's `clippy.toml` bans file and environment reads; a build script runs at compile time,
-//! which is where data may reach a pure crate, as `crates/cards/build.rs` does.
+//! The crate's `clippy.toml` bans file and environment reads; a build script runs at compile time, where data
+//! may reach a pure crate, as `crates/cards/build.rs` does.
 #![expect(
     clippy::disallowed_methods,
     reason = "a build script runs at compile time, where data may reach a pure crate (SURFACE §3)"
@@ -38,7 +37,6 @@ fn text(value: &Value) -> &str {
     value.as_str().expect("a string")
 }
 
-/// A Rust string literal for `value`.
 fn lit(value: &str) -> String {
     format!("{value:?}")
 }
@@ -56,7 +54,7 @@ fn strings(value: &Value) -> String {
     format!("&[{}]", items.join(", "))
 }
 
-/// `(key, value)` rows of an object of strings, sorted by key (byte order, as `[T]::binary_search_by` reads them).
+/// `(key, value)` rows of an object of strings, sorted by key in byte order (as `binary_search_by` reads).
 fn pairs(value: &Value) -> String {
     let mut rows: Vec<(&String, &Value)> = object(value).iter().collect();
     rows.sort_by(|a, b| a.0.cmp(b.0));
@@ -73,7 +71,6 @@ fn main() {
     let cards = here.join("../cards");
     let mut out = String::new();
 
-    // The glossary.
     let glossary = read(&data.join("glossary.json"));
     let mut rows = Vec::new();
     for entry in list(&glossary["entries"]) {
@@ -105,9 +102,8 @@ fn main() {
         strings(&glossary["plain"])
     )
     .unwrap();
-    // The spellings the tokenizer matches, the longest first (`glossary.rs`): every term's label and
-    // aliases, in the glossary's order, then the plain spellings, which match like terms but print plain
-    // (R910000). The sort is stable, so equal lengths keep that order.
+    // The spellings the tokenizer matches, longest first (`glossary.rs`): every label and alias in the
+    // glossary's order, then the plain spellings (R910000). The sort is stable, so equal lengths keep order.
     let mut patterns: Vec<(&str, Option<&str>)> = Vec::new();
     for entry in list(&glossary["entries"]) {
         patterns.push((text(&entry["label"]), Some(text(&entry["id"]))));
@@ -136,7 +132,6 @@ fn main() {
     )
     .unwrap();
 
-    // The powers of #98.
     let powers = read(&data.join("power-words.json"));
     let mut rows = Vec::new();
     for (name, entry) in object(&powers) {
@@ -157,7 +152,6 @@ fn main() {
     )
     .unwrap();
 
-    // The Call to Chaos cards' effect names, by edition and clause.
     let chaos = read(&data.join("chaos-names.json"));
     let mut editions: Vec<(&String, &Value)> = object(&chaos).iter().collect();
     editions.sort_by(|a, b| a.0.cmp(b.0));
@@ -172,7 +166,6 @@ fn main() {
     )
     .unwrap();
 
-    // The short forms, by definition id.
     let short = read(&data.join("short-forms.json"));
     let form = |value: Option<&Value>| match value {
         None => "None".to_string(),
@@ -259,12 +252,11 @@ fn main() {
     )
     .unwrap();
 
-    // The Simplified Chinese dictionary, and the keys that also match a finished sentence, most
-    // specific first (`words.rs`).
+    // The Chinese dictionary, and the keys that also match a finished sentence, most specific first.
     let zh = read(&data.join("zh-CN.json"));
     writeln!(out, "pub static ZH_CN: &[(&str, &str)] = {};", pairs(&zh)).unwrap();
     let mut keys: Vec<&String> = object(&zh).keys().filter(|key| patterned(key)).collect();
-    // Longest literal first; the sort is stable over the keys' byte order, so a tie is still settled the same way.
+    // Longest literal first; the stable sort over byte order settles a tie the same way.
     keys.sort_by_key(|key| std::cmp::Reverse(literal_len(key)));
     writeln!(
         out,
@@ -273,7 +265,6 @@ fn main() {
     )
     .unwrap();
 
-    // The Chinese cards (ME-CN).
     let table = read(&cards.join("chinese.json"));
     let mut rows = Vec::new();
     let mut ids: Vec<(&String, &Value)> = object(&table)
@@ -308,7 +299,6 @@ fn main() {
     )
     .unwrap();
 
-    // The Chinese frame's words.
     let terms = read(&cards.join("chinese-terms.json"));
     for (name, field) in [
         ("TYPES", "types"),
@@ -366,7 +356,6 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
 }
 
-/// The `{name}` tokens of `key` (`{` word characters `}`) as (start, end) byte ranges.
 fn tokens(key: &str) -> Vec<(usize, usize)> {
     let bytes = key.as_bytes();
     let mut found = Vec::new();
@@ -388,7 +377,6 @@ fn tokens(key: &str) -> Vec<(usize, usize)> {
     found
 }
 
-/// A dictionary key's length with its tokens taken out: how specific its pattern is.
 fn literal_len(key: &str) -> usize {
     let mut length = key.chars().count();
     for (from, to) in tokens(key) {
@@ -397,8 +385,8 @@ fn literal_len(key: &str) -> usize {
     length
 }
 
-/// Whether a key may match a finished sentence (`i18n.ts`'s `patternsOf`): it holds tokens, and at least
-/// two words of its own, or every token stands in parentheses and it has one.
+/// Whether a key may match a finished sentence (`i18n.ts`'s `patternsOf`): it holds tokens and at least two
+/// words of its own, or every token stands in parentheses and it has one.
 fn patterned(key: &str) -> bool {
     let tokens = tokens(key);
     if tokens.is_empty() {

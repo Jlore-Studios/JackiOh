@@ -1,12 +1,8 @@
-//! Turning one event into its line (SPEC §10.10, BUILD M5-T1): a plain list of readable sentences, in the
-//! reader's words. A line is built from the event payload plus public board data, and card identities that
-//! are only in the view by accident are not printed: `drawn`, `addedToHand` and `shuffledIn` carry a
-//! `defId` for the animation layer, so the log says "drew a card", and a redaction slip upstream cannot turn
-//! into a leak on screen. A line never prints an id, and a `trapFired` sentinel (R763, R2734000) reads as "a
-//! face-down trap". `cardResolved` gets no line: it is bookkeeping.
-//!
-//! Every sentence is an English key (`say`, `s`, `tw`) that `data/zh-CN.json` translates, the way the web's
-//! `t()` was used: the English stays inline, and `tests/log.rs` checks each has its entry.
+//! One event into its line (SPEC §10.10, BUILD M5-T1), built from the event payload plus public board data.
+//! Card identities the view carries only for animation (`drawn`, `addedToHand`, `shuffledIn` carry a `defId`)
+//! are not printed, so a redaction slip upstream cannot leak. A line never prints an id; a `trapFired`
+//! sentinel (R763, R2734000) reads as "a face-down trap". Every sentence is an English key (`say`, `s`,
+//! `tw`) that `data/zh-CN.json` translates; `tests/log.rs` checks each has its entry.
 
 use jackioh_engine::game_over::{SeatOutcome, seat_outcome};
 use jackioh_engine::wire::{
@@ -30,7 +26,6 @@ fn p<T: Into<Part>>(name: &'static str, value: T) -> (&'static str, Part) {
     (name, value.into())
 }
 
-/// "lane 3" or "backrow lane 3".
 fn zone_label(names: &Names<'_>, row: Row, lane: i32) -> String {
     let english = match row {
         Row::Units => "lane {lane}",
@@ -39,7 +34,6 @@ fn zone_label(names: &Names<'_>, row: Row, lane: i32) -> String {
     names.words.say_with(english, &[("lane", lane.to_string())])
 }
 
-/// What a prompt asks for, as the line "{seat} must choose {what}" ends.
 fn prompt_what(names: &Names<'_>, kind: PromptKind) -> String {
     match kind {
         PromptKind::Discover => names.say("a card to Discover"),
@@ -78,7 +72,6 @@ fn predicted_word(names: &Names<'_>, outcome: PredictOutcome) -> String {
     }
 }
 
-/// R676–R679: each Glitch outcome, as its log line ends.
 fn glitch_outcome(names: &Names<'_>, outcome: GlitchOutcome) -> String {
     match outcome {
         GlitchOutcome::Reset => names.say("the match resets"),
@@ -88,7 +81,7 @@ fn glitch_outcome(names: &Names<'_>, outcome: GlitchOutcome) -> String {
     }
 }
 
-/// R983: each Feng Shui outcome, as its log line ends.
+/// R983
 fn feng_shui_outcome(names: &Names<'_>, outcome: FengShuiOutcome) -> String {
     match outcome {
         FengShuiOutcome::Positive => names.say("auspicious (吉)"),
@@ -104,8 +97,7 @@ fn redirected_what(names: &Names<'_>, what: RedirectWhat) -> String {
     }
 }
 
-/// R437: the name a mark's badge says, never the engine's key (the web's `cards/marks.ts` holds the badge's
-/// own words); an unknown mark gets generic words.
+/// R437: the badge's name for a mark, never the engine's key; unknown marks get generic words.
 fn mark_name(names: &Names<'_>, mark: &str) -> String {
     match mark {
         "steal" => names.say("Steal"),
@@ -119,7 +111,6 @@ fn mark_name(names: &Names<'_>, mark: &str) -> String {
     }
 }
 
-/// An engine key ("drawLimit") in words ("draw limit").
 fn key_words(key: &str) -> String {
     let mut out = String::with_capacity(key.len() + 2);
     let mut before: Option<char> = None;
@@ -133,8 +124,7 @@ fn key_words(key: &str) -> String {
     out.to_lowercase()
 }
 
-/// Why the game ended, as the viewer would say it. `winner` tells a draw by two fleers from the other
-/// player's flight (R1843002).
+/// Why the game ended. `winner` tells two fleers' draw from the other player's flight (R1843002).
 fn result_reason(outcome: SeatOutcome, reason: GameOverReason, winner: Winner) -> &'static str {
     let win = outcome == SeatOutcome::Win;
     match reason {
@@ -163,15 +153,15 @@ fn result_reason(outcome: SeatOutcome, reason: GameOverReason, winner: Winner) -
             }
         }
         GameOverReason::MatchCeiling => "The match reached its time limit.",
-        // R679: a Glitch voided the match; it counts for nobody.
+        // R679: voided; it counts for nobody.
         GameOverReason::Voided => "This match never happened.",
-        // R850: a held alternative win won.
+        // R850
         GameOverReason::AltWin => match outcome {
             SeatOutcome::Draw => "Both players met a winning condition.",
             SeatOutcome::Win => "You met your winning condition.",
             SeatOutcome::Loss => "Your opponent met their winning condition.",
         },
-        // R850: an effect won the game outright.
+        // R850
         GameOverReason::WonByEffect => {
             if win {
                 "Your card won the game."
@@ -179,7 +169,7 @@ fn result_reason(outcome: SeatOutcome, reason: GameOverReason, winner: Winner) -
                 "Your opponent's card won the game."
             }
         }
-        // R1843000: a player's tally filled, and the cards that voted removed them.
+        // R1843000
         GameOverReason::VotedOut => {
             if win {
                 "Your opponent was voted out of the game."
@@ -187,9 +177,9 @@ fn result_reason(outcome: SeatOutcome, reason: GameOverReason, winner: Winner) -
                 "You were voted out of the game."
             }
         }
-        // R1843001: both tallies filled at once.
+        // R1843001
         GameOverReason::BothVotedOut => "Both players were voted out together.",
-        // R1843002, R1843004: a win for the fleer and a draw for the other player; two fleers draw.
+        // R1843002, R1843004: a win for the fleer, a draw for the other; two fleers draw.
         GameOverReason::Fled => {
             if win {
                 "You escaped the universe. Your opponent draws."
@@ -199,7 +189,7 @@ fn result_reason(outcome: SeatOutcome, reason: GameOverReason, winner: Winner) -
                 "Your opponent escaped the universe. You draw."
             }
         }
-        // R1843002: the fleer chose a loss for the other player.
+        // R1843002
         GameOverReason::FledDecisive => {
             if win {
                 "You escaped the universe and left your opponent behind."
@@ -210,7 +200,6 @@ fn result_reason(outcome: SeatOutcome, reason: GameOverReason, winner: Winner) -
     }
 }
 
-/// R2652001: a coin's or a die's face as words: heads or tails, a number.
 fn face_word(names: &Names<'_>, coin: bool, face: i32) -> String {
     if coin {
         if face == jackioh_engine::config::ROLL_HEADS {
@@ -223,8 +212,7 @@ fn face_word(names: &Names<'_>, coin: bool, face: i32) -> String {
     }
 }
 
-/// R2652001: the batch in words, `who` naming the card that rolled: what landed, and how many extra rolls
-/// Lucky made.
+/// R2652001: the batch in words, `who` naming the card that rolled, plus Lucky's extra rolls.
 fn roll_words(
     names: &Names<'_>,
     coin: bool,
@@ -287,7 +275,6 @@ fn roll_words(
     }
 }
 
-/// The keyword a line is about, as the glossary's term in the reader's words.
 fn keyword_span(names: &Names<'_>, kind: &str) -> Vec<Span> {
     let word = reader_keyword(names.words, kind);
     match glossary::entry(kind) {
@@ -306,7 +293,6 @@ fn keyword_span(names: &Names<'_>, kind: &str) -> Vec<Span> {
     }
 }
 
-/// The quest's words while the card's view still lists the quest open.
 fn quest_text(view: &PlayerView, instance_id: &str, quest: &str) -> Option<String> {
     find_card(view, instance_id, true)?
         .quest?
@@ -316,15 +302,14 @@ fn quest_text(view: &PlayerView, instance_id: &str, quest: &str) -> Option<Strin
         .map(|open| open.text.clone())
 }
 
-/// The line `event` reads as, or None for an event that has no line. `aims` are the targets of the play's
-/// own announce.
+/// The line `event` reads as, or None; `aims` are the play's announced targets.
 pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -> Option<Vec<Span>> {
     let w = names.words;
     let view = names.view;
     let s = |english: &str, parts: Vec<(&'static str, Part)>| sentence(w, english, &parts);
     let cap = capitalised_spans;
     let hidden = |id: &str| id == HIDDEN_CARD;
-    // R2783001: the line ends with the keyword behind its event, where the event names one.
+    // R2783001: the keyword behind the event, if any.
     let by = |text: Vec<Span>, via: Option<KeywordKind>| match via {
         Some(kind) => s(
             "{sentence} ({keyword})",
@@ -337,7 +322,6 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
     };
     let seat = |player: PlayerId| names.seat(player);
     let whose = |player: PlayerId| names.whose(player);
-    // "Your hero", "A unit": the target as the line opens.
     let target = |id: &str| capitalised(&names.instance(id, None));
     let line = match event {
         GameEvent::CardPlayed {
@@ -346,7 +330,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             cost_paid,
             ..
         } => {
-            // B5 E1: the targets its announce declared, each where the viewer may name it (R97).
+            // B5 E1, R97
             let targets: Vec<String> = aims
                 .unwrap_or(&[])
                 .iter()
@@ -373,8 +357,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             via,
             ..
         } => {
-            // R370: a card set face down is a trap the viewer may not read; the line says so, with the
-            // cost its back shows while it still stands there.
+            // R370: a face-down card is a trap the viewer may not read; show its back's cost.
             let mut parts = vec![
                 p("whose", whose(*player)),
                 p("zone", zone_label(names, *row, *lane)),
@@ -389,7 +372,6 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 }));
             }
             parts.push(p("card", names.card(instance_id, def_id)));
-            // A hidden card's keyword is not the viewer's to read, though the view drops it already (R97).
             let via = via.filter(|_| !hidden(def_id));
             let text = if via == Some(KeywordKind::Reborn) {
                 s("{card} came back in {whose} {zone}", parts)
@@ -407,8 +389,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             via,
             ..
         } => {
-            // A hit off combat names what dealt it where the viewer may name it; a hidden or null source
-            // names none (R97).
+            // R97: a hit off combat names its source only where readable.
             let source = if *combat {
                 None
             } else {
@@ -435,7 +416,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                     p("amount", *amount),
                     p("absorbed", *absorbed),
                 ];
-                // R1360: the Armor's part of the hit, where it took one.
+                // R1360
                 match (*absorbed > 0, *combat) {
                     (true, true) => s(
                         "{target} took {amount} damage in combat, {absorbed} absorbed by Armor",
@@ -456,7 +437,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             via,
             ..
         } => {
-            // R1361: the Armor took the whole hit, so nothing was dealt.
+            // R1361
             let hit = vec![p("target", target(target_id)), p("absorbed", *absorbed)];
             let source = if *combat {
                 None
@@ -474,9 +455,8 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             };
             by(text, *via)
         }
-        // R3857000: a hero's kept Armor gain, named by its side.
-        // R5045000: a pool's soak opens with the card whose pool took it (S+ #42 Force Projector, S+ #123
-        // Oct), so a hit that seemed to do nothing says where it went.
+        // R3857000: a hero's kept Armor gain. R5045000: a pool's soak opens with the pool's card (S+ #42
+        // Force Projector, S+ #123 Oct).
         GameEvent::DamageNullified {
             instance_id,
             source_id,
@@ -507,14 +487,14 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             "{whose} hero gained {amount} Armor",
             vec![p("whose", capitalised(&whose(*player))), p("amount", *amount)],
         ),
-        // R5183000: a hit wore the hero's own Armor down by 1, to the number on its badge.
+        // R5183000
         GameEvent::ArmorWorn { player, armor } => s(
             "{whose} hero's Armor wore down to {armor}",
             vec![p("whose", capitalised(&whose(*player))), p("armor", *armor)],
         ),
-        // R860: the line names only that a secret is held, never the choice.
+        // R860: never the choice.
         GameEvent::SecretChosen { player, .. } => s("{seat} kept a secret", vec![p("seat", seat(*player))]),
-        // R864: revealed, the choice is public history.
+        // R864
         GameEvent::SecretRevealed { player, choice, .. } => cap(s(
             "{whose} secret was {choice}",
             vec![
@@ -595,25 +575,24 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 p("whose", whose(*owner)),
             ],
         )),
-        // R317: a full hand's card, named where the viewer reads it (the sentinel is "a card").
+        // R317
         GameEvent::Burned { def_id, owner, .. } => cap(s(
             "{whose} hand is full: {card} burned",
             vec![p("whose", whose(*owner)), p("card", names.named(def_id))],
         )),
-        // R315: public, and it names no card. The hit is the `damage` line after it.
+        // R315: public, names no card.
         GameEvent::Fatigue { player, count, .. } => cap(s(
             "{whose} deck is empty: fatigue {count}",
             vec![p("whose", whose(*player)), p("count", *count)],
         )),
-        // R316: the card a full library turned away, named only where the viewer reads it.
+        // R316
         GameEvent::LibraryOverflow {
             player,
             def_id,
             outcome,
             ..
         } => {
-            // R4821002: a ceased card may come from a deck with room (R4821000), so its line says nothing
-            // of a full deck.
+            // R4821002: a ceased card may come from a deck with room (R4821000).
             let english = match outcome {
                 LibraryOverflowOutcome::NotCreated => "{whose} deck is full: {card} was not created",
                 LibraryOverflowOutcome::Graveyard => "{whose} deck is full: {card} went to the graveyard",
@@ -636,9 +615,8 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             "{seat} shuffled a card into the deck",
             vec![p("seat", seat(*player))],
         ),
-        // R177: a buff on a card this seat may not read arrives as the sentinel with 0/0, which says
-        // nothing of its size, so the line does not claim one. A change below 0 is written signed (U+2212),
-        // so it never prints "+-".
+        // R177: an unreadable buffed card arrives as the sentinel with 0/0, so claim no size. Below 0 is
+        // signed (U+2212), never "+-".
         GameEvent::Buffed {
             instance_id,
             attack,
@@ -666,7 +644,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 )
             }
         }
-        // R46: the same event reports the Taunt an Indestructible unit's knock-down takes.
+        // R46
         GameEvent::KeywordGranted {
             instance_id,
             keyword,
@@ -696,10 +674,10 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 CounterKind::Toxic => "{target} toxic counters: {value}",
                 CounterKind::Woozy => "{target} Woozy counter: {value}",
                 CounterKind::Warhero => "Warhero Tokens are worth {value} Credits",
-                // R5236000: the Durability a use left the card.
+                // R5236000
                 CounterKind::Durability => "{target} Durability left: {value}",
             };
-            // R3548002: the game-wide worth, which names no card.
+            // R3548002: names no card.
             if *counter == CounterKind::Warhero {
                 return Some(s(english, vec![p("value", *value)]));
             }
@@ -712,12 +690,12 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             "{whose} Jade Counter is {value}",
             vec![p("whose", whose(*player)), p("value", *value)],
         )),
-        // R1847001: the node the travel reached; the map itself shows its reward.
+        // R1847001
         GameEvent::StarscapeTravelled { player, node, .. } => cap(s(
             "{whose} starscape map reaches node {node}",
             vec![p("whose", whose(*player)), p("node", *node)],
         )),
-        // R177: a card this seat may not read arrives with its cost redacted to a negative sentinel.
+        // R177: cost redacted to a negative sentinel.
         GameEvent::CostChanged {
             instance_id, cost, ..
         } => {
@@ -731,7 +709,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 )
             }
         }
-        // The id is the engine's handle ("m123"); the label, while the view still lists it, is the words.
+        // The id is the engine's handle ("m123"); the label, while the view lists it, is the words.
         GameEvent::ModifierChanged {
             player,
             modifier_id,
@@ -761,17 +739,16 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             "{card} became Radiant",
             vec![p("card", names.card(instance_id, def_id))],
         )),
-        // MD-D6: the mirror of `radiantSet`'s line.
+        // MD-D6
         GameEvent::Deradianted {
             instance_id, def_id, ..
         } => cap(s(
             "{card} is no longer Radiant",
             vec![p("card", names.card(instance_id, def_id))],
         )),
-        // MD-D26: the spend is noise beside the play or activation it paid for; `manaChanged` says the total.
+        // MD-D26: noise beside the play it paid for; `manaChanged` says the total.
         GameEvent::ManaSpent { .. } => return None,
-        // R97: a card the viewer may not read is a hidden card on both sides; with nothing to name the line
-        // says only that it changed (a hidden card in a hand becoming another, #552).
+        // R97: with no readable card to name, say only that it changed (#552).
         GameEvent::Transformed {
             from_def_id,
             to_def_id,
@@ -824,7 +801,6 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             RotationDirection::Left => s("The board rotated left", vec![]),
             RotationDirection::Right => s("The board rotated right", vec![]),
         },
-        // Built from the event so the line reads as the engine names it; the dictionary holds each whole sentence.
         GameEvent::Swapped { what } => vec![Span::Text {
             text: names.say(&format!("Both players swapped {}", what.as_str())),
         }],
@@ -842,11 +818,11 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             ..
         } => {
             let whose = capitalised(&whose(*controller));
-            // R2734000: named on both seats where public; the sentinel (R763) is not a name.
+            // R2734000: named on both seats where public; the sentinel (R763) is no name.
             if hidden(def_id) {
                 s("{whose} face-down trap fired", vec![p("whose", whose)])
             } else if *again == Some(true) {
-                // R2657001: a face-up Field Trap firing again reveals nothing, so its line says only that it triggered.
+                // R2657001: a face-up Field Trap firing again reveals nothing.
                 s(
                     "{whose} {card} triggered",
                     vec![p("whose", whose), p("card", names.def(def_id))],
@@ -886,7 +862,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 s("{seat} has {current}/{max} mana", mana)
             }
         }
-        // R845: an extra turn's line says so.
+        // R845
         GameEvent::TurnStarted { player, turn, extra } => {
             let turn = vec![p("turn", *turn), p("seat", seat(*player))];
             if *extra == Some(true) {
@@ -911,7 +887,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             "{seat} had no moves left, so turn {turn} ended",
             vec![p("seat", seat(*player)), p("turn", *turn)],
         ),
-        // R81, §10.6: the other seat's event names whose prompt it is, not what it asks for.
+        // R81, §10.6: the other seat's event names whose prompt it is, not what it asks.
         GameEvent::PromptOpened { player, kind, .. } => match kind {
             None => s("{seat} must choose", vec![p("seat", seat(*player))]),
             Some(kind) => s(
@@ -937,8 +913,6 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 Some(winner) => s("{seat} won. {why}", vec![p("seat", seat(winner)), p("why", why)]),
             }
         }
-        // The play's own line is its `cardPlayed`, which names what this declared (`announced_aims`); a
-        // countered one has its `countered` line.
         GameEvent::CardAnnounced { .. } => return None,
         GameEvent::Countered { def_id, to, .. } => {
             let card = vec![p("card", names.named(def_id))];
@@ -955,14 +929,13 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             zone,
             ..
         } => {
-            // Where a stolen card was taken from, as its line reads (R373: the rules' library is the Deck).
             let english = match zone {
                 ZoneName::Hand => "{seat} stole {card} from {whose} hand",
                 ZoneName::Library => "{seat} stole {card} from {whose} deck",
                 ZoneName::Resolving => "{seat} stole {card} from {whose} play",
                 ZoneName::Graveyard => "{seat} stole {card} from {whose} graveyard",
                 ZoneName::Exile => "{seat} stole {card} from {whose} exile",
-                // The wire names no stolen card from "gone": a card on the field is the line's last resort.
+                // "gone" names no stolen card. R373: the rules' library is the Deck.
                 ZoneName::Field | ZoneName::Gone => "{seat} stole {card} from {whose} side of the field",
             };
             cap(s(
@@ -1017,7 +990,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             "{card} crumbled",
             vec![p("card", names.named_card(instance_id, def_id))],
         )),
-        // R1320: players read the engine's Degrade as a Nerf and its Upgrade as a Buff.
+        // R1320: Degrade reads as Nerf, Upgrade as Buff.
         GameEvent::Degraded {
             instance_id, def_id, ..
         } => cap(s(
@@ -1068,7 +1041,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             "{whose} hero's health was set to {health}",
             vec![p("whose", capitalised(&whose(*player))), p("health", *health)],
         ),
-        // R404: the event names the quest by its id; its words are the card's view's while it is open.
+        // R404
         GameEvent::QuestProgressed {
             player,
             instance_id,
@@ -1091,7 +1064,6 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 }
             })
         }
-        // A completed quest has left the view's open quests, so its words are gone with it.
         GameEvent::QuestCompleted {
             player, instance_id, ..
         } => cap(s(
@@ -1101,8 +1073,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 p("card", names.instance(instance_id, Some("card"))),
             ],
         )),
-        // R831003: the board draws the curve; the line names it as the equation its cells make, read from
-        // the caster's side (curve.rs), and says only whose it was when the cells make none.
+        // R831003: the equation from the caster's side (curve.rs), or only whose it was.
         GameEvent::CurveDrawn { player, cells } => match curve_equation(cells, *player) {
             None => s(
                 "{seat} drew a curve across the board",
@@ -1113,7 +1084,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 vec![p("seat", seat(*player)), p("equation", equation)],
             ),
         },
-        // R3554005: the board draws the line; the line names whose it was, positions only.
+        // R3554005
         GameEvent::LineDrawn { player, .. } => s(
             "{seat} drew a line across the board",
             vec![p("seat", seat(*player))],
@@ -1125,8 +1096,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 s("The board went back {n} turns", vec![p("n", *turns_ago)])
             }
         }
-        // R436: the effects in the words the reveal shows (chaos.rs), never the engine's keys. The roll is
-        // public; a card the viewer may not read is still a Call to Chaos (R97).
+        // R436: effects in the reveal's words (chaos.rs); public (R97).
         GameEvent::ChaosRolled { def_id, effects, .. } => {
             let who = if hidden(def_id) {
                 names.say("Call to Chaos")
@@ -1142,8 +1112,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 vec![p("who", who), p("names", said.join(list_separator(w)))],
             )
         }
-        // R2652001: the batch in the words the panel lands on; a card the viewer may not read is a hidden
-        // card (R97). A face-down trap's flip never reaches the other seat (R2652000).
+        // R2652001: the panel's words (R97). A face-down trap's flip never reaches the other seat (R2652000).
         GameEvent::Rolled {
             instance_id,
             def_id,
@@ -1179,28 +1148,28 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
         GameEvent::TurnCutShort { player, .. } => {
             cap(s("{whose} turn was cut short", vec![p("whose", whose(*player))]))
         }
-        // R3925000: the loop cap stopped the resolution loop of that seat's interaction.
+        // R3925000
         GameEvent::LoopCapped { player } => cap(s(
             "{whose} chain of effects was stopped at the loop cap",
             vec![p("whose", whose(*player))],
         )),
-        // R1183002: the engine plays the rest of that turn; its actions log as their own lines.
+        // R1183002
         GameEvent::AutopilotEngaged { player, .. } => s(
             "The AI plays the rest of {whose} turn",
             vec![p("whose", whose(*player))],
         ),
-        // R1839002: a Dormant card awakened, its countdown run out or an effect's doing.
+        // R1839002
         GameEvent::Awakened { def_id, .. } => s("{card} awakened", vec![p("card", names.def(def_id))]),
-        // R3536005: a card evolved, its Evolve text running next.
+        // R3536005
         GameEvent::Evolved { def_id, .. } => s("{card} evolved", vec![p("card", names.def(def_id))]),
-        // R1838001: a Trade names its player alone; the card going in and the one drawn log as their own.
+        // R1838001
         GameEvent::Traded { player } => s("{seat} traded a card", vec![p("seat", seat(*player))]),
-        // R1840005: Credits are public.
+        // R1840005
         GameEvent::MarketCreditsChanged { player, value } => cap(s(
             "{whose} Credits are {value}",
             vec![p("whose", whose(*player)), p("value", *value)],
         )),
-        // R1853003: a purchase is hidden like a gain, so the other seat's line reads "a card"; the price is public.
+        // R1853003: hidden like a gain; the price is public.
         GameEvent::MarketBought {
             player,
             def_id,
@@ -1214,7 +1183,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 p("credits", *credits),
             ],
         ),
-        // R1853003: a sale is public, and names its Resource.
+        // R1853003
         GameEvent::MarketSold {
             player,
             def_id,
@@ -1228,7 +1197,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 p("credits", *credits),
             ],
         ),
-        // R1852000: a piece died, and a copy of it fused into its owner's Dormant Starship.
+        // R1852000
         GameEvent::StarshipFused {
             player,
             def_id,
@@ -1249,7 +1218,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 ],
             )
         }
-        // R1852003: the Starship launched under the name it took.
+        // R1852003
         GameEvent::StarshipLaunched { player, name, .. } => cap(s(
             "{whose} Starship launched as {name}",
             vec![p("whose", whose(*player)), p("name", name.as_str())],
@@ -1269,7 +1238,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 p("needed", *needed),
             ],
         )),
-        // R1843000: the cards that agreed, by name (a card the viewer may not read is "a hidden card").
+        // R1843000
         GameEvent::VotedOut { player, ballots } => {
             let cards: Vec<String> = ballots
                 .iter()
@@ -1283,7 +1252,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 ],
             ))
         }
-        // R1843002: the escape, and what it leaves the other player.
+        // R1843002
         GameEvent::Fled { player, opponent } => {
             let seat = vec![p("seat", seat(*player))];
             match opponent {
@@ -1295,7 +1264,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 }
             }
         }
-        // R1850003: the card and the one it is held beneath, each a card back where the view hides it.
+        // R1850003
         GameEvent::Held {
             instance_id,
             def_id,
@@ -1308,11 +1277,11 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 p("holder", names.instance(holder_id, None)),
             ],
         )),
-        // R1855000: whose board an Anomaly replaced; the cards' `exiled` and `summoned` lines follow.
+        // R1855000
         GameEvent::BoardReplaced { player, .. } => {
             cap(s("{whose} board was replaced", vec![p("whose", whose(*player))]))
         }
-        // R676: what a Glitch did, under its corrupted name (face/glitch.rs).
+        // R676
         GameEvent::Glitched { outcome, .. } => s(
             "{glitch}: {outcome}",
             vec![
@@ -1327,8 +1296,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 p("outcome", feng_shui_outcome(names, *outcome)),
             ],
         )),
-        // R437: the mark by the name its badge says, never the engine's key; a marked card the viewer may not
-        // read (a face-down trap) is "a card".
+        // R437
         GameEvent::Marked {
             instance_id,
             mark,
@@ -1349,9 +1317,9 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 ],
             )
         }
-        // R1301: only the language the card is shown in changed; its face says so.
+        // R1301
         GameEvent::Translated { .. } => return None,
-        // R2783000: a marker for the animations; the hook's own effects log as their own lines.
+        // R2783000
         GameEvent::HookResolving { .. } => return None,
     };
     Some(line)
