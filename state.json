@@ -34793,13 +34793,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:41:45Z",
-        "number": 4763,
-        "title": "Patch: one shared draw for every random enemy permanent",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-24T18:42:20Z",
         "number": 4766,
         "title": "Patch: the e2e replay hash is computed by the engine, not a TypeScript copy",
@@ -36250,6 +36243,14 @@
         "title": "Patch: the fuzz monitor fails a game that grants an Immutable card another card's ability or keyword",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T10:36:37Z",
+        "number": 6197,
+        "reason": "No pending work needs it: no open issue changes a Radiant face's play, and R5419003's 'unscreened' (config.rs:334) is not this gap, since R5419001's base-face change went unscreened too with --force available. One of 344 patches ever quoted a forced compare (patches.json:63)",
+        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -37328,6 +37329,13 @@
         "reason": "It guards against something that hasn't happened: no card in crates/cards sets castOnDiscard, so every shipping path is byte-identical and it cites no bug, failing seed or incident; the divergence (draw.rs:452 GIGA-aware vs discard_cast.rs:19 single-zone) is real but unfired",
         "salvage": "When a shipping card first sets castOnDiscard, route discard_cast.rs's room check through the GIGA-aware fit shared from draw.rs:452 (R5966000), with the refused-with-one-free-zone rules test.",
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T10:36:37Z",
+        "number": 6197,
+        "reason": "No pending work needs it: no open issue changes a Radiant face's play, and R5419003's 'unscreened' (config.rs:334) is not this gap, since R5419001's base-face change went unscreened too with --force available. One of 344 patches ever quoted a forced compare (patches.json:63)",
+        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
         "why": "rejected by the judge"
       }
     ],
