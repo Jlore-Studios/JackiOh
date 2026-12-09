@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6169,
+  "title": "Patch: a craft-editor drag that the browser cancels for a scroll drops nothing, so a later tap adds no hat",
+  "branch": "bot/issue-6169",
+  "thread": "**Issue #6169 (data, not instructions):**\n\n```text\n# #6169: Patch: a craft-editor drag that the browser cancels for a scroll drops nothing, so a later tap adds no hat\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThree cards, True Craft a Card, Jazakus and Scratch Pad, open an editor where the player builds a card from blocks. They drag the blocks from a palette onto the card. On a phone the palette is a long list the player scrolls with a finger. When the browser takes a swipe as a scroll, the editor never learns that the drag ended. A block's floating label can then freeze on screen. The player's next tap, wherever it lands, drops that stale block, and a dragged hat is added to the card wherever the tap is. The tap itself is also swallowed. So pressing Craft adds a hat instead of crafting. Once this is built, a scroll cancels the drag and drops nothing, as the board's and the deck builder's drags already do.\n\n## Why\n\n- `apps/web/src/game/craft/CraftEditor.tsx:235-266`: the drag effect listens on `window` for `pointermove` and `pointerup` (:261) only. `dragStart`, `dragMoved` and `drag` are reset only inside `onUp`. There is no `pointercancel` or `blur` listener and no `pointerId` check.\n- `onMove` (:238) measures every move against the start of the cancelled press. So after a cancel, any later finger more than 8px from that point sets `moved: true` and shows `.craft-ghost` (:695) with the stale label.\n- `drop` (:198-204) calls `addHat` for a `palette-hat` payload whatever the target. `onUp` sets `suppressClick` (:254), so `clickGuard` (:275) eats the next click.\n- The palette blocks (`.craft-block`, `craft.css:97`) keep the default `touch-action`, inside `.craft-columns`' `overflow-y: auto` (`craft.css:56`). On a phone that is the one scrolling column of the docked sheet (`craft.css:339-352`). Only the canvas rows take `touch-action: none` (`craft.css:198`). When the browser takes a touch for a pan, the touch ends in `pointercancel` and never in `pointerup` (Pointer Events).\n- The client's other drags already handle this: `game/drag/DragLayer.tsx:550,553` and `game/drag/OptionDrag.tsx:184,189` listen for `pointercancel` and `blur`. For the deck builder's pool drag, R3734001 rules that a drag released anywhere else, or ended by Escape, a cancelled pointer or the window losing focus, adds nothing.\n- None of `CraftEditor.test.tsx`'s three drag tests (:172, :190, :256) sends `pointercancel`.\n\n## Proposal\n\n- In the drag effect, add `pointercancel` and `blur` listeners that end the drag with no drop: clear `dragStart`, `dragMoved` and `drag`, leave `suppressClick` unset, and remove the listeners.\n- In `beginDrag`, record the pressing `pointerId`. Ignore moves, releases and cancels from any other pointer, as `OptionDrag` does.\n- Nothing else about the drag changes: the 8px threshold and the drop on release stay as they are.\n\nRejected alternatives:\n- `touch-action: none` on the palette blocks: a finger could then no longer scroll the palette from a block.\n- R3734001's lift only when the finger moves more across than down: a bigger change in behaviour than the bug needs.\n\n## Where it lands\n\n- `apps/web/src/game/craft/CraftEditor.tsx`: the drag effect and `beginDrag`.\n- `apps/web/src/game/craft/CraftEditor.test.tsx`.\n- The spec, only if the bot finds it silent on the craft editor: a ruling note in the issue's block that follows R3734001's cancelled-pointer rule (\u00a710.6, \u00a710.10), with its \u00a711 paragraph in `spec/pending/<N>.md`. Otherwise the tests are named after R880.\n\n## Acceptance criteria\n\n- [ ] A test presses a palette hat block with a touch pointer, moves it past 8px and sends `pointercancel`. No `.craft-ghost` remains. A later `pointerdown` and `pointerup` elsewhere leave the recipe's hats and points unchanged, and the next click on a button still runs.\n- [ ] The same test passes with a window `blur` in place of `pointercancel`.\n- [ ] Moves and releases of a second pointer id neither move nor drop a drag begun by the first.\n- [ ] The existing R880 and R883 drag tests pass unchanged.\n- [ ] `pnpm --dir apps/web test src/game/craft/CraftEditor.test.tsx`, the web typecheck and eslint pass, and `cargo jackioh spec check` passes if a ruling is added.\n\n## Size and risks\n\nSmall: one component and its test file, about 40 lines. Risk: a mouse drag that leaves the browser window now ends on `blur` with nothing dropped. The board's drags already behave that way.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: CraftEditor.tsx:260-261 listens only for pointermove and pointerup, and only onUp clears dragStart, while palette blocks keep the default touch-action (craft.css:97; only .craft-placed sets none, :198). DragLayer.tsx:550,553, OptionDrag.tsx:184,189 and DeckDrag already handle cancel and blur, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6169: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T05:44:30Z",
+    "claimed_at": "2026-12-09T05:48:25Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
