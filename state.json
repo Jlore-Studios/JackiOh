@@ -9721,30 +9721,25 @@
     "6173": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-09T02:54:59Z",
+      "feedback_since": "2026-12-09T06:51:01Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5984,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "A leftover debug `eprintln!(\"DEBUGX seed=... ids=... hand=...\")` was committed in Jewelosco Scarab's test. Neither the plan nor any recorded decision mentions this file. The line is also about 160 columns, past rustfmt's max_width of 110, so `cargo fmt --check` (in CI's `rust` job) fails on it.",
-          "evidence": "`git diff 3a102b34...HEAD -- crates/cards/src/scripts/core/c007_jewelosco_scarab.rs` shows only this one added line. `rustfmt.toml` has `max_width = 110`, and the line starts with 12 spaces of indent. Fix: delete the line. If the builder added it because Scarab's test also fails under `pool-probe`, that is a sixth card test the plan didn't list, and it needs a real seed-search fix like the other five.",
-          "severity": "blocking",
-          "where": "crates/cards/src/scripts/core/c007_jewelosco_scarab.rs:209"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2026-12-09T06:47:34Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "48247027804",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -9764,10 +9759,11 @@
         "provider": "claude-6",
         "run": "48216848606"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-09T06:51:01Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
