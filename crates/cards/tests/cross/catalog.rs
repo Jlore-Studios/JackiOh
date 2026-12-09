@@ -693,6 +693,7 @@ const MEDITATIVE_PLUS: &[SpecRow] = &[
     row("1.3", "Garage Sale", c(1), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
     row("1.4", "Leg Day", c(3), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
     row("1.5", "Star Chart", c(0), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
+    row("1.6", "Stasis Field", c(2), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
     row("2", "NA Tech", c(0), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("3", "Wondrous Wand", emb(1, 3), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("4", "Jlockeed's Supply Drop", emb(2, 4), T::Spell, &[G::Jlockeed], R::Epic, NO_STATS, NO_STATS),
@@ -3810,10 +3811,11 @@ mod r1178000_every_meditative_plus_entry_equals_its_fixture_row_while_the_set_is
     }
 
     #[test]
-    fn r1178000_the_set_s_census_is_26_cards_and_7_tokens_5_9_9_1_2() {
+    fn r1178000_the_set_s_census_is_26_cards_and_8_tokens_5_9_9_1_2() {
         let tokens: Vec<&str> =
             MEDITATIVE_PLUS.iter().filter(|row| row.rarity == Rarity::Token).map(|row| row.index).collect();
-        // Bob's Plan's #1.3 Garage Sale and #1.4 Leg Day (R1563003), Alteran Reach's #1.5 Star Chart (R2521008).
+        // Bob's Plan's #1.3 Garage Sale and #1.4 Leg Day (R1563003), Alteran Reach's #1.5 Star Chart (R2521008),
+        // Singularity's #1.6 Stasis Field (R5720000).
         assert_eq!(tokens, census_tokens(census_of("Meditative+")));
         let mut rarities: BTreeMap<&str, usize> = BTreeMap::new();
         for row in MEDITATIVE_PLUS.iter().filter(|row| row.rarity != Rarity::Token) {
@@ -4260,6 +4262,7 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
             ("1.3", None),
             ("1.4", None),
             ("1.5", None),
+            ("1.6", None),
             ("16.1", Some("Epic")),
             ("20.1", Some("Rare")),
         ];

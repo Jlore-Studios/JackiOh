@@ -1,0 +1,6 @@
+{
+  "set": {
+    "meditativeplus-001": {"id":"meditativeplus-001","index":"1","name":"Bob's Plan","set":"Meditative+","type":"Spell","tags":["Quickdraw"],"rarity":"Mythic","token":false,"cost":2,"loc":38,"base":{"keywords":[],"text":"Discover a Wincon. Add its companion to your hand."},"radiant":{"keywords":[],"text":"Discover a Radiant Wincon. Add its Radiant companion to your hand."}},
+    "meditativeplus-001-6": {"id":"meditativeplus-001-6","index":"1.6","name":"Stasis Field","set":"Meditative+","type":"Spell","tags":["AI","Token"],"rarity":"Token","token":true,"cost":2,"params":[{"key":"heal","base":15,"radiant":30,"better":"up","step":5,"min":5}],"loc":31,"base":{"keywords":[],"text":"Freeze all enemy Units. Heal your Units {heal}."},"radiant":{"keywords":[],"text":"Freeze all enemy Units. Heal your Units {heal}."}}
+  }
+}
