@@ -13866,13 +13866,14 @@
     "what": "build #6259 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-09T21:45:41Z",
+    "at": "2026-12-09T21:54:38Z",
     "notes": [
-      "delivered build #6240 on claude-8 (run 48392121176): built",
-      "started review #6267 on claude-8 (run 48413174164)",
+      "delivered plan #6259 on claude-8 (run 48404101277): planned",
+      "delivered build #6260 on claude-3 (run 48403867164): built",
+      "started review #6268 on claude-3 (run 48414866122)",
+      "started build #6259 on claude-8 (run 48414964731)",
       "nothing more to start: nothing is queued",
-      "#6266: closed, so `bot:merging` is off",
-      "#6257: closed, so `bot:merging` is off"
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -14576,7 +14577,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T21:45:41Z",
+  "loop_tick": "2026-12-09T21:54:38Z",
   "machine_disk": {
     "issue": null,
     "reading": {
