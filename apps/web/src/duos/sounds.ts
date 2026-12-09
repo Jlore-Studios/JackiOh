@@ -21,3 +21,14 @@ export function playPingSound(ping: PingKind): void {
   const { id, params } = PING_SFX[ping];
   getAudioEngine().playSfx(id, params);
 }
+
+/**
+ * R6234000: the seat's win, lose or draw sting when the team game ends somewhere its own duel's
+ * `gameOver` event never reaches (a concede, a pool emptied by the other duel). It mirrors the
+ * `gameOver` row of `audio/cues.ts`: a win sounds `victory`, a loss `defeat`, a draw `notify`.
+ */
+export function playResultSting(outcome: "win" | "loss" | "draw"): void {
+  if (outcome === "win") getAudioEngine().playSfx("victory");
+  else if (outcome === "loss") getAudioEngine().playSfx("defeat");
+  else getAudioEngine().playSfx("notify");
+}

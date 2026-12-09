@@ -41,6 +41,7 @@ function recordingPlayer(): MusicPlayer & { requests: MusicRequest[] } {
 
 import { closeInspect } from "../cards/index.ts";
 import { createSoundDirector } from "../audio/director.ts";
+import { getAudioEngine } from "../audio/engine.ts";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { testid } from "../game/contract.ts";
 import { DRAG_THRESHOLD_PX } from "../game/drag/model.ts";
@@ -1501,5 +1502,149 @@ describe("R3731002 a team B person's board in a 2v2", () => {
     expect(screen.queryByTestId("duos-result-again")).toBeNull();
     expect(screen.queryByTestId("duos-result-again-status")).toBeNull();
     expect(offer).not.toHaveBeenCalled();
+  });
+});
+
+// R6234000: a co-op ending away from the shown duel still reads Game over on the board
+describe("R6234000 the board reads Game over however the team game ended", () => {
+  const LOST: DuosView = { ...duosView(), result: CONCEDED };
+  const WON: DuosView = { ...duosView(), result: { outcome: "win", winner: "a", reason: "concede" } };
+  const EMPTIED: DuosView = { ...duosView(), result: { outcome: "win", winner: "b", reason: "poolEmptied" } };
+
+  /** Folds the team's result panel to the rail, so the board shows, and reads its game-over state. */
+  function boardOver(): void {
+    fireEvent.click(screen.getByTestId("duos-result-board"));
+    expect(document.querySelector(".turn-plate")).toHaveTextContent("Game over");
+    const endTurn = screen.getByTestId(testid.endTurn);
+    expect(endTurn).toHaveTextContent("Game over");
+    expect(endTurn).not.toHaveTextContent("Enemy turn");
+    expect(endTurn.getAttribute("data-turn-state")).toBe("over");
+    expect(endTurn.closest(".turn-mechanism")?.getAttribute("data-turn-state")).toBe("over");
+  }
+
+  it("R6234000 a concede loss reads Game over and over End turn on the seat's board", async () => {
+    renderDuosBoard({ view: LOST });
+    await act(async () => {});
+    boardOver();
+  });
+
+  it("R6234000 a concede win reads the same on the winner's board", async () => {
+    renderDuosBoard({ view: WON });
+    await act(async () => {});
+    boardOver();
+  });
+
+  it("R6234000 a poolEmptied loss ends both boards", async () => {
+    renderDuosBoard({ view: EMPTIED });
+    await act(async () => {});
+    boardOver();
+    flipPortal();
+    expect(document.querySelector(".turn-plate")).toHaveTextContent("Game over");
+    const mateEnd = screen.queryByTestId(testid.endTurn);
+    expect(mateEnd, "the teammate's board draws End turn").not.toBeNull();
+    expect(mateEnd).toHaveTextContent("Game over");
+    expect(mateEnd?.getAttribute("data-turn-state")).toBe("over");
+    cleanup();
+
+    renderDuosBoard({ view: EMPTIED });
+    await act(async () => {});
+    toggleBoth();
+    fireEvent.click(screen.getByTestId("duos-result-board"));
+    const plates = document.querySelectorAll(".turn-plate");
+    expect(plates).toHaveLength(2);
+    for (const plate of plates) expect(plate).toHaveTextContent("Game over");
+    const ends = screen.getAllByTestId(testid.endTurn);
+    expect(ends).toHaveLength(2);
+    for (const end of ends) {
+      expect(end).toHaveTextContent("Game over");
+      expect(end.getAttribute("data-turn-state")).toBe("over");
+    }
+  });
+
+  it("R6234000 the music is given defeat, victory and draw", async () => {
+    const player = recordingPlayer();
+    setMusicPlayerForTests(player);
+    try {
+      const board = renderDuosBoard();
+      await act(async () => {});
+      board.rerender({ view: LOST });
+      await act(async () => {});
+      expect(player.wanted()).toBe("defeat");
+      board.rerender({ view: WON });
+      await act(async () => {});
+      expect(player.wanted()).toBe("victory");
+      board.rerender({ view: { ...duosView(), result: { outcome: "draw", winner: null, reason: "poolEmptied" } } });
+      await act(async () => {});
+      expect(player.wanted()).toBe("draw");
+    } finally {
+      setMusicPlayerForTests(null);
+    }
+  });
+
+  it("R6234000 the seat's sting plays once", async () => {
+    const playSfx = vi.spyOn(getAudioEngine(), "playSfx").mockReturnValue(true);
+    try {
+      const defeats = (): number => playSfx.mock.calls.filter(([id]) => id === "defeat").length;
+      const musicKey = {};
+      const board = renderDuosBoard({ view: duosView(), musicKey });
+      await act(async () => {});
+      expect(defeats(), "no sting while the game is live").toBe(0);
+      board.rerender({ view: LOST });
+      await act(async () => {});
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      expect(defeats(), "the concede loss stings once").toBe(1);
+      flipPortal();
+      await act(async () => {});
+      board.rerender({ view: { ...LOST } });
+      await act(async () => {});
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      expect(defeats(), "a flip and a rerender sting nothing more").toBe(1);
+      cleanup();
+
+      renderDuosBoard({ view: LOST, musicKey });
+      await act(async () => {});
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      expect(defeats(), "a remount under the same match key stings nothing more").toBe(1);
+    } finally {
+      playSfx.mockRestore();
+    }
+  });
+
+  it("R6234000 a duelResult ending keeps the deciding duel's own result", async () => {
+    const base = duosView();
+    renderDuosBoard({
+      view: {
+        ...base,
+        own: { ...base.own, result: { winner: "p1", reason: "hero-death" } },
+        result: { outcome: "win", winner: "a", reason: "duelResult" },
+      },
+    });
+    await act(async () => {});
+    fireEvent.click(screen.getByTestId("duos-result-board"));
+    expect(screen.getByTestId(testid.result)).toHaveAttribute("data-reason", "hero-death");
+  });
+
+  it("R6234000 the chip opens the team's panel and replay shows the chip without a panel", async () => {
+    renderDuosBoard({ view: LOST });
+    await act(async () => {});
+    fireEvent.click(screen.getByTestId("duos-result-board"));
+    expect(screen.queryByTestId("duos-result")).toBeNull();
+    fireEvent.click(screen.getByTestId("duos-result-open"));
+    const panel = screen.getByTestId("duos-result");
+    expect(panel).toHaveTextContent("Your team lost");
+    expect(panel).toHaveTextContent("Your team conceded.");
+    cleanup();
+
+    renderDuosBoard({ replay: true, view: LOST });
+    await act(async () => {});
+    expect(screen.queryByTestId("duos-result")).toBeNull();
+    expect(screen.getByTestId(testid.result)).toHaveTextContent("Your team conceded.");
+    expect(screen.queryByTestId("duos-result-open")).toBeNull();
   });
 });
