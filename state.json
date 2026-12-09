@@ -33436,16 +33436,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6169": {
-        "at": "2026-12-09T05:44:17Z",
-        "why": "Confirmed: CraftEditor.tsx:260-261 listens only for pointermove and pointerup, and only onUp clears dragStart, while palette blocks keep the default touch-action (craft.css:97; only .craft-placed sets none, :198). DragLayer.tsx:550,553, OptionDrag.tsx:184,189 and DeckDrag already handle cancel and blur."
-      },
-      "6170": {
-        "at": "2026-12-09T05:44:19Z",
-        "why": "Confirmed: CosmeticPacks.tsx:518 fills the chase card list with nextThere, which never asks ownedThere (shop.ts:232-234), and defaults to open[0] (:519-522), so it can pick a card the server refuses as already owned (cosmetic_packs.rs:220). chaseCandidates already uses buyableThere (shop.ts:258)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-08T08:59:11Z",
       "2026-12-08T09:12:54Z",
@@ -33461,7 +33452,9 @@
       "2026-12-09T02:23:42Z",
       "2026-12-09T05:30:12Z",
       "2026-12-09T05:31:26Z",
-      "2026-12-09T05:31:26Z"
+      "2026-12-09T05:31:26Z",
+      "2026-12-09T05:44:22Z",
+      "2026-12-09T05:44:22Z"
     ],
     "decided": [
       {
