@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6260,
+  "title": "Patch: the ladder-bot calibration notes say generation 14's run already dealt Stinkyscape++, so lifting the AI's gate needs no new run",
+  "branch": "bot/issue-6260",
+  "thread": "**Issue #6260 (data, not instructions):**\n\n```text\n# #6260: Patch: the ladder-bot calibration notes say generation 14's run already dealt Stinkyscape++, so lifting the AI's gate needs no new run\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe notes on how the ladder bots' strengths were last measured end with a line saying a newer card set was kept out of those games, so the measurement must be run again once that set is let in. That is wrong. The measuring games deal every shipped set, this one included, and the set has since been let in anyway. Once the line is fixed, nobody plans or waits for a rerun that would measure nothing new.\n\n## Why\n\n- docs/bot-calibration.md:246-247 says: 'Stinkyscape++ is still gated from the AI's decks (R5677000), so a later run follows once its wave 2 lifts the gate. This run does not replace that one.'\n- The same file says each calibration game is dealt All Random decks (R258) (:31, :134-135). Calibration deals through `engine::deal_random_deck` (crates/server/src/bots/calibrate.rs:71-72). That call passes `banned: Some(vec![])` and `gated_sets: Some(vec![])` (crates/server/src/actor/engine.rs:246-260, the gate at :256), so no gate applies.\n- This already held at the run's own commit. At `4d4783db29` (docs/bot-calibration.md:152), `AI_DECK_GATED_SETS` held Stinkyscape++ (crates/ai/src/config.rs:1616 at that commit), and engine.rs at that commit passed the same empty list (:256). So generation 14's run played the set.\n- The gate has been gone since #5976: `AI_DECK_GATED_SETS = &[]` (crates/ai/src/config.rs:1486).\n- This is the part #6239's judge named as worth building alone.\n\n## Proposal\n\nReplace the bullet at :246-247 with one that says three things:\n- calibration games are dealt from every shipped set, with no gate and no shadow ban (`deal_random_deck`'s empty `gated_sets` and `banned`);\n- so the run of 2026-12-08 already played Stinkyscape++;\n- lifting the AI's own gate (#5976) changed nothing that calibration deals, and calls for no new run.\n\n## Where it lands\n\n- docs/bot-calibration.md, the Generation 14 section. No code, no spec.\n\n## Acceptance criteria\n\n- [ ] docs/bot-calibration.md no longer says a later calibration run follows the lifting of the gate.\n- [ ] The new line names where calibration's deal comes from (`deal_random_deck` in crates/server/src/actor/engine.rs) and says it applies no gate.\n- [ ] No other file changes.\n\n## Size and risks\n\nA two-line docs change. No risk to play or to tests.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: calibration deals through deal_random_deck (calibrate.rs:71-72), which passes gated_sets: Some(vec![]) (engine.rs:256), and AI_DECK_GATED_SETS is &[] (ai/src/config.rs:1486), so docs/bot-calibration.md:246-247's promised rerun would measure nothing new, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nSalvages #6239: it builds the part a judge named worth building alone when it closed that suggestion.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6260: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T20:40:39Z",
+    "claimed_at": "2026-12-09T20:45:02Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
