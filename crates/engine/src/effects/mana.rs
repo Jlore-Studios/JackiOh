@@ -195,8 +195,8 @@ pub struct StealSomeManaCrystalsArgs {
     pub count: i32,
 }
 
-/// R4590002 (IA #135): "Steal N of your opponent's mana crystals" by `mana::move_some_mana_crystals`, kept
-/// past the cap (R4331001); each changed side is announced.
+/// R4590002 (IA #135): "Steal N of your opponent's mana crystals" by
+/// `mana::move_some_mana_crystals_filled`, kept past the cap (R4331001); each changed side is announced.
 pub fn steal_some_mana_crystals(args: StealSomeManaCrystalsArgs) -> Effect {
     steal_some_with(args, true)
 }

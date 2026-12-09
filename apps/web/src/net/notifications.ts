@@ -1,8 +1,7 @@
 // The notification feed's routes (R4039000). The server writes the rows; the client only lists them and
 // never decides which exist (rule 7).
 
-import { apiRequest, type RequestOptions } from "./api.ts";
-import { withSession } from "./gate.ts";
+import { sessionRequest } from "./gate.ts";
 import type { PlayerRef } from "./social.ts";
 import { isRecord } from "../wire/json.ts";
 
@@ -71,14 +70,10 @@ export function isFeedNotification(value: unknown): value is FeedNotification {
   );
 }
 
-function feed<T>(path: string, options: Omit<RequestOptions, "token"> = {}): Promise<T> {
-  return withSession((token) => apiRequest<T>(path, { ...options, token }));
-}
-
 /** Rows the client cannot read are left out. */
 export async function getNotifications(before?: number): Promise<NotificationsPage> {
   const query = before === undefined ? "" : `?${new URLSearchParams({ before: String(before) }).toString()}`;
-  const answer = await feed<Partial<NotificationsPage>>(`/api/notifications${query}`);
+  const answer = await sessionRequest<Partial<NotificationsPage>>(`/api/notifications${query}`);
   return {
     notifications: Array.isArray(answer.notifications) ? answer.notifications.filter(isFeedNotification) : [],
     nextBefore: typeof answer.nextBefore === "number" ? answer.nextBefore : null,
@@ -88,5 +83,5 @@ export async function getNotifications(before?: number): Promise<NotificationsPa
 
 /** Up to `upTo` inclusive, or all; answers how many stay unread. */
 export function markNotificationsRead(upTo?: number): Promise<{ unread: number }> {
-  return feed<{ unread: number }>("/api/notifications/read", { method: "POST", body: upTo === undefined ? {} : { upTo } });
+  return sessionRequest<{ unread: number }>("/api/notifications/read", { method: "POST", body: upTo === undefined ? {} : { upTo } });
 }
