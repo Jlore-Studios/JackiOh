@@ -11,7 +11,7 @@ use crate::rules::fixtures::damage_combat::{
     anime_armor, argus, bolt, grunt, hidden_argus, hidden_lens, lance, lens, playing, recorder, replays_to,
     self_guard, solar, sweep, wall,
 };
-use crate::rules::fixtures::harness::{events_of_type, in_hand, json_of, put, slot};
+use crate::rules::fixtures::harness::{events_of_type, in_hand, json_of, put, put_at, slot};
 use crate::rules::fixtures::scripts::anti_oneshot;
 
 fn spell_in(state: &mut GameState, def_id: &str) -> CardInstance {
@@ -41,7 +41,7 @@ mod e6_spell_damage_s4_4_step_0 {
     fn r1563002_a_spell_s_hit_is_raised_by_the_sum_of_the_spell_damage_on_its_controller_s_cards_once_per_hit()
      {
         let mut state = playing("dc-spell-damage");
-        put(&mut state, &solar.id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &solar.id, slot(P1, Row::Units, 1));
         put(
             &mut state,
             &solar.id,
@@ -49,11 +49,11 @@ mod e6_spell_damage_s4_4_step_0 {
             json!({ "radiant": true }),
         );
         // Not the opponent's; a face-up Field Spell's counts (R1563002), a face-down Trap's not (R1487000).
-        put(&mut state, &solar.id, slot(P2, Row::Units, 1), json!({}));
-        put(&mut state, &lens.id, slot(P1, Row::Backrow, 1), json!({}));
-        put(&mut state, &hidden_lens.id, slot(P1, Row::Backrow, 2), json!({}));
+        put_at(&mut state, &solar.id, slot(P2, Row::Units, 1));
+        put_at(&mut state, &lens.id, slot(P1, Row::Backrow, 1));
+        put_at(&mut state, &hidden_lens.id, slot(P1, Row::Backrow, 2));
         assert_eq!(spell_damage_of(&state, P1), 2 + 5 + 1);
-        let target = put(&mut state, &wall.id, slot(P2, Row::Units, 2), json!({}));
+        let target = put_at(&mut state, &wall.id, slot(P2, Row::Units, 2));
         find_instance_mut(&mut state, &target.id)
             .expect("on the field")
             .buffs = AttackHealth {
@@ -79,8 +79,8 @@ mod e6_spell_damage_s4_4_step_0 {
     #[test]
     fn not_a_unit_s_a_field_spell_s_or_a_trap_s_hit_and_a_hit_of_0_is_nothing_to_raise() {
         let mut state = playing("dc-spell-damage-other");
-        let mage = put(&mut state, &solar.id, slot(P1, Row::Units, 1), json!({}));
-        let field = put(&mut state, &sweep.id, slot(P1, Row::Backrow, 1), json!({}));
+        let mage = put_at(&mut state, &solar.id, slot(P1, Row::Units, 1));
+        let field = put_at(&mut state, &sweep.id, slot(P1, Row::Backrow, 1));
         let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         apply_effects(
@@ -132,8 +132,8 @@ mod e6_trample_on_a_spell {
     #[test]
     fn the_excess_over_the_target_unit_s_health_hits_its_controller_s_hero_as_a_new_instance_raised_once() {
         let mut state = playing("dc-lance");
-        put(&mut state, &solar.id, slot(P1, Row::Units, 1), json!({}));
-        let target = put(&mut state, &grunt.id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &solar.id, slot(P1, Row::Units, 1));
+        let target = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
         state.players[P2].hero.armor = 3;
         let spell = spell_in(&mut state, &lance.id);
         let mut game = recorder(&state);
@@ -155,7 +155,7 @@ mod e6_trample_on_a_spell {
     #[test]
     fn a_printed_trample_is_read_off_the_spell_and_an_effect_may_state_it_where_no_source_is_left() {
         let mut state = playing("dc-lance-stated");
-        let target = put(&mut state, &grunt.id, slot(P2, Row::Units, 1), json!({}));
+        let target = put_at(&mut state, &grunt.id, slot(P2, Row::Units, 1));
         let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         let source = spell_in(sink.state, &lance.id);
@@ -169,7 +169,7 @@ mod e6_trample_on_a_spell {
             },
         );
         assert_eq!(sink.state.players[P2].hero.health, 27);
-        let other = put(sink.state, &grunt.id, slot(P2, Row::Units, 2), json!({}));
+        let other = put_at(sink.state, &grunt.id, slot(P2, Row::Units, 2));
         deal_damage(
             &mut sink,
             DamageArgs {
@@ -181,7 +181,7 @@ mod e6_trample_on_a_spell {
         );
         assert_eq!(sink.state.players[P2].hero.health, 23);
         // Without it, nothing tramples.
-        let third = put(sink.state, &grunt.id, slot(P2, Row::Units, 3), json!({}));
+        let third = put_at(sink.state, &grunt.id, slot(P2, Row::Units, 3));
         deal_damage(
             &mut sink,
             DamageArgs {
@@ -201,7 +201,7 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
     #[test]
     fn r463_divides_after_armor_rounded_up_once_several_multiply_then_the_lowest_cap() {
         let mut state = playing("dc-divisors");
-        put(&mut state, &argus.id, slot(P2, Row::Backrow, 1), json!({}));
+        put_at(&mut state, &argus.id, slot(P2, Row::Backrow, 1));
         assert_eq!(hero_damage_divisor(&state, P2), 2);
         assert_eq!(hero_hit_amount(&state, P2, 5, false), 3);
         state.players[P2].hero.armor = 1;
@@ -221,25 +221,15 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
         assert_eq!(hero_hit_amount(&state, P2, 17, false), 3);
         // Caps: Anti-oneshot's 4 and Anime Armor's 1: the lowest wins.
         let mut capped = playing("dc-caps");
-        put(
-            &mut capped,
-            &anti_oneshot().id,
-            slot(P2, Row::Backrow, 1),
-            json!({}),
-        );
+        put_at(&mut capped, &anti_oneshot().id, slot(P2, Row::Backrow, 1));
         assert_eq!(hero_damage_cap(&capped, P2), Some(4));
-        put(&mut capped, &anime_armor.id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut capped, &anime_armor.id, slot(P2, Row::Units, 1));
         assert_eq!(hero_damage_cap(&capped, P2), Some(1));
         assert_eq!(hero_hit_amount(&capped, P2, 30, false), 1);
         // Divisor, then cap: 30 / 2 capped at 1 either way; under Anti-oneshot alone (4), 6 / 2 = 3 is under.
         let mut both = playing("dc-caps-order");
-        put(&mut both, &argus.id, slot(P2, Row::Backrow, 1), json!({}));
-        put(
-            &mut both,
-            &anti_oneshot().id,
-            slot(P2, Row::Backrow, 2),
-            json!({}),
-        );
+        put_at(&mut both, &argus.id, slot(P2, Row::Backrow, 1));
+        put_at(&mut both, &anti_oneshot().id, slot(P2, Row::Backrow, 2));
         assert_eq!(hero_hit_amount(&both, P2, 6, false), 3);
         assert_eq!(hero_hit_amount(&both, P2, 30, false), 4);
     }
@@ -247,7 +237,7 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
     #[test]
     fn r463_a_face_down_trap_guards_no_hero_until_it_fires() {
         let mut state = playing("dc-hidden-guard");
-        let trap = put(&mut state, &hidden_argus.id, slot(P2, Row::Backrow, 1), json!({}));
+        let trap = put_at(&mut state, &hidden_argus.id, slot(P2, Row::Backrow, 1));
         assert_eq!(hero_hit_amount(&state, P2, 6, false), 6);
         find_instance_mut(&mut state, &trap.id)
             .expect("in the backrow")
@@ -258,8 +248,8 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
     #[test]
     fn applies_to_every_hit_on_the_hero_fatigue_included_and_not_to_a_unit_lose_health_is_not_damage() {
         let mut state = playing("dc-divisor-hits");
-        put(&mut state, &argus.id, slot(P1, Row::Backrow, 1), json!({}));
-        let body = put(&mut state, &grunt.id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &argus.id, slot(P1, Row::Backrow, 1));
+        let body = put_at(&mut state, &grunt.id, slot(P1, Row::Units, 1));
         find_instance_mut(&mut state, &body.id)
             .expect("on the field")
             .buffs = AttackHealth {
@@ -307,8 +297,8 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
     #[test]
     fn r44_the_lethal_projection_reads_the_same_steps_as_the_hit() {
         let mut state = playing("dc-projection");
-        put(&mut state, &argus.id, slot(P2, Row::Backrow, 1), json!({}));
-        put(&mut state, &anime_armor.id, slot(P2, Row::Units, 1), json!({}));
+        put_at(&mut state, &argus.id, slot(P2, Row::Backrow, 1));
+        put_at(&mut state, &anime_armor.id, slot(P2, Row::Units, 1));
         for amount in [1, 2, 5, 9] {
             assert_eq!(
                 projected_hero_damage(&state, P2, amount, false),
@@ -316,7 +306,7 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
             );
         }
         let mut unguarded = playing("dc-projection-plain");
-        put(&mut unguarded, &argus.id, slot(P2, Row::Backrow, 1), json!({}));
+        put_at(&mut unguarded, &argus.id, slot(P2, Row::Backrow, 1));
         assert_eq!(projected_hero_damage(&unguarded, P2, 9, false), 5);
     }
 
@@ -325,8 +315,8 @@ mod e6_hero_divisors_and_caps_s4_4_steps_2_and_3 {
     #[test]
     fn r2179005_a_guard_that_guards_itself_caps_each_hit_on_its_unit_and_nothing_tramples_past_it() {
         let mut state = playing("dc-self-guard");
-        let guard = put(&mut state, &self_guard.id, slot(P2, Row::Units, 1), json!({}));
-        let other = put(&mut state, &anime_armor.id, slot(P2, Row::Units, 2), json!({}));
+        let guard = put_at(&mut state, &self_guard.id, slot(P2, Row::Units, 1));
+        let other = put_at(&mut state, &anime_armor.id, slot(P2, Row::Units, 2));
         assert_eq!(unit_damage_cap(&state, &guard), Some(1));
         assert_eq!(unit_damage_cap(&state, &other), None);
         assert_eq!(hero_damage_cap(&state, P2), Some(1));

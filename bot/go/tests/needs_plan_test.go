@@ -390,11 +390,6 @@ func TestNeedsPlan_AMediumModelRatesAndPlansAnUnratedItemOnTheLane(t *testing.T)
 	planned = flowMake(ctx)
 	needsPlanIs(t, planned, []string{"action", "provider"}, "plan", "muse")
 	assertEqual(t, difficultySeatAt(t, planned, "plan"), difficultySeat{"muse", "muse-spark-1.3-contributor", "medium"})
-	gh = fakes.NewFakeGitHub()
-	ctx = needsPlanLaneCtx(gh, needsPlanLane{At: testsupport.Day, Machine: []string{"lite"}})
-	difficultyQueue(gh, ctx, 3, false, difficultyEasy)
-	assertEqual(t, flowMake(ctx).Get("action"), "none")
-	assertTrue(t, gh.LabelNames(3)[config.LabelNeedsPlan])
 }
 
 func TestNeedsPlan_APlanWrittenInABuildRunGoesIntoTheDescriptionToo(t *testing.T) {

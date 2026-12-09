@@ -6,7 +6,7 @@ use jackioh_engine::effects;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{apply_now, put, run_effect, setup_catalog, slot};
+use crate::rules::fixtures::harness::{apply_now, put_at, run_effect, setup_catalog, slot};
 
 const CRAWLERISH: &str = "s13-crawlerish";
 const TAUNT: &str = "s13-taunt";
@@ -227,7 +227,7 @@ mod r3560005_exiling_summon_lands_reads_void_dormant_and_halves {
         };
         assert!(exiling_summon_lands(s.state(), &source, plain));
         // A pile holding a Dormant card is left alone.
-        let dormant = put(s.state_mut(), PLAIN, slot(P1, Row::Units, 2), json!({}));
+        let dormant = put_at(s.state_mut(), PLAIN, slot(P1, Row::Units, 2));
         find_instance_mut(s.state_mut(), &dormant.id)
             .expect("the unit")
             .slumber = Some(Slumber { turns: Some(2) });

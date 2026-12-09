@@ -10,7 +10,7 @@ use jackioh_engine::resolve::apply_effects;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::{plain, stacker};
-use crate::rules::fixtures::harness::{in_hand, put, set_library, slot};
+use crate::rules::fixtures::harness::{in_hand, put_at, set_library, slot};
 use crate::rules::fixtures::instance_data::{blood_moon, echo_bolt, instance_game, tesla};
 
 fn game(active: PlayerId) -> GameState {
@@ -66,24 +66,9 @@ mod card_scopes_r242_r440 {
         ));
         let hand1 = first_id(in_hand(&mut state, &plain.id, PlayerId::P1, 1));
         let hand2 = first_id(in_hand(&mut state, &plain.id, PlayerId::P2, 1));
-        let unit1 = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
-        let trap1 = put(
-            &mut state,
-            &blood_moon.id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let field2 = put(
-            &mut state,
-            &tesla.id,
-            slot(PlayerId::P2, Row::Backrow, 2),
-            json!({}),
-        );
+        let unit1 = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 3));
+        let trap1 = put_at(&mut state, &blood_moon.id, slot(PlayerId::P1, Row::Backrow, 1));
+        let field2 = put_at(&mut state, &tesla.id, slot(PlayerId::P2, Row::Backrow, 2));
         find_instance_mut(&mut state, &field2.id)
             .expect("the field trap")
             .face_up = Some(true);
@@ -125,18 +110,8 @@ mod card_scopes_r242_r440 {
         let mut state = game(PlayerId::P1);
         let unit = first_id(in_hand(&mut state, &plain.id, PlayerId::P1, 1));
         let spell = first_id(in_hand(&mut state, &echo_bolt.id, PlayerId::P1, 1));
-        let field_spell = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let trap = put(
-            &mut state,
-            &blood_moon.id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
+        let field_spell = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
+        let trap = put_at(&mut state, &blood_moon.id, slot(PlayerId::P1, Row::Backrow, 1));
         let the_scope = scope(json!({ "zones": ["field", "hand"], "types": ["Spell"] }));
         let (matching, whole) = with_ctx(&mut state, None, as_player(PlayerId::P1), |ctx| {
             let matching: Vec<String> = cards_in_card_scope(ctx, &the_scope, Default::default())
@@ -166,12 +141,7 @@ mod card_scopes_r242_r440 {
     fn a_card_dormant_under_a_stack_is_not_on_the_field_for_a_scope_the_side_and_rows_narrow_it() {
         // §3.2.
         let mut state = game(PlayerId::P1);
-        let under = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let under = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
         let mut top = new_instance(
             &mut state,
             &stacker.id,
@@ -184,18 +154,8 @@ mod card_scopes_r242_r440 {
             slot(PlayerId::P1, Row::Units, 1),
             json_as(json!({ "stack": true })),
         );
-        let back = put(
-            &mut state,
-            &tesla.id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
-        let theirs = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P2, Row::Units, 1),
-            json!({}),
-        );
+        let back = put_at(&mut state, &tesla.id, slot(PlayerId::P1, Row::Backrow, 2));
+        let theirs = put_at(&mut state, &plain.id, slot(PlayerId::P2, Row::Units, 1));
         let me = find_instance(&state, &top.id).cloned();
         with_ctx(&mut state, me, as_player(PlayerId::P1), |ctx| {
             let ids = |side: &str, rows: Option<Vec<&str>>, exclude_self: bool| -> Vec<String> {
@@ -227,18 +187,8 @@ mod card_scopes_r242_r440 {
             .into_iter()
             .next();
         let held = in_hand(&mut state, &plain.id, PlayerId::P2, 1).into_iter().next();
-        let trap = put(
-            &mut state,
-            &blood_moon.id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let trap = put_at(&mut state, &blood_moon.id, slot(PlayerId::P1, Row::Backrow, 1));
+        let unit = put_at(&mut state, &plain.id, slot(PlayerId::P1, Row::Units, 1));
         let (Some(deck), Some(held)) = (deck, held) else {
             panic!("no card");
         };
@@ -296,8 +246,8 @@ mod r4453000_a_spells_walks_pass_a_unit_immune_to_spells_by {
     #[test]
     fn r4453000_a_spells_card_scope_passes_an_immune_field_unit_by_and_reaches_its_hand_and_deck_copies() {
         let mut state = game(P1);
-        let warded = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-        let open = put(&mut state, &plain.id, slot(P1, Row::Units, 2), json!({}));
+        let warded = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let open = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         let held = first_id(in_hand(&mut state, &plain.id, P1, 1));
         let deck = first_id(set_library(&mut state, P1, std::slice::from_ref(&plain.id)));
         for id in [&warded.id, &held, &deck] {
@@ -323,8 +273,8 @@ mod r4453000_a_spells_walks_pass_a_unit_immune_to_spells_by {
     #[test]
     fn r4453000_a_units_card_scope_still_reaches_an_immune_field_unit() {
         let mut state = game(P1);
-        let warded = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-        let open = put(&mut state, &plain.id, slot(P1, Row::Units, 2), json!({}));
+        let warded = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let open = put_at(&mut state, &plain.id, slot(P1, Row::Units, 2));
         immune(&mut state, &warded.id);
         let me = find_instance(&state, &open.id).cloned().expect("the unit");
         let ids: Vec<String> = walk(&mut state, me, json!({ "zones": ["field"] }), None)
@@ -338,8 +288,8 @@ mod r4453000_a_spells_walks_pass_a_unit_immune_to_spells_by {
     fn r4453000_a_hidden_card_stays_in_a_whole_pile_walk() {
         // R440: a face-down card the Spell may not affect is unmatched, not dropped: cued with its pile.
         let mut state = game(P1);
-        let warded = put(&mut state, &plain.id, slot(P1, Row::Units, 1), json!({}));
-        let trap = put(&mut state, &blood_moon.id, slot(P1, Row::Backrow, 1), json!({}));
+        let warded = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let trap = put_at(&mut state, &blood_moon.id, slot(P1, Row::Backrow, 1));
         immune(&mut state, &warded.id);
         immune(&mut state, &trap.id);
         let source = spell(&mut state);
@@ -374,8 +324,8 @@ mod r4453000_a_spells_walks_pass_a_unit_immune_to_spells_by {
     #[test]
     fn r4453000_buff_all_units_from_a_spell_passes_an_immune_unit_by() {
         let mut state = game(P1);
-        let warded = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
-        let open = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
+        let warded = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let open = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         immune(&mut state, &warded.id);
         let source = spell(&mut state);
         buff_both(&mut state, source);
@@ -386,13 +336,13 @@ mod r4453000_a_spells_walks_pass_a_unit_immune_to_spells_by {
     #[test]
     fn r4453000_buff_all_units_from_a_unit_or_a_field_trap_still_reaches_it() {
         let mut state = game(P1);
-        let warded = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+        let warded = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
         immune(&mut state, &warded.id);
-        let body = put(&mut state, &plain.id, slot(P1, Row::Units, 3), json!({}));
+        let body = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
         buff_both(&mut state, body);
         assert_eq!(buffs_of(&state, &warded), (-2, -2), "a Unit's reaches it");
         // `is_spell_source` is a type test: a Field Trap stands in for every non-Spell source.
-        let field = put(&mut state, &tesla.id, slot(P1, Row::Backrow, 2), json!({}));
+        let field = put_at(&mut state, &tesla.id, slot(P1, Row::Backrow, 2));
         find_instance_mut(&mut state, &field.id)
             .expect("the field trap")
             .face_up = Some(true);
@@ -404,8 +354,8 @@ mod r4453000_a_spells_walks_pass_a_unit_immune_to_spells_by {
     #[test]
     fn r4453000_switch_all_positions_from_a_spell_leaves_an_immune_unit_in_its_position() {
         let mut state = game(P1);
-        let warded = put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
-        let open = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
+        let warded = put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
+        let open = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
         immune(&mut state, &warded.id);
         let position = |state: &GameState, card: &CardInstance| {
             find_instance(state, &card.id).expect("the unit").position

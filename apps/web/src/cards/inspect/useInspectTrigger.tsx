@@ -134,6 +134,8 @@ export function useInspectTrigger(
   const suppressClick = useRef(false);
   /** The key of the preview this hold opened, so its end never closes one a mouse's hover opened. */
   const holdPreview = useRef<string | null>(null);
+  /** R5815000: the element the open preview is anchored to, so only a scroll that moves it closes the preview. */
+  const anchorElement = useRef<Element | null>(null);
 
   const handlers = useMemo<InspectHandlers>(() => {
     const t = timers.current;
@@ -179,6 +181,7 @@ export function useInspectTrigger(
           const now = live.current;
           if (now.subject === null || now.subject.key !== hoverKey) return;
           if (now.options.hover === false || !hoverAllowed() || !element.isConnected) return;
+          anchorElement.current = element;
           openInspect({ key: hoverKey, mode: "hover", anchor: rectOf(element) });
         }, HOVER_DELAY_MS);
       },
@@ -229,6 +232,7 @@ export function useInspectTrigger(
           if (previewHold) {
             // `press` keeps the start point, so a drift past the slop still ends the look.
             holdPreview.current = pressKey;
+            anchorElement.current = element;
             openInspect({ key: pressKey, mode: "hover", anchor: rectOf(element) });
           } else {
             openInspect({ key: pressKey, mode: "sheet", anchor: rectOf(element) });
@@ -323,7 +327,9 @@ export function useInspectTrigger(
   const panelHover = usePanelSetting("hoverPreviews");
   const hoverPreviews = settings.hoverPreviews && panelHover;
 
-  // The page closes open previews; captured scroll includes a scrolled zone.
+  // The page closes open previews; captured scroll includes a scrolled zone. R5815000: only a scroll of a box that
+  // holds the card closes it, since that moves the card from under its preview; the log keeping its newest line in
+  // view does not, or a resting pointer's preview would close whenever a line arrives.
   useEffect(() => {
     if (key === null || mode !== "hover") return;
     if (!hoverPreviews) {
@@ -334,19 +340,24 @@ export function useInspectTrigger(
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === "Escape") close();
     };
+    const onScroll = (event: Event): void => {
+      const anchor = anchorElement.current;
+      if (anchor !== null && event.target instanceof Node && !event.target.contains(anchor)) return;
+      close();
+    };
     const onVisibility = (): void => {
       if (document.visibilityState === "hidden") close();
     };
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("pointerdown", close, true);
     window.addEventListener("blur", close);
-    window.addEventListener("scroll", close, true);
+    window.addEventListener("scroll", onScroll, true);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("pointerdown", close, true);
       window.removeEventListener("blur", close);
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", onScroll, true);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [key, mode, hoverPreviews]);

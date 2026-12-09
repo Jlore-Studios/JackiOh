@@ -9,7 +9,7 @@ use jackioh_engine::effects::{DamageAllArgs, DamageOdds, KeywordDamage, damage_a
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{both, json_of, new_game, put, round_trip, run_effect, slot};
+use crate::rules::fixtures::harness::{both, json_of, new_game, put_at, round_trip, run_effect, slot};
 
 const ODDS: [DamageOdds; 3] = [
     DamageOdds {
@@ -190,7 +190,7 @@ fn volley_as_foreseen(s: &mut Scenario, lucky: i32) -> Vec<(String, i32)> {
 fn wall_game(seed: &str) -> (GameState, [CardInstance; 2]) {
     let mut state = new_game(seed, None);
     register_odds_fixtures();
-    let walls = [1, 2].map(|lane| put(&mut state, WALL, slot(P2, Row::Units, lane), json!({})));
+    let walls = [1, 2].map(|lane| put_at(&mut state, WALL, slot(P2, Row::Units, lane)));
     (state, walls)
 }
 
@@ -382,8 +382,8 @@ mod r3559000_a_keyword_takes_its_own_amount {
     fn wall_and_flyer(seed: &str) -> (GameState, [CardInstance; 2]) {
         let mut state = new_game(seed, None);
         register_odds_fixtures();
-        let wall = put(&mut state, WALL, slot(P2, Row::Units, 1), json!({}));
-        let flyer = put(&mut state, FLYER, slot(P2, Row::Units, 2), json!({}));
+        let wall = put_at(&mut state, WALL, slot(P2, Row::Units, 1));
+        let flyer = put_at(&mut state, FLYER, slot(P2, Row::Units, 2));
         (state, [wall, flyer])
     }
 

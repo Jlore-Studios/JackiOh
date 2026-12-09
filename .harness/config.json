@@ -24,7 +24,6 @@
   "job_budget_minutes": 330,
   "min_minutes_for_a_call": 25,
   "max_review_cycles": { "hard": 10, "medium": 3 },
-  "max_self_check_rounds": 3,
   "controller": true,
   "max_failures": 3,
   "auto_merge": true,

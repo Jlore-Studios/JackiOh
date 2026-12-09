@@ -1118,8 +1118,7 @@ func (x *Deliverer) build(number int, status string) {
 		}
 		x.GH.AddLabels(pr, append([]string{config.LabelPR}, x.Carried(number)...))
 		x.remember(pr, pyjson.New("issue", number, "feedback_since", started, "failures", 0, "kind", "revise",
-			"difficulty", difficulty,
-			"self_check_findings", py.Or(x.Result.Get("self_check_findings"), []any{})))
+			"difficulty", difficulty))
 	}
 	issueLabels := x.Labels(number)
 	if approved || built {
@@ -1163,7 +1162,7 @@ func (x *Deliverer) build(number int, status string) {
 		case chained:
 			said = x.checksSaid()
 		default:
-			said = x.selfCheckSaid()
+			said = x.unreviewedSaid()
 		}
 		if approved {
 			x.unstick(number, pr)
