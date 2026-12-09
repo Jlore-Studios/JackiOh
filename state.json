@@ -9076,6 +9076,14 @@
       "started_at": "2026-12-09T00:37:34Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "6144": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-09T00:18:06Z",
+      "issue": 6140,
+      "kind": "revise",
+      "self_check_findings": []
     }
   },
   "labels_synced": "e752b3263433d01e",
