@@ -37300,22 +37300,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6260": {
-        "at": "2026-12-09T20:40:18Z",
-        "why": "Confirmed: calibration deals through deal_random_deck (calibrate.rs:71-72), which passes gated_sets: Some(vec![]) (engine.rs:256), and AI_DECK_GATED_SETS is &[] (ai/src/config.rs:1486), so docs/bot-calibration.md:246-247's promised rerun would measure nothing new."
-      },
-      "6261": {
-        "at": "2026-12-09T20:40:22Z",
-        "why": "Confirmed: report_of titles issues 'Patch v0.3.Y: match \u2026' (bug_reports.rs:515), which Convention (triage.go:76) fails and docs/issues-and-patches.md:128-130 retires; BUG_REPORT_LABELS sets 'patch' itself (server config.rs:692), so the label survives."
-      },
-      "6262": {
-        "at": "2026-12-09T20:40:25Z",
-        "why": "Confirmed: a deleted account leaves both fields empty (admin.rs:415-421, migration 0080 on delete set null), so Audit.tsx:205 shows a blank, and run only moves revision on success (Dashboard.tsx:57-67). Keep edits small: claude/super-client-edge rewrites Dashboard.tsx and the README into tabs."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-08T20:32:10Z",
       "2026-12-09T00:03:16Z",
       "2026-12-09T02:10:10Z",
       "2026-12-09T02:22:14Z",
@@ -37350,7 +37336,10 @@
       "2026-12-09T19:21:57Z",
       "2026-12-09T19:21:57Z",
       "2026-12-09T20:28:41Z",
-      "2026-12-09T20:28:41Z"
+      "2026-12-09T20:28:41Z",
+      "2026-12-09T20:40:32Z",
+      "2026-12-09T20:40:32Z",
+      "2026-12-09T20:40:32Z"
     ],
     "decided": [
       {
