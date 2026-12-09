@@ -214,13 +214,24 @@ resource "github_actions_variable" "ci_gate_environment" {
   value         = github_repository_environment.ci_runners.environment
 }
 
-# The pipeline owner (#6036, README "The pipeline owner"): every workflow that deploys, promotes,
-# ships, pushes to a protected branch, files an alert, drives the bots or runs on a schedule starts
-# only where this variable is `true` (bot/go/tests/pipeline_owner_test.go holds them to it), so a
-# fork, a mirror or a moved copy fires none of it. Exactly one repository may have it set: moving the
-# pipeline is deleting it here and setting it there, in that order.
+# The two owners (#6036, README "The two owners"): what this repository owns, so a fork, a mirror or a
+# moved copy fires none of it. PIPELINE_OWNER guards what deploys or promotes (the deploys, the
+# promotions, the daily run on staging, the hosts' alerts); RELEASE_LINE_OWNER guards what writes the
+# release line: `main`, its issues and the bots (the patch ship, the releases, the spec fold, the win
+# rates, the gathers, the sweep, the bots' and the hygiene workflows). Every job of those workflows
+# opens with an `if:` on its variable (bot/go/tests/pipeline_owner_test.go holds them to it, and has the
+# two lists). At most one repository may have each set, and each is applied here BEFORE the guards
+# that read it reach `main`: unset, every guarded run here ends as skipped, without a word, until
+# owner-check.yml's daily run names it. Moving one is deleting it here and setting it there, in that
+# order.
 resource "github_actions_variable" "pipeline_owner" {
   repository    = "JackiOh"
   variable_name = "PIPELINE_OWNER"
+  value         = "true"
+}
+
+resource "github_actions_variable" "release_line_owner" {
+  repository    = "JackiOh"
+  variable_name = "RELEASE_LINE_OWNER"
   value         = "true"
 }

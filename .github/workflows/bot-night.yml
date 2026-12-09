@@ -91,10 +91,10 @@ env:
 
 jobs:
   gate:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!inputs.plan_ref) }}
     name: gate
     # A run the status loop started with its plan needs no gate and no plan (#1455).
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && (!inputs.plan_ref) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20     # no step waits any more (the quiet wait is retired): reads and a peek
     permissions:
@@ -186,9 +186,10 @@ jobs:
         run: harness quiet
 
   plan:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER == 'true' && (needs.gate.outputs.go == 'true')
     name: plan
     needs: gate
-    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # One plan at a time, across every run: claims and the lanes stay consistent. A plan that
@@ -292,12 +293,12 @@ jobs:
           overwrite: true
 
   work:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && (inputs.plan_ref || contains(fromJSON('["plan", "build", "revise", "review", "suggest"]'), needs.plan.outputs.action))) }}
     name: work
     needs: plan
     # After the plan job, or with no gate and no plan job in a run the status loop started with its
     # plan (`plan_ref`, #1455).
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && (inputs.plan_ref || contains(fromJSON('["plan", "build", "revise", "review", "suggest"]'), needs.plan.outputs.action))) }}
     # The subscription's runner (providers.json `runs_on`). On the machine the CLIs, Node, pnpm,
     # each user's Rust and Python are installed already, and a login there never leaves it.
     runs-on: ${{ inputs.plan_ref && inputs.runs_on || needs.plan.outputs.runs_on || 'ubuntu-latest' }}
@@ -541,10 +542,10 @@ jobs:
 
   # Not for a run the status loop started (`plan_ref`): the loop delivers that itself (#1537).
   deliver:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (always() && !inputs.plan_ref && contains(fromJSON('["plan", "build", "revise", "review", "suggest"]'), needs.plan.outputs.action)) }}
     name: deliver
     needs: [plan, work]
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && (always() && !inputs.plan_ref && contains(fromJSON('["plan", "build", "revise", "review", "suggest"]'), needs.plan.outputs.action)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

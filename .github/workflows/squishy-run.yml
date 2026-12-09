@@ -49,8 +49,8 @@ env:
 
 jobs:
   gate:
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true'
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER == 'true'
     name: gate
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -120,9 +120,10 @@ jobs:
           harness peek --item "${INPUT_ITEM}" --mode "${INPUT_MODE:-auto}" ${force}
 
   plan:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER == 'true' && (needs.gate.outputs.go == 'true')
     name: plan
     needs: gate
-    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # One plan at a time, across every Squishy run, so two never claim the same item.
@@ -211,9 +212,10 @@ jobs:
           overwrite: true
 
   work:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER == 'true' && (contains(fromJSON('["plan", "build", "revise", "review"]'), needs.plan.outputs.action))
     name: work
     needs: plan
-    if: contains(fromJSON('["plan", "build", "revise", "review"]'), needs.plan.outputs.action)
     # Always GitHub's runners: Squishy's Claude account never runs on the bot's machine.
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -299,10 +301,10 @@ jobs:
           overwrite: true
 
   deliver:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER == 'true' && (always() && contains(fromJSON('["plan", "build", "revise", "review"]'), needs.plan.outputs.action))
     name: deliver
     needs: [plan, work]
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true' && (always() && contains(fromJSON('["plan", "build", "revise", "review"]'), needs.plan.outputs.action))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

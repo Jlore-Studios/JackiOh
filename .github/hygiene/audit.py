@@ -1,27 +1,30 @@
 #!/usr/bin/env python3
-"""The weekly hygiene audit (.github/workflows/hygiene.yml, #6035): one issue a week, a reading list for a
-person (`human`, assigned to nobody), of what keeps the pipeline's dead weight from growing back (#5997,
-#6001).
+"""The weekly hygiene run's report (.github/workflows/hygiene.yml, #6035): what the pipeline's dead
+weight looks like this week, for a person to read (#5997, #6001). It is no task: the run's two task
+issues, which a bot turns into pull requests, are branches.py's, and this is never folded into them.
 
-  gather SURVEY     the week's facts as JSON: the registered workflows and their files, every run of
-                    the last WEEK by workflow, event and how it ended, the scheduled workflows' last
-                    green run, the stale branches (from `branches.py survey`'s SURVEY), the
-                    `cargo jackioh` and server subcommands and HTTP routes nothing in the tree calls,
-                    and the code audit's issues
-  summary AUDIT     every item and every workflow's runs, for the run's summary
-  issue AUDIT       open `Architecture: weekly hygiene, <date>` with only what is new since last week's
+  gather SURVEY            the week's facts as JSON: the registered workflows and their files, every
+                           run of the last WEEK by workflow, event and how it ended, the scheduled
+                           workflows' last green run, the branches that hold a workflow's file and the
+                           stale ones (from `branches.py survey`'s SURVEY), and the `cargo jackioh` and
+                           server subcommands and HTTP routes nothing in the tree calls
+  report AUDIT [PREVIOUS]  the report: each section's items that PREVIOUS (last week's AUDIT) did not
+                           list, and a count of the ones it did
+  summary AUDIT            every item and every workflow's runs
+  issue AUDIT [PREVIOUS]   open the report as `Architecture: weekly hygiene, report, <date>`
+                           (`human`, assigned to nobody)
 
-Each section lists only the items last week's issue did not, and counts the ones it did, so the issue is
-short when nothing moved; the items are kept, base64 JSON in an HTML comment, in the issue itself
-(`STATE`), which the next week reads back. Nothing here deletes anything: a subcommand or a route with no
-caller is for a person to rule on (CLAUDE.md rule 13, #6055), and a stale branch for a person to tick
-(`hygiene-delete.yml`). Standard library only; GitHub through the `gh` CLI, as `GH_TOKEN` and `REPO` say,
-and the tree from the working directory. `DRY_RUN=true` opens nothing.
+The report goes to the run's summary every week. Whether it is also an issue of its own is the owners'
+pick (#6035): hygiene.yml opens one only where the repository variable HYGIENE_REPORT_ISSUE is `true`.
+Each section lists only what is new since last week's report and counts what is unchanged, so it is
+short when nothing moved; last week's facts are the `survey` artifact of the run before. Nothing here
+deletes anything: a subcommand or a route with no caller is for a person to rule on (CLAUDE.md rule 13,
+#6055). Standard library only; GitHub through the `gh` CLI, as `GH_TOKEN` and `REPO` say, and the tree
+from the working directory. `DRY_RUN=true` opens nothing.
 """
 
 from __future__ import annotations
 
-import base64
 import json
 import os
 import re
@@ -51,12 +54,10 @@ NEVER_DID = ("skipped", "startup_failure")
 DID = ("success", "failure", "cancelled", "timed_out", "action_required", "neutral", "stale")
 #: Scheduled runs read back to find the newest that was not skipped.
 SCHEDULED_LOOKBACK = 20
-TITLE = branches.TITLE
-WEEKLY = re.compile(rf"^{re.escape(TITLE)}, \d{{4}}-\d{{2}}-\d{{2}}$")
+#: The report's title as an issue, before its date; hygiene-delete.yml answers no comment on it, since
+#: it holds no box to tick.
+TITLE = f"{branches.TITLE}, report"
 LABELS = ("architecture", "human")
-STATE = re.compile(r"<!-- hygiene-state ([A-Za-z0-9+/=]+) -->")
-#: Issues read back to find last week's.
-PREVIOUS_LOOKBACK = 20
 #: The issue body's limit is 65,536 characters; each section's new items give way first.
 SECTION_LIMIT = 9_000
 
@@ -344,6 +345,7 @@ def gather(repo: str, survey: dict[str, Any], root: Path, now: datetime) -> dict
     for wf in workflows:
         file = root / wf["path"]
         wf["file"] = wf["path"].startswith(".github/") and file.is_file()
+        wf["branches"] = [] if wf["file"] else holders(wf["path"], survey.get("branches", []))
         wf["scheduled"] = wf["file"] and scheduled(file.read_text(encoding="utf-8"))
         weekly(repo, wf, now)
         wf["not_green"] = None
@@ -353,13 +355,18 @@ def gather(repo: str, survey: dict[str, Any], root: Path, now: datetime) -> dict
             green = runs_api(repo, wf["id"], "event=schedule&status=success&per_page=1",
                              "[.workflow_runs[] | {at: .created_at, url: .html_url}]")
             wf["not_green"] = not_green(history, green[0] if green else None, since)
-    audits = gh_json("issue", "list", "--repo", repo, "--state", "all", "--limit", "10", "--search",
-                     f'in:title "{branches.KINDS["code"]}"', "--json", "number,title,state,createdAt,closedAt")
-    audits = [a for a in audits if a["title"].startswith(branches.KINDS["code"])
-              and (a["state"] == "OPEN" or (a.get("closedAt") or "") >= iso(now - WEEK))]
     return {"repo": repo, "at": iso(now), "since": iso(now - WEEK), "workflows": workflows,
             "branches": [b for b in survey.get("branches", []) if b.get("bucket") in ("candidate", "list")],
-            "callers": no_callers(root), "audits": audits}
+            "callers": no_callers(root)}
+
+
+def holders(path: str, surveyed: list[dict[str, Any]]) -> list[str]:
+    """The branches that still hold a workflow's file (#6056): a workflow is registered from any branch
+    that pushes its file, and stays listed after the file is gone from the default branch."""
+    directory, _, name = path.rpartition("/")
+    if directory != branches.WORKFLOWS_DIR:
+        return []
+    return sorted(b["name"] for b in surveyed if name in (b.get("workflows") or []) and b.get("bucket") != "deleted")
 
 
 # ---- the sections --------------------------------------------------------------------------------------
@@ -369,10 +376,10 @@ def sections(data: dict[str, Any]) -> list[dict[str, Any]]:
     wfs = data["workflows"]
     out = [
         {"id": "no-file", "title": "Workflows registered with no file on main",
-         "what": "GitHub still lists these, though `main` has no file for them; deleting all of a workflow's"
-                 " runs removes it from the list.",
-         "items": [{"key": wf["path"], "line": f"- `{wf['path']}` ({wf['name']}, {wf['state']}), "
-                                              f"{wf['runs']:,} runs this week"}
+         "what": "GitHub still lists these, though `main` has no file for them: a workflow is registered from"
+                 " any branch that pushes its file. Each names the branches that still hold the file; a person"
+                 " decides whether to delete its runs, which is what takes it off the list (#6031).",
+         "items": [{"key": wf["path"], "line": no_file_line(wf)}
                    for wf in wfs if not wf["file"] and wf["path"].startswith(".github/")]},
         {"id": "never-did", "title": "Workflows whose every run this week did nothing",
          "what": "Every run of the week skipped every job or failed before one started (by event, and how"
@@ -384,10 +391,9 @@ def sections(data: dict[str, Any]) -> list[dict[str, Any]]:
          "what": "No scheduled run succeeded in the last week, and the newest that ran did not.",
          "items": [{"key": wf["path"], "line": not_green_line(wf)} for wf in wfs if wf.get("not_green")]},
         {"id": "branches", "title": "Stale branches",
-         "what": f"No push for {branches.STALE_DAYS} days and no open pull request; nothing has been deleted."
-                 " Tick the ones to remove, then comment `/delete-branches`: `hygiene-delete.yml` surveys"
-                 " again, deletes each ticked branch the rule in `.github/hygiene/branches.py` does not keep,"
-                 " strikes it here and replies with its sha. The ones last week listed stay tickable there.",
+         "what": f"No push for {branches.STALE_DAYS} days and no open pull request, and still here: the run"
+                 " deletes by itself only a branch whose pull request page restores it or whose every commit"
+                 " main holds. The week's dead-files issue lists these as boxes to tick.",
          "items": [{"key": b["name"], "line": branch_line(b)} for b in data["branches"]]},
         {"id": "callers", "title": "Subcommands and routes with no caller in the tree",
          "what": "Nothing outside its own crate but a test calls these (Markdown is not read). That is no"
@@ -395,11 +401,6 @@ def sections(data: dict[str, Any]) -> list[dict[str, Any]]:
                  " person rules on each before anything is removed (CLAUDE.md rule 13, #6055). The scan is"
                  " a heuristic: a path built at run time reads as uncalled.",
          "items": [{"key": c["key"], "line": callers_line(c)} for c in data["callers"]]},
-        {"id": "code-audit", "title": "The code audit",
-         "what": "The code audit's issue for the night bot, open or closed this week: its pull request holds"
-                 " the findings.",
-         "items": [{"key": f"#{a['number']} {a['state'].lower()}",
-                    "line": f"- #{a['number']} ({a['state'].lower()})"} for a in data["audits"]]},
     ]
     return out
 
@@ -411,15 +412,21 @@ def not_green_line(wf: dict[str, Any]) -> str:
     return f"- `{wf['path']}`: {last}; the newest, [{latest['at'][:10]}]({latest['url']}), {latest.get('c')}"
 
 
+def no_file_line(wf: dict[str, Any]) -> str:
+    held = wf.get("branches") or []
+    where = "its file is on " + ", ".join(f"`{name}`" for name in held) if held else "its file is on no branch"
+    return f"- `{wf['path']}` ({wf['name']}, {wf['state']}), {wf['runs']:,} runs this week; {where}"
+
+
 def branch_line(b: dict[str, Any]) -> str:
-    """A checkbox `branches.TICKED` reads back, as the branch report's are."""
+    """No checkbox: the boxes `hygiene-delete.yml` reads are the dead-files issue's."""
     if b.get("prs"):
         tail = f" · {branches.pr_cell(b)}"
     elif b["bucket"] == "list":
-        tail = " · no pull request, and commits main lacks"
+        tail = " · no pull request, and commits main lacks: a person decides"
     else:
         tail = " · no pull request; main holds every commit"
-    return f"- [ ] `{b['name']}` · {branches.commit_cell(b)}{tail}"
+    return f"- `{b['name']}` · {branches.commit_cell(b)}{tail}"
 
 
 def callers_line(item: dict[str, Any]) -> str:
@@ -431,36 +438,27 @@ def callers_line(item: dict[str, Any]) -> str:
     return f"- `{item['key']}` (tests: {shown}{more})"
 
 
-def encode(state: dict[str, list[str]]) -> str:
-    return base64.b64encode(json.dumps(state, sort_keys=True, separators=(",", ":")).encode()).decode()
+def listed(data: dict[str, Any]) -> dict[str, list[str]]:
+    """{section: the keys of what it lists}: what the next week's report reads back from this one."""
+    return {s["id"]: [i["key"] for i in s["items"]] for s in sections(data)}
 
 
-def decode(body: str) -> dict[str, list[str]] | None:
-    m = STATE.search(body or "")
-    if not m:
-        return None
-    try:
-        return json.loads(base64.b64decode(m.group(1)))
-    except ValueError:
-        return None
-
-
-def render(data: dict[str, Any], previous: dict[str, list[str]] | None, previous_number: int | None,
-           run_url: str) -> tuple[str, dict[str, list[str]]]:
-    """The issue body and the state it carries for next week."""
-    secs = sections(data)
-    state = {s["id"]: [i["key"] for i in s["items"]] for s in secs}
-    since = f"#{previous_number}" if previous_number else "last week's issue"
-    lines = [f"The weekly hygiene audit ([this week's run]({run_url})): a reading list for a person, not a task"
-             " for a bot. Each section lists only what is new since " +
-             (since if previous is not None else "last week's issue (this is the first, so all of it)") +
+def render(data: dict[str, Any], previous: dict[str, Any] | None, run_url: str) -> str:
+    """The report: each section's items last week's facts (`previous`) did not list, and a count of the
+    ones they did."""
+    before_all = listed(previous) if previous is not None else None
+    since = f"the report of {previous['at'][:10]}" if previous is not None else ""
+    lines = [f"The weekly hygiene report ([this week's run]({run_url})): for a person to read, not a task for a"
+             " bot. Each section lists only what is new since " +
+             (since if previous is not None else "last week's report (this is the first, so all of it)") +
              " and counts what is unchanged; the run's summary has everything. Nothing here deletes"
-             " anything. Close it once read.", ""]
-    for s in secs:
-        before = set((previous or {}).get(s["id"], []))
+             " anything.", ""]
+    for s in sections(data):
+        before = set((before_all or {}).get(s["id"], []))
+        now = [i["key"] for i in s["items"]]
         new = [i for i in s["items"] if i["key"] not in before]
         kept = len(s["items"]) - len(new)
-        gone = len(before - set(state[s["id"]]))
+        gone = len(before - set(now))
         lines += [f"## {s['title']}", ""]
         if new:
             lines += [s["what"], ""]
@@ -476,9 +474,8 @@ def render(data: dict[str, Any], previous: dict[str, list[str]] | None, previous
             lines += [f"Nothing new{'; ' + tally if tally else ''}.", ""]
         elif tally:
             lines += [f"{tally[0].upper()}{tally[1:]}.", ""]
-    lines += [f"<!-- hygiene-state {encode(state)} -->", "", "---",
-              "_Opened by `.github/workflows/hygiene.yml` (`.github/hygiene/audit.py`)._"]
-    return "\n".join(lines), state
+    lines += ["---", "_Written by `.github/workflows/hygiene.yml` (`.github/hygiene/audit.py`)._"]
+    return "\n".join(lines)
 
 
 def summary(data: dict[str, Any]) -> str:
@@ -497,20 +494,11 @@ def summary(data: dict[str, Any]) -> str:
 
 # ---- the issue -----------------------------------------------------------------------------------------
 
-def previous_issue(repo: str) -> tuple[int | None, dict[str, list[str]] | None]:
-    """Last week's audit and the items it listed, if any issue carries them."""
-    found = gh_json("issue", "list", "--repo", repo, "--state", "all", "--limit", str(PREVIOUS_LOOKBACK),
-                    "--search", f'in:title "{TITLE}" sort:created-desc', "--json", "number,title,body")
-    for issue in sorted(found, key=lambda i: -i["number"]):
-        state = decode(issue.get("body") or "")
-        if WEEKLY.match(issue["title"]) and state is not None:
-            return issue["number"], state
-    return None, None
-
-
-def open_issue(repo: str, data: dict[str, Any], run_url: str, today: str, *, dry_run: bool) -> str:
-    number, state = previous_issue(repo)
-    body, _ = render(data, state, number, run_url)
+def open_issue(repo: str, data: dict[str, Any], previous: dict[str, Any] | None, run_url: str, today: str, *,
+               dry_run: bool) -> str:
+    """The report as an issue of its own, for a person: `human`, so no bot plans it, and assigned to
+    nobody."""
+    body = render(data, previous, run_url)
     title = f"{TITLE}, {today}"
     if dry_run:
         return f"(dry run) would open {title!r}, labelled {', '.join(LABELS)}:\n\n{body}"
@@ -518,6 +506,17 @@ def open_issue(repo: str, data: dict[str, Any], run_url: str, today: str, *, dry
     for label in LABELS:
         args += ["--label", label]
     return f"opened {gh(*args).strip()}"
+
+
+def load(path: str | None) -> dict[str, Any] | None:
+    """An AUDIT file, or None when there is none (the first week, or a run whose artifact expired)."""
+    if not path or not Path(path).is_file():
+        return None
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) and "workflows" in data else None
 
 
 def main(argv: list[str]) -> int:
@@ -530,9 +529,13 @@ def main(argv: list[str]) -> int:
         print(json.dumps(gather(repo, survey, Path.cwd(), now), indent=1))
     elif command == "summary":
         print(summary(json.loads(Path(rest[0]).read_text(encoding="utf-8"))))
+    elif command == "report":
+        print(render(json.loads(Path(rest[0]).read_text(encoding="utf-8")), load(rest[1] if len(rest) > 1 else None),
+                     os.environ.get("RUN_URL", "")))
     elif command == "issue":
         print(open_issue(repo, json.loads(Path(rest[0]).read_text(encoding="utf-8")),
-                         os.environ.get("RUN_URL", ""), now.date().isoformat(), dry_run=dry_run))
+                         load(rest[1] if len(rest) > 1 else None), os.environ.get("RUN_URL", ""),
+                         now.date().isoformat(), dry_run=dry_run))
     else:
         print(__doc__, file=sys.stderr)
         return 2

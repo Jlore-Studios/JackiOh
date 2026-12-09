@@ -1815,35 +1815,41 @@ Squishy's words by its marker (`marker` in `.harness/config.json`'s `others`,
 `identity.Other.Wrote`); one from `@squishy-squooby` without it is a person's (#961, #3508).
 Squishy reads everything from `@jgoetzmann-bot` as the night bot's.
 
-**The weekly hygiene run.** Tuesdays at 22:07 UTC, `.github/workflows/hygiene.yml` (#839, #888,
-#6035) opens one reading list for a person and, each unless its last is still open, three issues that
-hand cleanup to a bot (`difficulty:hard`, `person merges`): `Architecture: weekly hygiene, dead files
-and archives, <date>` (`bot:build`, #3676), the code audit below, and `…, agent instructions, <date>`
-(`squishy:build`). The last carries a digest of Anthropic's guidance the workflow's model reads (on
-`CLAUDE_CODE_OAUTH_TOKEN`), and leaves the skills alone: both bots forbid `.claude/`, and Claude Code
-refuses a write there from a bot's run, so a skills issue once planned for Squishy stopped `human
-required` each week (#5674, #5782). A fourth, `…, skills, <date>`, labelled `human` and
-`difficulty:medium` so no bot plans it, carries a table a person judges by: each skill's files,
-bytes and lines, its lines no commit touched for 60 days (`SETTLED_DAYS`), the files that cite it and
-the description that loads it (`branches.py skills`, #6044). `go/tests/skills_test.go` holds every
-skill to Markdown and to frontmatter that grants no tool and adds no hook.
+**The weekly hygiene run.** Tuesdays at 22:07 UTC, `.github/workflows/hygiene.yml` (#839, #888)
+opens, each unless its last is still open, two issues that hand cleanup to a bot (`difficulty:hard`,
+`person merges`): `Architecture: weekly hygiene, dead files and archives, <date>` (`bot:build`, #3676)
+and `…, agent instructions, <date>` (`squishy:build`). The second carries a digest of Anthropic's
+guidance the workflow's model reads (on `CLAUDE_CODE_OAUTH_TOKEN`), and leaves the skills alone: both
+bots forbid `.claude/`, and Claude Code refuses a write there from a bot's run, so a skills issue once
+planned for Squishy stopped `human required` each week (#5674, #5782). A third, `…, skills, <date>`,
+labelled `human` and `difficulty:medium` so no bot plans it, carries a table a person judges by: each
+skill's files, bytes and lines, its lines no commit touched for 60 days (`SETTLED_DAYS`), the files
+that cite it and the description that loads it (`branches.py skills`, #6044). `go/tests/skills_test.go`
+holds every skill to Markdown and to frontmatter that grants no tool and adds no hook.
 
-**The reading list.** `Architecture: weekly hygiene, <date>` (`human`, assigned to nobody), from
-`.github/hygiene/audit.py`: the workflows GitHub lists with no file on `main`; those whose every run of
-the week skipped every job or failed before one started (from the Actions API: per workflow, runs by
-event and how they ended, all of it in the run's summary); the scheduled ones not green for a week; the
-stale branches as checkboxes; the `cargo jackioh` and server subcommands and HTTP routes nothing in the
-tree calls but a test, for a person to rule on (rule 13, #6055); and the code audit's issue. Each section
-lists only what last week's issue did not and counts the rest (the issue keeps its items in an HTML
-comment the next week reads), so it is short when nothing moved. Tick some branches and comment
-`/delete-branches`, and `hygiene-delete.yml` (a trusted commenter) re-checks them with
-`.github/hygiene/branches.py`, deletes them and replies with each sha; a branch an older week listed is
-ticked in that week's issue.
+**The branches.** The run deletes by itself the stale branches `.github/hygiene/branches.py` calls safe
+(#6056): no push for 14 days, not infrastructure, no open pull request, what its bot name points at
+closed, and either a closed or merged pull request had it as head (that page restores it) or `main`
+holds every commit on it. The dead-files issue ends with each one's sha and the command that restores
+it, and lists the rest, stale with commits `main` lacks and no pull request, as checkboxes: those never
+go without a tick, whatever their age. Tick some and comment `/delete-branches`, and
+`hygiene-delete.yml` (a trusted commenter) re-checks them with `branches.py`, deletes them and replies
+with each sha.
 
-**The code audit.** Weekly, with the hygiene run (and on demand, `.github/workflows/code-audit.yml`,
-#2142, which keeps no schedule since #6035), `Patch: audit the codebase for dead code, duplicates and
-zombie routes, <date>` opens (`bot:build`, `difficulty:hard`, `person merges`) unless the last is
-open, from `.github/hygiene/code.md`.
+**The report.** From `.github/hygiene/audit.py` (#6035), for a person to read and never part of the two
+task issues: the workflows GitHub lists with no file on `main`, each with the branches that still hold
+its file; those whose every run of the week skipped every job or failed before one started (from the
+Actions API: per workflow, runs by event and how they ended); the scheduled ones not green for a week;
+the stale branches still here; and the `cargo jackioh` and server subcommands and HTTP routes nothing in
+the tree calls but a test, for a person to rule on (rule 13, #6055). Each section lists only what last
+week's report did not and counts the rest (last week's facts are the earlier run's `survey` artifact),
+so it is short when nothing moved. It is in the run's summary every week, and also an issue of its own
+(`Architecture: weekly hygiene, report, <date>`, `human`, assigned to nobody) only where the repository
+variable `HYGIENE_REPORT_ISSUE` is `true`: which of the two is the owners' pick.
+
+**The code audit.** Every three days at 22:17 UTC, `.github/workflows/code-audit.yml` (#2142) opens
+`Patch: audit the codebase for dead code, duplicates and zombie routes, <date>` (`bot:build`,
+`difficulty:hard`, `person merges`) unless the last is open, from `.github/hygiene/code.md`.
 
 **Status.** Squishy has a section in **Night bot status**: each tick `bot-status` runs it in its
 own process (`harness dashboard --companions`) to sweep and draw its lanes, queue, trees and runs,

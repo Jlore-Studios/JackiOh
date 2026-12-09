@@ -152,9 +152,9 @@ jobs:
   # second issue for the same failures; the report-only jobs are seeded, so they would only find the
   # same failures again.
   daily:
-    name: start the daily runs on staging
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: vars.PIPELINE_OWNER == 'true' && (github.event_name == 'schedule')
+    name: start the daily runs on staging
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -197,9 +197,9 @@ jobs:
           fi
 
   rust-build:
+    # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name != 'schedule')
     name: release build
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true' && (github.event_name != 'schedule')
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -221,9 +221,9 @@ jobs:
           retention-days: 3
 
   wasm:
+    # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name != 'schedule' && inputs.halves != 'report-only')
     name: wasm and client build
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true' && (github.event_name != 'schedule' && inputs.halves != 'report-only')
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -256,9 +256,10 @@ jobs:
   # the quarter's share of the Duos co-op wave, seeds 1-DUOS_FUZZ_SEEDS (`fuzz --duos`), which no
   # pull request plays beyond the tools crate's three seeds.
   fuzz:
+    # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: fuzz (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: rust-build
-    if: github.event_name == 'workflow_dispatch' && inputs.halves != 'gating'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
@@ -309,9 +310,10 @@ jobs:
   # game per shard. Wins are a property of the whole run, so each shard keeps its games and `gate
   # merge` holds them together.
   gate-shard:
+    # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: ai gates (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: rust-build
-    if: github.event_name == 'workflow_dispatch' && inputs.halves != 'gating'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
@@ -339,9 +341,10 @@ jobs:
           retention-days: 3
 
   gate:
+    # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: ai gates (full)
     needs: [rust-build, gate-shard]
-    if: github.event_name == 'workflow_dispatch' && inputs.halves != 'gating'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
@@ -372,9 +375,9 @@ jobs:
   # not depend on the server, so it fetches every crate first for the probe's nested `cargo test
   # --offline` builds. `args` follows `--ignored`: a leg's `--skip`, or the one probe test it runs.
   daily-tests:
+    # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: daily tests (${{ matrix.leg }})
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true' && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.timeout }}
@@ -441,9 +444,9 @@ jobs:
           args: --ignored
 
   coverage:
+    # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: coverage (engine, cards, ai)
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true' && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -470,6 +473,8 @@ jobs:
   # ------------------------------------------------------------------------------------------------
 
   e2e:
+    # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true'
     name: e2e (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [rust-build, wasm]
     runs-on: ubuntu-latest
@@ -496,6 +501,8 @@ jobs:
   # and only needs the WASM module. Three shards by measured time (e2e/scripts/shard-specs.mjs
   # --component): all 78 specs in one job took 45 of its 60 minutes in run 43123557600 (#3744).
   component:
+    # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true'
     name: e2e component (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: wasm
     runs-on: ubuntu-latest
@@ -544,6 +551,8 @@ jobs:
   # runs only when what they test changed); and, with JACKIOH_DAILY=1 (apps/web/src/test/daily.ts), the whole of
   # each sweep a pull request plays only the first game of: the tutorial lessons'.
   web-extra:
+    # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true'
     name: web (audio, fx, asset and daily tests)
     needs: wasm
     runs-on: ubuntu-latest
@@ -581,9 +590,9 @@ jobs:
   # loader's card win rates to the Rust report's and run every notebook. No pull request runs them:
   # analysis/ is on scripts/ci-scope.sh's skip list, since nothing a per-pull-request job reads is in it.
   notebooks:
+    # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: notebooks
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true' && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -606,9 +615,9 @@ jobs:
 
   # ci.yml's db suites (its comment says what each measures), run whatever changed.
   db:
+    # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name != 'schedule' && inputs.halves != 'report-only')
     name: db (${{ matrix.suite }})
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true' && (github.event_name != 'schedule' && inputs.halves != 'report-only')
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -647,10 +656,10 @@ jobs:
   # night bot when the red run is on one of those. It never checks out or runs code; the job names it quotes reach the shell through the
   # API's JSON and env, never through `${{ }}` in the script.
   report:
+    # Only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && github.event_name != 'schedule') }}
     name: report
     needs: [rust-build, wasm, fuzz, gate-shard, gate, daily-tests, coverage, e2e, component, web-extra, notebooks, db]
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && github.event_name != 'schedule') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

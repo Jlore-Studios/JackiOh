@@ -32,9 +32,10 @@
 name: ci duration
 
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
+  # A finished CI run reaches this through ci-finished.yml, the one workflow it starts for this and
+  # the bots (#6083), which calls this with the `workflow_run` event and its payload for the merge
+  # queue's builds only.
+  workflow_call: {}
   workflow_dispatch:
     inputs:
       run_id:
@@ -57,9 +58,9 @@ permissions:
 
 jobs:
   check:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'merge_group')
     name: hold CI's merge-queue builds to the budget
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'merge_group')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Two builds ending together would both find no issue and both open one. On the job, past its `if:`,

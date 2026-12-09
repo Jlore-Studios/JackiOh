@@ -78,8 +78,8 @@ env:
 
 jobs:
   plan:
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true'
+    # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'
     name: plan
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -134,8 +134,8 @@ jobs:
           } | tee -a "$GITHUB_OUTPUT"
 
   areas:
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true'
+    # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'
     name: the areas
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -160,9 +160,10 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
   rust:
+    # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true') && (needs.plan.outputs.rust != '[]')
     name: cargo-mutants (${{ matrix.area }} ${{ matrix.shard }})
     needs: plan
-    if: needs.plan.outputs.rust != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 330
     strategy:
@@ -199,9 +200,10 @@ jobs:
           retention-days: 30
 
   web:
+    # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true') && (needs.plan.outputs.web != '[]')
     name: stryker (${{ matrix.area }} ${{ matrix.shard }})
     needs: plan
-    if: needs.plan.outputs.web != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 330
     strategy:
@@ -237,10 +239,10 @@ jobs:
           retention-days: 30
 
   report:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER == 'true' && (always())
     name: report
     needs: [plan, rust, web]
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true' && (always())
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The week's issue (below): its jobs read, the issue filed and handed over.

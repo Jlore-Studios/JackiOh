@@ -88,9 +88,9 @@ permissions:
 
 jobs:
   ship:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.schedule == '41 3 * * *') }}
     name: promote pending fragments
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.schedule == '41 3 * * *') }}
     runs-on: ubuntu-latest
     # A release build of the CLI first (the cache holds its dependencies, not the crates themselves).
     timeout-minutes: 20
@@ -267,9 +267,9 @@ jobs:
   # nothing (a fragment's own merge) changes nothing. The workflow's token: an edit made with it
   # starts no workflow, and nothing fires on a title edit anyway.
   retitle:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (github.event_name == 'push') }}
     name: retitle what shipped
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && (github.event_name == 'push') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -299,9 +299,9 @@ jobs:
   # to a person once LOG_ESCALATIONS issues have named it. A pull request still running
   # its checks, or green and only waiting to merge, is left alone.
   watch:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && ((github.event_name == 'schedule' && github.event.schedule != '41 3 * * *') || github.event_name == 'workflow_run') }}
     name: escalate a stuck promotion or log
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && ((github.event_name == 'schedule' && github.event.schedule != '41 3 * * *') || github.event_name == 'workflow_run') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -69,8 +69,8 @@ permissions:
 
 jobs:
   publish:
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
-    if: vars.PIPELINE_OWNER == 'true'
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: vars.RELEASE_LINE_OWNER == 'true'
     name: publish the releases
     runs-on: ubuntu-latest
     # The WASM build takes about four minutes on a warm Rust cache (ci.yml's `web (wasm module)`) and
@@ -160,11 +160,11 @@ jobs:
   # failure comments on the open issue, and a run that published closes it. It never checks out or
   # runs code.
   report:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && needs.publish.outputs.refused != 'true' && (needs.publish.result == 'failure' || needs.publish.result == 'success')) }}
     name: report
     needs: publish
-    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
     # A refused BOT_GITHUB_TOKEN is not reported here: its check opened the issue titled for it (#6012).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && needs.publish.outputs.refused != 'true' && (needs.publish.result == 'failure' || needs.publish.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
