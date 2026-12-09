@@ -36707,15 +36707,6 @@
         "rejudge": [],
         "run_id": "48255732633",
         "taken_asks": []
-      },
-      "3": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2026-12-09T07:53:52Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "48255929945",
-        "taken_asks": []
       }
     },
     "taken_asks": []
