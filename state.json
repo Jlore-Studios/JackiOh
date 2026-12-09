@@ -9575,7 +9575,8 @@
         "tiers": {
           "claude": "strong"
         }
-      }
+      },
+      "waiting_comment": 7561340901
     },
     "6162": {
       "failures": 0,
