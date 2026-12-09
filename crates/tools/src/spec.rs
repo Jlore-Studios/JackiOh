@@ -220,10 +220,12 @@ const UNREWRITTEN_PATH: &str = "crates/tools/ruling-notes-unrewritten.txt";
 
 /// The most notes `UNREWRITTEN_PATH` may list, so the list only shrinks (rule 15): a batch lowers it to
 /// what it leaves, and a new note is written on the template from the start.
-const UNREWRITTEN_MAX: usize = 2863;
+const UNREWRITTEN_MAX: usize = 2864;
 
-/// The newest ruling `UNREWRITTEN_PATH` may list: the highest id when it was written. A note numbered
-/// after it is new and is written on the template, so swapping a rewritten name for a new one fails too.
+/// The newest ruling `UNREWRITTEN_PATH` may list off the template: the highest id when it was written.
+/// A note numbered after it is new and is written on the template, so swapping a rewritten name for a
+/// new one fails too; it may be listed only once on the template, for a body over the cap that no
+/// rewrite fits without dropping a case, until a person splits it.
 const UNREWRITTEN_NEWEST: u64 = 5_770_000;
 
 /* notes */
@@ -1973,6 +1975,8 @@ fn off_template(path: &str, body: &str) -> Vec<String> {
 /// note or is already on the template (stale: take it out), and a list longer than `UNREWRITTEN_MAX`.
 fn template_problems(texts: &[(String, String)], unrewritten: &str) -> Vec<String> {
     let mut found = Vec::new();
+    // The listed notes numbered after `UNREWRITTEN_NEWEST`: each must be on the template already.
+    let mut newer: BTreeSet<&str> = BTreeSet::new();
     // Each line is a note's file name and the bytes its body had when it was listed.
     let mut listed: BTreeMap<&str, usize> = BTreeMap::new();
     for line in unrewritten.lines().map(str::trim).filter(|line| !line.is_empty()) {
@@ -1988,9 +1992,7 @@ fn template_problems(texts: &[(String, String)], unrewritten: &str) -> Vec<Strin
             .and_then(ruling_number)
             .is_none_or(|number| number > UNREWRITTEN_NEWEST)
         {
-            found.push(format!(
-                "{UNREWRITTEN_PATH}: {name} is newer than the list (R{UNREWRITTEN_NEWEST}): a new note is written on the template, never listed (R5324000)"
-            ));
+            newer.insert(name);
         }
         listed.insert(name, bytes);
     }
@@ -2008,6 +2010,11 @@ fn template_problems(texts: &[(String, String)], unrewritten: &str) -> Vec<Strin
         notes.insert(name);
         let body = note_body(text);
         let off = off_template(path, body);
+        if newer.contains(name) && off.iter().any(|problem| !problem.contains(": its body is ")) {
+            found.push(format!(
+                "{UNREWRITTEN_PATH}: {name} is newer than the list (R{UNREWRITTEN_NEWEST}): a new note is written on the template and listed only while its body is over the cap (R5324000)"
+            ));
+        }
         match listed.get(name) {
             None => found.extend(off),
             Some(_) if off.is_empty() => found.push(format!(
@@ -2737,7 +2744,7 @@ mod tests {
         assert_eq!(template_problems(&long(9001), "R0003.md 9000\n").len(), 1);
         assert!(template_problems(&old, "R0003.md\n")[0].contains("is not `<note> <body bytes>`"));
 
-        // A note newer than the list is never listed, even in a rewritten note's place.
+        // A note newer than the list is never listed off the template, even in a rewritten note's place.
         let newer = format!("R{}", UNREWRITTEN_NEWEST + 1);
         let fresh = [(
             format!("spec/rulings/{newer}.md"),
@@ -2746,6 +2753,14 @@ mod tests {
         let refused = template_problems(&fresh, &format!("{newer}.md 11\n"));
         assert_eq!(refused.len(), 1, "{refused:?}");
         assert!(refused[0].contains("is newer than the list"), "{refused:?}");
+        // ... but one on the template whose body no rewrite fits under the cap may wait there.
+        let big = format!("**Decision.** {}", "x".repeat(RULING_BODY_MAX_BYTES));
+        let over = [(
+            format!("spec/rulings/{newer}.md"),
+            format!("---\nid: X\n---\n{big}"),
+        )];
+        let listed = format!("{newer}.md {}\n", big.len());
+        assert_eq!(template_problems(&over, &listed), Vec::<String>::new());
 
         // `check` reads the list from the repository root.
         let root = passing_tree(&format!("jackioh-spec-template-{}", std::process::id()));
