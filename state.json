@@ -9815,6 +9815,13 @@
     "6176": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T07:00:22Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "One file of tooling (`crates/tools/src/sweep.rs`) plus a README clause: no engine rules, no AI decisions (`crates/ai` is read, not changed), no cross-crate contract, no migration, about 2 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
