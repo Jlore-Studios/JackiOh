@@ -48,10 +48,20 @@ import {
 # on average and 11 in their busiest hours. It runs ci.yml's `merge_group` there, waits for the same
 # five checks the protection above requires, and takes out any whose own build fails, rebuilding
 # those behind it without it. `ALLGREEN`: every commit it lands passed CI as it lands, which promote-production.yml
-# relies on when it picks a commit of `main`. The timeout is past CI's worst wait for runners
-# (90 minutes on 2026-10-29, nearly all of it queued): at the default 60 the queue would take a
-# green pull request out for the runners' slowness. Squash, as every bot and lane merges. The
-# repository had no such ruleset, so the first apply creates it: no import block.
+# relies on when it picks a commit of `main`. With squash merges and a least group of one
+# (`min_entries_to_merge`), each commit on `main` is one a build passed by itself, which is what lets
+# `main`'s push run trust that build's scope (#3564); and while the least is one, the five-minute
+# wait for a larger group (`min_entries_to_merge_wait_minutes`) never applies. The check timeout is
+# 90 minutes (#6042): it was 240, set past CI's worst wait for runners (90 minutes on 2026-10-29,
+# nearly all of it queued), and a build whose run hung, as runs did on 2026-12-07, then held its
+# entry and every entry behind it for four hours. No green build took 40 minutes in the fourteen days
+# to 2026-12-08 (the longest 39.8), and a queue build never waits at the runner gate; at the default
+# 60 the queue would still take a green pull request out on a slow day. The harness's look at a build
+# that ended reads this number too (`events.EvacEndedWithin`, held to it by
+# bot/go/tests/queue_ruleset_test.go). Three builds at once stays until a queue build is cheaper
+# (#6040) and a week of runs is in: on 2026-12-08, 40 of the 93 builds thrown away were restarts
+# behind an entry that left, which more builds at once would multiply. Squash, as every bot and lane
+# merges. The repository had no such ruleset, so the first apply creates it: no import block.
 resource "github_repository_ruleset" "main_merge_queue" {
   name        = "main-merge-queue"
   repository  = "JackiOh"
@@ -73,7 +83,7 @@ resource "github_repository_ruleset" "main_merge_queue" {
       min_entries_to_merge              = 1
       max_entries_to_merge              = 5
       min_entries_to_merge_wait_minutes = 5
-      check_response_timeout_minutes    = 240
+      check_response_timeout_minutes    = 90
     }
   }
 }

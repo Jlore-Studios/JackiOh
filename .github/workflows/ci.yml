@@ -1876,6 +1876,16 @@ jobs:
   # sooner only by taking the pull request out of the queue first, at a failed piece, and cancelling
   # the run once GitHub says it is out (bot/go/internal/events `EvacQueue`); these jobs stop the
   # builds it did not, and every one while the loop is down.
+  #
+  # Before the cancel, which ends the job itself, each leaves the build's record on its pull request
+  # (#6042, .github/ci/queue_record.py): one comment naming the jobs that failed and their failing
+  # tests (#6010's failures.json), since a cancelled build left nothing behind and nobody could tell
+  # a conflict with what merged ahead from a test that fails by chance. The second of these jobs to
+  # run in a build finds the comment and writes nothing. The script is the base branch's copy, not
+  # the build's, so no pull request's code runs with the token that may comment. Neither the
+  # checkout of that one file nor the record may stop the cancel, so each goes on when it fails. A
+  # build the status loop stopped first never reaches these jobs: the loop writes the same record
+  # (bot/go/internal/events `recordQueueBuild`).
   queue-cancel-rust:
     name: cancel the queue build (rust)
     needs: rust
@@ -1884,7 +1894,24 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read
+      pull-requests: write
     steps:
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: ${{ github.event.merge_group.base_ref }}
+          sparse-checkout: .github/ci/queue_record.py
+          sparse-checkout-cone-mode: false
+      - name: record what failed on the pull request (.github/ci/queue_record.py)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          REF: ${{ github.event.merge_group.head_ref }}
+        run: python3 .github/ci/queue_record.py "$REPO" "$RUN" "$REF"
       - name: cancel the rest of this run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1900,7 +1927,24 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read
+      pull-requests: write
     steps:
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: ${{ github.event.merge_group.base_ref }}
+          sparse-checkout: .github/ci/queue_record.py
+          sparse-checkout-cone-mode: false
+      - name: record what failed on the pull request (.github/ci/queue_record.py)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          REF: ${{ github.event.merge_group.head_ref }}
+        run: python3 .github/ci/queue_record.py "$REPO" "$RUN" "$REF"
       - name: cancel the rest of this run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1916,7 +1960,24 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read
+      pull-requests: write
     steps:
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: ${{ github.event.merge_group.base_ref }}
+          sparse-checkout: .github/ci/queue_record.py
+          sparse-checkout-cone-mode: false
+      - name: record what failed on the pull request (.github/ci/queue_record.py)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          REF: ${{ github.event.merge_group.head_ref }}
+        run: python3 .github/ci/queue_record.py "$REPO" "$RUN" "$REF"
       - name: cancel the rest of this run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1932,7 +1993,24 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read
+      pull-requests: write
     steps:
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: ${{ github.event.merge_group.base_ref }}
+          sparse-checkout: .github/ci/queue_record.py
+          sparse-checkout-cone-mode: false
+      - name: record what failed on the pull request (.github/ci/queue_record.py)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          REF: ${{ github.event.merge_group.head_ref }}
+        run: python3 .github/ci/queue_record.py "$REPO" "$RUN" "$REF"
       - name: cancel the rest of this run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1948,7 +2026,24 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read
+      pull-requests: write
     steps:
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: ${{ github.event.merge_group.base_ref }}
+          sparse-checkout: .github/ci/queue_record.py
+          sparse-checkout-cone-mode: false
+      - name: record what failed on the pull request (.github/ci/queue_record.py)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          REF: ${{ github.event.merge_group.head_ref }}
+        run: python3 .github/ci/queue_record.py "$REPO" "$RUN" "$REF"
       - name: cancel the rest of this run
         env:
           GH_TOKEN: ${{ github.token }}

@@ -875,7 +875,7 @@ when all its jobs end. The harness takes a failed build out sooner
   or passed whole). The look stops at the first build with a required job red: it goes out when
   the failure is its own, and otherwise waits for the builds ahead.
 - **A build that ended.** Left to the queue for a minute (`EvacEndedAfter`); still queued after
-  that, it waits on a check that never reported, for up to `check_response_timeout_minutes` (240,
+  that, it waits on a check that never reported, for up to `check_response_timeout_minutes` (90,
   `EvacEndedWithin`), so the look takes it out (`events.unstick`). With a required job red, it goes
   out as a red build; with none, it is requeued at the back, once per `main` commit (`requeued`,
   kept by `queue.RequeueCleared`). Stuck again, it stays out: the night bot's returns from
@@ -890,6 +890,12 @@ when all its jobs end. The harness takes a failed build out sooner
 - **Taking it out.** It dequeues with the bot's token and goes on only once GitHub says it is out,
   then records the build in `ci_stopped` and cancels the rest. If the queue keeps it, nothing is
   cancelled.
+- **The record** (#6042). A red build is cancelled and left nothing behind, so each leaves one
+  comment on its pull request, starting `<!-- queue-build <run> -->`: the jobs that failed and each
+  one's failing tests (its `failures.json`, #6010). The look writes it for a build it stops
+  (`events.recordQueueBuild`), and ci.yml's `queue-cancel-*` jobs for one they end
+  ([`.github/ci/queue_record.py`](../.github/ci/queue_record.py)). A test that fails in the queue
+  on two unrelated pull requests in a week is found by searching for its name.
 - **The fix.** A bot pull request gets its CI fix in the same tick (`events.queueFix`; held,
   people's and uncleared ones are left alone), marked early, so housekeeping does not requeue it. A
   person's gets a comment naming the failed job. Squishy's own `OnQueueCI` handles its pull
