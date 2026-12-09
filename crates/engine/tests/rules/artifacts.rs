@@ -437,6 +437,22 @@ mod r6063200_the_artifact_type {
         );
     }
 
+    /// The fuzz pools and the dungeon run's cards deal from `deck_legal` and `deckable`: an open set's
+    /// Artifact is in neither.
+    #[test]
+    fn r6063200_no_deck_pool_takes_an_artifact_even_of_an_open_set() {
+        use jackioh_engine::catalog::{deck_legal, deckable, set_is_open};
+        register();
+        let aura = &registered_catalog()[AURA];
+        assert!(set_is_open(aura.set), "setup: its set is open");
+        assert!(!deck_legal(aura));
+        assert!(!deckable(aura));
+        assert!(
+            deckable(&registered_catalog()[GRUNT]),
+            "setup: a Unit of the same set is"
+        );
+    }
+
     #[test]
     fn r6063200_no_pool_holds_an_artifact_but_one_naming_it() {
         register();
