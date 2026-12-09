@@ -33266,7 +33266,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6166": {
+        "at": "2026-12-09T05:30:10Z",
+        "why": "Confirmed: in_diff builds its patch with `git diff <merge-base> -- '*.rs'` (scripts/mutants.sh:400), which never includes an untracked file, though the header promises 'working tree included' (:10-12) and cards_tree already copies untracked scripts (:208, :211); no open branch touches in_diff."
+      }
+    },
     "auto_approved": [
       "2026-12-08T08:59:11Z",
       "2026-12-08T09:12:54Z",
