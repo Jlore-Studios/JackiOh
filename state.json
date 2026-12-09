@@ -32731,6 +32731,10 @@
       "6150": {
         "at": "2026-12-09T02:23:34Z",
         "why": "Confirmed on main: the Starship is shipped non-token (catalog.json:692) refused only as rule-made (catalog.rs:1215), yet carrier_of mislabels it unshipped R1420 (golden.rs:493-517) and from_changed silently drops it (fuzz.rs:761-776)."
+      },
+      "6151": {
+        "at": "2026-12-09T02:23:40Z",
+        "why": "Reproduced: editing 09-deckbuilder-b.json selects only spec 18 while spec 09 loads it as decks path (09-deckbuilder.cy.ts:129-131), and 50-busy-a/b select nothing though busyBoard.ts:24-25 deals them for spec 50."
       }
     },
     "auto_approved": [
