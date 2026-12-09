@@ -13261,6 +13261,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6260": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -37321,13 +37324,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T02:46:22Z",
-        "number": 4992,
-        "title": "Patch: Mass Driver's and Doomsday Clock's countdown badges state their countdown once, and Radiant Doomsday Clock's badge says the damage it deals",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-26T02:46:37Z",
         "number": 4991,
         "title": "Patch: a Flickered card starts its printed Brittle again, and a Keymaster Keenus or Shockwave447 made by a Transform draws its Aura's keywords",
@@ -38770,6 +38766,13 @@
         "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T20:40:36Z",
+        "number": 6260,
+        "title": "Patch: the ladder-bot calibration notes say generation 14's run already dealt Stinkyscape++, so lifting the AI's gate needs no new run",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
