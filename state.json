@@ -8992,6 +8992,8 @@
       "taken_asks": []
     },
     "6144": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T00:18:06Z",
@@ -9005,8 +9007,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: improve.md names the forced-card screen, so single-card AI changes stop proposing new tooling\"} -->\n- Added the forced-card screen to `training/improve.md`'s \"How you measure\" section, beside the deal and fork screens. The new paragraph sits between the fork-screen paragraph and the `### A screen` heading and says: when a change touches how one card plays and the dev-set screen reads few or no deci\u2026\n- How tested: `git status --porcelain` lists only `training/improve.md`, and `git diff` shows only the inserted paragraph. `cargo jackioh spec check` passes (`spec check: 3129 rulings, 7373 proofs, 85707 citations in 5469 files, 36901 links: ok`). No new tests: the change is one docs paragraph with n\u2026\n- Decisions: followed the plan exactly with no departures, so there were no unsettled choices. The paragraph cites the two commands/flags by name only rather than restating help text, per the issue, to limit docs drift if the stats flags change. A reviewer should look at the paragraph's placement (it\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6140 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6140/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6140,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T01:27:52Z",
         "from_run": "48194776400",
         "gates": [
           {
@@ -9098,8 +9103,15 @@
         "source": "build",
         "until": "2026-12-09T01:56:08Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-09T01:26:08Z",
+      "run_id": "pending:a37210ab-1796779645",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
+      "started_at": "2026-12-09T01:27:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -9113,9 +9125,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-09T01:16:12Z",
+    "at": "2026-12-09T01:27:52Z",
     "url": "",
-    "what": "revise #6136 on claude-8"
+    "what": "review #6144 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-09T01:11:10Z",
