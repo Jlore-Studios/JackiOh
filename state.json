@@ -9564,7 +9564,8 @@
     "6167": {
       "owner": "muse-2",
       "owner_since": "2026-12-09T05:31:17Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "6168": {
       "owner": "muse-2",
@@ -33322,14 +33323,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:31:00Z",
-        "number": 4685,
-        "reason": "this undoes two decisions made on purpose. R2990003 rejected \"closing a watch whenever its watcher and anyone in the match stand blocked, which would let a rival end a friend's watch by blocking the watcher\", and R3731002 has a 2v2 watch refused by a block with the watched person's teammate only. Presence hiding Watch for a block with any of the four is the stricter half, also chosen. Opponents' blocks already keep their emotes apart (R2990003). Changing this is a design call for the maintainers",
-        "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
-        "verdict": "came to nothing",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
         "at": "2026-11-24T13:44:37Z",
         "number": 4722,
         "title": "Patch: rematch status refuses daily games and stale catalogs like rematch offers do",
@@ -34774,6 +34767,13 @@
         "at": "2026-12-09T05:30:14Z",
         "number": 6166,
         "title": "Patch: the mutation check of a branch's changed lines also reads the Rust files it adds but has not committed yet",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T05:31:28Z",
+        "number": 6167,
+        "title": "Patch: Meditative+ scripts' headers, test names and tests agree with their \u00a78.9 rows",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
