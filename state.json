@@ -8786,9 +8786,9 @@
       "kind": "review",
       "live": "reviewing",
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-7",
       "queued_at": "2026-12-09T01:13:43Z",
-      "run_id": "48175068465",
+      "run_id": "pending:311f2fcb-1796778894",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -8808,7 +8808,7 @@
         "provider": "claude-8",
         "run": "48175068465"
       },
-      "started_at": "2026-12-08T22:19:09Z",
+      "started_at": "2026-12-09T01:15:25Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -9057,9 +9057,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-09T01:14:42Z",
+    "at": "2026-12-09T01:15:25Z",
     "url": "",
-    "what": "review #5971 on muse-2"
+    "what": "review #6137 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-09T01:02:21Z",
