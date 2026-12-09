@@ -36557,13 +36557,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T19:09:39Z",
-        "number": 4925,
-        "title": "Patch: fold the e2e replay check through one jackioh call instead of tsx plus two",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-25T19:09:48Z",
         "number": 4926,
         "title": "Patch: honor E2E_ARTIFACTS in the downloads folder and the replay-task log dir",
@@ -38010,6 +38003,14 @@
         "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T18:08:49Z",
+        "number": 6242,
+        "reason": "No helper fix has ever had to land in eleven copies: since 2026-11-11 the only change to these specs is #6230, a census fix in one file. So the 1,500-line fold of daily-only specs is a refactor with no bug behind it, as #5860 was, and a slip in it shows only as a red daily run",
+        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -39128,6 +39129,13 @@
         "number": 6241,
         "reason": "It guards against a drift these 13 specs have never had: git log -G finds each count literal only in the commit that created it (2026-11-08 to 11-11). The one set still gaining cards is already on scenePass.ts (#6230), and no open branch adds a card or Alt art to their sets",
         "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T18:08:49Z",
+        "number": 6242,
+        "reason": "No helper fix has ever had to land in eleven copies: since 2026-11-11 the only change to these specs is #6230, a census fix in one file. So the 1,500-line fold of daily-only specs is a refactor with no bug behind it, as #5860 was, and a slip in it shows only as a red daily run",
+        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
         "why": "rejected by the judge"
       }
     ],
