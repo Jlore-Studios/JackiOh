@@ -38992,15 +38992,6 @@
         "run_id": "48345559647",
         "taken_asks": []
       },
-      "2": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-09T16:10:58Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "48345763560",
-        "taken_asks": []
-      },
       "3": {
         "area": "ai",
         "count": 4,
