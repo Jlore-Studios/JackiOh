@@ -33736,17 +33736,21 @@
         {
           "at": "2026-12-09T20:54:48Z",
           "minutes": 3.7
+        },
+        {
+          "at": "2026-12-09T21:08:31Z",
+          "minutes": 1.6
         }
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-12-09T21:01:00Z",
-          "utilization": 0.03
+          "resets_at": "2026-12-10T02:04:00Z",
+          "utilization": 0.0
         },
-        "observed_at": "2026-12-09T20:28:21Z",
+        "observed_at": "2026-12-09T21:08:31Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
-          "utilization": 0.07
+          "utilization": 0.08
         },
         "status": "allowed"
       }
@@ -40358,7 +40362,8 @@
       "2026-12-09T19:19:10Z,claude-1,stream,call,48383136046,42,2026-12-09T20:10:00Z,,,allowed,100,,",
       "2026-12-09T19:37:21Z,claude-1,stream,call,48383136046,42,2026-12-09T20:10:00Z,,,allowed,100,,",
       "2026-12-09T20:14:42Z,claude-1,stream,call,48383136046,1,2026-12-10T01:10:00Z,,,allowed,40,,",
-      "2026-12-09T20:15:12Z,claude-1,stream,call,48383136046,2,2026-12-10T01:10:00Z,,,allowed,40,,"
+      "2026-12-09T20:15:12Z,claude-1,stream,call,48383136046,2,2026-12-10T01:10:00Z,,,allowed,40,,",
+      "2026-12-09T21:06:22Z,muse-2,usage-command,before,48404261116,0,2026-12-10T02:04:00Z,8,2026-12-14T00:00:00Z,allowed,100,100,"
     ],
     "runs": []
   },
