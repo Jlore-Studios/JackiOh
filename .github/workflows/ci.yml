@@ -1132,6 +1132,39 @@ jobs:
       - name: vitest
         run: pnpm exec vitest run --project web src/net/promote-production.test.ts src/net/promote-staging.test.ts
 
+
+  # TEMPORARY (#6162's acceptance, reverted before merge): each file fifty runs in a row, ten per shard.
+  web-repeat-6162:
+    name: web (repeat 6162 ${{ matrix.file }} ${{ matrix.part }})
+    needs: [changes, web-build]
+    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.web == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CYPRESS_INSTALL_BINARY: "0"
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [src/patches/PatchNotes.test.tsx, src/patches/github.test.ts, src/routes/almanac.test.tsx, src/cards/placeholders.test.tsx]
+        part: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          rust: "false"
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-build
+          path: ${{ runner.temp }}
+      - name: unpack the WASM modules
+        run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
+      - name: ten runs
+        run: |
+          for run in 1 2 3 4 5 6 7 8 9 10; do
+            echo "::group::run $run"
+            pnpm exec vitest run --project web ${{ matrix.file }} || { echo "FAILED on run $run"; exit 1; }
+            echo "::endgroup::"
+          done
   web:
     name: web
     needs: [changes, wasm, wasm-c, web-build, web-check, web-unit, web-promote]
