@@ -197,6 +197,9 @@ const STINKYSCAPE_PLUS_PLUS_REDRAWS: Readonly<Record<string, number>> = {
 const VAINGLORIOUS_SOVEREIGNS_REDRAWS: Readonly<Record<string, number>> = {
   "vainglorioussovereigns-008-6": 1,
   "vainglorioussovereigns-070": 1,
+  "vainglorioussovereigns-a13-2": 1,
+  "vainglorioussovereigns-a17-2": 1,
+  "vainglorioussovereigns-a18-1": 1,
 };
 /** What a redraw adds to the salt, per draw it moves. */
 const REDRAW_STEP = 0x9e3779b1;
