@@ -336,11 +336,85 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(title(gather)).toBe(title(daily));
     // Only the jobs that open an issue may.
     expect([...gather.matchAll(/^ {6}issues: write$/gmu)]).toHaveLength(2);
-    expect([...daily.matchAll(/^ {6}issues: write$/gmu)]).toHaveLength(1);
+    // The filing, and its ledger job when the ledger could not be written (R6020000).
+    expect([...daily.matchAll(/^ {6}issues: write$/gmu)]).toHaveLength(2);
     expect(gather).not.toMatch(/^ {2}issues: write$/mu);
     expect(daily).not.toMatch(/^ {2}issues: write$/mu);
     // Run 161's files go into staging alone, a file at a time.
     expect(daily).toContain('sh "$RUNNER_TEMP/staging/training/file-staging.sh" "$RUNNER_TEMP/staging-server" "$RUNNER_TEMP/staging-run"');
+  });
+
+  it("R6019000 a gather file holds 50 games, and each part counts what it played, kept and lost to its deadline", () => {
+    const gather = workflowText("gather.yml");
+    expect(/^ {2}GATHER_FILE_GAMES: "(\d+)"$/mu.exec(gather)?.[1]).toBe("50");
+    // The tool lists each game as it finishes, so the count survives `timeout`.
+    expect(gather).toContain('--played "$RUNNER_TEMP/played"');
+    // The count runs whatever stopped the part, and a finished game in no file is a discarded one.
+    expect(gather).toMatch(/- name: count the part's games\n {8}id: count\n {8}if: \$\{\{ always\(\) && steps\.play\.outputs\.dir != '' \}\}/u);
+    expect(gather).toContain("discarded=$(( played - unrecorded - kept ))");
+    expect(gather).toContain("$played games played: $kept kept in $files files, $discarded discarded at the deadline ($percent%)");
+    // The owners have not asked for ten parts.
+    expect(gather).toContain("part: [1, 2, 3, 4, 5]\n");
+  });
+
+  it("R6020000 every part and every folded batch is a line of the ledger, written by the one job that may, and a day with a part missing is not filed", () => {
+    const gather = workflowText("gather.yml");
+    const daily = workflowText("gather-production.yml");
+    const job = (text: string, name: string): string => (text.split(`\n  ${name}:\n`)[1] ?? "").split(/^ {2}[a-z]+:\n/mu)[0] ?? "";
+    // The parts hold `contents: read` and leave their figures; one job after them writes the ledger.
+    expect(gather).toMatch(/^permissions:\n {2}contents: read$/mu);
+    expect(job(gather, "gather")).toContain("name: figures-${{ github.run_number }}-${{ matrix.part }}");
+    expect(job(gather, "gather")).not.toContain("pipeline_data.py");
+    expect(job(gather, "ledger")).toContain("      contents: write\n");
+    expect(job(gather, "ledger")).toContain('python3 .github/ci/pipeline_data.py lines "gather/${day:0:7}.jsonl"');
+    // The filing reads the ledger, checks each day against it before any site is filed, and reads no database for it.
+    const filing = job(daily, "file");
+    expect(filing).not.toContain("contents: write");
+    expect(filing.indexOf("gather_ledger.py missing")).toBeGreaterThan(0);
+    expect(filing.indexOf("gather_ledger.py missing")).toBeLessThan(filing.indexOf('sh "$RUNNER_TEMP/$site/training/file-day.sh"'));
+    expect(filing).toContain('python3 .github/ci/gather_ledger.py filed "$GITHUB_RUN_ID" <<< "$out"');
+    // Its batches reach the data branch through a job that runs main's script and no site's build.
+    const ledger = job(daily, "ledger");
+    expect(ledger).toContain("      contents: write\n");
+    expect(ledger).toContain("LINES: ${{ needs.file.outputs.lines }}");
+    expect(ledger).not.toMatch(/cargo|file-day\.sh|DATABASE_URL/u);
+    for (const script of [".github/ci/gather_ledger.py", ".github/ci/pipeline_data.py"]) {
+      expect(readFileSync(join(ROOT, script), "utf8"), script).not.toMatch(/psql|DATABASE_URL/u);
+    }
+
+    // What file-day.sh prints is what the ledger's line is made of, and a day filed before adds none.
+    const dir = mkdtempSync(join(tmpdir(), "gather-ledger-"));
+    const server = join(dir, "server");
+    writeFileSync(
+      server,
+      `#!/bin/sh\nif [ -n "\${AGAIN:-}" ]; then echo "stats:import: read 3 records; this file (batch abc) was imported before, so nothing was folded"\nelse echo "stats:import: read 3 records, folded 2 into the totals, left out 1 already imported (batch abc)"; fi\n`,
+    );
+    chmodSync(server, 0o755);
+    const run = join(dir, "day", "900", "gather-41-2");
+    mkdirSync(run, { recursive: true });
+    const record = (n: number): string => JSON.stringify({ id: `dev:0.9.1:gather:${n}`, patch: "0.9.1" });
+    writeFileSync(join(run, "a.jsonl"), `${[record(1), record(2), record(3)].join("\n")}\n`);
+    const ledgerScript = join(ROOT, ".github/ci/gather_ledger.py");
+    const filed = (again: string): object[] => {
+      const out = execFileSync("sh", [FILING_DAY, server, "2026-12-08", join(dir, "day")], {
+        encoding: "utf8",
+        env: { ...process.env, STATS_IMPORT_DATABASE_URL: "staging", PRODUCTION_STATS_IMPORT_DATABASE_URL: "", AGAIN: again },
+      });
+      const lines = execFileSync("python3", [ledgerScript, "filed", "77"], { encoding: "utf8", input: out });
+      return lines.split("\n").filter(Boolean).map((line) => JSON.parse(line) as object);
+    };
+    expect(filed("")).toEqual([
+      { kind: "filing", day: "2026-12-08", version: "0.9.1", site: "staging", batch: "abc", read: 3, folded: 2, left_out: 1, filing_run: "77" },
+    ]);
+    expect(filed("1")).toEqual([]);
+    // A part the ledger says kept more games than its artifact holds is named: the day, by the caller, and the version and part here.
+    const part = { kind: "part", day: "2026-12-08", run: "900", number: 41, attempt: 1, version: "0.9.1", played: 60, discarded: 10, unrecorded: 0 };
+    const missing = (lines: object[]): string =>
+      execFileSync("python3", [ledgerScript, "missing", "2026-12-08", join(dir, "day")], { encoding: "utf8", input: lines.map((line) => JSON.stringify(line)).join("\n") });
+    expect(missing([{ ...part, part: 2, kept: 3 }])).toBe("");
+    expect(missing([{ ...part, part: 2, kept: 3 }, { ...part, part: 4, kept: 50 }])).toBe(
+      "version 0.9.1, run 41 part 4: the ledger has 50 games kept and its artifact holds 0\n",
+    );
   });
 
   it("R5363000 amends R5274000: a file's size no longer sets how many times the totals are rewritten", () => {

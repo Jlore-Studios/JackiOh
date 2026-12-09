@@ -32,6 +32,17 @@
 # newest migration made, which a database has only once its site runs that build, so a day filed by
 # main's build failed whenever main was a migration ahead (#5664); and a script calls the binary of its
 # own branch, so the two always agree on its flags (file-day.sh's `--totals-only --batch-name`).
+#
+# R6020000, the gather ledger (`gather/<YYYY-MM>.jsonl` on the data branch, .github/ci/pipeline_data.py):
+# gather.yml writes it a line for each part a run played, and this adds a line for each batch a
+# database folded (the day, the version, the site, the batch's id and what the importer said it read,
+# folded and left out), read from what the site's file-day.sh printed, so it still reads nothing from
+# either database. Before a day is filed, each part the ledger says kept games on it must be among the
+# artifacts with as many records: a database claims a day's batch once, so a day filed without a part
+# would stay short. Such a day is not filed and the run fails, which opens the issue below naming the
+# day, the version and the part; the next run tries again, and a person who knows the games are gone
+# files the day as it is with `short_days`. `ledger` alone may write the data branch: `file` runs the
+# sites' builds with a token that reads.
 name: gather filing
 
 on:
@@ -48,6 +59,10 @@ on:
         description: "Only file this gather run from before R5363000 into staging again, a file at a time"
         required: false
         default: ""
+      short_days:
+        description: "Days (YYYY-MM-DD, spaces between) to file though the ledger names games their artifacts lack"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -61,6 +76,8 @@ env:
   AFTER_WAIT_POLLS: "40"
   # The issue a failed filing opens, found again by its exact title (gather.yml's late days share it).
   GATHER_UNFILED_TITLE: "Gather: a day of gather games was not filed"
+  # The issue a filing opens when it folded batches and could not write them to the ledger (R6020000).
+  GATHER_LEDGER_TITLE: "Gather: a filing's batches were not written to the ledger"
 
 concurrency:
   group: gather-production
@@ -77,6 +94,9 @@ jobs:
       contents: read
       actions: read
       issues: write
+    outputs:
+      # R6020000: the ledger's line for each batch this run folded, for `ledger`.
+      lines: ${{ steps.filed.outputs.lines }}
     steps:
       # Main's whole history, to read the gather.yml each run played under.
       - uses: actions/checkout@v4
@@ -144,6 +164,7 @@ jobs:
           REPO: ${{ github.repository }}
           STATS_IMPORT_DATABASE_URL: ${{ secrets.STATS_IMPORT_DATABASE_URL }}
           PRODUCTION_STATS_IMPORT_DATABASE_URL: ${{ secrets.PRODUCTION_STATS_IMPORT_DATABASE_URL }}
+          SHORT_DAYS: ${{ inputs.short_days }}
         run: |
           set -euo pipefail
           # Each warning is kept for the issue a failure opens, too.
@@ -179,9 +200,10 @@ jobs:
             if grep -q '^  GATHER_FILING: "daily"$' <<< "$workflow"; then
               grep -qxF "$day" "$RUNNER_TEMP/open-days" && continue
               dir="$RUNNER_TEMP/gather-days/$day/$id"
-              if gh run download "$id" -R "$REPO" -p 'gather-*' -D "$dir" > /dev/null 2>&1; then
-                echo "$day" >> "$RUNNER_TEMP/days"
-              else
+              # The day is looked at either way: a run whose files could not be had is one the
+              # ledger may name (R6020000).
+              echo "$day" >> "$RUNNER_TEMP/days"
+              if ! gh run download "$id" -R "$REPO" -p 'gather-*' -D "$dir" > /dev/null 2>&1; then
                 echo "- run $number: no record files kept" >> "$GITHUB_STEP_SUMMARY"
               fi
               continue
@@ -202,8 +224,29 @@ jobs:
             fi
             rm -rf "$dir"
           done < "$RUNNER_TEMP/runs"
+          # R6020000: the ledger's lines for the days in reach, a month to a file.
+          : > "$RUNNER_TEMP/ledger"
+          for month in $(printf '%s\n' "${since:0:7}" "${today:0:7}" | sort -u); do
+            python3 .github/ci/pipeline_data.py read "gather/$month.jsonl" >> "$RUNNER_TEMP/ledger"
+          done
           # Each site's script and build file the day into that site's database alone (#6017).
           while read -r day; do
+            mkdir -p "$RUNNER_TEMP/gather-days/$day"
+            # R6020000: a part the ledger says kept games, whose artifact holds fewer, stops its day.
+            missing=$(python3 .github/ci/gather_ledger.py missing "$day" "$RUNNER_TEMP/gather-days/$day" < "$RUNNER_TEMP/ledger")
+            if [ -n "$missing" ]; then
+              if grep -qw -- "$day" <<< "$SHORT_DAYS"; then
+                echo "- day $day: filed as it is (short_days), though $(wc -l <<< "$missing") parts are short of the ledger" >> "$GITHUB_STEP_SUMMARY"
+              else
+                while read -r part; do
+                  warn "gather day $day was not filed, since games the ledger names are not among the artifacts: $part"
+                done <<< "$missing"
+                echo "- day $day: not filed: the ledger names games the artifacts lack" >> "$GITHUB_STEP_SUMMARY"
+                failed=$(( failed + 1 ))
+                rm -rf "$RUNNER_TEMP/gather-days/$day"
+                continue
+              fi
+            fi
             for site in staging production; do
               staging_url=; production_url=
               if [ "$site" = staging ]; then staging_url=$STATS_IMPORT_DATABASE_URL; else production_url=$PRODUCTION_STATS_IMPORT_DATABASE_URL; fi
@@ -216,6 +259,8 @@ jobs:
                 echo "- day $day, $site: not filed: $out" >> "$GITHUB_STEP_SUMMARY"
                 failed=$(( failed + 1 ))
               fi
+              # R6020000: a line for each batch the site's script says its database folded.
+              python3 .github/ci/gather_ledger.py filed "$GITHUB_RUN_ID" <<< "$out" >> "$RUNNER_TEMP/filed.jsonl"
             done
             rm -rf "$RUNNER_TEMP/gather-days/$day"
           done < <(sort -u "$RUNNER_TEMP/days")
@@ -223,6 +268,20 @@ jobs:
             echo "::error::$failed gather runs or days were not filed (above); the next run of this tries them again"
             exit 1
           fi
+
+      # R6020000: what this run folded goes to `ledger`, a failed run's batches too.
+      - name: hand the folded batches to the ledger
+        id: filed
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          [ -s "$RUNNER_TEMP/filed.jsonl" ] || exit 0
+          {
+            echo "lines<<LEDGER_LINES"
+            cat "$RUNNER_TEMP/filed.jsonl"
+            echo "LEDGER_LINES"
+          } >> "$GITHUB_OUTPUT"
+          echo "$(wc -l < "$RUNNER_TEMP/filed.jsonl") batches folded, for the gather ledger" >> "$GITHUB_STEP_SUMMARY"
 
       # R5664000: a filing that failed opens an issue for a person, with its warnings.
       - name: tell a person the filing failed
@@ -245,3 +304,51 @@ jobs:
             fi
           } > "$RUNNER_TEMP/failed.md"
           sh training/gather-alert.sh "$GATHER_UNFILED_TITLE" "$RUNNER_TEMP/failed.md" >> "$GITHUB_STEP_SUMMARY"
+
+  # R6020000: the gather ledger's line for each batch `file` folded, appended to the month of its day
+  # on the data branch (.github/ci/pipeline_data.py). A job of its own, so the token that may write
+  # the repository never reaches the sites' builds, and it runs main's script and nothing else.
+  ledger:
+    name: write the folded batches to the ledger
+    needs: file
+    # Runs only where this repository owns the pipeline (infra/README.md, The pipeline owner).
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && needs.file.outputs.lines != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/ci
+            training
+      - name: write a line a batch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LINES: ${{ needs.file.outputs.lines }}
+        run: |
+          set -euo pipefail
+          for month in $(jq -r '.day[0:7]' <<< "$LINES" | sort -u); do
+            jq -c --arg month "$month" 'select(.day[0:7] == $month)' <<< "$LINES" \
+              | python3 .github/ci/pipeline_data.py lines "gather/$month.jsonl"
+          done
+          echo "$(wc -l <<< "$LINES") batches written to the gather ledger" >> "$GITHUB_STEP_SUMMARY"
+      # The batches are folded and a database folds each once, so the next filing cannot write these
+      # lines: a person runs this job again, which has them still.
+      - name: tell a person the ledger was not written
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+        run: |
+          set -euo pipefail
+          {
+            echo "Gather filing run [$GITHUB_RUN_NUMBER]($SERVER/$REPO/actions/runs/$GITHUB_RUN_ID) folded its batches into the databases and could not write them to the gather ledger (R6020000)."
+            echo
+            echo "Run its \`ledger\` job again (Re-run failed jobs): it still has the lines, and the next filing will not, since a database folds a batch once."
+          } > "$RUNNER_TEMP/ledger.md"
+          sh training/gather-alert.sh "$GATHER_LEDGER_TITLE" "$RUNNER_TEMP/ledger.md" >> "$GITHUB_STEP_SUMMARY"

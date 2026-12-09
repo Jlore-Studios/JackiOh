@@ -19,7 +19,9 @@ write. Its files:
                               and `usage_dollars` for `account` (Cloudflare's bill carries no site).
                               A day's row is merged, so a second run the same day changes nothing, and
                               rows older than ROWS_KEPT_DAYS before the newest are dropped.
-    gather/<YYYY-MM>.jsonl    the gather lane's ledger (#6020): a line a part played and a line a filing
+    gather/<YYYY-MM>.jsonl    the gather ledger (#6020, R6020000): a line for each part a gather run
+                              played and for each batch a filing folded, in the month of its day
+                              (.github/ci/gather_ledger.py names the fields)
 
 A write is one commit pushed by the workflow's own token (GH_TOKEN, `contents: write`), fetched again
 and redone when another job pushed first, PUSH_TRIES times at most. The remote is
