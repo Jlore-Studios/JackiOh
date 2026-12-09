@@ -9366,14 +9366,16 @@
     "what": "suggestions (tests) on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-09T04:06:56Z",
+    "at": "2026-12-09T04:16:52Z",
     "notes": [
-      "delivered review #6153 on claude-8 (run 48224229609): approved",
-      "delivered build #6150 on claude-7 (run 48216677027): built",
-      "started review #6154 on claude-7 (run 48226401521)",
+      "delivered revise #5814 on claude-8 (run 48216584455): approved",
+      "started revise #5814 on claude-8 (run 48227583209)",
+      "started suggest on muse-3 (run 48227671842)",
+      "started suggest on muse-4 (run 48227768934)",
+      "started suggest on claude-6 (run 48227853425)",
       "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 0 of 4 waiting run(s); 4 wait for a slot"
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 1 of 5 waiting run(s) (run 48224087251 on bot/issue-6151); 4 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10079,7 +10081,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T04:06:56Z",
+  "loop_tick": "2026-12-09T04:16:52Z",
   "machine_disk": {
     "issue": null,
     "reading": {
