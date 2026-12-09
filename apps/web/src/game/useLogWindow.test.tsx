@@ -3,7 +3,7 @@
 // logWindow.ts's `readLogViewport`, and the rows keep their estimate tall.
 
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { useRef, type ReactElement } from "react";
+import { Fragment, useRef, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useLogWindow } from "./useLogWindow.ts";
@@ -36,6 +36,32 @@ function Harness({ keys, held }: { keys: readonly string[]; held: string | null 
     <ol ref={ref} data-testid="log">
       {shown.map((key) => (
         <li key={key} data-log-key={key} />
+      ))}
+    </ol>
+  );
+}
+
+/** #5927: the line a turn divider stands before, a row's and the divider's box heights, and its margins. */
+const DIVIDED_AT = 5;
+const ROW_PX = 16;
+const DIVIDER_BOX_PX = 1;
+const DIVIDER_MARGIN = "4px 0 2px";
+/** What the divider takes in the list: its box and both margins. */
+const DIVIDER_PLACE_PX = DIVIDER_BOX_PX + 4 + 2;
+
+/** The log's rows with a turn divider before one of them, as Log.tsx draws it, and the head spacer's height. */
+function DividedHarness({ keys }: { keys: readonly string[] }): ReactElement {
+  const ref = useRef<HTMLOListElement>(null);
+  const mounted = useLogWindow(ref, keys, null);
+  const shown = mounted === null || mounted === "all" ? keys : keys.slice(mounted.first, mounted.last + 1);
+  const head = mounted === null || mounted === "all" ? 0 : mounted.head;
+  return (
+    <ol ref={ref} data-testid="log" data-head={head}>
+      {shown.map((key) => (
+        <Fragment key={key}>
+          {key === keys[DIVIDED_AT] ? <li data-log-divider={key} style={{ margin: DIVIDER_MARGIN }} /> : null}
+          <li data-log-key={key} />
+        </Fragment>
       ))}
     </ol>
   );
@@ -114,6 +140,23 @@ describe("#4614 the hook that keeps the mounted lines", () => {
       const mounted = mountedKeys(container);
       expect(mounted.length).toBeLessThan(KEYS.length);
       expect(mounted.length).toBeGreaterThan(0);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
+  it("#5927 counts a turn divider's margins in its line's height, so the head spacer keeps the place the rows took", () => {
+    layout.viewport = { ...VIEWPORT };
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return { height: this.hasAttribute("data-log-divider") ? DIVIDER_BOX_PX : ROW_PX } as DOMRect;
+    });
+    try {
+      const { container, getByTestId } = render(<DividedHarness keys={KEYS} />);
+      layout.viewport = { scrollTop: 1200, clientHeight: 400 };
+      fireEvent.scroll(getByTestId("log"));
+      const first = KEYS.indexOf(mountedKeys(container)[0] ?? "");
+      expect(first).toBeGreaterThan(DIVIDED_AT);
+      expect(Number(getByTestId("log").dataset.head)).toBe(first * ROW_PX + DIVIDER_PLACE_PX);
     } finally {
       rect.mockRestore();
     }
