@@ -12595,15 +12595,8 @@
       "verdict_rounds": 1
     },
     "6240": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48388290265",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-09T19:55:44Z",
-        "until": "2026-12-09T20:25:44Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T19:55:33Z",
         "difficulty": "hard",
@@ -12622,10 +12615,9 @@
         "reason": "planned on opus",
         "trail": "ommand\": \"cd /home/runner/work/_temp/work/item-6240; awk 'NR>1 && /^---/{f=1;next} f' spec/rulings/R0469.md | head -20; echo ----; grep -n \\\"radiant_ingredients\\\" -r crates/engine/src | head -20\",\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6240; awk 'NR>1 && /^---/{f=1;next} f' spec/rulings/R1086.md | head -12; echo; grep -rn \\\"Radiant\\\\|radiant\\\" spec/rulings/R4285001.md | head -5; gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6240; python3 -I - <<'EOF'\\nimport re\\nspec=open('spec/08-catalog/8.12-stinkyscape-plus.md').read().splitlines()\\npats={'122':['3/6','2/4','Since iss\u2026\n- said: These rows do record their own changes in later \"Since issue #N\" sentences, as the draft says. Next, one Terminus hull row and its script, to confirm the edit pattern and the numbers.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6240; f=spec/08-catalog/8.12-stinkyscape-plus.md; grep -n \\\"^| T-terminus-starship-heat-death-pilgrim |\\\" $f | cut -c1-2500; grep -n \\\"^| T-terminus-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6240; S=crates/cards/src/scripts/stinkyscape_plus; sed -n '/mod tests/,$p' $S/c094_pip.rs | head -70\", \"description\": \"Read PIP's test module\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6240/crates/cards/src/scripts/stinkyscape_plus; for s in c141 c003 c007 c001 c023 c100 c024 c026 c029 c032 c038 c040 c041 c042 c043 c051 c055 c064 c0\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6240/crates/cards/src/scripts/stinkyscape_plus; head -6 c026_jlockeeds_forever_war.rs c026_1_conscript.rs c121_toxopid.rs c121_1_toxopid_leg.rs | cut\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6240; sed -n 1,215p .bot-plan.md | wc -w -c\", \"description\": \"Count words in the draft plan portion\"}\n- said: The draft holds up against the code. I'm folding in full paths, the resolved Step 9 file names and a few corrections, and trimming it to under 2,500 words.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6240; sed -n 216,9999p .bot-plan.md > /tmp/notes6240.md; wc -l /tmp/notes6240.md\", \"description\": \"Save the draft's working notes aside\"}\n- Write: {\"file_path\": \"/tmp/plan6240-final.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"hard\\\", \\\"why\\\": \\\"Big: about 75 script files plus the \\u00a78.12 note, past the 40-file line; it also pins R4334000's\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6240; wc -w -c /tmp/plan6240-final.md; python3 -I -c \\\"\\nimport re;t=open('/tmp/plan6240-final.md').read()\\nfor s in re.split(r'\\\\n(?=## |\\\\*\\\\*\\\\d+\\\u2026\n- said: The plan is 2,900 words, over the 2,500 limit, so I'm trimming it without dropping any instruction.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='/tmp/plan6240-final.md'\\nt=open(p).read()\\ndef rep(a,b):\\n global t\\n assert t.count(a)==1, a[:90]\\n t=t.replace(a,b)\\n# Goal\\nrep(\\\"\\\"\\\"Only tests, comments and\u2026\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport re;t=open('/tmp/plan6240-final.md').read()\\nfor s in re.split(r'\\\\n(?=## |\\\\*\\\\*\\\\d+\\\\. )',t): print(len(s.split()), s.strip().splitlines()[0][:50])\\\"\", \"descrip\u2026\n- Read: {\"file_path\": \"/tmp/plan6240-final.md\", \"limit\": 60}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='/tmp/plan6240-final.md'\\nt=open(p).read()\\ndef rep(a,b):\\n global t\\n assert t.count(a)==1, a[:90]\\n t=t.replace(a,b)\\nrep(\\\"\\\"\\\"Check the Stinkyscape+ scripts i\u2026\n- Read: {\"file_path\": \"/tmp/plan6240-final.md\", \"offset\": 56, \"limit\": 80}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='/tmp/plan6240-final.md'\\nt=open(p).read()\\ndef rep(a,b):\\n global t\\n assert t.count(a)==1, a[:90]\\n t=t.replace(a,b)\\nrep(\\\"\\\"\\\" Measured (host `\\\"stand-in (1) \u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='/tmp/plan6240-final.md'\\nt=open(p).read()\\ndef rep(a,b):\\n global t\\n assert t.count(a)==1, a[:90]\\n t=t.replace(a,b)\\nrep(\\\"\\\"\\\"Only tests, comments and spec te\u2026\n- Bash: {\"command\": \"sed -n '/^\\\\*\\\\*10\\\\./,$p' /tmp/plan6240-final.md; head -1 /tmp/plan6240-final.md\", \"description\": \"Show the plan's last sections\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='/tmp/plan6240-final.md'\\nt=open(p).read()\\ndef rep(a,b):\\n global t\\n assert t.count(a)==1, a[:90]\\n t=t.replace(a,b)\\nrep(\\\"\\\"\\\"<!-- bot: {\\\"difficulty\\\": \\\"har\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='/tmp/plan6240-final.md'\\nt=open(p).read()\\ndef rep(a,b):\\n global t\\n assert t.count(a)==1, a[:90]\\n t=t.replace(a,b)\\nrep(\\\"\\\"\\\"- c133 header:\\n - `#133.1 to #1\u2026\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport re;t=open('/tmp/plan6240-final.md').read()\\ntoks=t.split(); w=[x for x in toks if re.search(r'[A-Za-z0-9]',x)]\\nprint(len(toks), len(w))\\\"\", \"description\": \"Coun\u2026\n- said: The plan is now 2,301 words, under the limit. I'm saving it to the draft file, keeping the earlier working notes below it, then doing a last read-through.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6240; { cat /tmp/plan6240-final.md; echo; echo '---'; echo '# Planner run 3 notes (not part of the plan)'; echo '- Run 3 (Opus) re-checked every quot\u2026\n- Read: {\"file_path\": \"/tmp/plan6240-final.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6240; S=crates/cards/src/scripts/stinkyscape_plus; sed -n 1,8p $S/c015_hull_repairer_mk2.rs; grep -n \\\"fn equipped\\\" -A14 $S/c015_hull_repairer_mk2.r\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='/tmp/plan6240-final.md'\\nt=open(p).read()\\ndef rep(a,b):\\n global t\\n assert t.count(a)==1, a[:90]\\n t=t.replace(a,b)\\nrep(\\\"\\\"\\\"so by R4334000's no-mark clause \u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='/tmp/plan6240-final.md'\\nt=open(p).read()\\na=\\\"\\\"\\\" - c015 `r4334000_an_equipped_piece_runs_its_hosts_face`: full health with max unchanged (measured 38), then m\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Big: about 75 script files plus the \u00a78.12 note, past the 40-file line\"} --> ## Goal Check the Stinkyscape+ scripts against their \u00a78.12 rows. PIP gets enemy-target tests and B-Patch exact-scope tests, both on both faces. Bogos Binted's tests assert the lane-1\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-09T19:38:26Z",
       "owner_why": "handed off from `claude-7`: `claude-7` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-09T23:20:00Z; it can start again only in 2h 41m, more than the 120 minutes an item waits for its owner",
@@ -12638,9 +12630,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-09T18:08:00Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48388290265",
+      "run_id": "pending:43504d68-1796846265",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T19:38:26Z",
+      "started_at": "2026-12-09T19:58:08Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13223,9 +13215,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T19:57:32Z",
+    "at": "2026-12-09T19:58:08Z",
     "url": "",
-    "what": "review #6257 on muse-4"
+    "what": "build #6240 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-09T19:45:20Z",
