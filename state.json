@@ -30182,17 +30182,21 @@
         {
           "at": "2026-12-09T06:07:44Z",
           "minutes": 2.9
+        },
+        {
+          "at": "2026-12-09T07:14:57Z",
+          "minutes": 13.7
         }
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-12-09T05:58:00Z",
-          "utilization": 0.02
+          "resets_at": "2026-12-09T10:58:00Z",
+          "utilization": 0.0
         },
-        "observed_at": "2026-12-09T06:07:44Z",
+        "observed_at": "2026-12-09T07:14:57Z",
         "seven_day": {
           "resets_at": "2026-12-14T00:00:00Z",
-          "utilization": 0.04
+          "utilization": 0.05
         },
         "status": "allowed"
       }
@@ -36421,7 +36425,8 @@
       "2026-12-09T07:04:48Z,claude-6,stream,call,48247112431,10,2026-12-09T10:20:00Z,,,allowed,50,,",
       "2026-12-09T07:06:03Z,claude-6,stream,call,48247112431,11,2026-12-09T10:20:00Z,,,allowed,50,,",
       "2026-12-09T06:28:15Z,claude-3,ping,before,48242574532,10,2026-12-09T06:40:00Z,,,allowed,50,,",
-      "2026-12-09T06:29:01Z,claude-3,stream,call,48242574532,11,2026-12-09T06:40:00Z,,,allowed,50,,"
+      "2026-12-09T06:29:01Z,claude-3,stream,call,48242574532,11,2026-12-09T06:40:00Z,,,allowed,50,,",
+      "2026-12-09T06:30:42Z,muse-3,usage-command,after,48241453683,0,2026-12-09T10:58:00Z,5,2026-12-14T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-09T07:07:57Z,48247112431,claude-6,claude-opus-5-5,plan,6174,hard,planned,,11.9,200,52430,10583674,4.444,2,11,,,8.4,,fresh,,1",
