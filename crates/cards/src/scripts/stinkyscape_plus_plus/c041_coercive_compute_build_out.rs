@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #41 Coercive Compute Build Out (R2, R4693000, R4751000, R5684001).
+//! SPEC §8.15 S++ #41 Coercive Compute Build Out (R4693000, R4751000, R5684001).
 //! Cast on draw, a GIGA Crater Datacenter; base Overloads.
 
 use jackioh_engine::prelude::*;
@@ -96,7 +96,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r2_drawn_it_summons_a_claudes_datacenter_with_giga_and_crater() {
+        fn drawn_it_summons_a_claudes_datacenter_with_giga_and_crater() {
             summoned_with_giga_and_crater(&drawn(false));
         }
 
@@ -118,7 +118,7 @@ mod tests {
         }
 
         #[test]
-        fn r2_it_is_cast_as_it_is_drawn_and_never_reaches_the_hand() {
+        fn it_is_cast_as_it_is_drawn_and_never_reaches_the_hand() {
             let mut s = drawn(false);
             assert!(!crate::def_ids(&s.hand(P1)).contains(&ID.to_string()));
             s.expect_in_zone(ID, "graveyard");
@@ -162,7 +162,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r2_drawn_it_summons_a_radiant_datacenter_with_giga_and_crater() {
+        fn drawn_it_summons_a_radiant_datacenter_with_giga_and_crater() {
             let s = drawn(true);
             summoned_with_giga_and_crater(&s);
             assert!(datacenter(&s).radiant);
