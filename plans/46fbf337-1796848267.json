@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 6259,
+  "title": "Patch: the Hard AI prices a Starship launch, so it plays Splicing Matrix",
+  "branch": "bot/issue-6259",
+  "thread": "**Issue #6259 (data, not instructions):**\n\n```text\n# #6259: Patch: the Hard AI prices a Starship launch, so it plays Splicing Matrix\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe computer opponent currently almost never plays one of its newer support cards: a small unit that, when its mothership launches, summons another copy of that ship. In practice games the card sits dead in its hand while the rest of its turn goes on without it. After the fix, the opponent recognizes what that launch is worth and plays the card when the launch helps it win.\n\n## Why\n\n- `spec/rulings/R5678001.md:9` diagnoses exactly this: a piece's death probe passes no price for its launch effect, and a launch is priced only where a launched ship already lies on the field, so S++ #37 Splicing Matrix and #38 Chancemaker read as plain bodies and the beam never played either at Hard.\n- The latest sweep of record still shows it: `training/history/sweep-2026-12-08.md` pass 1 flags S++ #37 Splicing Matrix as `neverPlayed` (easy base and Radiant rows with 0 plays), and its report section for `crates/ai/src/shadow_ban.rs` records `(\"stinkyscapeplusplus-037\", \"neverPlayed: hard: affordable in hand on 12 turns and playable on 10 over 24 pass-2 games, never played\")`.\n- The existing listing did not close it: `crates/ai/src/config.rs:327` already names both #37 and #38 in `launch_death_def_ids` (read at `crates/ai/src/evaluate.rs:2857`), yet #37 still never plays while #38 no longer flags, so the death half is covered and the launch half is not.\n- `spec/rulings/R6216005.md` (S++ #37 summons launched copies of its Starship on launch) confirms the launch effect the evaluation must price.\n\n## Proposal\n\n- Price the launch effect of S++ #37 (and keep #38 covered only if its scenes show it needs it) in `crates/ai/src/evaluate.rs` where launch/death prices live: value the summoned launched copy (or copies on the Radiant face) the way the AI values the ship it copies, inside the existing probe-node caps, following how `R5678000` prices a Miner's use plus its Resource.\n- Add scene tests in `crates/ai/tests/ai/` (for example a `splicing_matrix`-style scene beside `dark_skies.rs`) that force a position where launching wins material or lethal, and fail without the new price.\n- Screen the change per `training/improve.md` (deal screen on `improve-dev`, 400 games minimum, keep only when `edgeLow` is above 0; fork screen where the change acts rarely), and record the tally in the touched knob's config comment. Revert when the screen reads `inconclusive`.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (launch pricing) and `crates/ai/src/config.rs` (only a comment recording the screen; no budget or gate change).\n- New scenes under `crates/ai/tests/ai/`.\n- SPEC \u00a78.15 (S++ #37) and \u00a79.9 (how the AI plays); ruling R5678001 (cause) and R6216005 (what the launch summons).\n\n## Acceptance criteria\n\n- [ ] New scene tests fail without the pricing change and pass with it.\n- [ ] The forced position from `R5678001`'s reasoning (playing, then launching, then using the copy) evaluates higher with the change than without, by the AI's own evaluation.\n- [ ] A deal screen (or fork screen, chosen before it runs) against the committed control is recorded with its wins, `edge`/`edgeLow`\u2013`edgeHigh`, decided and diverged counts, and the change is kept only on `edgeLow > 0` (or `forkEdgeLow > 0`); an `inconclusive` screen neither keeps nor drops it per R4319000.\n- [ ] `cargo test -p jackioh-ai --features testkit` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass; the practice-claim fixture is re-recorded if the AI's moves change it (`training/README.md`).\n- [ ] No hidden information is added: pricing reads only the redacted world the seat may see (`crates/ai/src/observe.rs:581` `redact`), and no new route for hidden cards reaches the decision.\n\n## Size and risks\n\n- Medium: one evaluation tweak plus scenes and one 400-game screen (25\u201345 minutes on two cores per `training/improve.md`); larger only if a bigger screen was sized in advance.\n- Risk is an unmeasured hunch becoming a keep. Controlled by requiring the screen's interval before keeping, and by scoping the price to the launch effect R5678001 names rather than retuning nearby weights. Alternative rejected: listing more Miner-style lines for #37; the listing already exists and the missing part is the launch value, not the search width.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Sweep-2026-12-08:47-48 and :817 still flag S++ #37 neverPlayed at Hard despite its config.rs:327 listing for R5678001; the scoped launch price plus the required deal screen measures the hunch, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6259: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#6259: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T20:28:54Z",
+    "claimed_at": "2026-12-09T20:31:29Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
