@@ -329,7 +329,7 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(gather).toContain('sh training/gather-alert.sh "$GATHER_UNFILED_TITLE"');
     expect(daily).toContain('sh training/gather-alert.sh "$GATHER_UNFILED_TITLE"');
     // The alert job, under the owner's guard as every job of the lane is (#6036).
-    expect(gather).toContain("if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (failure()) }}");
+    expect(gather).toContain("if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (failure()) }}");
     expect(daily).toContain("if: ${{ failure() }}");
     // One title for an unfiled day, whichever workflow sees it.
     const title = (text: string): string | undefined => /^ {2}GATHER_UNFILED_TITLE: "([^"]+)"$/mu.exec(text)?.[1];

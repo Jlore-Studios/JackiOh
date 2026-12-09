@@ -32,7 +32,7 @@ jobs:
   bot-commands:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      vars.RELEASE_LINE_OWNER == 'true' && (github.actor != 'jgoetzmann-bot' && github.actor != 'github-actions[bot]'
+      vars.RELEASE_LINE_OWNER != 'false' && (github.actor != 'jgoetzmann-bot' && github.actor != 'github-actions[bot]'
       && ((github.event.action == 'labeled' && startsWith(github.event.label.name, 'bot:'))
         || (github.event.action == 'assigned' && github.event.assignee.login == 'jgoetzmann-bot')))
     name: bot-commands
@@ -48,7 +48,7 @@ jobs:
   squishy-commands:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      vars.RELEASE_LINE_OWNER == 'true' && (github.actor != 'squishy-squooby' && github.actor != 'github-actions[bot]'
+      vars.RELEASE_LINE_OWNER != 'false' && (github.actor != 'squishy-squooby' && github.actor != 'github-actions[bot]'
       && ((github.event.action == 'labeled' && startsWith(github.event.label.name, 'squishy:'))
         || (github.event.action == 'assigned' && github.event.assignee.login == 'squishy-squooby')))
     name: squishy-commands
@@ -64,7 +64,7 @@ jobs:
   triage:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      vars.RELEASE_LINE_OWNER == 'true' && (github.event.action == 'opened'
+      vars.RELEASE_LINE_OWNER != 'false' && (github.event.action == 'opened'
       || (github.event.action == 'labeled' && github.event.label.name == 'human'))
     name: triage
     uses: ./.github/workflows/triage.yml
@@ -76,7 +76,7 @@ jobs:
   # The lock (lock-conversations.yml): a new issue, at once.
   lock-conversations:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER == 'true' && (github.event.action == 'opened')
+    if: vars.RELEASE_LINE_OWNER != 'false' && (github.event.action == 'opened')
     name: lock-conversations
     uses: ./.github/workflows/lock-conversations.yml
     permissions:

@@ -189,8 +189,8 @@ admin may approve one still waiting by hand.
 
 ## The two owners
 
-Two repository variables say what this repository owns (#6036), so a fork, a mirror or a moved copy fires
-none of it, and no two places deploy or write the release line at once. Two and not one, because the two
+Two repository variables say what this repository owns (#6036), so a fork, a mirror or a moved copy can
+turn all of it off, and no two places deploy or write the release line at once. Two and not one, because the two
 can be owned apart: a checkout may ship patches yet deploy nowhere, or the reverse.
 
 - `PIPELINE_OWNER` guards what deploys or promotes: the deploys, the promotions, the daily run on
@@ -199,24 +199,28 @@ can be owned apart: a checkout may ship patches yet deploy nowhere, or the rever
   the patch ship, the releases, the spec fold, the win rates, the gathers, the sweep, the bots' and the
   hygiene workflows, and the alerts about the repository itself.
 
-Both are `true` here, and at most one repository may have each set to `true`: two with `PIPELINE_OWNER`
-would both deploy to the same site, and two with `RELEASE_LINE_OWNER` would both write the same release
-line. A fork or a mirror needs neither: without them it runs CI alone.
+Both are `true` here, and at most one repository may have each other than `false`, so every other copy sets
+each to `false`: two that deploy would both deploy to the
+same site, and two that write the release line would both write it. A guard runs its job unless its
+variable reads `false`, so an unset variable leaves a workflow running as it did before the guards: the
+guards reached `main` before the variables existed, and a guard that skipped on an unset variable would
+have stopped every deploy, promotion, bot run and alert here without a word (rule 13). A fork or a mirror
+sets both to `false` and runs CI alone.
 
 Every job of a guarded workflow opens with its guard, an `if:` that is the job's first key, in one of
 two forms:
 
-- **strict**, `vars.PIPELINE_OWNER == 'true'`, alone or followed by `&& (…)` around the job's own
-  condition: the job runs nowhere else, not even by hand. Every job that can write (a write permission
-  or a secret) is strict.
-- **loose**, `github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'`, alone or as
+- **strict**, `vars.PIPELINE_OWNER != 'false'`, alone or followed by `&& (…)` around the job's own
+  condition: where the variable reads `false` the job runs not at all, not even by hand. Every job that
+  can write (a write permission or a secret) is strict.
+- **loose**, `github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'`, alone or as
   `(…) && (…)`, the form `gather.yml` already had for its own switch: a job that only reads, which a
-  person may start by hand in any copy and which starts by itself only here. A job that tests a pull
+  person may start by hand in any copy and which starts by itself only where its variable is not `false`. A job that tests a pull
   request (`mutants.yml`, `super.yml`) also opens with `github.event_name == 'pull_request' ||`, as CI
   itself is not guarded: a copy should be able to test.
 
-So in a repository without a variable each guarded run ends as skipped, uses no runner and opens no
-issue. `bot/go/tests/pipeline_owner_test.go` (bot selftest) holds the table below and fails on a
+So in a repository whose variable reads `false` each guarded run ends as skipped, uses no runner and
+opens no issue. `bot/go/tests/pipeline_owner_test.go` (bot selftest) holds the table below and fails on a
 workflow that is in neither it nor the exempt list, on a job whose guard is missing, not first, on the
 other variable or loose though the job can write. Exempt are `ci.yml`, `pr-title.yml` and `voice.yml`
 (they test, check a title, or commit voice lines to the branch they run on) and `owner-check.yml`.
@@ -257,18 +261,18 @@ other variable or loose though the job can write. Exempt are `ci.yml`, `pr-title
 | `ci-duration.yml` | `RELEASE_LINE_OWNER` | CI's budget alert |
 | `lock-conversations.yml` | `RELEASE_LINE_OWNER` | locks threads |
 
-**Apply the variables before the guards merge.** A guard that reaches `main` while its variable is unset
-makes every deploy, promotion, bot run and alert here skip without a word. `github.tf` sets both
-(`Plan: 2 to add` on the first `apply`, or 1 where `PIPELINE_OWNER` is already there; Settings -> Secrets
-and variables -> Actions -> Variables does the same by hand), and the pull request that adds or changes
-a guard shows the applied plan. To move one, delete the variable in the old repository (its resource
-here, then `apply`) before setting it in the new one.
+**Set `false` in every copy.** `github.tf` sets both to `true` here (`Plan: 2 to add` on the first
+`apply`, or 1 where `PIPELINE_OWNER` is already there; Settings -> Secrets and variables -> Actions ->
+Variables does the same by hand). A copy that has neither runs every guarded workflow, as every copy did
+before #6036, and fails where it lacks the secrets: set both to `false` there by hand. To move one, set
+it to `false` in the old repository before setting it to `true` (or deleting it) in the new one.
 
-**A variable lost later is seen within a day.** `owner-check.yml` runs `.github/ci/owner_check.py` daily:
+**A variable turned off by mistake is seen within a day.** `owner-check.yml` runs `.github/ci/owner_check.py` daily:
 it reads each guarded workflow's newest scheduled run, and when one was skipped that ran here before, it
 opens one issue for a person (`human`, `priority:high`), naming the workflow, its variable and what the
-variable reads. It carries no guard, since it must run when a variable is gone, and it only reads; in a
-copy that never set the variables no guarded workflow ever ran, so it files nothing there. A person who
+variable reads. It carries no guard, since it must run when a variable reads `false`, and it only reads; a
+copy that set the variables to `false` before its first scheduled run never ran a guarded workflow, so it
+files nothing there. A person who
 closes its issue (the pipeline moved) is not told again until that workflow runs here once more.
 
 ## The merge queue

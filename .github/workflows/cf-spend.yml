@@ -39,7 +39,7 @@ concurrency:
 jobs:
   check:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: vars.PIPELINE_OWNER == 'true'
+    if: vars.PIPELINE_OWNER != 'false'
     name: warn when Cloudflare's usage spend nears its alert
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -32,7 +32,7 @@ permissions: {}
 jobs:
   triage:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER == 'true' && (github.event_name != 'issues' || github.event.action == 'opened' || github.event.label.name == 'human')
+    if: vars.RELEASE_LINE_OWNER != 'false' && (github.event_name != 'issues' || github.event.action == 'opened' || github.event.label.name == 'human')
     name: triage
     # Any label but `human` asks nothing of triage, so its run is skipped at once.
     runs-on: ubuntu-latest

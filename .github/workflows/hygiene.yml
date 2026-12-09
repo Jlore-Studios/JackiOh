@@ -57,7 +57,7 @@ concurrency:
 jobs:
   research:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER == 'true'
+    if: vars.RELEASE_LINE_OWNER != 'false'
     name: research
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -96,7 +96,7 @@ jobs:
 
   sweep:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled()) }}
+    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled()) }}
     name: sweep
     needs: research
     runs-on: ubuntu-latest

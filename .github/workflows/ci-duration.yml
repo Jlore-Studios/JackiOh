@@ -59,7 +59,7 @@ permissions:
 jobs:
   check:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'merge_group')
+    if: vars.RELEASE_LINE_OWNER != 'false' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'merge_group')
     name: hold CI's merge-queue builds to the budget
     runs-on: ubuntu-latest
     timeout-minutes: 10

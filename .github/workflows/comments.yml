@@ -35,7 +35,7 @@ jobs:
   bot-commands:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      vars.RELEASE_LINE_OWNER == 'true' && (github.actor != 'jgoetzmann-bot' && github.actor != 'github-actions[bot]'
+      vars.RELEASE_LINE_OWNER != 'false' && (github.actor != 'jgoetzmann-bot' && github.actor != 'github-actions[bot]'
       && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
       && (contains(github.event.comment.body, '/harness')
           || contains(github.event.comment.body, '@jgoetzmann-bot')
@@ -58,7 +58,7 @@ jobs:
   squishy-commands:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      vars.RELEASE_LINE_OWNER == 'true' && (github.actor != 'squishy-squooby' && github.actor != 'github-actions[bot]'
+      vars.RELEASE_LINE_OWNER != 'false' && (github.actor != 'squishy-squooby' && github.actor != 'github-actions[bot]'
       && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
       && (contains(github.event.comment.body, '/squishy')
           || contains(github.event.comment.body, '@squishy-squooby')))
@@ -75,7 +75,7 @@ jobs:
   promote-production:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: >-
-      vars.PIPELINE_OWNER == 'true' && (github.event.action == 'created' && !github.event.issue.pull_request
+      vars.PIPELINE_OWNER != 'false' && (github.event.action == 'created' && !github.event.issue.pull_request
       && contains(github.event.issue.labels.*.name, 'production merge')
       && github.event.comment.user.type != 'Bot'
       && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
@@ -98,7 +98,7 @@ jobs:
   hygiene-delete:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      vars.RELEASE_LINE_OWNER == 'true' && (github.event.action == 'created' && !github.event.issue.pull_request
+      vars.RELEASE_LINE_OWNER != 'false' && (github.event.action == 'created' && !github.event.issue.pull_request
       && startsWith(github.event.issue.title, 'Architecture: weekly hygiene')
       && startsWith(github.event.comment.body, '/delete-branches')
       && github.event.comment.user.type != 'Bot'

@@ -39,7 +39,7 @@ jobs:
   opened:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      vars.RELEASE_LINE_OWNER == 'true' && (github.event_name == 'issues'
+      vars.RELEASE_LINE_OWNER != 'false' && (github.event_name == 'issues'
       || (github.event_name == 'pull_request'
         && github.event.pull_request.head.repo.full_name == github.repository))
     name: lock the new thread
@@ -66,7 +66,7 @@ jobs:
 
   sweep:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    if: vars.RELEASE_LINE_OWNER != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     name: lock the rest
     runs-on: ubuntu-latest
     timeout-minutes: 15

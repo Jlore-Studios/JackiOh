@@ -201,7 +201,7 @@ func workflowsNight(t *testing.T) string {
 func TestWorkflows_FourJobsInOrder(t *testing.T) {
 	text := workflowsNight(t)
 	assertIn(t, "needs: gate", workflowsJob(t, text, "plan"))
-	assertIn(t, "if: vars.RELEASE_LINE_OWNER == 'true' && (needs.gate.outputs.go == 'true')", workflowsJob(t, text, "plan"))
+	assertIn(t, "if: vars.RELEASE_LINE_OWNER != 'false' && (needs.gate.outputs.go == 'true')", workflowsJob(t, text, "plan"))
 	assertIn(t, "needs: plan", workflowsJob(t, text, "work"))
 	assertIn(t, "needs: [plan, work]", workflowsJob(t, text, "deliver"))
 	assertIn(t, "always()", workflowsJob(t, text, "deliver"))
@@ -372,9 +372,9 @@ func TestWorkflows_ARunTheLoopStartedSkipsGatePlanAndDeliverAndChecksBeforeAnySe
 	text := workflowsNight(t)
 	assertIn(t, "run-name: ${{ inputs.plan_ref && format('bot-night {0} on {1}', "+
 		"inputs.plan_ref, inputs.runs_on) || 'bot-night' }}", text)
-	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!inputs.plan_ref) }}", workflowsJob(t, text, "gate"))
+	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!inputs.plan_ref) }}", workflowsJob(t, text, "gate"))
 	work := workflowsJob(t, text, "work")
-	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && (inputs.plan_ref || ", work)
+	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && (inputs.plan_ref || ", work)
 	afterSteps := strings.SplitN(work, "    steps:\n", 2)
 	if len(afterSteps) < 2 {
 		t.Fatal("IndexError: the work job has no steps")
@@ -405,7 +405,7 @@ func TestWorkflows_ARunTheLoopStartedSkipsGatePlanAndDeliverAndChecksBeforeAnySe
 	assertIn(t, `harness plan-fetch --ref "$PLAN_REF" --out `+
 		`"$RUNNER_TEMP/plan/plan.json" --check`, work)
 	deliver := workflowsJob(t, text, "deliver")
-	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (always() && !inputs.plan_ref && contains(", deliver)
+	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (always() && !inputs.plan_ref && contains(", deliver)
 	assertNotIn(t, "plan-fetch", deliver)
 	assertIn(t, "name: plan\n", deliver)
 }
@@ -838,7 +838,7 @@ func TestWorkflows_StartupFailuresOpenOneIssueEachHour(t *testing.T) {
 	assertRegex(t, text, `(?m)^  schedule:\n    - cron: "\d+ \* \* \* \*"`)
 	assertIn(t, "github.event_name == 'workflow_run'", workflowsJob(t, text, "report"))
 	job := workflowsJob(t, text, "startup")
-	assertIn(t, "if: vars.RELEASE_LINE_OWNER == 'true' && (github.event_name == 'schedule' || "+
+	assertIn(t, "if: vars.RELEASE_LINE_OWNER != 'false' && (github.event_name == 'schedule' || "+
 		"github.event_name == 'workflow_dispatch')", job)
 	window := workflowsInt(t, workflowsSearch(t, `STARTUP_WINDOW_MINUTES: "(\d+)"`, text, 1))
 	assertLessEqual(t, 60, window) // no run falls between two hours
@@ -962,7 +962,7 @@ func TestWorkflows_OneJobOnGithubsRunnerThatRunsNoModel(t *testing.T) {
 }
 
 func TestWorkflows_OnlyHumanOfTheLabelsStartsIt(t *testing.T) {
-	assertIn(t, "if: vars.RELEASE_LINE_OWNER == 'true' && (github.event_name != 'issues' || github.event.action == 'opened' || "+
+	assertIn(t, "if: vars.RELEASE_LINE_OWNER != 'false' && (github.event_name != 'issues' || github.event.action == 'opened' || "+
 		"github.event.label.name == 'human')", workflowsJob(t, workflowsTriage(t), "triage"))
 }
 
@@ -1015,7 +1015,7 @@ func TestWorkflows_GatherPlaysTheNewestMainWithoutAPause(t *testing.T) {
 	assertIn(t, `--out "$dir" > /dev/null || status=$?`, play)
 	assertIn(t, `[ "$status" -ne 0 ] && [ "$status" -ne 124 ]`, play)
 	next := workflowsJob(t, text, "next")
-	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && vars.GATHER_ON_PATCH == 'true') }}", next)
+	assertIn(t, "if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && vars.GATHER_ON_PATCH == 'true') }}", next)
 	assertIn(t, `[ "$minutes" -lt "$GATHER_NEXT_MIN_MINUTES" ]`, next)
 	assertIn(t, `gh workflow run gather.yml -R "$REPO" --ref main`, next)
 	assertTrue(t, workflowsLinted(t, "gather.yml"))

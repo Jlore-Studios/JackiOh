@@ -35,7 +35,7 @@ jobs:
   bot-commands:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      vars.RELEASE_LINE_OWNER == 'true'
+      vars.RELEASE_LINE_OWNER != 'false'
       && (contains(fromJSON('["failure", "timed_out", "cancelled", "startup_failure"]'), github.event.workflow_run.conclusion)
       && (startsWith(github.event.workflow_run.head_branch, 'bot/')
         || startsWith(github.event.workflow_run.head_branch, 'gh-readonly-queue/')))
@@ -52,7 +52,7 @@ jobs:
   squishy-commands:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      vars.RELEASE_LINE_OWNER == 'true'
+      vars.RELEASE_LINE_OWNER != 'false'
       && (contains(fromJSON('["failure", "timed_out", "cancelled", "startup_failure"]'), github.event.workflow_run.conclusion)
       && (startsWith(github.event.workflow_run.head_branch, 'squishy/')
         || startsWith(github.event.workflow_run.head_branch, 'gh-readonly-queue/')))
@@ -68,7 +68,7 @@ jobs:
   # CI's budget (ci-duration.yml): the merge queue's builds only.
   ci-duration:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER == 'true' && (github.event.workflow_run.event == 'merge_group')
+    if: vars.RELEASE_LINE_OWNER != 'false' && (github.event.workflow_run.event == 'merge_group')
     name: ci-duration
     uses: ./.github/workflows/ci-duration.yml
     permissions:

@@ -49,7 +49,7 @@ jobs:
   promote:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: >-
-      vars.PIPELINE_OWNER == 'true' && (github.event_name != 'workflow_run'
+      vars.PIPELINE_OWNER != 'false' && (github.event_name != 'workflow_run'
       || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     name: promote staging
     # A workflow_run fires for every completed CI run on main; only a green push gets past here.
@@ -101,7 +101,7 @@ jobs:
   # reported here: its check opened the issue titled for it, for people (#6012).
   report:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && needs.promote.outputs.refused != 'true' && (needs.promote.result == 'failure' || needs.promote.outputs.moved == 'true')) }}
+    if: ${{ vars.PIPELINE_OWNER != 'false' && (!cancelled() && needs.promote.outputs.refused != 'true' && (needs.promote.result == 'failure' || needs.promote.outputs.moved == 'true')) }}
     name: report
     needs: promote
     runs-on: ubuntu-latest

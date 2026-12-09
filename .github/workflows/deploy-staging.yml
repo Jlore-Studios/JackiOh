@@ -108,7 +108,7 @@ permissions:
 jobs:
   deploy:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: vars.PIPELINE_OWNER == 'true'
+    if: vars.PIPELINE_OWNER != 'false'
     name: build and deploy to staging
     concurrency:
       group: deploy-staging

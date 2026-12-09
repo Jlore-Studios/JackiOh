@@ -79,7 +79,7 @@ env:
 jobs:
   plan:
     # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: plan
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -135,7 +135,7 @@ jobs:
 
   areas:
     # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: the areas
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -161,7 +161,7 @@ jobs:
 
   rust:
     # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true') && (needs.plan.outputs.rust != '[]')
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (needs.plan.outputs.rust != '[]')
     name: cargo-mutants (${{ matrix.area }} ${{ matrix.shard }})
     needs: plan
     runs-on: ubuntu-latest
@@ -201,7 +201,7 @@ jobs:
 
   web:
     # A pull request or by hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true') && (needs.plan.outputs.web != '[]')
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (needs.plan.outputs.web != '[]')
     name: stryker (${{ matrix.area }} ${{ matrix.shard }})
     needs: plan
     runs-on: ubuntu-latest
@@ -240,7 +240,7 @@ jobs:
 
   report:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER == 'true' && (always())
+    if: vars.RELEASE_LINE_OWNER != 'false' && (always())
     name: report
     needs: [plan, rust, web]
     runs-on: ubuntu-latest

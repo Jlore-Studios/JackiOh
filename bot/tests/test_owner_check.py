@@ -63,7 +63,7 @@ class LostTests(unittest.TestCase):
         self.assertEqual(found["skipped"]["created_at"], "2026-12-09T05:00:00Z")
 
     def test_a_copy_that_never_ran_one_has_lost_nothing(self):
-        # #6036's acceptance: with both variables unset on a fork, a week of schedules files no issue.
+        # #6036's acceptance: with both variables `false` on a fork from the start, a week of schedules files no issue.
         week = [run(f"2026-12-0{day}T05:00:00Z", "skipped") for day in range(9, 2, -1)]
         self.assertEqual(self.lost({"a.yml": week, "b.yml": week, "c.yml": []}), [])
 
@@ -72,11 +72,11 @@ class GuardedTests(unittest.TestCase):
     def test_it_reads_the_scheduled_workflows_and_their_variables_from_the_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
-            (d / "deploy.yml").write_text("on:\n  schedule:\n    - cron: x\njobs:\n  a:\n    if: vars.PIPELINE_OWNER == 'true'\n")
-            (d / "push.yml").write_text("on:\n  push:\njobs:\n  a:\n    if: vars.PIPELINE_OWNER == 'true'\n")
+            (d / "deploy.yml").write_text("on:\n  schedule:\n    - cron: x\njobs:\n  a:\n    if: vars.PIPELINE_OWNER != 'false'\n")
+            (d / "push.yml").write_text("on:\n  push:\njobs:\n  a:\n    if: vars.PIPELINE_OWNER != 'false'\n")
             (d / "open.yml").write_text("on:\n  schedule:\n    - cron: x\njobs:\n  a:\n    runs-on: x\n")
-            (d / "both.yml").write_text("on:\n  schedule:\n    - cron: x\njobs:\n  a:\n    if: vars.RELEASE_LINE_OWNER == 'true'\n"
-                                        "  b:\n    if: vars.PIPELINE_OWNER == 'true' && (x)\n")
+            (d / "both.yml").write_text("on:\n  schedule:\n    - cron: x\njobs:\n  a:\n    if: vars.RELEASE_LINE_OWNER != 'false'\n"
+                                        "  b:\n    if: vars.PIPELINE_OWNER != 'false' && (x)\n")
             self.assertEqual(owner_check.guarded(d), {"deploy.yml": ["PIPELINE_OWNER"],
                                                       "both.yml": ["PIPELINE_OWNER", "RELEASE_LINE_OWNER"]})
 
@@ -102,7 +102,8 @@ class PostTests(unittest.TestCase):
         return {"number": 7, "title": owner_check.TITLE, "state": state, "created_at": created_at, "body": body}
 
     def test_a_lost_workflow_opens_one_issue_for_a_person(self):
-        out = self.post([item(), item("patches-ship.yml", ["RELEASE_LINE_OWNER"])], env={"RELEASE_LINE_OWNER": "true"})
+        out = self.post([item(), item("patches-ship.yml", ["RELEASE_LINE_OWNER"])],
+                        env={"PIPELINE_OWNER": "false", "RELEASE_LINE_OWNER": "true"})
         self.assertEqual(out, "opened https://github.com/o/r/issues/9")
         [call] = self.calls
         self.assertEqual(call[:2], ("issue", "create"))
@@ -110,15 +111,16 @@ class PostTests(unittest.TestCase):
         self.assertNotIn("bot:build", call)
         self.assertNotIn("--assignee", call)
         body = call[call.index("--body") + 1]
-        self.assertIn("| `promote-staging.yml` | `PIPELINE_OWNER` is not set |", body)
+        self.assertIn("| `promote-staging.yml` | `PIPELINE_OWNER` reads `false` |", body)
         self.assertIn("| `patches-ship.yml` | `RELEASE_LINE_OWNER` reads `true` |", body)
-        self.assertIn("`PIPELINE_OWNER` is not `true`", body)
+        self.assertIn("`PIPELINE_OWNER` reads `false` in this repository", body)
+        self.assertNotIn("`RELEASE_LINE_OWNER` reads `false`", body)
         self.assertIn("<!-- owner-check: promote-staging.yml patches-ship.yml -->", body)
 
     def test_with_both_variables_true_it_says_the_runs_were_missed(self):
         self.post([item()], env=SET)
         body = self.calls[0][self.calls[0].index("--body") + 1]
-        self.assertIn("Both variables read `true` now", body)
+        self.assertIn("Neither variable reads `false` now", body)
 
     def test_an_open_issue_that_names_it_gets_nothing_more(self):
         open_issue = self.issue("open", "2026-12-09T09:00:00Z", owner_check.MARKER % "promote-staging.yml")
@@ -188,7 +190,7 @@ class MainTests(unittest.TestCase):
     def main(self, gh, *flags: str) -> str:
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "deploy.yml").write_text(
-                "on:\n  schedule:\n    - cron: x\njobs:\n  a:\n    if: vars.PIPELINE_OWNER == 'true'\n")
+                "on:\n  schedule:\n    - cron: x\njobs:\n  a:\n    if: vars.PIPELINE_OWNER != 'false'\n")
             out = io.StringIO()
             env = {"PIPELINE_OWNER": "", "RELEASE_LINE_OWNER": "true", "RUN_URL": "https://run/1"}
             with contextlib.redirect_stdout(out), mock.patch.dict(os.environ, env):

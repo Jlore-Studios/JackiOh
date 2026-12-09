@@ -22,7 +22,7 @@ jobs:
   delete:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      ${{ vars.RELEASE_LINE_OWNER == 'true' && (!github.event.issue.pull_request
+      ${{ vars.RELEASE_LINE_OWNER != 'false' && (!github.event.issue.pull_request
       && startsWith(github.event.issue.title, 'Architecture: weekly hygiene')
       && startsWith(github.event.comment.body, '/delete-branches')
       && github.event.comment.user.type != 'Bot'

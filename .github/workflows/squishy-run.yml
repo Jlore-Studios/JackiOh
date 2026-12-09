@@ -50,7 +50,7 @@ env:
 jobs:
   gate:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER == 'true'
+    if: vars.RELEASE_LINE_OWNER != 'false'
     name: gate
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -121,7 +121,7 @@ jobs:
 
   plan:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER == 'true' && (needs.gate.outputs.go == 'true')
+    if: vars.RELEASE_LINE_OWNER != 'false' && (needs.gate.outputs.go == 'true')
     name: plan
     needs: gate
     runs-on: ubuntu-latest
@@ -213,7 +213,7 @@ jobs:
 
   work:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER == 'true' && (contains(fromJSON('["plan", "build", "revise", "review"]'), needs.plan.outputs.action))
+    if: vars.RELEASE_LINE_OWNER != 'false' && (contains(fromJSON('["plan", "build", "revise", "review"]'), needs.plan.outputs.action))
     name: work
     needs: plan
     # Always GitHub's runners: Squishy's Claude account never runs on the bot's machine.
@@ -302,7 +302,7 @@ jobs:
 
   deliver:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER == 'true' && (always() && contains(fromJSON('["plan", "build", "revise", "review"]'), needs.plan.outputs.action))
+    if: vars.RELEASE_LINE_OWNER != 'false' && (always() && contains(fromJSON('["plan", "build", "revise", "review"]'), needs.plan.outputs.action))
     name: deliver
     needs: [plan, work]
     runs-on: ubuntu-latest

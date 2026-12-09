@@ -129,7 +129,7 @@ jobs:
   promote:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: >-
-      vars.PIPELINE_OWNER == 'true' && (github.event_name == 'workflow_dispatch'
+      vars.PIPELINE_OWNER != 'false' && (github.event_name == 'workflow_dispatch'
       || (github.event_name == 'workflow_run'
         && ((github.event.workflow_run.name == 'CI' && github.event.workflow_run.conclusion == 'success'
             && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
@@ -206,7 +206,7 @@ jobs:
   # range starts at the newest main commit production already held.
   technical-log:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: ${{ vars.PIPELINE_OWNER == 'true' && (needs.promote.outputs.promoted == 'true') }}
+    if: ${{ vars.PIPELINE_OWNER != 'false' && (needs.promote.outputs.promoted == 'true') }}
     name: log what went live
     needs: promote
     concurrency:
@@ -301,7 +301,7 @@ jobs:
   deploy:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: >-
-      vars.PIPELINE_OWNER == 'true' && (needs.promote.outputs.promoted == 'true' ||
+      vars.PIPELINE_OWNER != 'false' && (needs.promote.outputs.promoted == 'true' ||
       (github.event_name == 'workflow_dispatch' && inputs.redeploy))
     name: build and deploy to Cloudflare
     needs: promote
@@ -636,7 +636,7 @@ jobs:
   report:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: >-
-      vars.PIPELINE_OWNER == 'true' && (!cancelled() && (needs.deploy.result == 'success' || needs.deploy.result == 'failure'
+      vars.PIPELINE_OWNER != 'false' && (!cancelled() && (needs.deploy.result == 'success' || needs.deploy.result == 'failure'
         || (needs.promote.result == 'failure' && github.event_name == 'workflow_run'
           && github.event.workflow_run.name == 'super' && needs.promote.outputs.refused != 'true')))
     name: report

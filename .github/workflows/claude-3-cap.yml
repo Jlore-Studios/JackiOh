@@ -49,7 +49,7 @@ env:
 jobs:
   end:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER == 'true'
+    if: vars.RELEASE_LINE_OWNER != 'false'
     name: end claude-3's cap
     runs-on: ubuntu-latest
     timeout-minutes: 10

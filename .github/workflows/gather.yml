@@ -87,7 +87,7 @@ concurrency:
 jobs:
   gather:
     # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
-    if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' || vars.GATHER_ON_PATCH == 'true') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' || vars.GATHER_ON_PATCH == 'true') }}
     name: gather the newest patch, part ${{ matrix.part }}
     runs-on: ubuntu-latest
     # GitHub's runners stop a job at 6 hours.
@@ -161,7 +161,7 @@ jobs:
 
   next:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled() && vars.GATHER_ON_PATCH == 'true') }}
+    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && vars.GATHER_ON_PATCH == 'true') }}
     name: start the next run
     needs: gather
     # A dispatch while the lane is off plays once.
@@ -198,7 +198,7 @@ jobs:
   # filed even when the chain is stopping.
   file:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (!cancelled()) }}
+    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled()) }}
     name: file a day that has closed
     needs: gather
     runs-on: ubuntu-latest
@@ -248,7 +248,7 @@ jobs:
   # R5664000: a part that failed opens an issue for a person, with the run's errors and warnings.
   alert:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: ${{ vars.RELEASE_LINE_OWNER == 'true' && (failure()) }}
+    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (failure()) }}
     name: tell a person a part failed
     needs: gather
     runs-on: ubuntu-latest

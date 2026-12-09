@@ -37,7 +37,7 @@ concurrency:
 jobs:
   clock:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER == 'true'
+    if: vars.RELEASE_LINE_OWNER != 'false'
     name: wait for the wake time
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -101,7 +101,7 @@ jobs:
 
   ping:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
-    if: vars.RELEASE_LINE_OWNER == 'true' && (needs.clock.outputs.accounts != '' && needs.clock.outputs.accounts != '[]')
+    if: vars.RELEASE_LINE_OWNER != 'false' && (needs.clock.outputs.accounts != '' && needs.clock.outputs.accounts != '[]')
     name: wake ${{ matrix.account.id }}
     needs: clock
     runs-on: ubuntu-latest

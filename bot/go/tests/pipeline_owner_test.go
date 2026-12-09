@@ -7,8 +7,8 @@
 // one. In a guarded workflow every job carries its variable's guard, in an `if:` that is the job's
 // first key, in one of two forms:
 //
-//   - strict, `vars.X == 'true'` alone or `&& (…)`: nowhere else, not even by hand;
-//   - loose, `github.event_name == 'workflow_dispatch' || vars.X == 'true'` alone or `(…) && (…)`
+//   - strict, `vars.X != 'false'` alone or `&& (…)`: nowhere else, not even by hand;
+//   - loose, `github.event_name == 'workflow_dispatch' || vars.X != 'false'` alone or `(…) && (…)`
 //     (gather.yml's own switch has this form), which a person may start by hand anywhere; a job that
 //     tests a pull request may also start with `github.event_name == 'pull_request' || `.
 //
@@ -187,7 +187,7 @@ func ownerForm(cond, variable string) string {
 	if strings.Contains(cond, "${{") {
 		return ""
 	}
-	guard := "vars." + variable + " == 'true'"
+	guard := "vars." + variable + " != 'false'"
 	if cond == guard {
 		return "strict"
 	}
@@ -262,7 +262,7 @@ func ownerFaults(name, text string) []string {
 		form := ownerForm(job.cond, variable)
 		switch {
 		case form == "":
-			out = append(out, fmt.Sprintf("%s: job %s can start without vars.%s == 'true'", name, job.name, variable))
+			out = append(out, fmt.Sprintf("%s: job %s can start without vars.%s != 'false'", name, job.name, variable))
 		case job.firstKey != "if":
 			out = append(out, fmt.Sprintf("%s: job %s opens with `%s:`, not its `if:`", name, job.name, job.firstKey))
 		case form == "loose" && ownerWrites(text, job):
@@ -391,7 +391,7 @@ func TestOwners_TakingTheGuardOffAnyJobFails(t *testing.T) {
 }
 
 func TestOwners_TheCheckReadsWhatItShould(t *testing.T) {
-	g := "vars.PIPELINE_OWNER == 'true'"
+	g := "vars.PIPELINE_OWNER != 'false'"
 	hand := "github.event_name == 'workflow_dispatch' || " + g
 	cases := []struct{ cond, form string }{
 		{g, "strict"},
@@ -402,7 +402,7 @@ func TestOwners_TheCheckReadsWhatItShould(t *testing.T) {
 		{"github.event_name == 'schedule' || " + g, ""},
 		{"", ""},
 		{g + " && (${{ a }})", ""},
-		{"vars.RELEASE_LINE_OWNER == 'true'", ""},
+		{"vars.RELEASE_LINE_OWNER != 'false'", ""},
 		{hand, "loose"},
 		{"(" + hand + ") && (vars.GATHER_ON_PATCH == 'true')", "loose"},
 		{"github.event_name == 'pull_request' || " + hand, "loose"},
@@ -426,7 +426,7 @@ func TestOwners_TheCheckReadsWhatItShould(t *testing.T) {
 		"  f:\n    if: " + hand + "\n    runs-on: x\n    permissions:\n      issues: write\n" +
 		"  g:\n    if: " + hand + "\n    runs-on: x\n    env:\n      T: ${{ secrets.T }}\n" +
 		"  h:\n    if: " + g + "\n    uses: ./.github/workflows/patches-ship.yml\n" +
-		"  i:\n    if: vars.RELEASE_LINE_OWNER == 'true'\n    uses: ./.github/workflows/patches-ship.yml\n"
+		"  i:\n    if: vars.RELEASE_LINE_OWNER != 'false'\n    uses: ./.github/workflows/patches-ship.yml\n"
 	var got []string
 	for _, fault := range ownerFaults(name, yml) {
 		got = append(got, strings.Fields(strings.TrimPrefix(fault, name+": job "))[0])
@@ -440,8 +440,9 @@ func TestOwners_TheCheckReadsWhatItShould(t *testing.T) {
 	}
 }
 
-// infra/github.tf holds both variables, `true` here; infra/README.md says what each is, and that at
-// most one repository may have each set.
+// infra/github.tf holds both variables, `true` here; infra/README.md says what each is, that at most
+// one repository may have each other than `false`, and that a guard runs unless its variable reads
+// `false`: the guards reached `main` before the variables, so an unset one must not skip a run.
 func TestOwners_InfraHoldsBothVariables(t *testing.T) {
 	tf := readText(t, filepath.Join(config.RepoRoot, "infra", "github.tf"))
 	readme := readText(t, filepath.Join(config.RepoRoot, "infra", "README.md"))
@@ -449,6 +450,7 @@ func TestOwners_InfraHoldsBothVariables(t *testing.T) {
 	section := readme[strIndex(t, readme, "\n## The two owners\n"):]
 	section = section[:strIndex(t, section[1:], "\n## ")+1]
 	assertIn(t, "at most one repository", section)
+	assertIn(t, "A guard runs its job unless its\nvariable reads `false`", section)
 	for _, variable := range []string{pipelineOwner, releaseLineOwner} {
 		block := regexp.MustCompile(`(?s)resource "github_actions_variable" "` + strings.ToLower(variable) +
 			`" \{[^}]*?variable_name = "` + variable + `"[^}]*?value\s*= "true"`)

@@ -45,7 +45,7 @@ jobs:
   event:
     # Only in the repository that writes the release line (infra/README.md, The two owners).
     if: >-
-      vars.RELEASE_LINE_OWNER == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      vars.RELEASE_LINE_OWNER != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
       || (github.event_name == 'workflow_run'
         && contains(fromJSON('["failure", "timed_out", "cancelled", "startup_failure"]'), github.event.workflow_run.conclusion)
         && (startsWith(github.event.workflow_run.head_branch, 'bot/')
