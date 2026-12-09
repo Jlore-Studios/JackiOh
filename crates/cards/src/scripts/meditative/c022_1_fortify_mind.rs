@@ -141,16 +141,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const MIND: &str = "meditative-022";
     const FORTIFY: &str = "meditative-022-1";
-    const FILLER: &str = "core-005"; // Stockpile
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const WIND: &str = "classic-028"; // Second Wind
+    const WIND: &str = "classic-028";
 
     /// p1 keeps `secret`; p2 holds the linked Fortify Mind and it is p2's turn.
     fn table(secret: &str, p1field: Value, p2hand: Value, p2field: Value) -> Scenario {

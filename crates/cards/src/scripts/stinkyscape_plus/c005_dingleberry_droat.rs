@@ -57,12 +57,9 @@ pub fn script_before_5560() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::subsystems::fuse::fused_ingredients;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{HAND_COST, ID, UNTIL_COST, UNTIL_COST_BEFORE_5691};
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
 
     fn played(seed: &str, radiant: bool) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({

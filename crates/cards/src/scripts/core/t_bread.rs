@@ -27,13 +27,9 @@ mod tests {
     use jackioh_engine::layers::{face_of, keywords_of, stats_with_buffs};
     use jackioh_engine::resolve::{HookOptions, apply_effects, make_context};
     use jackioh_engine::state::find_instance;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
     use jackioh_engine::zones::{MoveResult, OffFieldZone, is_unit_token, move_to_zone};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const SEED: &str = "t-bread";
 

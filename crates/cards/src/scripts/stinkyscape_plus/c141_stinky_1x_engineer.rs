@@ -52,16 +52,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const SHELL: &str = "core-073"; // Anti-oneshot Armor: a Field Spell for the backrow
-    const FILLER: &str = "core-005"; // Stockpile: a Spell (§2.5).
 
     /// The engineer waits in p1's hand; `p1_field`/`p1_backrow`/`p2_field`/`p2_backrow` stand already.
     fn engineer_board(radiant: bool, seed: &str, p1_field: Value, p1_backrow: Value, p2_field: Value, p2_backrow: Value) -> Scenario {
@@ -78,23 +71,11 @@ mod tests {
     }
 
     fn degraded_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Degraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Degraded { instance_id, .. } => instance_id.clone())
     }
 
     fn destroyed_ids(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
     }
 
     fn wide(radiant: bool, seed: &str) -> Scenario {

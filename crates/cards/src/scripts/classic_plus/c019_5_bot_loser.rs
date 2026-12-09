@@ -69,25 +69,16 @@ pub fn script_v0_6_12c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BOT: &str = "classicplus-019-5";
     const JUNGLE: &str = "classicplus-019-2";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     /// Dies to the base Bot Loser's First Strike 3 before it can strike back.
     const PREY: &str = "stand-in (1) 4/3";
     /// The base Jungle Loser's 3 destroys it; it strikes back for 2.
     const SOFT: &str = "stand-in (1) 2/3";
-    const ANTI_ONESHOT: &str = "core-073"; // Anti-oneshot Armor
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const FILLER: &str = "core-005";
-    const TIMMY: &str = "core-011"; // Tempo Timmy
+    const ANTI_ONESHOT: &str = "core-073";
+    const TIMMY: &str = "core-011";
     const DECK: [&str; 6] = [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER];
 
     fn bot(s: &Scenario, player: PlayerId) -> CardInstance {
@@ -131,8 +122,6 @@ mod tests {
         s.view(P1).you.units.get(2).and_then(|unit| unit.as_ref()).and_then(|unit| unit.condition_active)
             == Some(true)
     }
-
-    use crate::unit_or_blank;
 
     mod c_n19_5_bot_loser {
         use super::*;
@@ -190,14 +179,7 @@ mod tests {
                 s.expect_stats(&me, json!({ "health": 3 }));
                 s.end_turn();
                 s.expect_health(P1, 24);
-                let own: Vec<bool> = s
-                    .events()
-                    .iter()
-                    .filter_map(|event| match event {
-                        GameEvent::AttackDeclared { target_id, forced, .. } if target_id == "hero-p1" => Some(*forced),
-                        _ => None,
-                    })
-                    .collect();
+                let own: Vec<bool> = collect_events!(s.events(), GameEvent::AttackDeclared { target_id, forced, .. } if target_id == "hero-p1" => *forced);
                 assert_eq!(own.len(), 2);
                 for forced in own {
                     assert!(forced);

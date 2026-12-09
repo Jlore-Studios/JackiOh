@@ -3,16 +3,17 @@
 //! at 0 (R1861001).
 
 use jackioh_engine::effects::{gain_brittle, give_brittle, lower_brittle};
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
-use crate::rules::fixtures::harness::{in_hand, put, set_library, slot};
+use crate::rules::fixtures::harness::{in_hand, put_at, set_library, slot};
 use crate::rules::fixtures::instance_data::{brittle_trap, brittle_unit, instance_game};
 
 fn game() -> GameState {
     let mut state = instance_game("brittle-verbs", None);
     state.turn = 5;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
     state
 }
@@ -27,7 +28,7 @@ fn run(
     let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
-        let controller = hook.controller.unwrap_or(PlayerId::P1);
+        let controller = hook.controller.unwrap_or(P1);
         let mut ctx = make_context(
             &mut sink,
             self_.as_ref(),
@@ -67,12 +68,7 @@ mod b3_3_rule_4_give_and_gain_r385 {
     #[test]
     fn r385_give_brittle_n_sets_the_count_to_n_from_now_whatever_the_card_had() {
         let mut state = game();
-        let unit = put(
-            &mut state,
-            &brittle_unit.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &brittle_unit.id, slot(P1, Row::Units, 1));
         assert_eq!(
             brittle_of(&state, &unit.id),
             Some(BrittleCounter {
@@ -105,12 +101,7 @@ mod b3_3_rule_4_give_and_gain_r385 {
     #[test]
     fn r385_gain_n_adds_to_the_count_in_force_and_keeps_when_it_started() {
         let mut state = game();
-        let unit = put(
-            &mut state,
-            &brittle_unit.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &brittle_unit.id, slot(P1, Row::Units, 1));
         state.turn = 8;
         let self_ = find_instance(&state, &unit.id).cloned();
         run(
@@ -132,10 +123,10 @@ mod b3_3_rule_4_give_and_gain_r385 {
     #[test]
     fn r385_a_named_card_in_a_hand_or_a_deck_takes_a_count_too_reported_to_whoever_may_read_it_r97() {
         let mut state = game();
-        let Some(held) = in_hand(&mut state, &plain.id, PlayerId::P1, 1).into_iter().next() else {
+        let Some(held) = in_hand(&mut state, &plain.id, P1, 1).into_iter().next() else {
             panic!("no card");
         };
-        let Some(deck) = set_library(&mut state, PlayerId::P1, std::slice::from_ref(&plain.id))
+        let Some(deck) = set_library(&mut state, P1, std::slice::from_ref(&plain.id))
             .into_iter()
             .next()
         else {
@@ -174,12 +165,12 @@ mod b3_3_rule_4_give_and_gain_r385 {
             events,
         }];
         assert_eq!(
-            as_json(&view_for(&state, PlayerId::P1).events),
+            as_json(&view_for(&state, P1).events),
             json!([{ "type": "counterChanged", "instanceId": held.id, "counter": "brittle", "value": 2 }])
         );
         // The other player reads neither its id nor its count (R385).
         assert_eq!(
-            as_json(&view_for(&state, PlayerId::P2).events),
+            as_json(&view_for(&state, P2).events),
             json!([{ "type": "counterChanged", "instanceId": HIDDEN_ID, "counter": "brittle", "value": -1 }])
         );
     }
@@ -187,19 +178,9 @@ mod b3_3_rule_4_give_and_gain_r385 {
     #[test]
     fn r440_over_a_scope_a_card_of_a_hidden_pile_takes_its_count_silently_a_public_one_is_reported() {
         let mut state = game();
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
-        let trap = put(
-            &mut state,
-            &brittle_trap.id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            json!({}),
-        );
-        let hand = in_hand(&mut state, &plain.id, PlayerId::P1, 3);
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
+        let trap = put_at(&mut state, &brittle_trap.id, slot(P1, Row::Backrow, 1));
+        let hand = in_hand(&mut state, &plain.id, P1, 3);
         let events = run(
             &mut state,
             give_brittle(json_as(
@@ -229,11 +210,11 @@ mod b3_3_rule_4_give_and_gain_r385 {
     #[test]
     fn r385_a_card_that_has_ceased_to_exist_takes_nothing() {
         let mut state = game();
-        let Some(mut held) = in_hand(&mut state, &plain.id, PlayerId::P1, 1).into_iter().next() else {
+        let Some(mut held) = in_hand(&mut state, &plain.id, P1, 1).into_iter().next() else {
             panic!("no card");
         };
-        state.players[PlayerId::P1].hand = vec![];
-        held.zone = Zone::Gone { player: PlayerId::P1 };
+        state.players[P1].hand = vec![];
+        held.zone = Zone::Gone { player: P1 };
         assert_eq!(
             run(
                 &mut state,
@@ -276,12 +257,7 @@ mod r1861001_lower_brittle {
     #[test]
     fn r1861001_lower_brittle_crumbles_at_0_and_leaves_the_card_spent() {
         let mut state = game();
-        let unit = put(
-            &mut state,
-            &brittle_unit.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &brittle_unit.id, slot(P1, Row::Units, 1));
         let events = lower(&mut state, &unit.id);
         assert_eq!(
             as_json(&events),
@@ -314,12 +290,7 @@ mod r1861001_lower_brittle {
     #[test]
     fn r1861001_a_card_with_no_count_in_force_has_none_to_lower() {
         let mut state = game();
-        let unit = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         assert_eq!(lower(&mut state, &unit.id), Vec::<GameEvent>::new());
         assert_eq!(brittle_of(&state, &unit.id), None);
         assert!(!brittle_spent(

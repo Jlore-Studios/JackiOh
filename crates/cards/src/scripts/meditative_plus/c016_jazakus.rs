@@ -62,15 +62,9 @@ mod tests {
     use jackioh_engine::replay::hash_state;
     use jackioh_engine::subsystems::ai_policy::choose_action;
     use jackioh_engine::subsystems::craft::whole_palette;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job: destroy a target Unit
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     fn potion_recipe() -> Value {
         json!({

@@ -126,33 +126,19 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const EATER: &str = "core-089"; // Corpse Eater: changed in patch v0.3.10
 
     const FENDER: &str = "core-001"; // Big D-fender: a Unit to attack that hits back for nothing.
-    const MENACE: &str = "core-019"; // Midrange Menace: a Unit that kills the Eater.
 
-    const GARY: &str = "core-004"; // Gary the Gambler
-    const FELINORS: &str = "core-012"; // Duplicating Felinors
-    const RENO: &str = "core-053"; // Reno
-    const STRAAZA: &str = "core-054"; // Straaza
+    const GARY: &str = "core-004";
+    const RENO: &str = "core-053";
+    const STRAAZA: &str = "core-054";
     const FELINOR_TOKEN: &str = "core-t-felinor"; // Felinor Token: unit token (§7)
     const SUPPRESSIVE_AURA: &str = "core-046"; // Suppressive Aura: shrinks enemy units
 
-    // §2.5: one always-playable card per hand keeps the turn from auto-ending.
-    const FILLER: &str = "core-005";
-
     const SEED: &str = "eater-89";
-
-    use crate::js;
-
-    use crate::matches_object;
 
     fn count_of(s: &Scenario, type_: GameEventType) -> usize {
         s.events().iter().filter(|event| event.event_type() == type_).count()

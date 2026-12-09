@@ -94,11 +94,7 @@ pub fn script_before_5888() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::*;
-
-    use crate::{def_ids, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     /// Odd and (1): what the draw clause takes.
     const ONE: &str = "stand-in (1) 1/1";
@@ -108,7 +104,7 @@ mod tests {
     const FOUR: &str = "stand-in (4) Spell";
     const THREE: &str = "stand-in (3) 3/3";
     /// X Cost, spared by both clauses (R66).
-    const X_COST: &str = "core-074"; // Adaptive UI
+    const X_COST: &str = "core-074";
 
     const MANA: i32 = 10;
     const COST: i32 = 3;

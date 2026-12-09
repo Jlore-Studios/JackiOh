@@ -87,15 +87,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const STURDY: &str = "stand-in (1) 1/20";
     const FRAIL: &str = "stand-in (1) 1/4";
-    const FILLER: &str = "core-005"; // Stockpile: keeps a play open.
 
     /// p1 plays Twin Tyrant (`lucky` more Lucky) into lane 1, facing `foes`.
     fn cast(radiant: bool, lucky: i32, foes: Value) -> Scenario {

@@ -19,7 +19,7 @@ use jackioh_server::config::{
 };
 use jackioh_server::db::store::{MatchActionRow, StoreError};
 
-use crate::support::common::{event_of, hand_holds};
+use crate::support::common::{JsonLogs, hand_holds};
 use crate::support::deps::empty_test_app;
 use crate::support::engine::{
     PANIC_TEXT, TEST_PANICS, TEST_PANICS_AT_TURN_END, fake_deck, install_panicking_test_cards,
@@ -44,58 +44,6 @@ struct Clock {
 impl Clock {
     fn now(&self) -> i64 {
         self.base_ms + i64::try_from(self.at.elapsed().as_millis()).expect("milliseconds fit")
-    }
-}
-
-/// This thread's `tracing` lines as JSON while the guard lives; the actor's tasks run here too.
-#[derive(Clone, Default)]
-struct Logs(Arc<std::sync::Mutex<Vec<u8>>>);
-
-struct LogWriter(Arc<std::sync::Mutex<Vec<u8>>>);
-
-impl std::io::Write for LogWriter {
-    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().expect("the log buffer").extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for Logs {
-    type Writer = LogWriter;
-
-    fn make_writer(&'a self) -> LogWriter {
-        LogWriter(Arc::clone(&self.0))
-    }
-}
-
-impl Logs {
-    fn record() -> (Logs, tracing::subscriber::DefaultGuard) {
-        let logs = Logs::default();
-        let subscriber = tracing_subscriber::fmt()
-            .json()
-            .flatten_event(true)
-            .with_max_level(tracing::Level::TRACE)
-            .with_writer(logs.clone())
-            .finish();
-        let guard = crate::support::deps::set_log_default(subscriber);
-        (logs, guard)
-    }
-
-    fn entries(&self) -> Vec<Value> {
-        let bytes = self.0.lock().expect("the log buffer").clone();
-        String::from_utf8_lossy(&bytes).lines().filter_map(|line| serde_json::from_str(line).ok()).collect()
-    }
-
-    fn has(&self, event: &str) -> bool {
-        self.entries().iter().any(|entry| event_of(entry) == Some(event))
-    }
-
-    fn count(&self, event: &str) -> usize {
-        self.entries().iter().filter(|entry| event_of(entry) == Some(event)).count()
     }
 }
 
@@ -412,7 +360,7 @@ mod m6_t4_crash_recovery {
 
     #[tokio::test(start_paused = true)]
     async fn a_start_the_engine_refuses_writes_no_match_row_and_registers_no_actor() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let app = empty_test_app().await;
         let refused = app
             .matches
@@ -439,7 +387,7 @@ mod m6_t4_crash_recovery {
 
     #[tokio::test(start_paused = true)]
     async fn killing_the_actor_mid_game_and_reconnecting_yields_the_same_view_for_for_both_players() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let h = start_match(StartOptions::default()).await;
         let actor = actor_of(&h).await;
         let p1 = create_fake_socket();
@@ -582,7 +530,7 @@ mod m6_t4_crash_recovery {
 
     #[tokio::test(start_paused = true)]
     async fn folds_the_log_once_when_both_sockets_arrive_together() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let h = start_match(StartOptions::default()).await;
         h.app.matches.stop(MATCH_ID).await;
         let rebuilt_before = logs.count("match.rebuilt");
@@ -650,7 +598,7 @@ mod m6_t4_crash_recovery_with_the_real_engine {
     #[tokio::test(start_paused = true)]
     async fn r265_folding_seed_decks_log_through_the_real_engine_yields_the_same_view_for_whichever_seat_mulliganed_first()
      {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         for first in [PlayerId::P1, PlayerId::P2] {
             let RealMatch { h, actor, p1, p2, .. } = real_match().await;
             let (mine, theirs) = if first == PlayerId::P1 { (&p1, &p2) } else { (&p2, &p1) };
@@ -682,7 +630,7 @@ mod m6_t4_crash_recovery_with_the_real_engine {
 
     #[tokio::test(start_paused = true)]
     async fn r266_a_crash_while_one_mulligan_answer_is_sealed_brings_back_the_same_sealed_window() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let RealMatch { h, actor, p2, .. } = real_match().await;
 
         // p2 answers first: sealed, in the log, in no hand yet.
@@ -726,7 +674,7 @@ mod m6_t4_crash_recovery_with_the_real_engine {
 
     #[tokio::test(start_paused = true)]
     async fn folding_seed_decks_log_through_the_real_engine_yields_the_same_view_for_for_both_players() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let RealMatch { h, actor, p1, p2, pool } = real_match().await;
 
         // §2.1, R265: p1 keeps all, p2 none, so the fold replays R9's draws and shuffle-back.
@@ -1106,7 +1054,7 @@ mod r1437_a_result_the_store_fails_to_take {
 
     #[tokio::test(start_paused = true)]
     async fn r1437_a_result_write_the_store_fails_once_is_tried_again_and_lands_once() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let (h, actor, _p1, p2) = in_play().await;
         let (inserts, finishes) = count_calls(&h, 1).await;
         concede(&actor).await;
@@ -1125,7 +1073,7 @@ mod r1437_a_result_the_store_fails_to_take {
 
     #[tokio::test(start_paused = true)]
     async fn r1437_a_result_the_store_never_takes_leaves_the_match_live_until_the_next_socket_records_it() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let (h, actor, p1, p2) = in_play().await;
         let (inserts, finishes) = count_calls(&h, usize::MAX).await;
         concede(&actor).await;
@@ -1188,7 +1136,7 @@ mod r776000_a_server_action_the_store_fails_to_take {
 
     #[tokio::test(start_paused = true)]
     async fn r776000_a_turn_timeout_the_store_fails_once_ends_the_turn_one_retry_later() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let (h, actor, _p1, _p2) = attached().await;
         let appends = fail_first_append(&h).await;
 
@@ -1222,7 +1170,7 @@ mod r776000_a_server_action_the_store_fails_to_take {
 
     #[tokio::test(start_paused = true)]
     async fn r776000_a_disconnect_forfeit_the_store_fails_once_still_ends_the_match_one_retry_later() {
-        let (_logs, _recording) = Logs::record();
+        let (_logs, _recording) = JsonLogs::record();
         let (h, actor, p1, _p2) = attached().await;
         p1.drop();
         actor.idle().await;
@@ -1250,7 +1198,7 @@ mod r776000_a_server_action_the_store_fails_to_take {
 
     #[tokio::test(start_paused = true)]
     async fn r776000_an_actor_behind_its_log_lets_go_and_the_next_socket_folds_the_row_it_missed() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let (h, actor, p1, p2) = attached().await;
         let seq = i64::try_from(h.opening).expect("a count") + 1;
         let row = MatchActionRow {
@@ -1317,7 +1265,7 @@ mod r1253000_a_live_action_the_engine_panics_on {
 
     #[tokio::test(start_paused = true)]
     async fn r1253000_a_client_action_whose_reduce_panics_is_answered_once_changes_nothing_and_is_filed() {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let (h, actor, p1, p2, runs) = attached().await;
         let seq = i64::try_from(h.opening).expect("a count") + 1;
         let before_hash = jackioh_engine::hash_state(&actor.engine_state());
@@ -1385,7 +1333,7 @@ mod r1253000_a_live_action_the_engine_panics_on {
     #[tokio::test(start_paused = true)]
     async fn r1253000_r112_a_turn_timeout_whose_reduce_panics_ends_the_match_at_once_as_the_reapers_ceiling_draw()
      {
-        let (logs, _recording) = Logs::record();
+        let (logs, _recording) = JsonLogs::record();
         let (h, actor, p1, p2, runs) = attached().await;
         let seq = i64::try_from(h.opening).expect("a count") + 1;
         send(

@@ -29,13 +29,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
+    use super::ROCK;
 
     const FILLER: &str = "core-008";
     const CALL_TO_ARMS: &str = "core-069";

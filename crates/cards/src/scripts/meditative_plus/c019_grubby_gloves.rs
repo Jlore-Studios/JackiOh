@@ -49,21 +49,10 @@ pub fn script_v0_4_4b() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GLOVES: &str = "meditativeplus-019";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: a Spell
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-
-    use crate::scenario;
-
-    use crate::js;
+    const VANILLA: &str = "core-008";
 
     fn taken(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.owner == P1 && card.def_id != FILLER).collect()

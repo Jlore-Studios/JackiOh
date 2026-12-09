@@ -65,14 +65,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{HAT_DEATH, ID};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
+    use crate::testing::*;
 
     const WALL: &str = "stand-in (1) 1/5";
-    /// Stockpile: kept in hand, so no turn ends by itself.
-    const FILLER: &str = "core-005";
     /// Hit Job: the removal.
     const KILL: &str = "core-016";
 

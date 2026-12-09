@@ -5,6 +5,7 @@ import type { Route } from "./fakes.ts";
 import type {
   AdminMe,
   AuditResponse,
+  AwakeReport,
   LeaderboardResponse,
   NewsResponse,
   QuestsResponse,
@@ -155,9 +156,26 @@ export const QUESTS: QuestsResponse = {
 };
 
 /** Every read the dashboard makes, answered. */
+/** #6022: asleep since its last stop, after two wakes. */
+export const ASLEEP: AwakeReport = {
+  running: false,
+  startedAt: null,
+  lastRequestAt: null,
+  sleepsAt: null,
+  inFlight: null,
+  deployedCommit: "abc1234",
+  wakes: [
+    { kind: "stop", at: AT + 4000 },
+    { kind: "start", at: AT + 3000 },
+    { kind: "stop", at: AT + 2000 },
+    { kind: "start", at: AT + 1000 },
+  ],
+};
+
 export function dashboardRoutes(): Record<string, Route> {
   return {
     "GET /api/admin/me": { body: ME },
+    "GET /api/admin/awake": { body: ASLEEP },
     "GET /api/wallet": { body: WALLET },
     "GET /api/quests": { body: QUESTS },
     "GET /api/admin/rating": { body: RATING },

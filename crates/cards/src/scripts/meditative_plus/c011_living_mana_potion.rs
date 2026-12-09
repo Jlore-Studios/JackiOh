@@ -49,13 +49,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::damage::spell_damage_of;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const TRUE_STRIKE: &str = "core-044";
-    const SOLARIUS: &str = "classicplus-038";
     const AMPLIFIER: &str = "meditativeplus-009";
     const FILLER: &str = "core-008";
 

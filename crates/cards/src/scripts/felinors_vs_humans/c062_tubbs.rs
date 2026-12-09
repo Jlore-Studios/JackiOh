@@ -33,13 +33,9 @@ pub fn script() -> CardScripts {
 // FvH #62 Tubbs — SPEC §8.14 row 62 (R1839000, R1839001, R2259000).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, next_turn_of, scenario, upgrade_number};
-
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
     fn holding(radiant: bool) -> Scenario {
         scenario(json!({

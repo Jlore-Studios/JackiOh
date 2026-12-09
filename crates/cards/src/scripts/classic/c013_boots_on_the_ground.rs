@@ -52,21 +52,11 @@ pub fn script_v0_5_11() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BOOTS: &str = "classic-013";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const MOTHS: &str = "core-009"; // Moths to the Flame: forces attacks
     const TEMPO: &str = "core-011"; // Tempo Timmy: Rush
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell
-    const SHEEPISH: &str = "core-041"; // Sheepish: a Trap
+    const VANILLA: &str = "core-008";
     const ANCHOR: &str = "core-010";
     const PAWN: &str = "core-096"; // My Pawn: calls off a lethal attack (R44)
     const A: &str = "core-020";

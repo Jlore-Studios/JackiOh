@@ -27,9 +27,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const BOOK: &str = "meditativeplus-015";
     /// The Potion pool of shipped sets (R1179003): M+ #11 to #13 and FvH #85, #86.
@@ -40,9 +38,6 @@ mod tests {
         "felinorsvshumans-085",
         "felinorsvshumans-086",
     ];
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
-
-    use crate::scenario;
 
     fn added(s: &Scenario) -> Vec<String> {
         s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).map(|card| card.def_id).collect()

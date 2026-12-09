@@ -36,12 +36,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::catalog::def_of;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const DEALT: &str = "core-010"; // Rapid Replenish
+    const DEALT: &str = "core-010";
 
     fn added_at_its_start(radiant: bool, active: &str) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({

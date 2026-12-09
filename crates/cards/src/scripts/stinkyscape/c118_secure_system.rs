@@ -40,18 +40,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{degrade_number, filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SECURE: &str = "stinkyscape-118";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const GREASER: &str = "stand-in (2) 7/7 R21/21";
     const BOOK_OF_STATS: &str = "classicplus-057"; // Book of Stats: gives a Unit +attack/+health
-    const FILLER: &str = "core-005";
 
     fn refresh_label(s: &Scenario) -> Option<String> {
         s.view(P1)

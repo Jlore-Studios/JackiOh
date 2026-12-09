@@ -52,20 +52,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FLAG: &str = "classicplus-046";
     const PRIME: &str = "classicplus-046-1";
-    const DUPE: &str = "core-012"; // Duplicating Felinors
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const TRUE_STRIKE: &str = "core-044"; // True Strike
-    const FILLER: &str = "core-005";
+    const DUPE: &str = "core-012";
 
     fn kinds(s: &Scenario, card: &str) -> Vec<String> {
         s.stats(card)
@@ -107,8 +98,6 @@ mod tests {
         let id = s.card(FLAG).id.clone();
         s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": id }] }));
     }
-
-    use crate::js;
 
     #[test]
     fn is_a_2_felinor_catalyst_unit_4_4_rush_8_8_radiant_no_cleave_naming_its_prime() {

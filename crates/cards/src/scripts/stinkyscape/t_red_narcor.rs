@@ -55,13 +55,10 @@ pub fn script_v0_5_11() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, def_ids, play_resource, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
     const LIBRARY: [&str; 4] = ["core-008", "core-019", "core-025", "core-005"];
 
     /// p1 holds the Red Narcor and a filler (R82) at the harness's 4/4 mana, `LIBRARY` to draw from.

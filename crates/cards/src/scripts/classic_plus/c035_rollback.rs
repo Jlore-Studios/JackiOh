@@ -57,32 +57,18 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use crate::ids;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const ROLLBACK: &str = "classicplus-035";
     const VANILLA: &str = "core-008";
     const TIMMY: &str = "core-011";
     const TOKEN_MAKER: &str = "core-015";
-    const HIT_JOB: &str = "core-016";
-    const FLOOD: &str = "core-017";
-    const COLLATERAL: &str = "core-034";
     const MAGIC_JAMMED: &str = "core-036";
-    const SHEEPISH: &str = "core-041";
     const BIG_FELINOR: &str = "core-043";
-    const FIENDER: &str = "core-092";
-    const DEFENDER: &str = "core-003";
     const MIND_CONTROL: &str = "core-049";
     const SURGERY: &str = "core-063";
-    const ROCK: &str = "core-066";
     const TRANSMOGULATE: &str = "core-083";
     const UNLICENSED: &str = "core-085";
-    const RUSH_TOKEN: &str = "core-t-rush";
     const SPATULA: &str = "classicplus-012-8";
     const TOWER: &str = "classicplus-033";
 
@@ -118,10 +104,6 @@ mod tests {
     fn of_type(events: &[GameEvent], want: GameEventType) -> Vec<GameEvent> {
         events.iter().filter(|event| event.event_type() == want).cloned().collect()
     }
-
-    use crate::js;
-
-    use crate::matches_object;
 
     fn unit(s: &Scenario, seat: PlayerId, lane: i32) -> CardInstance {
         s.unit(seat, lane).unwrap_or_else(|| panic!("no unit in {seat} lane {lane}"))

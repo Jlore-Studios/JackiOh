@@ -4,7 +4,7 @@
 //! cells, not cards (R177). Pile tops on it are destroyed (R1704000), a dormant card beneath resuming (§3.2,
 //! R13); Radiant, only the enemy's.
 
-use indexmap::IndexSet;
+use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -14,8 +14,8 @@ use crate::effects::destroy::destroy;
 use crate::effects::move_::exile;
 use crate::prelude::json_as;
 use crate::script::{Effect, EffectContext};
-use crate::state::GameState;
-use crate::wire::{GameEvent, PlayerId, Row, ZoneRef, opponent_of};
+use crate::state::{BoardPlace, GameState, PendingChoice};
+use crate::wire::{GameEvent, PlayerId, PromptKind, Row, ZoneRef, opponent_of};
 use crate::zones::{ZoneSlot, zone_contents};
 
 /// R422: a grid cell from the caster's seat.
@@ -215,6 +215,29 @@ fn option_cell(option: &str) -> Option<PapayaPoint> {
         y: y.parse().ok()?,
     };
     is_cell(&point).then_some(point)
+}
+
+/// R5718000: a Papaya cell Discover's zones, from the caster's seat.
+pub(crate) fn papaya_places(pending: &PendingChoice) -> Option<IndexMap<String, BoardPlace>> {
+    if pending.kind != PromptKind::Mode || pending.resume.step != PAPAYA_STEP {
+        return None;
+    }
+    Some(
+        crate::effects::geometry::mode_options(pending)
+            .filter_map(|(key, option)| Some((key, cell_place(pending.player_id, &option_cell(option)?))))
+            .collect(),
+    )
+}
+
+/// R5718000: rows 0 to 3 run from the caster's backrow to the enemy's.
+fn cell_place(caster: PlayerId, point: &PapayaPoint) -> BoardPlace {
+    let (player, row) = match point.y {
+        0 => (caster, Row::Backrow),
+        1 => (caster, Row::Units),
+        2 => (opponent_of(caster), Row::Units),
+        _ => (opponent_of(caster), Row::Backrow),
+    };
+    BoardPlace::zone(player, row, point.x + 1)
 }
 
 /// R831003: a cell's label for the caster.

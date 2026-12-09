@@ -7,6 +7,7 @@
 //! No turn ends under a test by itself: each side holds a play, and `game` turns R82's auto-end off.
 
 use jackioh_cards::card_def;
+use jackioh_engine::collect_events;
 use jackioh_engine::testkit::*;
 
 use super::{scenario, targets_of};
@@ -16,14 +17,14 @@ const P2: PlayerId = PlayerId::P2;
 
 // Cards from other sets, there for their bodies alone.
 const ANCHOR: &str = "core-010"; // Rapid Replenish: a play always left in hand
-const FILLER: &str = "core-005"; // Stockpile
-const VANILLA: &str = "core-008"; // Mr. Vanilla
-const HIT_JOB: &str = "core-016"; // Hit Job
-const MENACE: &str = "core-019"; // Midrange Menace
+const FILLER: &str = "core-005";
+const VANILLA: &str = "core-008";
+const HIT_JOB: &str = "core-016";
+const MENACE: &str = "core-019";
 const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-const BIG_FELINOR: &str = "core-043"; // Big Felinor
-const TWISTING_NETHER: &str = "core-088"; // Twisting Nether
-const CAT_EARS: &str = "meditative-067"; // Sentient Cat Ears
+const BIG_FELINOR: &str = "core-043";
+const TWISTING_NETHER: &str = "core-088";
+const CAT_EARS: &str = "meditative-067";
 
 const REKNITE: &str = "stinkyscape-t-reknite";
 const KORRELITE: &str = "stinkyscape-t-korrelite";
@@ -74,33 +75,17 @@ const FACTIONS: [Faction; 5] = [
     (
         GOLDEN,
         "Faction: Golden Accord",
-        &[
-            "stinkyscape-072",
-            "stinkyscape-073",
-            "stinkyscape-074",
-            "stinkyscape-069",
-        ],
+        &["stinkyscape-072", "stinkyscape-073", "stinkyscape-074", "stinkyscape-069"],
     ),
     (
         PEGASUS,
         "Faction: Pegasus",
-        &[
-            "stinkyscape-113",
-            "stinkyscape-094",
-            "stinkyscape-123",
-            "stinkyscape-114",
-        ],
+        &["stinkyscape-113", "stinkyscape-094", "stinkyscape-123", "stinkyscape-114"],
     ),
     (
         STAR_JUMPER,
         "Faction: Star-Jumper Core",
-        &[
-            "stinkyscape-075",
-            "stinkyscape-076",
-            "stinkyscape-078",
-            "stinkyscape-079",
-            "stinkyscape-080",
-        ],
+        &["stinkyscape-075", "stinkyscape-076", "stinkyscape-078", "stinkyscape-079", "stinkyscape-080"],
     ),
 ];
 
@@ -184,53 +169,27 @@ fn ids_sorted(ids: &[&str]) -> Vec<String> {
 }
 
 fn new_in_hand(before: &[CardInstance], s: &Scenario) -> Vec<CardInstance> {
-    s.hand(P1)
-        .into_iter()
-        .filter(|card| !before.iter().any(|held| held.id == card.id))
-        .collect()
+    s.hand(P1).into_iter().filter(|card| !before.iter().any(|held| held.id == card.id)).collect()
 }
 
 fn hits(events: &[GameEvent]) -> Vec<(String, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                target_id, amount, ..
-            } => Some((target_id.clone(), *amount)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
 }
 
 fn fused_into_a_starship(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::StarshipFused { def_id, .. } => Some(def_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::StarshipFused { def_id, .. } => def_id.clone())
 }
 
 fn p1_ship(s: &Scenario) -> CardInstance {
-    must(
-        dormant_starship_of(s.state(), P1).cloned(),
-        "p1's Dormant Starship",
-    )
+    must(dormant_starship_of(s.state(), P1).cloned(), "p1's Dormant Starship")
 }
 
 fn pieces_of(ship: &CardInstance) -> Vec<StarshipPieceRecord> {
-    ship.starship
-        .as_ref()
-        .map(|memory| memory.pieces.clone())
-        .unwrap_or_default()
+    ship.starship.as_ref().map(|memory| memory.pieces.clone()).unwrap_or_default()
 }
 
 fn piece(def_id: &str, radiant: bool) -> StarshipPieceRecord {
-    StarshipPieceRecord {
-        def_id: def_id.to_string(),
-        radiant: radiant.then_some(true),
-    }
+    StarshipPieceRecord { def_id: def_id.to_string(), radiant: radiant.then_some(true) }
 }
 
 /// The catalog ids a definition stands for: its own, or every ingredient's for a fused one.
@@ -248,9 +207,7 @@ fn kinds(s: &Scenario, id: &str) -> Vec<KeywordKind> {
 }
 
 fn in_graveyard(s: &Scenario, player: PlayerId, def_id: &str) -> bool {
-    s.pile(player, "graveyard")
-        .iter()
-        .any(|card| card.def_id == def_id)
+    s.pile(player, "graveyard").iter().any(|card| card.def_id == def_id)
 }
 
 /// p1's `def` in lane 1 and Big Felinor in hand, played into lane 2: its Cry destroys every non-Felinor Unit,
@@ -290,17 +247,11 @@ fn exiled_by_choosing(def_id: &str, chosen: &str) -> bool {
 /// p1 casts the Swear Loyalities choosing `faction`: the listed play whose resolution adds that Faction card
 /// (R1880002's declared modes), or, if it opens a prompt, the play and the answer.
 fn swear(s: &mut Scenario, faction: &str) {
-    let swear_id = must(
-        s.hand(P1).into_iter().find(|card| card.def_id == SWEAR),
-        "a Swear Loyalities in p1's hand",
-    )
-    .id;
+    let swear_id =
+        must(s.hand(P1).into_iter().find(|card| card.def_id == SWEAR), "a Swear Loyalities in p1's hand").id;
     let before: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
     let adds = |state: &GameState| {
-        state.players[P1]
-            .hand
-            .iter()
-            .any(|card| card.def_id == faction && !before.contains(&card.id))
+        state.players[P1].hand.iter().any(|card| card.def_id == faction && !before.contains(&card.id))
     };
     let mut chosen: Option<(ActionBody, Option<Selection>)> = None;
     'plays: for play in s.plays_of(&swear_id) {
@@ -320,28 +271,20 @@ fn swear(s: &mut Scenario, faction: &str) {
                 choice_id: pending.id.clone(),
                 selection: vec![option.selection.clone()],
             };
-            let answered = reduce(
-                &played.state,
-                &Action::new(answer, pending.player_id, "swear-answer-probe"),
-            );
+            let answered =
+                reduce(&played.state, &Action::new(answer, pending.player_id, "swear-answer-probe"));
             if answered.error.is_none() && adds(&answered.state) {
                 chosen = Some((play.clone(), Some(option.selection)));
                 break 'plays;
             }
         }
     }
-    let (play, answer) = must(
-        chosen,
-        &format!("a listed Swear Loyalities play that chooses {faction}"),
-    );
+    let (play, answer) = must(chosen, &format!("a listed Swear Loyalities play that chooses {faction}"));
     s.act(play, P1, "cast Swear Loyalities");
     if let Some(selection) = answer {
         let pending = must(s.state().pending.clone(), "Swear Loyalities' choice");
         s.act(
-            ActionBody::Answer {
-                choice_id: pending.id,
-                selection: vec![selection],
-            },
+            ActionBody::Answer { choice_id: pending.id, selection: vec![selection] },
             pending.player_id,
             "choose the faction",
         );
@@ -390,15 +333,11 @@ fn aimed(card: &str, ability: &str, target: Selection) -> ActionBody {
 }
 
 fn the_card(instance_id: &str) -> Selection {
-    Selection::Instance {
-        instance_id: instance_id.to_string(),
-    }
+    Selection::Instance { instance_id: instance_id.to_string() }
 }
 
 fn aims_at_a_hero(action: &ActionBody) -> bool {
-    targets_of(action)
-        .iter()
-        .any(|target| matches!(target, Selection::Hero { .. }))
+    targets_of(action).iter().any(|target| matches!(target, Selection::Hero { .. }))
 }
 
 struct Volley {
@@ -430,15 +369,10 @@ fn volley(def: &str, radiant: bool, seed: &str, tune: &dyn Fn(&mut CardInstance)
     tune(s.card_mut(flak.as_str()));
     let mut units = vec![s.unit_at(P2, 1).id, s.unit_at(P2, 2).id];
     units.sort();
-    let activation = must(
-        activations(&s, &flak).into_iter().next(),
-        &format!("a listed `activate` of {def}"),
-    );
+    let activation =
+        must(activations(&s, &flak).into_iter().next(), &format!("a listed `activate` of {def}"));
     s.act(activation, P1, "activate the Flak");
-    Volley {
-        hits: hits(s.last_events()),
-        units,
-    }
+    Volley { hits: hits(s.last_events()), units }
 }
 
 fn amounts(
@@ -450,10 +384,7 @@ fn amounts(
 ) -> Vec<i32> {
     (0..seeds)
         .flat_map(|i| {
-            volley(def, radiant, &format!("{prefix}-{i}"), tune)
-                .hits
-                .into_iter()
-                .map(|(_, amount)| amount)
+            volley(def, radiant, &format!("{prefix}-{i}"), tune).hits.into_iter().map(|(_, amount)| amount)
         })
         .collect()
 }
@@ -475,11 +406,7 @@ fn b1_reknite_korrelite_gellium_axnit_narcor_and_red_narcor_carry_resource_and_t
 fn b2_korrelite_prices_its_credits_2_to_5_and_radiant_4_to_10_and_a_card_with_no_resource_prices_none() {
     let korrelite = serde_json::to_value(card_def(KORRELITE)).expect("a CardDef serializes");
     let prices = &korrelite["resource"];
-    assert_eq!(
-        (&prices["base"]["sellMin"], &prices["base"]["sellMax"]),
-        (&json!(2), &json!(5)),
-        "{prices}"
-    );
+    assert_eq!((&prices["base"]["sellMin"], &prices["base"]["sellMax"]), (&json!(2), &json!(5)), "{prices}");
     assert_eq!(
         (&prices["radiant"]["sellMin"], &prices["radiant"]["sellMax"]),
         (&json!(4), &json!(10)),
@@ -492,16 +419,8 @@ fn b2_korrelite_prices_its_credits_2_to_5_and_radiant_4_to_10_and_a_card_with_no
 /// its `buy` (the range's top) too, the Radiant prices twice the base's.
 #[test]
 fn r4440000_axnit_narcor_and_red_narcor_sell_for_less_and_every_radiant_price_is_twice_the_base_one() {
-    let price = |sell_min: i32, sell_max: i32| ResourcePrice {
-        sell_min,
-        sell_max,
-        buy: sell_max,
-    };
-    for (id, base) in [
-        (AXNIT, price(3, 13)),
-        (NARCOR, price(8, 19)),
-        (RED_NARCOR, price(14, 30)),
-    ] {
+    let price = |sell_min: i32, sell_max: i32| ResourcePrice { sell_min, sell_max, buy: sell_max };
+    for (id, base) in [(AXNIT, price(3, 13)), (NARCOR, price(8, 19)), (RED_NARCOR, price(14, 30))] {
         let resource = card_def(id).resource.expect("a Resource carries its prices");
         assert_eq!(resource.base, base, "{id}");
     }
@@ -565,10 +484,7 @@ fn b3_korrelite_pierces_an_armor_7_unit_and_an_armored_hero_alike() {
             s.expect_health(P2, 29);
         }
     }
-    assert!(
-        unit_hit,
-        "in 30 seeds the random enemy was the Armor 7 Unit at least once"
-    );
+    assert!(unit_hit, "in 30 seeds the random enemy was the Armor 7 Unit at least once");
 }
 
 #[test]
@@ -598,33 +514,16 @@ fn narcor_adds_one_legendary(radiant: bool) {
         let before = s.hand(P1);
         s.play(NARCOR, json!({}));
         let added = new_in_hand(&before, &s);
-        assert_eq!(
-            added.len(),
-            1,
-            "seed {i}: Narcor adds one card, not {:?}",
-            def_ids_sorted(&added)
-        );
+        assert_eq!(added.len(), 1, "seed {i}: Narcor adds one card, not {:?}", def_ids_sorted(&added));
         let card = &added[0];
         let def = card_def(&card.def_id);
-        assert_eq!(
-            def.rarity,
-            Rarity::Legendary,
-            "seed {i}: {} is no Legendary",
-            def.id
-        );
+        assert_eq!(def.rarity, Rarity::Legendary, "seed {i}: {} is no Legendary", def.id);
         assert!(!def.token, "seed {i}: {} is a token", def.id);
-        assert!(
-            set_is_open(def.set),
-            "seed {i}: {} is of a set that does not ship",
-            def.id
-        );
+        assert!(set_is_open(def.set), "seed {i}: {} is of a set that does not ship", def.id);
         assert_eq!(card.radiant, radiant, "seed {i}: {} on the wrong face", def.id);
         seen.insert(def.id);
     }
-    assert!(
-        seen.len() > 1,
-        "a random Legendary card, not one fixed card: {seen:?}"
-    );
+    assert!(seen.len() > 1, "a random Legendary card, not one fixed card: {seen:?}");
 }
 
 #[test]
@@ -674,15 +573,8 @@ fn b5_red_narcor_s_mana_is_this_turn_s_and_leaves_the_max_where_it_was_even_past
         let (s, max) = red_narcor(radiant);
         let mana = s.state().players[P1].mana;
         let gained = if radiant { 4 } else { 2 };
-        assert_eq!(
-            mana.max, max,
-            "radiant {radiant}: Gain mana adds to this turn's mana only"
-        );
-        assert_eq!(
-            mana.current,
-            1 + gained,
-            "radiant {radiant}: past the max of {max}"
-        );
+        assert_eq!(mana.max, max, "radiant {radiant}: Gain mana adds to this turn's mana only");
+        assert_eq!(mana.current, 1 + gained, "radiant {radiant}: past the max of {max}");
     }
 }
 
@@ -716,11 +608,7 @@ fn b6_each_faction_card_still_adds_its_cards_on_the_face_it_was_cast_on() {
             let before = s.hand(P1);
             s.play(id, json!({}));
             let added = new_in_hand(&before, &s);
-            assert_eq!(
-                def_ids_sorted(&added),
-                ids_sorted(adds),
-                "{name}, radiant {radiant}"
-            );
+            assert_eq!(def_ids_sorted(&added), ids_sorted(adds), "{name}, radiant {radiant}");
             assert!(
                 added.iter().all(|card| card.radiant == radiant),
                 "{name}: every card it adds is on its face (radiant {radiant})"
@@ -738,10 +626,7 @@ fn b6_a_faction_card_is_refused_one_mana_short_of_its_cost() {
             "p2": { "hand": [ANCHOR], "library": filler(3) },
         }));
         s.expect_refused_with(|s| s.play(id, json!({})), &format!("costs {cost}"));
-        assert!(
-            s.hand(P1).iter().any(|card| card.def_id == id),
-            "{name} stays in hand"
-        );
+        assert!(s.hand(P1).iter().any(|card| card.def_id == id), "{name} stays in hand");
     }
 }
 
@@ -768,11 +653,7 @@ fn b7_swear_loyalities_adds_the_chosen_faction_card_of_all_five_on_its_own_face(
             let before = s.hand(P1);
             swear(&mut s, faction);
             let added = new_in_hand(&before, &s);
-            assert_eq!(
-                def_ids_sorted(&added),
-                vec![faction.to_string()],
-                "{name}, radiant {radiant}"
-            );
+            assert_eq!(def_ids_sorted(&added), vec![faction.to_string()], "{name}, radiant {radiant}");
             assert_eq!(
                 added[0].radiant, radiant,
                 "{name}: the Radiant Swear Loyalities adds the Radiant face, the base one the base face"
@@ -810,42 +691,16 @@ fn b8_swear_loyalities_exiles_every_card_of_another_faction_from_its_caster_s_ha
         }));
         swear(&mut s, chosen);
 
-        let exiled: Vec<&str> = hand
-            .iter()
-            .chain(library.iter())
-            .copied()
-            .filter(|id| exiled_by_choosing(id, chosen))
-            .collect();
-        let kept_hand: Vec<&str> = hand
-            .iter()
-            .copied()
-            .filter(|id| !exiled_by_choosing(id, chosen))
-            .chain([chosen])
-            .collect();
-        let kept_library: Vec<&str> = library
-            .iter()
-            .copied()
-            .filter(|id| !exiled_by_choosing(id, chosen))
-            .collect();
-        assert!(
-            exiled.len() >= 8,
-            "the fixture holds other factions' cards for {name}"
-        );
-        assert_eq!(
-            def_ids_sorted(&s.pile(P1, "exile")),
-            ids_sorted(&exiled),
-            "choosing {name}"
-        );
-        assert_eq!(
-            def_ids_sorted(&s.hand(P1)),
-            ids_sorted(&kept_hand),
-            "choosing {name}"
-        );
-        assert_eq!(
-            def_ids_sorted(&s.pile(P1, "library")),
-            ids_sorted(&kept_library),
-            "choosing {name}"
-        );
+        let exiled: Vec<&str> =
+            hand.iter().chain(library.iter()).copied().filter(|id| exiled_by_choosing(id, chosen)).collect();
+        let kept_hand: Vec<&str> =
+            hand.iter().copied().filter(|id| !exiled_by_choosing(id, chosen)).chain([chosen]).collect();
+        let kept_library: Vec<&str> =
+            library.iter().copied().filter(|id| !exiled_by_choosing(id, chosen)).collect();
+        assert!(exiled.len() >= 8, "the fixture holds other factions' cards for {name}");
+        assert_eq!(def_ids_sorted(&s.pile(P1, "exile")), ids_sorted(&exiled), "choosing {name}");
+        assert_eq!(def_ids_sorted(&s.hand(P1)), ids_sorted(&kept_hand), "choosing {name}");
+        assert_eq!(def_ids_sorted(&s.pile(P1, "library")), ids_sorted(&kept_library), "choosing {name}");
     }
 }
 
@@ -865,16 +720,8 @@ fn b8_a_card_of_no_faction_is_never_exiled_whichever_faction_is_chosen() {
         assert!(exiled.is_empty(), "choosing {name}: {exiled:?}");
         let mut kept_hand = hand.to_vec();
         kept_hand.push(chosen);
-        assert_eq!(
-            def_ids_sorted(&s.hand(P1)),
-            ids_sorted(&kept_hand),
-            "choosing {name}"
-        );
-        assert_eq!(
-            def_ids_sorted(&s.pile(P1, "library")),
-            ids_sorted(&library),
-            "choosing {name}"
-        );
+        assert_eq!(def_ids_sorted(&s.hand(P1)), ids_sorted(&kept_hand), "choosing {name}");
+        assert_eq!(def_ids_sorted(&s.pile(P1, "library")), ids_sorted(&library), "choosing {name}");
     }
 }
 
@@ -887,16 +734,9 @@ fn b8_tylannt_stays_when_ethics_or_vanguard_is_chosen_and_is_exiled_otherwise() 
         }));
         swear(&mut s, chosen);
         let count = |cards: Vec<CardInstance>| cards.iter().filter(|card| card.def_id == TYLANNT).count();
-        let (in_hand, in_library, exiled) = (
-            count(s.hand(P1)),
-            count(s.pile(P1, "library")),
-            count(s.pile(P1, "exile")),
-        );
-        let expected = if chosen == ETHICS || chosen == VANGUARD {
-            (1, 1, 0)
-        } else {
-            (0, 0, 2)
-        };
+        let (in_hand, in_library, exiled) =
+            (count(s.hand(P1)), count(s.pile(P1, "library")), count(s.pile(P1, "exile")));
+        let expected = if chosen == ETHICS || chosen == VANGUARD { (1, 1, 0) } else { (0, 0, 2) };
         assert_eq!(
             (in_hand, in_library, exiled),
             expected,
@@ -907,12 +747,7 @@ fn b8_tylannt_stays_when_ethics_or_vanguard_is_chosen_and_is_exiled_otherwise() 
 
 #[test]
 fn b8_graveyards_the_field_and_the_other_player_s_zones_are_never_exiled() {
-    let p1_graveyard = [
-        "stinkyscape-110",
-        "stinkyscape-072",
-        "stinkyscape-115",
-        "stinkyscape-076",
-    ];
+    let p1_graveyard = ["stinkyscape-110", "stinkyscape-072", "stinkyscape-115", "stinkyscape-076"];
     let p2_hand = ["stinkyscape-115", "stinkyscape-074", "stinkyscape-113", ANCHOR];
     let p2_library = ["stinkyscape-094", "stinkyscape-078", "stinkyscape-110"];
     let p2_graveyard = ["stinkyscape-096", "stinkyscape-161"];
@@ -932,33 +767,14 @@ fn b8_graveyards_the_field_and_the_other_player_s_zones_are_never_exiled() {
             s.pile(P1, "exile").is_empty(),
             "choosing {name}: p1 held no other faction's card in hand or library"
         );
-        let p1_graveyard_now: Vec<CardInstance> = s
-            .pile(P1, "graveyard")
-            .into_iter()
-            .filter(|card| card.def_id != SWEAR)
-            .collect();
-        assert_eq!(
-            def_ids_sorted(&p1_graveyard_now),
-            ids_sorted(&p1_graveyard),
-            "choosing {name}"
-        );
+        let p1_graveyard_now: Vec<CardInstance> =
+            s.pile(P1, "graveyard").into_iter().filter(|card| card.def_id != SWEAR).collect();
+        assert_eq!(def_ids_sorted(&p1_graveyard_now), ids_sorted(&p1_graveyard), "choosing {name}");
         assert_eq!(s.unit_at(P1, 1).def_id, "stinkyscape-079", "choosing {name}");
         assert_eq!(s.unit_at(P1, 2).def_id, "stinkyscape-094", "choosing {name}");
-        assert_eq!(
-            def_ids_sorted(&s.hand(P2)),
-            ids_sorted(&p2_hand),
-            "choosing {name}"
-        );
-        assert_eq!(
-            def_ids_sorted(&s.pile(P2, "library")),
-            ids_sorted(&p2_library),
-            "choosing {name}"
-        );
-        assert_eq!(
-            def_ids_sorted(&s.pile(P2, "graveyard")),
-            ids_sorted(&p2_graveyard),
-            "choosing {name}"
-        );
+        assert_eq!(def_ids_sorted(&s.hand(P2)), ids_sorted(&p2_hand), "choosing {name}");
+        assert_eq!(def_ids_sorted(&s.pile(P2, "library")), ids_sorted(&p2_library), "choosing {name}");
+        assert_eq!(def_ids_sorted(&s.pile(P2, "graveyard")), ids_sorted(&p2_graveyard), "choosing {name}");
         assert!(s.pile(P2, "exile").is_empty(), "choosing {name}");
     }
 }
@@ -973,10 +789,7 @@ fn b8_the_faction_card_just_added_and_copies_of_it_stay_while_other_faction_card
     let ethics_in = |cards: Vec<CardInstance>| cards.iter().filter(|card| card.def_id == ETHICS).count();
     assert_eq!(ethics_in(s.hand(P1)), 2, "the copy held and the one just added");
     assert_eq!(ethics_in(s.pile(P1, "library")), 1);
-    assert_eq!(
-        def_ids_sorted(&s.pile(P1, "exile")),
-        ids_sorted(&[GOLDEN, PEGASUS])
-    );
+    assert_eq!(def_ids_sorted(&s.pile(P1, "exile")), ids_sorted(&[GOLDEN, PEGASUS]));
 }
 
 // B9–B16: the Starship Pieces
@@ -988,10 +801,7 @@ fn b9_the_fifteen_die_on_either_face_and_fuse_nothing() {
             let s = felinor_clears(def, radiant);
             assert!(in_graveyard(&s, P1, def), "{def} (radiant {radiant}) died");
             let fused = fused_into_a_starship(s.events());
-            assert!(
-                fused.is_empty(),
-                "{def} (radiant {radiant}) is no Starship Piece: {fused:?}"
-            );
+            assert!(fused.is_empty(), "{def} (radiant {radiant}) is no Starship Piece: {fused:?}");
             assert!(
                 dormant_starship_of(s.state(), P1).is_none(),
                 "{def} (radiant {radiant}) built p1 no Dormant Starship"
@@ -1010,15 +820,10 @@ fn b9_a_starship_piece_killed_the_same_way_still_fuses() {
 #[test]
 fn b9_the_random_starship_piece_pool_offers_none_of_the_fifteen() {
     jackioh_cards::register_all();
-    let pool: Vec<String> = jackioh_cards::query(&jackioh_cards::starship_pieces())
-        .iter()
-        .map(|def| def.id.clone())
-        .collect();
+    let pool: Vec<String> =
+        jackioh_cards::query(&jackioh_cards::starship_pieces()).iter().map(|def| def.id.clone()).collect();
     for def in NOT_PIECES {
-        assert!(
-            !holds(&pool, def),
-            "{def} is offered as a Starship Piece: {pool:?}"
-        );
+        assert!(!holds(&pool, def), "{def} is offered as a Starship Piece: {pool:?}");
     }
     assert!(holds(&pool, FLAK_V3), "{pool:?}");
     assert!(holds(&pool, CLOAKING_MODULE), "{pool:?}");
@@ -1049,10 +854,7 @@ fn b10_a_flak_v3_with_a_card_fused_into_it_fuses_flak_v3_alone_into_the_starship
     assert_eq!(pieces_of(&ship), vec![piece(FLAK_V3, false)]);
     let ship_made_of = made_of(&s, &ship.def_id);
     assert!(holds(&ship_made_of, FLAK_V3), "{ship_made_of:?}");
-    assert!(
-        !holds(&ship_made_of, CAT_EARS),
-        "the Starship gains only Flak mk3's text: {ship_made_of:?}"
-    );
+    assert!(!holds(&ship_made_of, CAT_EARS), "the Starship gains only Flak mk3's text: {ship_made_of:?}");
 }
 
 #[test]
@@ -1079,11 +881,7 @@ fn b11_a_buffed_piece_fuses_with_its_printed_numbers_not_its_buffed_ones() {
 
         hit_job_p1_lane_1(&mut s);
 
-        assert_eq!(
-            fused_into_a_starship(s.events()),
-            vec![CANNON_V3.to_string()],
-            "radiant {radiant}"
-        );
+        assert_eq!(fused_into_a_starship(s.events()), vec![CANNON_V3.to_string()], "radiant {radiant}");
         let ship = p1_ship(&s);
         assert_eq!(pieces_of(&ship), vec![piece(CANNON_V3, radiant)]);
         let steps = ship
@@ -1180,11 +978,7 @@ fn b13_stratos_swarm_fills_every_unit_zone_with_stratos_on_its_own_face() {
             assert_eq!(unit.radiant, radiant, "lane {lane}");
             let view = s.stats(unit.id.as_str());
             let stats = if radiant { (6, 2) } else { (3, 1) };
-            assert_eq!(
-                (view.attack, view.max_health),
-                stats,
-                "radiant {radiant}, lane {lane}"
-            );
+            assert_eq!((view.attack, view.max_health), stats, "radiant {radiant}, lane {lane}");
             let shown = kinds(&s, &unit.id);
             assert!(
                 shown.contains(&KeywordKind::Flying) && shown.contains(&KeywordKind::Ranged),
@@ -1220,11 +1014,7 @@ fn b14_cloaking_module_is_a_1_cost_3_2_rare_unit_whose_radiant_6_4_adds_immune_t
     assert_eq!(def.rarity, Rarity::Rare);
     assert_eq!(query_cost(&def), 1);
     // R4285001: no Equip.
-    let printed = vec![
-        KeywordKind::StarshipPiece,
-        KeywordKind::Cloaked,
-        KeywordKind::Immutable,
-    ];
+    let printed = vec![KeywordKind::StarshipPiece, KeywordKind::Cloaked, KeywordKind::Immutable];
     let base: Vec<KeywordKind> = def.base.keywords.iter().map(Keyword::kind).collect();
     let radiant: Vec<KeywordKind> = def.radiant.keywords.iter().map(Keyword::kind).collect();
     assert_eq!(base, printed);
@@ -1232,14 +1022,8 @@ fn b14_cloaking_module_is_a_1_cost_3_2_rare_unit_whose_radiant_6_4_adds_immune_t
     radiant_printed.push(KeywordKind::ImmuneToSpells);
     assert_eq!(radiant, radiant_printed);
     let faces = serde_json::to_value(def).expect("a CardDef serializes");
-    assert_eq!(
-        (&faces["base"]["attack"], &faces["base"]["health"]),
-        (&json!(3), &json!(2))
-    );
-    assert_eq!(
-        (&faces["radiant"]["attack"], &faces["radiant"]["health"]),
-        (&json!(6), &json!(4))
-    );
+    assert_eq!((&faces["base"]["attack"], &faces["base"]["health"]), (&json!(3), &json!(2)));
+    assert_eq!((&faces["radiant"]["attack"], &faces["radiant"]["health"]), (&json!(6), &json!(4)));
 }
 
 /// R4285001: it prints no Equip, so its equip play is refused; an Equip given in hand (R1878003) still fuses it.
@@ -1256,12 +1040,7 @@ fn b14_r4285001_cloaking_module_is_played_onto_a_unit_only_by_a_given_equip() {
             "p2": { "hand": [ANCHOR], "library": filler(3) },
         }));
         s.expect_refused(|s| s.play(CLOAKING_MODULE, json!({ "zone": 1, "equip": true })));
-        let module = s
-            .hand(P1)
-            .into_iter()
-            .find(|card| card.def_id == CLOAKING_MODULE)
-            .expect("in hand")
-            .id;
+        let module = s.hand(P1).into_iter().find(|card| card.def_id == CLOAKING_MODULE).expect("in hand").id;
         s.card_mut(module.as_str()).granted_keywords.push(Keyword::Equip);
         s.play(CLOAKING_MODULE, json!({ "zone": 1, "equip": true }));
         let host = made_of(&s, &s.unit_at(P1, 1).def_id);
@@ -1269,10 +1048,7 @@ fn b14_r4285001_cloaking_module_is_played_onto_a_unit_only_by_a_given_equip() {
             holds(&host, CLOAKING_MODULE) && holds(&host, VANILLA),
             "radiant {radiant}: fused into the Vanilla: {host:?}"
         );
-        assert!(
-            s.unit(P1, 2).is_none(),
-            "radiant {radiant}: it took no zone of its own"
-        );
+        assert!(s.unit(P1, 2).is_none(), "radiant {radiant}: it took no zone of its own");
         assert!(!s.hand(P1).iter().any(|card| card.def_id == CLOAKING_MODULE));
     }
 }
@@ -1288,17 +1064,11 @@ fn b14_cloaking_module_is_set_face_down_by_its_cloaked() {
             },
             "p2": { "hand": [ANCHOR], "library": filler(3) },
         }));
-        s.play(
-            CLOAKING_MODULE,
-            json!({ "zone": 1, "row": "backrow", "faceDown": "cloaked" }),
-        );
+        s.play(CLOAKING_MODULE, json!({ "zone": 1, "row": "backrow", "faceDown": "cloaked" }));
         let set = must(s.backrow(P1, 1), "the set Cloaking Module");
         assert_eq!(set.def_id, CLOAKING_MODULE, "radiant {radiant}");
         assert_ne!(set.face_up, Some(true), "radiant {radiant}: set face-down");
-        assert!(
-            s.unit(P1, 1).is_none(),
-            "radiant {radiant}: no Unit stands in lane 1"
-        );
+        assert!(s.unit(P1, 1).is_none(), "radiant {radiant}: no Unit stands in lane 1");
     }
 }
 
@@ -1307,10 +1077,7 @@ fn b14_cloaking_module_dies_as_a_starship_piece_on_either_face() {
     for radiant in [false, true] {
         let s = felinor_clears(CLOAKING_MODULE, radiant);
         assert!(in_graveyard(&s, P1, CLOAKING_MODULE), "radiant {radiant}");
-        assert_eq!(
-            fused_into_a_starship(s.events()),
-            vec![CLOAKING_MODULE.to_string()]
-        );
+        assert_eq!(fused_into_a_starship(s.events()), vec![CLOAKING_MODULE.to_string()]);
         assert_eq!(pieces_of(&p1_ship(&s)), vec![piece(CLOAKING_MODULE, radiant)]);
     }
 }
@@ -1331,15 +1098,9 @@ fn b14_a_spell_destroying_all_permanents_takes_the_base_module_but_never_the_rad
         s.play(TWISTING_NETHER, json!({}));
         if radiant {
             s.expect_in_zone(module.as_str(), "field");
-            assert!(
-                dormant_starship_of(s.state(), P1).is_none(),
-                "nothing died to fuse"
-            );
+            assert!(dormant_starship_of(s.state(), P1).is_none(), "nothing died to fuse");
         } else {
-            assert!(
-                in_graveyard(&s, P1, CLOAKING_MODULE),
-                "Immutable keeps no \"all\" effect off it"
-            );
+            assert!(in_graveyard(&s, P1, CLOAKING_MODULE), "Immutable keeps no \"all\" effect off it");
             assert_eq!(pieces_of(&p1_ship(&s)), vec![piece(CLOAKING_MODULE, false)]);
         }
     }
@@ -1359,10 +1120,7 @@ fn b15_paragon_x_survives_a_spell_that_destroys_all_permanents_on_either_face() 
         let paragon = s.unit_at(P2, 1).id;
         s.play(TWISTING_NETHER, json!({}));
         s.expect_in_zone(paragon.as_str(), "field");
-        assert!(
-            in_graveyard(&s, P2, VANILLA),
-            "radiant {radiant}: the Spell did resolve"
-        );
+        assert!(in_graveyard(&s, P2, VANILLA), "radiant {radiant}: the Spell did resolve");
     }
 }
 
@@ -1381,15 +1139,11 @@ fn b15_no_spell_may_target_paragon_x() {
         let vanilla = s.unit_at(P2, 2).id;
         let plays: Vec<ActionBody> = s.plays_of(HIT_JOB);
         assert!(
-            plays
-                .iter()
-                .any(|play| targets_of(play) == vec![the_card(&vanilla)]),
+            plays.iter().any(|play| targets_of(play) == vec![the_card(&vanilla)]),
             "radiant {radiant}: Hit Job may aim at the Vanilla"
         );
         assert!(
-            !plays
-                .iter()
-                .any(|play| targets_of(play).contains(&the_card(&paragon))),
+            !plays.iter().any(|play| targets_of(play).contains(&the_card(&paragon))),
             "radiant {radiant}: Hit Job is offered Paragon-X"
         );
         let at_paragon = pick::id(&paragon);
@@ -1433,10 +1187,7 @@ fn b16_radiant_yamato_cannon_attacks_a_unit_the_turn_it_is_played() {
     let (mut s, yamato) = yamato_played(true);
     let vanilla = s.unit_at(P2, 1).id;
     s.attack(yamato.as_str(), vanilla.as_str());
-    assert!(
-        in_graveyard(&s, P2, VANILLA),
-        "a 4/2 Rush Unit's attack killed the 4/4"
-    );
+    assert!(in_graveyard(&s, P2, VANILLA), "a 4/2 Rush Unit's attack killed the 4/4");
     s.expect_in_zone(yamato.as_str(), "field");
 }
 
@@ -1467,9 +1218,7 @@ fn b17_no_aimed_weapon_lists_the_enemy_hero_as_a_target_of_its_activate() {
             let menace = s.unit_at(P2, 1).id;
             let listed = activations(&s, &weapon);
             assert!(
-                listed
-                    .iter()
-                    .any(|action| targets_of(action) == vec![the_card(&menace)]),
+                listed.iter().any(|action| targets_of(action) == vec![the_card(&menace)]),
                 "{name} (radiant {radiant}) may aim at p2's Menace: {listed:?}"
             );
             assert!(
@@ -1489,10 +1238,7 @@ fn b17_an_aimed_weapon_s_activate_at_the_enemy_hero_is_refused() {
             let at_hero = aimed(&weapon, &ability, Selection::Hero { player: P2 });
             s.expect_refused(|s| s.act(at_hero, P1, "the weapon aimed at p2's hero"));
             s.expect_health(P2, 30);
-            assert!(
-                hits(s.events()).is_empty(),
-                "{name} (radiant {radiant}): the refused shot hit nothing"
-            );
+            assert!(hits(s.events()).is_empty(), "{name} (radiant {radiant}): the refused shot hit nothing");
         }
     }
 }
@@ -1524,11 +1270,7 @@ fn b18_each_aimed_weapon_deals_its_damage_to_an_enemy_unit_on_either_face() {
             let (mut s, weapon) = armed(def, radiant, json!([MENACE]));
             let menace = s.unit_at(P2, 1).id;
             let ability = ability_of(&s, &weapon);
-            s.act(
-                aimed(&weapon, &ability, the_card(&menace)),
-                P1,
-                "the weapon aimed at the Menace",
-            );
+            s.act(aimed(&weapon, &ability, the_card(&menace)), P1, "the weapon aimed at the Menace");
             let expected = if radiant { radiant_damage } else { base };
             let on_menace: Vec<i32> = hits(s.last_events())
                 .into_iter()
@@ -1550,21 +1292,13 @@ fn b18_each_aimed_weapon_reads_its_damage_through_its_declared_number() {
             set_param(s.card_mut(weapon.as_str()), "damage", tuned);
             let menace = s.unit_at(P2, 1).id;
             let ability = ability_of(&s, &weapon);
-            s.act(
-                aimed(&weapon, &ability, the_card(&menace)),
-                P1,
-                "the tuned weapon aimed at the Menace",
-            );
+            s.act(aimed(&weapon, &ability, the_card(&menace)), P1, "the tuned weapon aimed at the Menace");
             let on_menace: Vec<i32> = hits(s.last_events())
                 .into_iter()
                 .filter(|(target, _)| *target == menace)
                 .map(|(_, amount)| amount)
                 .collect();
-            assert_eq!(
-                on_menace,
-                vec![tuned],
-                "{name} (radiant {radiant}): `damage` set to {tuned}"
-            );
+            assert_eq!(on_menace, vec![tuned], "{name} (radiant {radiant}): `damage` set to {tuned}");
         }
     }
 }
@@ -1576,11 +1310,7 @@ fn repeater_uses_a_turn(def: &str, uses: i32) {
         let ability = ability_of(&s, &repeater);
         for lane in 1..=uses {
             let menace = s.unit_at(P2, lane).id;
-            s.act(
-                aimed(&repeater, &ability, the_card(&menace)),
-                P1,
-                "a use of the Repeater",
-            );
+            s.act(aimed(&repeater, &ability, the_card(&menace)), P1, "a use of the Repeater");
             assert!(
                 hits(s.last_events()).iter().any(|(target, _)| *target == menace),
                 "{def} (radiant {radiant}): use {lane} hit its Menace"
@@ -1632,11 +1362,7 @@ fn b20_r5691006_each_flak_round_hits_the_enemy_units_and_no_hero_v3_once_v4_and_
                     );
                     let mut units = vec![round[0].0.clone(), round[1].0.clone()];
                     units.sort();
-                    assert_eq!(
-                        units, shot.units,
-                        "{def}: each enemy Unit once a round, {:?}",
-                        shot.hits
-                    );
+                    assert_eq!(units, shot.units, "{def}: each enemy Unit once a round, {:?}", shot.hits);
                 }
             }
         }
@@ -1671,10 +1397,7 @@ fn b20_r4665004_base_flak_weights_its_amounts_60_33_7_lowest_first() {
     assert_eq!(rolled.len(), 150 * ENEMIES_A_ROUND * FLAK_V4_ROUNDS);
     let (ones, twos, threes) = (tally(&rolled, 1), tally(&rolled, 2), tally(&rolled, 3));
     assert_eq!(ones + twos + threes, rolled.len(), "base Flak rolls 1 to 3 only");
-    assert!(
-        ones > twos + threes,
-        "1 is 60%: {ones} 1s, {twos} 2s, {threes} 3s"
-    );
+    assert!(ones > twos + threes, "1 is 60%: {ones} 1s, {twos} 2s, {threes} 3s");
     assert!(twos > 2 * threes, "2 is 33%, 3 is 7%: {twos} 2s, {threes} 3s");
     assert!(threes > 0, "3 is 7%, never left out");
 }
@@ -1686,21 +1409,10 @@ fn b20_radiant_flak_s_lucky_1_rolls_twice_per_target_and_keeps_the_higher() {
     let rolled = amounts(FLAK_V4, true, "b20-lucky", 200, &untuned);
     assert_eq!(rolled.len(), 200 * ENEMIES_A_ROUND * FLAK_V4_ROUNDS);
     let (ones, twos, threes) = (tally(&rolled, 1), tally(&rolled, 2), tally(&rolled, 3));
-    assert_eq!(
-        ones + twos + threes,
-        rolled.len(),
-        "Radiant Flak rolls 1 to 3 only"
-    );
-    assert!(
-        twos > ones,
-        "the higher kept makes 2 the most common: {ones} 1s, {twos} 2s, {threes} 3s"
-    );
+    assert_eq!(ones + twos + threes, rolled.len(), "Radiant Flak rolls 1 to 3 only");
+    assert!(twos > ones, "the higher kept makes 2 the most common: {ones} 1s, {twos} 2s, {threes} 3s");
     assert!(ones > threes, "{ones} 1s, {threes} 3s");
-    assert!(
-        threes * 100 > rolled.len() * 10,
-        "3 comes near 13.5%, not 7%: {threes} of {}",
-        rolled.len()
-    );
+    assert!(threes * 100 > rolled.len() * 10, "3 comes near 13.5%, not 7%: {threes} of {}", rolled.len());
 }
 
 #[test]
@@ -1716,24 +1428,14 @@ fn b20_each_target_and_each_round_of_a_flak_rolls_its_own_amount() {
             }
         }
         let first = shot.units[0].clone();
-        let on_first: Vec<i32> = shot
-            .hits
-            .iter()
-            .filter(|(target, _)| *target == first)
-            .map(|(_, amount)| *amount)
-            .collect();
+        let on_first: Vec<i32> =
+            shot.hits.iter().filter(|(target, _)| *target == first).map(|(_, amount)| *amount).collect();
         if on_first.iter().any(|amount| *amount != on_first[0]) {
             rounds_differ = true;
         }
     }
-    assert!(
-        targets_differ,
-        "in 40 volleys some round dealt its enemies different amounts"
-    );
-    assert!(
-        rounds_differ,
-        "in 40 volleys some round dealt a Unit another amount than the first"
-    );
+    assert!(targets_differ, "in 40 volleys some round dealt its enemies different amounts");
+    assert!(rounds_differ, "in 40 volleys some round dealt a Unit another amount than the first");
 }
 
 #[test]
@@ -1764,13 +1466,9 @@ fn b20_a_flak_whose_least_equals_its_most_always_deals_that_amount() {
 #[test]
 fn b20_a_flak_tuned_past_three_values_weights_each_past_the_third_as_the_third_and_never_passes_most() {
     // 1 to 5 over 60/30/10/10/10: 1 is half, 2 a quarter, 3, 4 and 5 a twelfth each.
-    let rolled = amounts(FLAK_V4, false, "b20-wide", 100, &|card: &mut CardInstance| {
-        set_param(card, "most", 5)
-    });
-    assert!(
-        rolled.iter().all(|amount| (1..=5).contains(amount)),
-        "never outside 1..=5"
-    );
+    let rolled =
+        amounts(FLAK_V4, false, "b20-wide", 100, &|card: &mut CardInstance| set_param(card, "most", 5));
+    assert!(rolled.iter().all(|amount| (1..=5).contains(amount)), "never outside 1..=5");
     let counts: Vec<usize> = (1..=5).map(|value| tally(&rolled, value)).collect();
     assert!(counts[0] > counts[1], "{counts:?}");
     assert!(
@@ -1787,13 +1485,7 @@ fn b20_a_flak_whose_least_and_most_a_nerf_crossed_rolls_between_them_lowest_firs
     };
     let rolled = amounts(FLAK_V4, false, "b20-crossed", 100, &crossed);
     assert!(!rolled.is_empty());
-    assert!(
-        rolled.iter().all(|amount| (1..=3).contains(amount)),
-        "never outside 1..=3"
-    );
+    assert!(rolled.iter().all(|amount| (1..=3).contains(amount)), "never outside 1..=3");
     let (ones, twos, threes) = (tally(&rolled, 1), tally(&rolled, 2), tally(&rolled, 3));
-    assert!(
-        ones > twos && twos > threes && threes > 0,
-        "{ones} 1s, {twos} 2s, {threes} 3s"
-    );
+    assert!(ones > twos && twos > threes && threes > 0, "{ones} 1s, {twos} 2s, {threes} 3s");
 }

@@ -23,9 +23,7 @@ const FULLSEND: &str = "core-078";
 const TWINSPELL: &str = "core-079";
 const UNLICENSED: &str = "core-085";
 const RUSH_TOKEN: &str = "core-t-rush";
-const LIBRARY: [&str; 8] = [
-    VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA,
-];
+const LIBRARY: [&str; 8] = [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
 fn setup(opts: Value) -> Scenario {
     jackioh_cards::register_all();
@@ -77,15 +75,7 @@ mod s10_5_step_6_an_echo_repeat_is_step_5_again_granted_combo_parts_included {
         let drawn = g
             .last_events()
             .iter()
-            .filter(|event| {
-                matches!(
-                    event,
-                    GameEvent::Drawn {
-                        player: PlayerId::P1,
-                        ..
-                    }
-                )
-            })
+            .filter(|event| matches!(event, GameEvent::Drawn { player: PlayerId::P1, .. }))
             .count();
         assert_eq!(drawn, 6);
         assert_eq!(g.hand("p1").len(), before - 1 + 6);
@@ -186,11 +176,7 @@ mod r174_a_trap_after_bear_honeypots_run_meets_the_played_unit_the_run_killed_as
         // kills Mr Token, so Unlicensed Experimentation meets the play in p1's graveyard.
         g.play(MR_TOKEN, json!({ "zone": 1 }));
 
-        assert!(
-            g.pile("p1", "graveyard")
-                .iter()
-                .any(|card| card.def_id == MR_TOKEN)
-        );
+        assert!(g.pile("p1", "graveyard").iter().any(|card| card.def_id == MR_TOKEN));
         assert_eq!(count(g.events(), GameEventType::Fused), 0);
     }
 
@@ -273,13 +259,7 @@ fn fixture_card(state: &mut GameState, id: &str, type_: &str, script: Script, fa
     }));
     state.transient_defs.insert(id.to_string(), def);
     let mut all: IndexMap<String, CardScripts> = scripts::registered_scripts().clone();
-    all.insert(
-        id.to_string(),
-        CardScripts {
-            base: script.clone(),
-            radiant: script,
-        },
-    );
+    all.insert(id.to_string(), CardScripts { base: script.clone(), radiant: script });
     register_scripts(all);
 }
 
@@ -291,11 +271,7 @@ fn in_hand_of(state: &mut GameState, def_id: &str, player: PlayerId) -> CardInst
 
 fn face_down_trap(state: &mut GameState, def_id: &str, player: PlayerId, lane: i32) -> CardInstance {
     let mut card = new_instance(state, def_id, player, Zone::Hand { player });
-    let slot = ZoneRef {
-        player,
-        row: Row::Backrow,
-        lane,
-    };
+    let slot = ZoneRef { player, row: Row::Backrow, lane };
     if !zones::place_on_field(state, &mut card, slot, Default::default()) {
         panic!("could not place {def_id}");
     }
@@ -349,9 +325,7 @@ mod r174_r118_r61_the_play_follows_the_stay_step_4_put_the_card_on_not_a_reborn_
             "Unit",
             Script {
                 cry: Some(hook(|_ctx| {
-                    vec![effects::damage(json_as(
-                        json!({ "to": { "of": "enemyHero" }, "amount": 3 }),
-                    ))]
+                    vec![effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 3 })))]
                 })),
                 ..Script::default()
             },
@@ -371,11 +345,7 @@ mod r174_r118_r61_the_play_follows_the_stay_step_4_put_the_card_on_not_a_reborn_
                 "{}:{}:{}",
                 body.zone.z().as_str(),
                 body.def_id,
-                if body.reborn_spent == Some(true) {
-                    "reborn"
-                } else {
-                    "first"
-                }
+                if body.reborn_spent == Some(true) { "reborn" } else { "first" }
             )
         });
         let died = g.events().iter().any(
@@ -409,9 +379,7 @@ mod r174_r118_r61_the_play_follows_the_stay_step_4_put_the_card_on_not_a_reborn_
             "Unit",
             Script {
                 cry: Some(hook(|_ctx| {
-                    vec![effects::damage(json_as(
-                        json!({ "to": { "of": "self" }, "amount": 9 }),
-                    ))]
+                    vec![effects::damage(json_as(json!({ "to": { "of": "self" }, "amount": 9 })))]
                 })),
                 ..Script::default()
             },
@@ -451,13 +419,7 @@ mod r174_a_target_a_trap_answering_the_play_took_off_the_field_is_gone_for_the_p
             "p1": { "hand": [PLASTIC_SURGERY], "mana": 4 },
             "p2": { "field": [POINTMASTER] },
         }));
-        fixture_card(
-            s.state_mut(),
-            "edge-r7-wipe",
-            "Field Trap",
-            wipe_on_play(),
-            json!({}),
-        );
+        fixture_card(s.state_mut(), "edge-r7-wipe", "Field Trap", wipe_on_play(), json!({}));
         face_down_trap(s.state_mut(), "edge-r7-wipe", PlayerId::P2, 5);
         let target = s.unit_at("p2", 1);
 
@@ -483,10 +445,7 @@ mod r174_a_target_a_trap_answering_the_play_took_off_the_field_is_gone_for_the_p
                 _ => false,
             })
             .collect();
-        assert!(
-            touched.is_empty(),
-            "buffs or grants on the dead target: {touched:?}"
-        );
+        assert!(touched.is_empty(), "buffs or grants on the dead target: {touched:?}");
     }
 
     #[test]
@@ -497,13 +456,7 @@ mod r174_a_target_a_trap_answering_the_play_took_off_the_field_is_gone_for_the_p
             "p1": { "hand": [COLLATERAL_DAMAGE], "mana": 4 },
             "p2": { "field": [POINTMASTER], "library": [TIMMY, TIMMY] },
         }));
-        fixture_card(
-            s.state_mut(),
-            "edge-r7-wipe",
-            "Field Trap",
-            wipe_on_play(),
-            json!({}),
-        );
+        fixture_card(s.state_mut(), "edge-r7-wipe", "Field Trap", wipe_on_play(), json!({}));
         face_down_trap(s.state_mut(), "edge-r7-wipe", PlayerId::P2, 5);
         let target = s.unit_at("p2", 1);
 

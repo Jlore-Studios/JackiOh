@@ -52,18 +52,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     fn setup(opts: Value) -> Scenario {
         scenario(opts)
     }
-
-    use crate::js;
 
     fn costs_changed(s: &Scenario) -> Vec<Value> {
         s.events().iter().map(js).filter(|event| event["type"] == "costChanged").collect()
