@@ -9733,6 +9733,8 @@
       "suggestion": true
     },
     "6273": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-09T21:57:45Z",
@@ -9746,8 +9748,11 @@
         "trail": "- Bash: {\"command\": \"sed -n '/## State/,$p' .bot-notes.md | head -80; echo ---; tail -40 .bot-journal.md; echo $CARGO_TARGET_DIR\", \"description\": \"Read notes state and journal tail\"}\n- Bash: {\"command\": \"grep -n '^## ' .bot-notes.md; wc -l .bot-notes.md .bot-journal.md; grep -n 'State\\\\|Log' .bot-journal.md | head\", \"description\": \"Find notes sections\"}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n\\n- Build run 1 (claude-8, opus) started: following the plan step by step. Nothing done yet.\\n\\n## Log\\n\\n- Building control binary (Step 1).\\nE\u2026\n- Bash: {\"command\": \"grep -n 'slumber_waiting_share \\\\* AI_EVAL.awaken \\\\* (with - without)' crates/ai/src/evaluate.rs; sed -n 2830,2870p crates/ai/src/evaluate.rs\", \"description\": \"Locate launch term in dea\u2026\n- Bash: {\"command\": \"cp crates/ai/src/evaluate.rs /tmp/evaluate.rs.orig\\nsed -i '2843s/AI_EVAL.slumber_waiting_share \\\\* AI_EVAL.awaken \\\\* (with - without)/(with - without)/' crates/ai/src/evaluate.rs\\nsed \u2026\n- Bash: {\"command\": \"cmp /tmp/control-jackioh /tmp/candidate-jackioh; echo \\\"cmp=$?\\\"\\necho \\\"- Candidate built, source restored (git diff clean). Launching both sweeps in background (Step 3).\\\" >> .bot-note\u2026\n- said: Both binaries are built (they differ, source restored clean) and the two sweeps are running in the background. Meanwhile, the tests.\n- Bash: {\"command\": \"cd crates/ai/tests/ai; grep -n 'mod r5678001\\\\|^const\\\\|^fn \\\\|^ fn \\\\|^ const\\\\|^use\\\\|^ use\\\\|HIT_JOB\\\\|PADDING\\\\|SPLICING' deaths.rs | head -60; grep -n 'dormant_starship_of\\\\|pick::u\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6259/crates/ai/tests/ai; grep -n 'mod r5678001' -A80 deaths.rs | head -120; sed -n 55,90p deaths.rs; sed -n 1,30p starship_equip.rs | grep -n use; se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6259; grep -rn 'fn dormant_starship_of\\\\|pub mod pick\\\\|fn unit_at' crates/engine/src crates/ai/src | head; grep -n 'AP_ROUNDS' crates/ai/tests/ai/st\u2026\n- said: Now add the two tests per Steps 5\u20136.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6259/crates/ai/tests/ai/deaths.rs\", \"old_string\": \" \\\"a d12's buff to its Starship: {chancemaker} against {padding}\\\"\\n );\\n ass\u2026\n- Bash: {\"command\": \"echo \\\"- Added two r5678001_ tests to deaths.rs (Steps 5-6); running them.\\\" >> .bot-notes.md; cargo fmt -p jackioh-ai && git diff --stat && cargo test -p jackioh-ai --test ai r5678001 -\u2026\n- said: All five pass. Quick check that the two new tests actually depend on the launch term: zero it temporarily and rerun.\n- Bash: {\"command\": \"sed -i '2843s/AI_EVAL.slumber_waiting_share \\\\* AI_EVAL.awaken \\\\* (with - without)/0.0 * (with - without)/' crates/ai/src/evaluate.rs; sed -n 2843p crates/ai/src/evaluate.rs\\ncargo test\u2026\n- said: The new tests fail when the launch term is zeroed, so they do pin it. Now I'll get the values they see with the term in place (a temporary print, removed afterwards).\n- Bash: {\"command\": \"cp crates/ai/tests/ai/deaths.rs /tmp/deaths.rs.mine\\npython3 - <<'EOF'\\np='crates/ai/tests/ai/deaths.rs'\\ns=open(p).read()\\ns=s.replace(' assert!(\\\\n radiant > 2.0 * base,',' eprintln!(\\\u2026\n- said: Matches the planner's numbers exactly (16.7 vs 5.9; 6.5 vs 3.2). Now the ruling note (Step 7).\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6259/spec/rulings/R5678001.md\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R5678001.md'\\ns=open(p).read()\\na='R3586001; Stinkyscape #90'\\nassert s.count(a)==1\\ns=s.replace(a,'R3586001, R6216005; Stinkyscape #90')\\nb=\\\"- Within\u2026\n- said: Now the checks: fmt, clippy for the crate, and spec check (it rebuilds the release tools from the restored source).\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -2; cargo jackioh spec check 2>&1 | tail -5\", \"description\": \"Run fmt, clippy, spec \u2026\n- Bash: {\"command\": \"echo \\\"- fmt, clippy -p jackioh-ai, spec check: ok. Waiting on sweeps; then cargo test -p jackioh-ai.\\\" >> .bot-notes.md; pgrep -fa 'jackioh sweep'; wc -l /tmp/sweep-*.jsonl; cat /tmp/sw\u2026\n- said: Both sweeps finished. Comparing them:\n- Bash: {\"command\": \"cd /tmp; for f in sweep-control.jsonl sweep-candidate.jsonl; do echo \\\"== $f\\\"; python3 -I -c '\\nimport json,sys\\nfor l in open(sys.argv[1]):\\n d=json.loads(l); print({k:v for k,v in d.i\u2026\n- tool error: Exit code 1 == sweep-control.jsonl {'defId': 'stinkyscapeplusplus-037', 'games': 8, 'drawnGames': 5, 'affordableTurns': 10, 'playableTurns': 10, 'plays': 2, 'errors': 0, 'timeouts': 0, 'rawTimeouts':\u2026\n- Bash: {\"command\": \"echo \\\"- Sweeps done: hard lines identical control vs candidate (11/1, 11/2); easy differs slightly; no flags on any line. Running cargo test -p jackioh-ai.\\\" >> .bot-notes.md; cargo tes\u2026\n- Bash: {\"command\": \"git diff --exit-code -- crates/ai/src && echo SRC_CLEAN; git status --porcelain; cargo fmt --check && echo FMT_OK\\npython3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## S\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Hard AI prices a Starship launch, so it plays Splicing Matrix\"} --> ## Summary The issue says the Hard AI never plays S++ #37 Splicing Matrix because its launch goes unpriced. That is no longer true. `death_probe` already prices the launch (R5678001\u2026"
       },
       "issue": 6259,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T23:26:16Z",
         "from_run": "48414964731",
         "gates": [
           {
@@ -9839,7 +9844,11 @@
         "source": "build",
         "until": "2026-12-09T23:55:29Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-09T23:25:29Z",
+      "run_id": "pending:06632a74-1796858757",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16347541442,
@@ -9857,6 +9866,9 @@
         "provider": "claude-8",
         "run": "48414964731"
       },
+      "started_at": "2026-12-09T23:26:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -9870,9 +9882,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T23:09:38Z",
+    "at": "2026-12-09T23:26:16Z",
     "url": "",
-    "what": "suggestions (server) on claude-7"
+    "what": "review #6273 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-09T23:16:41Z",
