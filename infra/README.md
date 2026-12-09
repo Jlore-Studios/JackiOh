@@ -11,7 +11,7 @@ and the next `terraform plan` shows it. Terraform 1.6 or later; OpenTofu reads t
 | --- | --- | --- | --- |
 | Cloudflare | The jackioh.com zone's DNS records and its Always Use HTTPS (#3485) and minimum TLS version (1.2) settings; the Workers' custom domains (`jackioh.com` for `jackioh`, `staging.jackioh.com` for `jackioh-staging`, the dev dashboard's `admin.jackioh.com` for `jackioh-admin` and `admin-staging.jackioh.com` for `jackioh-admin-staging`, and `www.jackioh.com` once it serves); the Access applications and policies that keep staging to the team and the dev dashboard to the devs (R3074000) | `cloudflare.tf` | `wrangler.jsonc` (both Workers, their assets, containers, settings and workers.dev routes) and `apps/admin/wrangler.jsonc` (the dashboard's two Workers), deployed by `promote-production.yml` and `deploy-staging.yml`; the server's secrets (`wrangler secret put`, `apps/edge/README.md`); the Access service token, whose secret would sit in the state |
 | Supabase (production's `fuzpvmjdejvbjcarypyi`, staging's `exmjdaswedxhnzmpzqrq`) | Each project's Authentication Site URL, Redirect URLs, leaked-password protection, manual identity linking (R3025000), minimum password length, secure email change and refresh-token rotation | `supabase.tf` | the migrations, which `jackioh-server release` applies; the keys, which are secrets |
-| GitHub (`Jlore-Studios/JackiOh`) | `main`'s branch protection with its five required checks, `main`'s merge queue (the `main-merge-queue` ruleset), the `production` and `staging` rulesets, the runner gate (the `ci-runners` environment and the `CI_GATE_ENVIRONMENT` variable), and the repository's Actions settings (every action allowed; the workflow token reads by default and may approve pull requests, which the daily promotion needs) | `github.tf` | `bot/go/internal/config` `Labels` (the labels, which the sweep restores); the organization's own Actions settings; the Actions event policy that allows `pull_request_target` (pull_request_target, below) |
+| GitHub (`Jlore-Studios/JackiOh`) | `main`'s branch protection with its five required checks, `main`'s merge queue (the `main-merge-queue` ruleset), the `production` and `staging` rulesets, the runner gate (the `ci-runners` environment and the `CI_GATE_ENVIRONMENT` variable), the two owners (the `PIPELINE_OWNER` and `RELEASE_LINE_OWNER` variables), and the repository's Actions settings (every action allowed; the workflow token reads by default and may approve pull requests, which the daily promotion needs) | `github.tf` | `bot/go/internal/config` `Labels` (the labels, which the sweep restores); the organization's own Actions settings; the Actions event policy that allows `pull_request_target` (pull_request_target, below) |
 
 Not here at all: secret values (Actions secrets, the Workers' secrets, the Access service token),
 because the state would hold them. The server's `PUBLIC_ORIGINS` is in `wrangler.jsonc`'s `vars`.
@@ -133,34 +133,51 @@ application (`depends_on`), so the hostname never serves a request Access has no
 ## pull_request_target
 
 From 2026-12-02 GitHub blocks `pull_request_target` in public repositories unless an Actions event
-policy allows it, and a blocked event shows as a failed run with the policy's annotation. Three
-workflows still need it, and each header says why:
+policy allows it, and a blocked event shows as a run that ended as a startup failure, with the
+policy's annotation. Two workflows still need it, and each header says why:
 
 | Workflow | Why `pull_request` will not do |
 | --- | --- |
 | `bot-commands.yml` | the night bot's token on a pull request's `labeled`, `assigned` and `closed`: `pull_request` runs nothing while a pull request has a merge conflict, delivers `closed` unreliably, and gives a fork no secrets |
 | `squishy-commands.yml` | the same, for Squishy |
-| `lock-conversations.yml` | a write token on a fork's pull request, the outsider's thread it locks |
 
-None checks out or runs the pull request's code: each reads the event's payload, and the two bots'
-check out the default branch (`bot/go/tests`, `TestWorkflows_PullRequestTargetOnlyWhereThePolicyAllowsIt`,
-holds the list to this table). `pr-title.yml` and `triage.yml` used it too and run on `pull_request`
-now: neither needs a secret, and triage's labels on a fork's pull request skip quietly.
+None checks out or runs the pull request's code: each reads the event's payload and checks out the
+default branch (`bot/go/tests`, `TestWorkflows_PullRequestTargetOnlyWhereThePolicyAllowsIt`, holds
+the list to this table). `pr-title.yml`, `triage.yml` and `lock-conversations.yml` used it too and
+run on `pull_request` now: the first two need no secret (triage's labels on a fork's pull request
+skip quietly), and lock-conversations locks this repository's branches as they open and leaves a
+fork's pull request to its hourly sweep, which locks every thread the event did (#6029).
+
+The two bots keep the event because their sweeps repair only part of what a `closed` pull request
+starts (`events.OnPullClosed`, #6029). The ten-minute sweep takes the `pr-open` label off an issue
+with no open bot pull request (`plan` housekeeping), takes `bot:merging` off a closed one
+(`sweep.Merging`) and gives a waiting draft its turn (`plan.SyncTurns`); a session kept for a closed
+item goes when a delivery next finds it closed. Nothing repairs the rest:
+
+- the item's record (`closed_at`, `merged`), its `wip` branch (`DropWip`) and its step-up
+  (`stepup.Clear`);
+- the after-merge spot-check's count (`SpotCheckMerge`), so a missed merge is never spot-checked;
+- the comment on the issue when a pull request closes unmerged, and closing the issue when GitHub
+  leaves it open after the merge.
 
 The policy is the owner's to set, once: in the repository's (or the organization's) Actions
-policies, an event policy that allows `pull_request_target` for those three workflow files and no
+policies, an event policy that allows `pull_request_target` for those two workflow files and no
 others. Terraform cannot hold it yet, as the GitHub provider has no resource for Actions policies
-(integrations/terraform-provider-github#3724). Without it, the bots never hear a pull request close
-(its issue keeps its `pr-open` label), a label or assignment on one waits for whatever sweep or
-night run reads it, and a fork's pull request is locked by the hourly sweep rather than as it opens.
+(integrations/terraform-provider-github#3724). Without it the list above is lost on every close, and
+a label or assignment on a pull request waits for the next sweep. Nothing that fails to start opens
+an issue of its own, so `bot-broke.yml` counts the runs of every workflow that ended as a startup
+failure each hour and opens one issue, "Workflows GitHub could not start", labelled `human` and
+`priority:high`, naming each workflow and event (GitHub has refused these runs since the evening of
+2026-12-02, most likely because the policy was never set, and it went unseen for five days: 1,392
+runs failed on 12-07 and 12-08 before anyone looked).
 
 ## The runner gate
 
 `ci-runners` is the environment a pull request's CI, `main`'s and the super run wait in, holding no
-runner, until the night bot's account, its one required reviewer, approves them once they have a
-slot: only six CI and CD runs go at once, the merge queue's builds and the deploys first, which never
-wait (bot/README.md "The runner gate", bot/go/internal/cigate). The
-`CI_GATE_ENVIRONMENT` variable is what turns it on: ci.yml's `changes` job and super.yml's first
+runner, until the night bot's account, its one required reviewer, approves them once the gate's
+budget has room: the CI and CD runs going hold at most 45 jobs (#6038), the merge queue's builds and
+the deploys first, which never wait (bot/README.md "The runner gate", bot/go/internal/cigate). The
+`CI_GATE_ENVIRONMENT` variable is what turns it on: ci.yml's `gate` job and super.yml's first
 jobs name the environment through it, so with the variable unset nothing waits. Neither existed, so the first `apply` creates
 both (`Plan: 2 to add`). Apply it only once the status loop runs a `main` that has
 bot/go/internal/cigate: until then nothing would approve the runs, and the sweep, which ticks the
@@ -169,6 +186,94 @@ gate too, comes only every few minutes. After the `apply`, a pull request's next
 loop's log says `runner gate: started …`. To undo it, delete the variable (its resource here, or
 Settings -> Secrets and variables -> Actions) and apply: runs that start after it never wait, and an
 admin may approve one still waiting by hand.
+
+## The two owners
+
+Two repository variables say what this repository owns (#6036), so a fork, a mirror or a moved copy can
+turn all of it off, and no two places deploy or write the release line at once. Two and not one, because the two
+can be owned apart: a checkout may ship patches yet deploy nowhere, or the reverse.
+
+- `PIPELINE_OWNER` guards what deploys or promotes: the deploys, the promotions, the daily run on
+  staging and the hosts' alerts.
+- `RELEASE_LINE_OWNER` guards what writes the release line, which is `main`, its issues and the bots:
+  the patch ship, the releases, the spec fold, the win rates, the gathers, the sweep, the bots' and the
+  hygiene workflows, and the alerts about the repository itself.
+
+Both are `true` here, and at most one repository may have each other than `false`, so every other copy sets
+each to `false`: two that deploy would both deploy to the
+same site, and two that write the release line would both write it. A guard runs its job unless its
+variable reads `false`, so an unset variable leaves a workflow running as it did before the guards: the
+guards reached `main` before the variables existed, and a guard that skipped on an unset variable would
+have stopped every deploy, promotion, bot run and alert here without a word (rule 13). A fork or a mirror
+sets both to `false` and runs CI alone.
+
+Every job of a guarded workflow opens with its guard, an `if:` that is the job's first key, in one of
+two forms:
+
+- **strict**, `vars.PIPELINE_OWNER != 'false'`, alone or followed by `&& (…)` around the job's own
+  condition: where the variable reads `false` the job runs not at all, not even by hand. Every job that
+  can write (a write permission or a secret) is strict.
+- **loose**, `github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'`, alone or as
+  `(…) && (…)`, the form `gather.yml` already had for its own switch: a job that only reads, which a
+  person may start by hand in any copy and which starts by itself only where its variable is not `false`. A job that tests a pull
+  request (`mutants.yml`, `super.yml`) also opens with `github.event_name == 'pull_request' ||`, as CI
+  itself is not guarded: a copy should be able to test.
+
+So in a repository whose variable reads `false` each guarded run ends as skipped, uses no runner and
+opens no issue. `bot/go/tests/pipeline_owner_test.go` (bot selftest) holds the table below and fails on a
+workflow that is in neither it nor the exempt list, on a job whose guard is missing, not first, on the
+other variable or loose though the job can write. Exempt are `ci.yml`, `pr-title.yml` and `voice.yml`
+(they test, check a title, or commit voice lines to the branch they run on) and `owner-check.yml`.
+
+| Workflow | Variable | What it guards |
+| --- | --- | --- |
+| `deploy-staging.yml` | `PIPELINE_OWNER` | deploys `_staging` |
+| `promote-staging.yml` | `PIPELINE_OWNER` | moves `_staging` |
+| `promote-production.yml` | `PIPELINE_OWNER` | moves `_production` and deploys it |
+| `super.yml` | `PIPELINE_OWNER` | its scheduled run starts the daily runs on staging; its test jobs are loose |
+| `db-size.yml` | `PIPELINE_OWNER` | the databases' alert |
+| `cf-spend.yml` | `PIPELINE_OWNER` | Cloudflare's spend alert |
+| `cutover.yml` | `PIPELINE_OWNER` | by hand: the hosts' sign-in and email settings |
+| `patches-ship.yml` | `RELEASE_LINE_OWNER` | ships the pending fragments to `main` |
+| `releases.yml` | `RELEASE_LINE_OWNER` | the GitHub releases |
+| `spec-fold.yml` | `RELEASE_LINE_OWNER` | folds the spec on `main` |
+| `winrates-refresh.yml` | `RELEASE_LINE_OWNER` | the win-rate table's pull request |
+| `gather-production.yml` | `RELEASE_LINE_OWNER` | files the gathered games |
+| `gather.yml` | `RELEASE_LINE_OWNER` | gathers and files games; the gathering itself is loose |
+| `sweep.yml` | `RELEASE_LINE_OWNER` | records the shadow-ban sweep; its passes are loose |
+| `bot-night.yml` | `RELEASE_LINE_OWNER` | the night bot |
+| `bot-commands.yml` | `RELEASE_LINE_OWNER` | the night bot's ears and sweep |
+| `bot-cache.yml` | `RELEASE_LINE_OWNER` | the night bot's build cache (loose) |
+| `bot-status.yml` | `RELEASE_LINE_OWNER` | the bots' status loop |
+| `bot-broke.yml` | `RELEASE_LINE_OWNER` | the bots' and the startup failures' alert |
+| `squishy-run.yml` | `RELEASE_LINE_OWNER` | Squishy |
+| `squishy-commands.yml` | `RELEASE_LINE_OWNER` | Squishy's ears and sweep |
+| `claude-wake.yml` | `RELEASE_LINE_OWNER` | the accounts' sessions |
+| `claude-3-cap.yml` | `RELEASE_LINE_OWNER` | an account's cap |
+| `comments.yml` | `RELEASE_LINE_OWNER` | each job carries the guard of the workflow it calls: `PIPELINE_OWNER` for `promote-production.yml` |
+| `issues.yml` | `RELEASE_LINE_OWNER` | each job carries the guard of the workflow it calls |
+| `ci-finished.yml` | `RELEASE_LINE_OWNER` | each job carries the guard of the workflow it calls |
+| `triage.yml` | `RELEASE_LINE_OWNER` | labels and assigns |
+| `hygiene.yml` | `RELEASE_LINE_OWNER` | the weekly hygiene issues and report |
+| `hygiene-delete.yml` | `RELEASE_LINE_OWNER` | deletes ticked branches |
+| `code-audit.yml` | `RELEASE_LINE_OWNER` | the code audit's issue |
+| `mutants.yml` | `RELEASE_LINE_OWNER` | the weekly survivors' issue; its test jobs are loose, a pull request's too |
+| `ci-duration.yml` | `RELEASE_LINE_OWNER` | CI's budget alert |
+| `lock-conversations.yml` | `RELEASE_LINE_OWNER` | locks threads |
+
+**Set `false` in every copy.** `github.tf` sets both to `true` here (`Plan: 2 to add` on the first
+`apply`, or 1 where `PIPELINE_OWNER` is already there; Settings -> Secrets and variables -> Actions ->
+Variables does the same by hand). A copy that has neither runs every guarded workflow, as every copy did
+before #6036, and fails where it lacks the secrets: set both to `false` there by hand. To move one, set
+it to `false` in the old repository before setting it to `true` (or deleting it) in the new one.
+
+**A variable turned off by mistake is seen within a day.** `owner-check.yml` runs `.github/ci/owner_check.py` daily:
+it reads each guarded workflow's newest scheduled run, and when one was skipped that ran here before, it
+opens one issue for a person (`human`, `priority:high`), naming the workflow, its variable and what the
+variable reads. It carries no guard, since it must run when a variable reads `false`, and it only reads; a
+copy that set the variables to `false` before its first scheduled run never ran a guarded workflow, so it
+files nothing there. A person who
+closes its issue (the pipeline moved) is not told again until that workflow runs here once more.
 
 ## The merge queue
 

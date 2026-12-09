@@ -62,16 +62,99 @@ func TestReportsAsPython(t *testing.T) {
 	}
 }
 
-func TestMarkInconclusiveOnlyTheGatesThatTimedOut(t *testing.T) {
-	rs := []*GateResult{
-		{Name: "unit", ExitCode: TimedOut},
-		{Name: "install", ExitCode: TimedOut},
-		{Name: "lint", ExitCode: 1},
-		{Name: "late", ExitCode: TimedOut, Skipped: "no time left"},
+// Only a gate that ran out of time is inconclusive, and only as a gate (`RunAll`): an install that
+// times out (`RunGate` alone) still fails.
+func TestRunAllMarksOnlyTheGatesThatTimedOutInconclusive(t *testing.T) {
+	saved := RunGate
+	t.Cleanup(func() { RunGate = saved })
+	codes := map[string]int{"unit": TimedOut, "lint": 1, "fmt": 0}
+	RunGate = func(g *configGate, _ string, _ map[string]string, _ *int) *GateResult {
+		return &GateResult{Name: g.Name, ExitCode: codes[g.Name], OK: codes[g.Name] == 0}
 	}
-	MarkInconclusive(rs, map[string]bool{"unit": true, "lint": true, "late": true})
-	if !rs[0].Inconclusive || rs[1].Inconclusive || rs[2].Inconclusive || rs[3].Inconclusive {
-		t.Errorf("inconclusive: %v %v %v %v", rs[0].Inconclusive, rs[1].Inconclusive, rs[2].Inconclusive, rs[3].Inconclusive)
+	rs := RunAll([]*configGate{{Name: "unit"}, {Name: "lint"}, {Name: "fmt"}}, ".", nil, nil)
+	if !rs[0].Inconclusive || rs[1].Inconclusive || rs[2].Inconclusive {
+		t.Errorf("inconclusive: %v %v %v", rs[0].Inconclusive, rs[1].Inconclusive, rs[2].Inconclusive)
+	}
+	late := &GateResult{Name: "late", ExitCode: TimedOut, Skipped: "no time left"}
+	if late.TimedOutRun() || inconclusive(late).Inconclusive {
+		t.Error("a gate skipped for want of time did not run out of time")
+	}
+	install := RunGate(&configGate{Name: "unit"}, ".", nil, nil)
+	if install.Inconclusive || Green([]*GateResult{install}) {
+		t.Error("an install that timed out fails")
+	}
+}
+
+func TestATimedOutGateShowsItsLastLines(t *testing.T) {
+	saved := TimeoutLines
+	TimeoutLines = 2
+	defer func() { TimeoutLines = saved }()
+	table := Table([]*GateResult{{Name: "cargo tests", Run: "cargo test", ExitCode: TimedOut, Inconclusive: true,
+		Seconds: 900, Tail: "compiling a\ncompiling b\ncompiling c\n(timed out after 900s)\n"}})
+	want := "**cargo tests** ran out of time after 900s; its last lines:\n\n```\ncompiling c\n(timed out after 900s)\n```"
+	if !strings.Contains(table, want) || strings.Contains(table, "compiling b") {
+		t.Errorf("table:\n%s", table)
+	}
+}
+
+// #6045: a gate that timed out in most of its last twenty builds is due an issue, once.
+func TestNoteTimeoutsCountsTheLastTwentyBuilds(t *testing.T) {
+	state := pyjson.New()
+	build := func(timedOut bool) []string {
+		return NoteTimeouts(state, []*GateResult{
+			{Name: "cargo tests", ExitCode: map[bool]int{true: TimedOut}[timedOut], Inconclusive: timedOut, OK: !timedOut},
+			{Name: "clippy", OK: true},
+			{Name: "web tests", OK: true, Skipped: "nothing it reads changed"},
+		})
+	}
+	for i := 1; i < TimeoutMost; i++ {
+		if due := build(true); len(due) != 0 {
+			t.Fatalf("build %d: due %v", i, due)
+		}
+	}
+	if due := build(true); len(due) != 1 || due[0] != "cargo tests" {
+		t.Fatalf("at most: due %v", due)
+	}
+	SetTimeoutIssue(state, "cargo tests", 77)
+	for i := 0; i < TimeoutWindow; i++ {
+		if due := build(true); len(due) != 0 {
+			t.Fatalf("with its issue open: due %v", due)
+		}
+	}
+	if timedOut, builds := TimedOutIn(state, "cargo tests"); timedOut != TimeoutWindow || builds != TimeoutWindow {
+		t.Errorf("kept %d of %d", timedOut, builds)
+	}
+	if _, builds := TimedOutIn(state, "web tests"); builds != 0 {
+		t.Error("a skipped gate ran in no build")
+	}
+	// Back under the line, the issue's number is dropped, so a relapse asks again.
+	for i := 0; i < TimeoutWindow-TimeoutMost+1; i++ {
+		build(false)
+	}
+	if state.Obj(TimeoutsKey).Obj("cargo tests").Has("issue") {
+		t.Error("the issue's number is kept under the line")
+	}
+	relapsed := 0
+	for i := 1; i <= TimeoutWindow && relapsed == 0; i++ {
+		if due := build(true); len(due) == 1 {
+			relapsed = i
+		}
+	}
+	if relapsed == 0 {
+		t.Error("a relapse is never due")
+	}
+}
+
+func TestRunAllRecordsAScopedOutGateAsPassingWithoutRunningIt(t *testing.T) {
+	saved := RunGate
+	defer func() { RunGate = saved }()
+	RunGate = func(*config.Gate, string, map[string]string, *int) *GateResult {
+		t.Fatal("a scoped-out gate ran")
+		return nil
+	}
+	rs := RunAll([]*config.Gate{{Name: "clippy", Run: "cargo clippy", Skip: "nothing it reads changed"}}, "", nil, nil)
+	if len(rs) != 1 || !rs[0].OK || rs[0].Skipped != "nothing it reads changed" || !Green(rs) {
+		t.Errorf("results: %+v", rs[0])
 	}
 }
 

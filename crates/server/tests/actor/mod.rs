@@ -1,4 +1,4 @@
-//! Match actor WebSocket tests (SURFACE §1, docs/v0.3.0/README.md V14).
+//! Match actor WebSocket tests (SURFACE §1, docs/v0.3.0/SURFACE.md §0, V14).
 
 pub mod aim;
 pub mod bot_seat;

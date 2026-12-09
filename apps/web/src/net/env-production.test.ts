@@ -192,11 +192,12 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect([...daily.matchAll(/^ {4}- cron: "(\d+) (\d+) \* \* \*"$/gmu)]).toHaveLength(1);
     // Only a day that is over, with no gather run of it still going, is filed, whole.
     expect(daily).toContain(`{ echo "$today"; awk '$4 != "completed" { print $5 }'`);
-    expect(daily).toMatch(/\bsh training\/file-day\.sh target\/release\/jackioh-server "\$day" /u);
+    // Each database is filed by its own site's build and scripts (#6017).
+    expect(daily).toContain('sh "$RUNNER_TEMP/$site/training/file-day.sh" "$RUNNER_TEMP/$site-server" "$day" ');
     // Pre-R5363000 runs filed into staging as they played (R5335000).
     expect(daily).toContain('git show "$sha:.github/workflows/gather.yml"');
     expect(daily).toContain("grep -q PRODUCTION_STATS_IMPORT_DATABASE_URL");
-    expect(daily).toMatch(/\bsh training\/file-production\.sh target\/release\/jackioh-server "\$id" "\$dir"/u);
+    expect(daily).toContain('sh "$RUNNER_TEMP/production/training/file-production.sh" "$RUNNER_TEMP/production-server" "$id" "$dir"');
     const script = readFileSync(FILING_DAY, "utf8");
     expect(script).toContain("PRODUCTION_STATS_IMPORT_DATABASE_URL:-");
     expect(script).toMatch(/DATABASE_URL=\$3 "\$server" stats-import --totals-only --batch-name "gather-day:\$day:\$patch" "\$1"/u);
@@ -278,21 +279,26 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     // A gh stand-in.
     writeFileSync(
       join(dir, "gh"),
-      `#!/bin/sh\necho "$1 $2" >> "${dir}/calls"\ncase "$1 $2" in\n"issue list") echo "$OPEN" ;;\n*) while [ $# -gt 0 ]; do [ "$1" = --body-file ] && cp "$2" "${dir}/body"; [ "$1" = --title ] && echo "$2" >> "${dir}/calls"; [ "$1" = --label ] && echo "label $2" >> "${dir}/calls"; shift; done; echo "https://example/1" ;;\nesac\n`,
+      `#!/bin/sh\necho "$1 $2" >> "${dir}/calls"\ncase "$1 $2" in\n"issue list") echo "$OPEN" ;;\n*) while [ $# -gt 0 ]; do [ "$1" = --body-file ] && cp "$2" "${dir}/body"; [ "$1" = --title ] && echo "$2" >> "${dir}/calls"; [ "$1" = --label ] && echo "label $2" >> "${dir}/calls"; [ "$1" = --add-assignee ] && echo "assignee $2" >> "${dir}/calls"; shift; done; echo "https://example/1" ;;\nesac\n`,
     );
     chmodSync(join(dir, "gh"), 0o755);
     writeFileSync(join(dir, "failed.md"), '- gather day 2026-11-30 was not filed: relation "public.card_tallies" does not exist\n');
-    const alert = (open: string): string[] => {
+    const alert = (open: string, assignees = ""): string[] => {
       writeFileSync(join(dir, "calls"), "");
       execFileSync("sh", [GATHER_ALERT, "Gather: a day of gather games was not filed", join(dir, "failed.md")], {
-        env: { ...process.env, PATH: `${dir}:${process.env.PATH ?? ""}`, REPO: "o/r", OPEN: open },
+        env: { ...process.env, PATH: `${dir}:${process.env.PATH ?? ""}`, REPO: "o/r", OPEN: open, ASSIGNEES: assignees },
+        stdio: ["ignore", "pipe", "ignore"],
       });
       return readFileSync(join(dir, "calls"), "utf8").trim().split("\n");
     };
-    expect(alert("")).toEqual(["issue list", "issue create", "Gather: a day of gather games was not filed", "label human"]);
+    const opened = ["issue list", "issue create", "Gather: a day of gather games was not filed", "label human"];
+    expect(alert("")).toEqual(opened);
     expect(alert("42")).toEqual(["issue list", "issue comment"]);
-    // A schema behind main is named as the cause.
-    expect(readFileSync(join(dir, "body"), "utf8")).toMatch(/schema is behind `main`/u);
+    // #6078: the issue names the people HUMAN_ALERT_ASSIGNEES lists as it opens, one login a call.
+    expect(alert("", "ann,bo")).toEqual([...opened, "issue edit", "assignee ann", "issue edit", "assignee bo"]);
+    expect(alert("42", "ann,bo")).toEqual(["issue list", "issue comment"]);
+    // A schema behind its own site's branch is named as the cause (#6017).
+    expect(readFileSync(join(dir, "body"), "utf8")).toMatch(/schema is behind its own site's branch/u);
   });
 
   it("R5664000 file-staging.sh files a run's files into staging alone, a file at a time and claimed by their contents", () => {
@@ -327,7 +333,8 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(gather).toContain('sh training/gather-alert.sh "$GATHER_FAILED_TITLE"');
     expect(gather).toContain('sh training/gather-alert.sh "$GATHER_UNFILED_TITLE"');
     expect(daily).toContain('sh training/gather-alert.sh "$GATHER_UNFILED_TITLE"');
-    expect(gather).toContain("if: ${{ failure() }}");
+    // The alert job, under the owner's guard as every job of the lane is (#6036).
+    expect(gather).toContain("if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (failure()) }}");
     expect(daily).toContain("if: ${{ failure() }}");
     // One title for an unfiled day, whichever workflow sees it.
     const title = (text: string): string | undefined => /^ {2}GATHER_UNFILED_TITLE: "([^"]+)"$/mu.exec(text)?.[1];
@@ -335,11 +342,85 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(title(gather)).toBe(title(daily));
     // Only the jobs that open an issue may.
     expect([...gather.matchAll(/^ {6}issues: write$/gmu)]).toHaveLength(2);
-    expect([...daily.matchAll(/^ {6}issues: write$/gmu)]).toHaveLength(1);
+    // The filing, and its ledger job when the ledger could not be written (R6020000).
+    expect([...daily.matchAll(/^ {6}issues: write$/gmu)]).toHaveLength(2);
     expect(gather).not.toMatch(/^ {2}issues: write$/mu);
     expect(daily).not.toMatch(/^ {2}issues: write$/mu);
     // Run 161's files go into staging alone, a file at a time.
-    expect(daily).toMatch(/\bsh training\/file-staging\.sh target\/release\/jackioh-server "\$RUNNER_TEMP\/staging-run"/u);
+    expect(daily).toContain('sh "$RUNNER_TEMP/staging/training/file-staging.sh" "$RUNNER_TEMP/staging-server" "$RUNNER_TEMP/staging-run"');
+  });
+
+  it("R6019000 a gather file holds 50 games, and each part counts what it played, kept and lost to its deadline", () => {
+    const gather = workflowText("gather.yml");
+    expect(/^ {2}GATHER_FILE_GAMES: "(\d+)"$/mu.exec(gather)?.[1]).toBe("50");
+    // The tool lists each game as it finishes, so the count survives `timeout`.
+    expect(gather).toContain('--played "$RUNNER_TEMP/played"');
+    // The count runs whatever stopped the part, and a finished game in no file is a discarded one.
+    expect(gather).toMatch(/- name: count the part's games\n {8}id: count\n {8}if: \$\{\{ always\(\) && steps\.play\.outputs\.dir != '' \}\}/u);
+    expect(gather).toContain("discarded=$(( played - unrecorded - kept ))");
+    expect(gather).toContain("$played games played: $kept kept in $files files, $discarded discarded at the deadline ($percent%)");
+    // The owners have not asked for ten parts.
+    expect(gather).toContain("part: [1, 2, 3, 4, 5]\n");
+  });
+
+  it("R6020000 every part and every folded batch is a line of the ledger, written by the one job that may, and a day with a part missing is not filed", () => {
+    const gather = workflowText("gather.yml");
+    const daily = workflowText("gather-production.yml");
+    const job = (text: string, name: string): string => (text.split(`\n  ${name}:\n`)[1] ?? "").split(/^ {2}[a-z]+:\n/mu)[0] ?? "";
+    // The parts hold `contents: read` and leave their figures; one job after them writes the ledger.
+    expect(gather).toMatch(/^permissions:\n {2}contents: read$/mu);
+    expect(job(gather, "gather")).toContain("name: figures-${{ github.run_number }}-${{ matrix.part }}");
+    expect(job(gather, "gather")).not.toContain("pipeline_data.py");
+    expect(job(gather, "ledger")).toContain("      contents: write\n");
+    expect(job(gather, "ledger")).toContain('python3 .github/ci/pipeline_data.py lines "gather/${day:0:7}.jsonl"');
+    // The filing reads the ledger, checks each day against it before any site is filed, and reads no database for it.
+    const filing = job(daily, "file");
+    expect(filing).not.toContain("contents: write");
+    expect(filing.indexOf("gather_ledger.py missing")).toBeGreaterThan(0);
+    expect(filing.indexOf("gather_ledger.py missing")).toBeLessThan(filing.indexOf('sh "$RUNNER_TEMP/$site/training/file-day.sh"'));
+    expect(filing).toContain('python3 .github/ci/gather_ledger.py filed "$GITHUB_RUN_ID" <<< "$out"');
+    // Its batches reach the data branch through a job that runs main's script and no site's build.
+    const ledger = job(daily, "ledger");
+    expect(ledger).toContain("      contents: write\n");
+    expect(ledger).toContain("LINES: ${{ needs.file.outputs.lines }}");
+    expect(ledger).not.toMatch(/cargo|file-day\.sh|DATABASE_URL/u);
+    for (const script of [".github/ci/gather_ledger.py", ".github/ci/pipeline_data.py"]) {
+      expect(readFileSync(join(ROOT, script), "utf8"), script).not.toMatch(/psql|DATABASE_URL/u);
+    }
+
+    // What file-day.sh prints is what the ledger's line is made of, and a day filed before adds none.
+    const dir = mkdtempSync(join(tmpdir(), "gather-ledger-"));
+    const server = join(dir, "server");
+    writeFileSync(
+      server,
+      `#!/bin/sh\nif [ -n "\${AGAIN:-}" ]; then echo "stats:import: read 3 records; this file (batch abc) was imported before, so nothing was folded"\nelse echo "stats:import: read 3 records, folded 2 into the totals, left out 1 already imported (batch abc)"; fi\n`,
+    );
+    chmodSync(server, 0o755);
+    const run = join(dir, "day", "900", "gather-41-2");
+    mkdirSync(run, { recursive: true });
+    const record = (n: number): string => JSON.stringify({ id: `dev:0.9.1:gather:${n}`, patch: "0.9.1" });
+    writeFileSync(join(run, "a.jsonl"), `${[record(1), record(2), record(3)].join("\n")}\n`);
+    const ledgerScript = join(ROOT, ".github/ci/gather_ledger.py");
+    const filed = (again: string): object[] => {
+      const out = execFileSync("sh", [FILING_DAY, server, "2026-12-08", join(dir, "day")], {
+        encoding: "utf8",
+        env: { ...process.env, STATS_IMPORT_DATABASE_URL: "staging", PRODUCTION_STATS_IMPORT_DATABASE_URL: "", AGAIN: again },
+      });
+      const lines = execFileSync("python3", [ledgerScript, "filed", "77"], { encoding: "utf8", input: out });
+      return lines.split("\n").filter(Boolean).map((line) => JSON.parse(line) as object);
+    };
+    expect(filed("")).toEqual([
+      { kind: "filing", day: "2026-12-08", version: "0.9.1", site: "staging", batch: "abc", read: 3, folded: 2, left_out: 1, filing_run: "77" },
+    ]);
+    expect(filed("1")).toEqual([]);
+    // A part the ledger says kept more games than its artifact holds is named: the day, by the caller, and the version and part here.
+    const part = { kind: "part", day: "2026-12-08", run: "900", number: 41, attempt: 1, version: "0.9.1", played: 60, discarded: 10, unrecorded: 0 };
+    const missing = (lines: object[]): string =>
+      execFileSync("python3", [ledgerScript, "missing", "2026-12-08", join(dir, "day")], { encoding: "utf8", input: lines.map((line) => JSON.stringify(line)).join("\n") });
+    expect(missing([{ ...part, part: 2, kept: 3 }])).toBe("");
+    expect(missing([{ ...part, part: 2, kept: 3 }, { ...part, part: 4, kept: 50 }])).toBe(
+      "version 0.9.1, run 41 part 4: the ledger has 50 games kept and its artifact holds 0\n",
+    );
   });
 
   it("R5363000 amends R5274000: a file's size no longer sets how many times the totals are rewritten", () => {
@@ -377,5 +458,46 @@ describe("the builds' modes", () => {
   it("keep both files out of every other mode: the e2e build and the dev server never read them", () => {
     expect(scripts["build:e2e"]).toBe("vite build --mode development");
     expect(scripts["dev"]).toBe("vite");
+  });
+});
+
+describe("R6009000 the hosts' alerts follow what is billed", () => {
+  const env = (text: string, name: string): string | undefined => new RegExp(`^ {2}${name}: "?([^"\\n]*)"?$`, "mu").exec(text)?.[1];
+
+  it("R6009000 a site's container awake over four hours a day opens its issue, and the dollars are a backstop derived from the container", () => {
+    const spend = workflowText("cf-spend.yml");
+    expect(env(spend, "AWAKE_ALERT_HOURS")).toBe("4");
+    expect(env(spend, "AWAKE_DAYS")).toBe("3");
+    // Each site is found by the container application wrangler.jsonc names.
+    const containers = (vars: unknown): string[] => ((vars as { containers?: { name: string }[] }).containers ?? []).map(({ name }) => name);
+    const sites = (env(spend, "SITE_CONTAINERS") ?? "").split(" ").map((pair) => pair.split("="));
+    expect(sites).toEqual([
+      ["production", containers(wrangler)[0]],
+      ["staging", containers(wrangler.env?.["staging"])[0]],
+    ]);
+    // No fixed dollar threshold: it is what every site's container costs awake a share of the month.
+    expect(spend).not.toMatch(/^ {2}ALERT_DOLLARS:/mu);
+    const backstop = (sites.length * Number(env(spend, "CONTAINER_DOLLARS_A_MONTH")) * Number(env(spend, "BACKSTOP_AWAKE_PERCENT"))) / 100;
+    expect(backstop).toBe(13.5);
+    // The hours alert speaks first: the backstop is more awake hours a day than the alert's.
+    expect((24 * Number(env(spend, "BACKSTOP_AWAKE_PERCENT"))) / 100).toBeGreaterThan(Number(env(spend, "AWAKE_ALERT_HOURS")));
+    expect(spend).toContain("containersMetricsAdaptiveGroups");
+    expect(spend).toContain("python3 .github/ci/pipeline_data.py rows hosts/usage.json");
+  });
+
+  it("R6009000 Supabase's egress and Disk IO are a person's monthly figures, held to 80% of their budgets, and no API or database is read for them", () => {
+    const size = workflowText("db-size.yml");
+    expect(env(size, "EGRESS_CAP_GB")).toBe("250");
+    expect(env(size, "USAGE_ALERT_PERCENT")).toBe("80");
+    expect(env(size, "CHECK_EVERY_DAYS")).toBe("31");
+    for (const input of ["egress_gb", "production_disk_io", "staging_disk_io"]) {
+      expect(size, input).toMatch(new RegExp(`^ {6}${input}:$`, "mu"));
+    }
+    const usage = size.split("\n  usage:\n")[1] ?? "";
+    expect(usage).toContain("python3 .github/ci/pipeline_data.py rows hosts/usage.json");
+    expect(usage).toContain("Supabase: the monthly egress and Disk IO check is due");
+    expect(usage).not.toMatch(/DATABASE_URL|psql|curl|api\.supabase\.com/u);
+    // Neither alert workflow holds a secret that could change a host: reading is all either does.
+    expect(databaseSecrets(workflowText("cf-spend.yml"))).toEqual(new Set());
   });
 });

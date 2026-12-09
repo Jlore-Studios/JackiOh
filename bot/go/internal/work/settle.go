@@ -268,13 +268,36 @@ func (x *Worker) mergeDriver(ref string) []string {
 // mergirafSettled records the files Mergiraf merged that git alone would have left conflicted (`takes`, less
 // those still `left`) as the harness's resolutions (`Resolved`): the builder and reviewer are told so, and a
 // conflict revision with nothing else left spends no builder session (`MergeOnly`).
+//
+// Each is then run through its formatter (`resolve.Format`, #6050), since Mergiraf does not keep the
+// repository's layout of what it merged.
 func (x *Worker) mergirafSettled(takes, left []string) {
+	settled := []string{}
 	for _, p := range takes {
-		if contains(left, p) {
-			continue
+		if !contains(left, p) {
+			settled = append(settled, p)
 		}
-		r := &resolve.Resolution{Path: p, How: "merged by Mergiraf " + resolve.MergirafVersion +
-			", syntax-aware, during the merge", OK: true}
+	}
+	formatted := resolve.Format(x.Wt, settled, x.Env)
+	if len(formatted) > 0 && !x.Wt.MergeInProgress() &&
+		x.Wt.Run(false, 600, nil, "diff", "--cached", "--quiet").Returncode != 0 {
+		// Nothing was left conflicted, so git committed the merge before the formatter ran: the
+		// formatting belongs to that merge commit, which is this run's own and not pushed yet.
+		x.Wt.Run(true, 600, map[string]string{
+			"GIT_AUTHOR_NAME":     x.Who.Name,
+			"GIT_AUTHOR_EMAIL":    x.Who.Email,
+			"GIT_COMMITTER_NAME":  x.Who.Name,
+			"GIT_COMMITTER_EMAIL": x.Who.Email,
+		}, "commit", "--quiet", "--no-verify", "--amend", "--no-edit")
+	}
+	for _, p := range settled {
+		how := "merged by Mergiraf " + resolve.MergirafVersion + ", syntax-aware, during the merge"
+		if why, ok := formatted[p]; ok && why == "" {
+			how += ", then formatted"
+		} else if ok {
+			how += ", not formatted: " + why
+		}
+		r := &resolve.Resolution{Path: p, How: how, OK: true}
 		x.Resolved = append(x.Resolved, r)
 		appendTo(x.Result, "resolved", r.ToDict())
 	}

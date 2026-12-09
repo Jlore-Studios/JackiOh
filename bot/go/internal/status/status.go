@@ -547,6 +547,34 @@ func Report(ctx *hctx.Context) string {
 		lines = append(lines, fmt.Sprintf("- Waiting their turn (`%s`): %s.", config.LabelWaitingTurn,
 			strings.Join(turns, "; ")))
 	}
+	var behind []string // planned, not built yet: work ahead of them edits the same files (#6085)
+	for _, number := range queue.FileWaits(state) {
+		record := state.Obj("items").Obj(strconv.Itoa(number))
+		if !queue.FileWaiting(record, ctx.Now()) {
+			continue // its wait has run out: the next plan builds it
+		}
+		behind = append(behind, fmt.Sprintf("#%d %s", number, plan.BehindWhat(ctx, queue.FileWaitOf(record))))
+	}
+	if len(behind) > 0 {
+		lines = append(lines, fmt.Sprintf("- %d %s behind a pull request that edits the same files (not built "+
+			"yet, holding no lane): %s.", len(behind),
+			map[bool]string{true: "item waits", false: "items wait"}[len(behind) == 1], strings.Join(behind, "; ")))
+	}
+	var mainRed []string // held because `main` is red on the jobs they are red on (#6048)
+	for _, number := range queue.MainRedHolds(state) {
+		held := queue.MainRedOf(state.Obj("items").Obj(strconv.Itoa(number)))
+		line := fmt.Sprintf("#%d on `%s`", number, strings.Join(pyjson.Strings(held.Get("jobs")), "`, `"))
+		if held.Truthy("main_run_url") {
+			line += fmt.Sprintf(" ([run on `%s`](%s))", cfg.DefaultBranch, py.Str(held.Get("main_run_url")))
+		}
+		mainRed = append(mainRed, line)
+	}
+	if len(mainRed) > 0 {
+		lines = append(lines, fmt.Sprintf("- **`%s` is red: %d %s** (`%s`; no CI fix and no "+
+			"model run until those jobs go green on `%s`): %s.", cfg.DefaultBranch, len(mainRed),
+			map[bool]string{true: "pull request waits", false: "pull requests wait"}[len(mainRed) == 1], config.LabelMainRed, cfg.DefaultBranch,
+			strings.Join(mainRed, "; ")))
+	}
 	var owners []string // held for their owners (#2748), as the planner or the sweep last found them
 	for _, issue := range labelled(config.LabelWaiting, nil) {
 		line := "#" + py.Str(issue.Get("number"))

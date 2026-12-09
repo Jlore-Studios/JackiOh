@@ -20,7 +20,9 @@ See [`bot/README.md`](../bot/README.md) for how the bot works.
   whose section the status loop draws (its switches are in [`.squishy/`](../.squishy/README.md));
   its `modes` give the night bot `fullsend` ([Fullsend](../bot/README.md#fullsend)).
 - `max_turns`: each role's turn cap. `call_timeout_minutes`, `job_budget_minutes`,
-  `min_minutes_for_a_call`: a call's and a run's time limits.
+  `min_minutes_for_a_call`: a call's and a run's time limits. `call_timeout_minutes` is one number
+  or one per role beside a `default`: a plan call stops at 45 minutes, every other at 150 ([The
+  plan](../bot/README.md#the-plan)).
 - `max_review_cycles`: build and review rounds per item, by difficulty. `max_failures`: failures
   before an item steps up ([Rating, strikes and the step
   up](../bot/README.md#rating-strikes-and-the-step-up)).
@@ -50,7 +52,9 @@ See [`bot/README.md`](../bot/README.md) for how the bot works.
 - `hold_minutes` (120; 0 holds nothing), `hold_exempt`: how long an item waits for the
   subscription that owns it while only its 5-hour session keeps it, and the subscriptions nobody
   waits for; also the most an approved draft waits its turn behind an overlapping pull request
-  (`bot:waiting-turn`) ([Ownership and the hold](../bot/README.md#ownership-and-the-hold)).
+  (`bot:waiting-turn`), and the most a planned item waits unbuilt behind work that edits the same
+  files (#6085, [The own review run](../bot/README.md#the-own-review-run))
+  ([Ownership and the hold](../bot/README.md#ownership-and-the-hold)).
 - `spot_check_every` (5; 0 checks none): every how many merged bot pull requests one gets an
   after-merge spot-check ([The after-merge spot-check](../bot/README.md#the-after-merge-spot-check)).
 - `fullsend_adopt`, `fullsend_send_backs` (1): whether an issue queued for a plain build that has
@@ -66,7 +70,9 @@ See [`bot/README.md`](../bot/README.md) for how the bot works.
   to CI when the run is on the bot's machine).
 - `resolvers`: conflicted files of a merge of `main` the harness resolves before any model sees
   them: `take` `main`'s version, `union` both sides' lines, or `run` a command that rewrites the
-  file; after Mergiraf, the merge driver `.gitattributes` names.
+  file; after Mergiraf, the merge driver `.gitattributes` names for Rust, Markdown, TypeScript,
+  JavaScript, JSON and YAML (Rust and Markdown since #6050; a Rust file it merged is then formatted
+  by `rustfmt`).
 
 A retired key (`max_self_check_rounds`) fails setup with a message saying so.
 

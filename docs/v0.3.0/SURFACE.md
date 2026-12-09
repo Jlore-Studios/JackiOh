@@ -7,11 +7,12 @@ what you like. At an edge, this file is law. It does not change during Waves 1�
 contact part (part 31) records the hole in `.fullsend/notes/spec-gaps.md` and the orchestrator
 patches this file between waves, never a builder in the middle of one.
 
-The plan that uses it is [README.md](README.md). "Research A" to "D" are the inventories written for this plan at `91cc43c`: A-engine, B-ai and C-server (removed in #832) and D-ci-spec (removed later), all in git history; they give file:line facts the rules below lean on. Every TypeScript file's fate was in
+The plan that used it, this folder's README, was removed once the run was long done (#6054; `git show 698088aa:docs/v0.3.0/` lists the folder as it stood), and its acceptance table is §0 below. "Research A" to "D" are the inventories written for this plan at `91cc43c`: A-engine, B-ai and C-server (removed in #832) and D-ci-spec (removed later), all in git history; they give file:line facts the rules below lean on. Every TypeScript file's fate was in
 `PORT-MAP.md`, removed once that layout was gone (`git show 3c5c7a81:docs/v0.3.0/PORT-MAP.md`). The briefs of the parts are #306's sub-issues.
 
 Contents:
 
+0. Acceptance: the V behaviors
 1. Workspace layout
 2. Stack (toolchain and pinned dependencies)
 3. Purity (CLAUDE.md rule 4, in Rust)
@@ -30,6 +31,45 @@ Contents:
 16. Fullsend notes and the fixed assumption keys
 
 ---
+
+## 0. Acceptance: the V behaviors
+
+The rewrite's numbered behaviors (fullsend's B-numbers, called V so they do not collide with the
+milestone tasks' `M<n>-T<n>`), moved here from the run's plan (#6054). Code and workflows cite them
+as `SURFACE §0, V<n>`; `crates/tools/tests/acceptance.rs` holds the structural ones no crate's own
+tests hold. The "Checked by" column names the check as the run built it; a part number is a #306
+sub-issue.
+
+| V | Behavior | Checked by |
+|---|---|---|
+| V1 | `cargo build --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` pass | CI `rust` job |
+| V2 | The pure crates depend on nothing but serde, serde_json, indexmap and each other | `clippy.toml` + Cargo.toml review in part 37 |
+| V3 | `Rng::new("golden", 0)`'s first ten draws equal TS's | `crates/engine/src/rng.rs` unit test |
+| V4 | Every golden trace (the 240 games, retired in #2578) replays with identical view hashes, event hashes and legal sets | `crates/engine/tests/golden.rs` |
+| V5 | Every TS card test, ported, passes | `cargo test -p jackioh-cards` |
+| V6 | Every §11 ruling has a proving Rust test named `r<n>_…`, and every cited R-id exists | `cargo jackioh spec check` |
+| V7 | `cargo jackioh fuzz --seeds 1000` finds no invariant breach and every game folds back to its hash | daily super run (CI: 200 seeds; the merge queue: 1,600 plain and handicapped and 200 Duos, failing only a seed its base passes) |
+| V8 | `cargo jackioh catalog check` and `patches check` pass on the moved data | CI `rust` job |
+| V9 | `replay(args, log)` of a game equals the live state's `hash_state` | fuzz + server actor test |
+| V10 | The AI gates pass at their `gateNeeded` counts: vs random 100, vs greedy 50, Hard vs Easy 50 | daily super run (`cargo jackioh gate --full`) |
+| V11 | No AI decision reads hidden information: two states that differ only in hidden cards redact identically | ported `observe` tests |
+| V12 | `crates/ai`'s `SHADOW_BAN` equals TS's 11 entries at cutover | AI unit test |
+| V13 | Every REST route answers with TS's status, headers and JSON body for the same request | `crates/server/tests/api/*` |
+| V14 | Every WebSocket message has TS's shape; a match is playable end to end over the socket | `crates/server/tests/actor/*` + e2e specs 05, 06 |
+| V15 | A match survives a server restart by folding (seed, log) | actor test + e2e |
+| V16 | The `Store` contract suite passes against the fake and against Postgres | `cargo test` + `test:db` |
+| V17 | Migrations apply unchanged on an empty Postgres and on the live schema; RLS and trigger invariants hold | `test:sql` |
+| V18 | The server serves the catalog version of the newest `patches.json` entry, with `x-deployed-commit` | API test + `deploy-watch.yml` |
+| V19 | The web client plays a hotseat game and a practice game on the WASM engine | e2e specs 01 and 13 |
+| V20 | `apps/web`'s TS types are exactly what `ts-rs` generates | CI diff check |
+| V21 | All 35 e2e specs pass on Chrome | daily super run |
+| V22 | The Docker image boots on Render's command with the env contract of `docs/architecture.md` | `test:deploy` |
+| V23 | No test reads prose from a Markdown file | part 28's grep |
+| V24 | Per-PR CI's slowest job finishes under 8 minutes (5 until #3785) | `ci-duration.yml` |
+| V25 | The daily super run opens or updates one issue on failure and closes it on success | its workflow |
+| V26 | `cargo jackioh promote` promotes exactly by §8's table, and writes `generation.json` and the history line | `crates/tools` tests |
+| V27 | A training lane runs forever, survives a reboot, and logs one `GameRecord` per game it plays | part 39's check on the box |
+| V28 | No TypeScript remains under `packages/` or `apps/server/`, and `ladder/` is gone | part 37 |
 
 ## 1. Workspace layout
 
@@ -366,7 +406,7 @@ for state, views and events; the server's tests prove it for REST and WebSocket 
   `apps/server/src/config.ts` that a file under `apps/web/src` or `e2e/` imports today; part 18 lists
   them). Each line is `export const NAME = <JSON value>;`. Same diff check.
 - **The site Worker's list of the server's routes is generated** (R6003000): `crates/server/tests/export_routes.rs`
-  writes `apps/edge/src/serverRoutes.ts` from the router's `ROUTES` and `SOCKET_PATHS`, and fails when the
+  writes `apps/edge/src/serverRoutes.ts` from the router's `ROUTES` and `SOCKET_PATHS` (the routes under `/api/` and `/ws/` alone), and fails when the
   committed file differs, so the Worker never wakes the server for a path it does not route.
 
 ### 5.2 The state hash

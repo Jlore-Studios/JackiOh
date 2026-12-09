@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
 
@@ -345,6 +346,66 @@ func TestPaginate(t *testing.T) {
 	}
 	if got := client.Paginate("/x", nil, "workflow_runs", 1, false); !reflect.DeepEqual(got, []any{1}) {
 		t.Fatalf("limit: %v", got)
+	}
+}
+
+// A workflow's runs of a status, read to the list's end, and whether that was reached (#6037): a
+// page that is not full ends it, when GitHub's total names no more runs than were read; a list
+// cut at the limit, or whose total names more, is not whole, and neither is an answer with no list.
+func TestListRunsWholeSaysWhetherItReadTheListToItsEnd(t *testing.T) {
+	page := func(n int) []any {
+		runs := make([]any, n)
+		for i := range runs {
+			runs[i] = pyjson.New("id", i)
+		}
+		return runs
+	}
+	total := 130
+	o := &opener{answer: func(req *Request) (*Response, error) {
+		if strings.HasSuffix(req.URL, "&page=1") {
+			return jsonAnswer(pyjson.New("total_count", total, "workflow_runs", page(100))), nil
+		}
+		return jsonAnswer(pyjson.New("total_count", total, "workflow_runs", page(30))), nil
+	}}
+	client := NewGitHub("o/r", "t", false, o.open, nil, "")
+	runs, whole := client.ListRunsWhole("ci.yml", "queued", 1000)
+	if len(runs) != 130 || !whole {
+		t.Fatalf("read %d, whole %v", len(runs), whole)
+	}
+	want := "https://api.github.com/repos/o/r/actions/workflows/ci.yml/runs?status=queued&per_page=100&page="
+	if len(o.asked) != 2 || o.asked[0].URL != want+"1" || o.asked[1].URL != want+"2" {
+		t.Fatalf("asked %d, first %v", len(o.asked), o.asked[0].URL)
+	}
+	if runs, whole = client.ListRunsWhole("ci.yml", "queued", 100); len(runs) != 100 || whole {
+		t.Fatalf("at the limit: read %d, whole %v", len(runs), whole)
+	}
+	total = 900 // GitHub holds more than the pages gave
+	if runs, whole = client.ListRunsWhole("ci.yml", "queued", 1000); len(runs) != 130 || whole {
+		t.Fatalf("a total past the pages: read %d, whole %v", len(runs), whole)
+	}
+	o.answer = func(*Request) (*Response, error) { return jsonAnswer([]any{}), nil }
+	if runs, whole = client.ListRunsWhole("ci.yml", "queued", 1000); len(runs) != 0 || whole {
+		t.Fatalf("no list: read %d, whole %v", len(runs), whole)
+	}
+	o.answer = func(*Request) (*Response, error) {
+		return jsonAnswer(pyjson.New("total_count", 0, "workflow_runs", []any{})), nil
+	}
+	if runs, whole = client.ListRunsWhole("ci.yml", "queued", 1000); len(runs) != 0 || !whole {
+		t.Fatalf("an empty list: read %d, whole %v", len(runs), whole)
+	}
+	// A workflow GitHub does not know has no runs: a gate that took its 404 for blindness would
+	// start nothing for as long as one of its workflows' files was not on the default branch.
+	o.answer = func(req *Request) (*Response, error) {
+		return nil, &HTTPError{URL: req.URL, Code: 404, Msg: "Not Found", Body: []byte(`{"message": "Not Found"}`)}
+	}
+	if runs, whole = client.ListRunsWhole("comments.yml", "queued", 1000); len(runs) != 0 || !whole {
+		t.Fatalf("an unknown workflow: read %d, whole %v", len(runs), whole)
+	}
+	o.answer = func(req *Request) (*Response, error) {
+		return nil, &HTTPError{URL: req.URL, Code: 403, Msg: "Forbidden", Body: []byte(`{"message": "rate limited"}`)}
+	}
+	if exc, failed := herr.Catch[*herr.GitHubError](func() { client.ListRunsWhole("ci.yml", "queued", 1000) }); !failed || exc.Status != 403 {
+		t.Fatalf("a refused list raises: %v %v", failed, exc)
 	}
 }
 

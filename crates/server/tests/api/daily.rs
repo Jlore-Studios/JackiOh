@@ -3073,6 +3073,7 @@ async fn r4691000_next_due_counts_a_waiting_accounts_next_email() {
 
 mod r5440000_a_pairing_seek_claims_with_its_game {
     use super::*;
+    use crate::support::store::MATCH_WIN_RATES_READ;
     use jackioh_server::db::fake::{CallOutcome, FakeTables};
     use jackioh_server::db::store::{BlockRow, DailyInviteRow, DailyInviteState};
     use std::sync::mpsc;
@@ -3108,7 +3109,7 @@ mod r5440000_a_pairing_seek_claims_with_its_game {
         let slot = Arc::clone(&seen);
         let held = Arc::new(std::sync::atomic::AtomicBool::new(false));
         fake_lock(app).await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
-            if method == "statsTotals.loadRecords" && !held.swap(true, Ordering::SeqCst) {
+            if method == MATCH_WIN_RATES_READ && !held.swap(true, Ordering::SeqCst) {
                 *slot.lock().expect("the sample") =
                     tables.daily.invites.first().map(|row| (row.state, row.id.clone()));
                 entered_tx.send(()).ok();

@@ -7192,6 +7192,52 @@ mod i23 {
     }
 
     #[test]
+    fn r6158000_past_a_restore_of_its_side_a_card_is_judged_by_its_printed_keywords_and_i23_allows_a_buff_again()
+     {
+        // Seed 18807: Rollback undid a Buff's Immutable, and the Buff came again.
+        let (mut state, ids) = holders("r6158000");
+        let printed = &ids[0];
+        let bought = put_at(&mut state, FIELD_SPELL, slot(P2, Row::Backrow, 3)).id;
+        let immutable = json!({ "addKeywords": [{ "kind": "Immutable" }] });
+        let state = edited(&state, &bought, |card| card.tuning = Some(json_as(immutable)));
+        let buff = tuned(
+            "upgraded",
+            &bought,
+            FIELD_SPELL,
+            json!({ "kind": "keyword", "keyword": { "kind": "Immutable" }, "added": true }),
+        );
+        let rolled_back = |side: &str| -> GameEvent {
+            json_as(json!({ "type": "rolledBack", "player": "p1", "turnsAgo": 3, "sides": [side] }))
+        };
+        let glitched: GameEvent = json_as(json!({ "type": "glitched", "player": "p1", "outcome": "boards" }));
+        for restore in [rolled_back("p2"), glitched] {
+            assert_eq!(
+                i23(&state, &[restore.clone(), buff.clone()], &state),
+                Vec::<String>::new(),
+                "{restore:?}"
+            );
+            // Before it, still Immutable.
+            only(
+                &i23(&state, &[buff.clone(), restore.clone()], &state),
+                &bought,
+                &["I23 Immutable text changed", "upgraded"],
+            );
+            // Printed Immutable survives any (R23).
+            only(
+                &i23(&state, &[restore, degraded(printed, KEYWORD)], &state),
+                printed,
+                &["I23 Immutable text changed", "degraded"],
+            );
+        }
+        // Not the other side's.
+        only(
+            &i23(&state, &[rolled_back("p1"), buff], &state),
+            &bought,
+            &["I23 Immutable text changed", "upgraded"],
+        );
+    }
+
+    #[test]
     fn r4609003_a_keyword_kept_for_good_is_no_buff_and_i23_allows_it() {
         let (state, ids) = holders("r4609003");
         let id = &ids[2];

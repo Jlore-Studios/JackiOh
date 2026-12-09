@@ -47,6 +47,18 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   what holds it. `src/activity.test.ts` holds, over a fake of the library's 0.3.7 timer and count
   (`src/container.fake.ts`), that the container stops five minutes after the last answer is read, the
   last socket closes, or a client hangs up mid-boot.
+- **It ends every answer it asks for itself** (#6076). The library counts a request in flight until its
+  answer's body has been piped through to a reader, and a counted request renews the idle timer for
+  good, so an answer the object takes for itself and leaves unread keeps the container awake. Every
+  call the object makes to its own container whose answer goes to no client passes one helper
+  (`Server.ask`): the hourly sweep (the status), the image check (`x-deployed-commit`), the next due
+  time (the JSON) and a statistics refresh (`fetchIfAwake`, the whole answer, read before it is handed
+  on). `ask` returns what its caller keeps and ends the body (`endBody`): read to its end, else
+  cancelled, which fails the library's pipe and gives the count back. The daily cron's `/readyz` answer
+  is cancelled in `scheduled`, which reads its status alone. `src/index.test.ts` holds each to an
+  answer whose body records how it ended (`watched`, `src/container.fake.ts`), and fails on a
+  `containerFetch(` outside the helper or a `this.fetch(` anywhere but in it; `src/activity.test.ts`
+  holds, over the fake library's count, that the container stops five minutes after them.
 - **A deploy reaches the running server.** A container keeps the image and the settings it started
   with, so the first request after a deploy asks the running server's `/healthz` for its
   `x-deployed-commit`; if that is not the Worker's `DEPLOYED_COMMIT`, it stops the old server (giving
@@ -76,7 +88,9 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   the server cannot (`apps/admin/README.md`, Three locks). The public entrypoint answers the path 404 on
   every hostname, without asking the object. It carries timestamps, counts and a commit, no player data.
 - **Once a day** (`triggers.crons`) the Worker requests `/readyz`, which wakes the server: its hourly
-  loops run, and the Supabase project sees a query, so a quiet week does not pause a free project.
+  loops run, and a server that cannot start or reach its database is told to people the same day
+  (#3618). Both Supabase projects are on the Pro plan, which pauses no project, so the wake is not
+  what keeps a database up.
 - **Once an hour** (`DAILY_SWEEP_CRON`, #3727) the Worker posts to the server's `/daily-sweep`
   (`DAILY_SWEEP_PATH`), which ends the daily games whose move ran out and sends the "your move" emails
   and pushes while nobody else wakes it (SPEC §9.13). The path is outside `/api/*` and `/ws/*`, so
@@ -100,13 +114,14 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   they are answered from the data centre's cache when it holds them (`isEdgeCachedRead`,
   `edgeCachedRead`, the Worker's one Cache API call, keyed by the full URL under the deployed
   commit, so a deploy's first read, `check-stats` among them, reaches the new server), and a 200
-  the server marked `public` is kept for the next read. #6005: the browser keeps it as the
+  the server marked `public` is kept for the next read. R6005000 (#6005): the browser keeps it as the
   server marked it (`CARD_STATS_MAX_AGE_SECONDS`, five minutes, on five routes;
   `PLAY_RATES_REFRESH_SECONDS` on play-rates), while the edge's copy is fresh for as long as the
   server keeps the figures (`STATS_EDGE_FRESH_SECONDS`, six hours; `PLAY_RATES_EDGE_FRESH_SECONDS`,
   an hour; `config.test.ts` holds them to the server's). A stale copy still answers, however old
   (the cache holds it `STATS_EDGE_KEEP_SECONDS`), and is refreshed behind the answer only when
-  the container already runs (`Server.fetchIfAwake`): a refresh never wakes it. A request carrying `Authorization` —
+  the container already runs (`Server.fetchIfAwake`, which reads the answer to its end; the Worker cancels
+  one it does not keep): a refresh never wakes it. A request carrying `Authorization` —
   a dev account's answer differs (R4677000) — always reaches the server and is never read
   from the cache nor kept; `/api/stats/loading`, `/api/stats/player` and `/api/stats/ci` are
   never cached. The public players list, `GET /api/stats/players`, is kept keyed by its full URL
@@ -129,16 +144,18 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   a restart does not forget. Every send runs under `ctx.waitUntil`, never while a player's request waits. The
   issue names no field, since the repository is public: the cause is in the email and the Worker's logs. A
   request whose client hung up is no alert, and neither is the hourly sweep that fails.
-- **Only the server's own routes wake it** (R6003000, #6003). The server writes every route it answers,
-  method and path pattern, to `src/serverRoutes.ts` (`crates/server/tests/export_routes.rs`, which fails
-  when the file is not the router's: run it and commit the file after changing a route). The Worker hands
+- **Only the server's own routes wake it** (R6003000, #6003). The server writes every route it answers
+  under `/api/` and `/ws/`, method and path pattern, to `src/serverRoutes.ts`
+  (`crates/server/tests/export_routes.rs`, which fails when the file is not the router's: run it and
+  commit the file after changing a route). The Worker hands
   an `/api/*` or `/ws/*` request to the `Server` object only when a listed route takes it (its method, or
   a CORS preflight's `OPTIONS`; `isRoutedRequest`); anything else, and a path holding `/.` or ending in
   `.php`, `.env`, `.git` or `.sql` even under a real route (`PROBE_PATH`), gets the Worker's own 404 and
-  starts nothing. Each isolate counts those 404s and logs an hour's as one `edge.probes_refused` line,
-  `{ hourStart, count }` with no path, when it next runs after the hour turns (`flushRefused`).
+  starts nothing. It logs nothing of its own for one: Workers Logs already holds every invocation with
+  its path and status. The server's other routes (`/readyz`, `/healthz`, `/daily-sweep`, `/daily-next`)
+  are not on the list and answer 404 from outside, as before; the Worker's cron and object call them.
   `AWAKE_PATH` (#6022, above) is no server route: it is answered before this gate, through the `Admin`
-  entrypoint only, and the public entrypoint's 404 for it counts no refusal.
+  entrypoint only.
 - **The caller's address.** The Worker replaces `X-Forwarded-For` with the address Cloudflare saw
   (`CF-Connecting-IP`), and `TRUSTED_PROXY_HOPS` is 1 (R190). Calibrate it once after the first
   deploy: the server's `api.forwarded_for` log line shows the entries it received; if the platform

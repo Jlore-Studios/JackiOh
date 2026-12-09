@@ -1516,8 +1516,7 @@ pub struct StartMatchInput {
     /// As `MatchRow.stakes`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stake: Option<i64>,
-    /// R3049000: a win-rate snapshot instead of the cached stats' (`api::stats::win_rate_snapshot`); tests
-    /// only.
+    /// R3049000: a win-rate snapshot instead of the kept one (`api::stats::match_win_rates`); tests only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub win_rates: Option<WinRateTable>,
 }

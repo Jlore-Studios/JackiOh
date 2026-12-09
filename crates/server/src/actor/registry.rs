@@ -204,10 +204,10 @@ pub(crate) async fn prepare_match(
     let profile_ids = vec![first.profile_id.clone(), second.profile_id.clone()];
     let players = (first.profile_id.clone(), second.profile_id.clone());
     // R3049000: the win-rate snapshot the game is handed, always one, so no new game reads a version's
-    // frozen table.
+    // frozen table. R6004001: the kept row, never a load.
     let snapshot = match input.win_rates.clone() {
         Some(table) => table,
-        None => crate::api::stats::win_rate_snapshot(app).await,
+        None => crate::api::stats::match_win_rates(app).await,
     };
     let (boards, sampled, derived_mode, bots, picks) = one_tx!(app.db, |t| {
         // R417: each seat's last server-match board, frozen at start.

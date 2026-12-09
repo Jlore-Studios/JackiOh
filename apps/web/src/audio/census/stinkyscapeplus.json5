@@ -1,0 +1,31 @@
+// The sounds census (R5188001) for Stinkyscape+: what sound-space.test.ts and voice-lines.test.ts hold for
+// this set. One file per set, read by folder (test/censusSets.ts, #6050), so a set's sound issue edits
+// its own file and no other set's. Every id here is one of this set's.
+{
+  // R5188001: the cards whose added sounds the census counts (CENSUS_RANGES), one range of catalog ids
+  // per line, both ends included. A card part adds its own range as it lands.
+  ranges: [
+    // #5198 (part 11 of #5187): Stinkyscape+ #1–#90 and their tokens.
+    ["stinkyscapeplus-001", "stinkyscapeplus-090"],
+    // #5199: Stinkyscape+ #91–#166, their tokens and the set's named tokens.
+    ["stinkyscapeplus-091", "stinkyscapeplus-t-ai-07"],
+  ],
+  // R5200000: the ranges' cards that sound on their cast alone (CENSUS_CAST_ONLY), each held to its
+  // cast's effects and its ceiling of lines.
+  // #5198: #1–#90, the casts that still fall under their floor counted so; its casts of a wind-up, a release
+  // and a tail (#20, #23, #24, #32, #45, #46, #47, #48, #56, #62, #63, #69, #70, #77, #78, #89) hold theirs.
+  // #5199: #91–#166, its casts of one effect; its casts of a wind-up, a release and a tail (#95, #98, #99, #132,
+  // #133, #138, #139, #142, #155, #164) hold theirs.
+  castOnly: [
+    "stinkyscapeplus-022", "stinkyscapeplus-028", "stinkyscapeplus-030", "stinkyscapeplus-039", "stinkyscapeplus-042",
+    "stinkyscapeplus-043", "stinkyscapeplus-044", "stinkyscapeplus-049", "stinkyscapeplus-050", "stinkyscapeplus-068",
+    "stinkyscapeplus-071", "stinkyscapeplus-085", "stinkyscapeplus-094", "stinkyscapeplus-100", "stinkyscapeplus-137",
+    "stinkyscapeplus-158",
+  ],
+  // R5200000: listed cards whose text names a turn's start or end or a Whenever though no hook of theirs
+  // fires on them (CAST_ONLY_DESPITE_WORDS), each with why.
+  castOnlyDespiteWords: {},
+  // R2783000: the hooks that get no sound (SILENT_HOOKS), since their marker comes on runs where the card
+  // does nothing.
+  silentHooks: {},
+}

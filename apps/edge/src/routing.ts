@@ -32,37 +32,6 @@ export function isRoutedRequest(method: string, pathname: string): boolean {
   );
 }
 
-/** R6003000: the span one `edge.probes_refused` line counts over: an hour. */
-export const REFUSED_TALLY_WINDOW_MS = 3_600_000;
-
-/** R6003000: the refusals this isolate counted in the hour `window` (its index since the epoch). */
-export interface RefusedTally {
-  window: number;
-  count: number;
-}
-
-export function newRefusedTally(): RefusedTally {
-  return { window: Number.NEGATIVE_INFINITY, count: 0 };
-}
-
-/** R6003000: once the hour turns, logs its refusals as one `edge.probes_refused` line, no path, and resets. */
-export function flushRefused(tally: RefusedTally, now: number): void {
-  const window = Math.floor(now / REFUSED_TALLY_WINDOW_MS);
-  if (window === tally.window) return;
-  if (tally.count > 0) {
-    const hourStart = new Date(tally.window * REFUSED_TALLY_WINDOW_MS).toISOString();
-    console.log("edge.probes_refused", { hourStart, count: tally.count });
-  }
-  tally.window = window;
-  tally.count = 0;
-}
-
-/** R6003000: counts one refused request in its hour. */
-export function noteRefused(tally: RefusedTally, now: number): void {
-  flushRefused(tally, now);
-  tally.count += 1;
-}
-
 /**
  * #3183: the engine's WebAssembly module, which the build ships brotli-compressed (scripts/build-wasm.sh)
  * and Vite names `jackioh_wasm_bg.wasm-<hash>.br`. Cloudflare serves a stored file with the type of its
@@ -172,7 +141,7 @@ export interface EdgeCache {
   put(request: Request, response: Response): Promise<void>;
 }
 
-/** #6005, R5365000: the edge copy's lifetime, the server's `CARD_STATS_CACHE_TTL_SECONDS` (config.test.ts). */
+/** #6005, R6005000: the edge copy's lifetime, the server's `CARD_STATS_CACHE_TTL_SECONDS` (config.test.ts). */
 export const STATS_EDGE_FRESH_SECONDS = 21_600;
 
 /** #6005: the play rates' edge lifetime, the server's `PLAY_RATES_REFRESH_SECONDS` (config.test.ts). */
@@ -195,7 +164,7 @@ export const STATS_BROWSER_CONTROL_HEADER = "x-jackioh-browser-cache-control";
 
 const MS_PER_SECOND = 1000;
 
-/** What `edgeCachedRead` needs for a public statistics read beyond the catalog's (#6005, R5365000). */
+/** What `edgeCachedRead` needs for a public statistics read beyond the catalog's (#6005, R6005000). */
 export interface StatsEdge {
   /** `DEPLOYED_COMMIT`, which keys every copy. */
   commit: string | undefined;
@@ -224,6 +193,19 @@ function keepIn(waitUntil: (promise: Promise<unknown>) => void, promise: Promise
       console.warn("edge.cache_unwritten", error);
     }),
   );
+}
+
+/**
+ * #6076: ends an answer nobody reads on: nothing to do once it was read (or has no body), else cancels it,
+ * which fails the library's pipe and gives its in-flight count back. Never rejects.
+ */
+export async function endBody(answer: Response): Promise<void> {
+  if (answer.body === null || answer.bodyUsed) return;
+  try {
+    await answer.body.cancel();
+  } catch (error) {
+    console.warn("server.body_unended", error);
+  }
 }
 
 /** #6005: the kept copy, with its time and the browser's `Cache-Control`. */
@@ -269,7 +251,7 @@ async function matchIn(cache: EdgeCache, key: Request): Promise<Response | undef
  * account's answer differs (R4677000), and one signed-in reader must never be served another's. A
  * cache that fails is passed by: the server answers as it would with no cache.
  *
- * #6005: a statistics copy is fresh as long as the server keeps it; a stale one answers and is refreshed
+ * #6005, R6005000: a statistics copy is fresh as long as the server keeps it; a stale one answers and is refreshed
  * only from an awake server (`loadIfAwake`). R6190000 (amends R6128000): `GET /api/stats/players`
  * takes the catalog path above instead: looked up and kept under its own full URL with the server's
  * own `Cache-Control`, which the data centre expires by itself.
@@ -309,7 +291,10 @@ export async function edgeCachedRead(
       keepIn(
         waitUntil,
         stats.loadIfAwake().then(async (answer) => {
-          if (answer !== undefined && keepable(answer)) await cache.put(key, statsCopy(answer, Date.now()));
+          if (answer === undefined) return;
+          if (keepable(answer)) await cache.put(key, statsCopy(answer, Date.now()));
+          // #6076: an answer it does not keep is ended, never dropped unread.
+          else await endBody(answer);
         }),
       );
     }

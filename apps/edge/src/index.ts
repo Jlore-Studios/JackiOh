@@ -20,7 +20,7 @@ import {
   SERVER_PORT,
   containerEnv,
   edgeCachedRead,
-  flushRefused,
+  endBody,
   forServer,
   isEdgeCachedRead,
   isLoadingCheck,
@@ -28,10 +28,8 @@ import {
   isRoutedRequest,
   isServerPath,
   loadingCheck,
-  newRefusedTally,
   nextDueOf,
   notFound,
-  noteRefused,
   precompressedModule,
   settingsFingerprint,
   wakesOf,
@@ -78,6 +76,12 @@ interface LibraryClock {
 function finiteOrNull(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
+
+/**
+ * #6076: one call the object makes to its own container for itself: a `request` through its own `fetch` (the
+ * image check and the start wait first), or a `path` straight to the container, bounded by `timeoutMs`.
+ */
+type Ask = { request: Request } | { path: string; timeoutMs: number };
 
 /** The one instance every request reaches: the server holds every live match in memory. */
 const INSTANCE = "main";
@@ -180,16 +184,14 @@ export class Server extends Container<Env> {
 
   private async rememberNextDue(): Promise<void> {
     try {
-      const answer = await this.containerFetch(
-        `http://container${DAILY_NEXT_PATH}`,
-        { signal: AbortSignal.timeout(DAILY_NEXT_TIMEOUT_MS) },
-        SERVER_PORT,
+      const said = await this.ask({ path: DAILY_NEXT_PATH, timeoutMs: DAILY_NEXT_TIMEOUT_MS }, async (answer) =>
+        answer.ok ? { body: (await answer.json()) as unknown } : answer.status,
       );
-      if (!answer.ok) {
-        console.warn("server.daily_next_failed", answer.status);
+      if (typeof said === "number") {
+        console.warn("server.daily_next_failed", said);
         return;
       }
-      const at = nextDueOf(await answer.json());
+      const at = nextDueOf(said.body);
       if (at === undefined) {
         console.warn("server.daily_next_unreadable");
         return;
@@ -197,6 +199,28 @@ export class Server extends Container<Env> {
       await this.ctx.storage.put(DAILY_NEXT_DUE_KEY, { at });
     } catch (error) {
       console.warn("server.daily_next_failed", error);
+    }
+  }
+
+  /**
+   * #6076: the one way the object asks its own container something for itself, not for a client. The library
+   * counts a request in flight, which holds the idle timer, until its answer's body has been piped through
+   * to a reader, so the body is always ended here: read by `take`, else cancelled. `take` returns what the
+   * caller keeps. index.test.ts fails on a `containerFetch(` or a `this.fetch(` anywhere else.
+   */
+  private async ask<T>(to: Ask, take: (answer: Response) => T | Promise<T>): Promise<T> {
+    const answer =
+      "request" in to
+        ? await this.fetch(to.request)
+        : await this.containerFetch(
+            `http://container${to.path}`,
+            { signal: AbortSignal.timeout(to.timeoutMs) },
+            SERVER_PORT,
+          );
+    try {
+      return await take(answer);
+    } finally {
+      await endBody(answer);
     }
   }
 
@@ -242,8 +266,8 @@ export class Server extends Container<Env> {
         return null;
       }
     }
-    const swept = await this.fetch(new Request(`http://container${DAILY_SWEEP_PATH}`, { method: "POST" }));
-    return swept.status;
+    const sweep = new Request(`http://container${DAILY_SWEEP_PATH}`, { method: "POST" });
+    return this.ask({ request: sweep }, (swept) => swept.status);
   }
 
   /** R4691000: undefined when none is kept or it cannot be read. */
@@ -257,10 +281,16 @@ export class Server extends Container<Env> {
     }
   }
 
-  /** #6005, R5365000: the answer only if the container runs; never wakes it. */
+  /**
+   * #6005, R6005000: the answer only if the container runs; never wakes it. #6076: read to its end here, so
+   * the library's count is back whatever the Worker keeps of it.
+   */
   async fetchIfAwake(request: Request): Promise<Response | undefined> {
     if (!this.ctx.container?.running) return undefined;
-    return this.fetch(request);
+    return this.ask({ request }, async (answer) => {
+      const bytes = await answer.arrayBuffer();
+      return new Response(bytes.byteLength === 0 ? null : bytes, answer);
+    });
   }
 
   override async fetch(request: Request): Promise<Response> {
@@ -357,17 +387,15 @@ export class Server extends Container<Env> {
     }
     let running: string | null;
     try {
-      const health = await this.containerFetch(
-        `http://container${HEALTH_PATH}`,
-        { signal: AbortSignal.timeout(IMAGE_CHECK_TIMEOUT_MS) },
-        SERVER_PORT,
+      const health = await this.ask({ path: HEALTH_PATH, timeoutMs: IMAGE_CHECK_TIMEOUT_MS }, (answer) =>
+        answer.ok ? { commit: answer.headers.get("x-deployed-commit") } : answer.status,
       );
       // `containerFetch` answers a failed fetch with a 500/503/429 instead of rejecting: a failed check, not an old image.
-      if (!health.ok) {
-        console.warn("server.image_check_failed", health.status);
+      if (typeof health === "number") {
+        console.warn("server.image_check_failed", health);
         return false;
       }
-      running = health.headers.get("x-deployed-commit");
+      running = health.commit;
     } catch (error) {
       // Left to the request that follows, which reports it.
       console.warn("server.image_check_failed", error);
@@ -410,9 +438,6 @@ export class Server extends Container<Env> {
   }
 }
 
-/** R6003000: this isolate's refusals. */
-const refused = newRefusedTally();
-
 function server(env: Env): DurableObjectStub<Server> {
   return env.SERVER.get(env.SERVER.idFromName(INSTANCE), { locationHint: "enam" });
 }
@@ -427,8 +452,6 @@ function ownAnswer(body: string, status: number): Response {
 /** #6022: `AWAKE_PATH` only `viaAdmin`. */
 async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmin: boolean): Promise<Response> {
   const { pathname } = new URL(request.url);
-  const now = Date.now();
-  flushRefused(refused, now);
   if (isModulePath(pathname)) return precompressedModule(await env.ASSETS.fetch(request));
   // #6022: no server route, so before the gate.
   if (pathname === AWAKE_PATH) {
@@ -439,11 +462,8 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
     return answer;
   }
   if (!isServerPath(pathname)) return notFound();
-  // #6003, R6003000: an unrouted path starts no container.
-  if (!isRoutedRequest(request.method, pathname)) {
-    noteRefused(refused, now);
-    return notFound();
-  }
+  // #6003, R6003000: an unrouted path starts no container. Its 404 is in the invocation's own log line.
+  if (!isRoutedRequest(request.method, pathname)) return notFound();
   // R6165000: wakes nothing.
   if (isLoadingCheck(request)) return loadingCheck(() => server(env).fetchIfAwake(forServer(request)));
   // R4691002 (catalog) and R5365000 (statistics) from this data centre's cache.
@@ -478,7 +498,6 @@ export default {
    * `/readyz` is told to people before the run fails.
    */
   async scheduled(controller, env, ctx): Promise<void> {
-    flushRefused(refused, Date.now());
     // #3727: the hourly cron runs the daily games' sweep. R4691000: may leave a sleeping server asleep.
     if (controller.cron === DAILY_SWEEP_CRON) {
       const status = await server(env).sweepDaily();
@@ -492,6 +511,8 @@ export default {
     try {
       const ready = await stub.fetch(new Request(`http://container${READY_PATH}`));
       if (!ready.ok) failure = `the server's ${READY_PATH} answered ${ready.status}`;
+      // #6076: only the status is read, so the body is ended and no request stays counted in flight.
+      await endBody(ready);
     } catch (error) {
       failure = `the server's ${READY_PATH} failed: ${error instanceof Error ? error.message : String(error)}`;
     }

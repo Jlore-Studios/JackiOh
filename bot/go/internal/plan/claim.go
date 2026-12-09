@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/asks"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/cifail"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/clock"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
@@ -140,6 +141,9 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 		written := issueplan.PlanOf(py.OrStr(thread.Get("body"), ""))
 		if written != "" && assignment.Action == "build" {
 			planned.Set("plan_in_issue", written)
+		}
+		if names[config.LabelPlanFirst] {
+			planned.Set("plan_first", true) // a person reads its plan before it is built (#6046)
 		}
 		by := record.Obj("difficulty_by")
 		planned.Set("rating", pyjson.New("difficulty", candidate.Difficulty,
@@ -422,6 +426,8 @@ func Claim(ctx *hctx.Context, candidate *queue.Candidate, assignment *Assignment
 		}
 		if kind == "build" {
 			entry.Pop(queue.BuildNextKey) // the lane its planning run kept is this run's now (#2903)
+			// Built, it waits behind nothing (#6085); the entry stays, so its bound is not given twice.
+			liftFileWait(entry, "a run builds it", ctx.Now())
 		}
 		if kind == "revise" {
 			entry.Pop(queue.TurnKey) // and the lane kept for its turn (#2948)
@@ -543,6 +549,8 @@ func ciLogs(ctx *hctx.Context, runID any, early bool) string {
 	}); failed {
 		return prompts.Data(fmt.Sprintf("(could not read the CI run: %s)", exc.Error()), "CI failure")
 	}
+	// Each failed job's failing tests, from its failures.json, else its failed step's last lines (#6010).
+	blocks := cifail.Blocks(ctx.GH, runID, ctx.Cfg.Repo)
 	var parts []string
 	for _, job := range jobs[:min(CILogJobs, len(jobs))] {
 		var failedSteps []string
@@ -556,7 +564,10 @@ func ciLogs(ctx *hctx.Context, runID any, early bool) string {
 			steps = "?"
 		}
 		parts = append(parts, fmt.Sprintf("## Job: %s (%s)\nFailed steps: %s\n\n%s",
-			py.Str(job.Get("name")), py.Str(job.Get("conclusion")), steps, ctx.GH.JobLog(job.Get("id"), 6000)))
+			py.Str(job.Get("name")), py.Str(job.Get("conclusion")), steps,
+			cifail.ForJob(blocks, py.Str(job.Get("name")), func() string {
+				return ctx.GH.JobLog(job.Get("id"), cifail.LogChars)
+			})))
 	}
 	text := strings.Join(parts, "\n\n")
 	if text == "" {

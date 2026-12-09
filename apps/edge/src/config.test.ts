@@ -55,7 +55,71 @@ const ENVIRONMENTS = [
   { label: "staging", worker: config.env.staging, name: "jackioh-staging", origin: "https://staging.jackioh.com" },
 ] as const;
 
-describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ worker, name, origin }) => {
+/** Cloudflare's instance types and their memory in MiB, smallest first (Containers, "Limits and Instance
+ *  Types"). A custom type and the aliases `dev` and `standard` are not here, so neither passes (#6006). */
+const INSTANCE_MEMORY_MIB = {
+  lite: 256,
+  basic: 1024,
+  "standard-1": 4096,
+  "standard-2": 6144,
+  "standard-3": 8192,
+  "standard-4": 12_288,
+} as const;
+type InstanceType = keyof typeof INSTANCE_MEMORY_MIB;
+
+/** #6006: no site runs a type above this one, what both ran when the issue was written. */
+const INSTANCE_CEILING = "standard-1" satisfies InstanceType;
+
+/** #6006: a smaller type is allowed once the measured peak, times this, is under the type's memory. */
+const PEAK_HEADROOM = 2;
+
+/** #6006's measure: each site's highest `max.memory` in MiB, from Cloudflare's container metrics, and the
+ *  days it covers. Whoever lowers a site's `instance_type` first reads a week that holds deploys, a `/stats`
+ *  visit, a ranked game against a ladder bot and the hourly roll-up, and writes its peak here. */
+const MEASURED_PEAK_MIB = {
+  production: { peak: 3891, from: "2026-12-04", to: "2026-12-08" },
+  staging: { peak: 4106, from: "2026-12-04", to: "2026-12-08" },
+} as const;
+
+function isInstanceType(type: unknown): type is InstanceType {
+  return typeof type === "string" && Object.hasOwn(INSTANCE_MEMORY_MIB, type);
+}
+
+/** Whether #6006 lets a site whose measured peak is `peakMib` run `type`: the ceiling always, a smaller
+ *  type with the headroom, a larger or unlisted one never. */
+function mayRun(type: unknown, peakMib: number): boolean {
+  if (!isInstanceType(type)) return false;
+  if (type === INSTANCE_CEILING) return true;
+  const memory = INSTANCE_MEMORY_MIB[type];
+  return memory < INSTANCE_MEMORY_MIB[INSTANCE_CEILING] && peakMib * PEAK_HEADROOM < memory;
+}
+
+describe("#6006 the instance type a measured peak allows", () => {
+  it("allows standard-1 whatever the peak, and nothing above it or off Cloudflare's list", () => {
+    for (const peak of [0, MEASURED_PEAK_MIB.staging.peak]) {
+      expect(mayRun("standard-1", peak)).toBe(true);
+      for (const type of ["standard-2", "standard-3", "standard-4", "standard", "dev", "", undefined, { memory_mib: 8192 }]) {
+        expect(mayRun(type, peak), JSON.stringify(type)).toBe(false);
+      }
+    }
+  });
+
+  it("allows a smaller type only when the peak is under half its memory", () => {
+    expect(mayRun("basic", 511)).toBe(true);
+    expect(mayRun("basic", 512)).toBe(false);
+    expect(mayRun("lite", 127)).toBe(true);
+    expect(mayRun("lite", 128)).toBe(false);
+  });
+
+  it("allows neither site a smaller type on the peaks measured so far", () => {
+    for (const { peak } of Object.values(MEASURED_PEAK_MIB)) {
+      expect(mayRun("basic", peak)).toBe(false);
+      expect(mayRun("lite", peak)).toBe(false);
+    }
+  });
+});
+
+describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, origin }) => {
   it("is its own Worker, serving the web build", () => {
     expect(worker.name).toBe(name);
     expect(worker.assets.directory).toBe("./apps/web/dist");
@@ -82,9 +146,16 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ worker, name, origin })
     expect(worker.triggers.crons).toEqual(["23 14 * * *", DAILY_SWEEP_CRON]);
   });
 
-  it("runs the server on standard-1 (1/2 vCPU, 4 GiB), which holds the card statistics' load", () => {
-    // On `basic` (1/4 vCPU, 1 GiB) both servers were killed under the load (exit 137; deploy-staging run 46141283000).
-    expect(worker.containers[0]?.instance_type).toBe("standard-1");
+  it("#6006 runs the server on an instance type Cloudflare lists, never one above standard-1", () => {
+    const type: unknown = worker.containers[0]?.instance_type;
+    expect(isInstanceType(type), JSON.stringify(type)).toBe(true);
+    expect(INSTANCE_MEMORY_MIB[type as InstanceType]).toBeLessThanOrEqual(INSTANCE_MEMORY_MIB[INSTANCE_CEILING]);
+  });
+
+  it("#6006 runs a type below standard-1 only once the site's measured peak is under half that type's memory", () => {
+    // On `basic` (1/4 vCPU, 1 GiB) both servers were killed under the card statistics' load (exit 137;
+    // deploy-staging run 46141283000), and the measured peaks still stand near standard-1's 4 GiB.
+    expect(mayRun(worker.containers[0]?.instance_type, MEASURED_PEAK_MIB[label].peak), `${label}: record the week's peak in MEASURED_PEAK_MIB before lowering`).toBe(true);
   });
 
   it("holds the server's settings that are not secrets, its own origin among them, and no secret", () => {
@@ -156,7 +227,7 @@ describe("#4011 nothing in front caches /api/*", () => {
     expect(`${index}\n${routing}`).not.toMatch(/cacheTtl|cacheEverything/i);
   });
 
-  it("R5365000 #6005 holds the statistics' edge lifetimes to how long the server keeps them", () => {
+  it("R6005000 holds the statistics' edge lifetimes to how long the server keeps them", () => {
     const config = readFileSync(join(ROOT, "crates/server/src/config.rs"), "utf8");
     const seconds = (name: string): number =>
       Number(new RegExp(`pub const ${name}: i64 = ([0-9_]+);`, "u").exec(config)?.[1]?.replaceAll("_", ""));
