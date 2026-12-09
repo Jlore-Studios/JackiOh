@@ -9947,17 +9947,15 @@
     "what": "plan #6276 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-09T23:23:31Z",
+    "at": "2026-12-09T23:33:18Z",
     "notes": [
-      "delivered suggest on muse-3 (run 48427504299): suggested",
-      "delivered suggest on muse-1 (run 48427297486): suggested",
-      "delivered build #6259 on claude-8 (run 48414964731): built",
-      "started review #6273 on claude-8 (run 48430452030)",
-      "started plan #6272 on muse-1 (run 48430530539)",
+      "delivered suggest on muse-4 (run 48427598787): suggested",
+      "delivered suggest on muse-2 (run 48427398473): suggested",
+      "started plan #6274 on muse-2 (run 48431928448)",
+      "started plan #6276 on muse-3 (run 48432009269)",
       "nothing more to start: nothing is queued",
-      "#6272: typed it Task",
-      "#6271: closed, so `bot:merging` is off",
-      "#6264: closed, so `bot:merging` is off"
+      "#6276: typed it Task",
+      "#6274: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10661,7 +10659,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T23:23:31Z",
+  "loop_tick": "2026-12-09T23:33:18Z",
   "machine_disk": {
     "issue": null,
     "reading": {
