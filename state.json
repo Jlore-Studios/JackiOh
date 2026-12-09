@@ -9505,15 +9505,6 @@
       "failures": 0,
       "feedback_since": "2026-12-09T15:36:38Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-09T16:25:21Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n\n- Revise (ci), run 48331718130: web (unit 6/8) failed on practice-tutorial.test.tsx R2434002. Branch touches no apps/ file. Passed locally 6 times, nothing changed: likely a timing flake on CI, not this branch.\n\n## Log\n\n- Running the failing web test file locally.\n- Local: 6 runs of practice-tutorial.test.tsx, 18/18 each. Branch touches no apps/ file. No change; reporting ci_local passed.\n",
-        "provider": "claude-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md | head -40; git diff --stat 3f392a4b27b0d3b5b04c5dbbc8677ac1e6d635ae...HEAD -- apps | tail -3\"}\n- Bash: {\"command\": \"ls -a; git diff --stat 3f392a4b27b0d3b5b04c5dbbc8677ac1e6d635ae...HEAD | tail -2; tail -60 .bot-journal.md 2>/dev/null\"}\n- said: The branch touches nothing under `apps/`. Running the failing test locally.\n- Bash: {\"command\": \"printf '## State\\\\n\\\\n- Revise (ci), run 48331718130: web (unit 6/8) failed on practice-tutorial.test.tsx R2434002. Branch touches no apps/ file. Checking locally.\\\\n\\\\n## Log\\\\n\\\\n- Run\u2026\n- said: Passes locally (18/18). Re-running a few times to see whether it is flaky.\n- Bash: {\"command\": \"cd apps/web && for i in 1 2 3 4 5; do pnpm exec vitest run src/routes/practice-tutorial.test.tsx 2>&1 | grep -E 'Tests +[0-9]'; done\", \"timeout\": 600000}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6161/apps/web/src/routes/practice-tutorial.test.tsx\", \"offset\": 365, \"limit\": 32}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6161 && git status --porcelain | head; printf -- '- Local: 6 runs of practice-tutorial.test.tsx, 18/18 each. Branch touches no apps/ file. No change;\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Stinkyscape++ scripts' headers, test names and tests agree with their \u00a78.15 rows\", \"ci_local\": \"passed\"} --> The failing CI test passes locally on this head, so I changed nothing. **What failed:** one test in the `web (unit 6/8)` job of CI run 483317181\u2026"
-      },
       "interruptions": 0,
       "issue": 6149,
       "kind": "review",
