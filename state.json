@@ -12031,6 +12031,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6227": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-09T13:34:29Z",
+      "issue": 6211,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
