@@ -13220,11 +13220,12 @@
     "what": "build #6240 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-09T19:45:20Z",
+    "at": "2026-12-09T19:54:48Z",
     "notes": [
-      "delivered plan #6252 on claude-4 (run 48385912613): planned",
-      "delivered review #6255 on muse-2 (run 48385433388): approved",
-      "started build #6252 on claude-4 (run 48390203987)",
+      "delivered plan #6240 on claude-8 (run 48388290265): planned",
+      "delivered build #6244 on muse-4 (run 48376600574): built",
+      "started review #6257 on muse-4 (run 48392007475)",
+      "started build #6240 on claude-8 (run 48392121176)",
       "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -13931,7 +13932,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T19:45:20Z",
+  "loop_tick": "2026-12-09T19:54:48Z",
   "machine_disk": {
     "issue": null,
     "reading": {
