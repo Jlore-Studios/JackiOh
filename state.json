@@ -10213,6 +10213,13 @@
     "6182": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T08:32:59Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: test-only trims in crates/tools and crates/ai/tests, no engine rules, no AI src decisions, no cross-crate design, no migration, under 10 files"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
