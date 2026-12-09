@@ -54,11 +54,13 @@ class Picking(unittest.TestCase):
             "crates/a/src/gate.rs": DAILY,
             "crates/a/src/plain.rs": "#[test]\nfn quick() {}\n",
             "crates/a/src/other.rs": '#[ignore = "flaky"]\n',
+            "crates/a/tests/scan.rs": '//! every `#[ignore]` reads `#[ignore = "daily: <why>"]`\nconst MARK: &str = "#[ignore = \\"daily: ";\n',
             "crates/a/notes.md": DAILY,
             "apps/web/gate.rs": DAILY,
             "crates/tools/tests/pool_probe.rs": DAILY,
         })
-        changed = ["crates/a/src/gate.rs", "crates/a/src/plain.rs", "crates/a/src/other.rs", "crates/a/notes.md",
+        changed = ["crates/a/src/gate.rs", "crates/a/src/plain.rs", "crates/a/src/other.rs", "crates/a/tests/scan.rs",
+                   "crates/a/notes.md",
                    "apps/web/gate.rs", "crates/tools/tests/pool_probe.rs", "crates/a/src/removed.rs"]
         self.assertEqual(daily.daily_files(changed, root), ["crates/a/src/gate.rs"])
 
@@ -111,7 +113,8 @@ class Picking(unittest.TestCase):
     def test_every_daily_file_of_the_tree_has_a_run(self):
         """The real tree: each file that holds a daily test, but the pool probe, lands in a run, and a
         module's filter names it as some source declares it."""
-        marked = subprocess.run(["git", "grep", "-l", "-F", daily.MARK, "--", "crates/*.rs"], cwd=REPO_ROOT,
+        marked = subprocess.run(["git", "grep", "-l", "-E", r'^[[:space:]]*#\[ignore = "daily:', "--", "crates/*.rs"],
+                                cwd=REPO_ROOT,
                                 check=True, capture_output=True, text=True).stdout.split()
         files = daily.daily_files(marked)
         self.assertEqual(sorted(set(marked) - set(files)), sorted(daily.LEFT_OUT))

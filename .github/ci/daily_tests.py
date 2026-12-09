@@ -37,6 +37,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 #: What marks a daily test (crates/tools/tests/acceptance.rs holds every `#[ignore]` to it).
 MARK = '#[ignore = "daily:'
+#: The mark as an attribute, at the start of a line: a comment or a string that quotes it (as
+#: acceptance.rs's header does) holds no daily test.
+MARK_LINE = re.compile(r"^[ \t]*" + re.escape(MARK), re.M)
 #: The features super.yml's `daily tests` job builds with.
 FEATURES = "jackioh-engine/testkit,jackioh-engine/ts"
 #: The files scripts/ci-scope.sh's `daily_tests` leaves out, and why.
@@ -52,7 +55,7 @@ def daily_files(changed, root=ROOT):
         if not (path.startswith("crates/") and path.endswith(".rs")) or path in LEFT_OUT:
             continue
         file = Path(root) / path
-        if file.is_file() and MARK in file.read_text(encoding="utf-8", errors="replace"):
+        if file.is_file() and MARK_LINE.search(file.read_text(encoding="utf-8", errors="replace")):
             found.append(path)
     return found
 

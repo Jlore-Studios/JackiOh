@@ -1695,7 +1695,7 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
     chmodSync(join(dir, "bin/gh"), 0o755);
     writeFileSync(join(dir, "state.json"), JSON.stringify(state));
     writeFileSync(join(dir, "step.sh"), STEP);
-    writeFileSync(join(dir, "summary.md"), "");
+    writeFileSync(join(dir, "summary.txt"), "");
     // Each job's findings.json, as its `failures-*` artifact downloads (#6077).
     Object.entries(keys).forEach(([job, found], k) => {
       mkdirSync(join(dir, "failures", `failures-${k}`), { recursive: true });
@@ -1709,7 +1709,7 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
       env: {
         PATH: `${join(dir, "bin")}:${process.env.PATH ?? ""}`,
         FAKE_GH_DIR: dir,
-        GITHUB_STEP_SUMMARY: join(dir, "summary.md"),
+        GITHUB_STEP_SUMMARY: join(dir, "summary.txt"),
         FAILURES: join(dir, "failures"),
         FINDINGS_RESULT: join(dir, "findings-result.json"),
         RUN_LINE: join(dir, "run-line.json"),
@@ -1740,7 +1740,7 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
     });
     const after = JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) as ReportState;
     const line = existsSync(join(dir, "run-line.json")) ? readFileSync(join(dir, "run-line.json"), "utf8") : "";
-    return { status: r.status, output: r.stdout + r.stderr, state: after, summary: readFileSync(join(dir, "summary.md"), "utf8"), line };
+    return { status: r.status, output: r.stdout + r.stderr, state: after, summary: readFileSync(join(dir, "summary.txt"), "utf8"), line };
   }
 
   const FUZZ = [{ name: "fuzz (1/4)", status: "completed", conclusion: "failure", html_url: "https://github.com/acme/game/actions/runs/88/job/1" }];

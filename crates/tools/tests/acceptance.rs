@@ -822,7 +822,10 @@ fn ci_scope_narrows_a_patches_ship_to_the_groups_that_read_what_it_writes() {
             "rust_cards_lib",
             "rust_cards",
             "rust_server",
-            "rust_tools_wasm"
+            "rust_tools_wasm",
+            // On for every diff past the skip list (#6039).
+            "jackioh_build",
+            "jackioh_checks"
         ]
     );
     for name in ["e2e", "web", "db_deploy", "rust_ai_slow", "clippy"] {
@@ -3626,7 +3629,8 @@ fn preview_no_test_previews_only_sets_that_ship() {
     );
 }
 
-/// #6054: each set brief under `docs/` and the sets it was the plan of.
+/// #6054: each set brief under `docs/` and the sets it was the plan of; none for a set the catalog does
+/// not name yet, whose brief is still its plan.
 const SET_BRIEFS: &[(&str, &[SetName])] = &[
     ("classic-sets.md", &[SetName::Classic, SetName::ClassicPlus]),
     ("meditative-set.md", &[SetName::Meditative]),
@@ -3636,6 +3640,7 @@ const SET_BRIEFS: &[(&str, &[SetName])] = &[
     ("stinkyscape-plus-set.md", &[SetName::StinkyscapePlus]),
     ("felinors-vs-humans-set.md", &[SetName::FelinorsVsHumans]),
     ("stinkyscape-plus-plus-set.md", &[SetName::StinkyscapePlusPlus]),
+    ("vainglorious-set.md", &[]),
 ];
 
 /// #6054: how a brief's file name ends (`docs/*-set.md`, `docs/*-sets.md`).
@@ -3675,7 +3680,7 @@ fn briefs_a_shipped_sets_brief_does_not_read_as_a_plan() {
     );
     let mut stale = Vec::new();
     for (name, sets) in SET_BRIEFS {
-        if !sets.iter().all(|set| SHIPPED_SETS.contains(set)) {
+        if sets.is_empty() || !sets.iter().all(|set| SHIPPED_SETS.contains(set)) {
             continue;
         }
         let text = fs::read_to_string(docs.join(name)).unwrap_or_else(|error| panic!("docs/{name}: {error}"));

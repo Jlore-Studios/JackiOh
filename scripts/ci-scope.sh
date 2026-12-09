@@ -569,7 +569,9 @@ for file in $files; do
   esac
 done
 # shellcheck disable=SC2086 # $sources is one path a word, and `set -f` is on.
-if [ -n "$sources" ] && git grep -q -F -e '#[ignore = "daily:' "$head" -- $sources 2>/dev/null; then
+# The mark as an attribute, at the start of a line, as daily_tests.py's MARK_LINE reads it: a comment that
+# quotes it (acceptance.rs's header) holds no daily test.
+if [ -n "$sources" ] && git grep -q -E -e '^[[:space:]]*#\[ignore = "daily:' "$head" -- $sources 2>/dev/null; then
   on daily_tests
 fi
 
