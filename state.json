@@ -9710,6 +9710,13 @@
           "muse": "medium"
         }
       }
+    },
+    "6271": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-09T21:31:10Z",
+      "issue": 6258,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
