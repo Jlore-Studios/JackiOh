@@ -10710,7 +10710,11 @@
       "issue": 6190,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "muse-3",
+      "merge_owner_gave_up": {
+        "at": "2026-12-09T10:57:37Z",
+        "provider": "muse-3",
+        "sha": "770b0da5d0956d3eb65979b358adfa5e624d9b56"
+      },
       "pending_request": false,
       "provider": "muse-3",
       "queued_at": "2026-12-09T10:22:55Z",
