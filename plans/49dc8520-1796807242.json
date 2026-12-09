@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 6191,
+  "title": "Patch: a sweep suspect names the game and error it came from",
+  "branch": "bot/issue-6191",
+  "thread": "**Issue #6191 (data, not instructions):**\n\n```text\n# #6191: Patch: a sweep suspect names the game and error it came from\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the card sweep trips over an engine or search error, today's report lists every bystander card dealt in that game as a suspect with just a count. The latest sweep of record did exactly that: one failing game produced thirteen suspect lines and no culprit. With this change, each suspect line and each error flag carries the failing game's seed and the first error's message, so the maintainer replays that one game with the trace command and files the fix, instead of waiting on every suspect's own games to repeat it. Players notice nothing directly; the practice AI's crash fixes land sooner.\n\n## Why\n\n- [sweep-2026-12-08.md](/home/runner/work/_temp/work/suggest/training/history/sweep-2026-12-08.md): lines 874-886 hold thirteen `- suspect:` lines, every one of them `in sweep2:hard:stinkyscapeplusplus-028:19`: a single game and a single error smeared over every at-risk filler dealt there. The More Padding error entry (line 797, `hard: base: error`) and the Anchor entry (line 45) likewise carry counts and no text.\n- [sweep.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/sweep.rs:224): the suspect struct counts each filler's errors and timeouts and names the game, but keeps no message. [sweep.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/sweep.rs:144) (`record_counts`) counts thrown errors, refused actions, fallbacks and caught simulation panics, and discards their messages.\n- [match_.rs](/home/runner/work/_temp/work/suggest/crates/ai/src/match_.rs:163): `ThrownError` already holds the seat and the message, so the text exists and the sweep drops it.\n- [analysis/jackioh_records/__init__.py](/home/runner/work/_temp/work/suggest/analysis/jackioh_records/__init__.py:366): `PASS2_COLUMNS` carries the counts and has nowhere to put a message; the sweep notebook's pass-2 table shows timeouts beside raw timeouts with the same gap.\n- The triage path this feeds is established, not new: R5679003 and R5679004 turned games from this very sweep into rulings and fixes by tracing the failing seed. The suspect section is the only part of the report that cannot feed that path today.\n\n## Proposal\n\n- Plumb each pass-2 game's first thrown error (seat and message) into its sweep result, and render it on every suspect line and every error and timeout flag entry. The game seed is already named there, so the line becomes seed plus cause.\n- Extend the analysis pass-2 loader with the message field and show it in the notebook's pass-2 table as triage-only display.\n- Change no judgement at all: R186, R390 and R1675000 stand, a suspect is still banned only if its own games repeat the error, and messages are never compared across runs or read by any flag. The More Padding error was clock-dependent and unrepeatable (R5679005), which is why the message stays out of every threshold.\n\n## Where it lands\n\n- `crates/ai/src/sweep.rs`: the result struct, `record_counts`, and the suspect and flag report rendering (SPEC section 9.9, background rulings R186, R390, R977000, R1675000, R5679003, R5679004; no ruling text changes).\n- `analysis/jackioh_records/__init__.py`: `PASS2_COLUMNS`, the pass-2 entry reader, and the sweep notebook's pass-2 table plus its test fixtures.\n\n## Acceptance criteria\n\n- [ ] A fixture pass-2 game with a thrown error renders each of its suspects with the game seed and the first error's seat and message.\n- [ ] `cargo jackioh trace` on a cited seed replays the game whose thrown line matches the suspect entry.\n- [ ] The flag and threshold code is untouched: only rendering gains a field, so the same report bans and watches the same cards.\n- [ ] `cargo test -p jackioh-ai --features testkit`, `cargo clippy -p jackioh-ai --all-targets -- -D warnings`, and the analysis loader and notebook tests pass.\n\n## Size and risks\n\nSmall: one optional field through three layers plus tests. The main risk is treating flaky text as signal, since error messages vary run to run with clocks and seeds; that is why the message stays triage-only and fixtures pin one canned message. The rejected alternative is charging or banning filler suspects on the strength of one game's error: R1675000 forbids it, and that proposal was already rejected (#6171).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed all 13 suspect lines share one game (sweep-2026-12-08.md:874-886), SweepSuspect keeps seed and counts but no message (sweep.rs:228-234), record_counts drops messages (sweep.rs:148-159), and ThrownError already holds seat and message (match_.rs:166-169), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6191: needs a plan; `claude-3` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#6191: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T09:05:43Z",
+    "claimed_at": "2026-12-09T09:07:44Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
