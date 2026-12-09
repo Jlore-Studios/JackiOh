@@ -953,7 +953,10 @@ fn r6063107_an_attack_stays_spent_through_a_dormant_spell_and_an_awakening_in_on
     let unit = id_at(&s, P1, 1);
     let from = s.events().len();
     s.attack(unit.as_str(), "hero");
-    assert_eq!(monitor.after(&s.events()[from..], s.state()), Vec::<String>::new());
+    assert_eq!(
+        monitor.after(&s.events()[from..], s.state()),
+        Vec::<String>::new()
+    );
     let target = json!({ "target": { "of": "instance", "instanceId": unit } });
     let mut events = run_as_p1(
         s.state_mut(),

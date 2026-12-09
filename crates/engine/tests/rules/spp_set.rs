@@ -82,7 +82,10 @@ mod r5680000_r5677000_the_set_held_then_shipped {
     fn r5680000_r6063100_its_row_follows_felinors_vs_humans_and_it_ends_the_catalog_order() {
         let row = |set: SetName| SET_TABLE.iter().position(|listed| listed.set == set);
         assert_eq!(row(SPP), row(SetName::FelinorsVsHumans).map(|place| place + 1));
-        assert_eq!(row(SetName::VaingloriousSovereigns), row(SPP).map(|place| place + 1));
+        assert_eq!(
+            row(SetName::VaingloriousSovereigns),
+            row(SPP).map(|place| place + 1)
+        );
         let at = |set: SetName| CATALOG_SETS.iter().position(|listed| *listed == set);
         assert_eq!(at(SPP), at(SetName::FelinorsVsHumans).map(|place| place + 1));
         assert_eq!(CATALOG_SETS.last(), Some(&SPP));
