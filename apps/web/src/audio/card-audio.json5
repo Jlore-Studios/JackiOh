@@ -7997,6 +7997,72 @@
     "vainglorioussovereigns-071": { // Take 'Em Upstate
       cast: { voice: "hustler-hitman", effect: ["shadowWind", "counterRelease"] },
     },
+    "vainglorioussovereigns-o1": { // Weak Aura
+      cast: { voice: "sapi-villain" },
+    },
+    "vainglorioussovereigns-o2": { // Normal Aura
+      cast: { voice: "sapi-villain" },
+    },
+    "vainglorioussovereigns-o3": { // Strong Aura
+      cast: { voice: "sapi-villain" },
+    },
+    "vainglorioussovereigns-o4": { // Oppressive Aura
+      cast: { voice: "sapi-villain" },
+    },
+    "vainglorioussovereigns-o5": { // Overpowering Aura
+      cast: { voice: "sapi-villain" },
+    },
+    "vainglorioussovereigns-o6": { // Absolute Aura
+      cast: { voice: "sapi-villain" },
+    },
+    "vainglorioussovereigns-o7": { // Regenerating Deck
+      cast: { voice: "sapi-ghost" },
+    },
+    "vainglorioussovereigns-a1-1": { // Ooo Feeding Time?
+      cast: { voice: "kid" },
+    },
+    "vainglorioussovereigns-a1-2": { // Mana Ceiling: Fruit
+      cast: { voice: "sapi-cook" },
+    },
+    "vainglorioussovereigns-a6-1": { // Lucky Clover
+      cast: { voice: "goof" },
+    },
+    "vainglorioussovereigns-a6-2": { // Wishful
+      cast: { voice: "sapi-mystic" },
+    },
+    "vainglorioussovereigns-a8-1": { // Persistence
+      cast: { voice: "elder" },
+    },
+    "vainglorioussovereigns-a11-1": { // Handlock
+      cast: { voice: "crone" },
+    },
+    "vainglorioussovereigns-a12-1": { // Lost Ones
+      cast: { voice: "whisper" },
+    },
+    "vainglorioussovereigns-a12-2": { // Masked
+      cast: { voice: "sapi-villain" },
+    },
+    "vainglorioussovereigns-a13-1": { // Your Idol
+      cast: { voice: "diva" },
+    },
+    "vainglorioussovereigns-a13-2": { // Bias Immigration
+      cast: { voice: "zoomer" },
+    },
+    "vainglorioussovereigns-a14-1": { // The Chosen Tung
+      cast: { voice: "announcer" },
+    },
+    "vainglorioussovereigns-a17-1": { // Not of this World
+      cast: { voice: "sapi-ghost" },
+    },
+    "vainglorioussovereigns-a17-2": { // Purge
+      cast: { voice: "brute" },
+    },
+    "vainglorioussovereigns-a18-1": { // Honest Work
+      cast: { voice: "hustler-hitman" },
+    },
+    "vainglorioussovereigns-a18-2": { // Bootstraps
+      cast: { voice: "hustler-hitman" },
+    },
   },
   emotes: {
     vanilla: { persona: "plain" },

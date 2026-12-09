@@ -1,4 +1,4 @@
-// #6063: the held Vainglorious Sovereigns set's placeholder art, one scene recipe per entry (its 15 cards and two tokens),
+// #6063: the held Vainglorious Sovereigns set's placeholder art, one scene recipe per entry (its 15 cards, two tokens and 22 artifacts),
 // drawn through the procedural painter as the Infinite Assault's (R4577009), Felinors vs Humans' (R5264000) and
 // Stinkyscape++'s are (ART.md), in the storybook look of the classic family the dungeon run's sets share. A scene is
 // its template (the sewers' tunnel, a night street, the sovereign's court, the wilds below the castle, a spell's
@@ -44,6 +44,28 @@ export const VAINGLORIOUS_SOVEREIGNS_SCENE_CARDS: readonly (readonly [string, Vs
   ["vainglorioussovereigns-069", "court", "plain", { prop: "star-map", paint: "sky-300", size: 1.2 }], // Star Aligner
   ["vainglorioussovereigns-070", "wilds", "plain", { prop: "goat", paint: "white" }], // Scapegoat
   ["vainglorioussovereigns-071", "field", "plain", { prop: "barn", paint: "red-600" }], // Take 'Em Upstate
+  ["vainglorioussovereigns-o1", "court", "plain", { prop: "orb", paint: "sky-300", size: 0.6 }], // Weak Aura
+  ["vainglorioussovereigns-o2", "court", "plain", { prop: "orb", paint: "violet-300", size: 0.8 }], // Normal Aura
+  ["vainglorioussovereigns-o3", "court", "plain", { prop: "orb", paint: "violet-500", size: 1 }], // Strong Aura
+  ["vainglorioussovereigns-o4", "court", "plain", { prop: "orb", paint: "violet-700", size: 1.2 }], // Oppressive Aura
+  ["vainglorioussovereigns-o5", "court", "plain", { prop: "orb", paint: "red-900", size: 1.4 }], // Overpowering Aura
+  ["vainglorioussovereigns-o6", "court", "plain", { prop: "eclipse", paint: "black", size: 1.4 }], // Absolute Aura
+  ["vainglorioussovereigns-o7", "spell", "plain", { prop: "deck", paint: "green-900", size: 1.2 }], // Regenerating Deck
+  ["vainglorioussovereigns-a1-1", "wilds", "plain", { prop: "dino", paint: "lime-400", count: 2, size: 0.8 }], // Ooo Feeding Time?
+  ["vainglorioussovereigns-a1-2", "court", "plain", { prop: "fig", paint: "violet-500", size: 1.2 }], // Mana Ceiling: Fruit
+  ["vainglorioussovereigns-a6-1", "wilds", "plain", { prop: "sprout", paint: "lime-400", size: 1.2 }], // Lucky Clover
+  ["vainglorioussovereigns-a6-2", "field", "plain", { prop: "well", paint: "sky-300" }], // Wishful
+  ["vainglorioussovereigns-a8-1", "sewer", "plain", { prop: "tombstone", paint: "stone-500" }], // Persistence
+  ["vainglorioussovereigns-a11-1", "spell", "plain", { prop: "chain-length", paint: "slate-400", size: 1.2 }], // Handlock
+  ["vainglorioussovereigns-a12-1", "field", "plain", { prop: "ghost-figure", paint: "violet-300", count: 3, size: 0.7 }], // Lost Ones
+  ["vainglorioussovereigns-a12-2", "street", "plain", { prop: "mask", paint: "red-400", size: 1.2 }], // Masked
+  ["vainglorioussovereigns-a13-1", "street", "plain", { prop: "plinth-statue", paint: "white" }], // Your Idol
+  ["vainglorioussovereigns-a13-2", "street", "plain", { prop: "gate", paint: "wood-600" }], // Bias Immigration
+  ["vainglorioussovereigns-a14-1", "court", "plain", { prop: "crown", paint: "orange-400", size: 1.3 }], // The Chosen Tung
+  ["vainglorioussovereigns-a17-1", "field", "plain", { prop: "planet", paint: "lime-400", size: 1.2 }], // Not of this World
+  ["vainglorioussovereigns-a17-2", "spell", "plain", { prop: "flame", paint: "red-600", size: 1.3 }], // Purge
+  ["vainglorioussovereigns-a18-1", "field", "plain", { prop: "shovel", paint: "wood-600" }], // Honest Work
+  ["vainglorioussovereigns-a18-2", "street", "plain", { prop: "ladder", paint: "wood-700" }], // Bootstraps
 ];
 
 const PLACEHOLDER_SALT = 0x60630001;

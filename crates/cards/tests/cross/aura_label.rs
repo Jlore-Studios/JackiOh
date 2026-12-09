@@ -123,6 +123,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("xCanBeZero", KEYWORD),
     // R6063102: VS #71 Take 'Em Upstate's "the card you Tributed", kept by its play for its Cry.
     ("keepsTributed", ELSEWHERE),
+    // R987, R3140000: VS #A6.1 Lucky Clover's "You have Luck X", the Luck X keyword (§6.1) its artifact gives.
+    ("luck", KEYWORD),
 ];
 
 /// Cards whose script sets a standing hook while no line starts "Aura:".
@@ -158,6 +160,14 @@ const SCRIPTED_BARE: &[(&str, &str)] = &[
     (
         "felinorsvshumans-069",
         "Cosplayer's aura raises its own stats (R5039000)",
+    ),
+    (
+        "vainglorioussovereigns-a1-2",
+        "Mana Ceiling: Fruit is an Artifact, its whole text a lasting one from its zone (R6063203, R6063402)",
+    ),
+    (
+        "vainglorioussovereigns-a6-2",
+        "Wishful is an Artifact, its price rule a lasting text from its zone (R6063203, R6063414)",
     ),
 ];
 
