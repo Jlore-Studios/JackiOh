@@ -10149,11 +10149,14 @@
     "what": "suggestions (tests) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-09T07:43:10Z",
+    "at": "2026-12-09T07:51:06Z",
     "notes": [
-      "#5764: green and waiting for a person to merge it, so `claude-6` gives up its claim on it",
-      "delivered review #5977 on claude-3 (run 48250698155): approved",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for a slot"
+      "started suggest on muse-1 (run 48255732633)",
+      "started suggest on muse-2 (run 48255831174)",
+      "started suggest on muse-3 (run 48255929945)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10859,7 +10862,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T07:43:10Z",
+  "loop_tick": "2026-12-09T07:51:06Z",
   "machine_disk": {
     "issue": null,
     "reading": {
