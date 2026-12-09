@@ -5,12 +5,12 @@
  */
 export type HoverSlot = { 
 /**
- * Newest index received: absent if none, `null` if the hover ended.
+ * Newest index received: absent if none, `null` if ended.
  */
 pending?: number | null, timer: number | null, lastAt: number | null, 
 /**
- * What the opponent was last told, so a repeat is never sent and an answered prompt, a seat that
- * leaves or the game's end has its outline cleared.
+ * What the opponent was last told, so a repeat is never sent and an answered prompt, a departed seat
+ * or the game's end clears its outline.
  */
 relayed: number | null, 
 /**

@@ -7,23 +7,20 @@ import type { LastBoardEntry } from "./LastBoardEntry";
 import type { PerPlayerOpt } from "./PerPlayerOpt";
 import type { PlayerId } from "./PlayerId";
 
-/**
- * Dev builds only: the raw game, for the e2e replay check.
- */
 export type PracticeDebug = { seed: string, decks: [Array<string>, Array<string>], handicaps: PerPlayerOpt<Handicap>, log: Array<Action>, state: unknown, hash: string, difficulty: Difficulty, humanSeat: PlayerId, lesson?: string, 
 /**
- * R417: the last boards `create_game` had, seat ordered, when the human brought one.
+ * R417: the last boards `create_game` had, seat ordered.
  */
 lastBoards?: [Array<LastBoardEntry>, Array<LastBoardEntry>], 
 /**
- * R433: the seats `create_game` was told were dealt; absent when none was.
+ * R433: the seats `create_game` was told were dealt.
  */
 dealt?: Array<PlayerId>, 
 /**
- * R2706000: a run fight's deck marks, which its fold must be given.
+ * R2706000: a run fight's deck marks, which its fold needs.
  */
 deckMarks?: PerPlayerOpt<Array<DeckMark>>, 
 /**
- * R923000: present when the game is a sandbox, which its fold must be told.
+ * R923000: present for a sandbox, which its fold must be told.
  */
 sandbox?: true, };

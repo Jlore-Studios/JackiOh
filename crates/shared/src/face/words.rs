@@ -1,4 +1,4 @@
-//! The reader's words: `t()`, as the web's `i18n.ts` did it for a face. The English stays the key. A
+//! The reader's words: `t()`, as the web's `i18n.ts` did it for a face. The English stays the key; a
 //! language is a dictionary compiled in (`data/zh-CN.json`, English sentence to words); English needs none.
 //! The engine's sentences arrive complete from Rust (a quest's goal, an aura), so a key holding `{name}`
 //! tokens also matches a finished sentence, each value looked up in turn.
@@ -6,13 +6,11 @@
 use super::data::{ZH_CN, ZH_CN_PATTERNS, find};
 use super::types::Locale;
 
-/// A reader's language, and the lookups that read it.
 #[derive(Clone, Copy, Debug)]
 pub struct Words {
     pub locale: Locale,
 }
 
-/// A `{name}` token's value for [`Words::say_with`].
 pub type Param<'a> = (&'a str, String);
 
 impl Words {
@@ -20,12 +18,12 @@ impl Words {
         Words { locale }
     }
 
-    /// Whether the reader reads Simplified Chinese: a card table is drawn for them (R711000).
+    /// Whether the reader reads Simplified Chinese (R711000).
     pub fn is_zh_cn(self) -> bool {
         self.locale == Locale::ZhCn
     }
 
-    /// R711000: whether a card is drawn from the Chinese table: the view flagged it, or the reader reads Chinese.
+    /// R711000: whether a card is drawn from the Chinese table: flagged by the view, or the reader reads it.
     pub fn drawn_in_chinese(self, flagged: bool) -> bool {
         flagged || self.is_zh_cn()
     }
@@ -37,7 +35,6 @@ impl Words {
         }
     }
 
-    /// The reader's words for this exact English sentence; the English when the language has none.
     pub fn say(self, english: &str) -> String {
         if let Some(found) = self.entry(english) {
             return found.to_string();
@@ -48,7 +45,6 @@ impl Words {
         self.matched(english).unwrap_or_else(|| english.to_string())
     }
 
-    /// `say` with `{name}`s filled from `params`; the English, filled the same way, when the language has none.
     pub fn say_with(self, english: &str, params: &[Param<'_>]) -> String {
         match self.entry(english) {
             Some(found) => fill(found, params),
@@ -56,8 +52,8 @@ impl Words {
         }
     }
 
-    /// When a `{name}` key matches a complete English sentence, each value is looked up in turn, as the
-    /// engine nests its sentences; a value is shorter than the sentence it came from, so the lookup ends.
+    /// A `{name}` key that matches a complete English sentence looks each value up in turn; values are
+    /// shorter than the sentence, so the lookup ends.
     fn matched(self, english: &str) -> Option<String> {
         let text: Vec<char> = english.chars().collect();
         for key in ZH_CN_PATTERNS {
@@ -76,7 +72,6 @@ impl Words {
     }
 }
 
-/// `text` with each `{name}` token the params name replaced by its value, the others left as they are.
 pub fn fill(text: &str, params: &[Param<'_>]) -> String {
     let mut out = String::with_capacity(text.len());
     let chars: Vec<char> = text.chars().collect();
@@ -103,9 +98,8 @@ pub fn fill(text: &str, params: &[Param<'_>]) -> String {
     out
 }
 
-/// A dictionary key as a pattern: the literal stretches of the key around its tokens. A token in
-/// parentheses stands for one or more characters that are not parentheses, any other for one or more of
-/// anything, each as few as lets the rest match; the whole sentence must match.
+/// A dictionary key as a pattern: literal stretches around its tokens. A token in parentheses stands for one
+/// or more non-parenthesis characters, any other for one or more of anything, as few as lets the rest match.
 struct Pattern<'a> {
     literals: Vec<Vec<char>>,
     tokens: Vec<(&'a str, bool)>,
@@ -124,7 +118,6 @@ impl<'a> Pattern<'a> {
                 while to < bytes.len() && (bytes[to].is_ascii_alphanumeric() || bytes[to] == b'_') {
                     to += 1;
                 }
-                // The scan goes on from just after the brace: no `{` stands inside a token.
                 if to > at + 1 && bytes.get(to) == Some(&b'}') {
                     literals.push(key[last..at].chars().collect());
                     let enclosed = key[..at].ends_with('(') && key[to + 1..].starts_with(')');
@@ -138,7 +131,6 @@ impl<'a> Pattern<'a> {
         Pattern { literals, tokens }
     }
 
-    /// What each token stands for in `text`, or `None` when the sentence is not this key's.
     fn matches(&self, text: &[char]) -> Option<Vec<(&'a str, String)>> {
         let first = self.literals.first()?;
         if !text.starts_with(first) {
@@ -148,7 +140,6 @@ impl<'a> Pattern<'a> {
         self.go(text, 0, first.len(), &mut found).then_some(found)
     }
 
-    /// Tokens `..i` are matched and the text is read up to `at`.
     fn go(&self, text: &[char], i: usize, at: usize, found: &mut Vec<(&'a str, String)>) -> bool {
         let Some(&(name, enclosed)) = self.tokens.get(i) else {
             return at == text.len();
@@ -233,8 +224,7 @@ mod tests {
         );
     }
 
-    /// An empty `{}` is no token, even where a value has no name, and an unclosed one, at the end or not, is none
-    /// either; a token is in parentheses only between both.
+    /// An empty `{}` and an unclosed one are no token; a token is in parentheses only between both.
     #[test]
     fn an_empty_or_unclosed_brace_is_no_token() {
         assert_eq!(
@@ -249,7 +239,6 @@ mod tests {
         assert_eq!(Pattern::of("costs {n}) now").tokens, vec![("n", false)]);
     }
 
-    /// A Chinese reader's sentence that no entry holds whole is read through a pattern key, each value in turn.
     #[test]
     fn a_chinese_sentence_is_read_through_its_pattern() {
         let zh = Words::new(Locale::ZhCn);

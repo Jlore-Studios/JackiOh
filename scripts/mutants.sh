@@ -11,6 +11,7 @@
 #                                                  left base (origin/main), working tree included: a
 #                                                  builder's check of their own tests before pushing;
 #                                                  it fails when one survives
+#                                                  Untracked, non-ignored .rs files count.
 #   sh scripts/mutants.sh areas                    every area: its mutants, those left out, its shards
 #   sh scripts/mutants.sh score <area>             the finished run's row of the summary table, its
 #                                                  survivors and its counts by file (an audit's rows)
@@ -404,6 +405,13 @@ in_diff() {
   out=$ROOT/target/mutants/in-diff
   mkdir -p "$out"
   git diff "$(git merge-base "$base" HEAD)" -- '*.rs' >"$out/diff.patch"
+  git ls-files -o --exclude-standard -- '*.rs' >"$out/untracked.txt"
+  while IFS= read -r file; do
+    [ -n "$file" ] || continue
+    code=0
+    git diff --no-index -- /dev/null "$file" >>"$out/diff.patch" || code=$?
+    case $code in 0|1) ;; *) exit "$code" ;; esac
+  done <"$out/untracked.txt"
   if ! [ -s "$out/diff.patch" ]; then
     echo "mutants: no Rust line changed since $base"
     return 0

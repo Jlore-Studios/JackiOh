@@ -1,11 +1,10 @@
 //! Scorch's swings and Toxopid's Ignores Taunt in the AI's threat (#3909). A unit that can only attack the
-//! Unit directly across from it (S+ #37 Scorch, `attacksOnlyAcross`) may attack no hero (R3550001,
-//! `attack_restriction`), so `face_threat` counts none of its swings (one a turn since issue #3951, ten
-//! before) and `wall_switches` offers no wall against them. An attacker that Ignores Taunt (S+ #121 Toxopid, `ignoresTaunt`) skips §4.2 step 3
-//! (R3560007), so no Taunt binds it, Defense Position's included. Toxopid printed it through v0.6.13h and
-//! no card prints it since issue #4783 (R4783021), so its tests run under the script kept for those replays
-//! (R767000), which carries the flag. The stand-ins: Mr. Vanilla, a 4/4; Core #25, a 7/7 with Armor 7; and
-//! Midrange Menace, a 9/9 with Taunt.
+//! Unit across from it (S+ #37 Scorch, `attacksOnlyAcross`) may attack no hero (R3550001,
+//! `attack_restriction`), so `face_threat` counts none of its swings (one a turn since #3951) and
+//! `wall_switches` offers no wall against them. An attacker that Ignores Taunt (S+ #121 Toxopid) skips §4.2
+//! step 3 (R3560007), so no Taunt binds it, Defense Position's included. No card prints it since #4783
+//! (R4783021), so Toxopid's tests run under the script kept for those replays (R767000). Stand-ins: Mr.
+//! Vanilla 4/4, Core #25 7/7 Armor 7, Midrange Menace 9/9 Taunt.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -18,8 +17,8 @@ const VANILLA: &str = "core-008";
 const BIG: &str = "core-025";
 const MENACE: &str = "core-019";
 
-/// AI_EVAL with the two flags read off: every swing may hit the hero and every Taunt binds, as before #3909,
-/// and the Taunt walk's old order (R3937000), and the damage riders unread (R5229000).
+/// AI_EVAL with the two flags read off (as before #3909), the Taunt walk's old order (R3937000) and the
+/// damage riders unread (R5229000).
 const OFF: EvalWeights = EvalWeights {
     static_attack_flags_read: false,
     best_attack_order_past_taunts: false,
@@ -27,8 +26,6 @@ const OFF: EvalWeights = EvalWeights {
     ..AI_EVAL
 };
 
-/// The AI's setup `ai` against the enemy's `enemy`, each a scenario side such as
-/// `{ "health": 10, "field": [{ "def": BIG, "lane": 3 }] }`.
 fn duel(ai: Value, enemy: Value) -> GameState {
     register_cards();
     scenario(json!({ "seed": "ai-static-flags", "p1": ai, "p2": enemy }))
@@ -36,7 +33,6 @@ fn duel(ai: Value, enemy: Value) -> GameState {
         .clone()
 }
 
-/// `run` with Toxopid on the script kept for v0.6.13h, the last that ignored Taunt (R4783021, R767000).
 fn ignoring_taunt<T>(run: impl FnOnce() -> T) -> T {
     register_cards();
     let kept: &'static jackioh_engine::ShippedCatalog =
@@ -51,20 +47,18 @@ fn ignoring_taunt<T>(run: impl FnOnce() -> T) -> T {
     jackioh_engine::with_shipped(Some(kept), run)
 }
 
-/// The 7/7's switch to Defense Position.
 fn wall(state: &GameState) -> ActionBody {
     ActionBody::SwitchPosition {
         instance_id: unit(state, AI, BIG).id.clone(),
     }
 }
 
-/// The walls the AI is offered on `state`.
 fn walls(state: &GameState) -> Vec<ActionBody> {
     wall_switches(state, AI, &candidate_actions(state, AI, Prices::NONE))
 }
 
 /// A lone Scorch, with nothing across from it, reaches no hero on either side: its swing of 1 (Radiant 2)
-/// counted none, where the old reading and the greedy yardstick count it.
+/// counts none, where the old reading and the greedy yardstick count it.
 #[test]
 fn scorch_swings_at_no_hero_so_it_adds_no_face_threat() {
     for (radiant, before) in [(false, 1), (true, 2)] {
@@ -85,7 +79,6 @@ fn scorch_swings_at_no_hero_so_it_adds_no_face_threat() {
     }
 }
 
-/// Leaving Scorch out takes only its own swings: a 4/4 beside it still counts.
 #[test]
 fn scorch_costs_the_rest_of_the_board_nothing() {
     let s = duel(
@@ -97,8 +90,8 @@ fn scorch_costs_the_rest_of_the_board_nothing() {
     assert_eq!(face_threat_with(&s, HUMAN, &GREEDY_EVAL), 5);
 }
 
-/// At 1 life a lone Scorch read as a face hit looked lethal, and the 7/7's Taunt across from it would have
-/// walled it; read as the engine applies it, nothing threatens and nothing calls for a wall.
+/// At 1 life a lone Scorch read as a face hit looked lethal and the 7/7's Taunt would have walled it; read as
+/// the engine applies it, nothing threatens and no wall is called for.
 #[test]
 fn a_lone_scorch_calls_for_no_wall() {
     let s = duel(
@@ -108,10 +101,8 @@ fn a_lone_scorch_calls_for_no_wall() {
     assert_eq!(face_threat(&s, HUMAN), 0);
     assert_eq!(face_threat_with(&s, HUMAN, &OFF), 1);
     assert!(walls(&s).is_empty(), "{:?}", walls(&s));
-    // Under the old reading the switch soaked the swing (the 7/7's health), which is why it was offered.
     assert_eq!(face_threat_with(&act(&s, AI, wall(&s)), HUMAN, &OFF), 0);
 
-    // Control: a 4/4 in the 7/7's lane is lethal at 4 life, and the switch walls it.
     let c = duel(
         json!({ "health": 4, "field": [{ "def": BIG, "lane": 1 }] }),
         json!({ "field": [{ "def": VANILLA, "lane": 1 }, { "def": SCORCH, "lane": 3 }] }),
@@ -120,7 +111,6 @@ fn a_lone_scorch_calls_for_no_wall() {
     assert_eq!(walls(&c), vec![wall(&c)]);
 }
 
-/// A Toxopid swings past the Taunt Defense Position grants, and past a printed Taunt.
 #[test]
 fn toxopid_walks_past_a_defense_position_unit() {
     ignoring_taunt(|| {
@@ -163,8 +153,7 @@ fn a_taunt_still_walls_every_other_attacker() {
     });
 }
 
-/// At 10 life against a Toxopid, the 7/7's switch to Defense Position used to look like it walled the
-/// lethal swing; it walls nothing, so it is not offered.
+/// At 10 life against a Toxopid, the 7/7's switch to Defense Position walls nothing, so it is not offered.
 #[test]
 fn a_toxopid_makes_a_defense_switch_pointless() {
     ignoring_taunt(|| {
@@ -181,8 +170,8 @@ fn a_toxopid_makes_a_defense_switch_pointless() {
     });
 }
 
-/// The evaluation drops the lethal threat an enemy Scorch would pose the AI, and the lethal pressure the
-/// AI's own Scorch would put on the enemy.
+/// The evaluation drops the lethal threat an enemy Scorch would pose the AI, and the pressure its own would
+/// put.
 #[test]
 fn the_evaluation_drops_the_lethal_threat_and_pressure_these_flags_wall_off() {
     let s = duel(
@@ -204,8 +193,8 @@ fn the_evaluation_drops_the_lethal_threat_and_pressure_these_flags_wall_off() {
     );
 }
 
-/// The lethal solver's gap reads Ignores Taunt as well: the AI's Toxopid lands its 10 past the enemy's
-/// Menace, leaving 5 of the enemy's 15.
+/// The lethal solver's gap reads Ignores Taunt too: the AI's Toxopid lands 10 past the Menace, leaving 5 of
+/// 15.
 #[test]
 fn the_lethal_gap_reads_ignores_taunt_too() {
     ignoring_taunt(|| {

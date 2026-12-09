@@ -100,6 +100,7 @@ mod tests {
                 "meditativeplus-001-3",
                 "meditativeplus-001-4",
                 "meditativeplus-001-5",
+                "meditativeplus-001-6",
             ]
             .map(String::from),
         );

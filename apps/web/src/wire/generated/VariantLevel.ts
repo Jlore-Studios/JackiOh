@@ -3,12 +3,12 @@ import type { LevelAdds } from "./LevelAdds";
 import type { Rarity } from "./Rarity";
 
 /**
- * R3015000: one level of a variant: its variant's slug, its rank on the ladder from 1 (2 for the Default
- * variant, whose first level is the normal face) and what it adds.
+ * R3015000: one level of a variant: its variant's slug, its rank from 1 (2 for the Default variant) and what
+ * it adds.
  */
 export type VariantLevel = { variant: string, rank: number, adds: LevelAdds, 
 /**
- * R3343000: the card rarities whose Default variant draws this level's look ([`is_default_look`]), a token's by
- * its printed rarity; only a variant's first level has any. An opening's log written before #3343 holds none.
+ * R3343000: the card rarities whose Default variant draws this level's look ([`is_default_look`]); only
+ * a first level has any. An opening's log before #3343 holds none.
  */
 defaultOn?: Array<Rarity>, };

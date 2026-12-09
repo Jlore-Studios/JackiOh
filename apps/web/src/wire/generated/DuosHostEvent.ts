@@ -6,7 +6,7 @@ import type { TimerKey } from "./TimerKey";
 
 /**
  * An event the host feeds the machine. `Connected`, `Left` and nothing else stand for one fact the host
- * learns at once; the rest are the host's turns, one at a time, in order (the machine awaits the log
- * between an action and its `Logged`).
+ * learns at once; the rest are the host's turns, in order (the machine awaits the log between an action
+ * and its `Logged`).
  */
 export type DuosHostEvent = { "event": "arm" } | { "event": "connected", seat: DuosSeat, } | { "event": "attached", seat: DuosSeat, } | { "event": "hello", seat: DuosSeat, } | { "event": "left", seat: DuosSeat, } | { "event": "disconnected", seat: DuosSeat, } | { "event": "action", seat: DuosSeat, nonce: string, body: DuosActionBody, } | { "event": "logged", outcome: LogOutcome, } | { "event": "timerFired", key: TimerKey, id: number, } | { "event": "decided", seat: DuosSeat, body: DuosActionBody | null, cursor: number, failed: boolean, } | { "event": "rowChecked", exists: boolean, } | { "event": "stop" };

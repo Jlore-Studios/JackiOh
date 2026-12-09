@@ -2,6 +2,6 @@
 import type { RefusalReason } from "./RefusalReason";
 
 /**
- * A refusal is data (the host contract): the reason and the sentence a player or a log reads.
+ * A refusal is data (the host contract): the reason and the sentence a player reads.
  */
 export type EconomyRefusal = { reason: RefusalReason, message: string, };

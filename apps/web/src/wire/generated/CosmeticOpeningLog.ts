@@ -3,18 +3,12 @@ import type { Cosmetic } from "./Cosmetic";
 import type { CosmeticSlot } from "./CosmeticSlot";
 
 /**
- * What every economy row of an opening logs in its `ref` (R1306003, §14.11): everything the roll
- * read but the holdings before it, and its result. [`roll_cosmetic_pack`] over that catalog's
- * pool, the holdings before it and `cosmetics`, with `seed`, replays it however the live catalog
- * or registry has moved since.
+ * What every economy row of an opening logs in its `ref` (R1306003, §14.11): everything the roll read but
+ * the holdings before it, and its result. [`roll_cosmetic_pack`] over that catalog's pool, the holdings
+ * before it and `cosmetics`, with `seed`, replays it however the live catalog or registry has moved since.
  */
-export type CosmeticOpeningLog = { 
+export type CosmeticOpeningLog = { catalog: string, seed: string, 
 /**
- * The catalog version the pool was built from (`jackioh_cards::catalog_version()` then).
- */
-catalog: string, seed: string, 
-/**
- * The registry's droppable entries the roll picked from ([`cosmetic_pack_cosmetics`]), whole,
- * in registry order.
+ * The registry's droppable entries the roll picked from ([`cosmetic_pack_cosmetics`]), whole.
  */
 cosmetics: Array<Cosmetic>, slots: Array<CosmeticSlot>, draws: number, };

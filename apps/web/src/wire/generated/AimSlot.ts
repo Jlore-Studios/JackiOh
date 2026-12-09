@@ -6,7 +6,7 @@ import type { Aim } from "./Aim";
  */
 export type AimSlot = { 
 /**
- * Newest aim received: absent if none, `null` if aim ended.
+ * Newest aim received: absent if none, `null` if ended.
  */
 pending?: Aim | null, 
 /**
@@ -14,11 +14,11 @@ pending?: Aim | null,
  */
 timer: number | null, 
 /**
- * Timestamp of the last relay, or `None` if never sent.
+ * When it was last relayed, or `None`.
  */
 lastAt: number | null, 
 /**
- * What the opponent was last told, so a repeat is never sent and a seat that leaves mid-aim has
- * its arrow cleared.
+ * What the opponent was last told, so a repeat is never sent and a seat that leaves mid-aim has its
+ * arrow cleared.
  */
 relayed: Aim | null, };

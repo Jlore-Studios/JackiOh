@@ -261,10 +261,10 @@ mod r279_the_reference_map_spec_5_7_10_10 {
     }
 
     #[test]
-    fn r480_names_the_eight_pancake_tokens_and_the_twenty_five_ai_generated_cards_by_their_tags_from_the_cards_that_make_them()
+    fn r480_names_the_eight_pancake_tokens_and_the_twenty_six_ai_generated_cards_by_their_tags_from_the_cards_that_make_them()
      {
         // R1178002: M+ #1.1 and #1.2 join the AI pool once their set ships, so the pool pinned is the shipped
-        // sets': the T-AI cards and M+ #1.1 to #1.5 (§7, R1421, R1563003) and Stinkyscape's T-AI-1 to T-AI-10.
+        // sets': the T-AI cards and M+ #1.1 to #1.6 (§7, R1421, R1563003, R5720000) and Stinkyscape's T-AI-1 to T-AI-10.
         let indices_of = |tag: Tag| -> Vec<String> {
             entries()
                 .into_iter()
@@ -280,7 +280,7 @@ mod r279_the_reference_map_spec_5_7_10_10 {
             indices_of(Tag::Ai),
             strings(&[
                 "T-AI-1", "T-AI-2", "T-AI-3", "T-AI-4", "T-AI-5", "T-AI-6", "T-AI-7", "T-AI-8", "T-AI-9",
-                "T-AI-10", "1.1", "1.2", "1.3", "1.4", "1.5", "T-AI-1", "T-AI-2", "T-AI-3", "T-AI-4",
+                "T-AI-10", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "T-AI-1", "T-AI-2", "T-AI-3", "T-AI-4",
                 "T-AI-5", "T-AI-6", "T-AI-7", "T-AI-8", "T-AI-9", "T-AI-10",
                 // Stinkyscape+ T-AI-1 to T-AI-7 (R3535000), reached through the tag alone.
                 "T-AI-1", "T-AI-2", "T-AI-3", "T-AI-4", "T-AI-5", "T-AI-6", "T-AI-7",
