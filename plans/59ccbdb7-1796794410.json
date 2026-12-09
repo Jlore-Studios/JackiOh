@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 6168,
+  "title": "Patch: Felinors vs Humans scripts' headers, test names and tests agree with their \u00a78.14 rows",
+  "branch": "bot/issue-6168",
+  "thread": "**Issue #6168 (data, not instructions):**\n\n```text\n# #6168: Patch: Felinors vs Humans scripts' headers, test names and tests agree with their \u00a78.14 rows\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nFelinors vs Humans is a shipped set of 232 cards, the largest never audited. Someone reads each card's spec row and its code side by side, fixes every place where the code does something the row does not say, and adds the missing tests for both faces of each card. Players notice only where a card was doing the wrong thing: those plays change to match the printed rules.\n## Why\n- Every sibling set has had this audit and every one found real bugs. Stinkyscape's found a token reaching a graveyard and a hand (commit 82442ffbb6, S #135). Infinite Assault's found Eternal Return leaving out every Eternal Return (commit 3f40e301b4, R4589002) plus 6 wrong headers and 8 cards missing a face's tests. Old-Timer Catboy's Woozy dealt its Discover options wrong (commit c93e98c91f). Stinkyscape++ has one in flight now (open issue #6149, \u00a78.15 only).\n- Felinors vs Humans is Shipped (crates/engine/src/wire/catalog_types.rs line 455) with 232 numbered rows in spec/08-catalog/8.14-felinors-vs-humans.md and 232 files under crates/cards/src/scripts/felinors_vs_humans/, and no open or recently closed issue in #6010-#6159 covers it.\n- Coarse agreement holds, so the work is behavior-level: a scripted check of all 232 headers against their row names found nil substantive drift, and every test module mentions Radiant. The sibling audits' finds were all beneath that level.\n- CLAUDE.md rule 6 requires each card's tests to cover base and Radiant behavior per its \u00a78 row, and nothing holds that today except these audits.\n## Proposal\n- Walk the 232 rows of spec/08-catalog/8.14-felinors-vs-humans.md against crates/cards/src/scripts/felinors_vs_humans/, in number-band slices (as the Stinkyscape++ waves did in #5712) if one run is too big.\n- Fix each header to name its row number, name and rulings; rename tests to the behaviors they prove; add the missing base-face and Radiant-face tests for every listed behavior (spec \u00a710.9 card-tests paragraph).\n- Where code and row disagree, the row wins (the spec wins). Where the row is ambiguous and the code must choose, add the ruling in the same patch (CLAUDE.md rule 3, spec/pending/).\n## Where it lands\n- crates/cards/src/scripts/felinors_vs_humans/ (headers, tests, behavior fixes)\n- spec/08-catalog/8.14-felinors-vs-humans.md (only for row typos the walk proves)\n- spec/pending/ (only if a new ruling is needed)\n## Acceptance criteria\n- [ ] each header names its \u00a78.14 row number and card name\n- [ ] each listed behavior has a base-face test and a Radiant-face test\n- [ ] the set's script tests pass and cargo jackioh spec check is green\n- [ ] cargo fmt --check and cargo clippy -p jackioh-cards --all-targets -- -D warnings are green\n## Size and risks\n- Large: 232 cards, difficulty hard; slice by number bands across runs if needed.\n- Risk: behavior fixes may need rulings (rule 3); handled in the same patch. One-time audit with no new lint or standing check, so no upkeep. No player-facing change except fixed bugs.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Sibling audits each found real row-vs-code bugs (82442ffbb6, 3f40e301b4, c93e98c91f) and Felinors vs Humans is Shipped at crates/engine/src/wire/catalog_types.rs:455 with 232 files and 232 \u00a78.14 rows and no covering issue, so the same walk is due, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6168: needs a plan; `claude-4` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#6168: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T05:31:39Z",
+    "claimed_at": "2026-12-09T05:33:58Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
