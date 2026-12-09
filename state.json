@@ -12135,6 +12135,13 @@
     "6224": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T15:17:38Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Client-only change in apps/web (DuosRoute, a CSS block, a small hook export) plus a ruling note: none of the five hard lines (engine rules, AI, cross-crate design, migration, 40+ files) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
