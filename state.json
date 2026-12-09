@@ -12761,15 +12761,8 @@
       "taken_asks": []
     },
     "6236": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48354765230",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-7",
-        "since": "2026-12-09T17:15:09Z",
-        "until": "2026-12-09T17:45:09Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T17:14:55Z",
         "difficulty": "medium",
@@ -12788,10 +12781,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6236/apps/web/src/packs/HeldPacksTray.tsx\"}\n- Grep: {\"pattern\": \"trayPacks|packs-tray-packs\", \"path\": \"/home/runner/work/_temp/work/item-6236\", \"output_mode\": \"content\", \"glob\": \"!{node_modules,target,.git}/**\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6236/apps/web/src/packs/PackOpening.test.tsx\", \"offset\": 1760, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6236/apps/web/src/packs/packs.ts\", \"offset\": 115, \"limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6236/apps/web/src/empty/EmptyState.tsx\"}\n- Bash: {\"command\": \"cat spec/rulings/R2108000.md | head -60; grep -rn \\\"shopPath\\\" apps/web/src/packs/ | head; grep -rn \\\"\\\\\\\"Card packs\\\\\\\"\\\" apps/web/src --include=*.ts --include=*.tsx -l | head; grep -rn\u2026\n- Bash: {\"command\": \"cat apps/web/src/test/empty.ts; grep -n \\\"Card packs\\\\|HeldPacksTray\\\\|EmptyState\\\\|packTestid.none\\\" apps/web/src/packs/PackOpening.tsx | head -20; sed -n 70,95p apps/web/src/routes/sho\u2026\n- Bash: {\"command\": \"sed -n 1705,1735p apps/web/src/packs/PackOpening.test.tsx; grep -n \\\"packs-none\\\\|packs-tray\\\" e2e/support/testids.ts apps/web/src/typography.test.ts; grep -rn \\\"emptyStateTestid.action\\\u2026\n- Bash: {\"command\": \"sed -n 1,70p apps/web/src/packs/PackOpening.test.tsx | grep -n \\\"import\\\\|within\\\\|from\\\"; grep -rn \\\"tray-packs\\\\|trayPacks\\\\|Card packs\\\" spec/ docs/ --include=*.md -l 2>/dev/null | he\u2026\n- Bash: {\"command\": \"grep -n \\\"Card packs\\\" spec/14-economy.md | head -5; grep -rn \\\"tray\\\" spec/10-*.md | head -5; ls spec | head -30\"}\n- Bash: {\"command\": \"grep -n -i \\\"edit\\\\|amend\\\\|change an existing\\\\|pending\\\" spec/README.md | head -30; ls spec/pending | head; git log --oneline -3 -- spec/rulings/R2108000.md\"}\n- Bash: {\"command\": \"grep -rn \\\"shopPath\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v \\\"^apps/web/src/packs/HeldPacksTray\\\" | head -5; grep -n \\\"HeldPacksTray\\\\|held-packs\\\\|shelf\\\" apps/web/READM\u2026\n- Bash: {\"command\": \"sed -n 938,948p apps/web/README.md; grep -rn \\\"packs-tray-packs\\\\|empty shelf\\\\|Card packs button\\\" apps/web/README.md docs 2>/dev/null | head\"}\n- Write: {\"path\": \"/home/runner/work/_temp/work/item-6236/.bot-plan.md\", \"content\": \"Plan draft #6236 (medium): drop `action` from HeldPacksTray's empty EmptyState, drop `shopPath` import, drop `trayPacks` te\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: three web files change by about 5 lines and one test, with no engine, AI, cross-crate contract, migration or large diff.\"} --> ## Goal With no unopened packs, the Card packs panel's empty held-packs shelf shows only its w\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-09T16:53:27Z",
       "owner_why": "it plans it",
@@ -12804,9 +12796,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-09T16:49:50Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48354765230",
+      "run_id": "pending:91133eb6-1796836774",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T16:53:27Z",
+      "started_at": "2026-12-09T17:20:08Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -12814,9 +12806,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T17:19:18Z",
+    "at": "2026-12-09T17:20:08Z",
     "url": "",
-    "what": "build #6235 on muse-3"
+    "what": "build #6236 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-09T17:01:56Z",
