@@ -9400,9 +9400,20 @@
     "what": "suggestions (tests) on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-09T04:59:41Z",
+    "at": "2026-12-09T05:06:52Z",
     "notes": [
-      "runner gate: started 0 of 8 waiting run(s); 8 wait for a slot"
+      "delivered review #6159 on claude-1 (run 48231755728): approved",
+      "delivered review #6141 on muse-2 (run 48230464524): approved",
+      "started revise #5764 on claude-6 (run 48233899203)",
+      "started suggest on muse-2 (run 48233987099)",
+      "started suggest on muse-3 (run 48234073118)",
+      "started suggest on muse-4 (run 48234158138)",
+      "started suggest on claude-1 (run 48234244010)",
+      "started suggest on claude-8 (run 48234328571)",
+      "nothing more to start: nothing is queued",
+      "pruned 5 plan file(s) older than 7 days",
+      "#6153: closed, so `bot:merging` is off",
+      "runner gate: started 1 of 7 waiting run(s) (run 48228384508 on claude/super-client-edge); 6 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10108,7 +10119,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T04:59:41Z",
+  "loop_tick": "2026-12-09T05:06:52Z",
   "machine_disk": {
     "issue": null,
     "reading": {
