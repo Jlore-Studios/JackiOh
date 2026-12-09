@@ -10190,6 +10190,13 @@
     "6181": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48253414844",
+        "model": "claude-opus-5-5",
+        "provider": "claude-7",
+        "since": "2026-12-09T08:23:11Z",
+        "until": "2026-12-09T08:53:11Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
