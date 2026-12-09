@@ -11386,6 +11386,13 @@
     "6211": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T13:13:47Z",
+        "difficulty": "hard",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Rule 1: the change is in the engine's rules (`crates/engine/src/subsystems/glitch.rs`)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
