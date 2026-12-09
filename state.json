@@ -9268,6 +9268,13 @@
           "claude": "strong"
         }
       }
+    },
+    "6156": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-09T02:25:54Z",
+      "issue": 6146,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
