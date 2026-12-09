@@ -8828,7 +8828,8 @@
     "6140": {
       "owner": "muse-1",
       "owner_since": "2026-12-09T00:03:11Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "e752b3263433d01e",
@@ -33926,6 +33927,13 @@
         "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T00:03:18Z",
+        "number": 6140,
+        "title": "Patch: improve.md names the forced-card screen, so single-card AI changes stop proposing new tooling",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
