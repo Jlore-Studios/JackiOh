@@ -11461,6 +11461,13 @@
     "6212": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T13:47:02Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "no hard line holds: not engine/AI, one call-site contract change (not cross-crate design), no migration (ORDER BY and indexes unchanged), ~12 files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
