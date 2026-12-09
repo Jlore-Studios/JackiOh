@@ -1651,6 +1651,26 @@ mod a_game_ending_play_r390 {
     }
 
     #[test]
+    fn r390_pass_2_stats_sum_every_entrys_winning_and_losing_plays() {
+        let pass2 = passes(&[
+            pass2_of(
+                "core-011",
+                "easy",
+                vec![json!({ "winningPlays": 2, "losingPlays": 1 })],
+                json!([]),
+            ),
+            pass2_of(
+                "core-011",
+                "easy",
+                vec![json!({ "winningPlays": 3, "losingPlays": 0 })],
+                json!([]),
+            ),
+        ]);
+        let total = pass2_stats(&pass2, "core-011", Difficulty::Easy, SweepFace::Base);
+        assert_eq!((total.winning_plays, total.losing_plays), (5, 1));
+    }
+
+    #[test]
     fn r390_a_slice_written_before_the_counts_still_reads_and_merges() {
         let p1: SweepResult = serde_json::from_value(json!({
             "defId": "core-030", "games": 8, "drawnGames": 6, "affordableTurns": 5, "plays": 3, "errors": 0,
@@ -1857,6 +1877,35 @@ mod playable_turns_r2425000 {
     }
 
     #[test]
+    fn r2425000_a_lone_tracked_card_alone_in_hand_still_counts_its_turn() {
+        let mut cards = vec![json_as::<SweepStats>(stats(json!({ "defId": TRIGOR })))];
+        record_sweep_turn(&mut cards, &trigor_turn(3), AI);
+        assert_eq!((cards[0].affordable_turns, cards[0].playable_turns), (1, 1));
+    }
+
+    #[test]
+    fn r2425000_the_ais_turn_start_counts_once_and_never_on_the_other_seats_turn_or_after_the_game() {
+        let state = running();
+        assert_eq!((state.active, state.phase), (AI, Phase::Main));
+        let mut counted = None;
+        assert!(sweep_turn_starts(&mut counted, &state, AI));
+        assert_eq!(counted, Some(state.turn));
+        assert!(!sweep_turn_starts(&mut counted, &state, AI));
+        assert_eq!(counted, Some(state.turn));
+
+        let mut fresh = None;
+        assert!(!sweep_turn_starts(&mut fresh, &state, PlayerId::P2));
+        // Over in the main phase, so only the result tells it from a turn start.
+        let mut over = finished(&state, Winner::P2);
+        over.phase = Phase::Main;
+        assert!(!sweep_turn_starts(&mut fresh, &over, AI));
+        let mut ending = state.clone();
+        ending.phase = Phase::End;
+        assert!(!sweep_turn_starts(&mut fresh, &ending, AI));
+        assert_eq!(fresh, None);
+    }
+
+    #[test]
     fn r2425000_a_slice_written_before_the_playable_count_reads_it_as_0() {
         let old: SweepResult = serde_json::from_value(json!({
             "defId": TRIGOR, "games": 8, "drawnGames": 6, "affordableTurns": 18, "plays": 0, "errors": 0,
@@ -1867,6 +1916,35 @@ mod playable_turns_r2425000 {
         assert_eq!(js(&old)["playableTurns"], json!(0));
         assert!(half_flags(&old).is_empty());
         assert!(at_risk_ids(&[old], &[], &[]).is_empty());
+    }
+}
+
+// R186: a game counts as drawn for a card that was in the AI's hand at any point of it.
+
+mod drawn_games_r186 {
+    use super::*;
+
+    /// `def_id`'s stats before its game drew it.
+    fn undrawn(def_id: &str) -> SweepStats {
+        json_as::<SweepStats>(stats(json!({ "defId": def_id, "drawnGames": 0 })))
+    }
+
+    #[test]
+    fn r186_a_card_in_the_ais_hand_before_or_after_an_action_counts_its_game_drawn_and_one_never_held_does_not()
+     {
+        // core-008 is in the AI's hand, core-011 only on its field.
+        let held = running();
+        let mut emptied = held.clone();
+        emptied.players[AI].hand.clear();
+        let drawn = |before: &GameState, after: &GameState, ids: &[&str]| -> Vec<i32> {
+            let mut cards: Vec<SweepStats> = ids.iter().map(|id| undrawn(id)).collect();
+            record_sweep_draws(&mut cards, before, after, AI);
+            cards.iter().map(|card| card.drawn_games).collect()
+        };
+        assert_eq!(drawn(&held, &held, &["core-008", "core-011"]), vec![1, 0]);
+        assert_eq!(drawn(&held, &emptied, &["core-008"]), vec![1]);
+        assert_eq!(drawn(&emptied, &held, &["core-008"]), vec![1]);
+        assert_eq!(drawn(&emptied, &emptied, &["core-008"]), vec![0]);
     }
 }
 

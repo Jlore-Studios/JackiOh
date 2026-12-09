@@ -610,6 +610,30 @@ pub fn record_sweep_turn(cards: &mut [SweepStats], state: &GameState, seat: Play
     }
 }
 
+/// R186: a card in `seat`'s hand before or after an action was drawn this game, counted once.
+pub fn record_sweep_draws(cards: &mut [SweepStats], before: &GameState, after: &GameState, seat: PlayerId) {
+    for stats in cards.iter_mut() {
+        if stats.drawn_games == 0
+            && (holds_card(before, seat, &stats.def_id) || holds_card(after, seat, &stats.def_id))
+        {
+            stats.drawn_games = 1;
+        }
+    }
+}
+
+/// R2425000: whether `after` is the first main-phase state of a new `seat` turn in a live game, so a
+/// turn counts once; `counted_turn`, the last turn counted, then takes `after`'s.
+pub fn sweep_turn_starts(counted_turn: &mut Option<i32>, after: &GameState, seat: PlayerId) -> bool {
+    let starts = after.result.is_none()
+        && after.active == seat
+        && after.phase == Phase::Main
+        && *counted_turn != Some(after.turn);
+    if starts {
+        *counted_turn = Some(after.turn);
+    }
+    starts
+}
+
 fn play_sweep_game(
     seed: &str,
     def_id: &str,
@@ -671,21 +695,9 @@ fn play_sweep_game(
         let mut hooks = MatchHooks {
             after_action: Some(Box::new(
                 |before: &GameState, after: &GameState, seat: PlayerId, action: &ActionBody| {
-                    for stats in cards.iter_mut() {
-                        if stats.drawn_games == 0
-                            && (holds_card(before, ai_seat, &stats.def_id)
-                                || holds_card(after, ai_seat, &stats.def_id))
-                        {
-                            stats.drawn_games = 1;
-                        }
-                    }
+                    record_sweep_draws(&mut cards, before, after, ai_seat);
 
-                    if after.result.is_none()
-                        && after.active == ai_seat
-                        && after.phase == Phase::Main
-                        && counted_turn != Some(after.turn)
-                    {
-                        counted_turn = Some(after.turn);
+                    if sweep_turn_starts(&mut counted_turn, after, ai_seat) {
                         record_sweep_turn(&mut cards, after, ai_seat);
                     }
 

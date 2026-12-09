@@ -1,0 +1,17 @@
+{
+  "title": "Patch: a card's sheet closes only once swiped past its distance or speed",
+  "sources": "issue #5728",
+  "notes": "From week 2970's mutation survivors (issue #5728): useSheetSwipe.tsx's dismiss checks compared with >=, so a sheet let go exactly at SHEET_DISMISS_DISTANCE of its height, or exactly at SHEET_DISMISS_VELOCITY, closed; R2121000 closes one dragged past the distance or flicked faster than the speed, so both are now >, and one let go exactly at either springs back. The sheet's null check moved to a line of its own, and constants.ts's SHEET_FLICK_WINDOW_MS doc says what the code does. Nothing plays differently and the catalog is unchanged. Claims --visual because the change touches apps/web/src/cards/ (R2529000), a micro of no family.",
+  "player": {
+    "title": "A card's sheet closes only once swiped past its limit",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "On a phone, a card's details sheet let go exactly at its swipe distance or speed now springs back; one swiped past either still closes."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}
