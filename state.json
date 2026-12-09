@@ -9241,18 +9241,14 @@
     "what": "review #6136 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-09T03:02:44Z",
+    "at": "2026-12-09T03:13:49Z",
     "notes": [
-      "delivered plan #6149 on claude-1 (run 48214903575): interrupted",
-      "delivered revise #5977 on claude-3 (run 48196097456): built",
-      "started review #5977 on claude-3 (run 48218222274)",
-      "started plan #6149 on claude-1 (run 48218310751)",
-      "started plan #6148 on claude-1 (run 48218397968)",
+      "delivered revise #6145 on muse-2 (run 48216949789): blocked",
+      "delivered revise #6136 on claude-4 (run 48211141029): built",
+      "started review #6136 on claude-4 (run 48219664290)",
       "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days",
-      "#6137: closed, so `bot:merging` is off",
-      "#5987: closed, so `bot:merging` is off",
-      "runner gate: started 0 of 8 waiting run(s); 8 wait for a slot"
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 0 of 7 waiting run(s); 7 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9958,7 +9954,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T03:02:44Z",
+  "loop_tick": "2026-12-09T03:13:49Z",
   "machine_disk": {
     "issue": null,
     "reading": {
