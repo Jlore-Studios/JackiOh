@@ -1,4 +1,4 @@
-//! M+ #2 NA Tech (SPEC §8.9 row 2; R1100, R1183000, R1183001, R2521007, R3869005).
+//! Meditative+ #2 NA Tech (SPEC §8.9 row 2, R1100, R1183000, R1183001, R2521007, R3869005).
 //! M #50 CN Tech's win-rate snapshot (R3049000), read from both ends: `win_rate_leader` (R1100, highest
 //! Wilson lower bound, R3049001) and `win_rate_trailer` (R1183000, lowest upper bound, never the leader); no
 //! snapshot ranks the version's frozen table by exact rate (R1266000). Neither is NA Tech (R387). Fused
@@ -169,7 +169,7 @@ mod tests {
             .collect()
     }
 
-    mod mp2_na_tech {
+    mod base {
         use super::*;
 
         /// Costs (0) on both faces: playable with no mana, the fused card still added at its own price.
@@ -372,45 +372,6 @@ mod tests {
         }
 
         #[test]
-        fn the_radiant_face_fuses_both_ingredients_radiant_at_the_fusions_price() {
-            register_win_rates(the_table());
-            let mut s = casting("na-tech-radiant", true, 1);
-            let card = fused(&mut s);
-            assert_eq!(
-                ingredients(&s, &card),
-                vec![(TRAILER.to_string(), true), (LEADER.to_string(), true)]
-            );
-            assert!(card.radiant, "every ingredient Radiant: the card is (R469)");
-            assert_eq!(card.cost_override, None);
-            let def = def_of(Some(s.state()), &card.def_id).clone();
-            let (leader, trailer) = (crate::card_def(LEADER), crate::card_def(TRAILER));
-            let summed = |a: Option<i32>, b: Option<i32>| Some(a.unwrap_or(0) + b.unwrap_or(0));
-            assert_eq!(
-                (def.radiant.attack, def.radiant.health),
-                (
-                    summed(leader.radiant.attack, trailer.radiant.attack),
-                    summed(leader.radiant.health, trailer.radiant.health)
-                )
-            );
-            assert!(has_keyword(&def.radiant.keywords, KeywordKind::Charge));
-        }
-
-        #[test]
-        fn r3869005_the_radiant_face_fuses_two_random_cards_radiant() {
-            register_win_rates(table(vec![]));
-            let mut s = casting("na-tech-empty-radiant", true, 1);
-            let card = fused(&mut s);
-            let made = ingredients(&s, &card);
-            assert_eq!(made.len(), 2);
-            for (id, radiant) in &made {
-                assert!(a_random_stand_in(s.state(), id), "{id}");
-                assert!(radiant, "{id} is Radiant");
-            }
-            assert!(card.radiant);
-            assert_eq!(card.cost_override, None);
-        }
-
-        #[test]
         fn r3049000_fuses_the_ends_of_the_snapshot_the_game_was_handed() {
             crate::register_all();
             register_win_rates(table(vec![(MIDDLE, 30, 40), (FILLER, 10, 40)]));
@@ -488,6 +449,49 @@ mod tests {
             assert_eq!(made.len(), 2);
             assert_ne!(made[0].0, made[1].0);
             assert!(made.iter().all(|(id, _)| a_random_stand_in(s.state(), id)), "{made:?}");
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn the_radiant_face_fuses_both_ingredients_radiant_at_the_fusions_price() {
+            register_win_rates(the_table());
+            let mut s = casting("na-tech-radiant", true, 1);
+            let card = fused(&mut s);
+            assert_eq!(
+                ingredients(&s, &card),
+                vec![(TRAILER.to_string(), true), (LEADER.to_string(), true)]
+            );
+            assert!(card.radiant, "every ingredient Radiant: the card is (R469)");
+            assert_eq!(card.cost_override, None);
+            let def = def_of(Some(s.state()), &card.def_id).clone();
+            let (leader, trailer) = (crate::card_def(LEADER), crate::card_def(TRAILER));
+            let summed = |a: Option<i32>, b: Option<i32>| Some(a.unwrap_or(0) + b.unwrap_or(0));
+            assert_eq!(
+                (def.radiant.attack, def.radiant.health),
+                (
+                    summed(leader.radiant.attack, trailer.radiant.attack),
+                    summed(leader.radiant.health, trailer.radiant.health)
+                )
+            );
+            assert!(has_keyword(&def.radiant.keywords, KeywordKind::Charge));
+        }
+
+        #[test]
+        fn r3869005_the_radiant_face_fuses_two_random_cards_radiant() {
+            register_win_rates(table(vec![]));
+            let mut s = casting("na-tech-empty-radiant", true, 1);
+            let card = fused(&mut s);
+            let made = ingredients(&s, &card);
+            assert_eq!(made.len(), 2);
+            for (id, radiant) in &made {
+                assert!(a_random_stand_in(s.state(), id), "{id}");
+                assert!(radiant, "{id} is Radiant");
+            }
+            assert!(card.radiant);
+            assert_eq!(card.cost_override, None);
         }
     }
 }

@@ -32,8 +32,9 @@
 // its module, the largest file the site serves (the build prints its `.br`'s size), so EngineGate
 // holds only the other screens. The boot starts its download on every route at a low Fetch Priority
 // (#4714, `startWasmLoad`), so the route's own chunks come first; `<Gated engine>` asks for it and
-// the screen's code as its gate mounts (R2630001), sharing that download; intent toward a control
-// starts them before the click (`routes/chunks.tsx`, #2116, R2116000).
+// the screen's code as its gate mounts (R2630001), sharing that download; EngineGate asks for the
+// screen's code as it mounts too (R6058000), so a screen open to anyone never waits behind the module
+// for it; intent toward a control starts them before the click (`routes/chunks.tsx`, #2116, R2116000).
 //
 // The presence heartbeat and the challenge toast (#936, B47, B57) are this file's, so neither waits
 // on a screen's gate nor restarts with it. Ctrl+K opens the command menu (R2118000) on every menu
@@ -91,7 +92,6 @@ import {
 import { readSession } from "./net/session.ts";
 import { checkForUpdate, noteReloadedEntry, readDeployedEntry, reloadPage, runningEntry } from "./net/update.ts";
 import type { MeResponse } from "./net/api.ts";
-import { GlitchPath, NotFoundPlay } from "./notfound/NotFoundPlay.tsx";
 import { ChallengeToast } from "./together/ChallengeToast.tsx";
 import { LobbyInviteToast } from "./lobby/LobbyInviteToast.tsx";
 import { NotificationToast } from "./inbox/NotificationToast.tsx";
@@ -104,6 +104,7 @@ import { signOut, signOutLabel, useSigningOut } from "./auth/signOut.ts";
 import CommandMenu from "./routes/CommandMenu.tsx";
 import { QueueFound } from "./routes/GameBanner.tsx";
 import { routeChunks, startScreen, watchRouteIntent } from "./routes/chunks.tsx";
+import { routeChunk } from "./routes/routeChunk.tsx";
 import { ASSAULT_OPEN } from "./assault/config.ts";
 import LandingRoute from "./routes/landing.tsx";
 import { followInApp } from "./routes/nav.tsx";
@@ -216,6 +217,12 @@ function SignOutButton(): ReactElement {
     </button>
   );
 }
+
+// #6061: the 404 screen's game rides its own chunk, so a first visit to a real route never fetches it.
+// Both share one `import()`; the route's `Suspense` holds the panel while it arrives.
+const importNotFound = () => import("./notfound/NotFoundPlay.tsx");
+const GlitchPath = routeChunk(() => importNotFound().then((m) => ({ default: m.GlitchPath }))).Screen;
+const NotFoundPlay = routeChunk(() => importNotFound().then((m) => ({ default: m.NotFoundPlay }))).Screen;
 
 /**
  * A path the client serves nothing at. Said in a player's words; the path is shown, never followed.
@@ -405,6 +412,11 @@ function EngineGate({ children }: { children: ReactNode }): ReactElement {
   useEffect(() => {
     if (load !== "loading") return;
     let live = true;
+    // R6058000: the screen's own code is asked for beside the module, not once the module is in. A
+    // screen open to anyone (`/practice`, the Almanac) has no account gate to start it (R2630001), and
+    // drawn only once this gate is ready, its chunk waited behind the largest file the site serves.
+    // The import is the one the screen makes anyway (`routeChunk`), so nothing is fetched twice.
+    startScreen(currentPath(), false);
     void Promise.all([loadWasm(), loadSceneData()]).then(
       () => {
         if (live) setLoad("ready");

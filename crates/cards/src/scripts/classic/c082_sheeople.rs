@@ -97,6 +97,22 @@ mod tests {
         s.card(&id).clone()
     }
 
+    /// R101: the worth its static flag holds is the declared `worth` param, never `draw`, though both
+    /// read 2 and 3 today.
+    #[test]
+    fn r101_its_worth_is_the_param_declared_worth() {
+        crate::register_all();
+        let worth = super::worth();
+        assert_eq!(worth.key, "worth");
+        let declared = crate::card_def(SHEEOPLE)
+            .params
+            .iter()
+            .flatten()
+            .find(|entry| entry.key == "worth")
+            .map(|entry| (entry.base, entry.radiant));
+        assert_eq!(Some((worth.base, worth.radiant)), declared);
+    }
+
     mod base {
         use super::*;
 

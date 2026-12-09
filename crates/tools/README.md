@@ -82,7 +82,7 @@ emitted in the run, with its kind and turn, and how many interactions reached th
 `jackioh_engine::testkit::loop_peak`): the measurement behind `RESOLUTION_EVENT_CAP`'s value, run over
 the fuzz waves, `golden check`, `perf` and `gate` (`JACKIOH_LOOP_PEAK=1 cargo jackioh fuzz --seeds 200`).
 
-`spec check` holds eight rules: every ruling note's `id` matches its file name and is unique; every
+`spec check` holds these rules: every ruling note's `id` matches its file name and is unique; every
 `proven_in` path exists and holds a proof that runs (#1718): a Rust `#[test]` or `#[tokio::test]`
 `fn`, not `#[ignore]`d but for a `daily:` reason, or a `fn` a test macro of the same file lists, or a
 `mod` holding one, whose name has the `_`-delimited token `r<n>`; a TypeScript `it(`, `test(` or
@@ -94,5 +94,11 @@ every `R<n>` cited in `crates/`, `apps/web/src/`, `apps/edge/src/`, `apps/admin/
 code file under those five roots still says its ruling
 is to be written (`proposed ruling` or `no R-row yet`, in any case; #1243); and every ruling
 marker in the notes of §2 to §10, a `(ruling)` or a `Ruling:`, links its ruling (`[[R<n>]]`)
-before its sentence ends (REVIEW A2.3, #2048). It reads ids, file names, test names and the references in `cards`, and of
-the wording only those two phrases and the ruling markers.
+before its sentence ends (REVIEW A2.3, #2048); and every ruling note's body is on the template
+(`**Decision.**` first, then any of `**Why.**`, `**Covers.**`, `**Example.**`, `**Leaves alone.**` in
+that order) and at most `RULING_BODY_MAX_BYTES` (4 KB), but the notes `ruling-notes-unrewritten.txt`
+lists (each with its body's bytes, past which, or past the cap if larger, it may not grow), a list
+that only shrinks: it holds `UNREWRITTEN_MAX` notes at most, none after `UNREWRITTEN_NEWEST` but on the template, and a
+name on it that is already on the template, or is no note, fails (R5324000). It reads ids, file names, test names and the
+references in `cards`, and of the wording only those two phrases, the ruling markers and the
+template's labels.
