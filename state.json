@@ -3414,7 +3414,11 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-6",
+      "merge_owner_gave_up": {
+        "at": "2026-12-09T07:43:43Z",
+        "provider": "claude-6",
+        "sha": "a88e44761580210e1f8696543ac7158d381e2ea8"
+      },
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
