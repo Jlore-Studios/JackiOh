@@ -36,16 +36,13 @@ pub fn script_kept_5347() -> CardScripts {
 mod tests {
     use jackioh_engine::effects::DUO_MARK;
     use jackioh_engine::marks::marks_on;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const ARMOR: &str = "core-073"; // Anti-oneshot Armor: a Field Spell
     const HIT_JOB: &str = "core-016"; // Hit Job: destroy a Unit
-    const FILLER: &str = "core-005";
     const TRAP: &str = "core-041"; // Sheepish: a Trap, to set face-down
 
     fn board(radiant: bool, p2_hand: Value) -> Scenario {

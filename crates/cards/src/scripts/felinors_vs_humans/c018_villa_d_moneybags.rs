@@ -51,12 +51,8 @@ pub fn script_before_5691() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, MIN_COST, script_before_5691};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{next_turn_of, weapon_board};
-
-    const FILLER: &str = "core-005"; // Stockpile: each side's spare card (§2.5).
     /// The Moneybags' own price (R5691005; (4) since R5482008 until issue #5691).
     const COST: i32 = 3;
     /// Its Overload, the declared `mana` (R5691004).

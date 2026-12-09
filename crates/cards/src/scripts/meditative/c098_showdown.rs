@@ -162,19 +162,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const SHOWDOWN: &str = "meditative-098";
     const BOOK: &str = "classicplus-071";
     const VANILLA: &str = "core-008"; // Mr. Vanilla: Human
     const RECRUIT: &str = "core-069"; // Call to Arms: Recruit a 3-or-less Unit.
-    const FIENDER: &str = "core-092"; // Felinor Fiender: Stack: played onto a taken unit zone
-    const FILLER: &str = "core-005";
 
     fn library() -> Value {
         json!([FILLER, FILLER, FILLER, FILLER, FILLER, FILLER])

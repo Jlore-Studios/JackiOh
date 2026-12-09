@@ -35,9 +35,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const FRIEND: &str = "core-062"; // Friend of Felinors: a Spell
     const FELINOR: &str = "core-t-felinor"; // Felinor Token: §7's shared token

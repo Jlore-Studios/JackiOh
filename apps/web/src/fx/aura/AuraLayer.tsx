@@ -143,7 +143,9 @@ export function AuraLayer({ view, latest, seams }: AuraLayerProps): ReactElement
   const intensity: number = FX_INTENSITY_SCALE[settings.intensity];
   // What the effects read: a ref, so a seam object made each render restarts nothing.
   const live = useRef(seams ?? {});
-  live.current = seams ?? {};
+  useLayoutEffect(() => {
+    live.current = seams ?? {};
+  }, [seams]);
   const now = (): number => (live.current.now ?? defaultNow)();
   const measure = (testids: readonly string[]): FxBox | null => (live.current.measure ?? measureZones)(testids);
 
@@ -177,13 +179,16 @@ export function AuraLayer({ view, latest, seams }: AuraLayerProps): ReactElement
   // The auras of the shown view, against the ones already up. The effects off forget them all, so turning
   // the effects back on begins nothing.
   const [track, setTrack] = useState<AuraTrack>(NO_AURAS);
+  // What the frame loop reads and settles between renders: the committed track.
   const trackRef = useRef(track);
-  trackRef.current = track;
   useLayoutEffect(() => {
-    if (off) {
-      setTrack(NO_AURAS);
-      return;
-    }
+    trackRef.current = track;
+  }, [track]);
+  // The effects off forget the auras as the layer renders (React's adjust-state-while-rendering), so no
+  // effect sets state for it.
+  if (off && track !== NO_AURAS) setTrack(NO_AURAS);
+  useLayoutEffect(() => {
+    if (off) return;
     // R3337003: an Anomaly's backdrop is off under reduced motion.
     const planned = planAuras(view, sources.current, live.current.table ?? FX_CARD_TABLE, still ? new Map() : anomalies.current);
     const t = now();
@@ -191,8 +196,9 @@ export function AuraLayer({ view, latest, seams }: AuraLayerProps): ReactElement
     // `now` reads a ref only, so the plan depends on the view and the two switches alone.
   }, [view, still, off]);
 
-  const shown = off ? [] : stackAuras(track.auras);
-  const whole = auraBudget(shown.length, intensity, capacityFor((live.current.viewportWidth ?? (() => window.innerWidth))()));
+  // A fresh array each render, so the measuring effect below, keyed on it, runs after every render.
+  const shown = stackAuras(off ? [] : track.auras);
+  const whole = auraBudget(shown.length, intensity, capacityFor((seams?.viewportWidth ?? (() => window.innerWidth))()));
 
   // The board can move under the auras without this layer rendering (a resize, an orientation change, a
   // scroll), so the boxes are measured after every render and on those events, and set only when one moved.
@@ -203,16 +209,14 @@ export function AuraLayer({ view, latest, seams }: AuraLayerProps): ReactElement
   // while the pointer moves inside the same auras, the auras under it hold, so React bails out: no
   // re-render, no measureAll forced layout, no drift re-sync.
   const auraScale = useSyncExternalStore(subscribeShed, () => shedAuraScale(shedLevel()), () => 1);
-  const boxesRef = useRef(boxes);
-  boxesRef.current = boxes;
-  const near = useSyncExternalStore(subscribeShed, () => nearAuras(boxesRef.current), () => NEAR_NONE);
+  const near = useSyncExternalStore(subscribeShed, () => nearAuras(boxes), () => NEAR_NONE);
   const underPointer: ReadonlySet<string> | null = near === NEAR_NONE ? null : new Set(JSON.parse(near) as string[]);
   const shownRef = useRef(shown);
-  shownRef.current = shown;
   useLayoutEffect(() => {
-    const next = shown.length === 0 ? new Map<string, FxBox>() : measureAll(shown, measure);
+    shownRef.current = shown;
+    const next = shown.length === 0 ? new Map<string, FxBox>() : measureAll(shown, live.current.measure ?? measureZones);
     setBoxes((prev) => (sameBoxes(prev, next) ? prev : next));
-  });
+  }, [shown]);
   const measuring = shown.length > 0;
   useLayoutEffect(() => {
     if (!measuring) return undefined;

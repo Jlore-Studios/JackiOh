@@ -20,7 +20,11 @@
 "engine golden" = 1
 "cards lib" = 1
 "cards" = 1
-"server" = 1
+# rust (test server) ran 11m 35s (#6142): 1,538 tests (the server binary's 542 actor, bots and loops
+# tests run about 3 min on four cores; the 839 server_store memory halves in seconds) plus compiling
+# the server tree, which every shard repeats. 4 shards, as server api since #3585, so each shard runs
+# about 385 tests and should finish around six minutes.
+"server" = 4
 # `server api` ran 7m 24s (#3580): about 1,200 tests (every tests/api module but
 # practice, plus the lib's api:: tests). 4 shards of about 300 tests each, so each
 # shard should finish under five minutes with headroom; each shard recompiles the

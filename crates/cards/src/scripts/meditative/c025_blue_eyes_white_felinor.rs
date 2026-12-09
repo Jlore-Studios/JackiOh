@@ -29,31 +29,22 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FELINOR: &str = "meditative-025";
-    const SPECIESIST: &str = "core-002"; // Speciesist
-    const GAOKAO: &str = "meditative-034"; // 高考
-    const MANDATE: &str = "meditative-078"; // Occidentless Mandate
-    const RCTA: &str = "meditative-035"; // RCTA (CN)
-    const ANXIETY: &str = "meditative-052"; // Economic Anxiety
+    const SPECIESIST: &str = "core-002";
+    const GAOKAO: &str = "meditative-034";
+    const MANDATE: &str = "meditative-078";
+    const RCTA: &str = "meditative-035";
+    const ANXIETY: &str = "meditative-052";
     const SCARAB: &str = "core-007"; // Jewelosco Scarab: no tag and no Taunt
-    const HIT_JOB: &str = "core-016"; // Hit Job
     const VANILLA: &str = "core-008"; // Mr. Vanilla: Human, neither CN nor KY
-    const MENACE: &str = "core-019"; // Midrange Menace: no tag, so not Human
-    const FILLER: &str = "core-005";
-    const TRIBUTE_A: &str = "core-011"; // Tempo Timmy
-    const TRIBUTE_B: &str = "core-020"; // Pointmaster
+    const TRIBUTE_A: &str = "core-011";
+    const TRIBUTE_B: &str = "core-020";
     const LAR: &str = "classicplus-076"; // Brother Lar: CN Human
-    const BREAKER: &str = "meditative-045"; // Knowledge Breaker
-    const PRIME: &str = "meditative-045-1"; // Knowledge Breaker Prime
-    const FLAGBEARER: &str = "classicplus-046"; // Felinor Flagbearer
-    const FIENDER: &str = "core-092"; // Felinor Fiender
+    const BREAKER: &str = "meditative-045";
+    const PRIME: &str = "meditative-045-1";
+    const FLAGBEARER: &str = "classicplus-046";
 
     use jackioh_engine::effects::{degrade, transform, upgrade, vanilla};
     use jackioh_engine::resolve::{HookOptions, make_context};
@@ -159,13 +150,7 @@ mod tests {
         s.play(GAOKAO, json!({}));
         assert_eq!(s.unit(P2, 1).expect("stands").def_id, FELINOR);
         assert!(s.unit(P2, 2).is_none(), "the Vanilla is destroyed");
-        let upgraded: Vec<TuningChange> = s.events()[mark..]
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Upgraded { instance_id, change, .. } if instance_id == &felinor => Some(change.clone()),
-                _ => None,
-            })
-            .collect();
+        let upgraded: Vec<TuningChange> = collect_events!(s.events()[mark..], GameEvent::Upgraded { instance_id, change, .. } if instance_id == &felinor => change.clone());
         assert_eq!(upgraded.len(), 2, "two Buffs land on the CN Felinor");
         // A Buff improves one row drawn at random (stats, cost or a keyword, B3.4), so each one
         // changed something and the card grew, whichever rows the draws took.

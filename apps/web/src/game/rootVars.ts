@@ -15,6 +15,8 @@
 
 import { useInsertionEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
+import { useKept } from "./useKept.ts";
+
 /** Each variable the effects layer and Game write per entry: who reads it, and whether it inherits. */
 export const ROOT_VARS: Readonly<Record<string, { inherits: boolean; readers: readonly string[]; rootAfter?: true }>> = {
   "--anim-squeeze": {
@@ -141,9 +143,7 @@ function sameValues(a: Readonly<Record<string, string>>, b: Readonly<Record<stri
  * the first commit rendered, which comes before the root is owned.
  */
 export function useRootVarValues(handle: RefObject<RootVars | null>, values: Readonly<Record<string, string>>): void {
-  const kept = useRef(values);
-  if (!sameValues(kept.current, values)) kept.current = values;
-  const current = kept.current;
+  const current = useKept(values, sameValues);
   useInsertionEffect(() => {
     for (const [name, value] of Object.entries(current)) handle.current?.set(name, value);
     return () => {

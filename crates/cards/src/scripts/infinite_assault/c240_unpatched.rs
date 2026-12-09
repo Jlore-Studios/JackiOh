@@ -61,15 +61,12 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
     const STATS: &str = "classicplus-057"; // Book of Stats: the Spell it counters
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
 
     fn trapped(radiant: bool, seed: &str, p1_extra: Value, p2_extra: Value) -> Scenario {
         scenario(json!({

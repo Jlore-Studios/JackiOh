@@ -63,13 +63,7 @@ pub fn script_v0_5_11() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{SUPER_VIRUS, ID};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005";
+    use crate::testing::*;
 
     fn game(golem: Value, enemies: Value, library: usize) -> Scenario {
         let mut golem = golem;
@@ -101,13 +95,7 @@ mod tests {
     }
 
     fn shuffled_in(s: &Scenario) -> Vec<(PlayerId, String)> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::ShuffledIn { player, def_id, .. } => Some((*player, def_id.clone())),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::ShuffledIn { player, def_id, .. } => (*player, def_id.clone()))
     }
 
     fn destroyed(s: &Scenario) -> Vec<(String, Option<String>)> {

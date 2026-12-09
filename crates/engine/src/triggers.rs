@@ -585,6 +585,31 @@ pub fn queue_deck_cast(sink: &mut EngineSink<'_>, card: &CardInstance) {
     });
 }
 
+/// R5865010: queue a Cast on Discard behind everything queued (R68).
+pub fn queue_discard_cast(sink: &mut EngineSink<'_>, card: &CardInstance) -> QueuedTrigger {
+    let (id, seq) = next_entry_id(sink.state, false, "t");
+    let mut data: IndexMap<String, Value> = IndexMap::new();
+    data.insert("controller".to_string(), player_value(card.owner));
+    let (def_id, radiant) = crate::subsystems::unit_text::text_def_of(card);
+    let hook = crate::discard_cast::DISCARD_CAST.to_string();
+    let entry = QueuedTrigger {
+        id,
+        seq,
+        instance_id: card.id.clone(),
+        hook: hook.clone(),
+        resume: Resume {
+            def_id: def_id.to_string(),
+            hook,
+            step: TRIGGER_STEP.to_string(),
+            radiant,
+            instance_id: Some(card.id.clone()),
+            data,
+        },
+    };
+    sink.state.trigger_queue.push(entry.clone());
+    entry
+}
+
 /// R3536000, R3536003: queue one more run of an evolved card's Evolve text, from its text face now.
 pub fn queue_evolve_run(sink: &mut EngineSink<'_>, card: &CardInstance) {
     let (id, seq) = next_entry_id(sink.state, false, "e");
@@ -923,6 +948,7 @@ fn dispatch_event_at(sink: &mut EngineSink<'_>, event: &GameEvent, at: Option<us
     queued.extend(offer_to_launch_watches(sink, event));
     // R5237000: and the summon watchers', each card their owner puts onto the field.
     queued.extend(offer_to_summon_watches(sink, event));
+    queued.extend(crate::discard_cast::offer_discard_cast(sink, event));
     // R212: this event's removal, if any, is answered (`stays::note_reported`).
     crate::stays::note_reported(sink.state, event);
     queued
@@ -1282,6 +1308,11 @@ pub fn run_queued_trigger(sink: &mut EngineSink<'_>, entry: &QueuedTrigger) {
         crate::deck_cast::run_deck_cast(sink, entry);
         return;
     }
+    // R5865010: a queued Cast on Discard.
+    if entry.hook == crate::discard_cast::DISCARD_CAST {
+        crate::discard_cast::run_discard_cast(sink, entry);
+        return;
+    }
     // MD-B22, R946: a watcher's answer runs its stored resume as its owner (lane, R1863000's play, R5237000's
     // summon), the dead card's controller (R1882004) or the launcher (R3570004).
     if entry.hook == LANE_WATCH
@@ -1476,6 +1507,8 @@ pub struct Frontier {
     pub cast_on_draw_casts: i32,
     /// R3558007: deck casts this action has queued, held to `DECK_CAST_ACTION_CAP`.
     pub deck_casts: i32,
+    /// R5865010: Cast on Discard casts this action.
+    pub discard_casts: i32,
     /// R2783001: the keyword behind a Unit's coming death (Poisonous or First Strike, first kept), the
     /// check's `destroyed` `via`; a client cue, not game state, boxed as it is empty outside combat.
     pub death_via: Box<IndexMap<String, KeywordKind>>,

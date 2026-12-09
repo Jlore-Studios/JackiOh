@@ -47,16 +47,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const HUMAN: &str = "core-008"; // Mr. Vanilla
-    const FELINOR: &str = "core-t-felinor"; // Felinor Token
+    const HUMAN: &str = "core-008";
+    const FELINOR: &str = "core-t-felinor";
     const UNTAGGED: &str = "core-019"; // Midrange Menace: no tag
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const FILLER: &str = "core-005"; // Stockpile
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];

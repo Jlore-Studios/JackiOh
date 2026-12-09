@@ -29,17 +29,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const ALLY: &str = "stand-in (1) 3/3";
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
-    const KILL: &str = "core-016"; // Hit Job
-    const FILLER: &str = "core-005"; // Stockpile
+    const KILL: &str = "core-016";
 
     fn pierces(s: &Scenario, card: &str) -> bool {
         s.stats(card)

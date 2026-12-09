@@ -45,10 +45,7 @@ fn r1846000_every_catalog_entry_has_its_scripts_code_lines_sorted_by_id() {
     let ids: Vec<&str> = CODE_LINES.iter().map(|(id, _)| *id).collect();
     let mut catalog: Vec<&str> = CATALOG.keys().map(String::as_str).collect();
     catalog.sort_unstable();
-    assert_eq!(
-        ids, catalog,
-        "one count per catalog entry, a token's included, sorted by id"
-    );
+    assert_eq!(ids, catalog, "one count per catalog entry, a token's included, sorted by id");
     for (id, count) in CODE_LINES {
         assert!(*count > 0, "{id}: a script holds code");
         assert_eq!(code_lines_of(id), Some(*count), "{id}");
@@ -66,14 +63,8 @@ fn r1846000_a_count_is_its_scripts_code_lines_above_its_tests() {
     // Two scripts with no block comment, read as text: Core #91 near the complicated threshold, Classic
     // #19 near the BUSTED one.
     for (id, source) in [
-        (
-            "core-091",
-            include_str!("../../src/scripts/core/c091_fed_fauci.rs"),
-        ),
-        (
-            "classic-019",
-            include_str!("../../src/scripts/classic/c019_lizards_breath.rs"),
-        ),
+        ("core-091", include_str!("../../src/scripts/core/c091_fed_fauci.rs")),
+        ("classic-019", include_str!("../../src/scripts/classic/c019_lizards_breath.rs")),
     ] {
         assert!(!source.contains("/*"), "{id}: no block comment");
         assert_eq!(code_lines_of(id), Some(recount(source)), "{id}");
@@ -91,11 +82,8 @@ fn r1846000_each_list_is_every_card_over_its_threshold_with_a_card_on_each_side(
         ("complicated", COMPLICATED, COMPLICATED_CODE_LINES, is_complicated),
     ];
     for (name, list, over, reads) in lists {
-        let expected: Vec<&str> = CODE_LINES
-            .iter()
-            .filter(|(_, count)| *count > over)
-            .map(|(id, _)| *id)
-            .collect();
+        let expected: Vec<&str> =
+            CODE_LINES.iter().filter(|(_, count)| *count > over).map(|(id, _)| *id).collect();
         assert_eq!(list, expected.as_slice(), "{name}: the ids over {over}, by id");
         for (id, count) in CODE_LINES {
             assert_eq!(reads(id), *count > over, "{name}: {id} has {count} lines");
@@ -110,52 +98,24 @@ fn r1846000_each_list_is_every_card_over_its_threshold_with_a_card_on_each_side(
             .filter(|(_, count)| *count <= over)
             .max_by_key(|(_, count)| *count)
             .expect("a card on or under the threshold");
-        assert!(
-            reads(shortest_over),
-            "{name}: {shortest_over} has {its_lines} lines"
-        );
+        assert!(reads(shortest_over), "{name}: {shortest_over} has {its_lines} lines");
         assert!(!reads(longest_not), "{name}: {longest_not} has {not_lines} lines");
     }
-    assert!(
-        BUSTED.iter().all(|id| COMPLICATED.contains(id)),
-        "a BUSTED card is complicated too"
-    );
+    assert!(BUSTED.iter().all(|id| COMPLICATED.contains(id)), "a BUSTED card is complicated too");
 }
 
 #[test]
 fn r1846000_the_query_draws_each_list_from_the_sets_that_ship() {
     register_all();
     let asks = [
-        (
-            CardQuery {
-                busted: Some(true),
-                ..CardQuery::default()
-            },
-            BUSTED,
-        ),
-        (
-            CardQuery {
-                complicated: Some(true),
-                ..CardQuery::default()
-            },
-            COMPLICATED,
-        ),
+        (CardQuery { busted: Some(true), ..CardQuery::default() }, BUSTED),
+        (CardQuery { complicated: Some(true), ..CardQuery::default() }, COMPLICATED),
     ];
     for (ask, list) in asks {
-        let listed = || {
-            list.iter()
-                .map(|id| &CATALOG[*id])
-                .filter(|def| set_is_open(def.set))
-        };
+        let listed = || list.iter().map(|id| &CATALOG[*id]).filter(|def| set_is_open(def.set));
         // §5.1: a token joins only a pool that takes tokens, and Glitch none (R674).
-        assert_eq!(
-            sorted(ids_of_defs(query(&ask))),
-            sorted(ids_of_defs(listed().filter(|def| !def.token)))
-        );
-        let with_tokens = CardQuery {
-            with_tokens: Some(true),
-            ..ask.clone()
-        };
+        assert_eq!(sorted(ids_of_defs(query(&ask))), sorted(ids_of_defs(listed().filter(|def| !def.token))));
+        let with_tokens = CardQuery { with_tokens: Some(true), ..ask.clone() };
         assert_eq!(
             sorted(ids_of_defs(query(&with_tokens))),
             sorted(ids_of_defs(listed().filter(|def| def.id != GLITCH_DEF_ID)))
@@ -175,19 +135,11 @@ fn r1846001_every_set_adds_the_open_single_player_sets_cards() {
         .collect();
     assert!(!single_player.is_empty());
     assert!(single_player.iter().all(|set| *set == "Infinite Assault"));
-    let busted = CardQuery {
-        busted: Some(true),
-        ..CardQuery::default()
-    };
-    let every = CardQuery {
-        every_set: Some(true),
-        ..busted.clone()
-    };
+    let busted = CardQuery { busted: Some(true), ..CardQuery::default() };
+    let every = CardQuery { every_set: Some(true), ..busted.clone() };
     let shipped = ids_of_defs(query(&busted));
-    let added: Vec<String> = ids_of_defs(query(&every))
-        .into_iter()
-        .filter(|id| !shipped.contains(id))
-        .collect();
+    let added: Vec<String> =
+        ids_of_defs(query(&every)).into_iter().filter(|id| !shipped.contains(id)).collect();
     assert!(!added.is_empty(), "everySet adds the Assault's BUSTED cards");
     assert!(added.iter().all(|id| id.starts_with("infiniteassault-")));
     assert!(shipped.iter().all(|id| ids_of_defs(query(&every)).contains(id)));
@@ -226,18 +178,12 @@ fn r1846003_r2173000_a_fold_under_a_carried_version_reads_its_own_lists_or_the_b
 fn r5558000_every_version_from_v0_7_0_keeps_a_simple_list_its_folds_read() {
     register_all();
     let order = shipped_versions();
-    let from = order
-        .iter()
-        .position(|version| *version == "v0.7.0")
-        .expect("v0.7.0 shipped");
+    let from = order.iter().position(|version| *version == "v0.7.0").expect("v0.7.0 shipped");
     let mut from_on = 0;
     for version in carried_versions() {
         let shipped = shipped_catalog(version).expect("a carried version's catalog");
         assert_eq!(card_lists_at(version), shipped.card_lists(), "{version}");
-        let at = order
-            .iter()
-            .position(|listed| *listed == version)
-            .expect("in order");
+        let at = order.iter().position(|listed| *listed == version).expect("in order");
         let simple = shipped.card_lists().and_then(|lists| lists.simple.as_ref());
         if at < from {
             assert!(simple.is_none(), "{version}: no simple list before v0.7.0");
@@ -248,11 +194,7 @@ fn r5558000_every_version_from_v0_7_0_keeps_a_simple_list_its_folds_read() {
         assert!(shipped.defs().contains_key("felinorsvshumans-114"), "{version}");
         with_shipped(Some(shipped), || {
             for id in shipped.defs().keys() {
-                assert_eq!(
-                    is_simple(id),
-                    simple.binary_search(&id.as_str()).is_ok(),
-                    "{version}: {id}"
-                );
+                assert_eq!(is_simple(id), simple.binary_search(&id.as_str()).is_ok(), "{version}: {id}");
             }
         });
         let complicated = &shipped.card_lists().expect("its lists").complicated;
@@ -260,10 +202,7 @@ fn r5558000_every_version_from_v0_7_0_keeps_a_simple_list_its_folds_read() {
             assert!(CATALOG.contains_key(*id), "{version}: {id}");
             assert!(!complicated.contains(id), "{version}: {id}");
         }
-        assert!(
-            simple.windows(2).all(|pair| pair[0] < pair[1]),
-            "{version}: sorted"
-        );
+        assert!(simple.windows(2).all(|pair| pair[0] < pair[1]), "{version}: sorted");
     }
     // The rule the lists were counted by.
     assert_eq!(SIMPLE_CODE_LINES, 10);
@@ -289,11 +228,7 @@ fn r5558000_the_aliases_answer_each_versions_kept_lists_exactly() {
             for id in shipped.defs().keys() {
                 let id = id.as_str();
                 assert_eq!(is_busted(id), lists.busted.contains(&id), "{version}: {id}");
-                assert_eq!(
-                    is_complicated(id),
-                    lists.complicated.contains(&id),
-                    "{version}: {id}"
-                );
+                assert_eq!(is_complicated(id), lists.complicated.contains(&id), "{version}: {id}");
                 if !lists.complicated.contains(&id) {
                     assert!(
                         complexity_of(id).is_some_and(|level| level <= Complexity::Involved),
@@ -366,25 +301,14 @@ fn r846_the_build_lists_the_scripts_that_owe_an_extra_turn_sorted_by_id() {
         "register_all hands the extra-turn cards to the engine"
     );
     for (id, source) in [
-        (
-            "meditative-019-1",
-            include_str!("../../src/scripts/meditative/c019_1_temporal_rift.rs"),
-        ),
-        (
-            "stinkyscape-004-3",
-            include_str!("../../src/scripts/stinkyscape/c004_3_event_horizon.rs"),
-        ),
-        (
-            "stinkyscape-004-4",
-            include_str!("../../src/scripts/stinkyscape/c004_4_last_word.rs"),
-        ),
+        ("meditative-019-1", include_str!("../../src/scripts/meditative/c019_1_temporal_rift.rs")),
+        ("stinkyscape-004-3", include_str!("../../src/scripts/stinkyscape/c004_3_event_horizon.rs")),
+        ("stinkyscape-004-4", include_str!("../../src/scripts/stinkyscape/c004_4_last_word.rs")),
     ] {
         assert!(owes_extra_turn(source), "{id}: its script owes an extra turn");
         assert!(is_extra_turn_card(id), "{id}: the engine lists it");
     }
-    assert!(!owes_extra_turn(include_str!(
-        "../../src/scripts/stinkyscape/c004_1_farewell.rs"
-    )));
+    assert!(!owes_extra_turn(include_str!("../../src/scripts/stinkyscape/c004_1_farewell.rs")));
     assert!(!is_extra_turn_card("stinkyscape-004-1"));
 }
 
@@ -464,27 +388,15 @@ fn r1846000_a_comment_goes_and_a_string_or_character_literal_stays_code() {
         // (R2050000).
         (r#"x = bar"a\" // b"; // c"#, &[r#"x = bar"a\" // b"; "#]),
         (r##"let s = r#"a\"#; // c"##, &[r##"let s = r#"a\"#; "##]),
-        (
-            r##"let s = r#"say "hi" // x"#; // c"##,
-            &[r##"let s = r#"say "hi" // x"#; "##],
-        ),
+        (r##"let s = r#"say "hi" // x"#; // c"##, &[r##"let s = r#"say "hi" // x"#; "##]),
         // It runs on over lines, and a quote ending a line closes none with hashes.
-        (
-            "let s = r#\"a \"b\"\n// c\n\"#; // d",
-            &["let s = r#\"a \"b\"", "// c", "\"#; "],
-        ),
+        ("let s = r#\"a \"b\"\n// c\n\"#; // d", &["let s = r#\"a \"b\"", "// c", "\"#; "]),
         // A character literal's quote opens no string, and an escaped one closes after its escaped
         // character, a quote among them.
         ("let c = '\"'; // c", &["let c = '\"'; "]),
-        (
-            r#"let q = ['a','\n','"']; // c"#,
-            &[r#"let q = ['a','\n','"']; "#],
-        ),
+        (r#"let q = ['a','\n','"']; // c"#, &[r#"let q = ['a','\n','"']; "#]),
         (r#"let q = ['\'','"']; // c"#, &[r#"let q = ['\'','"']; "#]),
-        (
-            r#"let q = [' ','\x41','"']; // c"#,
-            &[r#"let q = [' ','\x41','"']; "#],
-        ),
+        (r#"let q = [' ','\x41','"']; // c"#, &[r#"let q = [' ','\x41','"']; "#]),
     ];
     for (source, lines) in cases {
         assert_eq!(without_comments(source), lines.to_vec(), "{source}");
@@ -519,24 +431,12 @@ mod tests {
     }
 }
 "#;
-    assert!(
-        reads_card_lists(lists),
-        "a script spelling is_busted reads the lists"
-    );
+    assert!(reads_card_lists(lists), "a script spelling is_busted reads the lists");
     assert!(!reads_win_rate_record(lists), "and not the record");
-    assert!(
-        reads_win_rate_record(record),
-        "a script spelling tier_of_record reads the record"
-    );
+    assert!(reads_win_rate_record(record), "a script spelling tier_of_record reads the record");
     assert!(!reads_card_lists(record), "and not the lists");
-    assert!(
-        !reads_card_lists(neither),
-        "named in a comment and its tests only"
-    );
-    assert!(
-        !reads_win_rate_record(neither),
-        "named in a comment and its tests only"
-    );
+    assert!(!reads_card_lists(neither), "named in a comment and its tests only");
+    assert!(!reads_win_rate_record(neither), "named in a comment and its tests only");
 }
 
 /// R4609000: a verb Immutable stops; a `"vanilla": true` field (a Vanilla copy's), the verb's `use`, a
@@ -571,10 +471,7 @@ mod tests {
     fn plays() { vanilla(Default::default()); }
 }
 "#;
-    assert!(
-        !rewrites_text(field),
-        "a field, a use, a comment, a longer name and a test's call"
-    );
+    assert!(!rewrites_text(field), "a field, a use, a comment, a longer name and a test's call");
 }
 
 /// R4609000: Core #83's Transform and Meditative #24's and C+ #9's Vanilla, not Core #8 or Core #61,
@@ -589,31 +486,16 @@ fn text_rewriters_lists_the_scripts_that_call_a_rewriting_verb_sorted_by_id() {
         assert!(CATALOG.contains_key(*id), "{id}: a catalog card");
     }
     for (id, source) in [
-        (
-            "core-083",
-            include_str!("../../src/scripts/core/c083_transmogulate.rs"),
-        ),
-        (
-            "meditative-024",
-            include_str!("../../src/scripts/meditative/c024_polymorph.rs"),
-        ),
-        (
-            "classicplus-009",
-            include_str!("../../src/scripts/classic_plus/c009_silence.rs"),
-        ),
+        ("core-083", include_str!("../../src/scripts/core/c083_transmogulate.rs")),
+        ("meditative-024", include_str!("../../src/scripts/meditative/c024_polymorph.rs")),
+        ("classicplus-009", include_str!("../../src/scripts/classic_plus/c009_silence.rs")),
     ] {
         assert!(rewrites_text(source), "{id}: its script rewrites a card's text");
         assert!(TEXT_REWRITERS.contains(&id), "{id}: the build lists it");
     }
     for (id, source) in [
-        (
-            "core-008",
-            include_str!("../../src/scripts/core/c008_mr_vanilla.rs"),
-        ),
-        (
-            "core-061",
-            include_str!("../../src/scripts/core/c061_prejudiced_postdoc.rs"),
-        ),
+        ("core-008", include_str!("../../src/scripts/core/c008_mr_vanilla.rs")),
+        ("core-061", include_str!("../../src/scripts/core/c061_prejudiced_postdoc.rs")),
     ] {
         assert!(!rewrites_text(source), "{id}: its script calls no rewriting verb");
         assert!(!TEXT_REWRITERS.contains(&id), "{id}: the build leaves it out");

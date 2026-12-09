@@ -38,18 +38,14 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const CHEAP: &str = "stand-in (1) 2/2";
     const MID: &str = "stand-in (3) 5/5";
     const DEAR: &str = "stand-in (5) 9/9";
     const FILLER: &str = "core-008"; // Mr. Vanilla: a cheap Unit of another def, so `stolen` skips it.
-    const LUNAR: &str = "core-035"; // Lunar Eclipse: deal 3 damage to a target.
-    const STOCKPILE: &str = "core-005"; // Stockpile: Draw 2. Heal your hero 2.
 
     fn stolen(s: &Scenario) -> Vec<String> {
         s.state().players[P1]
@@ -76,14 +72,7 @@ mod tests {
             s.play(ID, json!({ "zone": 1 }));
             assert_eq!(stolen(&s), vec![CHEAP.to_string()]);
             // Lane order; a field steal reports `ControlChanged` (only hand/library takes are `Stolen`).
-            let steals: Vec<String> = s
-                .events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::ControlChanged { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let steals: Vec<String> = collect_events!(s.events(), GameEvent::ControlChanged { instance_id, .. } => instance_id.clone());
             assert_eq!(steals, vec![first]);
         }
 

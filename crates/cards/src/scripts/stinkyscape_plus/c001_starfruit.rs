@@ -57,16 +57,11 @@ pub fn script() -> CardScripts {
 // S+ #1 Starfruit — SPEC §8.12 row 1 (R3566000).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
 
     const ARMORED: &str = "stand-in (1) 4/4 Armor 3";
-    const FILLER: &str = "core-005";
 
     fn board(radiant: bool, hero_health: i32) -> Scenario {
         scenario(json!({
@@ -128,7 +123,7 @@ mod tests {
     /// R399: Echo copies the last Spell played, here a Starfruit with its keywords; p1 plays it at lane 1,
     /// then Echo at lane 4 of p2's four armoured Units.
     fn echoed(radiant: bool) -> Scenario {
-        const ECHO: &str = "classic-057"; // Echo
+        const ECHO: &str = "classic-057";
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, ECHO, FILLER], "health": 10 },
             "p2": { "hand": [FILLER], "field": [ARMORED, ARMORED, ARMORED, ARMORED] },

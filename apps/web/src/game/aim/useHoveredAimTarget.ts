@@ -6,25 +6,17 @@
 // second hit test exists. Tracking is ungated by `emit`: hotseat and practice send no aim but still
 // preview. A non-target spot sets null, and the effect cleanup clears it when aiming ends.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import type { Interaction } from "../actions.ts";
 import type { ClickTarget } from "../contract.ts";
+import { stackUnder } from "../drag/hitStack.ts";
 import { pickDropSpot } from "../drag/targets.ts";
 import { aimTargets } from "./aim.ts";
 
 export type HoveredAimTarget = { target: ClickTarget; testid: string };
-
-function stackAt(x: number, y: number): readonly Element[] {
-  try {
-    return document.elementsFromPoint(x, y);
-  } catch {
-    // jsdom has no elementsFromPoint: nothing is under the pointer.
-    return [];
-  }
-}
 
 /** The legal target under the pointer while `interaction` aims one, or null. */
 export function useHoveredAimTarget(
@@ -35,13 +27,16 @@ export function useHoveredAimTarget(
   const targets = useMemo(() => aimTargets(view, legal, interaction), [view, legal, interaction]);
   const [hovered, setHovered] = useState<HoveredAimTarget | null>(null);
   const latestTargets = useRef(targets);
-  latestTargets.current = targets;
+  useLayoutEffect(() => {
+    latestTargets.current = targets;
+  }, [targets]);
 
   const aiming = targets.size > 0;
   useEffect(() => {
     if (!aiming) return undefined;
     function onMove(event: PointerEvent): void {
-      const spot = pickDropSpot(stackAt(event.clientX, event.clientY), latestTargets.current);
+      // #6128: the drag layer's hit test of the same event, when it read first (`stackUnder`).
+      const spot = pickDropSpot(stackUnder(event), latestTargets.current);
       const next = spot.at === "target" ? { target: spot.target, testid: spot.testid } : null;
       setHovered((prev) => (prev?.testid === next?.testid ? prev : next));
     }

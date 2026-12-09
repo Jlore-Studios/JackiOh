@@ -40,17 +40,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, TRIBUTE_COST, script};
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
     const SPARE: &str = "core-005"; // Stockpile: library spare
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
     const SOFTLOCK: &str = "classicplus-077"; // Anti-Softlock: Unlock every zone.
     const SCHOOL: &str = "meditative-097-3";
     const HEADQUARTERS: &str = "meditative-097-9";
@@ -104,13 +98,7 @@ mod tests {
     }
 
     fn summoned(s: &Scenario) -> Vec<CardInstance> {
-        s.last_events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, .. } => Some(s.card(instance_id.as_str()).clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.last_events(), GameEvent::Summoned { instance_id, .. } => s.card(instance_id.as_str()).clone())
     }
 
     #[test]

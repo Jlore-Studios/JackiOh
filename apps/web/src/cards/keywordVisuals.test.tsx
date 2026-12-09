@@ -53,6 +53,7 @@ function keywordOf(kind: KeywordKind, n = 2): Keyword {
     case "Woozy":
     case "Durability":
     case "Unlucky":
+    case "Crit":
       return { kind, n };
     default:
       return { kind } as Keyword;
@@ -206,9 +207,9 @@ describe("R438 the keyword visuals map", () => {
     expect(onCanAct.sort()).toEqual(["Charge", "Rush"]);
   });
 
-  it("R438 R5264500 the numbered keywords print their number: Armor, Brittle, Spell Damage, Lucky, and Durability and Unlucky", () => {
+  it("R438 R5264500 R5865000 the numbered keywords print their number: Armor, Brittle, Spell Damage, Lucky, Durability and Unlucky, and Crit", () => {
     const numbered = ALL_KINDS.filter((kind) => KEYWORD_VISUALS[kind].numbered);
-    expect(numbered.sort()).toEqual(["Armor", "Brittle", "Durability", "Lucky", "Spell Damage", "Unlucky"]);
+    expect(numbered.sort()).toEqual(["Armor", "Brittle", "Crit", "Durability", "Lucky", "Spell Damage", "Unlucky"]);
   });
 
   it("R438 Divine Shield and Armor are MinionFace's own elements; every other kind is drawn by KeywordFx", () => {

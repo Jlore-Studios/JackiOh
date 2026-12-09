@@ -121,13 +121,11 @@ pub fn script_v0_6_4c() -> CardScripts {
 // p2's 0/30 Wall takes the attacks, so nothing dies unless a test says so.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::script_v0_6_4c;
 
     const LEVEL_UP: &str = super::ID;
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const FRAIL: &str = "stand-in (1) 4/1";
     const CLEAVER: &str = "stand-in (1) 4/4 Cleave";
     /// S Trap: cancels the attack and Freezes the attacker.

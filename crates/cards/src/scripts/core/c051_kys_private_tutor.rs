@@ -285,12 +285,7 @@ pub fn script() -> CardScripts {
 // #51 KY's Private Tutor (SPEC §8.3, §6.3, §10.5, §10.6, §10.8, §5.1; R4, R60, R65, R113).
 #[cfg(test)]
 mod tests {
-    use crate::js;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TUTOR: &str = "core-051";
     const NOTEBOOK: &str = "core-051-1";
@@ -298,16 +293,16 @@ mod tests {
     /// §2.5/R82 TURN ANCHOR: a 0-cost Spell in hand keeps p1's turn from auto-ending.
     const ANCHOR: &str = "core-010";
 
-    const SPELL_0A: &str = "core-039"; // Recycling Initiative
-    const SPELL_0B: &str = "core-048"; // 5pek Controller
-    const SPELL_1A: &str = "core-005"; // Stockpile
-    const SPELL_1B: &str = "core-035"; // Lunar Eclipse
-    const SPELL_2: &str = "core-069"; // Call to Arms
-    const UNIT_1: &str = "core-008"; // Mr. Vanilla
-    const UNIT_4: &str = "core-025"; // 4-mana 7/7
+    const SPELL_0A: &str = "core-039";
+    const SPELL_0B: &str = "core-048";
+    const SPELL_1A: &str = "core-005";
+    const SPELL_1B: &str = "core-035";
+    const SPELL_2: &str = "core-069";
+    const UNIT_1: &str = "core-008";
+    const UNIT_4: &str = "core-025";
     const FIELD_3: &str = "stand-in (3) Field Spell";
-    const FIELD_TRAP_1: &str = "core-018"; // Bread and Butter
-    const TRAP_1: &str = "core-041"; // Sheepish
+    const FIELD_TRAP_1: &str = "core-018";
+    const TRAP_1: &str = "core-041";
 
     const LIBRARY: [&str; 10] = [
         SPELL_0A,

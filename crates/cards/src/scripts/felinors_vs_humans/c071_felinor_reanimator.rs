@@ -60,16 +60,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const MROW: &str = "core-086"; // "Miss" Mrow: a Felinor Unit
     const DUPLICATING: &str = "core-012"; // Duplicating Felinors: its Cry would copy it
     const HUMAN: &str = "core-008"; // Mr. Vanilla: no Felinor
     const GROOM_SHROOM: &str = "classicplus-002"; // Groom Shroom: a Felinor Trap
-    const FILLER: &str = "core-005"; // Stockpile
     const VANILLA: &str = "stand-in (1) 4/4";
 
     fn board(radiant: bool, field: &[&str], graveyard: Value) -> Scenario {

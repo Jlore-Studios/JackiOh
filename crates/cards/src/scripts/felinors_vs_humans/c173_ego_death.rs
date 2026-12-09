@@ -29,11 +29,9 @@ pub fn script() -> CardScripts {
 // IA #48's tests (R4586008), on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
 
     const MINE: &str = "core-005"; // Stockpile: held by p1.
     const THEIRS: &str = "core-010"; // Rapid Replenish: held by p2.

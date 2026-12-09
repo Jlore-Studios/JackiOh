@@ -74,16 +74,8 @@ mod tests {
     use jackioh_engine::config::SELF_ECHO_GAIN_CAP;
     use jackioh_engine::params::step_param;
     use jackioh_engine::subsystems::ai_policy::choose_action;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::js;
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005"; // Stockpile
-    const SOLARIUS: &str = "classicplus-038"; // Solarius: Spell Damage +2
     const SOLARIUS_SPELL_DAMAGE: i32 = 2;
     const DAMAGE: i32 = 30;
 

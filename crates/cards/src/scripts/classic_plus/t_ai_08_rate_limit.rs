@@ -57,25 +57,13 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use crate::merged;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const RATE_LIMIT: &str = "classicplus-t-ai-08";
     const REFUSAL: &str = "classicplus-t-ai-09";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const REPLENISH: &str = "core-010"; // Rapid Replenish
-    const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10
-    const HINDER: &str = "core-021"; // Hinder
+    const REPLENISH: &str = "core-010";
+    const SHREDDER: &str = "core-013";
     const SCARAB: &str = "core-007"; // Jewelosco Scarab: Cry Discovers
-    const HIT_JOB: &str = "core-016"; // Hit Job
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    use crate::js;
 
     fn trap(radiant_face: bool, lane: i32) -> Value {
         json!({ "def": RATE_LIMIT, "radiant": radiant_face, "faceUp": false, "lane": lane })

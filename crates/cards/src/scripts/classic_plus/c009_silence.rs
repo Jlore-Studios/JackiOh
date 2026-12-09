@@ -23,23 +23,15 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const SILENCE: &str = "classicplus-009";
-    const MENACE: &str = "core-019";
     const SURGERY: &str = "core-063";
     const VANILLA: &str = "core-008";
     const WEAPONS: &str = "core-014";
-    const SHEEPISH: &str = "core-041";
     const TESLA: &str = "classic-005";
     const FROSTSPATULA: &str = "classicplus-012-8";
     const FILLER: &str = "core-010";
-    const STOCKPILE: &str = "core-005";
-
-    use crate::merged;
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({

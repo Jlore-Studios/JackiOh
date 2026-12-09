@@ -42,22 +42,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const DOOM: &str = "classicplus-001";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FIENDER: &str = "core-092";
-    const DEFENDER: &str = "core-003";
     const TOKEN: &str = "core-t-rush";
-    const SHEEPISH: &str = "core-041";
     const FILLER: &str = "core-010";
-    const STOCKPILE: &str = "core-005";
-
-    use crate::merged;
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({

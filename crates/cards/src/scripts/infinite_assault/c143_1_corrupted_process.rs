@@ -14,10 +14,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::P2;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     /// A field of two Corrupted Processes, one per face.
     fn board(radiant: bool, seed: &str) -> Scenario {

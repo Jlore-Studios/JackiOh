@@ -51,19 +51,11 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const SKULL: &str = "meditative-063";
     /// Unit with no hooks.
     const VANILLA: &str = "core-008";
-    /// Spell.
-    const FILLER: &str = "core-005";
 
     /// p1 holds the Skull on the backrow with `hand` cards, a library and nothing run yet.
     fn skull_before(seed: &str, radiant_face: bool, hand: Value) -> Scenario {

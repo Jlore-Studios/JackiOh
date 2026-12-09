@@ -16,14 +16,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const HOST: &str = "stand-in (1) 3/3";
-    const FILLER: &str = "core-005"; // Stockpile: always playable, so no turn ends by itself.
 
     fn holding(radiant: bool, field: Value) -> Scenario {
         scenario(json!({

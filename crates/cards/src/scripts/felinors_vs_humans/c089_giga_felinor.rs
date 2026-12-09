@@ -17,13 +17,9 @@ pub fn script() -> CardScripts {
 // FvH #89 GIGA Felinor — SPEC §8.14 row 89 (R3546000, R3546001, R3546002).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
-
-    const FILLER: &str = "core-005"; // Stockpile: a play always open, so no turn ends by itself.
 
     /// R3546000, R3546001: played at lane 1, it fills lanes 1 and 2 of both rows.
     fn fills_two_lanes(radiant: bool, attack: i32) {
