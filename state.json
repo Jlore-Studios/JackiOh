@@ -32724,22 +32724,16 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6146": {
-        "at": "2026-12-09T02:10:01Z",
-        "why": "VibrationSwitch renders an enabled switch unconditionally (controls.tsx:312-329) while browserVibrate() is null without navigator.vibrate (haptics.ts:96-103) and every buzz path returns early on null (:112-131), so iPhone/desktop players flip a live switch that does nothing."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-08T00:06:01Z",
-      "2026-12-08T00:06:46Z",
       "2026-12-08T08:59:11Z",
       "2026-12-08T09:12:54Z",
       "2026-12-08T09:12:54Z",
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:32:10Z",
-      "2026-12-09T00:03:16Z"
+      "2026-12-09T00:03:16Z",
+      "2026-12-09T02:10:10Z"
     ],
     "decided": [
       {
