@@ -9748,6 +9748,8 @@
       }
     },
     "6270": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T21:31:47Z",
@@ -9761,8 +9763,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dev dashboard's audit names a deleted account as gone, and a refused action reads every section again\"} -->\n- ## What changed\n- - [Audit.tsx](/absolute/path/apps/admin/src/Audit.tsx:205): a row with neither username nor profile id now reads \"an account that is gone\", the same wording the News list already uses.\n- - [Dashboard.tsx](/absolute/path/apps/admin/src/Dashboard.tsx:63): `run` now moves `revision` when the failure is an `ApiError` (the server answered, success or refusal), exactly as on success. Failures with no answer (`ApiUnreachableError` and anything else) still move nothing. Header comment upda\u2026\n- - [README.md](/absolute/path/apps/admin/README.md:53): intro, News panel (`NEWS_POSTS_PAGE`), Audit filter (Since/Until bounds), and test-id list (`admin-audit-since`, `admin-audit-until`) now match the code.\n- - [Dashboard.test.tsx](/absolute/path/apps/admin/src/Dashboard.test.tsx): three new tests \u2014 gone audit row, refused Take down re-reads News, unreachable failure re-reads nothing.\n- ## How I tested it\n- - `pnpm exec vitest run --project admin`: 11 files, 222 tests passed (38 in `Dashboard.test.tsx`, up from 35).\n- - `pnpm --dir apps/admin typecheck`: clean (page and Worker configs).\n- - `pnpm exec eslint apps/admin`: clean.\n- - `cargo jackioh spec check`: ok (3205 rulings, 7498 proofs).\n- - `cargo fmt --check`: clean. No Rust code was touched.\n- ## Decisions the issue did not settle\n- - In the refused-take-down test I asserted on all News rows (both `data-taken-down=\"true\"`, no Take down button left) instead of singling out one row's flag, since after the re-read both canned posts are taken down. Rejected alternative: asserting only the `n-2` row, which would leave the second ro\u2026\n- - Left `section.ts:1-2` (\"each success moves `revision`\") untouched, per the plan's scope and its open question for a reviewer: the `useRead` behavior is unchanged either way, so I kept the diff to the issue's file list.\n- - I did not run the new tests against `main` (no stash/reset in this worktree). Fail-on-main follows from the old code itself: the old Who cell falls back from `\"\"` to `\"\"`, and the old `run` only moved `revision` on success, so neither new test could pass there.\n- A reviewer should look twice at the `instanceof ApiError` branch: it is the only new runtime behavior, and it deliberately re-reads on every answered refusal (400s, 403s, 404s, 409s), not just the take-down 409.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6262 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6262/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6262,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T22:27:06Z",
         "from_run": "48410171340",
         "gates": [
           {
@@ -9854,7 +9859,14 @@
         "source": "build",
         "until": "2026-12-09T22:56:21Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-09T22:26:21Z",
+      "run_id": "pending:41b5f43a-1796855208",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-09T22:27:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -9868,9 +9880,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T22:19:02Z",
+    "at": "2026-12-09T22:27:06Z",
     "url": "",
-    "what": "plan #6256 on claude-8"
+    "what": "review #6270 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-09T22:13:27Z",
