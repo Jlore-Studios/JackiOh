@@ -36670,7 +36670,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6234": {
+        "at": "2026-12-09T16:48:58Z",
+        "why": "Confirmed: concede and poolEmptied only set state.result (duos/reduce.rs:128, :478-483), and sync_pools (:389-407) copies the pool with no death check, so the other duel's view.own.result stays null. DuosBoard.tsx:542-545 passes it unchanged, so Board.tsx:841-847 and musicDirector.ts:158-160 read the game as live."
+      }
+    },
     "auto_approved": [
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
