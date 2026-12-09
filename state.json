@@ -11780,8 +11780,14 @@
     "what": "revise #6196 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-09T13:40:42Z",
+    "at": "2026-12-09T13:45:51Z",
     "notes": [
+      "#6196: `rust (test tools, wasm 7/8)` red in CI run 48307549518; its other early jobs have until 2026-12-09T13:46:56Z to report",
+      "delivered plan #6212 on muse-4 (run 48311501189): planned",
+      "delivered review #6213 on claude-7 (run 48311160349): approved",
+      "started build #6212 on muse-4 (run 48316673704)",
+      "started revise #6196 on claude-7 (run 48316859459)",
+      "nothing more to start: nothing is queued",
       "runner gate: started 0 of 5 waiting run(s); 5 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -12488,7 +12494,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T13:29:49Z",
+  "loop_tick": "2026-12-09T13:45:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
