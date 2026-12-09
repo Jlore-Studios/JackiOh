@@ -9740,6 +9740,13 @@
     "6174": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48247112431",
+        "model": "claude-opus-5-5",
+        "provider": "claude-6",
+        "since": "2026-12-09T07:13:39Z",
+        "until": "2026-12-09T07:43:39Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
