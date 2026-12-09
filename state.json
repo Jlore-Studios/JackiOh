@@ -11327,6 +11327,13 @@
     "6209": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T13:32:56Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "hard needs engine rules, the AI, cross-crate design, a migration or ~40 files, and this is a one-effect client change with a ruling and two tests, so none of the hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
