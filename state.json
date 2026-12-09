@@ -37025,7 +37025,8 @@
   "usage_spool": {
     "readings": [],
     "runs": [
-      "2026-12-09T09:19:13Z,48267557485,claude-3,claude-opus-5-5,plan,6191,medium,planned,,6.7,68,56126,3900341,1.6527,5,9,,,2,,fresh,other,1"
+      "2026-12-09T09:19:13Z,48267557485,claude-3,claude-opus-5-5,plan,6191,medium,planned,,6.7,68,56126,3900341,1.6527,5,9,,,2,,fresh,other,1",
+      "2026-12-09T09:16:35Z,48267459285,muse-3,muse-spark-1.3-contributor,plan,6190,medium,planned,,2.5,0,0,0,,,,,,2.1,,none,,1"
     ]
   },
   "version": 1
