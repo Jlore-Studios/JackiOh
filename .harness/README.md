@@ -74,8 +74,7 @@ A retired key (`max_self_check_rounds`) fails setup with a message saying so.
 
 ## `providers.json`
 
-Each subscription (the Claude accounts and Muse; no Codex or agy one is committed since #6053) under
-`providers`:
+Each subscription (Claude accounts, Codex, agy, Muse) under `providers`:
 
 - `enabled`: `false` turns it off. A Claude account without its `secret` set sits out too.
 - `cli`, `family`, `model`, `effort`, `tier` (`medium` or `strong`), `extra_models` (Sonnet,
