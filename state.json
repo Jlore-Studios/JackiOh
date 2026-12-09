@@ -9685,6 +9685,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6170": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -33454,13 +33457,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:45:16Z",
-        "number": 4725,
-        "title": "Patch: the AI's Taunt walk reads the slash's halves",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-24T13:45:55Z",
         "number": 4731,
         "title": "Patch: the AI sweep notebook shows raw timeouts beside counted timeouts",
@@ -34905,6 +34901,13 @@
         "at": "2026-12-09T05:44:26Z",
         "number": 6169,
         "title": "Patch: a craft-editor drag that the browser cancels for a scroll drops nothing, so a later tap adds no hat",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T05:44:38Z",
+        "number": 6170,
+        "title": "Patch: the Chase Shard's card list offers only cards that do not already wear the cosmetic",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
