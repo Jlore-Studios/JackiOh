@@ -12862,11 +12862,14 @@
     "what": "suggestions (rules) on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-09T18:47:20Z",
+    "at": "2026-12-09T18:55:40Z",
     "notes": [
       "#6161 is held for `claude-1` until 13:10 (5-hour usage is 37%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
-      "delivered review #6249 on muse-1 (run 48374589094): approved",
-      "delivered review #6248 on muse-3 (run 48374470563): approved",
+      "started suggest on muse-1 (run 48379939187)",
+      "started suggest on muse-3 (run 48380056610)",
+      "started suggest on claude-8 (run 48380165619)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 37%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-09T20:10:00Z; it takes reviews only; it can start a build or a plan again in 11m; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6161 held for `claude-1` until 13:10 (5-hour usage is 37%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
+      "#6229: closed, so `bot:merging` is off",
       "runner gate: started 0 of 2 waiting run(s); 2 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -13573,7 +13576,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T18:47:20Z",
+  "loop_tick": "2026-12-09T18:55:40Z",
   "machine_disk": {
     "issue": null,
     "reading": {
