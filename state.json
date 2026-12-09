@@ -9642,6 +9642,8 @@
       }
     },
     "6271": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-09T21:31:10Z",
@@ -9655,8 +9657,11 @@
         "trail": "h_def_ids\\\\|pub clear_def_ids\\\\|pub expensive_def_id\u2026\n- Bash: {\"command\": \"ls -la .bot-notes.md .bot-journal.md; grep -n \\\"^##\\\" .bot-notes.md | head; sed -n 1525,1600p crates/ai/src/config.rs\"}\n- Bash: {\"command\": \"cat crates/ai/Cargo.toml; sed -n 175,305p crates/ai/src/config.rs; sed -n 1095,1210p crates/ai/src/config.rs; sed -n 1465,1480p crates/ai/src/config.rs\"}\n- Bash: {\"command\": \"cd crates/engine/src; grep -rn \\\"pub fn find_def\\\\|pub fn registered_entry\\\\|pub struct Script\\\\b\\\\|pub struct Script {\\\\|pub struct ScriptEntry\\\\|pub struct CardScripts\\\\|pub start_of_t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6258/crates/engine/src; sed -n 1811,1820p script.rs; sed -n 240,246p script.rs; grep -n \\\"pub struct CardDef\\\\b\\\\|pub struct CardDef {\\\" -A40 *.rs | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6258/crates/engine/src; grep -n \\\"pub struct CardDef\\\" -A60 wire/catalog_types.rs | grep -E \\\"pub |^[0-9]+-}\\\" | head -30; grep -n \\\"fn kind\\\" wire/*\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6258/crates/engine/src; sed -n 1348,1380p wire/catalog_types.rs | grep \\\"pub \\\"; sed -n 190,215p catalog.rs\"}\n- said: Plan checks out against the code. Applying the pins and test now.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6258 && python3 - <<'EOF'\\np='crates/ai/src/config.rs'\\nlines=open(p).read().split('\\\\n')\\npins=[(\\\" pub discount_def_ids:\\\",\\\" /// Test-pinned: Spel\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6258/crates/ai/src/config.rs\", \"old_string\": \"mod tests {\\n use super::*;\\n\", \"new_string\": \"mod tests {\\n use super::*;\\n use j\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6258/crates/ai/src/config.rs\", \"old_string\": \" assert_eq!(named, made_up.len(), \\\"every entry is some kind's\\\");\\n }\\n\", \"new_st\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\n- Pins + test written into crates/ai/src/config.rs per plan; next: fmt, run test, density, negative controls.\\\\n\\\\n## Log\\\\n- builder (opus): inserted 17 pins and t\u2026\n- Bash: {\"command\": \"git diff --stat; cargo build --release -p jackioh-tools 2>&1 | tail -2\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6258/8ffc3770-533a-4562-a22f-5bdde7cbaf0f/tasks/bz88gs9ee.output; git diff --numstat; target/release/jackioh comments report --path\u2026\n- said: Test passes on `main`'s values. Checking comment density, then negative controls.\n- Bash: {\"command\": \"cargo run -q --release -p jackioh-tools -- comments report --paths 'crates/ai/**' 2>&1 | tail -5; grep -n '\\\"crates/ai' -A2 crates/tools/comment-density.json | head\", \"timeout\": 300000}\n- said: Density is ~169843 ppm, under the 169969 ceiling. Now the negative controls.\n- Bash: {\"command\": \"f=crates/ai/src/config.rs; cp $f /tmp/config.rs.bak\\nrun(){ cargo test -q -p jackioh-ai --lib ai_card_lists_name_catalog_cards_of_their_shape 2>&1 | grep -E \\\"panicked|left|right|names|t\u2026\n- said: All three controls fail as expected and are reverted (124 added, 0 deleted). Running the crate suite, fmt, clippy and the density ratchet.\n- Bash: {\"command\": \"echo \\\"- negative controls: all 3 seen failing, reverted; density 490803/2889747 (~169843 ppm). Running fmt/clippy/crate tests.\\\" >> .bot-notes.md; cargo fmt --check && echo FMT_OK; carg\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-ai 2>&1 | grep -E \\\"test result|FAILED|panicked\\\" | head -20\", \"timeout\": 600000, \"run_in_background\": true}\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance comments_density_stays_under_each_ceiling 2>&1 | grep -E \\\"test result|FAILED|panicked\\\" | head\", \"timeout\": 600000}\n- Bash: {\"command\": \"git fetch -q origin main 2>/dev/null; cargo run -q --release -p jackioh-tools -- classify --base origin/main --claims 2>&1 | tail -8\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo run -q --release -p jackioh-tools -- classify --base origin/main --claims 2>&1 | head -30; echo EXIT=$?\", \"timeout\": 300000}\n- said: Classify reports `Internal` (no cards, no fragment needed). Waiting on the crate suite.\n- Bash: {\"command\": \"until grep -q \\\"test result\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6258/8ffc3770-533a-4562-a22f-5bdde7cbaf0f/tasks/b1umd3wf0.output && ! pgrep -f \\\"cargo test -p jackioh-ai\u2026\n- said: The crate suite hit the 10-minute background limit. Rerunning it with a longer limit, logging to a file.\n- Bash: {\"command\": \"cargo test -p jackioh-ai > /tmp/ai-tests.log 2>&1; echo EXIT=$? >> /tmp/ai-tests.log\", \"timeout\": 3600000, \"run_in_background\": true}\n- Bash: {\"command\": \"pkill -f \\\"until grep -q\\\" ; echo \\\"- full cargo test -p jackioh-ai exceeded 10 min once (killed by bg limit, not a failure); rerunning with 60 min limit into /tmp/ai-tests.log\\\" >> .bot\u2026\n- tool error: Exit code 144\n- Bash: {\"command\": \"echo \\\"- full cargo test -p jackioh-ai exceeded 10 min once (bg limit, not a failure); rerunning into /tmp/ai-tests.log\\\" >> .bot-notes.md; pgrep -fa \\\"cargo test -p jackioh-ai\\\" | head \u2026\n- said: Still running. Meanwhile I'll update the notes' State section.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nold=s[s.index('\\\\n## State\\\\n'):s.index('\\\\n## Log\\\\n')]\\nnew='''\\n## State\\n- DONE: 17 `Test-pinned:` lines + test `config::tests\u2026\n- Bash: {\"command\": \"until grep -q \\\"^EXIT=\\\" /tmp/ai-tests.log; do sleep 15; done; grep -E \\\"test result|FAILED|panicked|^EXIT|Running\\\" /tmp/ai-tests.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"sed -i 's|^- LEFT: full .*|- Full `cargo test -p jackioh-ai` green (99 lib, 1328 ai, 123 ai_slow + 15 daily-ignored). Nothing left but the report.|' .bot-notes.md; echo \\\"- full crate su\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's hand-kept card lists are held to the catalog\"} --> ## What changed There is one new unit test, `config::tests::ai_card_lists_name_catalog_cards_of_their_shape` in `crates/ai/src/config.rs`. It goes through the 17 lists of cards the AI keeps by \u2026"
       },
       "issue": 6258,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T22:52:09Z",
         "from_run": "48410055409",
         "gates": [
           {
@@ -9748,7 +9753,11 @@
         "source": "build",
         "until": "2026-12-09T23:20:38Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-09T22:50:38Z",
+      "run_id": "pending:51919f88-1796856712",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16343399442,
@@ -9766,6 +9775,9 @@
         "provider": "claude-1",
         "run": "48410055409"
       },
+      "started_at": "2026-12-09T22:52:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -9779,9 +9791,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T22:43:05Z",
+    "at": "2026-12-09T22:52:09Z",
     "url": "",
-    "what": "build #6256 on claude-8"
+    "what": "review #6271 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-09T22:40:42Z",
