@@ -10424,9 +10424,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T08:46:15Z",
+    "at": "2026-12-09T08:46:53Z",
     "url": "",
-    "what": "revise #5814 on claude-8"
+    "what": "suggestions (rules) on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-09T08:32:00Z",
@@ -36773,13 +36773,23 @@
         "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-09T08:45:37Z",
-    "last_area": "tests",
-    "last_run": "2026-12-09T07:53:52Z",
+    "idle_since": "2026-12-09T08:46:53Z",
+    "last_area": "rules",
+    "last_run": "2026-12-09T08:46:53Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
+    "running": {
+      "1": {
+        "area": "rules",
+        "count": 4,
+        "last_run": "2026-12-09T08:46:53Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:e51d7b51-1796805988",
+        "taken_asks": []
+      }
+    },
     "taken_asks": []
   },
   "usage": null,
