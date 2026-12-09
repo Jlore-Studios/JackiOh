@@ -35262,7 +35262,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6209": {
+        "at": "2026-12-09T12:58:19Z",
+        "why": "Confirmed: dropInvite (invites.ts:43) is called only by the toast's Open, the inbox and the gone frame; Join on a friend's row (FriendRows.tsx:217-220) and by code (LobbyPanel.tsx:102) just navigate, and the server skips seated members (lobby/mod.rs:394-397), so the toast lasts the tab."
+      }
+    },
     "auto_approved": [
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
