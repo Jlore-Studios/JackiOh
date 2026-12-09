@@ -12777,22 +12777,34 @@
       "taken_asks": []
     },
     "6236": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "claude-7",
+      "owner_since": "2026-12-09T16:53:27Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-09T16:49:50Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:7d04a8b2-1796835169",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-09T16:53:27Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     }
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T16:52:29Z",
+    "at": "2026-12-09T16:53:27Z",
     "url": "",
-    "what": "plan #6235 on muse-3"
+    "what": "plan #6236 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-09T16:32:24Z",
