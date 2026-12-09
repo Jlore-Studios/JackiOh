@@ -225,7 +225,7 @@ describe("#4011 nothing in front caches /api/*", () => {
     expect(`${index}\n${routing}`).not.toMatch(/cacheTtl|cacheEverything/i);
   });
 
-  it("R5365000 #6005 holds the statistics' edge lifetimes to how long the server keeps them", () => {
+  it("R6005000 holds the statistics' edge lifetimes to how long the server keeps them", () => {
     const config = readFileSync(join(ROOT, "crates/server/src/config.rs"), "utf8");
     const seconds = (name: string): number =>
       Number(new RegExp(`pub const ${name}: i64 = ([0-9_]+);`, "u").exec(config)?.[1]?.replaceAll("_", ""));
