@@ -34325,14 +34325,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6190": {
-        "at": "2026-12-09T09:04:53Z",
-        "why": "Confirmed: #6133 only added players to STATS_CACHED_READ (routing.ts:129), so the list is fresh for STATS_EDGE_FRESH_SECONDS=21,600 (:148, :216-221) and served stale while the server sleeps (:248-258), against R6128000's PLAYER_STATS_CACHE_TTL_SECONDS bound and R3911000's ban drop."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-08T08:59:11Z",
       "2026-12-08T09:12:54Z",
       "2026-12-08T09:12:54Z",
       "2026-12-08T20:15:20Z",
@@ -34349,7 +34343,8 @@
       "2026-12-09T05:31:26Z",
       "2026-12-09T05:44:22Z",
       "2026-12-09T05:44:22Z",
-      "2026-12-09T06:46:48Z"
+      "2026-12-09T06:46:48Z",
+      "2026-12-09T09:04:55Z"
     ],
     "decided": [
       {
