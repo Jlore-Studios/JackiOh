@@ -4145,7 +4145,19 @@
           "claude": "strong"
         }
       },
-      "waiting_comment": 7496216880
+      "waiting_comment": 7496216880,
+      "waiting_turn": {
+        "behind": [
+          5987,
+          5764
+        ],
+        "ends": "2026-12-09T04:51:43Z",
+        "from_run": "48184915310",
+        "head": "a3764881f82aae00f332c5414d8509eea6125185",
+        "model": "claude-opus-5-5",
+        "provider": "claude-8",
+        "since": "2026-12-09T02:51:43Z"
+      }
     },
     "5816": {
       "action": "build",
