@@ -3462,21 +3462,22 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "apps/web/src/audio/voice-lines.test.ts"
+            "crates/ai/src/sweep.rs",
+            "crates/wasm/core/src/lib.rs"
           ],
-          "from": "c05f77423162a7a267199e7b350d423fcf66c21e",
-          "main": "32a23e5009887f0b12e41b5bc803c21e1014d342"
+          "from": "a88e44761580210e1f8696543ac7158d381e2ea8",
+          "main": "6ced5a2001a851f70998a717327711a682d1ac50"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "48233899203",
+            "run": "48281204484",
             "tier": "strong"
           }
         ],
-        "sha": "a88e44761580210e1f8696543ac7158d381e2ea8",
+        "sha": "c29ef7320f1f55d90578013b3ce5cb47d26d1f67",
         "tiers": {
           "claude": "strong"
         }
