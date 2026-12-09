@@ -106,15 +106,19 @@ function namedCards(spans: readonly Span[]): string[] {
   });
 }
 
+/** `draw` with keys counted from 1 in document order, outside render so the counter is plain local state. */
+function drawKeyed(spans: readonly Span[], resolve: DefResolver | null): ReactNode[] {
+  let key = 0;
+  return draw(spans, resolve, () => (key += 1));
+}
+
 export function RulesText(props: RulesTextProps): ReactElement {
   useLocale();
   const resolve = useDefResolver();
-  let key = 0;
-  const next = (): number => (key += 1);
   // Words that are not a face's are put in bold by the module; a screen that has not got it yet prints them plain.
   const ready = useEngineReady();
   const rich: RichText = "rich" in props ? props.rich : ready ? richWords(props.words) : { full: props.words, spans: [{ kind: "text", text: props.words }] };
   // A name the surface cannot find the card of is plain text, and a term inside it is bold again.
   const linked = rich.unlinked === undefined || (resolve !== null && namedCards(rich.spans).every((id) => resolve(id) !== undefined));
-  return <>{draw(linked ? rich.spans : (rich.unlinked ?? rich.spans), resolve, next)}</>;
+  return <>{drawKeyed(linked ? rich.spans : (rich.unlinked ?? rich.spans), resolve)}</>;
 }
