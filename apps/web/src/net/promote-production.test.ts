@@ -1378,10 +1378,10 @@ describe("the super run as production's gate", () => {
     expect(SUPER).toMatch(/^ {2}daily:\n {4}name: start the daily runs on staging\n {4}# Runs only where this repository owns the pipeline \(infra\/README\.md, The pipeline owner\)\.\n {4}if: vars\.PIPELINE_OWNER == 'true' && \(github\.event_name == 'schedule'\)\n/mu);
     // #6016: the report-only half every day, the gating half only on a commit no gating run has
     // tested or is testing (each move of staging starts one); a commit a run tested is not run again.
-    expect(SUPER).toContain("            gh workflow run super.yml --ref _staging -f halves=gating\n");
+    expect(SUPER).toContain("          elif gh workflow run super.yml --ref _staging -f halves=gating; then\n");
     expect(SUPER).toContain("            gh workflow run super.yml --ref _staging -f halves=report-only\n");
     expect(SUPER).toContain('if [ "$(ran "$REPORT_ONLY_RUN")" != 0 ]; then');
-    expect(SUPER).toContain('if [ "$(ran "$GATING_RUN")" != 0 ]; then');
+    expect(SUPER).toContain('if [ "$whole" = true ] || [ "$(ran "$GATING_RUN")" != 0 ]; then');
     expect(SUPER).toContain('--commit "$sha" --limit 20');
     expect(SUPER).toContain('select(.status != "completed" or (.conclusion != "cancelled" and .conclusion != "skipped"))] | length');
     expect(SUPER).toMatch(/^ {4}permissions:\n {6}actions: write\n/mu);
@@ -1430,6 +1430,93 @@ describe("the super run as production's gate", () => {
       }
     }
     expect(SUPER).toMatch(/^ {2}rust-build:\n {4}name: release build\n {4}# Runs only where this repository owns the pipeline \(infra\/README\.md, The pipeline owner\)\.\n {4}if: vars\.PIPELINE_OWNER == 'true' && \(github\.event_name != 'schedule'\)\n/mu);
+  });
+
+  // #6016: the cron's backstop, run as the step's own script against a stand-in for gh.
+  describe("the schedule's `daily` job", () => {
+    const DAILY_GH = String.raw`#!/usr/bin/env node
+const fs = require("fs");
+const path = require("path");
+const cp = require("child_process");
+const file = path.join(process.env.FAKE_GH_DIR, "state.json");
+const st = JSON.parse(fs.readFileSync(file, "utf8"));
+const argv = process.argv.slice(2);
+const at = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
+const out = (data) => {
+  const r = cp.spawnSync("jq", ["-r", at("--jq")], { input: JSON.stringify(data), encoding: "utf8" });
+  if (r.status !== 0) { process.stderr.write(r.stderr); process.exit(1); }
+  process.stdout.write(r.stdout);
+};
+if (argv[0] === "api" && argv[1] === "repos/acme/game/commits/_staging") out({ sha: "5".repeat(40) });
+else if (argv[0] === "run" && argv[1] === "list") {
+  if (at("--workflow") !== "super.yml" || at("--branch") !== "_staging" || at("--commit") !== "5".repeat(40)) { process.stderr.write("unexpected run list\n"); process.exit(2); }
+  out(st.runs);
+} else if (argv[0] === "workflow" && argv[1] === "run") {
+  // A workflow file from before #6016 declares no input, and GitHub refuses a dispatch that names one.
+  if (st.noHalves && at("-f") !== undefined) { process.stderr.write("HTTP 422: Unexpected inputs provided\n"); process.exit(1); }
+  st.started.push(argv.slice(2).join(" "));
+  fs.writeFileSync(file, JSON.stringify(st));
+} else { process.stderr.write("fake gh: unsupported " + argv.join(" ") + "\n"); process.exit(2); }
+`;
+    type DailyRun = { status: string; conclusion: string | null; displayTitle: string };
+    const block = SUPER.slice(SUPER.indexOf("\n  daily:\n"), SUPER.indexOf("\n  rust-build:\n"));
+    const STEP = block
+      .slice(block.indexOf("        run: |\n") + "        run: |\n".length)
+      .split("\n")
+      .map((line) => line.slice(10))
+      .join("\n");
+    const setting = (name: string): string => new RegExp(`^ {10}${name}: "([^"\\n]+)"$`, "mu").exec(block)?.[1] ?? "";
+    const dirs: string[] = [];
+    afterEach(() => {
+      for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+    });
+    const done = (displayTitle: string, conclusion = "success"): DailyRun => ({ status: "completed", conclusion, displayTitle });
+
+    /** What the step starts on a staging commit with these runs; `noHalves` for a super.yml from before the input. */
+    function daily(runs: DailyRun[], noHalves = false): string[] {
+      const dir = mkdtempSync(join(tmpdir(), "super-daily-"));
+      dirs.push(dir);
+      mkdirSync(join(dir, "bin"));
+      writeFileSync(join(dir, "bin/gh"), DAILY_GH);
+      chmodSync(join(dir, "bin/gh"), 0o755);
+      writeFileSync(join(dir, "state.json"), JSON.stringify({ runs, noHalves, started: [] }));
+      writeFileSync(join(dir, "step.sh"), STEP);
+      const r = spawnSync("bash", [join(dir, "step.sh")], {
+        encoding: "utf8",
+        env: {
+          PATH: `${join(dir, "bin")}:${process.env.PATH ?? ""}`,
+          FAKE_GH_DIR: dir,
+          GH_REPO: "acme/game",
+          GITHUB_STEP_SUMMARY: join(dir, "summary"),
+          REPORT_ONLY_RUN: setting("REPORT_ONLY_RUN"),
+          GATING_RUN: setting("GATING_RUN"),
+        },
+      });
+      expect(r.status, r.stdout + r.stderr).toBe(0);
+      return (JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) as { started: string[] }).started;
+    }
+    const GATING_START = "super.yml --ref _staging -f halves=gating";
+    const REPORT_START = "super.yml --ref _staging -f halves=report-only";
+
+    it("starts the report-only half once a day, and the gating half only on a commit no gating run has tested or is testing", () => {
+      expect(setting("REPORT_ONLY_RUN")).toBe("super (report-only)");
+      expect(setting("GATING_RUN")).toBe("super (gating)");
+      expect(daily([])).toEqual([GATING_START, REPORT_START]);
+      // The move's own gating run, finished or under way, red included: no second run on the commit.
+      expect(daily([done("super (gating)", "failure")])).toEqual([REPORT_START]);
+      expect(daily([{ status: "in_progress", conclusion: null, displayTitle: "super (gating)" }])).toEqual([REPORT_START]);
+      expect(daily([done("super (gating)"), done("super (report-only)")])).toEqual([]);
+      // A run of both halves, as a person's `gh workflow run super.yml --ref _staging` starts, is each.
+      expect(daily([done("super (both)")])).toEqual([]);
+      // A cancelled run tested nothing.
+      expect(daily([done("super (gating)", "cancelled")])).toEqual([GATING_START, REPORT_START]);
+    });
+
+    it("starts the whole run on a staging commit whose super.yml has no `halves` input, once", () => {
+      expect(daily([], true)).toEqual(["super.yml --ref _staging"]);
+      // That run is named for the workflow alone, and is both halves.
+      expect(daily([{ status: "queued", conclusion: null, displayTitle: "super" }], true)).toEqual([]);
+    });
   });
 
   it("holds the rate cap in the workflow equal to the script's, under a day", () => {

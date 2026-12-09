@@ -74,6 +74,8 @@ if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "ci.yml") {
   save();
 } else if (pos[0] === "workflow" && pos[1] === "run") {
   if (st.startFails) { process.stderr.write("HTTP 403\n"); process.exit(1); }
+  // A workflow file from before #6016 declares no input, and GitHub refuses a dispatch that names one.
+  if (st.noHalves && flag["-f"] !== undefined) { process.stderr.write("HTTP 422: Unexpected inputs provided: [\"halves\"]\n"); process.exit(1); }
   st.started.push(pos[2] + " --ref " + flag["--ref"] + (flag["-f"] === undefined ? "" : " -f " + flag["-f"]));
   save();
 } else if (pos[0] === "api" && /^repos\/acme\/game\/activity\?ref=refs\/heads\/_staging&per_page=1$/.test(pos[1])) {
@@ -97,6 +99,8 @@ interface Gh {
   /** The workflow runs it started. */
   started: string[];
   startFails: boolean;
+  /** Staging's super.yml predates the `halves` input (#6016), so a dispatch naming it is refused. */
+  noHalves?: boolean;
   log: string[];
 }
 interface World { root: string; origin: string; work: string; bin: string; sha: Record<string, string> }
@@ -453,6 +457,19 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     });
     ok(run(w, "workflow_run"));
     expect(gh(w).started).toEqual([GATING]);
+  });
+
+  it("#6016 starts the whole run on a staging commit whose super.yml has no `halves` input, so a frozen staging is still tested", () => {
+    const w = world();
+    frozen(w, [{ number: 7, title: GATE, state: "CLOSED", closedAt: ago(45) }]);
+    edit(w, (s) => {
+      s.noHalves = true;
+    });
+    const r = ok(run(w, "workflow_run"));
+    expect(staging(w)).toBe(w.sha.c3);
+    expect(gh(w).started).toEqual(["super.yml --ref _staging"]);
+    expect(r.text).toContain(`Started the whole super run (its gating half alone did not start) on _staging (\`${w.sha.c3?.slice(0, 12)}\`).`);
+    expect(r.text).not.toContain("::warning::Could not start");
   });
 
   it("opens the issue a red run's report never opened, once REPORT_GRACE_MINUTES have passed, and hands it to the night bot", () => {

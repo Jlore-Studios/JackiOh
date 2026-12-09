@@ -76,7 +76,9 @@ The two, like the bots' state branches (`_bot-state`, `_bot-journal`, `_bot-usag
    schedule always runs on the default branch, so its one job there starts the runs on `_staging`)
    starts the report-only half there (every fuzz seed, the full AI gates, the daily tests, coverage
    and the notebooks, which hold nothing and report on their own issue), and the gating half too when
-   staging's commit has none. `gh workflow run super.yml --ref <branch>` with no input runs both. When
+   staging's commit has none. `gh workflow run super.yml --ref <branch>` with no input runs both. (A
+   dispatch runs the workflow file of the commit it tests, so on a staging commit from before #6016,
+   whose `super.yml` has no `halves` input, the move and the schedule start the run whole.) When
    every gating job passed, the run's completion wakes `promote-production.yml`, which promotes the
    commit it tested without waiting on the report-only half (the daily promotion, section 2.1), unless
    production moved less than `PROMOTE_EVERY_MINUTES` (six hours) ago: each promotion restarts the

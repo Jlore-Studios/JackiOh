@@ -176,13 +176,20 @@ jobs:
               --json status,conclusion,displayTitle --jq '[.[] | select(.displayTitle != env.OTHER)
                 | select(.status != "completed" or (.conclusion != "cancelled" and .conclusion != "skipped"))] | length'
           }
+          # A dispatch runs the workflow file of staging's commit, and GitHub refuses an input that
+          # file does not declare: a commit from before #6016 has no `halves`, so its run starts
+          # whole, as it did then, and that run is the day's report-only half too.
+          whole=false
           if [ "$(ran "$REPORT_ONLY_RUN")" != 0 ]; then
             echo "### \`_staging\` (${sha:0:12}) has a gating run already, so no gating run starts today" >> "$GITHUB_STEP_SUMMARY"
-          else
-            gh workflow run super.yml --ref _staging -f halves=gating
+          elif gh workflow run super.yml --ref _staging -f halves=gating; then
             echo "### started the gating half on \`_staging\` (${sha:0:12}), which had none" >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh workflow run super.yml --ref _staging
+            whole=true
+            echo "### started the whole run on \`_staging\` (${sha:0:12}), which had none: its gating half alone did not start" >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [ "$(ran "$GATING_RUN")" != 0 ]; then
+          if [ "$whole" = true ] || [ "$(ran "$GATING_RUN")" != 0 ]; then
             echo "### \`_staging\` (${sha:0:12}) has a report-only run already, so none starts today" >> "$GITHUB_STEP_SUMMARY"
           else
             gh workflow run super.yml --ref _staging -f halves=report-only

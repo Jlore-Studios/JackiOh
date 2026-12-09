@@ -129,16 +129,24 @@ green() {
 # Seconds since the epoch of an ISO 8601 time.
 epoch() { jq -rn --arg t "$1" '$t | sub("\\.[0-9]+"; "") | fromdateiso8601'; }
 
-# Starts the super run's gating half on staging's commit. One that does not start is tried again by
-# the next run of this while frozen (staging moved since the red run with nothing testing it), and
-# otherwise by super.yml's daily cron, which starts it on a staging commit that has no gating run.
+# Starts the super run's gating half on staging's commit. A dispatch runs the workflow file of the
+# commit it tests, and GitHub refuses an input that file does not declare: a staging commit from before
+# #6016 has no `halves`, so the run is then started whole, as it was before (a frozen staging would
+# otherwise never be tested again, since it moves only once a run passes). One that does not start
+# either way is tried again by the next run of this while frozen (staging moved since the red run with
+# nothing testing it), and otherwise by super.yml's daily cron, which starts it on a staging commit
+# that has no gating run.
 test_staging() {
-  if gh workflow run "$SUPER_WORKFLOW" --ref "$STAGING_BRANCH" -f "$GATING_HALF"; then
-    echo "Started the super run's gating half on $STAGING_BRANCH (\`${1:0:12}\`)."
-    printf '### the super run'"'"'s gating half starts on `%s` (`%s`)\n' "$STAGING_BRANCH" "${1:0:12}" >> "$SUMMARY"
-  else
-    echo "::warning::Could not start the super run on $STAGING_BRANCH; the next run of this while frozen, or super.yml's daily cron, starts it."
+  local what="the super run's gating half"
+  if ! gh workflow run "$SUPER_WORKFLOW" --ref "$STAGING_BRANCH" -f "$GATING_HALF"; then
+    what="the whole super run (its gating half alone did not start)"
+    if ! gh workflow run "$SUPER_WORKFLOW" --ref "$STAGING_BRANCH"; then
+      echo "::warning::Could not start the super run on $STAGING_BRANCH; the next run of this while frozen, or super.yml's daily cron, starts it."
+      return 0
+    fi
   fi
+  echo "Started $what on $STAGING_BRANCH (\`${1:0:12}\`)."
+  printf '### %s starts on `%s` (`%s`)\n' "$what" "$STAGING_BRANCH" "${1:0:12}" >> "$SUMMARY"
 }
 
 # Opens the issue a red run on staging should have had, handed to the night bot as super.yml's report
