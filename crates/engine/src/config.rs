@@ -468,6 +468,10 @@ pub struct Handicap {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub regenerating_deck: Option<bool>,
+    /// R6063500: a deck a mode wrote (a dungeon encounter's): Tokens and held single-player cards allowed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub written_deck: Option<bool>,
 }
 
 /// R180: this spec's own resources, for a seat with no handicap.
@@ -490,6 +494,7 @@ pub const HUMAN_HANDICAP: Handicap = Handicap {
     hand_cap: None,
     turn_one_mana: None,
     regenerating_deck: None,
+    written_deck: None,
 };
 
 string_union! {
@@ -547,6 +552,7 @@ pub const AI_DIFFICULTY: AiDifficulty = AiDifficulty {
         hand_cap: None,
         turn_one_mana: None,
         regenerating_deck: None,
+        written_deck: None,
     },
     hard: Handicap {
         deck_size: DECK_SIZE + HARD_EXTRA_DECK_CARDS,
@@ -567,6 +573,7 @@ pub const AI_DIFFICULTY: AiDifficulty = AiDifficulty {
         hand_cap: None,
         turn_one_mana: None,
         regenerating_deck: None,
+        written_deck: None,
     },
 };
 
@@ -594,6 +601,7 @@ pub const AI_TUTORIAL: Handicap = Handicap {
     hand_cap: None,
     turn_one_mana: None,
     regenerating_deck: None,
+    written_deck: None,
 };
 
 /// §9.10, R1705005: a lesson's human: a human's resources with an EARLIER_DECK_SIZE deck for its fixed deal

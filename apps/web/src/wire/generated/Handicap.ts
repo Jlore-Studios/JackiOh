@@ -83,4 +83,8 @@ turnOneMana?: number,
 /**
  * R6063005, R6063006: the Regenerating Deck.
  */
-regeneratingDeck?: boolean, };
+regeneratingDeck?: boolean, 
+/**
+ * R6063500: a deck a mode wrote (a dungeon encounter's): Tokens and held single-player cards allowed.
+ */
+writtenDeck?: boolean, };

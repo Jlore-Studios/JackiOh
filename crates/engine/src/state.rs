@@ -1665,6 +1665,10 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub artifacts: Option<Vec<CardInstance>>,
+    /// R6063501: the order its setup gave its deck.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub deck_order: Option<DeckOrder>,
 }
 
 /// R1843000: votes to remove a player on turn `turn` (earlier turns count nothing): `ballots`, one card per
@@ -2410,6 +2414,7 @@ pub fn create_player_state() -> PlayerState {
         woozy: None,
         once_a_game: None,
         artifacts: None,
+        deck_order: None,
     }
 }
 
@@ -2473,6 +2478,31 @@ pub struct CreateGameOptions {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub artifacts: Option<PerPlayerOpt<Vec<ArtifactSeed>>>,
+    /// R6063501: per seat, cards its opening deal puts on top and at the bottom; omitted, none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub deck_order: Option<PerPlayerOpt<DeckOrder>>,
+}
+
+/// R6063501: catalog ids of a seat's deck: `top` on top in order after §2.1's shuffle, `bottom` at the bottom.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckOrder {
+    #[serde(default)]
+    pub top: Vec<String>,
+    #[serde(default)]
+    pub bottom: Vec<String>,
+}
+
+impl DeckOrder {
+    pub fn is_empty(&self) -> bool {
+        self.top.is_empty() && self.bottom.is_empty()
+    }
 }
 
 /// R6063202: one Artifact a seat starts a game with: its catalog id and whether it is on its Radiant face.
@@ -2544,6 +2574,7 @@ fn is_human_handicap(handicap: &Handicap, standard: i32) -> bool {
         && handicap.hand_cap.is_none_or(|cap| cap == HAND_CAP)
         && handicap.turn_one_mana.is_none_or(|mana| mana == 0)
         && handicap.regenerating_deck != Some(true)
+        && handicap.written_deck != Some(true)
 }
 
 /// R2201000: the least health `player`'s hero can fall to, when its handicap sets a floor.
@@ -2710,11 +2741,11 @@ pub fn validate_deck_with(
     size: i32,
     copies: i32,
 ) -> Result<(), EngineError> {
-    validate_seat_deck(deck, catalog, label, size, copies, &[])
+    validate_seat_deck(deck, catalog, label, size, copies, &[], false)
 }
 
 /// `validate_deck_with` for a seat naming its sets (R4595000): R4597001, an open single-player set's card
-/// (`SINGLE_PLAYER_SETS`) in `named` is in reach, as for an Assault enemy.
+/// (`SINGLE_PLAYER_SETS`) in `named` is in reach, as for an Assault enemy; R6063500, a `written` deck.
 fn validate_seat_deck(
     deck: &[String],
     catalog: &CardDefs,
@@ -2722,6 +2753,7 @@ fn validate_seat_deck(
     size: i32,
     copies: i32,
     named: &[SetName],
+    written: bool,
 ) -> Result<(), EngineError> {
     if deck.len() as i32 != size {
         if size == DECK_SIZE {
@@ -2744,7 +2776,7 @@ fn validate_seat_deck(
         };
         too_many_copies(&seen, def_id, label, copies)?;
         seen.push(def_id);
-        if def.is_token() {
+        if def.is_token() && !written {
             return Err(EngineError::new(format!(
                 "{label}: \"{def_id}\" is a Token card and cannot be in a deck (§2.6 L3)"
             )));
@@ -2756,9 +2788,10 @@ fn validate_seat_deck(
             )));
         }
         // R1420: nor an unshipped set's card, unless previewed or (R4597001) a named open set.
-        let named_single_player =
-            named.contains(&def.set) && crate::wire::SINGLE_PLAYER_SETS.contains(&def.set);
-        if !crate::catalog::set_is_open(def.set) && !named_single_player {
+        let open_single = crate::wire::SINGLE_PLAYER_SETS.contains(&def.set);
+        let single = open_single || crate::wire::HELD_SINGLE_PLAYER_SETS.contains(&def.set);
+        let reached = (named.contains(&def.set) && open_single) || (written && single);
+        if !crate::catalog::set_is_open(def.set) && !reached {
             return Err(EngineError::new(format!(
                 "{label}: \"{def_id}\" is a card of {}, which has not shipped yet (§2.6 L3, R1420)",
                 def.set.as_str()
@@ -2865,6 +2898,9 @@ pub fn validate_setup(
             .and_then(|h| h.deck_copies)
             .unwrap_or(MAX_COPIES);
         let named = named_deck_sets(options, player).map_or(&[][..], |sets| sets.as_slice());
+        let written = handicaps
+            .get(player)
+            .is_some_and(|h| h.written_deck == Some(true));
         validate_seat_deck(
             deck_of(options, seat),
             catalog,
@@ -2872,11 +2908,34 @@ pub fn validate_setup(
             size,
             copies,
             named,
+            written,
         )?;
     }
     validate_deck_marks(options)?;
+    validate_deck_order(options)?;
     validate_artifacts(options, catalog)?;
     validate_deck_sets(options, catalog)
+}
+
+/// R6063501: a seat's deck holds every card its order names, as many times as it names it.
+fn validate_deck_order(options: &CreateGameOptions) -> Result<(), EngineError> {
+    for (seat, player) in PLAYER_IDS.into_iter().enumerate() {
+        let Some(order) = options.deck_order.as_ref().and_then(|orders| orders.get(player)) else {
+            continue;
+        };
+        let deck = deck_of(options, seat);
+        let named = order.top.iter().chain(&order.bottom);
+        for id in named.clone() {
+            let wanted = named.clone().filter(|other| *other == id).count();
+            if deck.iter().filter(|card| *card == id).count() < wanted {
+                return Err(EngineError::new(format!(
+                    "{}: deck order names \"{id}\" {wanted} times, more than its deck holds (R6063501)",
+                    player.as_str()
+                )));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// R6063202: every seed names an Artifact of the catalog.
@@ -3212,6 +3271,12 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         side.library = library;
         // R4595000: the sets the seat's deck is dealt from, when its setup names any.
         side.deck_sets = named_deck_sets(options, player).cloned();
+        side.deck_order = options
+            .deck_order
+            .as_ref()
+            .and_then(|orders| orders.get(player))
+            .filter(|order| !order.is_empty())
+            .cloned();
 
         // R180: the five fields only, so no stray key reaches the hash; R290: `heroHealth` only off
         // HERO_HEALTH.
@@ -3246,6 +3311,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
                 hand_cap: handicap.hand_cap.filter(|cap| *cap != HAND_CAP),
                 turn_one_mana: handicap.turn_one_mana.filter(|mana| *mana > 0),
                 regenerating_deck: handicap.regenerating_deck.filter(|regenerates| *regenerates),
+                written_deck: handicap.written_deck.filter(|written| *written),
             });
             side.hero.health = hero_health;
             // R2922000: the hero's own Armor, as any it gains later.

@@ -208,13 +208,13 @@ Health is ten times the tier unless the notes say otherwise. "Own cards" are the
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Big Happy Dino | normal | 1 | 10 | Weak | Ooo Feeding Time? A1.1, Mana Ceiling: Fruit A1.2 | Happy Dino 1.1 | 20 | random |
 | 6 | The True Well | normal | 2, 3 | 20, 30 | Normal | Lucky Clover A6.1, Wishful A6.2 | The True Wish 6.1 | 20 | 4 Wishing Wells |
-| 8 | A Giant Rat | normal | 1 | 10 | Normal | Persistence A8.1 | Rat 8.1, Big Rat 8.2, Princess 8.3, Cupcake 8.4, The Sewers 8.5, Skitter 8.6 | 19 | Super-Virus Injection at the bottom |
+| 8 | A Giant Rat | normal | 1 | 10 | Normal | Persistence A8.1 | Rat 8.1, Big Rat 8.2, Princess 8.3, Cupcake 8.4, The Sewers 8.5, Skitter 8.6 | 20 | Super-Virus Injection at the bottom |
 | 11 | Jul'dan | normal | 3, 4 | 30, 40 | Normal | Handlock A11.1 | none | 30 | at least one Montaña Giant |
 | 12 | Fading One | normal | 8, 9 | 80, 90 | Strong | Regenerating Deck O7, Lost Ones A12.1, Masked A12.2 | The True Wish 6.1 | 20 | 4 Wishing Wells |
 | 13 | Jungjook | normal | 7, 8 | 70, 80 | Strong | Your Idol A13.1 | Ride-or-Die Stan 13.1 | 30 | random |
-| 14 | Verity | normal | 6, 7 | 60, 70 | Strong | The Chosen Tung A14.1 | none | 26 | random |
-| 17 | Astral Projection | normal | 6, 7 | 60, 70 | Strong | Not of this World A17.1 | Astral Project 17.1 | 26 | at least one Astral Project; Alnilam at the bottom |
-| 18 | Goat Truther | normal | 11, 12 | 110, 120 | Overpowering | Regenerating Deck O7, Honest Work A18.1 | none | 22 | a Scapegoat and a Blue Eyes White Felinor |
+| 14 | Verity | normal | 6, 7 | 60, 70 | Strong | The Chosen Tung A14.1 | none | 25 | random |
+| 17 | Astral Projection | normal | 6, 7 | 60, 70 | Strong | Not of this World A17.1 | Astral Project 17.1 | 25 | at least one Astral Project; Alnilam at the bottom |
+| 18 | Goat Truther | normal | 11, 12 | 110, 120 | Overpowering | Regenerating Deck O7, Honest Work A18.1 | none | 21 | a Scapegoat and a Blue Eyes White Felinor |
 
 The encounters named without lists (The Father Pancake, Bone Blob, Mr. Mrow, Mana Hoarder, Gary the Gambler, A
 Wee Whelp, The True 4 Mana 7/7, Dr. Seven, Shmen Shrode, KY Knowledge's End, The Shadow Board) are written into
@@ -237,14 +237,17 @@ differ from the catalog's:
 
 Several entries are tokens a player's deck never holds (Golden Grape, Wishing Well, The Coin, Hallucination,
 IN33DH3 Prime, Last Word, Alnilam, the Prison). An enemy's deck is the run's to write, so `run_fight_setup`
-passes it as a dealt deck ([[R433]]) the engine takes whole, tokens included; the deck-building rules (copies,
-sets, tokens) bind a player's deck, not an encounter's. The decks are 19 to 30 cards; a deck's size is its
-handicap's `deck_size`, its length ([[R184]]).
+marks its seat's deck written ([[R6063500]]): the engine takes it whole, tokens and held cards included, its
+copies by `deckCopies`; the deck-building rules bind a player's deck, not an encounter's. A dealt seat
+([[R433]]) would not do, since the AI's own view would hide its library. The decks are 20 to 30 cards; a deck's
+size is its handicap's `deck_size`, its length ([[R184]]).
 
 **Opening-hand rules** are dealt before the opening draw: a card "at least one in the opening hand" is put on
 top of the library before the shuffle's draw and the rest shuffled under it; a card "at the bottom" is put at
 the bottom after the shuffle; "4 Wishing Wells" puts four on top. They are a new field of the enemy's seat,
-`CreateGameOptions.deck_order` (cards to the top, cards to the bottom), part 6's.
+`CreateGameOptions.deck_order` (cards to the top, cards to the bottom), part 6's ([[R6063501]]): placed right
+after the shuffle, then treated as any card by the rest of the setup (a Cast on Draw card shuffled in, a
+mulligan).
 
 ## VS8. Difficulty steps
 
@@ -377,3 +380,8 @@ Each part's rulings take the lowest free number of its range, so parts built sid
 8. **Encounter rarity** is read as how often the encounter is dealt (VS9's weights).
 9. **Lost Ones' exile cards** come from every card a run can meet, not tokens.
 10. **Not of this World** (base) destroys any Unit that takes damage, the enemy's own included, as written.
+11. **Deck sizes.** The lists sum to 20 (A Giant Rat), 25 (Verity, Astral Projection) and 21 (Goat Truther),
+    not the 19, 26, 26 and 22 first written here; the build deals the lists ([[R6063502]]).
+12. **Goat Truther's rarity.** The notes' table says Common and its heading Epic; the build deals it as Common.
+13. **Fading One's starting Prison and Verity's three set (4)-Cost Traps** (step 3) are not built: their step 3
+    plays as their step 2 ([[R6063504]]).

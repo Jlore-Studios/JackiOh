@@ -142,6 +142,22 @@ export const dungeonMapTestid = {
   campfireRemoveCard: (index: number): string => `dungeon-run-campfire-remove-card-${String(index)}`,
   /** B30: remove the toggled cards. */
   campfireRemove: "dungeon-run-campfire-remove",
+  /** R6063506: a Sovereigns run's campfire, of its act's tier. */
+  tieredCampfire: "dungeon-run-tiered-campfire",
+  /** R6063506: toggle one of the deck's cards for Meditate, by its place in the deck. */
+  meditateCard: (index: number): string => `dungeon-run-meditate-card-${String(index)}`,
+  /** R6063506: Meditate on the toggled cards. */
+  meditate: "dungeon-run-meditate",
+  /** R6063506: Rest, making one of the deck's cards Radiant, by its place in the deck. */
+  rest: (index: number): string => `dungeon-run-rest-${String(index)}`,
+  /** R6063506: Smith one relic held, by its place in the run's list. */
+  smith: (index: number): string => `dungeon-run-smith-${String(index)}`,
+  /** R6063506: take one of Forage's offers, by its place. */
+  forage: (index: number): string => `dungeon-run-forage-${String(index)}`,
+  /** R6063506: take none of Forage's offers. */
+  forageNone: "dungeon-run-forage-none",
+  /** R6063506: Prepare for the next fight. */
+  prepare: "dungeon-run-prepare",
   /** B30: the event. */
   event: "dungeon-run-event",
   /** B30: one of the event's options, by its place in the list. */

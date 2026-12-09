@@ -1005,6 +1005,7 @@ pub fn recorded_start(input: &FoldArgs) -> GameState {
         deck_sets: input.deck_sets.clone(),
         // R6063202: and its Artifacts.
         artifacts: input.artifacts.clone(),
+        deck_order: input.deck_order.clone(),
         ..Default::default()
     })
 }

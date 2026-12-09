@@ -8,7 +8,7 @@ use jackioh_engine::config::{
 use jackioh_engine::wire::{PrintedRarity, SetName, Tag};
 
 use crate::assault::AssaultUpgradeKind;
-use crate::{RunByFight, RunNodeKind, RunTier};
+use crate::{RunByFight, RunCampfireTier, RunNodeKind, RunTier};
 
 /// DR2: the letters of a seed.
 pub const RUN_SEED_LENGTH: usize = 6;
@@ -343,6 +343,54 @@ pub const RUN_SCORE_FINAL_BOSS_PERCENT: i64 = 200;
 pub const RUN_SCORE_CURSE_POINT_PERCENT: i64 = 10;
 /// DR9, a strawman: the score one Ember is worth.
 pub const RUN_SCORE_PER_EMBER: i64 = 100;
+
+// The Vainglorious Sovereigns in the run (#6063 part 6, docs/vainglorious-sovereigns-set.md): the knobs that
+// are not `sovereigns.json`'s data.
+
+/// VS9, R6063503: an encounter's weight in the deal, by its rarity.
+pub const RUN_ENCOUNTER_WEIGHTS: [(PrintedRarity, i32); 5] = [
+    (PrintedRarity::Common, 8),
+    (PrintedRarity::Rare, 4),
+    (PrintedRarity::Epic, 2),
+    (PrintedRarity::Legendary, 1),
+    (PrintedRarity::Mythic, 1),
+];
+/// VS8, R6063504: the highest difficulty step an encounter is dealt at.
+pub const RUN_ENCOUNTER_STEP_MAX: u8 = 3;
+/// VS4, R6063502: an artifact card's run tier by its rarity, for its points and prices.
+pub const RUN_ARTIFACT_RARITY_TIERS: [(PrintedRarity, RunTier); 5] = [
+    (PrintedRarity::Common, RunTier::Bronze),
+    (PrintedRarity::Rare, RunTier::Silver),
+    (PrintedRarity::Epic, RunTier::Gold),
+    (PrintedRarity::Legendary, RunTier::Platinum),
+    (PrintedRarity::Mythic, RunTier::Diamond),
+];
+/// VS5, R6063506: each act's campfire tier, from the first act.
+pub const RUN_CAMPFIRE_TIERS: [RunCampfireTier; RUN_ACTS] = [
+    RunCampfireTier::Comfy,
+    RunCampfireTier::Cozy,
+    RunCampfireTier::CozyComfy,
+];
+/// VS5: Meditate's most cards removed, by campfire tier, Comfy first.
+pub const RUN_MEDITATE_REMOVE: [usize; 3] = [1, 2, 3];
+/// VS5: the least and the most a card Rest makes Radiant costs, by campfire tier; none for any card.
+pub const RUN_REST_COSTS: [Option<(i32, i32)>; 3] = [Some((1, 2)), Some((0, 3)), None];
+/// VS5: the tiers of a held artifact card Smith makes Radiant, by campfire tier; none for any.
+pub const RUN_SMITH_TIERS: [Option<&[RunTier]>; 3] = [
+    Some(&[RunTier::Bronze]),
+    Some(&[RunTier::Bronze, RunTier::Silver, RunTier::Gold]),
+    None,
+];
+/// VS5: the tiers of artifact Forage offers, by campfire tier; none for any.
+pub const RUN_FORAGE_TIERS: [Option<&[RunTier]>; 3] = [
+    Some(&[RunTier::Bronze]),
+    Some(&[RunTier::Silver, RunTier::Gold]),
+    None,
+];
+/// VS5: the artifacts Forage offers to take one of (Discover's three, §6.3).
+pub const RUN_FORAGE_OFFERS: usize = 3;
+/// VS5: Prepare's extra cards and turn-one mana in the next fight, by campfire tier.
+pub const RUN_PREPARE: [i32; 3] = [1, 2, 3];
 
 // The Infinite Assault (docs/infinite-assault.md IA1 to IA6): every number a strawman to tune
 // against assault-sim (IA10).

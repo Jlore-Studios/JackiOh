@@ -12,4 +12,9 @@ starter: Array<string>,
 /**
  * At most `RUN_STARTER_ARTIFACTS_MAX`, worth at most `RUN_STARTER_ARTIFACT_POINTS`.
  */
-artifacts: Array<string>, curses: Array<string>, };
+artifacts: Array<string>, curses: Array<string>, 
+/**
+ * R6063507: the run deals the Vainglorious Sovereigns (`run_sovereigns_content`), which its content
+ * must hold; absent, the run as shipped.
+ */
+sovereigns?: boolean, };

@@ -4941,5 +4941,19 @@
   "Loading your friends' runs…": "正在加载好友的探险…",
   "When a friend plays a dungeon run, it is listed here.": "好友玩地牢探险时，会列在这里。",
   "Friends can see my dungeon runs": "好友可以查看我的地牢探险",
-  "While you're signed in, your friends see each dungeon run you play: the map, your deck and your score. Turn this off and we delete the runs we kept.": "登录期间，好友能看到你玩的每场地牢探险：地图、卡组和分数。关闭后，我们会删除已保存的探险。"
+  "While you're signed in, your friends see each dungeon run you play: the map, your deck and your score. Turn this off and we delete the runs we kept.": "登录期间，好友能看到你玩的每场地牢探险：地图、卡组和分数。关闭后，我们会删除已保存的探险。",
+  "Comfy campfire": "舒适营火",
+  "Cozy campfire": "温馨营火",
+  "Cozy-comfy campfire": "温馨舒适营火",
+  "Meditate: remove up to {count} cards": "静修：移除至多 {count} 张牌",
+  "Rest: make any card Radiant": "休息：使任意一张牌变为光辉",
+  "Rest: make a card costing {least} to {most} Radiant": "休息：使一张费用为 {least} 到 {most} 的牌变为光辉",
+  "Smith": "锻造",
+  "Smith: make any relic that is a card Radiant": "锻造：使任意一件卡牌遗物变为光辉",
+  "Smith: make a {tiers} relic that is a card Radiant": "锻造：使一件{tiers}的卡牌遗物变为光辉",
+  "Forage: take one relic, or none": "觅食：拿取一件遗物，或不拿",
+  "Take none": "不拿",
+  "Prepare: {n} more cards and {n} more mana on turn one, next fight": "准备：下一场战斗的第一回合多 {n} 张牌和 {n} 点法力",
+  "This run meets the Vainglorious Sovereigns.": "本次探险将遭遇虚荣君主。",
+  "{aura}, step {step}: {relics}": "{aura}，第 {step} 级：{relics}"
 }

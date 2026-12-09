@@ -55,6 +55,12 @@ export const CONSTANTS: RunConstants = {
   // A campfire adds 5 max HP and removes two cards.
   campfireMaxHp: 5,
   campfireRemove: 2,
+  // R6063506: a Sovereigns run's three campfire tiers, as the run's config writes them.
+  campfireTiers: [
+    { tier: "comfy", meditate: 1, restCosts: [1, 2], smith: ["bronze"], forage: ["bronze"], prepare: 1 },
+    { tier: "cozy", meditate: 2, restCosts: [0, 3], smith: ["bronze", "silver", "gold"], forage: ["silver", "gold"], prepare: 2 },
+    { tier: "cozyComfy", meditate: 3, restCosts: null, smith: null, forage: null, prepare: 3 },
+  ],
   // The three named starting decks, rotations of the ten starters.
   presets: [
     {
@@ -86,7 +92,7 @@ export const EXTRACTABLE = "traininggrounds-003";
 export const LOCKED = "traininggrounds-005";
 
 function poolCard(id: string, name: string, rarity: "Common" | "Rare", cardType: "Unit" | "Spell" | "Field Spell"): RunContent["pool"][number] {
-  return { id, name, rarity, set: "Training Grounds", cardType, tags: [] };
+  return { id, name, rarity, set: "Training Grounds", cardType, tags: [], cost: 2 };
 }
 
 /** Twelve catalog cards: the ten starters, one a run could unlock and one it has not. */
@@ -208,6 +214,16 @@ function foldStandIn(file: RunFile): { state: RunState } | { error: string } {
  * what it needs on each (`wasmBindings.runCheckSetup.mockReturnValue("…")`); `resetBindings` puts every
  * default back.
  */
+/** R6063507: the Vainglorious Sovereigns' content, `CONTENT` with one aura (its card a pool card's id). */
+export const CONTENT_SOVEREIGNS: RunContent = {
+  ...CONTENT,
+  sovereigns: {
+    auras: [{ id: "squalor", card: "traininggrounds-001", curve: [1, 2, 3], openingHand: 3, draws: 1, handCap: 10, coin: false }],
+    regeneratingDeck: "traininggrounds-002",
+    encounters: [],
+  },
+};
+
 /** The same shape as `CONTENT`, its pool dealt in another order: a build whose patch reshuffled the deal. */
 export const CONTENT_B: RunContent = { ...CONTENT, pool: [...CONTENT.pool].reverse() };
 
@@ -215,6 +231,7 @@ export const wasmBindings = {
   runContent: vi.fn((): RunContent => CONTENT),
   catalogVersion: vi.fn((): string => "test-catalog"),
   runContentAt: vi.fn((_version: string): RunContent | null => null),
+  runSovereignsContentAt: vi.fn((_version: string): RunContent | null => CONTENT_SOVEREIGNS),
   runCheckSetup: vi.fn((_setup: RunSetup, _unlocks: RunUnlocks, _content: RunContent): string | null => null),
   runCreate: vi.fn((setup: RunSetup, _unlocks: RunUnlocks, _content: RunContent): { state: RunState } | { error: string } =>
     createStandIn(setup),
@@ -236,6 +253,7 @@ export function resetBindings(): void {
   wasmBindings.runContent.mockReset().mockImplementation(() => CONTENT);
   wasmBindings.catalogVersion.mockReset().mockImplementation(() => "test-catalog");
   wasmBindings.runContentAt.mockReset().mockImplementation(() => null);
+  wasmBindings.runSovereignsContentAt.mockReset().mockImplementation(() => CONTENT_SOVEREIGNS);
   wasmBindings.runCheckSetup.mockReset().mockImplementation(() => null);
   wasmBindings.runCreate.mockReset().mockImplementation((setup) => createStandIn(setup));
   wasmBindings.runReduce.mockReset().mockImplementation((state, _content, action) => reduceStandIn(state, action));

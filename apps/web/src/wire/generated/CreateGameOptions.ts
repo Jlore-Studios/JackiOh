@@ -2,6 +2,7 @@
 import type { ArtifactSeed } from "./ArtifactSeed";
 import type { CardDef } from "./CardDef";
 import type { DeckMark } from "./DeckMark";
+import type { DeckOrder } from "./DeckOrder";
 import type { Handicap } from "./Handicap";
 import type { LastBoardEntry } from "./LastBoardEntry";
 import type { PerPlayerOpt } from "./PerPlayerOpt";
@@ -61,4 +62,8 @@ deckSets?: PerPlayerOpt<Array<SetName>>,
 /**
  * R6063202: per seat, the Artifacts laid in its artifact zone at setup; omitted or empty, none.
  */
-artifacts?: PerPlayerOpt<Array<ArtifactSeed>>, };
+artifacts?: PerPlayerOpt<Array<ArtifactSeed>>, 
+/**
+ * R6063501: per seat, cards its opening deal puts on top and at the bottom; omitted, none.
+ */
+deckOrder?: PerPlayerOpt<DeckOrder>, };

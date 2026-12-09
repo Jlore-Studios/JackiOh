@@ -457,6 +457,7 @@ fn a_view() -> jackioh_engine::wire::PlayerView {
         win_rates: None,
         deck_sets: None,
         artifacts: None,
+        deck_order: None,
     });
     let state = jackioh_engine::begin_game(&state).state;
     jackioh_engine::view_for(&state, PlayerId::P1)

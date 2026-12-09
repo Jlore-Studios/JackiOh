@@ -93,6 +93,7 @@ pub fn create_game_args(
         win_rates,
         deck_sets: None,
         artifacts: None,
+        deck_order: None,
     }
 }
 
@@ -121,6 +122,7 @@ pub fn fold_args(
         win_rates,
         deck_sets: None,
         artifacts: None,
+        deck_order: None,
     }
 }
 

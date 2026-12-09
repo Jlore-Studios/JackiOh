@@ -550,6 +550,7 @@ impl PracticeHost {
                 deck_marks: self.options.deck_marks.clone(),
                 deck_sets: self.options.deck_sets.clone(),
                 artifacts: self.options.artifacts.clone(),
+                deck_order: self.options.deck_order.clone(),
             }),
             log: self.log.clone(),
             hash: jackioh_engine::hash_state(&self.game),
@@ -808,5 +809,6 @@ pub(super) fn replay_input(options: &CreateGameOptions, log: Vec<Action>) -> Rep
         win_rates: options.win_rates.clone(),
         deck_sets: options.deck_sets.clone(),
         artifacts: options.artifacts.clone(),
+        deck_order: options.deck_order.clone(),
     }
 }

@@ -4,17 +4,21 @@
 
 use jackioh_engine::catalog::{deckable, registered_catalog};
 use jackioh_engine::combat::attack_target_of;
-use jackioh_engine::config::{HUMAN_HANDICAP, Handicap};
+use jackioh_engine::config::{HUMAN_HANDICAP, Handicap, ManaCurve};
 use jackioh_engine::damage::DamageTarget;
 use jackioh_engine::reduce::{begin_game, reduce};
 use jackioh_engine::replay::ReplayInput;
 use jackioh_engine::state::{
-    CreateGameOptions, GameState, SetupKind, create_recorded_game, starting_hero_health, validate_setup,
+    ArtifactSeed, CreateGameOptions, DeckOrder, GameState, SetupKind, create_recorded_game,
+    starting_hero_health, validate_setup,
 };
-use jackioh_engine::wire::{CardDefs, DeckMark, GameEvent, GameOverReason, PlayerId, Winner};
+use jackioh_engine::wire::{
+    CardDef, CardDefs, DeckMark, GameEvent, GameOverReason, PerPlayerOpt, PlayerId, PrintedRarity, Winner,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::config::{RUN_ELITE_TIERS, RUN_STARTER_CARDS, RUN_TIERS};
+use crate::sovereigns::{encounter_side, printed_cost};
 use crate::{
     RunAction, RunContent, RunEnemy, RunFightEffect, RunNodeKind, RunPassiveKind, RunPoolCard, RunState,
     passive_def, run_enemy, run_node, run_placeholder_content,
@@ -43,6 +47,22 @@ pub struct RunFightSetup {
     /// its `deck_size` the enemy deck's length, then each curse taken (R2922001).
     pub enemy_handicap: Handicap,
     pub enemy: RunEnemy,
+    /// R6063505: the human's held artifacts that are cards, each Radiant once Smithed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<ArtifactSeed>>", optional))]
+    pub human_artifacts: Vec<ArtifactSeed>,
+    /// R6063505: an encounter's artifacts at its step: its aura's card, the Regenerating Deck, its own.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<ArtifactSeed>>", optional))]
+    pub enemy_artifacts: Vec<ArtifactSeed>,
+    /// R6063505: the encounter's cards its step deals Radiant, indexing `enemy_deck`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<DeckMark>>", optional))]
+    pub enemy_marks: Vec<DeckMark>,
+    /// R6063501: the encounter's opening-hand rules.
+    #[serde(default, skip_serializing_if = "DeckOrder::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<DeckOrder>", optional))]
+    pub enemy_order: DeckOrder,
 }
 
 /// DR14: the content a run on the cards that ship deals from. The pool is every card a deck may hold
@@ -54,17 +74,8 @@ pub fn run_catalog_content(catalog: &CardDefs) -> RunContent {
     let pool: Vec<RunPoolCard> = catalog
         .values()
         .filter(|def| deckable(def))
-        .filter_map(|def| {
-            Some(RunPoolCard {
-                id: def.id.clone(),
-                name: def.name.clone(),
-                // A token's is the only rarity no card prints, and `deckable` has left out the tokens.
-                rarity: def.rarity.as_str().parse().ok()?,
-                set: def.set,
-                card_type: def.type_,
-                tags: def.tags.iter().map(|tag| tag.as_str().to_string()).collect(),
-            })
-        })
+        // A token's is the only rarity no card prints, and `deckable` has left out the tokens.
+        .filter_map(|def| Some(pool_card(def, def.rarity.as_str().parse().ok()?)))
         .collect();
     let placeholder = run_placeholder_content();
     let mut enemies = placeholder.enemies;
@@ -78,6 +89,20 @@ pub fn run_catalog_content(catalog: &CardDefs) -> RunContent {
         passives: placeholder.passives,
         events: placeholder.events,
         curses: placeholder.curses,
+        sovereigns: None,
+    }
+}
+
+/// A catalog card as the run's pool holds it.
+pub(crate) fn pool_card(def: &CardDef, rarity: PrintedRarity) -> RunPoolCard {
+    RunPoolCard {
+        id: def.id.clone(),
+        name: def.name.clone(),
+        rarity,
+        set: def.set,
+        card_type: def.type_,
+        tags: def.tags.iter().map(|tag| tag.as_str().to_string()).collect(),
+        cost: printed_cost(&def.cost),
     }
 }
 
@@ -97,10 +122,21 @@ fn apply_fight_effect(effect: RunFightEffect, times: i32, human: &mut Handicap, 
         RunFightEffect::EnemyOpeningCards { n } => {
             enemy.extra_opening_cards = enemy.extra_opening_cards.saturating_add(grow(n));
         }
-        RunFightEffect::EnemyMana { n } => {
-            enemy.mana_bonus = enemy.mana_bonus.saturating_add(grow(n));
-            enemy.mana_cap = enemy.mana_cap.saturating_add(grow(n));
-        }
+        // R6063505: a seat on a mana curve gains the crystals at every turn of its curve.
+        RunFightEffect::EnemyMana { n } => match enemy.mana_curve {
+            Some(curve) => {
+                let raised: Vec<i32> = curve
+                    .turns()
+                    .iter()
+                    .map(|mana| mana.saturating_add(grow(n)))
+                    .collect();
+                enemy.mana_curve = ManaCurve::new(&raised);
+            }
+            None => {
+                enemy.mana_bonus = enemy.mana_bonus.saturating_add(grow(n));
+                enemy.mana_cap = enemy.mana_cap.saturating_add(grow(n));
+            }
+        },
         RunFightEffect::OwnOpeningCards { n } => {
             human.extra_opening_cards = human.extra_opening_cards.saturating_add(grow(n));
         }
@@ -108,6 +144,8 @@ fn apply_fight_effect(effect: RunFightEffect, times: i32, human: &mut Handicap, 
             let armor = human.hero_armor.unwrap_or(0).saturating_add(grow(n));
             human.hero_armor = (armor > 0).then_some(armor);
         }
+        // R6063504: dealt with the map, so nothing at the fight.
+        RunFightEffect::EnemyStep { .. } => {}
     }
 }
 
@@ -132,7 +170,6 @@ fn tier_handicap(kind: RunNodeKind, tier: usize) -> Option<Handicap> {
 pub fn run_fight_setup(state: &RunState, content: &RunContent) -> Option<RunFightSetup> {
     let enemy = run_enemy(state)?;
     let row = state.row?;
-    let tier = tier_handicap(run_node(state)?.kind, enemy.tier)?;
     // R3496000: a fight's game is built under the current catalog, as a fight started today is: a
     // card the run holds that the catalog no longer knows is left out of the fight's deck, and stays
     // in the run.
@@ -161,15 +198,39 @@ pub fn run_fight_setup(state: &RunState, content: &RunContent) -> Option<RunFigh
         .filter(|id| catalog.contains_key(*id))
         .cloned()
         .collect();
+    let prepare = (state.prepare > 0).then_some(state.prepare);
     let mut human_handicap = Handicap {
         deck_size: deck_size(&human_deck),
         hero_health: Some(state.hp),
+        // R6063506: a campfire's Prepare.
+        extra_opening_cards: HUMAN_HANDICAP.extra_opening_cards + prepare.unwrap_or(0),
+        turn_one_mana: prepare,
+        // R6063500: a Sovereigns run's deck may hold the held set's cards its packs dealt.
+        written_deck: content.sovereigns.as_ref().map(|_| true),
         ..HUMAN_HANDICAP
     };
-    let mut enemy_handicap = Handicap {
-        deck_size: deck_size(&enemy_deck),
-        ..tier
+    // R6063505: an encounter plays its aura and its own health; any other enemy its tier's row.
+    let (mut enemy_handicap, enemy_marks) = match (&enemy.encounter, &content.sovereigns) {
+        (Some(at), Some(data)) => encounter_side(data, at, &enemy_deck)?,
+        _ => {
+            let tier = tier_handicap(run_node(state)?.kind, enemy.tier)?;
+            let handicap = Handicap {
+                deck_size: deck_size(&enemy_deck),
+                ..tier
+            };
+            (handicap, Vec::new())
+        }
     };
+    let encounter = enemy.encounter.as_ref();
+    let human_artifacts = state
+        .artifacts
+        .iter()
+        .filter(|held| passive_def(content, &held.id).is_some_and(|def| def.card))
+        .map(|held| ArtifactSeed {
+            id: held.id.clone(),
+            radiant: held.radiant,
+        })
+        .collect();
     // R2922001: after the tier's row, each curse taken once and each Combat artifact held once per
     // level.
     let curses = state
@@ -194,7 +255,44 @@ pub fn run_fight_setup(state: &RunState, content: &RunContent) -> Option<RunFigh
         enemy_deck,
         enemy_handicap,
         enemy: enemy.clone(),
+        human_artifacts,
+        enemy_artifacts: encounter.map(|at| at.artifacts.clone()).unwrap_or_default(),
+        enemy_marks,
+        enemy_order: encounter.map(|at| at.order.clone()).unwrap_or_default(),
     })
+}
+
+/// The `createGame` options a fight's setup makes, the human at `human`. A list with nothing in it is no
+/// key, so a fight without marks, artifacts or an order is created and hashes as before (DR14 B3).
+pub fn run_fight_options(setup: &RunFightSetup, human: PlayerId) -> CreateGameOptions {
+    fn seats<T>(human: PlayerId, own: Option<T>, enemy: Option<T>) -> Option<PerPlayerOpt<T>> {
+        let (p1, p2) = match human {
+            PlayerId::P1 => (own, enemy),
+            PlayerId::P2 => (enemy, own),
+        };
+        (p1.is_some() || p2.is_some()).then_some(PerPlayerOpt { p1, p2 })
+    }
+    fn listed<T: Clone>(list: &[T]) -> Option<Vec<T>> {
+        (!list.is_empty()).then(|| list.to_vec())
+    }
+    let decks = match human {
+        PlayerId::P1 => (setup.human_deck.clone(), setup.enemy_deck.clone()),
+        PlayerId::P2 => (setup.enemy_deck.clone(), setup.human_deck.clone()),
+    };
+    let order = (!setup.enemy_order.is_empty()).then(|| setup.enemy_order.clone());
+    CreateGameOptions {
+        seed: setup.seed.clone(),
+        decks,
+        handicaps: seats(human, Some(setup.human_handicap), Some(setup.enemy_handicap)),
+        deck_marks: seats(human, listed(&setup.human_marks), listed(&setup.enemy_marks)),
+        artifacts: seats(
+            human,
+            listed(&setup.human_artifacts),
+            listed(&setup.enemy_artifacts),
+        ),
+        deck_order: seats(human, None, order),
+        ..CreateGameOptions::default()
+    }
 }
 
 /// The seat whose side a damaged or healed target (a hero or a unit) is on: the unit's controller as

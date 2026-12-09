@@ -27,7 +27,7 @@ export type FoldedFriendRun = { state: RunState; content: RunContent };
 /** R6063305: the file folded on its catalog version's content; null when the version is gone or the log refused. */
 export function foldFriendRun(file: RunFile, catalog: string | null): FoldedFriendRun | null {
   try {
-    const content = contentForVersion(catalog);
+    const content = contentForVersion(catalog, file.setup.sovereigns === true);
     if (content === null) return null;
     const folded = runFold(file, content);
     return "error" in folded ? null : { state: folded.state, content };

@@ -1071,7 +1071,12 @@ fn run_config(seed: &str) -> PracticeConfig {
             tier: 1,
             deck: Vec::new(),
             artifacts: Vec::new(),
+            encounter: None,
         },
+        human_artifacts: Vec::new(),
+        enemy_artifacts: Vec::new(),
+        enemy_marks: Vec::new(),
+        enemy_order: jackioh_engine::DeckOrder::default(),
     });
     asked
 }
@@ -2034,6 +2039,48 @@ fn r2706000_a_run_fights_marked_cards_are_created_at_the_humans_seat() {
     }];
     let args = Session::start(&setup).expect("starts").host.fold_args();
     assert!(args.deck_marks.is_some(), "{:?}", args.deck_marks);
+}
+
+#[test]
+fn r6063505_a_run_fights_artifacts_marks_and_deck_order_are_dealt_at_their_seats_and_folded() {
+    // R6063505: an encounter's artifacts, Radiant cards and deck order at the AI's seat and the human's relics
+    // at its own: the host deals them, and the fight's record carries them, so it folds to the live game.
+    let mut setup = run_config("practice-r6063505");
+    let run = setup.run.as_mut().expect("a run");
+    let top = run.enemy_deck[5].clone();
+    let seed = |id: &str, radiant| jackioh_engine::ArtifactSeed {
+        id: id.to_string(),
+        radiant,
+    };
+    run.enemy_artifacts = vec![seed("vainglorioussovereigns-o2", false)];
+    run.human_artifacts = vec![seed("vainglorioussovereigns-a1-1", true)];
+    run.enemy_marks = vec![jackioh_engine::DeckMark {
+        index: 0,
+        radiant: true,
+        upgrades: 0,
+    }];
+    run.enemy_order = jackioh_engine::DeckOrder {
+        top: vec![top.clone()],
+        bottom: Vec::new(),
+    };
+    let session = Session::start(&setup).expect("starts");
+    let args = session.host.fold_args();
+    let artifacts = args.artifacts.clone().expect("both seats' artifacts");
+    assert_eq!(
+        artifacts.p1,
+        Some(vec![seed("vainglorioussovereigns-a1-1", true)])
+    );
+    assert_eq!(artifacts.p2, Some(vec![seed("vainglorioussovereigns-o2", false)]));
+    let marks = args.deck_marks.clone().expect("the enemy's marks");
+    assert!(marks.p1.is_none() && marks.p2.is_some_and(|marks| marks.len() == 1));
+    let order = args.deck_order.clone().expect("the enemy's order");
+    assert!(order.p1.is_none() && order.p2.is_some_and(|order| order.top == vec![top]));
+    let folded = jackioh_engine::fold(&args);
+    assert!(folded.errors.is_empty());
+    assert_eq!(
+        jackioh_engine::hash_state(&folded.state),
+        jackioh_engine::hash_state(session.host.game())
+    );
 }
 
 /// R768, R767000: a kept game folds again from the setup it kept, its handicaps, its last board and its sandbox
