@@ -13273,15 +13273,8 @@
       "taken_asks": []
     },
     "6261": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48404261116",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-09T21:08:45Z",
-        "until": "2026-12-09T21:38:45Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T21:08:34Z",
         "difficulty": "medium",
@@ -13300,10 +13293,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- | File | New / change | What changes there |\n- |---|---|---|\n- | `crates/server/src/bug_reports.rs` | change | `report_of` title format string (`Patch v0.3.Y:` \u2192 `Patch:`); new unit test looping over all `FoundIn`; three title asserts updated (`:712`, `:839`, `:871`) |\n- | `crates/server/tests/actor/duos.rs` | change | title-prefix assert at `:2112` |\n- | `crates/server/tests/actor/recovery.rs` | change | title-prefix assert at `:1303` |\n- | `crates/server/README.md` | change | title shape in section `A match its log does not reproduce` (`:782`) |\n- Do not touch: `bot/`, `.github/`, `.harness/`, `scripts/` (forbidden paths); `spec/` (nothing to rule or cite); `crates/server/src/config.rs` (`BUG_REPORT_LABELS` at `:692` is unchanged); `crates/server/src/alerts.rs`, `apps/edge/src/alerts.ts`, `bot/go/internal/triage/triage.go` (already follow th\u2026\n- ## Steps\n- 1. In `crates/server/src/bug_reports.rs`, `report_of` (`:512-518`), change only the format string at `:514-515` from `\"Patch v0.3.Y: match {first} {} ({})\"` to `\"Patch: match {first} {} ({})\"`. Keep `first`, `signature.found_in.title()` and `signature.text()` exactly as they are. Leave the doc comm\u2026\n- 2. In the same file's `mod tests`, add a new test right after `two_matches_with_one_signature_file_one_issue_naming_both` (ends `:722`), named `report_titles_use_the_patch_prefix_for_every_found_in`. Copy the `finding(\"m-0\")` and `Signature::of` helpers already in the module. It loops over all six \u2026\n- - `title.starts_with(\"Patch: \")`\n- - `!title.starts_with(\"Patch v\")` and `!title.contains(\"v0.3.Y\")`\n- - `title.contains(&signature.text())`\n- Assert \"no version\" as the absence of the `Patch v` prefix and of `v0.3.Y`, not as the absence of `v0.` anywhere: `signature.text()` is `{found_in:?}/{build}/{catalog}/{action}` and the catalog (e.g. `v0.3.1`) legitimately appears inside the title's parens. On main this test fails at the first two \u2026\n- 3. Update the three asserts in the same `mod tests`: at `:712` (`two_matches_with_one_signature_file_one_issue_naming_both`), at `:839` (`a_report_names_the_match_and_the_rows_and_carries_the_night_bots_labels`), and at `:871` (`a_live_panic_reports_the_action_it_would_have_logged_and_no_fold`): re\u2026\n- 4. In `crates/server/tests/actor/duos.rs` (`:2111-2112`), change the expected prefix to `\"Patch: match {} (co-op) panicked on a live action (DuosLive/\"`; keep the `h.match_id` interpolation and the `ends_with(\"/play)\")` check.\n- 5. In `crates/server/tests/actor/recovery.rs` (`:1303`), change the expected prefix to `\"Patch: match {MATCH_ID} panicked on a live action (Live/\"`; keep the rest of the assert.\n- 6. In `crates/server/README.md` (`:782`), change ``titled `Patch v0.3.Y: match <first id> \u2026 (<signature>)` `` to ``titled `Patch: match <first id> \u2026 (<signature>)` ``.\n- 7. Run `grep -rn 'v0.3.Y' crates/server` and expect no output. Re-run the issue's risk scan \u2014 `grep` for `does not rebuild`, `panicked on a live`, `bug.found` and `Patch v0.3.Y: match` under `bot/`, `.github/`, `.harness/`, `scripts/` \u2014 read-only; expect nothing that keys off the old prefix (do not\u2026\n- ## Tests\n- - New: `report_titles_use_the_patch_prefix_for_every_found_in` in `crates/server/src/bug_reports.rs` `mod tests` \u2014 asserts above; confirm it fails on main (stash-free check: it asserts `starts_with(\"Patch: \")`, which the old format violates) and passes after step 1.\n- - `cargo test -p jackioh-server --lib bug_reports` \u2014 all unit tests in the module, old and new.\n- - `cargo test -p jackioh-server --test server r1253000_a_client_action_whose_reduce_panics_is_answered_once_changes_nothing_and_is_filed` \u2014 the recovery title assert.\n- - `cargo test -p jackioh-server --test server r1253000_a_persons_action_whose_reduce_panics_is_answered_once_changes_nothing_and_is_filed` \u2014 the duos title assert.\n- - Then the standard gates covering the touched crate: `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, and `cargo jackioh spec check` (no ruling added or cited, so expect no ruling output).\n- ## Done when\n- - [ ] `report_of` emits `Patch: match \u2026` with match id, found-in phrase and signature text unchanged.\n- - [ ] `grep -rn 'v0.3.Y' crates/server` prints nothing.\n- - [ ] New test covers all six `FoundIn` variants, asserts the `Patch: ` prefix, no `Patch v` prefix / no `v0.3.Y`, and the signature text; verified failing on main.\n- - [ ] `bug_reports` unit tests and the duos and recovery title tests pass; fmt, clippy and spec check pass.\n- - [ ] The dedupe search in `post` matches only the signature text, exactly as before.\n- ## Risks\n- - An outside tool keying on the old `Patch v0.3.Y: match` prefix would miss the new issues. Mitigation is step 7's grep over `bot/`, `.github/`, `.harness/`, `scripts/`; the issue reports it finds nothing, and an open issue filed under the old title still suppresses repeats because `post` matches o\u2026\n- - Over-strict \"no version\" assert breaking on the catalog version inside the parens. Avoided by asserting only the missing `Patch v` prefix and `v0.3.Y`, per step 2.\n- ## Open questions\n- None. The task is fully specified; labels, dedupe behavior and the title shape are all settled in the issue.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6261 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6261/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-2",
       "owner_since": "2026-12-09T21:01:02Z",
       "owner_why": "it plans it",
@@ -13316,9 +13308,9 @@
       "provider": "muse-2",
       "queued_at": "2026-12-09T20:40:47Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48404261116",
+      "run_id": "pending:a4fd9871-1796850693",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T21:01:02Z",
+      "started_at": "2026-12-09T21:11:55Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13761,9 +13753,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T21:11:19Z",
+    "at": "2026-12-09T21:11:55Z",
     "url": "",
-    "what": "review #6266 on claude-6"
+    "what": "build #6261 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-09T20:51:52Z",
