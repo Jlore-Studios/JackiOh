@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
-"""ci.yml's sharded jobs (#3072): the `rust-test-build` and `rust-test` matrices (#6040), the web unit,
-e2e smoke and fuzz slice shard lists, and which tests one shard of a `rust-test` group runs.
+"""ci.yml's matrices (#3072): the `rust-test-build` and `rust-test` matrices (#6040), the web unit,
+e2e smoke and fuzz slice shard lists, the matrices of the jobs whose entries each run on a
+scripts/ci-scope.sh line of their own (#6084), and which tests one shard of a `rust-test` group runs.
 
-    python3 .github/ci/matrix.py matrix          `<output>=<json>` lines for the `changes` job's
+    python3 .github/ci/matrix.py matrix [<lines>]
+                                                 `<output>=<json>` lines for the `changes` job's
                                                  $GITHUB_OUTPUT: rust_test_build, rust_test,
+                                                 rust_build_binaries, web_left_out, db_suites,
                                                  web_unit_shards, e2e_smoke_shards and
-                                                 fuzz_slice_shards
+                                                 fuzz_slice_shards. With <lines>, the
+                                                 `<name>=<value>` lines the `changes` job's scope
+                                                 wrote, an entry whose every line is exactly `false`
+                                                 is left out, so it starts no job (#6084); anything
+                                                 else keeps it, and so does no <lines> at all
     python3 .github/ci/matrix.py shard <k> <K>   the test names of shard k of K, one a line, from
                                                  `cargo test … -- --list --format terse` on stdin
     python3 .github/ci/matrix.py jobs <event> <lines>
@@ -43,9 +50,10 @@ COUNT_TABLES = {"web": "unit", "e2e": "smoke", "fuzz": "slice"}
 # a person's dispatch. WorkflowTests holds the two to ci.yml's jobs, so a job added there is counted.
 COUNTED = {
     "rust-lint", "rust-test-build", "rust-test", "rust-build", "rust-checks", "rust-fuzz-slice",
-    "rust-base-build", "rust-classify", "wasm", "wasm-c", "web-build", "web-check", "web-unit",
-    "web-promote", "web-left-out", "bot-selftest", "e2e-smoke-shard", "e2e-component-changed",
-    "db-suite", "db-deploy-deps", "db-deploy-crates", "db-deploy-image", "db-deploy-boot",
+    "rust-fuzz-full", "rust-daily", "rust-base-build", "rust-classify", "wasm", "wasm-c", "web-build",
+    "web-check", "web-unit", "web-promote", "web-left-out", "bot-selftest", "e2e-smoke-shard",
+    "e2e-component-changed", "e2e-new", "db-suite", "db-deploy-deps", "db-deploy-crates",
+    "db-deploy-image", "db-deploy-boot",
 }
 NOT_COUNTED = {
     "changes", "gate", "rust", "web", "e2e-smoke", "db", "e2e-component", "queue-cancel-rust",
@@ -57,6 +65,34 @@ DB_SUITES = ("sql", "store")
 # web-left-out's matrix, by scope line (ci.yml, #6013).
 WEB_LEFT_OUT = ("web_audio", "web_fx")
 DEPLOY_BOOTS = 2
+# rust-fuzz-full's quarters and e2e-new's runs, a pull request's alone (ci.yml, #6014).
+FUZZ_FULL_QUARTERS = 4
+NEW_SPEC_RUNS = 3
+
+# The matrices of ci.yml's jobs whose entries each run on a scripts/ci-scope.sh line of their own
+# (`line`), as `rust-test`'s do: `scoped` leaves out an entry whose line is exactly `false`, so it
+# starts no job (#6084). A job-level `if:` cannot see `matrix`, so before #6084 each entry started a
+# job whose first step read its line: a green job that did nothing still waited for a runner.
+#
+# rust-build's binaries (#6039): `jackioh` on `jackioh_build`, which the checks, the fuzz slice, the
+# classifier and e2e smoke run and main's push keeps for the classifier; `jackioh-server` on `e2e`,
+# the one job that boots it (no deploy takes it: wrangler builds the image from the Dockerfile).
+RUST_BUILD_BINARIES = (
+    {"binary": "jackioh", "package": "jackioh-tools", "line": "jackioh_build"},
+    {"binary": "jackioh-server", "package": "jackioh-server", "line": "e2e"},
+)
+# web-left-out's parts (#6013): the web's tests the unit shards leave out, each on its folder's line.
+WEB_LEFT_OUT_PARTS = (
+    {"part": "audio", "line": "web_audio", "paths": "src/audio/"},
+    {"part": "fx, art", "line": "web_fx", "paths": "src/fx/ src/cards/art/convention.test.ts"},
+)
+# db-suite's suites, each on its `db_<scope>` line.
+DB_SUITE_ENTRIES = (
+    {"suite": "sql invariants", "scope": "sql", "line": "db_sql", "script": "crates/server/tests/sql/run.sh",
+     "rust": False},
+    {"suite": "store contract", "scope": "store", "line": "db_store", "script": "crates/server/tests/db/run.sh",
+     "rust": True},
+)
 
 
 class Bad(Exception):
@@ -106,6 +142,35 @@ def binaries(root, group):
     return " ".join(words)
 
 
+def flags(words):
+    """The `--config` words of a `test` or a `doc`, sorted: what a group's crates are compiled with
+    past its packages and features, which is what two groups must share to share a compile."""
+    cargo = words.split(" -- ")[0].split()
+    found = [cargo[i + 1] for i, word in enumerate(cargo[:-1]) if word == "--config"]
+    found += [word[len("--config="):] for word in cargo if word.startswith("--config=")]
+    return sorted(found)
+
+
+def scoped(entries, lines):
+    """The entries that start a job: all of them with no lines (`None`), else each whose line is
+    not exactly `false`, and of a `rust-test-build` or `rust-test` entry the parts whose line
+    (`rust_<scope>`) is not, the entry itself only when a part is left. A missing or empty line keeps
+    what it names, as a doubt never skips a test (#6084)."""
+    if lines is None:
+        return list(entries)
+    kept = []
+    for entry in entries:
+        if "parts" in entry:
+            # A `rust-test-build` or `rust-test` entry: its parts that run, and their lines.
+            parts = [part for part in entry["parts"] if lines.get(f"rust_{part['scope']}") != "false"]
+            if parts:
+                kept.append({**entry, "parts": parts,
+                             "lines": " ".join(dict.fromkeys(f"rust_{part['scope']}" for part in parts))})
+        elif lines.get(entry["line"]) != "false":
+            kept.append(entry)
+    return kept
+
+
 def slug(name):
     """A name as an artifact's: letters, digits and dashes."""
     return "-".join("".join(c if c.isalnum() else " " for c in name).split())
@@ -114,6 +179,8 @@ def slug(name):
 def rust_test(root, builds, groups, counts):
     """The `rust-test-build` and `rust-test` matrices (#6040). Each build compiles its groups' test
     binaries once and uploads them; each `rust-test` job downloads one build's and runs its parts.
+    A build's groups are compiled alike: every `test` and `doc` in it carries the same `--config`
+    words, or the build would compile the workspace's crates once per set of them.
     A group's part is one per target its `tests` matches. A group of count 1 runs in the job its `job`
     names (its own name by default) beside the other groups that name it; a group of count K above 1
     runs each of its parts in K jobs of its own, `<part> k/K`, each the tests whose names hash to it.
@@ -133,6 +200,15 @@ def rust_test(root, builds, groups, counts):
         total = count(counts.get(group["group"], 1), f'rust-test."{group["group"]}"')
         for index, (name, test) in enumerate(jobs(root, group)):
             first = index == 0
+            if first and group.get("doc") is not None and flags(group["doc"]) != flags(test):
+                raise Bad(f"{GROUPS}: {name}: its `doc` and its `test` differ in their --config words, so its "
+                          "doc tests would compile its crates again")
+            alike = built[build][0] if build in built else None
+            if alike is not None and flags(test) != flags(alike["test"]):
+                raise Bad(f"{GROUPS}: the build {build} compiles {alike['name']} with "
+                          f"{' '.join(flags(alike['test'])) or 'no --config'} and {name} with "
+                          f"{' '.join(flags(test)) or 'no --config'}: groups share a build only when "
+                          "their flags are the same, so give one a build of its own (#6040)")
             built.setdefault(build, []).append({
                 "name": name,
                 "scope": group["scope"],
@@ -179,8 +255,9 @@ def rust_test(root, builds, groups, counts):
     return build_entries, run_entries
 
 
-def outputs(root=ROOT):
-    """Every output of the `matrix` command, by name."""
+def outputs(root=ROOT, lines=None):
+    """Every output of the `matrix` command, by name. `lines` is the `changes` job's scope
+    ({name: value}): with it, each matrix holds only the entries that start a job (`scoped`)."""
     loaded = load(root, GROUPS)
     groups = loaded["group"]
     counts = load(root, COUNTS)
@@ -188,7 +265,13 @@ def outputs(root=ROOT):
     if unknown:
         raise Bad(f"{COUNTS}: no job reads the table {', '.join(unknown)}")
     build, run = rust_test(root, loaded.get("build", []), groups, counts.get("rust-test", {}))
-    out = {"rust_test_build": build, "rust_test": run}
+    out = {
+        "rust_test_build": scoped(build, lines),
+        "rust_test": scoped(run, lines),
+        "rust_build_binaries": scoped(RUST_BUILD_BINARIES, lines),
+        "web_left_out": scoped(WEB_LEFT_OUT_PARTS, lines),
+        "db_suites": scoped(DB_SUITE_ENTRIES, lines),
+    }
     for table, key in COUNT_TABLES.items():
         held = counts.get(table, {})
         extra = sorted(set(held) - {key})
@@ -233,13 +316,18 @@ def expected_jobs(lines, event):
     if not on("full"):
         return bot
     pull = event == "pull_request"
-    n = bot + (1 if on("clippy") else 0) + 2 + 1  # rust-lint; rust-build's two; rust-checks
+    n = bot + (1 if on("clippy") else 0)  # rust-lint
+    # rust-build's binaries, each on its line, and rust-checks, which also runs infra's steps (#6039).
+    n += sum(1 for entry in RUST_BUILD_BINARIES if not_off(entry["line"]))
+    n += 1 if not_off("jackioh_checks") or on("infra") else 0
     # rust-test-build and rust-test (#6040): each job its lines do not all turn off.
     for output in ("rust_test_build", "rust_test"):
         n += sum(1 for job in json.loads(lines.get(output) or "[]")
                  if any(not_off(line) for line in job["lines"].split()))
     if pull:
         n += 2  # rust-base-build, rust-classify
+        # The daily fuzz and the changed daily tests, each on its line (#6013, #6014).
+        n += (FUZZ_FULL_QUARTERS if on("fuzz_full") else 0) + (1 if on("daily_tests") else 0)
     elif on("rust_tools_wasm"):
         n += shards("fuzz_slice_shards")
     client = on("web") or on("e2e")
@@ -254,6 +342,7 @@ def expected_jobs(lines, event):
         n += sum(1 for line in WEB_LEFT_OUT if not_off(line))
     if on("e2e"):
         n += shards("e2e_smoke_shards") + (1 if pull else 0)  # and e2e-component-changed
+        n += NEW_SPEC_RUNS if pull and on("e2e_new") else 0
     if on("db"):
         n += sum(1 for scope in DB_SUITES if not_off(f"db_{scope}"))
     if on("db_deploy"):
@@ -261,9 +350,19 @@ def expected_jobs(lines, event):
     return n
 
 
+def read_lines(path):
+    """A file of `<name>=<value>` rows as {name: value}; a row with no `=` is no line."""
+    lines = {}
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        name, sep, value = line.partition("=")
+        if sep:
+            lines[name] = value
+    return lines
+
+
 def main(argv):
-    if argv[1:2] == ["matrix"] and len(argv) == 2:
-        values = outputs()
+    if argv[1:2] == ["matrix"] and len(argv) in (2, 3):
+        values = outputs(lines=read_lines(argv[2]) if len(argv) == 3 else None)
         for name, value in values.items():
             print(f"{name}={json.dumps(value, separators=(',', ':'))}")
         # What the run will hold, for its log: stdout is $GITHUB_OUTPUT's.
@@ -285,12 +384,11 @@ def main(argv):
         # The matrices first, from the files the `matrix` command reads: each step of a job writes a
         # $GITHUB_OUTPUT of its own, so the `scope` step's copy of its lines holds none of the
         # `matrix` step's, and a count from those lines alone left out every test, unit, smoke and
-        # fuzz job (a full pull request's 50 jobs counted as 22). A line the file does hold wins.
-        lines = {name: json.dumps(value, separators=(",", ":")) for name, value in outputs().items()}
-        for line in Path(argv[3]).read_text(encoding="utf-8").splitlines():
-            name, sep, value = line.partition("=")
-            if sep:
-                lines[name] = value
+        # fuzz job (a full pull request's 50 jobs counted as 22). The matrices are scoped by the same
+        # lines, so a group out of scope counts no job; a line the file does hold wins.
+        scope = read_lines(argv[3])
+        lines = {name: json.dumps(value, separators=(",", ":")) for name, value in outputs(lines=scope).items()}
+        lines.update(scope)
         print(f"jobs={expected_jobs(lines, argv[2])}")
         return 0
     print(__doc__, file=sys.stderr)

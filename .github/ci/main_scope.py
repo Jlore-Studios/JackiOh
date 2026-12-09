@@ -20,10 +20,24 @@ again, it could only flake, and the flakes #3564 counted on main were mostly pie
 passed. Every other line stays `true`: main still runs what the queue's scope left out, which is
 how a scoping mistake is still caught (on 2026-11-06 the queue skipped `bot selftest` and main's run
 of it found the break). A line in ALWAYS stays `true` even when the build ran it: `db_deploy`,
-whose `deploy-image` artifact a staging deploy loads from the push-to-main run alone. Then, so the
+whose `deploy-image` artifact a staging deploy loads from the push-to-main run, and `jackioh_build`,
+the `jackioh` release build, whose binary the push run alone caches for the classifier. Every other
+piece the build passed is off, `jackioh_checks` (the catalog, patches and spec checks and the 200 fuzz
+seeds) among them since #6039: with `jackioh_build` they were 13.2 of the 30.9 runner-minutes of main's
+push run of commit 50923fc0, for work the build had just done on the same tree. Then, so the
 scope is one a pull request could have: `db` is any of its suites' lines, `web_promote` is `false`
 once `web` is (its job needs `web`; super.yml runs both promotion tests daily), `full` is any
 line's, and `bot` is `false` only when the build ran it.
+
+The last line printed is not a scope line: `after_queue` is `true` only when the scope above came
+from a merge-queue build that passed, and `false` whenever everything runs. ci.yml's runner gate
+reads it (#6039): a push run the queue's build has already proven holds few jobs and does not wait
+its turn behind pull requests' full runs; a direct push, and a run of everything, wait as before.
+
+The `changed` file's range starts at the newest commit of main whose push run ran, not at the newest
+whose merge-queue build passed: the range asks what main's own run last saved caches for, and only a
+push run saves them (.github/actions/setup), so the staging promotion's taking a queue-built commit
+before its push run ends (#6039) changes nothing here.
 
 Everything runs, every line `true`, when there is no such build, when anything is missing, or when
 a file in RUN_ALL changed: the Rust and pnpm caches are saved from main alone
@@ -56,6 +70,10 @@ ALWAYS = (
                   "(scripts/server-image.sh, step 2), from the push-to-main run alone, and only "
                   "`main` and `_staging` write the image's layer cache; without them a deploy builds "
                   "the image from a cold cache"),
+    ("jackioh_build", "`rust (release build jackioh)` saves main's binary as the cache entry "
+                   "`jackioh-main-<sha>`, which a pull request's `rust (base build)` and the merge "
+                   "queue's fuzz slice restore as their base; a pull request can read a cache only "
+                   "from its base branch, so the queue's build of the commit cannot save it for them"),
 )
 
 #: The lines worked out from the others, never from the queue's own.
@@ -87,23 +105,36 @@ def files(path):
     return [row.strip() for row in text.splitlines() if row.strip()]
 
 
+#: Not a scope line: whether the scope came from a merge-queue build that passed (the runner gate
+#: reads it, #6039).
+AFTER_QUEUE = "after_queue"
+
+
 def everything(every, why):
     lines = {name: "true" for name in every}
     lines["bot"] = "true"
     return lines, why
 
 
-def scope(every, queue, changed):
-    """main's lines and why, from `every` ({line: value}, main's own scope: every line), `queue`
-    ({line: value} or None) and `changed` ([path] or None)."""
+def doubt(queue, changed):
+    """Why everything runs, or None when the queue's build of this commit decides the scope."""
     if queue is None:
-        return everything(every, "no merge-queue build of this commit passed and kept its scope, so everything runs")
+        return "no merge-queue build of this commit passed and kept its scope, so everything runs"
     if changed is None:
-        return everything(every, "what changed since main's last run could not be read, so everything runs")
+        return "what changed since main's last run could not be read, so everything runs"
     for path in changed:
         for pattern, why in RUN_ALL:
             if fnmatch.fnmatchcase(path, pattern):
-                return everything(every, f"{path} changed since main's last run ({why}), so everything runs")
+                return f"{path} changed since main's last run ({why}), so everything runs"
+    return None
+
+
+def scope(every, queue, changed):
+    """main's lines and why, from `every` ({line: value}, main's own scope: every line), `queue`
+    ({line: value} or None) and `changed` ([path] or None)."""
+    why = doubt(queue, changed)
+    if why is not None:
+        return everything(every, why)
 
     built = queue.get("full") == "true"
     always = {name for name, _ in ALWAYS}
@@ -144,10 +175,12 @@ def main(argv):
     if not every:
         print(f"main-scope: {argv[1]} holds no lines (scripts/ci-scope.sh printed none)", file=sys.stderr)
         return 1
-    lines, why = scope(every, read(argv[2]), files(argv[3]))
+    queue, changed = read(argv[2]), files(argv[3])
+    lines, why = scope(every, queue, changed)
     print(f"main-scope: {why}", file=sys.stderr)
     for name, value in lines.items():
         print(f"{name}={value}")
+    print(f"{AFTER_QUEUE}={'true' if doubt(queue, changed) is None else 'false'}")
     return 0
 
 

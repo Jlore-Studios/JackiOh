@@ -31,11 +31,16 @@ const NAMES = [
   "rust_ai",
   "rust_ai_slow",
   "rust_tools_wasm",
+  "jackioh_build",
+  "jackioh_checks",
+  "daily_tests",
+  "fuzz_full",
   "web",
   "web_promote",
   "web_audio",
   "web_fx",
   "e2e",
+  "e2e_new",
   "infra",
   "wasm_c",
 ] as const;
@@ -53,6 +58,12 @@ const RUST = [
   "rust_ai_slow",
   "rust_tools_wasm",
 ] as const satisfies readonly Name[];
+
+/** The release build of `jackioh` and the checks on it (#6039): on whenever `full` is, whatever changed, so `onFor` leaves them out and their own case holds them. */
+const ALWAYS = ["jackioh_build", "jackioh_checks"] as const satisfies readonly Name[];
+
+/** A pull request's daily-size checks (#6013, #6014): each has its own cases below, where the files' contents and whether the diff adds them decide, which `change`'s one-line new files cannot say; `onFor` leaves them out. */
+const DAILY_SIZE = ["daily_tests", "fuzz_full", "e2e_new"] as const satisfies readonly Name[];
 
 /** A change every line but the db suites runs for. */
 const ENGINE = "crates/engine/src/reduce.rs";
@@ -78,7 +89,7 @@ function git(...args: string[]): string {
   return execFileSync("git", [...GIT_CONFIG, ...args], { cwd: repo, encoding: "utf8" }).trim();
 }
 
-function changeFiles(contents: Record<string, string>): { base: string; head: string } {
+function changeFiles(contents: Record<string, string>, parent = "base"): { base: string; head: string } {
   // Own index over the first commit's tree: one process, no checkout, since processes cost a case its time.
   const files = mkdtempSync(join(tmpdir(), "ci-scope-change-"));
   for (const [file, content] of Object.entries(contents)) {
@@ -89,9 +100,10 @@ function changeFiles(contents: Record<string, string>): { base: string; head: st
     "sh",
     [
       "-c",
-      'dir=$1; shift; git read-tree base && (cd "$dir" && git add --ignore-removal .) && git "$@" commit-tree "$(git write-tree)" -p base -m change',
+      'dir=$1; parent=$2; shift 2; git read-tree "$parent" && (cd "$dir" && git add --ignore-removal .) && git "$@" commit-tree "$(git write-tree)" -p "$parent" -m change',
       "sh",
       files,
+      parent,
     ].concat(GIT_CONFIG),
     {
       cwd: repo,
@@ -100,7 +112,13 @@ function changeFiles(contents: Record<string, string>): { base: string; head: st
     },
   ).trim();
   rmSync(files, { recursive: true, force: true });
-  return { base: baseSha, head };
+  return { base: parent === "base" ? baseSha : parent, head };
+}
+
+/** The lines for a pull request that changes files main already holds: `before` on main, then `after` over it. */
+function editFor(before: Record<string, string>, after: Record<string, string>): Answer {
+  const { base, head } = changeFiles(after, changeFiles(before).head);
+  return lines(base, head);
 }
 
 const change = (...files: string[]): { base: string; head: string } =>
@@ -125,8 +143,15 @@ function answerFor(...files: string[]): Answer {
 
 const onFor = (...files: string[]): Name[] => {
   const answer = answerFor(...files);
-  return NAMES.filter((name) => answer[name]);
+  const elsewhere: readonly Name[] = [...ALWAYS, ...DAILY_SIZE];
+  return NAMES.filter((name) => answer[name] && !elsewhere.includes(name));
 };
+
+/** The lines for a pull request that adds `contents`, each file with its text. */
+function changeFilesAnswer(contents: Record<string, string>): Answer {
+  const { base, head } = changeFiles(contents);
+  return lines(base, head);
+}
 
 const fullFor = (...files: string[]): boolean => answerFor(...files).full;
 const dbFor = (...files: string[]): boolean => answerFor(...files).db;
@@ -709,6 +734,83 @@ describe("scripts/ci-scope.sh", () => {
   it.each(["infra/versions.tf", "infra/.terraform.lock.hcl", "infra/README.md"])("runs infra/'s terraform steps, and nothing else, for %s", (file) => {
     expect(onFor(file), file).toEqual(["full", "infra"]);
   });
+  it("#6039 runs the jackioh build and the checks on it whenever anything past the skip list changed", () => {
+    for (const file of [ENGINE, "apps/web/src/App.tsx", "docs/architecture.md", "infra/cloudflare.tf", ".github/workflows/triage.yml"]) {
+      const answer = answerFor(file);
+      expect([file, answer.full, ...ALWAYS.map((name) => answer[name])]).toEqual([file, true, true, true]);
+    }
+    for (const file of ["bot/README.md", "scripts/mutants.sh"]) {
+      const answer = answerFor(file);
+      expect([file, answer.full, ...ALWAYS.map((name) => answer[name])]).toEqual([file, false, false, false]);
+    }
+  });
+
+  const DAILY_TEST = '#[test]\n#[ignore = "daily: a sweep of many games"]\nfn sweeps() {}\n';
+
+  it("#6013 runs a module's daily tests when the diff touches the module they sit in", () => {
+    const gate = "crates/tools/src/gate.rs";
+    // The module's own code changes; its daily test, already on main, does not.
+    expect(editFor({ [gate]: `fn gate() {}\n${DAILY_TEST}` }, { [gate]: `fn gate() -> u8 { 1 }\n${DAILY_TEST}` }).daily_tests).toBe(true);
+    // #6014: a pull request that adds a daily test, or changes one, runs it.
+    expect(changeFilesAnswer({ "crates/ai/tests/ai/lethal.rs": DAILY_TEST }).daily_tests).toBe(true);
+    expect(editFor({ [gate]: DAILY_TEST }, { [gate]: DAILY_TEST.replace("sweeps", "sweeps_more") }).daily_tests).toBe(true);
+  });
+
+  it("#6013 leaves the daily tests off for a source that holds none, for the pool probe and outside crates/", () => {
+    expect(changeFilesAnswer({ "crates/tools/src/gate.rs": "#[test]\nfn quick() {}\n" }).daily_tests).toBe(false);
+    expect(changeFilesAnswer({ "crates/tools/src/gate.rs": '#[test]\n#[ignore = "flaky"]\nfn quick() {}\n' }).daily_tests).toBe(false);
+    // A daily test elsewhere in the crate is not the diff's: only a changed file's own count.
+    expect(editFor({ "crates/tools/src/gate.rs": DAILY_TEST }, { "crates/tools/src/stats.rs": "fn stats() {}\n" }).daily_tests).toBe(false);
+    // The pool probe has no row until it can shard.
+    expect(changeFilesAnswer({ "crates/tools/tests/pool_probe.rs": DAILY_TEST }).daily_tests).toBe(false);
+    expect(changeFilesAnswer({ "apps/web/src/gate.rs": DAILY_TEST, "crates/tools/README.md": DAILY_TEST }).daily_tests).toBe(false);
+    // A source the diff removes holds nothing at the head.
+    const { head: held } = changeFiles({ "crates/tools/src/gate.rs": DAILY_TEST });
+    const removed = git("commit-tree", git("rev-parse", "base^{tree}"), "-p", held, "-m", "remove");
+    expect(lines(held, removed).daily_tests).toBe(false);
+  });
+
+  const FUZZ = "crates/tools/src/fuzz.rs";
+  const fuzzFile = (monitor: string, tests: string): string =>
+    `//! The fuzz driver.\nfn monitor() -> u32 { ${monitor} }\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn top_up_draws_to_the_hand_size() { assert_eq!(${tests}, ${tests}); }\n}\n`;
+
+  it("#6014 runs the daily fuzz for a diff that touches an invariant, a seam or the fuzz monitor", () => {
+    expect(answerFor("crates/engine/src/testkit/invariants.rs").fuzz_full).toBe(true);
+    expect(answerFor("crates/engine/src/testkit/seams.rs").fuzz_full).toBe(true);
+    expect(answerFor("crates/cards/src/scripts/core/c002_speciesist.rs", "crates/engine/src/testkit/invariants.rs").fuzz_full).toBe(true);
+    // What `jackioh fuzz` runs: fuzz.rs above its test module.
+    expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: fuzzFile("2", "1") }).fuzz_full).toBe(true);
+    // Lines added above the tests, which move them down, and a change on both sides.
+    expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: `fn added() {}\n${fuzzFile("1", "1")}` }).fuzz_full).toBe(true);
+    expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: fuzzFile("2", "2") }).fuzz_full).toBe(true);
+    // A file with no test module on a side counts whole: added, or its tests moved out.
+    expect(changeFilesAnswer({ [FUZZ]: fuzzFile("1", "1") }).fuzz_full).toBe(true);
+    expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: "fn monitor() -> u32 { 1 }\n" }).fuzz_full).toBe(true);
+  });
+
+  it("#6014 leaves the daily fuzz off for a card script, and for a change to only fuzz.rs's tests (the top-up test)", () => {
+    expect(answerFor("crates/cards/src/scripts/core/c002_speciesist.rs").fuzz_full).toBe(false);
+    expect(answerFor(ENGINE).fuzz_full).toBe(false);
+    expect(answerFor("crates/tools/src/gate.rs", "crates/engine/src/testkit/mod.rs").fuzz_full).toBe(false);
+    const edited = editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: fuzzFile("1", "2") });
+    expect(edited.fuzz_full).toBe(false);
+    // The tools' own tests still run for it.
+    expect(edited.rust_tools_wasm).toBe(true);
+    // A test appended to the module.
+    const longer = fuzzFile("1", "1").replace(/}\n$/, "    #[test]\n    fn another() {}\n}\n");
+    expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: longer }).fuzz_full).toBe(false);
+  });
+
+  it("#6014 runs a spec three times when the diff adds it, e2e or component, and not when it edits one", () => {
+    expect(answerFor("e2e/cypress/e2e/99-new-flow.cy.ts").e2e_new).toBe(true);
+    expect(answerFor("e2e/cypress/component/new-panel.cy.tsx").e2e_new).toBe(true);
+    const spec = "e2e/cypress/e2e/56-board-notices-overlay.cy.ts";
+    const edited = editFor({ [spec]: "it('a', () => {});\n" }, { [spec]: "it('b', () => {});\n" });
+    expect([edited.e2e, edited.e2e_new]).toEqual([true, false]);
+    expect(answerFor("e2e/support/config.ts", "e2e/cypress/support/commands.ts", "e2e/cypress/e2e/notes.md").e2e_new).toBe(false);
+    expect(answerFor(ENGINE, "apps/web/src/App.cy.tsx").e2e_new).toBe(false);
+  });
+
   it("runs infra/'s terraform steps and web, and nothing else, for infra/cloudflare.tf, which the Worker's config test reads", () => {
     expect(onFor("infra/cloudflare.tf")).toEqual(["full", "web", "infra"]);
   });

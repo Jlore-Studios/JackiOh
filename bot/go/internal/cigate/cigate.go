@@ -25,7 +25,8 @@
 // so; the tick after reads again.
 //
 // ci.yml's `gate` job, after `changes`, names the environment (through the repository variable
-// CI_GATE_ENVIRONMENT, set in infra/github.tf) for a pull request's run and a push to `main`, and its
+// CI_GATE_ENVIRONMENT, set in infra/github.tf) for a pull request's run and a push to `main` (but a
+// push whose commit a merge-queue build already passed, which does not wait, #6039), and its
 // name carries the run's size in jobs (`GateJob`); super.yml's first jobs name it for every run but
 // its schedule's. A person's dispatch of ci.yml never waits. The status loop runs a tick every
 // `--gate-every` seconds, and every sweep runs one too, so a stopped loop slows the gate to the
@@ -98,7 +99,7 @@ var (
 	GateJob      = regexp.MustCompile(`^runner gate \((\d+) jobs?\)$`)
 	GatePrefix   = "runner gate ("
 	SelftestJobs = 1
-	FullJobs     = 50
+	FullJobs     = 58
 	QueueJobs    = 17
 	SuperJobs    = 20
 	DeployJobs   = 2

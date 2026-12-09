@@ -8,6 +8,10 @@
 // `--component-changed` (no k and K) prints the component specs a pull request plays in
 // ci.yml's `e2e component (changed)`: those it edits and those SPEC_MAP lists for a folder it changes,
 // within COMPONENT_CHANGED_BUDGET_S, or nothing (#6013).
+// `--new` and `--component-new` (no k and K) print the e2e and the component specs a pull request adds, or
+// nothing: ci.yml's `e2e smoke (new specs, run k/3)` plays each three times before it merges (#6014), since a spec
+// that passes one time in three otherwise shows first in the daily run. The added paths come from
+// JACKIOH_ADDED_PATHS (one a line), or with JACKIOH_SMOKE_DIFF=1 from the same diff.
 //
 // The split balances measured time: longest spec first, each to the shard with the least so far
 // (WEIGHTS, seconds per spec on a CI runner; a spec not listed counts DEFAULT_WEIGHT). Within a shard
@@ -289,9 +293,19 @@ function changedCards(root) {
   }
 }
 
-/** The paths the pull request changes (#6013): JACKIOH_CHANGED_PATHS, one a line, else with JACKIOH_SMOKE_DIFF=1 the diff of `HEAD`, a pull request's merge commit, against its first parent (fetched alone when the clone is shallow), else undefined. */
-function changedPaths(root) {
-  const listed = process.env.JACKIOH_CHANGED_PATHS;
+/** The specs among the paths a pull request `added` (#6014): the files directly in e2e/`dir` whose names end in `suffix`, by name. */
+export function newSpecs(added, dir, suffix) {
+  const prefix = `e2e/${dir}/`;
+  return added
+    .filter((path) => path.startsWith(prefix) && path.endsWith(suffix) && !path.slice(prefix.length).includes("/"))
+    .map((path) => path.slice(prefix.length))
+    .sort();
+}
+
+/** The paths the pull request changes (#6013), or with `only: "added"` the ones it adds (#6014): JACKIOH_CHANGED_PATHS (JACKIOH_ADDED_PATHS), one a line, else with JACKIOH_SMOKE_DIFF=1 the diff of `HEAD`, a pull request's merge commit, against its first parent (fetched alone when the clone is shallow), else undefined. */
+function changedPaths(root, only = "changed") {
+  const added = only === "added";
+  const listed = added ? process.env.JACKIOH_ADDED_PATHS : process.env.JACKIOH_CHANGED_PATHS;
   if (listed !== undefined) return listed.split("\n").map((line) => line.trim()).filter((line) => line !== "");
   if (process.env.JACKIOH_SMOKE_DIFF !== "1") return undefined;
   const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
@@ -309,7 +323,8 @@ function changedPaths(root) {
     } catch {
       git("fetch", "--no-tags", "--depth=1", "origin", parents[0]);
     }
-    return git("diff", "--no-renames", "--name-only", parents[0], "HEAD").split("\n").filter((line) => line !== "");
+    const filter = added ? ["--diff-filter=A"] : [];
+    return git("diff", "--no-renames", "--name-only", ...filter, parents[0], "HEAD").split("\n").filter((line) => line !== "");
   } catch (error) {
     log(`could not read the pull request's diff (${error.message}); SPEC_MAP adds nothing`);
     return undefined;
@@ -346,6 +361,23 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     log(`component specs the change edits or SPEC_MAP lists for it: ${specs.join(", ") || "none"} (${load} of ${budget} s)`);
     if (left.length > 0) log(`left to the daily run: ${left.join(", ")}`);
     process.stdout.write(specs.map((spec) => `${COMPONENT_DIR}/${spec}`).join(","));
+    process.exit(0);
+  }
+  if (args[0] === "--new" || args[0] === "--component-new") {
+    if (args.length !== 1) {
+      process.stderr.write(`usage: node scripts/shard-specs.mjs ${args[0]}\n`);
+      process.exit(2);
+    }
+    const [dir, suffix] = args[0] === "--new" ? [SPEC_DIR, ".cy.ts"] : [COMPONENT_DIR, ".cy.tsx"];
+    const added = changedPaths(root, "added");
+    // In CI an unread diff must not pass as a pull request that adds no spec.
+    if (added === undefined && process.env.JACKIOH_SMOKE_DIFF === "1") {
+      process.stderr.write("could not read which specs the pull request adds\n");
+      process.exit(1);
+    }
+    const specs = newSpecs(added ?? [], dir, suffix);
+    log(`specs the pull request adds under ${dir}: ${specs.join(", ") || "none"}`);
+    process.stdout.write(specs.map((spec) => `${dir}/${spec}`).join(","));
     process.exit(0);
   }
   const smoke = args[0] === "--smoke";

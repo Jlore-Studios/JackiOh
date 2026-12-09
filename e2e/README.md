@@ -87,6 +87,9 @@ specs the change edits and then those the map lists, lightest first within `COMP
 (180 s), for `ci.yml`'s `e2e component (changed)`. The changed paths come from `JACKIOH_CHANGED_PATHS`
 (one a line), or with `JACKIOH_SMOKE_DIFF=1`, as CI sets it, from the pull request's merge commit
 against its first parent; with neither, as locally, the map adds nothing.
+A spec a pull request adds, e2e or component, also runs three times in `ci.yml`'s `e2e smoke (new
+specs, run k/3)`, each run on a fresh server, and must pass all three before it merges (#6014): `--new` and
+`--component-new` print the specs the diff adds (`JACKIOH_ADDED_PATHS`, or the same diff).
 Specs 46, 47 and 51, and 38's block on the menus' shell, run the menus at each of `MENU_SIZES`
 (`support/config.ts`), issue #3728's device sizes from a 1440x900 desktop to a 390x844 phone (R3728000).
 47 measures the board at BUILD M5-T1's phone alone, and over 600 px emulates touch, as an iPad is held.

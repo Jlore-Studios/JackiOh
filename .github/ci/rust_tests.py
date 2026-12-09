@@ -16,11 +16,23 @@ scripts/ci-scope.sh line (`rust_<scope>`) is not exactly `false`. `build` prints
 
 `run` runs a binary as `cargo test` does: in its package's directory, with the variables cargo sets
 for a test (CARGO, CARGO_MANIFEST_DIR, CARGO_PKG_NAME and the rest below), and the filters after the
-part's ` -- `. The binaries were compiled at the same workspace path on another runner, so every path
-compiled into them (`env!("CARGO_MANIFEST_DIR")`, `CARGO_BIN_EXE_<name>`) holds here too; the bins
-the tests start (`jackioh`, for `CARGO_BIN_EXE_jackioh`) are in the archive beside them. Every
-binary runs even when one fails, as `cargo test --no-fail-fast` would. Python's standard library
-only, as on GitHub's runners; bot/tests/test_ci_matrix.py tests it.
+part's ` -- `. A test binary carries paths from compile time (`env!("CARGO_MANIFEST_DIR")`,
+`env!("CARGO_BIN_EXE_jackioh")`, `env!("CARGO")`), so the archive is a tar of paths relative to the
+workspace's root, unpacked at the root it was built at: the manifest records that root and `run`
+refuses any other. A tar keeps the file modes an artifact upload drops. The bins the tests start
+(`target/debug/jackioh`, for `CARGO_BIN_EXE_jackioh`) are in it beside them, and `build` fails when a
+package's integration tests are packed without its bins. Every binary runs even when one fails, as
+`cargo test --no-fail-fast` would.
+
+What still compiles, and where (#6040): the doc tests, in `build`, which has the toolchain, the
+registry and a warm target/; and the two tests of crates/tools/tests/acceptance.rs that run cargo
+themselves, in the `rust (test …)` job that runs them, which keeps the pinned toolchain for it and
+no Rust cache: `cargo clippy --offline` on a scratch crate with no dependency, into a target
+directory of its own, and `cargo metadata --no-deps --offline`, which compiles nothing. Neither reads
+the registry. (crates/tools/tests/pool_probe.rs runs `cargo test` only in tests marked
+`#[ignore = "daily: …"]`, which no `rust (test …)` job runs.)
+
+Python's standard library only, as on GitHub's runners; bot/tests/test_ci_matrix.py tests it.
 """
 
 import importlib.util
@@ -108,6 +120,23 @@ def check_binaries(part, metadata):
     return False
 
 
+def missing_bins(tests, others, metadata, root=None):
+    """The bins a packed integration test may start (`CARGO_BIN_EXE_<name>`, which cargo sets for a
+    package's integration tests to each of its bins) that are not among `others`, the executables
+    cargo built beside the tests: `target/debug/<name>`, relative to the workspace's root."""
+    root = Path(root or ROOT)
+    have = {os.path.relpath(path, root) for path in others}
+    missing = []
+    for test in tests:
+        if test["kind"] != "test":
+            continue
+        for target in package(test["package"], metadata)["targets"]:
+            path = str(Path("target") / "debug" / target["name"])
+            if target["kind"] == ["bin"] and path not in have and path not in missing:
+                missing.append(path)
+    return missing
+
+
 def cargo(args):
     print(f"$ cargo {shlex.join(args)}", flush=True)
     return subprocess.run(["cargo", *args], cwd=ROOT).returncode == 0
@@ -125,7 +154,7 @@ def build(archive, parts, scopes):
     metadata = json.loads(subprocess.run(["cargo", "metadata", "--format-version", "1"], cwd=ROOT,
                                          check=True, capture_output=True, text=True).stdout)
     ok = True
-    manifest = {"parts": {}, "packages": {}}
+    manifest = {"root": str(ROOT), "parts": {}, "packages": {}}
     keep = []
     for part in parts:
         if part.get("binaries"):
@@ -139,6 +168,9 @@ def build(archive, parts, scopes):
             ok = False
             continue
         tests, others = artifacts(run.stdout.splitlines())
+        for path in missing_bins(tests, others, metadata):
+            print(f"::error::{part['name']}: cargo built its integration tests without {path}, which they start")
+            ok = False
         manifest["parts"][part["name"]] = tests
         for test in tests:
             found = package(test["package"], metadata)
@@ -213,6 +245,9 @@ def run(parts, scopes):
     if not parts:
         return True
     manifest = json.loads((ROOT / MANIFEST).read_text(encoding="utf-8"))
+    if manifest.get("root") != str(ROOT):
+        raise SystemExit(f"rust_tests.py: the binaries were built at {manifest.get('root')} and are unpacked at "
+                         f"{ROOT}: they carry paths from compile time, so they run only where they were built")
     failed = []
     for part in parts:
         if part["name"] not in manifest["parts"]:

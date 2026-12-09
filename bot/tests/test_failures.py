@@ -310,7 +310,9 @@ class Wiring(unittest.TestCase):
                     self.assertTrue(any(lines[k].strip().endswith("uses: ./.github/actions/failures")
                                         for k in uses), f"{workflow.name}: `{name}` keeps a log nobody reads")
                     self.assertIn("set -o pipefail", text, f"{workflow.name}: `{name}`'s tee hides a failure")
-        self.assertEqual(wired, 14)  # ci.yml nine, super.yml five
+        # ci.yml thirteen (the daily fuzz, the changed daily tests and a new spec's shard and
+        # component runs since #6014), super.yml five.
+        self.assertEqual(wired, 18)
         action = E2E_SHARD.read_text()
         self.assertIn("uses: ./.github/actions/failures", action)
         self.assertIn("job: ${{ inputs.job }}", action)

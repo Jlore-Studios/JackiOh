@@ -153,6 +153,11 @@ class Timing(unittest.TestCase):
         self.assertFalse(duration.ended(job("j", conclusion="cancelled")))
         self.assertFalse(duration.ended(job("e2e all (1/8)")))
         self.assertFalse(duration.ended(job("e2e component (chrome, 1/3)")))
+        # A pull request's daily-size checks (#6014): slow by design, as the daily run's are.
+        self.assertFalse(duration.ended(job("rust (fuzz, daily size 1/4)")))
+        self.assertFalse(duration.ended(job("rust (daily tests, changed)")))
+        self.assertTrue(duration.ended(job("rust (fuzz slice 1/4)")))
+        self.assertTrue(duration.ended(job("e2e smoke (new specs, run 1/3)")))
         self.assertTrue(duration.ended(job("j", conclusion="timed_out")))
 
     def test_shards_share_one_name(self):
