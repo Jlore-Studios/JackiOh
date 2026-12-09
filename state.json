@@ -12761,9 +12761,11 @@
         "by": "`muse` (medium)",
         "sha": "96e184aecb8fc8ddb40c3f231af937dd2513c2fc"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T17:19:18Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-09T18:17:40Z",
         "family": "muse",
@@ -12773,6 +12775,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a pack's new cosmetic is named in the reader's language, in the cosmetic packs and in the card pack scene\"} -->\n- What changed and why: a zh-CN reader opening a cosmetic grant saw `\u65b0\u5916\u89c2\uff1aHolo sweep` \u2014 the sentence translated but the cosmetic's name left in English, in both the Shop's cosmetic packs and the card pack scene. Both `cosmeticSlotOutcome` ([shop.ts](/absolute/path/apps/web/src/shop/shop.ts:283)) and `\u2026\n- - [shop.ts](/absolute/path/apps/web/src/shop/shop.ts:289): `cosmeticName` now returns the registry name through `t()`; an id the registry does not know still reads as the id (it bypasses `t()`, so no future dictionary pattern can half-translate a bare id).\n- - [packs.ts](/absolute/path/apps/web/src/packs/packs.ts:18): deleted its copy of `cosmeticName`; it imports the one from `shop.ts` (the direction that already had an import, so no cycle). Exactly one `cosmeticName` remains under `apps/web/src`.\n- - [PackOpening.test.tsx](/absolute/path/apps/web/src/packs/PackOpening.test.tsx:220): new `it(\"R711000 \u2026\")` asserting `slotOutcome` is `\u65b0\u5916\u89c2\uff1a\u8d4c\u5f92\u52a0\u91cc\u5168\u753b`, unknown ids stay `\u65b0\u5916\u89c2\uff1anot-in-the-registry`, and the rendered slot line matches (this covers the haul/batch line too \u2014 [PackOpening.tsx:949](/absolute/\u2026\n- - [Shop.test.tsx](/absolute/path/apps/web/src/shop/Shop.test.tsx:1036): new `it(\"R711000 \u2026\")` asserting rendered slots read `\u65b0\u5916\u89c2\uff1a\u767d\u677f\u5148\u751f\u5168\u753b` / `\u65b0\u5916\u89c2\uff1a\u6728\u7eb9`; fixed the now-false \"stays English\" comment.\n- - [R711000.md](/absolute/path/apps/web/src/spec/rulings/R711000.md:5): `proven_in` gains both scene test files.\n- How I tested it (commands I ran, output I saw): `pnpm --dir apps/web test src/packs/PackOpening.test.tsx src/shop/Shop.test.tsx` \u2192 211 passed (first run: the new PackOpening test failed because its describe block uses real timers while `torn()` needs fake ones; fixed with `vi.useFakeTimers()` in th\u2026\n- Decisions the issue did not settle: the helper lives in `shop.ts` and `packs.ts` imports it, not the reverse \u2014 rejected the reverse because `packs.ts` already imports from `shop.ts` while `shop.ts` never imports `packs.ts`, so this direction adds no cycle. The new tests live in the two scene test f\u2026\n- Reviewer, look twice at: the `vi.useFakeTimers()` call inside the new model-describe test (departure from the plan \u2014 the scene describes get fake timers from `beforeEach`, the model describe does not); and that `packName`/`progressWords` were left alone since they already translate.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6235 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6235/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6235,
       "kind": "review",
       "live": "reviewing",
