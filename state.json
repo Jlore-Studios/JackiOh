@@ -36716,17 +36716,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-09T07:52:30Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "48255732633",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "taken_asks": []
   },
   "usage": null,
