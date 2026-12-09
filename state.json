@@ -10595,18 +10595,13 @@
     "what": "plan #6192 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-09T09:03:49Z",
+    "at": "2026-12-09T09:14:24Z",
     "notes": [
-      "#6168: `claude-4` can start again, so its hold is lifted",
-      "#6188: green and waiting for a person to merge it, so `claude-6` gives up its claim on it",
-      "delivered suggest on claude-7 (run 48264354087): suggested",
-      "delivered suggest on muse-3 (run 48264250056): suggested",
-      "started build #6168 on claude-4 (run 48267356036)",
-      "started plan #6190 on muse-3 (run 48267459285)",
-      "started plan #6191 on claude-3 (run 48267557485)",
+      "delivered suggest on muse-1 (run 48264146197): suggested",
+      "started plan #6192 on muse-1 (run 48269047885)",
       "nothing more to start: nothing is queued",
-      "#6191: typed it Bug",
-      "#6190: typed it Task"
+      "pruned 6 plan file(s) older than 7 days",
+      "#6192: typed it Bug"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -11312,7 +11307,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T09:03:49Z",
+  "loop_tick": "2026-12-09T09:14:24Z",
   "machine_disk": {
     "issue": null,
     "reading": {
