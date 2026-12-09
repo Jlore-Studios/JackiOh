@@ -7779,7 +7779,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-08T17:14:31Z",
+      "feedback_since": "2026-12-08T23:44:26Z",
       "forced": false,
       "interruptions": 0,
       "issue": 5966,
@@ -7813,7 +7813,7 @@
         "provider": "claude-8",
         "run": "48115882464"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-08T23:44:26Z",
       "stop_requested": false,
       "taken_asks": [],
