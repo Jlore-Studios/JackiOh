@@ -8846,6 +8846,8 @@
       "suggestion": true
     },
     "6141": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-08T20:57:36Z",
@@ -8859,8 +8861,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125; cat .bot-notes.md 2>/dev/null | head -40; git status --short | head; grep -rn \\\"haptics\\\\|Clock\\\" apps/web/src/routes/almanac.test.tsx | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125; ls apps/web/src/wasm/pkg 2>/dev/null | head -3; (timeout 900 pnpm exec vitest run --project web apps/web/src/routes/almanac.test.tsx 2>&1 | tai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125; git diff 31973a03d6...HEAD -- apps/web/src/game/Clock.tsx; grep -rln \\\"game/Clock\\\\|haptics/haptics\\\" apps/web/src --include=*.ts --include=*.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125; pnpm exec vitest run --project web apps/web/src/haptics apps/web/src/game/Clock.test.tsx 2>&1 | tail -12; pnpm --dir apps/web typecheck 2>&1 | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6125; printf '\\\\n## State (pass 3)\\\\nOnly red check: almanac.test.tsx timeout/SIGABRT in harness web run. Passes alone here (27 tests, 339 s). No cod\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a short buzz when your own turn clock enters its last seconds\"} --> ## What changed When the viewer's own running turn clock reads 10 seconds or less (`CLOCK_ALARM_SHARP_FROM_MS`), a touch device now buzzes once with a new `rope` haptic moment. - **Patt\u2026"
       },
       "issue": 6125,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T00:05:17Z",
         "from_run": "48159702468",
         "gates": [
           {
@@ -8952,7 +8957,11 @@
         "source": "build",
         "until": "2026-12-09T00:34:10Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-09T00:04:10Z",
+      "run_id": "pending:1ce276b9-1796774684",
+      "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
         "action": "build",
@@ -8971,6 +8980,9 @@
         "provider": "claude-6",
         "run": "48159702468"
       },
+      "started_at": "2026-12-09T00:05:17Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -8984,9 +8996,9 @@
   },
   "labels_synced": "e752b3263433d01e",
   "last_run": {
-    "at": "2026-12-08T23:45:11Z",
+    "at": "2026-12-09T00:05:17Z",
     "url": "",
-    "what": "suggestions (tests) on claude-1"
+    "what": "review #6141 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-08T23:52:20Z",
