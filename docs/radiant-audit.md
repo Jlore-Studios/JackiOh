@@ -1726,7 +1726,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplusplus-034 | Anchor | Meets | Stats double 10/10 → 20/20 and its Armor doubles 5 → 10: 2×, so it meets R275. |
 | stinkyscapeplusplus-035 | Broadside-Ready | Meets | Stats double 8/2 → 16/4 and it gains Rush: past 2×, so it meets R275. |
 | stinkyscapeplusplus-036 | Above Sky Hangar | Meets | Stats double 1/6 → 2/12 and each Radi is Radiant (twice its stats, an Epic Weapon for a Rare): past 2×, so it meets R275. |
-| stinkyscapeplusplus-037 | Splicing Matrix | Meets | Stats double 2/2 → 4/4 and the launch summons two Radiant Splicing Matrices instead of one plain: past 2×, so it meets R275. |
+| stinkyscapeplusplus-037 | Splicing Matrix | Meets | Stats double 2/2 → 4/4 and the launch summons two copies of its Starship instead of one: past 2×, so it meets R275. |
 | stinkyscapeplusplus-038 | Chancemaker | Meets | Stats double 2/2 → 4/4, the gain doubles to +2X/+2X and Lucky 2 keeps a higher roll: past 2×, so it meets R275. |
 | stinkyscapeplusplus-039 | Coda Aeterna | Meets | Stats double 10/10 → 20/20 and it gains an Activate that Tributes it, firing its Death when you choose: past 2×, so it meets R275. |
 | stinkyscapeplusplus-040 | Mencion Stronghold | Meets | The same four stances, chosen by you instead of at random: the right stance when it matters, which R275 counts as the upgrade. |

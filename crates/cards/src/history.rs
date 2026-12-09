@@ -2333,6 +2333,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:stinkyscape-balance-changes-i",
         crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_6216,
     ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c037_splicing_matrix::ID,
+        "fragment:stinkyscape-balance-changes-i",
+        crate::scripts::stinkyscape_plus_plus::c037_splicing_matrix::script_before_6216,
+    ),
 ];
 
 pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {

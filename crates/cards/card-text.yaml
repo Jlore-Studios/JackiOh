@@ -13121,8 +13121,8 @@ stinkyscapeplusplus-037: # Splicing Matrix
     hurt: Corrupted strand!
   zh:
     name: 拼接矩阵
-    base: "可交易，星舰部件\n发射时，召唤{matrices}个拼接矩阵。"
-    radiant: "可交易，星舰部件\n发射时，召唤{matrices}个光辉拼接矩阵。"
+    base: "可交易，星舰部件\n发射时，召唤其星舰的{matrices}个复制。"
+    radiant: "可交易，星舰部件\n发射时，召唤其星舰的{matrices}个复制。"
 stinkyscapeplusplus-038: # Chancemaker
   flavour: It rolls the dice for the whole ship and insists the ship asked.
   voice:

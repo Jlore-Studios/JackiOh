@@ -1,5 +1,6 @@
 //! Starships a card makes and launches (SPEC §6.3 Launch; R3539000–R3539004): S+ #80 The Last Voyage, S+ #155
-//! The Far Vagabond and S+ #157 Phantom Shipyard.
+//! The Far Vagabond and S+ #157 Phantom Shipyard; and the launched copies S++ #37 Splicing Matrix summons
+//! (R6216005).
 
 use serde::{Deserialize, Serialize};
 
@@ -197,5 +198,67 @@ pub fn launch_as_starship() -> Effect {
             );
         }
         crate::slumber::awaken_card(&mut ctx.sink, &id);
+    })
+}
+
+/// `summonStarshipCopies`' arguments.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SummonStarshipCopiesArgs {
+    /// How many; fewer when zones run out.
+    pub count: i32,
+}
+
+/// R6216005 (S++ #37 Splicing Matrix): `count` copies of this launched Starship, each its hull holding a fresh
+/// copy of each of its pieces, oldest first, into `open_starship_zone` (R5380001), the rest dropped when zones
+/// run out. Each arrives launched under the same name, summoned this turn (§4.1), as a summoned copy does in
+/// Hearthstone: no launch, so no "When launched" and no Cry fire for it (R1), and it never launches again. A
+/// Starship not launched, or gone, copies nothing (R129).
+pub fn summon_starship_copies(args: SummonStarshipCopiesArgs) -> Effect {
+    Effect::new("summonStarshipCopies", move |ctx| {
+        let Some(this) = ctx.live_self().cloned() else {
+            return;
+        };
+        let Some(memory) = this.starship.clone() else {
+            return;
+        };
+        if memory.launched.is_none() {
+            return;
+        }
+        let hull = crate::starship::hull_def_of(ctx.sink.state, &this.def_id);
+        let player = this.controller;
+        let radiant = this.radiant.then_some(true);
+        let source_id = ctx.self_.as_ref().map(|me| me.id.clone());
+        for _ in 0..args.count.max(0) {
+            let Some(slot) = crate::starship::open_starship_zone(ctx.sink.state, player) else {
+                break;
+            };
+            let Some(id) = summon_hull(ctx, &hull, player, slot, radiant, source_id.clone()) else {
+                continue;
+            };
+            for piece in &memory.pieces {
+                crate::starship::fuse_fresh_piece_into(
+                    &mut ctx.sink,
+                    &id,
+                    &piece.def_id,
+                    piece.radiant == Some(true),
+                    true,
+                );
+            }
+            let turn = ctx.sink.state.turn;
+            let seq = ctx.sink.state.next_seq;
+            ctx.sink.state.next_seq += 1;
+            let Some(live) = find_instance_mut(ctx.sink.state, &id) else {
+                continue;
+            };
+            live.slumber = None;
+            live.awakened = Some(true);
+            live.summoned_turn = Some(turn);
+            let copied = live.starship.get_or_insert_with(Default::default);
+            copied.name = memory.name.clone();
+            copied.launched = Some(seq);
+            copied.price = memory.price;
+        }
     })
 }

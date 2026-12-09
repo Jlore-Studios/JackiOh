@@ -1857,6 +1857,11 @@
         "en": "Immutable, Can't attack, Taunt.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in the turns you start. When it runs out, at the start of your turn, before you draw, if this is still on the field, you win the game. If this leaves the field first, the countdown stops."
       }
     },
+    "stinkyscapeplusplus-037": {
+      "base": {
+        "en": "Tradable, Starship Piece.\nWhen the Starship this is fused into launches, summon {matrices|copy|copies} of that Starship, each already launched and holding a copy of every piece it holds, into your open Starship zones. A copy does not launch, so its own When launched effects don't happen."
+      }
+    },
     "infiniteassault-004": {
       "base": {
         "en": "At the end of each of your turns, if you played a Created card that turn (this one counts, if it was Created), summon a Drone."
