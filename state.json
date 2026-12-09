@@ -9053,9 +9053,17 @@
     "what": "suggestions (ai) on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-09T01:41:31Z",
+    "at": "2026-12-09T01:46:48Z",
     "notes": [
-      "runner gate: started 0 of 14 waiting run(s); 14 wait for a slot"
+      "delivered review #6145 on muse-1 (run 48206653391): approved",
+      "delivered review #6144 on muse-3 (run 48205052622): approved",
+      "started suggest on muse-1 (run 48208212232)",
+      "started suggest on muse-2 (run 48208324085)",
+      "started suggest on muse-3 (run 48208434536)",
+      "started suggest on claude-8 (run 48208561886)",
+      "nothing more to start: nothing is queued",
+      "#5955: closed, so `bot:merging` is off",
+      "runner gate: started 0 of 11 waiting run(s); 11 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9761,7 +9769,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T01:34:10Z",
+  "loop_tick": "2026-12-09T01:46:48Z",
   "machine_disk": {
     "issue": null,
     "reading": {
