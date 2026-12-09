@@ -32734,14 +32734,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:18:21Z",
-        "number": 4683,
-        "reason": "confirmed. `HandHints.tsx` gives each pip only an `aria-label`, while `FieldBadges.tsx` gives the same icon family a `title`. A new player meeting the altar-and-number pip has nothing that names it, and the fix is one attribute from labels that are already translated.",
-        "title": "Patch: hand-hint pips name themselves on hover like field marks do",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-24T09:18:30Z",
         "number": 4686,
         "title": "Patch: drop stale unmet rematch offers when match window expires to avoid phantom offers",
@@ -34193,6 +34185,14 @@
         "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T02:10:07Z",
+        "number": 6147,
+        "reason": "No spec, issue, or player report asks for a viewport-dependent GIF default; the shapes already have by-design roles, wide for a screen and square for a feed (config.ts:37), and the toggle is one tap away, so this is a nice-to-have nobody asked for, not a bug",
+        "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -35223,6 +35223,13 @@
         "number": 6143,
         "reason": "The latest sweep of record clears both cards at ordinary play rates: Hard played Big D-fender 101 times in 411 playable turns, above the median of 0.18 (sweep-2026-11-29.md:166), and Jay 4/28 base, 13/27 Radiant (:297-298). The watch rows are stale, so 2-3 hours of compute would chase a blind spot that isn't there",
         "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T02:10:07Z",
+        "number": 6147,
+        "reason": "No spec, issue, or player report asks for a viewport-dependent GIF default; the shapes already have by-design roles, wide for a screen and square for a feed (config.ts:37), and the toggle is one tap away, so this is a nice-to-have nobody asked for, not a bug",
+        "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
         "why": "rejected by the judge"
       }
     ],
