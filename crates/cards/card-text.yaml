@@ -9193,8 +9193,8 @@ stinkyscapeplus-080: # The Last Voyage
     delayed: Launch the next!
   zh:
     name: 最后的航行
-    base: 放逐你的手牌、牌库、墓地和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射一艘随机的，并在你的每个回合开始时再发射一艘。
-    radiant: 放逐你的手牌、牌库、墓地、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射一艘随机的，并在你的每个回合结束时再发射一艘。
+    base: 放逐你的手牌、牌库、墓地和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射你最弱的一艘，并在你的每个回合开始时再发射一艘。
+    radiant: 放逐你的手牌、牌库、墓地、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。它们无法通过手牌发射。现在发射你最弱的一艘，并在你的每个回合结束时再发射一艘。
 stinkyscapeplus-081: # Doomsayer
   flavour: He predicts the end every morning. Technically he keeps being early.
   voice:
@@ -10418,6 +10418,106 @@ stinkyscapeplus-t-terminus-starship-vacuum-psalm: # Vacuum Psalm
     name: 真空圣咏
     base: "飞行，远程\n休眠直到发射。它携带着加农炮mk3、光束炮mk3和高射炮mk3，且无法手动发射。"
     radiant: "飞行，远程\n休眠直到发射。它携带着光辉加农炮mk3、光辉光束炮mk3和光辉高射炮mk3，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-last-light: # Last Light
+  flavour: Steers by the last star anyone remembers.
+  voice:
+    play: Light the way.
+    attack: Last light, fire!
+    death: Last light fades.
+  zh:
+    name: 最后的光
+    base: "飞行，远程\n休眠直到发射。它携带着导航单元和船体增强器，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉导航单元和光辉船体增强器，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-ashen-skiff: # Ashen Skiff
+  flavour: Small, patched, and somehow still the fastest way out.
+  voice:
+    play: Skiff away!
+    attack: Skiff strikes!
+    death: Sunk in ash.
+  zh:
+    name: 灰烬小艇
+    base: "飞行，远程\n休眠直到发射。它携带着矿物发射器和修补纳米机器人，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉矿物发射器和光辉修补纳米机器人，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-final-ferry: # Final Ferry
+  flavour: Every seat faces the window, for the view on the way out.
+  voice:
+    play: Ferry boarding.
+    attack: Ferry fires!
+    death: Ferry's sunk.
+  zh:
+    name: 最终渡船
+    base: "飞行，远程\n休眠直到发射。它携带着星件组装器mk3和太空雷，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉星件组装器mk3和光辉太空雷，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-dusk-tender: # Dusk Tender
+  flavour: It keeps reality steady, mostly by glaring at it.
+  voice:
+    play: Tender at dusk.
+    attack: Dusk falls.
+    death: Tender down.
+  zh:
+    name: 黄昏补给舰
+    base: "飞行，远程\n休眠直到发射。它携带着现实稳定器和穿甲弹，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉现实稳定器和光辉穿甲弹，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-cinder-barge: # Cinder Barge
+  flavour: Hauls embers to wherever the fire went.
+  voice:
+    play: Barge afloat.
+    attack: Barge broadside!
+    death: Cinders scatter.
+  zh:
+    name: 余烬驳船
+    base: "飞行，远程\n休眠直到发射。它携带着光束炮mk3和加农炮mk3，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉光束炮mk3和光辉加农炮mk3，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-grave-horizon: # Grave Horizon
+  flavour: Mines the sky ahead so nothing follows it home.
+  voice:
+    play: Horizon rising.
+    attack: Over the horizon!
+    death: Horizon sets.
+  zh:
+    name: 坟墓地平线
+    base: "飞行，远程\n休眠直到发射。它携带着太空雷发射器和高射炮mk4，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉太空雷发射器和光辉高射炮mk4，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-long-goodbye: # Long Goodbye
+  flavour: It waves with every gun at once.
+  voice:
+    play: Goodbye, everyone.
+    attack: Long goodbye!
+    death: Goodbye, really.
+  zh:
+    name: 漫长告别
+    base: "飞行，远程\n休眠直到发射。它携带着舷炮待命和加农炮mk4，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉舷炮待命和光辉加农炮mk4，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-cold-sun: # Cold Sun
+  flavour: Still bright, still lucky, no longer warm.
+  voice:
+    play: Cold sun rises.
+    attack: Sun flare!
+    death: Sun goes dark.
+  zh:
+    name: 寒冷太阳
+    base: "飞行，远程\n休眠直到发射。它携带着机缘制造者和光束炮mk4，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉机缘制造者和光辉光束炮mk4，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-final-harvest: # Final Harvest
+  flavour: Takes the last ice in the system, and the last word too.
+  voice:
+    play: Reap the last ice.
+    attack: Reap them!
+    death: Harvest's over.
+  zh:
+    name: 最终收获
+    base: "飞行，远程\n休眠直到发射。它携带着采冰机mk4和加农炮mk5，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉采冰机mk4和光辉加农炮mk5，且无法手动发射。"
+stinkyscapeplus-t-terminus-starship-starless-hymn: # Starless Hymn
+  flavour: Sings where no star is left to listen.
+  voice:
+    play: Sing, starless.
+    attack: Hymn of guns!
+    death: Hymn ends.
+  zh:
+    name: 无星圣歌
+    base: "飞行，远程\n休眠直到发射。它携带着特里拉3型和连发炮mk5，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉特里拉3型和光辉连发炮mk5，且无法手动发射。"
 stinkyscapeplus-t-ai-01: # Hallucinated Kiwi
   flavour: It was definitely a kiwi. The kiwi disagrees.
   voice:

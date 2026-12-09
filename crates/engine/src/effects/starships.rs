@@ -114,19 +114,34 @@ pub struct LaunchRandomStarshipArgs {
     pub player: Option<PlayerSpec>,
     /// The hull definitions to pick from (`hull_def_of`).
     pub hulls: Vec<String>,
+    /// R6216004: only the weakest of them, by `starship::held_mana`, the pick random among those tied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weakest: Option<bool>,
 }
 
 /// R3539002: launch a random Dormant Starship of `player`'s whose hull is in `hulls`, free (R1852006); a
-/// buried one stays (R1839003); none draws nothing (R129).
+/// buried one stays (R1839003); none draws nothing (R129). R6216004: with `weakest`, a random one of the
+/// weakest.
 pub fn launch_random_starship(args: LaunchRandomStarshipArgs) -> Effect {
     Effect::new("launchRandomStarship", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
-        let ids: Vec<String> = crate::starship::dormant_starships_of(ctx.sink.state, player)
+        let state = &*ctx.sink.state;
+        let ships: Vec<&crate::state::CardInstance> = crate::starship::dormant_starships_of(state, player)
             .into_iter()
-            .filter(|card| !crate::zones::is_buried(ctx.sink.state, card))
+            .filter(|card| !crate::zones::is_buried(state, card))
             .filter(|card| {
                 args.hulls
-                    .contains(&crate::starship::hull_def_of(ctx.sink.state, &card.def_id))
+                    .contains(&crate::starship::hull_def_of(state, &card.def_id))
+            })
+            .collect();
+        let least = ships
+            .iter()
+            .map(|card| crate::starship::held_mana(state, card))
+            .min();
+        let ids: Vec<String> = ships
+            .into_iter()
+            .filter(|card| {
+                args.weakest != Some(true) || Some(crate::starship::held_mana(state, card)) == least
             })
             .map(|card| card.id.clone())
             .collect();

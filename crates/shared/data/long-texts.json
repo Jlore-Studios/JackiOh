@@ -1365,6 +1365,14 @@
         "en": "Exile your deck, then every permanent on both sides, face-down and Dormant cards included. Your hero gains {armor} Armor. For the rest of the game, you take no fatigue damage. Start a countdown of {count|turn|turns}, counted in your own turns. At the start of the last of them, before you draw, you win the game."
       }
     },
+    "stinkyscapeplus-080": {
+      "base": {
+        "en": "Exile your hand, deck, graveyard and board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. Launch your weakest one now, and another at the start of each of your turns. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
+      },
+      "radiant": {
+        "en": "Exile your hand, deck, graveyard and board and your opponent's board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. Launch your weakest one now, and another at the end of each of your turns, this one included. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
+      }
+    },
     "stinkyscapeplus-081": {
       "base": {
         "en": "At the start of each of your turns, before you draw, exile your entire board, this card and Dormant cards included. Then add a random Terminus card to your hand."
