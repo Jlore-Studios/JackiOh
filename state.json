@@ -12870,6 +12870,13 @@
     "6250": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T19:35:08Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "no hard-rule line holds: tooling JSON field plus shell comparison, not engine rules, AI, cross-crate design, migration, or ~40 files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
