@@ -5562,7 +5562,6 @@
     },
     "felinorsvshumans-036": { // Heartrock
       cast: { voice: "sapi-mystic", effect: "summonRelease" },
-      endOfTurn: { effect: "summonRelease" },
     },
     "felinorsvshumans-037": { // Old Grum
       play: { voice: "elder" },
@@ -6358,7 +6357,6 @@
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
-      startOfTurn: { effect: "physicalRelease" },
       hurt: { effect: "metalClank" },
     },
     "felinorsvshumans-159": { // Plagiarized: Ransomware
@@ -6386,7 +6384,6 @@
     },
     "felinorsvshumans-164": { // Plagiarized: Shadow Library
       cast: { voice: "sapi-synth" },
-      startOfTurn: { effect: "drawRelease" },
     },
     "felinorsvshumans-165": { // Plagiarized: Synthetic Data
       cast: { voice: "sapi-synth" },
@@ -6401,7 +6398,6 @@
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
-      startOfTurn: { effect: "manaRelease" },
       hurt: { effect: "metalClank" },
     },
     "felinorsvshumans-168": { // Plagiarized: Undo
@@ -6414,7 +6410,6 @@
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
-      endOfTurn: { effect: "revealRelease" },
       hurt: { effect: "metalClank" },
     },
     "felinorsvshumans-171": { // Plagiarized: Deep Crawler
@@ -6502,8 +6497,6 @@
       play: { voice: "robot" },
       attack: { voice: "robot" },
       death: { voice: "robot" },
-      startOfTurn: { effect: "buffRelease" },
-      endOfTurn: { effect: "buffRelease" },
       hurt: { effect: "metalClank" },
     },
     "felinorsvshumans-190": { // Plagiarized: Gestalt
