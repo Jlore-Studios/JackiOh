@@ -13242,6 +13242,13 @@
     "6262": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T21:28:29Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Single app, about 10 lines plus tests and docs: none of the hard-rule lines (engine rules, AI, cross-crate design, migration, 40+ files) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
