@@ -9789,7 +9789,7 @@
       "provider": "claude-7",
       "queued_at": "2026-12-09T06:46:54Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:48a7697c-1796799969",
+      "run_id": "48249211710",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-09T07:06:37Z",
       "stop_requested": false,
