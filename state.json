@@ -11373,6 +11373,13 @@
     "6211": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "48311334775",
+        "model": "claude-opus-5-5",
+        "provider": "claude-6",
+        "since": "2026-12-09T13:31:12Z",
+        "until": "2026-12-09T14:01:12Z"
+      },
       "difficulty_by": {
         "at": "2026-12-09T13:31:00Z",
         "difficulty": "hard",
