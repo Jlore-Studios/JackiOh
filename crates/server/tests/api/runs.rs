@@ -55,8 +55,12 @@ async fn world() -> World {
     World { app, owner, friend, stranger }
 }
 
+/// R6063300 orders runs by `updated_at` in milliseconds, so uploads this far apart never tie.
+const UPLOAD_GAP: std::time::Duration = std::time::Duration::from_millis(2);
+
 impl World {
     async fn put(&self, run_id: &str, body: Value) -> (u16, Value) {
+        tokio::time::sleep(UPLOAD_GAP).await;
         api(&self.app, "PUT", &format!("/api/runs/{run_id}"), &self.owner.token, body).await
     }
 

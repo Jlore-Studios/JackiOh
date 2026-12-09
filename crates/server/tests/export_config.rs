@@ -233,6 +233,7 @@ fn every_name_is_listed_once() {
             + 2
             + 1
             + 1
+            + 1
             - 69,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \

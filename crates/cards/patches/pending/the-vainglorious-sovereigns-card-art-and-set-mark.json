@@ -1,0 +1,17 @@
+{
+  "title": "Patch: the Vainglorious Sovereigns' card art and set mark",
+  "sources": "issue #6063",
+  "notes": "R6063100, R2529000: the held Vainglorious Sovereigns set's placeholder scenes (vaingloriousSovereignsRecipes.ts), its Legendary and Mythic motion recipes, its set mark and an Artifact's frame on the card face, drawn before the set ships as every held set's are (docs/ADDING_CARDS.md). No shipped card's look changes.",
+  "player": {
+    "title": "Art for the dungeon run's coming set",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [
+      "The cards of the dungeon run's coming set have their pictures and set mark, ready for its release. No card you can play looks or plays any differently."
+    ],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}
