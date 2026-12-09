@@ -37867,15 +37867,6 @@
         "rejudge": [],
         "run_id": "48305550356",
         "taken_asks": []
-      },
-      "4": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-09T12:32:01Z",
-        "provider": "claude-4",
-        "rejudge": [],
-        "run_id": "48302584447",
-        "taken_asks": []
       }
     },
     "taken_asks": []
