@@ -103,8 +103,10 @@ pub fn put_on_library_bottom(_args: PutOnLibraryBottomArgs) -> Effect {
                 else {
                     continue;
                 };
-                let card = ctx.state.players[player].library.remove(at);
-                ctx.state.players[player].library.push(card);
+                // Within the library, so nothing leaves it (R6063005): rotated to the bottom.
+                if let Some(below) = ctx.state.players[player].library.get_mut(at..) {
+                    below.rotate_left(1);
+                }
                 break;
             }
         }

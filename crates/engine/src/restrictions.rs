@@ -92,9 +92,14 @@ pub fn effect_is_from_spell(ctx: &EffectContext<'_>) -> bool {
 }
 
 /// E35: "doesn't affect it", for every named card and field walk (R4453000): a Spell's effects pass an immune
-/// field unit by. R1839000: every effect passes a Dormant card by; only `effects::awaken` names it.
+/// field unit by. R1839000: every effect passes a Dormant card by; only `effects::awaken` names it. R6063208:
+/// every other card's effects pass an artifact by.
 pub fn unaffected_by(ctx: &EffectContext<'_>, card: &CardInstance) -> bool {
     if crate::slumber::is_slumbering(card) {
+        return true;
+    }
+    // R6063208: an artifact is reached by its own text alone.
+    if crate::artifacts::is_artifact(card) && ctx.self_.as_ref().is_none_or(|me| me.id != card.id) {
         return true;
     }
     // R5237010: as does one of a tag it is immune to.
@@ -189,7 +194,8 @@ fn harm_ignores_tag_in(state: &GameState, card: &CardInstance, tags: Option<&[cr
 /// A card acting on either side (§3.2; asleep face-down, R1487000, or Dormant, R1839000) has the flag.
 fn any_acting_flag(state: &GameState, has: impl Fn(&StaticFlags) -> bool) -> bool {
     PLAYER_IDS.into_iter().any(|side| {
-        crate::zones::acting_on(state, side, crate::zones::StandingAt::AmongUnits)
+        // R6063203: an artifact's flag too.
+        crate::artifacts::hook_sources(state, side, crate::zones::StandingAt::AmongUnits)
             .into_iter()
             .filter(|card| !crate::preview::lasting_text_off(state, card))
             .any(|card| has(&crate::scripts::flags_of(state, card)))

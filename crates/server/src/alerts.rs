@@ -503,6 +503,10 @@ pub fn meaning(event: &str) -> &'static str {
             "The replay share purge (R4390001), which deletes shares whose replay's log the retention purge took, is failing.",
             "Nothing players see yet: dead replay shares pile up in the database."
         ),
+        "runs.purge.failing" => failing_step!(
+            "The dungeon run purge (R6063300), which deletes friends' dungeon runs past `RUN_SHARE_RETENTION_DAYS`, is failing.",
+            "Old dungeon runs stay stored, and friends can still open them, past their retention."
+        ),
         "tickets.purge.failing" => failing_step!(
             "The queue ticket purge (R4446000), which deletes cancelled queue tickets enqueued over `QUEUE_TICKET_CANCELLED_KEEP_SECONDS` ago, is failing.",
             "Nothing players see yet: cancelled tickets, each a copy of a deck, pile up in the database."
@@ -835,7 +839,7 @@ mod tests {
         names
     }
 
-    const FAILING_STEPS: [&str; 20] = [
+    const FAILING_STEPS: [&str; 21] = [
         "matchmaker",
         "matches.reaper",
         "seats.reconcile",
@@ -846,6 +850,7 @@ mod tests {
         "retention.purge",
         "shares.purge",
         "tickets.purge",
+        "runs.purge",
         "chat.purge",
         "duos.logs.purge",
         "idempotency.sweep",

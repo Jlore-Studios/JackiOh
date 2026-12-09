@@ -242,7 +242,9 @@ describe("B42 parseCardAudio", () => {
   it("B42 accepts the shipped card-audio.json5, adding only each card's kind and each effect's default pitch and gain", () => {
     const raw = withVoiceText(shippedRaw(), VOICE_TEXT) as RawTable;
     const parsed = parseCardAudioText(shippedText(), SHIPPED_CATALOG, VOICE_TEXT);
-    const kindOf = (type: string): string => (type === "Unit" ? "unit" : type.endsWith("Spell") ? "spell" : "trap");
+    // R6063200: an Artifact speaks as a Spell.
+    const kindOf = (type: string): string =>
+      type === "Unit" ? "unit" : type.endsWith("Spell") || type === "Artifact" ? "spell" : "trap";
 
     expect(parsed.voices).toEqual(raw.voices);
     expect(parsed.effects).toEqual(

@@ -1148,6 +1148,31 @@ pub const CHALLENGES_PER_HOUR: usize = 30;
 /// share tells the friend (a feed row, a toast), so thirty bounds a loop as `CHALLENGES_PER_HOUR` does.
 /// Server-only.
 pub const REPLAY_SHARES_PER_HOUR: usize = 30;
+// ---- Friends' dungeon runs (§15.14) ----
+/// R6063300: the finished runs the server keeps of one player beside the one in progress, newest first; an
+/// upload deletes the rest. Ten: a Runs tab's screen of a friend's recent runs. Server-only.
+pub const RUN_SHARE_KEPT: i64 = 10;
+/// R6063300: how long a kept run lasts after its last upload before the retention purge deletes it. Server-only.
+pub const RUN_SHARE_RETENTION_DAYS: i64 = 30;
+/// R6063301: the most bytes a run upload's run file and summary take, written as JSON. A run's log is a few
+/// hundred short actions, so a few kilobytes; sixteen times that is room for any run. The client sends none
+/// larger.
+pub const RUN_SHARE_FILE_BYTES_MAX: usize = 65_536;
+const _: () = assert!(RUN_SHARE_FILE_BYTES_MAX < API_MAX_BODY_BYTES);
+/// R6063301: the most bytes one fight's replay input takes, written as JSON: a practice game's setup and log,
+/// tens of kilobytes for a long fight. Below `API_MAX_BODY_BYTES`, which its request's wrapper also counts
+/// against. Server-only: the client sends no fight yet (§15.14).
+pub const RUN_SHARE_FIGHT_BYTES_MAX: usize = 98_304;
+const _: () = assert!(RUN_SHARE_FIGHT_BYTES_MAX < API_MAX_BODY_BYTES);
+/// R6063301: the most fights one kept run holds a replay of, numbered from 0. A run's route has at most
+/// sixteen fights (`RUN_ROUTE_FIGHTS_MAX`, `crates/run`); twice that leaves room for a redealt one. Server-only.
+pub const RUN_SHARE_FIGHTS_MAX: i64 = 32;
+/// R6063301: the longest run id, seed, catalog version, phase or enemy a run upload names, in characters.
+/// Server-only.
+pub const RUN_SHARE_TEXT_MAX_CHARS: usize = 64;
+/// R6063302: the most runs `GET /api/runs/friends` lists, newest upload first, bounded as
+/// `SHARED_REPLAYS_LIST_MAX`. Server-only.
+pub const RUN_SHARE_LIST_MAX: i64 = 50;
 // NOT IN SPEC: how often the challenge sweeper deletes lapsed challenges, which no read lists.
 pub const CHALLENGE_SWEEP_INTERVAL_SECONDS: i64 = 10;
 // ---- Notifications: the in-game feed kept until read ----

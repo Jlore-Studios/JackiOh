@@ -44,6 +44,7 @@ const TYPE_THEMES: Readonly<Record<CardType, ArtThemeId>> = {
   "Field Spell": "field-spell",
   Trap: "trap",
   "Field Trap": "field-trap",
+  Artifact: "field-spell",
 };
 
 const TYPE_COMPOSITIONS: Readonly<Record<CardType, Composition>> = {
@@ -52,6 +53,7 @@ const TYPE_COMPOSITIONS: Readonly<Record<CardType, Composition>> = {
   "Field Spell": "landscape",
   Trap: "sigil",
   "Field Trap": "sigil",
+  Artifact: "landscape",
 };
 
 export function themeFor(tags: readonly Tag[], type: CardType): ArtThemeId {

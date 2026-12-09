@@ -354,6 +354,10 @@ mod r276_every_card_has_a_radiant_face_spec_5_2 {
                 card.radiant_fallback != Some(true)
                     // R674: Glitch is blank on both faces, left as it was by a Make Radiant.
                     && card.id != GLITCH_DEF_ID
+                    // R6063401: an Unobtainable Artifact (a Boss Aura, the Regenerating Deck) prints one face,
+                    // as no player holds one or makes it Radiant.
+                    && !(card.type_ == CardType::Artifact
+                        && jackioh_cards::census::is_unobtainable(card.set.as_str(), &card.index))
                     && fill_params(card, FaceKind::Radiant, None) == fill_params(card, FaceKind::Base, None)
                     && card.radiant.x_stats == card.base.x_stats
                     && card.radiant.attack == card.base.attack
@@ -384,6 +388,26 @@ mod r276_every_card_has_a_radiant_face_spec_5_2 {
         assert_eq!(
             fill_params(fuzzyfruit, FaceKind::Radiant, None),
             "Summon a random (1) Cost Felinor and give it +2/+2."
+        );
+    }
+
+    /// R6063401: the Boss Auras and the Regenerating Deck are the only entries R276's check passes by for being
+    /// Unobtainable Artifacts that print one face; Bootstraps, Unobtainable too, prints two.
+    #[test]
+    fn r6063401_only_the_boss_auras_and_the_regenerating_deck_print_one_face() {
+        let alike: Vec<String> = entries()
+            .into_iter()
+            .filter(|card| {
+                card.type_ == CardType::Artifact
+                    && fill_params(card, FaceKind::Radiant, None) == fill_params(card, FaceKind::Base, None)
+            })
+            .map(|card| card.index.clone())
+            .collect();
+        assert_eq!(alike, ["O1", "O2", "O3", "O4", "O5", "O6", "O7"]);
+        assert!(
+            alike
+                .iter()
+                .all(|index| jackioh_cards::census::is_unobtainable("Vainglorious Sovereigns", index))
         );
     }
 

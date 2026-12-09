@@ -612,6 +612,9 @@ fn plural(count: i32, one: &str) -> String {
 /// R5236001: the refusal with no Durability left (FV2's words).
 pub const DURABILITY_REFUSAL: &str = "No Durability left";
 
+/// R6063206: the refusal of a disabled artifact's Activate.
+pub const ARTIFACT_DISABLED_REFUSAL: &str = "that artifact is disabled";
+
 /// Turn, uses, its condition, costs.
 fn why_ability_unusable(
     state: &GameState,
@@ -727,6 +730,17 @@ pub fn why_cannot_activate_ability(
     let Some(card) = find_instance(state, instance_id) else {
         return Err(EngineError::new(format!("no card {instance_id}")));
     };
+    // R6063206: an artifact's Activate is its seat's alone, while it is not disabled.
+    if crate::artifacts::is_artifact(card) {
+        if card.controller != player {
+            return Err("that card is not yours".into());
+        }
+        if crate::artifacts::is_disabled(card) {
+            return Err(ARTIFACT_DISABLED_REFUSAL.into());
+        }
+        let decl = find_ability(state, card, ability)?;
+        return why_ability_unusable(state, player, card, &decl);
+    }
     if card.controller != player && !opponent_may_activate(state, card, ability) {
         return Err("that card is not yours".into());
     }
@@ -1018,6 +1032,16 @@ pub fn activation_paid(ctx: &EffectContext<'_>) -> ActivationPaid {
     }
 }
 
+/// R6063102: where a play's Cry finds the units its Tribute paid with (`StaticFlags.keeps_tributed`).
+pub const PLAY_TRIBUTED_KEY: &str = "__playTributed";
+
+/// R6063102: the units the running play's Tribute (§6.3) paid with, each as it last stood before it died, in
+/// the order the play named them; empty outside the Cry of a play whose card keeps them
+/// (`StaticFlags.keeps_tributed`), or when its Tribute paid with none.
+pub fn play_tributed(ctx: &EffectContext<'_>) -> Vec<TributedUnit> {
+    tributed_from(ctx.data.get(PLAY_TRIBUTED_KEY))
+}
+
 /// One activation between costs and effect, JSON so a pause can owe it (R113).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -1039,7 +1063,8 @@ pub const ACTIVATION_WORK: &str = "@activate";
 
 const RUN_DATA_KEY: &str = "run";
 
-fn snapshot_of(state: &GameState, unit: &CardInstance) -> TributedUnit {
+/// A Tributed unit as it last stood (R384; R6063102 for a play).
+pub(crate) fn snapshot_of(state: &GameState, unit: &CardInstance) -> TributedUnit {
     let view = unit_view(state, unit);
     TributedUnit {
         instance_id: unit.id.clone(),
@@ -1337,7 +1362,9 @@ pub fn activation_views_for(
     viewer: PlayerId,
     card: &CardInstance,
 ) -> Option<Vec<ActivationView>> {
-    if !is_acting_on_field(state, card) && !reveals_cloaked(state, card) {
+    // R6063207: a live artifact shows its abilities as a permanent does.
+    let live_artifact = crate::artifacts::is_artifact(card) && !crate::artifacts::is_disabled(card);
+    if !live_artifact && !is_acting_on_field(state, card) && !reveals_cloaked(state, card) {
         return None;
     }
     let abilities: Vec<(ActivationDecl, Option<ActivationSource>)> = sourced_abilities_of(state, card)

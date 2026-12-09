@@ -7,13 +7,31 @@
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
-import type { RunContent, RunNodeKind, RunState } from "@jackioh/run";
+import type { RunContent, RunEnemy, RunNodeKind, RunState } from "@jackioh/run";
 
 import { t } from "../../i18n/i18n.ts";
 import { NodeIcon } from "./NodeIcon.tsx";
 import { dungeonMapTestid } from "./testids.ts";
 import { NODE_LABELS, nextCols } from "./MapScreen.tsx";
-import { passiveName, type SendRunAction } from "./RunDisplay.tsx";
+import { cardName, passiveName, type SendRunAction } from "./RunDisplay.tsx";
+
+/**
+ * R6063503: a Sovereigns encounter's aura, difficulty step and own relics, for its node's tip and label; null
+ * for any other enemy. The aura's and relics' names are their cards'.
+ */
+function encounterLine(content: RunContent, enemy: RunEnemy): string | null {
+  const at = enemy.encounter;
+  if (at === undefined) return null;
+  const aura = content.sovereigns?.auras.find((each) => each.id === at.aura);
+  return t("{aura}, step {step}: {relics}", {
+    aura: aura === undefined ? at.aura : cardName(content, aura.card),
+    step: String(at.step),
+    relics: at.artifacts
+      .slice(1)
+      .map((artifact) => cardName(content, artifact.id))
+      .join(", "),
+  });
+}
 
 /** One grid column's width, so a 7-wide map spans 322 px and fits a 360 px phone. */
 export const MAP_COL_W = 46;
@@ -75,7 +93,8 @@ type MapGraphProps = {
   content: RunContent;
   /** The columns stepped onto, one per `go`, in order; a short trail simply marks what lines up. */
   trail: readonly number[];
-  send: SendRunAction;
+  /** Absent for a friend's run (R6063305): no node is live and the current one is where the run stopped. */
+  send?: SendRunAction;
 };
 
 /**
@@ -86,7 +105,7 @@ type MapGraphProps = {
  */
 export function MapGraph({ run, content, trail, send }: MapGraphProps): ReactElement {
   const next = (run.row ?? -1) + 1;
-  const open = nextCols(run);
+  const open = send === undefined ? [] : nextCols(run);
   const rowCount = run.map.length;
   const cols = Math.max(1, ...run.map.flatMap((nodes) => nodes.map((node) => node.column + 1)));
   const width = cols * MAP_COL_W;
@@ -150,7 +169,8 @@ export function MapGraph({ run, content, trail, send }: MapGraphProps): ReactEle
           const badge = mapBadge(node.kind);
           const { x, top } = mapCenter(rowCount, row, node.column, badge);
           const key = `${String(row)}-${String(col)}`;
-          const label =
+          const encounter = node.enemy === null ? null : encounterLine(content, node.enemy);
+          const plain =
             node.enemy === null
               ? t("{node} {col}", { node: name, col: String(col + 1) })
               : t("{node} {col}: {enemy}", {
@@ -158,6 +178,7 @@ export function MapGraph({ run, content, trail, send }: MapGraphProps): ReactEle
                   col: String(col + 1),
                   enemy: t(node.enemy.name),
                 });
+          const label = encounter === null ? plain : `${plain} · ${encounter}`;
           const relic = node.artifact === null ? null : passiveName(content, node.artifact);
           return (
             <button
@@ -177,7 +198,7 @@ export function MapGraph({ run, content, trail, send }: MapGraphProps): ReactEle
               aria-disabled={live ? undefined : "true"}
               title={label}
               onClick={() => {
-                if (live) {
+                if (live && send !== undefined) {
                   send({ type: "go", col });
                 } else {
                   setOpenKey(openKey === key ? null : key);
@@ -214,7 +235,7 @@ export function MapGraph({ run, content, trail, send }: MapGraphProps): ReactEle
               {walked ? <span className="dungeon-run-map__visited">{t("Visited")}</span> : null}
               {current ? (
                 <span className="dungeon-run-map__current" data-testid={dungeonMapTestid.mapCurrent}>
-                  {t("You are here")}
+                  {send === undefined ? t("Last stop") : t("You are here")}
                 </span>
               ) : null}
               <span
@@ -224,6 +245,7 @@ export function MapGraph({ run, content, trail, send }: MapGraphProps): ReactEle
               >
                 {name}
                 {node.enemy === null ? null : ` · ${t(node.enemy.name)}`}
+                {encounter === null ? null : ` · ${encounter}`}
                 {relic === null ? null : ` · ${t("Relic: {name}", { name: relic })}`}
               </span>
             </button>

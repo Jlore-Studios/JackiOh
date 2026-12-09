@@ -48,8 +48,8 @@ use jackioh_engine::subsystems;
 use jackioh_engine::testkit::{preview_every_set, shipped_override};
 use jackioh_engine::{
     AI_PLAYOUT_STEP_CAP, Action, ActionBody, CardDef, GameState, Handicap, PLAYER_IDS, PerPlayerOpt,
-    PlayerId, Rng, Selection, find_instance, legal_actions, made_by_a_rule, mulligan_owed, reduce,
-    seat_to_act, shipped_catalog, tribute_cost_of, view_for, with_shipped,
+    PlayerId, Rng, Selection, deck_legal, find_instance, legal_actions, mulligan_owed, reduce, seat_to_act,
+    shipped_catalog, tribute_cost_of, view_for, with_shipped,
 };
 use rayon::prelude::*;
 use serde_json::{Value, json};
@@ -125,10 +125,10 @@ impl Era {
     }
 }
 
-/// Whether the sweep plays `def`: a card a deck may hold, so no token and no card only a rule makes
-/// (R674, R1857001). A token runs when its carrier makes it.
+/// Whether the sweep plays `def`: a card a deck may hold, so no token, no card only a rule makes (R674,
+/// R1857001) and no Artifact (R6063200). A token runs when its carrier makes it.
 fn sweepable(def: &CardDef) -> bool {
-    !def.is_token() && !made_by_a_rule(def)
+    deck_legal(def)
 }
 
 /// `card`'s eras, oldest first.

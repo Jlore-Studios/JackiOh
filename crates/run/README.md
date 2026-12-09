@@ -31,8 +31,11 @@ tables list each one, and `crates/tools/tests/acceptance.rs` holds the two in st
 | `run_catalog_content(&CardDefs)` | the content a run on the cards that ship deals from: every card a deck may hold (`deckable`), the starting cards `RUN_STARTER_CARDS`, and the placeholder's enemies (their pseudo boss cards dropped), passives, events and curses (DR14) |
 | `run_fight_setup(&RunState, &RunContent) -> Option<RunFightSetup>` | in `RunPhase::Fight`, the game to start: its seed (`"{run seed}-{row}-{col}"`), both decks, the human's marks (Radiant and buffed cards) and both handicaps, the human's with the run's HP and each Combat artifact held, once per level, the enemy's its tier's row (`RUN_ELITE_TIERS`' for an elite, else `RUN_TIERS`', its health among it, R3586001) and each curse taken (DR5, R2922001); `None` in any other phase or at a tier no table holds |
 | `run_fight_report(&ReplayInput, PlayerId) -> Result<RunAction, _>` | the `RunAction::FightOver` a finished game sends for that seat, folded from its record: the win, the hero's final health, the damage dealt to the enemy's side, the healing on its own, its draws and the turns; a game with no result, one a Glitch voided among them (R4852000: the caller deals that fight again from the same setup), or a setup the engine refuses, is refused |
+| `run_fight_options(&RunFightSetup, PlayerId) -> CreateGameOptions` | R6063505: the game a fight's setup makes, the human at that seat: seed, decks, handicaps, both seats' marks and artifacts and the enemy's deck order, each list with nothing in it no key |
+| `run_sovereigns_content(&CardDefs)` | R6063502: `run_catalog_content` plus the Vainglorious Sovereigns (`src/sovereigns.json`): their auras and encounters, their cards as boss cards, their Obtainable Artifacts as relics that are cards, and the Vainglory curse; a setup asking for them (`RunSetup.sovereigns`, R6063507) needs it |
+| `run_encounter_enemy(&RunContent, id, tier, step) -> Option<RunEnemy>` | R6063504: an encounter dealt at a tier and difficulty step, as the map deals it: put on a fight node, `run_fight_setup` plays it headless |
 | `run_level_cost(level)` | the Embers from `level` to the next (`RUN_LEVEL_EMBERS`), `None` at the ladder's top |
-| `run_constants()` | the numbers the screens show (the slot ladder, the starting deck's size, its artifacts' count and points, the tiers' points, the max HP a campfire adds, the cards a campfire removes, the named preset starting decks), so the client states none (rule 9) |
+| `run_constants()` | the numbers the screens show (the slot ladder, the starting deck's size, its artifacts' count and points, the tiers' points, the max HP a campfire adds, the cards a campfire removes, the named preset starting decks, a Sovereigns campfire's tiers, R6063506), so the client states none (rule 9) |
 | `run_shop_prices(&RunState, &RunContent) -> RunShopPrices` | what a shop's services cost this run, the ones `apply` spends: the remove price after the shop discount, the Radiant and buff Tickets, each held relic's next level (`None` at `RUN_ARTIFACT_LEVEL_MAX`) and each stock item's Coins after the discount |
 
 ## What the caller does
@@ -57,7 +60,9 @@ tables list each one, and `crates/tools/tests/acceptance.rs` holds the two in st
 
 A ghost's deck is random until snapshots exist (M7),
 and the extended campaign is not built (M8). The starting cards, the enemies, the artifacts, the
-blessings, the events and the curses are placeholders until the designer's lists land (M9). CI holds the
+blessings, the events and the curses are placeholders until the designer's lists land (M9); the
+Vainglorious Sovereigns' written encounters replace the enemies where they stand, behind `RunSetup.sovereigns`
+(§15.15), and Fading One's Prison and Verity's set Traps (their step 3) are not built (R6063504). CI holds the
 generated `Run*.ts` to the Rust: `jackioh-wasm-core`'s dev-dependencies turn on `ts`, so the `tools, wasm`
 group's `cargo test --workspace` writes them and `ci.yml`'s V20 step fails on a diff (#4426).
 
@@ -69,10 +74,12 @@ decks, the starting deck's slots, ownership and artifact points, a whole run pla
 packs, campfires, shops, the score and the placeholders' fight effects. `src/fight_tests.rs`, on the
 real catalog (`jackioh-cards`, a dev-dependency): the catalog's content, the starting cards, a fight's
 setup and seed, the curses and Combat artifacts in it (R2922001), a scripted game's report and the
-levels' costs (DR14's B5 to B11). `src/map_tests.rs` deals `MAP_SEEDS` maps on each content and checks each as a
+levels' costs (DR14's B5 to B11). `src/sovereigns_tests.rs`, on the real catalog: `sovereigns.json`'s shape,
+the encounters' deal, steps and fights at every tier and step, a deck order, an encounter fight's replay, the
+tiered campfire and the switch (R6063500 to R6063507). `src/map_tests.rs` deals `MAP_SEEDS` maps on each content and checks each as a
 graph: its shape, its edges (none crossing, none wider than a column but a boss's fans), its reach (no
 orphan, no dead end) and every route's fights and tiles, by dynamic programming over the whole graph
-(R3583000, R3583001). `src/walk_tests.rs` walks whole seeded runs on both contents,
+(R3583000, R3583001). `src/walk_tests.rs` walks whole seeded runs on the three contents (the Sovereigns' among them),
 checking bounds, fight setups, each won route's fights and replay. `src/map_fuzz_tests.rs` walks
 random-policy map-only runs with stubbed fight reports, firing one illegal action per step and
 checking each refusal leaves the state untouched, each acceptance keeps the bounds and each log

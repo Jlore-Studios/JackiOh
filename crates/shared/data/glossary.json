@@ -494,7 +494,9 @@
       "label": "Discover",
       "rule": "Choose 1 of 3 options",
       "section": "§6.3",
-      "aliases": []
+      "aliases": [
+        "Discovers"
+      ]
     },
     {
       "id": "Tribute",
@@ -502,7 +504,8 @@
       "rule": "Playing this also costs X of your Units, which go to the graveyard",
       "section": "§6.3",
       "aliases": [
-        "Tributes"
+        "Tributes",
+        "Tributed"
       ],
       "row": "Tribute X"
     },

@@ -14,6 +14,7 @@ fn deal(content: &RunContent, n: usize) -> RunState {
         starter: content.starter_access[..RUN_STARTER_SIZE].to_vec(),
         artifacts: Vec::new(),
         curses: Vec::new(),
+        sovereigns: false,
     };
     run_create(&setup, &RunUnlocks::default(), content).unwrap_or_else(|e| panic!("seed {n}: no run: {e}"))
 }

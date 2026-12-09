@@ -45,6 +45,7 @@ describe("SETTINGS_GROUPS", () => {
       "fx",
       "cards",
       "cosmetics",
+      "runs",
     ]);
   });
 

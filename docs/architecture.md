@@ -162,6 +162,8 @@ the policy in the third column. `service_role` bypasses RLS and is the only writ
 | `daily_notify` | **none** | no policy | none — the email setting, its unsubscribe token and when each channel was last sent |
 | `daily_email_days` | **none** | no policy | none — how many "your move" emails the server took each UTC day, held to `DAILY_PLAYER_EMAILS_PER_DAY` (#3843) |
 | `notifications` | **none** | no policy | none — each account's in-game notification feed, kept until read, at most `NOTIFICATIONS_KEEP` rows and `NOTIFICATIONS_KEEP_DAYS` old; the client reads its own through `GET /api/notifications` (R4039000, #4039) |
+| `run_shares` | **none** | no policy | none — each signed-in player's dungeon runs, kept for their friends: the run file and the list's summary, at most one unfinished and `RUN_SHARE_KEPT` finished runs, `RUN_SHARE_RETENTION_DAYS` after the last upload; a friend reads one through `GET /api/runs/:profileId/:runId` (R6063300, R6063302, #6063) |
+| `run_share_fights` | **none** | no policy | none — each finished fight's replay input of a kept run, going with its run (R6063300, #6063) |
 | `push_subscriptions` | **none** | no policy | none — each device's push endpoint and keys, which anyone holding them could push to |
 
 Three Supabase-specific traps this schema avoids on purpose:

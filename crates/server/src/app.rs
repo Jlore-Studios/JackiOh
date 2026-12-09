@@ -784,6 +784,31 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::social::shares::unshare_replay),
     ),
+    // R6063300–R6063302: friends' dungeon runs (§15.14).
+    (
+        "PUT",
+        "/api/runs/:runId",
+        AuthLevel::Active,
+        h!(crate::runs::put_run),
+    ),
+    (
+        "PUT",
+        "/api/runs/:runId/fights/:fight",
+        AuthLevel::Active,
+        h!(crate::runs::put_fight),
+    ),
+    (
+        "GET",
+        "/api/runs/friends",
+        AuthLevel::Active,
+        h!(crate::runs::get_friends_runs),
+    ),
+    (
+        "GET",
+        "/api/runs/:profileId/:runId",
+        AuthLevel::Active,
+        h!(crate::runs::get_run),
+    ),
     (
         "GET",
         "/api/replays",

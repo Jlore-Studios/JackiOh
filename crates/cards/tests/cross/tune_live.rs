@@ -172,7 +172,7 @@ fn placed(base: &GameState, def: &CardDef, radiant: bool, place: Place) -> Optio
                 CardType::Unit if !face_down => Row::Units,
                 CardType::Unit | CardType::FieldSpell | CardType::FieldTrap | CardType::Trap => Row::Backrow,
                 CardType::Spell if face_down => Row::Backrow,
-                CardType::Spell => return None,
+                CardType::Spell | CardType::Artifact => return None,
             };
             match place {
                 Place::Field if printed == CardType::Trap => return None,

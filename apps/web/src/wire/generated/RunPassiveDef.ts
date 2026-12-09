@@ -29,4 +29,9 @@ unobtainable: boolean,
 /**
  * A blessing's god.
  */
-god: string | null, };
+god: string | null, 
+/**
+ * R6063505: an Artifact card of the catalog under the same id, which each fight lays in its holder's
+ * artifact zone, Radiant once Smithed.
+ */
+card?: boolean, };

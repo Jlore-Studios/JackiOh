@@ -3,4 +3,9 @@ import type { CardType } from "./CardType";
 import type { PrintedRarity } from "./PrintedRarity";
 import type { SetName } from "./SetName";
 
-export type RunPoolCard = { id: string, name: string, rarity: PrintedRarity, set: SetName, cardType: CardType, tags: Array<string>, };
+export type RunPoolCard = { id: string, name: string, rarity: PrintedRarity, set: SetName, cardType: CardType, tags: Array<string>, 
+/**
+ * Its printed cost, an X card's 0 and an Embiggen card's normal price: what a campfire's Rest reads
+ * (R6063506).
+ */
+cost: number, };

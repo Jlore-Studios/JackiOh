@@ -46,6 +46,7 @@ const KIND_OF_TYPE: Readonly<Record<string, EntryKind>> = {
   "Field Spell": "spell",
   Trap: "trap",
   "Field Trap": "trap",
+  Artifact: "spell",
 };
 
 /** The hooks each kind may carry (constants.ts CARD_HOOKS), and the lines SPEC §10.11 requires of it. */
@@ -336,7 +337,7 @@ describe("card-audio.json5 covers the catalog (B33)", () => {
     const unknownTypes = CATALOG_IDS.filter((id) => catalogKind(id) === undefined).map(
       (id) => `${id}: catalog type ${JSON.stringify(CATALOG[id]?.type)}`,
     );
-    expect(unknownTypes, "every catalog type is Unit, Spell, Field Spell, Trap or Field Trap").toEqual([]);
+    expect(unknownTypes, "every catalog type is Unit, Spell, Field Spell, Trap, Field Trap or Artifact").toEqual([]);
 
     const stated = Object.entries(CARDS)
       .filter(([, entry]) => "kind" in entry || "persona" in entry)

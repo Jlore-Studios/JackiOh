@@ -655,6 +655,11 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
     // read; dropped whole, so the AI simulates a Glitch reset as nothing and its boards as empty fields.
     next.opening = None;
     next.glitch_boards = None;
+    // R6063005: a regenerating library's records name which hidden card stands for which starting card (a
+    // seat's own deck may be dealt unseen, R433), so both seats' go and the AI simulates an ordinary library.
+    for player in [seat, opp] {
+        next.players[player].regenerating = None;
+    }
     // R1956001: the Created cards' generators dress a card for its owner's client and play no part
     // in a game. The seat keeps its own cards', which its view names (B10); the opponent's, which
     // would name what made a hidden card, go.

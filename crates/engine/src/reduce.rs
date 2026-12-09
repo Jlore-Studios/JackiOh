@@ -931,6 +931,12 @@ pub(crate) fn each_legal_action(
             }
         }
     }
+    // R6063206: then each live artifact of theirs, in zone order.
+    for card in crate::artifacts::live_artifacts_of(state, player) {
+        for activation in activation_actions(state, player, card) {
+            visit(activation)?;
+        }
+    }
 
     // MD-D9: the opponent's cards' abilities either player may use; a card with none is skipped first.
     for row in [Row::Units, Row::Backrow] {

@@ -878,6 +878,13 @@ fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -
     if made_by_a_rule(def) && !as_list(&args.def_id).contains(&def.id) {
         return false;
     }
+    // R6063200: nor an Artifact, but in a pool naming its type or its id.
+    if def.type_ == CardType::Artifact
+        && !as_list(&args.type_).contains(&CardType::Artifact)
+        && !as_list(&args.def_id).contains(&def.id)
+    {
+        return false;
+    }
     // R2201001: held pools leave out Legendary and Mythic; a one-card `defId` lookup is not held.
     if held_out(def) && as_list(&args.def_id).len() != 1 {
         return false;
@@ -1210,10 +1217,16 @@ pub fn set_is_open(set: SetName) -> bool {
     set_ships(set) || previewed(set)
 }
 
-/// R1420, §2.6, §9.4 L3: whether a definition may be in a deck: a non-Token card of an open set, not
-/// rule-made (R1857001).
+/// R1420, §2.6, §9.4 L3: whether a definition may be in a deck: one a deck may hold (`deck_legal`), of an
+/// open set.
 pub fn deckable(def: &CardDef) -> bool {
-    !def.is_token() && !made_by_a_rule(def) && set_is_open(def.set)
+    deck_legal(def) && set_is_open(def.set)
+}
+
+/// §2.6 L3, R6063200: whether a deck may hold `def`, whatever its set: no Token, no card only a rule makes
+/// (R1857001) and no Artifact.
+pub fn deck_legal(def: &CardDef) -> bool {
+    !def.is_token() && !made_by_a_rule(def) && def.type_ != CardType::Artifact
 }
 
 /// R2204001, R2511001: the key a catalog Discover offers once; a definition naming its Core original

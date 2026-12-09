@@ -1,5 +1,5 @@
-// The dungeon run's tiles (DR7, DR14 part F, #2707): the shop, the campfire, the event and the
-// shrine. Every control sends the frozen `RunAction` and shows the run's refusal where the screen
+// The dungeon run's tiles (DR7, DR14 part F, #2707): the shop, the campfire (a Sovereigns run's of
+// its act's tier, R6063506), the event and the shrine. Every control sends the frozen `RunAction` and shows the run's refusal where the screen
 // stands; every shop service names its price, which `runShopPrices` answers from the run (the
 // stock's after the discount, the services' Coins and Tickets, a relic's next level), and a service
 // the purse cannot pay is disabled while the run still decides. The campfire removes the cards
@@ -9,10 +9,11 @@
 
 import { useMemo, useState, type ReactElement } from "react";
 
-import type { RunContent, RunPhase, RunState } from "@jackioh/run";
+import type { RunCampfireTier, RunContent, RunPhase, RunState, RunTier } from "@jackioh/run";
 
 import { t } from "../../i18n/i18n.ts";
 import { runConstants, runShopPrices } from "../../wasm/index.ts";
+import { TIER_LABEL } from "../fight/ArtifactTray.tsx";
 import { dungeonMapTestid } from "./testids.ts";
 import {
   cardName,
@@ -27,6 +28,14 @@ import {
 type ShopPhase = Extract<RunPhase, { phase: "shop" }>;
 type EventPhase = Extract<RunPhase, { phase: "event" }>;
 type ShrinePhase = Extract<RunPhase, { phase: "shrine" }>;
+type TieredCampfirePhase = Extract<RunPhase, { phase: "tieredCampfire" }>;
+
+/** R6063506: each campfire tier's title, through `t()` at render. */
+const CAMPFIRE_TIER_TITLE: Readonly<Record<RunCampfireTier, string>> = {
+  comfy: "Comfy campfire",
+  cozy: "Cozy campfire",
+  cozyComfy: "Cozy-comfy campfire",
+};
 
 type TileProps = {
   run: RunState;
@@ -225,6 +234,144 @@ export function CampfireScreen({ run, content, send }: TileProps): ReactElement 
           </button>
         </div>
       </TileSection>
+    </section>
+  );
+}
+
+/** Tiers as one phrase, each through `t()`: "Bronze / Silver". */
+function tierWords(tiers: readonly RunTier[]): string {
+  return tiers.map((tier) => t(TIER_LABEL[tier])).join(" / ");
+}
+
+/**
+ * R6063506: a Sovereigns run's campfire, one free choice of five as its act's tier allows
+ * (`runConstants().campfireTiers`). The run refuses what the tier does not allow, shown where the screen
+ * stands.
+ */
+export function TieredCampfireScreen({
+  run,
+  content,
+  phase,
+  send,
+}: TileProps & { phase: TieredCampfirePhase }): ReactElement {
+  const row = useMemo(() => runConstants().campfireTiers.find((tier) => tier.tier === phase.tier), [phase.tier]);
+  const [meditating, setMeditating] = useState<readonly number[]>([]);
+  const most = row?.meditate ?? 0;
+  const toggle = (index: number): void => {
+    setMeditating((was) => {
+      if (was.includes(index)) return was.filter((kept) => kept !== index);
+      return was.length < most ? [...was, index] : was;
+    });
+  };
+  const rest =
+    row?.restCosts == null
+      ? t("Rest: make any card Radiant")
+      : t("Rest: make a card costing {least} to {most} Radiant", {
+          least: String(row.restCosts[0]),
+          most: String(row.restCosts[1]),
+        });
+  const smith =
+    row?.smith == null
+      ? t("Smith: make any relic that is a card Radiant")
+      : t("Smith: make a {tiers} relic that is a card Radiant", { tiers: tierWords(row.smith) });
+  const prepare = String(row?.prepare ?? 0);
+  return (
+    <section className="dungeon-run-campfire" data-testid={dungeonMapTestid.tieredCampfire}>
+      <h2 className="dungeon-run-title">{t(CAMPFIRE_TIER_TITLE[phase.tier])}</h2>
+      <TileSection title={t("Meditate: remove up to {count} cards", { count: String(most) })}>
+        <IndexedCardChoices
+          run={run}
+          content={content}
+          testid={(index) => dungeonMapTestid.meditateCard(index)}
+          label={(card) => cardName(content, card.id)}
+          selectedIndex={(_card, index) => meditating.includes(index)}
+          disabledIndex={(_card, index) => meditating.length >= most && !meditating.includes(index)}
+          onPick={toggle}
+        />
+        <div className="dungeon-run-actions">
+          <button
+            type="button"
+            data-testid={dungeonMapTestid.meditate}
+            disabled={meditating.length === 0}
+            onClick={() => {
+              send({ type: "removeCards", indices: [...meditating] });
+            }}
+          >
+            {t("Remove these cards")}
+          </button>
+        </div>
+      </TileSection>
+      <TileSection title={rest}>
+        <IndexedCardChoices
+          run={run}
+          content={content}
+          testid={(index) => dungeonMapTestid.rest(index)}
+          label={(card) => cardName(content, card.id)}
+          onPick={(index) => {
+            send({ type: "makeRadiant", index });
+          }}
+        />
+      </TileSection>
+      <TileSection title={smith}>
+        <ul className="dungeon-run-choices">
+          {run.artifacts.map((artifact, index) => (
+            <li key={`${String(index)}-${artifact.id}`}>
+              <PassiveChoice id={artifact.id} level={artifact.level} content={content} />
+              <button
+                type="button"
+                data-testid={dungeonMapTestid.smith(index)}
+                disabled={artifact.radiant === true}
+                onClick={() => {
+                  send({ type: "smith", index });
+                }}
+              >
+                {artifact.radiant === true ? t("Radiant") : t("Smith")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </TileSection>
+      <TileSection title={t("Forage: take one relic, or none")}>
+        <ul className="dungeon-run-choices">
+          {phase.forage.map((id, index) => (
+            <li key={id}>
+              <PassiveChoice id={id} content={content} />
+              <button
+                type="button"
+                data-testid={dungeonMapTestid.forage(index)}
+                onClick={() => {
+                  send({ type: "forage", index });
+                }}
+              >
+                {t("Take")}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="dungeon-run-actions">
+          <button
+            type="button"
+            data-testid={dungeonMapTestid.forageNone}
+            onClick={() => {
+              send({ type: "forage", index: null });
+            }}
+          >
+            {t("Take none")}
+          </button>
+        </div>
+      </TileSection>
+      <div className="dungeon-run-actions">
+        <button
+          type="button"
+          className="button-primary"
+          data-testid={dungeonMapTestid.prepare}
+          onClick={() => {
+            send({ type: "prepare" });
+          }}
+        >
+          {t("Prepare: {n} more cards and {n} more mana on turn one, next fight", { n: prepare })}
+        </button>
+      </div>
     </section>
   );
 }

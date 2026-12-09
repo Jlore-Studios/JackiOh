@@ -401,7 +401,7 @@ export function replaysOnlineId(matchId: string): string {
 
 // #936 (SPEC S8): Play together's selectors mirror `apps/web/src/together/testids.ts`.
 
-/** R3732002: a tab of the Friends page, by section (`friends|requests|recent|blocked|shared`). */
+/** R3732002: a tab of the Friends page, by section (`friends|requests|recent|blocked|shared|runs`). */
 export function togetherTabId(section: string): string {
   return `together-tab-${section}`;
 }

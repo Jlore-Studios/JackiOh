@@ -209,6 +209,8 @@ pub struct FakeTables {
     pub daily: DailyTables,
     /// The notification feed (R4039000); store methods in `crate::notifications::store`.
     pub notifications: crate::notifications::store::NotificationTables,
+    /// Friends' dungeon runs (R6063300); store methods in `crate::runs::store`.
+    pub runs: crate::runs::store::RunShareTables,
 }
 
 pub fn empty_tables() -> FakeTables {
@@ -3364,6 +3366,8 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     remove_daily_rows(&mut tables.daily, profile_id);
     // Notifications cascade with the profile they tell or name.
     crate::notifications::store::remove_notification_rows(&mut tables.notifications, profile_id);
+    // Migration 0108: its dungeon runs and their fights cascade.
+    crate::runs::store::remove_run_rows(&mut tables.runs, profile_id);
     true
 }
 
@@ -4856,8 +4860,8 @@ pub fn chat_reports_all(f: &mut FakeTx<'_>) -> Result<Vec<ChatReportListing>, St
 
 use crate::db::store::{ReplayShare, SharedReplayRow};
 
-/// Friends (either order of the pair), and neither blocking the other.
-fn friends_unblocked_in(tables: &FakeTables, a: &str, b: &str) -> bool {
+/// Friends (either order of the pair), and neither blocking the other. `runs::store` reads it too.
+pub(crate) fn friends_unblocked_in(tables: &FakeTables, a: &str, b: &str) -> bool {
     a != b
         && tables
             .social

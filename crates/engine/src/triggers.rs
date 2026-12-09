@@ -34,7 +34,7 @@ use crate::wire::{
 };
 use crate::work::engine_resume;
 
-/// The zones a card can hold a trigger from (§10.3; `library`: B5 E26, R464).
+/// The zones a card can hold a trigger from (§10.3; `library`: B5 E26, R464; `artifacts`: R6063203).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TriggerZone {
     Field,
@@ -42,6 +42,8 @@ pub enum TriggerZone {
     Hand,
     Library,
     Graveyard,
+    /// R6063203: a live artifact, which registers every hook and trigger a permanent does.
+    Artifacts,
 }
 
 impl TriggerZone {
@@ -53,6 +55,7 @@ impl TriggerZone {
             TriggerZone::Hand => "hand",
             TriggerZone::Library => "library",
             TriggerZone::Graveyard => "graveyard",
+            TriggerZone::Artifacts => "artifacts",
         }
     }
 }
@@ -130,7 +133,7 @@ fn registered_triggers(script: &Script, zone: TriggerZone) -> &[TriggerDef] {
         TriggerZone::Hand => &script.hand_triggers,
         TriggerZone::Library => &script.deck_triggers,
         TriggerZone::Graveyard => &script.graveyard_triggers,
-        TriggerZone::Field | TriggerZone::Backrow => &script.triggers,
+        TriggerZone::Field | TriggerZone::Backrow | TriggerZone::Artifacts => &script.triggers,
     }
 }
 
@@ -263,6 +266,10 @@ fn holder_sites(state: &GameState, player: PlayerId) -> Vec<(&CardInstance, Trig
             out.push((card, TriggerZone::Backrow));
         }
     }
+    // R6063203: the side's live artifacts, after its board and before its hand.
+    for card in crate::artifacts::live_artifacts_of(state, player) {
+        out.push((card, TriggerZone::Artifacts));
+    }
     for card in &side.hand {
         out.push((card, TriggerZone::Hand));
     }
@@ -316,7 +323,8 @@ pub fn holders_answering(state: &GameState, event_type: GameEventType) -> Vec<Tr
     })
 }
 
-/// The field's holders `keep` accepts, in R68's order, copying no other card.
+/// The field's holders `keep` accepts, then each side's live artifacts' (R6063203), in R68's order, copying
+/// no other card.
 pub fn field_holders_where(state: &GameState, keep: impl Fn(&CardInstance) -> bool) -> Vec<TriggerHolder> {
     let mut out: Vec<TriggerHolder> = Vec::new();
     for player in active_first(state) {
@@ -335,6 +343,11 @@ pub fn field_holders_where(state: &GameState, keep: impl Fn(&CardInstance) -> bo
                 out.push(holder_of(state, card, TriggerZone::Backrow, player));
             }
         }
+        for card in crate::artifacts::live_artifacts_of(state, player) {
+            if keep(card) {
+                out.push(holder_of(state, card, TriggerZone::Artifacts, player));
+            }
+        }
     }
     out
 }
@@ -351,6 +364,9 @@ pub fn trigger_holder_for(state: &GameState, card: &CardInstance) -> Option<Trig
         Zone::Hand { player } => Some(holder_of(state, card, TriggerZone::Hand, player)),
         Zone::Library { player } => Some(holder_of(state, card, TriggerZone::Library, player)),
         Zone::Graveyard { player } => Some(holder_of(state, card, TriggerZone::Graveyard, player)),
+        // R6063205: a disabled artifact registers nothing, a trigger it queued before included.
+        Zone::Artifacts { player } => (!crate::artifacts::is_disabled(card))
+            .then(|| holder_of(state, card, TriggerZone::Artifacts, player)),
         // R1839000: a Dormant card registers nothing; it answers its own `awakened` once awake.
         Zone::Field { .. } if crate::slumber::is_slumbering(card) => None,
         Zone::Field { player, row, lane } => {

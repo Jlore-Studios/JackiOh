@@ -39,6 +39,7 @@ hands back on every call; a run's `RunState` crosses the same way, as plain JSON
 | `craft_preview(recipe, cost, prompt)` | ME-CRAFT (Meditative #17, R880): the engine's own verdict on a recipe — a `CraftPreview` — so the block editor shows what the reducer will say; `prompt` is the open prompt's `{ craftMode, craftOffer }`, its frame, points (R3043000) and offer (R1563007) |
 | `run_content()` | `RunContent`: `run_catalog_content` over the compiled-in catalog |
 | `run_content_at(version)` | R3496000: `RunContent` for a catalog version: the build's own, a carried version's, or `null` when this build carries it no longer |
+| `run_sovereigns_content_at(version)` | R6063507: `RunContent` with the Vainglorious Sovereigns (`run_sovereigns_content`) for a catalog version, as `run_content_at`; a run whose setup asks for them is dealt and folded on it |
 | `run_check_setup(setup, unlocks, content)`, `run_create(setup, unlocks, content)` | whether the setup may start a run (`null`, or the reason), then the run's `{ state }` |
 | `run_reduce(state, content, action)`, `run_fold(file, content)` | the run after one action, or a run file folded from its start: `{ state }` |
 | `run_fight_setup(state, content)` | the fight being played (`RunFightSetup`), or `null` outside one |

@@ -16,6 +16,8 @@ const DEALT_BY_A_RULE: &[&str] = &[
     "classic-t-glitch",
     // Summoned by the Jade Counter crossing 5 or 10 (R962).
     "meditative-039-5",
+    // R6063100: VS #1.1 Happy Dino, which the dungeon run's encounter #1, Big Happy Dino, deals.
+    "vainglorioussovereigns-001-1",
 ];
 
 /// R244, R1857002: whether a rule deals this token (`DEALT_BY_A_RULE`, or a Resource, dealt by R1840002's roll).

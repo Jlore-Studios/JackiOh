@@ -4,7 +4,8 @@
     "Spell": "法术",
     "Field Spell": "场地法术",
     "Trap": "陷阱",
-    "Field Trap": "场地陷阱"
+    "Field Trap": "场地陷阱",
+    "Artifact": "神器"
   },
   "tags": {
     "Human": "人类",

@@ -655,7 +655,7 @@ describe("R2784000 the per-set effects tables", () => {
     for (const defId of ["stinkyscapeplusplus-037", "stinkyscapeplusplus-038"]) expect(FX_CARD_TABLE.get(defId)?.kind, defId).toBe("none");
   });
 
-  it("R2787000 R2794000 R3405001 R5264500 the fourteen example Field Spells across the sets wear their auras", () => {
+  it("R2787000 R2794000 R3405001 R5264500 the fifteen example Field Spells across the sets wear their auras", () => {
   const examples = {
     "core-014": { look: "storm", scope: "side" },
     "core-046": { look: "void", scope: "board" },
@@ -676,8 +676,10 @@ describe("R2784000 the per-set effects tables", () => {
     "felinorsvshumans-036": { look: "drift", scope: "zone" },
     // The held Stinkyscape++ set's Icy Heart (#5689), its file's example: its zone's frost.
     "stinkyscapeplusplus-019": { look: "frost", palette: "Spirit", scope: "zone" },
+    // The held Vainglorious Sovereigns set's Lightstick Ocean (#6063), its file's example: its side's drift.
+    "vainglorioussovereigns-068": { look: "drift", palette: "Clout", scope: "side" },
   };
-  expect(Object.keys(examples)).toHaveLength(14);
+  expect(Object.keys(examples)).toHaveLength(15);
   // R2794000: Classic's pass gave its two examples their play's motifs beside the aura.
   const hooksOf: Readonly<Record<string, object>> = {
     "classic-042": { cast: { motif: "tally" }, activate: { motif: "tally" } },
