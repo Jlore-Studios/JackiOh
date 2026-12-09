@@ -13410,15 +13410,8 @@
       "taken_asks": []
     },
     "6260": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48401247040",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-09T20:52:52Z",
-        "until": "2026-12-09T21:22:52Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T20:52:41Z",
         "difficulty": "medium",
@@ -13437,10 +13430,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6260/docs/bot-calibration.md\", \"offset\": 225, \"limit\": 40}\n- Grep: {\"pattern\": \"AI_DECK_GATED_SETS\", \"path\": \"/home/runner/work/_temp/work/item-6260/crates/ai/src/config.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"gated_sets|banned\", \"path\": \"/home/runner/work/_temp/work/item-6260/crates/server/src/actor/engine.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"deal_random_deck\", \"path\": \"/home/runner/work/_temp/work/item-6260/crates/server/src\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"5677000|5976|R258\\\\b\", \"path\": \"/home/runner/work/_temp/work/item-6260/docs/bot-calibration.md\", \"output_mode\": \"content\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6260/.bot-plan.md\", \"content\": \"Draft: single docs edit in docs/bot-calibration.md lines 246-247; verified engine.rs:254/256, ai config.rs:1486, calib\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"A docs-only edit of one bullet in docs/bot-calibration.md; none of the five hard lines (engine, AI, cross-crate design, migration, 40+ files) holds.\"} --> ## Goal Replace the stale bullet at `docs/bot-calibration.md:246-247`, in the Generation 14 section. \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-09T20:45:02Z",
       "owner_why": "it plans it",
@@ -13453,9 +13445,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-09T20:40:39Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48401247040",
+      "run_id": "pending:65ba5a83-1796849917",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T20:45:02Z",
+      "started_at": "2026-12-09T20:58:59Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13762,9 +13754,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T20:58:19Z",
+    "at": "2026-12-09T20:58:59Z",
     "url": "",
-    "what": "review #6265 on muse-3"
+    "what": "build #6260 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-09T20:38:01Z",
