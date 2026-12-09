@@ -9083,7 +9083,16 @@
       "feedback_since": "2026-12-09T00:18:06Z",
       "issue": 6140,
       "kind": "revise",
-      "self_check_findings": []
+      "self_check_findings": [],
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "713f95bbbed49726d9d86ed2f050fc67dad86c77",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "e752b3263433d01e",
