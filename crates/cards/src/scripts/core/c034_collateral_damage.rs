@@ -43,10 +43,7 @@ pub fn script() -> CardScripts {
 // #66 is printed Indestructible; the setup places it, so its Tribute cost is not in the way.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::def_ids;
+    use crate::testing::*;
 
     fn scn(opts: Value) -> Scenario {
         scenario(opts)

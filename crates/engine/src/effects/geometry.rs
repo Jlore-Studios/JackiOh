@@ -1,5 +1,6 @@
 //! Board geometry and damage routing verbs (Stinkyscape+, R3554000–R3554009).
 
+use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{BLACK_HOLE_LANE, SLASH_BASE_LANE, SLASH_LANES, UNIT_ZONES};
@@ -10,8 +11,10 @@ use crate::effects::targets::{
 };
 use crate::geometry::{BlackHole, ChainKind};
 use crate::script::{Effect, EffectContext};
-use crate::state::{CardInstance, find_instance, find_instance_mut};
-use crate::wire::{CardType, GameEvent, KeywordKind, PLAYER_IDS, Row, Zone, ZoneRef, opponent_of};
+use crate::state::{BoardPlace, CardInstance, PendingChoice, find_instance, find_instance_mut};
+use crate::wire::{
+    CardType, GameEvent, KeywordKind, PLAYER_IDS, PromptKind, Row, Selection, Zone, ZoneRef, opponent_of,
+};
 
 /// `openBlackHole`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -97,11 +100,56 @@ pub fn ask_slash_lane(step: impl Into<String>) -> Effect {
     choose_mode(ChooseModeArgs {
         options,
         step: step.into(),
-        prompt: Some("Slash the board: choose the lane".to_string()),
+        prompt: Some(SLASH_PROMPT.to_string()),
         data: None,
         by: None,
         labels: Some(labels),
     })
+}
+
+/// R3554002: the lane pick's question, which names it.
+const SLASH_PROMPT: &str = "Slash the board: choose the lane";
+
+/// R5718000: a slash lane pick's lanes.
+pub(crate) fn slash_lane_places(pending: &PendingChoice) -> Option<IndexMap<String, BoardPlace>> {
+    if pending.kind != PromptKind::Mode || pending.prompt != SLASH_PROMPT {
+        return None;
+    }
+    Some(
+        mode_options(pending)
+            .filter_map(|(key, option)| {
+                let lane: i32 = option.parse().ok()?;
+                SLASH_LANES.contains(&lane).then(|| (key, BoardPlace::lane(lane)))
+            })
+            .collect(),
+    )
+}
+
+pub(crate) fn mode_options(pending: &PendingChoice) -> impl Iterator<Item = (String, &str)> {
+    pending
+        .options
+        .iter()
+        .filter_map(|option| match &option.selection {
+            Selection::Mode { option: picked } => Some((option.key.clone(), picked.as_str())),
+            _ => None,
+        })
+}
+
+/// R5718000: a line tile Discover's enemy zones (y 2 Units, 3 backrow).
+pub(crate) fn line_places(pending: &PendingChoice) -> Option<IndexMap<String, BoardPlace>> {
+    if pending.kind != PromptKind::Mode || pending.resume.step != LINE_STEP {
+        return None;
+    }
+    let enemy = opponent_of(pending.player_id);
+    Some(
+        mode_options(pending)
+            .filter_map(|(key, option)| {
+                let (x, y) = option_point(option)?;
+                let row = if y == 2 { Row::Units } else { Row::Backrow };
+                Some((key, BoardPlace::zone(enemy, row, x + 1)))
+            })
+            .collect(),
+    )
 }
 
 /// R3554002: the slash lane an answer picked, if any.

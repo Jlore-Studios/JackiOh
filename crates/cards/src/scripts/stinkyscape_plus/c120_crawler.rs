@@ -159,10 +159,7 @@ pub fn script_v0_6_6h() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, weapon_board};
+    use crate::testing::*;
 
     const BODY: &str = "stand-in (1) 1/10";
     const WALL: &str = "stand-in (1) 0/10";

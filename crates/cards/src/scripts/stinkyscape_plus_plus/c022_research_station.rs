@@ -58,11 +58,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use jackioh_engine::effects::refresh_activates;
     use jackioh_engine::prelude::durability_left;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, scenario};
 
     const MK1: &str = "stinkyscape-166";
     const MK2: &str = "stinkyscape-167";

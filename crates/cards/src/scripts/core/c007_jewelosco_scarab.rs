@@ -57,9 +57,7 @@ pub fn script() -> CardScripts {
 // Options are read from `view_for`, not `state.pending`: only the chooser sees them (§10.8).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     fn discover(s: &Scenario) -> PendingPromptView {
         match s.view(PlayerId::P1).pending {
@@ -182,14 +180,20 @@ mod tests {
             (s, scarab)
         }
 
+        /// `id` prints a fixed (3) and its base face, the one the Scarab adds, has no cost hook to move it.
+        fn fixed_three(s: &Scenario, id: &str) -> bool {
+            crate::card_def(id).cost == CardCost::Fixed(3)
+                && jackioh_engine::scripts::scripts_for(s.state(), id).base.cost.is_none()
+        }
+
         #[test]
         fn radiant_cry_discovers_a_3_cost_card_and_it_costs_2_s8_1_r65() {
-            // A seed whose offer prints a plain (3), not an Embiggen card the (3) query also reaches (R65), so the
-            // discount reads off a fixed cost (#848: no pool's roll pinned).
+            // A seed whose offer prints a plain (3), not an Embiggen card the (3) query also reaches (R65), and
+            // whose cards have no cost hook (FvH #177 costs less per Unit its controller has), so the discount
+            // reads off a fixed cost (#848: no pool's roll pinned).
             let seed = seed_where("core-007-radiant", |seed| {
-                offered(&radiant_cry(seed).0)
-                    .iter()
-                    .all(|id| crate::card_def(id).cost == CardCost::Fixed(3))
+                let (s, _) = radiant_cry(seed);
+                offered(&s).iter().all(|id| fixed_three(&s, id))
             });
             let (mut s, scarab) = radiant_cry(&seed);
 
@@ -200,13 +204,13 @@ mod tests {
             for id in &ids {
                 let def = crate::card_def(id);
                 assert_eq!(def.cost, CardCost::Fixed(3));
+                assert!(fixed_three(&s, id), "{id} has a cost hook");
                 assert!(!def.token);
                 assert_ne!(def.id, "core-007");
             }
 
             let chosen = ids[0].clone();
             s.answer(json!(chosen));
-            eprintln!("DEBUGX seed={seed} ids={ids:?} hand={:?}", hand_view(&s).iter().map(|c| (c.def_id.clone(), c.cost, c.radiant)).collect::<Vec<_>>());
 
             let added = s.hand(PlayerId::P1).into_iter().find(|card| card.def_id == chosen);
             assert!(added.is_some());

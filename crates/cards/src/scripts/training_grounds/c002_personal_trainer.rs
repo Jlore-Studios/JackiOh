@@ -30,17 +30,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TRAINER: &str = super::ID;
     const HUMAN: &str = "traininggrounds-001"; // Spikey Steven: Human
     const BEAST: &str = "core-012"; // Duplicating Felinors: Felinor: no Human
-    const FILLER: &str = "core-005";
 
     /// p1 holds the Trainer, a Human in lane 1 and a Felinor in lane 2; p2 a Human in lane 1.
     fn trainer(radiant: bool) -> Scenario {

@@ -29,14 +29,9 @@ pub fn script() -> CardScripts {
 // FvH #137 — SPEC §8.14 row 137; IA #203's tests (SPEC §8.13 row 203), on this card.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::scenario;
-
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const FILLER: &str = "core-005"; // Stockpile
 
     fn started(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({

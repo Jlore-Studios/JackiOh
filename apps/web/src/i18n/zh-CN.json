@@ -879,6 +879,7 @@
   "Fire, sparks, light rays and the board shake. Off keeps the card motion only.": "火焰、火花、光线和战场震动。关闭后只保留卡牌的动作。",
   "Vibration": "震动",
   "A short buzz when your card lands, a hit lands and your turn starts, on a phone that can. Off under Reduce motion.": "在支持的手机上，你的卡牌落下、命中以及你的回合开始时会短暂震动。开启“减少动态效果”时不震动。",
+  "This device cannot vibrate, so nothing buzzes here. Your choice is kept and applies on a phone that can.": "此设备无法震动，因此此处不会有任何震动。你的选择会被保留，并在支持震动的手机上生效。",
   "Off": "关",
   "Low": "低",
   "High": "高",

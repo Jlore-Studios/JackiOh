@@ -2128,7 +2128,9 @@
   padding: 0 4cqw;
   border-radius: 0;
   background: color-mix(in srgb, var(--pal-black) 75%, transparent);
-  backdrop-filter: blur(4px);
+  /* #6128: no blur while the plate is transparent, so the browser composites none on every card nobody sees; the rule
+     that shows it blurs. Hiding, the blur stays until the fade out ends (the transition's delay), so it looks the same. */
+  backdrop-filter: none;
   box-shadow: inset 0 0.3cqh 0 color-mix(in srgb, var(--pal-white) 18%, transparent);
   clip-path: none;
   color: var(--pal-slate-100);
@@ -2142,7 +2144,9 @@
   overflow: hidden;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--motion-fast) var(--ease-standard);
+  transition:
+    opacity var(--motion-fast) var(--ease-standard),
+    backdrop-filter 0s linear var(--motion-fast);
 }
 
 /* A backrow card's plate takes two lines, as its band did, and its name shrinks as the band's did (`--cf-fit`, no pixel
@@ -2178,7 +2182,9 @@
 .cf[data-layout][data-card-type]:focus-within .card-name.card-name-hover,
 .card:hover .cf[data-layout][data-card-type] .card-name.card-name-hover,
 .card:focus-within .cf[data-layout][data-card-type] .card-name.card-name-hover {
+  backdrop-filter: blur(4px);
   opacity: 1;
+  transition: opacity var(--motion-fast) var(--ease-standard);
 }
 
 /* R243's Vanilla marker: a plain paper stamp at the portrait's top right, clear of the cost gem and

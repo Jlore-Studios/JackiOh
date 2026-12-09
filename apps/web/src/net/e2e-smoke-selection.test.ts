@@ -31,6 +31,7 @@ interface World {
   sources: Record<string, string>;
   decks: Record<string, string[]>;
   names: Record<string, string>;
+  support?: Record<string, string>;
 }
 
 interface Script {
@@ -269,6 +270,48 @@ describe("e2e-smoke-selection", () => {
     expect(res.reached.get("33-almanac.cy.ts")?.decks).toEqual(["zz-fixture-deck"]);
     expect(res.reached.has("46-menus-fit-one-screen.cy.ts")).toBe(false);
     expect(res.added).toEqual(["33-almanac.cy.ts"]);
+  });
+
+  it("#6151 editing 09-deckbuilder-b.json selects specs 09 and 18 by the path form", () => {
+    const res = select([], [], 4, ["09-deckbuilder-b.json"]);
+    expect(res.added).toContain("09-deckbuilder.cy.ts");
+    expect(res.added).toContain("18-deck-workshop.cy.ts");
+    expect(res.reached.get("09-deckbuilder.cy.ts")?.how).toBe("edited");
+    expect(res.reached.get("09-deckbuilder.cy.ts")?.decks).toEqual(["09-deckbuilder-b"]);
+  });
+
+  it("#6151 editing 50-busy-a.json and 50-busy-b.json each select spec 50 through its support helper", () => {
+    for (const key of ["50-busy-a", "50-busy-b"]) {
+      const res = select([], [], 4, [`${key}.json`]);
+      expect(res.added).toContain("50-busy-board-frames.cy.ts");
+      expect(res.reached.get("50-busy-board-frames.cy.ts")?.decks).toEqual([key]);
+    }
+  });
+
+  it("#6151 a support helper selects only its direct importers", () => {
+    const mini = [...script.smokeSpecs(every), "33-almanac.cy.ts", "34-other.cy.ts", "35-third.cy.ts"];
+    const world: World = {
+      sources: {
+        ...script.readWorld(E2E, []).sources,
+        "33-almanac.cy.ts": `import { X } from "../../support/zz.ts";`,
+        "34-other.cy.ts": `import { Y } from "../../support/yy";`,
+        "35-third.cy.ts": `import { X } from "../../support/other.ts";`,
+      },
+      decks: {},
+      names: {},
+      support: {
+        "zz.ts": `export const D = "zz-fixture-deck";`,
+        "yy.ts": `import { D } from "./zz.ts";`,
+        "other.ts": `export const Z = 1;`,
+      },
+    };
+    expect(script.fixtureSpecs(["zz-fixture-deck.json"], mini, world)).toEqual(new Map([["33-almanac.cy.ts", ["zz-fixture-deck"]]]));
+  });
+
+  it("#6151 a path-form fixture name does not prefix-match", () => {
+    const world: World = { sources: { "33-almanac.cy.ts": 'cy.fixture("decks/zz-a-long.json")' }, decks: {}, names: {} };
+    expect(script.fixtureSpecs(["zz-a.json"], ["33-almanac.cy.ts"], world).size).toBe(0);
+    expect(script.fixtureSpecs(["zz-a-long.json"], ["33-almanac.cy.ts"], world).size).toBe(1);
   });
 
   it("#5924 CLI with a fixtures list adds the quoting specs on every shard", () => {

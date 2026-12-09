@@ -53,13 +53,10 @@ pub fn script_v0_6_13h() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, script_v0_6_13h};
-    use crate::{filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
     const SEEDS: usize = 12;
 
     fn drawn(seed: &str, radiant: bool) -> Scenario {

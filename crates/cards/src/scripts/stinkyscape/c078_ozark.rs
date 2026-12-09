@@ -38,8 +38,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::weapon_board;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     /// R3869002, R5680001, R5677000: the Miner pool, S #62 to S #66 and, since Stinkyscape++ ships, S++ #13
     /// to #18, pinned so a change to it is deliberate.
@@ -63,11 +62,6 @@ mod tests {
         let pool = with_pool_shift(0, || crate::query::pool_ids(&crate::query::miners()));
         assert_eq!(pool, MINERS.map(str::to_string).to_vec());
     }
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile
-    const HIT_JOB: &str = "core-016"; // Hit Job
 
     /// p1 plays the Ozark into lane 1; returns the scenario and its id.
     fn prospected(radiant: bool, seed: &str) -> (Scenario, String) {

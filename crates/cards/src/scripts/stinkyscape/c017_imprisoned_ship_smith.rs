@@ -38,19 +38,15 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{DORMANT_TURNS, ID, WARAXE};
 
     const FILLER: &str = "core-010"; // Rapid Replenish: a play always open
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const HIT_JOB: &str = "core-016"; // Hit Job
+    const VANILLA: &str = "core-008";
     const RESERVES: &str = "core-075"; // Infinite Reserves: takes a backrow zone
-    const FARM: &str = "core-058"; // Rush Token Farm
-    const RUSH_TOKEN: &str = "core-t-rush";
-    const WHIRLWIND: &str = "classicplus-021"; // Whirlwind
-    const NETHER: &str = "core-088"; // Twisting Nether
+    const FARM: &str = "core-058";
+    const WHIRLWIND: &str = "classicplus-021";
 
     fn played(radiant: bool, p1_backrow: Value) -> Scenario {
         let mut s = crate::scenario(json!({
@@ -89,13 +85,7 @@ mod tests {
     }
 
     fn summoned_waraxes(s: &Scenario) -> Vec<(Row, i32)> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, row, lane, .. } if def_id == WARAXE => Some((*row, *lane)),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { def_id, row, lane, .. } if def_id == WARAXE => (*row, *lane))
     }
 
     fn awake_beside_a_dormant_one(radiant: bool) -> Scenario {

@@ -35,13 +35,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile
+    use crate::testing::*;
 
     fn board(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({

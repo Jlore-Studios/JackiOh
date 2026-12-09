@@ -32,26 +32,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FOREVER: &str = "classicplus-014";
-    const LUNAR: &str = "core-035"; // Lunar Eclipse
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const SHEEPISH: &str = "core-041"; // Sheepish
-    const RAPID_DRAW: &str = "classic-026"; // Rapid Draw
-    const COUNTERSPELL: &str = "classic-017"; // Counterspell
-    const JELLY_BEAN: &str = "core-027"; // Blood Ridden Glowy Jelly Bean
-    const FILLER: &str = "core-008"; // Mr. Vanilla
-
-    use crate::scenario;
-
-    use crate::merged;
+    const RAPID_DRAW: &str = "classic-026";
+    const COUNTERSPELL: &str = "classic-017";
+    const JELLY_BEAN: &str = "core-027";
+    const FILLER: &str = "core-008";
 
     fn forever(radiant: bool, hand: &[&str], p1: Value, p2: Value) -> Scenario {
         let mut cards = vec![json!({ "def": FOREVER, "radiant": radiant })];

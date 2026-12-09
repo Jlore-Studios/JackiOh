@@ -63,10 +63,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::{ID, script};
     // The harness has no verb for a permanent leaving the field, so that one step uses the engine's mover.
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
     use jackioh_engine::zones::{OffFieldZone, move_to_zone};
-
-    use crate::scenario;
 
     fn def() -> CardDef {
         crate::register_all();
@@ -81,7 +79,6 @@ mod tests {
     const POINTMASTER: &str = "core-020";
     const DUELIST: &str = "core-045";
     const JILLIAX: &str = "core-056";
-    const ROCK: &str = "core-066";
 
     fn unit_id(s: &Scenario, player: PlayerId, lane: i32, setup: &str) -> String {
         match s.unit(player, lane) {

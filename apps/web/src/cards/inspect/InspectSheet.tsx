@@ -33,7 +33,7 @@ export function InspectSheet({ face, onClose, note }: InspectSheetProps): ReactE
   useLocale();
   const closeButton = useRef<HTMLButtonElement>(null);
   const modal = useModalOverlay(onClose, closeButton);
-  const swipe = useSheetSwipe(modal.close);
+  const { sheetRef, scrimRef, handlers: swipeHandlers } = useSheetSwipe(modal.close);
   const ascentLevel = face.ascent;
   // R1655000: the viewer's own card's sheet wears its cosmetics, as it prints its full art.
   const own = useOwnCopy();
@@ -41,15 +41,15 @@ export function InspectSheet({ face, onClose, note }: InspectSheetProps): ReactE
 
   return createPortal(
     <div className="inspect-layer inspect-layer--sheet" {...modal.layerProps}>
-      <div className="inspect-scrim" ref={swipe.scrimRef} data-testid={INSPECT_SCRIM} aria-hidden="true" {...modal.dismissProps} />
+      <div className="inspect-scrim" ref={scrimRef} data-testid={INSPECT_SCRIM} aria-hidden="true" {...modal.dismissProps} />
       <div
         className="inspect-sheet"
-        ref={swipe.sheetRef}
+        ref={sheetRef}
         data-testid={INSPECT_SHEET}
         role="dialog"
         aria-modal="true"
         aria-label={face.name}
-        {...swipe.handlers}
+        {...swipeHandlers}
       >
         <SheetGrip />
         <div className="inspect-sheet-body">

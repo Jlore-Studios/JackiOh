@@ -71,17 +71,15 @@ pub fn script_kept_5347() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, SACK};
 
-    const FILLER: &str = "core-005"; // Stockpile: a Spell, so no turn ends by itself
     const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: a unit token
     const BLOCKER: &str = "stand-in (1) 4/4";
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer
-    const LAR: &str = "classicplus-076"; // Brother Lar
-    const HIT_JOB: &str = "core-016"; // Hit Job
+    const SORCERER: &str = "core-068";
+    const LAR: &str = "classicplus-076";
+    const HIT_JOB: &str = "core-016";
     const ZAP: &str = "core-036"; // Magic Jammed: a Spell, leaves the trap set
 
     fn trapped(radiant: bool, hand: Value) -> Scenario {

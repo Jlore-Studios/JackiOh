@@ -40,9 +40,7 @@ pub fn script() -> CardScripts {
 // Armor shows only in damage (§4.4 step 2): #25 attacks #19 (Taunt, §4.2 step 3).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     mod n1_big_d_fender {
         use super::*;

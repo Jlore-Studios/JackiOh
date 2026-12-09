@@ -43,16 +43,10 @@ pub fn script() -> CardScripts {
 // S+ #75.1 J-lease S-Space EX-plorer Pack — SPEC §8.12 row 75.1 (R58, R70, R380, R1420).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::{js, scenario};
+    use crate::testing::*;
 
     const PACK: &str = "stinkyscapeplus-075-1";
-    const STOCKPILE: &str = "core-005"; // Stockpile: "Draw 2. Heal your hero 2."
     const FILLER: &str = "core-011"; // Tempo Timmy: deck filler
-    const MENACE: &str = "core-019";
-
-    const P1: PlayerId = PlayerId::P1;
 
     fn generated(s: &Scenario) -> Vec<GameEvent> {
         s.last_events()

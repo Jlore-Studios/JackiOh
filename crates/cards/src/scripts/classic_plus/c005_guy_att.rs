@@ -24,25 +24,16 @@ pub fn script() -> CardScripts {
 // in the backrow.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const GUY: &str = "classicplus-005";
-    const SHEEPISH: &str = "core-041";
     const MY_PAWN: &str = "core-096"; // My Pawn: a play never sets it off
-    const MANA_WELL: &str = "core-006";
     const HEROIC_POWER: &str = "core-098";
     const FROSTSPATULA: &str = "classicplus-012-8";
     const TOWER: &str = "classicplus-033";
     const VANILLA: &str = "core-008";
     const COOKIE_GUILD: &str = "classic-031";
-    const MR_TOKEN: &str = "core-015";
     const FILLER: &str = "core-010";
-    const STOCKPILE: &str = "core-005";
-
-    use crate::merged;
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({

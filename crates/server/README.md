@@ -797,9 +797,10 @@ a collaborator (bot/README.md, Who may do what), so the token is made on such an
 fine-grained personal access token for this repository with Issues read and write, set on each
 Worker as the secret `CREATE_ISSUES_TOKEN` (`wrangler secret put`, apps/edge/README.md). At boot
 the server asks GitHub to open an issue with no title, which GitHub refuses as unprocessable when the token may open issues and as forbidden when it
-may not, so nothing is filed; `GET /api/catalog` then reports the answer in `x-bug-reports` (`off`,
-`checking`, `ready`, `refused` or `unreachable`), which the live check after a deploy prints once
-it is live, and a refusal is logged as the alert `bug.reports.refused` with GitHub's message.
+may not, so nothing is filed. A success is logged as `bug.reports.ready` and a refusal as the alert
+`bug.reports.refused` with GitHub's message; an unreachable GitHub is logged as
+`bug.reports.unreachable`. Nothing else reports the token's health: `GET /api/catalog` sends only
+`x-deployed-commit`, so a public answer never says whether the token works.
 
 To read a reported match, export it (Supabase's SQL editor; the log holds both hands, so it stays
 out of the issue):

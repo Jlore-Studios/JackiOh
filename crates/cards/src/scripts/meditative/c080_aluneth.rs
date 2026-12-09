@@ -79,16 +79,11 @@ pub fn script_v0_5_11() -> CardScripts {
 mod tests {
     use super::{DRAWS, ID, script, script_v0_3_7b, script_v0_5_11};
     use jackioh_engine::effects::{TuneDirection, applicable_changes, transform};
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VANILLA: &str = "core-008";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const FILLER: &str = "core-016";
     const JAMMED: &str = "core-036"; // Magic Jammed: destroy target backrow card, Lock its zone
-    const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
 
     fn fielded(seed: &str, radiant: bool) -> Scenario {
         crate::scenario(json!({

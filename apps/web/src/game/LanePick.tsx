@@ -6,9 +6,10 @@
 // keys walk the lit lanes (`neighbourZone`, called from Prompt.tsx's key handler). The oblong breathes, and under
 // Reduce Motion it stands still.
 
-import { useEffect, useLayoutEffect, useState, type ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 
 import { laneZoneTestids } from "./actions.ts";
+import { useBoxes } from "./cardBar.ts";
 import { byTestid, testid } from "./contract.ts";
 import { placeOf } from "./drag/targets.ts";
 import "./lanePick.css";
@@ -44,31 +45,20 @@ export function measureBoxes(ids: readonly string[]): Map<string, Box> {
   return out;
 }
 
-/** The box that spans a lane's four zones, or null while one of them is not on the page. */
-function measure(lanes: readonly number[]): Map<number, Box> {
+/** The box that spans a lane's four zones, from the zones' boxes; none while one of them is not on the page. */
+function laneBoxes(lanes: readonly number[], zones: ReadonlyMap<string, Box>): Map<number, Box> {
   const out = new Map<number, Box>();
   for (const lane of lanes) {
-    const ids = laneZoneTestids(lane);
-    const boxes = measureBoxes(ids);
-    if (boxes.size < ids.length) continue;
-    const rects = [...boxes.values()];
-    const left = Math.min(...rects.map((rect) => rect.left)) - LANE_PICK_OUTSET_PX;
-    const top = Math.min(...rects.map((rect) => rect.top)) - LANE_PICK_OUTSET_PX;
-    const right = Math.max(...rects.map((rect) => rect.left + rect.width)) + LANE_PICK_OUTSET_PX;
-    const bottom = Math.max(...rects.map((rect) => rect.top + rect.height)) + LANE_PICK_OUTSET_PX;
+    const rects = laneZoneTestids(lane).map((id) => zones.get(id));
+    if (rects.some((rect) => rect === undefined)) continue;
+    const kept = rects.filter((rect) => rect !== undefined);
+    const left = Math.min(...kept.map((rect) => rect.left)) - LANE_PICK_OUTSET_PX;
+    const top = Math.min(...kept.map((rect) => rect.top)) - LANE_PICK_OUTSET_PX;
+    const right = Math.max(...kept.map((rect) => rect.left + rect.width)) + LANE_PICK_OUTSET_PX;
+    const bottom = Math.max(...kept.map((rect) => rect.top + rect.height)) + LANE_PICK_OUTSET_PX;
     out.set(lane, { left, top, width: right - left, height: bottom - top });
   }
   return out;
-}
-
-function same(a: ReadonlyMap<number, Box>, b: ReadonlyMap<number, Box>): boolean {
-  if (a.size !== b.size) return false;
-  for (const [lane, box] of a) {
-    const other = b.get(lane);
-    if (other === undefined || other.left !== box.left || other.top !== box.top) return false;
-    if (other.width !== box.width || other.height !== box.height) return false;
-  }
-  return true;
 }
 
 /**
@@ -121,29 +111,14 @@ export default function LanePick(props: { lanes: readonly LaneChoice[]; readOnly
   const { lanes, readOnly } = props;
   const offered = lanes.map((choice) => choice.lane).sort((a, b) => a - b);
   const offeredKey = offered.join(",");
-  const [boxes, setBoxes] = useState<ReadonlyMap<number, Box>>(() => new Map());
   const [hovered, setHovered] = useState<number | null>(null);
   const [focused, setFocused] = useState<number | null>(null);
 
   // The board can move under the oblongs without this component rendering (a resize, an orientation change,
-  // a scroll), so it measures after every render and on those events, and sets state only when a box moved.
-  useLayoutEffect(() => {
-    const next = measure(offered);
-    setBoxes((prev) => (same(prev, next) ? prev : next));
-  });
-  useEffect(() => {
-    const lit = offeredKey === "" ? [] : offeredKey.split(",").map(Number);
-    const update = (): void => {
-      const next = measure(lit);
-      setBoxes((prev) => (same(prev, next) ? prev : next));
-    };
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-    };
-  }, [offeredKey]);
+  // a scroll, a unit landing), so the zones are measured every animation frame while lanes are offered.
+  const zoneIds = offered.flatMap(laneZoneTestids).join("|");
+  const zones = useBoxes(document.body, zoneIds, "viewport");
+  const boxes = laneBoxes(offered, zones);
 
   // Hover and focus are read off the page's zones, as R514's answer is (Prompt.tsx). A replay draws the lanes
   // and answers nothing, so it listens to nothing.

@@ -3,7 +3,9 @@
 // `paths`) and in the sitemap: every card through the deck builder's browse pane, read-only, asking
 // no server anything but the R654 public aggregates. Filter and sort semantics are filters.test.ts's.
 // The tests that open it through `App` are almanac.virtual.test.tsx's: with no layout, this file's grid
-// draws every card, which held such a test on the route's "Loading…" panel for seconds.
+// draws every card, which held such a test on the route's "Loading…" panel for seconds. Each card's procedural
+// picture is stubbed: no test here reads it (the art's own tests do), and painting ~1,000 of them took four of
+// every five seconds of a render, which ran R660 past its timeout in the merge queue on 2026-12-08.
 
 import type { CardDef, Tag } from "@jackioh/shared";
 import { SHIPPED_SETS, setShips } from "@jackioh/shared";
@@ -52,6 +54,11 @@ import { currentCatalog } from "../game/currentCatalog.ts";
 import { useAlmanacOwnCopies } from "./almanacOwnership.ts";
 import { shownIds } from "../test/ui.ts";
 
+vi.mock("../cards/art/CardArt.tsx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../cards/art/CardArt.tsx")>()),
+  CardArt: () => null,
+}));
+
 const { canonicalUrlFor, documentTitleFor } = await import("../main.tsx");
 await loadFlavour();
 
@@ -85,7 +92,7 @@ afterEach(() => {
   document.head.querySelector('link[rel="canonical"]')?.remove();
 });
 
-/** The whole grid (710 cards and tokens since #1884), clicked through, takes up to 8 s under jsdom. */
+/** The whole grid, clicked through, takes up to 8 s under jsdom. */
 const SLOW_GRID = { timeout: 30_000 } as const;
 
 describe("R630 the /almanac route", SLOW_GRID, () => {
@@ -201,14 +208,21 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
   });
 
-  it("R660 a card's detail shows its flavour line from the sidecar, a token's too", () => {
+  // One test per card, each opened by its ?card= link: a click re-renders the whole pool, and the two clicks
+  // with the one render ran past the 30 s timeout on a loaded CI shard (the unit 1/8 job, 2026-12-09).
+  const flavourOfLinked = (id: string) => {
+    at(paths.almanacCard(id));
     render(<AlmanacRoute />);
-    for (const id of ["core-001", "core-t-sheep"]) {
-      fireEvent.click(screen.getByTestId(poolCardId(id)));
-      const flavour = within(screen.getByTestId(INSPECT_DETAIL)).getByTestId(INSPECT_FLAVOUR);
-      expect(flavour).toHaveTextContent(flavourNow()?.[id]?.flavour ?? "missing");
-      closeInspect();
-    }
+    const flavour = within(screen.getByTestId(INSPECT_DETAIL)).getByTestId(INSPECT_FLAVOUR);
+    expect(flavour).toHaveTextContent(flavourNow()?.[id]?.flavour ?? "missing");
+  };
+
+  it("R660 a card's detail shows its flavour line from the sidecar", () => {
+    flavourOfLinked("core-001");
+  });
+
+  it("R660 a token's detail shows its flavour line from the sidecar", () => {
+    flavourOfLinked("core-t-sheep");
   });
 
   it("R630 a token's detail says it is a token and never goes in a deck", () => {
@@ -272,7 +286,9 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
 
   it("R630 every almanac tag has a chip, and the Token chip keeps exactly the tokens", () => {
     render(<AlmanacRoute />);
-    for (const tag of ALMANAC_CHIP_TAGS) expect(screen.getByTestId(filterTagId(tag)), tag).toBeInTheDocument();
+    // Within the filter bar: a query of the whole screen per tag walks every card of the grid again.
+    const filters = within(screen.getByTestId(DB_FILTERS));
+    for (const tag of ALMANAC_CHIP_TAGS) expect(filters.getByTestId(filterTagId(tag)), tag).toBeInTheDocument();
     fireEvent.click(screen.getByTestId(filterTagId("Token" satisfies Tag)));
     expect([...shownIds()].sort()).toEqual(TOKENS.map((def) => def.id).sort());
   });

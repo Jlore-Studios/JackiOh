@@ -73,19 +73,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const KEEPER: &str = "stand-in (0) 1/1"; // a play always open, so no turn ends by itself
     const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human
     const POINTMASTER: &str = "core-020"; // Pointmaster: a Human
     const FANATIC: &str = "core-050"; // K-Pop Fanatic: a Human
-    const FELINORS: &str = "core-012"; // Duplicating Felinors: a Felinor
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell, no tribe
     const PLAIN: &str = "stand-in (1) 2/2"; // no tribe
 
     /// R1846000's counts as read here: the tribesmen but K-Pop Fanatic are Simple, and so are plain cards.
