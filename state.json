@@ -9130,17 +9130,18 @@
     "what": "review #6144 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-09T01:11:10Z",
+    "at": "2026-12-09T01:23:05Z",
     "notes": [
-      "delivered suggest on claude-7 (run 48200099358): suggested",
-      "delivered revise #5971 on muse-2 (run 48193033525): built",
-      "delivered review #6137 on claude-8 (run 48175068465): built",
-      "started review #5971 on muse-2 (run 48203146528)",
-      "started review #6137 on claude-7 (run 48203263811)",
-      "started revise #6136 on claude-8 (run 48203372350)",
+      "#5955: approved and green, so its strikes are cleared",
+      "delivered review #6137 on claude-7 (run 48203263811): reviewed",
+      "delivered suggest on claude-4 (run 48200304371): suggested",
+      "delivered suggest on claude-4 (run 48200199046): suggested",
+      "delivered build #6140 on muse-3 (run 48194776400): built",
+      "delivered review #5978 on claude-7 (run 48172411163): approved",
+      "started review #6144 on muse-3 (run 48205052622)",
       "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 0 of 11 waiting run(s); 11 wait for a slot"
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 0 of 10 waiting run(s); 10 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -9846,7 +9847,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T01:11:10Z",
+  "loop_tick": "2026-12-09T01:23:05Z",
   "machine_disk": {
     "issue": null,
     "reading": {
