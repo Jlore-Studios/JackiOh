@@ -32460,18 +32460,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6140": {
-        "at": "2026-12-09T00:03:13Z",
-        "why": "Confirmed: improve.md documents only the deal and fork screens (training/improve.md:32-46) while the forced path exists (crates/ai/src/dev_run.rs:122, R1284000) with a worked no-import example (docs/issues-and-patches.md:441-448), and #5534 burned a run by missing it."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-07T21:57:00Z",
-      "2026-12-07T21:57:00Z",
-      "2026-12-07T21:58:16Z",
-      "2026-12-07T22:10:52Z",
-      "2026-12-07T22:11:46Z",
       "2026-12-08T00:06:01Z",
       "2026-12-08T00:06:46Z",
       "2026-12-08T08:59:11Z",
@@ -32479,7 +32469,8 @@
       "2026-12-08T09:12:54Z",
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
-      "2026-12-08T20:32:10Z"
+      "2026-12-08T20:32:10Z",
+      "2026-12-09T00:03:16Z"
     ],
     "decided": [
       {
