@@ -13483,6 +13483,8 @@
       "suggestion": true
     },
     "6264": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T19:48:14Z",
@@ -13496,8 +13498,11 @@
         "trail": "- Bash: {\"command\": \"head -60 .bot-notes.md; git status --short | head; sed -n 5385,5400p apps/web/src/audio/card-audio.json5; ls crates/cards/catalog.json\"}\n- said: Write the script as planned.\n- Bash: {\"command\": \"cat > /tmp/fvh_hooks.py <<'EOF'\\nimport json, re\\nPATH = \\\"apps/web/src/audio/card-audio.json5\\\"\\nCAT = json.load(open(\\\"crates/cards/catalog.json\\\"))\\nS = lambda **k: k\\nRECUR = {\\n \\\"0\u2026\n- Bash: {\"command\": \"git diff --stat; git diff | grep '^[-]' | grep -v '^---' | head; git diff | grep '^+' | grep -v hurt | grep -v '^+++' | wc -l; for k in 001 017 036 043 059 071 101 108 112-3 112-6 121 13\u2026\n- Bash: {\"command\": \"git diff | grep -E '^\\\\+ +(startOfTurn|endOfTurn|whenever|activate)' | wc -l; git show HEAD:apps/web/src/audio/card-audio.json5 | awk '/\\\"felinorsvshumans-/{c=$1} /^ (startOfTurn|endOfTu\u2026\n- Bash: {\"command\": \"cd apps/web/src/audio; git show HEAD:apps/web/src/audio/card-audio.json5 | awk '/\\\"felinorsvshumans-/{c=$1} /\\\"(stinky|[a-eg-z])[a-z]*-[0-9]+\\\": \\\\{/ && !/felinors/{c=\\\"\\\"} c!=\\\"\\\" && /^\u2026\n- said: #059 already had an `endOfTurn` voice hook, and the script skips an existing hook, so the count is 54 rather than 55. I'm leaving that entry as it is and running the tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6252 && git diff | grep -c '^+.*hurt' ; pnpm --dir apps/web test src/audio 2>&1 | tail -25\", \"timeout\": 600000}\n- Bash: {\"command\": \"(pnpm --dir apps/web test src/net/first-load.test.ts 2>&1 | tail -8; cargo test -p jackioh-tools --test export_card_text 2>&1 | tail -5; cargo jackioh classify --base origin/main --claim\u2026\n- said: A test failed. I'll look at it.\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test export_card_text r5194002 2>&1 | grep -v Compiling | head -40; grep -n \\\"r5194002\\\" -A60 crates/tools/tests/export_card_text.rs | head -100\"}\n- Bash: {\"command\": \"grep -n '\\\"felinorsvshumans-016-1\\\"' -A6 apps/web/src/audio/card-audio.json5\"}\n- Bash: {\"command\": \"sed -i '5467d' apps/web/src/audio/card-audio.json5 && cargo test -p jackioh-tools --test export_card_text 2>&1 | grep \\\"test result\\\"; pnpm --dir apps/web test src/audio 2>&1 | grep -E \\\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/net/first-load.test.ts 2>&1 | grep -E \\\"Test Files|Tests |FAIL\\\"; printf '\\\\n## State\\\\nDone: script applied (54 hooks, 141 hurt); 016-1 whenever removed (R5\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as effects only\"} --> Every Felinors vs Humans Unit now plays a `hurt` effect when hit. Cards with a turn hook, a Whenever trigger or an Activate ability now \u2026"
       },
       "issue": 6252,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T20:57:44Z",
         "from_run": "48390203987",
         "gates": [
           {
@@ -13589,7 +13594,11 @@
         "source": "build",
         "until": "2026-12-09T21:25:48Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-09T20:55:48Z",
+      "run_id": "pending:bd9a73e4-1796849840",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16331638391,
@@ -13607,6 +13616,9 @@
         "provider": "claude-4",
         "run": "48390203987"
       },
+      "started_at": "2026-12-09T20:57:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -13738,9 +13750,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T20:45:02Z",
+    "at": "2026-12-09T20:57:44Z",
     "url": "",
-    "what": "plan #6260 on claude-3"
+    "what": "review #6264 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-09T20:38:01Z",
