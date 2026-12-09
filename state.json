@@ -12333,6 +12333,8 @@
       }
     },
     "6229": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T13:49:46Z",
@@ -12346,8 +12348,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the recent-games list pages by cursor, so a match ending mid-scroll skips or repeats no row\"} -->\n- `GET /api/replays` now pages by keyset cursor over `(ended_at desc, id desc)` instead of `OFFSET`. The route takes `?before=<endedAt>_<matchId>` (the previous page's `nextBefore`) and answers the next page's `nextBefore`; `?offset=` is a 400, as are malformed cursors. The fake and Postgres stores s\u2026\n- What changed:\n- - `crates/server/src/db/store.rs`: new `ReplayCursor { ended_at, id }`; `replays_list_with_modes` takes `before: Option<ReplayCursor>` instead of `offset`.\n- - `crates/server/src/db/pg.rs`: each per-seat arm keeps rows strictly below the cursor (`m.ended_at < ts($3)` or equal with `m.id < $4::uuid`), top-`limit` per arm, no `OFFSET`.\n- - `crates/server/src/db/fake.rs`: same predicate after its existing sort.\n- - `crates/server/src/api/replays.rs`: `ReplayList.next_before`, cursor parse with round-trip check, `offset` rejected.\n- - `crates/server/src/social/recent.rs`: passes `None`.\n- - `apps/web/src/net/api.ts` (`getReplays(token, before?)`, `nextBefore`) and `apps/web/src/routes/replays.tsx` (`next: string | null`).\n- - `crates/server/README.md` keyset wording.\n- How I tested it (commands I ran, output I saw):\n- - `cargo test -p jackioh-server --test server --features jackioh-engine/testkit,jackioh-engine/ts replays`: 35 passed, including rewritten `r768_pages_the_list_by_cursor` and new `pages_by_cursor_survive_an_insert_and_a_purge_between_reads` (page 1, then a newer match finishes and an old log is pur\u2026\n- - `cargo test -p jackioh-server --test server_store ... replays`: 4 passed; plus the Postgres suite `sh crates/server/tests/db/run.sh`: 280 passed, and a targeted run proved both replay cases on real Postgres (`store::contract::replays::{memory,postgres}::*`, 4 passed).\n- - `cargo test ... --test server recent`: 7 passed. `cargo fmt --check`, workspace `cargo clippy --all-targets -- -D warnings`, `jackioh spec check` (3191 rulings ok), `catalog check`, `patches check`: all clean; `apps/web/src/wire` unmodified.\n- - Web: `typecheck`, `eslint` on touched files, `vitest` on `replays.test.tsx` + `account-sections.test.tsx` (57 passed) and `account.test.tsx` (38 passed); load-more tests assert the second call carries the first page's cursor.\n- Decisions the issue left open: one opaque `before` param (rejected two-param form); cursor id is non-empty but not uuid-validated so fixture ids keep working while Postgres compares uuids; null `finished_at` rows answer no page under a cursor to mirror SQL null semantics. Departures from the plan: \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6212 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6212/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6212,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T15:35:38Z",
         "from_run": "48316673704",
         "gates": [
           {
@@ -12439,7 +12444,14 @@
         "source": "build",
         "until": "2026-12-09T16:03:20Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-09T15:33:20Z",
+      "run_id": "pending:0804a9b0-1796830501",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-09T15:35:38Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -12453,9 +12465,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T15:34:43Z",
+    "at": "2026-12-09T15:35:38Z",
     "url": "",
-    "what": "review #6228 on muse-3"
+    "what": "review #6229 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-09T15:16:27Z",
