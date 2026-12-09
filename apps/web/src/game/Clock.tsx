@@ -386,7 +386,7 @@ export function turnKeyOf(view: { active: Seat; turn: number; result: unknown } 
 }
 
 /** R439: the media query or the settings panel's "Reduce motion": nothing of the urgency moves. */
-function useReducedMotion(): boolean {
+export function useReducedMotion(): boolean {
   const panel = useSetting("reduceMotion");
   return panel || prefersReducedMotion();
 }
