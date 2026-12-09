@@ -9922,7 +9922,16 @@
       "failures": 0,
       "feedback_since": "2026-12-09T05:58:49Z",
       "issue": 6169,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "3c2123bfd5f07ef018dbcd362afffa3b63bf94c9",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "d49b626927df8506",
