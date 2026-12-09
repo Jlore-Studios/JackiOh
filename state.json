@@ -36886,16 +36886,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6252": {
-        "at": "2026-12-09T19:21:42Z",
-        "why": "Verified: no felinorsvshumans entry (card-audio.json5:5385-6365) names hurt/hit/activate/whenever (NGMI Joe :5385, Icecream Vendor :5559), while Grave Horizon (:5313) carries hurt/hit; effect-only hooks render nothing (ADDING_CARDS.md:350) and add ~60B gz, inside budget."
-      },
-      "6254": {
-        "at": "2026-12-09T19:21:55Z",
-        "why": "Server sends 'This lobby is full.' (lobby/mod.rs:667), 'no player has that username' (friends.rs:219), 'a new server is taking over; try again' (http.rs:230); each reaches t() (LobbyScreen.tsx:107, FriendRows.tsx:74) with no zh-CN.json key."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
@@ -36930,7 +36921,9 @@
       "2026-12-09T16:49:16Z",
       "2026-12-09T18:07:52Z",
       "2026-12-09T18:17:35Z",
-      "2026-12-09T19:20:59Z"
+      "2026-12-09T19:20:59Z",
+      "2026-12-09T19:21:57Z",
+      "2026-12-09T19:21:57Z"
     ],
     "decided": [
       {
