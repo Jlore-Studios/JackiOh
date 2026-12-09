@@ -6756,7 +6756,7 @@ mod i23 {
         let before = granted(&before, &keyword, Keyword::Immutable);
         let before = granted(&before, &indestructible, Keyword::Indestructible);
         let before = granted(&before, &held, Keyword::Indestructible);
-        let edits: [(&str, Edit); 6] = [
+        let edits: [(&str, Edit); 8] = [
             ("defId", |card| card.def_id = "stand-in (1) 5/5".to_string()),
             ("vanilla", |card| card.vanilla = true),
             ("tuning", nerfed),
@@ -6770,6 +6770,21 @@ mod i23 {
                     UNIT_TEXT_KEY.to_string(),
                     json!({ "defId": PLAIN, "radiant": false }),
                 );
+            }),
+            // Another card's granted keyword (R5113000, R5226000): Taunt is foreign to every stand-in here.
+            ("grantedKeywords", |card| {
+                card.granted_keywords.push(Keyword::Taunt)
+            }),
+            // Another card's granted ability (R5653000): KEYWORD's hook, foreign to each PLAIN card's own.
+            ("grants", |card| {
+                card.grants
+                    .get_or_insert_with(Vec::new)
+                    .push(jackioh_engine::state::Grant {
+                        grant: format!("{KEYWORD}#cry"),
+                        radiant: false,
+                        params: Default::default(),
+                        on: None,
+                    });
             }),
         ];
         for id in [&keyword, &indestructible, &held] {
@@ -7229,6 +7244,94 @@ mod i23 {
             find_instance(&state, id).map(|card| &card.tuning)
         );
         assert_eq!(i23(&state, &events, &refused), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i23_a_card_granting_itself_an_ability_or_keyword_stays_silent() {
+        let (state, ids) = holders("i23-own-grant");
+        let id = &ids[0];
+        let def = def_of_id(&state, id);
+        let me = find_instance(&state, id).cloned().expect("the holder");
+        // Its own granted ability lands (R5653000, R23) and I23 stays silent.
+        let mut real = state.clone();
+        let events = settled_by(
+            &mut real,
+            Some(&me),
+            effects::grant_ability(json_as(
+                json!({ "instanceId": id, "grant": format!("{def}#cry") }),
+            )),
+        );
+        assert!(
+            find_instance(&real, id)
+                .expect("still there")
+                .grants
+                .as_ref()
+                .is_some_and(|grants| grants.iter().any(|grant| grant.grant == format!("{def}#cry"))),
+            "{events:?}"
+        );
+        assert_eq!(i23(&state, &events, &real), Vec::<String>::new());
+        // Its own granted keyword lands with its grant event and I23 stays silent.
+        let mut granted = state.clone();
+        let events = settled_by(
+            &mut granted,
+            Some(&me),
+            effects::grant_keyword(effects::GrantKeywordArgs {
+                target: effects::TargetSpec::Instance {
+                    instance_id: id.clone(),
+                },
+                keyword: Keyword::Taunt,
+            }),
+        );
+        assert!(
+            find_instance(&granted, id)
+                .expect("still there")
+                .granted_keywords
+                .contains(&Keyword::Taunt),
+            "{events:?}"
+        );
+        assert!(
+            events.iter().any(|event| matches!(
+                event,
+                GameEvent::KeywordGranted { instance_id, .. } if instance_id == id
+            )),
+            "{events:?}"
+        );
+        assert_eq!(i23(&state, &events, &granted), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i23_secret_grant_marks_but_grants_nothing_audible_on_immutable_cards() {
+        let (state, ids) = holders("i23-secret-grant");
+        let (target, decoy) = (&ids[0], &ids[1]);
+        let mut real = state.clone();
+        let events = settled(
+            &mut real,
+            effects::secret_grant::grant_keyword_secretly(effects::SecretGrantArgs {
+                target: effects::TargetSpec::Instance {
+                    instance_id: target.clone(),
+                },
+                decoys: vec![decoy.clone()],
+                keyword: Keyword::Taunt,
+            }),
+        );
+        assert!(events.is_empty(), "{events:?}");
+        // An Immutable target keeps its granted keywords: the refusal holds sourceless too.
+        assert_eq!(
+            find_instance(&real, target).expect("the target").granted_keywords,
+            find_instance(&state, target).expect("the card").granted_keywords,
+        );
+        for id in [target, decoy] {
+            assert!(
+                find_instance(&real, id)
+                    .expect("the marked card")
+                    .shown_to_opponent
+                    .as_ref()
+                    .is_some_and(|shown| shown.contains(&Keyword::Taunt)),
+                "{id}"
+            );
+        }
+        // I23 reads the real step-end state only: marks are not in its record, so it stays silent.
+        assert_eq!(i23(&state, &events, &real), Vec::<String>::new());
     }
 
     #[test]
