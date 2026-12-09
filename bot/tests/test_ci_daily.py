@@ -10,6 +10,7 @@ import json
 import re
 import subprocess
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -155,15 +156,19 @@ class Workflow(unittest.TestCase):
             self.assertNotIn("continue-on-error", self.job(name), f"{name} gates the pull request")
 
     def test_the_fuzz_is_the_daily_runs_size(self):
+        """The super run's size, from scripts/super-limits.toml (#6079): `fuzz --daily` sizes each shard
+        from the pool, so the job states no seed count, and its shards and minutes are the file's."""
         job = self.job("rust-fuzz-full")
-        for name in ("FUZZ_SEEDS", "DUOS_FUZZ_SEEDS"):
-            wanted = re.search(rf'^  {name}: "(\d+)"$', self.super, re.M).group(1)
-            self.assertEqual(re.search(rf'^      {name}: "(\d+)"$', job, re.M).group(1), wanted, name)
-        quarters = re.search(r"^  fuzz:\n.*?^        shard: (\[[0-9, ]+\])$", self.super, re.S | re.M).group(1)
-        self.assertIn(f"        shard: {quarters}\n", job)
+        limits = tomllib.loads((REPO_ROOT / "scripts" / "super-limits.toml").read_text())
+        shards = ", ".join(str(k) for k in range(1, limits["shards"]["fuzz"] + 1))
+        self.assertIn(f"        shard: [{shards}]\n", job)
+        self.assertIn(f"    timeout-minutes: {limits['minutes']['fuzz']}\n", job)
+        self.assertIn(f'fuzz --daily "$SHARD" --minutes {limits["minutes"]["fuzz"]} | tee -a "$GITHUB_OUTPUT"', job)
+        self.assertNotIn("FUZZ_SEEDS", job)
+        self.assertIn("fuzz --daily", self.super)
         # The three waves, as super.yml's `fuzz` plays them.
-        for wave in ('fuzz --from "$from" --seeds "$per" |', 'fuzz --from "$from" --seeds "$per" --handicap |',
-                     'fuzz --duos --from "$from" --seeds "$per" |'):
+        for wave in ('fuzz --from "$FROM" --seeds "$SEEDS" |', 'fuzz --from "$FROM" --seeds "$SEEDS" --handicap |',
+                     'fuzz --duos --from "$FROM" --seeds "$SEEDS" |'):
             self.assertIn(wave, job)
             self.assertIn(wave, self.super)
 

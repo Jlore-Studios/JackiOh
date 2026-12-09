@@ -276,6 +276,7 @@ jobs:
             echo "opened $url"
             [ "$people" = true ] || exit 0
             # One login at a time: a refused one leaves the issue and the others' assignment.
+            : "${ASSIGNEES:=}"
             for who in ${ASSIGNEES//,/ }; do
               gh issue edit "${url##*/}" --repo "$REPO" --add-assignee "$who" ||
                 echo "::warning::could not assign $who to $url"

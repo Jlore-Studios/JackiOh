@@ -628,6 +628,7 @@ jobs:
             --label human --body-file "$out/issue.md")
           echo "opened $url"
           # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+          : "${ASSIGNEES:=}"
           for who in ${ASSIGNEES//,/ }; do
             gh issue edit "${url##*/}" -R "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
           done

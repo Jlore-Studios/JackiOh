@@ -172,7 +172,9 @@
 #    crates/run/src/config.rs, and the third's map to them, B33, #4584)
 #    tools, wasm. scripts/ci-shards.toml, the shard counts of ci.yml's sharded jobs (#3072), runs
 #    every Rust group, and web and e2e as any file outside the lists below does, so a count it
-#    changes is seen running. scripts/fuzz-slice.sh, the logic of the merge queue's fuzz slice
+#    changes is seen running. scripts/super-limits.toml, the super run's shard counts and time limits
+#    (#6079), runs tools, wasm, whose fuzz tests hold the day's seeds to its `fuzz` count and minutes
+#    (R6079000). scripts/fuzz-slice.sh, the logic of the merge queue's fuzz slice
 #    (ci.yml's `rust (fuzz slice k/K)`, which runs on rust_tools_wasm), runs rust_tools_wasm and
 #    nothing else: no web or e2e job reads it. scripts/comments-go.go and scripts/comments-ts.mjs, the
 #    Go and TypeScript halves of `cargo jackioh comments diff`, which crates/tools/src/comments.rs runs
@@ -478,6 +480,8 @@ for file in $files; do
     apps/web/src/game/cardModes.json) on rust_tools_wasm ;;
     spec/15-dungeon-run.md | spec/16-infinite-assault.md | spec/README.md) on rust_tools_wasm ;;
     scripts/ci-shards.toml) on $RUST ;;
+    # The tools' fuzz tests hold the daily fuzz to its shards and minutes there (R6079000).
+    scripts/super-limits.toml) on rust_tools_wasm ;;
     scripts/fuzz-slice.sh) on rust_tools_wasm ;;
     # crates/tools/src/comments.rs runs both halves of `comments diff`; its go_* tests run the Go one (#5723).
     scripts/comments-go.go | scripts/comments-ts.mjs) on rust_tools_wasm ;;

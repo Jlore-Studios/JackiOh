@@ -876,6 +876,8 @@ describe("scripts/ci-scope.sh", () => {
     ["spec/README.md", ["rust_tools_wasm"]],
     // The shard counts of ci.yml's sharded jobs (#3072): a count it changes runs its group.
     ["scripts/ci-shards.toml", [...RUST]],
+    // The super run's limits (#6079): the tools' fuzz tests hold the day's seeds to them (R6079000).
+    ["scripts/super-limits.toml", ["rust_tools_wasm"]],
     // acceptance holds the map to `cargo metadata`.
     ["crates/server/Cargo.toml", ["rust_server", "rust_tools_wasm"]],
     ["crates/ai/Cargo.toml", ["rust_server", "rust_ai", "rust_ai_slow", "rust_tools_wasm"]],

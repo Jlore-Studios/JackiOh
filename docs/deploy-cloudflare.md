@@ -217,6 +217,7 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
 | GitHub secret | `CLOUDFLARE_API_TOKEN`: the Edit Cloudflare Workers template, plus Containers if wrangler asks for it | both deploy jobs |
 | GitHub secrets | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`: the service token's pair | staging's live check |
 | GitHub secret | `CLOUDFLARE_BILLING_TOKEN`: a custom token with the account's Billing: Read alone | `cf-spend.yml` |
+| GitHub secret | `CLOUDFLARE_ANALYTICS_TOKEN`: a custom token with the account's Account Analytics: Read, and Containers: Read so the alert can name each site | `cf-spend.yml` |
 | GitHub secret | `BOT_GITHUB_TOKEN` (already set) | moving `_production` |
 | GitHub secret | `CODE_PEPPER`: both Workers' pepper, the one copy that can be read back (a Worker's secret cannot) | a person setting it on a new Worker, or `mint-code` |
 | `infra/terraform.tfvars` (git ignores it) | `staging_team_emails`: who Access lets into staging | `terraform apply` |
@@ -437,10 +438,15 @@ background lets the server sleep about seven minutes later.
 
 Cloudflare has no spend cap, so two things watch the usage bill (the plan's $5 aside). The account's
 budget alerts (Notifications -> Budget Alert: one at $1 and the auto-created one at $10) email the
-owner when the period's projected usage spend crosses them. `cf-spend.yml` reads the same figures
-once a day and opens a `human` issue once the period's spend, or its projection, reaches its
-`ALERT_DOLLARS` ($15, about both containers awake all month); it needs `CLOUDFLARE_BILLING_TOKEN`
-(section 3) and says so, green, until it is set.
+owner when the period's projected usage spend crosses them. `cf-spend.yml` watches what the bill is
+made of: once a day it reads each site's container's awake hours from the container metrics and opens
+a `human` issue naming the site whose container was awake more than `AWAKE_ALERT_HOURS` (4) a day over
+three days (R6009000); it needs `CLOUDFLARE_ANALYTICS_TOKEN`. Its dollars alert is the backstop: the
+same billing figures, an issue once the period's spend, or its projection, reaches what both
+`standard-1` containers cost awake a quarter of the month ($13.50); it needs
+`CLOUDFLARE_BILLING_TOKEN`. Each half says so, green, until its token is set (section 3). The dollars
+are the whole account's, the Workers there that are not this project's included. Both write their
+day's figures to `hosts/usage.json` on the `_pipeline-data` branch.
 
 The daily games' hourly cron (#3727, `DAILY_SWEEP_CRON`) woke each site's container once an hour for a
 sweep that takes a moment, which then slept `SLEEP_AFTER` later: about a sixth of the hours awake on a
@@ -459,7 +465,7 @@ through the night.
   (as `ws_server.rs` keeps the previous client's `?token=` upgrade, R1379000).
 - **One container is one point of failure** (`docs/architecture.md` §4.1), and no old instance is
   kept until the new one is healthy.
-- **Cold starts.** The first request after ten idle minutes waits for the container and the
+- **Cold starts.** The first request after five idle minutes (`SLEEP_AFTER`) waits for the container and the
   server's boot, up to `START_WAIT_MS` (`apps/edge/src/index.ts`). A wake with nothing new reads the
   migration ledger once and writes the catalog in one statement that rewrites no unchanged row
   (#2926), a handful of round trips where it was about 1,100. Timed from the logs on 2026-11-04: the

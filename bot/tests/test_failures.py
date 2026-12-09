@@ -368,12 +368,13 @@ class Wiring(unittest.TestCase):
         self.assertEqual(failures.CANCELLED, "cancelled")
 
     def test_super_ymls_header_says_the_fuzz_waves_sizes(self):
-        """#6010: the header said seeds 1-12,500 while FUZZ_SEEDS was 20000."""
+        """#6010: the header said seeds 1-12,500 while FUZZ_SEEDS was 20000. Since #6079 the size is
+        the pool's (`fuzz --daily`), so the header states no seed count to go stale."""
         text = (REPO_ROOT / ".github" / "workflows" / "super.yml").read_text()
         header = text.split("\nname: super\n")[0]
-        for name in ("FUZZ_SEEDS", "DUOS_FUZZ_SEEDS"):
-            size = int(re.search(rf'^  {name}: "(\d+)"$', text, re.M).group(1))
-            self.assertIn(f"seeds 1-{size:,} ({name}", header)
+        self.assertIn("`fuzz --daily`", header)
+        self.assertNotRegex(header, r"seeds 1-[0-9]")
+        self.assertNotIn("FUZZ_SEEDS:", text)
 
     def test_the_report_reads_the_artifacts_the_action_uploads(self):
         report = (REPO_ROOT / ".github" / "workflows" / "super.yml").read_text()

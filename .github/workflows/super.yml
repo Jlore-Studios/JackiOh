@@ -3,9 +3,9 @@
 # (`gh workflow run super.yml --ref <branch>`). CI (ci.yml) keeps the essential checks per pull
 # request; this keeps the rest from rotting.
 #
-#   fuzz            `jackioh fuzz` seeds 1-20,000 (FUZZ_SEEDS), plain and with the rotating handicap,
-#                   and the Duos co-op wave's seeds 1-2,000 (DUOS_FUZZ_SEEDS, `fuzz --duos`), in
-#                   quarters (V7, V9, #936 B25)
+#   fuzz            `jackioh fuzz`, plain and with the rotating handicap, over the seeds today's pool
+#                   needs (`fuzz --daily`, R6079000), and the Duos co-op wave's (`fuzz --duos`), in
+#                   shards (V7, V9, #936 B25)
 #   ai gates        `jackioh gate --full` in shards, held together by `gate merge` (V10)
 #   (no golden job: `jackioh golden check` folds the hotseat fixture, which every pull request's
 #   `engine golden` test group (in `rust (test cards, ai)`, #6040) already folds with the 240 golden games, and production's promotion
@@ -16,7 +16,7 @@
 #                   each of its four suites (#4375, #4984)
 #   coverage        cargo llvm-cov over engine, cards and ai, failing under .github/coverage-floor.txt
 #                   (90% at the start, raised by hand as it climbs toward #306's 99%)
-#   e2e             every e2e spec on Chrome, in shards, and the component specs in three (V21)
+#   e2e             every e2e spec on Chrome, in shards, and the component specs in theirs (V21)
 #   web             the audio, fx and asset unit tests and the two promotion tests, which the pull
 #                   requests leave out, and the tutorial lessons' whole sweeps (JACKIOH_DAILY=1)
 #   db              sql invariants, the store contract and the deploy rehearsal against a real Postgres
@@ -116,6 +116,14 @@
 # of them, so the whole run waits. The schedule's `daily` only starts a run and never waits; with the
 # variable unset nothing does.
 #
+# No limit is stated here (#6079, R6079000). Every shard count and every job's `timeout-minutes` but
+# three is scripts/super-limits.toml's, read by the first job, `limits` (.github/ci/super_limits.py),
+# and the fuzz wave's size is the pool's, asked of the binary under test (`jackioh fuzz --daily`). The
+# night bot may change that file and not this one, so a job cancelled at its time limit is the bot's
+# to fix, inside the bounds the script holds; bot/tests/test_super_limits.py fails when a job here
+# states a count or a time limit itself. `limits`, `daily` and `report` keep theirs: each is one short
+# script that runs no test.
+#
 # The release binaries and the built client travel between jobs as artifacts, built once per run:
 # both binaries in one `rust-build` job at Cargo.toml's opt-levels (ci.yml splits them in two,
 # #2540; the daily run waits on nobody), and the client as ci.yml's `wasm` jobs build it.
@@ -153,17 +161,36 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  # The fuzz wave's size (README §7); `fuzz` splits it evenly over its matrix. 20000 since the pool
-  # reached 1279 cards with the held Stinkyscape++ set's entries (#5680), which the fuzz previews, when the
-  # per-pull-request top-up test (#5265) asked for at least 19953; 19600 from 1236 cards with the Felinors
-  # vs Humans set (#5222); 16800 from 1039 cards (#4984). At 13200 a shard's plain quarter of 3300 seeds
-  # ran about 12 of its 90 minutes, so 5000 a quarter stays well inside them.
-  FUZZ_SEEDS: "20000"
-  # The Duos wave's (§13, #936 B25), ten times `fuzz --duos`'s 200: a Duos game is four seats and a
-  # pool, several times a 1v1 game's work. Split the same way.
-  DUOS_FUZZ_SEEDS: "2000"
 
 jobs:
+  # ------------------------------------------------------------------------------------------------
+  # limits
+  # ------------------------------------------------------------------------------------------------
+
+  # The run's shard counts and time limits (the header, #6079), from the commit under test. Every job
+  # below but `daily` needs it and reads its outputs; it takes a runner for seconds and waits for
+  # nothing, as ci.yml's `changes` does, and the jobs that need nothing else wait at the runner gate.
+  limits:
+    # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name != 'schedule')
+    name: limits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      fuzz_shards: ${{ steps.limits.outputs.fuzz_shards }}
+      gate_shards: ${{ steps.limits.outputs.gate_shards }}
+      e2e_shards: ${{ steps.limits.outputs.e2e_shards }}
+      component_shards: ${{ steps.limits.outputs.component_shards }}
+      minutes: ${{ steps.limits.outputs.minutes }}
+      daily_tests_minutes: ${{ steps.limits.outputs.daily_tests_minutes }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: limits
+        name: scripts/super-limits.toml, held to its bounds (.github/ci/super_limits.py)
+        run: |
+          set -o pipefail
+          python3 .github/ci/super_limits.py | tee -a "$GITHUB_OUTPUT"
+
   # ------------------------------------------------------------------------------------------------
   # builds, once per run
   # ------------------------------------------------------------------------------------------------
@@ -227,8 +254,9 @@ jobs:
     if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name != 'schedule')
     name: release build
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
+    needs: limits
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['rust-build'] }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -251,8 +279,9 @@ jobs:
     if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name != 'schedule' && inputs.halves != 'report-only')
     name: wasm and client build
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
+    needs: limits
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['wasm'] }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -276,23 +305,27 @@ jobs:
   # the engine at scale
   # ------------------------------------------------------------------------------------------------
 
-  # Seeds 1-FUZZ_SEEDS, each quarter plain and then with the handicap (fuzz-handicap.test.ts's
-  # rotation), as `--from` and `--seeds` ranges: a seed is its own game whatever run it sits in, so
-  # the quarters together play exactly `fuzz --seeds 12500` and `fuzz --seeds 12500 --handicap`. Then
-  # the quarter's share of the Duos co-op wave, seeds 1-DUOS_FUZZ_SEEDS (`fuzz --duos`), which no
-  # pull request plays beyond the tools crate's three seeds.
+  # The seeds today's pool needs (R6079000), each shard's share plain and then with the handicap
+  # (fuzz-handicap.test.ts's rotation), as `--from` and `--seeds` ranges: a seed is its own game
+  # whatever run it sits in, so the shards together play one wave of that size and its handicapped
+  # twin. Then the shard's share of the Duos co-op wave (`fuzz --duos`), which no pull request plays
+  # beyond the tools crate's three seeds. The binary under test says which seeds are this shard's
+  # (`fuzz --daily`, crates/tools/src/fuzz.rs "The daily run's size"): the size grows with the pool
+  # and no number here goes stale. The one limit left is this job's minutes: the plan fails, naming the
+  # count of shards that fits, when a shard would pass them, and the count is
+  # scripts/super-limits.toml's.
   fuzz:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: fuzz (${{ matrix.shard }}/${{ strategy.job-total }})
-    needs: rust-build
+    needs: [limits, rust-build]
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['fuzz'] }}
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.limits.outputs.fuzz_shards) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -301,31 +334,35 @@ jobs:
           path: ${{ runner.temp }}
       - name: unpack the binaries
         run: tar -xzf "$RUNNER_TEMP/rust-release.tgz"
-      - name: this quarter's seeds, plain and handicapped
+      - id: plan
+        name: this shard's seeds, sized from the pool (jackioh fuzz --daily)
         env:
-          SHARD: ${{ matrix.shard }}
-          SHARDS: ${{ strategy.job-total }}
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          MINUTES: ${{ fromJSON(needs.limits.outputs.minutes)['fuzz'] }}
         run: |
           set -o pipefail
-          per=$(( FUZZ_SEEDS / SHARDS ))
-          from=$(( (SHARD - 1) * per + 1 ))
-          echo "seeds $from..$(( from + per - 1 ))"
-          mkdir -p "$RUNNER_TEMP/failures"
-          target/release/jackioh fuzz --from "$from" --seeds "$per" | tee -a "$RUNNER_TEMP/failures/fuzz-plain.log"
-          target/release/jackioh fuzz --from "$from" --seeds "$per" --handicap | tee -a "$RUNNER_TEMP/failures/fuzz-handicap.log"
-      # Also after a failure above, so one run reports every wave.
-      - name: this quarter's Duos seeds
-        if: ${{ !cancelled() }}
+          target/release/jackioh fuzz --daily "$SHARD" --minutes "$MINUTES" | tee -a "$GITHUB_OUTPUT"
+      - name: this shard's seeds, plain and handicapped
         env:
-          SHARD: ${{ matrix.shard }}
-          SHARDS: ${{ strategy.job-total }}
+          FROM: ${{ steps.plan.outputs.from }}
+          SEEDS: ${{ steps.plan.outputs.seeds }}
         run: |
           set -o pipefail
-          per=$(( DUOS_FUZZ_SEEDS / SHARDS ))
-          from=$(( (SHARD - 1) * per + 1 ))
-          echo "Duos seeds $from..$(( from + per - 1 ))"
+          echo "seeds $FROM..$(( FROM + SEEDS - 1 ))"
           mkdir -p "$RUNNER_TEMP/failures"
-          target/release/jackioh fuzz --duos --from "$from" --seeds "$per" | tee -a "$RUNNER_TEMP/failures/fuzz-duos.log"
+          target/release/jackioh fuzz --from "$FROM" --seeds "$SEEDS" | tee -a "$RUNNER_TEMP/failures/fuzz-plain.log"
+          target/release/jackioh fuzz --from "$FROM" --seeds "$SEEDS" --handicap | tee -a "$RUNNER_TEMP/failures/fuzz-handicap.log"
+      # Also after a failure above, so one run reports every wave; not without a plan.
+      - name: this shard's Duos seeds
+        if: ${{ !cancelled() && steps.plan.outcome == 'success' }}
+        env:
+          FROM: ${{ steps.plan.outputs.duos_from }}
+          SEEDS: ${{ steps.plan.outputs.duos_seeds }}
+        run: |
+          set -o pipefail
+          echo "Duos seeds $FROM..$(( FROM + SEEDS - 1 ))"
+          mkdir -p "$RUNNER_TEMP/failures"
+          target/release/jackioh fuzz --duos --from "$FROM" --seeds "$SEEDS" | tee -a "$RUNNER_TEMP/failures/fuzz-duos.log"
       # Each failing seed with its wave and finding, for the run's report (#6010).
       - if: failure() || cancelled()
         uses: ./.github/actions/failures
@@ -339,14 +376,14 @@ jobs:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: ai gates (${{ matrix.shard }}/${{ strategy.job-total }})
-    needs: rust-build
+    needs: [limits, rust-build]
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['gate-shard'] }}
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: ${{ fromJSON(needs.limits.outputs.gate_shards) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -370,9 +407,9 @@ jobs:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: ai gates (full)
-    needs: [rust-build, gate-shard]
+    needs: [limits, rust-build, gate-shard]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['gate'] }}
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
     steps:
       - uses: actions/checkout@v4
@@ -404,17 +441,19 @@ jobs:
   # `ignore` blocks are not tests at all. Three legs that together run each ignored test once
   # (#4375): as one job they ran past its 60 minutes once the pool probe took the AI's, the server's
   # and the tools' suites too (#4249). The tools leg leaves the probe's four tests to their own legs,
-  # one each, given 90 minutes: sharing one runner, the four ran 37 minutes on 2026-11-23 and past 60
+  # one each: sharing one runner, the four ran 37 minutes on 2026-11-23 and past 60
   # on 2026-11-26, the tools' still running (#4984). A probe leg builds only jackioh-tools, which does
   # not depend on the server, so it fetches every crate first for the probe's nested `cargo test
   # --offline` builds. `args` follows `--ignored`: a leg's `--skip`, or the one probe test it runs.
+  # Each leg's time limit is scripts/super-limits.toml's [daily-tests-minutes], by its `key`.
   daily-tests:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: daily tests (${{ matrix.leg }})
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
+    needs: limits
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ matrix.timeout }}
+    timeout-minutes: ${{ fromJSON(needs.limits.outputs.daily_tests_minutes)[matrix.key] }}
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
     strategy:
       fail-fast: false
@@ -424,32 +463,26 @@ jobs:
             key: crates
             targets: "--workspace --exclude jackioh-tools --tests"
             args: ""
-            timeout: 60
           - leg: tools
             key: tools
             targets: "-p jackioh-tools --tests"
             args: "--skip _passes_with_every_random_pool_rotated"
-            timeout: 60
           - leg: pool probe, cards
             key: pool-probe-cards
             targets: "-p jackioh-tools --test pool_probe"
             args: "every_cards_test_passes_with_every_random_pool_rotated"
-            timeout: 90
           - leg: pool probe, AI
             key: pool-probe-ai
             targets: "-p jackioh-tools --test pool_probe"
             args: "every_ai_test_passes_with_every_random_pool_rotated"
-            timeout: 90
           - leg: pool probe, server
             key: pool-probe-server
             targets: "-p jackioh-tools --test pool_probe"
             args: "every_server_test_passes_with_every_random_pool_rotated"
-            timeout: 90
           - leg: pool probe, tools
             key: pool-probe-tools
             targets: "-p jackioh-tools --test pool_probe"
             args: "every_tools_test_passes_with_every_random_pool_rotated"
-            timeout: 90
     env:
       CARGO_PROFILE_TEST_DEBUG: "0"
     steps:
@@ -482,8 +515,9 @@ jobs:
     if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: coverage (engine, cards, ai)
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
+    needs: limits
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['coverage'] }}
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
     steps:
       - uses: actions/checkout@v4
@@ -510,13 +544,13 @@ jobs:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false'
     name: e2e (${{ matrix.shard }}/${{ strategy.job-total }})
-    needs: [rust-build, wasm]
+    needs: [limits, rust-build, wasm]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['e2e'] }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: ${{ fromJSON(needs.limits.outputs.e2e_shards) }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -532,19 +566,19 @@ jobs:
   # BUILD M5-T1's "without layout overflow at 1280x720 and 390x844": jsdom has no layout engine, so
   # Cypress component testing mounts the 10-unit/10-backrow fixture board in a real browser. No
   # client build and no server: the component dev server compiles apps/web/src itself, on port 5273,
-  # and only needs the WASM module. Three shards by measured time (e2e/scripts/shard-specs.mjs
+  # and only needs the WASM module. In shards by measured time (e2e/scripts/shard-specs.mjs
   # --component): all 78 specs in one job took 45 of its 60 minutes in run 43123557600 (#3744).
   component:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false'
     name: e2e component (${{ matrix.shard }}/${{ strategy.job-total }})
-    needs: wasm
+    needs: [limits, wasm]
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['component'] }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: ${{ fromJSON(needs.limits.outputs.component_shards) }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -588,9 +622,9 @@ jobs:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false'
     name: web (audio, fx, asset and daily tests)
-    needs: wasm
+    needs: [limits, wasm]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['web-extra'] }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
@@ -628,8 +662,9 @@ jobs:
     if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: notebooks
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
+    needs: limits
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['notebooks'] }}
     continue-on-error: true # report-only (the header): a failure holds neither staging nor production
     steps:
       - uses: actions/checkout@v4
@@ -653,8 +688,9 @@ jobs:
     if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name != 'schedule' && inputs.halves != 'report-only')
     name: db (${{ matrix.suite }})
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
+    needs: limits
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ fromJSON(needs.limits.outputs.minutes)['db'] }}
     strategy:
       fail-fast: false
       matrix:
@@ -694,7 +730,7 @@ jobs:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: ${{ vars.PIPELINE_OWNER != 'false' && (!cancelled() && github.event_name != 'schedule') }}
     name: report
-    needs: [rust-build, wasm, fuzz, gate-shard, gate, daily-tests, coverage, e2e, component, web-extra, notebooks, db]
+    needs: [limits, rust-build, wasm, fuzz, gate-shard, gate, daily-tests, coverage, e2e, component, web-extra, notebooks, db]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

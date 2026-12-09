@@ -16,6 +16,10 @@
 # name once (`game_record_batches`), so filing a day again folds nothing, whatever the files hold. A
 # game named twice (two attempts of a part) is folded once (R1976000). It tries every database and
 # version, then exits non-zero if any could not be filed.
+#
+# What it prints is read: before each import, `gather day <day>, version <v> into <site>'s: `, which the
+# importer's own line ends. gather-production.yml makes the gather ledger's line for the batch from
+# the two (R6020000, .github/ci/gather_ledger.py), so the filing still reads no database.
 set -eu
 
 [ "$#" -eq 3 ] || {

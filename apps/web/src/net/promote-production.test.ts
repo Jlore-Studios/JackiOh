@@ -1422,7 +1422,8 @@ describe("the super run as production's gate", () => {
     const blocks = jobs.split(/^ {2}(?=[a-z0-9-]+:$)/mu).slice(1);
     for (const block of blocks) {
       const name = block.slice(0, block.indexOf(":"));
-      if (["daily", "rust-build", "report"].includes(name)) continue;
+      // `limits` reads the run's limits for both halves (#6079).
+      if (["daily", "limits", "rust-build", "report"].includes(name)) continue;
       // Every job opens with the owner's guard around its own condition (#6036): loose, since these
       // only test, so a copy may run them by hand or on a pull request.
       const guard = "(github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false')";

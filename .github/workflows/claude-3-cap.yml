@@ -158,6 +158,7 @@ jobs:
             "To end it by hand: set claude-3's \`limits\` back to \`{ \"mode\": \"none\" }\` in \`.harness/providers.json\` and undo the rest of that commit (bot/README.md, docs/repository-secrets.md, the harness tests), and delete \`$SELF\` in the same pull request, which stops this workflow. Until then it tries again every hour.")
           url=$(gh issue create --repo "$REPO" --title "$ISSUE_TITLE" --body "$body" --label human --label priority:high)
           # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+          : "${ASSIGNEES:=}"
           for who in ${ASSIGNEES//,/ }; do
             gh issue edit "${url##*/}" --repo "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
           done

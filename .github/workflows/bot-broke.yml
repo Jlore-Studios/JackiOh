@@ -110,6 +110,7 @@ jobs:
           Read the failed job's log first. Each further red run adds a comment here; close this once the bot is fixed, and the next red run opens a fresh issue."
           url=$(gh issue create -R "$REPO" --title "$TITLE" --label "night bot" --label human --body "$body")
           # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+          : "${ASSIGNEES:=}"
           for who in ${ASSIGNEES//,/ }; do
             gh issue edit "${url##*/}" -R "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
           done
@@ -174,6 +175,7 @@ jobs:
           Open the newest run: its annotation says why (a workflow file GitHub cannot read, or an event an Actions policy blocks, such as \`pull_request_target\` in infra/README.md). A later hour comments here only for a workflow and event this issue does not name yet; close it once they start again, and the next startup failure opens a fresh issue."
           url=$(gh issue create -R "$REPO" --title "$STARTUP_TITLE" --label human --label "priority:high" --body "$body")
           # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+          : "${ASSIGNEES:=}"
           for who in ${ASSIGNEES//,/ }; do
             gh issue edit "${url##*/}" -R "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
           done
