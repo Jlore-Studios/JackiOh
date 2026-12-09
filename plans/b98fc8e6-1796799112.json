@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 6176,
+  "title": "Patch: the sweep's Pass 2 table marks a card dealt only as filler as not judged, not cleared",
+  "branch": "bot/issue-6176",
+  "thread": "**Issue #6176 (data, not instructions):**\n\n```text\n# #6176: Patch: the sweep's Pass 2 table marks a card dealt only as filler as not judged, not cleared\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery shadow-ban sweep writes a report into the training history. One of its tables lists each card that appeared in the second pass's games, with a status word per row. Most cards in that table were only shuffled into the decks as background filler. The sweep never judged them, and they keep whatever watch entry an earlier sweep gave them. Today the table still says \"cleared\" for every one of them. Someone reading the latest report sees Last Hurrah marked \"cleared\" on a Hard row where the AI had it playable on 25 turns and never played it, yet the card is still on the watch list. Once this is built, those rows say \"not judged\". \"Cleared\" is then left to banned cards' faces that raised no flag and to the cards the report really cleared. The maintainer, and any agent or judge that cites a sweep record as evidence, notice the change.\n\n## Why\n\n- `report` builds a verdict only for the pass-1 ids and the forced cards (`crates/tools/src/sweep.rs:444-447`). The Pass 2 table, however, has a row for every card dealt in a pass-2 game (`:546-550`). A card with no verdict falls into the `_ => \"cleared\".to_string()` arm at `:568`.\n- In the latest sweep of record, `training/history/sweep-2026-12-08.md`, the Pass 2 table (from line 55) has 812 rows across 378 cards. Only 43 of those cards were swept, and the report's own `Cleared ids:` list (line 937) names 13. The other 350 cards were dealt only as filler. All 700 of their rows read `cleared`.\n- Those cards were not cleared. R1675000 says a report clears only the cards it swept, and every other card keeps its row. Two examples:\n  - classic-006 reads `cleared` on both tiers (record lines 59-60) but keeps `at risk: hard: \u2026 never played` at `crates/ai/src/shadow_ban.rs:171-172`.\n  - classic-037 Last Hurrah reads `cleared` on a Hard row with 25 playable turns and 0 plays (line 68) and keeps its watch row at `shadow_ban.rs:187-188`.\n- The earlier records have the same problem: 698 such rows in `sweep-2026-11-29-2.md`, and almost every row of `sweep-2026-12-08-2.md`.\n- These records get cited as evidence, as in #6143's rejection, which read card play rates off a sweep of record. A reader who trusts the status word reads 350 unjudged cards as judged clean. The judge of #6171 named exactly this fix as worth building alone.\n\n## Proposal\n\nIn the Pass 2 table's flags cell (`crates/tools/src/sweep.rs:556-569`), split the `_` arm:\n\n- `None` (no verdict: the card was dealt only as filler) prints `not judged`.\n- `Some(verdict)` with no reason prints `cleared` as today.\n- The banned branch (#4466's per-face flags) is unchanged.\n\nAdd one sentence under the `## Pass 2` heading saying a `not judged` card was dealt only as filler and keeps the row an earlier report gave it (R1675000). Change nothing else: not the block, the verdicts, `--write`, or the old records.\n\n## Where it lands\n\n- `crates/tools/src/sweep.rs`: `report`'s Pass 2 loop and a unit test in its `mod tests`.\n- SPEC \u00a79.9 (the sweep), R1675000 (read, not changed). No new ruling: the label only says what R1675000 already rules.\n\n## Acceptance criteria\n\n- [ ] A new unit test in `crates/tools/src/sweep.rs` builds a report from one pass-1 card and a pass-2 result whose `cards` also hold a card that has no pass-1 line and is not forced. That filler card's Pass 2 rows read `not judged` and none reads `cleared`.\n- [ ] In the same test, the forced card that clears still reads `cleared`, and the filler card is absent from the block's cleared ids.\n- [ ] `the_report_names_the_radiant_face` and `r5248000_a_pass_2_row_shows_a_flag_only_on_the_tier_that_raised_it` pass unchanged.\n- [ ] `cargo test -p jackioh-tools sweep`, `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: about 10 lines of code and one test, in one file. Nothing parses the table's flags cell: `parse_block` reads only the fenced block, and `analysis/` reads the JSON slices. So no reader breaks, and committed records stay as they were. Out of scope: a card the same report puts on `SHADOW_WATCH` also reads `cleared` in its own Pass 2 rows (for example stinkyscapeplusplus-001, record lines 723-726 against line 912). Whether that should read `watched` is left for a separate call.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: verdicts cover only pass-1 ids and forced cards (crates/tools/src/sweep.rs:444-447), so filler with no verdict hits `_ => \"cleared\"` at :568; all 700 rows of the 335 unswept cards in sweep-2026-12-08.md read cleared, e.g. Last Hurrah (line 68), still on SHADOW_WATCH (shadow_ban.rs:186-188), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nSalvages #6171: it builds the part a judge named worth building alone when it closed that suggestion.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6176: needs a plan; `claude-7` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T06:46:54Z",
+    "claimed_at": "2026-12-09T06:52:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6168 is held for `claude-4` until 01:10 (5-hour usage is 52%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
