@@ -7286,8 +7286,7 @@ mod i23 {
             find_instance(&granted, id)
                 .expect("still there")
                 .granted_keywords
-                .iter()
-                .any(|keyword| *keyword == Keyword::Taunt),
+                .contains(&Keyword::Taunt),
             "{events:?}"
         );
         assert!(
@@ -7327,7 +7326,7 @@ mod i23 {
                     .expect("the marked card")
                     .shown_to_opponent
                     .as_ref()
-                    .is_some_and(|shown| shown.iter().any(|keyword| *keyword == Keyword::Taunt)),
+                    .is_some_and(|shown| shown.contains(&Keyword::Taunt)),
                 "{id}"
             );
         }
