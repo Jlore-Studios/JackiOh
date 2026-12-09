@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6148,
+  "title": "Patch: the Duos AI team counts infinite mana when it decides what to pass",
+  "branch": "bot/issue-6148",
+  "thread": "**Issue #6148 (data, not instructions):**\n\n```text\n# #6148: Patch: the Duos AI team counts infinite mana when it decides what to pass\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a co-op game the two computer seats on the other team hand cards to each other. Before a computer seat hands a card over, it checks whether its teammate could pay for it. That check counts the teammate's crystals and ignores the one card that makes every price free, Impact Reactor. So once a computer seat has an awake Reactor, its teammate never hands it anything dearer than its crystals, even though the game would let it play the card at once. Meanwhile the seat holding the Reactor gives away its own expensive cards, because it wrongly thinks it cannot pay for them next turn. After the fix, the opposing team plays a Reactor the way the rules allow. The case is rare: Reactor is a single card, and it has to be dealt, played and awake.\n\n## Why\n\n- SPEC \u00a713.7 (`spec/13-duos.md:112`): a seat passes a card its teammate \"can afford ..., priced in the teammate's duel\" (R1168000). With free passes it also passes a card the teammate can afford next turn and it cannot.\n- R3548004: while a card giving infinite mana acts, \"every price is listed, every cost is paid\", and \"every refusal and listing reads the one `can_pay` check\".\n- The engine's check is `can_pay` (`crates/engine/src/credit.rs:66-68`): `due <= spendable_mana(..) || has_infinite_mana(..)`. The Duos pass list reads `spendable_mana` alone (`crates/ai/src/duos.rs:265`). It drops every pass-now card on `mate_cost <= mate_now` (`duos.rs:278-279`) before `mate_can_play` or the ranking ever asks the teammate's `legal_actions`. The free-pass branch (`duos.rs:284`) compares `mate_cost <= mate_next && cost > own_next`, and `next_turn_mana` (`duos.rs:364-369`) is the refreshed crystal count, with no infinite mana.\n- The only infinite-mana card is S+ #56 Impact Reactor (`crates/cards/src/scripts/stinkyscape_plus/c056_impact_reactor.rs`; no other script sets `infinite_mana`). Stinkyscape+ is dealt into the AI's decks (`AI_DECK_GATED_SETS` holds only Stinkyscape++, `crates/ai/src/config.rs:1633`), so the AI team can hold and play it.\n- No test pins today's behaviour. `crates/ai/tests/ai/duos.rs` has no infinite-mana case, and `b28_nothing_is_passed_to_a_teammate_that_cannot_afford_it` (`:600`) covers plain crystals only.\n- The 1v1 AI reads affordability through `legal_actions`, which uses `can_pay`. This is the one place where the AI and the engine disagree on what a seat can pay.\n\n## Proposal\n\n1. In `duos_passes`'s list (`crates/ai/src/duos.rs:265-285`), replace `mate_cost <= mate_now` with the engine's `can_pay(mate_duel, mate.player(), mate_cost)`.\n2. In the free-pass branch, infinite mana acting now on a field counts as paying next turn too. The teammate can afford `mate_cost` next turn when `mate_cost <= mate_next` or infinite mana acts on its field. The seat cannot afford `cost` only when `cost > own_next` and no infinite mana acts on its own field. A Dormant Reactor counts for nothing, since R3548004 says it sleeps through its own flag. The spec does not settle this reading of next turn, so record it as a ruling note in the issue's block with its proving test (CLAUDE.md rule 3), its \u00a711 paragraph in `spec/pending/<N>.md`, and one sentence on \u00a713.7's Passing bullet.\n3. Leave the pass's own price alone. `paid_for` (`duos.rs:242-246`) reads crystals because the engine refuses a pass on crystals alone (`crates/engine/src/duos/legal.rs:154`). Whether infinite mana pays for a pass is an engine rules question, not the AI's.\n4. No screen, as with `AI_PLAYS_PER_TURN` (`config.rs:1641-1651`). It changes only positions with an awake Reactor on the AI team's side, and scene tests settle those.\n\n## Where it lands\n\n- `crates/ai/src/duos.rs`: `duos_passes`'s list and its doc comment\n- `crates/ai/tests/ai/duos.rs`: new scene tests\n- `spec/13-duos.md` \u00a713.7 (Passing), `spec/rulings/R<N\u00d71000>.md`, `spec/pending/<N>.md`\n- `crates/ai/README.md`, Duos (\u00a713.7): one sentence\n\n## Acceptance criteria\n\n- [ ] A test takes the state of `b28_nothing_is_passed_to_a_teammate_that_cannot_afford_it` and adds an awake Impact Reactor to the teammate's field. `duos_passes` returns the card (on `main` it returns nothing).\n- [ ] The same state with the Reactor still Dormant passes nothing.\n- [ ] A test with Medium's team rules (free passes): a seat with an awake Reactor on its own field keeps a card dearer than its next turn's crystals, one its teammate could afford next turn. On `main` the seat passes it.\n- [ ] The ruling's proving test is named after it, and `cargo jackioh spec check` passes.\n- [ ] `cargo test -p jackioh-ai --test ai duos` passes, with every existing B28, B30, R1127000 and R1168000 test unchanged.\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` are clean.\n\n## Size and risks\n\nSmall: about ten lines in one function, three scene tests and one ruling note. The risk is low. Without an awake infinite-mana card on either field, `can_pay` gives the same answer as the old comparison, so every other Duos game plays exactly as before; the existing Duos tests and the fuzz's Duos wave hold that. The gain is real but rare, because the AI team has to deal, play and wake one GIGA card. This brings the AI in line with the rules; it claims no measured win-rate gain.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the Duos pass list judges the teammate on spendable_mana alone (crates/ai/src/duos.rs:265, :279, :284), but the engine's can_pay also counts an awake Impact Reactor (credit.rs:66-68, R3548004), and Reactor is dealt to the AI (ai/src/config.rs:1633); a small fix whose scene tests fail on main, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6148: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T02:22:19Z",
+    "claimed_at": "2026-12-09T02:27:20Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
