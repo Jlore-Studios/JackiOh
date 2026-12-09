@@ -1,4 +1,4 @@
-//! M+ #5 Spirit Lash (SPEC §8.9 row 5, BUILD M11 row M+ 5).
+//! Meditative+ #5 Spirit Lash (SPEC §8.9 row 5, §6.3, R81, R59, R1179000, R85, R346, R386).
 //! Flashback is the catalog keyword (§6.1, R783012), so the script is unchanged. From the graveyard it is
 //! offered once at both prices (R3138000), each at least (1) there (R4285000); either play spends the
 //! Flashback (R783013, R3039001).
@@ -76,6 +76,9 @@ mod tests {
     fn has_keyword(s: &Scenario, card: &str, kind: KeywordKind) -> bool {
         s.stats(card).keywords.iter().any(|keyword| keyword.kind() == kind)
     }
+
+    mod base {
+        use super::*;
 
     /// Both faces print Flashback: the card is played once more from the graveyard at (1) (R4285000),
     /// spending the Flashback (R783013, R3039001).
@@ -238,6 +241,10 @@ mod tests {
         let body = unit_or_blank(&s, P2, 1);
         s.expect_stats(&body, json!({ "health": 7 }));
     }
+    }
+
+    mod radiant {
+        use super::*;
 
     #[test]
     fn radiant_echo_1_hits_every_unit_twice() {
@@ -265,5 +272,6 @@ mod tests {
         s.expect_stats(&armored, json!({ "health": 5 }));
         assert_eq!(hits(&s), vec![1, 1, 1, 1]);
         s.expect_health(P1, 24);
+    }
     }
 }

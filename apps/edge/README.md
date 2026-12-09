@@ -109,9 +109,10 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   the container already runs (`Server.fetchIfAwake`): a refresh never wakes it. A request carrying `Authorization` —
   a dev account's answer differs (R4677000) — always reaches the server and is never read
   from the cache nor kept; `/api/stats/loading`, `/api/stats/player` and `/api/stats/ci` are
-  never cached. The public players list, `GET /api/stats/players`, is kept the same way: its
-  answer is the same for every reader, and the server marks it `public` for
-  `PLAYER_STATS_CACHE_TTL_SECONDS` (R6128000, #6128).
+  never cached. The public players list, `GET /api/stats/players`, is kept keyed by its full URL
+  with the server's `public, max-age=60`, expired by the data centre after a minute and never served
+  stale while the server sleeps (R6190000 amends R6128000, #6190): its answer is the same for every
+  reader, and the server marks it `public` for `PLAYER_STATS_CACHE_TTL_SECONDS`.
 - **When it cannot reach the server** (#3618). A server that cannot boot, or that the Worker cannot reach,
   tells nobody itself, so the Worker raises `server.unreachable` (`src/alerts.ts`) when a request's start
   threw or outran `START_WAIT_MS`, and when the daily `/readyz` fails. It tells people as the server's own

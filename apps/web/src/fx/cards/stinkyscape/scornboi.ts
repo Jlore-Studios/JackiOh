@@ -21,6 +21,7 @@
 // on the board, and the glint only to the Units it shows face up. No cue names a card. He stands at his card
 // while the view shows it, else in the zone his `summoned` named, else at his hero.
 
+import { opponentOf } from "@jackioh/shared";
 import type { GameEvent, PlayerId, PlayerView, UnitView } from "@jackioh/shared";
 
 import { HIDDEN_ID, locateInstance } from "../../../game/animations.ts";
@@ -31,7 +32,7 @@ import { figureCue, figureTint } from "../../figures.ts";
 import { motifBurst, motifRing, motifShot } from "../../motifs/build.ts";
 import type { FxAnchor, FxCue, FxPlay, FxPoint } from "../../types.ts";
 import { ENTRANCE_TRAUMA, FOOT, type CardFxPlan, type CardRecipe, type Entrance } from "../recipe.ts";
-import { entranceSpec, entranceTimes, otherPlayer, sigSpec } from "./signature.ts";
+import { entranceSpec, entranceTimes, sigSpec } from "./signature.ts";
 
 /** Every particle count his signature throws at scale 1 (rule 9). */
 const TUNING = {
@@ -129,7 +130,7 @@ export const scornSweep: CardRecipe = (event, p, play) => {
 
 /** R3407000: his aura exiles the first face-up Unit of the other side (one exile stands for each, so the run fits its ceiling). */
 export function scornSweepFixture(view: PlayerView, _instanceId: string, player: PlayerId): GameEvent[] {
-  const enemy = otherPlayer(player) === view.viewer ? view.you : view.opponent;
+  const enemy = opponentOf(player) === view.viewer ? view.you : view.opponent;
   const foe = enemy.units.find((unit): unit is UnitView => unit !== null && unit.defId !== HIDDEN_ID);
   return foe === undefined ? [] : [{ type: "exiled", instanceId: foe.instanceId, defId: foe.defId, owner: foe.owner }];
 }

@@ -13,7 +13,7 @@ import { FX_INTENSITY_SCALE } from "../../constants.ts";
 import { paletteLook } from "../../flavors.ts";
 import { galleryEntry } from "../../motifs/gallery.ts";
 import { motifScale } from "../../motifs/build.ts";
-import { ballot, entranceSpec, entranceTimes, landMsAfter, otherPlayer, sigSpec } from "./signature.ts";
+import { ballot, entranceSpec, entranceTimes, landMsAfter, sigSpec } from "./signature.ts";
 
 const SCORNBOI = "stinkyscape-115";
 const BLOOD = paletteLook("Dark/blood");
@@ -56,10 +56,5 @@ describe("R3407000 what part two's signatures share", () => {
     const [ring, burst] = ballot(spec, 400, at, 100);
     expect(ring).toEqual(ringCue(400, BLOOD.particle, at, 100));
     expect(burst).toMatchObject({ kind: "burst", preset: BLOOD.particle, at, spread: "point", delayMs: 100, colors: BLOOD.colors });
-  });
-
-  it("R3407000 the other seat", () => {
-    expect(otherPlayer("p1")).toBe("p2");
-    expect(otherPlayer("p2")).toBe("p1");
   });
 });

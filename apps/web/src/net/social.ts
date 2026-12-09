@@ -2,8 +2,8 @@
 // is the server's (B43–B53); screens show its refusals as they are. Every route is `AuthLevel::Active`:
 // each reads the tab's session, renewing once on a 401 (R194).
 
-import { apiRequest, type RequestOptions, type SendOptions } from "./api.ts";
-import { withSession } from "./gate.ts";
+import { apiRequest, type SendOptions } from "./api.ts";
+import { sessionRequest, withSession } from "./gate.ts";
 import { cachedRead, keepRead, updateCachedRead } from "./readCache.ts";
 import { readSession } from "./session.ts";
 
@@ -46,10 +46,6 @@ export type ChatPage = { messages: ChatMessage[]; nextCursor: string | null };
 
 export type SharedReplay = { matchId: string; sharer: PlayerRef; createdAt: string; endedAt: string | null };
 
-function social<T>(path: string, options: Omit<RequestOptions, "token"> = {}): Promise<T> {
-  return withSession((token) => apiRequest<T>(path, { ...options, token }));
-}
-
 const part = encodeURIComponent;
 
 // Friends and requests (B43–B45)
@@ -81,7 +77,7 @@ export function getFriends({ keep = true }: { keep?: boolean } = {}): Promise<Fr
 
 /** 404 `not_found` for an unknown name and a blocked pair alike (B43). */
 export function sendFriendRequest(username: string): Promise<{ requestId: string }> {
-  return social<{ requestId: string }>("/api/friends/requests", { method: "POST", body: { username } });
+  return sessionRequest<{ requestId: string }>("/api/friends/requests", { method: "POST", body: { username } });
 }
 
 export function acceptFriendRequest(requestId: string): Promise<{ friend: Friend }> {
@@ -103,11 +99,11 @@ export function acceptFriendRequest(requestId: string): Promise<{ friend: Friend
 }
 
 export async function declineFriendRequest(requestId: string): Promise<void> {
-  await social<null>(`/api/friends/requests/${part(requestId)}/decline`, { method: "POST" });
+  await sessionRequest<null>(`/api/friends/requests/${part(requestId)}/decline`, { method: "POST" });
 }
 
 export async function cancelFriendRequest(requestId: string): Promise<void> {
-  await social<null>(`/api/friends/requests/${part(requestId)}`, { method: "DELETE" });
+  await sessionRequest<null>(`/api/friends/requests/${part(requestId)}`, { method: "DELETE" });
 }
 
 export async function removeFriend(profileId: string, options: SendOptions = {}): Promise<void> {
@@ -124,18 +120,18 @@ export async function removeFriend(profileId: string, options: SendOptions = {})
 
 /** Also ends the friendship and any request either way. */
 export async function blockPlayer(profileId: string): Promise<void> {
-  await social<null>("/api/blocks", { method: "POST", body: { profileId } });
+  await sessionRequest<null>("/api/blocks", { method: "POST", body: { profileId } });
 }
 
 export async function unblockPlayer(profileId: string): Promise<void> {
-  await social<null>(`/api/blocks/${part(profileId)}`, { method: "DELETE" });
+  await sessionRequest<null>(`/api/blocks/${part(profileId)}`, { method: "DELETE" });
 }
 
 // Presence (B47)
 
 /** After `PRESENCE_HEARTBEAT_MS` with no signed-in request (R3210000). */
 export async function heartbeat(): Promise<void> {
-  await social<null>("/api/presence", { method: "POST" });
+  await sessionRequest<null>("/api/presence", { method: "POST" });
 }
 
 // The social poll (R3210000)
@@ -150,7 +146,7 @@ export type SocialRead = {
 };
 
 export function getSocial(): Promise<SocialRead> {
-  return social<SocialRead>("/api/social");
+  return sessionRequest<SocialRead>("/api/social");
 }
 
 // Challenges (B48, B49)
@@ -159,16 +155,16 @@ export function getSocial(): Promise<SocialRead> {
 export function createChallenge(
   body: Record<string, unknown> & { friendId: string },
 ): Promise<{ challengeId: string; roomCode: string }> {
-  return social<{ challengeId: string; roomCode: string }>("/api/challenges", { method: "POST", body });
+  return sessionRequest<{ challengeId: string; roomCode: string }>("/api/challenges", { method: "POST", body });
 }
 
 export async function declineChallenge(challengeId: string): Promise<void> {
-  await social<null>(`/api/challenges/${part(challengeId)}/decline`, { method: "POST" });
+  await sessionRequest<null>(`/api/challenges/${part(challengeId)}/decline`, { method: "POST" });
 }
 
 /** The server frees the room. */
 export async function cancelChallenge(challengeId: string): Promise<void> {
-  await social<null>(`/api/challenges/${part(challengeId)}`, { method: "DELETE" });
+  await sessionRequest<null>(`/api/challenges/${part(challengeId)}`, { method: "DELETE" });
 }
 
 // Chat (B53)
@@ -176,37 +172,37 @@ export async function cancelChallenge(challengeId: string): Promise<void> {
 /** `cursor` as answered, never built here; marks the page read. */
 export function getChat(friendId: string, cursor?: string): Promise<ChatPage> {
   const query = cursor === undefined ? "" : `?${new URLSearchParams({ before: cursor }).toString()}`;
-  return social<ChatPage>(`/api/chat/${part(friendId)}${query}`);
+  return sessionRequest<ChatPage>(`/api/chat/${part(friendId)}${query}`);
 }
 
 export function sendChat(friendId: string, body: string): Promise<{ message: ChatMessage }> {
-  return social<{ message: ChatMessage }>(`/api/chat/${part(friendId)}`, { method: "POST", body: { body } });
+  return sessionRequest<{ message: ChatMessage }>(`/api/chat/${part(friendId)}`, { method: "POST", body: { body } });
 }
 
 export async function reportMessage(messageId: string, reason: string): Promise<void> {
-  await social<null>(`/api/chat/messages/${part(messageId)}/report`, { method: "POST", body: { reason } });
+  await sessionRequest<null>(`/api/chat/messages/${part(messageId)}/report`, { method: "POST", body: { reason } });
 }
 
 // Shared replays (B52)
 
 export async function shareReplay(matchId: string, friendId: string): Promise<void> {
-  await social<null>(`/api/replays/${part(matchId)}/shares`, { method: "POST", body: { friendId } });
+  await sessionRequest<null>(`/api/replays/${part(matchId)}/shares`, { method: "POST", body: { friendId } });
 }
 
 export async function unshareReplay(matchId: string, friendId: string): Promise<void> {
-  await social<null>(`/api/replays/${part(matchId)}/shares/${part(friendId)}`, { method: "DELETE" });
+  await sessionRequest<null>(`/api/replays/${part(matchId)}/shares/${part(friendId)}`, { method: "DELETE" });
 }
 
 /** R1435000 */
 export function getReplayShares(matchId: string): Promise<{ friendIds: string[] }> {
-  return social<{ friendIds: string[] }>(`/api/replays/${part(matchId)}/shares`);
+  return sessionRequest<{ friendIds: string[] }>(`/api/replays/${part(matchId)}/shares`);
 }
 
 /** R3732000: never one the queue paired. */
 export function getRecentOpponents(): Promise<{ recent: RecentOpponent[] }> {
-  return social<{ recent: RecentOpponent[] }>("/api/friends/recent");
+  return sessionRequest<{ recent: RecentOpponent[] }>("/api/friends/recent");
 }
 
 export function getSharedReplays(): Promise<{ shared: SharedReplay[] }> {
-  return social<{ shared: SharedReplay[] }>("/api/replays/shared");
+  return sessionRequest<{ shared: SharedReplay[] }>("/api/replays/shared");
 }

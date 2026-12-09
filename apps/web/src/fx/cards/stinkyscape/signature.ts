@@ -100,8 +100,3 @@ export function backTo(from: FxAnchor, to: FxAnchor, delayMs: number, durationMs
 export function ballot(spec: CueSpec, D: number, at: FxAnchor, delayMs: number): FxCue[] {
   return [motifRing(spec, D, at, delayMs), motifBurst(spec, at, "point", delayMs, TUNING.ballot)];
 }
-
-/** The other seat. */
-export function otherPlayer(player: PlayerId): PlayerId {
-  return player === "p1" ? "p2" : "p1";
-}
