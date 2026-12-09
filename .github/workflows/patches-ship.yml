@@ -175,7 +175,7 @@ jobs:
       # titled for it (#6012), and that was #5711's cause (its checkout was refused 2026-12-03 to
       # 12-06). #3872 held two, both in `open the promotion pull request` and both able to come back:
       # on 2026-11-13 the promotion had opened and closing the one it superseded failed
-      # (`gh pr close --delete-branch`: HTTP 403, the bot's REST rate limit, #3714's again), and on
+      # (`gh pr close`, deleting its branch: HTTP 403, the bot's REST rate limit, #3714's again), and on
       # 2026-11-20 `git push` was rejected because a ship from the same commit of main had pushed
       # `patches/ship-<sha>` already.
       - name: report a refused promotion
