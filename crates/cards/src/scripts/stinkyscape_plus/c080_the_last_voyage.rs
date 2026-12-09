@@ -1,4 +1,6 @@
-//! S+ #80 The Last Voyage (SPEC §8.12 row S+ #80; §6.1, §6.3; R3539000–R3539002).
+//! S+ #80 The Last Voyage (SPEC §8.12 row S+ #80; §6.1, §6.3; R3539000–R3539002, R6216004).
+//! Since #6216 the blueprints are twenty and each launch takes the weakest Dormant one (R6216004);
+//! `script_before_6216` keeps the ten and the random launch.
 //! The board exile reaches Dormant cards (`exile_board`, R3539002) and spares only a card no effect
 //! reaches; the ten Terminus Starships are summoned holding fixed loadouts (`summon_starships`, R3539001),
 //! sealed against a launch by hand (R3539000). One free launch (R1852006) comes at once, and
