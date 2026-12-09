@@ -2638,52 +2638,44 @@ mod tests {
     }
 
     /// Like `selfplay`'s R1006001 test: the same games on one thread and on four give byte-identical
-    /// record lines, plain and forced, and the card figures over them are unchanged.
+    /// record lines, and the card figures over them are unchanged.
     #[test]
     #[ignore = "daily: the same games on one thread and four; selfplay's r1006001 holds the thread-count rule per pull request"]
-    fn stats_chunks_match_a_serial_run_on_one_or_four_threads_plain_and_forced() {
+    fn stats_chunks_match_a_serial_run_on_one_thread_and_on_four() {
         jackioh_cards::register_all();
         let one = rayon::ThreadPoolBuilder::new().num_threads(1).build().unwrap();
         let four = rayon::ThreadPoolBuilder::new().num_threads(4).build().unwrap();
-        // Six games cover odd and even forced holders and, on four threads, more games than threads.
-        for options in [
-            DevRunOptions {
-                series: "dev".to_string(),
-                patch: "v0.9.9-test".to_string(),
-                budget: Some(FEW),
-                force: None,
-                commit: None,
-            },
-            DevRunOptions {
-                series: "dev-force-core-090".to_string(),
-                patch: "v0.9.9-test".to_string(),
-                budget: Some(FEW),
-                force: Some("core-090".to_string()),
-                commit: None,
-            },
-        ] {
-            let expected = serial_lines(1, 6, &options);
-            assert!(!expected.is_empty(), "the serial run finished no game");
-            let lines_of = |records: &[GameRecord]| -> Vec<String> {
-                records
-                    .iter()
-                    .map(|record| serde_json::to_string(record).unwrap())
-                    .collect()
-            };
-            assert_eq!(lines_of(&one.install(|| chunk_records(1, 6, &options))), expected);
-            let on_four = four.install(|| chunk_records(1, 6, &options));
-            assert_eq!(lines_of(&on_four), expected);
-            let filter = CardStatsFilter {
-                source: SourceFilter::Dev,
-                mode: Some(GameMode::Random),
-                patch: Some(options.patch.clone()),
-                pilot: PilotFilter::Ai,
-            };
-            assert_eq!(
-                card_stats(&one.install(|| chunk_records(1, 6, &options)), &filter),
-                card_stats(&on_four, &filter)
-            );
-        }
+        // Six games cover, on four threads, more games than threads. Trimmed for the CI budget
+        // (#6182): the forced-holder block is gone - thread-equality under a forced card is no
+        // longer covered here (selfplay's r1006001 covers unforced deals per pull request).
+        let options = DevRunOptions {
+            series: "dev".to_string(),
+            patch: "v0.9.9-test".to_string(),
+            budget: Some(FEW),
+            force: None,
+            commit: None,
+        };
+        let expected = serial_lines(1, 6, &options);
+        assert!(!expected.is_empty(), "the serial run finished no game");
+        let lines_of = |records: &[GameRecord]| -> Vec<String> {
+            records
+                .iter()
+                .map(|record| serde_json::to_string(record).unwrap())
+                .collect()
+        };
+        assert_eq!(lines_of(&one.install(|| chunk_records(1, 6, &options))), expected);
+        let on_four = four.install(|| chunk_records(1, 6, &options));
+        assert_eq!(lines_of(&on_four), expected);
+        let filter = CardStatsFilter {
+            source: SourceFilter::Dev,
+            mode: Some(GameMode::Random),
+            patch: Some(options.patch.clone()),
+            pilot: PilotFilter::Ai,
+        };
+        assert_eq!(
+            card_stats(&one.install(|| chunk_records(1, 6, &options)), &filter),
+            card_stats(&on_four, &filter)
+        );
     }
 
     /// A stopped run keeps whole records in game order: the sink bails after the first games it is

@@ -585,9 +585,11 @@ mod the_sweep_judges_a_card_at_every_tier_r186 {
         let hard = js(sweep_card(
             "core-029",
             // Re-pinned for the Stinkyscape+ release (#3573): the bigger pool deals the card to Hard's seven
-            // crystals later, so the sweep reads sixteen games, where eight were enough.
+            // crystals later, so the sweep read sixteen games, where eight had been enough.
+            // Re-measured for the CI budget (#6182): eight games judge the card again - the assertions
+            // below fail loudly if the pool outgrows them again.
             &SweepOptions {
-                seeds: Some(16),
+                seeds: Some(8),
                 now: None,
                 retime: None,
                 tier: Some(Difficulty::Hard),

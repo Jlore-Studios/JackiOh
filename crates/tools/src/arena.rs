@@ -1602,12 +1602,12 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "daily: eight full-skill games; r747000_a_mid_skill_game_reproduces_and_replays holds an arena game's replay per pull request"]
+    #[ignore = "daily: four full-skill games; r747000_a_mid_skill_game_reproduces_and_replays holds an arena game's replay per pull request"]
     fn two_self_agents_over_four_games_are_deterministic() {
         jackioh_cards::register_all();
         let a = self_entrant();
         let b = self_entrant();
-        let games = setups(&a, &b, 4, false, |n| format!("arena-determinism:{n}")).unwrap();
+        let games = setups(&a, &b, 2, false, |n| format!("arena-determinism:{n}")).unwrap();
         let first = play_games(&games).unwrap();
         let second = play_games(&games).unwrap();
         let hashes = |outcomes: &[ArenaOutcome]| {

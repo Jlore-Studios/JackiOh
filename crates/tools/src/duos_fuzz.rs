@@ -1534,30 +1534,26 @@ mod tests {
     fn a_duos_channel_game_concedes_as_a_team_and_one_reaches_the_ceiling_and_each_folds_back() {
         // #1572: each seed's game is folded and checkpointed by `fuzz_duos_seed`, so an empty
         // failure list means a concede and a ceiling ending both fold back to the live hash.
+        // Pinned (was a `1..=200` scan over `duos_takes_endings`): seeds 2 and 18 end by the
+        // ceiling and seed 21 by a concede, covering `DUOS_ENDINGS_REASONS`; seed 20's pool
+        // emptying is the scan's last game before it breaks. Seeded games are deterministic,
+        // so these four prove the same rule without the scan.
         let mut seen: Vec<String> = Vec::new();
-        let mut first: Option<u32> = None;
-        for seed in (1..=200).filter(|seed| duos_takes_endings(*seed)) {
-            first.get_or_insert(seed);
+        for seed in [2, 18, 20, 21] {
             let outcome = fuzz_duos_seed(seed);
             assert_eq!(
                 failure_lines(std::slice::from_ref(&outcome), &Forcing::default()),
                 Vec::<String>::new()
             );
             seen.extend(outcome.reason);
-            if DUOS_ENDINGS_REASONS
-                .iter()
-                .all(|reason| seen.iter().any(|seen| seen == reason))
-            {
-                break;
-            }
         }
         for reason in DUOS_ENDINGS_REASONS {
             assert!(
                 seen.iter().any(|seen| seen == reason),
-                "no channel game of seeds 1..=200 ended by \"{reason}\"; endings seen: {seen:?}"
+                "no pinned channel game ended by \"{reason}\"; endings seen: {seen:?}"
             );
         }
-        let first = first.expect("some seed of 1..=200 takes the channel");
+        let first = 2;
         let text = summary(first, 1, &[fuzz_duos_seed(first)], &Forcing::default());
         assert!(text.contains("\n  endings channel: 1 seed(s)\n"), "{text}");
         let json = wave_json(first, 1, &[fuzz_duos_seed(first)], &Forcing::default());
