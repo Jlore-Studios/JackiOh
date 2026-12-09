@@ -819,6 +819,7 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
       "Combat keyword": ["combat keywords", "combat keyword"],
       // R910000: the lower-case and inflected spellings the cards print mid-sentence.
       Tribute: ["Tributes", "Tributed"],
+      Discover: ["Discovers"],
       Fuse: ["fuse", "fused", "fuses"],
       Transform: ["transform", "transforms"],
       Lock: ["Locked", "lock"],

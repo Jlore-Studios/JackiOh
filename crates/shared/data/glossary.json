@@ -501,7 +501,9 @@
       "label": "Discover",
       "rule": "Choose 1 of 3 options",
       "section": "§6.3",
-      "aliases": []
+      "aliases": [
+        "Discovers"
+      ]
     },
     {
       "id": "Tribute",
