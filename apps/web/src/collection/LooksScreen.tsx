@@ -359,14 +359,15 @@ export default function LooksScreen({
     },
     [opener],
   );
-  // Cancel, Escape and an answer give the focus back to the rung's Buy, or its Equip once it is owned.
+  // Cancel, Escape and an answer give the focus back to the rung's Buy, or its Equip once it is owned. While a reveal
+  // plays it keeps the focus (it takes Enter and Space); the focus goes to the rung when the reveal ends.
   useEffect(() => {
     const id = refocus.current;
-    if (asking !== null || id === null) return;
+    if (asking !== null || grant !== null || id === null) return;
     refocus.current = null;
     const button = root.current?.querySelector<HTMLElement>(`[data-testid="${T.looksBuy(id)}"], [data-testid="${T.looksEquip(id)}"]`);
     button?.focus();
-  }, [asking]);
+  }, [asking, grant]);
 
   const equip = (rung: Rung): void => {
     if (rung.owned) writeCardLevel(def.id, rung.id === NO_FULL_ART_ID ? null : rung.id);
