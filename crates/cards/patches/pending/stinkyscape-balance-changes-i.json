@@ -1,0 +1,33 @@
+{
+  "title": "Stinkyscape++ Balance Changes I",
+  "sources": "issue #6216",
+  "notes": "The owner's first Stinkyscape++ balance pass (issue #6216). Card data (R6216000): FvH #176 Plagiarized: Privilege Escalation (2); FvH #156 Plagiarized: Prompt Engineer (1); FvH #174 Plagiarized: Mirror Firewall (2) 2/6 (Radiant 4/12); FvH #100.2 Human Golem's aura +4/+4 (Radiant +8/+8); S #77 Yuma 2/3 (Radiant 4/6) and Ranged; Core #6 Mana Well Tradable; the Stinkyscape++ Water sells for 6 to 8 Credits (Radiant 12 to 16) and Heavy Water for 9 to 13 (18 to 26). Scripts, each old one kept for replays (R767000): Privilege Escalation Overloads (2) (R6216001).",
+  "player": {
+    "title": "Stinkyscape++ Balance Changes I",
+    "new": [],
+    "balance": [
+      "Plagiarized: Privilege Escalation costs (2) and has Overload (2).",
+      "Plagiarized: Prompt Engineer costs (1).",
+      "Plagiarized: Mirror Firewall costs (2) and is 2/6 (Radiant 4/12).",
+      "Human Golem gives your other Humans +4/+4 (Radiant +8/+8).",
+      "Yuma is 2/3 (Radiant 4/6) and has Ranged.",
+      "Mana Well is Tradable.",
+      "Water sells for 6 to 8 Credits (Radiant 12 to 16), Heavy Water for 9 to 13 (Radiant 18 to 26)."
+    ],
+    "changes": [],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "core-006",
+    "stinkyscape-077",
+    "stinkyscapeplus-017",
+    "stinkyscapeplus-018",
+    "felinorsvshumans-100-2",
+    "felinorsvshumans-156",
+    "felinorsvshumans-174",
+    "felinorsvshumans-176",
+    "stinkyscapeplusplus-t-water",
+    "stinkyscapeplusplus-t-heavy-water"
+  ]
+}
