@@ -12588,7 +12588,8 @@
     "6244": {
       "owner": "muse-4",
       "owner_since": "2026-12-09T18:17:30Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -36591,13 +36592,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T19:09:48Z",
-        "number": 4926,
-        "title": "Patch: honor E2E_ARTIFACTS in the downloads folder and the replay-task log dir",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-26T00:47:41Z",
         "number": 4979,
         "reason": "no Medium or Hard gate game is shown failing, and neither cited bug (#4895, #4961) lives in the free-pass branch the new games would reach. Two to four new floors to calibrate and about three times the daily Duos gate's runtime is a lot of upkeep for a path with no shipped bug. The scene tests hold the per-decision behaviour on every pull request.",
@@ -38045,6 +38039,13 @@
         "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T18:17:39Z",
+        "number": 6244,
+        "title": "Patch: a co-op start runs on its own task from its seat claim, as the 1v1 join already does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
