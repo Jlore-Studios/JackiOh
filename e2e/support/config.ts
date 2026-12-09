@@ -1,6 +1,14 @@
 // A6: routes, endpoints, and fixtures are overridden through Cypress `expose`.
 
-import { DECK_SIZE } from "../../apps/web/src/wire/engineConfig.ts";
+import {
+  DECK_SIZE,
+  HERO_HEALTH,
+  LIBRARY_CAP,
+  MAX_COPIES,
+  MAX_MANA,
+  TURN_CAP_PLAYER_TURNS,
+} from "../../apps/web/src/wire/engineConfig.ts";
+import { ROOM_CODE_LENGTH } from "../../apps/web/src/wire/serverConfig.ts";
 
 function env(key: string, fallback: string): string {
   const value: unknown = Cypress.expose(key);
@@ -163,18 +171,18 @@ export type MenuSize = (typeof MENU_SIZES)[number];
 export const constants = {
   /** §2.6 L2, the engine's own (`crates/engine/src/config.rs`, via the web's wire layer). */
   DECK_SIZE,
-  MAX_COPIES: 1,
-  MAX_MANA: 4,
-  HERO_HEALTH: 30,
-  TURN_CAP_PLAYER_TURNS: 60,
+  MAX_COPIES,
+  MAX_MANA,
+  HERO_HEALTH,
+  TURN_CAP_PLAYER_TURNS,
   HAND_CAP: 10,
   UNIT_ZONES: 5,
   BACKROW_ZONES: 5,
   OPENING_DRAW: [3, 4] as const,
-  ROOM_CODE_LENGTH: 6,
+  ROOM_CODE_LENGTH,
   DECKS_PER_LOADOUT: 3,
   /** R80: a library holds at most this many cards (`LIBRARY_CAP`), so no handicap deck is larger. */
-  LIBRARY_CAP: 60,
+  LIBRARY_CAP,
 };
 
 /** R201: spec 25 seeds effects settings so its screenshot catches a notice. */
