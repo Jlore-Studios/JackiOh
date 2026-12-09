@@ -10340,6 +10340,18 @@
     "6188": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "claude-opus-5-5",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "at": "2026-12-09T08:44:20Z",
+        "built_by": "claude-6",
+        "by": "`claude` (strong)",
+        "sha": "0e08864d62f10c04bfed482be22cec5644b4c273"
+      },
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-09T07:18:54Z",
@@ -10355,6 +10367,7 @@
       "issue": 6174,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-09T08:34:56Z",
