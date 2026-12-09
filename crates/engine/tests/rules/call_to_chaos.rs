@@ -11,7 +11,9 @@ use jackioh_engine::subsystems::call_to_chaos::{
 use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
-use crate::rules::fixtures::harness::{events_of_type, in_hand, json_of, new_game, put, set_library, slot};
+use crate::rules::fixtures::harness::{
+    events_of_type, in_hand, json_of, new_game, put_at, set_library, slot,
+};
 
 fn def(name: &str, index: i32, type_: &str, extra: Value) -> CardDef {
     let mut out = json!({
@@ -802,8 +804,7 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
             "chaos-two-calls",
             Some(hook(|_ctx| vec![cast_random_call_to_chaos()])),
         );
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let first = chaos_card(sink.state, false, None);
@@ -925,8 +926,8 @@ mod r28_call_to_chaos_s8_95_m3_t7 {
         let mut state = game("chaos-full-board", None);
         let mut events: Vec<GameEvent> = Vec::new();
         for lane in 1..=5 {
-            put(&mut state, "fx-1", slot(P1, Row::Units, lane), json!({}));
-            put(&mut state, &trap().id, slot(P1, Row::Backrow, lane), json!({}));
+            put_at(&mut state, "fx-1", slot(P1, Row::Units, lane));
+            put_at(&mut state, &trap().id, slot(P1, Row::Backrow, lane));
         }
 
         sink_events(&mut state, &mut events, |sink| {

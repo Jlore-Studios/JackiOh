@@ -6,7 +6,6 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import type { CardDef } from "@jackioh/shared";
 
 import PoolGrid from "../../game/deckbuilder/PoolGrid.tsx";
 import { poolCardId } from "../../game/deckbuilder/testids.ts";
@@ -14,6 +13,7 @@ import { faceModel, type FaceModel } from "../model.ts";
 import { watermarkOf } from "../setMark.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../settings.ts";
 import { CardDetail } from "./CardDetail.tsx";
+import { def } from "../../test/catalog.ts";
 
 /** Meditative #8 Reach the Summit, and the label its Ascent level is previewed under (R280). */
 const SUMMIT_DEF_ID = "meditative-008";
@@ -25,12 +25,6 @@ import { closeInspect } from "./store.ts";
 import { INSPECT_DETAIL, INSPECT_EXTENDED, INSPECT_FACE, INSPECT_HOVER, INSPECT_SHEET } from "./testids.ts";
 
 const ANCHOR = { left: 600, top: 200, width: 100, height: 140 };
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`no ${id}`);
-  return found;
-}
 
 function collection(id: string, radiant = false): FaceModel {
   return faceModel({ defId: id, def: def(id), radiant });

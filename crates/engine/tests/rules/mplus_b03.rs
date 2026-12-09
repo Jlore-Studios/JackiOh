@@ -34,17 +34,8 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     board_on(seed, P1, p1, p2)
 }
 
-/// The delayed effect's hits, as (target, amount).
 fn hits(events: &[GameEvent]) -> Vec<(String, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                target_id, amount, ..
-            } => Some((target_id.clone(), *amount)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Damage { target_id, amount, .. } => (target_id.clone(), *amount))
 }
 
 /// The badge labels `viewer` sees on `side`'s seat.

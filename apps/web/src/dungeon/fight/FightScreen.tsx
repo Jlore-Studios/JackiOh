@@ -19,6 +19,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -79,15 +80,18 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
   const setup = useMemo(() => (run === null ? null : runFightSetup(run, content)), [run, content]);
   const seed = setup?.seed ?? null;
   const setupRef = useRef(setup);
-  setupRef.current = setup;
   const dungeonRef = useRef(dungeon);
-  dungeonRef.current = dungeon;
 
   // Read when a fight starts, so a prop change mid-game does not tear it down.
   const factory = useRef(hostFactory ?? defaultHostFactory);
-  factory.current = hostFactory ?? defaultHostFactory;
   const pace = useRef(pacing ?? (reducedMotionNow() ? PRACTICE_PACING_REDUCED : PRACTICE_PACING));
-  pace.current = pacing ?? (reducedMotionNow() ? PRACTICE_PACING_REDUCED : PRACTICE_PACING);
+  // Synced in a layout effect, before the passive effects below read them.
+  useLayoutEffect(() => {
+    setupRef.current = setup;
+    dungeonRef.current = dungeon;
+    factory.current = hostFactory ?? defaultHostFactory;
+    pace.current = pacing ?? (reducedMotionNow() ? PRACTICE_PACING_REDUCED : PRACTICE_PACING);
+  });
 
   /** Bumped by the failure screen's Try again: the same fight, dealt again from its seed. */
   const [restart, setRestart] = useState(0);
@@ -178,7 +182,9 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
   }, [action, controller]);
   // R4733000: leaving with a held report the screen never sent applies it, as Continue would.
   const sendRef = useRef(sendOnce);
-  sendRef.current = sendOnce;
+  useLayoutEffect(() => {
+    sendRef.current = sendOnce;
+  });
   useEffect(
     () => () => {
       sendRef.current();

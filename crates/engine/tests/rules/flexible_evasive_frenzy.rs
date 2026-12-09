@@ -38,7 +38,6 @@ fn play_zones(s: &Scenario, id: &str) -> Vec<ZoneChoice> {
         .collect()
 }
 
-/// Whether `legal_actions` offers `player`'s `attacker` an attack on `target_id`.
 fn offers(s: &Scenario, player: PlayerId, attacker: &str, target_id: &str) -> bool {
     legal_actions(s.state(), player).iter().any(|action| {
         matches!(
@@ -84,8 +83,7 @@ fn kinds_of(s: &Scenario, id: &str) -> Vec<KeywordKind> {
 fn tune(s: &mut Scenario, id: &str, direction: TuneDirection) {
     let card = s.card(id).clone();
     let state = s.state_mut();
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(&mut sink, None, HookOptions::default());
@@ -213,13 +211,10 @@ mod r3543000_flexible {
             effects::summon(json_as(json!({ "defId": FLEXER }))),
             P1,
         );
-        let placed: Vec<(Row, i32)> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { row, lane, .. } => Some((*row, *lane)),
-                _ => None,
-            })
-            .collect();
+        let placed: Vec<(Row, i32)> = collect_events!(
+            events,
+            GameEvent::Summoned { row, lane, .. } => (*row, *lane),
+        );
         assert_eq!(placed, vec![(Row::Backrow, 1)]);
         let flexer = s.backrow(P1, 1).expect("no card in backrow lane 1");
         assert_eq!(flexer.def_id, FLEXER);
@@ -491,6 +486,30 @@ mod r3543002_evasive {
             P1,
         );
         assert_eq!(damage_on(s.state(), &evader), 2, "a Spell's hit lands");
+    }
+
+    #[test]
+    fn r5721000_an_evasive_unit_still_cant_be_attacked() {
+        // R5721000 restates R3543002's proof: Evasive is the only printed term for it, so an Evasive
+        // unit still can't be attacked, declared or forced.
+        let mut s = board(
+            "r5721000-evasive",
+            json!({ "field": [field_unit(GRUNT, 1)] }),
+            json!({ "field": [field_unit(EVADER, 1)] }),
+        );
+        let hunter = s.unit(P1, 1).expect("no hunter in lane 1").id;
+        let evader = s.unit(P2, 1).expect("no evader in lane 1").id;
+        let refused = declare(s.state_mut(), &hunter, &evader);
+        assert!(
+            refused.is_some_and(|refusal| refusal.contains("cannot be attacked")),
+            "declared attacks are refused"
+        );
+        assert!(!offers(&s, P1, &hunter, &evader), "no attack on it is offered");
+        let events = force(s.state_mut(), &hunter, &evader);
+        assert!(
+            events_of_type(&events, GameEventType::AttackDeclared).is_empty(),
+            "a forced attack on it does not happen"
+        );
     }
 
     #[test]

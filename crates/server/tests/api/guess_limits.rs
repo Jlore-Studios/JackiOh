@@ -17,6 +17,7 @@ use jackioh_server::config::{
     CODE_TRY_WINDOW_MS, FRIEND_REQUESTS_PER_ADDRESS_PER_HOUR, FRIEND_REQUESTS_PER_HOUR, ROOM_CODE_LENGTH,
 };
 
+use crate::support::common::app_with_accounts;
 use crate::support::deps::{add_user, empty_test_app, json_request, send, test_app};
 use crate::support::store::{Account, account, advance, fake, fake_ref, uuid};
 
@@ -58,39 +59,20 @@ async fn pending_account(app: &Arc<App>, n: usize) -> String {
     let id = format!("pending-{n}");
     let user_id = format!("user-{id}");
     let token = add_user(app, &user_id, &format!("{id}@example.test"), true);
-    fake(app)
-        .lock()
-        .await
-        .seed_profile(json!({ "id": id, "userId": user_id, "status": "pending" }));
+    fake(app).lock().await.seed_profile(json!({ "id": id, "userId": user_id, "status": "pending" }));
     token
 }
 
 async fn duos_get(app: &Arc<App>, who: &Account, ip: &str, code: &str) -> (u16, Value) {
-    from_ip(
-        app,
-        "GET",
-        &format!("/api/duos/rooms/{code}"),
-        &who.token,
-        ip,
-        Value::Null,
-    )
-    .await
+    from_ip(app, "GET", &format!("/api/duos/rooms/{code}"), &who.token, ip, Value::Null).await
 }
 
 async fn door(app: &Arc<App>, which: usize, who: &Account, ip: &str, code: &str) -> (u16, Value) {
     let (method, path, body) = match which {
-        0 => (
-            "POST",
-            format!("/api/rooms/{code}/join"),
-            json!({ "mode": "random" }),
-        ),
+        0 => ("POST", format!("/api/rooms/{code}/join"), json!({ "mode": "random" })),
         1 => ("DELETE", format!("/api/rooms/{code}"), Value::Null),
         2 => ("GET", format!("/api/duos/rooms/{code}"), Value::Null),
-        3 => (
-            "POST",
-            format!("/api/duos/rooms/{code}/join"),
-            json!({ "random": true }),
-        ),
+        3 => ("POST", format!("/api/duos/rooms/{code}/join"), json!({ "random": true })),
         4 => ("DELETE", format!("/api/duos/rooms/{code}"), Value::Null),
         5 => ("GET", format!("/api/lobbies/{code}"), Value::Null),
         _ => ("POST", format!("/api/lobbies/{code}/enter"), Value::Null),
@@ -102,18 +84,9 @@ const DOORS: usize = 7;
 
 #[tokio::test(start_paused = true)]
 async fn r4008000_a_wrong_room_code_past_the_accounts_allowance_is_refused_for_every_code() {
-    let app = empty_test_app().await;
-    let host = account(&app, 1, "Host").await;
-    let guest = account(&app, 2, "Guest").await;
-    let (status, room) = from_ip(
-        &app,
-        "POST",
-        "/api/rooms",
-        &host.token,
-        IP,
-        json!({ "mode": "random" }),
-    )
-    .await;
+    let (app, [host, guest]) = app_with_accounts(["Host", "Guest"]).await;
+    let (status, room) =
+        from_ip(&app, "POST", "/api/rooms", &host.token, IP, json!({ "mode": "random" })).await;
     assert_eq!(status, 200, "{room}");
     let real = room["code"].as_str().expect("a room code").to_string();
 
@@ -131,10 +104,7 @@ async fn r4008000_a_wrong_room_code_past_the_accounts_allowance_is_refused_for_e
     let path = format!("/api/rooms/{}/join", unheld_code(CODE_TRIES_PER_ACCOUNT_PER_HOUR));
     let (status, body) = from_ip(&app, "POST", &path, &guest.token, IP, json!({ "mode": "random" })).await;
     assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{body}");
-    assert!(
-        body["error"]["details"]["retryAfterMs"].as_i64().unwrap_or(0) > 0,
-        "{body}"
-    );
+    assert!(body["error"]["details"]["retryAfterMs"].as_i64().unwrap_or(0) > 0, "{body}");
     // The real code is refused too: counting without refusing would hold nothing.
     let path = format!("/api/rooms/{real}/join");
     let (status, body) = from_ip(&app, "POST", &path, &guest.token, IP, json!({ "mode": "random" })).await;
@@ -142,15 +112,8 @@ async fn r4008000_a_wrong_room_code_past_the_accounts_allowance_is_refused_for_e
 
     // The window passes (and the first room lapses with it): the host's new room joins.
     advance(CODE_TRY_WINDOW_MS + 1).await;
-    let (status, room) = from_ip(
-        &app,
-        "POST",
-        "/api/rooms",
-        &host.token,
-        IP,
-        json!({ "mode": "random" }),
-    )
-    .await;
+    let (status, room) =
+        from_ip(&app, "POST", "/api/rooms", &host.token, IP, json!({ "mode": "random" })).await;
     assert_eq!(status, 200, "{room}");
     let path = format!("/api/rooms/{}/join", room["code"].as_str().expect("a room code"));
     let (status, body) = from_ip(&app, "POST", &path, &guest.token, IP, json!({ "mode": "random" })).await;
@@ -159,8 +122,7 @@ async fn r4008000_a_wrong_room_code_past_the_accounts_allowance_is_refused_for_e
 
 #[tokio::test(start_paused = true)]
 async fn r4008000_a_wrong_code_sent_again_counts_once_and_a_malformed_one_never() {
-    let app = empty_test_app().await;
-    let who = account(&app, 1, "Pal").await;
+    let (app, [who]) = app_with_accounts(["Pal"]).await;
     let again = unheld_code(1);
     for _ in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR + 5 {
         assert_eq!(duos_get(&app, &who, IP, &again).await.0, 404);
@@ -193,42 +155,32 @@ async fn join_all<F: Future>(futures: Vec<F>, release: impl FnOnce()) -> Vec<F::
         if pending { Poll::Pending } else { Poll::Ready(()) }
     })
     .await;
-    outputs
-        .into_iter()
-        .map(|output| output.expect("every future finished"))
-        .collect()
+    outputs.into_iter().map(|output| output.expect("every future finished")).collect()
 }
 
 #[tokio::test(start_paused = true)]
 async fn r4008000_requests_sent_at_once_cannot_try_more_codes_than_the_allowance() {
-    let app = empty_test_app().await;
-    let who = account(&app, 1, "Pal").await;
+    let (app, [who]) = app_with_accounts(["Pal"]).await;
     // The store is held while every request starts, so each stops inside its lookup; once all wait there
     // the store is freed and they finish one after another, none having counted before the others began.
     let store = fake_ref(&app).lock().await;
     let burst = CODE_TRIES_PER_ACCOUNT_PER_HOUR * 4;
     let codes: Vec<String> = (0..burst).map(unheld_code).collect();
-    let answers = join_all(
-        codes.iter().map(|code| duos_get(&app, &who, IP, code)).collect(),
-        move || drop(store),
-    )
-    .await;
+    let answers =
+        join_all(codes.iter().map(|code| duos_get(&app, &who, IP, code)).collect(), move || drop(store))
+            .await;
     let answered = answers.iter().filter(|(status, _)| *status == 404).count();
     let refused = answers.iter().filter(|(status, _)| *status == 429).count();
     assert_eq!(
         (answered, refused),
-        (
-            CODE_TRIES_PER_ACCOUNT_PER_HOUR,
-            burst - CODE_TRIES_PER_ACCOUNT_PER_HOUR
-        ),
+        (CODE_TRIES_PER_ACCOUNT_PER_HOUR, burst - CODE_TRIES_PER_ACCOUNT_PER_HOUR),
         "{answers:?}"
     );
 }
 
 #[tokio::test(start_paused = true)]
 async fn r4008000_a_right_code_counts_as_a_guess_as_a_wrong_one_does() {
-    let app = empty_test_app().await;
-    let guesser = account(&app, 1, "Pal").await;
+    let (app, [guesser]) = app_with_accounts(["Pal"]).await;
     // Co-op rooms nobody has joined are readable by a stranger; each is a code the guesser got right.
     for n in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR {
         let host = account(&app, 100 + n as u32, "Host").await;
@@ -251,8 +203,7 @@ async fn r4008000_a_right_code_counts_as_a_guess_as_a_wrong_one_does() {
 
 #[tokio::test(start_paused = true)]
 async fn r4008000_every_door_of_a_code_shares_one_allowance() {
-    let app = empty_test_app().await;
-    let who = account(&app, 1, "Pal").await;
+    let (app, [who]) = app_with_accounts(["Pal"]).await;
     for n in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR {
         let which = n % DOORS;
         let (status, body) = door(&app, which, &who, IP, &unheld_code(n)).await;
@@ -263,11 +214,7 @@ async fn r4008000_every_door_of_a_code_shares_one_allowance() {
     }
     for which in 0..DOORS {
         let (status, body) = door(&app, which, &who, IP, &unheld_code(100 + which)).await;
-        assert_eq!(
-            (status, error_code(&body)),
-            (429, "rate_limited"),
-            "door {which}: {body}"
-        );
+        assert_eq!((status, error_code(&body)), (429, "rate_limited"), "door {which}: {body}");
     }
 }
 
@@ -293,27 +240,13 @@ async fn r4008000_the_address_holds_its_own_allowance_across_accounts() {
 
 #[tokio::test(start_paused = true)]
 async fn r4008000_the_people_of_a_lobby_and_a_room_use_their_own_with_the_allowance_spent() {
-    let app = empty_test_app().await;
-    let host = account(&app, 1, "Host").await;
-    let (status, lobby) = from_ip(
-        &app,
-        "POST",
-        "/api/lobbies",
-        &host.token,
-        IP,
-        json!({ "format": "duel", "mode": "random" }),
-    )
-    .await;
+    let (app, [host]) = app_with_accounts(["Host"]).await;
+    let (status, lobby) =
+        from_ip(&app, "POST", "/api/lobbies", &host.token, IP, json!({ "format": "duel", "mode": "random" }))
+            .await;
     assert_eq!(status, 201, "{lobby}");
-    let (status, room) = from_ip(
-        &app,
-        "POST",
-        "/api/rooms",
-        &host.token,
-        IP,
-        json!({ "mode": "random" }),
-    )
-    .await;
+    let (status, room) =
+        from_ip(&app, "POST", "/api/rooms", &host.token, IP, json!({ "mode": "random" })).await;
     assert_eq!(status, 200, "{room}");
     let (status, duos) = from_ip(
         &app,
@@ -330,41 +263,20 @@ async fn r4008000_the_people_of_a_lobby_and_a_room_use_their_own_with_the_allowa
         assert_eq!(duos_get(&app, &host, IP, &unheld_code(n)).await.0, 404);
     }
     let own = |body: &Value| body["code"].as_str().expect("a code").to_string();
-    let (status, body) = from_ip(
-        &app,
-        "GET",
-        &format!("/api/lobbies/{}", own(&lobby)),
-        &host.token,
-        IP,
-        Value::Null,
-    )
-    .await;
+    let (status, body) =
+        from_ip(&app, "GET", &format!("/api/lobbies/{}", own(&lobby)), &host.token, IP, Value::Null).await;
     assert_eq!(status, 200, "{body}");
     let (status, body) = duos_get(&app, &host, IP, &own(&duos)).await;
     assert_eq!(status, 200, "{body}");
-    let (status, body) = from_ip(
-        &app,
-        "DELETE",
-        &format!("/api/rooms/{}", own(&room)),
-        &host.token,
-        IP,
-        Value::Null,
-    )
-    .await;
+    let (status, body) =
+        from_ip(&app, "DELETE", &format!("/api/rooms/{}", own(&room)), &host.token, IP, Value::Null).await;
     assert_eq!((status, &body["cancelled"]), (200, &json!(true)), "{body}");
     assert_eq!(duos_get(&app, &host, IP, &unheld_code(500)).await.0, 429);
 }
 
 async fn ghost_request(app: &Arc<App>, who: &Account, ip: &str, n: usize) -> (u16, Value) {
-    from_ip(
-        app,
-        "POST",
-        "/api/friends/requests",
-        &who.token,
-        ip,
-        json!({ "username": format!("Ghost#{n}") }),
-    )
-    .await
+    from_ip(app, "POST", "/api/friends/requests", &who.token, ip, json!({ "username": format!("Ghost#{n}") }))
+        .await
 }
 
 #[tokio::test(start_paused = true)]
@@ -390,17 +302,10 @@ async fn r4008001_friend_requests_past_the_addresss_hourly_allowance_are_refused
 
 #[tokio::test(start_paused = true)]
 async fn r4008001_a_friend_request_carries_one_name() {
-    let app = empty_test_app().await;
-    let who = account(&app, 1, "Pal").await;
-    let (status, body) = from_ip(
-        &app,
-        "POST",
-        "/api/friends/requests",
-        &who.token,
-        IP,
-        json!({ "username": ["A#1", "B#2"] }),
-    )
-    .await;
+    let (app, [who]) = app_with_accounts(["Pal"]).await;
+    let (status, body) =
+        from_ip(&app, "POST", "/api/friends/requests", &who.token, IP, json!({ "username": ["A#1", "B#2"] }))
+            .await;
     assert_eq!(status, 400, "{body}");
 }
 
@@ -454,13 +359,8 @@ async fn r4008000_a_redeem_request_carries_one_code() {
     let app = empty_test_app().await;
     let token = pending_account(&app, 1).await;
     let before = attempts_remaining(&app, &token, IP).await;
-    let (status, body) = redeem(
-        &app,
-        &token,
-        IP,
-        json!({ "code": [UNMINTED_INVITE, "WXYZ-2345-6789-ABCD"] }),
-    )
-    .await;
+    let (status, body) =
+        redeem(&app, &token, IP, json!({ "code": [UNMINTED_INVITE, "WXYZ-2345-6789-ABCD"] })).await;
     assert_eq!((status, error_code(&body)), (400, "bad_request"), "{body}");
     assert_eq!(attempts_remaining(&app, &token, IP).await, before);
 
@@ -482,11 +382,8 @@ async fn r4008000_username_sign_in_reads_one_guess_a_request() {
         json!({ "username": "e2e_p1", "password": ["a", "b"] }),
         json!({ "username": ["e2e_p1", "e2e_p2"], "password": "x" }),
     ] {
-        let (status, _headers, reply) = send(
-            &app,
-            json_request("POST", "/api/auth/username-signin", &body, None, Some(IP)),
-        )
-        .await;
+        let (status, _headers, reply) =
+            send(&app, json_request("POST", "/api/auth/username-signin", &body, None, Some(IP))).await;
         assert_eq!(status, 400, "{reply}");
     }
 }
@@ -513,8 +410,7 @@ async fn r4008000_the_unsubscribe_link_is_held_to_the_addresss_request_allowance
 
 #[tokio::test(start_paused = true)]
 async fn r4008000_an_unsubscribe_request_reads_one_token() {
-    let app = empty_test_app().await;
-    let ada = account(&app, 1, "Ada").await;
+    let (app, [ada]) = app_with_accounts(["Ada"]).await;
     let (status, settings) = from_ip(&app, "GET", "/api/daily/settings", &ada.token, IP, Value::Null).await;
     assert_eq!(status, 200, "{settings}");
     let row = {
@@ -524,18 +420,11 @@ async fn r4008000_an_unsubscribe_request_reads_one_token() {
         row
     };
 
-    let path = format!(
-        "/api/daily/unsubscribe?token={}&token={}",
-        uuid(777),
-        row.unsubscribe_token
-    );
+    let path = format!("/api/daily/unsubscribe?token={}&token={}", uuid(777), row.unsubscribe_token);
     let (status, _headers, page) =
         send(&app, json_request("POST", &path, &Value::Null, None, Some(IP))).await;
     assert_eq!(status, 200, "{page}");
-    assert!(
-        page.as_str().is_some_and(|page| page.contains("not one of ours")),
-        "{page}"
-    );
+    assert!(page.as_str().is_some_and(|page| page.contains("not one of ours")), "{page}");
     let (_, settings) = from_ip(&app, "GET", "/api/daily/settings", &ada.token, IP, Value::Null).await;
     assert_eq!(settings["emailOn"], true, "{settings}");
 }

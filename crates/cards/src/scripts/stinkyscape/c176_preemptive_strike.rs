@@ -154,6 +154,15 @@ mod tests {
         }
 
         #[test]
+        fn r70_the_pick_counts_as_played() {
+            let (mut s, _) = cast("s176-played", false);
+            let played = s.state().players.p1.turn_log.cards_played;
+            let pick = s.prompt_modes()[0].clone();
+            s.answer(json!(pick));
+            assert_eq!(s.state().players.p1.turn_log.cards_played, played + 1);
+        }
+
+        #[test]
         fn r1859006_the_pick_is_cast_free_before_the_starships_when_launched() {
             let (mut s, ship) = cast("s176-cast", false);
             let max_health = s.stats(ship.as_str()).max_health;
@@ -283,6 +292,15 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r70_the_radiant_pick_counts_as_played() {
+            let (mut s, _) = cast("s176-radiant-played", true);
+            let played = s.state().players.p1.turn_log.cards_played;
+            let pick = s.prompt_modes()[0].clone();
+            s.answer(json!(pick));
+            assert_eq!(s.state().players.p1.turn_log.cards_played, played + 1);
+        }
 
         #[test]
         fn r1859006_it_launches_the_starship_and_casts_a_radiant_doctrine() {

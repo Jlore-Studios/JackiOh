@@ -17,7 +17,7 @@ use jackioh_engine::work::script_step_for;
 use crate::rules::fixtures::call_to_chaos_stinkyscape::{
     ARCTIC_CITADEL, DANDY_LAD, ETHICS, GOLEM, VANGUARD, stinkyscape_game as game,
 };
-use crate::rules::fixtures::harness::{put, slot};
+use crate::rules::fixtures::harness::{put_at, slot};
 
 fn entry(name: &str) -> Effect {
     let found = CHAOS_STINKY_EFFECTS
@@ -29,8 +29,7 @@ fn entry(name: &str) -> Effect {
 
 fn run(state: &mut GameState, effect: Effect) -> Vec<GameEvent> {
     let me = new_instance(&mut *state, ETHICS, P1, Zone::Resolving { player: P1 });
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(&mut *state, &mut events, &mut rng);
         let options = HookOptions {
@@ -151,12 +150,12 @@ mod r1882003_the_freeze {
     #[test]
     fn r1882003_every_enemy_unit_goes_to_attack_position_and_is_frozen_and_the_casters_are_not() {
         let mut state = game("stinky-freeze");
-        let guard = put(&mut state, VANGUARD, slot(P2, Row::Units, 1), json!({}));
+        let guard = put_at(&mut state, VANGUARD, slot(P2, Row::Units, 1));
         find_instance_mut(&mut state, &guard.id)
             .expect("on the field")
             .position = Some(Position::Def);
-        let enemy = put(&mut state, VANGUARD, slot(P2, Row::Units, 2), json!({}));
-        let own = put(&mut state, VANGUARD, slot(P1, Row::Units, 1), json!({}));
+        let enemy = put_at(&mut state, VANGUARD, slot(P2, Row::Units, 2));
+        let own = put_at(&mut state, VANGUARD, slot(P1, Row::Units, 1));
         run(&mut state, entry("freeze"));
         for id in [&guard.id, &enemy.id] {
             let card = find_instance(&state, id).expect("on the field");
@@ -202,8 +201,7 @@ mod r1882004_the_death_watch {
         let mut state = game("stinky-watch-casts");
         let step = death_watch_step();
         let casts = |state: &mut GameState| -> usize {
-            let mut events: Vec<GameEvent> = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(state);
             let mut sink = EngineSink::new(&mut *state, &mut events, &mut rng);
             let options = HookOptions {
                 controller: Some(P1),

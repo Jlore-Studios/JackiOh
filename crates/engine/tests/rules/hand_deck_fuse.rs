@@ -203,7 +203,7 @@ fn r3558002_leaving_the_hand_ends_the_meeting_and_only_the_owner_sees_the_mark()
     assert!(!s.card(&left).radiant);
 }
 
-/// The marks on card `id` while `hand` lists its cards; `None` while it is a count or lacks the card.
+/// `id`'s marks while `hand` lists its cards; `None` for a count or a missing card.
 fn listed_marks(hand: &HandView, id: &str) -> Option<Vec<CardMark>> {
     match hand {
         HandView::Cards(cards) => cards
@@ -631,23 +631,15 @@ fn r3920001_a_deck_cast_is_no_play() {
         5,
         "the five Exilers alone are plays"
     );
-    let played: Vec<Option<bool>> = s
-        .events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CardPlayed { def_id, on_draw, .. } if def_id == ANIMOSITY_FX => Some(*on_draw),
-            _ => None,
-        })
-        .collect();
+    let played: Vec<Option<bool>> = collect_events!(
+        s.events(),
+        GameEvent::CardPlayed { def_id, on_draw, .. } if def_id == ANIMOSITY_FX => *on_draw,
+    );
     assert_eq!(played, vec![Some(true)]);
-    let resolved: Vec<Option<bool>> = s
-        .events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CardResolved { def_id, on_draw, .. } if def_id == ANIMOSITY_FX => Some(*on_draw),
-            _ => None,
-        })
-        .collect();
+    let resolved: Vec<Option<bool>> = collect_events!(
+        s.events(),
+        GameEvent::CardResolved { def_id, on_draw, .. } if def_id == ANIMOSITY_FX => *on_draw,
+    );
     assert_eq!(resolved, vec![Some(true)]);
 }
 

@@ -1,5 +1,5 @@
 //! C+ #43 AI Slop (SPEC §8.7 row 43, E23, R60, R77, R102, R179, R468, R469, R582, R1828001).
-//! `fuseGenerated` is the whole fusion: independent picks (repeats allowed, R60) from the AI generated cards
+//! `fuseGenerated` is the whole fusion: picks with no repeat until the pool runs out (R3563000) from the AI generated cards
 //! whose printed cost (R65) is (1) (R1828001; a pool the text names, so tokens reach it), fused with no
 //! target (R77, R102: the shared type, else the first's; a Token with the AI tag; its id names them, R179),
 //! into your hand at `costOverride` 0 (the hand cap burns it). Radiant picks go in Radiant (R469). R582:

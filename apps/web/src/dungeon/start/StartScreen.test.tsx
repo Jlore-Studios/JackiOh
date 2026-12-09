@@ -270,23 +270,41 @@ describe("B16 the starting deck", () => {
     expect(screen.getByTestId(DB_EMPTY)).toHaveTextContent("No card matches these filters.");
   });
 
-  it("slots meter counts the picks, and a refused deck shows runCheckSetup's reason", () => {
+  it("R5737000 slots meter shows the run's fill, and a refused deck shows runCheckSetup's reason", () => {
     wasmBindings.runCheckSetup.mockImplementation((setup) =>
       setup.starter.length === 10 ? null : `a starting deck holds 10 cards, not ${String(setup.starter.length)}`,
     );
     show();
     pick();
 
-    // The meter counts each rarity's picks against the level's slots: seven Commons, three Rares.
-    expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Common 7 of 5");
-    expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Rare 3 of 4");
-    expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Anything 0 of 1");
+    // The meter reads the run's own fill: seven Commons and three Rares fill level 1's slots exactly,
+    // the sixth and seventh Commons sitting in a Rare and the Anything slot.
+    expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Common 5 of 5");
+    expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Rare 4 of 4");
+    expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Anything 1 of 1");
 
     // What the run refuses is shown as the run says it, and the run does not start on it.
     fireEvent.click(byId(dungeonTestid.card(STARTERS[0] ?? "")));
     expect(byId(dungeonTestid.chosenCount)).toHaveTextContent("Cards: 9 of 10");
-    expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Common 6 of 5");
+    expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Common 5 of 5");
+    expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Anything 0 of 1");
     expect(byId(dungeonTestid.setupRefusal)).toHaveTextContent("a starting deck holds 10 cards, not 9");
+    expect(byId(dungeonTestid.startRun)).toBeDisabled();
+  });
+
+  it("R5737000 a deck with too many cards of a rank reads that rank over its count beside the run's refusal", async () => {
+    const real = await vi.importActual<typeof import("../../wasm/index.ts")>("../../wasm/index.ts");
+    wasmBindings.runCheckSetup.mockImplementation(real.runCheckSetup);
+    // Every card a Rare: level 1's four Rare slots and its Anything slot take five, and the other five
+    // need a slot of Rare or better that the level lacks.
+    const content = { ...CONTENT, pool: CONTENT.pool.map((card) => ({ ...card, rarity: "Rare" as const })) };
+    show(dungeonOf({ content }));
+    pick();
+
+    expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Rare 9 of 4");
+    expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Anything 1 of 1");
+    expect(byId(dungeonTestid.slotsMeter)).toHaveTextContent("Common 0 of 5");
+    expect(byId(dungeonTestid.setupRefusal)).toHaveTextContent("10 cards need a slot of Rare or better, and level 1 has 5");
     expect(byId(dungeonTestid.startRun)).toBeDisabled();
   });
 

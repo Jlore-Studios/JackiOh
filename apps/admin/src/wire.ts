@@ -1,7 +1,5 @@
-// The only things the dashboard takes from apps/web, both from its wire layer and both data, no code
-// that runs: the server's own numbers (serverConfig.ts, generated from crates/server/src/config.rs, so
-// the dashboard restates none, CLAUDE.md rule 9) and the sets that ship (catalog.ts's SHIPPED_SETS, the
-// list the web's Dev tools offer a set track from). Neither module imports anything.
+// All the dashboard takes from apps/web, data only, from modules that import nothing: the server's numbers
+// (serverConfig.ts, so none is restated, CLAUDE.md rule 9) and catalog.ts's SHIPPED_SETS.
 
 export {
   API_REQUEST_TIMEOUT_SECONDS,

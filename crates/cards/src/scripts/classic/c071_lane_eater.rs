@@ -1,5 +1,5 @@
 //! C #71 Lane Eater (SPEC §8.6 row 71; §3.1, §3.2, §6.3; R13, R46, R47, R59, R3546001, R688).
-//! "This lane" is the column Lane Eater stands in, read as the Cry resolves; a GIGA Lane Eater stands in two, and a GIGA covering one of them counts there (R3546001). Destroys the top card in each other zone (dormant cards resume, R13), collected at state check (R59); Indestructible stays (R46). Locks the zones (both sides on base, enemy on Radiant) before that check, so destroyed Reborn cannot return (R47); Lock evicts nothing, stays after leave, later summons and plays refused (§3.2).
+//! "This lane" is the column Lane Eater stands in, read as the Cry resolves; a GIGA Lane Eater stands in two, and a GIGA covering one of them counts there (R3546001). Destroys the top card in each other zone (dormant cards resume, R13), collected at state check (R59); Indestructible stays (R46). Locks the zones (both sides on base, enemy on Radiant) before that check; a Lock refuses plays, not summons or moves, so a destroyed Reborn unit still returns (R47, R688); Lock evicts nothing and stays after Lane Eater leaves (§3.2).
 
 use jackioh_engine::effects::{destroy, lock_lane};
 use jackioh_engine::prelude::*;

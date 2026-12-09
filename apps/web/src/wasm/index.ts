@@ -393,6 +393,13 @@ export function runCheckSetup(setup: RunSetup, unlocks: RunUnlocks, content: Run
   );
 }
 
+/** R5737000: how the starting deck fills the level's slots, each slot's count from the lowest. */
+export function runSlotFill(starter: readonly string[], level: number, content: RunContent): number[] {
+  return call("runSlotFill", () =>
+    parsed<number[]>(normal.run_slot_fill(json(starter), json(level), json(content))),
+  );
+}
+
 /** Start a run: its state, or the setup's refusal. */
 export function runCreate(setup: RunSetup, unlocks: RunUnlocks, content: RunContent): RunResult {
   return call("runCreate", () =>

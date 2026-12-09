@@ -1,6 +1,5 @@
 // @vitest-environment node
-// The Worker hands the site's Worker only the routes the dashboard calls, and answers every other
-// `/api/*` path 404 itself, without forwarding it.
+// Only the dashboard's routes are forwarded; every other `/api/*` path is a 404.
 
 import { describe, expect, it, vi } from "vitest";
 
@@ -74,7 +73,7 @@ function harness(): { env: Env; site: ReturnType<typeof vi.fn> } {
   return { env: { SITE: { fetch: site } as unknown as Fetcher }, site };
 }
 
-/** A request as the Worker receives one; the runtime's own carries `cf` properties a test has no use for. */
+/** The runtime's own carries `cf`, which a test has no use for. */
 const incoming = (path: string, init: RequestInit): Parameters<typeof worker.fetch>[0] =>
   new Request(`${ORIGIN}${path}`, init) as Parameters<typeof worker.fetch>[0];
 

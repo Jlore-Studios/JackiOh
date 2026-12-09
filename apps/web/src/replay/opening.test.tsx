@@ -5,6 +5,7 @@
 import { CATALOG } from "@jackioh/cards";
 import { REPLAY_PAGE_STEPS } from "@jackioh/engine/config";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
@@ -201,5 +202,25 @@ describe("R768000 a result screen's way into a replay", () => {
     await waitFor(() => expect(screen.getByTestId(replayTestid.player)).toHaveAttribute("data-step", "0"));
     expect(load).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("#5872 OpenedReplay reads once per attempt: a new load on a re-render starts no read, and Try again asks the newest", async () => {
+    const first = vi.fn<() => Promise<ReplaySource>>().mockRejectedValue(new ReplayFailure("error", "Couldn't reach JackiOh."));
+    const second = vi.fn<() => Promise<ReplaySource>>().mockResolvedValue(fakeReplaySource(steps));
+    const view = (load: () => Promise<ReplaySource>): ReactElement => (
+      <CatalogContext.Provider value={lookup}>
+        <OpenedReplay load={load} onLeave={vi.fn()} />
+      </CatalogContext.Provider>
+    );
+    const { rerender } = render(view(first));
+    expect(await screen.findByTestId(replayTestid.failure)).toHaveTextContent("Couldn't reach JackiOh.");
+
+    rerender(view(second));
+    expect(second).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId(replayTestid.retry));
+    await waitFor(() => expect(screen.getByTestId(replayTestid.player)).toHaveAttribute("data-step", "0"));
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
   });
 });

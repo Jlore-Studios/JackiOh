@@ -35,7 +35,7 @@
 //
 // CLAUDE.md rule 7: who holds the move, its deadline, what is legal and every refusal are the server's.
 
-import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import type { ActionBody } from "@jackioh/shared";
 
@@ -125,7 +125,9 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
   const [rematching, setRematching] = useState(false);
   const [watching, setWatching] = useState(false);
   const current = useRef<DailyGame | null>(null);
-  current.current = game;
+  useLayoutEffect(() => {
+    current.current = game;
+  }, [game]);
   const sending = useRef(false);
   const [sends, setSends] = useState(0);
   const heldAutoEndTurn = useRef<AutoEndTurn | null>(null);

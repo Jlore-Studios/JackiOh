@@ -74,6 +74,7 @@ mod tests {
     const SPELL: &str = "stand-in (0) Spell";
     const UNIT: &str = "stand-in (0) 1/1";
     const FILLER: &str = "core-005"; // Stockpile
+    const FLOOD: &str = "core-017"; // Flood: returns the Initiate to its owner's hand.
 
     /// The Initiate on p1's field, `hand` in p1's hand.
     fn ready(radiant: bool, hand: Value) -> Scenario {
@@ -130,6 +131,25 @@ mod tests {
             s.play(SPELL, json!({}));
             assert_eq!(s.stats(ID).attack, before);
             assert!(!shielded(&s));
+        }
+
+        #[test]
+        fn r78_its_mark_clears_when_it_leaves_so_played_again_it_answers_a_first_spell_again() {
+            let mut s = scenario(json!({
+                "p1": { "field": [{ "def": ID }], "hand": [SPELL, FLOOD, SPELL, FILLER], "mana": 10 },
+                "p2": { "hand": [SPELL, FILLER] },
+            }));
+            let initiate = s.card(ID).clone();
+            let before = s.stats(ID).attack;
+            s.play(SPELL, json!({}));
+            assert_eq!(s.stats(ID).attack, before + 3);
+            s.play(FLOOD, json!({}));
+            s.expect_in_zone(&initiate, "hand");
+            s.play(&initiate, json!({}));
+            assert!(!shielded(&s));
+            s.play(SPELL, json!({}));
+            assert_eq!(s.stats(ID).attack, before + 3, "a new stay answers its first Spell");
+            assert!(shielded(&s));
         }
 
         #[test]

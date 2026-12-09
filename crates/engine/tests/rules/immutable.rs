@@ -65,7 +65,6 @@ fn grant(state: &mut GameState, card: &CardInstance, keyword: Keyword) -> CardIn
     live.clone()
 }
 
-/// A unit in `player`'s unit `lane`, given `keyword`.
 fn unit_with(state: &mut GameState, player: PlayerId, lane: i32, keyword: Keyword) -> CardInstance {
     let unit = put(state, "fx-1", slot(player, Row::Units, lane), json!({}));
     grant(state, &unit, keyword)

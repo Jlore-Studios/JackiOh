@@ -20,7 +20,7 @@ import { SHIPPED_SETS } from "@jackioh/shared";
 import { COSMETIC_OFFERS } from "../wire/generated/cosmeticOffers.ts";
 import { CardFace } from "./CardFace.tsx";
 import { EXTENDED_ART_BOX_PCT, EXTENDED_ART_FRAME_OPACITY, EXTENDED_ART_PICTURE_PCT, FACE_TEXT_MIN_HEIGHT_PX } from "./constants.ts";
-import { CARD_PICKS_SETTINGS_KEY, resetCosmeticsForTests, writeCardLevel, writeCardPick } from "./cosmetics.ts";
+import { resetCosmeticsForTests, writeCardLevel, writeCardPick } from "./cosmetics.ts";
 import { faceModel } from "./model.ts";
 import {
   PIXEL_GLYPH_COLS,
@@ -52,6 +52,7 @@ import {
 } from "./versions.ts";
 import { facePicture } from "../test/artPicture.ts";
 import { legacyText } from "../test/faceData.ts";
+import { storeOlderPick } from "../test/lookups.ts";
 
 /** R2942000: #2942's three versions, in the registry's order. */
 const PART_THREE = [VERSION_EXTENDED_ART_ID, VERSION_PIXEL_ID, VERSION_COMIC_ID] as const;
@@ -66,12 +67,6 @@ const paletteCss = readFileSync(join(HERE, "..", "palette.css"), "utf8");
 
 /** R3015000: each part 3 variant's two levels, its art and its animated one, beside the art level each is of. */
 const LEVELS: readonly (readonly [string, string])[] = PART_THREE.flatMap((version) => [[version, version], [version, `${version}-animated`]] as const);
-
-/** R3015005: `id`'s pick as a client stored it before #3015, a version and the augments layered on it, read afresh. */
-function storeOlderPick(id: string, fullArt: string, augments: readonly string[]): void {
-  localStorage.setItem(CARD_PICKS_SETTINGS_KEY, JSON.stringify({ [id]: { fullArt, augments } }));
-  resetCosmeticsForTests();
-}
 
 function faceIn(id: string, radiant: boolean): HTMLElement {
   const def = CATALOG[id];

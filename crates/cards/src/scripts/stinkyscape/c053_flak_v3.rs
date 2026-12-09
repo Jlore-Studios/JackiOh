@@ -4,8 +4,8 @@
 //! `least..=most` from the low end (a value past the third weighted as the third, the two swapped if
 //! a Nerf crossed them). Lucky is the card's Lucky plus its controller's Luck, as S #145 reads it
 //! (R1438, R987): Radiant prints Lucky 1, so each target rolls twice and takes the higher. Once a turn
-//! (R384). Both ends are declared (R386), read through `param`. Death fuses the base version, not a
-//! copy. `script_v0_5_9f`, `script_v0_5_11` and `script_v0_6_12c` (the older odds) keep older behavior
+//! (R384). Both ends are declared (R386), read through `param`. Death fuses a copy (R1852000), of its
+//! base version (R2521000). `script_v0_5_9f`, `script_v0_5_11` and `script_v0_6_12c` (the older odds) keep older behavior
 //! for replays (R767000, R4665004).
 
 use jackioh_engine::effects::{DamageOdds, damage_all};

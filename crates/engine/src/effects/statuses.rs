@@ -1,17 +1,15 @@
 //! Unit statuses an effect sets (docs/classic-sets.md B5 E35): Berserk, "may attack again", Frozen (§6.3
-//! Freeze, R1174000), and Dormant's end (§6.3 Awaken, R1839002). Not text, so a Vanilla keeps Berserk (but
-//! loses Frozen, R1174000); R78's reset clears them. Classic+ #19.5's forced attacks are its card's
-//! (`forced_attack_own_hero`, `is_berserk` in `restrictions.rs`).
+//! Freeze, R1174000), and Dormant's start (R3557002, over a scope R5681000) and end (§6.3 Awaken, R1839002).
+//! Not text, so a Vanilla keeps Berserk (but loses Frozen, R1174000); R78's reset clears them. Classic+
+//! #19.5's forced attacks are its card's (`forced_attack_own_hero`, `is_berserk` in `restrictions.rs`).
 
 use serde::{Deserialize, Serialize};
 
 use crate::config::BERSERK_MARK;
 use crate::restrictions::can_go_berserk;
 use crate::script::Effect;
-use crate::state::{Exertion, Slumber, find_instance_mut};
-use crate::wire::GameEvent;
-
-use crate::wire::TargetAim;
+use crate::state::{CardInstance, Exertion, GameState, Slumber, find_instance_mut};
+use crate::wire::{CardType, GameEvent, TargetAim};
 
 use super::targets::{BoardScope, TargetSpec, cards_in_scope_aimed, instance_of};
 
@@ -186,16 +184,56 @@ pub fn dormant_target(args: DormantTargetArgs) -> Effect {
         let Some(unit) = instance_of(ctx, &args.target) else {
             return;
         };
-        if !crate::zones::in_units_row_or_standing(ctx.state, &unit)
-            || crate::zones::is_buried(ctx.state, &unit)
-            || crate::slumber::is_slumbering(&unit)
-        {
+        if !crate::zones::in_units_row_or_standing(ctx.state, &unit) || !may_fall_dormant(ctx.state, &unit) {
             return;
         }
-        if let Some(live) = find_instance_mut(ctx.state, &unit.id) {
-            live.slumber = Some(Slumber {
-                turns: Some(args.turns),
-            });
+        fall_dormant(ctx.state, &unit.id, args.turns);
+    })
+}
+
+/// R1839000, R1839003.
+fn may_fall_dormant(state: &GameState, card: &CardInstance) -> bool {
+    !crate::zones::is_buried(state, card) && !crate::slumber::is_slumbering(card)
+}
+
+/// R1839001.
+fn fall_dormant(state: &mut GameState, id: &str, turns: i32) {
+    if let Some(live) = find_instance_mut(state, id) {
+        live.slumber = Some(Slumber { turns: Some(turns) });
+    }
+}
+
+/// `dormantAll`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct DormantAllArgs {
+    #[serde(flatten)]
+    pub scope: BoardScope,
+    pub turns: i32,
+}
+
+/// R5681000: a non-Unit neither set (R783004) nor an armed Trap, revealed or not (R638).
+fn face_up_non_unit(state: &GameState, card: &CardInstance) -> bool {
+    let card_type = crate::faces::card_type_of(state, card);
+    card_type != CardType::Unit
+        && card.set_as.is_none()
+        && (!matches!(card_type, CardType::Trap | CardType::FieldTrap) || card.face_up == Some(true))
+}
+
+/// R5681000: `dormant_target` (R3557002) for every Unit in scope and every face-up non-Unit permanent
+/// (R3556000), a harmful walk (R940).
+pub fn dormant_all(args: DormantAllArgs) -> Effect {
+    Effect::new("dormantAll", move |ctx| {
+        if args.turns <= 0 {
+            return;
+        }
+        for card in cards_in_scope_aimed(ctx, &args.scope, TargetAim::Harm) {
+            let sleeps = crate::zones::in_units_row_or_standing(ctx.state, &card)
+                || (!crate::zones::is_carried(ctx.state, &card) && face_up_non_unit(ctx.state, &card));
+            if sleeps && may_fall_dormant(ctx.state, &card) {
+                fall_dormant(ctx.state, &card.id, args.turns);
+            }
         }
     })
 }

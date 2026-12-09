@@ -1,6 +1,6 @@
 //! SPEC §8.10 Stinkyscape 67 Tractor Beam (R4285001, R1086, R1852000, R1852001).
-//! Start of turn (R62): `gain_resources` of one random Resource into its controller's hand (R1840000,
-//! R1840002's roll), a ninth sold at once (R1840001); the first gain opens the Marketplace (R1853000).
+//! Start of turn (R62): `gain_resources` of one random Resource into its controller's hand (R2250000,
+//! R1840002's roll), a full hand burning it; the first gain opens the Marketplace (R1853000).
 //! Equipped, the host takes the Start of turn line and stays no piece.
 
 use jackioh_engine::effects::gain_resources;
@@ -31,6 +31,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
+    use jackioh_engine::config::HAND_CAP;
     use jackioh_engine::testkit::*;
 
     use super::ID;
@@ -64,6 +65,23 @@ mod tests {
         assert_eq!(in_hand.len(), 1, "its own start of turn gains one");
         assert!(card_def(&in_hand[0].def_id).resource.is_some());
         assert!(!in_hand[0].radiant);
+    }
+
+    #[test]
+    fn r2250000_into_a_full_hand_the_resource_burns() {
+        let mut s = scenario(json!({
+            "seed": "beam-full",
+            "active": "p2",
+            "p1": { "hand": vec![FILLER; HAND_CAP as usize], "field": [ID] },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }));
+        s.end_turn();
+        assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
+        assert!(crate::resources_in_hand(&s, P1).is_empty());
+        let burned = s.last_events().iter().any(|event| {
+            matches!(event, GameEvent::Burned { def_id, .. } if card_def(def_id).resource.is_some())
+        });
+        assert!(burned, "the Resource burns");
     }
 
     #[test]

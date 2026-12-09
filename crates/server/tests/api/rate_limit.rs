@@ -65,13 +65,8 @@ async fn send(app: &Arc<App>, method: &str, path: &str, token: Option<&str>, ip:
         .await
         .expect("the router answers");
     let status = response.status().as_u16();
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-        .await
-        .expect("body");
-    Reply {
-        status,
-        text: String::from_utf8_lossy(&bytes).into_owned(),
-    }
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body");
+    Reply { status, text: String::from_utf8_lossy(&bytes).into_owned() }
 }
 
 async fn app_with_auth(auth: Auth) -> Arc<App> {
@@ -94,9 +89,7 @@ impl Logged {
         lines
             .iter()
             .filter(|line| {
-                line.get("event")
-                    .or_else(|| line.get("message"))
-                    .map(|event| event.trim_matches('"'))
+                line.get("event").or_else(|| line.get("message")).map(|event| event.trim_matches('"'))
                     == Some(name)
             })
             .cloned()
@@ -137,9 +130,7 @@ impl tracing::field::Visit for Fields {
 async fn sign_in(app: &App, id: &str) -> String {
     let user_id = format!("user-{id}");
     let token = add_user(app, &user_id, &format!("{id}@example.test"), true);
-    fake_lock(app)
-        .await
-        .seed_profile(json!({ "id": id, "userId": user_id, "status": "active" }));
+    fake_lock(app).await.seed_profile(json!({ "id": id, "userId": user_id, "status": "active" }));
     token
 }
 
@@ -157,10 +148,7 @@ fn count(statuses: &[u16], status: u16) -> usize {
 
 fn profile_reads(calls: &std::sync::Mutex<Vec<String>>) -> usize {
     let calls = calls.lock().expect("call log");
-    calls
-        .iter()
-        .filter(|called| called.as_str() == "profiles.getByUserId")
-        .count()
+    calls.iter().filter(|called| called.as_str() == "profiles.getByUserId").count()
 }
 
 mod the_per_account_api_rate_limit_r109 {
@@ -174,11 +162,7 @@ mod the_per_account_api_rate_limit_r109 {
         let token = sign_in(&app, "regular").await;
 
         let inside = burst(&app, LIMIT, MINE, Some(&token), None).await;
-        assert_eq!(
-            count(&inside, 200),
-            LIMIT,
-            "every request inside the allowance is served"
-        );
+        assert_eq!(count(&inside, 200), LIMIT, "every request inside the allowance is served");
 
         let overflow = send(&app, "GET", MINE, Some(&token), None).await;
         assert_eq!(overflow.status, 429);
@@ -282,10 +266,7 @@ mod a_spent_account_is_refused_before_the_store_r2478000 {
         let inside = burst(&app, LIMIT, MINE, Some(&token), None).await;
         assert_eq!(count(&inside, 200), LIMIT);
         let reads = profile_reads(&calls);
-        assert!(
-            reads <= LIMIT + 1,
-            "{reads} profile reads for {LIMIT} admitted requests"
-        );
+        assert!(reads <= LIMIT + 1, "{reads} profile reads for {LIMIT} admitted requests");
 
         let refused = burst(&app, 50, MINE, Some(&token), None).await;
         assert_eq!(count(&refused, 429), 50);
@@ -319,11 +300,7 @@ mod a_spent_account_is_refused_before_the_store_r2478000 {
         assert_eq!(send(&app, "GET", MINE, Some(&token), None).await.status, 429);
         assert_eq!(profile_reads(&calls), 1, "the first refusal learns the account");
         assert_eq!(send(&app, "GET", MINE, Some(&token), None).await.status, 429);
-        assert_eq!(
-            profile_reads(&calls),
-            1,
-            "the next one is refused before the store"
-        );
+        assert_eq!(profile_reads(&calls), 1, "the next one is refused before the store");
     }
 
     #[tokio::test]
@@ -468,23 +445,15 @@ mod the_unusual_rejections_alert_r1717000 {
         let logs = record_logs();
         let app = test_app().await;
 
-        let statuses = burst(
-            &app,
-            LIMIT + THRESHOLD + 1,
-            MINE,
-            Some("not-a-token"),
-            Some("203.0.113.12"),
-        )
-        .await;
+        let statuses =
+            burst(&app, LIMIT + THRESHOLD + 1, MINE, Some("not-a-token"), Some("203.0.113.12")).await;
         assert_eq!(count(&statuses, 401), LIMIT);
         assert_eq!(count(&statuses, 429), THRESHOLD + 1);
 
         let alerts = logs.named(UNUSUAL);
         assert_eq!(alerts.len(), 1, "{:?}", logs.entries());
         assert!(
-            alerts[0].data["data"]["key"]
-                .as_str()
-                .is_some_and(|key| key.starts_with("address:")),
+            alerts[0].data["data"]["key"].as_str().is_some_and(|key| key.starts_with("address:")),
             "{:?}",
             alerts[0]
         );
@@ -542,22 +511,15 @@ mod a_flood_of_bad_tokens_costs_the_auth_provider_nothing_past_the_address_budge
                     let counted = counted.clone();
                     async move {
                         counted.fetch_add(1, Ordering::SeqCst);
-                        (
-                            StatusCode::UNAUTHORIZED,
-                            axum::Json(json!({ "msg": "invalid JWT" })),
-                        )
+                        (StatusCode::UNAUTHORIZED, axum::Json(json!({ "msg": "invalid JWT" })))
                     }
                 }),
             )
             .fallback(|| async { StatusCode::NOT_FOUND });
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-            .await
-            .expect("a free port");
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free port");
         let url = format!("http://{}", listener.local_addr().expect("bound"));
         tokio::spawn(async move {
-            axum::serve(listener, project)
-                .await
-                .expect("the stand-in project serves");
+            axum::serve(listener, project).await.expect("the stand-in project serves");
         });
         (url, calls)
     }

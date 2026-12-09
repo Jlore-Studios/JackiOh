@@ -1,7 +1,5 @@
-// #5190: the spell verbs' effects in card-audio.json5 (its head comment holds the table), as data for
-// the tests. The card parts (#5187) name these effects from their cards; voice-lines.test.ts keeps its own
-// UNUSED_VERB_EFFECTS list of those not yet named, checked against this table. Test support only: the client
-// reads the bank.
+// #5190: the spell verbs' effects in card-audio.json5, as test data. Card parts (#5187) name them;
+// voice-lines.test.ts's UNUSED_VERB_EFFECTS is checked against this table. The client reads the bank.
 
 import type { HookEffect, SfxElement } from "../types.ts";
 

@@ -10,6 +10,7 @@ use jackioh_engine::resolve::{HookOptions, make_context};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::script::{Effect, EngineSink};
 use jackioh_engine::state::VoteTally;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::triggers::{SettleOptions, settle};
 use jackioh_engine::wire::Ballot;
@@ -17,8 +18,8 @@ use jackioh_engine::wire::Ballot;
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{act, setup_catalog};
 
-const FLOORED: PlayerId = PlayerId::P2;
-const OTHER: PlayerId = PlayerId::P1;
+const FLOORED: PlayerId = P2;
+const OTHER: PlayerId = P1;
 
 fn handicaps(p1: Option<Handicap>, p2: Option<Handicap>) -> PerPlayerOpt<Handicap> {
     PerPlayerOpt { p1, p2 }
@@ -41,7 +42,7 @@ fn created(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState 
 /// Both mulligans kept whole: turn 1, p1's main phase.
 fn started(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState {
     let mut state = begin_game(&created(seed, p1, p2)).state;
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep = state.players[player]
             .hand
             .iter()
@@ -65,8 +66,7 @@ fn floored(seed: &str) -> GameState {
 
 /// Apply effects as `controller`'s, then settle: the board settles, the game-end point runs.
 fn run_settled(state: &mut GameState, effects: &[Effect], controller: PlayerId) -> Vec<GameEvent> {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         {
@@ -122,15 +122,10 @@ mod r2201000_a_seat_that_cannot_lose {
         let events = run_settled(&mut state, &[hit("enemyHero", 100)], OTHER);
         assert_eq!(health(&state, FLOORED), 1, "100 damage");
         assert!(state.result.is_none(), "the game goes on after 100 damage");
-        let landed: Vec<i32> = events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage {
-                    target_id, amount, ..
-                } if target_id == "hero-p2" => Some(*amount),
-                _ => None,
-            })
-            .collect();
+        let landed: Vec<i32> = collect_events!(
+            events,
+            GameEvent::Damage { target_id, amount, .. } if target_id == "hero-p2" => *amount,
+        );
         assert!(
             landed.iter().all(|amount| *amount == 0),
             "the hit is capped to 0: {landed:?}"
@@ -204,15 +199,10 @@ mod r2201000_a_seat_that_cannot_lose {
             state.players[FLOORED].hero.health = 5;
             let events = run_settled(&mut state, &[hit("enemyHero", amount)], OTHER);
             assert_eq!(health(&state, FLOORED), left, "a hit of {amount}");
-            let landed: Vec<i32> = events
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::Damage {
-                        target_id, amount, ..
-                    } if target_id == "hero-p2" => Some(*amount),
-                    _ => None,
-                })
-                .collect();
+            let landed: Vec<i32> = collect_events!(
+                events,
+                GameEvent::Damage { target_id, amount, .. } if target_id == "hero-p2" => *amount,
+            );
             assert_eq!(landed, vec![dealt], "a hit of {amount}");
             assert!(state.result.is_none());
         }
@@ -422,7 +412,7 @@ mod r2201000_r2201001_hashes_and_replays {
             ..HUMAN_HANDICAP
         };
         let with_unset = created("r2201000-plain", Some(unset), Some(unset));
-        for player in [PlayerId::P1, PlayerId::P2] {
+        for player in [P1, P2] {
             assert!(
                 with_unset.players[player].handicap.is_none(),
                 "a hold of false stores nothing"

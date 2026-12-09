@@ -3,13 +3,13 @@
 // count and each row with one primary button and a ⋯ menu (`FriendRows.tsx`). The groups and the buttons are
 // `friendGroups.ts`'s reads of the server's facts; nothing here is a rule (CLAUDE.md rule 7).
 
-import { useId, useState, type ReactElement } from "react";
+import { useEffect, useId, useState, type ReactElement } from "react";
 
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { acceptFriendRequest, declineFriendRequest, type Friend, type FriendRequest, type PlayerRef } from "../net/social.ts";
 import { FriendRow, RequestRow, liveRefusalOf, type Challenging } from "./FriendRows.tsx";
-import { FRIEND_GROUP_ORDER, groupFriends, groupHeading, type FriendGroupId } from "./friendGroups.ts";
+import { FRIEND_GROUP_ORDER, groupFriends, groupHeading, MINUTE_MS, type FriendGroupId } from "./friendGroups.ts";
 import { notificationAnswered } from "./socialPoll.ts";
 import { togetherTestid } from "./testids.ts";
 import type { FriendActions } from "./useFriendActions.ts";
@@ -32,6 +32,20 @@ export type FriendListProps = {
   headingLevel?: "h2" | "h3";
 };
 
+/** The time "Last seen" counts from, read as the list mounts and again each minute, the words' own step. */
+function useMinuteNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, MINUTE_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, []);
+  return now;
+}
+
 export function FriendList({
   friends,
   requests,
@@ -49,7 +63,7 @@ export function FriendList({
   const offlineId = useId();
   const searching = query.trim() !== "";
   const groups = friends === null ? [] : groupFriends(friends, query);
-  const now = Date.now();
+  const now = useMinuteNow();
   const { busy } = actions;
   const Heading = headingLevel;
 

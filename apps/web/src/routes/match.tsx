@@ -12,7 +12,7 @@
 // `CatalogContext` is the catalog the client ships (`game/currentCatalog.ts`, §9.4, #1378), which asks
 // the server nothing. A card the catalog lacks shows its `defId`, never a guessed name.
 
-import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import type { ActionBody, PlayerId, PlayerView } from "@jackioh/shared";
 
@@ -223,7 +223,9 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   // BUILD M5-T3: `window.__jackioh` outside production builds, installed once and reading through a
   // ref, so a spec that re-reads `handle.state` sees the current view.
   const latest = useRef(match);
-  latest.current = match;
+  useLayoutEffect(() => {
+    latest.current = match;
+  }, [match]);
   useEffect(
     () =>
       installDevHandle({

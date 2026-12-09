@@ -643,7 +643,19 @@ describe("R2784000 the per-set effects tables", () => {
     expect(FX_CARD_TABLE.get("felinorsvshumans-059")).toEqual({ kind: "hooks", hooks: { trigger: { motif: "flight", palette: "Nerd/ink" } } });
   });
 
-  it("R2787000 R2794000 R3405001 R5264500 the thirteen example Field Spells across the sets wear their auras", () => {
+  it("R2784000 R2801000 the held Stinkyscape++ table draws shared motifs only, and its When launched Units leave the moment to the Starship (#5689)", () => {
+    const spp = [...FX_CARD_TABLE].filter(([defId]) => CATALOG[defId]?.set === "Stinkyscape++");
+    expect(spp).toHaveLength(45);
+    for (const [defId, entry] of spp) {
+      expect(entry.kind === "none" || entry.kind === "hooks", defId).toBe(true);
+      if (entry.kind === "hooks") expect([entry.entrance, entry.takeover, entry.signature], defId).toEqual([undefined, undefined, undefined]);
+    }
+    expect(spp.filter(([, entry]) => entry.kind === "none")).toHaveLength(12);
+    // Splicing Matrix and Chancemaker, as Stinkyscape #90 and Stinkyscape+ #154 and #156.
+    for (const defId of ["stinkyscapeplusplus-037", "stinkyscapeplusplus-038"]) expect(FX_CARD_TABLE.get(defId)?.kind, defId).toBe("none");
+  });
+
+  it("R2787000 R2794000 R3405001 R5264500 the fourteen example Field Spells across the sets wear their auras", () => {
   const examples = {
     "core-014": { look: "storm", scope: "side" },
     "core-046": { look: "void", scope: "board" },
@@ -662,8 +674,10 @@ describe("R2784000 the per-set effects tables", () => {
     "infiniteassault-015": { look: "steam", palette: "Tech/rocket", scope: "zone" },
     // R5264500: the held Felinors vs Humans set's Heartrock, its asteroid field's drift.
     "felinorsvshumans-036": { look: "drift", scope: "zone" },
+    // The held Stinkyscape++ set's Icy Heart (#5689), its file's example: its zone's frost.
+    "stinkyscapeplusplus-019": { look: "frost", palette: "Spirit", scope: "zone" },
   };
-  expect(Object.keys(examples)).toHaveLength(13);
+  expect(Object.keys(examples)).toHaveLength(14);
   // R2794000: Classic's pass gave its two examples their play's motifs beside the aura.
   const hooksOf: Readonly<Record<string, object>> = {
     "classic-042": { cast: { motif: "tally" }, activate: { motif: "tally" } },

@@ -1,69 +1,54 @@
-// #3618: what the Worker tells people when it cannot reach the game server. It is `crates/server/src/alerts.rs`'s
-// notice, with the same title, labels, email and idempotency key: a server that cannot boot, or that the Worker
-// cannot reach, tells nobody itself. Not in SPEC and no R-row: operational, as #3595 was.
-//
-// The Worker raises one event, `server.unreachable`, and tells two ways, each of which is optional:
-//
-// - **An issue** in `ALERT_REPO`, with `CREATE_ISSUES_TOKEN`, titled `Patch: alert server.unreachable on <site>`.
-//   The repository is public, so an issue names the event, the site, the build and the time, never the alert's
-//   fields. While it is open the next notice comments on it; once it is closed the next opens another.
-// - **An email** through Resend to `ALERT_EMAILS`, with `ALERT_RESEND_API_KEY`, holding every field. It goes
-//   when a notice opens an issue, or when no issue carries the notice; a comment on an open issue sends none.
-//   Its `Idempotency-Key` (`emailKey`) has Resend send one per new issue, or one per site a day, so the
-//   Worker never spends the 100 emails a day that the sign-in mail shares.
-//
-// What this file does not do is decide when to tell: `Server` in index.ts keeps when it last told, in its
-// Durable Object's storage, and calls `tell` from `ctx.waitUntil`. A notice that fails is logged and never
-// raises another alert, so it cannot loop.
+// #3618: the Worker's notice when it cannot reach the game server, matching `crates/server/src/alerts.rs`
+// (title, labels, email, idempotency key): a server that cannot boot tells nobody itself. Operational, so no
+// SPEC row, as #3595. One event, `server.unreachable`, told two optional ways:
+// - An issue in `ALERT_REPO` (`CREATE_ISSUES_TOKEN`). The repo is public, so it never holds the alert's
+//   fields. While open, the next notice comments; once closed, the next opens another.
+// - An email via Resend to `ALERT_EMAILS` with every field, sent unless a comment carried the notice.
+//   `emailKey` caps it at one per new issue or per site a day, sparing the sign-in mail's 100 a day.
+// When to tell is `Server`'s call (index.ts). A failed notice is only logged, so it cannot loop.
 
 import type { ServerSettings } from "./routing.ts";
 
-/** The one event the Worker raises (`alerts.rs`' `alert.event`, in an issue's title and an email's subject). */
+/** `alerts.rs`' `alert.event`. */
 export const UNREACHABLE_EVENT = "server.unreachable";
 
-/** Where the issues go: restates `BUG_REPORT_REPO_DEFAULT` in crates/server/src/config.rs, which the Worker cannot import. */
+/** Restates crates/server/src/config.rs's `BUG_REPORT_REPO_DEFAULT` (the Worker cannot import it); the six below restate its same-named constants, and alerts.test.ts holds all seven equal. */
 export const ALERT_REPO = "Jlore-Studios/JackiOh";
 
-/** GitHub's REST API: restates `BUG_REPORT_API_URL` in crates/server/src/config.rs. */
+/** `BUG_REPORT_API_URL`. */
 export const GITHUB_API_URL = "https://api.github.com";
 
-/** The labels of an alert's issue: restates `ALERT_ISSUE_LABELS` in crates/server/src/config.rs. */
 export const ALERT_ISSUE_LABELS = ["architecture", "human"];
 
-/** Resend's sending endpoint: restates `ALERT_EMAIL_API_URL` in crates/server/src/config.rs. */
 export const ALERT_EMAIL_API_URL = "https://api.resend.com/emails";
 
-/** The sender of an alert's email: restates `ALERT_EMAIL_FROM` in crates/server/src/config.rs. */
 export const ALERT_EMAIL_FROM = "JackiOh alerts <no-reply@jackioh.com>";
 
-/** The least time between two notices (an hour): restates `ALERT_WINDOW_MS` in crates/server/src/config.rs. */
+/** Least time between two notices. */
 export const ALERT_WINDOW_MS = 60 * 60 * 1000;
 
-/** How long one request to GitHub or Resend may take: restates `ALERT_TIMEOUT_MS` in crates/server/src/config.rs. */
 export const ALERT_TIMEOUT_MS = 10_000;
 
-/** What the Worker names itself to GitHub, which rejects a request with no `User-Agent` (the server's is `jackioh-server`). */
+/** GitHub rejects a request with no `User-Agent`. */
 export const ALERT_USER_AGENT = "jackioh-worker";
 
-/** The site a notice names when `PUBLIC_ORIGINS` names none (`alerts.rs`' `site_of`). */
 const UNNAMED_SITE = "an unnamed site";
 
-/** The Resend status for a key it kept: another notice emailed this already. */
+/** Resend kept the key: already emailed. */
 const RESEND_CONFLICT = 409;
 
-/** One alert: the details the email carries and the issue never does, and when it was raised (epoch ms). */
+/** `fields` go in the email, never the issue; `at` is epoch ms. */
 export interface Alert {
   fields: Record<string, string>;
   at: number;
 }
 
-/** The settings a notice reads: where it goes, the site it names and the build it came from. */
 export type AlertSettings = Pick<
   ServerSettings,
   "PUBLIC_ORIGINS" | "DEPLOYED_COMMIT" | "CREATE_ISSUES_TOKEN" | "ALERT_RESEND_API_KEY" | "ALERT_EMAILS"
 >;
 
-/** What became of a notice's issue (`alerts.rs`' `Issue`). */
+/** `alerts.rs`' `Issue`. */
 export type Issue =
   | { kind: "notFiled" }
   | { kind: "opened"; url: string }
@@ -71,9 +56,8 @@ export type Issue =
   | { kind: "failed" };
 
 /**
- * The addresses of `ALERT_EMAILS` (`env.rs`' `parse_alert_emails`): comma-separated, each a name, one `@`
- * and a domain with a dot, no whitespace. An entry that is none is left out and counted in a warning, which
- * never prints one: the addresses are a secret, since the repository is public.
+ * As `env.rs`' `parse_alert_emails`. A bad entry is dropped and only counted in the warning: the addresses
+ * are a secret, since the repository is public.
  */
 export function parseAlertEmails(value: string | undefined): string[] {
   const entries = (value ?? "")
@@ -95,7 +79,7 @@ export function parseAlertEmails(value: string | undefined): string[] {
   return addresses;
 }
 
-/** Whether a notice has anywhere to go: a token, or a Resend key and an address (either alone works, as the server's). */
+/** A token, or a Resend key and an address (either alone works, as the server's). */
 export function canTell(settings: AlertSettings): boolean {
   if (nonEmpty(settings.CREATE_ISSUES_TOKEN) !== undefined) return true;
   return nonEmpty(settings.ALERT_RESEND_API_KEY) !== undefined && parseAlertEmails(settings.ALERT_EMAILS).length > 0;
@@ -106,9 +90,7 @@ function nonEmpty(value: string | undefined): string | undefined {
   return trimmed === "" ? undefined : trimmed;
 }
 
-/**
- * `host` without its trailing slashes (#4009: `/\/+$/` scans super-linearly on a long slash run).
- */
+/** #4009: `/\/+$/` scans super-linearly on a long slash run. */
 function stripTrailingSlashes(host: string): string {
   let end = host.length;
   // Stryker disable next-line ConditionalExpression,EqualityOperator: charCodeAt(-1) is NaN, never a slash, so the loop stops at 0 either way; the bound stays so no slip in the slash test can spin the Worker.
@@ -116,7 +98,7 @@ function stripTrailingSlashes(host: string): string {
   return host.slice(0, end);
 }
 
-/** The site a notice names: the host of the first browser origin (`jackioh.com`, `staging.jackioh.com`; `alerts.rs`' `site_of`). */
+/** The first origin's host (`alerts.rs`' `site_of`). */
 export function siteOf(origins: string | undefined): string {
   const entries = (origins ?? "").split(",");
   // Stryker disable next-line OptionalChaining,StringLiteral: split answers one item at least, so [0] is a string; the ?. and the ?? "" are there for noUncheckedIndexedAccess.
@@ -127,12 +109,11 @@ export function siteOf(origins: string | undefined): string {
   return stripTrailingSlashes(host);
 }
 
-/** The issue's title, which the next notice searches for: one open issue per site. */
+/** The next notice searches for it: one open issue per site. */
 export function issueTitle(site: string): string {
   return `Patch: alert ${UNREACHABLE_EVENT} on ${site}`;
 }
 
-/** What the event means, for a person reading the notice on a phone. */
 const MEANING =
   "The Worker could not start the game server or got no answer from it: a boot that failed (`release` exits on a " +
   "failed migration or catalog seed), a boot slower than the Worker's wait (`START_WAIT_MS`), or the daily " +
@@ -142,7 +123,7 @@ function when(build: string | undefined, alert: Alert): string {
   return `${new Date(alert.at).toISOString()} on build \`${build ?? "unknown"}\``;
 }
 
-/** The new issue's text. Public: it names no field of the alert. */
+/** Public: names no field of the alert. */
 export function issueBody(site: string, build: string | undefined, alert: Alert): string {
   return (
     `The Worker for \`${site}\` raised the alert \`${UNREACHABLE_EVENT}\` at ${when(build, alert)}.\n\n${MEANING}\n\n` +
@@ -154,7 +135,7 @@ export function issueBody(site: string, build: string | undefined, alert: Alert)
   );
 }
 
-/** A notice on the open issue. Public, as the issue is. */
+/** Public, as the issue is. */
 export function commentOf(build: string | undefined, alert: Alert): string {
   return `Seen again at ${when(build, alert)}.`;
 }
@@ -172,7 +153,7 @@ function issueLineOf(issue: Issue): string {
   }
 }
 
-/** The email, `{ subject, text }`: private, so it holds every field of the alert. */
+/** Private, so it holds every field. */
 export function emailOf(
   site: string,
   build: string | undefined,
@@ -191,16 +172,15 @@ export function emailOf(
 }
 
 /**
- * The email's `Idempotency-Key`, which Resend keeps a day and sends once: one email per new issue, and
- * otherwise one per site per UTC day (`alerts.rs`' `email_key`). Without it a boot loop that GitHub cannot
- * record would email at every notice, spending the 100 a day the sign-in mail needs.
+ * Resend keeps it a day: one email per new issue, else per site per UTC day (`alerts.rs`' `email_key`).
+ * Without it a boot loop GitHub cannot record would spend the sign-in mail's 100 a day.
  */
 export function emailKey(site: string, alert: Alert, issue: Issue): string {
   if (issue.kind === "opened") return `jackioh-alert/${site}/${UNREACHABLE_EVENT}/${issue.url}`;
   return `jackioh-alert/${site}/${UNREACHABLE_EVENT}/${new Date(alert.at).toISOString().slice(0, 10)}`;
 }
 
-/** A GitHub request's JSON answer, or a thrown `Error` that names the status and never the token. */
+/** A thrown `Error` names the status, never the token. */
 async function github(token: string, path: string, body?: unknown): Promise<unknown> {
   const response = await fetch(`${GITHUB_API_URL}${path}`, {
     method: body === undefined ? "GET" : "POST",
@@ -227,7 +207,7 @@ function urlOf(answer: unknown): string {
   return isRecord(answer) && typeof answer.html_url === "string" ? answer.html_url : "";
 }
 
-/** Comments on the site's open issue, or opens one; a failure is logged as `alert.issue.failed`, never raised. */
+/** Never raises: a failure is logged. */
 async function fileIssue(token: string, site: string, build: string | undefined, alert: Alert): Promise<Issue> {
   try {
     const title = issueTitle(site);
@@ -238,7 +218,7 @@ async function fileIssue(token: string, site: string, build: string | undefined,
     const found = await github(token, `/search/issues?${query.toString()}`);
     // Stryker disable next-line ArrayDeclaration: an item that is no record is never the open issue, so a fallback holding a string finds none, as [] does.
     const items = isRecord(found) && Array.isArray(found.items) ? (found.items as unknown[]) : [];
-    // The search matches words, so only an issue with exactly this title is the event's.
+    // The search matches words, not exact titles.
     const open = items.find((item) => isRecord(item) && item.title === title);
     let issue: Issue;
     if (isRecord(open)) {
@@ -261,7 +241,7 @@ async function fileIssue(token: string, site: string, build: string | undefined,
   }
 }
 
-/** Emails the alert through Resend; a failure is logged as `alert.email.failed`, never raised. */
+/** Never raises: a failure is logged. */
 async function sendEmail(
   key: string,
   to: string[],
@@ -284,7 +264,6 @@ async function sendEmail(
       signal: AbortSignal.timeout(ALERT_TIMEOUT_MS),
     });
     if (response.ok) console.info("alert.emailed", to.length);
-    // Resend kept the key: another notice emailed this already (`emailKey`).
     else if (response.status === RESEND_CONFLICT) console.info("alert.email.repeat");
     else console.error("alert.email.failed", response.status);
   } catch (error) {
@@ -292,11 +271,7 @@ async function sendEmail(
   }
 }
 
-/**
- * Tells people the Worker cannot reach the server: the issue (a comment while one is open), then the email
- * unless a comment carried the notice. The alert's fields go to the Worker's log first, which the issue
- * points to. Never rejects: each step logs its own failure.
- */
+/** The fields go to the log first, which the issue points to. Never rejects. */
 export async function tell(settings: AlertSettings, alert: Alert): Promise<void> {
   console.error(UNREACHABLE_EVENT, alert.fields);
   const site = siteOf(settings.PUBLIC_ORIGINS);

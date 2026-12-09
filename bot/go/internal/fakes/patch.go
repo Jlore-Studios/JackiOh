@@ -3,7 +3,10 @@
 
 package fakes
 
-import "github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
+import (
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/gh"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
+)
 
 // Patches is a replacement for each gh.Client method, set on one FakeGitHub: Python's
 // `gh.put_file = put` and mock.patch.object(gh, "put_file", ...). A nil one is the fake's own
@@ -56,7 +59,8 @@ type Patches struct {
 	InMergeQueue           func(nodeID string) bool
 	QueueRemoval           func(nodeID string) map[string]string
 	Dequeue                func(nodeID string)
-	QueueOrder             func(branch string) []int
+	QueueOrder             func(branch string) []gh.QueueEntry
+	QueueRefs              func(branch string) []string
 	PinIssue               func(nodeID string)
 	MarkReady              func(nodeID string)
 	MarkDraft              func(nodeID string)
@@ -431,11 +435,18 @@ func (c *FakeGitHub) Dequeue(nodeID string) {
 	c.Own().Dequeue(nodeID)
 }
 
-func (c *FakeGitHub) QueueOrder(branch string) []int {
+func (c *FakeGitHub) QueueOrder(branch string) []gh.QueueEntry {
 	if c.Patch.QueueOrder != nil {
 		return c.Patch.QueueOrder(branch)
 	}
 	return c.Own().QueueOrder(branch)
+}
+
+func (c *FakeGitHub) QueueRefs(branch string) []string {
+	if c.Patch.QueueRefs != nil {
+		return c.Patch.QueueRefs(branch)
+	}
+	return c.Own().QueueRefs(branch)
 }
 
 func (c *FakeGitHub) PinIssue(nodeID string) {

@@ -16,7 +16,7 @@ import { refusal, stubServer, type Reply } from "../test/stubServer.ts";
 import { openedPack } from "../packs/fixtures.ts";
 import { collectionOf, tokenBars } from "./fixtures.ts";
 import { fittingCards, quantitiesOf, shopTestid as T, withOpeningBars, type RegistryCosmetic } from "./shop.ts";
-import TokenPicker from "./TokenPicker.tsx";
+import TokenPicker, { tokenPickerTestid } from "./TokenPicker.tsx";
 
 afterEach(() => {
   cleanup();
@@ -70,14 +70,26 @@ describe("#1309 the token picker", () => {
     render(<TokenPicker token={TOKEN} />);
 
     expect(await screen.findByTestId(T.cardBar)).toHaveTextContent("149 / 150");
+    const cardCard = screen.getByTestId(tokenPickerTestid.card);
+    const cosmeticCard = screen.getByTestId(tokenPickerTestid.cosmetic);
+    // Two cards, one per bar: each holds its bar and its counts.
+    expect(cardCard).toContainElement(screen.getByTestId(T.cardBar));
+    expect(cardCard).toContainElement(screen.getByTestId(T.heldCard));
+    expect(cosmeticCard).toContainElement(screen.getByTestId(T.cosmeticBar));
+    expect(cosmeticCard).toContainElement(screen.getByTestId(T.nextStep));
     expect(screen.getByTestId(T.cosmeticBar)).toHaveTextContent("30 / 150");
     expect(screen.getByTestId(T.nextStep)).toHaveTextContent("Epic token");
     expect(screen.getByTestId(T.heldCard)).toHaveTextContent("Card tokens held: 1");
-    // The held cosmetic tokens still show, and a link says where every token is spent.
+    // The held cosmetic tokens still show.
     expect(screen.getByTestId(T.heldRare)).toHaveTextContent("Rare tokens held: 2");
     expect(screen.getByTestId(T.heldEpic)).toHaveTextContent("Epic tokens held: 1");
-    expect(screen.getByTestId(T.cosmeticSpend)).toHaveAttribute("href", paths.collection);
-    expect(screen.getByTestId(T.cosmeticSpend)).toHaveTextContent("Hold a locked card or cosmetic in your Collection to spend a token");
+    // Each card says where its tokens are spent, and links there.
+    expect(screen.getByTestId(tokenPickerTestid.cardSpend)).toHaveAttribute("href", paths.collectionSection("cards"));
+    expect(screen.getByTestId(tokenPickerTestid.cardSpend)).toHaveTextContent("Spend card tokens in the Collection");
+    expect(cardCard).toContainElement(screen.getByTestId(tokenPickerTestid.cardSpend));
+    expect(screen.getByTestId(T.cosmeticSpend)).toHaveAttribute("href", paths.collectionSection("cosmetics"));
+    expect(screen.getByTestId(T.cosmeticSpend)).toHaveTextContent("Spend cosmetic tokens in the Collection");
+    expect(cosmeticCard).toContainElement(screen.getByTestId(T.cosmeticSpend));
     // No card is listed and no Unlock offered: the Collection's previews spend the tokens.
     expect(document.querySelector('[data-testid^="card-pool-"]')).toBeNull();
     expect(document.querySelector('[data-testid^="token-card-pick-"]')).toBeNull();
@@ -134,9 +146,11 @@ describe("#1309 the token picker", () => {
     expect(card).toHaveAttribute("data-state", "resting");
     expect(cosmetic).toHaveAttribute("data-state", "resting");
     expect(cosmetic.querySelector<HTMLElement>(".fill-bar__fill")?.style.transform).toBe("scaleX(0.2)");
-    expect(cosmetic.parentElement).toHaveClass("fill-bar-row");
-    expect(cosmetic.parentElement).toContainElement(screen.getByTestId(T.nextStep));
-    expect(cosmetic.parentElement).not.toContainElement(card);
+    // #5821: each bar sits in its own card; the next step stands in the cosmetic bar's.
+    const cosmeticCard = screen.getByTestId(tokenPickerTestid.cosmetic);
+    expect(cosmeticCard).toContainElement(cosmetic);
+    expect(cosmeticCard).toContainElement(screen.getByTestId(T.nextStep));
+    expect(cosmeticCard).not.toContainElement(card);
   });
 
   // R2730000 removed the shop's card browser, so main's card-picker tests went with it. The

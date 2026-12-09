@@ -22,6 +22,7 @@ import {
   packTestid,
 } from "../../../apps/web/src/packs/packs.ts";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
+import { ts } from "../../support/testids.ts";
 
 /** A face is 5:7, as every card is: the height over the width is 1.4. */
 const FACE_RATIO = 1.4;
@@ -39,10 +40,6 @@ const PHONES = [
 ] as const;
 
 const VIEWPORTS = [{ width: 1280, height: 720 }, { width: 390, height: 844 }, ...PHONES] as const;
-
-function ts(testid: string): string {
-  return `[data-testid="${testid}"]`;
-}
 
 function mountScene(opened: OpenedPackResponse | null = openedPack()): void {
   cy.mount(

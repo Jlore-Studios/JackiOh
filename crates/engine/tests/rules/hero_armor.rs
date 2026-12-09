@@ -11,14 +11,15 @@ use jackioh_engine::resolve::{HookOptions, make_context};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::script::{Effect, EngineSink};
 use jackioh_engine::subsystems::glitch::reset_match;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::triggers::{SettleOptions, settle};
 
 use crate::rules::fixtures::catalog::vanilla_deck;
 use crate::rules::fixtures::harness::{act, setup_catalog};
 
-const ARMORED: PlayerId = PlayerId::P2;
-const OTHER: PlayerId = PlayerId::P1;
+const ARMORED: PlayerId = P2;
+const OTHER: PlayerId = P1;
 
 fn handicaps(p1: Option<Handicap>, p2: Option<Handicap>) -> PerPlayerOpt<Handicap> {
     PerPlayerOpt { p1, p2 }
@@ -41,7 +42,7 @@ fn created(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState 
 /// Both mulligans kept whole: turn 1, p1's main phase.
 fn started(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState {
     let mut state = begin_game(&created(seed, p1, p2)).state;
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         let keep = state.players[player]
             .hand
             .iter()
@@ -60,8 +61,7 @@ fn started(seed: &str, p1: Option<Handicap>, p2: Option<Handicap>) -> GameState 
 
 /// Apply effects as `controller`'s, then settle.
 fn run_settled(state: &mut GameState, effects: &[Effect], controller: PlayerId) {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         {
@@ -151,7 +151,7 @@ fn r2922000_r5183000_the_armor_cuts_every_hit_and_each_hit_wears_1_off_it() {
 fn r2922000_armor_0_or_none_stores_nothing_and_hashes_as_the_plain_game() {
     let plain = created("r2922000-plain", None, None);
     let zero = created("r2922000-plain", Some(armored(0)), Some(armored(0)));
-    for player in [PlayerId::P1, PlayerId::P2] {
+    for player in [P1, P2] {
         assert_eq!(zero.players[player].handicap, None, "Armor 0 stores nothing");
         assert_eq!(armor(&zero, player), 0);
     }
@@ -180,8 +180,7 @@ fn r2922000_a_glitch_reset_starts_the_hero_with_it_again() {
     let mut state = started("r2922000-glitch", None, Some(armored(3)));
     state.players[ARMORED].hero.armor = 7;
     {
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         reset_match(&mut sink);
     }

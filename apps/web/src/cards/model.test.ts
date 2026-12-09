@@ -14,6 +14,7 @@ import { ALL_TRIBES, foilFor, frameRarity } from "./frame.ts";
 import { faceModel, type FaceModel, type FaceSource } from "./model.ts";
 import { legacyText, markedText, termsIn } from "../test/faceData.ts";
 import { keywordLineOrder } from "../wasm/index.ts";
+import { def } from "../test/catalog.ts";
 
 /** R4747000: `keywords` in the keyword line's one order, as the face model sorts them; a kind with no place keeps its own order after the rest. */
 function inLineOrder(keywords: readonly Keyword[]): Keyword[] {
@@ -34,12 +35,6 @@ const VANILLA_TEXT = "Vanilla: its text is gone";
 function frameTags(tags: Tag[]): string[] {
   const base = def("core-001");
   return faceModel({ defId: "t-tags", def: { ...base, id: "t-tags", tags }, radiant: false }).tagChips.map((chip) => chip.tag);
-}
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
 }
 
 function face(id: string, radiant: boolean, extra: Partial<FaceSource> = {}): FaceModel {

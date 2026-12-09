@@ -1,6 +1,5 @@
-//! R2739001: the opponent's choice hover through the actor (§9.5), R738's aim relay copied onto the
-//! option of an open card picker the other seat is shown a count for (R2739000).
-//! Surface contract: docs/v0.3.0/SURFACE.md §5.1, §8, §11.2.
+//! R2739001: the opponent's choice hover via the actor (§9.5), R738's aim relay on an open picker's option
+//! the other seat sees a count for (R2739000). Surface contract: docs/v0.3.0/SURFACE.md §5.1, §8, §11.2.
 
 use std::sync::Arc;
 
@@ -157,13 +156,8 @@ impl Harness {
             .find(|card| card["defId"] == TEST_PROMPT_SELF)
             .map(|card| card["instanceId"].clone())
             .expect("the prompt card is in p1's opening hand");
-        submit_ok(
-            &self.actor,
-            PlayerId::P1,
-            "play-prompt",
-            json!({ "type": "play", "instanceId": card }),
-        )
-        .await;
+        submit_ok(&self.actor, PlayerId::P1, "play-prompt", json!({ "type": "play", "instanceId": card }))
+            .await;
         self.idle().await;
         assert_eq!(
             view_json(&self.actor, PlayerId::P2)["pending"],
@@ -190,10 +184,7 @@ fn relays(socket: &Client) -> Vec<Value> {
 }
 
 fn relayed_indexes(socket: &Client) -> Vec<Value> {
-    relays(socket)
-        .into_iter()
-        .map(|frame| frame["index"].clone())
-        .collect()
+    relays(socket).into_iter().map(|frame| frame["index"].clone()).collect()
 }
 
 fn errors(socket: &Client) -> Vec<Value> {
@@ -213,10 +204,7 @@ mod r2739001_the_opponents_choice_hover_9_5 {
         h.hover(&h.p1, json!(1));
         h.idle().await;
 
-        assert_eq!(
-            relays(&h.p2),
-            vec![json!({ "type": "choiceHover", "from": "p1", "index": 1 })]
-        );
+        assert_eq!(relays(&h.p2), vec![json!({ "type": "choiceHover", "from": "p1", "index": 1 })]);
         assert_eq!(relays(&h.p1), Vec::<Value>::new());
         assert_eq!(errors(&h.p1), Vec::<Value>::new());
         assert_eq!(h.p1.of_type("ack"), Vec::<Value>::new());
@@ -306,10 +294,7 @@ mod r2739001_the_opponents_choice_hover_9_5 {
         let own = p2_view_of(PlayerId::P2, Some(2));
         assert!(!hover_is_shown(1, PlayerId::P1, &own));
 
-        let none = PlayerView {
-            pending: None,
-            ..counted
-        };
+        let none = PlayerView { pending: None, ..counted };
         assert!(!hover_is_shown(0, PlayerId::P1, &none));
     }
 
@@ -322,10 +307,7 @@ mod r2739001_the_opponents_choice_hover_9_5 {
             h.hover(&h.p1, index);
         }
         h.idle().await;
-        let codes: Vec<Value> = errors(&h.p1)
-            .into_iter()
-            .map(|error| error["code"].clone())
-            .collect();
+        let codes: Vec<Value> = errors(&h.p1).into_iter().map(|error| error["code"].clone()).collect();
         assert_eq!(codes, vec![json!("malformed"); 4]);
         assert_eq!(relays(&h.p2), Vec::<Value>::new());
 

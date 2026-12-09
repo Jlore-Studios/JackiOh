@@ -15,9 +15,10 @@ import { run, tid } from "../../../test/signatures.ts";
 import { frac } from "../../build.ts";
 import { FX_CENTER, FX_INTENSITY_SCALE, FX_SLAM_AT } from "../../constants.ts";
 import { figureTint } from "../../figures.ts";
-import { FLAVOR_LOOKS, paletteLook, type FlavorLook } from "../../flavors.ts";
+import { FLAVOR_LOOKS } from "../../flavors.ts";
 import { ENTRANCE_TRAUMA } from "../recipe.ts";
 import { jadeBeautyFixture, jadeBoulder } from "./jadeBeauty.ts";
+import { lookOf } from "../../../test/fxPlan.ts";
 
 const JADE_BEAUTY = "meditative-039-5";
 const D = 1000;
@@ -26,12 +27,6 @@ const LANE = 3;
 const TGT = testid.zone("you", "units", LANE);
 const NORMAL = FX_INTENSITY_SCALE.normal;
 const UNCLAIMED = { cues: [], row: undefined };
-
-function lookOf(palette: string): FlavorLook {
-  const look = paletteLook(palette);
-  if (look === undefined) throw new Error(`no look ${palette}`);
-  return look;
-}
 
 /** Hustle's jade sub-look, her aura's: not Hustle's own gold. */
 const JADE = lookOf("Hustle/jade");

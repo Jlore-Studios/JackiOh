@@ -1,5 +1,5 @@
 //! C #70 Book of Plague (SPEC §8.6 row 70; §6.3, §2.4; R60, R74, R81, R177, R380, R386, R387, R689, R767000, R13, §10.6, §3.2, §9.3).
-//! Two declared modes (R81), the pick in the `play` action. Counters: `tokens` placements on the one permanent a prompt names (R689), over every permanent, face-down offered by id alone (R177). Cards: `add_random_from_catalog` of the Plague tag, non-token cards never this one (R380, R387), repeats allowed (R60), Radiant ones on the Radiant face (R74), a full hand burning the rest (§2.4). `script_v0_5_11o` (replays, R767000) was the placement alone.
+//! Two declared modes (R81), the pick in the `play` action. Counters: `tokens` placements on the one permanent a prompt names (R689), over every permanent, face-down offered by id alone (R177). Cards: `add_random_from_catalog` of the Plague tag, non-token cards never this one (R380, R387), no repeat until the pool runs out (R3563000), Radiant ones on the Radiant face (R74), a full hand burning the rest (§2.4). `script_v0_5_11o` (replays, R767000) was the placement alone.
 
 use jackioh_engine::effects::{add_random_from_catalog, place_plague_tokens};
 use jackioh_engine::prelude::*;

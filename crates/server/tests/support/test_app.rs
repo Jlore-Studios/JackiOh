@@ -25,10 +25,7 @@ pub fn test_env(overrides: &[(&str, &str)]) -> Env {
     let mut source: IndexMap<String, String> = IndexMap::new();
     source.insert("E2E".to_string(), "1".to_string());
     source.insert("NODE_ENV".to_string(), "test".to_string());
-    source.insert(
-        "TRUSTED_PROXY_HOPS".to_string(),
-        TEST_TRUSTED_PROXY_HOPS.to_string(),
-    );
+    source.insert("TRUSTED_PROXY_HOPS".to_string(), TEST_TRUSTED_PROXY_HOPS.to_string());
     for (key, value) in overrides {
         source.insert((*key).to_string(), (*value).to_string());
     }
@@ -72,22 +69,18 @@ pub async fn test_app() -> Arc<App> {
 }
 
 pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
-    let overrides: Vec<(&str, &str)> = options
-        .env
-        .iter()
-        .map(|(key, value)| (key.as_str(), value.as_str()))
-        .collect();
+    let overrides: Vec<(&str, &str)> =
+        options.env.iter().map(|(key, value)| (key.as_str(), value.as_str())).collect();
     let mut env = test_env(&overrides);
     // Outside end-to-end mode `load_env` would demand Supabase and Postgres.
     env.e2e = options.e2e;
     let mut catalog = match options.catalog {
         Some(catalog) => catalog,
-        None => load_catalog(LoadCatalogOptions {
-            version: Some(env.catalog_version.to_string()),
-            json: None,
-        })
-        .await
-        .unwrap_or_else(|error| panic!("the catalog: {error}")),
+        None => {
+            load_catalog(LoadCatalogOptions { version: Some(env.catalog_version.to_string()), json: None })
+                .await
+                .unwrap_or_else(|error| panic!("the catalog: {error}"))
+        }
     };
     if catalog.commit.is_none() {
         catalog.commit = env.deployed_commit.clone();

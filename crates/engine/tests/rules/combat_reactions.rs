@@ -51,22 +51,13 @@ fn face_up(def: &str) -> Value {
     json!([{ "def": def, "faceUp": true }])
 }
 
-/// The forced attackers in `events`, in order.
 fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::AttackDeclared {
-                attacker_id,
-                forced: true,
-                ..
-            } => Some(attacker_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::AttackDeclared { attacker_id, forced: true, .. } => attacker_id.clone(),
+    )
 }
 
-/// The target ids offered to one attacker.
 fn attack_targets_offered(s: &Scenario, attacker: &str) -> Vec<String> {
     let player = s.card(attacker).controller;
     legal_actions(s.state(), player)
@@ -359,8 +350,7 @@ mod r5045000_a_pools_soak_is_reported {
     use jackioh_engine::testkit::golden::events_text;
 
     fn with_sink<R>(state: &mut GameState, run: impl FnOnce(&mut EngineSink) -> R) -> R {
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(state);
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         run(&mut sink)
     }
@@ -513,16 +503,10 @@ mod r5045000_a_pools_soak_is_reported {
         let plain = id_at(&s, P1, 1);
         with_sink(s.state_mut(), |sink| {
             assert_eq!(hit(sink, None, None, POOL_SIZE + 2), 0);
-            let soaks: Vec<(String, i32)> = sink
-                .events
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::DamageNullified {
-                        instance_id, amount, ..
-                    } => Some((instance_id.clone(), *amount)),
-                    _ => None,
-                })
-                .collect();
+            let soaks: Vec<(String, i32)> = collect_events!(
+                sink.events,
+                GameEvent::DamageNullified { instance_id, amount, .. } => (instance_id.clone(), *amount),
+            );
             // R68's order: the first pool soaks what it has, the next the rest.
             assert_eq!(
                 soaks.iter().map(|(_, amount)| *amount).collect::<Vec<_>>(),
@@ -1033,9 +1017,8 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
         let s = reading("r3550008-options");
         let seen = hand_ids(s.state(), P2);
         assert_eq!(seen.len(), 2);
-        // Its owner sees the opponent's hand as options...
+        // Its owner sees the opponent's hand as options.
         assert_eq!(option_ids(&s.view(P1)), seen);
-        // ...and only it: p2's view names none.
         assert!(option_ids(&s.view(P2)).is_empty());
         // Every option is legal for the owner; p2 may only concede.
         let answers = legal_actions(s.state(), P1)
@@ -1044,7 +1027,6 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
             .count();
         assert_eq!(answers, seen.len());
         assert_eq!(legal_actions(s.state(), P2), vec![ActionBody::Concede]);
-        // The AI policy answers the pick too.
         let policy = subsystems::ai_policy::policy_actions(s.state(), P1, Default::default());
         assert_eq!(
             policy
@@ -1114,8 +1096,8 @@ mod r3550008_a_secret_pick_from_the_opponents_hand {
         );
     }
 
-    /// `play_random_game` with this file's catalog: `new_game` resets the thread-local catalog to the base
-    /// one (no `e6-` def), so this runs that loop with the fixtures kept.
+    /// `play_random_game` keeping the fixtures: `new_game` resets the thread-local catalog to the base one
+    /// (no `e6-` def).
     fn e6_random_game(seed: &str, decks: (Vec<String>, Vec<String>)) -> RandomGame {
         register_e6_fixtures();
         let catalog = registered_catalog().clone();

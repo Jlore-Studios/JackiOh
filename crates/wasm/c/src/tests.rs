@@ -581,6 +581,12 @@ fn run_exports_answer_what_the_core_bodies_answer() {
         expect(wasm_core::run_check_setup(&setup, &unlocks, &content))
     );
     assert_eq!(checked.text, "null", "the setup may start a run");
+    let starter_json = serde_json::from_str::<Value>(&setup).expect("JSON")["starter"].to_string();
+    let filled = call!(run_slot_fill; starter_json, "1", content;);
+    assert_eq!(
+        filled,
+        expect(wasm_core::run_slot_fill(&starter_json, "1", &content))
+    );
     let created = call!(run_create; setup, unlocks, content;);
     assert_eq!(created, expect(wasm_core::run_create(&setup, &unlocks, &content)));
     let created: Value = serde_json::from_str(&ok(created)).expect("JSON");

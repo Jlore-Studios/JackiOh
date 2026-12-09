@@ -7,6 +7,7 @@
  * (R1857000), Legacy (frozen Core copies, R2511000), Starship (Flying and Ranged through the layers,
  * R3038000), Stinkyscape+'s (R3535002), the Infinite Assault's doctrines and Commander (R4577001),
  * Plagiarized (provenance, never a random deck's theme), Roblox-Tool and Golem (R5235002), Losecon
- * (Wincon's mirror; Golem on earlier sets' tokens, R5382000).
+ * (Wincon's mirror; Golem on earlier sets' tokens, R5382000), Miner (S #62 to #66 and the
+ * Stinkyscape++ Miners, the Miner pool's tag, R5680001).
  */
-export type Tag = "Human" | "Felinor" | "KY" | "CN" | "Fruit" | "Call to Chaos" | "Quickdraw" | "Jlockeed" | "Book" | "Pancake" | "AI" | "Plague" | "Catalyst" | "Prime" | "Acclaimed" | "Wincon" | "Potion" | "Terminus" | "Quest" | "Otherworldly" | "Other-Origins" | "Jelly Bean" | "Drone Core" | "Weapon" | "War Doctrine" | "Swarm" | "Legacy" | "Resource" | "Faction" | "Starship" | "Mindustrial" | "Mineral" | "Automa-α" | "Automa-β" | "Automa-γ" | "Automa-δ" | "Automa-Ω" | "Automa-ζ" | "Paperclip" | "Hallucination" | "Overclock" | "Batch" | "Recursion" | "Jailbreak" | "Firewall" | "Scraper" | "Singularity" | "Commander" | "Plagiarized" | "Roblox-Tool" | "Golem" | "Losecon" | "Token";
+export type Tag = "Human" | "Felinor" | "KY" | "CN" | "Fruit" | "Call to Chaos" | "Quickdraw" | "Jlockeed" | "Book" | "Pancake" | "AI" | "Plague" | "Catalyst" | "Prime" | "Acclaimed" | "Wincon" | "Potion" | "Terminus" | "Quest" | "Otherworldly" | "Other-Origins" | "Jelly Bean" | "Drone Core" | "Weapon" | "War Doctrine" | "Swarm" | "Legacy" | "Resource" | "Faction" | "Starship" | "Mindustrial" | "Mineral" | "Automa-α" | "Automa-β" | "Automa-γ" | "Automa-δ" | "Automa-Ω" | "Automa-ζ" | "Paperclip" | "Hallucination" | "Overclock" | "Batch" | "Recursion" | "Jailbreak" | "Firewall" | "Scraper" | "Singularity" | "Commander" | "Plagiarized" | "Roblox-Tool" | "Golem" | "Losecon" | "Miner" | "Token";

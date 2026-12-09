@@ -45,6 +45,13 @@ const PAIRS: readonly (readonly [string, GameEvent, GameEvent])[] = [
     { type: "cardAnnounced", player: "p2", instanceId: HIDDEN_ID, defId: HIDDEN_ID, cardType: "Trap", costPaid: 1, targets: [], faceDown: true },
     { type: "cardAnnounced", player: "p2", instanceId: "c84", defId: "core-018", cardType: "Field Trap", costPaid: 1, targets: [], faceDown: true },
   ],
+  [
+    // Found by the R318 sweep (game library-43) once the Stinkyscape++ release (#5677) re-dealt its decks: S+ #24
+    // set Cloaked, then revealed.
+    "R1046 a Cloaked card set face-down hides its X and its Embiggen with its identity",
+    { type: "cardPlayed", player: "p1", instanceId: HIDDEN_ID, defId: HIDDEN_ID, costPaid: 1, fromHand: { index: 0, of: 3 } },
+    { type: "cardPlayed", player: "p1", instanceId: "c112", defId: "stinkyscapeplus-024", costPaid: 1, x: 2, embiggened: false, formerId: "c90", fromHand: { index: 0, of: 3 } },
+  ],
 ];
 
 describe("R97 sameOccurrence matches an event across the view that hid its card and the view that shows it", () => {

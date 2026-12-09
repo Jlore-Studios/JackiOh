@@ -1,11 +1,10 @@
 //! Summon verbs that make a card from something other than a fixed def id; fixtures live here (BUILD §0).
 
 use jackioh_engine::effects::{damage, summon, summon_copy, summon_random};
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{both, events_of_type, live, live_mut, new_game, put, slot, spread};
-
-// Fixture cards.
+use super::fixtures::harness::{both, events_of_type, live, live_mut, new_game, put_at, slot, spread};
 
 fn def_of_kind(name: &str, index: i32, type_: &str, overrides: Value) -> CardDef {
     let mut def = json!({
@@ -100,17 +99,16 @@ struct RunOptions {
     targets: Option<Vec<Selection>>,
 }
 
-/// Applies effects as one hook's list: one context, one rng from the state's cursor.
+/// Applies effects as one hook's list: one context, one rng.
 fn run_all(state: &mut GameState, effects: &[Effect], options: RunOptions) -> Vec<GameEvent> {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(
             &mut sink,
             options.self_.as_ref(),
             HookOptions {
-                controller: Some(options.controller.unwrap_or(PlayerId::P1)),
+                controller: Some(options.controller.unwrap_or(P1)),
                 targets: options.targets,
                 ..HookOptions::default()
             },
@@ -144,29 +142,17 @@ fn unit_in(state: &GameState, lane: i32, player: PlayerId) -> Option<CardInstanc
 }
 
 fn keyword_kinds_at(state: &GameState, lane: i32) -> Vec<KeywordKind> {
-    unit_in(state, lane, PlayerId::P1)
+    unit_in(state, lane, P1)
         .map(|card| card.granted_keywords.iter().map(Keyword::kind).collect())
         .unwrap_or_default()
 }
 
 fn summoned_lanes(events: &[GameEvent]) -> Vec<i32> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { lane, .. } => Some(*lane),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Summoned { lane, .. } => *lane)
 }
 
 fn summoned_rows_and_lanes(events: &[GameEvent]) -> Vec<(Row, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Summoned { row, lane, .. } => Some((*row, *lane)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Summoned { row, lane, .. } => (*row, *lane))
 }
 
 fn kinds_of(keywords: &[Keyword]) -> Vec<KeywordKind> {
@@ -188,7 +174,7 @@ mod summon_with_random_keywords_r21_s7_80 {
             RunOptions::default(),
         );
 
-        let token = unit_in(&state, 1, PlayerId::P1);
+        let token = unit_in(&state, 1, P1);
         assert_eq!(token.as_ref().map(|card| card.def_id.as_str()), Some(RUSH_TOKEN));
         let kinds = keyword_kinds_at(&state, 1);
         assert_eq!(kinds.len(), 2);
@@ -236,12 +222,7 @@ mod summon_with_random_keywords_r21_s7_80 {
     fn r21_grants_nothing_when_the_summon_fizzled_and_takes_no_draw_for_it() {
         let mut state = game("kw-fizzle");
         for lane in [1, 2, 3, 4, 5] {
-            put(
-                &mut state,
-                &body().id,
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            put_at(&mut state, &body().id, slot(P1, Row::Units, lane));
         }
         let cursor_before = state.rng_cursor;
 
@@ -265,7 +246,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
     #[test]
     fn r57_keeps_the_radiant_flag_the_buffs_the_granted_keywords_vanilla_and_stats_override() {
         let mut state = game("copy-keeps");
-        let source = put_radiant(&mut state, &body().id, slot(PlayerId::P1, Row::Units, 2));
+        let source = put_radiant(&mut state, &body().id, slot(P1, Row::Units, 2));
         {
             let card = live_mut(&mut state, &source.id);
             card.buffs = AttackHealth { attack: 2, health: 3 };
@@ -284,11 +265,11 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
 
         // R64: the leftmost free zone, one `summoned` event.
         assert_eq!(summoned_lanes(&events), vec![1]);
-        let copy = unit_in(&state, 1, PlayerId::P1).expect("the copy");
+        let copy = unit_in(&state, 1, P1).expect("the copy");
         let source = live(&state, &source.id);
         assert_ne!(copy.id, source.id);
         assert_eq!(copy.def_id, source.def_id);
-        assert_eq!(copy.owner, PlayerId::P1);
+        assert_eq!(copy.owner, P1);
         assert!(copy.radiant);
         assert!(copy.vanilla);
         assert_eq!(copy.buffs, AttackHealth { attack: 2, health: 3 });
@@ -325,12 +306,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
     #[test]
     fn r57_resets_damage_exertion_counters_and_summoned_turn_on_the_copy() {
         let mut state = game("copy-resets");
-        let source = put(
-            &mut state,
-            &body().id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let source = put_at(&mut state, &body().id, slot(P1, Row::Units, 2));
         {
             let card = live_mut(&mut state, &source.id);
             card.damage = 4;
@@ -357,7 +333,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
             RunOptions::default(),
         );
 
-        let copy = unit_in(&state, 1, PlayerId::P1).expect("the copy");
+        let copy = unit_in(&state, 1, P1).expect("the copy");
         assert_eq!(copy.damage, 0);
         assert_eq!(
             copy.exertion,
@@ -387,7 +363,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
     #[test]
     fn s8_3_61_r781003_vanilla_true_and_granted_keywords_false_drop_the_buffs_and_keep_the_radiant_flag() {
         let mut state = game("copy-postdoc");
-        let source = put_radiant(&mut state, &body().id, slot(PlayerId::P1, Row::Units, 2));
+        let source = put_radiant(&mut state, &body().id, slot(P1, Row::Units, 2));
         {
             let card = live_mut(&mut state, &source.id);
             card.buffs = AttackHealth { attack: 1, health: 1 };
@@ -408,7 +384,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
             },
         );
 
-        let copy = unit_in(&state, 1, PlayerId::P1).expect("the copy");
+        let copy = unit_in(&state, 1, P1).expect("the copy");
         assert!(copy.vanilla);
         assert!(copy.granted_keywords.is_empty());
         // R781003: a Vanilla copy is at printed stats, so R57's buffs go.
@@ -424,12 +400,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
     #[test]
     fn s6_2_the_copy_fires_no_cry_where_the_sources_own_cry_is_observable() {
         let mut state = game("copy-no-cry");
-        let source = put(
-            &mut state,
-            &crier().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let source = put_at(&mut state, &crier().id, slot(P1, Row::Units, 1));
         let before = state.players.p2.hero.health;
 
         let events = run(
@@ -441,17 +412,13 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
             },
         );
 
-        assert_eq!(
-            unit_in(&state, 2, PlayerId::P1).map(|card| card.def_id),
-            Some(crier().id)
-        );
+        assert_eq!(unit_in(&state, 2, P1).map(|card| card.def_id), Some(crier().id));
         assert!(events_of_type(&events, GameEventType::Damage).is_empty());
         assert_eq!(state.players.p2.hero.health, before);
 
         // The fixture's Cry does ping, so the assertion above is not vacuous.
         let source = live(&state, &source.id);
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             run_hook(
@@ -459,7 +426,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
                 &source,
                 HookName::Cry,
                 HookOptions {
-                    controller: Some(PlayerId::P1),
+                    controller: Some(P1),
                     ..HookOptions::default()
                 },
             );
@@ -471,19 +438,9 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
     #[test]
     fn r64_fizzles_silently_with_a_full_row_creating_nothing() {
         let mut state = game("copy-full");
-        let source = put(
-            &mut state,
-            &body().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let source = put_at(&mut state, &body().id, slot(P1, Row::Units, 1));
         for lane in [2, 3, 4, 5] {
-            put(
-                &mut state,
-                &body().id,
-                slot(PlayerId::P1, Row::Units, lane),
-                json!({}),
-            );
+            put_at(&mut state, &body().id, slot(P1, Row::Units, lane));
         }
         let ids_before = state.next_id;
 
@@ -523,7 +480,7 @@ mod summon_copy_s10_7_copy_semantics_r57_12_61 {
 
         assert!(events.is_empty());
         assert_eq!(state.next_id, ids_before);
-        assert!(unit_in(&state, 1, PlayerId::P1).is_none());
+        assert!(unit_in(&state, 1, P1).is_none());
     }
 }
 
@@ -547,7 +504,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
                     RunOptions::default(),
                 );
                 assert_eq!(events_of_type(&events, GameEventType::Summoned).len(), 1);
-                unit_in(&state, 1, PlayerId::P1).map(|card| card.def_id)
+                unit_in(&state, 1, P1).map(|card| card.def_id)
             })
             .collect();
 
@@ -562,12 +519,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
     fn s5_1_never_summons_the_requesting_cards_own_definition() {
         for seed in 0..12 {
             let mut state = game(&format!("random-exclude-{seed}"));
-            let self_ = put(
-                &mut state,
-                &pool_a().id,
-                slot(PlayerId::P1, Row::Units, 5),
-                json!({}),
-            );
+            let self_ = put_at(&mut state, &pool_a().id, slot(P1, Row::Units, 5));
 
             run(
                 &mut state,
@@ -578,10 +530,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
                 },
             );
 
-            assert_eq!(
-                unit_in(&state, 1, PlayerId::P1).map(|card| card.def_id),
-                Some(pool_b().id)
-            );
+            assert_eq!(unit_in(&state, 1, P1).map(|card| card.def_id), Some(pool_b().id));
         }
     }
 
@@ -598,7 +547,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
         );
 
         assert_eq!(summoned_rows_and_lanes(&events), vec![(Row::Backrow, 2)]);
-        let trap = card_at(&state, slot(PlayerId::P1, Row::Backrow, 2)).cloned();
+        let trap = card_at(&state, slot(P1, Row::Backrow, 2)).cloned();
         assert_eq!(
             trap.as_ref().map(|card| card.def_id.clone()),
             Some(pool_trap().id)
@@ -609,12 +558,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
     #[test]
     fn r47_fizzles_on_an_occupied_backrow_lane_but_a_locked_one_takes_the_summon_r688() {
         let mut occupied = game("random-occupied");
-        put(
-            &mut occupied,
-            &pool_trap().id,
-            slot(PlayerId::P1, Row::Backrow, 2),
-            json!({}),
-        );
+        put_at(&mut occupied, &pool_trap().id, slot(P1, Row::Backrow, 2));
         let before = occupied.next_id;
         assert!(
             run(
@@ -630,7 +574,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
 
         // A Lock refuses plays, not summons: the summon lands, the lock stays.
         let mut locked = game("random-locked");
-        lock_zone(&mut locked, slot(PlayerId::P1, Row::Backrow, 2));
+        lock_zone(&mut locked, slot(P1, Row::Backrow, 2));
         assert!(
             !run(
                 &mut locked,
@@ -642,7 +586,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
             .is_empty()
         );
         assert_eq!(
-            card_at(&locked, slot(PlayerId::P1, Row::Backrow, 2)).map(|card| card.def_id.clone()),
+            card_at(&locked, slot(P1, Row::Backrow, 2)).map(|card| card.def_id.clone()),
             Some(pool_trap().id)
         );
     }
@@ -651,8 +595,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
     fn s9_3_takes_its_rng_draw_inside_apply_and_the_same_cursor_gives_the_same_pick() {
         let mut state = game("random-cursor");
         let state_cursor = state.rng_cursor;
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
 
         // Building the effect draws nothing (a draw would escape the reducer).
         let effect = summon_random(json_as(json!({ "query": pool() })));
@@ -664,7 +607,7 @@ mod summon_random_s5_1_s10_7_r60_67 {
                 &mut sink,
                 None,
                 HookOptions {
-                    controller: Some(PlayerId::P1),
+                    controller: Some(P1),
                     ..HookOptions::default()
                 },
             );
@@ -686,8 +629,8 @@ mod summon_random_s5_1_s10_7_r60_67 {
             RunOptions::default(),
         );
         assert_eq!(
-            unit_in(&second, 1, PlayerId::P1).map(|card| card.def_id),
-            unit_in(&first, 1, PlayerId::P1).map(|card| card.def_id)
+            unit_in(&second, 1, P1).map(|card| card.def_id),
+            unit_in(&first, 1, P1).map(|card| card.def_id)
         );
     }
 

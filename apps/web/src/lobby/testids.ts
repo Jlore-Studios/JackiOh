@@ -25,6 +25,7 @@ export const lobbyTestid = {
   status: "lobby-status",
   error: "lobby-error",
   decksRetry: "lobby-decks-retry",
+  friendsRetry: "lobby-friends-retry",
   liveRetry: "lobby-live-retry",
   rejoin: "lobby-rejoin",
   closed: "lobby-closed",

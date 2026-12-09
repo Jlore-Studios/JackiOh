@@ -19,6 +19,7 @@ import { artSubjectOf, fullScreenArtId, JILLIAX_MODULE_IDS, MINER_IDS } from "./
 import { type ArtManifest } from "./manifest.ts";
 import { starshipArtOf } from "./starshipHulls.ts";
 import { starshipArtUri } from "./svg.ts";
+import { def } from "../../test/catalog.ts";
 
 afterEach(cleanup);
 
@@ -29,12 +30,6 @@ const MINER_V2 = "stinkyscape-063";
 const POINTMASTER = "core-020";
 const STRATOS = "stinkyscape-068";
 const OZARK = "stinkyscape-078";
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
 
 /** The catalog with the fused definitions the view would carry beside it (R243). */
 function defsWith(...fused: readonly CardDef[]): CardDefs {

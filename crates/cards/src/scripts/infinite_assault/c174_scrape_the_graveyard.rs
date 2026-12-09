@@ -69,6 +69,13 @@ mod tests {
         }
 
         #[test]
+        fn of_three_cards_the_base_face_copies_two() {
+            let mut s = board(false, json!([SPELL1, SPELL2, SPELL3]));
+            s.play(ID, json!({}));
+            assert_eq!(s.hand(P1).len(), 3, "the filler and two copies");
+        }
+
+        #[test]
         fn with_empty_graveyard_adds_nothing() {
             let mut s = board(false, json!([]));
             s.play(ID, json!({}));

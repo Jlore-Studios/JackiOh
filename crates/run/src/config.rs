@@ -1,6 +1,7 @@
 //! Every number of the dungeon run (CLAUDE.md rule 9), each named by the section of
-//! `docs/dungeon-run.md` that sets it. The mode has no spec section yet: a number here is the plan's,
-//! and one the plan marks a strawman is to be tuned.
+//! `docs/dungeon-run.md` (or, for the Assault, `docs/infinite-assault.md`) that sets it. The numbers
+//! are spec §15's and §16's (their constants tables list each one); one the plan marks a strawman is
+//! to be tuned (§15.13).
 
 use jackioh_engine::config::{
     AI_DIFFICULTY, DECK_SIZE, DRAW_EVERY_TURN, HERO_HEALTH, HUMAN_HANDICAP, Handicap, LIBRARY_CAP,
@@ -42,9 +43,11 @@ pub const RUN_TILE_WEIGHTS: [(RunNodeKind, i32); 5] = [
 
 /// DR3: the cards of a starting deck, at every level.
 pub const RUN_STARTER_SIZE: usize = 10;
+/// DR3: the starting deck's kinds of slot: Common, Rare, Epic, Legendary, Mythic and Anything.
+pub const RUN_SLOT_COUNT: usize = 6;
 /// DR3, a strawman: the starting deck's slots at each level, from level 1, as counts of Common, Rare,
 /// Epic, Legendary, Mythic and Anything slots. Each row holds `RUN_STARTER_SIZE`.
-pub const RUN_SLOT_LADDER: [[usize; 6]; 6] = [
+pub const RUN_SLOT_LADDER: [[usize; RUN_SLOT_COUNT]; 6] = [
     [5, 4, 0, 0, 0, 1],
     [4, 4, 1, 0, 0, 1],
     [3, 4, 2, 0, 0, 1],
@@ -220,8 +223,8 @@ pub const RUN_TIERS: [Handicap; RUN_ACTS * (RUN_ACT_TIERS + 1)] = [
 /// (R4159000): with one card fewer, the hand evaluation alone cost that player 7 HP over the band's
 /// six fights, against tier 1's 13.
 pub const RUN_ELITE_TIERS: [(usize, Handicap); RUN_ACTS * RUN_ACT_TIERS] = [
-    (1, tier_row(3, 0, 0, DRAW_EVERY_TURN, 18)),
-    (2, tier_row(3, 0, 0, DRAW_EVERY_TURN, 18)),
+    (1, tier_row(3, 0, 0, DRAW_EVERY_TURN, 19)),
+    (2, tier_row(3, 0, 0, DRAW_EVERY_TURN, 19)),
     (3, tier_row(3, 0, 0, DRAW_EVERY_TURN, 20)),
     (4, tier_row(4, 0, 0, DRAW_EVERY_TURN, 22)),
     (6, tier_row(4, 0, 0, DRAW_EVERY_TURN, 24)),
@@ -363,8 +366,9 @@ pub const ASSAULT_BASE_HANDICAP: Handicap = AI_DIFFICULTY.easy;
 pub const ASSAULT_HERO_HEALTH: (i32, i32) = (20, 1);
 /// IA2: a Commander level's hero health, `(base, per level)`; a strawman. 5 a level since issue #4783,
 /// whose card balance let level 20 be won 2 of 6 in the band (R4583000), from 2 (3 held it at 2 of 6);
-/// 40 at base since the release (R4597002), from 30, with `ASSAULT_COMMANDER_UPGRADES`.
-pub const ASSAULT_COMMANDER_HEALTH: (i32, i32) = (40, 5);
+/// 40 at base since the release (R4597002), from 30, with `ASSAULT_COMMANDER_UPGRADES`; 6 a level since
+/// issue #5156 (R5156001), whose AI won level 20 on 2 of the band's 8 days at 5.
+pub const ASSAULT_COMMANDER_HEALTH: (i32, i32) = (40, 6);
 /// IA2: the upgrades a Commander level takes after its card step; a strawman. 2 since the release
 /// (issue #4597, R4597002), whose real Commanders fell at level 5 more easily than level 4's deck.
 pub const ASSAULT_COMMANDER_UPGRADES: usize = 2;

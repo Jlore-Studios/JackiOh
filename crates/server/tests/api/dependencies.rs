@@ -1,23 +1,15 @@
-//! #4006 and #4007 (#3897, parts 15 and 18): no crate the workspace locks encrypts with a bare block mode
-//! such as CBC (padding errors let a caller decrypt byte by byte), and none parses XML (external entities
-//! can make a parser read a local file, XXE). The server's one encryption is Web Push's `aes128gcm`, an AEAD
-//! through `ring` (`src/daily/webpush.rs`); TLS is rustls's and Cloudflare's. A change that needs one of
-//! these crates says why here, and follows README.md's Conventions.
+//! #4006 and #4007 (#3897, parts 15 and 18): no locked crate encrypts with a bare block mode such as CBC
+//! (padding oracles), and none parses XML (XXE). The one encryption is Web Push's `aes128gcm`, an AEAD via
+//! `ring` (`src/daily/webpush.rs`); TLS is rustls's and Cloudflare's. A change needing one of these crates
+//! says why here, per README.md's Conventions.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 /// Crates that encrypt with a block mode outside an AEAD, or bind OpenSSL, which offers CBC beside the
 /// rustls the server uses.
-const BLOCK_MODE_CRATES: &[&str] = &[
-    "block-modes",
-    "block-padding",
-    "cbc",
-    "ecb",
-    "native-tls",
-    "openssl",
-    "openssl-sys",
-];
+const BLOCK_MODE_CRATES: &[&str] =
+    &["block-modes", "block-padding", "cbc", "ecb", "native-tls", "openssl", "openssl-sys"];
 
 const XML_CRATES: &[&str] = &[
     "libxml",
@@ -37,28 +29,16 @@ fn locked_crates() -> BTreeSet<String> {
     let text = std::fs::read_to_string(&lock).expect("the workspace's Cargo.lock");
     let crates: BTreeSet<String> = text
         .lines()
-        .filter_map(|line| {
-            line.strip_prefix("name = \"")?
-                .strip_suffix('"')
-                .map(str::to_string)
-        })
+        .filter_map(|line| line.strip_prefix("name = \"")?.strip_suffix('"').map(str::to_string))
         .collect();
     // The AEAD the server does use, so a lock file this misreads cannot pass as one with nothing banned.
-    assert!(
-        crates.contains("ring"),
-        "Cargo.lock read as {} names without ring",
-        crates.len()
-    );
+    assert!(crates.contains("ring"), "Cargo.lock read as {} names without ring", crates.len());
     crates
 }
 
 fn locked_among(banned: &[&str]) -> Vec<String> {
     let crates = locked_crates();
-    banned
-        .iter()
-        .filter(|name| crates.contains(**name))
-        .map(|name| name.to_string())
-        .collect()
+    banned.iter().filter(|name| crates.contains(**name)).map(|name| name.to_string()).collect()
 }
 
 #[test]

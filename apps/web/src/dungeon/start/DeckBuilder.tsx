@@ -1,8 +1,9 @@
 // The start screen's build-your-own deck builder: the deck workshop's browse pane
 // (`game/deckbuilder/CardBrowser.tsx`: filter bar, search, sort, pool grid and a card's detail
-// view) limited to the run's unlocked cards, beside the 10-card deck and a per-rarity slots meter.
-// Presentation only (CLAUDE.md rule 7): it offers the unlocked cards and counts the picks; the run
-// still judges the setup through `runCheckSetup`, whose refusal the screen shows word for word.
+// view) limited to the run's unlocked cards, beside the 10-card deck and its slots meter.
+// Presentation only (CLAUDE.md rule 7): it offers the unlocked cards and draws the meter from the run's
+// own fill (`runSlotFill`, R5737000); the run still judges the setup through `runCheckSetup`, whose
+// refusal the screen shows word for word.
 
 import { useMemo, useState, type ReactElement } from "react";
 
@@ -32,6 +33,8 @@ export type DeckBuilderProps = {
   onToggle: (id: string) => void;
   /** The level's slots, from the lowest. */
   slots: readonly number[];
+  /** R5737000: `runSlotFill` of the picks: how many fill each slot, from the lowest. */
+  filled: readonly number[];
   /** `RUN_STARTER_SIZE`: the deck's size. */
   starterSize: number;
 };
@@ -57,13 +60,7 @@ export function slotName(column: number): string {
   }
 }
 
-/** A picked card's slot column: its rarity's, or Anything when the pool names none. */
-function slotOf(card: RunPoolCard): number {
-  const column = SLOT_IDS.indexOf(card.rarity);
-  return column < 0 ? SLOT_IDS.length - 1 : column;
-}
-
-export function DeckBuilder({ offered, picked, onToggle, slots, starterSize }: DeckBuilderProps): ReactElement {
+export function DeckBuilder({ offered, picked, onToggle, slots, filled, starterSize }: DeckBuilderProps): ReactElement {
   const [filter, setFilter] = useState<PoolFilter>(DEFAULT_FILTER);
   const [sort, setSort] = useState<PoolSort>(DEFAULT_SORT);
   const [detailCardId, setDetailCardId] = useState<string | null>(null);
@@ -81,14 +78,6 @@ export function DeckBuilder({ offered, picked, onToggle, slots, starterSize }: D
   }, [offered, catalog, filter, sort]);
   const byId = useMemo(() => new Map(offered.map((card) => [card.id, card])), [offered]);
   const detailCard = detailCardId === null ? undefined : byId.get(detailCardId);
-  const filled = useMemo(() => {
-    const counts = slots.map(() => 0);
-    for (const id of picked) {
-      const card = byId.get(id);
-      if (card !== undefined) counts[slotOf(card)] = (counts[slotOf(card)] ?? 0) + 1;
-    }
-    return counts;
-  }, [picked, byId, slots]);
 
   return (
     <section aria-label={t("Build your own")}>
@@ -159,8 +148,9 @@ export function DeckBuilder({ offered, picked, onToggle, slots, starterSize }: D
             })}
           </ul>
           <ul className="dungeon-meter" data-testid={dungeonTestid.slotsMeter}>
+            {/* A slot the level lacks shows only when a card the run cannot place counts on it. */}
             {slots.map((count, column) =>
-              count === 0 ? null : (
+              count === 0 && (filled[column] ?? 0) === 0 ? null : (
                 <li key={column}>
                   {t("{slot} {filled} of {count}", {
                     slot: slotName(column),

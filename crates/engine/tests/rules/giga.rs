@@ -91,17 +91,8 @@ fn force(state: &mut GameState, attacker: &str, target: &str) -> Vec<GameEvent> 
     run(state, |sink| force_attack(sink, &attacker, &target)).1
 }
 
-/// The `Damage` events' amounts to `id`, in order.
 fn dealt_to(events: &[GameEvent], id: &str) -> Vec<i32> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Damage {
-                target_id, amount, ..
-            } if target_id == id => Some(*amount),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Damage { target_id, amount, .. } if target_id == id => *amount)
 }
 
 /// The damage on `id` now.
@@ -135,8 +126,7 @@ fn where_is(state: &GameState, card: &CardInstance) -> String {
 
 /// One `rotate_rings` over a fresh sink.
 fn rotate(state: &mut GameState, direction: &str) {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let args = json!({ "direction": direction, "perspective": "p1" });
     rotate_rings(&mut EngineSink::new(state, &mut events, &mut rng), &json_as(args));
 }

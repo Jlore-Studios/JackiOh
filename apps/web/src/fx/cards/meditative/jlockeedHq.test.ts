@@ -16,9 +16,10 @@ import { CATALOG } from "../../../wire/cards.ts";
 import { frac } from "../../build.ts";
 import { FX_INTENSITY_SCALE, FX_SLAM_AT } from "../../constants.ts";
 import { figureTint } from "../../figures.ts";
-import { FLAVOR_LOOKS, paletteLook, type FlavorLook } from "../../flavors.ts";
+import { FLAVOR_LOOKS } from "../../flavors.ts";
 import { ENTRANCE_TRAUMA, FOOT } from "../recipe.ts";
 import { fortressRise, jlockeedHqFixture } from "./jlockeedHq.ts";
+import { lookOf } from "../../../test/fxPlan.ts";
 
 const HQ = "meditative-097-9";
 const SHREDDER = "core-013";
@@ -32,12 +33,6 @@ const BEACONS = [
   { x: 0.12, y: 0.08 },
   { x: 0.88, y: 0.08 },
 ];
-
-function lookOf(palette: string): FlavorLook {
-  const look = paletteLook(palette);
-  if (look === undefined) throw new Error(`no look ${palette}`);
-  return look;
-}
 
 /** Tech's rocket sub-look, its aura's: not Tech's own blue circuits. */
 const ROCKET = lookOf("Tech/rocket");

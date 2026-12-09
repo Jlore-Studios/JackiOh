@@ -33,10 +33,7 @@ const USER_A: &str = "aaaaaaaa-0000-4000-8000-000000000001";
 
 async fn profile_with(h: &Harness, app: &Arc<App>, id: &str, status: &str) -> String {
     let user_id = user_of(id);
-    fake_of(app)
-        .lock()
-        .await
-        .seed_profile(json!({ "id": id, "userId": user_id, "status": status }));
+    fake_of(app).lock().await.seed_profile(json!({ "id": id, "userId": user_id, "status": status }));
     h.token_for(&user_id)
 }
 
@@ -131,12 +128,7 @@ mod delete_api_account {
         assert!(tx.decks_list(PROFILE).await.expect("a read").is_empty());
         assert!(tx.tutorial_get(PROFILE).await.expect("a read").is_none());
         assert!(tx.collection_get(PROFILE).await.expect("a read").is_empty());
-        assert!(
-            tx.tickets_open_for_profile(PROFILE)
-                .await
-                .expect("a read")
-                .is_none()
-        );
+        assert!(tx.tickets_open_for_profile(PROFILE).await.expect("a read").is_none());
         assert!(tx.rooms_get("ROOM22").await.expect("a read").is_none());
         tx.commit().await.expect("a commit");
         assert!(app.auth.verify(&setup.token).await.is_err());
@@ -193,22 +185,14 @@ mod delete_api_account {
         let setup = setup().await;
         let app = &setup.app;
         let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
-        tx.profiles_set_in_match(PROFILE, Some("match-live"))
-            .await
-            .expect("a write");
+        tx.profiles_set_in_match(PROFILE, Some("match-live")).await.expect("a write");
         tx.commit().await.expect("a commit");
 
         let (status, body) = remove(app, Some(&setup.token)).await;
         assert_eq!(status, 409);
         let error = error_of(&body);
         assert_eq!(error["code"], json!("already_in_match"));
-        assert!(
-            error["message"]
-                .as_str()
-                .expect("a message")
-                .to_lowercase()
-                .contains("concede")
-        );
+        assert!(error["message"].as_str().expect("a message").to_lowercase().contains("concede"));
         assert!(profile_exists(app, PROFILE).await);
         assert!(app.auth.verify(&setup.token).await.is_ok());
     }
@@ -248,20 +232,15 @@ mod delete_api_account {
 
         let mut tx = app.db.begin(None).await.expect("a transaction");
         assert!(
-            tx.duos_matches_finish("duos-live", &json!({ "outcome": "draw" }), 1)
-                .await
-                .expect("the end")
+            tx.duos_matches_finish("duos-live", &json!({ "outcome": "draw" }), 1).await.expect("the end")
         );
         tx.commit().await.expect("a commit");
         assert_eq!(remove(app, Some(&setup.token)).await.0, 204);
         assert!(!profile_exists(app, PROFILE).await);
 
         let mut tx = app.db.begin(None).await.expect("a transaction");
-        let kept = tx
-            .duos_matches_get("duos-live")
-            .await
-            .expect("a read")
-            .expect("the teammate's match stays");
+        let kept =
+            tx.duos_matches_get("duos-live").await.expect("a read").expect("the teammate's match stays");
         tx.commit().await.expect("a commit");
         assert_eq!((kept.a1.as_str(), kept.a2.as_str()), ("", OTHER));
     }
@@ -320,12 +299,7 @@ mod delete_api_account {
         assert_eq!(status, 503);
         assert_eq!(body["error"]["code"], json!("unavailable"));
         let mut tx = app.db.begin(None).await.expect("a transaction");
-        assert!(
-            tx.profiles_get_by_user_id("e2e-p1")
-                .await
-                .expect("a read")
-                .is_some()
-        );
+        assert!(tx.profiles_get_by_user_id("e2e-p1").await.expect("a read").is_some());
         tx.commit().await.expect("a commit");
     }
 
@@ -341,12 +315,7 @@ mod delete_api_account {
         setup.h.gotrue.answer_deletion(DeletionReply::Deleted);
         assert_eq!(remove(app, Some(&setup.token)).await.0, 204);
         let mut tx = app.db.begin(None).await.expect("a transaction");
-        assert!(
-            tx.profiles_get_by_user_id(&user_of(PROFILE))
-                .await
-                .expect("a read")
-                .is_none()
-        );
+        assert!(tx.profiles_get_by_user_id(&user_of(PROFILE)).await.expect("a read").is_none());
         tx.commit().await.expect("a commit");
         assert!(app.auth.verify(&setup.token).await.is_err());
     }
@@ -357,8 +326,7 @@ mod the_supabase_providers_delete_user {
 
     async fn provider(deletion: DeletionReply) -> Harness {
         let h = Harness::new().await;
-        h.gotrue
-            .answer_admin(|user_id| AdminReply::Ok(confirmed_user(user_id)));
+        h.gotrue.answer_admin(|user_id| AdminReply::Ok(confirmed_user(user_id)));
         h.gotrue.answer_deletion(deletion);
         h
     }
@@ -368,13 +336,7 @@ mod the_supabase_providers_delete_user {
         let h = provider(DeletionReply::Deleted).await;
         let token = h.token_for(USER_A);
         // Verified once, so the confirmed email is remembered for a while.
-        assert!(
-            h.auth
-                .verify(&token)
-                .await
-                .expect("user-a verifies")
-                .email_verified
-        );
+        assert!(h.auth.verify(&token).await.expect("user-a verifies").email_verified);
 
         h.auth.delete_user(USER_A).await.expect("deleted");
         assert_eq!(h.gotrue.deleted(), vec![USER_A.to_string()]);

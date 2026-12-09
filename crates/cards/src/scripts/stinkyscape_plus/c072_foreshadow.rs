@@ -215,7 +215,18 @@ mod tests {
         assert!(forced_attackers(s.events()).is_empty());
         s.expect_in_zone(victim.as_str(), "field");
         assert_eq!(s.state().players[P1].mana.next_turn_mod, -1);
-        s.expect_stats(hunter.as_str(), json!({ "health": 20 }));
+        s.expect_stats(hunter.as_str(), json!({ "health": 30 }));
+    }
+
+    /// #5888: 30/30 and 60/60, Ranged, no longer Indestructible.
+    #[test]
+    fn it_is_ranged_and_no_longer_indestructible() {
+        let def = crate::card_def(ID);
+        for (face, stats) in [(&def.base, 30), (&def.radiant, 60)] {
+            assert_eq!((face.attack, face.health), (Some(stats), Some(stats)));
+            assert!(face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Ranged));
+            assert!(!face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Indestructible));
+        }
     }
 
     mod base {
@@ -241,15 +252,15 @@ mod tests {
             let mut s = weapon_board(
                 "s72-may",
                 json!({ "field": [{ "def": ID, "radiant": true }] }),
-                json!({ "field": ["stand-in (0) 1/60"] }),
+                json!({ "field": ["stand-in (0) 1/90"] }),
             );
             s.end_turn();
             s.end_turn();
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
-            // 40 past no armor, and Ranged takes no strike back.
-            assert_eq!(s.stats(wall.as_str()).health, 60 - 40);
-            s.expect_stats(ID, json!({ "health": 40 }));
+            // 60 past no armor, and Ranged takes no strike back.
+            assert_eq!(s.stats(wall.as_str()).health, 90 - 60);
+            s.expect_stats(ID, json!({ "health": 60 }));
         }
     }
 }

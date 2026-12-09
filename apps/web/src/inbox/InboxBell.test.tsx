@@ -111,7 +111,7 @@ const DECKS = {
 };
 
 /** The reads the bell makes, and a plain answer to each answer the panel sends; `state` changes as the stub is answered. */
-function serve(state: World, special?: (call: Call) => Reply | undefined): StubServer {
+function serve(state: World, special?: (call: Call) => Reply | Promise<Reply> | undefined): StubServer {
   return stubServer((call) => {
     const answer = special?.(call);
     if (answer !== undefined) return answer;
@@ -816,6 +816,113 @@ describe("R5659000 an answer in the panel takes its toast away", () => {
       } finally {
         setSocialSocketFactory(null);
       }
+    },
+    TEST_MS,
+  );
+});
+
+describe("R5857000 the inbox says when it is still checking, or could not check, its lists", () => {
+  const LISTS = new Set(["/api/daily", "/api/friends", "/api/replays/shared"]);
+
+  it(
+    "R5857000 reads failing on first load show a notice with Try again, never the empty state, and Try again lists what waits",
+    async () => {
+      signIn("tok-inbox");
+      let failing = true;
+      const server = serve(world({ requests: [REQUEST], shared: [SHARED] }), (call) =>
+        failing && call.method === "GET" && LISTS.has(call.path) ? refusal(500, "internal", "Out of reach.") : undefined,
+      );
+      shell();
+      const panel = await openPanel();
+      const notice = await within(panel).findByTestId(inboxTestid.unchecked, undefined, SOON);
+      expect(notice).toHaveTextContent("Could not check your daily games, your friend requests, and your shared replays.");
+      expect(within(panel).queryByTestId(inboxTestid.empty)).toBeNull();
+      expect(within(panel).queryByTestId(inboxTestid.checking)).toBeNull();
+      expect(panel).not.toHaveTextContent("Nothing is waiting for you.");
+
+      failing = false;
+      const before = reads(server, "/api/friends");
+      fireEvent.click(within(panel).getByTestId(inboxTestid.retry));
+      await waitFor(() => {
+        expect(kinds(panel)).toEqual(["request", "replay"]);
+      }, SOON);
+      expect(reads(server, "/api/friends")).toBeGreaterThan(before);
+      expect(within(panel).queryByTestId(inboxTestid.unchecked)).toBeNull();
+      expect(within(panel).queryByTestId(inboxTestid.empty)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R5857000 reads held unanswered show Checking\u2026, not the empty state",
+    async () => {
+      signIn("tok-inbox");
+      serve(world(), (call) => (call.method === "GET" && LISTS.has(call.path) ? new Promise<Reply>(() => {}) : undefined));
+      shell();
+      const panel = await openPanel();
+      expect(await within(panel).findByTestId(inboxTestid.checking, undefined, SOON)).toHaveTextContent("Checking\u2026");
+      await settle({ macrotasks: 3 });
+      expect(within(panel).queryByTestId(inboxTestid.empty)).toBeNull();
+      expect(within(panel).queryByTestId(inboxTestid.unchecked)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R5857000 a read that fails after one answered keeps its items, with neither the empty state nor a notice",
+    async () => {
+      signIn("tok-inbox");
+      let failing = false;
+      const server = serve(world({ requests: [REQUEST] }), (call) =>
+        failing && call.method === "GET" && LISTS.has(call.path) ? refusal(500, "internal", "Out of reach.") : undefined,
+      );
+      shell();
+      const first = await openPanel();
+      await within(first).findByTestId(inboxTestid.item, undefined, SOON);
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      await waitFor(() => {
+        expect(screen.queryByTestId(inboxTestid.panel)).toBeNull();
+      }, SOON);
+      failing = true;
+      const before = reads(server, "/api/friends");
+      const panel = await openPanel();
+      await waitFor(() => {
+        expect(reads(server, "/api/friends")).toBeGreaterThan(before);
+      }, SOON);
+      await settle({ macrotasks: 3 });
+      expect(kinds(panel)).toEqual(["request"]);
+      expect(within(panel).queryByTestId(inboxTestid.empty)).toBeNull();
+      expect(within(panel).queryByTestId(inboxTestid.unchecked)).toBeNull();
+      expect(within(panel).queryByTestId(inboxTestid.checking)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R5857000 a poll over lists already read never shows Checking\u2026",
+    async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+      signIn("tok-inbox");
+      let hold = false;
+      const server = serve(world({ requests: [REQUEST] }), (call) =>
+        hold && call.method === "GET" && LISTS.has(call.path) ? new Promise<Reply>(() => {}) : undefined,
+      );
+      shell();
+      await settle({ advance: 1 });
+      await waitFor(() => {
+        expect(reads(server, "/api/daily")).toBe(1);
+      }, SOON);
+      fireEvent.click(await bell());
+      const panel = await screen.findByTestId(inboxTestid.panel, undefined, SOON);
+      await waitFor(() => {
+        expect(kinds(panel)).toEqual(["request"]);
+      }, SOON);
+      hold = true;
+      const before = reads(server, "/api/daily");
+      await settle({ advance: INBOX_POLL_MS });
+      expect(reads(server, "/api/daily")).toBeGreaterThan(before);
+      expect(within(panel).queryByTestId(inboxTestid.checking)).toBeNull();
+      expect(kinds(panel)).toEqual(["request"]);
     },
     TEST_MS,
   );

@@ -312,9 +312,24 @@ mod tests {
             crate::register_all();
             let mut s = golem(Some(json!(VANILLA)), false, "golem-cry");
             attack_with(&mut s);
-            let order = types_of(&s);
-            let from = order.iter().position(|kind| *kind == "transformed").expect("a transform");
-            assert!(!order[from..].iter().any(|kind| *kind == "summoned" || *kind == "cardPlayed"));
+            let made = transformed(&s).first().expect("a transform").new_instance_id.clone();
+            // #5663: from its transform until it first leaves the field (a Reborn brings it back as a summon,
+            // R380's pool probe moving which Unit it is), no event names the new Unit arriving.
+            let events: Vec<Value> = s.events().iter().map(js).collect();
+            let from = events.iter().position(|event| event["type"] == "transformed").expect("a transform");
+            let arrivals: Vec<&Value> = events[from..]
+                .iter()
+                .take_while(|event| {
+                    !(matches!(event["type"].as_str(), Some("destroyed" | "enteredGraveyard" | "exiled" | "bounced"))
+                        && event["instanceId"] == made.as_str())
+                })
+                .filter(|event| match event["type"].as_str() {
+                    Some("summoned" | "cardPlayed") => event["instanceId"] == made.as_str(),
+                    Some("hookResolving") => event["sourceId"] == made.as_str() && event["hook"] == "cry",
+                    _ => false,
+                })
+                .collect();
+            assert!(arrivals.is_empty(), "{arrivals:?}");
         }
 
         #[test]

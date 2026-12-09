@@ -24,6 +24,7 @@ Every value is a constant of `crates/run/src/config.rs`. One the plan marks a st
 | `RUN_GHOST_PERCENT` | The chance, in percent, that a fight node that is no elite is a ghost | [[§15.5]] |
 | `RUN_TILE_WEIGHTS` | The weights of a tile node's kind | [[§15.5]] |
 | `RUN_STARTER_SIZE` | The cards of a starting deck, at every level | [[§15.3]] |
+| `RUN_SLOT_COUNT` | The kinds of starting-deck slot: Common, Rare, Epic, Legendary, Mythic and Anything, each row of `RUN_SLOT_LADDER`'s width | [[§15.3]] |
 | `RUN_SLOT_LADDER` | The starting deck's slots at each level, from level 1, as counts of Common, Rare, Epic, Legendary, Mythic and Anything slots, each row holding `RUN_STARTER_SIZE`; a strawman | [[§15.3]] |
 | `RUN_STARTER_CARDS` | The cards any starting deck may hold before anything is extracted; placeholders until the designer's list, the Training Grounds Commons and Rares with the fewest script lines, in catalog order, the first `RUN_STARTER_SIZE` fitting level 1's slots | [[§15.3]] |
 | `RUN_PRESET_DECKS` | The named starting decks the start screen offers; placeholders | [[§15.3]] |
@@ -106,7 +107,7 @@ The deck is `RUN_STARTER_SIZE` distinct pool cards at every level: the content's
 
 Slots are Common, Rare, Epic, Legendary, Mythic and Anything. A slot takes its rarity ([[§5]]) or lower; Anything takes any card; a boss card ([[§15.6]]) fits only Anything.
 
-The level, from 1, is a row of `RUN_SLOT_LADDER`: each slot's count, summing to `RUN_STARTER_SIZE`. A level past the ladder is refused. A deck is refused when more of its cards need some rank or better than the level has slots of that rank or better.
+The level, from 1, is a row of `RUN_SLOT_LADDER`: each slot's count, summing to `RUN_STARTER_SIZE`. A level past the ladder is refused. A deck is refused when more of its cards need some rank or better than the level has slots of that rank or better. The start screen's meter shows the slot each card fills, as `run_slot_fill` places them, so a row reads over its count exactly when the deck is refused for its slots ([[R5737000]]).
 
 Embers buy the next level at `RUN_LEVEL_EMBERS`, up to the ladder's top.
 

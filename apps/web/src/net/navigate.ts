@@ -1,7 +1,5 @@
-// Client routing; §9.4 redirects pending accounts and room claims.
-// `pushState` and `replaceState` do not fire `popstate`, so `navigate` dispatches an event for `usePathname`.
-// Moves wait on a leave guard (R1754000), cross-fade between menu screens (R2117000) and give an open
-// sheet or dialog Back first (`backLayers.ts`, R2127000).
+// Client routing (§9.4 redirects). `pushState` fires no `popstate`, so `navigate` dispatches its own event.
+// Moves wait on a leave guard (R1754000), cross-fade menus (R2117000) and give an open overlay Back first (R2127000).
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Dispatch, SetStateAction } from "react";
@@ -14,10 +12,7 @@ import { fullLoadPage, updateWaiting } from "./update.ts";
 
 const NAVIGATED = "jackioh:navigated";
 
-/**
- * `path` without its trailing slashes (#4009: `/\/+$/` scans super-linearly on a long slash run).
- * Every address the client normalises goes through here.
- */
+/** Not `/\/+$/`, which scans super-linearly on a long slash run (#4009). */
 export function stripTrailingSlashes(path: string): string {
   let end = path.length;
   while (end > 0 && path.charCodeAt(end - 1) === 0x2f) end--;
@@ -43,17 +38,14 @@ function splitTarget(path: string): { pathname: string; search: string; hash: st
   };
 }
 
-/** R1754000: the page that asks before it is left, and its own address, which a held Back puts back. One page at a time. */
+/** R1754000: the one guarded page, and its address, which a held Back puts back. */
 let leaveGuard: { hold: (leave: () => void) => void; here: string } | null = null;
 
 function here(): string {
   return window.location.pathname + window.location.search;
 }
 
-/**
- * R1754000: every `navigate` (but a `force`d one) and `popstate` off the page is handed to `hold`, to
- * make if the player lets the work go. Returns the release, called once nothing is at stake.
- */
+/** R1754000: unforced moves off the page go to `hold`. Returns the release. */
 export function guardLeaving(hold: (leave: () => void) => void): () => void {
   const guard = { hold, here: here() };
   leaveGuard = guard;
@@ -62,11 +54,7 @@ export function guardLeaving(hold: (leave: () => void) => void): () => void {
   };
 }
 
-/**
- * R1754000: a screen's leave guard, held while `atStake`, and the move it holds until the player
- * lets the work go (`leave`) or stays (`setLeaving(null)`). Once nothing is at stake the guard is
- * released and any held move dropped.
- */
+/** R1754000: a leave guard held while `atStake`; the held move waits for `leave` or `setLeaving(null)`. */
 export function useLeaveGuard(
   atStake: boolean,
 ): [{ leave: () => void } | null, Dispatch<SetStateAction<{ leave: () => void } | null>>] {
@@ -84,19 +72,16 @@ export function useLeaveGuard(
   return [leaving, setLeaving];
 }
 
-/**
- * R2117000: `testid.board` spelled out: e2e's typecheck loads this file through the Vite config and
- * cannot compile what `game/contract.ts` imports. viewTransition.test.tsx pins the two.
- */
+/** R2117000: `testid.board` spelled out, since e2e's typecheck cannot compile `game/contract.ts`'s imports. */
 const BOARD_ON_SCREEN = '[data-testid="board"]';
 
 /** R2117000: the pathname the screens were last told of; by a `popstate` the address has moved on. */
 let shown = "/";
 
-/** R2117000: every `usePathname` and `useSearch` reader, so one `popstate` tells them all in one transition. */
+/** R2117000: so one `popstate` tells every reader in one transition. */
 const readers = new Set<() => void>();
 
-/** R2117000: only between two menu screens; a query or fragment alone is the same screen, and a replay plays on a board in place. */
+/** R2117000: only between two menu screens (a query or fragment alone is the same screen). */
 function crossFades(from: string, to: string): boolean {
   if (from === to || isBoardPath(from) || isBoardPath(to)) return false;
   if (document.querySelector(BOARD_ON_SCREEN) !== null) return false;
@@ -106,10 +91,8 @@ function crossFades(from: string, to: string): boolean {
 let flushing = false;
 
 /**
- * R2117000: a cross-fading move runs `update` in a view transition, flushed at once so the browser
- * captures the new screen. A move made during that flush (a gate's redirect) joins it: a second
- * transition would skip the first and flush inside React's commit (React #177, spec 14 B37). A
- * skipped transition rejects its `ready`, which is no error.
+ * R2117000: `update` flushed at once in a view transition. A move during that flush joins it: a second
+ * transition would flush inside React's commit (React #177, B37). A skipped one's rejected `ready` is no error.
  */
 function showMove(from: string, update: () => void): void {
   const to = currentPath();
@@ -130,8 +113,7 @@ function showMove(from: string, update: () => void): void {
 }
 
 function go(path: string, replace: boolean): void {
-  // R4605000: with an update waiting the move is a full page load to the target, landing on the
-  // screen asked for up to date; over a board the move stays in place and the load waits.
+  // R4605000: with an update waiting, a full page load to the target; over a board the load waits.
   if (updateWaiting() && !boardShownNow()) {
     fullLoadPage(path, replace);
     return;
@@ -149,14 +131,13 @@ function go(path: string, replace: boolean): void {
 }
 
 /**
- * No stacking when a guard re-renders the current address. A new pathname opens at the top (#1756),
- * scrolled after the push so the entry left keeps its position for Back (`popstate` scroll is the
- * browser's). R1754000: a leave guard holds the move unless `force`d; false when it held it.
+ * No stacking on the current address. A new pathname opens at the top (#1756), scrolled after the push
+ * so Back keeps its position. R1754000: false when a leave guard held the move.
  */
 export function navigate(path: string, options: { replace?: boolean; force?: boolean } = {}): boolean {
   if (typeof window === "undefined") return true;
   const target = splitTarget(path);
-  // #4742: a target with a fragment (`playSoloPath`) is the same address only with that fragment too.
+  // #4742: a fragment is part of the address.
   const sameFragment = target.hash === "" || window.location.hash === target.hash;
   if (currentPath() === target.pathname && window.location.search === target.search && sameFragment) return true;
   const replace = options.replace === true;
@@ -171,10 +152,7 @@ export function navigate(path: string, options: { replace?: boolean; force?: boo
   return true;
 }
 
-/**
- * R1754000, R1831000: work that leaves without a `navigate` of its own (the toast's Accept joins a
- * room, then goes) waits on the guard as a move would; false when the guard holds it.
- */
+/** R1754000, R1831000: work that leaves without a `navigate` waits on the guard; false when held. */
 export function leaveFirst(then: () => void): boolean {
   const guard = leaveGuard;
   if (guard === null) {
@@ -185,10 +163,7 @@ export function leaveFirst(then: () => void): boolean {
   return false;
 }
 
-/**
- * R1754000: a `popstate` off a guarded page puts its address back before any screen reads it; let go,
- * Back leaves for the entry the player went to (made again after a Forward, whose Back lands here).
- */
+/** R1754000: a `popstate` off a guarded page puts its address back before any screen reads it. */
 function heldPop(): boolean {
   const guard = leaveGuard;
   if (guard === null || here() === guard.here) return false;
@@ -213,10 +188,7 @@ function tellReaders(): void {
   for (const onChange of [...readers]) onChange();
 }
 
-/**
- * One `popstate` listener for every reader: an overlay's Back tells none (R2127000), nor does a held
- * one (R1754000), and any other is one move (R2117000).
- */
+/** One listener: an overlay's or held Back tells no reader (R2127000, R1754000); others are one move (R2117000). */
 function onPop(event: PopStateEvent): void {
   if (popBackLayer(event)) return;
   if (!heldPop()) showMove(shown, tellReaders);
@@ -249,33 +221,23 @@ export function useSearch(): string {
   return useSyncExternalStore(subscribe, currentSearch, currentSearch);
 }
 
-/**
- * The address `index.html`, `public/robots.txt` and `public/.well-known/security.txt` spell, which
- * `static-pages.ts` replaces with the build's own (#696): staging's, and a build's with no `VITE_SITE_ORIGIN`.
- */
+/** The address the static pages spell, which `static-pages.ts` replaces with the build's own (#696). */
 export const SITE_ORIGIN = "https://staging.jackioh.com";
 
 export function originOf(configured: unknown): string {
   return typeof configured === "string" && configured.length > 0 ? stripTrailingSlashes(configured) : SITE_ORIGIN;
 }
 
-/**
- * The address this bundle is served from: jackioh.com in production (`.env.production`),
- * staging.jackioh.com on staging (`.env.staging`). Read here, not at load: Vite's config loader runs
- * this file with no `import.meta.env`, so `static-pages.ts` calls `originOf` instead.
- */
+/** Read here, not at load: Vite's config loader runs this file with no `import.meta.env`. */
 export function siteOrigin(): string {
   const configured: unknown = import.meta.env.VITE_SITE_ORIGIN;
   return originOf(configured);
 }
 
-/** #4742: the fragment that opens the Play hub at its Solo group, and the id of that group's section. */
+/** #4742: the Play hub's Solo group fragment. */
 export const SOLO_ANCHOR = "solo";
 
-/**
- * Client routes live in one table. `public/_redirects` must serve every screen in it or
- * `net/deploy-routes.test.ts` fails; other paths are real 404s.
- */
+/** `public/_redirects` must serve every route here (deploy-routes.test.ts); other paths are real 404s. */
 export const paths = {
   landing: "/",
   login: "/login",
@@ -287,55 +249,54 @@ export const paths = {
   practice: "/practice",
   privacy: "/privacy",
   terms: "/terms",
-  /** Issue #757: the copyright and takedown page. */
+  /** #757 */
   copyright: "/copyright",
-  /** R388: patch notes and touched cards. */
+  /** R388 */
   patchNotes: "/patch-notes",
-  /** R630: browsable cards, including tokens. */
+  /** R630 */
   almanac: "/almanac",
-  /** The Almanac with one card's detail open, as the statistics drill-down links it. */
   almanacCard: (cardId: string): string => `/almanac?card=${encodeURIComponent(cardId)}`,
-  /** R608, R612: the account-gated ranked ladder. */
+  /** R608, R612 */
   leaderboard: "/leaderboard",
-  /** R654: public card and player statistics. */
+  /** R654 */
   stats: "/stats",
-  /** R654: the statistics page's Cards tab with one card's drill-down open, as the card detail's View full stats links it. */
+  /** R654: one card's drill-down. */
   statsCard: (cardId: string): string => `/stats?tab=cards&card=${encodeURIComponent(cardId)}`,
-  /** R768000: the recent games and their replays. */
+  /** R768000 */
   replays: "/replays",
   /** #936 S8: Play together. */
   together: "/together",
-  /** #1307: the account's collection, wallet, tracks and quests. */
+  /** #1307 */
   collection: "/collection",
-  /** R1579000, R3734000: a Collection tab, by `?section=`. */
+  /** R1579000, R3734000: by `?section=`. */
   collectionSection: (section: "cards" | "decks" | "cosmetics" | "progress"): string => `/collection?section=${section}`,
-  /** #1577, R1580000: the shop. */
+  /** #1577, R1580000 */
   shop: "/shop",
-  /** #1665, R1665000: the odds and pity of every pack, public like the terms; the account's counters need a session. */
+  /** #1665, R1665000: public; the account's counters need a session. */
   purchases: "/purchases",
-  /** #2705, docs/dungeon-run.md DR14: the Dungeon run, a single-player run played offline in the Sandbox. */
+  /** #2705, DR14: played offline. */
   dungeon: "/dungeon",
-  /** #2705: the Sandbox's stats and leaderboards, on the device. */
+  /** #2705: on the device. */
   dungeonStats: "/dungeon/stats",
-  /** #4581: the daily Infinite Assault, played offline against the AI. */
+  /** #4581: offline against the AI. */
   assault: "/assault",
   hotseat: "/dev/hotseat",
   match: (matchId: string): string => `/match/${matchId}`,
-  /** R338: a Conquest series between its games. */
+  /** R338 */
   series: (seriesId: string): string => `/series/${seriesId}`,
-  /** #936 S8 (B50): a friend's live game, watched from their seat; the friend rides on `?friend=`. */
+  /** #936 S8 (B50): watched from the friend's seat (`?friend=`). */
   watch: (matchId: string): string => "/watch/" + matchId,
-  /** #936 B61–B64: a Duos co-op match against the AI team. */
+  /** #936 B61–B64 */
   duos: (matchId: string): string => `/duos/${matchId}`,
-  /** R3730000: a private lobby, 1v1 or co-op, by its code. */
+  /** R3730000 */
   lobby: (code: string): string => `/lobby/${code}`,
-  /** #3727: daily games, a move every few days: the games, challenges and seeks, and the notifications. */
+  /** #3727 */
   daily: "/daily",
-  /** #3727: one daily game's board, read from the server on every move (no socket). */
+  /** #3727: read on every move (no socket). */
   dailyGame: (matchId: string): string => `/daily/${matchId}`,
-  /** #936 B65: the four-seat Duos hotseat over WASM; production serves a 404 there, as at `hotseat`. */
+  /** #936 B65; a 404 in production. */
   duosDev: "/dev/duos",
-  /** R2784000: the card-animation motif gallery; production serves a 404 there, as at `hotseat`. */
+  /** R2784000; a 404 in production. */
   fxGallery: "/dev/fx",
 } as const;
 
@@ -361,7 +322,7 @@ export function duosIdOf(path: string): string | null {
   return idUnder(path, "duos");
 }
 
-/** R3730000: the code a lobby path names, as typed (the screen canonicalizes it). */
+/** R3730000: as typed (the screen canonicalizes it). */
 export function lobbyCodeOf(path: string): string | null {
   return idUnder(path, "lobby");
 }
@@ -370,7 +331,7 @@ export function dailyIdOf(path: string): string | null {
   return idUnder(path, "daily");
 }
 
-/** R2117000: the board routes, whose moves the animation queue owns (practice's setup shares its game's path). */
+/** R2117000: the board routes, whose moves the animation queue owns. */
 export function isBoardPath(path: string): boolean {
   return (
     matchIdOf(path) !== null ||
@@ -383,8 +344,7 @@ export function isBoardPath(path: string): boolean {
   );
 }
 
-// Sign-in entry states: `/login` permits only exact expiry and password-reset tokens, so URL input cannot
-// carry a destination, message or address (B35, R193). A sign-in always lands on a `paths` value.
+// `/login` takes only exact expiry and reset tokens: a URL carries no destination, message or address (B35, R193).
 
 export type LoginReason = "expired";
 export type LoginEntryMode = "forgot";
@@ -397,35 +357,27 @@ export function loginPath(options: { reason?: LoginReason; mode?: LoginEntryMode
   return search.length === 0 ? paths.login : `${paths.login}?${search}`;
 }
 
-/**
- * #4742, R4742000: the Play hub at its Solo group, scrolled into view with the Practice card focused (`PlayHub.tsx`):
- * where practice's Menu leaves for. A function and not a `paths` value, as `deckPath` is: a fragment is no route
- * of its own, and the tables that read `paths`' strings (the Worker's redirects, the search index) hold routes.
- */
+/** #4742, R4742000: where practice's Menu leaves for. Not a `paths` value: a fragment is no route. */
 export function playSoloPath(): string {
   return `${paths.play}#${SOLO_ANCHOR}`;
 }
 
-/**
- * #1991: "Practice with this deck" opens practice's setup with the saved deck at that 1-based place in
- * `GET /api/decks`'s list picked (`practice/decks.ts`); a saved deck never starts a game by itself.
- */
+/** #1991: practice's setup with the saved deck at that 1-based place picked; it never starts a game itself. */
 export function practiceDeckPath(place: number): string {
   return `${paths.practice}?deck=saved:${String(place)}`;
 }
 
-/** Issue #3734: a saved deck opened in the workshop by its id (`?deck=`); the Collection's deck tiles link to it. */
+/** #3734: a saved deck in the workshop by id. */
 export function deckPath(id: string): string {
   return `${paths.decks}?deck=${encodeURIComponent(id)}`;
 }
 
-/** The id `?deck=` names, or null. */
 export function wantedDeck(search: string): string | null {
   const id = queryValue(search, "deck");
   return id === null || id.length === 0 ? null : id;
 }
 
-/** R2118000: the command menu's New deck: the workshop makes and opens one, then drops it from the address. */
+/** R2118000: the workshop makes one, then drops this from the address. */
 export function newDeckPath(): string {
   return `${paths.decks}?new=deck`;
 }

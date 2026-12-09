@@ -13,6 +13,11 @@ export const inboxTestid = {
   /** One per thing waiting: `data-kind`, `data-key`. */
   item: "inbox-item",
   empty: "inbox-empty",
+  /** R5857000: a list never answered is still on its first read. */
+  checking: "inbox-checking",
+  /** R5857000: the lists never answered whose read failed, named, with `retry`. */
+  unchecked: "inbox-unchecked",
+  retry: "inbox-retry",
   /** A live challenge's time left, ticking. */
   left: "inbox-left",
   /** A live challenge or a friend request. */

@@ -28,7 +28,6 @@ import {
 import { createPortal } from "react-dom";
 
 import { CATALOG } from "@jackioh/cards";
-import { PACKS_OPEN_ALL_MAX } from "@jackioh/server-config";
 
 import { CardBack, CardFace, FullScreenArt, faceModel, useFullScreenTrigger } from "../cards/index.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
@@ -41,7 +40,6 @@ import EquipButton from "../collection/EquipButton.tsx";
 import { flightsOf, mergeOpeningBars } from "../economy/bars.ts";
 import OpeningBars from "../economy/OpeningBars.tsx";
 import "../economy/spend.css";
-import { EmptyState } from "../empty/EmptyState.tsx";
 import { resolveAnchor } from "../fx/anchors.ts";
 import { FX_DEFAULT_SEED, FX_INTENSITY_SCALE } from "../fx/constants.ts";
 import { capacityFor, createFxDirector, type FxDirector } from "../fx/director.ts";
@@ -114,6 +112,7 @@ import {
 } from "./packs.ts";
 import PackObject from "./PackObject.tsx";
 import { messageOf } from "../net/errors.ts";
+import HeldPacksTray, { closeTray, selectTray, useTray } from "./HeldPacksTray.tsx";
 import "./packs.css";
 
 /** The scene shakes nothing: the pack is not the board. */
@@ -650,7 +649,11 @@ export function PackScene({
     // Only a drag that tracked far enough to tick feedback swallows its synthetic click: a tap
     // with pointer jitter never reaches the first step, so its click still opens the pack.
     const tracked = feedbackStep.current > 0;
-    if (!committed.current) resetTear();
+    // A drag the scene spent elsewhere (Reveal all) or answered keeps the request state it did not set.
+    if (!committed.current) {
+      if (busy || spendOut || opened !== null) abandonDrag();
+      else resetTear();
+    }
     if (tracked) suppressClick.current = true;
     releasePackPointer(event);
   };
@@ -659,7 +662,8 @@ export function PackScene({
     if (drag.current?.pointerId !== event.pointerId) return;
     suppressClick.current = false;
     releasePackPointer(event);
-    resetTear();
+    if (busy || spendOut || opened !== null) abandonDrag();
+    else resetTear();
   };
 
   const onPackClick = (event: MouseEvent<HTMLButtonElement>): void => {
@@ -1048,7 +1052,10 @@ export default function PackOpening({
   const [openError, setOpenError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [reading, setReading] = useState(true);
+  // The read in flight is the one for this token, revision and attempt until it answers.
+  const readKey = JSON.stringify([token, revision, attempt]);
+  const [readDone, setReadDone] = useState<string | null>(null);
+  const reading = readDone !== readKey;
   // A swipe's pointerup is followed by a click, and both ask to open: the ref answers the second at once.
   const inFlight = useRef(false);
   // Whether the scene has opened a pack since it began, so closing it tells the page once (R3211000).
@@ -1063,21 +1070,25 @@ export default function PackOpening({
   const [dealtCollection, setDealtCollection] = useState<CollectionResponse | null>(null);
   const collectionRef = useRef<CollectionResponse | null>(null);
   const spendOut = useSpendOut();
+  // The tray's state, its choice included: the stack brought forward with Open and Open all, by its
+  // shelf or by Open now, whichever came last. It keeps the scene's opener mounted while the scene is
+  // open and after it closes, so #1757's focus return lands on it; when the answer leaves the kind
+  // with none, the tray hides the forward pair itself.
+  const tray = useTray();
 
   useEffect(() => {
     let canceled = false;
-    setReading(true);
     getPacks(token).then(
       (response) => {
         if (!canceled) {
           setInfo(response);
           setLoadError(null);
-          setReading(false);
+          setReadDone(readKey);
         }
       },
       (cause: unknown) => {
         if (!canceled) {
-          setReading(false);
+          setReadDone(readKey);
           // R2125000: a read that fails behind kept packs leaves them and says nothing; only a first visit says why.
           const kept = cachedRead<PacksResponse>(token, keptPaths.packs);
           if (kept === undefined) {
@@ -1092,13 +1103,17 @@ export default function PackOpening({
     return () => {
       canceled = true;
     };
-  }, [token, revision, attempt]);
+  }, [token, readKey]);
 
-  // R3211000: a buy's answer holds the count it left; the panel shows it with no read.
-  useEffect(() => {
-    if (bought === undefined || bought === null) return;
-    setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));
-  }, [bought]);
+  // R3211000: a buy's answer holds the count it left; the panel shows it with no read. Folded in
+  // during render, once per answer (the first render's included).
+  const [folded, setFolded] = useState<BoughtPackResponse | null | undefined>(undefined);
+  if (bought !== folded) {
+    setFolded(bought);
+    if (bought !== undefined && bought !== null) {
+      setInfo((before) => (before === null ? before : { ...before, unopened: withBought(before.unopened, bought) }));
+    }
+  }
 
   const begin = (next: SceneState | null): void => {
     setScene(next);
@@ -1225,9 +1240,15 @@ export default function PackOpening({
         <Skeleton variant="rows" label={t("Loading your packs…")} testId={packTestid.loading} />
       ) : null}
       {info === null ? null : (
-        <>
-          <PacksHeld info={info} waiting={spendOut} onOpen={start} />
-        </>
+        <HeldPacksTray
+          info={info}
+          waiting={spendOut}
+          selected={tray.pack}
+          onSelect={selectTray}
+          onOpen={start}
+          open={tray.open || info.unopened.length === 0}
+          onToggle={closeTray}
+        />
       )}
       {scene === null ? null : (
         <PackScene
@@ -1248,57 +1269,3 @@ export default function PackOpening({
   );
 }
 
-/**
- * The unopened packs the account holds, each opened alone or, from two, all in a row (up to
- * `PACKS_OPEN_ALL_MAX` at a press, R3212000); `waiting` while one of the tab's spends is out (R2378000).
- */
-function PacksHeld({
-  info,
-  waiting,
-  onOpen,
-}: {
-  info: PacksResponse;
-  waiting: boolean;
-  onOpen: (pack: string, count: number) => void;
-}): ReactElement {
-  if (info.unopened.length === 0) {
-    return <EmptyState text={t("No unopened packs.")} testId={packTestid.none} />;
-  }
-  return (
-    <div data-testid={packTestid.held}>
-      {info.unopened.map(({ pack, count }) => (
-        <div key={pack} className="packs-held" data-testid={packTestid.heldRow(pack)}>
-          <span>{t("{pack}: {count} unopened", { pack: packName(pack), count })}</span>
-          <div className="account-actions">
-            <button
-              type="button"
-              className="spend-wait"
-              data-testid={packTestid.open(pack)}
-              disabled={waiting}
-              aria-busy={waiting}
-              onClick={() => {
-                onOpen(pack, 1);
-              }}
-            >
-              {t("Open")}
-            </button>
-            {count > 1 ? (
-              <button
-                type="button"
-                className="spend-wait"
-                data-testid={packTestid.openAll(pack)}
-                disabled={waiting}
-                aria-busy={waiting}
-                onClick={() => {
-                  onOpen(pack, Math.min(count, PACKS_OPEN_ALL_MAX));
-                }}
-              >
-                {t("Open all {count}", { count: Math.min(count, PACKS_OPEN_ALL_MAX) })}
-              </button>
-            ) : null}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}

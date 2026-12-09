@@ -1808,7 +1808,8 @@ export const HIDDEN_ID = "hidden";
  */
 const REWRITTEN_WITH_IDENTITY: Partial<Record<GameEventType, readonly string[]>> = {
   cardResolved: ["radiant"],
-  cardPlayed: ["formerId"],
+  // R1046: a Cloaked card set face-down hides its `x` and `embiggened` too, shown again once it is revealed.
+  cardPlayed: ["formerId", "x", "embiggened"],
   summoned: ["formerId"],
   controlChanged: ["formerId"],
   buffed: ["attack", "health"],

@@ -187,10 +187,10 @@ export function LobbyScreen({ token, code }: LobbyScreenProps): ReactElement {
   useLocale();
   const [read, reload] = useLobbyRead(code);
   // R3730004: a member who reads the lobby as a visitor was removed from it.
-  const wasMember = useRef(false);
+  const [wasMember, setWasMember] = useState(false);
   const view = read.kind === "ready" && read.value.kind === "lobby" ? read.value : null;
-  const removed = view !== null && view.you === null && wasMember.current;
-  if (view !== null && view.you !== null) wasMember.current = true;
+  const removed = view !== null && view.you === null && wasMember;
+  if (view !== null && view.you !== null && !wasMember) setWasMember(true);
 
   let body: ReactElement;
   if (read.kind === "loading") {
@@ -244,7 +244,7 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
   const inviteHeading = useRef<HTMLHeadingElement>(null);
 
   /** One request at a time; its refusal is shown, and every answer reads the lobby again. */
-  const run = (work: () => Promise<unknown>): void => {
+  const run = (work: () => Promise<unknown>, onRefused?: () => void): void => {
     setBusy(true);
     setError(null);
     attempt(work)
@@ -252,6 +252,7 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
         () => undefined,
         (cause: unknown) => {
           setError(refusalOf(cause));
+          onRefused?.();
         },
       )
       .finally(() => {
@@ -724,7 +725,7 @@ function YourDeck({
   token: string;
   view: LobbyView;
   busy: boolean;
-  run: (work: () => Promise<unknown>) => void;
+  run: (work: () => Promise<unknown>, onRefused?: () => void) => void;
   readySlot: HTMLElement | null;
 }): ReactElement {
   const id = useId();
@@ -754,7 +755,13 @@ function YourDeck({
     const nextBody = pickBody(view, next, data);
     if (nextBody === null) return;
     remember(nextBody);
-    run(() => pickLobby(view.code, nextBody));
+    run(
+      () => pickLobby(view.code, nextBody),
+      () => {
+        // R5801001: a refused pick is not the one the server holds; the next view settles the picker again.
+        settled.current = null;
+      },
+    );
   };
 
   const readyButton = (
@@ -858,6 +865,27 @@ function DecksFailed({ message, retry }: { message: string; retry: () => void })
   );
 }
 
+/** R5801000: a friends read that failed says so, with Try again, which the alert describes. */
+function FriendsFailed({ message, retry }: { message: string; retry: () => void }): ReactElement {
+  const id = useId();
+  return (
+    <div className="lobby__failed">
+      <p id={id} className="lobby__error" role="alert">
+        {t("Your friends could not be loaded: {message}", { message: t(message) })}
+      </p>
+      <button type="button" className="button-secondary" data-testid={lobbyTestid.friendsRetry} aria-describedby={id} onClick={retry}>
+        {t("Try again")}
+      </button>
+    </div>
+  );
+}
+
+/** R5801000: not read yet, read (a list, possibly empty), or failed with the server's message. */
+type FriendsRead =
+  | { kind: "loading" }
+  | { kind: "ready"; friends: readonly Friend[] }
+  | { kind: "failed"; message: string };
+
 /** R3730005: the member's friends, online first, each one Invite away from the empty seat. */
 function InviteList({
   code,
@@ -868,17 +896,18 @@ function InviteList({
   heading: RefObject<HTMLHeadingElement | null>;
   run: (work: () => Promise<unknown>) => void;
 }): ReactElement {
-  const [friends, setFriends] = useState<readonly Friend[] | null>(null);
+  const [read, setRead] = useState<FriendsRead>({ kind: "loading" });
   const [round, setRound] = useState(0);
   const [sent, setSent] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => {
     let canceled = false;
     attempt(() => getFriends()).then(
       (answer) => {
-        if (!canceled) setFriends(answer.friends);
+        if (!canceled) setRead({ kind: "ready", friends: answer.friends });
       },
-      () => {
-        if (!canceled) setFriends([]);
+      (cause: unknown) => {
+        // R5801000: a list already shown survives a failed re-read; only a first failure is recorded.
+        if (!canceled) setRead((before) => (before.kind === "ready" ? before : { kind: "failed", message: messageOf(cause) }));
       },
     );
     return () => {
@@ -889,13 +918,20 @@ function InviteList({
     setRound((before) => before + 1);
   }), []);
   const order = { online: 0, inMatch: 1, offline: 2 } as const;
-  const listed = [...(friends ?? [])].sort((a, b) => order[a.status] - order[b.status]);
+  const listed = [...(read.kind === "ready" ? read.friends : [])].sort((a, b) => order[a.status] - order[b.status]);
   return (
     <div className="lobby__invites">
       <h2 className="lobby__subhead" tabIndex={-1} ref={heading}>
         {t("Invite")}
       </h2>
-      {friends === null ? null : listed.length === 0 ? (
+      {read.kind === "loading" ? null : read.kind === "failed" ? (
+        <FriendsFailed
+          message={read.message}
+          retry={() => {
+            setRound((before) => before + 1);
+          }}
+        />
+      ) : listed.length === 0 ? (
         <p className="lobby-note">{t("Add friends on Play together to invite them here, or share the code.")}</p>
       ) : (
         <ul className="lobby__friends">

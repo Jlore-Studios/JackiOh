@@ -48,6 +48,7 @@ import rawMeditativePlus from "./meditativeplus.json5?raw";
 import rawStinkyscape1 from "./stinkyscape-1.json5?raw";
 import rawStinkyscape2 from "./stinkyscape-2.json5?raw";
 import rawStinkyscapePlus from "./stinkyscapeplus.json5?raw";
+import rawStinkyscapePlusPlus from "./stinkyscapeplusplus.json5?raw";
 import rawTrainingGrounds from "./traininggrounds.json5?raw";
 
 /** One table file: its name in `fx/cards/`, the set it holds and its text. */
@@ -66,6 +67,8 @@ export const FX_CARD_FILES: readonly FxCardFile[] = [
   { file: "stinkyscapeplus.json5", set: "Stinkyscape+", source: rawStinkyscapePlus },
   // R5264500: the held Felinors vs Humans set's, where the catalog puts it, before the single-player set's.
   { file: "felinorsvshumans.json5", set: "Felinors vs Humans", source: rawFelinorsVsHumans },
+  // #5689: the held Stinkyscape++ set's.
+  { file: "stinkyscapeplusplus.json5", set: "Stinkyscape++", source: rawStinkyscapePlusPlus },
   { file: "infiniteassault.json5", set: "Infinite Assault", source: rawInfiniteAssault },
 ];
 

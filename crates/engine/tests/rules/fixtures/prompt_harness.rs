@@ -1,6 +1,7 @@
 //! Helpers for the prompt and movement tests (docs/classic-sets.md B5 E13, E16–E18, E26). A sink borrows
 //! the state: `cast_now` and `answer_keys` return its events and write back the rng cursor.
 
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
 use super::catalog::vanilla_deck;
@@ -12,7 +13,7 @@ pub fn board(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
     register_prompt_fixtures();
     state.turn = 3;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
     state.players.p1.mana = ManaState {
         current: 4,
@@ -51,8 +52,7 @@ impl std::ops::Deref for SinkResult {
 
 /// Run a resolving card's Cry resumably and settle, like the pipeline.
 pub fn cast_now(state: &mut GameState, def_id: &str, player: PlayerId, radiant: bool) -> SinkResult {
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let card = resolving_card(state, def_id, player, radiant);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
@@ -91,8 +91,7 @@ pub fn answer_keys(state: &mut GameState, keys: &[&str]) -> AnswerResult {
             .clone()
         })
         .collect();
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed.clone(), state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     let error = {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let answered = prompts::answer_prompt(

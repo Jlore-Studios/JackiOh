@@ -174,12 +174,15 @@ export function LookHoverPanel({
   onLooks?: (() => void) | undefined;
   onPreview?: (() => void) | undefined;
 }): ReactElement {
+  // The panel's element is the hook's ref (its blur check reads it); a ref-named binding lets the
+  // layout effect below place it, and the handlers are plain functions.
+  const { panel: panelRef, stay, leave } = hover;
   const [radiant, setRadiant] = useState(false);
   const placed = placePreview(anchor, { width: window.innerWidth, height: window.innerHeight }, LOOK_HOVER_ESTIMATE);
 
   // Once laid out, place it again by its real size, before it paints.
   useLayoutEffect(() => {
-    const element = hover.panel.current;
+    const element = panelRef.current;
     if (element === null) return;
     const width = element.offsetWidth;
     const height = element.offsetHeight;
@@ -192,7 +195,7 @@ export function LookHoverPanel({
 
   return (
     <div
-      ref={hover.panel}
+      ref={panelRef}
       className="collection-look-hover"
       data-testid={T.lookHover}
       data-item={def.id}
@@ -202,8 +205,8 @@ export function LookHoverPanel({
       role="group"
       aria-label={readerName(def)}
       style={{ left: placed.left, top: placed.top }}
-      onPointerEnter={hover.stay}
-      onPointerLeave={hover.leave}
+      onPointerEnter={stay}
+      onPointerLeave={leave}
     >
       <div aria-hidden="true">
         <LookViews def={def} radiant={radiant} worn={owned} level={level} />

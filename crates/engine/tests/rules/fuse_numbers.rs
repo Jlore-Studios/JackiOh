@@ -35,8 +35,6 @@ const ONE: i32 = 1;
 const TWO: i32 = 2;
 const THREE: i32 = 3;
 
-// Fixtures
-
 fn card(index: u32, id: &str, stats: (i32, i32), keywords: Vec<Keyword>) -> CardDef {
     let face = |scale: i32| {
         json!({
@@ -316,7 +314,6 @@ mod r5359003_a_fusions_tribute_x_sums {
         (s, kept, other)
     }
 
-    /// Tribute counts of each of `id`'s listed plays.
     fn tribute_counts(s: &Scenario, id: &str) -> Vec<usize> {
         s.plays_of(id)
             .into_iter()

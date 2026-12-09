@@ -11,9 +11,9 @@ use jackioh_engine::reduce::{legal_actions, reduce};
 use jackioh_engine::resolve::{HookOptions, apply_effects, make_context};
 use jackioh_engine::scripts::{ScriptRef, face_ref, script_of};
 use jackioh_engine::subsystems::fuse::fused_ingredients;
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::view_for;
-use jackioh_engine::wire::PlayerId::P1;
 
 use crate::rules::fixtures::harness::new_game;
 
@@ -86,8 +86,7 @@ fn setup() {
 
 /// p1 crafts `def_ids` into hand, each the next fused definition.
 fn craft(state: &mut GameState, def_ids: &[String]) {
-    let mut events = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(

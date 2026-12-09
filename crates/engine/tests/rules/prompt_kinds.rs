@@ -8,7 +8,7 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    act, act_logged, act_result, by, events_of_type, ids, in_hand, input, json_of, matches_object, put,
+    act, act_logged, act_result, by, events_of_type, ids, in_hand, input, json_of, matches_object, put_at,
     set_library, slot,
 };
 use crate::rules::fixtures::prompt_harness::{
@@ -44,7 +44,6 @@ fn sorted(mut values: Vec<String>) -> Vec<String> {
     values
 }
 
-/// An `answer` action's selection.
 fn selection_of(action: &ActionBody) -> Vec<Selection> {
     match action {
         ActionBody::Answer { selection, .. } => selection.clone(),
@@ -335,7 +334,6 @@ mod e18_the_number_kind {
     }
 }
 
-/// The first four answer letters.
 fn four_letters() -> Vec<String> {
     ANSWER_OPTION_IDS[..4].iter().map(|id| id.to_string()).collect()
 }
@@ -495,8 +493,8 @@ mod e18_the_cell_kind_classic_plus_62 {
     #[test]
     fn e18_cells_are_zones_of_both_sides_and_both_rows_a_lane_at_a_time_with_done_after_the_first() {
         let mut state = board("papaya");
-        let target = put(&mut state, &plain.id, slot(P2, Row::Units, 2), json!({}));
-        let own = put(&mut state, &plain.id, slot(P1, Row::Units, 4), json!({}));
+        let target = put_at(&mut state, &plain.id, slot(P2, Row::Units, 2));
+        let own = put_at(&mut state, &plain.id, slot(P1, Row::Units, 4));
         cast_now(&mut state, &papaya().id, P1, false);
         let first = open_as(&state, PromptKind::Cell, P1);
         assert_eq!(first.options.len(), 20);
@@ -608,11 +606,10 @@ mod e18_the_reward_kind_classic_90 {
     fn r79_e18_a_reward_prompt_is_its_cards_controllers_on_the_other_players_turn_too_with_its_own_clock() {
         let mut state = board("quest");
         let plain_id = plain.id.clone();
-        put(&mut state, &quest().id, slot(P1, Row::Backrow, 1), json!({}));
+        put_at(&mut state, &quest().id, slot(P1, Row::Backrow, 1));
         set_library(&mut state, P2, &[plain_id.as_str(), plain_id.as_str()]);
         state.active = P2;
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             jackioh_engine::draw::draw(&mut sink, P2, 1);
@@ -660,7 +657,7 @@ mod e18_the_reward_kind_classic_90 {
     fn r79_r5710000_e18_the_turn_clock_stops_once_its_turn_has_passed_and_the_next_turns_reward_is_drawn() {
         let mut state = board("quest-clock");
         let plain_id = plain.id.clone();
-        put(&mut state, &quest().id, slot(P1, Row::Backrow, 1), json!({}));
+        put_at(&mut state, &quest().id, slot(P1, Row::Backrow, 1));
         set_library(&mut state, P2, &[plain_id.as_str(), plain_id.as_str()]);
         assert!(state.pending.is_none());
         let turn = state.turn;
@@ -937,7 +934,7 @@ mod e18_a_pick_across_zones_classic_78s_radiant {
     #[test]
     fn e18_a_pick_reaches_the_field_the_hand_and_the_deck_and_never_shows_the_decks_order() {
         let mut state = board("cross-pick");
-        let on_field = put(&mut state, &plain.id, slot(P1, Row::Units, 3), json!({}));
+        let on_field = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
         let held = in_hand(&mut state, &grunt().id, P1, 1).remove(0);
         let (plain_id, prize_id, glitch_id) = (plain.id.clone(), prize().id, glitch().id);
         let deck = set_library(
@@ -969,8 +966,7 @@ mod e17_the_other_players_hand_as_a_prompt_classic_11 {
     fn e17_a_hand_prompt_over_the_other_players_hand_is_the_choosers_to_answer_and_to_see() {
         let mut state = board("their-hand");
         let hand = in_hand(&mut state, &plain.id, P2, 2);
-        let mut events = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         {
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             let mut ctx = make_context(&mut sink, None, by(P1));

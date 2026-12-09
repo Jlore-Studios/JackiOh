@@ -15,7 +15,6 @@ import {
   type TutorialAccountSync,
 } from "./accountSync.ts";
 import { TUTORIAL_PROGRESS_KEY } from "./config.ts";
-import { TUTORIAL_LESSONS, type TutorialLesson } from "./lessons.ts";
 import {
   __resetTutorialProgressForTests,
   isTutorialHidden,
@@ -23,12 +22,7 @@ import {
   readTutorialProgress,
   setTutorialHidden,
 } from "./progress.ts";
-
-function lesson(number: number): TutorialLesson {
-  const found = TUTORIAL_LESSONS.find((candidate) => candidate.number === number);
-  if (found === undefined) throw new Error(`no lesson ${String(number)}`);
-  return found;
-}
+import { lesson } from "../test/lookups.ts";
 
 const [ONE, TWO, THREE] = [lesson(1).id, lesson(2).id, lesson(3).id];
 

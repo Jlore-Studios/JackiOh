@@ -1,4 +1,4 @@
-//! #88 Twisting Nether (SPEC §8.5, §8, §3.1, §4.5, R13, R46, R59, R68, R69, R81).
+//! #88 Twisting Nether (SPEC §8.4, §8, §3.1, §4.5, R13, R46, R59, R68, R69, R81).
 //! The radiant side is a DECLARED play choice, not a prompt (R81, §10.6). `destroyAll` MARKS and never
 //! moves, in R68's order, so §4.5 step 1 collects the whole board and R59's one state check does the
 //! rest; a card dormant under a Stack is safe (R13). The scope does NOT pre-exclude Indestructibles, or
@@ -55,7 +55,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// #88 (SPEC §8.5).
+// #88 (SPEC §8.4).
 #[cfg(test)]
 mod tests {
     use super::*;

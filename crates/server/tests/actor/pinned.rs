@@ -48,11 +48,7 @@ fn priced_out() -> CardDefs {
 
 fn deploy() {
     install_test_cards();
-    register_shipped(vec![ShippedCatalog::new(
-        PLAYED_ON,
-        test_catalog(),
-        IndexMap::new(),
-    )]);
+    register_shipped(vec![ShippedCatalog::new(PLAYED_ON, test_catalog(), IndexMap::new())]);
     register_catalog(priced_out());
 }
 
@@ -60,12 +56,8 @@ async fn world() -> Arc<App> {
     jackioh_cards::register_all();
     let app = empty_test_app().await;
     for profile_id in [P1, P2] {
-        let Db::Fake(data) = &app.db else {
-            panic!("the test app runs on the fake store")
-        };
-        data.lock()
-            .await
-            .seed_profile(json!({ "id": profile_id, "rating": 1000 }));
+        let Db::Fake(data) = &app.db else { panic!("the test app runs on the fake store") };
+        data.lock().await.seed_profile(json!({ "id": profile_id, "rating": 1000 }));
     }
     app
 }
@@ -90,21 +82,13 @@ fn start_input_with(version: &str, extra: &[&str]) -> StartMatchInput {
 
 fn led_by(id: &str) -> WinRateTable {
     WinRateTable {
-        cards: vec![WinRateRow {
-            id: id.to_string(),
-            wins: 30,
-            games: 40,
-        }],
+        cards: vec![WinRateRow { id: id.to_string(), wins: 30, games: 40 }],
         ..WinRateTable::default()
     }
 }
 
 fn hand_defs(actor: &MatchActor, seat: PlayerId) -> Vec<String> {
-    actor.engine_state().players[seat]
-        .hand
-        .iter()
-        .map(|card| card.def_id.clone())
-        .collect()
+    actor.engine_state().players[seat].hand.iter().map(|card| card.def_id.clone()).collect()
 }
 
 /// Each of `seat`'s hand costs, as its own view shows them (§10.8).
@@ -121,9 +105,7 @@ fn hand_costs(actor: &MatchActor, seat: PlayerId) -> Vec<Value> {
 /// Both seats keep their whole opening hands (R265).
 async fn keep_both(actor: &MatchActor) {
     for seat in PLAYER_IDS {
-        let body = ActionBody::Mulligan {
-            keep: hand_ids(&actor.engine_state(), seat),
-        };
+        let body = ActionBody::Mulligan { keep: hand_ids(&actor.engine_state(), seat) };
         let reply = actor.submit(seat, format!("keep-{seat}"), body).await;
         let reply = serde_json::to_value(&reply).expect("ServerMessage serializes");
         assert_eq!(reply["type"], json!("ack"), "the {seat} mulligan: {reply}");
@@ -132,11 +114,7 @@ async fn keep_both(actor: &MatchActor) {
 
 async fn match_log(app: &Arc<App>) -> (MatchRow, Vec<Action>) {
     let mut tx = app.db.begin(None).await.expect("begin");
-    let row = tx
-        .matches_get(MATCH_ID)
-        .await
-        .expect("read")
-        .expect("a match row");
+    let row = tx.matches_get(MATCH_ID).await.expect("read").expect("a match row");
     let log = tx.matches_actions(MATCH_ID).await.expect("read");
     tx.commit().await.expect("commit");
     (row, log.into_iter().map(|entry| entry.action).collect())
@@ -146,10 +124,7 @@ async fn match_log(app: &Arc<App>) -> (MatchRow, Vec<Action>) {
 async fn r388_a_live_match_plays_on_the_catalog_it_started_on() {
     deploy();
     let app = world().await;
-    app.matches
-        .start(&app, start_input(PLAYED_ON))
-        .await
-        .expect("the match starts");
+    app.matches.start(&app, start_input(PLAYED_ON)).await.expect("the match starts");
     let actor = app.matches.actor_for(&app, MATCH_ID).await.expect("the actor");
     for seat in PLAYER_IDS {
         assert!(
@@ -167,11 +142,7 @@ async fn r388_a_live_match_plays_on_the_catalog_it_started_on() {
         .as_array()
         .cloned()
         .expect("the view frame's legal array");
-    let play = legal
-        .iter()
-        .find(|entry| entry["type"] == "play")
-        .cloned()
-        .expect("a play in legal");
+    let play = legal.iter().find(|entry| entry["type"] == "play").cloned().expect("a play in legal");
     assert!(
         legal_actions(Pinned::default(), &actor.engine_state(), seat)
             .iter()
@@ -189,10 +160,7 @@ async fn r388_a_live_match_plays_on_the_catalog_it_started_on() {
 async fn r388_r767000_a_rebuilt_match_folds_under_the_catalog_it_started_on_as_its_replay_does() {
     deploy();
     let app = world().await;
-    app.matches
-        .start(&app, start_input(PLAYED_ON))
-        .await
-        .expect("the match starts");
+    app.matches.start(&app, start_input(PLAYED_ON)).await.expect("the match starts");
     let actor = app.matches.actor_for(&app, MATCH_ID).await.expect("the actor");
     keep_both(&actor).await;
     let seat = actor.engine_state().active;
@@ -210,33 +178,15 @@ async fn r388_r767000_a_rebuilt_match_folds_under_the_catalog_it_started_on_as_i
     let live = hash_state(&actor.engine_state());
 
     app.matches.stop(MATCH_ID).await;
-    let rebuilt = app
-        .matches
-        .actor_for(&app, MATCH_ID)
-        .await
-        .expect("the rebuilt actor");
+    let rebuilt = app.matches.actor_for(&app, MATCH_ID).await.expect("the rebuilt actor");
     assert_eq!(hash_state(&rebuilt.engine_state()), live);
 
     let (row, log) = match_log(&app).await;
     let (last_boards, glitch_boards) = last_boards_of(&row);
-    let args = fold_args(
-        &row.seed,
-        &row.decks,
-        log,
-        last_boards,
-        glitch_boards,
-        None,
-        row.win_rates.clone(),
-    );
+    let args = fold_args(&row.seed, &row.decks, log, last_boards, glitch_boards, None, row.win_rates.clone());
     assert!(
         matches!(
-            replay_open(
-                &args,
-                &ReplayRecord {
-                    catalog_version: PLAYED_ON.into(),
-                    final_hash: live.clone(),
-                },
-            ),
+            replay_open(&args, &ReplayRecord { catalog_version: PLAYED_ON.into(), final_hash: live.clone() },),
             ReplayOpen::Ready { .. }
         ),
         "the replay opens under the started-on catalog"
@@ -295,18 +245,10 @@ async fn r1266000_r3049000_a_rebuilt_match_folds_against_the_snapshot_on_its_row
     let live = hash_state(&actor.engine_state());
     let (row, log) = match_log(&app).await;
     assert!(row.win_rates.is_some(), "the row keeps the snapshot");
-    assert_eq!(
-        row.win_rates,
-        actor.engine_state().win_rates,
-        "as the game kept it"
-    );
+    assert_eq!(row.win_rates, actor.engine_state().win_rates, "as the game kept it");
 
     app.matches.stop(MATCH_ID).await;
-    let rebuilt = app
-        .matches
-        .actor_for(&app, MATCH_ID)
-        .await
-        .expect("the rebuilt actor");
+    let rebuilt = app.matches.actor_for(&app, MATCH_ID).await.expect("the rebuilt actor");
     assert_eq!(hand_defs(&rebuilt, seat), hand, "the hand its players hold");
     assert_eq!(hash_state(&rebuilt.engine_state()), live);
 
@@ -339,11 +281,7 @@ async fn r1266000_r1329000_a_row_with_no_snapshot_folds_against_its_versions_fro
     for row in &mut fake(&app).lock().await.tables.matches {
         row.win_rates = None;
     }
-    let rebuilt = app
-        .matches
-        .actor_for(&app, MATCH_ID)
-        .await
-        .expect("the rebuilt actor");
+    let rebuilt = app.matches.actor_for(&app, MATCH_ID).await.expect("the rebuilt actor");
     assert_eq!(rebuilt.engine_state().win_rates, None);
     keep_both(&rebuilt).await;
     let seat = rebuilt.engine_state().active;
@@ -371,31 +309,19 @@ async fn r388_a_start_on_a_catalog_this_build_does_not_carry_is_refused_and_a_re
         tx.commit().await.expect("commit");
     }
 
-    app.matches
-        .start(&app, start_input(PLAYED_ON))
-        .await
-        .expect("the match starts");
+    app.matches.start(&app, start_input(PLAYED_ON)).await.expect("the match starts");
     app.matches.stop(MATCH_ID).await;
     register_shipped(Vec::new());
-    let rebuilt = app
-        .matches
-        .actor_for(&app, MATCH_ID)
-        .await
-        .expect("the rebuilt actor");
+    let rebuilt = app.matches.actor_for(&app, MATCH_ID).await.expect("the rebuilt actor");
     let unpinned = logs.named("match.catalog.unpinned");
     assert_eq!(unpinned.len(), 1);
     assert_eq!(unpinned[0].level, "alert");
     assert_eq!(unpinned[0].data["matchId"], json!(MATCH_ID));
     assert_eq!(unpinned[0].data["catalogVersion"], json!(PLAYED_ON));
-    assert_eq!(
-        unpinned[0].data["reason"],
-        json!(ReplayRefusal::EarlierPatch.to_string())
-    );
+    assert_eq!(unpinned[0].data["reason"], json!(ReplayRefusal::EarlierPatch.to_string()));
     for seat in PLAYER_IDS {
         assert!(
-            hand_costs(&rebuilt, seat)
-                .iter()
-                .all(|cost| *cost == json!(PRICED_OUT)),
+            hand_costs(&rebuilt, seat).iter().all(|cost| *cost == json!(PRICED_OUT)),
             "a shipped hand under the repriced catalog"
         );
     }

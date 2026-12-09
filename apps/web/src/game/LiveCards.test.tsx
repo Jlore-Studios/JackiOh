@@ -4,9 +4,8 @@
 // `attack`, `health` and `power`, `UnitView.vanilla`, `HeroView.powers` and `PlayerView.defs` are
 // what hidden-information.test.ts and vanilla-and-positions.test.ts pin the engine to carrying.
 
-import { CATALOG } from "@jackioh/cards";
-import { fillParams, type BackrowView, type CardDef, type GameEvent, type HeroPowerView, type PlayerView } from "@jackioh/shared";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fillParams, type BackrowView, type GameEvent, type HeroPowerView, type PlayerView } from "@jackioh/shared";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -14,13 +13,11 @@ import {
   INSPECT_DETAIL,
   INSPECT_FACE_BASE,
   INSPECT_FACE_RADIANT,
-  INSPECT_HOVER,
   INSPECT_PRINTED,
   closeInspect,
   writeCardSettings,
 } from "../cards/index.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
-import { HOVER_DELAY_MS } from "../cards/inspect/constants.ts";
 import { resetFxSettingsForTests } from "../fx/settings.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { renderBoard, withCatalog } from "../test/board.tsx";
@@ -29,6 +26,8 @@ import { testid } from "./contract.ts";
 import Log from "./Log.tsx";
 import CardShowcase from "./showcase/CardShowcase.tsx";
 import { showcaseTestid } from "./showcase/constants.ts";
+import { def } from "../test/catalog.ts";
+import { hover } from "../test/ui.ts";
 
 afterEach(() => {
   act(() => {
@@ -40,21 +39,6 @@ afterEach(() => {
   __resetSettingsForTests();
   writeCardSettings(CARD_SETTINGS_DEFAULTS);
 });
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
-
-/** Rests a mouse on `element` until its hover preview is up, and returns the preview. */
-function hover(element: HTMLElement): HTMLElement {
-  fireEvent.pointerEnter(element, { pointerType: "mouse" });
-  act(() => {
-    vi.advanceTimersByTime(HOVER_DELAY_MS * 2);
-  });
-  return screen.getByTestId(INSPECT_HOVER);
-}
 
 function text(root: Element, selector: string): string {
   return root.querySelector(selector)?.textContent ?? "";

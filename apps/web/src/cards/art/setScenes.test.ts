@@ -44,8 +44,8 @@ import { TRAINING_GROUNDS_RECIPES } from "./sceneRecipesTrainingGrounds.ts";
 import { legacyArtUri } from "./svg.ts";
 import { compositionFor, mixHex, themeFor } from "./themes.ts";
 import { LEGACY_PREFIX, LEGACY_TOUCHES, legacySvg, snapshotArtOf, type LegacyTouch } from "./traininggrounds.ts";
+import { recipe, svgOf } from "../../test/artScene.tsx";
 
-const SVG_PREFIX = "data:image/svg+xml,";
 /** The pass: every catalog entry of the two sets, tokens included. */
 const PASS: readonly CardDef[] = Object.values(CATALOG).filter((card) => card.set === "Meditative+" || card.set === "Training Grounds");
 const MEDITATIVE_PLUS = PASS.filter((card) => card.set === "Meditative+");
@@ -79,16 +79,6 @@ const PROOF_PINS: Readonly<Record<string, readonly [number, number]>> = {
   "core-098": [1479159710, 1492068351],
   "core-100": [894252645, 4246782103],
 };
-
-function recipe(id: string): SceneRecipe {
-  const found = sceneRecipeOf(id);
-  if (found === null) throw new Error(`no recipe for ${id}`);
-  return found;
-}
-
-function svgOf(uri: string): string {
-  return decodeURIComponent(uri.slice(SVG_PREFIX.length));
-}
 
 function face(card: CardDef, radiant: boolean): string {
   return svgOf(proceduralCardArtUri(card, radiant));

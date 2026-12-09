@@ -10,7 +10,6 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
-import type { CardDef } from "@jackioh/shared";
 
 import { COSMETIC_OFFERS } from "../../wire/generated/cosmeticOffers.ts";
 import { FULL_ART_CARDS, FULL_ART_TOKEN_PARENT, artMotionOf } from "../fullArt.ts";
@@ -29,16 +28,11 @@ import {
   type ArtMotion,
 } from "./motion.ts";
 import { particleLayerUri } from "./svg.ts";
+import { def } from "../../test/catalog.ts";
 
 afterEach(cleanup);
 
 const DATA_PREFIX = "data:image/svg+xml,";
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
 
 /** The SVG document `id`'s art draws as a full-art face's would, moving as `motion` says. */
 function artDocument(id: string, motion: ArtMotion | null): { text: string; doc: Document } {

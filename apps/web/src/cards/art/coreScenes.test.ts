@@ -25,8 +25,8 @@ import { CORE_SCENES_2 } from "./sceneRecipesCore2.ts";
 import { CORE_SCENES_3 } from "./sceneRecipesCore3.ts";
 import { proceduralArtUri } from "./svg.ts";
 import { compositionOf, themeFor } from "./themes.ts";
+import { median, recipe, svgOf } from "../../test/artScene.tsx";
 
-const SVG_PREFIX = "data:image/svg+xml,";
 /** Ceaseless Void, whose picture #3338 owns. */
 const VOID = "core-100";
 /** The rarities whose scene has a foreground, a middle and a background. */
@@ -39,28 +39,12 @@ const KY_SCENES = ["core-031", "core-051", "core-057", "core-082"] as const;
 const FILES: readonly Readonly<Record<string, SceneRecipe>>[] = [CORE_SCENES_1, CORE_SCENES_2, CORE_SCENES_3];
 const CORE: readonly CardDef[] = Object.values(CATALOG).filter((card) => card.set === "Core" && card.id !== VOID);
 
-function svgOf(uri: string): string {
-  return decodeURIComponent(uri.slice(SVG_PREFIX.length));
-}
-
-function recipe(id: string): SceneRecipe {
-  const found = sceneRecipeOf(id);
-  if (found === null) throw new Error(`no recipe for ${id}`);
-  return found;
-}
-
 /** A card's spec as the procedural painter draws it, in its own composition (scene.test.ts's). */
 function specOf(card: CardDef, radiant: boolean, scene?: SceneRecipe | null): ArtSpec {
   const theme = themeFor(card.tags, card.type);
   const motif = card.id.startsWith("stinkyscape-") ? null : motifFor(card.name, theme);
   const composition = compositionOf(card.id, card.type);
   return scene === undefined ? artSpec(card.id, theme, composition, radiant, motif) : artSpec(card.id, theme, composition, radiant, motif, scene);
-}
-
-function median(values: readonly number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? (sorted[mid] ?? 0) : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
 }
 
 describe("R3392000 Core's scenes", () => {

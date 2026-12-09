@@ -1,16 +1,8 @@
-// R3400001, R3405001: Meditative+'s, Training Grounds' and Meditative's signature sounds. Each card sounds its
-// own effect once, a Spell or a Meditative Field Spell as its play is read and a Unit as it lands face up in a
-// unit zone; R3405000: The Cane, which Pareto Optimality puts onto the field without a play, as it lands face
-// up in the backrow. A hidden play, a face-down set and every other card sound nothing more (R203), and
-// `cuesFor` appends it after the event's row.
-// R3402001: Core's ten Legendaries and Mythics each sound a signature of their own, once, on the event that
-// is the card's first beat (a Trap's firing, a Unit's landing, every other card's play), each sound within the
-// card's signature ceiling (fx/constants.ts), and none for a card the viewer cannot read (R203), a face-down
-// set or another card.
-// R3407001: Stinkyscape's 23 signature cards join them, a Field Spell sounding as it lands face up in the
-// backrow, each with a recipe of its own.
-// R3395000: Stinkyscape 001 to 090's 24 signatures join them on the same terms, its three Field Spells
-// sounding as they land face up in the backrow.
+// R3400001, R3405001: signature sounds, once: a Spell on its play, a Unit on its face-up landing;
+// R3405000: The Cane on its backrow landing. Hidden plays, face-down sets and other cards sound nothing
+// (R203); `cuesFor` appends it after the event's row. R3402001: Core's ten on their first beat, within
+// their ceiling (fx/constants.ts). R3407001: Stinkyscape's 23, a Field Spell on its backrow landing.
+// R3395000: Stinkyscape 001 to 090's 24 on the same terms.
 
 import type { GameEvent, PlayerId } from "@jackioh/shared";
 import { describe, expect, it, vi } from "vitest";
@@ -91,8 +83,7 @@ describe("R3402001 ten Core signatures", () => {
       expect(["Legendary", "Mythic"], defId).toContain(def?.printedRarity ?? def?.rarity);
       expect(SFX_IDS, defId).toContain(id);
       expect(SFX[id].durationMs, `${defId} ${id}`).toBeLessThanOrEqual(ceilingMs(defId));
-      // A Trap's first beat is its firing: its play is a face-down set that every Trap's sounds like. A Unit's
-      // is its landing face up, as R3400001's are.
+      // A Trap's first beat is its firing (its play is a face-down set); a Unit's its landing, as R3400001's.
       expect(on, defId).toBe(def?.type === "Trap" ? "trapFired" : def?.type === "Unit" ? "summoned" : "cardPlayed");
     }
   });
@@ -145,7 +136,7 @@ describe("R3402001 ten Core signatures", () => {
       played("core-005"),
       fired("core-018"),
       fired("core-018", { again: true }),
-      // A signature card on an event that is not its beat: a Spell never fires, a Unit's play is not its landing.
+      // An event that is not the card's beat sounds none.
       fired("core-097"),
       played("core-052"),
       { type: "cardResolved", player: "p1", instanceId: "c1", defId: "core-099", permanent: false, costPaid: 4 },
@@ -240,13 +231,13 @@ const MEDITATIVE = [
 ];
 const MEDITATIVE_COUNT = 32;
 
-/** R3405000: the one card whose signature sounds as it lands in the backrow, since it reaches the field without a play. */
+/** R3405000: the one card sounding on its backrow landing, reaching the field without a play. */
 const THE_CANE = "meditative-071-1";
 
 /** The moment a card's signature sounds on, from its catalog type: a Unit's landing, The Cane's, or a play. */
 const expectedMoment = (defId: string): "played" | "units" | "backrow" =>
   defId === THE_CANE ? "backrow" : CATALOG[defId]?.type === "Unit" ? "units" : "played";
-/** R3395000: Stinkyscape 001 to 090's Legendaries and Mythics with a signature, in the map's order after Meditative's. */
+/** R3395000: Stinkyscape 001 to 090's signatures, in the map's order after Meditative's. */
 const STINKYSCAPE_ONE = [
   "stinkyscape-006",
   "stinkyscape-007",
@@ -329,7 +320,7 @@ describe("R3400001 R3405001 the signature sounds", () => {
     // In a unit zone, or as a play, it is not a landing.
     expect(signatureCues(summoned(THE_CANE))).toEqual([]);
     expect(signatureCues(played(THE_CANE))).toEqual([]);
-    // Every other Meditative signature's backrow summon sounds none: a played Field Spell sounded on its play.
+    // Other Meditative backrow summons sound none: a played Field Spell sounded on its play.
     for (const defId of MEDITATIVE.filter((id) => id !== THE_CANE)) {
       expect(signatureCues(landed(defId)), defId).toEqual([]);
     }
@@ -464,7 +455,7 @@ describe("R3395000 Stinkyscape 001 to 090's signature sounds", () => {
   it("R3395000 each of the 24 sounds its own effect once on its own moment: a Spell's play, a Unit's landing in a unit zone, a Field Spell's in the backrow", () => {
     // R3402001: after Core's ten too.
     expect(Object.keys(SIGNATURE_SFX).slice(EIGHT.length + SIGNATURES.length + STINKYSCAPE.length + MEDITATIVE.length)).toEqual(STINKYSCAPE_ONE);
-    // The three Field Spells are among them, so a Field Spell's landing is proven, not only a Spell's play.
+    // The three Field Spells prove a Field Spell's landing, not only a Spell's play.
     expect(STINKYSCAPE_ONE.filter((defId) => CATALOG[defId]?.type === "Field Spell")).toEqual(["stinkyscape-007", "stinkyscape-016", "stinkyscape-039"]);
     for (const defId of STINKYSCAPE_ONE) {
       const own = SIGNATURE_SFX[defId];
@@ -514,9 +505,8 @@ describe("R3395000 Stinkyscape 001 to 090's signature sounds", () => {
 type SignatureModule = typeof import("./signatureCues.ts");
 
 /**
- * The module as a page load builds it, inside the test that reads it (`vi.resetModules()`): its table and its
- * empty answer are built as the module loads, so one built wrong fails here by name. Stryker runs a mutant of a
- * value built at load only against the tests that load its module (#3518), which the file's own import is not.
+ * The module freshly loaded in the test (`vi.resetModules()`): Stryker runs a load-time mutant only against
+ * tests that load its module (#3518), which the file's own import is not.
  */
 async function freshSignatures(): Promise<SignatureModule> {
   vi.resetModules();
@@ -524,9 +514,8 @@ async function freshSignatures(): Promise<SignatureModule> {
 }
 
 /**
- * A card's signature moment, from its catalog type: a Trap's firing (R3402001), a Unit's landing in a unit zone,
- * a Stinkyscape Field Spell's landing in the backrow (R3407001, R3395000) and The Cane's (R3405000), and every
- * other card's play, a Meditative or Core Field Spell's among them (R3405001, R3402001).
+ * A card's signature moment by type: a Trap's firing (R3402001), a Unit's landing, a Stinkyscape Field Spell's
+ * or The Cane's backrow landing (R3407001, R3395000, R3405000), else its play (R3405001, R3402001).
  */
 function momentOf(defId: string): { on: "cardPlayed" | "trapFired" } | { on: "summoned"; row: "units" | "backrow" } {
   const type = CATALOG[defId]?.type;

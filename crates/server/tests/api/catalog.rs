@@ -21,6 +21,7 @@ use jackioh_server::bug_reports::BUG_REPORTS_HEADER;
 use jackioh_server::config::API_REQUESTS_PER_MINUTE;
 use jackioh_server::env::load_env;
 
+use crate::support::common::with_ban;
 use crate::support::deps::from_json;
 use crate::support::test_app::API_RATE_WINDOW_MS;
 
@@ -32,10 +33,7 @@ fn test_env() -> IndexMap<String, String> {
     for (name, value) in [("E2E", "1"), ("NODE_ENV", "test"), ("TRUSTED_PROXY_HOPS", "1")] {
         source.insert(name.to_string(), value.to_string());
     }
-    source.insert(
-        "CATALOG_VERSION".to_string(),
-        jackioh_cards::catalog_version().to_string(),
-    );
+    source.insert("CATALOG_VERSION".to_string(), jackioh_cards::catalog_version().to_string());
     source
 }
 
@@ -77,20 +75,11 @@ async fn get(app: &Arc<App>, path: &str, token: Option<&str>) -> Reply {
         builder = builder.header("authorization", format!("Bearer {token}"));
     }
     let request = builder.body(Body::empty()).expect("a well-formed request");
-    let response = app::router(app.clone())
-        .oneshot(request)
-        .await
-        .expect("the router always answers");
+    let response = app::router(app.clone()).oneshot(request).await.expect("the router always answers");
     let status = response.status().as_u16();
     let headers = response.headers().clone();
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-        .await
-        .expect("the body reads");
-    Reply {
-        status,
-        headers,
-        text: String::from_utf8(bytes.to_vec()).expect("the body is UTF-8"),
-    }
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("the body reads");
+    Reply { status, headers, text: String::from_utf8(bytes.to_vec()).expect("the body is UTF-8") }
 }
 
 /// R1420: whether an entry's set ships: the server serves, seeds and counts only those.
@@ -106,10 +95,8 @@ fn catalog_file() -> Value {
 }
 
 fn sorted_keys(object: &Value) -> Vec<String> {
-    let mut keys: Vec<String> = object
-        .as_object()
-        .map(|map| map.keys().cloned().collect())
-        .unwrap_or_default();
+    let mut keys: Vec<String> =
+        object.as_object().map(|map| map.keys().cloned().collect()).unwrap_or_default();
     keys.sort();
     keys
 }
@@ -117,13 +104,7 @@ fn sorted_keys(object: &Value) -> Vec<String> {
 const DECK: usize = jackioh_engine::config::DECK_SIZE as usize;
 
 fn legal(catalog: &Catalog, count: usize) -> Vec<String> {
-    catalog
-        .card_ids
-        .iter()
-        .filter(|id| !catalog.is_token(id))
-        .take(count)
-        .cloned()
-        .collect()
+    catalog.card_ids.iter().filter(|id| !catalog.is_token(id)).take(count).cloned().collect()
 }
 
 fn one_of_each(ids: &[String]) -> Value {
@@ -133,12 +114,7 @@ fn one_of_each(ids: &[String]) -> Value {
 /// What a handler hands the shared validator: the version, every definition, and the ids the handle bans
 /// (read through the handle and nowhere else, R164).
 fn snapshot(catalog: &Catalog) -> Value {
-    let banned: Vec<String> = catalog
-        .card_ids
-        .iter()
-        .filter(|id| catalog.is_banned(id))
-        .cloned()
-        .collect();
+    let banned: Vec<String> = catalog.card_ids.iter().filter(|id| catalog.is_banned(id)).cloned().collect();
     json!({ "version": catalog.version, "cards": catalog_file(), "banned": banned })
 }
 
@@ -177,34 +153,22 @@ fn decks(lists: &[Vec<String>]) -> Value {
 }
 
 fn rules(found: &[Value]) -> Vec<String> {
-    found
-        .iter()
-        .map(|issue| issue["rule"].as_str().unwrap_or_default().to_string())
-        .collect()
+    found.iter().map(|issue| issue["rule"].as_str().unwrap_or_default().to_string()).collect()
 }
 
 fn valid_env() -> IndexMap<String, String> {
     let mut source = IndexMap::new();
     for (name, value) in [
         ("SUPABASE_URL", "https://project.supabase.test"),
-        (
-            "SUPABASE_SECRET_KEY",
-            "sb_secret_0123456789abcdefghijklmnopqrstuv",
-        ),
-        (
-            "DATABASE_URL",
-            "postgres://postgres:postgres@localhost:5432/jackioh",
-        ),
+        ("SUPABASE_SECRET_KEY", "sb_secret_0123456789abcdefghijklmnopqrstuv"),
+        ("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/jackioh"),
         ("CODE_PEPPER", "a-pepper-of-at-least-thirty-two-characters"),
         ("PUBLIC_ORIGINS", "https://play.jackioh.test"),
         ("NODE_ENV", "test"),
     ] {
         source.insert(name.to_string(), value.to_string());
     }
-    source.insert(
-        "CATALOG_VERSION".to_string(),
-        jackioh_cards::catalog_version().to_string(),
-    );
+    source.insert("CATALOG_VERSION".to_string(), jackioh_cards::catalog_version().to_string());
     source
 }
 
@@ -221,12 +185,7 @@ mod loaded_catalog {
         ids.sort();
         assert_eq!(ids, sorted_keys(&catalog_file()));
         let served = get(&app, "/api/catalog", None).await.json();
-        assert!(
-            !served["defs"]["core-001"]["name"]
-                .as_str()
-                .unwrap_or_default()
-                .is_empty()
-        );
+        assert!(!served["defs"]["core-001"]["name"].as_str().unwrap_or_default().is_empty());
     }
 
     #[test]
@@ -234,11 +193,7 @@ mod loaded_catalog {
         let version = catalog_api::version_of("{}");
         let hex = version.strip_prefix("c1-").expect("the c1- prefix");
         assert_eq!(hex.len(), 12, "{version}");
-        assert!(
-            hex.chars()
-                .all(|ch| ch.is_ascii_digit() || ('a'..='f').contains(&ch)),
-            "{version}"
-        );
+        assert!(hex.chars().all(|ch| ch.is_ascii_digit() || ('a'..='f').contains(&ch)), "{version}");
         assert_eq!(catalog_api::version_of("{}"), catalog_api::version_of("{}"));
         assert_ne!(catalog_api::version_of("{}"), catalog_api::version_of("{ }"));
     }
@@ -266,18 +221,11 @@ mod loaded_catalog {
     async fn marks_tokens_as_tokens_section_9_4_l3_no_token_tagged_cards_in_a_deck() {
         let app = test_app().await;
         let raw = catalog_file();
-        let mut tokens: Vec<String> = app
-            .catalog
-            .card_ids
-            .iter()
-            .filter(|id| app.catalog.is_token(id))
-            .cloned()
-            .collect();
+        let mut tokens: Vec<String> =
+            app.catalog.card_ids.iter().filter(|id| app.catalog.is_token(id)).cloned().collect();
         tokens.sort();
-        let mut flagged: Vec<String> = sorted_keys(&raw)
-            .into_iter()
-            .filter(|id| raw[id.as_str()]["token"] == json!(true))
-            .collect();
+        let mut flagged: Vec<String> =
+            sorted_keys(&raw).into_iter().filter(|id| raw[id.as_str()]["token"] == json!(true)).collect();
         flagged.sort();
         assert_eq!(tokens, flagged);
     }
@@ -302,22 +250,14 @@ mod loadout_validator_binding_section_9_4_one_module_shared {
         let owned = one_of_each(&legal);
 
         let found = validate_trio(
-            decks(&[
-                legal[..DECK].to_vec(),
-                legal[DECK..2 * DECK].to_vec(),
-                legal[2 * DECK..].to_vec(),
-            ]),
+            decks(&[legal[..DECK].to_vec(), legal[DECK..2 * DECK].to_vec(), legal[2 * DECK..].to_vec()]),
             &app.catalog,
             owned.clone(),
         );
         assert_eq!(found, Vec::<Value>::new());
 
         let short = validate_trio(
-            decks(&[
-                legal[..DECK - 1].to_vec(),
-                legal[DECK..2 * DECK].to_vec(),
-                legal[2 * DECK..].to_vec(),
-            ]),
+            decks(&[legal[..DECK - 1].to_vec(), legal[DECK..2 * DECK].to_vec(), legal[2 * DECK..].to_vec()]),
             &app.catalog,
             owned,
         );
@@ -333,31 +273,16 @@ mod loadout_validator_binding_section_9_4_one_module_shared {
 
         // One legal deck: as a trio it fails L1; as a deck it passes.
         assert_eq!(
-            rules(&validate_trio(
-                decks(std::slice::from_ref(&legal)),
-                &app.catalog,
-                owned.clone()
-            )),
+            rules(&validate_trio(decks(std::slice::from_ref(&legal)), &app.catalog, owned.clone())),
             vec!["L1"]
         );
-        assert_eq!(
-            validate_one(json!({ "cards": legal }), &app.catalog, owned.clone()),
-            Vec::<Value>::new()
-        );
+        assert_eq!(validate_one(json!({ "cards": legal }), &app.catalog, owned.clone()), Vec::<Value>::new());
 
-        let short = validate_one(
-            json!({ "name": "Midrange", "cards": legal[..DECK - 1] }),
-            &app.catalog,
-            owned,
-        );
+        let short =
+            validate_one(json!({ "name": "Midrange", "cards": legal[..DECK - 1] }), &app.catalog, owned);
         assert_eq!(rules(&short), vec!["L2"]);
         assert_eq!(short[0]["deck"], json!(1));
-        assert!(
-            short[0]["message"]
-                .as_str()
-                .unwrap_or_default()
-                .contains("Midrange")
-        );
+        assert!(short[0]["message"].as_str().unwrap_or_default().contains("Midrange"));
     }
 
     #[tokio::test]
@@ -377,10 +302,7 @@ mod loadout_validator_binding_section_9_4_one_module_shared {
             &app.catalog,
             owned,
         );
-        let l4 = found
-            .iter()
-            .find(|issue| issue["rule"] == json!("L4"))
-            .expect("an L4");
+        let l4 = found.iter().find(|issue| issue["rule"] == json!("L4")).expect("an L4");
         assert_eq!(l4["cardId"], json!(shared));
         let message = l4["message"].as_str().unwrap_or_default();
         assert!(message.contains("Aggro"), "{message}");
@@ -393,11 +315,7 @@ mod loadout_validator_binding_section_9_4_one_module_shared {
         let app = test_app().await;
         let legal = legal(&app.catalog, 3 * DECK);
         let found = validate_trio(
-            decks(&[
-                legal[..DECK].to_vec(),
-                legal[DECK..2 * DECK].to_vec(),
-                legal[2 * DECK..].to_vec(),
-            ]),
+            decks(&[legal[..DECK].to_vec(), legal[DECK..2 * DECK].to_vec(), legal[2 * DECK..].to_vec()]),
             &app.catalog,
             json!({}),
         );
@@ -411,19 +329,10 @@ mod loadout_validator_binding_section_9_4_one_module_shared {
         let legal = legal(catalog, 3 * DECK);
         // R111's launch grant: one copy of every non-token card. The test above owns *nothing*,
         // which R111 makes impossible, so L5 on its own is reachable only there.
-        let every: Vec<String> = catalog
-            .card_ids
-            .iter()
-            .filter(|id| !catalog.is_token(id))
-            .cloned()
-            .collect();
+        let every: Vec<String> =
+            catalog.card_ids.iter().filter(|id| !catalog.is_token(id)).cloned().collect();
         let owned = one_of_each(&every);
-        let token = catalog
-            .card_ids
-            .iter()
-            .find(|id| catalog.is_token(id))
-            .cloned()
-            .unwrap_or_default();
+        let token = catalog.card_ids.iter().find(|id| catalog.is_token(id)).cloned().unwrap_or_default();
         let with_first =
             |first: Vec<String>| decks(&[first, legal[DECK..2 * DECK].to_vec(), legal[2 * DECK..].to_vec()]);
         let short_one_and = |last: &str| {
@@ -436,10 +345,7 @@ mod loadout_validator_binding_section_9_4_one_module_shared {
 
         let ways = [
             ("a repeated card", with_first(short_one_and(legal[0].as_str()))),
-            (
-                "a card in two decks",
-                decks(&[legal[..DECK].to_vec(), in_two, legal[2 * DECK..].to_vec()]),
-            ),
+            ("a card in two decks", decks(&[legal[..DECK].to_vec(), in_two, legal[2 * DECK..].to_vec()])),
             ("a token", with_first(short_one_and(token.as_str()))),
             ("an unknown id", with_first(short_one_and("core-does-not-exist"))),
         ];
@@ -454,10 +360,7 @@ mod loadout_validator_binding_section_9_4_one_module_shared {
             // fired too.
             if found.contains(&"L5".to_string()) {
                 saw_l5 = true;
-                assert!(
-                    found.iter().any(|rule| rule != "L5"),
-                    "{name}: L5 was the only rule"
-                );
+                assert!(found.iter().any(|rule| rule != "L5"), "{name}: L5 was the only rule");
             }
         }
         // Otherwise the loop above would prove the claim by never reaching L5 at all.
@@ -554,11 +457,7 @@ mod r388_get_api_catalog_version_serves_the_catalog_as_each_patch_left_it_b4_2 {
             let response = get(&app, &format!("/api/catalog/{version}"), None).await;
             assert_eq!(response.status, 200, "{version}: expected 200");
             let body = response.json();
-            assert_eq!(
-                body["version"],
-                json!(version),
-                "{version}: version field matches"
-            );
+            assert_eq!(body["version"], json!(version), "{version}: version field matches");
             let path = patches_dir.join("deltas").join(format!("{version}.json"));
             let raw = std::fs::read_to_string(&path)
                 .unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
@@ -573,10 +472,7 @@ mod r388_get_api_catalog_version_serves_the_catalog_as_each_patch_left_it_b4_2 {
             let snapshot: CardDefs = serde_json::from_value(serde_json::Value::Object(folded.clone()))
                 .unwrap_or_else(|error| panic!("{version}'s snapshot: {error}"));
             let snapshot_value = serde_json::to_value(&snapshot).expect("CardDefs serializes");
-            assert_eq!(
-                body["defs"], snapshot_value,
-                "{version}: defs match snapshot exactly"
-            );
+            assert_eq!(body["defs"], snapshot_value, "{version}: defs match snapshot exactly");
         }
     }
 
@@ -589,16 +485,10 @@ mod r388_get_api_catalog_version_serves_the_catalog_as_each_patch_left_it_b4_2 {
         assert_eq!(snapshot.status, 200);
         assert_eq!(
             snapshot.headers["cache-control"],
-            format!(
-                "public, max-age={}",
-                jackioh_server::config::CATALOG_SNAPSHOT_MAX_AGE_SECONDS
-            )
+            format!("public, max-age={}", jackioh_server::config::CATALOG_SNAPSHOT_MAX_AGE_SECONDS)
         );
         // The deploy's live check reads the running commit off the live catalog (CLAUDE.md rule 13).
-        assert_eq!(
-            get(&app, "/api/catalog", None).await.headers["cache-control"],
-            "no-store"
-        );
+        assert_eq!(get(&app, "/api/catalog", None).await.headers["cache-control"], "no-store");
         let unknown = get(&app, "/api/catalog/v9.9.9", None).await;
         assert_eq!(unknown.status, 404);
         assert_ne!(
@@ -623,17 +513,12 @@ mod r388_get_api_catalog_version_serves_the_catalog_as_each_patch_left_it_b4_2 {
                 ("x-original-url", "/api/admin"),
                 ("x-rewrite-url", "/api/admin"),
             ],
-            &[
-                ("authorization", "Bearer e2e-token-p2"),
-                ("accept-language", "zh-CN"),
-            ],
+            &[("authorization", "Bearer e2e-token-p2"), ("accept-language", "zh-CN")],
         ];
         let mut answers = Vec::new();
         for headers in variants {
-            let mut builder = Request::builder()
-                .method("GET")
-                .uri(&path)
-                .header("x-forwarded-for", "203.0.113.7");
+            let mut builder =
+                Request::builder().method("GET").uri(&path).header("x-forwarded-for", "203.0.113.7");
             for (name, value) in headers {
                 builder = builder.header(*name, *value);
             }
@@ -642,15 +527,10 @@ mod r388_get_api_catalog_version_serves_the_catalog_as_each_patch_left_it_b4_2 {
                 .await
                 .expect("the router always answers");
             let cache = response.headers()["cache-control"].clone();
-            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
-                .await
-                .expect("the body reads");
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("the body reads");
             answers.push((cache, bytes));
         }
-        assert!(
-            answers.windows(2).all(|pair| pair[0] == pair[1]),
-            "every caller gets the same snapshot"
-        );
+        assert!(answers.windows(2).all(|pair| pair[0] == pair[1]), "every caller gets the same snapshot");
     }
 
     #[tokio::test]
@@ -677,10 +557,7 @@ mod r388_get_api_catalog_version_serves_the_catalog_as_each_patch_left_it_b4_2 {
         assert_eq!(response.status, 200);
         let body = response.json();
         assert_eq!(body["version"], "core-1");
-        assert_eq!(
-            body["defs"],
-            serde_json::to_value(&catalog.defs).expect("serializes")
-        );
+        assert_eq!(body["defs"], serde_json::to_value(&catalog.defs).expect("serializes"));
     }
 
     #[tokio::test]
@@ -694,13 +571,6 @@ mod r388_get_api_catalog_version_serves_the_catalog_as_each_patch_left_it_b4_2 {
 }
 
 // R164 — "Where L6's ban list lives"
-
-fn with_ban(catalog: &Catalog, banned_id: &str) -> Catalog {
-    Catalog {
-        banned: [banned_id.to_string()].into_iter().collect(),
-        ..catalog.clone()
-    }
-}
 
 mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
     use super::*;
@@ -718,19 +588,13 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
             playable[2 * DECK..].to_vec(),
         ]);
 
-        assert_eq!(
-            validate_trio(loadout.clone(), catalog, owned.clone()),
-            Vec::<Value>::new()
-        );
+        assert_eq!(validate_trio(loadout.clone(), catalog, owned.clone()), Vec::<Value>::new());
 
         let banned = with_ban(catalog, &victim);
         let found = validate_trio(loadout, &banned, owned);
 
         assert!(rules(&found).contains(&"L6".to_string()));
-        let l6 = found
-            .iter()
-            .find(|issue| issue["rule"] == json!("L6"))
-            .expect("an L6");
+        let l6 = found.iter().find(|issue| issue["rule"] == json!("L6")).expect("an L6");
         assert_eq!(l6["cardId"], json!(victim));
     }
 
@@ -740,8 +604,8 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
         let victim = app.catalog.card_ids[0].clone();
         let banned = with_ban(&app.catalog, &victim);
 
-        // The failure R164 exists to prevent: a flag on the card would mean a new R105 version, and
-        // §9.4's stale-version rejection would invalidate every saved loadout in the game at once.
+        // What R164 prevents: a flag on the card would mean a new R105 version, and §9.4 would reject every
+        // saved loadout at once.
         assert_eq!(banned.version, app.catalog.version);
         assert_eq!(banned.card_ids, app.catalog.card_ids);
         let served = get(&app_holding(banned).await, "/api/catalog", None).await.json();
@@ -763,12 +627,7 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
 
         // R163's route carries the catalog both sides ship; R164 keeps the ban list out of it, so the
         // client has no copy of a list it has no business being able to disagree with.
-        let with = get(
-            &app_holding(with_ban(&app.catalog, &victim)).await,
-            "/api/catalog",
-            None,
-        )
-        .await;
+        let with = get(&app_holding(with_ban(&app.catalog, &victim)).await, "/api/catalog", None).await;
         let without = get(&app_holding(app.catalog.clone()).await, "/api/catalog", None).await;
         assert_eq!(with.text, without.text);
     }
@@ -776,12 +635,8 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
     #[tokio::test]
     async fn r164_bans_nothing_in_section_8_at_launch_and_holds_the_hook_open_for_when_something_is() {
         let app = test_app().await;
-        let banned: Vec<&String> = app
-            .catalog
-            .card_ids
-            .iter()
-            .filter(|id| app.catalog.is_banned(id))
-            .collect();
+        let banned: Vec<&String> =
+            app.catalog.card_ids.iter().filter(|id| app.catalog.is_banned(id)).collect();
         assert!(banned.is_empty(), "{banned:?}");
         assert!(!catalog_api::catalog_from(CardDefs::default(), "v0").is_banned("core-001"));
     }
@@ -801,10 +656,7 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
         // The live check after `wrangler deploy` compares this header with the commit it deployed.
         assert_eq!(DEPLOYED_COMMIT_HEADER, "x-deployed-commit");
         assert_eq!(
-            known
-                .headers
-                .get(DEPLOYED_COMMIT_HEADER)
-                .and_then(|value| value.to_str().ok()),
+            known.headers.get(DEPLOYED_COMMIT_HEADER).and_then(|value| value.to_str().ok()),
             Some(commit)
         );
         assert!(unknown.headers.get(DEPLOYED_COMMIT_HEADER).is_none());
@@ -817,12 +669,6 @@ mod r164_where_l6_s_ban_list_lives_section_9_4_r105 {
     async fn reports_whether_bug_reports_can_be_filed_in_a_header() {
         let answer = get(&test_app().await, "/api/catalog", None).await;
         assert_eq!(BUG_REPORTS_HEADER, "x-bug-reports");
-        assert_eq!(
-            answer
-                .headers
-                .get(BUG_REPORTS_HEADER)
-                .and_then(|value| value.to_str().ok()),
-            Some("off")
-        );
+        assert_eq!(answer.headers.get(BUG_REPORTS_HEADER).and_then(|value| value.to_str().ok()), Some("off"));
     }
 }

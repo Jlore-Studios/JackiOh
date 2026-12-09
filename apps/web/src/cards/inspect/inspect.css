@@ -472,8 +472,9 @@
 }
 
 /* The rules at reading size: hidden where the printed faces are big enough to read, shown on
-   narrow screens and for the longest cards (data-long). */
-.inspect-rules {
+   narrow screens and for the longest cards (data-long). A long description (R5693000) wears the same panel. */
+.inspect-rules,
+.inspect-long {
   display: none;
   flex-direction: column;
   gap: 6px;
@@ -491,7 +492,25 @@
   display: flex;
 }
 
-.inspect-rules-line {
+/* R5693000: a card's long description shows on every screen, its paragraphs on lines of their own. */
+.inspect-long {
+  display: flex;
+}
+
+.inspect-long-text {
+  white-space: pre-line;
+}
+
+/* Says the second panel is the same rules in whole sentences, not a repeat of the first. */
+.inspect-long-title {
+  margin: 0;
+  color: var(--text-dim, var(--pal-slate-400));
+  font-size: var(--type-xs);
+  font-weight: 700;
+}
+
+.inspect-rules-line,
+.inspect-long-line {
   margin: 0;
 }
 
@@ -504,16 +523,19 @@
   font-weight: 700;
 }
 
-.inspect-rules-line--radiant {
+.inspect-rules-line--radiant,
+.inspect-long-line--radiant {
   padding-top: 6px;
   border-top: 1px solid color-mix(in srgb, var(--pal-gold-300) 25%, transparent);
 }
 
-.inspect-rules-line--radiant .inspect-rules-label {
+.inspect-rules-line--radiant .inspect-rules-label,
+.inspect-long-line--radiant .inspect-rules-label {
   color: var(--radiant, var(--pal-gold-300));
 }
 
-.inspect-rules .cf-term {
+.inspect-rules .cf-term,
+.inspect-long .cf-term {
   color: var(--pal-white);
   font-weight: 750;
 }
@@ -521,6 +543,7 @@
 /* R277 on a dark panel: the same gold, bold, underlined mark as on the face, in the bright gold
    (13:1 on these panels) over a fainter band. */
 .inspect-rules .cf-mark,
+.inspect-long .cf-mark,
 .inspect-printed .cf-mark {
   color: var(--mark-ink-on-dark);
   text-decoration-color: var(--mark-ink-on-dark);
@@ -528,11 +551,13 @@
 }
 
 .inspect-rules .cf-mark .cf-term,
+.inspect-long .cf-mark .cf-term,
 .inspect-printed .cf-mark .cf-term {
   color: inherit;
 }
 
 .inspect-rules .cf-value,
+.inspect-long .cf-value,
 .inspect-printed .cf-value {
   color: #8cc4ff;
 }

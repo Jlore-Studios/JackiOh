@@ -40,17 +40,15 @@ import {
 } from "./constants.ts";
 import { planFx } from "./cues.ts";
 import { FLAVOR_SUB_LOOKS } from "./flavors.ts";
-import { createFxMemory } from "./memory.ts";
 import { STARSHIP_TUNING, dormantStarshipOf, planStarship, planStarshipStill, starshipClaim, starshipSizeOf } from "./starship.ts";
-import type { FxBurstCue, FxCue, FxLaunchCue, FxModuleCue, FxPlanEnv, FxProjectileCue } from "./types.ts";
+import type { FxBurstCue, FxCue, FxLaunchCue, FxModuleCue, FxProjectileCue } from "./types.ts";
+import { env } from "../test/fxPlan.ts";
 
 const HULL = "stinkyscape-t-dormant-starship";
 const LAUNCHERS = ["stinkyscape-140", "stinkyscape-141", "stinkyscape-142", "stinkyscape-143"] as const;
 const RETROFIT = "stinkyscape-130";
 const SEQUENCER = "stinkyscape-t-ai-05";
 const ROCKET = FLAVOR_SUB_LOOKS.Tech?.rocket?.colors;
-
-const env = (intensity: number = FX_INTENSITY_SCALE.normal): FxPlanEnv => ({ intensity, card: () => undefined, memory: createFxMemory() });
 
 /** p1's board: `pieces` on its units from lane 1, and its Dormant Starship in lane 5. */
 function board(pieces: readonly UnitView[] = []): PlayerView {

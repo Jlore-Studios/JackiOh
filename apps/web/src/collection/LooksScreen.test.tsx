@@ -301,3 +301,49 @@ describe("R3016001 a card's equip and buy screen", () => {
     expect(screen.getByTestId(T.looksOpen)).toHaveFocus();
   });
 });
+
+describe("R5857000 Equip or buy while the tokens are unread or unreadable", () => {
+  it("R5857000 an unanswered token read says it is checking, never that no token covers it, and Buy stays disabled", async () => {
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/tokens") return new Promise<Reply>(() => {});
+      return undefined;
+    });
+    await screenOf(owning(VERSION_SKETCH_ID));
+    const missing = screen.getByTestId(T.looksMissing(VERSION_SKETCH_FULL_ART_ID));
+    expect(missing).toHaveTextContent("Checking your tokens\u2026");
+    expect(missing).not.toHaveTextContent("No token you hold covers it");
+    expect(screen.getByTestId(T.looksBuy(VERSION_SKETCH_FULL_ART_ID))).toBeDisabled();
+    expect(screen.queryByTestId(T.looksRetry(VERSION_SKETCH_FULL_ART_ID))).toBeNull();
+  });
+
+  it("R5857000 a failed token read says so with Try again, and Try again reads them and offers Buy", async () => {
+    let up = false;
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/tokens")
+        return up ? { status: 200, body: { ...tokenBars(), tokens: held({ cosmeticEpic: 1 }) } satisfies TokenBarsResponse } : refusal(500, "internal", "down");
+      return undefined;
+    });
+    await screenOf(owning(VERSION_SKETCH_ID));
+    const missing = screen.getByTestId(T.looksMissing(VERSION_SKETCH_FULL_ART_ID));
+    expect(missing).toHaveTextContent("Your tokens could not be read.");
+    expect(missing).not.toHaveTextContent("No token you hold covers it");
+    expect(screen.getByTestId(T.looksBuy(VERSION_SKETCH_FULL_ART_ID))).toBeDisabled();
+    up = true;
+    fireEvent.click(screen.getByTestId(T.looksRetry(VERSION_SKETCH_FULL_ART_ID)));
+    await waitFor(() => {
+      expect(screen.getByTestId(T.looksBuy(VERSION_SKETCH_FULL_ART_ID))).toBeEnabled();
+    });
+    expect(screen.queryByTestId(T.looksMissing(VERSION_SKETCH_FULL_ART_ID))).toBeNull();
+  });
+
+  it("R5857000 a chase waits on the bar too: a failed bar read says the tokens could not be read", async () => {
+    stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/tokens") return { status: 200, body: { ...tokenBars(), tokens: held() } satisfies TokenBarsResponse };
+      if (call.method === "GET" && call.path === "/api/cosmetic-packs") return refusal(500, "internal", "down");
+      return undefined;
+    });
+    await screenOf(owning(VERSION_SKETCH_ID, VERSION_SKETCH_FULL_ART_ID));
+    expect(screen.getByTestId(T.looksMissing(VERSION_SKETCH_FULL_ART_ANIMATED_ID))).toHaveTextContent("Your tokens could not be read.");
+    expect(screen.getByTestId(T.looksRetry(VERSION_SKETCH_FULL_ART_ANIMATED_ID))).toBeInTheDocument();
+  });
+});

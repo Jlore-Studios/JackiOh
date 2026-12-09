@@ -1,14 +1,8 @@
-// R3334000–R3334003 (issue #3334): each of the Starship's moments sounds its own, timed to what the
-// effects layer draws (fx/starship.ts) and sent as the director starts its entry (director.ts), as a set
-// piece's bed is: a clank and weld as each piece of a fuse run docks, its hum a step higher for each piece
-// the ship then holds; a launched Starship's broadside, one sound for each kind of weapon it fires, as the
-// first gun of that kind fires, or, unarmed, its ram at the contact; and a destroyed Starship's groan as
-// its hull breaks, never inside a wipe, whose set piece swallows it. The launch's are its bed's
-// (setPieceBeds.ts). It reads only the view the board shows through the entry, so a Starship R97 hides
-// (the sentinel, a fuse run with no anchor) sounds nothing (R202), and an entry of no duration (Reduce
-// Motion) sounds nothing either. cues.ts drops a row's sound only for an event these were sent in place
-// of, so an attack or a death voiced with no Starship sound of its own (Reduce Motion, a flush, a wipe)
-// keeps its swing or its sting.
+// R3334000–R3334003 (#3334): the Starship's moments, timed to fx/starship.ts and sent as the director
+// starts the entry (director.ts): docking, a broadside per weapon kind (or a ram), the wreck (never inside
+// a wipe). The launch's are its bed's (setPieceBeds.ts). It reads only the entry's view, so a Starship R97
+// hides sounds nothing (R202), nor does a zero-length entry; cues.ts drops a row's sound only for events
+// these replaced, so one voiced without them (Reduce Motion, a flush, a wipe) keeps its swing or sting.
 
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 
@@ -34,12 +28,7 @@ export const BROADSIDE_SOUNDS: { readonly [F in BroadsideFire]: SfxId } = {
   launcher: "starshipLauncher",
 };
 
-/**
- * What the Starship sounds for an entry: its `cues`, and the events whose row's own sound they stand in
- * for (`standsFor`: a broadside's `attackDeclared`, a wreck's `destroyed`), which cues.ts then leaves
- * out (`CueContext.starshipSounded`). An event the Starship sounds nothing for keeps its row's sound,
- * so one voiced with no entry started (Reduce Motion, a flush) swings and dies as any Unit does.
- */
+/** An entry's Starship `cues` and the events whose row sound they replace (`standsFor`, cues.ts `starshipSounded`). */
 export type StarshipSounds = { cues: readonly SoundCue[]; standsFor: readonly GameEvent[] };
 
 const SILENT: StarshipSounds = { cues: [], standsFor: [] };
@@ -51,7 +40,7 @@ function dockCues(fuse: StarshipFuse, D: number): SoundCue[] {
   return fuse.pieces.map((_, k) => ({ kind: "sfx", id: "starshipDock", params: { amount: fuse.count - n + k + 1 }, delayMs: starshipFuseLandMs(k, n, D) }));
 }
 
-/** R3334002: each kind of weapon a launched Starship fires, as its first gun of that kind fires; unarmed, its ram at the contact. */
+/** R3334002: each weapon kind as its first gun fires; unarmed, the ram at contact. */
 function broadsideCues(event: Extract<GameEvent, { type: "attackDeclared" }>, view: PlayerView, D: number): SoundCue[] {
   const guns = starshipBroadside(view, event.attackerId);
   if (guns === null) return [];
@@ -74,18 +63,14 @@ function wreckSounds(entry: AnimationEntry, view: PlayerView, D: number): Starsh
   return wrecked.length === 0 ? SILENT : { cues: [{ kind: "sfx", id: "starshipWreck", delayMs: Math.round(STARSHIP_WRECK.breakAt * D) }], standsFor: wrecked };
 }
 
-/**
- * R3334000–R3334003: the Starship's own sounds for `entry`, as `view` (the board through it) shows the
- * ship, each at its beat of the entry, and the events they stand in for; none for any other entry, a
- * launch (its bed's), a Starship the seat cannot place or an entry of no duration.
- */
+/** R3334000–R3334003: the Starship's sounds for `entry` as `view` shows it; none for a launch, a hidden ship or zero length. */
 export function starshipSounds(entry: AnimationEntry, view: PlayerView): StarshipSounds {
   const D = entry.durationMs;
   if (!(D > 0)) return SILENT;
   if (entry.fuse !== undefined) return { cues: dockCues(entry.fuse, D), standsFor: [] };
   if (entry.launch !== undefined) return SILENT;
   const first = entry.events[0];
-  // Stryker disable next-line OptionalChaining: every entry holds at least one event (planEntries takes one or more for each), so first is never undefined; the ?. is for noUncheckedIndexedAccess
+  // Stryker disable next-line OptionalChaining: every entry holds an event; the ?. is for noUncheckedIndexedAccess
   if (first?.type === "attackDeclared") {
     const cues = broadsideCues(first, view, D);
     return cues.length === 0 ? SILENT : { cues, standsFor: [first] };

@@ -22,10 +22,7 @@ const P2: &str = "profile-2";
 const AT: i64 = 1_700_000_000_000;
 
 fn hand_of(view: &Value) -> Vec<Value> {
-    view["you"]["hand"]
-        .as_array()
-        .cloned()
-        .unwrap_or_else(|| panic!("a seat's own hand is a list"))
+    view["you"]["hand"].as_array().cloned().unwrap_or_else(|| panic!("a seat's own hand is a list"))
 }
 
 fn shown_field(view: &Value) -> Vec<Value> {
@@ -92,12 +89,7 @@ struct Submitter {
 impl Submitter {
     async fn submit(&mut self, player: PlayerId, body: Value) {
         self.n += 1;
-        let reply = to_json(
-            &self
-                .actor
-                .submit(player, format!("lb-{}", self.n), from(body.clone()))
-                .await,
-        );
+        let reply = to_json(&self.actor.submit(player, format!("lb-{}", self.n), from(body.clone())).await);
         if reply["type"] == "error" {
             panic!("{} by {player}: {reply}", body["type"]);
         }
@@ -106,13 +98,7 @@ impl Submitter {
 
 const DECK_SIZE: usize = ENGINE_DECK_SIZE as usize;
 
-const QUIET_TRAPS: [&str; 5] = [
-    "core-096",
-    "classic-014",
-    "classic-052",
-    "classicplus-022",
-    "classic-017",
-];
+const QUIET_TRAPS: [&str; 5] = ["core-096", "classic-014", "classic-052", "classicplus-022", "classic-017"];
 
 mod r417_r565_last_boards_through_a_real_match {
     use super::*;
@@ -126,9 +112,7 @@ mod r417_r565_last_boards_through_a_real_match {
             .iter()
             .filter(|(_, def)| {
                 !def.token
-                    && !to_json(&def.tags)
-                        .as_array()
-                        .is_some_and(|tags| tags.contains(&json!("Token")))
+                    && !to_json(&def.tags).as_array().is_some_and(|tags| tags.contains(&json!("Token")))
                     && to_json(&def.set) == "Core"
             })
             .map(|(id, _)| id.clone())
@@ -139,20 +123,11 @@ mod r417_r565_last_boards_through_a_real_match {
         let decks = (first, core[rest..rest + DECK_SIZE].to_vec());
         let app = world().await;
         start(&app, "m-last-1", "last-boards-real", &decks).await;
-        let actor = app
-            .matches
-            .actor_for(&app, "m-last-1")
-            .await
-            .expect("the match's actor");
+        let actor = app.matches.actor_for(&app, "m-last-1").await.expect("the match's actor");
 
-        let mut walk = Submitter {
-            actor: actor.clone(),
-            n: 0,
-        };
+        let mut walk = Submitter { actor: actor.clone(), n: 0 };
         let type_of = |view: &Value, instance_id: &Value| -> Option<String> {
-            let card = hand_of(view)
-                .into_iter()
-                .find(|entry| &entry["instanceId"] == instance_id)?;
+            let card = hand_of(view).into_iter().find(|entry| &entry["instanceId"] == instance_id)?;
             let def = catalog.get(card["defId"].as_str()?)?;
             to_json(&def.type_).as_str().map(str::to_string)
         };
@@ -162,8 +137,7 @@ mod r417_r565_last_boards_through_a_real_match {
                 .iter()
                 .map(|card| card["instanceId"].clone())
                 .collect();
-            walk.submit(player, json!({ "type": "mulligan", "keep": keep }))
-                .await;
+            walk.submit(player, json!({ "type": "mulligan", "keep": keep })).await;
         }
         let mut step = 0;
         loop {
@@ -175,19 +149,16 @@ mod r417_r565_last_boards_through_a_real_match {
             let face_down = seen["opponent"]["backrow"]
                 .as_array()
                 .is_some_and(|row| row.iter().any(|card| card["faceDown"] == json!(true)));
-            let unit = seen["you"]["units"]
-                .as_array()
-                .is_some_and(|row| row.iter().any(|pile| !pile.is_null()));
+            let unit =
+                seen["you"]["units"].as_array().is_some_and(|row| row.iter().any(|pile| !pile.is_null()));
             if face_down && unit {
                 break;
             }
             let snapshot = actor.snapshot();
             assert!(snapshot.result.is_none());
             let who = snapshot.pending_for.unwrap_or(snapshot.active);
-            let legal: Vec<Value> = jackioh_engine::legal_actions(&actor.engine_state(), who)
-                .iter()
-                .map(to_json)
-                .collect();
+            let legal: Vec<Value> =
+                jackioh_engine::legal_actions(&actor.engine_state(), who).iter().map(to_json).collect();
             let own_view = view_of(&actor, who).await;
             let wanted = |want: &[&str]| -> Option<Value> {
                 legal
@@ -204,19 +175,9 @@ mod r417_r565_last_boards_through_a_real_match {
                 .find(|action| action["type"] == "answer")
                 .cloned()
                 .or_else(|| {
-                    if who == PlayerId::P1 && !face_down {
-                        wanted(&["Trap", "Field Trap"])
-                    } else {
-                        None
-                    }
+                    if who == PlayerId::P1 && !face_down { wanted(&["Trap", "Field Trap"]) } else { None }
                 })
-                .or_else(|| {
-                    if who == PlayerId::P2 && !unit {
-                        wanted(&["Unit"])
-                    } else {
-                        None
-                    }
-                })
+                .or_else(|| if who == PlayerId::P2 && !unit { wanted(&["Unit"]) } else { None })
                 .or_else(|| legal.iter().find(|action| action["type"] == "endTurn").cloned())
                 .unwrap_or_else(|| panic!("{who} has nothing to do"));
             walk.submit(who, body).await;
@@ -243,12 +204,7 @@ mod r417_r565_last_boards_through_a_real_match {
             .cloned()
             .unwrap_or_else(|| panic!("p1 holds no face-down card"));
         let ids = |board: &Value| -> Vec<Value> {
-            board
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|entry| entry["defId"].clone())
-                .collect()
+            board.as_array().into_iter().flatten().map(|entry| entry["defId"].clone()).collect()
         };
         assert!(ids(&own).contains(&trap["defId"]));
         assert!(!ids(&theirs).contains(&trap["defId"]));
@@ -259,34 +215,21 @@ mod r417_r565_last_boards_through_a_real_match {
         let row = store!(app, t => t.matches_get("m-last-2").await.expect("matches.get"))
             .expect("the next match's row");
         assert_eq!(to_json(&row)["lastBoards"], json!([own, theirs]));
-        let next = app
-            .matches
-            .actor_for(&app, "m-last-2")
-            .await
-            .expect("the next match's actor");
-        let mut next_walk = Submitter {
-            actor: next.clone(),
-            n: walk.n,
-        };
+        let next = app.matches.actor_for(&app, "m-last-2").await.expect("the next match's actor");
+        let mut next_walk = Submitter { actor: next.clone(), n: walk.n };
         for player in [PlayerId::P1, PlayerId::P2] {
             let keep: Vec<Value> = hand_of(&view_of(&next, player).await)
                 .iter()
                 .map(|card| card["instanceId"].clone())
                 .collect();
-            next_walk
-                .submit(player, json!({ "type": "mulligan", "keep": keep }))
-                .await;
+            next_walk.submit(player, json!({ "type": "mulligan", "keep": keep })).await;
         }
         let live = jackioh_engine::hash_state(&next.engine_state());
         // A newer board stored meanwhile changes nothing: a rebuilt actor folds the match's own inputs.
         let empty: Vec<LastBoardEntry> = Vec::new();
         store!(app, t => t.last_boards_put(P1, from(json!("server")), &empty, AT as _).await.expect("lastBoards.put"));
         app.matches.stop("m-last-2").await;
-        let rebuilt = app
-            .matches
-            .actor_for(&app, "m-last-2")
-            .await
-            .expect("the rebuilt actor");
+        let rebuilt = app.matches.actor_for(&app, "m-last-2").await.expect("the rebuilt actor");
         assert_eq!(jackioh_engine::hash_state(&rebuilt.engine_state()), live);
     }
 }
@@ -347,25 +290,20 @@ mod r565_the_results_writer_and_the_boards {
         let app = world().await;
         live_match(&app, "m-tx", AT + 60_000).await;
         fail_on(&app, "lastBoards.put", "injected").await;
-        let failed = record_result(&app, from(input("m-tx", AT)))
-            .await
-            .expect_err("the board write fails the result");
+        let failed =
+            record_result(&app, from(input("m-tx", AT))).await.expect_err("the board write fails the result");
         assert!(format!("{failed:?}").contains("injected"), "{failed:?}");
         assert!(
             store!(app, t => t.results_get_by_match("m-tx").await.expect("results.getByMatch")).is_none()
         );
         stop_failing(&app).await;
 
-        record_result(&app, from(input("m-tx", AT)))
-            .await
-            .expect("the result lands");
+        record_result(&app, from(input("m-tx", AT))).await.expect("the result lands");
         assert_eq!(board_of(&app, P1).await, Some(board_1()));
         assert_eq!(board_of(&app, P2).await, Some(board_2()));
         let empty: Vec<LastBoardEntry> = Vec::new();
         store!(app, t => t.last_boards_put(P1, from(json!("server")), &empty, AT as _).await.expect("lastBoards.put"));
-        record_result(&app, from(input("m-tx", AT)))
-            .await
-            .expect("the repeat is the first row");
+        record_result(&app, from(input("m-tx", AT))).await.expect("the repeat is the first row");
         assert_eq!(board_of(&app, P1).await, Some(json!([])));
     }
 
@@ -377,10 +315,7 @@ mod r565_the_results_writer_and_the_boards {
         store!(app, t => t.last_boards_put(P1, from(json!("server")), &first, AT as _).await.expect("lastBoards.put"));
         // A ceiling long past.
         live_match(&app, "m-reaped", 0).await;
-        assert_eq!(
-            reap_stuck_matches(&app).await.expect("the reaper runs"),
-            vec!["m-reaped".to_string()]
-        );
+        assert_eq!(reap_stuck_matches(&app).await.expect("the reaper runs"), vec!["m-reaped".to_string()]);
         assert!(
             store!(app, t => t.results_get_by_match("m-reaped").await.expect("results.getByMatch")).is_some()
         );

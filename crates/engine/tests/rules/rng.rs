@@ -6,7 +6,6 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::rng_child;
 
-/// The child's parsed output for `(seed, cursor, count)`.
 fn child_draws(seed: &str, cursor: u32, count: u32) -> (Vec<f64>, u32) {
     let out = rng_child::rng_child(&[seed, &cursor.to_string(), &count.to_string()]);
     let parsed: Value = serde_json::from_str(&out).expect("the child prints JSON");

@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { GIS_BUTTON, OAUTH_BUTTON_HEIGHT_PX, OAUTH_BUTTON_WIDTH_PX } from "./googleIdentity.ts";
+import { rulePairs } from "../test/cssSheet.ts";
 
 const CSS = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "auth.css"), "utf8").replace(
   /\/\*[\s\S]*?\*\//g,
@@ -16,26 +17,6 @@ const CSS = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "auth.css
 );
 
 type Block = { selector: string; declarations: Map<string, string> };
-
-/**
- * Every `selector { declarations }` pair (#4009: `/([^{}]+)\{([^{}]*)\}/g` scans super-linearly on a
- * long brace-free run); the sheet's at-rules nest only rules these tests do not name.
- */
-function rulePairs(css: string): [string, string][] {
-  const out: [string, string][] = [];
-  const chunks = css.split("}");
-  if (!css.endsWith("}")) chunks.pop();
-  for (const chunk of chunks) {
-    const open = chunk.lastIndexOf("{");
-    if (open === -1) continue;
-    const before = chunk.slice(0, open);
-    const selector = before.slice(before.lastIndexOf("{") + 1);
-    const body = chunk.slice(open + 1);
-    if (selector === "" || body.includes("{")) continue;
-    out.push([selector, body]);
-  }
-  return out;
-}
 
 /** Every `selector { declarations }` pair; the sheet's at-rules nest only rules these tests do not name. */
 function blocks(): Block[] {

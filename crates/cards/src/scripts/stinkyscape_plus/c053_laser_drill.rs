@@ -1,9 +1,10 @@
 //! SPEC §8.12 S+ #53 Laser Drill (§2.4, §5.1, §6.1; R62, R1420, R1840002, R3535000, R3546000, R3549001).
-//! GIGA is catalog data (R3546000), printed twice on Radiant but one keyword (R3549001). At its
-//! controller's end of turn (R62) it makes `DRILL_FINDS` finds (R3549001), each a flip
+//! GIGA is catalog data (R3546000), printed twice on Radiant but one keyword (R3549001). Activated
+//! (R5888007), once a turn like every ability (`USES`), it makes `DRILL_FINDS` finds (R3549001), each a flip
 //! (`MINERAL_CHANCE`) between a Mineral (a random Stinkyscape+ Mineral, #44 to #50, the pool naming
 //! its set so it reaches them while held, R1420; `costOverride` 0) and a Resource (`gainResources`,
-//! R1840002). Radiant is all Radiant. A full hand burns the rest (§2.4).
+//! R1840002). Radiant is all Radiant. A full hand burns the rest (§2.4). `script_before_5888` (R767000)
+//! kept: the finds at its controller's end of turn (R62).
 
 use jackioh_engine::prelude::*;
 
@@ -13,6 +14,9 @@ const DRILL_FINDS: i32 = 3;
 /// R3549001: the chance a find is a Mineral rather than a Resource.
 const MINERAL_CHANCE: f64 = 0.5;
 const MINERAL_COST: i32 = 0;
+/// R5888007: the Activate's uses a turn.
+const USES: i32 = 1;
+const DRILL_ABILITY: &str = "drill";
 
 /// R3549001: a random Mineral of the held set.
 fn minerals() -> CatalogQueryArgs {
@@ -32,9 +36,32 @@ fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
     }
 }
 
+fn finds(radiant: bool) -> Hook {
+    hook(move |ctx| (0..DRILL_FINDS).map(|_| find(ctx, radiant)).collect())
+}
+
+/// R5888007: "Activate: Add three …".
 fn drill(radiant: bool) -> Script {
     Script {
-        end_of_turn: Some(hook(move |ctx| (0..DRILL_FINDS).map(|_| find(ctx, radiant)).collect())),
+        activations: vec![ActivationDecl {
+            id: DRILL_ABILITY.to_string(),
+            label: "Drill".to_string(),
+            uses: ActivationUses::Count(USES),
+            cost: None,
+            targets: vec![],
+            modes: vec![],
+            can_activate: None,
+            has: None,
+            run: finds(radiant),
+        }],
+        ..Script::default()
+    }
+}
+
+/// Before #5888: the finds at its controller's end of turn (R62).
+fn drill_at_end_of_turn(radiant: bool) -> Script {
+    Script {
+        end_of_turn: Some(finds(radiant)),
         ..Script::default()
     }
 }
@@ -43,6 +70,14 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: drill(false),
         radiant: drill(true),
+    }
+}
+
+/// R767000: before #5888 (R5888007), at end of turn.
+pub fn script_before_5888() -> CardScripts {
+    CardScripts {
+        base: drill_at_end_of_turn(false),
+        radiant: drill_at_end_of_turn(true),
     }
 }
 
@@ -87,15 +122,34 @@ mod tests {
         crate::resources_in_hand(s, P1).iter().any(|held| held.id == card.id)
     }
 
+    fn drill_now(s: &mut Scenario) {
+        s.activate(ID, json!({}));
+    }
+
     fn rounds(radiant: bool, games: usize) -> Vec<(Scenario, Vec<CardInstance>)> {
         (0..games)
             .map(|i| {
                 let mut s = drilling(radiant, &format!("s53-{radiant}-{i}"), 1);
-                s.end_turn();
+                drill_now(&mut s);
                 let cards = gained(&s);
                 (s, cards)
             })
             .collect()
+    }
+
+    #[test]
+    fn r5888007_kept_script_drills_at_end_of_turn_and_has_no_activate() {
+        for radiant in [false, true] {
+            crate::under_kept(ID, script_before_5888(), || {
+                let mut s = drilling(radiant, "s53-kept", 1);
+                let drill = s.card(ID).id.clone();
+                s.expect_refused_with(|s| s.activate(drill.as_str(), json!({})), "");
+                s.end_turn();
+                assert_eq!(gained(&s).len(), DRILL_FINDS as usize, "Radiant {radiant}");
+                s.end_turn();
+                assert!(gained(&s).is_empty(), "the opponent's end of turn adds nothing");
+            });
+        }
     }
 
     #[test]
@@ -110,7 +164,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r3549001_end_of_turn_adds_three_minerals_or_resources() {
+        fn r3549001_r5888007_activated_it_adds_three_minerals_or_resources() {
             let mut minerals = 0;
             let mut resources = 0;
             for (s, cards) in rounds(false, 40) {
@@ -141,18 +195,20 @@ mod tests {
         }
 
         #[test]
-        fn r3549001_only_at_the_end_of_its_controllers_turn() {
+        fn r5888007_once_a_turn_and_nothing_at_end_of_turn() {
             let mut s = drilling(false, "s53-turns", 1);
-            s.end_turn();
+            drill_now(&mut s);
             assert_eq!(gained(&s).len(), DRILL_FINDS as usize);
+            let drill = s.card(ID).id.clone();
+            s.expect_refused_with(|s| s.activate(drill.as_str(), json!({})), "");
             s.end_turn();
-            assert!(gained(&s).is_empty(), "the opponent's end of turn adds nothing");
+            assert!(gained(&s).is_empty(), "its end of turn adds nothing");
         }
 
         #[test]
         fn s2_4_a_full_hand_burns_what_does_not_fit() {
             let mut s = drilling(false, "s53-full", HAND_CAP as usize - 1);
-            s.end_turn();
+            drill_now(&mut s);
             assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
             let burned = s.last_events().iter().filter(|event| matches!(event, GameEvent::Burned { .. })).count();
             assert_eq!(burned, DRILL_FINDS as usize - 1);

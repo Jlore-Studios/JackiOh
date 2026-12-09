@@ -48,6 +48,16 @@ mod tests {
     /// What attacks Fuse: its 6 gets past the base face's Armor 3, the Radiant face's Armor 6 takes all of it.
     const ATTACKER: &str = "stand-in (1) 6/60";
 
+    /// #5888: Fuse has no Cleave on either face; its sweep is its own (R3554008).
+    #[test]
+    fn it_has_no_cleave() {
+        let def = crate::card_def(ID);
+        for face in [&def.base, &def.radiant] {
+            assert!(!face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Cleave));
+            assert!(!face.text.contains("Cleave"));
+        }
+    }
+
     /// What each face hits for before its weight, and its health and Armor.
     const ATTACK: i32 = 2;
     const RADIANT_ATTACK: i32 = 4;

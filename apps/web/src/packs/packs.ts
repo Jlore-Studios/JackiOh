@@ -15,6 +15,7 @@ import type { FxCue, FxProjectileCue } from "../fx/types.ts";
 import type { HapticMoment } from "../haptics/haptics.ts";
 import { t } from "../i18n/i18n.ts";
 import type { CollectionResponse, OpenedPackResponse, PackSlot, PacksResponse } from "../net/api.ts";
+import { quantitiesOf } from "../shop/shop.ts";
 import { COSMETICS, type CosmeticRarity } from "../wire/generated/cosmetics.ts";
 
 /** How long a torn pack takes to open before its cards show. */
@@ -79,6 +80,8 @@ export const PACK_HUM_SFX = "packHum" as const;
 export const PACK_STAMP_SFX = "packStamp" as const;
 /** How far, in degrees, a pack object leans toward the pointer at the edge of its face. */
 export const PACK_TILT_DEG = 8;
+/** How many offset layers a held-packs tray stack may show; the count label says the rest (#5820). */
+export const PACK_TRAY_DEPTH_MAX = 3;
 /** The pack object's name for the cosmetic pack; a card pack is a shipped set's name or `GLOBAL_PACK_NAME`. */
 export const COSMETIC_PACK = "cosmetic";
 /** The dungeon run's reward packs (#3588): the beaten enemy's deck, with a boss look on a boss node. */
@@ -127,9 +130,14 @@ export const packTestid = {
   pityLine: "packs-pity-line",
   pityPanel: "packs-pity-panel",
   duplicate: "packs-duplicate",
-  held: "packs-held",
   none: "packs-none",
   heldRow: (pack: string) => `packs-held-${pack}`,
+  /** The held-packs tray (#5820, part of #5816): its open shelf, its collapsed entry and its close. */
+  tray: "packs-tray",
+  trayEntry: "packs-tray-entry",
+  stack: (pack: string) => `packs-stack-${pack}`,
+  trayClose: "packs-tray-close",
+  trayPacks: "packs-tray-packs",
   open: (pack: string) => `packs-open-${pack}`,
   openAll: (pack: string) => `packs-open-all-${pack}`,
   scene: "pack-scene",
@@ -250,8 +258,7 @@ export function packProgress(
   earlier: readonly string[] = [],
 ): PackSetProgress[] {
   if (collection === null) return [];
-  // As `quantitiesOf` (shop.ts) folds them, without importing it: packs.ts is what it imports from.
-  const quantities = new Map(collection.entries.map((entry) => [entry.cardId, entry.quantity]));
+  const quantities = quantitiesOf(collection);
   const granted = new Set(earlier);
   const owned = (cardId: string): boolean => (quantities.get(cardId) ?? 0) > 0 || granted.has(cardId);
   const defs = Object.values(CATALOG);

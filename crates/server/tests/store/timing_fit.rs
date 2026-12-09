@@ -1,6 +1,5 @@
-//! `cli/timing_fit.rs` (timing-fit) and the argument check `cli/timing_backfill.rs` shares with it,
-//! SPEC §9.11, R1442: human think times per bucket fitted with a log-normal, the AI's moves left out,
-//! a bucket under the minimum dropped, the rows printed to paste into config. The store's read is
+//! `cli/timing_fit.rs` and the argument check `cli/timing_backfill.rs` shares (SPEC §9.11, R1442): human
+//! think times per bucket fitted log-normal, AI moves left out, small buckets dropped. The store's read is
 //! `contract.rs`'s; the backfill's fold is `tests/actor/telemetry.rs`'s.
 
 use serde_json::{Value, json};
@@ -37,9 +36,9 @@ fn timing(seq: i64, kind: &str, first: bool, rank: Value, think_ms: i64, pilot: 
     .expect("an action timing")
 }
 
-/// Three human plays in Golden Grape (100 ms, 1 s, 10 s), two human turn ends with no rank (0 ms,
-/// counted as 1 ms, and 1 ms), and AI moves in the first bucket and in one of their own, which would
-/// move the first fit and add a bucket if counted.
+/// Three human plays in Golden Grape (100 ms, 1 s, 10 s), two unranked turn ends (0 ms as 1 ms, and 1 ms),
+/// and AI moves in the first bucket and one of their own, which would shift the fit and add a bucket if
+/// counted.
 fn rows() -> Vec<ActionTimingRow> {
     vec![
         timing(1, "play", true, json!("golden"), 100, "human"),
@@ -62,17 +61,12 @@ fn close(actual: f64, expected: f64) {
 #[test]
 fn r1442_timing_fit_fits_each_bucket_and_leaves_out_ai_rows() {
     let fits = fit_think_times(&rows(), 2);
-    let keys: Vec<(Option<RankTier>, ActionType, bool, usize)> = fits
-        .iter()
-        .map(|fit| (fit.rank_bucket, fit.action_kind, fit.first_in_turn, fit.samples))
-        .collect();
+    let keys: Vec<(Option<RankTier>, ActionType, bool, usize)> =
+        fits.iter().map(|fit| (fit.rank_bucket, fit.action_kind, fit.first_in_turn, fit.samples)).collect();
     // No rank sorts before a tier; the AI-only Mythic bucket is not there.
     assert_eq!(
         keys,
-        vec![
-            (None, ActionType::EndTurn, false, 2),
-            (Some(RankTier::Golden), ActionType::Play, true, 3),
-        ]
+        vec![(None, ActionType::EndTurn, false, 2), (Some(RankTier::Golden), ActionType::Play, true, 3),]
     );
     close(fits[0].mu, 0.0);
     close(fits[0].sigma, 0.0);
@@ -271,13 +265,7 @@ fn r639000_timing_fit_fits_concede_draw_timeout_rematch_emotes_and_personas() {
     close(concede.deficit_sigma, 10.0);
     assert_eq!(fit_concede(&rows, 3), None);
 
-    assert_eq!(
-        fit_draw_answer(&rows, 2),
-        Some(DrawAnswerFit {
-            samples: 2,
-            accept_share: 0.5
-        })
-    );
+    assert_eq!(fit_draw_answer(&rows, 2), Some(DrawAnswerFit { samples: 2, accept_share: 0.5 }));
     assert_eq!(fit_draw_answer(&rows, 3), None);
 
     let timeout = fit_timeouts(&rows, 41).expect("41 own turns");
@@ -294,25 +282,11 @@ fn r639000_timing_fit_fits_concede_draw_timeout_rematch_emotes_and_personas() {
     assert_eq!(fit_rematch(&rows, 8), None);
 
     let after: Vec<i64> = (1..=7).map(|at| at * 100).collect();
-    assert_eq!(
-        fit_emote_delay(&after, 7),
-        Some(EmoteDelayFit {
-            samples: 7,
-            min_ms: 100.0,
-            max_ms: 600.0
-        })
-    );
+    assert_eq!(fit_emote_delay(&after, 7), Some(EmoteDelayFit { samples: 7, min_ms: 100.0, max_ms: 600.0 }));
     assert_eq!(fit_emote_delay(&after, 8), None);
     let fits = fit_signals(&[], &rows, &emotes(), 3);
     assert_eq!(fits.emote_delay, fit_emote_delay(&after, 3));
-    assert_eq!(
-        fits.emote_reply_delay,
-        Some(EmoteDelayFit {
-            samples: 3,
-            min_ms: 500.0,
-            max_ms: 1_500.0
-        })
-    );
+    assert_eq!(fits.emote_reply_delay, Some(EmoteDelayFit { samples: 3, min_ms: 500.0, max_ms: 1_500.0 }));
 
     let personas = fit_persona_weights(&rows, &emotes(), 9).expect("nine seats");
     assert_eq!(personas.samples, 9);
@@ -387,24 +361,8 @@ fn r639000_timing_fit_fits_the_complexity_slope_and_lethal_shift() {
     };
     let mut ends = won("lethal", GameOverReason::HeroDeath);
     ends.extend(won("conceded", GameOverReason::Concede));
-    ends.push(outcome(
-        "bot",
-        PlayerId::P1,
-        Pilot::Human,
-        Some(true),
-        GameOverReason::HeroDeath,
-        5,
-        true,
-    ));
-    ends.push(outcome(
-        "bot",
-        PlayerId::P2,
-        Pilot::Ai,
-        Some(false),
-        GameOverReason::HeroDeath,
-        5,
-        true,
-    ));
+    ends.push(outcome("bot", PlayerId::P1, Pilot::Human, Some(true), GameOverReason::HeroDeath, 5, true));
+    ends.push(outcome("bot", PlayerId::P2, Pilot::Ai, Some(false), GameOverReason::HeroDeath, 5, true));
     let moves = vec![
         timed("lethal", "p1", 5, "play", 2, 400, "human"),
         timed("lethal", "p1", 5, "play", 8, 1_000, "human"),
@@ -426,10 +384,7 @@ fn r639000_timing_fit_fits_the_complexity_slope_and_lethal_shift() {
 #[test]
 fn r639000_timing_fit_prints_the_rows_to_paste_over_the_priors() {
     let fits = SignalFits {
-        complexity_slope: Some(ScalarFit {
-            samples: 120,
-            value: 0.183_21,
-        }),
+        complexity_slope: Some(ScalarFit { samples: 120, value: 0.183_21 }),
         lethal_shift: None,
         concede: Some(ConcedeFit {
             samples: 44,
@@ -438,25 +393,12 @@ fn r639000_timing_fit_prints_the_rows_to_paste_over_the_priors() {
             deficit_mu: 38.5,
             deficit_sigma: 17.25,
         }),
-        draw_answer: Some(DrawAnswerFit {
-            samples: 31,
-            accept_share: 0.3,
-        }),
-        timeout: Some(TimeoutFit {
-            samples: 900,
-            chance_per_turn: 0.012_34,
-        }),
+        draw_answer: Some(DrawAnswerFit { samples: 31, accept_share: 0.3 }),
+        timeout: Some(TimeoutFit { samples: 900, chance_per_turn: 0.012_34 }),
         rematch: None,
-        emote_delay: Some(EmoteDelayFit {
-            samples: 60,
-            min_ms: 700.0,
-            max_ms: 3_100.0,
-        }),
+        emote_delay: Some(EmoteDelayFit { samples: 60, min_ms: 700.0, max_ms: 3_100.0 }),
         emote_reply_delay: None,
-        persona_weights: Some(PersonaWeights {
-            samples: 50,
-            weights: [0.3, 0.3, 0.1, 0.3],
-        }),
+        persona_weights: Some(PersonaWeights { samples: 50, weights: [0.3, 0.3, 0.1, 0.3] }),
     };
     assert_eq!(
         render_constants(&fits),
@@ -472,11 +414,5 @@ fn r639000_timing_fit_prints_the_rows_to_paste_over_the_priors() {
          pub const BOT_PERSONA_WEIGHTS: PersonaWeights = PersonaWeights { samples: 50, weights: [0.3000, 0.3000, 0.1000, 0.3000] };\n"
     );
     let empty = render_constants(&fit_signals(&[], &[], &[], 30));
-    assert_eq!(
-        empty
-            .lines()
-            .filter(|line| line.ends_with("keep the prior"))
-            .count(),
-        9
-    );
+    assert_eq!(empty.lines().filter(|line| line.ends_with("keep the prior")).count(), 9);
 }

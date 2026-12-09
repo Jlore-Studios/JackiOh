@@ -91,30 +91,19 @@ fn stages_shown(s: &Scenario, viewer: PlayerId, id: &str) -> Vec<(String, QuestS
 }
 
 fn completed(events: &[GameEvent], id: &str) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::QuestCompleted {
-                instance_id, quest, ..
-            } if instance_id == id => Some(quest.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::QuestCompleted { instance_id, quest, .. } if instance_id == id => quest.clone(),
+    )
 }
 
 fn progressed(events: &[GameEvent], id: &str) -> Vec<(String, i32)> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::QuestProgressed {
-                instance_id,
-                quest,
-                progress,
-                ..
-            } if instance_id == id => Some((quest.clone(), *progress)),
-            _ => None,
-        })
-        .collect()
+    collect_events!(
+        events,
+        GameEvent::QuestProgressed { instance_id, quest, progress, .. } if instance_id == id => {
+            (quest.clone(), *progress)
+        },
+    )
 }
 
 fn strings(list: &[&str]) -> Vec<String> {

@@ -1122,6 +1122,17 @@
   }
 }
 
+/* The settings panel's "Reduce motion" switch draws the same still line the
+   media query above does (R200): the global rule in index.css only stops the
+   scan, which would leave the bar at its resting place, clipped by the HUD. */
+:root[data-reduce-motion="true"] .practice-hud[data-thinking="true"]::after {
+  animation: none;
+  left: 0;
+  width: 100%;
+  opacity: 0.6;
+  transform: none;
+}
+
 /* ---- narrow and short screens ------------------------------------------------------------ */
 
 /* A phone held upright: the tiers stack, each with its resources in two columns. The tiers, the

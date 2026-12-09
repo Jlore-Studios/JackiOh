@@ -16,10 +16,11 @@ import { envOf, played, run, tid } from "../../../test/signatures.ts";
 import { frac } from "../../build.ts";
 import { FX_ARROWS_TAIL_MS, FX_INTENSITY_SCALE, FX_SLAM_AT } from "../../constants.ts";
 import { figureTint } from "../../figures.ts";
-import { FLAVOR_LOOKS, paletteLook, type FlavorLook } from "../../flavors.ts";
+import { FLAVOR_LOOKS } from "../../flavors.ts";
 import type { FxPlay } from "../../types.ts";
 import { ENTRANCE_TRAUMA, FOOT, type CardFxPlan } from "../recipe.ts";
 import { chalkMask, knowledgeBreakerFixture, standingAt } from "./knowledgeBreaker.ts";
+import { lookOf } from "../../../test/fxPlan.ts";
 
 const BREAKER = "meditative-045";
 const D = 1000;
@@ -29,12 +30,6 @@ const TGT = testid.zone("you", "units", LANE);
 const NORMAL = FX_INTENSITY_SCALE.normal;
 const UNCLAIMED = { cues: [], row: undefined };
 const NERF = { kind: "stats", attack: -1, health: -1 } as const;
-
-function lookOf(palette: string): FlavorLook {
-  const look = paletteLook(palette);
-  if (look === undefined) throw new Error(`no look ${palette}`);
-  return look;
-}
 
 /** Nerd's chalk sub-look: not Nerd's own. */
 const CHALK = lookOf("Nerd/chalk");

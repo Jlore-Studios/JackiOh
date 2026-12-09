@@ -13,7 +13,7 @@ use jackioh_engine::resolve::{HookOptions, make_context};
 use jackioh_engine::subsystems::fuse::fuse;
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{act_result, in_hand, live, put, slot};
+use crate::rules::fixtures::harness::{act_result, in_hand, live, put_at, slot};
 use crate::rules::fixtures::play_pipeline_b::{
     grave_spell, grave_unit, in_graveyard, only, pb_playing, second_wind, three_spell,
 };
@@ -35,8 +35,7 @@ fn price(state: &GameState, id: &str) -> i32 {
 
 /// Apply one effect as p1's script would, at `target` if any.
 fn run(state: &mut GameState, effect: Effect, target: Option<&str>) {
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-    let mut events = Vec::new();
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let targets: Vec<Selection> = target
@@ -113,12 +112,7 @@ fn r766_a_card_given_0_in_hand_and_discarded_is_played_from_the_graveyard_at_its
     // #473's loop on fixtures: a (1) Spell priced (0) in hand, as C+ #54 prices a Book of Stats, in a
     // graveyard its player may play from (C #28's base face, C #90's reward L).
     let mut state = pb_playing("r766-loop");
-    put(
-        &mut state,
-        &second_wind().id,
-        slot(P1, Row::Backrow, 1),
-        json!({}),
-    );
+    put_at(&mut state, &second_wind().id, slot(P1, Row::Backrow, 1));
     let book = only(&in_hand(&mut state, &grave_spell().id, P1, 1));
     edit(&mut state, &book.id, |card| card.cost_override = Some(0));
     assert_eq!(price(&state, &book.id), 0);
@@ -135,14 +129,10 @@ fn r766_a_card_given_0_in_hand_and_discarded_is_played_from_the_graveyard_at_its
         json!({ "type": "play", "instanceId": book.id, "playerId": "p1" }),
     );
     assert_eq!(played.error, None);
-    let paid: Vec<i32> = played
-        .events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CardPlayed { cost_paid, .. } => Some(*cost_paid),
-            _ => None,
-        })
-        .collect();
+    let paid: Vec<i32> = collect_events!(
+        played.events,
+        GameEvent::CardPlayed { cost_paid, .. } => *cost_paid,
+    );
     assert_eq!(paid, vec![1]);
     let mut state = played.state;
     assert_eq!(state.players.p1.mana.current, mana - 1);
@@ -158,8 +148,8 @@ fn r766_a_card_given_0_in_hand_and_discarded_is_played_from_the_graveyard_at_its
 fn r766_a_buffed_unit_reaches_the_graveyard_unbuffed_at_its_printed_cost_and_a_bounced_one_keeps_its_price_r78()
  {
     let mut state = pb_playing("r766-unit");
-    let dying = put(&mut state, &grave_unit().id, slot(P1, Row::Units, 1), json!({}));
-    let bounced = put(&mut state, &grave_unit().id, slot(P1, Row::Units, 2), json!({}));
+    let dying = put_at(&mut state, &grave_unit().id, slot(P1, Row::Units, 1));
+    let bounced = put_at(&mut state, &grave_unit().id, slot(P1, Row::Units, 2));
     for id in [&dying.id, &bounced.id] {
         edit(&mut state, id, |card| {
             card.buffs = AttackHealth { attack: 5, health: 5 };
@@ -201,8 +191,7 @@ fn r766_r77_a_fused_card_reaching_the_graveyard_stays_fused_and_costs_its_fused_
     let a = only(&in_hand(&mut state, VANILLA_A, P1, 1));
     let b = only(&in_hand(&mut state, VANILLA_B, P1, 1));
     let crafted = {
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
-        let mut events = Vec::new();
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         fuse(
             &mut sink,

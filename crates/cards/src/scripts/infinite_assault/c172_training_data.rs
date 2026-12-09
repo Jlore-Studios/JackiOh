@@ -65,6 +65,20 @@ mod tests {
         }
 
         #[test]
+        fn r4592000_of_three_plays_the_base_face_copies_only_the_last_two() {
+            let mut s = board(false);
+            s.play(SPELL1, json!({}));
+            s.play(SPELL2, json!({}));
+            s.play(SPELL3, json!({}));
+            s.end_turn();
+            s.play(ID, json!({}));
+            let hand = s.hand(P1);
+            assert!(hand.iter().all(|c| c.def_id != SPELL1), "the third-last play is not copied");
+            assert!(hand.iter().any(|c| c.def_id == SPELL2));
+            assert!(hand.iter().any(|c| c.def_id == SPELL3));
+        }
+
+        #[test]
         fn with_fewer_plays_adds_available() {
             let mut s = board(false);
             s.play(SPELL1, json!({}));

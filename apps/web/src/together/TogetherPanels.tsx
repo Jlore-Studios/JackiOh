@@ -4,7 +4,7 @@
 // draws the server's answer; nothing here is a rule (CLAUDE.md rule 7), and every refusal is in the server's
 // words.
 
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import { AccountError } from "../auth/AccountError.tsx";
 import Username from "../auth/Username.tsx";
@@ -252,7 +252,9 @@ export function SharedTab({ onOpen, wanted = null }: { onOpen: (replay: SharedRe
   const [shared, reloadShared] = usePolled(getSharedReplays, null);
   const opened = useRef<string | null>(null);
   const open = useRef(onOpen);
-  open.current = onOpen;
+  useLayoutEffect(() => {
+    open.current = onOpen;
+  });
   useEffect(() => {
     if (wanted === null) {
       opened.current = null;

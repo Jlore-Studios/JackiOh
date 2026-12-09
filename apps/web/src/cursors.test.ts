@@ -1,11 +1,12 @@
 // #1954: the glove cursor: every `pointer`, `grab` and `grabbing` is one of three custom properties
 // defined once in index.css under a fine pointer; touch and pen keep their own keyword.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { cssFiles } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 const CURSORS = join(SRC, "..", "public", "cursors");
@@ -18,14 +19,6 @@ const GLOVES = [
 ] as const;
 
 const PRESS = ":root:active {\n    --cursor-glove-point: var(--cursor-glove-press);\n  }";
-
-function cssFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "test" ? [] : cssFiles(path);
-    return name.endsWith(".css") ? [path] : [];
-  });
-}
 
 function keyframes(css: string): string[] {
   const blocks: string[] = [];

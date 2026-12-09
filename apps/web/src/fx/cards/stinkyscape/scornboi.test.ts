@@ -22,11 +22,11 @@ import { CARD_RECIPES } from "../bespoke.ts";
 import { ENTRANCE_TRAUMA, FOOT, type CardFxResult } from "../recipe.ts";
 import { FX_CARD_TABLE } from "../tables.ts";
 import { scornSweepFixture } from "./scornboi.ts";
+import { tid } from "../../../test/fxPlan.ts";
 
 const SCORNBOI = "stinkyscape-115";
 const DS = [120, 200, 400, 732, 1400] as const;
 
-const tid = (value: string, at?: { x: number; y: number }): FxAnchor => (at === undefined ? { kind: "testid", testid: value } : { kind: "testid", testid: value, at });
 const kinds = (cues: readonly FxCue[] | undefined): string[] => (cues ?? []).map((cue) => cue.kind);
 const played = (player: PlayerId): GameEvent => ({ type: "cardPlayed", player, instanceId: "scorn", defId: SCORNBOI, costPaid: 3 });
 const landing = (player: PlayerId): Extract<GameEvent, { type: "summoned" }> => ({ type: "summoned", player, instanceId: "scorn", defId: SCORNBOI, row: "units", lane: 3 });

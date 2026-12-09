@@ -63,7 +63,6 @@ pub static switch: LazyLock<CardDef> = LazyLock::new(|| def(54329, "switch", "Sp
 /// A Field Spell: "Aura: your Units are Immune to Spells" (R5560001).
 pub static shield: LazyLock<CardDef> = LazyLock::new(|| def(54330, "shield", "Field Spell"));
 
-/// The Units opposing `ctx`'s controller.
 fn enemy_units(ctx: &EffectContext<'_>) -> Vec<String> {
     active_units_of(ctx.state, ctx.controller.opponent())
         .into_iter()

@@ -853,8 +853,8 @@ export function getTracks(token: string): Promise<TracksResponse> {
 
 export type BoughtPackResponse = { pack: string; jlore: number; unopened: number };
 
-export async function buyPack(token: string, pack: string): Promise<BoughtPackResponse> {
-  const answer = await spendRequest<BoughtPackResponse>("/api/packs/buy", token, { pack });
+export async function buyPack(token: string, pack: string, count = 1): Promise<BoughtPackResponse> {
+  const answer = await spendRequest<BoughtPackResponse>("/api/packs/buy", token, { pack, count });
   rememberRead(token, keptPaths.wallet, { jlore: answer.jlore } satisfies WalletResponse);
   updateCachedRead<PacksResponse>(token, keptPaths.packs, (before) => ({
     ...before,
@@ -1125,17 +1125,6 @@ function withoutDeck(before: DecksResponse, id: string): DecksResponse {
         : trio,
     ),
   };
-}
-
-/** `DELETE /api/decks/:id`: idempotent; `deleted: false` when there was nothing to delete. */
-export async function deleteDeck(token: string, id: string, options: SendOptions = {}): Promise<{ deleted: boolean }> {
-  const answer = await apiRequest<{ deleted: boolean }>(`/api/decks/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    token,
-    ...options,
-  });
-  updateCachedRead<DecksResponse>(token, keptPaths.decks, (before) => withoutDeck(before, id));
-  return answer;
 }
 
 /** R2100000: a version a save of the deck kept: its name and cards then, and when (ms). */

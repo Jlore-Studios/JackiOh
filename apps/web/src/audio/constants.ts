@@ -185,8 +185,9 @@ export const VOICE_NEW_LINE_MAX_WORDS = 4;
  * (92,801 once #5190's spell-verb effects landed), and about 142,000 in a simulation of the card parts' growth: 3,000 hook entries and 1,331 four-word
  * lines with their manifest entries. The cap leaves room for that and little more. R5663000: 165,415 bytes
  * once every shipped line was rendered with its length in the manifest (R5526000), so 21 × 8,192.
+ * R5677001: 22 × 8,192 for the Stinkyscape++ set's entries, which take the tables to 172,204.
  */
-export const SOUND_TABLES_GZIP_BUDGET_BYTES = 21 * 8192;
+export const SOUND_TABLES_GZIP_BUDGET_BYTES = 22 * 8192;
 /**
  * R5188001: the census (sound-space.test.ts): a card in a listed range has at least this many sounds
  * added since census-baseline.json (lines and effects, each line of a pool and, R5192000, each effect of
@@ -325,9 +326,9 @@ export const MUSIC_BYTES_MAX = 8;
  * room left for the card intros later sets bring, and by R2722000 from 42 MiB for the intros'
  * fanfares, about half as long again, and by R3572000 from 49 MiB for the Stinkyscape+ set's 59, by
  * R4596000 from 51 MiB for the Infinite Assault set's 44 (about 2.7 MB), and by R5222001 from 54 MiB for
- * the Felinors vs Humans set's 63 (about 5.3 MB).
+ * the Felinors vs Humans set's 63 (about 5.3 MB), and by R5677002 from 60 MiB for the Stinkyscape++ set's 11.
  */
-export const MUSIC_BUDGET_BYTES = 60 * 1024 * 1024;
+export const MUSIC_BUDGET_BYTES = 61 * 1024 * 1024;
 
 // ---- Patch v0.2.X sound polish (#259, R669): stings, the mix's panning, ducking and reverb ----
 /** A played card's rarity sting starts this long after the card whoosh, so the two read as one. */

@@ -15,6 +15,7 @@ import type { FxCardEntry, FxHookSpec } from "./cards/tables.ts";
 import { createFxMemory } from "./memory.ts";
 import { galleryEntry, motifFixture } from "./motifs/gallery.ts";
 import type { FxCardHook } from "./motifs/names.ts";
+import { played, resolved } from "../test/fxPlan.ts";
 
 type HookKind = Extract<GameEvent, { type: "hookResolving" }>["hook"];
 
@@ -25,8 +26,6 @@ const TRAP = "core-041";
 const SPELL = "core-035";
 
 const marker = (hook: HookKind, sourceId: string, defId: string = UNIT, controller: PlayerId = "p1"): GameEvent => ({ type: "hookResolving", sourceId, defId, controller, hook });
-const played = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardPlayed", player, instanceId, defId, costPaid: 1 });
-const resolved = (player: PlayerId, instanceId: string, defId: string): GameEvent => ({ type: "cardResolved", player, instanceId, defId, permanent: false, costPaid: 1 });
 
 const BOLT: FxHookSpec = { motif: "bolt" };
 

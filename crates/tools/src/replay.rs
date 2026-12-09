@@ -219,7 +219,7 @@ mod tests {
         "/../engine/tests/golden/01-hotseat-full-game.json"
     );
     /// Its pinned hash.
-    const HOTSEAT_HASH: &str = "512357ea";
+    const HOTSEAT_HASH: &str = "ceea0935";
 
     /// One excluded field and how a test changes it.
     type Change = (&'static str, fn(&mut Value));

@@ -17,6 +17,7 @@ import type { CardTrait } from "../wire/generated/CardTrait.ts";
 import type { FaceCall } from "../wire/generated/FaceCall.ts";
 import { readCardSettings, writeCardSettings } from "../cards/settings.ts";
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { press } from "../test/ui.ts";
 
 /** Every `face` call the page made since the calls were last cleared, in order. */
 const faceCalls = vi.hoisted(() => [] as FaceCall[]);
@@ -297,11 +298,6 @@ async function waitOn(ms: number): Promise<void> {
   });
 }
 
-/** A key pressed wherever the focus is: the drill-down reads Escape and Tab at the window (ConfirmConcede.test.tsx). */
-function press(key: string, options: { shiftKey?: boolean } = {}): void {
-  fireEvent.keyDown(document.activeElement ?? document.body, { key, ...options });
-}
-
 beforeEach(() => {
   window.localStorage.clear();
   resetPlayerStats();
@@ -521,6 +517,28 @@ describe("R654 public statistics route", () => {
     });
     expect(await screen.findByTestId(statsTestid.playersTable, undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByText("Loading players…")).toBeNull();
+  });
+
+  it("R654 a players read that fails says so, and Retry reads them again behind the skeleton", async () => {
+    const held = holdFetch((url) => url.pathname === "/api/stats/players");
+    render(<StatsRoute />);
+
+    fireEvent.click(await screen.findByTestId(statsTestid.tabPlayers, undefined, SLOW));
+    await waitFor(() => expect(held).toHaveLength(1), SLOW);
+    await act(async () => {
+      held[0]!.answer({ error: "boom" }, 500);
+    });
+    const retry = await screen.findByRole("button", { name: "Retry" }, SLOW);
+    expect(screen.getByText("The player stats didn't load.")).toBeInTheDocument();
+
+    fireEvent.click(retry);
+    expectSkeleton(await screen.findByText("Loading players…", undefined, SLOW), "table");
+    await waitFor(() => expect(held).toHaveLength(2), SLOW);
+    await act(async () => {
+      held[1]!.answer(MOCK_PLAYERS);
+    });
+    expect(await screen.findByTestId(statsTestid.playersTable, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText("The player stats didn't load.")).toBeNull();
   });
 
   it("R1436 players tab shows usernames, isolated, never a profile id nor any slice of one, and searches by username", async () => {
@@ -2097,6 +2115,32 @@ describe("R1973002 R3324000 the patch tabs", () => {
       texts: all.map((tab) => tab.textContent ?? ""),
     };
   }
+
+  it("R5974000 the tab of the patch shown is scrolled into view when the patch changes", async () => {
+    servePatches();
+    const scrolled: Element[] = [];
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      writable: true,
+      value(this: Element) {
+        scrolled.push(this);
+      },
+    });
+    try {
+      const user = userEvent.setup();
+      render(<StatsRoute />);
+      await screen.findAllByTestId(statsTestid.patchTab, undefined, SLOW);
+      await user.click(screen.getByTestId(statsTestid.patchPrevious));
+      await waitFor(() => {
+        const last = scrolled.at(-1) as HTMLElement | undefined;
+        expect(last?.getAttribute("data-testid")).toBe(statsTestid.patchTab);
+        expect(last?.getAttribute("aria-pressed")).toBe("true");
+        expect(nameOf(last!)).toBe("0.6.0");
+      }, SLOW);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
 
   it("R1973002 R3324000 a tab for the newest patch, the newest five with 1,000 games and the one shown, and steps to the patch before and after", async () => {
     servePatches();
@@ -5896,5 +5940,43 @@ describe("R5694000 R5694001 R5694002 the Traits filter and an X cost", () => {
     await waitFor(() => expect(document.querySelector('tr[data-card-id="felinorsvshumans-115"]')).not.toBeNull(), SLOW);
     expect(document.querySelector('tr[data-card-id="core-t-rush"]')).toBeNull();
     expect(traitButton("callToChaos")).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("R5974000 /stats' top on a phone", () => {
+  /** The rule body that opens with `selector {`, comments dropped and whitespace flattened. */
+  function ruleBody(css: string, selector: string): string {
+    const flat = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    const at = flat.indexOf(`${selector} {`);
+    return at < 0 ? "" : flat.slice(at, flat.indexOf("}", at));
+  }
+  const PHONE = "@media (max-width: 600px)";
+  const FADE = "mask-image: linear-gradient(90deg, var(--pal-black) calc(100% - var(--space-9)), transparent);";
+
+  it("R5974000 a patch tab never shrinks below its words, and the tab rows fade out where they scroll on", () => {
+    const css = readFileSync(resolve(HERE, "stats.css"), "utf8");
+    const phone = css.slice(css.lastIndexOf(PHONE));
+    const desktop = css.slice(0, css.lastIndexOf(PHONE));
+    const tab = ".tavern.app-shell.stats-page .stats-patch-bar .stats-patch-tabs button.segmented__item.stats-patch-tab";
+    const rows = ".stats-tabs, .stats-patch-bar .stats-patch-tabs";
+    const step = ".tavern.app-shell.stats-page .stats-patch-bar button.stats-patch-step";
+    expect(ruleBody(phone, tab)).toContain("flex: 0 0 auto;");
+    expect(ruleBody(phone, rows)).toContain("padding-inline-end: var(--space-9);");
+    expect(ruleBody(phone, rows)).toContain(FADE);
+    expect(ruleBody(phone, step)).toContain("min-width: var(--hit-min);");
+    expect(desktop).not.toContain("mask-image");
+  });
+
+  it("R5974000 the slim games tile is the page's own tile, not the Sets tab's leaders", () => {
+    const css = readFileSync(resolve(HERE, "stats.css"), "utf8");
+    expect(ruleBody(css, ".stats-page > .stats-summary-tiles .stats-summary-tile")).toContain("flex-direction: row;");
+    expect(ruleBody(css.slice(0, css.lastIndexOf(PHONE)), ".stats-summary-tile")).not.toContain("flex-direction: row");
+  });
+
+  it("R5974000 no chip takes a line of its own: the header rule that did is gone", () => {
+    const css = readFileSync(resolve(HERE, "top-bar.css"), "utf8");
+    expect(css).not.toContain("margin-inline-end: 100%");
+    expect(css).toContain(".stats-page .screen-nav__extra:has(.stats-fetch-live)");
+    expect(css).toContain(".stats-page .screen-nav {");
   });
 });

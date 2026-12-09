@@ -36,6 +36,8 @@ pub(super) const CATALOG_NOTE: &str = concat!(
     include_str!("../../../../spec/08-catalog/8.13-infinite-assault.md"),
     "\n",
     include_str!("../../../../spec/08-catalog/8.14-felinors-vs-humans.md"),
+    "\n",
+    include_str!("../../../../spec/08-catalog/8.15-stinkyscape-plus-plus.md"),
 );
 
 /// The header of every §8 card table.

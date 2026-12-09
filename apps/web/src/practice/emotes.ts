@@ -4,7 +4,7 @@
 // shares (the session, the sounds, the shared gate, the mutes); this hook owns what only practice has.
 // The hands (R1341) are each seat's eight, dealt from the game's seed as a match deals them.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { ActionBody, EmoteId, GameEvent, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
 import { opponentOf, pickPortrait, portraitOrDefault } from "@jackioh/shared";
@@ -117,10 +117,11 @@ export function usePracticeEmotes(
       hands,
     });
   }
+  // Synced in a layout effect, before any passive effect or timer below reads them.
   const dealRef = useRef(deal);
-  dealRef.current = deal;
   const configRef = useRef(config);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    dealRef.current = deal;
     configRef.current = config;
   });
 
@@ -130,7 +131,9 @@ export function usePracticeEmotes(
   const timers = useRef<number[]>([]);
   const emotesRef = useRef<EmotesApi | null>(null);
   const portRef = useRef(port);
-  portRef.current = port;
+  useLayoutEffect(() => {
+    portRef.current = port;
+  });
   const schedule = useCallback((intent: AiEmote, seat: PlayerId) => {
     const owner = dealRef.current;
     const timer = window.setTimeout(() => {
@@ -180,7 +183,9 @@ export function usePracticeEmotes(
     you: view?.viewer ?? config?.humanSeat ?? "p1",
     match: config,
   });
-  emotesRef.current = emotes;
+  useLayoutEffect(() => {
+    emotesRef.current = emotes;
+  });
 
   // Every new snapshot's events run the table once, by the animation runner's own delta
   // (`newEventsSince`); practice has no seat hand-over, so the views always compare.
@@ -212,7 +217,9 @@ export function usePracticeEmotes(
     timer: null,
   });
   const latestView = useRef(view);
-  latestView.current = view;
+  useLayoutEffect(() => {
+    latestView.current = view;
+  });
   useEffect(() => {
     const armed = longTurn.current;
     if (armed.timer !== null) {

@@ -24,6 +24,7 @@ import {
   themeFor,
   type ArtThemeId,
 } from "./themes.ts";
+import { def } from "../../test/catalog.ts";
 
 const DEFS: readonly CardDef[] = Object.values(CATALOG);
 const SVG_PREFIX = "data:image/svg+xml,";
@@ -35,12 +36,6 @@ const SHOWN = { left: 10, right: 90, top: 22, bottom: 78, figureBottom: 84 } as 
 
 /** The themes whose cards have no emblem of their own, so a motif becomes the emblem. */
 const PLAIN_THEMES: readonly ArtThemeId[] = ["unit", "spell", "field-spell", "trap", "field-trap", "token"];
-
-function def(id: string): CardDef {
-  const found = CATALOG[id];
-  if (found === undefined) throw new Error(`the catalog has no ${id}`);
-  return found;
-}
 
 /** One face's picture as CardFace draws it, from the face's own type (B2.7) and the card's own composition (R3338001). */
 function faceSpec(card: CardDef, radiant: boolean): ArtSpec {
@@ -408,6 +403,11 @@ describe("R503 one distinct picture per catalog entry", () => {
     expect(varietySalt("felinorsvshumans-001")).not.toBe(varietySalt("stinkyscapeplus-001"));
     expect(varietySalt("felinorsvshumans-t-01")).toBe(varietySalt("felinorsvshumans-001"));
     expect(varietySalt("felinorsvshumans-012")).not.toBe(varietySalt("felinorsvshumans-001"));
+    // #5689: so does the held Stinkyscape++ set, its tokens on its cards' salt, and its redraw table moves a card on.
+    expect(varietySalt("stinkyscapeplusplus-001")).not.toBe(varietySalt("stinkyscapeplus-001"));
+    expect(varietySalt("stinkyscapeplusplus-001")).not.toBe(varietySalt("felinorsvshumans-001"));
+    expect(varietySalt("stinkyscapeplusplus-t-water")).toBe(varietySalt("stinkyscapeplusplus-001"));
+    expect(varietySalt("stinkyscapeplusplus-008")).not.toBe(varietySalt("stinkyscapeplusplus-001"));
   });
 });
 

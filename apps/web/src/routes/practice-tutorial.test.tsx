@@ -19,19 +19,14 @@ import { practiceTestid } from "../practice/testids.ts";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
 import { settle } from "../test/settle.ts";
 import type { LessonScript } from "../tutorial/coach.ts";
-import { TUTORIAL_LESSONS, type TutorialLesson } from "../tutorial/lessons.ts";
+import { TUTORIAL_LESSONS } from "../tutorial/lessons.ts";
 import { __resetTutorialProgressForTests, markLessonComplete, readTutorialProgress } from "../tutorial/progress.ts";
 import { tutorialTestid } from "../tutorial/testids.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import PracticeRoute from "./practice.tsx";
+import { lesson } from "../test/lookups.ts";
 
 const ANONYMOUS: Account = { kind: "anonymous" };
-
-function lesson(number: number): TutorialLesson {
-  const found = TUTORIAL_LESSONS.find((candidate) => candidate.number === number);
-  if (found === undefined) throw new Error(`no lesson ${String(number)}`);
-  return found;
-}
 
 /** Every lesson gets this script: a welcome that holds the AI, then "end your turn". */
 const FAKE_SCRIPT: LessonScript = {

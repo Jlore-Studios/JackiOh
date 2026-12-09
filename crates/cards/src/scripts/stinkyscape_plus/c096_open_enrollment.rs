@@ -2,7 +2,7 @@
 //! Cry (R1): add F-tier cards (D-tier when no F card exists, R3538001) until the hand is full, Radiant on the
 //! Radiant face. Played Embiggened (R1175000, `ctx.embiggened`), every added card costs `DISCOUNT` less, a
 //! `costMod` (R65, never below (0)), or on the Radiant face costs `EMBIGGENED_COST`, a `costOverride`
-//! (R4353023). Through v0.6.8b it had no Embiggened price, so no script needs keeping (R767000).
+//! (R4353023). Through v0.6.8d it had no Embiggened price, so no script needs keeping (R767000).
 
 use jackioh_engine::prelude::*;
 

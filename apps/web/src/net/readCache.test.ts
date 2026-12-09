@@ -20,7 +20,6 @@ import {
   buyChase,
   buyPack,
   claimNews,
-  deleteDeck,
   getCardStats,
   getCollection,
   getCosmeticPacks,
@@ -43,6 +42,7 @@ import {
   redeemCosmeticToken,
   rematchStatus,
   restoreDeckVersion,
+  syncDecks,
   type DecksResponse,
   type PacksResponse,
   type SavedDeck,
@@ -276,7 +276,9 @@ describe("R2125000 a write's answer updates what is kept", () => {
       if (call.method === "POST" && call.path === "/api/packs/open") {
         return { status: 200, body: { ...openedPack(), unopened: 0, pity: { epic: 1, legendary: 2, mythic: 3 } } };
       }
-      if (call.method === "DELETE" && call.path === "/api/decks/d-2") return { status: 200, body: { deleted: true } };
+      if (call.method === "POST" && call.path === "/api/decks/sync") {
+        return { status: 200, body: { decks: [], trios: [], deletedTrios: [], deletedDecks: [{ id: "d-2", deleted: true }] } };
+      }
       return undefined;
     });
     await getPacks(A1);
@@ -288,7 +290,7 @@ describe("R2125000 a write's answer updates what is kept", () => {
     expect(countOf(packs, GLOBAL_PACK_NAME)).toBe(1);
     expect(packs?.pity).toEqual({ epic: 1, legendary: 2, mythic: 3 });
 
-    await deleteDeck(A1, "d-2");
+    await syncDecks(A1, { decks: [], trios: [], deletedTrios: [], deletedDecks: ["d-2"] });
     const after = cachedRead<DecksResponse>(A1, keptPaths.decks);
     expect(after?.decks.map((entry) => entry.id)).toEqual(["d-1"]);
     expect(after?.trios[0]?.deckIds, "the trio's slot that named the deck empties (R252)").toEqual(["d-1", null, null]);

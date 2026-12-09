@@ -35,6 +35,7 @@ import { dailyConstants } from "../wasm/index.ts";
 import { DAILY_REREAD_MS } from "./config.ts";
 import DailyBoard from "./DailyBoard.tsx";
 import { dailyTestid } from "./testids.ts";
+import { flush } from "../test/flush.ts";
 
 /** The board's first read and a move's answer can take longer than the 1 s default under a full suite. */
 const SLOW = { timeout: 5_000 } as const;
@@ -114,12 +115,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   window.localStorage.clear();
 });
-
-async function flush(): Promise<void> {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-}
 
 describe("#3727 a daily game's board", () => {
   it("#3727 End turn reads End turn and send, and an action is sent after the last seq under a fresh nonce", async () => {

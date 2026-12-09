@@ -227,9 +227,9 @@ describe("audio constants", () => {
     });
   });
 
-  it("R5188001 R5663000 pins the new lines' word cap, the tables' gzip cap and the census's floors and ceilings", () => {
+  it("R5188001 R5663000 R5677001 pins the new lines' word cap, the tables' gzip cap and the census's floors and ceilings", () => {
     expect(VOICE_NEW_LINE_MAX_WORDS).toBe(4);
-    expect(SOUND_TABLES_GZIP_BUDGET_BYTES).toBe(21 * 8192);
+    expect(SOUND_TABLES_GZIP_BUDGET_BYTES).toBe(22 * 8192); // R5677001: 21 × 8192 (R5663000) until the Stinkyscape++ entries
     expect(CENSUS_SOUND_FLOOR).toEqual({ Token: 1, Common: 2, Rare: 3, Epic: 4, Legendary: 5, Mythic: 6 });
     expect(CENSUS_VOICE_CEILING).toEqual({ Token: 0, Common: 1, Rare: 1, Epic: 2, Legendary: 3, Mythic: 4 });
   });
@@ -286,7 +286,7 @@ describe("audio constants", () => {
     expect(MUSIC_LOW_HEALTH_FRACTION).toBe(0.25);
     expect(MUSIC_DECODED_MAX).toBe(3);
     expect(MUSIC_BYTES_MAX).toBe(8);
-    expect(MUSIC_BUDGET_BYTES).toBe(60 * 1024 * 1024); // R5222001: 54 MiB until the Felinors vs Humans intros (R4596000: 51 until the Infinite Assault ones, R3572000: 49 until the Stinkyscape+ ones)
+    expect(MUSIC_BUDGET_BYTES).toBe(61 * 1024 * 1024); // R5677002: 60 MiB until the Stinkyscape++ intros (R5222001: 54 until the Felinors vs Humans ones, R4596000: 51 until the Infinite Assault ones, R3572000: 49 until the Stinkyscape+ ones)
   });
 
   it("pins the v0.2.X polish stings, pans and ducks", () => {

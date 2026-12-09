@@ -75,6 +75,12 @@ pub fn run_check_setup(setup_json: &str, unlocks_json: &str, content_json: &str)
     js(wasm_core::run_check_setup(setup_json, unlocks_json, content_json))
 }
 
+/// R5737000: how the starting deck fills the level's slots, each slot's count from the lowest.
+#[wasm_bindgen]
+pub fn run_slot_fill(starter_json: &str, level_json: &str, content_json: &str) -> Result<String, JsError> {
+    js(wasm_core::run_slot_fill(starter_json, level_json, content_json))
+}
+
 /// `{ state }` for a run started, `{ error }` for a setup the run refuses.
 #[wasm_bindgen]
 pub fn run_create(setup_json: &str, unlocks_json: &str, content_json: &str) -> Result<String, JsError> {

@@ -1,8 +1,6 @@
-// Polish task 2 (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md), behaviors B41 to B43 and R655: the lookups in
-// `voiceData.ts` that the engine, the cue table and the hook read (B41, B43), its parser of
-// `card-audio.json5` (B42, R655), and the file's layout. The parser does not check word limits or
-// the lines every card must have (B33, B34 do). `withVoiceText` joins the words of `voice-text.json`
-// (written from crates/cards/card-text.yaml, #2498) to the hooks and portraits that speak them.
+// docs/polish/2-sound.md B41 to B43, R655: `voiceData.ts`'s lookups (B41, B43), the `card-audio.json5`
+// parser (B42) and its layout; word limits and coverage are B33, B34's. `withVoiceText` joins in
+// `voice-text.json`'s words (from card-text.yaml, #2498).
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -73,7 +71,7 @@ const CATALOG: CatalogTypes = {
 const SAY = { say: "Rocko (English (US))", rate: 215, pbas: 50, pmod: 45, web: { pitch: 1, rate: 1.15 }, gain: 1.22 };
 const CRONE = { say: "Grandma (English (US))", rate: 170, pbas: 50, pmod: 40, web: { pitch: 1.1, rate: 0.9 } };
 
-/** A small file for one malformed edit at a time: a line, an effect and both on a unit, a line on a spell, an effect on a trap. */
+/** A small file for one malformed edit at a time. */
 function fixture(): RawTable {
   return {
     voices: { hustler: { ...SAY }, crone: { ...CRONE } },
@@ -177,8 +175,7 @@ describe("B41 voiceKey, voiceUrl and lineFor", () => {
   });
 
   it("B41 R5526000 lineFor speaks core-016 in a voice of its own, hustler-hitman: the hustler's lead pack, slower and lower", () => {
-    // https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, Personas: core-016 is the hustler slowed and lowered, the voice
-    // `hustler-hitman` (R655); since R5526000 both are Kokoro blends.
+    // Personas: core-016 is `hustler-hitman` (R655); since R5526000 both are Kokoro blends.
     const entry = CARD_AUDIO.cards["core-016"];
     if (entry?.kind !== "spell" || entry.cast?.voice === undefined || !("text" in entry.cast)) {
       throw new Error("core-016 should be a spell with a cast line");
@@ -215,7 +212,7 @@ describe("B41 voiceKey, voiceUrl and lineFor", () => {
     expect(lineFor(CARD_AUDIO, "core-005", "death")).toBeNull();
     expect(lineFor(CARD_AUDIO, "core-041", "death")).toBeNull();
     expect(lineFor(CARD_AUDIO, "core-041", "cast")).not.toBeNull();
-    // An effect-only attack hook has no line; every shipped unit's has one (#103), so the fixture carries it.
+    // An effect-only attack hook has no line; every shipped unit's has one (#103).
     const table = parseCardAudio(fixture(), CATALOG);
     expect(hookFor(table, "core-004", "attack")).toEqual({ effect: "zip" });
     expect(lineFor(table, "core-004", "attack")).toBeNull();
@@ -350,7 +347,7 @@ describe("R501 SAPI voices", () => {
     unknownBackend.voices["test-sapi"] = { ...sapi, backend: "espeak" };
     expect(parseError(unknownBackend)).toBe('card-audio.json5: voices.test-sapi.backend: must be "say", "sapi" or "kokoro"');
 
-    // A `say` voice's pitch fields would never reach a SAPI render, so a SAPI voice may not carry them.
+    // A SAPI voice may not carry a `say` voice's pitch fields: they would never reach the render.
     for (const field of ["say", "pbas", "pmod"]) {
       const sayField = tableWithSapi();
       sayField.voices["test-sapi"] = { ...sapi, [field]: field === "say" ? "Fred" : 40 };
@@ -749,7 +746,7 @@ describe("R655 hookFor, lineFor and effectsFor", () => {
     expect(entryFor(table, "core-041")).toBeNull();
   });
 
-  /** A unit with a pool on play, a single line on its new hooks, a list of effects, and a trigger. */
+  /** A unit with a play pool, single lines, an effect list and a trigger. */
   function pooled(): CardAudioTable {
     const raw = fixture();
     raw.cards["core-004"] = {

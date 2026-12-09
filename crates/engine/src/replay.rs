@@ -3,7 +3,7 @@
 //! passed to `create_recorded_game` as to the live `create_game` (R1705003).
 //!
 //! The hash's text is fixed (`docs/v0.3.0/SURFACE.md` §5.2; §4.4.1, §4.4.7; §6.1): practice saves store it,
-//! the hotseat fixture pins `"512357ea"`, golden traces (§13) and the server's migration checksum share it.
+//! the hotseat fixture pins `"ceea0935"`, golden traces (§13) and the server's migration checksum share it.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

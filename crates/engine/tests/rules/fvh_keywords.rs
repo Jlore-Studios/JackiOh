@@ -23,11 +23,8 @@ const PLAIN: &str = "fvh-kw-plain";
 const POKER: &str = "fvh-kw-poker";
 /// A (0) 0/10 Unit with Fragile.
 const FRAGILE: &str = "fvh-kw-fragile";
-/// `FRAGILE` with Divine Shield.
 const SHIELDED: &str = "fvh-kw-shielded";
-/// `FRAGILE` with Indestructible.
 const WARDED: &str = "fvh-kw-warded";
-/// `FRAGILE` with Armor 2.
 const ARMORED: &str = "fvh-kw-armored";
 /// A (0) 0/10 Unit with no text.
 const STURDY: &str = "fvh-kw-sturdy";
@@ -60,7 +57,6 @@ const SHOWN_DURABILITY: i32 = 3;
 const SHOWN_UNLUCKY: i32 = 2;
 const FIELD_DURABILITY: i32 = 2;
 const GAIN: i32 = 1;
-/// The fixtures' (Lucky, Unlucky).
 const LUCKY_LUCK: (i32, i32) = (1, 0);
 const JINXED_LUCK: (i32, i32) = (1, 1);
 const CURSED_LUCK: (i32, i32) = (1, 2);
@@ -68,11 +64,9 @@ const DOOMED_LUCK: (i32, i32) = (0, 2);
 const BLESSED_LUCK: (i32, i32) = (3, 1);
 /// A hit above a Divine Shield's need and `ARMOR`'s soak, below a wall's Health.
 const BIG_HIT: i32 = 5;
-/// The Endless Evolve test's evolutions.
 const EVOLVES: i32 = 3;
 /// How many rng cursors `after_one` draws a Buff or Nerf at.
 const SAMPLES: u32 = 120;
-/// Nerfs in a row the never-removes tests apply.
 const NERFS_IN_A_ROW: usize = 40;
 /// The rng tests' seed, cursors and roll.
 const RNG_SEED: &str = "r5236020-rng";
@@ -85,8 +79,6 @@ const NET_LUCKY: i32 = 2;
 const ROLL_LOW: i32 = 1;
 const ROLL_HIGH: i32 = 2;
 const ROLL_WEIGHT: i32 = 1;
-
-// Fixtures
 
 fn card(index: u32, id: &str, type_: &str, stats: (i32, i32), printed: Value, more: Vec<Keyword>) -> CardDef {
     let (attack, health) = stats;
@@ -334,12 +326,9 @@ fn attacking(def: &str) -> Value {
     json!({ "def": def, "position": "ATK" })
 }
 
-/// The same, carrying `counters` (`{ "burn": 1 }`).
 fn attacking_with(def: &str, counters: Value) -> Value {
     json!({ "def": def, "position": "ATK", "counters": counters })
 }
-
-// Reads and steps
 
 fn hero_health(s: &Scenario, player: PlayerId) -> i32 {
     s.state().players[player].hero.health
@@ -355,7 +344,6 @@ fn has_fragile(state: &GameState, card: &str) -> bool {
         .contains(&Keyword::Fragile)
 }
 
-/// The Unit's shown Fragile count (`unit_view`).
 fn fragile_count(state: &GameState, card: &str) -> usize {
     unit_view(state, &live(state, card))
         .keywords
@@ -387,8 +375,7 @@ fn death_via(events: &[GameEvent], card: &str) -> Option<Option<KeywordKind>> {
 /// A sourceless `amount` hit on `card`, then a resolving effect's closing settle; its events.
 fn hit(s: &mut Scenario, card: &str, amount: i32) -> Vec<GameEvent> {
     let state = s.state_mut();
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         {
@@ -408,8 +395,7 @@ fn hit(s: &mut Scenario, card: &str, amount: i32) -> Vec<GameEvent> {
 /// One Nerf or Buff on `card` for p1 as R386 draws it, cursor written back; its events.
 fn tuned_once(state: &mut GameState, card: &str, direction: TuneDirection) -> Vec<GameEvent> {
     let target = live(state, card);
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         let mut ctx = make_context(&mut sink, None, by(P1));
@@ -436,7 +422,6 @@ fn after_one<T>(
         .collect()
 }
 
-/// Whether `events` hold a Nerf or Buff removing Fragile.
 fn took_fragile_off(events: &[GameEvent]) -> bool {
     events.iter().any(|event| match event {
         GameEvent::Degraded { change, .. } | GameEvent::Upgraded { change, .. } => matches!(
@@ -708,7 +693,6 @@ mod r5236020_net_luck_and_the_worst_of_roll {
         (flipped, rng.cursor())
     }
 
-    /// 1 + |net| rolls for a net of `net`.
     fn rolls_for(net: i32) -> usize {
         1 + net.unsigned_abs() as usize
     }
@@ -958,7 +942,6 @@ mod r5236030_endless_evolve {
 mod r5236031_the_instance_view_shows_them {
     use super::*;
 
-    /// The keywords `view` shows on the Unit `card`, either side.
     fn unit_keywords(view: &PlayerView, own: bool, card: &str) -> Vec<Keyword> {
         let side = if own { &view.you } else { &view.opponent };
         side.units
@@ -969,7 +952,6 @@ mod r5236031_the_instance_view_shows_them {
             .unwrap_or_else(|| panic!("the view shows no Unit {card}"))
     }
 
-    /// The keywords the face-up backrow card `card` shows its own side.
     fn backrow_keywords(view: &PlayerView, card: &str) -> Vec<Keyword> {
         view.you
             .backrow

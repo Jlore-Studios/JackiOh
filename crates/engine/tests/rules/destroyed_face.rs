@@ -2,8 +2,8 @@
 //! (C+ #12.8 Frostspatula remembers kills by definition and face, R409). Absent on a base face: nothing else
 //! changes.
 
+use jackioh_engine::testkit::PlayerId::P2;
 use jackioh_engine::testkit::*;
-use jackioh_engine::wire::PlayerId::P2;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::field::playing;
@@ -17,8 +17,7 @@ fn killed(radiant: bool) -> Option<GameEvent> {
         slot(P2, Row::Units, 1),
         json!({ "radiant": radiant }),
     );
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(&state);
     let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
     deal_damage(
         &mut sink,

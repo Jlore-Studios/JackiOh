@@ -51,16 +51,19 @@ export function createdShown(card: PublicCreatedStat): ShownStat {
 }
 
 export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
-  const [loading, setLoading] = useState(true);
   const [stat, setStat] = useState<ShownStat | null>(null);
   /** R4552003: the typical card's decisiveness the card is read beside: a deck card's, or a Created card's. */
   const [typical, setTypical] = useState<number | undefined>(undefined);
   /** R3447000: the patch the card's figures were collected on, or null when the server names no window. */
   const [collected, setCollected] = useState<string | null>(null);
   const [minSample, setMinSample] = useState<number>(CARD_STATS_MIN_SAMPLE);
-  const [error, setError] = useState(false);
   /** Bumped by Try again, which loads the card's statistics again. */
   const [attempt, setAttempt] = useState(0);
+  // Loading until the read asked for now settles; it failed when that read did.
+  const asked = `${cardId}\n${attempt}`;
+  const [settled, setSettled] = useState<{ asked: string; failed: boolean } | null>(null);
+  const loading = settled?.asked !== asked;
+  const error = !loading && settled.failed;
 
   useLocale();
   const playerStats = usePlayerStats();
@@ -69,8 +72,6 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
   useEffect(() => {
     let canceled = false;
     const controller = new AbortController();
-    setLoading(true);
-    setError(false);
 
     getCardStats({ card: cardId, signal: controller.signal })
       .then((res) => {
@@ -86,7 +87,7 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
         setStat(match);
         setTypical(deck ? res.tiers?.decisiveness : res.tiers?.created?.decisiveness);
         setCollected(collectedOn(res.patches ?? [], match?.window?.counted));
-        setLoading(false);
+        setSettled({ asked, failed: false });
       })
       .catch((cause: unknown) => {
         if (canceled) return;
@@ -97,8 +98,7 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
             setAttempt((before) => before + 1);
             return;
           }
-          setError(true);
-          setLoading(false);
+          setSettled({ asked, failed: true });
         });
       });
 
@@ -106,7 +106,7 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
       canceled = true;
       controller.abort();
     };
-  }, [cardId, attempt]);
+  }, [cardId, asked]);
 
   if (loading) {
     return (

@@ -1,8 +1,6 @@
-// R3336000: the Drone Battleship's sounds, beside the sound table's own (cues.ts `cuesFor` appends them
-// after the event's row, unpanned: the ship is the whole board's, not one lane's). A row reads the event
-// and the viewer's `PlayerView` alone (CLAUDE.md rule 7): a layer is found by the card the view shows on
-// the field, or by the `defId` the event itself carries, and an id the view cannot place, or the R97
-// sentinel, sounds nothing, so a hidden card never shapes a sound (R203).
+// R3336000: the Drone Battleship's sounds, appended unpanned by cues.ts `cuesFor` (the ship is the whole
+// board's). Reads only the event and `PlayerView` (rule 7); an unplaceable id or R97's sentinel sounds
+// nothing, so a hidden card never shapes a sound (R203).
 
 import type { GameEvent, PlayerView, UnitView } from "@jackioh/shared";
 
@@ -42,24 +40,18 @@ function layerAt(view: PlayerView, instanceId: string): { unit: UnitView; layer:
   return null;
 }
 
-/**
- * How near a Meltdown layer is to its end after a hit of `amount`, 0 through 1: the health it has lost of its
- * maximum, as the view the batch was planned against shows it (the same view `healthBefore` reads).
- */
+/** How near the Meltdown layer is to its end after `amount`, 0 to 1, by the planned view (as `healthBefore`). */
 export function reactorLevel(unit: UnitView, amount: number): number {
   if (unit.maxHealth <= 0) return 1;
   return Math.min(1, Math.max(0, (unit.maxHealth - unit.health + amount) / unit.maxHealth));
 }
 
-/** The `reactorPulse` a hit of `amount` on the Meltdown layer gives: `REACTOR_PULSE_MIN` through `REACTOR_PULSE_MAX`, growing with the damage taken. */
+/** The `reactorPulse` for a hit of `amount` on the Meltdown layer, REACTOR_PULSE_MIN to REACTOR_PULSE_MAX. */
 export function reactorPulseAmount(unit: UnitView, amount: number): number {
   return Math.round(REACTOR_PULSE_MIN + (REACTOR_PULSE_MAX - REACTOR_PULSE_MIN) * reactorLevel(unit, amount));
 }
 
-/**
- * The cues the Battleship's three layers and its drones add to one event, or none for any other card or
- * event. Each row names the layer the event is about and the sound the screen's beat has (fx/battleship.ts).
- */
+/** The cues the Battleship's layers and drones add to one event (fx/battleship.ts beats), else none. */
 export function battleshipCues(event: GameEvent, ctx: CueContext): readonly SoundCue[] {
   switch (event.type) {
     case "summoned": {
@@ -84,8 +76,7 @@ export function battleshipCues(event: GameEvent, ctx: CueContext): readonly Soun
       if (event.amount <= 0 || event.targetId === HIDDEN_DEF_ID) return NONE;
       const hit = layerAt(ctx.view, event.targetId);
       if (hit === null) return NONE;
-      // A layer's own damage to itself is the reactor's tick; a hit on the dome clanks, unless Armor took half
-      // of it, which cues.ts' damage row already clanks.
+      // Self-damage is the reactor's tick; a dome hit clanks unless Armor took half (cues.ts already clanks it).
       if (hit.layer === "meltdown" && event.sourceId === event.targetId) {
         return sfx("reactorPulse", { amount: reactorPulseAmount(hit.unit, event.amount) });
       }

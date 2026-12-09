@@ -1,8 +1,6 @@
-// Client view of SPEC §9.4's server gate (CLAUDE.md rule 7): `/api/auth/me` sends pending accounts
-// to `/invite` and anonymous ones to `/login`. R194 renews once near expiry or after a 401. R632
-// re-reads a tab-owned session after storage or back/forward-cache changes. R2630000: a new screen's
-// gate starts from the page's last answer for an active account that owes nothing and reads again;
-// R3206000: unless that answer is inside `READ_CACHE_FRESH_MS`, when it reads nothing.
+// Client view of §9.4's server gate (rule 7): pending accounts to `/invite`, anonymous to `/login`.
+// R194 renews near expiry or after a 401; R632 re-reads after storage or bfcache changes; R2630000
+// opens on the last answer and reads again, R3206000 not at all inside `READ_CACHE_FRESH_MS`.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -28,18 +26,15 @@ export type Account =
   | { kind: "loading" }
   /** No session, or the server refused the token; `expired`: a refused renewal cleared it (R194). */
   | { kind: "anonymous"; reason?: "expired" }
-  /**
-   * Unreachable, or an unexpected answer. `retry` reads again without a page load (`gate-retry`);
-   * `retryAfterMs` is a rate limit's wait (R192), counted down before `retry` is offered.
-   */
+  /** Unreachable or unexpected. `retryAfterMs` is a rate limit's wait (R192), counted down before `retry`. */
   | { kind: "error"; message: string; retry?: () => void; retryAfterMs?: number }
   | {
       kind: "ready";
       token: string;
       me: MeResponse;
-      /** When `token` expires (epoch ms, this device's clock), when the session says. */
+      /** Epoch ms, this device's clock. */
       expiresAt?: number | null;
-      /** The session has a refresh token, so the gate can keep `token` fresh (R194). */
+      /** R194 */
       renewable?: boolean;
     };
 
@@ -58,7 +53,7 @@ function isUnauthorized(cause: unknown): boolean {
 /** What the gate says for R109's API limit; the wait is counted down beside it (R192). */
 export const GATE_RATE_LIMITED_MESSAGE = "Too many requests from this account or network. Wait a moment, then try again.";
 
-/** The error's own sentence (a transport failure's is already plain); a rate limit gets ours and its wait (R192). */
+/** The error's own sentence; a rate limit gets ours and its wait (R192). */
 function errorAccount(cause: unknown, retry: () => void): Account {
   if (cause instanceof ApiRequestError && (cause.status === 429 || cause.code === "rate_limited")) {
     const wait = retryAfterMsOf(cause);
@@ -72,7 +67,7 @@ function errorAccount(cause: unknown, retry: () => void): Account {
   return { kind: "error", message: messageOf(cause), retry };
 }
 
-/** A screen's own failed read: the error's own sentence, and the wait a rate limit stated (R192). */
+/** A screen's own failed read (R192). */
 export type ReadFailure = { message: string; retryAfterMs?: number };
 
 export function readFailureOf(cause: unknown): ReadFailure {
@@ -85,17 +80,13 @@ export function readFailureOf(cause: unknown): ReadFailure {
 
 type Renewal = { ok: true; session: Session } | { ok: false; account: Account };
 
-/** Two tokens that both name a user id, and not the same one. */
 function differentAccounts(a: string, b: string): boolean {
   const first = subjectFromToken(a);
   const second = subjectFromToken(b);
   return first !== null && second !== null && first !== second;
 }
 
-/**
- * Renew only the session that started the read: a rotated refresh token must be retained, but a
- * changed store wins; sign-out revokes the result and an account mismatch ends the session.
- */
+/** Renew only the session that started the read: a changed store wins; an account mismatch ends it. */
 async function renew(stale: Session, refreshToken: string, retry: () => void): Promise<Renewal> {
   const stored = readSession();
   if (stored === null) return { ok: false, account: { kind: "anonymous" } };
@@ -117,7 +108,7 @@ async function renew(stale: Session, refreshToken: string, retry: () => void): P
     return { ok: true, session };
   } catch (cause) {
     if (cause instanceof AuthError && cause.failure === "sessionEnded") {
-      // Only the session this renewal was for: one signed in meanwhile is not this one's to end.
+      // One signed in meanwhile is not this one's to end.
       const now = readSession();
       if (now === null || now.accessToken === stale.accessToken) clearSession();
       return { ok: false, account: { kind: "anonymous", reason: "expired" } };
@@ -126,14 +117,10 @@ async function renew(stale: Session, refreshToken: string, retry: () => void): P
   }
 }
 
-/** The account a session and its `/api/auth/me` answer make. */
 /** R2630000: the path the gate's last answer is kept under, among the menus' (`readCache.ts`). */
 const ME_PATH = "/api/auth/me";
 
-/**
- * R2630000: an answer a new screen may open on before the server answers again: an active account
- * that owes nothing. A redirect, the banned panel and a prompt never rest on a kept answer.
- */
+/** R2630000: only an active account that owes nothing; a redirect, ban or prompt never rests on a kept answer. */
 function opensAtOnce(me: MeResponse): boolean {
   return (
     me.profile.status === "active" &&
@@ -152,29 +139,21 @@ function startingAccount(): Account {
 }
 
 /**
- * R3206000: the kept answer when it is inside `READ_CACHE_FRESH_MS` and the account owes nothing: the
- * gate opens on it and sends no `/api/auth/me` read. A pending, banned or owing account is always read.
- * The server still enforces every gate (CLAUDE.md rule 7): a refusal arrives on the next request that needs it.
+ * R3206000: a fresh kept answer for an account that owes nothing sends no read. The server still
+ * enforces every gate (rule 7): a refusal arrives on the next request that needs it.
  */
 function freshAccount(session: Session): MeResponse | undefined {
   const me = freshRead<MeResponse>(session.accessToken, ME_PATH);
   return me !== undefined && opensAtOnce(me) ? me : undefined;
 }
 
-/**
- * R3207003: the answer this tab last kept for its session, of any age (each `useAccount` keeps the one it
- * settles on); undefined before the first read, after sign-out or after `announceAccountChange()`.
- */
+/** R3207003: this tab's last kept answer, any age; undefined before a read or after sign-out or a change. */
 export function keptAccount(): MeResponse | undefined {
   const session = readSession();
   return session === null ? undefined : cachedRead<MeResponse>(session.accessToken, ME_PATH);
 }
 
-/**
- * R3207003: whether `me` is the answer this tab's session holds inside `READ_CACHE_FRESH_MS` (read, or kept
- * by a gate that read it, in the last 45 s). A gate may open on an answer of any age (R2630000) and read
- * again behind it, so the account it hands a screen is not always one that can stand in for a read.
- */
+/** R3207003: whether `me` is fresh: a gate may open on any age (R2630000), so not every answer stands in for a read. */
 export function isFreshAccount(me: MeResponse): boolean {
   const session = readSession();
   return session !== null && freshRead<MeResponse>(session.accessToken, ME_PATH) === me;
@@ -213,8 +192,7 @@ async function resolveAccount(retry: () => void): Promise<Account> {
     if (!isUnauthorized(cause)) return errorAccount(cause, retry);
   }
 
-  // `/api/auth/me` said 401. A token the provider no longer accepts is the same as having none,
-  // unless there is a refresh token that has not been spent yet on this read.
+  // A 401 is no session, unless a refresh token is still unspent on this read.
   const late = renewed ? null : renewableToken(session);
   if (late === null) return { kind: "anonymous" };
 
@@ -232,10 +210,7 @@ async function resolveAccount(retry: () => void): Promise<Account> {
 
 const ACCOUNT_CHANGED = "jackioh:account-changed";
 
-/**
- * Tells every `useAccount` in this tab to read again: a screen's own request renewed the session, or
- * the server answered as if the account's status had moved on (another tab already redeemed).
- */
+/** Tells every `useAccount` in this tab to read again (a renewal, or the status moved on elsewhere). */
 export function announceAccountChange(): void {
   if (typeof window === "undefined") return;
   // R2630000: the next screen's gate waits for the account as it now is.
@@ -244,13 +219,13 @@ export function announceAccountChange(): void {
 }
 
 export type UnauthorizedOutcome =
-  /** The session was renewed (here or already elsewhere): retry once with `token`. */
+  /** Retry once with `token`. */
   | { kind: "renewed"; token: string }
-  /** The session is over: sign in again. `expired` when the provider refused the renewal (R194). */
+  /** `expired` when the provider refused the renewal (R194). */
   | { kind: "signedOut"; expired: boolean }
-  /** Another tab signed in as another account: a request made for one is never sent again as another. */
+  /** Another account: a request is never resent as another. */
   | { kind: "switched" }
-  /** The provider could not be reached; the session is kept. */
+  /** Provider unreachable; the session is kept. */
   | { kind: "failed" };
 
 /** `renewed`, unless the session to retry with belongs to another account than `token` did. */
@@ -258,10 +233,7 @@ function renewedAs(token: string, next: string): UnauthorizedOutcome {
   return differentAccounts(token, next) ? { kind: "switched" } : { kind: "renewed", token: next };
 }
 
-/**
- * R194 for a screen's own request (the gate covers `/api/auth/me`) refused as unauthorised: renew the
- * stored session once, sharing the provider call with any renewal already in flight.
- */
+/** R194 for a screen's own 401: renew once, sharing any renewal in flight. */
 export async function renewAfterUnauthorized(token: string): Promise<UnauthorizedOutcome> {
   const session = readSession();
   if (session === null) return { kind: "signedOut", expired: false };
@@ -277,16 +249,13 @@ export async function renewAfterUnauthorized(token: string): Promise<Unauthorize
   return { kind: "failed" };
 }
 
-/** `switched`: the device moved to another account, and every screen has been told to read it again. */
+/** `switched`: another account; every screen was told to read again. */
 export type RenewedCall<T> =
   | { kind: "ok"; value: T }
   | { kind: "signedOut"; expired: boolean }
   | { kind: "switched" };
 
-/**
- * R194: `call` with `token`; on a 401 renew once, tell every screen in this tab, and call again. A
- * refusal that is not a 401, or a renewal that could not reach the provider, is the call's own error.
- */
+/** R194: on a 401 renew once, tell this tab's screens, and call again; other failures are the call's own. */
 export async function callWithRenewal<T>(token: string, call: (token: string) => Promise<T>): Promise<RenewedCall<T>> {
   try {
     return { kind: "ok", value: await call(token) };
@@ -304,10 +273,7 @@ export async function callWithRenewal<T>(token: string, call: (token: string) =>
 /** What a call made with no usable session gets: the refusal the server gives a missing token. */
 const SIGNED_OUT = { code: "unauthorized", message: "Sign in to continue." } as const;
 
-/**
- * `call` as the tab's signed-in account (#936: the social and Duos wrappers, whose S8 signatures
- * take no token), read at each call so a renewal made meanwhile is the one sent.
- */
+/** `call` as the signed-in account (#936: S8 signatures take no token), read at each call. */
 export async function withSession<T>(call: (token: string) => Promise<T>): Promise<T> {
   const session = readSession();
   if (session === null) throw new ApiRequestError(401, SIGNED_OUT);
@@ -327,15 +293,11 @@ function tokenNearExpiry(account: Extract<Account, { kind: "ready" }>, now: numb
   return typeof expiresAt === "number" && expiresAt - now <= AUTH_SESSION_REFRESH_MARGIN_SECONDS * 1000;
 }
 
-/**
- * What a read of the account leaves on screen, given what is there now. A first read and the
- * player's own retry start from `loading`, so they always show what they found.
- */
+/** What a read leaves on screen; a first read and a retry start from `loading`, so show what they found. */
 export function settleAccount(previous: Account, next: Account, now: number): Account {
   if (previous.kind !== "ready") return next;
   if (next.kind === "error") {
-    // A background re-read failed. The screen stays for the account it was opened for, unless the
-    // device now holds another account's session (or none, which reads as anonymous, not error).
+    // A failed background re-read keeps the screen, unless the device now holds another session (or none).
     const stored = readSession();
     if (stored !== null && !differentAccounts(previous.token, stored.accessToken)) return previous;
     return next;
@@ -347,7 +309,7 @@ export function settleAccount(previous: Account, next: Account, now: number): Ac
     sameSession(previous.token, next.token) &&
     !tokenNearExpiry(previous, now)
   ) {
-    // The same session, renewed elsewhere: the token the screen holds is as good for a while yet.
+    // Renewed elsewhere: the held token is still good for a while.
     return { ...next, token: previous.token, expiresAt: previous.expiresAt ?? null };
   }
   return next;
@@ -356,10 +318,7 @@ export function settleAccount(previous: Account, next: Account, now: number): Ac
 /** `setTimeout`'s own ceiling (a signed 32-bit millisecond count); a longer wait fires at once. */
 const LONGEST_TIMER_MS = 2_147_483_647;
 
-/**
- * R194: re-read near expiry and when a sleeping page wakes, never more often than
- * `AUTH_SESSION_RENEWAL_FLOOR_SECONDS`, so short-lived tokens cannot loop renewals.
- */
+/** R194: re-read near expiry and on wake, no more often than the floor, so short tokens cannot loop. */
 function useRenewalBeforeExpiry(account: Account, reread: () => void): void {
   const renewAt =
     account.kind === "ready" && account.renewable === true && typeof account.expiresAt === "number"
@@ -371,15 +330,13 @@ function useRenewalBeforeExpiry(account: Account, reread: () => void): void {
     if (renewAt === null) return;
     const earliest = (): number =>
       Math.max(renewAt, lastRenewal.current === null ? 0 : lastRenewal.current + AUTH_SESSION_RENEWAL_FLOOR_SECONDS * 1000);
-    // No once-only guard: a renewal that failed keeps the account (and so this effect) as it was,
-    // and the page coming back into view may try again, never sooner than the floor allows.
+    // No once-only guard: a failed renewal may retry on wake, never sooner than the floor.
     let timer: number | undefined;
     const schedule = (): void => {
       window.clearTimeout(timer);
       timer = window.setTimeout(fire, Math.min(Math.max(0, earliest() - Date.now()), LONGEST_TIMER_MS));
     };
-    // A timer runs on the event loop's cached clock, which a long task leaves behind the wall clock,
-    // so it can come due before `Date.now()` says: then it waits out the rest rather than drop the renewal.
+    // A timer can fire before `Date.now()` says it is due (a long task lags its clock): wait out the rest.
     function fire(): void {
       if (Date.now() < earliest()) {
         schedule();
@@ -404,7 +361,6 @@ function useRenewalBeforeExpiry(account: Account, reread: () => void): void {
   }, [renewAt, reread]);
 }
 
-/** Reads and, when needed, renews the session before `/api/auth/me`. */
 export function useAccount(): Account {
   const [attempt, setAttempt] = useState(0);
   const [account, setAccount] = useState<Account>(startingAccount);
@@ -414,10 +370,8 @@ export function useAccount(): Account {
 
   useRenewalBeforeExpiry(account, reread);
 
-  // R2630000: each answer is kept for the next screen's gate, by account, in the tab's memory. Kept
-  // in the commit that draws it, so a change announced once it shows is never undone by a late effect.
-  // R3206000: only an answer the gate was not already opened on: keeping that one again would make it
-  // fresh again, and the window would never close.
+  // R2630000: kept in the commit that draws it, so a late effect never undoes a later change.
+  // R3206000: not the answer the gate opened on, or the fresh window would never close.
   useLayoutEffect(() => {
     if (account.kind === "ready" && cachedRead(account.token, ME_PATH) !== account.me) {
       keepRead(account.token, ME_PATH, account.me);
@@ -439,8 +393,7 @@ export function useAccount(): Account {
         if (!canceled) setAccount((previous) => settleAccount(previous, errorAccount(cause, retry), Date.now()));
       });
 
-    // Another tab signed out, signed in or renewed: read the account again. What is on screen
-    // stays until the new answer arrives, so a renewal elsewhere does not flash "Checking…".
+    // Another tab changed the session: read again, keeping the screen so it does not flash "Checking…".
     const onStorage = (event: StorageEvent): void => {
       if (event.key !== null && event.key !== SESSION_STORAGE_KEY && event.key !== E2E_SESSION_STORAGE_KEY) return;
       setAttempt((count) => count + 1);
@@ -448,7 +401,7 @@ export function useAccount(): Account {
     const onChanged = (): void => {
       setAttempt((count) => count + 1);
     };
-    // Restored from the back/forward cache: the account read before it was frozen may be gone.
+    // Restored from bfcache: the account may have changed.
     const onPageShow = (event: PageTransitionEvent): void => {
       if (event.persisted) setAttempt((count) => count + 1);
     };

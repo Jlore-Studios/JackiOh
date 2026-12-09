@@ -3,7 +3,7 @@
 // typed (an amount as `Number(text)`); each dev route checks `DEV_PROFILE_IDS` itself and the status line
 // shows its answer.
 
-import { useId, useState, type ReactElement } from "react";
+import { useCallback, useId, useState, type ReactElement } from "react";
 
 import { answered, useRead, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
@@ -26,8 +26,14 @@ const BAR_LABELS: Readonly<Record<Bar, string>> = {
 
 export function Holdings({ api, revision, working, run }: SectionProps): ReactElement {
   const ids = useId();
-  const wallet = useRead(() => api.wallet(), [api, revision]);
-  const quests = useRead(() => api.quests(), [api, revision]);
+  const wallet = useRead(
+    useCallback(() => api.wallet(), [api]),
+    revision,
+  );
+  const quests = useRead(
+    useCallback(() => api.quests(), [api]),
+    revision,
+  );
   const [set, setSet] = useState<SetName>(SHIPPED_SETS[0]);
   const [xp, setXp] = useState("");
   const [jlore, setJlore] = useState("");

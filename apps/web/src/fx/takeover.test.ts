@@ -38,10 +38,10 @@ import { FX_CARD_TABLE, parseFxCardTable } from "./cards/tables.ts";
 import { FX_CENTER, FX_INTENSITY_SCALE, FX_LEGENDARY_TRAUMA, FX_MAX_TAIL_MS, FX_SIGNATURE_TAKEOVER_TAIL_MS, FX_TAKEOVER_TAIL_MS, FX_TAKEOVER_TRAUMA } from "./constants.ts";
 import { planFx } from "./cues.ts";
 import { mountDomEffect } from "./dom.ts";
-import { createFxMemory } from "./memory.ts";
 import { entranceCues, entranceLandMs, ownCast, TAKEOVER_ART_LOOKS, TAKEOVER_TINTS, takeoverArtOf, takeoverLookOf } from "./takeover.ts";
 import { TAKEOVER_ART_DRAWINGS, takeoverArtParts } from "./takeoverArt.ts";
-import type { FxCue, FxPlanEnv, FxTakeoverCue, TakeoverLook } from "./types.ts";
+import type { FxCue, FxTakeoverCue, TakeoverLook } from "./types.ts";
+import { env } from "../test/fxPlan.ts";
 
 const CARDS: Record<string, { type: CardType; rarity: string }> = {
   "core-100": { type: "Unit", rarity: "Mythic" },
@@ -101,7 +101,6 @@ function propertyNames(body: string): (string | undefined)[] {
 const p1 = baseView();
 const p2 = baseView({ viewer: "p2", you: emptySide("p2"), opponent: emptySide("p1") });
 
-const env = (intensity: number = FX_INTENSITY_SCALE.normal): FxPlanEnv => ({ intensity, card: () => undefined, memory: createFxMemory() });
 const play = (defId: string): GameEvent => ({ type: "cardPlayed", player: "p1", instanceId: `i-${defId}`, defId, costPaid: 3 });
 const summon = (defId: string): GameEvent => ({ type: "summoned", player: "p1", instanceId: `i-${defId}`, defId, row: "units", lane: 2 });
 const fired = (defId: string, again = false): GameEvent => ({

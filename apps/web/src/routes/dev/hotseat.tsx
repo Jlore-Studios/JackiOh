@@ -299,18 +299,20 @@ function GamePanel({ message, params }: { message: string; params: HotseatParams
  * counter — not the view object, which is rebuilt on each `viewFor` call — is the snapshot.
  */
 function useSessionVersion(session: HotseatSession): void {
-  const store = useMemo(() => {
-    let version = 0;
-    return {
-      subscribe: (onChange: () => void) =>
-        session.subscribe(() => {
-          version += 1;
-          onChange();
-        }),
-      snapshot: () => version,
-    };
-  }, [session]);
+  const store = useMemo(() => sessionVersionStore(session), [session]);
   useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
+}
+
+function sessionVersionStore(session: HotseatSession): { subscribe: (onChange: () => void) => () => void; snapshot: () => number } {
+  let version = 0;
+  return {
+    subscribe: (onChange) =>
+      session.subscribe(() => {
+        version += 1;
+        onChange();
+      }),
+    snapshot: () => version,
+  };
 }
 
 function Hotseat({

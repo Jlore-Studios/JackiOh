@@ -2,11 +2,12 @@
 // as text (Vitest stubs CSS imports) and parsed with `fx/css.test.ts`'s parser, copied below. Card
 // faces get neither: `cards/fit.ts` fits their text.
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { cssFiles } from "./test/sourceFiles.ts";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
@@ -189,20 +190,19 @@ function declsFor(parsed: Sheet, selector: string): Map<string, string> {
   return merged;
 }
 
-/** Every stylesheet under src/, walked as cursors.test.ts walks them. */
-function cssFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "test" ? [] : cssFiles(path);
-    return name.endsWith(".css") ? [path] : [];
-  });
-}
-
 /** Each number that changes in place or stands in a column, by the sheet that draws it. */
 const TABULAR: Readonly<Record<string, readonly string[]>> = {
   "game/clock.css": [".clock-digits"],
-  "shop/shop.css": [".shop-wallet", ".shop-row__info", ".token-held", ".cosmetic-packs-held"],
-  "packs/packs.css": [".packs-held"],
+  "shop/shop.css": [".shop-wallet"],
+  "shop/cosmetics-tokens.css": [".token-held", ".cosmetic-packs-held"],
+  "shop/pack-grid.css": [
+    ".shop-tile__price",
+    ".shop-tile__badge",
+    ".shop-detail__total",
+    ".shop-qty__step",
+    ".shop-qty__quick",
+  ],
+  "packs/packs.css": [".packs-tray__entry", ".packs-tray__count"],
   "economy/economy.css": [".fill-bar__caption"],
   "economy/xp.css": [".xp-reveal__level", ".xp-reveal__quest-pay"],
   "collection/collection.css": [".tavern.app-shell .collection-list"],
@@ -362,7 +362,7 @@ const NO_ZOOM_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "settings/settings.css": [".settings-select"],
   "audio/audio.css": [".audio-controls__row select"],
   "replay/replay.css": [".replay-gif-panel select"],
-  "shop/shop.css": [".token-card-choice select"],
+  "shop/cosmetics-tokens.css": [".chase-tile__cards select"],
 };
 
 describe("#5748 #5759 the fields a touch screen focuses are 16 px, the size under which iOS zooms in", () => {

@@ -2,8 +2,9 @@
 //! around plain games, the way the engine's `duos` wraps two of them. No card and no rule of a game
 //! knows about a run. `README.md` is this crate's contract.
 //!
-//! Every rule here is the plan's (its DR sections), every number a constant in `config.rs`, and the
-//! mode has no spec section yet. The content is data the caller passes in (`RunContent`).
+//! The rules are spec §15 and, for the Infinite Assault (`assault`), §16; each rule carries the tag of
+//! the plan section (`DR…`, `IA…`) it came from, and every number is a constant in `config.rs`.
+//! The content is data the caller passes in (`RunContent`).
 //!
 //! Like the engine's `reduce`, `run_reduce` takes no rng: it rebuilds it from `(seed, rng_cursor)` and
 //! writes the cursor back, so a run file (`RunFile`: its setup, the unlocks it started from and its
@@ -50,9 +51,9 @@ use crate::config::{
     RUN_REMOVE_PRICE, RUN_ROUTE_FIGHTS_MAX, RUN_ROUTE_FIGHTS_MIN, RUN_ROUTE_TILES_MIN, RUN_SCORE_CARD_DRAWN,
     RUN_SCORE_CURSE_POINT_PERCENT, RUN_SCORE_DAMAGE, RUN_SCORE_FIGHT, RUN_SCORE_FINAL_BOSS_PERCENT,
     RUN_SCORE_HEALING, RUN_SCORE_MINI_BOSS_PERCENT, RUN_SCORE_PER_EMBER, RUN_SCORE_ROW, RUN_SEED_LENGTH,
-    RUN_SHOP_ARTIFACTS, RUN_SHOP_CARDS, RUN_SHRINE_OFFERS, RUN_SLOT_LADDER, RUN_STARTER_ARTIFACT_POINTS,
-    RUN_STARTER_ARTIFACTS_MAX, RUN_STARTER_SIZE, RUN_TICKETS, RUN_TIER_POINTS, RUN_TILE_WEIGHTS,
-    RUN_WIN_MAX_HP,
+    RUN_SHOP_ARTIFACTS, RUN_SHOP_CARDS, RUN_SHRINE_OFFERS, RUN_SLOT_COUNT, RUN_SLOT_LADDER,
+    RUN_STARTER_ARTIFACT_POINTS, RUN_STARTER_ARTIFACTS_MAX, RUN_STARTER_SIZE, RUN_TICKETS, RUN_TIER_POINTS,
+    RUN_TILE_WEIGHTS, RUN_WIN_MAX_HP,
 };
 
 // Content: data the caller passes in
@@ -770,7 +771,7 @@ fn seed_is_valid(seed: &str) -> bool {
 // The starting deck
 
 /// The slots' names, from the lowest: `RUN_SLOT_LADDER`'s columns.
-const SLOT_NAMES: [&str; 6] = ["Common", "Rare", "Epic", "Legendary", "Mythic", "Anything"];
+const SLOT_NAMES: [&str; RUN_SLOT_COUNT] = ["Common", "Rare", "Epic", "Legendary", "Mythic", "Anything"];
 
 fn card_def<'a>(content: &'a RunContent, id: &str) -> Option<&'a RunPoolCard> {
     content.pool.iter().find(|c| c.id == id)
@@ -796,6 +797,31 @@ fn slot_needed(card: &RunPoolCard) -> usize {
         PrintedRarity::Legendary => 3,
         PrintedRarity::Mythic => 4,
     }
+}
+
+/// R5737000: how the deck fills the level's slots (`SLOT_NAMES`' counts), as `run_check_setup` judges
+/// them. Each card, lowest need first, takes the lowest open slot that takes it; a card no open slot
+/// takes is counted on its own need's row, so a row holds more than the level's count exactly when the
+/// deck is refused for its slots. An id outside the pool fills nothing; a level past the ladder has no
+/// slots.
+pub fn run_slot_fill(starter: &[String], level: usize, content: &RunContent) -> [usize; RUN_SLOT_COUNT] {
+    let mut open = level
+        .checked_sub(1)
+        .and_then(|i| RUN_SLOT_LADDER.get(i))
+        .copied()
+        .unwrap_or_default();
+    let mut needs: Vec<usize> = starter
+        .iter()
+        .filter_map(|id| card_def(content, id).map(slot_needed))
+        .collect();
+    needs.sort_unstable();
+    let mut fill = [0; RUN_SLOT_COUNT];
+    for need in needs {
+        let slot = (need..RUN_SLOT_COUNT).find(|k| open[*k] > 0).unwrap_or(need);
+        open[slot] = open[slot].saturating_sub(1);
+        fill[slot] += 1;
+    }
+    fill
 }
 
 fn by<K: PartialEq + Copy>(rows: &[(K, i32)], key: K) -> i32 {

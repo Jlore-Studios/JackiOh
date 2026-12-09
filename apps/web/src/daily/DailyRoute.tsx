@@ -213,8 +213,16 @@ function AcceptDialog({ invite, onClose }: { invite: DailyInvite; onClose: () =>
   );
 }
 
-export default function DailyRoute(): ReactElement {
+/** The tab's title, in the reader's language: how many games wait on the player's move, or the page's own. */
+function useDailyTitle(waiting: number): void {
   const locale = useLocale();
+  useEffect(() => {
+    document.title = waiting > 0 ? `${yourMoveTitle(waiting)} · ${SITE_NAME}` : documentTitleFor(paths.daily);
+  }, [waiting, locale]);
+}
+
+export default function DailyRoute(): ReactElement {
+  useLocale();
   const [list, reload] = usePolled(getDaily, DAILY_REREAD_MS);
   // The social read's count of the games waiting on the player: a change is a move or an end to show.
   const { dailyWaiting } = useSocialPoll();
@@ -233,9 +241,7 @@ export default function DailyRoute(): ReactElement {
 
   const sections = list.kind === "ready" ? dailySections(list.value, now) : null;
   const waiting = sections?.yourMove.length ?? 0;
-  useEffect(() => {
-    document.title = waiting > 0 ? `${yourMoveTitle(waiting)} · ${SITE_NAME}` : documentTitleFor(paths.daily);
-  }, [waiting, locale]);
+  useDailyTitle(waiting);
 
   const closeNew = (): void => {
     setCreating(false);

@@ -1,6 +1,5 @@
-// Test helper (not a test file): real engine games, reached as the client reaches them (`game/engine.ts`'s
-// `enginePort()`), so a test feeds the director the views `viewFor` redacts for each seat (R97, R154). The
-// driver is deterministic and decides no rule: every action it sends comes from `legalActions`.
+// Test helper: real games through `enginePort()`, so the director gets `viewFor`'s redacted views (R97,
+// R154). Deterministic; every action comes from `legalActions`.
 
 import type { Handicap } from "@jackioh/engine/config";
 import type { Action, ActionBody, CardDefs, GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
@@ -40,10 +39,7 @@ export function devDeck(id: "first20" | "cheap20"): string[] {
   return resolved.deck;
 }
 
-/**
- * A game after `beginGame`, both mulligans keeping every card. `handicaps` gives a seat resources other
- * than SPEC's own (R180; a deck at R80's cap); the engine validates them (R184) and throws on a bad one.
- */
+/** A game after `beginGame`, both mulligans keeping all. `handicaps` (R180, R80's cap) are validated (R184). */
 export function realGame(
   seed: string,
   decks: [string[], string[]],
@@ -112,10 +108,7 @@ export function answerPrompts(game: RealGame): void {
 
 export type SeatViews = { p1: PlayerView; p2: PlayerView };
 
-/**
- * The first seed (`<prefix>-0`, `-1`, …) where p2 casts `defId` as it draws it, with both seats' views
- * once the cast resolved and `settled` holds of them; null when none does within `steps` actions.
- */
+/** The first seed where p2 casts `defId` on draw, with both views once `settled`; null within `steps`. */
 export function castOnDrawViews(
   prefix: string,
   decks: [string[], string[]],

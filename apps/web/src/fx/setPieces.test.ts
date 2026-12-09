@@ -33,7 +33,6 @@ import {
 } from "./constants.ts";
 import { planFx } from "./cues.ts";
 import { ENTRANCES } from "./entrances.ts";
-import { createFxMemory } from "./memory.ts";
 import {
   SET_PIECE_KEYS,
   SET_PIECE_SWALLOW_AT,
@@ -44,19 +43,10 @@ import {
   setPieceKeyOf,
   takenOf,
   wipeClaim,
-  type SetPieceKey,
 } from "./setPieces.ts";
 import { entranceCues } from "./takeover.ts";
-import type { FxCue, FxPlanEnv, FxSetPieceCue } from "./types.ts";
-
-const env = (intensity: number = FX_INTENSITY_SCALE.normal): FxPlanEnv => ({ intensity, card: () => undefined, memory: createFxMemory() });
-
-/** The first card whose table entry names `key`. */
-function cardOf(key: SetPieceKey): string {
-  const found = [...FX_CARD_TABLE].find(([, entry]) => entry.kind === "setPiece" && entry.key === key);
-  if (found === undefined) throw new Error(`no card names ${key}`);
-  return found[0];
-}
+import type { FxCue, FxSetPieceCue } from "./types.ts";
+import { cardOf, env } from "../test/fxPlan.ts";
 
 const unitsOf = (view: PlayerView, side: "you" | "opponent"): UnitView[] => view[side].units.flatMap((u) => (u === null ? [] : [u]));
 

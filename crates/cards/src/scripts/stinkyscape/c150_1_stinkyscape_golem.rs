@@ -9,7 +9,7 @@ pub const ID: &str = "stinkyscape-150-1";
 
 pub fn script() -> CardScripts {
     let base = Script::default();
-    // Radiant differs in data only (20/20), read by layer 1 off `def.radiant`.
+    // Radiant differs in data only (16/16 since #5700), read by layer 1 off `def.radiant`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

@@ -1,8 +1,6 @@
-// Procedural sound effects (https://github.com/Jlore-Studios/JackiOh/blob/85d009a5d0428b477008b26f3477a0ed647e2488/docs/polish/2-sound.md, "sfx.ts"; B14, B15, B16): one sfxr-style recipe
-// per `SfxId`. It stays within its returned span, connects only into `out` below peak 1, uses positive
-// exponential ramps, and relies only on Web Audio that the test fake implements.
-// Cypress imports this file alone, so it imports only small leaf modules; local recipe values need no
-// constants (CLAUDE.md rule 9).
+// Procedural sfx (docs/polish/2-sound.md, "sfx.ts"; B14, B15, B16): one sfxr-style recipe per `SfxId`,
+// within its span, into `out` below peak 1, positive exponential ramps, only Web Audio the test fake has.
+// Cypress imports this file alone, so only small leaf imports; recipe values need no constants (rule 9).
 // PITCH (R655) preserves timings; LEVELS (B57) are tested.
 
 import { CHAOS_REVEAL_MAX, IMPACT_AMOUNT_CAP, IMPACT_HEADROOM } from "./constants.ts";
@@ -63,7 +61,7 @@ export const SFX_TIMBRES: readonly SfxTimbre[] = [
   "book", "pancake", "ai",
 ];
 
-/** #5190: the elements elementWindUp, elementBolt and elementTail sound as (types.ts SfxElement), for the tests. */
+/** #5190: the elements (types.ts SfxElement), for the tests. */
 export const SFX_ELEMENTS: readonly SfxElement[] = [
   "fire", "frost", "lightning", "arcane", "shadow", "poison", "holy", "physical",
 ];
@@ -82,7 +80,7 @@ const CRUSH_HOLD = 4;
 const CRUSH_LEVELS = 3;
 const crushCache = new WeakMap<BaseAudioContext, AudioBuffer>();
 
-/** A sine cycle held in coarse steps and rounded to a few levels, cached per context (the permitted subset has no wave shaper). */
+/** A sine cycle in coarse steps and few levels, cached per context (the permitted subset has no wave shaper). */
 function crushedBuffer(ctx: BaseAudioContext): AudioBuffer {
   const cached = crushCache.get(ctx);
   if (cached !== undefined) return cached;
@@ -171,7 +169,7 @@ function glide(k: Kit, param: AudioParam, to: number, offset: number): void {
   param.exponentialRampToValueAtTime(to, time(k, offset));
 }
 
-/** Silence until `start`, a linear rise to `peak` over `attack`, then an exponential fall to FLOOR at `stop`. */
+/** Silent until `start`, linear to `peak` over `attack`, exponential to FLOOR at `stop`. */
 function envelope(k: Kit, start: number, attack: number, peak: number, stop: number): GainNode {
   const gain = k.ctx.createGain();
   const top = time(k, start + attack);
@@ -201,7 +199,7 @@ function heldEnvelope(
   return gain;
 }
 
-/** A gain that an LFO swings between `base - depth` and `base + depth` for the whole recipe. */
+/** A gain an LFO swings within `base ± depth`. */
 function modulatedGain(k: Kit, type: OscillatorType, rateHz: number, base: number, depth: number): GainNode {
   const gain = level(k, base);
   const lfo = oscillator(k, type, rateHz);
@@ -225,7 +223,7 @@ function vibrato(k: Kit, param: AudioParam, rateHz: number, depthHz: number, sta
   run(k, lfo, start, stop);
 }
 
-/** A two-operator FM bell: a sine modulator at `ratio` × the carrier, its index decaying with the note. */
+/** A two-operator FM bell, modulator at `ratio` × carrier, index decaying. */
 function fmBell(
   k: Kit,
   into: AudioNode,
@@ -264,7 +262,7 @@ function tone(
   return osc;
 }
 
-/** A bit-crushed blip at `hz` into `into`: the crushed wavetable looped at that pitch, enveloped. */
+/** A bit-crushed blip at `hz` into `into`. */
 function crushedBlip(k: Kit, into: AudioNode, hz: number, start: number, stop: number, peak: number): void {
   const source = k.ctx.createBufferSource();
   source.buffer = crushedBuffer(k.ctx);
@@ -274,7 +272,7 @@ function crushedBlip(k: Kit, into: AudioNode, hz: number, start: number, stop: n
   run(k, source, start, stop);
 }
 
-/** Short clicks on one filtered noise band at `times`: one gain whose envelope strikes and falls at each. */
+/** Clicks on one filtered noise band at `times`, one gain striking at each. */
 function clickTrain(k: Kit, into: AudioNode, times: readonly number[], hz: number, q: number, peak: number, decay: number): void {
   const noise = noiseSource(k);
   const gain = k.ctx.createGain();
@@ -323,10 +321,7 @@ const play: SfxRecipe = (ctx, out, at) => {
 /** When a summon's family accent starts: after the thud's attack, once its first boom has fallen. */
 const ACCENT_AT = 0.05;
 
-/**
- * The family's voice on a summon thud, quiet and ended by 0.24 s (inside the shortest thud): the thud
- * carries the unit's size, the accent only says what kind landed.
- */
+/** The family's accent on a summon thud, ended by 0.24 s (inside the shortest thud); the thud carries size. */
 function summonAccent(k: Kit, timbre: SfxTimbre | undefined): void {
   const t0 = ACCENT_AT;
   switch (timbre) {
@@ -404,7 +399,7 @@ function summonAccent(k: Kit, timbre: SfxTimbre | undefined): void {
   }
 }
 
-/** A unit lands: a thud sized by `amount` (attack plus health), plus its family's accent when the viewer can name it. */
+/** A unit lands: a thud sized by `amount` (attack plus health), plus its family's accent when visible. */
 const summon: SfxRecipe = (ctx, out, at, params) => {
   // A landing Unit's tier weighs its thud at a pitch within SLAM_PITCH_SPREAD; without one, its stats do.
   const t = params.slamTier === undefined ? amountT(params) : UNIT_SLAM[params.slamTier].thud;
@@ -455,11 +450,8 @@ const impact: SfxRecipe = (ctx, out, at, params) => {
 };
 
 /**
- * R3346000: the impact under a play, by the mana it cost (`playTier`, its weight `t` from
- * PLAY_IMPACT_TIERS) and coloured by the card's type (`playType`): a Unit is a body landing, a Spell a
- * charge and release, a Field Spell the ground settling. Each grows with `t` in length and in voices
- * (a boom under a heavy Unit or Spell, a sub under a massive Field Spell). Its parts peak together
- * under IMPACT_HEADROOM, as `impact` does (B15), and it ends within 0.5 s.
+ * R3346000: a play's impact by mana cost (`playTier`, weight `t` from PLAY_IMPACT_TIERS), coloured by
+ * `playType`. Parts peak together under IMPACT_HEADROOM, as `impact` does (B15); ends within 0.5 s.
  */
 const playImpact: SfxRecipe = (ctx, out, at, params) => {
   const t = PLAY_IMPACT_TIERS[params.playTier ?? "light"].weight;
@@ -613,7 +605,7 @@ const trapSting: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** R3346000: a trap firing: a sharp click and a short twang, the counterpart of `trapSet`'s soft click. */
+/** R3346000: a trap firing, the counterpart of `trapSet`'s soft click. */
 const trapSnap: SfxRecipe = (ctx, out, at) => {
   const len = 0.2;
   const k = kit(ctx, out, at, len);
@@ -625,7 +617,7 @@ const trapSnap: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Each family's four chimes, FM ratio and spacing, at the plain spell's peak and span: a family changes color, never level. */
+/** Each family's four chimes, FM ratio and spacing: a family changes color, never level. */
 const SPELL_CHIMES: Readonly<Record<SfxTimbre | "plain", { hz: readonly number[]; ratio: number; step: number }>> = {
   plain: { hz: [1319, 1760, 2093, 2637], ratio: 3.5, step: 0.06 },
   field: { hz: [659, 880, 1047, 1319], ratio: 2, step: 0.06 },
@@ -713,7 +705,7 @@ const turnStart: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 
-/** Victory: a brass arpeggio onto a held C major chord, bigger than anything the game played before it. */
+/** Victory: a brass arpeggio onto a held C major chord, the biggest sound of the game. */
 const victory: SfxRecipe = (ctx, out, at) => {
   const len = 1.55;
   const k = kit(ctx, out, at, len);
@@ -941,10 +933,7 @@ const endTurn: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/**
- * A notice: two rising blips. An `urgent` one (a question the viewer has to answer, the other seat's
- * draw offer) is a doorbell instead, so it is never taken for the routine blips.
- */
+/** A notice: two rising blips; an `urgent` one (a question to answer, a draw offer) is a doorbell, never mistaken for them. */
 const notify: SfxRecipe = (ctx, out, at, params) => {
   if (params.urgent === true) {
     const len = 0.29;
@@ -984,19 +973,15 @@ const cancel: SfxRecipe = (ctx, out, at) => {
 };
 
 /**
- * A Legendary or Mythic card enters (cues.ts, with the effects layer's rays), rebuilt by R2722000 to
- * stand beside its orchestral intro: a band-passed swell rising into the downbeat at a quarter
- * second, where a sub boom, a brass chord opening through a low-pass and a cymbal's wash land
- * together under high glints; a Mythic's glints are more and faster and shimmer, over a choir of
- * detuned saws. Its loudest moment, Mythic or not, is no louder than the Legendary gong and brass it
- * replaced (B15, B57).
+ * A Legendary or Mythic enters (cues.ts), R2722000: a swell into a downbeat at 0.25 s (sub, brass, cymbal,
+ * glints; a Mythic adds a saw choir). Never louder than the gong and brass it replaced (B15, B57).
  */
 const entrance: SfxRecipe = (ctx, out, at, params) => {
   const len = 1.3;
   const hit = 0.25;
   const k = kit(ctx, out, at, len);
   const mythic = params.mythic === true;
-  // The swell: noise through a band that rises with it, cut off at the downbeat.
+  // The swell.
   const swell = noiseSource(k);
   const band = biquad(k, "bandpass", 700, 1.2);
   glide(k, band.frequency, 3200, hit);
@@ -1006,7 +991,7 @@ const entrance: SfxRecipe = (ctx, out, at, params) => {
   rise.gain.exponentialRampToValueAtTime(FLOOR, time(k, hit + 0.06));
   chain(swell, band, rise, out);
   run(k, swell, 0, hit + 0.08);
-  // The downbeat: a sub boom, the brass chord opening, the cymbal.
+  // The downbeat.
   fmBell(k, out, 49, 1.5, 90, hit, 0.008, 0.33, len);
   const brass = biquad(k, "lowpass", 400, 0);
   glide(k, brass.frequency, 3200, hit + 0.45);
@@ -1021,8 +1006,7 @@ const entrance: SfxRecipe = (ctx, out, at, params) => {
   chain(wash, biquad(k, "highpass", 6000, 0), envelope(k, hit, 0.005, 0.12, len), out);
   run(k, wash, hit, len);
   if (mythic) {
-    // The voices start with their envelope: a gain is 1 until its first event, so a voice that
-    // sounded before the envelope's start would ring at full level for that gap.
+    // Start with the envelope: a gain is 1 until its first event, so an earlier voice rings at full level.
     const sing = hit + 0.05;
     const choir = biquad(k, "lowpass", 2200, 0);
     const swing = tremolo(k, 5.5, 0.25);
@@ -1167,7 +1151,7 @@ const castOnDraw: SfxRecipe = (ctx, out, at) => {
 /** Call to Chaos's reveal dings, one per effect named. */
 const CHAOS_DINGS: readonly number[] = [1568, 2093, 2637];
 
-/** Call to Chaos rolls (R436): reels ratchet to a stop, then one ding per effect named (`amount`, up to CHAOS_REVEAL_MAX). */
+/** Call to Chaos rolls (R436): reels stop, then a ding per effect named (`amount`, up to CHAOS_REVEAL_MAX). */
 const chaosRoll: SfxRecipe = (ctx, out, at, params) => {
   const reveals = Math.min(CHAOS_REVEAL_MAX, Math.max(0, Math.round(params.amount ?? 1)));
   const landAt = 0.78;
@@ -1254,7 +1238,7 @@ const heartbeat: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** R439: the last ten seconds of the viewer's turn clock: each tick (`amount` 1 at ten left) higher, louder, shorter. */
+/** R439: the turn clock's last ten seconds, each tick (`amount` 1 at ten left) higher, louder, shorter. */
 const clockTick: SfxRecipe = (ctx, out, at, params) => {
   const t = amountT(params);
   const len = 0.3 - 0.08 * t;
@@ -1331,8 +1315,7 @@ const emoteAngry: SfxRecipe = (ctx, out, at) => {
   chain(growl, envelope(k, 0, 0.03, 0.42, len), muffle);
   run(k, growl, 0, len);
   const rattle = modulatedGain(k, "square", 30, 0.5, 0.5);
-  // The grind has its own envelope: a raw oscillator stopped at full level clips against the growl
-  // (B15's 1.0 ceiling) and rings the filter past durationMs (B15's silence floor).
+  // Own envelope: a raw oscillator stopped at full level clips (B15's 1.0 ceiling) and rings past durationMs (B15's floor).
   chain(rattle, envelope(k, 0, 0.01, 0.35, len), muffle);
   const grind = oscillator(k, "sawtooth", 190, 0);
   chain(grind, rattle);
@@ -1536,7 +1519,7 @@ const emoteParty: SfxRecipe = (ctx, out, at) => {
 
 // The play sting (R669)
 
-/** R669: a card the viewer can read is played (cues.ts): a rarity sting; Legendary and Mythic have the entrance. */
+/** R669: a readable card played: a rarity sting below Legendary (cues.ts). */
 const sting: SfxRecipe = (ctx, out, at, params) => {
   const tier = params.tier ?? "common";
   const len = tier === "epic" ? 0.78 : tier === "rare" ? 0.56 : 0.36;
@@ -1613,7 +1596,7 @@ const overkill: SfxRecipe = (ctx, out, at) => {
 /** R1365's crumble: the grains of rubble. */
 const CRUMBLE_GRAINS: readonly number[] = [0.04, 0.07, 0.09, 0.13, 0.16, 0.2, 0.25, 0.29, 0.34, 0.4, 0.47];
 
-/** R1365: a Brittle count runs out (`crumbled`): a dry snap and grit: stone, not glass, and nothing killed it. */
+/** R1365: a Brittle count runs out (`crumbled`): stone, not glass. */
 const crumble: SfxRecipe = (ctx, out, at) => {
   const len = 0.6;
   const k = kit(ctx, out, at, len);
@@ -1757,8 +1740,7 @@ const upgrade: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-// #3347: the card-motion sounds. A card lifted, carried over a tile, put down, sent home, dealt, and a
-// deck riffled: each quiet and over in a fraction of a second, so none of them talks over the play.
+// #3347: card-motion sounds, each quiet and brief so none talks over the play.
 
 /** A card lifted off the fan: a short breath of paper rising in pitch. */
 const pickUp: SfxRecipe = (ctx, out, at) => {
@@ -1772,7 +1754,7 @@ const pickUp: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** The dragged card over a tile it could land on: one soft high tick. */
+/** The dragged card over a legal tile: a soft tick. */
 const dragOver: SfxRecipe = (ctx, out, at) => {
   const len = 0.05;
   const k = kit(ctx, out, at, len);
@@ -1791,7 +1773,7 @@ const drop: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** A card let go over nothing and sent home: the pick-up's breath, falling. */
+/** A card sent home: the pick-up's breath, falling. */
 const returnToHand: SfxRecipe = (ctx, out, at) => {
   const len = 0.19;
   const k = kit(ctx, out, at, len);
@@ -1813,7 +1795,7 @@ const deal: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Twelve clicks about 35 ms apart on one band: the leaves of a deck's two halves riffling together. */
+/** A deck riffled: twelve clicks about 35 ms apart on one band. */
 const riffle: SfxRecipe = (ctx, out, at) => {
   const len = 0.46;
   const k = kit(ctx, out, at, len);
@@ -1822,9 +1804,9 @@ const riffle: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-// The Drone Battleship (R3336000): the great ship's horn, its dome, its bay doors, its reactor and its decks
+// The Drone Battleship (R3336000)
 
-/** R3336000: a layer of the Battleship arrives (`summoned`, the Meltdown layer): two detuned low saws, a long horn blast. */
+/** R3336000: a Battleship layer arrives (`summoned`). */
 const horn: SfxRecipe = (ctx, out, at) => {
   const len = 0.9;
   const k = kit(ctx, out, at, len);
@@ -1842,7 +1824,7 @@ const horn: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** R3336000: a hit is redirected onto the Shield layer (`redirected`): noise rising through a band, then the dome rings. */
+/** R3336000: a hit redirected onto the Shield layer (`redirected`). */
 const domeFlare: SfxRecipe = (ctx, out, at) => {
   const len = 0.78;
   const k = kit(ctx, out, at, len);
@@ -1856,7 +1838,7 @@ const domeFlare: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** R3336000: the Propagation layer opens its bays (`activated`): a door sliding on its rail, then a low clank. */
+/** R3336000: the Propagation layer opens its bays (`activated`). */
 const bayDoor: SfxRecipe = (ctx, out, at) => {
   const len = 0.62;
   const k = kit(ctx, out, at, len);
@@ -1871,10 +1853,7 @@ const bayDoor: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/**
- * R3336000: the Meltdown layer's core thumps (`damage` to itself, `destroyed`): `amount` 1 (a tick) to 10
- * (the blast) makes it lower in the chest, longer, louder and rougher, so a ship near its end beats hardest.
- */
+/** R3336000: the Meltdown core thumps (`damage` to itself, `destroyed`); `amount` 1 to 10 makes it lower, longer, louder. */
 const reactorPulse: SfxRecipe = (ctx, out, at, params) => {
   const t = amountT(params);
   const len = 0.3 + 0.35 * t;
@@ -1889,7 +1868,7 @@ const reactorPulse: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 
-/** R3336000: a layer with decks beneath it breaks (`destroyed`): the plates tear off with a falling screech. */
+/** R3336000: a layer with decks beneath it breaks (`destroyed`). */
 const deckShear: SfxRecipe = (ctx, out, at) => {
   const len = 0.5;
   const k = kit(ctx, out, at, len);
@@ -1908,17 +1887,12 @@ const deckShear: SfxRecipe = (ctx, out, at) => {
 
 // The Terminus organ (R3338000)
 
-/**
- * R3338000: the organ's root for each Terminus set piece, by `amount`, 1 (Ceaseless Void's fold) to 9
- * (Dice of Doom's d100) in setPieceBeds.ts: G2, then a semitone higher each, so no two share a key.
- */
+/** R3338000: the organ root per Terminus set piece, `amount` 1 to 9 (setPieceBeds.ts): G2 up by semitones, no two share a key. */
 const ORGAN_ROOTS_HZ = [98, 103.83, 110, 116.54, 123.47, 130.81, 138.59, 146.83, 155.56] as const;
 
 /**
- * R3338000: a Terminus set piece's sting, after the Terminus intros' organ (R1883000): a minor triad on
- * the root `amount` picks (anything else clamped into 1 to 9), each tone a pipe of sine partials at 1, 2,
- * 3 and 4 times its pitch, swelling in over a quarter second, held 1.6 s and let go. Its bed's Mythic
- * `entrance` sings the choir over its end.
+ * R3338000: a Terminus set piece's sting, after the intros' organ (R1883000): a minor triad of sine-partial
+ * pipes on the root `amount` picks (clamped to 1 to 9), held 1.6 s. Its bed's Mythic `entrance` adds the choir.
  */
 const organ: SfxRecipe = (ctx, out, at, params) => {
   const swell = 0.25;
@@ -1941,10 +1915,9 @@ const organ: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 // R3337003: a Stinkyscape Anomaly laid (R3337000's `boardReplaced.anomaly`), one sting per board.
-// Each voice's numbers are one table: times in seconds from the sting's start, frequencies in Hz,
-// peaks as gains into `out`.
+// Tables: times in seconds from the sting's start, frequencies in Hz, peaks as gains into `out`.
 
-/** R3337003: the Wormhole's hum: a sine swept up an octave, a soft triangle an octave above it, wobbling. */
+/** R3337003: the Wormhole's hum. */
 const WORMHOLE_HUM = {
   len: 1.1,
   fromHz: 55,
@@ -1976,7 +1949,7 @@ const wormholeHum: SfxRecipe = (ctx, out, at) => {
   return s.len;
 };
 
-/** R3337003: an Asteroid Field's rumbling rock: low-passed noise tumbling as its cutoff falls, a sub thud, rocks knocking. */
+/** R3337003: an Asteroid Field's rumbling rock. */
 type RockRumble = {
   len: number;
   fromHz: number;
@@ -1995,10 +1968,10 @@ type RockRumble = {
   knockPeak: number;
 };
 
-/** R3337003: what every Asteroid Field's rumble shares: its tumble's swing, its thud's fall, its knocks' band and decay. */
+/** R3337003: what every Asteroid Field's rumble shares. */
 const ROCK_SHAPE = { tumbleBase: 0.65, tumbleDepth: 0.35, thudAttack: 0.008, thudDrop: 0.6, knockQ: 3, knockDecay: 0.05 } as const;
 
-/** R3337003: each Asteroid Field's rumble: Large's long and deep, Small's short and gritty, Narcour's and Axnit's under their chime and ring. */
+/** R3337003: each Asteroid Field's rumble. */
 const ROCK_RUMBLES: { readonly [C in Extract<AnomalyCode, "AL" | "AT" | "AN" | "AA">]: RockRumble } = {
   AL: {
     len: 1.15, fromHz: 420, toHz: 120, q: 4, attack: 0.06, peak: 1.1, holdUntil: 0.7, holdLevel: 0.8, tumbleHz: 7,
@@ -2021,7 +1994,7 @@ const ROCK_RUMBLES: { readonly [C in Extract<AnomalyCode, "AL" | "AT" | "AN" | "
 /** R3337003: Narcour's chime over its rumble: an FM bell at 880 Hz. */
 const NARCOUR_CHIME = { hz: 880, ratio: 3.5, indexHz: 240, start: 0.22, attack: 0.004, peak: 0.24, stop: 0.95 } as const;
 
-/** R3337003: Axnit's ring over its rumble: 660 Hz and its octave, shimmering as they fade. */
+/** R3337003: Axnit's ring over its rumble. */
 const AXNIT_RING = {
   hz: 660,
   octave: 2,
@@ -2065,7 +2038,7 @@ function axnitRing(k: Kit): void {
   tone(k, shimmer, "sine", s.hz * s.octave, s.start, s.attack, s.octavePeak, s.stop);
 }
 
-/** R3337003: the Battlefields' metallic clank: two ring-modulated strikes, a scrape on each, the metal ringing after. */
+/** R3337003: the Battlefields' metallic clank. */
 const BATTLEFIELD_CLANK = {
   len: 0.8,
   hits: [0, 0.15],
@@ -2104,7 +2077,7 @@ const battlefieldClank: SfxRecipe = (ctx, out, at) => {
   return s.len;
 };
 
-/** R3337003: the Wrecked Spice Platform's falling hiss: noise through a band sliding down, a groan falling under it. */
+/** R3337003: the Wrecked Spice Platform's hiss. */
 const SPICE_HISS = {
   len: 0.95,
   fromHz: 7000,
@@ -2134,7 +2107,7 @@ const spiceHiss: SfxRecipe = (ctx, out, at) => {
   return s.len;
 };
 
-/** R3337003: the Monument's bell: an FM bell at 98 Hz, its octave fading sooner, a stone strike on it. */
+/** R3337003: the Monument's bell. */
 const MONUMENT_BELL = {
   len: 1.15,
   hz: 98,
@@ -2164,7 +2137,7 @@ const monumentBell: SfxRecipe = (ctx, out, at) => {
   return s.len;
 };
 
-/** R3337003: the Drone Hideouts' buzz: two saws a hair apart, rising a little, through a low-pass, a fast tremolo on them. */
+/** R3337003: the Drone Hideouts' buzz. */
 const DRONE_BUZZ = {
   len: 0.9,
   hz: [147, 150],
@@ -2194,7 +2167,7 @@ const droneBuzz: SfxRecipe = (ctx, out, at) => {
   return s.len;
 };
 
-/** R3337003: the Frontier Outpost's chime: C then the G above it (523 and 784 Hz), warm FM bells. */
+/** R3337003: the Frontier Outpost's chime (C, G). */
 const FRONTIER_CHIME = {
   len: 1,
   notes: [
@@ -2229,27 +2202,21 @@ const ANOMALY_STINGS: { readonly [C in AnomalyCode]: SfxRecipe } = {
   AA: asteroidField(ROCK_RUMBLES.AA, axnitRing),
 };
 
-/** R3337003: an Anomaly is laid: its board's sting; with no code, or one this build does not know, the plain whoosh. */
+/** R3337003: an Anomaly's board sting; an unknown or missing code plays the plain whoosh. */
 const anomaly: SfxRecipe = (ctx, out, at, params) =>
   (isAnomalyCode(params.anomaly) ? ANOMALY_STINGS[params.anomaly] : whoosh)(ctx, out, at, params);
 
 // The Starship's moments (R3334000–R3334003)
 
-/**
- * R3334000: a docking module's hum, by `amount` (the ship's pieces once it has docked): G2 for one
- * piece, `stepCents` higher for each more, held from `pieces` on (fx/starship.ts STARSHIP_DOCK.humFull).
- */
+/** R3334000: the dock hum by pieces docked (`amount`): G2, `stepCents` up each, held from `pieces` (STARSHIP_DOCK.humFull). */
 const DOCK_HUM = { rootHz: 98, stepCents: 200, pieces: 8 } as const;
 
-/**
- * R3334000: a module docks on its hardpoint: a clank and its latch as it clamps on, a weld's crackling
- * hiss along the seam, and the ship's hum under them, a step higher for each piece it holds.
- */
+/** R3334000: a module docks: a clank and latch, a weld's hiss, the ship's hum a step higher per piece. */
 const starshipDock: SfxRecipe = (ctx, out, at, params) => {
   const len = 0.44;
   const weld = 0.1;
   const k = kit(ctx, out, at, len);
-  // The clank: two squares ring-modulated, as Armor's is, struck, then latched.
+  // The clank.
   const ring = level(k, 0);
   const carrier = oscillator(k, "square", 180);
   const modulator = oscillator(k, "square", 267);
@@ -2273,10 +2240,7 @@ const starshipDock: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 
-/**
- * R3334001: the engines ignite as the cinematic lights them: the igniters tick, the fuel catches with a
- * whump, and the flame builds over a low rumble.
- */
+/** R3334001: the engines ignite. */
 const starshipIgnite: SfxRecipe = (ctx, out, at) => {
   const len = 0.68;
   const catchAt = 0.14;
@@ -2296,10 +2260,7 @@ const starshipIgnite: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/**
- * R3334001: the launch's roar as the ship climbs out of frame: a crackling rumble swelling as it lifts,
- * its band opening with the climb and closing as it pulls away, a hiss of exhaust and a sub under it.
- */
+/** R3334001: the launch's roar. */
 const starshipRoar: SfxRecipe = (ctx, out, at) => {
   const len = 1.15;
   const k = kit(ctx, out, at, len);
@@ -2318,7 +2279,7 @@ const starshipRoar: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** R3334002: a beam sweeps its target: a charging whine, then a buzzing ray whose band sweeps up across it and back. */
+/** R3334002: a beam. */
 const starshipBeam: SfxRecipe = (ctx, out, at) => {
   const len = 0.38;
   const fire = 0.04;
@@ -2345,7 +2306,7 @@ const starshipBeam: SfxRecipe = (ctx, out, at) => {
 /** R3334002: a repeater's bolts, one after another (fx/starship.ts STARSHIP_BROADSIDE.repeaterShots). */
 const REPEATER_SHOTS: readonly number[] = [0, 0.07, 0.14, 0.21];
 
-/** R3334002: a repeater's stutter: each bolt a crack and a falling zap. */
+/** R3334002: a repeater's stutter. */
 const starshipRepeater: SfxRecipe = (ctx, out, at) => {
   const len = 0.32;
   const k = kit(ctx, out, at, len);
@@ -2359,7 +2320,7 @@ const starshipRepeater: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** R3334002: a cannon's heavy boom: a sharp crack, a blast closing down, and a deep thump falling away. */
+/** R3334002: a cannon's heavy boom. */
 const starshipCannon: SfxRecipe = (ctx, out, at) => {
   const len = 0.58;
   const k = kit(ctx, out, at, len);
@@ -2377,7 +2338,7 @@ const starshipCannon: SfxRecipe = (ctx, out, at) => {
 /** R3334002: flak's bursts in the air (fx/starship.ts STARSHIP_BROADSIDE.flakClouds). */
 const FLAK_POPS: readonly number[] = [0.08, 0.17, 0.27];
 
-/** R3334002: flak's pops: a dull launch, then each burst a puff of noise over a soft thump. */
+/** R3334002: flak's pops. */
 const starshipFlak: SfxRecipe = (ctx, out, at) => {
   const len = 0.46;
   const k = kit(ctx, out, at, len);
@@ -2410,7 +2371,7 @@ const starshipLauncher: SfxRecipe = (ctx, out, at) => {
 /** R3334002: the debris a ram rattles off. */
 const RAM_DEBRIS: readonly number[] = [0.12, 0.17, 0.23, 0.3, 0.38];
 
-/** R3334002: an unarmed Starship rams prow first: a crunch of hull on hull, a heavy thud, a screech of metal and debris. */
+/** R3334002: an unarmed Starship rams. */
 const starshipRam: SfxRecipe = (ctx, out, at) => {
   const len = 0.48;
   const scrape = 0.02;
@@ -2436,10 +2397,7 @@ const starshipRam: SfxRecipe = (ctx, out, at) => {
 /** R3334003: the hull's creaks before it breaks. */
 const WRECK_CREAKS: readonly number[] = [0.05, 0.11, 0.2, 0.26, 0.31];
 
-/**
- * R3334003: a Starship's hull breaks: a long metal groan sinking under its creaks, the snap as it breaks
- * in two, a boom and the rumble of it coming apart.
- */
+/** R3334003: a Starship's hull breaks. */
 const starshipWreck: SfxRecipe = (ctx, out, at) => {
   const len = 1.05;
   const snap = 0.34;
@@ -2468,10 +2426,9 @@ const starshipWreck: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-// R3400001: the signature sounds of Meditative+'s and Training Grounds' Legendaries and Mythics, one each
-// (audio/signatureCues.ts plays them), every one layering its card's three sounds in a graph of its own.
+// R3400001: Meditative+'s and Training Grounds' Legendary and Mythic signatures (signatureCues.ts plays them).
 
-/** Bob's Plan: a brush slapped on paper, one war-drum hit, a satisfied grunt. */
+/** Bob's Plan. */
 const inkSummit: SfxRecipe = (ctx, out, at) => {
   const len = 1.1;
   const k = kit(ctx, out, at, len);
@@ -2494,7 +2451,7 @@ const inkSummit: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Bob: a snowplow's engine revving, a grunt of effort, a deep thud. */
+/** Bob. */
 const plowHeave: SfxRecipe = (ctx, out, at) => {
   const len = 1.3;
   const k = kit(ctx, out, at, len);
@@ -2520,7 +2477,7 @@ const plowHeave: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Scratch Pad: a soft cursor tick, keys clattering into silence, paper tearing. */
+/** Scratch Pad. */
 const cursorTear: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
@@ -2534,7 +2491,7 @@ const cursorTear: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Seance: a low murmured chant, candles guttering, a ghostly exhale. */
+/** Seance. */
 const seanceChant: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
@@ -2557,7 +2514,7 @@ const seanceChant: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Tutorial Master: a pointer rapped on slate, a weary sigh, a chalk squeak. */
+/** Tutorial Master. */
 const slateRap: SfxRecipe = (ctx, out, at) => {
   const len = 1.3;
   const k = kit(ctx, out, at, len);
@@ -2577,7 +2534,7 @@ const slateRap: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Call to Chaos (Training-Grounds Edition): wooden dice clattering, a held breath, a gong for the result. */
+/** Call to Chaos (Training-Grounds Edition). */
 const diceGong: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -2590,7 +2547,7 @@ const diceGong: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** The Training-Grounds Golem: timber creaking, ropes snapping taut, a hollow wooden thump. */
+/** The Training-Grounds Golem. */
 const timberLash: SfxRecipe = (ctx, out, at) => {
   const len = 1.2;
   const k = kit(ctx, out, at, len);
@@ -2616,7 +2573,7 @@ const timberLash: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Goetzmann Game Design: a pencil scratching, a napkin rustle, a bright rising arpeggio. */
+/** Goetzmann Game Design. */
 const pencilArpeggio: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
@@ -2640,19 +2597,14 @@ const pencilArpeggio: SfxRecipe = (ctx, out, at) => {
   }
   return len;
 };
-// Ten Core signatures (R3402001): a Legendary's or Mythic's own sound on its first beat (signatureCues.ts),
-// each over within its rarity's signature ceiling (fx/constants.ts SIGNATURE_LEGENDARY_MAX_MS,
+// Ten Core signatures (R3402001), each within its ceiling (fx/constants.ts SIGNATURE_LEGENDARY_MAX_MS,
 // SIGNATURE_MYTHIC_MAX_MS, a Spell's SIGNATURE_SPELL_SHARE of it).
 
-/**
- * R3402001: Silly Silas takes the stage (core-052): the needle dragged forward and back through one band,
- * a bent vinyl tone in it, then a quick two-step tap shuffle, each step landing on its heel.
- */
+/** R3402001: Silly Silas (core-052). */
 const silasScratch: SfxRecipe = (ctx, out, at) => {
   const len = 1.2;
   const k = kit(ctx, out, at, len);
-  // The push and the pull, each a stroke of its own: noise and the vinyl's saw (a quarter of the band's
-  // pitch) through a band swept the stroke's way. Each starts with its envelope, which passes all until then.
+  // Push and pull: noise and a saw (a quarter of the band's pitch), each starting with its envelope.
   const strokes: readonly (readonly [number, number, number, number])[] = [
     [0, 0.17, 600, 3000],
     [0.15, 0.38, 3000, 420],
@@ -2680,14 +2632,11 @@ const silasScratch: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/**
- * R3402001: Transmogulate is cast (core-083): a crucible bubbling, a choir of detuned saws swelling up a
- * fourth, and glass chimes ringing as the change takes.
- */
+/** R3402001: Transmogulate (core-083). */
 const crucibleChoir: SfxRecipe = (ctx, out, at) => {
   const len = 1.12;
   const k = kit(ctx, out, at, len);
-  // The simmer: low noise a square gate breaks into bubbles, and a pop rising in each.
+  // The simmer.
   const noise = noiseSource(k);
   chain(noise, biquad(k, "lowpass", 700, 1), modulatedGain(k, "square", 13, 0.5, 0.5), envelope(k, 0, 0.08, 0.5, 0.6), out);
   run(k, noise, 0, 0.6);
@@ -2698,7 +2647,7 @@ const crucibleChoir: SfxRecipe = (ctx, out, at) => {
     const pop = tone(k, out, "sine", hz, start, 0.004, 0.16, start + 0.06);
     glide(k, pop.frequency, hz * 1.8, start + 0.05);
   }
-  // The choir: a C major triad, each tone two saws a little apart, rising to F as it swells.
+  // The choir.
   const sing = 0.2;
   const choir = biquad(k, "lowpass", 1200, 0);
   glide(k, choir.frequency, 3400, 0.85);
@@ -2712,7 +2661,7 @@ const crucibleChoir: SfxRecipe = (ctx, out, at) => {
       run(k, voice, sing, len);
     }
   }
-  // The glass: three high bells, inharmonic, one after another.
+  // The glass.
   [2637, 3136, 3951].forEach((hz, i) => {
     const start = 0.62 + 0.09 * i;
     fmBell(k, out, hz, 3.5, 300, start, 0.002, 0.18, Math.min(len, start + 0.4));
@@ -2720,28 +2669,25 @@ const crucibleChoir: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/**
- * R3402001: Unlicensed Experimentation springs (core-085, `trapFired`): a lab hatch clanks open, a servo
- * whines up, and a welder's arc sizzles over its mains buzz.
- */
+/** R3402001: Unlicensed Experimentation (core-085, `trapFired`). */
 const hatchWeld: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
   const noise = noiseSource(k);
-  // The clank: a struck plate's bright band, a low knock and an inharmonic ring.
+  // The clank.
   chain(noise, biquad(k, "bandpass", 1700, 4), envelope(k, 0, 0.001, 1.2, 0.08), out);
   run(k, noise, 0, 0.08);
   const knock = tone(k, out, "sine", 120, 0, 0.003, 0.45, 0.28);
   glide(k, knock.frequency, 60, 0.28);
   fmBell(k, out, 330, 1.41, 420, 0, 0.002, 0.22, 0.45);
-  // The servo: a square whine sliding up through a narrow band, wobbling as a motor does.
+  // The servo.
   const whine = 0.28;
   const servo = oscillator(k, "square", 220, whine);
   glide(k, servo.frequency, 880, 0.7);
   vibrato(k, servo.frequency, 18, 10, whine, 0.78);
   chain(servo, biquad(k, "bandpass", 1400, 3), heldEnvelope(k, whine, 0.05, 0.22, 0.66, 0.18, 0.78), out);
   run(k, servo, whine, 0.78);
-  // The arc: hiss crackling on and off at two rates, under a buzz.
+  // The arc.
   const arc = 0.74;
   const sizzle = noiseSource(k);
   const crackle = modulatedGain(k, "square", 37, 0.5, 0.5);
@@ -2754,23 +2700,20 @@ const hatchWeld: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/**
- * R3402001: Pocket Chaos is cast (core-087): a pocket unzipped in one rip, dice rattling out of it, and a
- * slide whistle up and back down as the swap goes through.
- */
+/** R3402001: Pocket Chaos (core-087). */
 const pocketZip: SfxRecipe = (ctx, out, at) => {
   const len = 1.12;
   const k = kit(ctx, out, at, len);
-  // The zip: noise through a rising band, its teeth a fast square gate.
+  // The zip.
   const noise = noiseSource(k);
   const rip = biquad(k, "bandpass", 1200, 1.6);
   glide(k, rip.frequency, 4600, 0.2);
   chain(noise, rip, modulatedGain(k, "square", 52, 0.5, 0.5), envelope(k, 0, 0.03, 1.3, 0.22), out);
   run(k, noise, 0, 0.22);
-  // The dice: two bands of clicks, the bright faces and the duller tumbles.
+  // The dice.
   clickTrain(k, out, [0.26, 0.3, 0.37, 0.41, 0.47, 0.54, 0.58, 0.66], 2600, 3, 1.6, 0.03);
   clickTrain(k, out, [0.28, 0.34, 0.44, 0.51, 0.62], 1300, 2.5, 1.1, 0.04);
-  // The swap: a slide whistle up and back.
+  // The swap.
   const slide = 0.68;
   const whistle = oscillator(k, "sine", 700, slide);
   glide(k, whistle.frequency, 1600, 0.86);
@@ -2781,14 +2724,11 @@ const pocketZip: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/**
- * R3402001: Combo-Index takes the field (core-093): a stadium crowd's cheer rising to a roar with a few
- * whoops over it, then the stadium's air horn, a short blast and a long one.
- */
+/** R3402001: Combo-Index (core-093). */
 const stadiumCheer: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  // The crowd: two bands of noise rising together, jostled by a slow LFO.
+  // The crowd.
   const noise = noiseSource(k);
   const crowd = modulatedGain(k, "sine", 6, 0.8, 0.2);
   chain(crowd, heldEnvelope(k, 0, 0.7, 0.55, 1.25, 0.36, len), out);
@@ -2804,7 +2744,7 @@ const stadiumCheer: SfxRecipe = (ctx, out, at) => {
     chain(whoop, envelope(k, start, 0.08, 0.04, start + 0.34), out);
     run(k, whoop, start, start + 0.34);
   }
-  // The horn: an F major chord of saws, blown twice.
+  // The horn.
   const horn = biquad(k, "lowpass", 2600, 1);
   chain(horn, out);
   for (const [start, stop] of [[0.62, 0.8], [0.88, len]] as const) {
@@ -2819,20 +2759,17 @@ const stadiumCheer: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/**
- * R3402001: Call to Chaos (Core Edition) is cast (core-095): a slot machine's lever clunks down, its reels
- * whirr and stop one by one, and the jackpot bell rings on its rattling clapper.
- */
+/** R3402001: Call to Chaos (Core Edition, core-095). */
 const jackpotReels: SfxRecipe = (ctx, out, at) => {
   const len = 1.14;
   const k = kit(ctx, out, at, len);
-  // The lever: a ratchet's snap and a low clunk.
+  // The lever.
   const noise = noiseSource(k);
   chain(noise, biquad(k, "bandpass", 900, 2), envelope(k, 0, 0.002, 1.4, 0.06), out);
   run(k, noise, 0, 0.06);
   const clunk = tone(k, out, "sine", 110, 0.01, 0.004, 0.5, 0.2);
   glide(k, clunk.frequency, 55, 0.2);
-  // The reels: a steady run of clicks over a fluttering hum, each reel landing with a thunk.
+  // The reels.
   clickTrain(k, out, Array.from({ length: 20 }, (_, i) => 0.12 + 0.025 * i), 3000, 4, 1.4, 0.015);
   const whirr = oscillator(k, "triangle", 90, 0.12);
   chain(whirr, tremolo(k, 40, 0.4), envelope(k, 0.12, 0.05, 0.16, 0.66), out);
@@ -2841,7 +2778,7 @@ const jackpotReels: SfxRecipe = (ctx, out, at) => {
     const thunk = tone(k, out, "sine", 180, stop, 0.002, 0.3, stop + 0.08);
     glide(k, thunk.frequency, 90, stop + 0.08);
   }
-  // The jackpot: two bells under a square gate, the clapper's rattle.
+  // The jackpot.
   const ringing = modulatedGain(k, "square", 18, 0.6, 0.4);
   chain(ringing, out);
   fmBell(k, ringing, 1760, 2.4, 500, 0.7, 0.003, 0.32, len);
@@ -2849,7 +2786,7 @@ const jackpotReels: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** R3402001: My Pawn's waltz, by beat (`PAWN_WALTZ_BEAT_S` apart): the tune in A minor, and its bass's oom and pah. */
+/** R3402001: My Pawn's waltz by beat (`PAWN_WALTZ_BEAT_S` apart): A minor tune and bass. */
 const PAWN_WALTZ_TUNE: readonly (readonly [number, number])[] = [
   [0, 1318.5], [1, 1046.5], [2, 880], [3, 987.77], [4, 1174.66], [5, 830.61], [6, 880],
 ];
@@ -2858,21 +2795,18 @@ const PAWN_WALTZ_BASS: readonly (readonly [number, number, number])[] = [
 ];
 const PAWN_WALTZ_BEAT_S = 0.3;
 
-/**
- * R3402001: My Pawn springs (core-096, `trapFired`): one chess piece set down with a wooden clack, then a
- * slow music-box waltz, two bars of three and the tune's last note.
- */
+/** R3402001: My Pawn (core-096, `trapFired`). */
 const pawnWaltz: SfxRecipe = (ctx, out, at) => {
   const len = 2.45;
   const k = kit(ctx, out, at, len);
-  // The clack: a wooden click, its knock and the board under it.
+  // The clack.
   const noise = noiseSource(k);
   chain(noise, biquad(k, "bandpass", 2400, 3), envelope(k, 0, 0.001, 1.6, 0.05), out);
   run(k, noise, 0, 0.05);
   const wood = tone(k, out, "triangle", 620, 0, 0.001, 0.3, 0.09);
   glide(k, wood.frequency, 480, 0.09);
   tone(k, out, "sine", 170, 0, 0.002, 0.3, 0.12);
-  // The music box: every tine a plucked FM bell, the tune over the bass.
+  // The music box.
   const first = 0.32;
   const ring = 0.55;
   for (const [beat, hz] of PAWN_WALTZ_TUNE) {
@@ -2886,21 +2820,18 @@ const pawnWaltz: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/**
- * R3402001: Zephrys is cast (core-097): a wind rising through a band, the genie humming as it thinks, and
- * one bright chime as the wish is granted.
- */
+/** R3402001: Zephrys (core-097). */
 const wishWind: SfxRecipe = (ctx, out, at) => {
   const len = 1.85;
   const k = kit(ctx, out, at, len);
-  // The wind: noise through a band that rises and settles, swaying slowly.
+  // The wind.
   const noise = noiseSource(k);
   const gust = biquad(k, "bandpass", 300, 2.5);
   glide(k, gust.frequency, 1500, 0.8);
   glide(k, gust.frequency, 700, 1.3);
   chain(noise, gust, tremolo(k, 1.6, 0.25), heldEnvelope(k, 0, 0.7, 0.5, 1, 0.28, 1.4), out);
   run(k, noise, 0, 1.4);
-  // The hum: a low voice and its octave, musing up a tone and partway back.
+  // The hum.
   const hum = 0.55;
   const settle = 1.35;
   for (const [ratio, type, peak] of [[1, "sine", 0.22], [2, "triangle", 0.04]] as const) {
@@ -2911,21 +2842,18 @@ const wishWind: SfxRecipe = (ctx, out, at) => {
     chain(voice, heldEnvelope(k, hum, 0.12, peak, 1.2, peak * 0.7, settle), out);
     run(k, voice, hum, settle);
   }
-  // The chime: one bright bell, its fifth above it.
+  // The chime.
   const chime = 1.3;
   fmBell(k, out, 2093, 2, 420, chime, 0.002, 0.34, len);
   fmBell(k, out, 3136, 2, 260, chime + 0.01, 0.002, 0.12, len);
   return len;
 };
 
-/**
- * R3402001: Heroic Power takes the field (core-098): a great door groaning open on its hinges over a stone
- * rumble, then a short heroic fanfare in brass, G G C E and a held G over C major, a timpani under it.
- */
+/** R3402001: Heroic Power (core-098). */
 const heroicFanfare: SfxRecipe = (ctx, out, at) => {
   const len = 2.45;
   const k = kit(ctx, out, at, len);
-  // The groan: a low saw dragged through a sweeping band, its stick-slip a square gate.
+  // The groan.
   const groan = 0.95;
   const hinge = oscillator(k, "sawtooth", 62);
   glide(k, hinge.frequency, 95, 0.6);
@@ -2938,7 +2866,7 @@ const heroicFanfare: SfxRecipe = (ctx, out, at) => {
   const noise = noiseSource(k);
   chain(noise, biquad(k, "lowpass", 180, 0), envelope(k, 0, 0.3, 0.6, groan + 0.1), out);
   run(k, noise, 0, groan + 0.1);
-  // The fanfare: the call, then the held chord, the brass opening as it goes.
+  // The fanfare.
   const brass = biquad(k, "lowpass", 900, 0.5);
   glide(k, brass.frequency, 3000, 1.5);
   chain(brass, out);
@@ -2959,10 +2887,7 @@ const heroicFanfare: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/**
- * R3402001: Craft a Card is cast (core-099): two heavy footsteps clanking to the forge, a hammer on the
- * anvil ringing out, and the hiss of steam as the work is quenched.
- */
+/** R3402001: Craft a Card (core-099). */
 const forgeAnvil: SfxRecipe = (ctx, out, at) => {
   const len = 1.85;
   const k = kit(ctx, out, at, len);
@@ -2972,19 +2897,19 @@ const forgeAnvil: SfxRecipe = (ctx, out, at) => {
     chain(noise, filter, into, out);
     run(k, noise, start, stop);
   };
-  // The steps: a boot's thud, its scuff, and mail jangling on it.
+  // The steps.
   for (const step of [0, 0.34]) {
     const thud = tone(k, out, "sine", 85, step, 0.004, 0.5, step + 0.16);
     glide(k, thud.frequency, 45, step + 0.16);
     burst(biquad(k, "lowpass", 600, 0), envelope(k, step, 0.003, 0.7, step + 0.07), step, step + 0.07);
     fmBell(k, out, 740, 1.41, 600, step + 0.01, 0.002, 0.08, step + 0.18);
   }
-  // The strike: a crack, then a bright inharmonic ring and its overtone.
+  // The strike.
   const strike = 0.74;
   burst(biquad(k, "highpass", 2500, 0), envelope(k, strike, 0.001, 0.4, strike + 0.03), strike, strike + 0.03);
   fmBell(k, out, 1245, 2.76, 900, strike, 0.001, 0.32, strike + 0.75);
   fmBell(k, out, 3322, 1.41, 500, strike, 0.001, 0.12, strike + 0.5);
-  // The steam: a hiss through a falling band.
+  // The steam.
   const steam = 1;
   const hiss = biquad(k, "bandpass", 7000, 0.8);
   glide(k, hiss.frequency, 3500, len);
@@ -2992,10 +2917,9 @@ const forgeAnvil: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-// R3407001: the signature sounds of Stinkyscape's signature cards, one each (audio/signatureCues.ts plays
-// them), every one layering its card's sounds in a graph of its own within the Legendary's 1.6 s.
+// R3407001: Stinkyscape's signature cards (signatureCues.ts plays them), each within the Legendary's 1.6 s.
 
-/** MELCHIOR: a sterile beep count, a ballot clacking into its box, a rising tone. */
+/** MELCHIOR. */
 const ballotBeep: SfxRecipe = (ctx, out, at) => {
   const len = 1.3;
   const k = kit(ctx, out, at, len);
@@ -3014,7 +2938,7 @@ const ballotBeep: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** BALTHASAR: a soft monitor blip, a lullaby hummed, a worried sigh. */
+/** BALTHASAR. */
 const lullabySigh: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
@@ -3040,7 +2964,7 @@ const lullabySigh: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** CASPER: a compact snapping shut, a sultry chime, a tut-tut. */
+/** CASPER. */
 const compactTut: SfxRecipe = (ctx, out, at) => {
   const len = 1.3;
   const k = kit(ctx, out, at, len);
@@ -3054,7 +2978,7 @@ const compactTut: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** xxFreshJack: a glitch stutter, a crowd roar, a bass drop. */
+/** xxFreshJack. */
 const glitchDrop: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
@@ -3079,7 +3003,7 @@ const glitchDrop: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** iKwzki: a harp glissando up the strings, then a warm two-note chime. */
+/** iKwzki. */
 const harpGliss: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
@@ -3094,7 +3018,7 @@ const harpGliss: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Shockwave447: chatter fast-forwarded, a marker squeaking twice, an electric thunderclap. */
+/** Shockwave447. */
 const markerThunder: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
@@ -3120,7 +3044,7 @@ const markerThunder: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Job Application: a pneumatic tube's thunk, a desk phone's trill, a rubber stamp pressed and peeled. */
+/** Job Application. */
 const stampTrill: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
@@ -3151,7 +3075,7 @@ const stampTrill: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Paycheck: paper feeding through, a roulette ball rattling to rest, a till drawer sliding open with its ching. */
+/** Paycheck. */
 const tillRattle: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -3180,7 +3104,7 @@ const tillRattle: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Scornboi: a gavel's crack, a scoff, a heavy hatch slammed shut. */
+/** Scornboi. */
 const gavelSlam: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
@@ -3205,7 +3129,7 @@ const gavelSlam: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Megabase: a deep docking clank, a lobby's three-note chime, a cascade of coins. */
+/** Megabase. */
 const dockingChime: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -3222,7 +3146,7 @@ const dockingChime: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** IN33DH3: a flurry of keys, a chirpy AI ping, a smug click. */
+/** IN33DH3. */
 const keyboardPing: SfxRecipe = (ctx, out, at) => {
   const len = 1.2;
   const k = kit(ctx, out, at, len);
@@ -3235,7 +3159,7 @@ const keyboardPing: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** IN33DH3 Prime: a low synth swell opening up, a confident finger snap, a drum tap. */
+/** IN33DH3 Prime. */
 const synthSnap: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
@@ -3259,7 +3183,7 @@ const synthSnap: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Wardrum Blob: a squishy plop, a two-beat hand drum, a happy hum. */
+/** Wardrum Blob. */
 const blobDrum: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
@@ -3288,7 +3212,7 @@ const blobDrum: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Alteran Reach: a warp whoosh, then a sparkling chime for each node along the map. */
+/** Alteran Reach. */
 const warpSparkle: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -3311,7 +3235,7 @@ const warpSparkle: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Edge of the Universe: paper tearing, a long-held choir note cut off, then silence. */
+/** Edge of the Universe. */
 const tearChoir: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
@@ -3332,7 +3256,7 @@ const tearChoir: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Wildar: a cackle, a crack of thunder rolling off, two coins flicked. */
+/** Wildar. */
 const cackleThunder: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -3360,7 +3284,7 @@ const cackleThunder: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Call to Chaos (Stinky Edition): a wet squelch, a ratchet spinning, a kazoo fanfare. */
+/** Call to Chaos (Stinky Edition). */
 const kazooRatchet: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -3373,7 +3297,7 @@ const kazooRatchet: SfxRecipe = (ctx, out, at) => {
   // Stryker disable next-line EqualityOperator: t steps from 0.728 to 0.756, never onto 0.74.
   for (let t = 0.28; t < 0.74; t += 0.028) ratchet.push(t);
   clickTrain(k, out, ratchet, 1700, 6, 0.72, 0.018);
-  // The kazoo's buzz: each note's saw through one nasal band, chopped by a fast square.
+  // The kazoo's buzz.
   const buzz = biquad(k, "bandpass", 1100, 1.2);
   chain(buzz, modulatedGain(k, "square", 31, 0.6, 0.4), out);
   for (const [start, hz, stop] of [[0.8, 392, 0.95], [0.97, 392, 1.12], [1.14, 523, len]] as const) {
@@ -3385,7 +3309,7 @@ const kazooRatchet: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** The Stinkyscape Golem: rock grinding into a thud, a thruster's roar, a loud sniff. */
+/** The Stinkyscape Golem. */
 const thrusterSniff: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -3413,7 +3337,7 @@ const thrusterSniff: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Call to Chaos (Scape Edition): the world tilting with a deep groan, marbles rolling, a cosmic gong. */
+/** Call to Chaos (Scape Edition). */
 const marbleGong: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -3436,7 +3360,7 @@ const marbleGong: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Sanctum: a hushed choir's breath, a page turned, a soft bell. */
+/** Sanctum. */
 const sanctumBell: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -3460,7 +3384,7 @@ const sanctumBell: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Stimmycheck: a cash drawer's ping, then a whistle rising slowly, as prices do. */
+/** Stimmycheck. */
 const cashWhistle: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -3481,7 +3405,7 @@ const cashWhistle: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Narcor: a whispered breath, a shimmer, a soft clink of glass. */
+/** Narcor. */
 const whisperClink: SfxRecipe = (ctx, out, at) => {
   const len = 1.2;
   const k = kit(ctx, out, at, len);
@@ -3498,7 +3422,7 @@ const whisperClink: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Red Narcor: a deep resonant hum rising until it rings as bright crystal. */
+/** Red Narcor. */
 const crystalRise: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -3519,10 +3443,9 @@ const crystalRise: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-// R3405001: the signature sounds of Meditative's Legendaries and Mythics, one each (audio/signatureCues.ts
-// plays them), every one layering its card's sounds in a graph of its own, as R3400001's do.
+// R3405001: Meditative's Legendary and Mythic signatures (signatureCues.ts plays them), as R3400001's.
 
-/** R3405001: noise through one filter into `into`, its source running only while its envelope is open; returns the filter. */
+/** R3405001: noise through one filter into `into`, running only while its envelope is open; returns the filter. */
 function noiseHit(
   k: Kit,
   into: AudioNode,
@@ -3541,13 +3464,13 @@ function noiseHit(
   return filter;
 }
 
-/** R3405001: holds `param` at `from` until `start`, then glides it to `to` by `stop`: a filter's sweep that waits for its sound. */
+/** R3405001: holds `param` at `from` until `start`, then glides it to `to` by `stop`. */
 function sweep(k: Kit, param: AudioParam, from: number, to: number, start: number, stop: number): void {
   glide(k, param, from, start);
   glide(k, param, to, stop);
 }
 
-/** R3405001: a plucked string at `hz`: a sawtooth whose low-pass closes from `brightHz` toward its pitch as it rings out. */
+/** R3405001: a plucked string at `hz`: a saw whose low-pass closes from `brightHz` toward its pitch. */
 function pluck(k: Kit, into: AudioNode, hz: number, start: number, peak: number, stop: number, brightHz: number): OscillatorNode {
   const string = oscillator(k, "sawtooth", hz, start);
   const body = biquad(k, "lowpass", brightHz, 1);
@@ -3557,11 +3480,11 @@ function pluck(k: Kit, into: AudioNode, hz: number, start: number, peak: number,
   return string;
 }
 
-/** Introspection: a deep inhale, a singing bowl's hum, a sharp exhale. */
+/** Introspection. */
 const bowlBreath: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  // The inhale: breath through a band that opens as the lungs fill.
+  // The inhale.
   const inhale = noiseSource(k);
   const chest = biquad(k, "bandpass", 450, 0.9);
   glide(k, chest.frequency, 1300, 0.45);
@@ -3573,17 +3496,17 @@ const bowlBreath: SfxRecipe = (ctx, out, at) => {
     chain(bowl, heldEnvelope(k, 0.42, 0.12, peak, 1.05, peak * 0.7, 1.4), out);
     run(k, bowl, 0.42, 1.4);
   }
-  // The exhale: a sharp puff through a falling band.
+  // The exhale.
   const exhale = noiseHit(k, out, "bandpass", 2600, 0.8, 1.1, 0.012, 0.42, 1.45);
   sweep(k, exhale.frequency, 2600, 800, 1.1, 1.45);
   return len;
 };
 
-/** Reach the Summit: wind over a peak, then three rising flute steps. */
+/** Reach the Summit. */
 const peakFlute: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  // The wind: noise through a narrow band a slow sine sways, gusting under the whole climb.
+  // The wind.
   const wind = noiseSource(k);
   const gust = biquad(k, "bandpass", 650, 2.5);
   vibrato(k, gust.frequency, 1.3, 260, 0, len);
@@ -3603,11 +3526,11 @@ const peakFlute: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Double Header: a stadium horn, then a ticket tearing in two. */
+/** Double Header. */
 const ticketHorn: SfxRecipe = (ctx, out, at) => {
   const len = 1.3;
   const k = kit(ctx, out, at, len);
-  // The air horn: two squares a major third apart, scooping up into pitch, through a brassy low-pass.
+  // The air horn.
   const brass = biquad(k, "lowpass", 1700, 2);
   chain(brass, heldEnvelope(k, 0, 0.03, 0.2, 0.62, 0.16, 0.75), out);
   for (const hz of [233, 294]) {
@@ -3616,7 +3539,7 @@ const ticketHorn: SfxRecipe = (ctx, out, at) => {
     chain(horn, brass);
     run(k, horn, 0, 0.75);
   }
-  // The tear: a rasping band of noise chattering as the fibres part, then the last snap.
+  // The tear.
   const tear = noiseSource(k);
   const fibre = biquad(k, "bandpass", 1800, 1.4);
   sweep(k, fibre.frequency, 1800, 3400, 0.82, 1.14);
@@ -3626,14 +3549,14 @@ const ticketHorn: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** True Craft a Card: soft keystrokes building in rhythm, then a forge's quench hiss. */
+/** True Craft a Card. */
 const forgeQuench: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  // The keys: soft thocks drawing closer together, then a brighter run as the rhythm takes hold.
+  // The keys.
   clickTrain(k, out, [0, 0.15, 0.28, 0.39, 0.48], 1500, 3, 0.3, 0.04);
   clickTrain(k, out, [0.55, 0.6, 0.65, 0.69, 0.73, 0.77], 2400, 4, 0.42, 0.03);
-  // The quench: steam bursting and settling, a low boil bubbling under it as the metal cools.
+  // The quench.
   const steam = noiseSource(k);
   const vent = biquad(k, "highpass", 2600, 0.7);
   sweep(k, vent.frequency, 2600, 5200, 0.82, len);
@@ -3645,17 +3568,17 @@ const forgeQuench: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Aestheticize the Game: a long brush stroke on paper, a guzheng glissando. */
+/** Aestheticize the Game. */
 const brushGuzheng: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  // The stroke: bristles dragged across paper, the band lowering as the ink runs dry.
+  // The stroke.
   const stroke = noiseSource(k);
   const bristle = biquad(k, "bandpass", 1900, 0.7);
   glide(k, bristle.frequency, 850, 0.6);
   chain(stroke, bristle, tremolo(k, 9, 0.2), heldEnvelope(k, 0, 0.06, 0.7, 0.45, 0.55, 0.62), out);
   run(k, stroke, 0, 0.62);
-  // The glissando: nine strings of a pentatonic swept upward, each plucked and ringing on.
+  // The glissando.
   const strings = [294, 330, 370, 440, 494, 587, 659, 740, 880];
   for (const [n, hz] of strings.entries()) {
     const start = 0.55 + n * 0.05;
@@ -3664,16 +3587,16 @@ const brushGuzheng: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Alternate Fate: a dry well's hollow echo, then a gush of water. */
+/** Alternate Fate. */
 const wellGush: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
-  // The echo: a pebble's knock returning from the dry shaft, each return later, quieter and lower.
+  // The echo.
   for (const [n, start] of [0, 0.17, 0.34, 0.51].entries()) {
     const knock = tone(k, out, "triangle", 260 - n * 20, start, 0.002, 0.4 / 2 ** n, start + 0.14);
     glide(k, knock.frequency, 150 - n * 10, start + 0.14);
   }
-  // The gush: water breaking through, a broad roar churned by a slow wobble, bubbles rising in it.
+  // The gush.
   const water = noiseSource(k);
   const rush = biquad(k, "lowpass", 600, 0.8);
   sweep(k, rush.frequency, 600, 2400, 0.62, 0.9);
@@ -3686,20 +3609,20 @@ const wellGush: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Red Jade: a pick strike, a low mountain groan, a crystal ring. */
+/** Red Jade. */
 const minePick: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  // The strike: iron on rock, a metallic clink over a gritty burst.
+  // The strike.
   fmBell(k, out, 1750, 2.37, 1400, 0, 0.001, 0.32, 0.2);
   noiseHit(k, out, "highpass", 2200, 0.8, 0, 0.001, 0.5, 0.08);
-  // The groan: the mountain settling, a low sawtooth sagging behind a dark low-pass.
+  // The groan.
   const groan = oscillator(k, "sawtooth", 58, 0.12);
   glide(k, groan.frequency, 41, 0.95);
   vibrato(k, groan.frequency, 2.5, 2, 0.12, 0.95);
   chain(groan, biquad(k, "lowpass", 240, 2.5), heldEnvelope(k, 0.12, 0.2, 0.5, 0.75, 0.35, 0.95), out);
   run(k, groan, 0.12, 0.95);
-  // The ring: a fifth of high sines glinting as they fade.
+  // The ring.
   const glint = tremolo(k, 7, 0.25);
   chain(glint, out);
   tone(k, glint, "sine", 2093, 0.78, 0.003, 0.16, len);
@@ -3707,14 +3630,14 @@ const minePick: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Jade Beauty: stone cracking, a zither glissando, a sigh. */
+/** Jade Beauty. */
 const jadeZither: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  // The crack: the jade shell splitting in uneven snaps over a dull thump.
+  // The crack.
   clickTrain(k, out, [0, 0.035, 0.08, 0.13, 0.145, 0.2], 1300, 2, 0.8, 0.03);
   noiseHit(k, out, "lowpass", 220, 0.7, 0, 0.003, 0.7, 0.18);
-  // The glissando: soft triangle strings falling from high to low, one hand's sweep down the zither.
+  // The glissando.
   const strings = [1175, 988, 880, 740, 659, 587, 494];
   for (const [n, hz] of strings.entries()) {
     const start = 0.28 + n * 0.055;
@@ -3722,7 +3645,7 @@ const jadeZither: SfxRecipe = (ctx, out, at) => {
     const string = tone(k, out, "triangle", hz, start, 0.002, 0.24, stop);
     vibrato(k, string.frequency, 6, hz * 0.004, start, stop);
   }
-  // The sigh: breath through two falling vowel bands, a soft voice under it.
+  // The sigh.
   for (const [from, to] of [[850, 520], [1250, 900]] as const) {
     const vowel = noiseHit(k, out, "bandpass", from, 4, 0.88, 0.14, 0.45, len);
     sweep(k, vowel.frequency, from, to, 0.88, len);
@@ -3732,69 +3655,69 @@ const jadeZither: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Feng Shui: a wind chime, a soft gong, one guqin string. */
+/** Feng Shui. */
 const windChime: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
-  // The chime: five tubes knocked by a breeze, each a sine with its inharmonic partial.
+  // The chime.
   for (const [start, hz] of [[0, 1568], [0.07, 2093], [0.15, 1865], [0.22, 2489], [0.31, 2794]] as const) {
     tone(k, out, "sine", hz, start, 0.002, 0.12, start + 0.5);
     tone(k, out, "sine", hz * 2.76, start, 0.002, 0.03, start + 0.22);
   }
-  // The gong: a padded mallet on a small gong, slow to bloom.
+  // The gong.
   fmBell(k, out, 110, 1.48, 90, 0.48, 0.035, 0.3, 1.35);
-  // The guqin: one low string plucked and slid up a tone as it rings.
+  // The guqin.
   const string = pluck(k, out, 147, 0.98, 0.26, len, 1600);
   sweep(k, string.frequency, 147, 165, 1.12, 1.35);
   return len;
 };
 
-/** CN Flea Market: a gong, crowd chatter, one abacus clack. */
+/** CN Flea Market. */
 const marketGong: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  // The gong: struck hard, a low inharmonic bell with a crash of shimmer on its face.
+  // The gong.
   fmBell(k, out, 82, 1.73, 320, 0, 0.004, 0.42, 1.2);
   noiseHit(k, out, "bandpass", 3200, 1.2, 0, 0.003, 0.22, 0.45);
-  // The chatter: two vowel bands of noise opening and closing, each at its own syllable rate.
+  // The chatter.
   for (const [hz, rate] of [[520, 7], [1450, 11]] as const) {
     const voice = noiseSource(k);
     chain(voice, biquad(k, "bandpass", hz, 3), modulatedGain(k, "square", rate, 0.5, 0.5), heldEnvelope(k, 0.25, 0.15, 0.8, 1, 0.7, 1.18), out);
     run(k, voice, 0.25, 1.18);
   }
-  // The clack: two wooden beads knocked together.
+  // The clack.
   clickTrain(k, out, [1.22], 2600, 6, 1.2, 0.035);
   tone(k, out, "triangle", 1250, 1.22, 0.001, 0.22, 1.3);
   return len;
 };
 
-/** Knowledge Breaker: chalk snapping, a long hush, a cracked porcelain chime. */
+/** Knowledge Breaker. */
 const chalkHush: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  // The snap: a stick of chalk breaking, a dry crack and its splinter just after.
+  // The snap.
   clickTrain(k, out, [0, 0.014], 3600, 1.5, 0.75, 0.035);
   noiseHit(k, out, "highpass", 4500, 0.7, 0, 0.001, 0.3, 0.06);
-  // The hush: a long "shh" through a high band, swelling and slowly let go.
+  // The hush.
   const hush = noiseSource(k);
   chain(hush, biquad(k, "highpass", 1900, 0.7), biquad(k, "bandpass", 3300, 0.9), heldEnvelope(k, 0.12, 0.16, 0.45, 0.8, 0.3, 1), out);
   run(k, hush, 0.12, 1);
-  // The chime: porcelain with a crack in it, two sines a rough few Hz apart and a buzzing FM partial.
+  // The chime.
   tone(k, out, "sine", 1320, 0.98, 0.002, 0.12, len);
   tone(k, out, "sine", 1347, 0.98, 0.002, 0.1, len);
   fmBell(k, out, 1320, 1.07, 380, 0.98, 0.002, 0.08, 1.3);
   return len;
 };
 
-/** Knowledge Breaker Prime: porcelain shattering, a deep roar, a rolling boom. */
+/** Knowledge Breaker Prime. */
 const porcelainRoar: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
-  // The shatter: a bright burst, shards skittering, a few tinkling as they land.
+  // The shatter.
   noiseHit(k, out, "highpass", 3800, 0.8, 0, 0.002, 0.5, 0.3);
   clickTrain(k, out, [0.02, 0.05, 0.09, 0.12, 0.17, 0.21, 0.27, 0.33], 5200, 3, 0.4, 0.025);
   for (const [start, hz] of [[0.06, 2637], [0.14, 3520], [0.24, 4186]] as const) tone(k, out, "sine", hz, start, 0.001, 0.07, start + 0.18);
-  // The roar: two saws a few Hz apart, growling through a low-pass that opens and shuts.
+  // The roar.
   const throat = biquad(k, "lowpass", 380, 3);
   sweep(k, throat.frequency, 380, 900, 0.3, 0.6);
   glide(k, throat.frequency, 320, 1.05);
@@ -3805,7 +3728,7 @@ const porcelainRoar: SfxRecipe = (ctx, out, at) => {
     chain(roar, throat);
     run(k, roar, 0.3, 1.08);
   }
-  // The boom: a sub falling away, a rumble rolling under it.
+  // The boom.
   const boom = tone(k, out, "sine", 50, 0.95, 0.008, 0.5, len);
   glide(k, boom.frequency, 30, len);
   const rumble = noiseSource(k);
@@ -3814,20 +3737,20 @@ const porcelainRoar: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** 饕餮: a deep bronze bell, a long inhale, a gulp. */
+/** 饕餮. */
 const bronzeGulp: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  // The bell: ancient bronze, a low FM bell with its hum tone above it fading sooner.
+  // The bell.
   fmBell(k, out, 65, 2.4, 170, 0, 0.006, 0.45, 0.95);
   fmBell(k, out, 156, 1.6, 90, 0, 0.006, 0.14, 0.7);
-  // The inhale: the beast drawing everything in, a band of air climbing as it swells.
+  // The inhale.
   const air = noiseSource(k);
   const maw = biquad(k, "bandpass", 380, 1.1);
   sweep(k, maw.frequency, 380, 1900, 0.35, 1.08);
   chain(air, maw, heldEnvelope(k, 0.35, 0.55, 0.5, 1.02, 0.45, 1.1), out);
   run(k, air, 0.35, 1.1);
-  // The gulp: a wet drop of pitch, then the swallow's thump.
+  // The gulp.
   const gulp = tone(k, out, "sine", 420, 1.14, 0.006, 0.42, 1.3);
   glide(k, gulp.frequency, 120, 1.3);
   const swallow = tone(k, out, "triangle", 95, 1.22, 0.004, 0.3, len);
@@ -3835,11 +3758,11 @@ const bronzeGulp: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** YileGPT: a brush stroke, a soft modem chirp, a guqin note. */
+/** YileGPT. */
 const modemGuqin: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
-  // The stroke: one quick flick of the brush.
+  // The stroke.
   const flick = noiseHit(k, out, "bandpass", 2400, 0.9, 0, 0.02, 0.36, 0.3);
   glide(k, flick.frequency, 1100, 0.3);
   // The chirp: a sine a square keys between a modem's two tones (1200 and 2200 Hz), softened.
@@ -3851,22 +3774,22 @@ const modemGuqin: SfxRecipe = (ctx, out, at) => {
   chain(chirp, biquad(k, "lowpass", 2600, 0.7), heldEnvelope(k, 0.34, 0.02, 0.13, 0.66, 0.1, 0.74), out);
   run(k, chirp, 0.34, 0.74);
   run(k, key, 0.34, 0.74);
-  // The guqin: one string plucked, bending up as the finger slides.
+  // The guqin.
   const string = pluck(k, out, 196, 0.8, 0.28, len, 1900);
   sweep(k, string.frequency, 196, 220, 0.9, 1.05);
   return len;
 };
 
-/** YileGPT Prime: a thunderous brush stroke, a server hum, a choir of chirps. */
+/** YileGPT Prime. */
 const serverChoir: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
-  // The stroke: a brush the size of the sky, a dark sweep of noise over a sub thump.
+  // The stroke.
   const sky = noiseHit(k, out, "lowpass", 1600, 1.2, 0, 0.015, 0.6, 0.5);
   glide(k, sky.frequency, 260, 0.5);
   const thump = tone(k, out, "sine", 58, 0, 0.005, 0.45, 0.4);
   glide(k, thump.frequency, 36, 0.4);
-  // The hum: a server room's mains buzz in three harmonics, its fans breathing under it.
+  // The hum.
   const mains = biquad(k, "lowpass", 420, 1);
   chain(mains, heldEnvelope(k, 0.3, 0.12, 0.2, 1.3, 0.16, 1.45), out);
   for (const [hz, weight] of [[60, 1], [120, 0.5], [180, 0.33]] as const) {
@@ -3877,7 +3800,7 @@ const serverChoir: SfxRecipe = (ctx, out, at) => {
   const fans = noiseSource(k);
   chain(fans, biquad(k, "lowpass", 900, 0.7), heldEnvelope(k, 0.3, 0.15, 0.14, 1.3, 0.12, 1.45), out);
   run(k, fans, 0.3, 1.45);
-  // The choir: chirps rising in a staggered chorus, each on its own pitch.
+  // The choir.
   for (const [start, hz] of [[0.7, 1400], [0.78, 1760], [0.86, 1570], [0.95, 2100], [1.03, 1870], [1.12, 2350]] as const) {
     const chirp = tone(k, out, "sine", hz, start, 0.01, 0.09, start + 0.16);
     glide(k, chirp.frequency, hz * 1.5, start + 0.16);
@@ -3885,17 +3808,17 @@ const serverChoir: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Yile's Virus: a dial-up screech chopped into stutters. */
+/** Yile's Virus. */
 const dialupStutter: SfxRecipe = (ctx, out, at) => {
   const len = 1.2;
   const k = kit(ctx, out, at, len);
   // Everything runs through one gate a square slams open and shut: the stutter.
   const gate = modulatedGain(k, "square", 13, 0.5, 0.5);
   chain(gate, out);
-  // The dial: a touch-tone pair.
+  // The dial.
   tone(k, gate, "sine", 697, 0, 0.005, 0.18, 0.22);
   tone(k, gate, "sine", 1209, 0, 0.005, 0.18, 0.22);
-  // The handshake: a square screech warbling up through a band, then the carrier's hiss.
+  // The handshake.
   const screech = oscillator(k, "square", 1100, 0.22);
   glide(k, screech.frequency, 2300, 0.7);
   vibrato(k, screech.frequency, 31, 260, 0.22, 0.8);
@@ -3905,11 +3828,11 @@ const dialupStutter: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** AI Girlfriend: a hologram chime, a soft bow, palms snapping a block. */
+/** AI Girlfriend. */
 const holoBow: SfxRecipe = (ctx, out, at) => {
   const len = 1.3;
   const k = kit(ctx, out, at, len);
-  // The hologram: two bright sines gliding up together, shimmering fast, a sparkle of air over them.
+  // The hologram.
   for (const [from, to] of [[1760, 2093], [2217, 2637]] as const) {
     const shimmer = oscillator(k, "sine", from);
     glide(k, shimmer.frequency, to, 0.2);
@@ -3918,21 +3841,21 @@ const holoBow: SfxRecipe = (ctx, out, at) => {
     run(k, shimmer, 0, 0.55);
   }
   noiseHit(k, out, "highpass", 6000, 0.7, 0, 0.01, 0.12, 0.35);
-  // The bow: a silk sleeve's soft swish as she bends.
+  // The bow.
   const swish = noiseHit(k, out, "bandpass", 1100, 1.1, 0.5, 0.12, 0.3, 0.9);
   sweep(k, swish.frequency, 1100, 480, 0.5, 0.9);
-  // The block: two palms snapping together, a slap with the body's thump under it.
+  // The block.
   clickTrain(k, out, [0.96, 0.985], 1700, 1.1, 0.8, 0.06);
   const body = tone(k, out, "triangle", 190, 0.96, 0.002, 0.3, 1.12);
   glide(k, body.frequency, 120, 1.12);
   return len;
 };
 
-/** Devin Bot: a synth hum, then a quick run of pops. */
+/** Devin Bot. */
 const synthPops: SfxRecipe = (ctx, out, at) => {
   const len = 1.2;
   const k = kit(ctx, out, at, len);
-  // The hum: two saws a hair apart powering up behind a low-pass that opens as it warms.
+  // The hum.
   const warm = biquad(k, "lowpass", 260, 4);
   glide(k, warm.frequency, 1400, 0.55);
   chain(warm, heldEnvelope(k, 0, 0.18, 0.24, 0.55, 0.18, 0.68), out);
@@ -3941,7 +3864,7 @@ const synthPops: SfxRecipe = (ctx, out, at) => {
     chain(saw, warm);
     run(k, saw, 0, 0.68);
   }
-  // The pops: eight bubbles bursting in a quick climbing run, each a sine dropping fast.
+  // The pops.
   for (let n = 0; n < 8; n += 1) {
     const start = 0.6 + n * 0.065;
     const pop = tone(k, out, "sine", 700 + n * 90, start, 0.002, 0.3, start + 0.05);
@@ -3950,19 +3873,19 @@ const synthPops: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Skull of J'Nari: a rattling jaw, a ghostly cough, an interrupted mutter. */
+/** Skull of J'Nari. */
 const skullMutter: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
-  // The jaw: bone chattering on bone, fast and hollow.
+  // The jaw.
   clickTrain(k, out, [0, 0.045, 0.085, 0.13, 0.17, 0.215, 0.25, 0.3, 0.34], 850, 5, 1.4, 0.03);
-  // The cough: two hacks from far off, each a burst of breath over a voice dropping under it.
+  // The cough.
   for (const start of [0.45, 0.63]) {
     noiseHit(k, out, "bandpass", 750, 1.3, start, 0.01, 1, start + 0.16);
     const hack = tone(k, out, "sawtooth", 210, start, 0.01, 0.12, start + 0.14);
     glide(k, hack.frequency, 140, start + 0.14);
   }
-  // The mutter: a voice wandering through a vowel, its syllables chopped, cut off mid-word.
+  // The mutter.
   const mutter = oscillator(k, "sawtooth", 125, 0.88);
   vibrato(k, mutter.frequency, 3, 14, 0.88, 1.33);
   chain(mutter, biquad(k, "bandpass", 620, 2.5), modulatedGain(k, "square", 8, 0.55, 0.45), heldEnvelope(k, 0.88, 0.04, 1, 1.3, 0.95, 1.33), out);
@@ -3970,18 +3893,18 @@ const skullMutter: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Keymaster Keenus: a key ring's jangle, then locks clicking open in turn. */
+/** Keymaster Keenus. */
 const keyJangle: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
-  // The jangle: keys tumbling on their ring, small metal bells over a rattle.
+  // The jangle.
   for (const [start, hz] of [[0, 3150], [0.05, 4020], [0.09, 3560], [0.16, 4480], [0.22, 3330], [0.3, 3900]] as const) {
     fmBell(k, out, hz, 1.41, 1600, start, 0.001, 0.16, start + 0.16);
   }
   const rattle = noiseSource(k);
   chain(rattle, biquad(k, "highpass", 5000, 0.7), modulatedGain(k, "square", 23, 0.5, 0.5), envelope(k, 0, 0.01, 0.5, 0.42), out);
   run(k, rattle, 0, 0.42);
-  // The locks: three turning in turn, each a clack, then its bolt sliding back, a step higher each.
+  // The locks.
   for (const [n, start] of [0.55, 0.8, 1.05].entries()) {
     clickTrain(k, out, [start, start + 0.06], 1100 + n * 300, 3, 1.2, 0.04);
     const bolt = tone(k, out, "triangle", 300 + n * 60, start + 0.06, 0.002, 0.45, start + 0.16);
@@ -3990,65 +3913,65 @@ const keyJangle: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Pareto Optimality: a cane whistling through the air, a sharp crack, a tut. */
+/** Pareto Optimality. */
 const caneCrack: SfxRecipe = (ctx, out, at) => {
   const len = 1.1;
   const k = kit(ctx, out, at, len);
-  // The whistle: air torn by the swing, a narrow band rising as the cane speeds up.
+  // The whistle.
   const swing = noiseSource(k);
   const air = biquad(k, "bandpass", 500, 7);
   glide(k, air.frequency, 2600, 0.34);
   chain(swing, air, heldEnvelope(k, 0, 0.26, 0.7, 0.34, 0.6, 0.38), out);
   run(k, swing, 0, 0.38);
-  // The crack: the cane meeting the desk, a bright snap and its wooden knock.
+  // The crack.
   noiseHit(k, out, "highpass", 1500, 0.7, 0.35, 0.001, 0.45, 0.45);
   const knock = tone(k, out, "triangle", 720, 0.35, 0.001, 0.3, 0.55);
   glide(k, knock.frequency, 320, 0.55);
-  // The tut: one disapproving click of the tongue.
+  // The tut.
   clickTrain(k, out, [0.88], 2700, 5, 0.6, 0.025);
   tone(k, out, "sine", 1150, 0.88, 0.001, 0.12, 0.93);
   return len;
 };
 
-/** The Cane: thunder rolling, a lacquer creak, a sharp rap on wood. */
+/** The Cane. */
 const caneThunder: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
-  // The thunder: a crack overhead, then dark noise rolling away under a slow swell and sag.
+  // The thunder.
   noiseHit(k, out, "bandpass", 1200, 0.6, 0, 0.002, 0.55, 0.12);
   const thunder = noiseSource(k);
   const sky = biquad(k, "lowpass", 420, 0.7);
   glide(k, sky.frequency, 160, 0.85);
   chain(thunder, sky, modulatedGain(k, "sine", 4.5, 0.65, 0.35), heldEnvelope(k, 0.02, 0.06, 1, 0.5, 0.7, 0.85), out);
   run(k, thunder, 0.02, 0.85);
-  // The creak: lacquered wood flexing, slow pulses ringing a narrow band, quickening.
+  // The creak.
   const flex = oscillator(k, "sawtooth", 32, 0.8);
   glide(k, flex.frequency, 58, 1.2);
   chain(flex, biquad(k, "bandpass", 1350, 9), heldEnvelope(k, 0.8, 0.05, 1.6, 1.15, 1.2, 1.22), out);
   run(k, flex, 0.8, 1.22);
-  // The rap: the cane's tip on the boards, a hard knock and its hollow note.
+  // The rap.
   clickTrain(k, out, [1.28], 950, 4, 1.3, 0.07);
   const rap = tone(k, out, "triangle", 440, 1.28, 0.001, 0.55, 1.5);
   glide(k, rap.frequency, 250, 1.5);
   return len;
 };
 
-/** Ever Growing Tree: creaking wood, a deep root groan, rustling leaves. */
+/** Ever Growing Tree. */
 const rootCreak: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  // The creak: a trunk bending, a triangle's pitch wavering through a woody band, catching as it goes.
+  // The creak.
   const trunk = oscillator(k, "triangle", 190);
   vibrato(k, trunk.frequency, 6, 28, 0, 0.5);
   glide(k, trunk.frequency, 150, 0.5);
   chain(trunk, biquad(k, "bandpass", 520, 4), modulatedGain(k, "square", 15, 0.6, 0.4), heldEnvelope(k, 0, 0.08, 0.5, 0.4, 0.4, 0.5), out);
   run(k, trunk, 0, 0.5);
-  // The groan: roots pushing through earth, a deep saw climbing slowly as it grows.
+  // The groan.
   const root = oscillator(k, "sawtooth", 38, 0.3);
   glide(k, root.frequency, 54, 1.1);
   chain(root, biquad(k, "lowpass", 190, 3), heldEnvelope(k, 0.3, 0.25, 0.6, 0.95, 0.45, 1.15), out);
   run(k, root, 0.3, 1.15);
-  // The leaves: a canopy stirring, high noise fluttering at two uneven rates.
+  // The leaves.
   const leaves = noiseSource(k);
   chain(
     leaves,
@@ -4062,41 +3985,41 @@ const rootCreak: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Touched by KY: a chalk squeak, a gasp, a rush of pages. */
+/** Touched by KY. */
 const chalkGasp: SfxRecipe = (ctx, out, at) => {
   const len = 1.3;
   const k = kit(ctx, out, at, len);
-  // The squeak: chalk skipping on the board, a square's band stuttering as it sticks and slips.
+  // The squeak.
   const chalk = oscillator(k, "square", 1950);
   glide(k, chalk.frequency, 1620, 0.3);
   chain(chalk, biquad(k, "bandpass", 2300, 5), modulatedGain(k, "square", 36, 0.5, 0.5), heldEnvelope(k, 0, 0.01, 0.6, 0.26, 0.45, 0.3), out);
   run(k, chalk, 0, 0.3);
-  // The gasp: a sharp intake, air through a band jumping up, a breath of voice in it.
+  // The gasp.
   const gasp = noiseHit(k, out, "bandpass", 1400, 1.3, 0.38, 0.03, 1, 0.62);
   sweep(k, gasp.frequency, 1400, 2600, 0.38, 0.5);
   const voice = tone(k, out, "sine", 620, 0.38, 0.03, 0.14, 0.6);
   glide(k, voice.frequency, 820, 0.5);
-  // The pages: a book riffling past, flicks quickening then slowing under a whoosh of air.
+  // The pages.
   clickTrain(k, out, [0.66, 0.71, 0.75, 0.78, 0.81, 0.84, 0.87, 0.9, 0.94, 0.99, 1.06], 2900, 1.2, 0.9, 0.025);
   noiseHit(k, out, "bandpass", 1600, 0.6, 0.64, 0.12, 0.45, 1.22);
   return len;
 };
 
-/** Aluneth: whispered pages, a frosty chime, three wingbeats. */
+/** Aluneth. */
 const frostPages: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  // The pages: a book turning itself, a soft high rustle with two leaves settling.
+  // The pages.
   const leaf = noiseSource(k);
   chain(leaf, biquad(k, "bandpass", 4200, 1.8), tremolo(k, 12, 0.4), heldEnvelope(k, 0, 0.08, 0.7, 0.36, 0.5, 0.45), out);
   run(k, leaf, 0, 0.45);
   clickTrain(k, out, [0.18, 0.37], 3100, 1.5, 0.6, 0.03);
-  // The chime: ice struck, a bright FM bell and a glassy fifth shimmering above it.
+  // The chime.
   fmBell(k, out, 2637, 3.01, 700, 0.42, 0.002, 0.32, 1.1);
   const frost = tremolo(k, 9, 0.35);
   chain(frost, out);
   tone(k, frost, "sine", 3951, 0.44, 0.004, 0.14, 1.15);
-  // The wings: three great beats, each a low push of air whose band falls as it lands.
+  // The wings.
   for (const start of [0.82, 1.03, 1.24]) {
     const beat = noiseHit(k, out, "lowpass", 900, 1.2, start, 0.06, 1, start + 0.22);
     sweep(k, beat.frequency, 900, 320, start, start + 0.22);
@@ -4104,15 +4027,15 @@ const frostPages: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Mayor Medinamogger: a coin's ping, a distant crowd cheering. */
+/** Mayor Medinamogger. */
 const coinCheer: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
-  // The ping: a flipped coin's tick and its two bright inharmonic modes ringing after.
+  // The ping.
   clickTrain(k, out, [0], 6000, 2, 0.35, 0.01);
   tone(k, out, "sine", 3520, 0, 0.001, 0.18, 0.6);
   tone(k, out, "sine", 4730, 0, 0.001, 0.1, 0.38);
-  // The cheer: a far crowd swelling, broad muffled noise with a few voices whooping up inside it.
+  // The cheer.
   const crowd = noiseSource(k);
   chain(crowd, biquad(k, "bandpass", 1000, 0.6), biquad(k, "lowpass", 1800, 0.7), heldEnvelope(k, 0.25, 0.35, 0.55, 1.1, 0.45, len), out);
   run(k, crowd, 0.25, len);
@@ -4128,58 +4051,58 @@ const coinCheer: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Tatches the Totem: five different drums, one after another. */
+/** Tatches the Totem. */
 const totemDrums: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
-  // A frame drum: a soft low skin.
+  // A frame drum.
   const frame = tone(k, out, "sine", 78, 0, 0.004, 0.5, 0.28);
   glide(k, frame.frequency, 52, 0.28);
   noiseHit(k, out, "lowpass", 400, 0.7, 0, 0.002, 0.25, 0.08);
-  // A tabla: a ringing head whose pitch bends up under the palm.
+  // A tabla.
   const tabla = tone(k, out, "sine", 300, 0.22, 0.002, 0.35, 0.5);
   glide(k, tabla.frequency, 370, 0.32);
   clickTrain(k, out, [0.22], 2400, 2, 0.4, 0.015);
-  // A snare: a taut skin with its wires hissing.
+  // A snare.
   tone(k, out, "triangle", 200, 0.44, 0.002, 0.35, 0.56);
   noiseHit(k, out, "highpass", 1800, 0.7, 0.44, 0.002, 0.45, 0.62);
-  // A log drum: hollow wood, a short bright knock.
+  // A log drum.
   const log = tone(k, out, "triangle", 520, 0.66, 0.001, 0.4, 0.82);
   glide(k, log.frequency, 440, 0.82);
   noiseHit(k, out, "bandpass", 1300, 3, 0.66, 0.001, 0.4, 0.7);
-  // A taiko: the biggest last, a deep boom and its rumble.
+  // A taiko.
   const taiko = tone(k, out, "sine", 64, 0.9, 0.005, 0.6, len);
   glide(k, taiko.frequency, 38, len);
   noiseHit(k, out, "lowpass", 160, 0.7, 0.9, 0.003, 0.5, 1.2);
   return len;
 };
 
-/** Call to Chaos (Meditative Edition): a temple bell cut short by a crash, a rattling die. */
+/** Call to Chaos (Meditative Edition). */
 const templeDie: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
-  // The bell: a bowl bell's clear note and its high partial, choked off as the crash lands.
+  // The bell.
   for (const [hz, peak] of [[880, 0.26], [2420, 0.08]] as const) {
     const bell = oscillator(k, "sine", hz);
     chain(bell, heldEnvelope(k, 0, 0.003, peak, 0.3, peak * 0.75, 0.34), out);
     run(k, bell, 0, 0.34);
   }
-  // The crash: a cymbal-bright burst and a heavy body under it.
+  // The crash.
   const crash = noiseSource(k);
   chain(crash, biquad(k, "highpass", 2400, 0.7), heldEnvelope(k, 0.3, 0.002, 0.55, 0.36, 0.3, 0.8), out);
   run(k, crash, 0.3, 0.8);
   noiseHit(k, out, "lowpass", 500, 1, 0.3, 0.003, 0.6, 0.55);
-  // The die: one die skittering across the table, bright corners and a hollow bounce, then still.
+  // The die.
   clickTrain(k, out, [0.72, 0.84, 0.93, 1, 1.06, 1.11, 1.15], 2200, 5, 0.5, 0.025);
   clickTrain(k, out, [0.78, 0.89, 0.97, 1.21], 640, 4, 0.5, 0.04);
   return len;
 };
 
-/** CN Golem: stone blocks locking, a lacquer creak, a ground-shaking stomp. */
+/** CN Golem. */
 const golemStomp: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  // The blocks: stone grinding into place, then two heavy clunks as they lock.
+  // The blocks.
   const grind = noiseSource(k);
   chain(grind, biquad(k, "lowpass", 650, 1.5), modulatedGain(k, "sawtooth", 17, 0.6, 0.4), heldEnvelope(k, 0, 0.04, 0.5, 0.2, 0.4, 0.26), out);
   run(k, grind, 0, 0.26);
@@ -4188,13 +4111,13 @@ const golemStomp: SfxRecipe = (ctx, out, at) => {
     glide(k, clunk.frequency, 85, start + 0.13);
     noiseHit(k, out, "bandpass", 420, 1.5, start, 0.002, 0.5, start + 0.08);
   }
-  // The creak: its lacquered joints flexing, noise through a tight band, catching and slipping.
+  // The creak.
   const joint = noiseSource(k);
   const lacquer = biquad(k, "bandpass", 880, 14);
   sweep(k, lacquer.frequency, 880, 640, 0.56, 0.9);
   chain(joint, lacquer, modulatedGain(k, "square", 21, 0.5, 0.5), heldEnvelope(k, 0.56, 0.05, 1.6, 0.85, 1.2, 0.92), out);
   run(k, joint, 0.56, 0.92);
-  // The stomp: a sub that shakes the floor, its rumble, debris pattering down after.
+  // The stomp.
   const stomp = tone(k, out, "sine", 44, 0.96, 0.006, 0.6, len);
   glide(k, stomp.frequency, 27, len);
   noiseHit(k, out, "lowpass", 110, 0.7, 0.96, 0.004, 0.6, 1.35);
@@ -4202,23 +4125,23 @@ const golemStomp: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Jlockeed's Evil Blueprints: paper unrolling, a klaxon, gauntlets slamming down on steel. */
+/** Jlockeed's Evil Blueprints. */
 const klaxonSlam: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
-  // The blueprint: a stiff roll unfurling, its crackle climbing as the sheet flattens.
+  // The blueprint.
   const paper = noiseSource(k);
   const sheet = biquad(k, "bandpass", 1300, 0.9);
   glide(k, sheet.frequency, 3200, 0.34);
   chain(paper, sheet, modulatedGain(k, "triangle", 24, 0.6, 0.4), heldEnvelope(k, 0, 0.04, 0.4, 0.28, 0.32, 0.34), out);
   run(k, paper, 0, 0.34);
-  // The klaxon: one "awooga", a square scooping up a fourth through a horn's band, throbbing.
+  // The klaxon.
   const klaxon = oscillator(k, "square", 300, 0.36);
   glide(k, klaxon.frequency, 300, 0.42);
   glide(k, klaxon.frequency, 410, 0.7);
   chain(klaxon, biquad(k, "bandpass", 900, 1.2), tremolo(k, 9, 0.2), heldEnvelope(k, 0.36, 0.02, 0.3, 0.78, 0.25, 0.85), out);
   run(k, klaxon, 0.36, 0.85);
-  // The slam: two gauntlets on a steel desk, each a ringing plate, the clank's grit and a dull thud.
+  // The slam.
   for (const start of [0.95, 1.03]) {
     fmBell(k, out, 410, 2.9, 900, start, 0.001, 0.2, start + 0.5);
     noiseHit(k, out, "bandpass", 2500, 1.2, start, 0.001, 0.5, start + 0.07);
@@ -4228,17 +4151,17 @@ const klaxonSlam: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Prison: an iron clang, rattling chains, a cell door slamming. */
+/** Prison. */
 const cellSlam: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
-  // The clang: iron bars struck, a low inharmonic ring and its strike.
+  // The clang.
   fmBell(k, out, 196, 2.76, 520, 0, 0.001, 0.35, 0.65);
   noiseHit(k, out, "bandpass", 1600, 1, 0, 0.001, 0.4, 0.05);
-  // The chains: links rattling over one another, two bright bands of clicks interleaved.
+  // The chains.
   clickTrain(k, out, [0.3, 0.37, 0.42, 0.5, 0.55, 0.61, 0.68, 0.73], 3300, 6, 0.45, 0.03);
   clickTrain(k, out, [0.33, 0.4, 0.46, 0.53, 0.58, 0.65, 0.71], 4700, 7, 0.35, 0.025);
-  // The door: a heavy slam, the frame's low boom, the bars ringing briefly, the bolt shooting home.
+  // The door.
   const slam = tone(k, out, "sine", 72, 0.85, 0.003, 0.55, 1.3);
   glide(k, slam.frequency, 44, 1.3);
   noiseHit(k, out, "lowpass", 600, 0.8, 0.85, 0.002, 0.6, 1.05);
@@ -4248,19 +4171,19 @@ const cellSlam: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Jlockeed's Headquarters: hydraulic doors grinding, a radar ping, truck engines revving. */
+/** Jlockeed's Headquarters. */
 const hangarRev: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
-  // The doors: hydraulics hissing as steel grinds along its track.
+  // The doors.
   noiseHit(k, out, "highpass", 2800, 0.7, 0, 0.06, 0.18, 0.55);
   const track = oscillator(k, "sawtooth", 62);
   glide(k, track.frequency, 74, 0.55);
   chain(track, biquad(k, "bandpass", 320, 3), tremolo(k, 14, 0.35), heldEnvelope(k, 0, 0.08, 0.45, 0.48, 0.38, 0.56), out);
   run(k, track, 0, 0.56);
-  // The radar: one ping and its fainter echo.
+  // The radar.
   for (const [start, peak] of [[0.56, 0.22], [0.74, 0.08]] as const) tone(k, out, "sine", 1180, start, 0.003, peak, start + 0.3);
-  // The engines: two diesels a few Hz apart revving up and settling, their firing throbbing through a low-pass.
+  // The engines.
   const exhaust = biquad(k, "lowpass", 280, 2);
   sweep(k, exhaust.frequency, 280, 1000, 0.85, 1.2);
   glide(k, exhaust.frequency, 420, len);
@@ -4274,12 +4197,11 @@ const hangarRev: SfxRecipe = (ctx, out, at) => {
   }
   return len;
 };
-// R3395000: the signature sounds of Stinkyscape 001 to 090's Legendaries and Mythics, one each
-// (audio/signatureCues.ts plays them), every one layering its card's sounds in a graph of its own. A noise
-// that starts late opens its envelope 10 ms before it: Chrome can play a buffer source's first frame one
-// frame before a gain event set for the same instant (0.55 s at 44.1 kHz), at the gain's default of 1.
+// R3395000: Stinkyscape 001 to 090's Legendary and Mythic signatures (signatureCues.ts plays them). A late
+// noise opens its envelope 10 ms early: Chrome can play a buffer source's first frame one frame before a
+// gain event at the same instant (0.55 s at 44.1 kHz), at the gain's default of 1.
 
-/** Tylannt: vault tumblers clicking into place, a bolt drawn, then a heavy door's hiss as it swings. */
+/** Tylannt. */
 const vaultHiss: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
@@ -4296,7 +4218,7 @@ const vaultHiss: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** The Greatest Heist: a safe dial ticking round until it catches, then a soft alarm chirping. */
+/** The Greatest Heist. */
 const safeChirp: SfxRecipe = (ctx, out, at) => {
   const len = 1.2;
   const k = kit(ctx, out, at, len);
@@ -4313,7 +4235,7 @@ const safeChirp: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Rod of Ages: a deep stone hum, and a chime as each band of the rod lights. */
+/** Rod of Ages. */
 const stoneChime: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -4332,7 +4254,7 @@ const stoneChime: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Imitated Instrumentality: three rising boot tones, then a cold electronic chord. */
+/** Imitated Instrumentality. */
 const magiChord: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
@@ -4353,7 +4275,7 @@ const magiChord: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** ZolarKeth: a lecture-hall bell rung for class, then a rocket's distant rumble. */
+/** ZolarKeth. */
 const lectureRumble: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -4369,7 +4291,7 @@ const lectureRumble: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Drone Core VIII: a factory press stamping, each blow coming sooner than the last. */
+/** Drone Core VIII. */
 const pressStamp: SfxRecipe = (ctx, out, at) => {
   const len = 1.3;
   const k = kit(ctx, out, at, len);
@@ -4388,7 +4310,7 @@ const pressStamp: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Drone Core IX: three deep engine roars, one after another, each a little higher. */
+/** Drone Core IX. */
 const corvetteRoar: SfxRecipe = (ctx, out, at) => {
   const len = 1.45;
   const k = kit(ctx, out, at, len);
@@ -4413,7 +4335,7 @@ const corvetteRoar: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Kwzka: a crowd's gasp, then a bright pop-chorus sting. */
+/** Kwzka. */
 const popGasp: SfxRecipe = (ctx, out, at) => {
   const len = 1.2;
   const sting = 0.45;
@@ -4438,7 +4360,7 @@ const popGasp: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** The Narcor Project: glass clinking, a Geiger counter's crackle, a low hum. */
+/** The Narcor Project. */
 const geigerHum: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
@@ -4455,15 +4377,14 @@ const geigerHum: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Great Paperclip Theory: a soft metallic twang, then a ratchet clicking ever faster and higher, without end. */
+/** Great Paperclip Theory. */
 const wireRatchet: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
   const twang = tone(k, out, "triangle", 523, 0, 0.003, 0.4, 0.6);
   glide(k, twang.frequency, 494, 0.6);
   vibrato(k, twang.frequency, 7, 6, 0, 0.6);
-  // Two ratchets an octave apart, each climbing in rate and pitch, so the climb seems never to end; their
-  // rates are not multiples, so their clicks rarely land together.
+  // Two ratchets an octave apart climbing endlessly; non-multiple rates, so clicks rarely coincide.
   for (const [rate, hz, peak] of [[14, 700, 2], [19.5, 1400, 0.9]] as const) {
     const teeth = biquad(k, "bandpass", hz, 6);
     glide(k, teeth.frequency, hz * 3.2, len);
@@ -4475,7 +4396,7 @@ const wireRatchet: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Beam mk5: a rising charge whine, a deep beam hum, the emitter ticking as it cools. */
+/** Beam mk5. */
 const beamWhine: SfxRecipe = (ctx, out, at) => {
   const len = 1.45;
   const k = kit(ctx, out, at, len);
@@ -4492,7 +4413,7 @@ const beamWhine: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Repeater mk5: rapid rattling bursts, each higher than the last, and a steam hiss as it vents. */
+/** Repeater mk5. */
 const rattleSteam: SfxRecipe = (ctx, out, at) => {
   const len = 1.35;
   const k = kit(ctx, out, at, len);
@@ -4508,7 +4429,7 @@ const rattleSteam: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Cannon mk5: the breech clanking shut, then one thunderous boom. */
+/** Cannon mk5. */
 const breechBoom: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const fire = 0.4;
@@ -4526,7 +4447,7 @@ const breechBoom: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Flak mk5: three rolls of flak, then silence and a thin wind. */
+/** Flak mk5. */
 const flakWind: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -4544,7 +4465,7 @@ const flakWind: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Miner mk5: a grinding crunch through rock, then a bright jackpot chime and coins. */
+/** Miner mk5. */
 const crunchJackpot: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const strike = 0.6;
@@ -4565,7 +4486,7 @@ const crunchJackpot: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Z'Zoth: a low choir humming and the creak of great hulls. */
+/** Z'Zoth. */
 const choirHulls: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const k = kit(ctx, out, at, len);
@@ -4588,7 +4509,7 @@ const choirHulls: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** A'Zoth: a brassy horn blast, echoing back in fainter, darker layers. */
+/** A'Zoth. */
 const hornEcho: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
@@ -4609,7 +4530,7 @@ const hornEcho: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Paragon mk2: a jet's scream, then a shield's glassy snap. */
+/** Paragon mk2. */
 const jetSnap: SfxRecipe = (ctx, out, at) => {
   const len = 1.3;
   const snap = 0.82;
@@ -4630,7 +4551,7 @@ const jetSnap: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Paragon-X: a roar of white noise, then one clean high ring. */
+/** Paragon-X. */
 const whiteRing: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const ring = 0.72;
@@ -4648,7 +4569,7 @@ const whiteRing: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Galaxy: a deep hull groaning, then two drills whining up one after the other. */
+/** Galaxy. */
 const hullDrills: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
@@ -4673,7 +4594,7 @@ const hullDrills: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Prototype-X1: a test-range klaxon, then an engine sputtering until it catches. */
+/** Prototype-X1. */
 const klaxonSputter: SfxRecipe = (ctx, out, at) => {
   const len = 1.6;
   const caught = 1.05;
@@ -4694,7 +4615,7 @@ const klaxonSputter: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Prototype-X2: a molten roar, metal shrieking, and an engine's furious snarl. */
+/** Prototype-X2. */
 const moltenSnarl: SfxRecipe = (ctx, out, at) => {
   const len = 1.5;
   const k = kit(ctx, out, at, len);
@@ -4720,7 +4641,7 @@ const moltenSnarl: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Siva 1: camera shutters firing, then a smug purr. */
+/** Siva 1. */
 const shutterPurr: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const purrAt = 0.62;
@@ -4737,7 +4658,7 @@ const shutterPurr: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-/** Siva 2: a dark reboot sting powering down, then drips that hiss where they land. */
+/** Siva 2. */
 const venomDrip: SfxRecipe = (ctx, out, at) => {
   const len = 1.4;
   const k = kit(ctx, out, at, len);
@@ -4762,15 +4683,14 @@ const venomDrip: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-// #5190: the spell verbs' recipes (card-audio.json5's verb table). Each is driven by its params, so
-// one recipe serves many bank entries: `element` picks an elemental timbre, `amount` how big the build is.
+// #5190: the spell verbs' recipes (card-audio.json5's verb table), driven by `element` and `amount`.
 
 /** The element a recipe sounds as: physical when the params name none. */
 function elementOf(params: SfxParams): SfxElement {
   return params.element ?? "physical";
 }
 
-/** elementWindUp: the build before an elemental release, longer and higher as `amount` rises. */
+/** elementWindUp: the build before a release, longer and higher with `amount`. */
 const elementWindUp: SfxRecipe = (ctx, out, at, params) => {
   const t = amountT(params);
   const len = 0.3 + 0.3 * t;
@@ -4839,7 +4759,7 @@ const elementWindUp: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 
-/** elementBolt: the release of an elemental damage; `amount` scales its peak and its low end. */
+/** elementBolt: the release; `amount` scales its peak and low end. */
 const elementBolt: SfxRecipe = (ctx, out, at, params) => {
   const len = 0.7;
   const t = amountT(params);
@@ -4971,7 +4891,7 @@ const elementTail: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 
-/** windUp: a verb-neutral build, a swell through a rising low-pass; the bank's pitch colours it. */
+/** windUp: a verb-neutral swell; the bank's pitch colours it. */
 const windUp: SfxRecipe = (ctx, out, at, params) => {
   const t = amountT(params);
   const len = 0.25 + 0.3 * t;
@@ -5013,7 +4933,7 @@ const sparkleTail: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 
-/** hush: a low tone and soft noise falling away under a closing low-pass. */
+/** hush: a low tone and noise under a closing low-pass. */
 const hush: SfxRecipe = (ctx, out, at) => {
   const len = 0.9;
   const k = kit(ctx, out, at, len);
@@ -5028,10 +4948,8 @@ const hush: SfxRecipe = (ctx, out, at) => {
 };
 
 /**
- * shatter: a noise burst and a run of clicks falling in pitch; `amount` scales it. The burst, the first
- * clicks and the thump land together in its first 50 ms and render at about 1.9 times `peak`, so `peak`
- * tops out at 0.45 and the loudest stays under full scale (B15: 0.4 per unit of `t` rendered 1.33 at
- * amount 25, super run 154).
+ * shatter: a noise burst and falling clicks scaled by `amount`. Its first 50 ms render at about 1.9×
+ * `peak`, so `peak` tops out at 0.45 (B15: 0.4 per unit of `t` rendered 1.33 at amount 25, super run 154).
  */
 const shatter: SfxRecipe = (ctx, out, at, params) => {
   const len = 0.6;
@@ -5049,7 +4967,7 @@ const shatter: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 
-/** morph: two voices gliding across each other with a warble, ending on a bell. */
+/** morph: two crossing glides, ending on a bell. */
 const morph: SfxRecipe = (ctx, out, at) => {
   const len = 0.7;
   const k = kit(ctx, out, at, len);
@@ -5079,8 +4997,7 @@ const revealGlint: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-// R5569000: a sealed Legendary or Mythic back's low rising hum under the pointer, one bounded swell per
-// hover session: a low sawtooth gliding up through a lowpass, held briefly, then gone.
+// R5569000: a sealed Legendary or Mythic back's hum under the pointer, one bounded swell per hover.
 const packHum: SfxRecipe = (ctx, out, at) => {
   const len = 0.7;
   const k = kit(ctx, out, at, len);
@@ -5094,8 +5011,7 @@ const packHum: SfxRecipe = (ctx, out, at) => {
   return len;
 };
 
-// R5573000: a held pack card's rising riser grain: a bright sawtooth gliding up through a highpass,
-// its start pitch following the hold's progress (`params.variation` 0 to 1), gone within its bound.
+// R5573000: a held pack card's riser grain, its start pitch following the hold (`params.variation` 0 to 1).
 const packCharge: SfxRecipe = (ctx, out, at, params) => {
   const len = 0.15;
   const k = kit(ctx, out, at, len);
@@ -5109,8 +5025,7 @@ const packCharge: SfxRecipe = (ctx, out, at, params) => {
   return len;
 };
 
-// R5571000: a new card's stamp slam: a low sine thud gliding down plus one short filtered noise
-// snap, gone within its bound.
+// R5571000: a new card's stamp slam: a falling sine thud and a noise snap.
 const packStamp: SfxRecipe = (ctx, out, at) => {
   const len = 0.22;
   const k = kit(ctx, out, at, len);
@@ -5215,16 +5130,16 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   bayDoor: { recipe: bayDoor, durationMs: 650, gain: 0.8 },
   reactorPulse: { recipe: reactorPulse, durationMs: 650, gain: 0.8 },
   deckShear: { recipe: deckShear, durationMs: 550, gain: 0.7 },
-  // R3338000: the bed under a Terminus set piece, at the gain of the entrance that ends it.
+  // R3338000: at the gain of the entrance that ends it.
   organ: { recipe: organ, durationMs: 2000, gain: 0.6 },
   // R3337003: an Anomaly's sting; each of the ten ends within durationMs.
   anomaly: { recipe: anomaly, durationMs: 1200, gain: 0.7 },
-  // R3346000: a play's cost impact and a firing trap's snap, level with the thud and the set click.
+  // R3346000: level with the thud and the set click.
   playImpact: { recipe: playImpact, durationMs: 500, gain: 0.8 },
   trapSnap: { recipe: trapSnap, durationMs: 200, gain: 0.8 },
   // R3342000: the tile aura bell, pitched by its hue.
   auraTouch: { recipe: auraTouch, durationMs: 200, gain: 0.4 },
-  // R3334000–R3334003: the Starship's moments, its heaviest (the roar, the cannon, the ram, the wreck) loudest.
+  // R3334000–R3334003: the Starship's moments, the heaviest loudest.
   starshipDock: { recipe: starshipDock, durationMs: 450, gain: 0.8 },
   starshipIgnite: { recipe: starshipIgnite, durationMs: 700, gain: 0.8 },
   starshipRoar: { recipe: starshipRoar, durationMs: 1200, gain: 0.9 },
@@ -5235,7 +5150,7 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   starshipLauncher: { recipe: starshipLauncher, durationMs: 450, gain: 0.6 },
   starshipRam: { recipe: starshipRam, durationMs: 500, gain: 0.85 },
   starshipWreck: { recipe: starshipWreck, durationMs: 1100, gain: 0.85 },
-  // R3400001: Meditative+'s and Training Grounds' signatures, each at most 1.6 s and gain 0.8, at a routine card's level (B57).
+  // R3400001: signatures, at most 1.6 s and gain 0.8, at a routine card's level (B57).
   inkSummit: { recipe: inkSummit, durationMs: 1100, gain: 0.53 },
   plowHeave: { recipe: plowHeave, durationMs: 1300, gain: 0.48 },
   cursorTear: { recipe: cursorTear, durationMs: 1400, gain: 0.8 },
@@ -5244,7 +5159,7 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   diceGong: { recipe: diceGong, durationMs: 1600, gain: 0.4 },
   timberLash: { recipe: timberLash, durationMs: 1200, gain: 0.7 },
   pencilArpeggio: { recipe: pencilArpeggio, durationMs: 1400, gain: 0.47 },
-  // R3402001: the ten Core signatures, each within its card's ceiling, at the routine card sounds' level (B57).
+  // R3402001: Core's ten, within their ceilings, at the routine level (B57).
   silasScratch: { recipe: silasScratch, durationMs: 1250, gain: 0.62 },
   crucibleChoir: { recipe: crucibleChoir, durationMs: 1170, gain: 0.8 },
   hatchWeld: { recipe: hatchWeld, durationMs: 1550, gain: 0.58 },
@@ -5255,7 +5170,7 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   wishWind: { recipe: wishWind, durationMs: 1900, gain: 0.5 },
   heroicFanfare: { recipe: heroicFanfare, durationMs: 2500, gain: 0.61 },
   forgeAnvil: { recipe: forgeAnvil, durationMs: 1900, gain: 0.6 },
-  // R3407001: Stinkyscape's signatures, each at most 1.6 s and gain 0.8, trimmed to the eight's routine level (B57).
+  // R3407001: Stinkyscape's, at most 1.6 s and gain 0.8, at the eight's routine level (B57).
   ballotBeep: { recipe: ballotBeep, durationMs: 1300, gain: 0.37 },
   lullabySigh: { recipe: lullabySigh, durationMs: 1500, gain: 0.4 },
   compactTut: { recipe: compactTut, durationMs: 1300, gain: 0.8 },
@@ -5279,7 +5194,7 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   cashWhistle: { recipe: cashWhistle, durationMs: 1600, gain: 0.37 },
   whisperClink: { recipe: whisperClink, durationMs: 1200, gain: 0.8 },
   crystalRise: { recipe: crystalRise, durationMs: 1600, gain: 0.23 },
-  // R3405001: Meditative's signatures, under the same bounds and at the same level.
+  // R3405001: Meditative's, same bounds and level.
   bowlBreath: { recipe: bowlBreath, durationMs: 1500, gain: 0.53 },
   peakFlute: { recipe: peakFlute, durationMs: 1500, gain: 0.46 },
   ticketHorn: { recipe: ticketHorn, durationMs: 1300, gain: 0.31 },
@@ -5312,7 +5227,7 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   klaxonSlam: { recipe: klaxonSlam, durationMs: 1600, gain: 0.58 },
   cellSlam: { recipe: cellSlam, durationMs: 1500, gain: 0.38 },
   hangarRev: { recipe: hangarRev, durationMs: 1600, gain: 0.26 },
-  // R3395000: Stinkyscape 001 to 090's signatures, each at most 1.6 s and gain 0.8, at a routine card's level (B57).
+  // R3395000: Stinkyscape 001 to 090's, same bounds, routine level (B57).
   vaultHiss: { recipe: vaultHiss, durationMs: 1400, gain: 0.54 },
   safeChirp: { recipe: safeChirp, durationMs: 1200, gain: 0.71 },
   stoneChime: { recipe: stoneChime, durationMs: 1600, gain: 0.41 },
@@ -5349,14 +5264,13 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   revealGlint: { recipe: revealGlint, durationMs: 800, gain: 0.6 },
   // R5569000: one bounded hum swell per hover session, quiet beside the stingers.
   packHum: { recipe: packHum, durationMs: 700, gain: 0.2 },
-  // R5573000: one rising riser grain per charge tick, quiet beside the stingers (150 ms,
-  // mirroring packs.ts's PACK_CHARGE_GRAIN_MS; this file keeps literals per its header).
+  // R5573000: one grain per charge tick, quiet (150 ms mirrors packs.ts's PACK_CHARGE_GRAIN_MS; literals per header).
   packCharge: { recipe: packCharge, durationMs: 150, gain: 0.2 },
   // R5571000: a new card's stamp slam, quiet beside the stingers.
   packStamp: { recipe: packStamp, durationMs: 220, gain: 0.35 },
 };
 
-/** R655: runs `id`'s recipe shifted by `pitch` (a frequency ratio, 1 as written); returns the unshifted length in seconds. */
+/** R655: runs `id`'s recipe shifted by `pitch` (a frequency ratio); returns the unshifted length in seconds. */
 export function renderSfx(
   id: SfxId,
   ctx: BaseAudioContext,

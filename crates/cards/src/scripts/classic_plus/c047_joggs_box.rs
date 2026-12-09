@@ -1,6 +1,6 @@
 //! C+ #47 Jogg's Box (SPEC §8.7 row 47, §6.2, §6.3).
 //! `castRandom` (B5 E12, R452): random casts (Cast, §6.3), each a random non-token Spell (not Field Spell or
-//! Trap) of every set (R380) but the Box (R387), repeats allowed (R60), cast from no zone. Each draws its
+//! Trap) of every set (R380) but the Box (R387), no repeat until the pool runs out (R3563000), cast from no zone. Each draws its
 //! Spell as it begins, never this card's definition, and makes every choice from the match rng (targets,
 //! modes, Discover picks: "Targets chosen randomly", §6.2); X is your current mana, at least 1, so nothing
 //! pauses. Each cast is free and a play (R70) and goes to your graveyard on resolving (R87); a Call to Chaos
@@ -317,6 +317,7 @@ mod tests {
                     SetName::StinkyscapePlus,
                     SetName::TrainingGrounds,
                     SetName::FelinorsVsHumans,
+                    SetName::StinkyscapePlusPlus,
                 ])
             );
         }

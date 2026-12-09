@@ -261,7 +261,8 @@ function bubbleText(show: EmoteShowState): string | null {
  */
 export function EmoteShow({ show }: { show: EmoteShowState }): ReactElement {
   const isVoice = isVoiceEmote(show.emote);
-  const holdMs = Math.max(0, show.until - Date.now());
+  // Read once, as the show mounts: every caller keys this by `show.key`, so a new show mounts afresh.
+  const [holdMs] = useState(() => Math.max(0, show.until - Date.now()));
   return (
     <span
       className={isVoice ? "emote-show emote-bubble" : "emote-show emote-sticker"}

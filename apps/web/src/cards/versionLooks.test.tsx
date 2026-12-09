@@ -18,7 +18,7 @@ import { SHIPPED_SETS } from "@jackioh/shared";
 
 import { COSMETIC_OFFERS } from "../wire/generated/cosmeticOffers.ts";
 import { CardFace } from "./CardFace.tsx";
-import { CARD_PICKS_SETTINGS_KEY, resetCosmeticsForTests, writeCardLevel, writeCardPick } from "./cosmetics.ts";
+import { resetCosmeticsForTests, writeCardLevel, writeCardPick } from "./cosmetics.ts";
 import { faceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
@@ -39,17 +39,12 @@ import {
 } from "./versions.ts";
 import { facePicture } from "../test/artPicture.ts";
 import { legacyText } from "../test/faceData.ts";
+import { storeOlderPick } from "../test/lookups.ts";
 
 /** R2940000: #2940's three versions, in the registry's order. */
 const NEW_VERSIONS = [VERSION_ALT_ART_ID, VERSION_SKETCH_ID, VERSION_ALT_FULL_ART_ID] as const;
 /** Every still level of part 1's and part 2's variants but the normal face (R3015000: the Sketch's full art among them). */
 const VERSIONS = [VERSION_FULL_ART_ID, ...NEW_VERSIONS, VERSION_SKETCH_FULL_ART_ID] as const;
-
-/** R3015005: `id`'s pick as a client stored it before #3015, a version and the augments layered on it, read afresh. */
-function storeOlderPick(id: string, fullArt: string, augments: readonly string[]): void {
-  localStorage.setItem(CARD_PICKS_SETTINGS_KEY, JSON.stringify({ [id]: { fullArt, augments } }));
-  resetCosmeticsForTests();
-}
 
 function faceIn(id: string, radiant: boolean): HTMLElement {
   const def = CATALOG[id];

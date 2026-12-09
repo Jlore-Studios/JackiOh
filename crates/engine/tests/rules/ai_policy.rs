@@ -11,7 +11,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::combat::{big_body, plain};
-use crate::rules::fixtures::harness::{events_of_type, in_hand, new_game, put, slot};
+use crate::rules::fixtures::harness::{events_of_type, in_hand, new_game, put_at, slot};
 
 /// Its prompt re-opens when answered, so no `endTurn` is offered: it proves the playout guard.
 fn endless_question() -> CardDef {
@@ -74,8 +74,8 @@ fn busy_board(seed: &str) -> GameState {
     let mut state = board(seed);
     in_hand(&mut state, "fx-1", P1, 2);
     in_hand(&mut state, "fx-2", P1, 2);
-    put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({}));
-    put(&mut state, &plain.id, slot(P2, Row::Units, 1), json!({}));
+    put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1));
+    put_at(&mut state, &plain.id, slot(P2, Row::Units, 1));
     state
 }
 
@@ -212,8 +212,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
     #[test]
     fn r44_answers_the_open_prompt_of_its_own_player_uniformly_and_nothing_for_the_other_player() {
         let mut state = board("prompt");
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         open_prompt(&mut sink, target_prompt(P1, "pick one", &["a", "b", "c"]));
 
@@ -285,8 +284,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
     #[test]
     fn r44_play_out_turn_stops_when_the_open_prompt_belongs_to_the_other_player() {
         let mut state = busy_board("elsewhere");
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
         open_prompt(&mut sink, target_prompt(P2, "not yours", &["x", "y"]));
 
@@ -301,8 +299,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
     #[test]
     fn r44_play_out_turn_stops_when_the_game_is_over_or_the_turn_has_already_passed() {
         fn play_out(mut state: GameState) -> PlayoutResult {
-            let mut events: Vec<GameEvent> = Vec::new();
-            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            let (mut events, mut rng) = events_and_rng(&state);
             let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
             play_out_turn(&mut sink, P1, PolicyOptions::default())
         }
@@ -334,8 +331,7 @@ mod r44_the_ai_policy_m3_t7_s10_7 {
     fn r44_play_out_turn_stops_at_the_step_cap_instead_of_looping_forever() {
         let mut state = board("endless");
         in_hand(&mut state, &endless_question().id, P1, 1);
-        let mut events: Vec<GameEvent> = Vec::new();
-        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let (mut events, mut rng) = events_and_rng(&state);
         let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
 
         let result = play_out_turn(&mut sink, P1, PolicyOptions::default());

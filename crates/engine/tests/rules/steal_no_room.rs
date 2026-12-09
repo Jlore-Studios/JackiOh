@@ -38,8 +38,7 @@ fn full_row() -> Value {
 /// returns both's events.
 fn settled(s: &mut Scenario, effect: Effect, controller: PlayerId) -> Vec<GameEvent> {
     let state = s.state_mut();
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let (mut events, mut rng) = events_and_rng(state);
     {
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
         {
@@ -63,25 +62,12 @@ fn steal_of(id: &str) -> Effect {
     steal(json_as(json!({ "instanceId": id })))
 }
 
-/// The `destroyed` events' ids, in order.
 fn destroyed(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::Destroyed { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::Destroyed { instance_id, .. } => instance_id.clone())
 }
 
 fn control_changed(events: &[GameEvent]) -> Vec<String> {
-    events
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::ControlChanged { instance_id, .. } => Some(instance_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(events, GameEvent::ControlChanged { instance_id, .. } => instance_id.clone())
 }
 
 fn row_ids(s: &Scenario, player: PlayerId) -> Vec<Option<String>> {

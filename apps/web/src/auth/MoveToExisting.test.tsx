@@ -8,10 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { paths } from "../net/navigate.ts";
 import { SESSION_STORAGE_KEY, linkAfterSignIn, readSession } from "../net/session.ts";
 import MoveToExisting, { moveTestid, signedUpWith } from "./MoveToExisting.tsx";
-
-function base64url(text: string): string {
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/(?:==?)?$/, "");
-}
+import { base64url } from "../test/lookups.ts";
 
 /** A token whose account signed up with `provider`. */
 function tokenFor(provider: string): string {

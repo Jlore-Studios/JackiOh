@@ -44,11 +44,7 @@ async fn a_report_raises_the_client_error_alert() {
     let lines = logs.named("client.error");
     assert_eq!(lines.len(), 1, "one alert");
     assert_eq!(lines[0].level, "alert");
-    assert_eq!(
-        lines[0].data["data"],
-        report(),
-        "five known fields, the extra one dropped"
-    );
+    assert_eq!(lines[0].data["data"], report(), "five known fields, the extra one dropped");
     let everything =
         serde_json::to_string(&logs.entries().iter().map(|e| e.data.clone()).collect::<Vec<_>>())
             .expect("json");
@@ -72,11 +68,7 @@ async fn long_fields_are_cut_and_a_huge_body_is_refused() {
     huge["stack"] = json!("s".repeat(CLIENT_ERROR_BODY_MAX_BYTES + 1));
     let (status, _, _) = send(&app, json_request("POST", PATH, &huge, None, None)).await;
     assert_eq!(status, 400);
-    assert_eq!(
-        logs.named("client.error").len(),
-        1,
-        "the huge body raised nothing"
-    );
+    assert_eq!(logs.named("client.error").len(), 1, "the huge body raised nothing");
 }
 
 #[tokio::test(start_paused = true)]
@@ -101,34 +93,20 @@ async fn a_bad_trigger_or_a_missing_message_or_stack_is_400() {
 async fn one_address_is_limited_per_window() {
     let app = test_app().await;
     for n in 0..CLIENT_ERROR_REPORTS_PER_ADDRESS {
-        let (status, _, _) = send(
-            &app,
-            json_request("POST", PATH, &report(), None, Some("203.0.113.50")),
-        )
-        .await;
+        let (status, _, _) =
+            send(&app, json_request("POST", PATH, &report(), None, Some("203.0.113.50"))).await;
         assert_eq!(status, 200, "report {n}");
     }
-    let (status, _, answer) = send(
-        &app,
-        json_request("POST", PATH, &report(), None, Some("203.0.113.50")),
-    )
-    .await;
+    let (status, _, answer) =
+        send(&app, json_request("POST", PATH, &report(), None, Some("203.0.113.50"))).await;
     assert_eq!(status, 429);
     assert!(answer["error"]["details"]["retryAfterMs"].as_i64().expect("wait") > 0);
 
-    let (status, _, _) = send(
-        &app,
-        json_request("POST", PATH, &report(), None, Some("203.0.113.51")),
-    )
-    .await;
+    let (status, _, _) = send(&app, json_request("POST", PATH, &report(), None, Some("203.0.113.51"))).await;
     assert_eq!(status, 200, "another address");
 
     tokio::time::advance(Duration::from_millis(CLIENT_ERROR_WINDOW_MS as u64)).await;
-    let (status, _, _) = send(
-        &app,
-        json_request("POST", PATH, &report(), None, Some("203.0.113.50")),
-    )
-    .await;
+    let (status, _, _) = send(&app, json_request("POST", PATH, &report(), None, Some("203.0.113.50"))).await;
     assert_eq!(status, 200, "a window later");
 }
 
@@ -136,18 +114,12 @@ async fn one_address_is_limited_per_window() {
 async fn one_account_is_limited_across_addresses() {
     let app = test_app().await;
     for n in 0..CLIENT_ERROR_REPORTS_PER_ACCOUNT {
-        let (status, _, _) = send(
-            &app,
-            json_request("POST", PATH, &report(), Some("e2e-token-p1"), Some(&ip(n))),
-        )
-        .await;
+        let (status, _, _) =
+            send(&app, json_request("POST", PATH, &report(), Some("e2e-token-p1"), Some(&ip(n)))).await;
         assert_eq!(status, 200, "report {n}");
     }
-    let (status, _, _) = send(
-        &app,
-        json_request("POST", PATH, &report(), Some("e2e-token-p1"), Some(&ip(200))),
-    )
-    .await;
+    let (status, _, _) =
+        send(&app, json_request("POST", PATH, &report(), Some("e2e-token-p1"), Some(&ip(200)))).await;
     assert_eq!(status, 429);
     let (status, _, _) = send(&app, json_request("POST", PATH, &report(), None, Some(&ip(201)))).await;
     assert_eq!(status, 200, "a signed-out visitor is not that account");
@@ -156,11 +128,7 @@ async fn one_account_is_limited_across_addresses() {
 #[tokio::test(start_paused = true)]
 async fn an_unverifiable_token_reports_as_anonymous() {
     let app = test_app().await;
-    let (status, _, _) = send(
-        &app,
-        json_request("POST", PATH, &report(), Some("nonsense"), None),
-    )
-    .await;
+    let (status, _, _) = send(&app, json_request("POST", PATH, &report(), Some("nonsense"), None)).await;
     assert_eq!(status, 200);
 }
 

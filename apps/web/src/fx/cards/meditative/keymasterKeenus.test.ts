@@ -15,10 +15,11 @@ import { run, tid } from "../../../test/signatures.ts";
 import { frac } from "../../build.ts";
 import { FX_INTENSITY_SCALE, FX_SLAM_AT } from "../../constants.ts";
 import { figureTint } from "../../figures.ts";
-import { FLAVOR_LOOKS, paletteLook, type FlavorLook } from "../../flavors.ts";
+import { FLAVOR_LOOKS } from "../../flavors.ts";
 import type { FxCue } from "../../types.ts";
 import { ENTRANCE_TRAUMA } from "../recipe.ts";
 import { KEENUS_KEYS, keenusKeysFixture, keyRing } from "./keymasterKeenus.ts";
+import { lookOf } from "../../../test/fxPlan.ts";
 
 const KEENUS = "meditative-065";
 const D = 1000;
@@ -36,12 +37,6 @@ const LOCKS = [
   { x: 0.64, y: 0.129408 },
   { x: 0.78, y: 0.157632 },
 ];
-
-function lookOf(palette: string): FlavorLook {
-  const look = paletteLook(palette);
-  if (look === undefined) throw new Error(`no look ${palette}`);
-  return look;
-}
 
 /** Physical's steel sub-look, his aura's: not Physical's own. */
 const STEEL = lookOf("Physical/steel");

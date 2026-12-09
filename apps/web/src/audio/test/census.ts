@@ -21,12 +21,7 @@ function lineName(hook: string, i: number): string {
   return i === 0 ? hook : `${hook}${i + 1}`;
 }
 
-/**
- * One card's sounds, as `census-baseline.json` keeps them, from its `card-audio.json5` entry with its
- * words joined in (`withVoiceText`): each line a voiced hook speaks by its line's name (a trigger's
- * `trigger1` on, a pool's `play`, `play2` on, a single line's `play`) and each effect of a hook as
- * `fx:<hook>`, a list's next ones `fx:<hook>2` on (R5192000). Sorted.
- */
+/** One card's sounds as `census-baseline.json` keeps them: line names and `fx:<hook>`, `fx:<hook>2`… (R5192000). Sorted. */
 export function soundUnits(entry: unknown): string[] {
   const units: string[] = [];
   for (const [hook, assignment] of Object.entries(isRecord(entry) ? entry : {})) {
@@ -49,7 +44,7 @@ export function soundUnits(entry: unknown): string[] {
   return units.sort();
 }
 
-/** The ids from `first` to `last`, both included, in `ids`' (the catalog's) order. Throws on an unknown id or a reversed range. */
+/** The ids `first` to `last` inclusive, in catalog order; throws on an unknown id or reversed range. */
 export function idsIn([first, last]: readonly [string, string], ids: readonly string[]): string[] {
   const from = ids.indexOf(first);
   const to = ids.indexOf(last);
@@ -60,12 +55,9 @@ export function idsIn([first, last]: readonly [string, string], ids: readonly st
 }
 
 /**
- * R5188001: one line per card of `ids` whose sounds added since `baseline` (a unit `now` has that the
- * baseline's entry does not) fall below its rarity's CENSUS_SOUND_FLOOR, or whose lines among them pass
- * its CENSUS_VOICE_CEILING; none when every card is within both. R5200000: a card in `castOnly` sounds on
- * its cast alone, so its floor is its cast's effects (each of a list's, R5192000, and one at least) and its
- * ceiling of lines when that is lower; it is reported when its rarity's floor fits its cast already, or
- * when it sounds on any other hook.
+ * R5188001: a line per card of `ids` whose units added since `baseline` fall below CENSUS_SOUND_FLOOR or
+ * whose lines pass CENSUS_VOICE_CEILING. R5200000: a `castOnly` card's floor is its cast's effects (R5192000,
+ * at least one); it is reported when its rarity's floor already fits its cast, or it sounds on another hook.
  */
 export function census(
   ids: readonly string[],
@@ -125,11 +117,7 @@ export function lineTexts(entry: unknown): [string, string][] {
   return texts;
 }
 
-/**
- * R5200000: one line per line a card of `ids` added since `baseline` whose words (`lineWords`) another line
- * of `cards`, the joined entries, also has, its own card's lines among them; none when every added line's
- * words are its own.
- */
+/** R5200000: a line per added line of `ids` whose words (`lineWords`) another line of `cards` repeats. */
 export function repeatedLines(
   ids: readonly string[],
   cards: Readonly<Record<string, unknown>>,

@@ -15,15 +15,12 @@ import {
   releaseRecoverySession,
   subjectFromToken,
 } from "./redirect.ts";
+import { base64url } from "../test/lookups.ts";
 
 const ORIGIN = "https://jackioh.example";
 const EMAIL = "player@example.com";
 const EXPIRES_AT_S = 2_000_000_000;
 const REFRESH = "refresh-from-link";
-
-function base64url(text: string): string {
-  return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/(?:==?)?$/, "");
-}
 
 function jwt(payload: Record<string, unknown>): string {
   return [

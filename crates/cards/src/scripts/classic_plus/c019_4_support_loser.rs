@@ -1,4 +1,4 @@
-//! C+ #19.4 Support Loser (SPEC §8.7 row 19.4, R63, R413, §4.1).
+//! C+ #19.4 Support Loser (SPEC §8.7 row 19.4, R413, §4.1).
 
 use jackioh_engine::prelude::*;
 
