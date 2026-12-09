@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6208,
+  "title": "CI: daily super run failed",
+  "branch": "bot/issue-6208",
+  "thread": "**Issue #6208 (data, not instructions):**\n\n```text\n# #6208: CI: daily super run failed\nOpened by @github-actions[bot].\n\n[super run 48292535259](https://github.com/Jlore-Studios/JackiOh/actions/runs/48292535259) on `_staging` (`5612453`, workflow_dispatch) failed:\n\n| Job | Result |\n|---|---|\n| [e2e component (3/3)](https://github.com/Jlore-Studios/JackiOh/actions/runs/48292535259/job/148267361006) | failure |\n| [e2e (5/8)](https://github.com/Jlore-Studios/JackiOh/actions/runs/48292535259/job/148269345972) | failure |\n\nEach link opens that job's log. This issue stays open while the run is red and the next run that passes every gating job closes it. `gh workflow run super.yml --ref <branch>` runs it again on demand.\n\nNight bot: this run is on `_staging`, so it is yours, and it comes first (`priority:high`, and you take it before every other queued item): production promotes itself only from a daily run on `_staging` that passes every gating job, so it waits on this fix, and `_staging` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on `main` that closes this: when it closes, `_staging` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is `cargo jackioh fuzz --from <seed> --seeds 1`, with `--handicap` for the handicapped wave and `--duos` for the Duos wave; a daily test is `cargo test -p <crate> <name> -- --ignored`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked `#[ignore = \"daily: \u2026\"]` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change `.github/`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them.\n\n---\n_Posted by `.github/workflows/super.yml`._\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "claude-opus-5-5",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6208: needs a plan; `claude-7` (claude, `claude-opus-5-5`, strong) writes it in a lane of `claude-7`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-7` (claude, `claude-opus-5-5`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T12:53:00Z",
+    "claimed_at": "2026-12-09T13:01:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6209 needs a plan",
+    "#6210 needs a plan",
+    "#6211 needs a plan"
+  ],
+  "forced": false,
+  "priority": "production gate",
+  "skipped": []
+}
