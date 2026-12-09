@@ -76,7 +76,9 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   the server cannot (`apps/admin/README.md`, Three locks). The public entrypoint answers the path 404 on
   every hostname, without asking the object. It carries timestamps, counts and a commit, no player data.
 - **Once a day** (`triggers.crons`) the Worker requests `/readyz`, which wakes the server: its hourly
-  loops run, and the Supabase project sees a query, so a quiet week does not pause a free project.
+  loops run, and a server that cannot start or reach its database is told to people the same day
+  (#3618). Both Supabase projects are on the Pro plan, which pauses no project, so the wake is not
+  what keeps a database up.
 - **Once an hour** (`DAILY_SWEEP_CRON`, #3727) the Worker posts to the server's `/daily-sweep`
   (`DAILY_SWEEP_PATH`), which ends the daily games whose move ran out and sends the "your move" emails
   and pushes while nobody else wakes it (SPEC §9.13). The path is outside `/api/*` and `/ws/*`, so

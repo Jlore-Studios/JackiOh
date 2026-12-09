@@ -32,11 +32,11 @@ from typing import Any, Callable
 from urllib.parse import quote
 
 STALE_DAYS = 14
-#: Branches no sweep touches, whatever their age: the deploy, the bots' state and the brag skill's
-#: launch videos (`_brag`, no pull request), each named with a leading `_` so GitHub lists them first
-#: (#3652).
+#: Branches no sweep touches, whatever their age: the deploy, the bots' state, the pipeline's figures
+#: (`_pipeline-data`, .github/ci/pipeline_data.py) and the brag skill's launch videos (`_brag`, no pull
+#: request), each named with a leading `_` so GitHub lists them first (#3652).
 KEEP = {"_production", "_staging", "_brag", "_bot-state", "_bot-journal", "_bot-usage", "_squishy-state",
-        "_squishy-journal"}
+        "_squishy-journal", "_pipeline-data"}
 #: What a bot's branch name points at (bot/README.md): its issue, or the pull request a cut-off
 #: revision left its work for.
 NAMED = re.compile(r"(?:bot|squishy)/(?:issue-(?P<issue>\d+)|old/issue-(?P<old>\d+)-.+"

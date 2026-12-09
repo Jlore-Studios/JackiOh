@@ -96,6 +96,7 @@ GitHub's runners have no IPv6.
 | `CF_ACCESS_CLIENT_ID` | The Access service token's id, so a check can reach staging behind Access | deploy-staging, cutover |
 | `CF_ACCESS_CLIENT_SECRET` | That service token's secret | deploy-staging, cutover |
 | `CLOUDFLARE_BILLING_TOKEN` | A custom token with the account's Billing: Read alone | cf-spend |
+| `CLOUDFLARE_ANALYTICS_TOKEN` | A custom token with the account's Account Analytics: Read, for each site's container's awake hours (R6009000), and Containers: Read so each application's name can be read; without the second the alert names an application by its id. Not set as of 2026-12-09: until it is, that half of cf-spend says so and is green | cf-spend |
 | `RESEND_API_KEY` | A Resend Full access key, to add jackioh.com and make the sending keys | cutover (`email`) |
 
 ## Kept here, read by no workflow

@@ -380,3 +380,44 @@ describe("the builds' modes", () => {
     expect(scripts["dev"]).toBe("vite");
   });
 });
+
+describe("R6009000 the hosts' alerts follow what is billed", () => {
+  const env = (text: string, name: string): string | undefined => new RegExp(`^ {2}${name}: "?([^"\\n]*)"?$`, "mu").exec(text)?.[1];
+
+  it("R6009000 a site's container awake over four hours a day opens its issue, and the dollars are a backstop derived from the container", () => {
+    const spend = workflowText("cf-spend.yml");
+    expect(env(spend, "AWAKE_ALERT_HOURS")).toBe("4");
+    expect(env(spend, "AWAKE_DAYS")).toBe("3");
+    // Each site is found by the container application wrangler.jsonc names.
+    const containers = (vars: unknown): string[] => ((vars as { containers?: { name: string }[] }).containers ?? []).map(({ name }) => name);
+    const sites = (env(spend, "SITE_CONTAINERS") ?? "").split(" ").map((pair) => pair.split("="));
+    expect(sites).toEqual([
+      ["production", containers(wrangler)[0]],
+      ["staging", containers(wrangler.env?.["staging"])[0]],
+    ]);
+    // No fixed dollar threshold: it is what every site's container costs awake a share of the month.
+    expect(spend).not.toMatch(/^ {2}ALERT_DOLLARS:/mu);
+    const backstop = (sites.length * Number(env(spend, "CONTAINER_DOLLARS_A_MONTH")) * Number(env(spend, "BACKSTOP_AWAKE_PERCENT"))) / 100;
+    expect(backstop).toBe(13.5);
+    // The hours alert speaks first: the backstop is more awake hours a day than the alert's.
+    expect((24 * Number(env(spend, "BACKSTOP_AWAKE_PERCENT"))) / 100).toBeGreaterThan(Number(env(spend, "AWAKE_ALERT_HOURS")));
+    expect(spend).toContain("containersMetricsAdaptiveGroups");
+    expect(spend).toContain("python3 .github/ci/pipeline_data.py rows hosts/usage.json");
+  });
+
+  it("R6009000 Supabase's egress and Disk IO are a person's monthly figures, held to 80% of their budgets, and no API or database is read for them", () => {
+    const size = workflowText("db-size.yml");
+    expect(env(size, "EGRESS_CAP_GB")).toBe("250");
+    expect(env(size, "USAGE_ALERT_PERCENT")).toBe("80");
+    expect(env(size, "CHECK_EVERY_DAYS")).toBe("31");
+    for (const input of ["egress_gb", "production_disk_io", "staging_disk_io"]) {
+      expect(size, input).toMatch(new RegExp(`^ {6}${input}:$`, "mu"));
+    }
+    const usage = size.split("\n  usage:\n")[1] ?? "";
+    expect(usage).toContain("python3 .github/ci/pipeline_data.py rows hosts/usage.json");
+    expect(usage).toContain("Supabase: the monthly egress and Disk IO check is due");
+    expect(usage).not.toMatch(/DATABASE_URL|psql|curl|api\.supabase\.com/u);
+    // Neither alert workflow holds a secret that could change a host: reading is all either does.
+    expect(databaseSecrets(workflowText("cf-spend.yml"))).toEqual(new Set());
+  });
+});
