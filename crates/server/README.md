@@ -779,7 +779,7 @@ fold refuses an action the log holds, the match goes on as before (a rebuild kee
 folded to, a finished match keeps the result it recorded), and `bug_reports.rs` logs it as the
 alert `bug.found` and, with `CREATE_ISSUES_TOKEN` set, files one GitHub issue for the night bot
 per failure signature (`bug_reports::Signature`: where it was found, the build, the catalog and
-the first refused action's type), titled `Patch v0.3.Y: match <first id> … (<signature>)` and
+the first refused action's type), titled `Patch: match <first id> … (<signature>)` and
 labeled `BUG_REPORT_LABELS` (`patch`, `bot:build`, `difficulty:hard`, `priority:high`). A later
 match with the signature is added to that issue's body, once per match per process, up to
 `BUG_REPORT_LISTED_MATCHES`; a process opens at most `BUG_REPORTS_PER_WINDOW` issues in

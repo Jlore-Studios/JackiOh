@@ -2109,7 +2109,7 @@ mod r1253000_a_live_coop_action_the_engine_panics_on {
         assert_eq!(reports.len(), 1, "{reports:?}");
         assert!(
             reports[0].title.starts_with(&format!(
-                "Patch v0.3.Y: match {} (co-op) panicked on a live action (DuosLive/",
+                "Patch: match {} (co-op) panicked on a live action (DuosLive/",
                 h.match_id
             )) && reports[0].title.ends_with("/play)"),
             "{}",

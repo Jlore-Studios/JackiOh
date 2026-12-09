@@ -1300,7 +1300,7 @@ mod r1253000_a_live_action_the_engine_panics_on {
         assert!(
             reports[0]
                 .title
-                .starts_with(&format!("Patch v0.3.Y: match {MATCH_ID} panicked on a live action (Live/"))
+                .starts_with(&format!("Patch: match {MATCH_ID} panicked on a live action (Live/"))
                 && reports[0].title.ends_with("/play)"),
             "{}",
             reports[0].title
