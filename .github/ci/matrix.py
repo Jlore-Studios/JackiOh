@@ -10,9 +10,10 @@ e2e smoke and fuzz slice shard lists, and which tests one shard of a `rust-test`
                                                  `cargo test … -- --list --format terse` on stdin
     python3 .github/ci/matrix.py jobs <event> <lines>
                                                  `jobs=<n>`: how many jobs that do work the run will
-                                                 hold past the `changes` job, from the `<name>=<value>`
-                                                 lines it wrote (its scope and the matrices); the
-                                                 runner gate budgets by it (#6038)
+                                                 hold past the `changes` job, from the scope's
+                                                 `<name>=<value>` lines it wrote and the matrices
+                                                 above, read from the same files when the lines hold
+                                                 none; the runner gate budgets by it (#6038)
 
 The groups are .github/ci/rust-test.toml's, which only people change; the counts are
 scripts/ci-shards.toml's, which the night bot may change too, because no count can skip a test: a
@@ -281,7 +282,11 @@ def main(argv):
             print(name)
         return 0
     if argv[1:2] == ["jobs"] and len(argv) == 4:
-        lines = {}
+        # The matrices first, from the files the `matrix` command reads: each step of a job writes a
+        # $GITHUB_OUTPUT of its own, so the `scope` step's copy of its lines holds none of the
+        # `matrix` step's, and a count from those lines alone left out every test, unit, smoke and
+        # fuzz job (a full pull request's 50 jobs counted as 22). A line the file does hold wins.
+        lines = {name: json.dumps(value, separators=(",", ":")) for name, value in outputs().items()}
         for line in Path(argv[3]).read_text(encoding="utf-8").splitlines():
             name, sep, value = line.partition("=")
             if sep:

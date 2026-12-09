@@ -76,6 +76,7 @@ type Patches struct {
 	DispatchWorkflow       func(workflow string, ref string, inputs map[string]string)
 	GetRun                 func(runID any) *pyjson.Object
 	ListRuns               func(workflow string, status string, limit int, cached bool) []*pyjson.Object
+	ListRunsWhole          func(workflow string, status string, limit int) ([]*pyjson.Object, bool)
 	ListBranchRuns         func(branch string, event string, status string, limit int) []*pyjson.Object
 	ListRepoRuns           func(status string, limit int, cached bool) []*pyjson.Object
 	ListCommits            func(author string, limit int) []*pyjson.Object
@@ -562,6 +563,13 @@ func (c *FakeGitHub) ListRuns(workflow string, status string, limit int, cached 
 		return c.Patch.ListRuns(workflow, status, limit, cached)
 	}
 	return c.Own().ListRuns(workflow, status, limit, cached)
+}
+
+func (c *FakeGitHub) ListRunsWhole(workflow string, status string, limit int) ([]*pyjson.Object, bool) {
+	if c.Patch.ListRunsWhole != nil {
+		return c.Patch.ListRunsWhole(workflow, status, limit)
+	}
+	return c.Own().ListRunsWhole(workflow, status, limit)
 }
 
 func (c *FakeGitHub) ListBranchRuns(branch string, event string, status string, limit int) []*pyjson.Object {

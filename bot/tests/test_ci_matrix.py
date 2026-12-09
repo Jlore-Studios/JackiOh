@@ -464,6 +464,29 @@ class JobsTests(unittest.TestCase):
                                  text=True, capture_output=True, check=True)
         self.assertEqual(run.stdout, "jobs=1\n")
 
+    def test_the_command_counts_the_matrices_the_scope_lines_do_not_hold(self):
+        # ci.yml's `scope` step copies its own $GITHUB_OUTPUT, which holds no output of the `matrix`
+        # step before it, so the command reads the matrices itself: a full pull request's count from
+        # the scope's lines alone is the whole count, not the one without the 28 sharded jobs.
+        scope = {name: value for name, value in self.lines().items() if name not in matrix.outputs()}
+        self.assertEqual(len(scope), len(self.lines()) - 5)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "scope.lines"
+            path.write_text("".join(f"{name}={value}\n" for name, value in scope.items()), encoding="utf-8")
+            run = subprocess.run([sys.executable, str(SCRIPT), "jobs", "pull_request", str(path)],
+                                 text=True, capture_output=True, check=True)
+        full = matrix.expected_jobs(self.lines(), "pull_request")
+        self.assertEqual(run.stdout, f"jobs={full}\n")
+        self.assertEqual(full - matrix.expected_jobs(scope, "pull_request"), len(BUILDS) + len(JOBS) + 8 + 4)
+
+    def test_the_runner_gates_full_run_is_a_full_pull_requests_count(self):
+        # cigate.FullJobs sizes a CI run whose `gate` job is not there to read yet: it is this count,
+        # so a job added to ci.yml moves both (it stood at 57 when the count was 50).
+        gate = (REPO_ROOT / "bot" / "go" / "internal" / "cigate" / "cigate.go").read_text(encoding="utf-8")
+        held = re.search(r"(?m)^\tFullJobs +?= (\d+)$", gate)
+        self.assertIsNotNone(held)
+        self.assertEqual(int(held.group(1)), matrix.expected_jobs(self.lines(), "pull_request"))
+
 
 class WorkflowTests(unittest.TestCase):
     def test_ci_yml_reads_every_output_and_names_no_group_itself(self):
