@@ -13012,6 +13012,7 @@
       "owner_why": "it plans it",
       "pending_request": false,
       "provider": "claude-4",
+      "round_tier": "",
       "run_id": "48385680278",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-09T19:25:13Z",
@@ -13020,7 +13021,8 @@
         "the run failed: RuntimeError: the planner on opus wrote no plan: timed out after 9000s"
       ],
       "strikes": 1,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "6257": {
       "action": "review",
