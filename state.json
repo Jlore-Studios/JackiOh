@@ -11067,6 +11067,9 @@
         "sha": "2f8ee2c25c52fc5e48a819517f7133dc57263a32",
         "tiers": {}
       }
+    },
+    "6200": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -34930,13 +34933,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:43:00Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "rejected by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-24T18:57:51Z",
         "number": 4769,
         "reason": "the blur is cosmetic (R3548001), hides one field of a card in its owner's view alone, and the card's other fields usually still name it, so a player who knows the cards reads through it as the AI does. No player can see the AI read past its own blur, and the issue says self-play can't measure any gain. That leaves a hard change to `redact` and `determinize`, with new sampling in every decision, for nothing anyone would notice.",
@@ -36386,6 +36382,13 @@
         "at": "2026-12-09T10:37:10Z",
         "number": 6198,
         "title": "Patch: e2e's shared constants read the engine's and the server's numbers instead of restating them",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T10:48:44Z",
+        "number": 6200,
+        "title": "Patch: spec lines that later rulings left behind say what the engine does: an awakened card's summoning sickness, a trade offer's give and the catalog's size",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
