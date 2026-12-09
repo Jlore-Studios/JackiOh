@@ -1359,14 +1359,21 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
      change's fault: `cargo fmt --check`, `cargo clippy`, the `cargo jackioh` catalog, patches and
      spec checks, the cargo tests, and the web's unit tests the change can affect (`vitest run
      --project web --changed origin/main`, after the WASM build, without the daily audio, fx and
-     asset tests). A check with a `scope` runs only for what the change touches (#6045):
-     `scripts/ci-scope.sh` says which of its lines the diff turns on, and the cargo tests and clippy
-     run with one `-p` per crate the change touches and each crate that builds on it (`cargo
-     metadata`); a docs-only change runs only the `cargo jackioh` checks, and whatever the harness
-     cannot read runs everything. A check that runs out of time fails, with its last lines in the
-     run's summary, and never runs again on `main`. On the bot's machine a run
-     skips checks marked `"machine": false` (clippy and the tests), which CI runs, and its builder
-     and reviewer check only what they changed (two shared vCPUs);
+     asset tests). A check with a `scope` runs what CI would run for the change (#6045,
+     [`go/internal/gates/scope.go`](go/internal/gates/scope.go)): `scripts/ci-scope.sh` prints the
+     lines the diff turns on, and a check scoped to one (rustfmt and clippy to `clippy`, the web's
+     tests to `web`) is skipped when it is off. The cargo tests (`"scope": "rust"`) run their command
+     once for each group of `.github/ci/rust-test.toml` whose `rust_<group>` line is on, `{group}`
+     being the group's `test` as `.github/ci/matrix.py` prints it, all inside the check's one
+     `timeout_minutes` (15): the groups of the crates the diff touches first, then the rest in CI's
+     order, and no group when every Rust line is off. Whatever the harness cannot read runs
+     everything. A check that runs out of time is inconclusive: it blocks nothing, never runs again
+     on `main`, and CI decides; the run's summary names the groups that did not fit. Each delivery
+     counts it, and a check that ran out of time in most of its last twenty builds (11) gets one
+     `human` issue saying so, once
+     ([`go/internal/deliver/gatetimeouts.go`](go/internal/deliver/gatetimeouts.go)). On the bot's
+     machine a run skips checks marked `"machine": false` (clippy and the tests), which CI runs, and
+     its builder and reviewer check only what they changed (two shared vCPUs);
    - when `main` moved and merges cleanly, it is merged again and the checks rerun;
    - a reviewer session on the reviewing model, which may read and run but not edit, told to find
      every reason the change should not ship; in an own review run, a required check red in the pull

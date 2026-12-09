@@ -509,10 +509,7 @@ func (x *Worker) GateList() string {
 		lines = append(lines, "- "+g.Name+": `"+g.Run+"`")
 	}
 	if gates.AnyScoped(x.Gates) {
-		lines = append(lines, "A check with a scope runs only when the change touches what it reads "+
-			"(`scripts/ci-scope.sh`), and its `--workspace` becomes one `-p` per crate the change touches "+
-			"and every crate that builds on it (a card script alone tests `jackioh-cards`). A check that runs "+
-			"out of time fails.")
+		lines = append(lines, gates.ScopeNote)
 	}
 	lines = append(lines, "CI on the pull request also runs 200 fuzz seeds, the web's typecheck, "+
 		"eslint and unit tests, the e2e smoke specs and, when the change touches the "+
@@ -536,10 +533,10 @@ func (x *Worker) GateList() string {
 	return strings.Join(lines, "\n")
 }
 
-// runsGate is `g in self.gates` (a dataclass: equal fields).
+// runsGate is `g in self.gates`, by name (a gate's parts make it no longer comparable field by field, #6045).
 func (x *Worker) runsGate(g *config.Gate) bool {
 	for _, mine := range x.Gates {
-		if *mine == *g {
+		if mine.Name == g.Name {
 			return true
 		}
 	}
@@ -869,8 +866,8 @@ func (x *Worker) checksStep(results []*gates.GateResult) {
 }
 
 // MarkPreExisting runs each gate this change left red again on the untouched base, as the change ran it
-// (`ScopedGates`). A gate that timed out is not: it stays this change's failure (#6045), and on the base it
-// would only spend its whole timeout again and pass as pre-existing.
+// (`ScopedGates`). A gate that timed out is not: it is inconclusive (`gates.RunAll`, #6045), and on the base it
+// would only spend its whole timeout again.
 func (x *Worker) MarkPreExisting(results []*gates.GateResult) {
 	ran := x.ScopedGates
 	if ran == nil {
@@ -1392,10 +1389,7 @@ func (x *Worker) builtGates() []*gates.GateResult {
 	}
 	var out []*gates.GateResult
 	for _, g := range pyjson.Objs(x.Plan.Get("built_gates")) {
-		out = append(out, &gates.GateResult{
-			Name: py.Str(g.Get("name")), Run: py.Str(g.Get("run")), OK: g.Truthy("ok"),
-			ExitCode: g.Int("exit_code"), Seconds: g.Float("seconds"), Tail: py.OrStr(g.Get("tail"), ""),
-			PreExisting: g.Truthy("pre_existing"), Skipped: py.OrStr(g.Get("skipped"), "")})
+		out = append(out, gates.FromDict(g))
 	}
 	return out
 }

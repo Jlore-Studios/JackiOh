@@ -519,12 +519,23 @@ type Gate struct {
 	// Machine: runs in a model job on the bot's machine too; `false` leaves it to the pull request's
 	// CI (the machine's two vCPUs are shared by every job on it, GitHub's runners are not).
 	Machine bool
-	// Scope: the gate runs only when the change touches what it reads (`gates.ForChange`, #6045):
-	// `rust` for a Rust crate, else a line of scripts/ci-scope.sh's output. Empty runs it always.
+	// Scope: the gate runs only for what the change turns on (`gates.ForChange`, #6045): a line of
+	// scripts/ci-scope.sh's output (`clippy`, `web`) runs it when that line is on; `rust` runs its
+	// command once for each group of .github/ci/rust-test.toml whose `rust_<group>` line is on,
+	// `{group}` in `run` being the group's `test`, all inside `timeout_minutes`. Empty runs it always.
 	Scope string
-	// Skip is set by `gates.ForChange` on a scoped gate the change leaves untouched: it is recorded
-	// as skipped and passing, never run. Never read from the config.
+	// Skip is set by `gates.ForChange` on a scoped gate the change leaves off: it is recorded as
+	// skipped and passing, never run. Never read from the config.
 	Skip string
+	// Parts is set by `gates.ForChange` on a `rust` gate: the commands it runs, in order, one a
+	// group. Never read from the config.
+	Parts []GatePart
+}
+
+// GatePart is one command of a gate that runs in parts: a group's name and its command.
+type GatePart struct {
+	Name string
+	Run  string
 }
 
 func NewGate(name, run string, timeoutMinutes int) *Gate {

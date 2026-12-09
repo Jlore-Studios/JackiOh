@@ -101,8 +101,8 @@
     },
     {
       "name": "cargo tests",
-      "run": "cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
-      "timeout_minutes": 30,
+      "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+      "timeout_minutes": 15,
       "machine": false,
       "scope": "rust"
     },

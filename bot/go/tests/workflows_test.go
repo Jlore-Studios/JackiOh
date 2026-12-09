@@ -20,6 +20,7 @@ import (
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/dashboard"
+	gatespkg "github.com/Jlore-Studios/JackiOh/bot/go/internal/gates"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/providers"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 )
@@ -625,8 +626,11 @@ func TestWorkflows_ItBuildsWhatTheGatesCompile(t *testing.T) {
 	assertIn(t, "run: cargo build --release -p jackioh-tools\n", cache)
 	assertEqual(t, workflowsInput1(t, gates, "clippy"), "cargo clippy --workspace --all-targets -- -D warnings")
 	assertIn(t, "run: cargo clippy --workspace --all-targets\n", cache)
+	// #6045: the gate runs CI's groups in the slot, and every crate as one command when it cannot read
+	// them; the cache builds that one command's tests, so the dependencies of every group are in it.
 	tests := strings.Split(workflowsInput1(t, gates, "cargo tests"), " && ")[0]
-	assertIn(t, "run: "+tests+" --no-run\n", cache)
+	assertEqual(t, tests, "cargo test "+gatespkg.GroupSlot)
+	assertIn(t, "run: "+strings.ReplaceAll(tests, gatespkg.GroupSlot, gatespkg.Everything)+" --no-run\n", cache)
 	assertTrue(t, strings.HasPrefix(workflowsInput1(t, gates, "web tests"), "sh scripts/build-wasm.sh && "))
 	assertIn(t, "run: sh scripts/build-wasm.sh\n", cache)
 }
