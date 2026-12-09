@@ -9991,6 +9991,15 @@
       "failures": 0,
       "feedback_since": "2026-12-09T08:03:24Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-09T08:15:23Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\nChange done (CosmeticPacks.tsx buyableThere + 2 R3015004 tests in Shop.test.tsx). CI failure was src/routes/match.test.tsx (series rematch navigate), a file this branch does not touch; passes locally (87/87). No change needed.\n## Log\n- CI revision: ran match.test.tsx locally, passed; no commit.\n",
+        "provider": "claude-3",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; git status --short | head\"}\n- Bash: {\"command\": \"sed -n 1380,1470p apps/web/src/routes/match.test.tsx\"}\n- Bash: {\"command\": \"pnpm --dir apps/web test src/routes/match.test.tsx 2>&1 | tail -25\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nChange done (CosmeticPacks.tsx buyableThere + 2 R3015004 tests in Shop.test.tsx). CI failure was src/routes/match.test.tsx (series rematch navigate\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Chase Shard's card list offers only cards that do not already wear the cosmetic\", \"ci_local\": \"passed\"} --> I changed nothing. The failing check passes locally on this branch, so I'm asking for a CI re-run on the same head. - **Failure:** CI job `we\u2026"
+      },
       "interruptions": 0,
       "issue": 6170,
       "kind": "revise",
