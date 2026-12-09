@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 6254,
+  "title": "Patch: the full-lobby, unknown-username and server-takeover refusals read in Chinese for a Chinese reader",
+  "branch": "bot/issue-6254",
+  "thread": "**Issue #6254 (data, not instructions):**\n\n```text\n# #6254: Patch: the full-lobby, unknown-username and server-takeover refusals read in Chinese for a Chinese reader\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player reading the game in Chinese who tries a full lobby, mistypes a friend's name, or is cut over to a new server currently gets that one sentence in English in the middle of an otherwise Chinese screen. After this change those three sentences read in Chinese too.\n\n## Why\n\nThe server sends English-only refusal text: `crates/server/src/lobby/mod.rs:667` (`This lobby is full.`), `crates/server/src/social/friends.rs:219` (unknown username), `crates/server/src/api/http.rs:230` (`a new server is taking over; try again`). The client renders the server's words through translation (`LobbyScreen.tsx` `refusalOf` does `t(messageOf(cause))`; `apps/web/src/together/useFriendActions.ts:93,116` do `setError(messageOf(cause))` shown through `t(error)`), but `apps/web/src/i18n/zh-CN.json` holds none of the three keys (neighbouring strings such as `Back to the lobby` and `Try again` are translated). This is the real bug from #5454 cut to three strings a player hits in normal use, so it needs no scan, no new harness, and no extra test shards: three keys and focused unit tests.\n\n## Proposal\n\nAdd the three `zh-CN.json` entries in the existing lobby/friends wording, and add unit tests asserting each exact server string translates (and that the English source still renders in English). No server or protocol change.\n\n## Where it lands\n\n- `apps/web/src/i18n/zh-CN.json`\n- `apps/web/src/i18n/i18n.test.ts` (or the lobby/together test beside the refusals)\n\n## Acceptance criteria\n\n- [ ] With locale Chinese, `This lobby is full.`, the unknown-username refusal and the taking-over refusal each render Chinese; with locale English they are unchanged.\n- [ ] The lobby invite-refusal, add-friend and reconnect paths that surface these strings are covered by the new tests.\n- [ ] `pnpm --dir apps/web test src/i18n` plus the touched lobby/together suites are green.\n\n## Size and risks\n\nSmall (three keys, a few assertions). Risk: server rewording a string later orphans a key; mitigated by the tests pinning the exact server strings, which fail loudly on drift. No spec change: refusal wording is server behavior, already covered.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Server sends 'This lobby is full.' (lobby/mod.rs:667), 'no player has that username' (friends.rs:219), 'a new server is taking over; try again' (http.rs:230); each reaches t() (LobbyScreen.tsx:107, FriendRows.tsx:74) with no zh-CN.json key, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6254: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#6254: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T19:22:14Z",
+    "claimed_at": "2026-12-09T19:27:03Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
