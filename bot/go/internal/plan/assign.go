@@ -50,11 +50,6 @@ func (x *Assignment) LaneAction() string {
 	return x.Action
 }
 
-// SelfCheck is plan.Assignment.self_check.
-func (x *Assignment) SelfCheck() bool {
-	return x.Build != nil && x.Build.SelfCheck
-}
-
 // FillsIn is: it runs in another subscription's lane, on its fill-in runners
 // (`Provider.fill_in`).
 func (x *Assignment) FillsIn() bool {
@@ -74,11 +69,7 @@ func (x *Assignment) Describe() string {
 		}
 	}
 	if x.Build != nil && x.Review == nil && x.Action != "review" {
-		part := "review in a review run"
-		if x.SelfCheck() {
-			part += " after its self check"
-		}
-		parts = append(parts, part)
+		parts = append(parts, "review in a review run")
 	}
 	if len(parts) == 0 {
 		return "on " + x.Provider.Describe()
@@ -97,7 +88,7 @@ func seatDict(seat *providers.Seat) any {
 // Seats is what the model job runs each role on (`work.py`).
 func (x *Assignment) Seats() *pyjson.Object {
 	return pyjson.New("plan", seatDict(x.Plan), "build", seatDict(x.Build),
-		"review", seatDict(x.Review), "self_check", x.SelfCheck())
+		"review", seatDict(x.Review))
 }
 
 // FreeProviders is plan.free_providers.
@@ -210,7 +201,7 @@ func BuilderSeat(pool *providers.Pool, offered []*providers.Provider, difficulty
 	}
 
 	strongest := func(provider *providers.Provider) int {
-		if seat := pool.BestSeat(provider, "weak"); seat != nil {
+		if seat := pool.BestSeat(provider, providers.Tiers[0]); seat != nil {
 			return tierRank[seat.Tier]
 		}
 		return 0

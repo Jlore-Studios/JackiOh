@@ -35,8 +35,6 @@ const ONE: i32 = 1;
 const TWO: i32 = 2;
 const THREE: i32 = 3;
 
-// Fixtures
-
 fn card(index: u32, id: &str, stats: (i32, i32), keywords: Vec<Keyword>) -> CardDef {
     let face = |scale: i32| {
         json!({

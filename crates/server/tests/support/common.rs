@@ -6,16 +6,21 @@ use std::sync::Arc;
 use jackioh_engine::wire::PortraitId;
 use jackioh_server::api::catalog::Catalog;
 use jackioh_server::app::{self, App};
-use jackioh_server::config::PACK_PRICE_JLORE;
+use jackioh_server::config::{
+    ECONOMY_SPENDS_RUNNING_MAX, ECONOMY_SPENDS_WAITING_MAX, PACK_PRICE_JLORE, SPEND_BUSY_RETRY_AFTER_MS,
+};
 use jackioh_server::cosmetics::portrait_cosmetic_id;
 use jackioh_server::db::fake::OnCall;
-use jackioh_server::db::store::MatchSeat;
+use jackioh_server::db::store::{MatchSeat, StartMatchInput};
+use jackioh_server::economy::spend_slots::SPEND_BUSY_MESSAGE;
 use jackioh_server::economy::store::{CosmeticGrant, EconomyReason, InventoryGrant, InventoryItem};
 use serde::Serialize;
 use serde_json::{Value, json};
+use tokio::sync::watch;
 
-use crate::support::deps::{add_user, call, test_app as built_app};
-use crate::support::store::{Account, fake, uuid};
+use crate::support::deps::{TEST_CATALOG_VERSION, add_user, call, empty_test_app, test_app as built_app};
+use crate::support::engine::{fake_deck, install_test_cards};
+use crate::support::store::{Account, account, fake, uuid};
 
 /// The profile the economy suites (`cosmetic_packs`, `packs`, `tokens`) seed and spend from.
 pub const PROFILE: &str = "p1";
@@ -23,6 +28,20 @@ pub const PROFILE: &str = "p1";
 pub async fn api(app: &Arc<App>, method: &str, path: &str, token: &str, body: Value) -> (u16, Value) {
     let (status, _headers, body) = call(app, method, path, Some(token), body).await;
     (status, body)
+}
+
+/// `api`, asserting it answers `status`; answers the body.
+pub async fn api_expect(
+    status: u16,
+    app: &Arc<App>,
+    method: &str,
+    path: &str,
+    token: &str,
+    body: Value,
+) -> Value {
+    let (answered, body) = api(app, method, path, token, body).await;
+    assert_eq!(answered, status, "{method} {path}: {body}");
+    body
 }
 
 pub async fn everything(app: &App) -> Value {
@@ -91,8 +110,7 @@ pub fn json_rows<T: Serialize>(rows: &[T]) -> Vec<Value> {
 }
 
 pub async fn block(app: &Arc<App>, who: &Account, whom: &Account) {
-    let (status, body) = api(app, "POST", "/api/blocks", &who.token, json!({ "profileId": whom.id })).await;
-    assert_eq!(status, 204, "{body}");
+    api_expect(204, app, "POST", "/api/blocks", &who.token, json!({ "profileId": whom.id })).await;
 }
 
 pub fn event_of(entry: &Value) -> Option<&str> {
@@ -188,4 +206,203 @@ pub fn wall_ms() -> i64 {
 
 pub fn to<T: serde::Serialize>(value: &T) -> Value {
     serde_json::to_value(value).expect("a store value serializes")
+}
+
+/// The profile id of the fixture account `user_id`.
+pub async fn profile_id_of(app: &App, user_id: &str) -> String {
+    let mut tx = app.db.begin(None).await.expect("a store transaction");
+    let profile = tx
+        .profiles_get_by_user_id(user_id)
+        .await
+        .expect("profiles.getByUserId")
+        .unwrap_or_else(|| panic!("the fixture account {user_id} has a profile"));
+    tx.commit().await.expect("commit");
+    profile.id
+}
+
+/// `value` as a `usize`, for counts the store keeps in another integer type.
+pub fn count<T>(value: T) -> usize
+where
+    usize: TryFrom<T>,
+    <usize as TryFrom<T>>::Error: std::fmt::Debug,
+{
+    usize::try_from(value).expect("a count fits a usize")
+}
+
+// R2378000: an account runs one spend at a time, the rest waiting their turn
+
+/// Yields a test waits through for the spend slots to reach a count.
+const YIELDS: usize = 1_000;
+
+/// Waits until `profile_id` holds `claims` spends, running or waiting.
+pub async fn until_claims(app: &App, profile_id: &str, claims: usize) {
+    for _ in 0..YIELDS {
+        if app.spends.claims(profile_id) == claims {
+            return;
+        }
+        tokio::task::yield_now().await;
+    }
+    panic!("{profile_id} has {} spends, not {claims}", app.spends.claims(profile_id));
+}
+
+/// `count` spends of `profile_id`'s own, running or waiting, each held until the sender is dropped.
+pub async fn hold_turns(app: &Arc<App>, profile_id: &str, count: usize) -> watch::Sender<()> {
+    let (release, held) = watch::channel(());
+    for _ in 0..count {
+        let (app, mut held, profile_id) = (Arc::clone(app), held.clone(), profile_id.to_owned());
+        tokio::spawn(async move {
+            let _turn = app.spends.claim(&profile_id).await;
+            held.changed().await.ok();
+        });
+    }
+    until_claims(app, profile_id, count).await;
+    release
+}
+
+/// Spends one account can hold at once, running and waiting.
+pub fn full() -> usize {
+    ECONOMY_SPENDS_RUNNING_MAX + ECONOMY_SPENDS_WAITING_MAX
+}
+
+/// `status` and `body` are the 429 a spend gets when its account's queue is full.
+pub fn assert_busy(status: u16, body: &Value) {
+    assert_eq!(status, 429, "{body}");
+    assert_eq!(body["error"]["code"], json!("rate_limited"), "{body}");
+    assert_eq!(body["error"]["message"], json!(SPEND_BUSY_MESSAGE), "{body}");
+    assert_eq!(body["error"]["details"]["retryAfterMs"], json!(SPEND_BUSY_RETRY_AFTER_MS), "{body}");
+}
+
+/// How many of `item` under `key` `PROFILE` holds.
+pub async fn held(app: &App, item: InventoryItem, key: &str) -> i64 {
+    let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
+    let inventory = tx.economy_inventory_get(PROFILE).await.expect("the inventory");
+    tx.commit().await.expect("the commit");
+    inventory.iter().find(|entry| entry.item == item && entry.key == key).map_or(0, |entry| entry.count)
+}
+
+/// This thread's `tracing` lines as JSON while the guard lives; the actor's tasks run here too, on
+/// `#[tokio::test]`'s current-thread runtime.
+#[derive(Clone, Default)]
+pub struct JsonLogs(Arc<std::sync::Mutex<Vec<u8>>>);
+
+pub struct JsonLogWriter(Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for JsonLogWriter {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().expect("the log buffer").extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for JsonLogs {
+    type Writer = JsonLogWriter;
+
+    fn make_writer(&'a self) -> JsonLogWriter {
+        JsonLogWriter(Arc::clone(&self.0))
+    }
+}
+
+impl JsonLogs {
+    pub fn record() -> (JsonLogs, tracing::subscriber::DefaultGuard) {
+        let logs = JsonLogs::default();
+        let subscriber = tracing_subscriber::fmt()
+            .json()
+            .flatten_event(true)
+            .with_max_level(tracing::Level::TRACE)
+            .with_writer(logs.clone())
+            .finish();
+        let guard = crate::support::deps::set_log_default(subscriber);
+        (logs, guard)
+    }
+
+    pub fn entries(&self) -> Vec<Value> {
+        let bytes = self.0.lock().expect("the log buffer").clone();
+        String::from_utf8_lossy(&bytes).lines().filter_map(|line| serde_json::from_str(line).ok()).collect()
+    }
+
+    /// The lines that name `event` (SURFACE §11.3 keeps the event names), in whichever field.
+    pub fn of(&self, event: &str) -> Vec<Value> {
+        self.entries().into_iter().filter(|entry| event_of(entry) == Some(event)).collect()
+    }
+
+    pub fn has(&self, event: &str) -> bool {
+        self.entries().iter().any(|entry| event_of(entry) == Some(event))
+    }
+
+    pub fn count(&self, event: &str) -> usize {
+        self.entries().iter().filter(|entry| event_of(entry) == Some(event)).count()
+    }
+}
+
+/// A live 1v1 match between `p1` and `p2` on the real registry, both profiles marked in it.
+pub async fn start_live_match(app: &Arc<App>, match_id: &str, p1: &Account, p2: &Account, ranked: bool) {
+    install_test_cards();
+    let input: StartMatchInput = serde_json::from_value(json!({
+        "matchId": match_id,
+        "seed": format!("seed-{match_id}"),
+        "catalogVersion": TEST_CATALOG_VERSION,
+        "ranked": ranked,
+        "seats": [
+            { "profileId": p1.id, "player": "p1", "deck": fake_deck(&[]) },
+            { "profileId": p2.id, "player": "p2", "deck": fake_deck(&[]) },
+        ],
+    }))
+    .expect("a StartMatchInput");
+    app.matches.start(app, input).await.expect("the registry starts the match");
+    for profile_id in [&p1.id, &p2.id] {
+        let mut tx = app.db.begin(None).await.expect("a store transaction");
+        tx.profiles_set_in_match(profile_id, Some(match_id)).await.expect("profiles.setInMatch");
+        tx.commit().await.expect("commit");
+    }
+}
+
+/// A closure that POSTs its body to `path` as `token` and answers `(status, body)`, for a test that
+/// sends one route many bodies.
+pub fn poster(
+    app: &Arc<App>,
+    token: &str,
+    path: &'static str,
+) -> impl Fn(Value) -> std::pin::Pin<Box<dyn std::future::Future<Output = (u16, Value)> + Send>> {
+    let (app, token) = (Arc::clone(app), token.to_owned());
+    move |body| {
+        let (app, token) = (Arc::clone(&app), token.clone());
+        Box::pin(async move { api(&app, "POST", path, &token, body).await })
+    }
+}
+
+/// A seat loadout as the match frame carries it (R1953001): its table, field, card back and foil, every other
+/// kind at its default, R3335000's four Starship kinds among them.
+pub fn seat_loadout(table: &str, field: &str, card_back: &str, foil: &str) -> Value {
+    json!({
+        "table": table,
+        "field": field,
+        "cardBack": card_back,
+        "foil": foil,
+        "finish": "finish-plain",
+        "border": "border-standard",
+        "starshipHull": "starship-hull-standard",
+        "starshipLivery": "starship-livery-standard",
+        "starshipTrail": "starship-trail-standard",
+        "starshipPieceSkin": "starship-piece-skin-standard",
+    })
+}
+
+/// A seat loadout with every kind at its default.
+pub fn default_seat_loadout() -> Value {
+    seat_loadout("table-tavern", "field-none", "card-back-standard", "foil-none")
+}
+
+/// An empty test app with an active account per name, numbered from 1 (`account(&app, 1, names[0])`, ...).
+pub async fn app_with_accounts<const N: usize>(names: [&str; N]) -> (Arc<App>, [Account; N]) {
+    let app = empty_test_app().await;
+    let mut accounts = Vec::with_capacity(N);
+    for (n, name) in (1..).zip(names) {
+        accounts.push(account(&app, n, name).await);
+    }
+    let accounts: [Account; N] = accounts.try_into().unwrap_or_else(|_| panic!("{N} accounts"));
+    (app, accounts)
 }

@@ -178,3 +178,36 @@ impl<'de> Visitor<'de> for Walk<'_> {
         Ok(())
     }
 }
+
+/// The card ids `json`'s `texts` holds, in the order written; `None` when it is not the long descriptions' shape.
+pub fn written_ids(json: &str) -> Option<Vec<String>> {
+    #[derive(serde::Deserialize)]
+    struct File {
+        texts: indexmap::IndexMap<String, serde::de::IgnoredAny>,
+    }
+    let file: File = serde_json::from_str(json).ok()?;
+    Some(file.texts.into_keys().collect())
+}
+
+/// What is wrong with the order of `ids` against `catalog`, one line a problem: the file keeps the catalog's
+/// order, so a set's cards sit together and each id is checked against the set it is filed under. An id no
+/// card has is `long_text_problems`'s to name.
+pub fn long_text_order_problems(ids: &[String], catalog: &CardDefs) -> Vec<String> {
+    let mut problems = Vec::new();
+    let mut last: Option<(usize, &str)> = None;
+    for id in ids {
+        let Some((at, _, def)) = catalog.get_full(id.as_str()) else {
+            continue;
+        };
+        if let Some((before, previous)) = last
+            && at < before
+        {
+            problems.push(format!(
+                "{id}: a card of {:?} filed after {previous}, which the catalog lists later",
+                def.set
+            ));
+        }
+        last = Some((at, id.as_str()));
+    }
+    problems
+}

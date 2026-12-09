@@ -8,6 +8,7 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use jackioh_engine::config::{REPLAY_CHECKPOINT_EVERY, REPLAY_PAGE_STEPS};
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{RandomGame, play_random_game, setup_catalog};
@@ -107,14 +108,14 @@ fn r768_a_step_or_a_page_costs_at_most_the_checkpoint_spacing() {
         "the game is too short to test checkpoints"
     );
 
-    let singles = all_steps(&checkpoints, PlayerId::P1);
+    let singles = all_steps(&checkpoints, P1);
     for from in 0..steps {
-        let one = replay_page(&checkpoints, PlayerId::P1, from, 1);
+        let one = replay_page(&checkpoints, P1, from, 1);
         assert_eq!(one.steps.len(), 1, "step {from}");
         assert_eq!(one.steps[0].step, from);
         assert_eq!(one.reduces, from % REPLAY_CHECKPOINT_EVERY, "step {from}");
 
-        let page = replay_page(&checkpoints, PlayerId::P1, from, REPLAY_PAGE_STEPS);
+        let page = replay_page(&checkpoints, P1, from, REPLAY_PAGE_STEPS);
         assert!(!page.steps.is_empty(), "page {from}");
         assert!(
             page.reduces <= REPLAY_CHECKPOINT_EVERY,
@@ -141,11 +142,11 @@ fn r768_a_step_or_a_page_costs_at_most_the_checkpoint_spacing() {
     }
 
     for (from, count) in [(steps, 1), (0, 0)] {
-        let page = replay_page(&checkpoints, PlayerId::P1, from, count);
+        let page = replay_page(&checkpoints, P1, from, count);
         assert!(page.steps.is_empty(), "page {from}+{count}");
         assert_eq!(page.reduces, 0, "page {from}+{count}");
     }
-    let capped = replay_page(&checkpoints, PlayerId::P1, 0, 3 * REPLAY_PAGE_STEPS);
+    let capped = replay_page(&checkpoints, P1, 0, 3 * REPLAY_PAGE_STEPS);
     assert!(capped.steps.len() <= REPLAY_PAGE_STEPS);
 }
 
@@ -375,12 +376,12 @@ fn r767000_a_page_of_checkpoints_on_an_uncarried_version_has_no_step() {
         panic!("a game on a carried version was refused");
     };
     assert!(
-        !replay_page(&checkpoints, PlayerId::P1, 1, REPLAY_PAGE_STEPS)
+        !replay_page(&checkpoints, P1, 1, REPLAY_PAGE_STEPS)
             .steps
             .is_empty()
     );
     checkpoints.catalog_version = Some("v-gone".to_string());
-    let page = replay_page(&checkpoints, PlayerId::P1, 1, REPLAY_PAGE_STEPS);
+    let page = replay_page(&checkpoints, P1, 1, REPLAY_PAGE_STEPS);
     assert!(page.steps.is_empty());
     assert_eq!(page.reduces, 0);
     clear_overrides();

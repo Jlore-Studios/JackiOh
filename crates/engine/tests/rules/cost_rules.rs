@@ -5,9 +5,12 @@
 use jackioh_engine::effects::{CastNewArgs, CastNewDef, add_cost_rule, cast, cast_new, discard};
 use jackioh_engine::mana::{cost_now, effective_cost, play_cost};
 use jackioh_engine::modifiers::add_modifier;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{Bench, act, act_result, events_of_type, ids, in_hand, put, slot};
+use crate::rules::fixtures::harness::{
+    Bench, act, act_result, events_of_type, ids, in_hand, put, put_at, slot,
+};
 use crate::rules::fixtures::play_pipeline_b::{
     cast_trap, embiggen_field, five_unit, forever, grave_spell, in_graveyard, lobbyist, monkey, only,
     pb_playing, tax, three_spell, toe_cracker, trickster, two_field, x_spell, x_unit, zero_spell,
@@ -77,7 +80,7 @@ fn cast_new_of(def_id: String) -> Effect {
 }
 
 fn plays_json(state: &GameState, instance_id: &str) -> Vec<Value> {
-    plays_in(state, PlayerId::P1, instance_id)
+    plays_in(state, P1, instance_id)
         .iter()
         .map(|play| serde_json::to_value(play).expect("a play serializes"))
         .collect()
@@ -112,25 +115,15 @@ mod r455_e15_price_rules_from_auras {
     #[test]
     fn r455_classic_6s_aura_its_controllers_traps_and_field_traps_cost_0_no_other_card_and_nobody_elses() {
         let mut state = pb_playing("r455-traps");
-        put(
-            &mut state,
-            &toe_cracker().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
-        let trap = hand_card(&mut state, &cast_trap().id, PlayerId::P1);
-        let spell = hand_card(&mut state, &grave_spell().id, PlayerId::P1);
-        let theirs = hand_card(&mut state, &cast_trap().id, PlayerId::P2);
+        put_at(&mut state, &toe_cracker().id, slot(P1, Row::Units, 1));
+        let trap = hand_card(&mut state, &cast_trap().id, P1);
+        let spell = hand_card(&mut state, &grave_spell().id, P1);
+        let theirs = hand_card(&mut state, &cast_trap().id, P2);
         assert_eq!(cost(&state, &trap), 0);
         assert_eq!(cost(&state, &spell), 1);
         assert_eq!(cost(&state, &theirs), 1);
         // In a library it is its own cost (R65): auras price plays.
-        let in_library = new_instance(
-            &mut state,
-            &cast_trap().id,
-            PlayerId::P1,
-            Zone::Library { player: PlayerId::P1 },
-        );
+        let in_library = new_instance(&mut state, &cast_trap().id, P1, Zone::Library { player: P1 });
         assert_eq!(cost(&state, &in_library), 1);
 
         let mana = state.players.p1.mana.current;
@@ -145,16 +138,11 @@ mod r455_e15_price_rules_from_auras {
     fn r455_r65_classic_77s_aura_both_players_spells_cost_1_more_2_on_its_radiant_face_an_x_card_is_untouched()
      {
         let mut state = pb_playing("r455-spells");
-        let monkey_card = put(
-            &mut state,
-            &monkey().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
-        let mine = hand_card(&mut state, &grave_spell().id, PlayerId::P1);
-        let theirs = hand_card(&mut state, &grave_spell().id, PlayerId::P2);
-        let unit = hand_card(&mut state, &five_unit().id, PlayerId::P1);
-        let x = hand_card(&mut state, &x_spell().id, PlayerId::P1);
+        let monkey_card = put_at(&mut state, &monkey().id, slot(P2, Row::Units, 1));
+        let mine = hand_card(&mut state, &grave_spell().id, P1);
+        let theirs = hand_card(&mut state, &grave_spell().id, P2);
+        let unit = hand_card(&mut state, &five_unit().id, P1);
+        let x = hand_card(&mut state, &x_spell().id, P1);
         assert_eq!(cost(&state, &mine), 2);
         assert_eq!(cost(&state, &theirs), 2);
         assert_eq!(cost(&state, &unit), 5);
@@ -175,36 +163,26 @@ mod r455_e15_price_rules_from_auras {
     #[test]
     fn r455_r363_classic_68s_3_plus_surcharge_reads_the_price_the_flat_rules_left_as_it_reads_curvature() {
         let mut state = pb_playing("r455-threshold");
-        put(
-            &mut state,
-            &lobbyist().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
-        let two = hand_card(&mut state, &two_field().id, PlayerId::P1);
-        let three = hand_card(&mut state, &three_spell().id, PlayerId::P1);
-        let five = hand_card(&mut state, &five_unit().id, PlayerId::P2);
+        put_at(&mut state, &lobbyist().id, slot(P1, Row::Units, 1));
+        let two = hand_card(&mut state, &two_field().id, P1);
+        let three = hand_card(&mut state, &three_spell().id, P1);
+        let five = hand_card(&mut state, &five_unit().id, P2);
         assert_eq!(cost(&state, &two), 2);
         assert_eq!(cost(&state, &three), 4);
         assert_eq!(cost(&state, &five), 6);
 
         // Flat surcharge first: #77's Radiant takes a (1) Spell to 3, meeting (3)+.
-        let monkey_card = put(
-            &mut state,
-            &monkey().id,
-            slot(PlayerId::P2, Row::Units, 2),
-            Default::default(),
-        );
+        let monkey_card = put_at(&mut state, &monkey().id, slot(P2, Row::Units, 2));
         find_instance_mut(&mut state, &monkey_card.id)
             .expect("the monkey stands")
             .radiant = true; // Spells +2
-        let one = hand_card(&mut state, &grave_spell().id, PlayerId::P1);
+        let one = hand_card(&mut state, &grave_spell().id, P1);
         assert_eq!(cost(&state, &one), 4); // 1 + 2 = 3, then (3)+: +1
         // Flat discount first: the (3) Spell at 2 misses it.
         let turn = state.turn;
         add_modifier_to(
             &mut state,
-            PlayerId::P1,
+            P1,
             ModifierExpiry::ThisTurn { turn },
             cost_discount(3, None),
         );
@@ -212,22 +190,17 @@ mod r455_e15_price_rules_from_auras {
         // Curvature and #68 read what flat rules left (R363): a (3) card meets #68's (3)+, not Curvature's
         // (4)+, though #68 makes it 4.
         let mut fresh = pb_playing("r455-threshold-curvature");
-        put(
-            &mut fresh,
-            &lobbyist().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            Default::default(),
-        );
+        put_at(&mut fresh, &lobbyist().id, slot(P1, Row::Units, 1));
         let turn = fresh.turn;
         add_modifier_to(
             &mut fresh,
-            PlayerId::P1,
+            P1,
             ModifierExpiry::ThisTurn { turn },
             cost_discount(1, Some(4)),
         );
-        let three = hand_card(&mut fresh, &three_spell().id, PlayerId::P1);
+        let three = hand_card(&mut fresh, &three_spell().id, P1);
         assert_eq!(cost(&fresh, &three), 4); // 3 → +1
-        let five = hand_card(&mut fresh, &five_unit().id, PlayerId::P1);
+        let five = hand_card(&mut fresh, &five_unit().id, P1);
         assert_eq!(cost(&fresh, &five), 5); // 5 → −1 +1
     }
 
@@ -238,11 +211,11 @@ mod r455_e15_price_rules_from_auras {
         put(
             &mut state,
             &lobbyist().id,
-            slot(PlayerId::P2, Row::Units, 1),
+            slot(P2, Row::Units, 1),
             json_as(json!({ "radiant": true })),
         );
-        let three = hand_card(&mut state, &three_spell().id, PlayerId::P1);
-        let one = hand_card(&mut state, &grave_spell().id, PlayerId::P1);
+        let three = hand_card(&mut state, &three_spell().id, P1);
+        let one = hand_card(&mut state, &grave_spell().id, P1);
         assert_eq!(plays_json(&state, &three.id), Vec::<Value>::new());
         assert_eq!(plays_json(&state, &one.id).len(), 1);
         assert!(
@@ -252,7 +225,7 @@ mod r455_e15_price_rules_from_auras {
             ))
             .contains("can't play (3)+ Cost cards")
         );
-        let x = hand_card(&mut state, &x_spell().id, PlayerId::P1);
+        let x = hand_card(&mut state, &x_spell().id, P1);
         let xs: Vec<Value> = plays_json(&state, &x.id)
             .iter()
             .map(|play| play["x"].clone())
@@ -262,16 +235,16 @@ mod r455_e15_price_rules_from_auras {
         let turn = state.turn;
         add_modifier_to(
             &mut state,
-            PlayerId::P1,
+            P1,
             ModifierExpiry::ThisTurn { turn },
             cost_discount(1, None),
         );
         assert_eq!(plays_json(&state, &three.id).len(), 1);
         // Its controller is not banned; a cast is no hand play (R70).
-        let theirs = hand_card(&mut state, &three_spell().id, PlayerId::P2);
+        let theirs = hand_card(&mut state, &three_spell().id, P2);
         assert_eq!(play_cost(&state, &theirs), 3);
         let before = state.counters.played;
-        run(&mut state, vec![cast_new_of(three_spell().id)], PlayerId::P1);
+        run(&mut state, vec![cast_new_of(three_spell().id)], P1);
         assert_eq!(state.counters.played, before + 1);
     }
 }
@@ -283,7 +256,7 @@ mod r455_e15_price_rules_on_a_player {
     fn r455_classic_2_the_next_trap_or_field_spell_costs_2_less_until_one_is_played_across_turns_a_spell_or_a_cast_leaves_it()
      {
         let mut state = manual_turns(&pb_playing("r455-next"));
-        let card = hand_card(&mut state, &trickster().id, PlayerId::P1);
+        let card = hand_card(&mut state, &trickster().id, P1);
         let mut after = act(
             &state,
             json!({ "type": "play", "instanceId": card.id, "zone": { "row": "units", "lane": 1 }, "playerId": "p1" }),
@@ -297,16 +270,16 @@ mod r455_e15_price_rules_on_a_player {
             .cloned()
             .collect();
         let rule = only(&rules);
-        let shown: Vec<ModifierView> = view_for(&after, PlayerId::P2)
+        let shown: Vec<ModifierView> = view_for(&after, P2)
             .opponent
             .modifiers
             .into_iter()
             .filter(|modifier| modifier.id == rule.id)
             .collect();
         assert_eq!(only(&shown).label, "Your next Trap or Field Spell costs (2) less");
-        let field = hand_card(&mut after, &two_field().id, PlayerId::P1);
-        let trap = hand_card(&mut after, &cast_trap().id, PlayerId::P1);
-        let spell = hand_card(&mut after, &grave_spell().id, PlayerId::P1);
+        let field = hand_card(&mut after, &two_field().id, P1);
+        let trap = hand_card(&mut after, &cast_trap().id, P1);
+        let spell = hand_card(&mut after, &grave_spell().id, P1);
         assert_eq!(cost(&after, &field), 0);
         assert_eq!(cost(&after, &trap), 0);
         assert_eq!(cost(&after, &spell), 1);
@@ -316,7 +289,7 @@ mod r455_e15_price_rules_on_a_player {
             &after,
             json!({ "type": "play", "instanceId": spell.id, "playerId": "p1" }),
         );
-        run(&mut after, vec![cast_new_of(cast_trap().id)], PlayerId::P1);
+        run(&mut after, vec![cast_new_of(cast_trap().id)], P1);
         assert!(
             after
                 .players
@@ -356,13 +329,8 @@ mod r455_e15_price_rules_on_a_player {
     #[test]
     fn r455_classic_2s_radiant_face_the_next_trap_or_field_spell_costs_0_which_wins_over_every_add() {
         let mut state = pb_playing("r455-next-zero");
-        put(
-            &mut state,
-            &lobbyist().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
-        let card = hand_card(&mut state, &trickster().id, PlayerId::P1);
+        put_at(&mut state, &lobbyist().id, slot(P2, Row::Units, 1));
+        let card = hand_card(&mut state, &trickster().id, P1);
         find_instance_mut(&mut state, &card.id)
             .expect("the hand card")
             .radiant = true;
@@ -370,16 +338,11 @@ mod r455_e15_price_rules_on_a_player {
             &state,
             json!({ "type": "play", "instanceId": card.id, "zone": { "row": "units", "lane": 1 }, "playerId": "p1" }),
         );
-        let mut big = new_instance(
-            &mut after,
-            &two_field().id,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let mut big = new_instance(&mut after, &two_field().id, P1, Zone::Hand { player: P1 });
         big.cost_mod = 3; // (5), and (3)+ would add 1
         after.players.p1.hand.push(big.clone());
         assert_eq!(cost(&after, &big), 0);
-        let next: Vec<ModifierView> = view_for(&after, PlayerId::P1)
+        let next: Vec<ModifierView> = view_for(&after, P1)
             .you
             .modifiers
             .into_iter()
@@ -392,19 +355,19 @@ mod r455_e15_price_rules_on_a_player {
     fn r455_r48_ai_alignment_tax_the_opponents_cards_cost_1_more_during_their_next_turn_only_its_timing_turned_outward()
      {
         let mut state = manual_turns(&pb_playing("r455-tax"));
-        let card = hand_card(&mut state, &tax().id, PlayerId::P1);
-        let theirs = hand_card(&mut state, &grave_spell().id, PlayerId::P2);
+        let card = hand_card(&mut state, &tax().id, P1);
+        let theirs = hand_card(&mut state, &grave_spell().id, P2);
         let mut after = act(
             &state,
             json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
         );
         assert_eq!(cost(&after, &only(&held(&after.players.p2.hand, &theirs.id))), 1);
         assert_eq!(
-            only(&view_for(&after, PlayerId::P1).opponent.modifiers).label,
+            only(&view_for(&after, P1).opponent.modifiers).label,
             "Your cards cost (1) more (next turn)"
         );
         after = act(&after, json!({ "type": "endTurn", "playerId": "p1" }));
-        assert_eq!(after.active, PlayerId::P2);
+        assert_eq!(after.active, P2);
         assert_eq!(cost(&after, &only(&held(&after.players.p2.hand, &theirs.id))), 2);
         after = act(&after, json!({ "type": "endTurn", "playerId": "p2" }));
         assert!(!after.players.p2.mods.iter().any(is_cost_rule));
@@ -421,9 +384,9 @@ mod r455_e15_price_rules_on_a_player {
                     json!({ "rule": { "types": ["Spell"], "amount": -1 }, "lasts": "never" }),
                 )),
             ],
-            PlayerId::P1,
+            P1,
         );
-        let spell = hand_card(&mut state, &grave_spell().id, PlayerId::P1);
+        let spell = hand_card(&mut state, &grave_spell().id, P1);
         assert_eq!(cost(&state, &spell), 2);
         let after = act(&state, json!({ "type": "endTurn", "playerId": "p1" }));
         assert_eq!(
@@ -441,16 +404,16 @@ mod r455_e39_return_after_resolving_and_its_floor {
     fn r455_classic_plus_14_the_next_spell_played_gains_the_return_it_comes_back_after_it_resolves_every_time_and_cant_cost_less_than_2()
      {
         let mut state = pb_playing("r455-forever");
-        let card = hand_card(&mut state, &forever().id, PlayerId::P1);
+        let card = hand_card(&mut state, &forever().id, P1);
         let mut after = act(
             &state,
             json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
         );
         assert_eq!(
-            only(&view_for(&after, PlayerId::P1).you.modifiers).label,
+            only(&view_for(&after, P1).you.modifiers).label,
             "Your next Spell returns to your hand after it resolves (it can't cost less than (2))"
         );
-        let spell = hand_card(&mut after, &grave_spell().id, PlayerId::P1);
+        let spell = hand_card(&mut after, &grave_spell().id, P1);
         after.players.p1.mana.current = 4;
         let before = after.players.p2.hero.health;
         after = act(
@@ -476,7 +439,7 @@ mod r455_e39_return_after_resolving_and_its_floor {
         let turn = after.turn;
         add_modifier_to(
             &mut after,
-            PlayerId::P1,
+            P1,
             ModifierExpiry::ThisTurn { turn },
             cost_discount(5, None),
         );
@@ -492,7 +455,7 @@ mod r455_e39_return_after_resolving_and_its_floor {
     fn r410_r455_a_spell_with_the_return_comes_back_from_the_exile_it_lands_in_and_not_when_discarded_a_full_hand_burns_it()
      {
         let mut state = pb_playing("r455-no-return");
-        let spell = hand_card(&mut state, &grave_spell().id, PlayerId::P1);
+        let spell = hand_card(&mut state, &grave_spell().id, P1);
         find_instance_mut(&mut state, &spell.id)
             .expect("the hand card")
             .enchantments = Some(vec![Enchantment::ReturnAfterResolve { floor: 1 }]);
@@ -504,7 +467,7 @@ mod r455_e39_return_after_resolving_and_its_floor {
                 &mut sink,
                 None,
                 HookOptions {
-                    controller: Some(PlayerId::P1),
+                    controller: Some(P1),
                     ..Default::default()
                 },
             );
@@ -518,7 +481,7 @@ mod r455_e39_return_after_resolving_and_its_floor {
         assert!(ids(&state.players.p1.graveyard).contains(&spell.id));
 
         // Cast with "then exile it": resolves into exile, returns from there (R410).
-        let other = in_graveyard(&mut state, &grave_spell().id, PlayerId::P1);
+        let other = in_graveyard(&mut state, &grave_spell().id, P1);
         find_instance_mut(&mut state, &other.id)
             .expect("the graveyard card")
             .enchantments = Some(vec![Enchantment::ReturnAfterResolve { floor: 1 }]);
@@ -527,7 +490,7 @@ mod r455_e39_return_after_resolving_and_its_floor {
             vec![cast(json_as(
                 json!({ "target": { "of": "instance", "instanceId": other.id }, "afterward": "exile" }),
             ))],
-            PlayerId::P1,
+            P1,
         );
         assert!(instance_ids(&back, GameEventType::Exiled).contains(&other.id));
         assert!(ids(&state.players.p1.hand).contains(&other.id));
@@ -535,12 +498,12 @@ mod r455_e39_return_after_resolving_and_its_floor {
 
         // A full hand burns it on its way back (§2.4).
         let mut full = pb_playing("r455-burn");
-        let burnt = hand_card(&mut full, &grave_spell().id, PlayerId::P1);
+        let burnt = hand_card(&mut full, &grave_spell().id, P1);
         find_instance_mut(&mut full, &burnt.id)
             .expect("the hand card")
             .enchantments = Some(vec![Enchantment::ReturnAfterResolve { floor: 1 }]);
         let filler = HAND_CAP - full.players.p1.hand.len() as i32 + 1;
-        in_hand(&mut full, &zero_spell().id, PlayerId::P1, filler.max(0));
+        in_hand(&mut full, &zero_spell().id, P1, filler.max(0));
         let played = act_result(
             &full,
             json!({ "type": "play", "instanceId": burnt.id, "playerId": "p1" }),
@@ -552,7 +515,7 @@ mod r455_e39_return_after_resolving_and_its_floor {
     #[test]
     fn r455_r70_forevers_radiant_face_floors_at_1_and_a_cast_spell_takes_the_rider_too() {
         let mut state = pb_playing("r455-forever-radiant");
-        let card = hand_card(&mut state, &forever().id, PlayerId::P1);
+        let card = hand_card(&mut state, &forever().id, P1);
         find_instance_mut(&mut state, &card.id)
             .expect("the hand card")
             .radiant = true;
@@ -560,7 +523,7 @@ mod r455_e39_return_after_resolving_and_its_floor {
             &state,
             json!({ "type": "play", "instanceId": card.id, "playerId": "p1" }),
         );
-        run(&mut after, vec![cast_new_of(zero_spell().id)], PlayerId::P1);
+        run(&mut after, vec![cast_new_of(zero_spell().id)], P1);
         let returned: Vec<CardInstance> = after
             .players
             .p1
@@ -585,7 +548,7 @@ mod r396_an_x_card_on_the_field_costs_its_x {
     fn r396_cost_now_an_x_card_played_for_x_costs_x_on_the_field_0_elsewhere_and_when_it_arrived_with_no_x_an_embiggen_card_its_base()
      {
         let mut state = pb_playing("r396-x");
-        let in_hand_x = hand_card(&mut state, &x_unit().id, PlayerId::P1);
+        let in_hand_x = hand_card(&mut state, &x_unit().id, P1);
         assert_eq!(cost_now(&state, &in_hand_x), 0);
         state.players.p1.mana.current = 3;
         let mut after = act(
@@ -596,20 +559,10 @@ mod r396_an_x_card_on_the_field_costs_its_x {
         assert_eq!(on_field.x, Some(3));
         assert_eq!(cost_now(&after, &on_field), 3);
         // A summon with no chosen X: 0 (R65).
-        let summoned = put(
-            &mut after,
-            &x_unit().id,
-            slot(PlayerId::P1, Row::Units, 2),
-            Default::default(),
-        );
+        let summoned = put_at(&mut after, &x_unit().id, slot(P1, Row::Units, 2));
         assert_eq!(cost_now(&after, &summoned), 0);
         // An embiggen card on the field paid more but costs its base (R65).
-        let big = put(
-            &mut after,
-            &embiggen_field().id,
-            slot(PlayerId::P1, Row::Backrow, 1),
-            Default::default(),
-        );
+        let big = put_at(&mut after, &embiggen_field().id, slot(P1, Row::Backrow, 1));
         find_instance_mut(&mut after, &big.id)
             .expect("the embiggen card stands")
             .embiggened = Some(true);
@@ -618,15 +571,10 @@ mod r396_an_x_card_on_the_field_costs_its_x {
             .clone();
         assert_eq!(cost_now(&after, &big), 2);
         // Any other card: R65's current cost; a hand card at its hand cost.
-        let spell = hand_card(&mut after, &grave_spell().id, PlayerId::P1);
-        put(
-            &mut after,
-            &monkey().id,
-            slot(PlayerId::P2, Row::Units, 1),
-            Default::default(),
-        );
+        let spell = hand_card(&mut after, &grave_spell().id, P1);
+        put_at(&mut after, &monkey().id, slot(P2, Row::Units, 1));
         assert_eq!(cost_now(&after, &spell), 2);
-        let grave = in_graveyard(&mut after, &x_unit().id, PlayerId::P1);
+        let grave = in_graveyard(&mut after, &x_unit().id, P1);
         assert_eq!(cost_now(&after, &grave), 0);
     }
 }
@@ -666,21 +614,21 @@ mod r4577003_a_rule_for_created_cards_and_its_floor {
         let turn = state.turn;
         add_modifier_to(
             &mut state,
-            PlayerId::P1,
+            P1,
             ModifierExpiry::ThisTurn { turn },
             created_discount(),
         );
-        let dealt = only(&in_hand(&mut state, &three_spell().id, PlayerId::P1, 1));
+        let dealt = only(&in_hand(&mut state, &three_spell().id, P1, 1));
         let dealt = mark_dealt(&mut state, &dealt);
-        let made = only(&in_hand(&mut state, &three_spell().id, PlayerId::P1, 1));
+        let made = only(&in_hand(&mut state, &three_spell().id, P1, 1));
         let made = mark_created(&mut state, &made);
         assert_eq!(cost(&state, &dealt), 3);
         assert_eq!(cost(&state, &made), 2);
         // A (1) Created card is at the floor; a (0) stays (0).
-        let one = only(&in_hand(&mut state, &grave_spell().id, PlayerId::P1, 1));
+        let one = only(&in_hand(&mut state, &grave_spell().id, P1, 1));
         let one = mark_created(&mut state, &one);
         assert_eq!(cost(&state, &one), 1);
-        let zero = only(&in_hand(&mut state, &zero_spell().id, PlayerId::P1, 1));
+        let zero = only(&in_hand(&mut state, &zero_spell().id, P1, 1));
         let zero = mark_created(&mut state, &zero);
         assert_eq!(cost(&state, &zero), 0);
     }
@@ -692,25 +640,25 @@ mod r4577003_a_rule_for_created_cards_and_its_floor {
         for _ in 0..2 {
             add_modifier_to(
                 &mut state,
-                PlayerId::P1,
+                P1,
                 ModifierExpiry::ThisTurn { turn },
                 created_discount(),
             );
         }
-        let three = only(&in_hand(&mut state, &three_spell().id, PlayerId::P1, 1));
+        let three = only(&in_hand(&mut state, &three_spell().id, P1, 1));
         let three = mark_created(&mut state, &three);
         assert_eq!(cost(&state, &three), 1); // 3 − 1 − 1
-        let two = only(&in_hand(&mut state, &two_field().id, PlayerId::P1, 1));
+        let two = only(&in_hand(&mut state, &two_field().id, P1, 1));
         let two = mark_created(&mut state, &two);
         assert_eq!(cost(&state, &two), 1); // 2 − 1, then held at (1)
         // A flat discount first keeps the floor.
         add_modifier_to(
             &mut state,
-            PlayerId::P1,
+            P1,
             ModifierExpiry::ThisTurn { turn },
             cost_discount(2, None),
         );
-        let five = only(&in_hand(&mut state, &five_unit().id, PlayerId::P1, 1));
+        let five = only(&in_hand(&mut state, &five_unit().id, P1, 1));
         let five = mark_created(&mut state, &five);
         assert_eq!(cost(&state, &five), 1); // 5 − 2 = 3, then − 1 − 1
         assert_eq!(cost(&state, &three), 1); // 3 − 2 = 1, held at (1)

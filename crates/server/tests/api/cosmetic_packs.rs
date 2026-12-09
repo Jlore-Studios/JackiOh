@@ -3,7 +3,6 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use tokio::sync::watch;
 
 use jackioh_server::api::collection::{GrantInput, grant_cards, owned_map};
 use jackioh_server::api::http::{ApiError, AuthLevel};
@@ -11,8 +10,7 @@ use jackioh_server::app::{self, App};
 use jackioh_server::config::{
     CARD_TOKEN_BAR_SIZE, CHASE_SHARD_PACKS, COSMETIC_PACK_FLOOR_RARITY, COSMETIC_PACK_SLOTS,
     COSMETIC_TOKEN_BAR_SIZE_EPIC, COSMETIC_TOKEN_BAR_SIZE_LEGENDARY, COSMETIC_TOKEN_BAR_SIZE_PACK,
-    COSMETIC_TOKEN_BAR_SIZE_RARE, CosmeticTokenStep, ECONOMY_SPENDS_RUNNING_MAX, ECONOMY_SPENDS_WAITING_MAX,
-    PACK_FLOORED_SLOT, SPEND_BUSY_RETRY_AFTER_MS,
+    COSMETIC_TOKEN_BAR_SIZE_RARE, CosmeticTokenStep, PACK_FLOORED_SLOT,
 };
 use jackioh_server::cosmetics::{
     AUGMENT_ANIMATED_ID, Cosmetic, CosmeticKind, CosmeticRarity, FLEET_CAPSTONE, JLORIOUS_CARD_BACK,
@@ -26,7 +24,6 @@ use jackioh_server::economy::cosmetic_packs::{
     OpenedCosmeticPack, buy_chase_once, level_skip_chance, open_cosmetic_pack_once,
 };
 use jackioh_server::economy::idempotency::{RequestKey, Spent};
-use jackioh_server::economy::spend_slots::SPEND_BUSY_MESSAGE;
 use jackioh_server::economy::store::{
     CosmeticGrant, Counter, CounterGrant, EconomyLedger, EconomyReason, InventoryItem,
 };
@@ -37,7 +34,10 @@ use jackioh_shared::economy::cosmetic_pack::{
 use jackioh_shared::economy::roll::{PackKind, pack_pool};
 use jackioh_shared::economy::tiers::cosmetic_odds;
 
-use crate::support::common::{PROFILE, everything, grant_item, three_cards, to};
+use crate::support::common::{
+    PROFILE, assert_busy, everything, full, grant_item, held, hold_turns, poster, three_cards, to,
+    until_claims,
+};
 use crate::support::deps::{add_user, call, call_with_key, empty_test_app};
 use crate::support::store::{fake, uuid};
 
@@ -112,13 +112,6 @@ async fn set_counter(app: &App, counter: Counter, value: i64) {
     .expect("the grant")
     .expect("a grant the counter takes");
     tx.commit().await.expect("the commit");
-}
-
-async fn held(app: &App, item: InventoryItem, key: &str) -> i64 {
-    let mut tx = app.db.begin(Some(PROFILE)).await.expect("a transaction");
-    let inventory = tx.economy_inventory_get(PROFILE).await.expect("the inventory");
-    tx.commit().await.expect("the commit");
-    inventory.iter().find(|entry| entry.item == item && entry.key == key).map_or(0, |entry| entry.count)
 }
 
 async fn ledger(app: &App) -> EconomyLedger {
@@ -1164,43 +1157,6 @@ async fn r2124000_the_same_key_twice_buys_one_chase() {
 
 // R2378000: an account runs one spend at a time, the rest waiting their turn
 
-const YIELDS: usize = 1_000;
-
-async fn until_claims(app: &App, profile_id: &str, claims: usize) {
-    for _ in 0..YIELDS {
-        if app.spends.claims(profile_id) == claims {
-            return;
-        }
-        tokio::task::yield_now().await;
-    }
-    panic!("{profile_id} has {} spends, not {claims}", app.spends.claims(profile_id));
-}
-
-/// `count` spends of `profile_id`'s own, running or waiting, each held until the sender is dropped.
-async fn hold_turns(app: &Arc<App>, profile_id: &'static str, count: usize) -> watch::Sender<()> {
-    let (release, held) = watch::channel(());
-    for _ in 0..count {
-        let (app, mut held) = (Arc::clone(app), held.clone());
-        tokio::spawn(async move {
-            let _turn = app.spends.claim(profile_id).await;
-            held.changed().await.ok();
-        });
-    }
-    until_claims(app, profile_id, count).await;
-    release
-}
-
-fn full() -> usize {
-    ECONOMY_SPENDS_RUNNING_MAX + ECONOMY_SPENDS_WAITING_MAX
-}
-
-fn assert_busy(status: u16, body: &Value) {
-    assert_eq!(status, 429, "{body}");
-    assert_eq!(body["error"]["code"], json!("rate_limited"), "{body}");
-    assert_eq!(body["error"]["message"], json!(SPEND_BUSY_MESSAGE), "{body}");
-    assert_eq!(body["error"]["details"]["retryAfterMs"], json!(SPEND_BUSY_RETRY_AFTER_MS), "{body}");
-}
-
 #[tokio::test]
 async fn r2378000_an_opening_or_a_chase_sent_past_the_waiting_ones_is_refused_at_once_and_writes_nothing() {
     let (app, token) = setup().await;
@@ -1232,14 +1188,7 @@ async fn r2655000_r2725001_the_chase_refuses_an_unoffered_card_and_a_retired_ful
     let card = "core-004".to_string();
     let bare = "core-002".to_string();
     set_counter(&app, Counter::ChaseShardBar, CHASE_SHARD_PACKS).await;
-    let chase = |body: Value| {
-        let (app, token) = (app.clone(), token.clone());
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/cosmetic-packs/chase", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let chase = poster(&app, &token, "/api/cosmetic-packs/chase");
     let version = json!({ "cosmeticId": VERSION_FULL_ART_ID, "cardId": card });
     let before = everything(&app).await;
     let (status, answer) = chase(version.clone()).await;
@@ -1286,14 +1235,7 @@ async fn r2940000_the_chase_refuses_alt_full_art_where_it_is_not_offered() {
     let bare = "core-002".to_string();
     set_counter(&app, Counter::ChaseShardBar, CHASE_SHARD_PACKS).await;
     own(&app, &[card.clone(), bare.clone()]).await;
-    let chase = |body: Value| {
-        let (app, token) = (app.clone(), token.clone());
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/cosmetic-packs/chase", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let chase = poster(&app, &token, "/api/cosmetic-packs/chase");
     // Alt full art on an unoffered card: a 400; Alt art and the Sketch are refused before their tier is read.
     // Nothing is written.
     let before = everything(&app).await;
@@ -1334,14 +1276,7 @@ async fn r2942000_the_chase_refuses_part_three_versions() {
     let bare = "core-002".to_string();
     set_counter(&app, Counter::ChaseShardBar, CHASE_SHARD_PACKS).await;
     own(&app, &[card.clone(), bare.clone()]).await;
-    let chase = |body: Value| {
-        let (app, token) = (app.clone(), token.clone());
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/cosmetic-packs/chase", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let chase = poster(&app, &token, "/api/cosmetic-packs/chase");
     // On an unoffered card: a 400 before the tier is read. Where offered, an Epic and no chase: a 409.
     // Nothing is written; the bar stays full.
     let before = everything(&app).await;
@@ -1377,14 +1312,7 @@ async fn r2943000_the_chase_buys_part_four_versions_only_where_offered() {
     let bare = "core-002".to_string();
     set_counter(&app, Counter::ChaseShardBar, CHASE_SHARD_PACKS).await;
     own(&app, &[card.clone(), bare.clone()]).await;
-    let chase = |body: Value| {
-        let (app, token) = (app.clone(), token.clone());
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/cosmetic-packs/chase", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let chase = poster(&app, &token, "/api/cosmetic-packs/chase");
     let part_four = [VERSION_SET_SHOWCASE_ID, VERSION_OUT_OF_FRAME_ID];
     // On an unoffered card: a 400, nothing written.
     let before = everything(&app).await;
@@ -1418,14 +1346,7 @@ async fn r2944000_the_chase_buys_part_five_versions_only_where_offered() {
     let bare = "core-002".to_string();
     set_counter(&app, Counter::ChaseShardBar, CHASE_SHARD_PACKS).await;
     own(&app, &[card.clone(), bare.clone()]).await;
-    let chase = |body: Value| {
-        let (app, token) = (app.clone(), token.clone());
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/cosmetic-packs/chase", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let chase = poster(&app, &token, "/api/cosmetic-packs/chase");
     let part_five = [VERSION_IMMERSIVE_ID, VERSION_PRISMATIC_ID];
     // On an unoffered card: a 400, nothing written.
     let before = everything(&app).await;
@@ -1465,14 +1386,7 @@ async fn r3017000_the_chase_buys_a_part_six_legendary_level_only_where_offered()
     own(&app, &[card.clone(), bare.clone()]).await;
     give(&app, Some(&card), VERSION_TAROT_ID).await;
     give(&app, Some(&bare), VERSION_TAROT_ID).await;
-    let chase = |body: Value| {
-        let (app, token) = (app.clone(), token.clone());
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/cosmetic-packs/chase", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let chase = poster(&app, &token, "/api/cosmetic-packs/chase");
     // On an unoffered card: a 400, nothing written.
     let before = everything(&app).await;
     let (status, answer) = chase(json!({ "cosmeticId": animated, "cardId": bare })).await;
@@ -1522,15 +1436,8 @@ async fn r3015004_the_chase_shard_buys_only_the_next_level() {
     // Gary the Gambler is offered Full art's ladder: Legendary, Mythic, Mythic.
     let card = "core-004".to_string();
     own(&app, std::slice::from_ref(&card)).await;
-    let chase = |id: &str| {
-        let (app, token) = (app.clone(), token.clone());
-        let body = json!({ "cosmeticId": id, "cardId": card });
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/cosmetic-packs/chase", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let post = poster(&app, &token, "/api/cosmetic-packs/chase");
+    let chase = |id: &str| post(json!({ "cosmeticId": id, "cardId": card }));
     let skip = (400, json!("that level needs every level below it owned first"));
     let (animated, signed) = ("version-full-art-animated", "version-full-art-signed");
     for (bought, refused) in
@@ -1562,15 +1469,8 @@ async fn r3343000_the_chase_refuses_a_default_look_and_buys_the_level_above_it_w
     let card = "core-100".to_string();
     set_counter(&app, Counter::ChaseShardBar, CHASE_SHARD_PACKS).await;
     own(&app, std::slice::from_ref(&card)).await;
-    let chase = |id: &str| {
-        let (app, token) = (app.clone(), token.clone());
-        let body = json!({ "cosmeticId": id, "cardId": card });
-        async move {
-            let (status, _, answer) =
-                call(&app, "POST", "/api/cosmetic-packs/chase", Some(&token), body).await;
-            (status, answer)
-        }
-    };
+    let post = poster(&app, &token, "/api/cosmetic-packs/chase");
+    let chase = |id: &str| post(json!({ "cosmeticId": id, "cardId": card }));
     // The default look, a Legendary chase: a 400, nothing written.
     let before = everything(&app).await;
     let (status, answer) = chase(VERSION_FULL_ART_ID).await;

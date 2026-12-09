@@ -10,7 +10,7 @@ use crate::rules::fixtures::combat::{
     lifestealer, moths, pacifist, plain, poisonous, rusher, shielded, spikey_pillow, stacker, taunter,
     trample_lifesteal, trampler, zero_attack,
 };
-use crate::rules::fixtures::harness::{events_of_type, ids, live, new_game, put, slot};
+use crate::rules::fixtures::harness::{events_of_type, ids, live, new_game, put, put_at, slot};
 
 const COMBATS: i32 = 1000;
 
@@ -459,7 +459,7 @@ mod r69_and_r46_the_exception_invariant_2_carves_out {
     fn r69_leaves_an_indestructible_unit_at_0_or_less_health_on_the_field_while_its_max_health_is_above_0() {
         let mut state = new_game("r69-stays", None);
         state.turn = 4;
-        let unit = put(&mut state, &indestructible.id, slot(P1, Row::Units, 1), json!({})); // 4/4 Indestructible
+        let unit = put_at(&mut state, &indestructible.id, slot(P1, Row::Units, 1)); // 4/4 Indestructible
         // "Damage taken before it became Indestructible": 6 on a 4-health body.
         find_instance_mut(&mut state, &unit.id)
             .expect("on the field")
@@ -484,7 +484,7 @@ mod r69_and_r46_the_exception_invariant_2_carves_out {
     fn r69_collects_an_indestructible_unit_whose_max_health_falls_to_0_or_less_like_any_other_unit() {
         let mut state = new_game("r69-collected", None);
         state.turn = 4;
-        let unit = put(&mut state, &indestructible.id, slot(P1, Row::Units, 1), json!({})); // 4/4 Indestructible
+        let unit = put_at(&mut state, &indestructible.id, slot(P1, Row::Units, 1)); // 4/4 Indestructible
         // Suppressive Aura as a layer-4 buff: max health to 0, no destroy.
         find_instance_mut(&mut state, &unit.id)
             .expect("on the field")
@@ -514,7 +514,7 @@ mod r69_and_r46_the_exception_invariant_2_carves_out {
      {
         let mut state = new_game("r46", None);
         state.turn = 4;
-        let unit = put(&mut state, &indestructible.id, slot(P1, Row::Units, 1), json!({}));
+        let unit = put_at(&mut state, &indestructible.id, slot(P1, Row::Units, 1));
         {
             let held = find_instance_mut(&mut state, &unit.id).expect("on the field");
             held.granted_keywords.push(Keyword::Taunt);
@@ -572,8 +572,8 @@ mod r69_and_r46_the_exception_invariant_2_carves_out {
         state.turn = 4;
         state.active = P1;
         state.phase = Phase::Main;
-        let attacker = put(&mut state, &big_body.id, slot(P1, Row::Units, 1), json!({})); // 5/10
-        let defender = put(&mut state, &indestructible.id, slot(P2, Row::Units, 1), json!({})); // 4/4 Indestructible
+        let attacker = put_at(&mut state, &big_body.id, slot(P1, Row::Units, 1)); // 5/10
+        let defender = put_at(&mut state, &indestructible.id, slot(P2, Row::Units, 1)); // 4/4 Indestructible
 
         let (mut events, mut rng) = events_and_rng(&state);
         {

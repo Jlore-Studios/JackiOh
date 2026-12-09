@@ -1,9 +1,7 @@
-//! R2783000: the `hookResolving` marker before the effects (§10.3) of a card hook's first run (Cry, Death,
-//! turn start or end, Whenever, Activate; fizzles too), and who reads it (§10.8): only a seat that could read
-//! the card as the hook began. It takes no room in R168's floor.
-//!
-//! R5189000: the rest it marks as R2783000's (`onPlayHook`, attack and ally hooks, start-of-game,
-//! enters-hand, a delayed effect at its R62 point), whose markers take no room in the loop cap's count.
+//! R2783000: the `hookResolving` marker before the effects (§10.3) of a card hook's first run, fizzles too,
+//! read only by a seat that could read the card as the hook began (§10.8), outside R168's floor. R5189000:
+//! the other hooks it marks (`onPlayHook`, attack and ally hooks, start-of-game, enters-hand, a delayed
+//! effect at its R62 point), outside the loop cap's count.
 
 use jackioh_engine::effects::move_::bounce_card;
 use jackioh_engine::hook_marks::{mark_cardless_hook, mark_hook};
@@ -13,11 +11,9 @@ use jackioh_engine::testkit::golden::{events_text, view_texts};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    act, act_ok, act_with_nonce, both, hand_ids, json_of, new_game, put, run_on_sink, slot,
+    act, act_ok, act_with_nonce, both, hand_ids, json_of, new_game, put_at, run_on_sink, slot,
 };
 use crate::rules::fixtures::keywords_783::{board_783, cloaked_unit};
-
-// Fixtures.
 
 fn def(name: &str, index: u32, type_: &str, extra: Value) -> CardDef {
     let mut literal = json!({
@@ -97,7 +93,6 @@ fn pinger() -> CardDef {
 fn hidden() -> CardDef {
     def("hidden", 27840, "Trap", json!({}))
 }
-/// A vanilla body to summon.
 fn body() -> CardDef {
     unit("body", 27841)
 }
@@ -132,8 +127,7 @@ fn charger() -> CardDef {
 fn bulwark() -> CardDef {
     unit("bulwark", 27846)
 }
-/// R5189000: "When one of your Units is attacked" and "After one of your Units attacks", each a hit on
-/// the enemy hero for 1.
+/// R5189000: "When one of your Units is attacked" and "After one of your Units attacks", each a hit.
 fn rallier() -> CardDef {
     def("rallier", 27847, "Field Spell", json!({}))
 }
@@ -153,8 +147,7 @@ fn frenzied() -> CardDef {
 fn opener() -> CardDef {
     def("opener", 27849, "Field Spell", json!({}))
 }
-/// R5189000: an empty start-of-game clause (R151) and a "When this enters your hand" (R925) that hits
-/// the enemy hero for 1.
+/// R5189000: an empty start-of-game clause (R151) and a "When this enters your hand" (R925) hit.
 fn herald() -> CardDef {
     unit("herald", 27850)
 }
@@ -162,8 +155,7 @@ fn herald() -> CardDef {
 fn waiter() -> CardDef {
     unit("waiter", 27851)
 }
-/// R5189000: a Cry that hits the enemy hero at the start of each of its controller's turns, for the rest
-/// of the game (R458).
+/// R5189000: a Cry that hits the enemy hero at each of its controller's turn starts for good (R458).
 fn forever() -> CardDef {
     unit("forever", 27852)
 }
@@ -441,8 +433,6 @@ fn scripts() -> Vec<(String, CardScripts)> {
     ]
 }
 
-// Harness.
-
 /// p1's main phase past the mulligans, with this file's fixtures.
 fn playing(seed: &str) -> GameState {
     let state = new_game(&format!("hook-marks-{seed}"), None);
@@ -500,7 +490,6 @@ fn marker_at(events: &[GameEvent], source_id: &str) -> usize {
         .unwrap_or_else(|| panic!("no marker of {source_id}"))
 }
 
-/// Index of `source_id`'s first hit in `events`.
 fn hit_at(events: &[GameEvent], source_id: &str) -> usize {
     events
         .iter()
@@ -565,8 +554,6 @@ fn public_marker(source_id: &str, def_id: &str) -> GameEvent {
         hidden_from: None,
     }
 }
-
-// The marked hooks.
 
 #[test]
 fn r2783000_a_played_units_cry_is_marked_once_before_its_effects() {
@@ -633,7 +620,7 @@ fn r2783000_a_cry_paused_by_its_prompt_is_marked_once() {
 #[test]
 fn r2783000_a_death_hook_is_marked_after_its_destroyed_and_before_its_effects() {
     let mut state = playing("death");
-    let card = put(&mut state, &rattle().id, slot(P1, Row::Units, 2), json!({}));
+    let card = put_at(&mut state, &rattle().id, slot(P1, Row::Units, 2));
     find_instance_mut(&mut state, &card.id)
         .expect("the rattle")
         .marked_destroyed = Some(true);
@@ -656,8 +643,8 @@ fn r2783000_a_death_hook_is_marked_after_its_destroyed_and_before_its_effects() 
 #[test]
 fn r2783000_start_and_end_of_turn_hooks_are_marked() {
     let mut state = playing("turns");
-    let early = put(&mut state, &dawn().id, slot(P1, Row::Units, 1), json!({}));
-    let late = put(&mut state, &dusk().id, slot(P1, Row::Units, 2), json!({}));
+    let early = put_at(&mut state, &dawn().id, slot(P1, Row::Units, 1));
+    let late = put_at(&mut state, &dusk().id, slot(P1, Row::Units, 2));
 
     let ended = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" }));
     // p1's end of turn, then p2's start, where `dawn` answers.
@@ -681,9 +668,9 @@ fn r2783000_start_and_end_of_turn_hooks_are_marked() {
 #[test]
 fn r2783000_a_whenever_trigger_is_marked_a_declining_one_and_a_trap_are_not() {
     let mut state = playing("whenever");
-    let watching = put(&mut state, &watcher().id, slot(P1, Row::Backrow, 1), json!({}));
-    let declining = put(&mut state, &picky().id, slot(P1, Row::Backrow, 2), json!({}));
-    let trap = put(&mut state, &snap().id, slot(P2, Row::Backrow, 1), json!({}));
+    let watching = put_at(&mut state, &watcher().id, slot(P1, Row::Backrow, 1));
+    let declining = put_at(&mut state, &picky().id, slot(P1, Row::Backrow, 2));
+    let trap = put_at(&mut state, &snap().id, slot(P2, Row::Backrow, 1));
     let card = in_hand(&mut state, &body().id, P1);
     let played = play_unit(&state, &card.id, 1);
 
@@ -707,7 +694,7 @@ fn r2783000_a_whenever_trigger_is_marked_a_declining_one_and_a_trap_are_not() {
 #[test]
 fn r2783000_an_activate_is_marked() {
     let mut state = playing("activate");
-    let card = put(&mut state, &pinger().id, slot(P1, Row::Backrow, 1), json!({}));
+    let card = put_at(&mut state, &pinger().id, slot(P1, Row::Backrow, 1));
     let used = act_ok(
         &state,
         json!({ "type": "activate", "instanceId": card.id, "ability": "ping", "playerId": "p1" }),
@@ -726,12 +713,10 @@ fn r2783000_an_activate_is_marked() {
     assert!(at < hit_at(&used.events, &card.id));
 }
 
-// Who reads it.
-
 #[test]
 fn r2783000_a_face_down_traps_hook_reaches_its_controller_alone() {
     let mut state = playing("hidden");
-    let trap = put(&mut state, &hidden().id, slot(P1, Row::Backrow, 1), json!({}));
+    let trap = put_at(&mut state, &hidden().id, slot(P1, Row::Backrow, 1));
     let ended = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" }));
     assert_eq!(
         markers(&ended.events),
@@ -870,7 +855,7 @@ fn r2783000_a_marker_names_its_card_as_the_card_itself_is() {
 #[test]
 fn r2783000_a_marker_brings_no_match_made_definition_into_the_view() {
     let mut state = playing("defs");
-    let card = put(&mut state, &crier().id, slot(P1, Row::Units, 1), json!({}));
+    let card = put_at(&mut state, &crier().id, slot(P1, Row::Units, 1));
     // A match-made definition (R243) no card now names: the card's when the hook began, before a fusion.
     let made = "t-9:hm-crier";
     let mut def = crier();
@@ -888,7 +873,7 @@ fn r2783000_a_marker_brings_no_match_made_definition_into_the_view() {
 #[test]
 fn r2783000_markers_take_no_room_in_the_views_window() {
     let mut state = playing("window");
-    let card = put(&mut state, &crier().id, slot(P1, Row::Units, 1), json!({}));
+    let card = put_at(&mut state, &crier().id, slot(P1, Row::Units, 1));
     let older: Vec<GameEvent> = (0..VIEW_EVENT_LIMIT)
         .flat_map(|turn| {
             [
@@ -1011,7 +996,6 @@ fn died_as_applied(state: &mut GameState, card: &CardInstance, died_as: Option<C
     });
 }
 
-/// The `destroyed` `player` sees of the last action.
 fn seen_destroyed(state: &GameState, player: PlayerId) -> Value {
     json_of(&view_for(state, player).events)
         .as_array()
@@ -1034,7 +1018,7 @@ fn r4423000_a_seat_that_cannot_read_the_card_sees_no_died_as() {
 #[test]
 fn r4423000_golden_texts_leave_out_a_destroyed_events_died_as() {
     let mut state = playing("died-as-golden");
-    let shown = put(&mut state, &quiet().id, slot(P1, Row::Units, 1), json!({}));
+    let shown = put_at(&mut state, &quiet().id, slot(P1, Row::Units, 1));
     let mut bare = state.clone();
     died_as_applied(&mut state, &shown, Some(CardType::FieldTrap));
     died_as_applied(&mut bare, &shown, None);
@@ -1053,7 +1037,7 @@ fn r4423000_golden_texts_leave_out_a_destroyed_events_died_as() {
 fn r2783000_a_round_tripped_state_replays_its_markers_and_they_take_no_number() {
     let mut state = playing("round-trip");
     let bare = act_with_nonce(&state, json!({ "type": "endTurn", "playerId": "p1" }), "hm-end");
-    let late = put(&mut state, &quiet().id, slot(P1, Row::Units, 2), json!({}));
+    let late = put_at(&mut state, &quiet().id, slot(P1, Row::Units, 2));
     let copy: GameState = serde_json::from_value(json_of(&state)).expect("a state reads back");
 
     let live = act_ok(&state, json!({ "type": "endTurn", "playerId": "p1" }));
@@ -1128,7 +1112,7 @@ fn r3182000_a_graveyard_crys_marker_names_its_card_and_is_hidden_once_the_cry_re
 #[test]
 fn r3182000_an_activate_whose_cost_took_its_card_out_of_the_game_still_names_that_card() {
     let mut state = playing("spent");
-    let token = put(&mut state, &spent().id, slot(P1, Row::Units, 1), json!({}));
+    let token = put_at(&mut state, &spent().id, slot(P1, Row::Units, 1));
     let used = act_ok(
         &state,
         json!({ "type": "activate", "instanceId": token.id, "ability": "spend", "playerId": "p1" }),
@@ -1156,7 +1140,7 @@ fn r3182000_an_activate_whose_cost_took_its_card_out_of_the_game_still_names_tha
 #[test]
 fn r5189000_an_attackers_when_attacks_and_after_attack_are_marked_around_its_combat() {
     let mut state = playing("charge");
-    let card = put(&mut state, &charger().id, slot(P1, Row::Units, 1), json!({}));
+    let card = put_at(&mut state, &charger().id, slot(P1, Row::Units, 1));
     let attacked = attack(&state, &card.id, "hero-p2");
     assert_eq!(
         markers(&attacked.events),
@@ -1206,8 +1190,8 @@ fn r5189000_an_attackers_when_attacks_and_after_attack_are_marked_around_its_com
 #[test]
 fn r5189000_a_defenders_after_attacked_is_marked_after_its_combat() {
     let mut state = playing("bulwark");
-    let attacker = put(&mut state, &body().id, slot(P1, Row::Units, 1), json!({}));
-    let defender = put(&mut state, &bulwark().id, slot(P2, Row::Units, 1), json!({}));
+    let attacker = put_at(&mut state, &body().id, slot(P1, Row::Units, 1));
+    let defender = put_at(&mut state, &bulwark().id, slot(P2, Row::Units, 1));
     let attacked = attack(&state, &attacker.id, &defender.id);
     assert_eq!(
         markers(&attacked.events),
@@ -1225,10 +1209,10 @@ fn r5189000_a_defenders_after_attacked_is_marked_after_its_combat() {
 #[test]
 fn r5189000_the_ally_hooks_are_marked_for_each_side() {
     let mut state = playing("rally");
-    let mine = put(&mut state, &rallier().id, slot(P1, Row::Backrow, 1), json!({}));
-    let theirs = put(&mut state, &rallier().id, slot(P2, Row::Backrow, 1), json!({}));
-    let attacker = put(&mut state, &body().id, slot(P1, Row::Units, 1), json!({}));
-    let defender = put(&mut state, &body().id, slot(P2, Row::Units, 1), json!({}));
+    let mine = put_at(&mut state, &rallier().id, slot(P1, Row::Backrow, 1));
+    let theirs = put_at(&mut state, &rallier().id, slot(P2, Row::Backrow, 1));
+    let attacker = put_at(&mut state, &body().id, slot(P1, Row::Units, 1));
+    let defender = put_at(&mut state, &body().id, slot(P2, Row::Units, 1));
     let attacked = attack(&state, &attacker.id, &defender.id);
     assert_eq!(
         markers(&attacked.events),
@@ -1244,8 +1228,8 @@ fn r5189000_the_ally_hooks_are_marked_for_each_side() {
 #[test]
 fn r5189000_frenzy_alone_marks_no_after_attack() {
     let mut state = playing("frenzy");
-    let attacker = put(&mut state, &frenzied().id, slot(P1, Row::Units, 1), json!({}));
-    let defender = put(&mut state, &body().id, slot(P2, Row::Units, 1), json!({}));
+    let attacker = put_at(&mut state, &frenzied().id, slot(P1, Row::Units, 1));
+    let defender = put_at(&mut state, &body().id, slot(P2, Row::Units, 1));
     let attacked = attack(&state, &attacker.id, &defender.id);
     assert!(find_instance(&attacked.state, &defender.id).is_none_or(|card| card.zone.z() != ZoneName::Field));
     // Frenzy's step ran (the kill freed another attack), and no hook of the card's ran with it.
@@ -1257,7 +1241,7 @@ fn r5189000_frenzy_alone_marks_no_after_attack() {
 #[test]
 fn r5189000_a_when_attacks_paused_by_its_prompt_is_marked_once() {
     let mut state = playing("stalling");
-    let card = put(&mut state, &stalling().id, slot(P1, Row::Units, 1), json!({}));
+    let card = put_at(&mut state, &stalling().id, slot(P1, Row::Units, 1));
     let attacked = attack(&state, &card.id, "hero-p2");
     assert_eq!(
         markers(&attacked.events),
@@ -1282,7 +1266,7 @@ fn r5189000_a_when_attacks_paused_by_its_prompt_is_marked_once() {
 #[test]
 fn r5189000_an_on_play_hook_is_marked_before_the_played_card_is_announced() {
     let mut state = playing("on-play");
-    let holder = put(&mut state, &opener().id, slot(P1, Row::Backrow, 1), json!({}));
+    let holder = put_at(&mut state, &opener().id, slot(P1, Row::Backrow, 1));
     let card = in_hand(&mut state, &body().id, P1);
     let played = play_unit(&state, &card.id, 1);
     assert_eq!(
@@ -1440,7 +1424,7 @@ fn r5189000_a_cardless_marker_is_withheld_where_only_a_hidden_card_holds_its_def
     in_hand(&mut state, &forever().id, P1);
     assert_eq!(marked(&mut state), Some(vec![P2]));
     // One on the field too, which both seats read.
-    put(&mut state, &forever().id, slot(P1, Row::Units, 2), json!({}));
+    put_at(&mut state, &forever().id, slot(P1, Row::Units, 2));
     assert_eq!(marked(&mut state), None);
     // A copy in p1's library alone: neither seat reads it there (§9.1).
     let mut state = playing("cardless-library");
@@ -1452,7 +1436,7 @@ fn r5189000_a_cardless_marker_is_withheld_where_only_a_hidden_card_holds_its_def
 #[test]
 fn r5189000_a_new_marker_takes_no_room_in_the_loop_caps_count() {
     let mut state = playing("cap");
-    let card = put(&mut state, &charger().id, slot(P1, Row::Units, 1), json!({}));
+    let card = put_at(&mut state, &charger().id, slot(P1, Row::Units, 1));
     let (counts, events) = run_on_sink(&mut state, |sink| {
         begin_interaction(sink, None);
         mark_hook(sink, &card, P1, HookKind::WhenAttacks);
@@ -1468,8 +1452,8 @@ fn r5189000_a_new_marker_takes_no_room_in_the_loop_caps_count() {
 fn r5189000_a_new_marker_replays_from_a_round_trip_and_takes_no_number() {
     let mut state = playing("round-trip-attack");
     let mut bare = state.clone();
-    let card = put(&mut state, &charger().id, slot(P1, Row::Units, 1), json!({}));
-    let plain = put(&mut bare, &body().id, slot(P1, Row::Units, 1), json!({}));
+    let card = put_at(&mut state, &charger().id, slot(P1, Row::Units, 1));
+    let plain = put_at(&mut bare, &body().id, slot(P1, Row::Units, 1));
     let copy: GameState = serde_json::from_value(json_of(&state)).expect("a state reads back");
 
     let live = attack(&state, &card.id, "hero-p2");
@@ -1477,8 +1461,7 @@ fn r5189000_a_new_marker_replays_from_a_round_trip_and_takes_no_number() {
     assert_eq!(markers(&live.events).len(), 2);
     assert_eq!(live.events, replayed.events);
     assert_eq!(hash_state(&live.state), hash_state(&replayed.state));
-    // The hooks' hits take their numbers (R68's one counter), and their markers none: the same
-    // attack from a body with no hooks numbers its own events the same.
+    // The hits take numbers (R68's one counter), the markers none: a hookless attacker's number alike.
     let hits = |events: &[GameEvent]| {
         events
             .iter()

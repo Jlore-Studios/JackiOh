@@ -11,10 +11,9 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{REPLAY_SHARES_PER_HOUR, SHARED_REPLAYS_LIST_MAX};
 use jackioh_server::db::store::{MatchActionRow, MatchRow, ReplayShare, ResultRow, StoreError};
 
-use crate::support::common::api;
-use crate::support::deps::empty_test_app;
+use crate::support::common::{api, api_expect, app_with_accounts};
 use crate::support::engine::{begun_game, decks_that_open_on_the_mulligans, install_test_cards, real_pool};
-use crate::support::store::{Account, account, befriend, fake, from, q, to_json, uuid};
+use crate::support::store::{Account, befriend, fake, from, q, to_json, uuid};
 
 const PLAYED_ACTIONS: usize = 8;
 const HOUR_MS: i64 = 3_600_000;
@@ -122,11 +121,7 @@ struct World {
 }
 
 async fn world(seed: &str) -> World {
-    let app = empty_test_app().await;
-    let a = account(&app, 1, "Ada").await;
-    let b = account(&app, 2, "Bea").await;
-    let c = account(&app, 3, "Cy").await;
-    let d = account(&app, 4, "Dee").await;
+    let (app, [a, b, c, d]) = app_with_accounts(["Ada", "Bea", "Cy", "Dee"]).await;
     befriend(&app, &a, &c).await;
     befriend(&app, &b, &c).await;
     let played = played_game(seed, PLAYED_ACTIONS);
@@ -160,8 +155,7 @@ impl World {
     }
 
     async fn shared_with(&self, who: &Account) -> Vec<Value> {
-        let (status, body) = api(&self.app, "GET", "/api/replays/shared", &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{body}");
+        let body = api_expect(200, &self.app, "GET", "/api/replays/shared", &who.token, Value::Null).await;
         body["shared"].as_array().expect("a shared list").clone()
     }
 
@@ -312,9 +306,8 @@ mod b52_sharing_a_replay {
             assert_eq!(w.shared_with(&w.a).await.len(), 1);
             let (who, whom) = if sharer_removes { (&w.a, &w.c) } else { (&w.c, &w.a) };
 
-            let (status, body) =
-                api(&w.app, "DELETE", &format!("/api/friends/{}", whom.id), &who.token, Value::Null).await;
-            assert_eq!(status, 204, "{body}");
+            api_expect(204, &w.app, "DELETE", &format!("/api/friends/{}", whom.id), &who.token, Value::Null)
+                .await;
             befriend(&w.app, &w.c, &w.a).await;
 
             assert_no_share_between_a_and_c(&w, &back).await;
@@ -329,12 +322,9 @@ mod b52_sharing_a_replay {
             let back = shared_back(&w).await;
             let (who, whom) = if sharer_blocks { (&w.a, &w.c) } else { (&w.c, &w.a) };
 
-            let (status, body) =
-                api(&w.app, "POST", "/api/blocks", &who.token, json!({ "profileId": whom.id })).await;
-            assert_eq!(status, 204, "{body}");
-            let (status, body) =
-                api(&w.app, "DELETE", &format!("/api/blocks/{}", whom.id), &who.token, Value::Null).await;
-            assert_eq!(status, 204, "{body}");
+            api_expect(204, &w.app, "POST", "/api/blocks", &who.token, json!({ "profileId": whom.id })).await;
+            api_expect(204, &w.app, "DELETE", &format!("/api/blocks/{}", whom.id), &who.token, Value::Null)
+                .await;
             befriend(&w.app, &w.a, &w.c).await;
 
             assert_no_share_between_a_and_c(&w, &back).await;
@@ -348,9 +338,7 @@ mod b52_sharing_a_replay {
         befriend(&w.app, &w.a, &w.d).await;
         assert_eq!(w.share(&w.a, &w.d).await.0, 204);
 
-        let (status, body) =
-            api(&w.app, "DELETE", &format!("/api/friends/{}", w.c.id), &w.a.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &w.app, "DELETE", &format!("/api/friends/{}", w.c.id), &w.a.token, Value::Null).await;
 
         assert_eq!(w.shared_with(&w.d).await.len(), 1);
         assert_eq!(w.replay(&w.d).await, w.replay(&w.a).await);
@@ -787,9 +775,7 @@ mod r5604000_take_back {
         assert_eq!(w.share(&w.a, &w.c).await.0, 204);
         assert_eq!(feed(&w.app, &w.c).await["unread"], 1);
 
-        let (status, body) =
-            api(&w.app, "DELETE", &format!("/api/friends/{}", w.c.id), &w.a.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &w.app, "DELETE", &format!("/api/friends/{}", w.c.id), &w.a.token, Value::Null).await;
         let rows = feed(&w.app, &w.c).await;
         assert_eq!(rows["unread"], 0, "{rows}");
         assert_eq!(rows["notifications"][0]["kind"], "replayShared", "{rows}");

@@ -1,9 +1,7 @@
-//! The M3 gate's third rulings file (BUILD.md): a test per SPEC §11 row from R91 to R113 no other test names,
-//! so not R97 and R98 (proved where their `proven_in` points) nor the server rulings R104 to R112. Fixtures
-//! are this file's own (defs `rc-`, indexes from 1901, registered by `game()`), so none collides (BUILD §0).
-//! R91's "no error" and each side of R94 get their own tests: a held position is noticed *before* exertion is
-//! read; the defender's attack is read once, before the hit. Helpers return copies: re-find a card by id
-//! (`live`), write through `live_mut`.
+//! M3's third rulings file (BUILD.md): a test per SPEC §11 row R91 to R113 no other test names, so not R97,
+//! R98 (see `proven_in`) nor the server's R104 to R112. Fixtures: defs `rc-`, indexes from 1901 (BUILD §0).
+//! R91's "no error" and each side of R94 have their own tests. Helpers return copies: re-find by id (`live`),
+//! write through `live_mut`.
 
 use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -28,16 +26,13 @@ use jackioh_engine::zones::{MoveToZoneOptions, OffFieldZone, PlaceOnFieldOptions
 
 use super::fixtures::combat::stacker;
 use super::fixtures::harness::{
-    Bench, act, act_result, both, ids, in_hand, live, live_mut, new_game, put as put_with, set_library, slot,
-    spread,
+    Bench, act, act_result, both, ids, in_hand, live, live_mut, new_game, put as put_with, put_at as put,
+    set_library, slot, spread,
 };
 
 const P1: PlayerId = PlayerId::P1;
 const P2: PlayerId = PlayerId::P2;
 
-// Fixture definitions.
-
-/// A Core fixture def, `index` from 1901.
 fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     let mut card = json!({
         "id": format!("rc-{name}"),
@@ -56,7 +51,7 @@ fn def(name: &str, type_: &str, index: u32, extra: Value) -> CardDef {
     json_as(card)
 }
 
-/// A unit: each face's extras spread over a default face, §8's `text` included.
+/// A unit, §8's `text` included.
 fn unit(name: &str, index: u32, attack: i32, health: i32, extra: Value) -> CardDef {
     let mut rest = extra;
     let base_extra = rest
@@ -81,7 +76,7 @@ const BODY: &str = "rc-body";
 fn body() -> CardDef {
     unit("body", 1901, 4, 20, json!({}))
 }
-/// 2 attack and First Strike: its step-1 strike leaves a survivor.
+/// First Strike whose step-1 strike leaves a survivor.
 const QUICK: &str = "rc-quick";
 fn quick() -> CardDef {
     unit(
@@ -92,8 +87,7 @@ fn quick() -> CardDef {
         json!({ "base": { "keywords": [{ "kind": "First Strike" }] }, "radiant": { "keywords": [{ "kind": "First Strike" }] } }),
     )
 }
-/// R93's #20 Pointmaster, 7/2 First Strike: its step-1 strike KILLS an ordinary attacker, which no survivor
-/// shows.
+/// R93's #20 Pointmaster, 7/2 First Strike: its step-1 strike KILLS an attacker.
 const POINTMASTER: &str = "rc-pointmaster";
 fn pointmaster() -> CardDef {
     unit(
@@ -121,8 +115,7 @@ fn cleaver() -> CardDef {
     )
 }
 
-/// R94: a stat that changes *during* combat, a Field Spell's layer-5 aura on `unit.damage` (§10.4): a damaged
-/// unit loses 3 attack.
+/// R94: a layer-5 aura on `unit.damage` (§10.4) changes attack mid-combat: a damaged unit loses 3.
 const WEAKENER: &str = "rc-weakener";
 fn weakener() -> CardDef {
     def("weakener", "Field Spell", 1906, json!({}))
@@ -166,7 +159,7 @@ const BARE_TRAP: &str = "rc-bare-trap";
 fn bare_trap() -> CardDef {
     def("bare-trap", "Trap", 1912, json!({}))
 }
-/// R100: a Field Trap on `turnEnded`, which stays to see a second offer.
+/// R100: a Field Trap on `turnEnded`, staying for a second offer.
 const WINDOW_TRAP: &str = "rc-window-trap";
 fn window_trap() -> CardDef {
     def("window-trap", "Field Trap", 1913, json!({}))
@@ -181,7 +174,7 @@ const FUSE_DEAR: &str = "rc-fuse-dear";
 fn fuse_dear() -> CardDef {
     unit("fuse-dear", 1915, 1, 1, json!({ "cost": 3 }))
 }
-/// R102: printed cost 3, `cost` hook 1: fused 1 + 1 = 2, where a surviving hook says 1.
+/// R102: printed cost 3, `cost` hook 1: fused 1 + 1 = 2; a surviving hook says 1.
 const FUSE_HOOKED: &str = "rc-fuse-hooked";
 fn fuse_hooked() -> CardDef {
     unit("fuse-hooked", 1916, 1, 1, json!({ "cost": 3 }))
@@ -213,8 +206,7 @@ const FUSE_DYING: &str = "rc-fuse-dying";
 fn fuse_dying() -> CardDef {
     unit("fuse-dying", 1922, 2, 2, json!({}))
 }
-/// R102: fused onto two targets in turn (radiant #85); its 7/3, unlike either host's, shows which fusion took
-/// it.
+/// R102: fused onto two targets in turn (radiant #85); its 7/3 shows which fusion took it.
 const FUSE_SHARED: &str = "rc-fuse-shared";
 fn fuse_shared() -> CardDef {
     unit("fuse-shared", 1923, 7, 3, json!({}))
@@ -228,7 +220,7 @@ fn fuse_host_b() -> CardDef {
     unit("fuse-host-b", 1925, 2, 2, json!({}))
 }
 
-/// R103's stand-in for §8 #98: cost is the power's X; a prompted power resumes into `heroPower`.
+/// R103's stand-in for §8 #98: cost is the power's X; a prompt resumes into `heroPower`.
 const HEROIC: &str = "rc-heroic";
 fn heroic() -> CardDef {
     def(
@@ -249,7 +241,7 @@ const FRAIL: &str = "rc-frail";
 fn frail() -> CardDef {
     unit("frail", 1927, 1, 3, json!({}))
 }
-/// R114: #32's shape plus two keywords: one hit tests damage, the Poisonous mark and the heal at once.
+/// R114: #32's shape plus Poisonous and Lifesteal: one hit tests all three.
 const TRAMPLER: &str = "rc-trampler";
 fn trampler() -> CardDef {
     unit(
@@ -264,7 +256,7 @@ fn trampler() -> CardDef {
     )
 }
 
-/// R115: #92's shape: projects an aura and sets its own stats from the board.
+/// R115: #92's shape: an aura, and its own stats set from the board.
 const PROJECTOR: &str = "rc-projector";
 fn projector() -> CardDef {
     unit("projector", 1929, 2, 2, json!({}))
@@ -279,18 +271,18 @@ const SETTER: &str = "rc-setter";
 fn setter() -> CardDef {
     unit("setter", 1931, 2, 6, json!({}))
 }
-/// R116: a second set-stat card, to show "two on one board never read each other".
+/// R116: a second set-stat card: two on one board never read each other.
 const OTHER_SETTER: &str = "rc-other-setter";
 fn other_setter() -> CardDef {
     unit("other-setter", 1932, 4, 8, json!({}))
 }
 
-/// R117 and R118: the note log, in p1's backrow lane 5 so it survives `reduce`'s clone.
+/// R117 and R118: the note log, in p1's backrow lane 5 to survive `reduce`'s clone.
 const LOG_CARD: &str = "rc-log";
 fn log_card() -> CardDef {
     def("log", "Field Spell", 1933, json!({}))
 }
-/// R117 and R118: a Cry that notes it ran, so "exactly once" is countable.
+/// R117 and R118: a Cry that notes it ran, to count "exactly once".
 const CRIER: &str = "rc-crier";
 fn crier() -> CardDef {
     unit("crier", 1934, 2, 4, json!({ "cost": 0 }))
@@ -306,12 +298,12 @@ fn eat_trap() -> CardDef {
     def("eat-trap", "Trap", 1936, json!({}))
 }
 
-/// R122: a Spell whose Cry notes it ran, to show "a Spell short of its graveyard".
+/// R122: a Spell whose Cry notes it ran.
 const SPELL_CRIER: &str = "rc-spell-crier";
 fn spell_crier() -> CardDef {
     def("spell-crier", "Spell", 1937, json!({ "cost": 0 }))
 }
-/// R122: a Trap prompting on `cardPlayed`: a Spell's play pauses as a summon's.
+/// R122: a Trap prompting on `cardPlayed`.
 const ASK_ON_PLAY: &str = "rc-ask-on-play";
 fn ask_on_play() -> CardDef {
     def("ask-on-play", "Trap", 1938, json!({}))
@@ -333,13 +325,13 @@ const RETURN_SPELL: &str = "rc-return-spell";
 fn return_spell() -> CardDef {
     def("return-spell", "Spell", 1941, json!({ "cost": 0 }))
 }
-/// R155: #13's shape, a Unit with an end-of-turn hook, never to be flagged.
+/// R155: #13's shape, a Unit with an end-of-turn hook, never flagged.
 const DYING_UNIT: &str = "rc-dying-unit";
 fn dying_unit() -> CardDef {
     unit("dying-unit", 1942, 1, 1, json!({ "cost": 0 }))
 }
 
-/// R124 and R125: #90's Anti-oneshot Armor, whose *cap* is a ceiling, not a reduction.
+/// R124 and R125: #90's Anti-oneshot Armor, whose *cap* is a ceiling.
 const GUARD: &str = "rc-guard";
 fn guard() -> CardDef {
     def("guard", "Field Spell", 1943, json!({}))
@@ -360,7 +352,7 @@ const GHOST_CARD: &str = "rc-ghost";
 fn ghost_card() -> CardDef {
     def("ghost", "Spell", 1946, json!({ "cost": 0 }))
 }
-/// R131 and R132: #92's shape, a Felinor set-stat card that must not count itself.
+/// R131 and R132: #92's shape, a Felinor set-stat card not counting itself.
 const FIENDER: &str = "rc-fiender";
 fn fiender() -> CardDef {
     unit("fiender", 1947, 5, 7, json!({ "tags": ["Felinor"] }))
@@ -424,8 +416,6 @@ fn defs() -> Vec<CardDef> {
     ]
 }
 
-// Fixture scripts.
-
 fn hit(amount: i32) -> Hook {
     hook(move |_| {
         vec![effects::damage(json_as(
@@ -434,7 +424,7 @@ fn hit(amount: i32) -> Hook {
     })
 }
 
-/// R115: `projector`'s set-stat addend, so a total and a delta read differently.
+/// R115: `projector`'s set-stat addend: a total and a delta read differently.
 const PROJECTOR_SETS: i32 = 5;
 
 const NOTE_LANE: i32 = 5;
@@ -536,7 +526,7 @@ fn step_table(entries: Vec<(&'static str, Hook)>) -> IndexMap<&'static str, Hook
 
 fn scripts() -> IndexMap<String, CardScripts> {
     let mut scripts: IndexMap<String, CardScripts> = IndexMap::new();
-    // §3.2, §7: the Sheep's worth, its face's text, is a static flag.
+    // §3.2, §7: the Sheep's worth is a static flag.
     scripts.insert(
         SHEEP.to_string(),
         CardScripts {
@@ -592,7 +582,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // R99: only the other player's events pass, so its own never spend the trap.
+    // R99: only the other player's events pass.
     scripts.insert(
         PICKY_TRAP.to_string(),
         both(Script {
@@ -607,7 +597,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // R61 and R99: met condition, empty effect list, the trap spent anyway.
+    // R61 and R99: met condition, empty effect list.
     scripts.insert(
         EMPTY_TRAP.to_string(),
         both(Script {
@@ -716,7 +706,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
             radiant: heroic_script(),
         },
     );
-    // R115: an aura (layer 5), a set-stat hook (layer 2) and the printed face Vanilla keeps.
+    // R115: an aura (layer 5) and a set-stat hook (layer 2).
     scripts.insert(
         PROJECTOR.to_string(),
         both(Script {
@@ -740,7 +730,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // R116: a delta, the other set-stat card's `stats_with_buffs` (layers 1 to 4, not 2).
+    // R116: a delta, the other card's `stats_with_buffs` (layers 1 to 4, not 2).
     scripts.insert(
         SETTER.to_string(),
         both(Script {
@@ -784,7 +774,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // R117 and R118: the trap prompts its own controller, pausing the play mid-§10.5.
+    // R117 and R118: the trap prompts its controller, pausing the play mid-§10.5.
     scripts.insert(
         ASK_TRAP.to_string(),
         both(Script {
@@ -797,7 +787,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // R118 and R17: the trap removes the played permanent, so the Cry is lost, not delayed.
+    // R118 and R17: the trap removes the played permanent: the Cry is lost.
     scripts.insert(
         EAT_TRAP.to_string(),
         both(Script {
@@ -836,7 +826,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // R123: a pick (from `ctx.targets`) and an `amount`, §6.3's Tribute cost, in one declaration.
+    // R123: a pick (from `ctx.targets`) and an `amount`, §6.3's Tribute cost.
     scripts.insert(
         GUARD.to_string(),
         both(Script {
@@ -861,7 +851,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // R153: all three hooks whose zones the ruling narrows.
+    // R153: all three hooks.
     scripts.insert(
         ZONE_HOOKS.to_string(),
         both(Script {
@@ -871,7 +861,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // R126: a delayed continuation's two shapes, re-entered by one reader.
+    // R126: a delayed continuation's two shapes.
     scripts.insert(
         DELAYED_HOOK_CARD.to_string(),
         both(Script {
@@ -886,7 +876,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // R127: the step notes whether it got a `self`, to show "resolves with ctx.self === null".
+    // R127: the step notes whether it got a `self`.
     scripts.insert(
         GHOST_CARD.to_string(),
         both(Script {
@@ -905,8 +895,7 @@ fn scripts() -> IndexMap<String, CardScripts> {
             ..Script::default()
         }),
     );
-    // R131: "all your Felinors" is every OTHER Felinor, by instance, not tag: skip itself by id. R132: sum
-    // first, then floor each stat once.
+    // R131: every OTHER Felinor, by instance, not tag. R132: sum first, then floor each stat once.
     scripts.insert(
         FIENDER.to_string(),
         both(Script {
@@ -955,12 +944,6 @@ fn scripts() -> IndexMap<String, CardScripts> {
     scripts
 }
 
-// Harness.
-
-fn put(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
-    put_with(state, def_id, at, json!({}))
-}
-
 fn put_radiant(state: &mut GameState, def_id: &str, at: ZoneSlot) -> CardInstance {
     put_with(state, def_id, at, json!({ "radiant": true }))
 }
@@ -970,7 +953,6 @@ fn with_sink<T>(state: &mut GameState, call: impl FnOnce(&mut EngineSink<'_>) ->
     sink.run(state, call)
 }
 
-/// The `HookOptions` most contexts below use.
 fn as_controller(controller: PlayerId) -> HookOptions {
     HookOptions {
         controller: Some(controller),
@@ -989,7 +971,6 @@ fn refusal<T>(result: Result<T, EngineError>) -> Option<String> {
     result.err().map(|error| error.message)
 }
 
-/// The panic's message.
 fn panic_text<T>(run: impl FnOnce() -> T) -> String {
     match catch_unwind(AssertUnwindSafe(run)) {
         Ok(_) => panic!("expected a panic"),
@@ -1052,8 +1033,7 @@ fn fuse_args(ingredients: &[&CardInstance], target: &CardInstance) -> FuseArgs {
     json_as(json!({ "ingredients": ingredients, "target": target }))
 }
 
-/// p1's main phase past the mulligans, the note log in backrow lane 5, for R117 and R118 to go through
-/// `reduce`, not §10.5 directly.
+/// p1's main phase, the note log in backrow lane 5: R117 and R118 go through `reduce`, not §10.5.
 fn playing(seed: &str) -> GameState {
     let mut state = reduce::begin_game(&game(seed)).state;
     let keep = state.players.p1.hand.iter().map(|card| card.id.clone()).collect();
@@ -1100,7 +1080,7 @@ fn hits(events: &[GameEvent]) -> Vec<Hit> {
     )
 }
 
-/// R1361: the hit each `damageAbsorbed` reports the Armor took whole, in order.
+/// R1361: each `damageAbsorbed`'s hit, in order.
 fn absorbed_whole(events: &[GameEvent]) -> Vec<i32> {
     collect_events!(events, GameEvent::DamageAbsorbed { absorbed, .. } => *absorbed)
 }
@@ -1124,14 +1104,13 @@ fn unit_ids(state: &GameState, player: PlayerId) -> Vec<String> {
         .collect()
 }
 
-/// A `cardPlayed`, the event every trap fixture watches.
 fn played(player: PlayerId) -> GameEvent {
     json_as(
         json!({ "type": "cardPlayed", "player": player, "instanceId": "c9001", "defId": BODY, "costPaid": 1 }),
     )
 }
 
-/// A wire value as JSON, so a name compares alike as enum or string.
+/// As JSON, so a name compares alike as enum or string.
 fn as_json<T: serde::Serialize + ?Sized>(value: &T) -> Value {
     serde_json::to_value(value).expect("serializable")
 }
@@ -1154,7 +1133,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
         let unit = put(&mut state, BODY, slot(P1, Row::Units, 1));
         assert_eq!(live(&state, &unit).position, Some(Position::Atk));
 
-        // The player's switch to the current position: no event, no exertion.
+        // Switching to the current position: no event, no exertion.
         let mut attack_events = Bench::new(&state);
         let current = live(&state, &unit);
         assert_eq!(
@@ -1181,7 +1160,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
             ExertionKind::Switch
         ));
 
-        // The other face: a real flip spends exertion and emits, a repeat does neither.
+        // A real flip spends exertion and emits; a repeat does neither.
         let mut flip_events = Bench::new(&state);
         let current = live(&state, &unit);
         assert_eq!(
@@ -1214,7 +1193,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
         assert_eq!(live(&state, &unit).position, Some(Position::Def));
         assert!(!live(&state, &unit).exertion.switched);
 
-        // #48's "switch every unit" reaches units already in that position (R20's path spends no exertion).
+        // #48's "switch every unit" reaches units already in position (R20's path spends no exertion).
         let mut sweep_events = Bench::new(&state);
         let already = put(&mut state, BODY, slot(P1, Row::Units, 2));
         assert_eq!(
@@ -1240,7 +1219,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
         let unit = put(&mut state, BODY, slot(P1, Row::Units, 1));
         live_mut(&mut state, &unit).exertion.attacked = true; // it attacked this turn, so it has no switch left (§4.1, R6)
 
-        // R91: "Does nothing: no error, no event and no exertion spent." So none is needed.
+        // R91: "Does nothing: no error, no event and no exertion spent."
         let mut events = Bench::new(&state);
         let current = live(&state, &unit);
         assert_eq!(
@@ -1267,7 +1246,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
     fn r92_gives_a_position_only_to_a_card_on_the_field_so_a_dormant_or_absent_card_cannot_be_switched() {
         let mut state = game("r92-field-only");
 
-        // In hand there is no position: the switch is refused, none invented.
+        // In hand there is no position: the switch is refused.
         let held = must(
             in_hand(&mut state, BODY, P1, 1).into_iter().next(),
             "a unit in hand",
@@ -1290,7 +1269,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
         );
         assert_eq!(live(&state, &under).position, Some(Position::Def));
 
-        // Dormant under a Stack: off the field (§3.2, R13), the refusal R13 gives an attack.
+        // Dormant under a Stack: off the field (§3.2, R13), refused as R13 refuses an attack.
         live_mut(&mut state, &under).exertion = Exertion {
             attacked: false,
             switched: false,
@@ -1323,7 +1302,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
             None
         );
 
-        // Off the field: the same refusal, though the instance keeps a position.
+        // Off the field: refused, though the instance keeps a position.
         let mut left = put(&mut state, BODY, slot(P1, Row::Units, 3));
         zones::remove_from_any_zone(&mut state, &mut left);
         left.zone = Zone::Graveyard { player: P1 };
@@ -1340,7 +1319,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
     #[test]
     fn r93_has_a_first_strike_unit_strike_once_on_whichever_side_it_is_step_1_is_when_its_strike_happens_not_an_extra_one()
      {
-        // A First Strike attacker against a survivor: one hit each, not two for the attacker.
+        // First Strike against a survivor: one hit each, not two for the attacker.
         let mut state = game("r93-attacker");
         let attacker = put(&mut state, QUICK, slot(P1, Row::Units, 1)); // 2/20 First Strike
         let defender = put(&mut state, BODY, slot(P2, Row::Units, 1)); // 4/20
@@ -1381,7 +1360,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
             ]
         );
 
-        // R93: a First Strike DEFENDER that kills its attacker in step 1 takes nothing back (7/2 vs a 3/3).
+        // R93: a First Strike DEFENDER killing its attacker in step 1 takes nothing back.
         let mut lethal = game("r93-defender-kills");
         let attacking = put(&mut lethal, DOOMED, slot(P1, Row::Units, 1));
         let point = put(&mut lethal, POINTMASTER, slot(P2, Row::Units, 1));
@@ -1401,7 +1380,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
         assert_eq!(ids(&lethal.players.p1.graveyard), vec![attacking.id.clone()]);
         assert_eq!(live(&lethal, &point).damage, 0);
 
-        // Two First Strikers trade in step 1: two hits, not four, neither waiting for step 2.
+        // Two First Strikers trade in step 1: two hits, not four.
         let mut trade = game("r93-trade");
         let left = put(&mut trade, QUICK, slot(P1, Row::Units, 1));
         let right = put(&mut trade, QUICK, slot(P2, Row::Units, 1));
@@ -1423,7 +1402,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
     #[test]
     fn r94_reads_the_attackers_attack_once_per_combat_before_a_first_strike_defenders_hit_lands() {
         let mut state = game("r94-attacker");
-        put(&mut state, WEAKENER, slot(P1, Row::Backrow, 1)); // a damaged unit loses 3 attack
+        put(&mut state, WEAKENER, slot(P1, Row::Backrow, 1));
         let attacker = put(&mut state, BODY, slot(P1, Row::Units, 1)); // 4/20, undamaged
         let defender = put(&mut state, QUICK, slot(P2, Row::Units, 1)); // 2/20 First Strike
         assert_eq!(layers::unit_view(&state, &live(&state, &attacker)).attack, 4);
@@ -1438,7 +1417,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
             None
         );
 
-        // The defender's step-1 strike damages the attacker; the aura drops its *current* attack to 1.
+        // The strike back damages the attacker; the aura drops its *current* attack to 1.
         assert_eq!(live(&state, &attacker).damage, 2);
         assert_eq!(
             layers::unit_view(&state, &live(&state, &attacker)).attack,
@@ -1458,7 +1437,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
     fn r94_reads_the_defenders_attack_once_per_combat_so_a_first_strike_survivor_is_struck_back_with_the_attack_it_had_before_the_hit()
      {
         let mut state = game("r94-defender");
-        put(&mut state, WEAKENER, slot(P1, Row::Backrow, 1)); // a damaged unit loses 3 attack
+        put(&mut state, WEAKENER, slot(P1, Row::Backrow, 1));
         let attacker = put(&mut state, QUICK, slot(P1, Row::Units, 1)); // 2/20 First Strike
         let defender = put(&mut state, BODY, slot(P2, Row::Units, 1)); // 4/20, undamaged
         assert_eq!(layers::unit_view(&state, &live(&state, &defender)).attack, 4);
@@ -1478,7 +1457,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
             layers::unit_view(&state, &live(&state, &defender)).attack,
             4 - WEAKEN_BY
         );
-        // R94: struck back "with the attack the defender had before the hit landed": 4, not 1.
+        // R94: struck back with the attack it had before the hit: 4, not 1.
         assert_eq!(
             hits(&events.events),
             vec![
@@ -1529,7 +1508,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
             vec![0, 0]
         );
 
-        // A Cleave *defender* cleaves nothing: Cleave rides the attacker's hit, not the strike-back.
+        // A Cleave *defender* cleaves nothing: Cleave rides the attacker's hit.
         let mut back = game("r95-strike-back");
         let plain_attacker = put(&mut back, BODY, slot(P1, Row::Units, 2));
         let my_neighbours = [
@@ -1595,7 +1574,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
         let present = put(&mut state, BODY, slot(P1, Row::Units, 2));
         let victim = put(&mut state, BODY, slot(P2, Row::Units, 1));
 
-        // However removed, the first attacker is gone when the sequence reaches it (R53 is about *targets*).
+        // The first attacker is gone when the sequence reaches it (R53 is about *targets*).
         zones::remove_from_any_zone(&mut state, &mut gone);
         gone.zone = Zone::Graveyard { player: P1 };
 
@@ -1619,7 +1598,7 @@ mod spec_11_r91_r96_positions_and_combat_m3_gate {
             ]
         );
 
-        // The sequence stops once the game has a result, before the first attacker declares.
+        // The sequence stops once the game has a result.
         let mut over = game("r96-over");
         let first = put(&mut over, BODY, slot(P1, Row::Units, 1));
         let second = put(&mut over, BODY, slot(P1, Row::Units, 2));
@@ -1655,8 +1634,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
         let mut state = game("r99-predicate");
         let trap = put(&mut state, PICKY_TRAP, slot(P1, Row::Backrow, 1));
 
-        // `on` matches p1's event, the predicate refuses it: not fired, spent or turned up, as R61 leaves
-        // `run` no way to say so.
+        // `on` matches p1's event but the predicate refuses it: not fired, spent or turned up (R61).
         assert_eq!(
             traps::traps_watching(&state, &played(P1))
                 .iter()
@@ -1679,7 +1657,6 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
         assert_ne!(live(&state, &trap).face_up, Some(true));
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH);
 
-        // p2's event meets the predicate: the trap fires and is spent.
         let mut theirs_sink = Bench::new(&state);
         assert_eq!(
             theirs_sink
@@ -1692,7 +1669,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
         assert!(zones::card_at(&state, slot(P1, Row::Backrow, 1)).is_none());
         assert_eq!(ids(&state.players.p1.graveyard), vec![trap.id.clone()]);
 
-        // With the predicate satisfied, an empty effect list still spends the trap (R61).
+        // A met predicate and empty effect list still spend the trap (R61).
         let mut empty = game("r99-empty");
         let spent = put(&mut empty, EMPTY_TRAP, slot(P1, Row::Backrow, 2));
         let mut empty_sink = Bench::new(&empty);
@@ -1706,7 +1683,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
         assert!(zones::card_at(&empty, slot(P1, Row::Backrow, 2)).is_none());
         assert_eq!(ids(&empty.players.p1.graveyard), vec![spent.id.clone()]);
 
-        // With no predicate a trap answers each event it names, from either side.
+        // With no predicate a trap answers either side.
         let mut bare = game("r99-bare");
         let unconditional = put(&mut bare, BARE_TRAP, slot(P1, Row::Backrow, 3));
         assert_eq!(
@@ -1735,7 +1712,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
             vec![trap.id.clone()]
         );
 
-        // The immediate check declines the event: it belongs to the scheduled window.
+        // The immediate check declines it: it belongs to the scheduled window.
         let mut immediate = Bench::new(&state);
         let declined = immediate.run(&mut state, |sink| traps::fire_traps_for(sink, &turn_ended));
         assert!(declined.fired.is_empty());
@@ -1752,7 +1729,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
         );
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 1);
 
-        // A Field Trap stays armed; the immediate check still fires nothing on that event.
+        // A Field Trap stays armed; the immediate check fires nothing.
         assert_eq!(
             zones::card_at(&state, slot(P1, Row::Backrow, 1)).map(|card| card.id.clone()),
             Some(trap.id.clone())
@@ -1764,7 +1741,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
         );
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 1);
 
-        // Every other event still goes to the immediate check: no blanket withholding.
+        // Every other event still goes to the immediate check.
         let mut other = game("r100-immediate");
         let bare = put(&mut other, BARE_TRAP, slot(P1, Row::Backrow, 1));
         assert!(!traps::is_trap_window_event(&played(P2)));
@@ -1798,7 +1775,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
             ))
         };
 
-        // An unpayable Tribute makes the play illegal rather than fizzling (#66): "<name> needs Tribute N".
+        // An unpayable Tribute makes the play illegal, not a fizzle (#66).
         let needs = format!(
             "{} needs Tribute 2",
             catalog::def_of(Some(&state), &card.def_id).name
@@ -1810,7 +1787,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
         let two = put(&mut state, BODY, slot(P1, Row::Units, 2));
         assert_eq!(play(&state, vec![one.id.clone(), two.id.clone()]), None);
 
-        // Minimal: a third body pays but is refused, as one could be dropped.
+        // Minimal: a third body is refused, as one could be dropped.
         let three = put(&mut state, BODY, slot(P1, Row::Units, 4));
         assert!(
             must(
@@ -1820,7 +1797,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
             .contains("tributes 2, no more")
         );
 
-        // The Sheep counts 2: alone it pays Tribute 2 minimally, with a body not.
+        // The Sheep counts 2: alone it pays Tribute 2 minimally.
         let woolly = put(&mut state, SHEEP, slot(P1, Row::Units, 5));
         assert_eq!(play_choices::tribute_value_of(&state, &woolly), 2);
         assert_eq!(play_choices::tribute_value_of(&state, &one), 1);
@@ -1840,7 +1817,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
     #[test]
     fn r101_lets_only_a_card_that_says_so_tribute_the_opponents_units() {
         let mut state = game("r101-enemies");
-        // Two of p1's own, so the refusal is about *whose* units were named, not the board.
+        // Two of p1's own: the refusal is about *whose* units were named.
         let mine = vec![
             put(&mut state, BODY, slot(P1, Row::Units, 1)),
             put(&mut state, BODY, slot(P1, Row::Units, 2)),
@@ -1881,8 +1858,7 @@ mod spec_11_r99_r101_traps_and_tribute_m3_gate {
             .contains("cannot be tributed")
         );
 
-        // #55 makes both sides fodder; an enemy Sheep counts 2 (§3.2 names no side), so two enemies pay
-        // Tribute 3.
+        // #55: both sides fodder; an enemy Sheep counts 2 (§3.2 names no side): two enemies pay Tribute 3.
         let golem = must(
             in_hand(&mut state, TRIBUTE_ENEMIES, P1, 1).into_iter().next(),
             "a Tribute 3 card that may take enemies",
@@ -2055,7 +2031,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
                 .collect::<Vec<_>>(),
             vec![vec![GameEventType::CardPlayed], vec![GameEventType::CardPlayed]]
         );
-        // Each kept its own R99 predicate: p2's play meets "theirs" (2) not "mine" (1): the hero takes 2.
+        // Each kept its own R99 predicate: p2's play meets "theirs" (2), not "mine" (1).
         assert!(triggers.iter().all(|trigger| trigger.when.is_some()));
         sink.run(&mut state, |engine| {
             traps::fire_traps_for(engine, &played(P2));
@@ -2085,8 +2061,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
         assert!(find_instance(&state, &shared.id).is_none());
         assert!(zones::card_at(&state, slot(P1, Row::Units, 3)).is_none());
 
-        // R102: the ingredients resolved once, so the instance fuses again (radiant #85 fuses one permanent
-        // onto each match in turn). The copy is gone (R86).
+        // R102: the ingredients resolved once, so it fuses again (radiant #85). The copy is gone (R86).
         shared.zone = Zone::Gone { player: P1 };
         let second = must(
             sink.run(&mut state, |engine| {
@@ -2126,7 +2101,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
         );
 
         assert_eq!(result.id, target.id);
-        // R86: gone, not moved: no pile holds it and its lane is empty.
+        // R86: gone, not moved.
         assert!(find_instance(&state, &eaten.id).is_none());
         assert!(zones::card_at(&state, slot(P1, Row::Units, 2)).is_none());
         assert!(!ids(&state.players.p1.graveyard).contains(&eaten.id));
@@ -2141,7 +2116,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
     #[test]
     fn r103_stores_the_thirteen_power_names_each_its_activate_abilitys_id_a_card_that_has_not_rolled_has_none()
      {
-        // §11 R103 lists them, stable as state (R352, R752 appended theirs, R3551002 End Times last).
+        // §11 R103's list, stable as state (R352, R752 appended theirs, R3551002 End Times last).
         let names = json!([
             "recruit",
             "draw",
@@ -2163,7 +2138,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
             Value::Array(HERO_POWERS.iter().map(|power| as_json(&power.name)).collect()),
             names
         );
-        // Ping reaches any unit or hero, declared with the activation (R81).
+        // Ping's target is declared with the activation (R81).
         let ping = must(
             HERO_POWERS
                 .iter()
@@ -2187,7 +2162,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
             Some("that card has no Activate ability".to_string())
         );
 
-        // Once rolled, the card has that power's ability, by its stored name.
+        // Once rolled, the card has its stored power's ability.
         live_mut(&mut state, &card)
             .memory
             .insert(POWER_KEY.to_string(), json!("recruit"));
@@ -2253,7 +2228,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
     #[test]
     fn r103_counts_the_use_before_the_effects_run_and_fizzles_a_token_power_in_silence_when_the_token_is_absent()
      {
-        // A power pausing on a prompt has already spent the turn's activation.
+        // A power paused on a prompt has spent the turn's activation.
         let mut state = game("r103-marked");
         let mut sink = Bench::new(&state);
         let card = put(&mut state, HEROIC, slot(P1, Row::Backrow, 1));
@@ -2279,7 +2254,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
             Some("that ability has already been used this turn".to_string())
         );
 
-        // A token summoned by a missing catalog index fizzles silently (§5.3, §7).
+        // A token with a missing catalog index fizzles silently (§5.3, §7).
         let mut missing = game("r103-missing-token");
         let without_token: CardDefs = catalog::registered_catalog()
             .iter()
@@ -2304,7 +2279,7 @@ mod spec_11_r102_r103_fuse_and_the_heroic_power_surface_m3_gate {
         );
         assert_eq!(count_of(&token_sink.events, GameEventType::Summoned), 0);
         assert!(missing.pending.is_none());
-        // The use is still spent, counted before the effects found nothing to do.
+        // The use is still spent, counted before the effects fizzled.
         assert!(used_this_turn(&missing, &live(&missing, &rusher)));
     }
 }
@@ -2337,8 +2312,7 @@ mod spec_11_r113_the_work_cursor_m3_gate {
         assert!(state.work.is_empty());
         assert_eq!(state.work_cursor, 0);
 
-        // R113's example: a Cry pauses inside play step 5, so it parks its tail, then the pipeline parks
-        // steps 6 to 8.
+        // R113's example: a Cry pauses in play step 5, parking its tail; the pipeline parks steps 6 to 8.
         let (cry_tail, play_tail) = sink.run(&mut state, |engine| {
             work::begin_work_cascade(engine);
             let cry_tail = work::push_work(engine, resume_of("cry-tail"), None);
@@ -2346,13 +2320,12 @@ mod spec_11_r113_the_work_cursor_m3_gate {
             (cry_tail, play_tail)
         });
 
-        // Innermost-first: step 6 comes after step 5, so the Cry's tail is owed first; a stack would bury it.
+        // Innermost-first: the Cry's tail is owed before step 6; a stack would bury it.
         assert_eq!(steps(&state), vec!["cry-tail", "play-steps-6-8"]);
         assert_eq!(state.work_cursor, 2);
         assert!(cry_tail.seq < play_tail.seq);
 
-        // "A pause during a resumption is inserted ahead of everything still owed": the Cry's tail opens a
-        // second prompt.
+        // A pause during a resumption goes ahead of all still owed: the Cry's tail opens a second prompt.
         assert_eq!(
             work::take_work(&mut state).map(|item| item.id),
             Some(cry_tail.id.clone())
@@ -2362,7 +2335,7 @@ mod spec_11_r113_the_work_cursor_m3_gate {
             work::push_work(engine, resume_of("cry-tail-after-second-prompt"), None)
         });
 
-        // Still inside step 5, so it precedes the play steps; a plain queue would run step 6 too early.
+        // Still inside step 5: a plain queue would run step 6 too early.
         assert_eq!(
             steps(&state),
             vec!["cry-tail-after-second-prompt", "play-steps-6-8"]
@@ -2382,7 +2355,7 @@ mod spec_11_r113_the_work_cursor_m3_gate {
     fn r113_raises_rather_than_drop_a_work_item_nothing_knows_how_to_resume() {
         let mut state = game("r113-raise");
         let mut sink = Bench::new(&state);
-        // No engine sequence or `body` step answers this hook: a lost sequence is never dropped silently.
+        // Nothing answers this hook: a lost sequence is never dropped silently.
         let orphan = sink.run(&mut state, |engine| {
             work::push_work(
                 engine,
@@ -2410,7 +2383,7 @@ mod spec_11_r113_the_work_cursor_m3_gate {
 mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
     use super::*;
 
-    /// The flags of an attacker's own hit: the damage a Unit's Trample applies to (R1750000).
+    /// An attacker's own hit, which Trample applies to (R1750000).
     fn attacking() -> Option<DamageFlags> {
         Some(DamageFlags {
             attacking: Some(true),
@@ -2440,7 +2413,7 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
             KeywordKind::Poisonous
         ));
 
-        // The control: into a *healthy* unit it deals, marks and heals, so the fixture is live.
+        // The control: into a *healthy* unit it deals, marks and heals.
         let mut control = game("r114-control");
         let control_source = put(&mut control, TRAMPLER, slot(P1, Row::Units, 1));
         let control_victim = put(&mut control, FRAIL, slot(P2, Row::Units, 1));
@@ -2477,8 +2450,7 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
         );
         assert_eq!(control.players.p1.hero.health - control_before, 5);
 
-        // The ruling: an earlier instance left the victim at 0 health, on the field until the state check
-        // (R59).
+        // An earlier instance left the victim at 0 health, on the field until the state check (R59).
         with_sink(&mut state, |sink| {
             damage::deal_damage(
                 sink,
@@ -2537,7 +2509,7 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
         assert_eq!(hits(&events.events), vec![Hit::new(&source.id, "hero-p2", 5)]);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 5);
 
-        // Lifesteal heals once, off the hero instance only: 5 in all, as in the control.
+        // Lifesteal heals once, off the hero instance only: 5, as in the control.
         let healed: Vec<(String, i32)> = collect_events!(
             events.events,
             GameEvent::Healed { target_id, amount, .. } => (target_id.clone(), *amount),
@@ -2561,7 +2533,7 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
         assert_eq!(view(&state, &source).attack, 2 + PROJECTOR_SETS);
         assert_eq!(view(&state, &source).max_health, 2 + PROJECTOR_SETS);
 
-        // Vanilla clears its scripts, aura and set-stat hook included (§6.3, §10.9).
+        // Vanilla clears its scripts, aura and hook included (§6.3, §10.9).
         live_mut(&mut state, &source).vanilla = true;
 
         assert_eq!(view(&state, &ally).attack, 3);
@@ -2569,10 +2541,10 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
         assert_eq!(view(&state, &source).attack, 2);
         assert_eq!(view(&state, &source).max_health, 2);
 
-        // But it still *receives*: another card's aura is that card's text.
+        // It still *receives* another card's aura.
         let giver = put(&mut state, PROJECTOR, slot(P2, Row::Units, 1));
         assert_eq!(view(&state, &giver).attack, 2 + PROJECTOR_SETS); // the second card is not Vanilla'd
-        live_mut(&mut state, &source).controller = P2; // bring the Vanilla'd body inside the giver's "your units" clause
+        live_mut(&mut state, &source).controller = P2; // inside the giver's "your units"
         assert_eq!(view(&state, &source).attack, 2 + 2);
         assert_eq!(view(&state, &source).max_health, 2 + 2);
         // Its own hook stays silent: the +2 is the aura's, not a revived layer 2.
@@ -2590,23 +2562,22 @@ mod spec_11_r114_r116_the_damage_pipeline_and_the_stat_layers_m3_gate {
         assert_eq!(view(&state, &one).attack, 2); // nothing to measure yet
         assert_eq!(view(&state, &one).max_health, 6);
 
-        // A delta: the other card's layer-4 attack, *added* to 2/6 (a total would read 4/4).
+        // A delta: the other card's layer-4 attack, *added* to 2/6.
         let two = put(&mut state, OTHER_SETTER, slot(P1, Row::Units, 2)); // printed 4/8
         assert_eq!(buffed(&state, &two).attack, 4);
         assert_eq!(view(&state, &one).attack, 2 + 4);
         assert_eq!(view(&state, &one).max_health, 6 + 4);
 
-        // Neither reads the other's layer 2 (`stats_with_buffs` is layers 1 to 4): `two` sees `one`'s printed
-        // 2, not 6, so no recursion or escalation.
+        // Neither reads the other's layer 2 (`stats_with_buffs` is 1 to 4): `two` sees `one`'s 2, not 6.
         assert_eq!(view(&state, &two).attack, 4 + 2);
         assert_eq!(view(&state, &two).max_health, 8 + 2);
 
-        // Layer 4's buffs land on the delta, and the hook sees them on the card it measures.
+        // Layer 4's buffs on the measured card land on the delta.
         live_mut(&mut state, &two).buffs = AttackHealth { attack: 3, health: 0 };
         assert_eq!(buffed(&state, &two).attack, 7);
         assert_eq!(view(&state, &one).attack, 2 + 7);
 
-        // Each component floors at 0 alone, so a negative return never eats the printed face.
+        // Each component floors at 0 alone: a negative return never eats the printed face.
         let mut floored = game("r116-floor");
         let lone = put(&mut floored, PROJECTOR, slot(P1, Row::Units, 1)); // sets +5/+5
         let mut all = scripts::registered_scripts();
@@ -2660,7 +2631,7 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
 
     #[test]
     fn r117_owes_a_plays_remaining_steps_only_at_the_moment_it_pauses_never_in_advance() {
-        // The control: a play that never pauses owes nothing, and its Cry fires once.
+        // The control: a play that never pauses owes nothing; its Cry fires once.
         let mut clean = playing("r117-no-pause");
         let clean_card = must(
             in_hand(&mut clean, CRIER, P1, 1).into_iter().next(),
@@ -2675,7 +2646,7 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
         assert!(straight.state.work.is_empty());
         assert_eq!(notes(&straight.state), vec!["cry"]);
 
-        // A trap prompts mid-play: one owed item, the pipeline owner's.
+        // A trap prompts mid-play: one owed item, the pipeline's.
         let mut state = playing("r117-pause");
         put(&mut state, ASK_TRAP, slot(P2, Row::Backrow, 1));
         let card = must(
@@ -2699,7 +2670,7 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
             .collect();
         assert_eq!(owed.len(), 1);
         assert_eq!(owed.iter().map(|item| item.owner).collect::<Vec<_>>(), vec![P1]);
-        // Ahead of it, the trap's own end (§10.3, R113), owed at the same pause, no sooner.
+        // Ahead of it, the trap's own end (§10.3, R113), owed at the same pause.
         assert_eq!(
             paused
                 .state
@@ -2710,11 +2681,10 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
             vec![traps::TRAP_FIRING_WORK, play_steps::PLAY_WORK_KIND]
         );
 
-        // The steps were the stacked driver's alone: step 4's nested `settle` did not take them, so no Cry
-        // yet.
+        // Step 4's nested `settle` did not take the stacked driver's steps, so no Cry yet.
         assert!(notes(&paused.state).is_empty());
 
-        // The answer runs the trap's continuation, then the owed remainder, once each.
+        // The answer runs the trap's continuation, then the remainder, once each.
         let answered = act_as(&paused.state, P2, answer(&paused.state));
         assert_eq!(notes(&answered), vec!["answered", "cry"]);
         assert_eq!(
@@ -2741,7 +2711,7 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
             &state,
             json!({ "instanceId": card.id, "zone": { "row": "units", "lane": 1 } }),
         );
-        // The trap holds the play between step 4's `summoned` and step 5's Cry (§10.3, R17).
+        // The trap holds the play between step 4 and step 5's Cry (§10.3, R17).
         assert_eq!(
             paused.state.pending.as_ref().map(|pending| pending.player_id),
             Some(P2)
@@ -2749,7 +2719,7 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
         assert!(notes(&paused.state).is_empty());
 
         let answered = act_as(&paused.state, P2, answer(&paused.state));
-        // The trap resolved, then the play resumed past the paused step: one Cry (R1).
+        // The trap resolved, then the play resumed: one Cry (R1).
         assert_eq!(notes(&answered), vec!["answered", "cry"]);
         assert!(answered.work.is_empty());
         assert_eq!(
@@ -2767,7 +2737,7 @@ mod spec_11_r117_r118_pausing_the_play_pipeline_m3_gate {
         assert!(reduced.state.pending.is_none());
         assert_eq!(notes(&reduced.state), vec!["answered", "cry"]);
 
-        // R17's "the Cry is lost" is only this case: the card left the field.
+        // R17's "the Cry is lost" is only when the card left the field.
         let mut eaten = playing("r118-cry-lost");
         put(&mut eaten, EAT_TRAP, slot(P2, Row::Backrow, 1));
         let doomed = must(
@@ -2801,7 +2771,7 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
             "a Spell in hand",
         );
 
-        // p2's trap prompts on p1's Spell's `cardPlayed`: the play stops after step 4, its rest owed (R117).
+        // p2's trap prompts on p1's Spell: the play stops after step 4, its rest owed (R117).
         let mut held = state.clone();
         let refused = refusal(with_sink(&mut held, |sink| {
             let ran = play_steps::run_play_steps(sink, P1, &play_action(json!({ "instanceId": spell.id })));
@@ -2815,7 +2785,7 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
         assert_eq!(ids(&held.players.p1.resolving), vec![spell.id.clone()]);
         assert!(!ids(&held.players.p1.graveyard).contains(&spell.id));
 
-        // Answer through `answer_prompt`, not `reduce`: R122 puts the drain in the answering action.
+        // Through `answer_prompt`, not `reduce`: R122 puts the drain in the answering action.
         let choice_id = held
             .pending
             .as_ref()
@@ -2850,7 +2820,7 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
             "a card with a tribute declaration",
         );
 
-        // The `amount` on the declaration is the Tribute cost, not a `staticFlags.tribute`.
+        // The declaration's `amount` is the Tribute cost, not a `staticFlags.tribute`.
         assert!(
             scripts::scripts_for(&state, CUBE)
                 .base
@@ -2888,7 +2858,7 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
         let one = put(&mut state, BODY, slot(P1, Row::Units, 1));
         let two = put(&mut state, BODY, slot(P1, Row::Units, 2));
 
-        // Both halves travel: `tributes` as the cost, `targets` as the choice the script reads.
+        // Both halves travel: `tributes` the cost, `targets` the choice.
         assert_eq!(
             play(
                 &state,
@@ -2896,7 +2866,7 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
             ),
             None
         );
-        // The cost half alone is not the declaration: the pick is required (R90).
+        // The cost half alone is not enough: the pick is required (R90).
         assert!(play(&state, json!({ "tributes": [one.id, two.id] })).is_some());
         assert_eq!(
             play(
@@ -2915,7 +2885,7 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
             assert_ne!(action.get("tributes").cloned().unwrap_or(json!([])), json!([]));
             assert_ne!(action.get("targets").cloned().unwrap_or(json!([])), json!([]));
         }
-        // The pick is offered over the permanents the cost may take (§6.3's "your units").
+        // The pick is offered over what the cost may take (§6.3's "your units").
         let offered_picks: BTreeSet<String> = offered
             .iter()
             .flat_map(|action| {
@@ -2933,7 +2903,7 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
             .collect();
         assert_eq!(offered_picks, expected_picks);
 
-        // A Sheep counts 2 (§3.2): one pays the cost while the pick stays a single unit.
+        // A Sheep counts 2 (§3.2): one pays the cost, the pick a single unit.
         let woolly = put(&mut state, SHEEP, slot(P1, Row::Units, 3));
         assert_eq!(play_choices::tribute_value_of(&state, &woolly), 2);
         assert!(play_choices::legal_tribute_sets(&state, P1, &card).contains(&vec![woolly.id.clone()]));
@@ -2945,7 +2915,7 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
             None
         );
 
-        // The script reads its permanent from `ctx.targets[0]`, as #22 does.
+        // The script reads `ctx.targets[0]`, as #22 does.
         let mut running = game("r123-script-reads");
         put(&mut running, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE));
         let eater = put(&mut running, CUBE, slot(P1, Row::Units, 1));
@@ -2975,7 +2945,6 @@ mod spec_11_r122_r123_answering_a_prompt_and_a_declared_tribute_m3_gate {
 mod spec_11_r124_r125_hero_armor_m3_gate {
     use super::*;
 
-    /// One hit on p2's hero, and what it dealt.
     fn hit_hero(state: &mut GameState, amount: i32) -> (i32, Vec<GameEvent>) {
         let mut sink = Bench::new(state);
         let dealt = sink.run(state, |engine| {
@@ -3003,12 +2972,12 @@ mod spec_11_r124_r125_hero_armor_m3_gate {
         state.players.p2.hero.armor = 2;
         assert_eq!(hit_hero(&mut state, 6).0, 4);
 
-        // Granting cards add: two Going Longs give Armor 4, not the largest.
+        // Granting cards add: two Going Longs give Armor 4.
         state.players.p2.hero.armor = 4;
         assert_eq!(hit_hero(&mut state, 6).0, 2);
         state.players.p2.hero.armor = 4 + 1;
         assert_eq!(hit_hero(&mut state, 6).0, 1);
-        // Enough Armor zeroes the hit, no damage instance by R63: only R1361's report remains.
+        // Enough Armor zeroes the hit, no damage instance (R63): only R1361's report.
         state.players.p2.hero.armor = 6;
         let stopped = hit_hero(&mut state, 6);
         assert_eq!(stopped.0, 0);
@@ -3022,12 +2991,12 @@ mod spec_11_r124_r125_hero_armor_m3_gate {
                     combat: false,
                     via: None,
                 },
-                // R5183000: and the hit it took whole wears 1 off it.
+                // R5183000: the hit wears 1 off it.
                 GameEvent::ArmorWorn { player: P2, armor: 5 },
             ]
         );
 
-        // Step 3's Anti-oneshot cap is a *ceiling*: two such cards give the smaller.
+        // Step 3's cap is a *ceiling*: two such cards give the smaller.
         let mut capped = game("r124-cap-mins");
         capped.players.p2.hero.armor = 0;
         put(&mut capped, GUARD, slot(P2, Row::Backrow, 1)); // base: cap 4
@@ -3041,8 +3010,7 @@ mod spec_11_r124_r125_hero_armor_m3_gate {
         assert_eq!(hit_hero(&mut capped, 10).0, ANTI_ONESHOT_CAP.radiant);
     }
 
-    /// §4.4 step 3, §8 #73, R1021 (#3514): on each face Anti-oneshot Armor's cap passes a hit up to it whole
-    /// and clamps a bigger one.
+    /// §4.4 step 3, §8 #73, R1021 (#3514): on each face Anti-oneshot's cap clamps a hit above it.
     #[test]
     fn anti_oneshot_armor_caps_a_hit_below_at_and_past_its_cap_on_each_face_s4_4_step_3() {
         for (seed, radiant, cap) in [
@@ -3067,7 +3035,7 @@ mod spec_11_r124_r125_hero_armor_m3_gate {
 
     #[test]
     fn r125_r1362_r5183000_sends_fatigue_through_the_whole_damage_pipeline_so_armor_absorbs_and_wears() {
-        // The control: with no Armor, the Nth empty draw takes the full N (§2.4, R3).
+        // The control: with no Armor, the Nth empty draw deals N (§2.4, R3).
         let mut bare = game("r125-no-armor");
         bare.players.p1.library = vec![];
         let mut bare_sink = Bench::new(&bare);
@@ -3081,9 +3049,8 @@ mod spec_11_r124_r125_hero_armor_m3_gate {
         }
         assert_eq!(bare.players.p1.fatigue_count, 4);
 
-        // Behind Armor 3 fatigue is ordinary damage, each draw wearing 1 off the Armor (R5183000): draws 1
-        // and 2 are absorbed whole, no damage instance (R63) but reported whole (R240, R1362) by
-        // `damageAbsorbed`, leaving Armor 1.
+        // Behind Armor 3 fatigue is ordinary damage, each draw wearing 1 off (R5183000): draws 1 and 2 are
+        // absorbed, no damage instance (R63) but reported (R240, R1362), leaving Armor 1.
         let mut armored = game("r125-armour");
         armored.players.p1.library = vec![];
         armored.players.p1.hero.armor = 3;
@@ -3102,7 +3069,7 @@ mod spec_11_r124_r125_hero_armor_m3_gate {
         assert!(hits(&sink.events).is_empty());
         assert_eq!(absorbed_whole(&sink.events), vec![1, 2]);
 
-        // The 3rd meets the last point and lands 2; the 4th lands whole.
+        // The 3rd lands 2; the 4th lands whole.
         assert!(matches!(
             sink.run(&mut armored, |engine| draw::draw_one(engine, P1, None)),
             DrawOutcome::Fatigue
@@ -3123,7 +3090,7 @@ mod spec_11_r124_r125_hero_armor_m3_gate {
         );
         assert_eq!(absorbed_whole(&sink.events), vec![1, 2]);
 
-        // Step 3's cap applies too: fatigue above it is clamped to it.
+        // Step 3's cap clamps fatigue too.
         let mut capped = game("r125-capped");
         capped.players.p1.library = vec![];
         put_radiant(&mut capped, GUARD, slot(P1, Row::Backrow, 1)); // cap 3
@@ -3140,7 +3107,7 @@ mod spec_11_r124_r125_hero_armor_m3_gate {
             ANTI_ONESHOT_CAP.radiant
         );
 
-        // Only "lose health" escapes the pipeline (R18): the rule is about fatigue, not heroes.
+        // Only "lose health" escapes the pipeline (R18).
         let mut losing = game("r125-lose-health");
         losing.players.p1.hero.armor = 3;
         let mut losing_sink = Bench::new(&losing);
@@ -3158,7 +3125,7 @@ mod spec_11_r124_r125_hero_armor_m3_gate {
 mod spec_11_r126_r127_delayed_continuations_m3_gate {
     use super::*;
 
-    /// A game with the note log and a delayed effect due at p1's next turn start.
+    /// The note log and a delayed effect due at p1's next turn start.
     fn scheduled(seed: &str, resume: Resume) -> (GameState, Bench) {
         let mut state = game(seed);
         put(&mut state, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE));
@@ -3207,8 +3174,7 @@ mod spec_11_r126_r127_delayed_continuations_m3_gate {
 
     #[test]
     fn r126_re_enters_a_delayed_continuation_that_lives_in_the_cards_resume_step_table() {
-        // §10.6's other spelling (`resume.hook` the table, `resume.step` the entry): one reader resolves
-        // both.
+        // §10.6's other spelling (`resume.hook` the table, `resume.step` the entry), same reader.
         let card = Resume {
             def_id: DELAYED_STEP_CARD.to_string(),
             hook: RESUME_HOOK.to_string(),
@@ -3228,7 +3194,6 @@ mod spec_11_r126_r127_delayed_continuations_m3_gate {
             ..delay
         };
 
-        // The continuation is in the step table: no missing fixture.
         assert!(
             scripts::scripts_for(&state, DELAYED_STEP_CARD)
                 .base
@@ -3242,8 +3207,7 @@ mod spec_11_r126_r127_delayed_continuations_m3_gate {
 
     #[test]
     fn r127_resolves_a_delayed_continuation_whose_instance_is_gone_with_ctx_self_null_and_its_data() {
-        // #50 K-Pop Fanatic (R76): its scheduler left play, but the stored def id names the script, so it
-        // re-enters (R113: no lost sequence).
+        // #50 K-Pop Fanatic (R76): its scheduler left play, but the stored def id re-enters it (R113).
         let mut data = IndexMap::new();
         data.insert("carried".to_string(), json!("payload"));
         let resume = Resume {
@@ -3261,7 +3225,7 @@ mod spec_11_r126_r127_delayed_continuations_m3_gate {
         sink.run(&mut state, |engine| turn::start_turn(engine, P1));
         assert_eq!(notes(&state), vec!["orphan:no-self:payload"]);
 
-        // The work path resolves it alike, as R127 asks the delayed path to (§9.3).
+        // The work path resolves it alike (R127, §9.3).
         let mut other = game("r127-work-path");
         put(&mut other, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE));
         let mut work_sink = Bench::new(&other);
@@ -3307,7 +3271,7 @@ mod spec_11_r126_r127_delayed_continuations_m3_gate {
                 None,
             );
         });
-        // It ceases to exist before the delay comes due: the row's premise.
+        // It ceases to exist before the delay comes due.
         zones::remove_from_any_zone(&mut state, &mut scheduler);
         scheduler.zone = Zone::Gone { player: P1 };
         assert!(find_instance(&state, &scheduler.id).is_none());
@@ -3350,13 +3314,13 @@ mod spec_11_r128_r130_sweeps_fizzles_and_lucky_m3_gate {
             ))],
         );
 
-        // p1 active: its units in lane order, then p2's, then the heroes in that side order.
+        // p1 active: its units in lane order, then p2's, then the heroes.
         let mut expected = ids(&mine);
         expected.extend(ids(&theirs));
         expected.extend(["hero-p1".to_string(), "hero-p2".to_string()]);
         assert_eq!(targets_hit(&sink.events), expected);
 
-        // Not a hardcoded p1-first: with p2 active the order reverses (R68).
+        // With p2 active the order reverses (R68).
         let mut flipped = game("r128-sweep-flipped");
         flipped.active = P2;
         let flipped_mine = vec![put(&mut flipped, BODY, slot(P1, Row::Units, 1))];
@@ -3375,8 +3339,7 @@ mod spec_11_r128_r130_sweeps_fizzles_and_lucky_m3_gate {
         expected.extend(["hero-p2".to_string(), "hero-p1".to_string()]);
         assert_eq!(targets_hit(&flipped_sink.events), expected);
 
-        // Targets are fixed as the effect begins: a unit swept to 0 still gets its instance and the rest are
-        // reached, as the state check waits (R59).
+        // Targets fix as the effect begins: a unit swept to 0 still gets its instance; the check waits (R59).
         let mut lethal = game("r128-sweep-lethal");
         let doomed = put(&mut lethal, FRAIL, slot(P1, Row::Units, 1)); // 1/3
         let after = put(&mut lethal, BODY, slot(P1, Row::Units, 2));
@@ -3402,7 +3365,7 @@ mod spec_11_r128_r130_sweeps_fizzles_and_lucky_m3_gate {
 
     #[test]
     fn r129_has_a_fizzling_effect_draw_no_randomness_which_is_why_a_whole_hand_discard_is_its_own_verb() {
-        // The hazard: a discard repeated by hand size ties `rngCursor` to the board (§10.7).
+        // A discard repeated by hand size ties `rngCursor` to the board (§10.7).
         let mut random = game("r129-random-discard");
         in_hand(&mut random, BODY, P1, 5);
         let mut random_sink = Bench::new(&random);
@@ -3416,7 +3379,7 @@ mod spec_11_r128_r130_sweeps_fizzles_and_lucky_m3_gate {
         assert!(random.players.p1.hand.is_empty());
         assert_eq!(random_sink.rng.cursor() - started_at, 5);
 
-        // R129: the whole-hand verb reaches the same end state, drawing nothing.
+        // R129: the whole-hand verb reaches the same end, drawing nothing.
         let mut whole = game("r129-discard-hand");
         in_hand(&mut whole, BODY, P1, 5);
         let mut whole_sink = Bench::new(&whole);
@@ -3431,7 +3394,7 @@ mod spec_11_r128_r130_sweeps_fizzles_and_lucky_m3_gate {
         assert_eq!(whole.players.p1.graveyard.len(), 5);
         assert_eq!(whole_sink.rng.cursor() - before, 0);
 
-        // Nothing to do, no draw: the cursor ignores an empty hand.
+        // An empty hand draws nothing.
         let mut empty = game("r129-fizzle");
         let mut empty_sink = Bench::new(&empty);
         let empty_before = empty_sink.rng.cursor();
@@ -3446,15 +3409,14 @@ mod spec_11_r128_r130_sweeps_fizzles_and_lucky_m3_gate {
 
     #[test]
     fn r130_leaves_a_roll_with_no_better_outcome_alone_so_lucky_costs_it_no_draw() {
-        // Lucky where "better" cannot tell outcomes apart still burns draws and desyncs a replay (R129).
+        // Lucky that cannot tell outcomes apart still burns draws (R129).
         let mut one = Rng::new("r130", 0);
         one.coin();
         let mut lucky_rng = Rng::new("r130", 0);
         lucky_rng.lucky(1, |rng| rng.coin(), |a, _| a); // an identity comparator: no better outcome
         assert_eq!(lucky_rng.cursor(), one.cursor() + 1);
 
-        // R130 and R32: a coin-stat effect pays on both faces, so Lucky has no better outcome and does
-        // nothing: one draw per coin, as without Lucky.
+        // R130 and R32: a coin-stat effect pays on both faces, so Lucky does nothing: one draw per coin.
         let mut state = game("r130-coins");
         let target = put(&mut state, BODY, slot(P1, Row::Units, 1));
         let mut sink = Bench::new(&state);
@@ -3492,27 +3454,27 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
     #[test]
     fn r131_never_counts_felinor_fiender_itself_even_when_it_carries_the_felinor_tag() {
         let mut state = game("r131-self");
-        let me = put(&mut state, FIENDER, slot(P1, Row::Units, 1)); // 5/7, tagged Felinor
+        let me = put(&mut state, FIENDER, slot(P1, Row::Units, 1)); // 5/7
 
-        // The premise: its def carries the tag, so a tag-only match would count it.
+        // The premise: its def carries the tag.
         assert!(
             catalog::def_of(Some(&state), &me.def_id)
                 .tags
                 .contains(&Tag::Felinor)
         );
-        // Alone it is its printed face: "all your Felinors" is every OTHER one (R39's floor).
+        // Alone it is its printed face (R39's floor).
         assert_eq!(view(&state, &me).attack, 5);
         assert_eq!(view(&state, &me).max_health, 7);
 
-        // A second Fiender is a Felinor to the first: its printed and buffed stats, never its layer-2 total.
-        let second = put(&mut state, FIENDER, slot(P1, Row::Units, 2)); // 5/7, also tagged Felinor
+        // A second Fiender counts its printed and buffed stats, never its layer-2 total.
+        let second = put(&mut state, FIENDER, slot(P1, Row::Units, 2)); // 5/7
         assert_eq!(buffed_attack(&state, &second), 5);
         assert_eq!(view(&state, &me).attack, 5 + 5);
         assert_eq!(view(&state, &second).attack, 5 + 5);
-        // If either read the other's layer-2 total the pair would escalate past 10.
+        // Reading layer-2 totals would escalate past 10.
         assert_ne!(view(&state, &me).attack, 5 + 10);
 
-        // An enemy Felinor is nobody's: "your Felinors" is the controller's side.
+        // An enemy Felinor is not "your Felinors".
         put(&mut state, FELINOR, slot(P2, Row::Units, 1));
         assert_eq!(view(&state, &me).attack, 5 + 5);
     }
@@ -3529,19 +3491,18 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
             health: 0,
         };
 
-        // The control: the helper reads permanent buffs, so a positive one lands whole.
+        // The control: a positive permanent buff lands whole.
         assert_eq!(buffed_attack(&state, &plus), 3 + 4);
 
-        // R132 and R116: each Felinor is read at layers 1 to 4, the floor is the total's, so a negative buff
-        // pulls the sum toward 0.
+        // R132 and R116: each Felinor read at layers 1 to 4, floored only as a total: a negative buff counts.
         assert_eq!(buffed_attack(&state, &minus), 3 - 5);
 
-        // The sum is 7 + (-2) = 5, so the total is 10; a floor per Felinor would give 7 + 0, 12.
+        // 7 + (-2) = 5, so 10; a floor per Felinor would give 12.
         assert_eq!(view(&state, &me).attack, 10);
 
         assert_eq!(view(&state, &me).max_health, 7 + 10 + 10);
 
-        // Neither sum goes below 0: negative attack floors the attack contribution, not health's.
+        // Neither sum goes below 0, each floored alone.
         live_mut(&mut state, &minus).buffs = AttackHealth {
             attack: -99,
             health: 0,
@@ -3556,7 +3517,7 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
         let card = put(&mut state, BODY, slot(P1, Row::Units, 1));
         let mut other = put(&mut state, FRAIL, slot(P1, Row::Units, 2));
 
-        // The premise: `playedIds` has one entry per play, so a replayed card shows twice.
+        // The premise: `playedIds` has one entry per play.
         state.players.p1.turn_log.played_ids = vec![card.id.clone(), other.id.clone(), card.id.clone()];
         state.players.p1.turn_log.cards_played = 3;
         assert_eq!(
@@ -3564,14 +3525,14 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
             vec![card.id.clone(), other.id.clone(), card.id.clone()]
         );
 
-        // R133: a random pick's pool is the SET of cards played, the replayed card one candidate.
+        // R133: a random pick's pool is the SET of cards played.
         let pool = played_cards_this_turn(&state, P1);
         assert_eq!(
             pool.iter().map(|entry| entry.id.clone()).collect::<Vec<_>>(),
             vec![card.id.clone(), other.id.clone()]
         );
 
-        // R86's half still holds: an id whose card has ceased to exist drops out.
+        // R86: an id whose card has ceased to exist drops out.
         zones::remove_from_any_zone(&mut state, &mut other);
         other.zone = Zone::Gone { player: P1 };
         assert_eq!(
@@ -3591,12 +3552,12 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
         live_mut(&mut state, &index).counters.grade = Some(2); // grade D: it needs 2 plays to rise
 
         assert_eq!(grade_of(&live(&state, &index)), 2);
-        // p1 has played twice, p2 not at all: it would rise for p1, not p2.
+        // p1 has played twice, p2 not at all.
         state.players.p1.turn_log.cards_played = 2;
         state.players.p2.turn_log.cards_played = 0;
         assert!(grade_rises(&state, &live(&state, &index)));
 
-        // Control changes; the counter is the card's and travels with the instance.
+        // Control changes; the counter travels with the instance.
         let mut sink = Bench::new(&state);
         apply_as(
             &mut sink,
@@ -3607,7 +3568,7 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
         assert_eq!(live(&state, &index).controller, P2);
         assert_eq!(grade_of(&live(&state, &index)), 2);
 
-        // The threshold is the controller's: it now reads p2's turn log, short of the grade.
+        // The threshold reads the controller's (p2's) turn log.
         assert!(!grade_rises(&state, &live(&state, &index)));
         state.players.p2.turn_log.cards_played = 2;
         assert!(grade_rises(&state, &live(&state, &index)));
@@ -3617,8 +3578,7 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
 
     #[test]
     fn r135_exiles_each_card_on_its_own_and_needs_a_verb_that_walks_library_then_hand_then_graveyard() {
-        // The per-card half, shipped: R55's counter moves and watchers see one `exiled` per card, not a
-        // batch.
+        // The per-card half: R55's counter moves and watchers see one `exiled` per card, not a batch.
         let mut state = game("r135-per-card");
         let hand = in_hand(&mut state, BODY, P1, 3);
         let mut sink = Bench::new(&state);
@@ -3638,17 +3598,15 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
         );
         assert_eq!(exiled, ids(&hand));
 
-        // The ordering half (library, hand, graveyard, the draw clause first so the play never exiles a card
-        // it drew) needs a verb walking the zones by cost in §8's order, which #94's clauses wait on; naming
-        // both verbs checks they exist.
+        // The ordering half (library, hand, graveyard, draw clause first) needs a verb walking the zones by
+        // cost in §8's order, which #94's clauses wait on; naming both verbs checks they exist.
         let _exile_matching = effects::exile_matching;
         let _draw_from_library = effects::draw_from_library;
     }
 
     #[test]
     fn r831014_cost_filter_max_cost_exiles_only_cheap_cards() {
-        // Core #42 Selective Breeding's "exile all cards in your deck that cost (2) or less": `maxCost`
-        // spares cards costing more (R65); the cheap go one exile each (R135).
+        // Core #42 Selective Breeding: `maxCost` spares dearer cards (R65); one exile per card (R135).
         let mut state = game("r831014-max-cost");
         let library = set_library(&mut state, P1, &[BODY, TRIBUTE_TWO, FUSE_PRICEY, BODY, FUSE_DEAR]);
         let mut sink = Bench::new(&state);
@@ -3677,8 +3635,7 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
 
     #[test]
     fn r136_gives_a_script_its_own_event_window_so_an_earlier_event_in_the_same_action_is_not_its_own() {
-        // The control: with no `summoned` listed the filter compels nobody, so the event causes the failure
-        // below.
+        // Control: with no `summoned` listed the filter compels nobody; the event causes the failure below.
         let mut quiet = game("r136-control");
         put(&mut quiet, BODY, slot(P1, Row::Units, 1));
         let quiet_victim = put(&mut quiet, BODY, slot(P2, Row::Units, 1));
@@ -3699,7 +3656,7 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
         let victim = put(&mut state, BODY, slot(P2, Row::Units, 1));
         let mut sink = Bench::new(&state);
 
-        // An earlier effect (a second copy, a trap mid-action) summoned a unit, so its `summoned` is listed.
+        // An earlier effect summoned a unit, so its `summoned` is listed.
         sink.events.push(GameEvent::Summoned {
             player: P1,
             instance_id: earlier.id.clone(),
@@ -3714,7 +3671,7 @@ mod spec_11_r131_r136_layer_2_pools_grades_and_event_windows_m3_gate {
             via: None,
         });
 
-        // This script summons nothing: "the ones I just made" is empty, so nobody is compelled.
+        // This script summons nothing, so nobody is compelled.
         apply_as(
             &mut sink,
             &mut state,
@@ -3736,7 +3693,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
     use super::*;
     use jackioh_engine::subsystems::board_history::{record_board_snapshot, restore_board};
 
-    /// The redacted identity of the view's `trapFired` event: (instanceId, defId).
+    /// The view's `trapFired` (instanceId, defId).
     fn seen_by(view: &PlayerView) -> (String, String) {
         view.events
             .iter()
@@ -3749,7 +3706,6 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
             .unwrap_or_else(|| panic!("no trapFired in view"))
     }
 
-    /// The view's `trapFired` event, whole.
     fn fired_in(view: &PlayerView) -> GameEvent {
         must(
             view.events
@@ -3760,7 +3716,6 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
         )
     }
 
-    /// The raw `trapFired` among `events`.
     fn raw_fired(events: &[GameEvent]) -> GameEvent {
         must(
             events
@@ -3771,8 +3726,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
         )
     }
 
-    /// P1's bare trap in backrow zone 3, fired by P2's play and recorded as `reduce` would (`viewFor` reads
-    /// `state.applied`): state, trap and raw `trapFired`.
+    /// P1's trap in backrow zone 3, fired by P2's play, recorded as `reduce` would: state, trap, `trapFired`.
     fn fired_bare_trap(seed: &str) -> (GameState, CardInstance, GameEvent) {
         let mut state = game(seed);
         let trap = put(&mut state, BARE_TRAP, slot(P1, Row::Backrow, 3));
@@ -3790,8 +3744,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
         (state, trap, raw)
     }
 
-    /// P1's Field Trap in backrow zone 1, fired by P1's turn end, face-up already if `face_up` (R2657001's
-    /// `again`); recorded alike.
+    /// P1's Field Trap in backrow 1, fired at P1's turn end; face-up already if `face_up` (R2657001).
     fn fired_window_trap(seed: &str, face_up: bool) -> (GameState, CardInstance, GameEvent) {
         let mut state = game(seed);
         let trap = put(&mut state, WINDOW_TRAP, slot(P1, Row::Backrow, 1));
@@ -3802,7 +3755,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
         (state, trap, raw)
     }
 
-    /// Fires P1's Field Trap `trap` at turn end as the only recorded action: the raw `trapFired`.
+    /// Fires `trap` at P1's turn end as the only recorded action.
     fn fire_at_turn_end(state: &mut GameState, trap: &CardInstance, nonce: &str) -> GameEvent {
         let turn_ended = GameEvent::TurnEnded {
             player: P1,
@@ -3825,11 +3778,11 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
     #[test]
     fn r150_keeps_a_stat_floor_off_each_contributor_of_a_summing_read_leaving_it_on_the_combined_total() {
         let mut state = game("r150-contributor-floor");
-        let summer = put(&mut state, FIENDER, slot(P1, Row::Units, 1)); // 5/7, sums the others
+        let summer = put(&mut state, FIENDER, slot(P1, Row::Units, 1)); // 5/7
         let donor = put(&mut state, FELINOR, slot(P1, Row::Units, 2)); // printed 3/10
         let view = |state: &GameState, card: &CardInstance| layers::unit_view(state, &live(state, card));
 
-        // The control: the layer-4 reading sees permanent buffs, so the negative case tests the floor.
+        // The control: layer 4 sees permanent buffs.
         live_mut(&mut state, &donor).buffs = AttackHealth { attack: 4, health: 0 };
         assert_eq!(
             layers::stats_with_buffs(&state, &live(&state, &donor)).attack,
@@ -3837,7 +3790,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
         );
         assert_eq!(view(&state, &summer).attack, 5 + 7);
 
-        // R150: the layer-4 reading has no per-unit floor; a negative buff pulls the total down.
+        // R150: no per-unit floor at layer 4: a negative buff pulls the total down.
         live_mut(&mut state, &donor).buffs = AttackHealth {
             attack: -5,
             health: 0,
@@ -3847,7 +3800,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
             3 - 5
         );
 
-        // The floor is where the value is used: on the combined total (R132), per stat.
+        // The floor is on the combined total (R132), per stat.
         assert_eq!(view(&state, &summer).attack, 5);
         assert_eq!(view(&state, &summer).max_health, 7 + 10);
 
@@ -3888,15 +3841,13 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
         assert!(keys.as_object().is_some_and(|object| object.contains_key("row")));
         assert!(keys.as_object().is_some_and(|object| object.contains_key("lane")));
 
-        // `viewFor` reads `state.applied`, written only by a completed `reduce` (`remember_nonce`): this
-        // sink-driven fixture records it by hand.
+        // Only a completed `reduce` writes `state.applied`, which `viewFor` reads: record it by hand.
         state.applied = vec![AppliedAction {
             nonce: "r154".to_string(),
             events: sink.events.clone(),
         }];
 
-        // Its identity follows §10.8's redaction (R97); in its owner's graveyard it is public to both
-        // (R2734000).
+        // §10.8's redaction (R97): in its owner's graveyard, public to both (R2734000).
         let owner = view_for::view_for(&state, P1);
         let other = view_for::view_for(&state, P2);
         assert_eq!(seen_by(&owner), (trap.id.clone(), trap.def_id.clone()));
@@ -3918,7 +3869,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
             events: sink.events.clone(),
         }];
 
-        // The control: the fired trap is in a public pile, read by both seats (R2734000).
+        // The control: a fired trap in a public pile reads to both (R2734000).
         assert_eq!(
             seen_by(&view_for::view_for(&state, P1)),
             (trap.id.clone(), trap.def_id.clone())
@@ -3928,7 +3879,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
             (trap.id.clone(), trap.def_id.clone())
         );
 
-        // C #17 Counterspell Trap shuffled into its owner's deck: §10.8 and R310 never send a library card's
+        // C #17 Counterspell Trap in its owner's deck: §10.8 and R310 never send a library card's
         // id, so both seats read the sentinel.
         let mut fired_trap = must(find_instance(&state, &trap.id).cloned(), "the fired trap");
         zones::move_to_zone(
@@ -3946,7 +3897,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
     fn r2734000_an_opponents_trap_fired_into_its_graveyard_reads_to_the_other_seat_as_the_event_itself() {
         let (state, trap, raw) = fired_bare_trap("r2734000-graveyard");
         assert!(matches!(live(&state, &trap).zone, Zone::Graveyard { player: P1 }));
-        // The raw event names the trap, its controller and the zone it flipped in, revealing it.
+        // The raw event names the trap, its controller and zone.
         assert!(matches!(
             &raw,
             GameEvent::TrapFired { instance_id, def_id, controller, row, lane, again, attacker_id }
@@ -3958,23 +3909,21 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
                     && again.is_none()
                     && attacker_id.is_none()
         ));
-        // Both seats read it whole: `instanceId` and `defId` as its controller does, `row`, `lane` and
-        // `controller` as ever.
+        // Both seats read it whole, `instanceId` and `defId` included.
         assert_eq!(fired_in(&view_for::view_for(&state, P2)), raw);
         assert_eq!(fired_in(&view_for::view_for(&state, P1)), raw);
     }
 
     #[test]
     fn r2734000_a_field_traps_first_firing_and_a_firing_again_name_it_to_both_seats() {
-        // The first firing reveals it: face-up in its zone from then on (R33), public to both.
+        // The first firing turns it face-up for good (R33), public to both.
         let (state, trap, raw) = fired_window_trap("r2734000-field-trap", false);
         assert!(matches!(&raw, GameEvent::TrapFired { again: None, .. }));
         assert_eq!(live(&state, &trap).face_up, Some(true));
         assert_eq!(fired_in(&view_for::view_for(&state, P1)), raw);
         assert_eq!(fired_in(&view_for::view_for(&state, P2)), raw);
 
-        // R2657001: firing again reveals nothing; `again` reaches both seats, who already see the face-up
-        // card.
+        // R2657001: firing again reveals nothing; both seats already see the face-up card.
         let (state, _, raw) = fired_window_trap("r2734000-field-trap-again", true);
         assert!(matches!(
             &raw,
@@ -3997,8 +3946,7 @@ mod spec_11_r150_and_r154_summing_reads_and_the_trapfired_payload_m3_gate {
         assert_eq!(fired_in(&view_for::view_for(&state, P2)), raw);
 
         // C+ #35 Rollback restores the board (R566), the trap face-down under a fresh id (R227): the old
-        // `trapFired` is judged by where the card is now, so the other seat reads the sentinel and its
-        // controller the card.
+        // `trapFired` is judged by where the card is now, so only its controller reads the card.
         let mut sink = Bench::new(&state);
         sink.run(&mut state, |engine| restore_board(engine, P1, 1, &[P1]));
         let back = must(
@@ -4051,7 +3999,7 @@ mod spec_11_r138_r140_and_r152_plays_limits_and_lockouts_m3_gate {
 
     #[test]
     fn r138_counts_a_cast_permanent_with_no_zone_as_played_resolves_it_and_sends_it_to_the_graveyard() {
-        // The control: with a free zone the cast lands; below, the row is full.
+        // The control: with a free zone the cast lands.
         let mut roomy = game("r138-control");
         put(&mut roomy, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE));
         let mut roomy_sink = Bench::new(&roomy);
@@ -4082,8 +4030,8 @@ mod spec_11_r138_r140_and_r152_plays_limits_and_lockouts_m3_gate {
             resolve::cast_card(engine, &cast, CastOptions::default())
         });
 
-        // A cast is not refused as a play is (R70): it counts as played, resolves, and with no zone goes to
-        // its owner's graveyard at §10.5 step 7.
+        // A cast is not refused (R70): it counts as played, resolves, and with no zone goes to its owner's
+        // graveyard at §10.5 step 7.
         assert_eq!(state.players.p1.turn_log.cards_played, played_before + 1);
         assert!(state.players.p1.turn_log.played_ids.contains(&cast.id));
         assert_eq!(notes(&state), vec!["cry"]);
@@ -4101,7 +4049,7 @@ mod spec_11_r138_r140_and_r152_plays_limits_and_lockouts_m3_gate {
             .insert(POWER_KEY.to_string(), json!("burn")); // X 1
         state.players.p1.mana.current = 0; // unaffordable, so the order of the checks is observable
 
-        // Used this turn: uses count against the turn they were made on (R384).
+        // Uses count against the turn they were made on (R384).
         let used_on = state.turn;
         live_mut(&mut state, &card).memory.insert(
             ACTIVATIONS_MEMORY_KEY.to_string(),
@@ -4113,7 +4061,7 @@ mod spec_11_r138_r140_and_r152_plays_limits_and_lockouts_m3_gate {
             Some("that ability has already been used this turn".to_string())
         );
 
-        // R139: the count is stored with its turn and spends only on that turn.
+        // R139: the count spends only on its own turn.
         state.turn += 1;
         state.active = P2;
         assert_eq!(
@@ -4171,8 +4119,7 @@ mod spec_11_r138_r140_and_r152_plays_limits_and_lockouts_m3_gate {
             vec![1, 2, 3, 4, 5]
         );
 
-        // R140: the zone-less path wants an EMPTY zone: a full row refuses it though each lane takes a named
-        // one.
+        // R140: the zone-less path wants an EMPTY zone: a full row refuses it, though a named lane is legal.
         assert!(must(play(&state, None), "a refusal").contains("no free units zone"));
 
         let mut freed = must(occupants.get(3).cloned(), "the lane-4 occupant");
@@ -4190,8 +4137,7 @@ mod spec_11_r138_r140_and_r152_plays_limits_and_lockouts_m3_gate {
         );
     }
 
-    /// §3.2 (#3514): a row's zones run 1 to its size (`UNIT_ZONES` or `BACKROW_ZONES`): a play may name
-    /// either end, not 0 or one past.
+    /// §3.2 (#3514): a row's zones run 1 to `UNIT_ZONES` or `BACKROW_ZONES`: either end, not 0 or one past.
     #[test]
     fn zone_numbers_run_1_to_the_rows_size_and_a_play_naming_0_or_one_past_is_refused_s3_2() {
         let mut state = game("s3-2-zone-numbers");
@@ -4226,8 +4172,7 @@ mod spec_11_r138_r140_and_r152_plays_limits_and_lockouts_m3_gate {
 
     #[test]
     fn r152_clears_the_ai_lockout_at_the_end_of_the_turn_it_was_set_for() {
-        // `aiPlaysOutTurn` sets the lockout and plays the turn out, so it shows only mid-turn; R152 is where
-        // it *clears*.
+        // `aiPlaysOutTurn` sets the lockout mid-turn; R152 is where it *clears*.
         let mut state = game("r152-ai-turn");
         let mut sink = Bench::new(&state);
         assert!(!state.players.p1.ai_turn);
@@ -4254,8 +4199,7 @@ mod spec_11_r151_and_r153_arrivals_and_zone_gated_hooks_m3_gate {
         let mut state = game("r151-arrival");
         let mut sink = Bench::new(&state);
 
-        // A copy back in hand from a graveyard, not by the opening draw: R151's bug left it no power, costing
-        // 0 for ever.
+        // A copy back in hand from a graveyard: R151's bug left it no power, costing 0 for ever.
         let card = new_instance(&mut state, HEROIC, P1, Zone::Graveyard { player: P1 });
         state.players.p1.graveyard.push(card.clone());
         assert!(!card.memory.contains_key(POWER_KEY));
@@ -4267,7 +4211,7 @@ mod spec_11_r151_and_r153_arrivals_and_zone_gated_hooks_m3_gate {
             AddToHandOutcome::Hand
         ));
 
-        // R151: it rolls on arrival, so it has a power again (R43, R78).
+        // R151: it rolls on arrival (R43, R78).
         let rolled = must(
             live(&state, &card).memory.get(POWER_KEY).cloned(),
             "a rolled power",
@@ -4280,7 +4224,7 @@ mod spec_11_r151_and_r153_arrivals_and_zone_gated_hooks_m3_gate {
         );
         assert!(PowerEdition::Thirteen.price(must(power_of(&live(&state, &card)), "the rolled power")) > 0);
 
-        // The roll is idempotent: a card that has one keeps it when it arrives again.
+        // Idempotent: a card keeps its power when it arrives again.
         let kept = must(power_of(&live(&state, &card)), "the rolled power");
         let mut again = live(&state, &card);
         state.players.p1.hand.retain(|entry| entry.id != card.id);
@@ -4298,7 +4242,7 @@ mod spec_11_r151_and_r153_arrivals_and_zone_gated_hooks_m3_gate {
      {
         let mut state = game("r153-zone-hooks");
 
-        // The control: on the field it holds all three hooks, so the negatives are about the zone.
+        // The control: on the field all three hooks answer.
         let on_field = put(&mut state, ZONE_HOOKS, slot(P1, Row::Backrow, 1));
         let holders = |state: &GameState, hook: HookName| -> Vec<String> {
             triggers::trigger_holders_with_hook(state, hook, None)
@@ -4310,8 +4254,7 @@ mod spec_11_r151_and_r153_arrivals_and_zone_gated_hooks_m3_gate {
         assert_eq!(holders(&state, HookName::EndOfTurn), vec![on_field.id.clone()]);
         assert_eq!(holders(&state, HookName::OnPlayHook), vec![on_field.id.clone()]);
 
-        // In hand only `handTriggers` answer (#89 Corpse Eater): a held Field Spell must not summon its token
-        // each turn, nor a held Gifted Program make a play Radiant.
+        // In hand only `handTriggers` answer (#89 Corpse Eater): no held Field Spell summons its token.
         let held = must(
             in_hand(&mut state, ZONE_HOOKS, P1, 1).into_iter().next(),
             "a copy in hand",
@@ -4320,8 +4263,7 @@ mod spec_11_r151_and_r153_arrivals_and_zone_gated_hooks_m3_gate {
         assert!(!holders(&state, HookName::EndOfTurn).contains(&held.id));
         assert!(!holders(&state, HookName::OnPlayHook).contains(&held.id));
 
-        // In a graveyard only a flagged spell's end-of-turn return answers (#23, #24, #31): unflagged,
-        // nothing.
+        // In a graveyard only a flagged spell's end-of-turn return answers (#23, #24, #31).
         let buried = new_instance(&mut state, ZONE_HOOKS, P1, Zone::Graveyard { player: P1 });
         state.players.p1.graveyard.push(buried.clone());
         assert_ne!(buried.return_to_hand_at_end_of_turn, Some(true));
@@ -4357,7 +4299,7 @@ mod spec_11_r155_the_return_to_hand_flag_m3_gate {
         put(&mut state, LOG_CARD, slot(P1, Row::Backrow, NOTE_LANE));
         let mut sink = Bench::new(&state);
 
-        // The real call site: a cast lands as a play does (R70), so §10.5 step 7 flags it.
+        // A cast lands as a play does (R70), so §10.5 step 7 flags it.
         let spell = must(
             in_hand(&mut state, RETURN_SPELL, P1, 1).into_iter().next(),
             "a returning Spell",
@@ -4368,9 +4310,8 @@ mod spec_11_r155_the_return_to_hand_flag_m3_gate {
         assert!(ids(&state.players.p1.graveyard).contains(&spell.id));
         assert_eq!(live(&state, &spell).return_to_hand_at_end_of_turn, Some(true));
 
-        // Step 7's three conditions, each failed by one card that must not be flagged. Not a Spell: #13's
-        // shape, a Unit with an end-of-turn hook that died the turn it was played, in the play log AND the
-        // graveyard, so the log cannot stand in for the flag.
+        // Step 7's three conditions, each failed by one card. Not a Spell: #13's shape, a Unit with an
+        // end-of-turn hook that died the turn it was played, in the log AND the graveyard.
         let mut unit = must(
             in_hand(&mut state, DYING_UNIT, P1, 1).into_iter().next(),
             "a Unit with an end-of-turn hook",
@@ -4445,8 +4386,7 @@ mod spec_11_r155_the_return_to_hand_flag_m3_gate {
         live_mut(&mut state, &flagged).return_to_hand_at_end_of_turn = Some(true);
         assert_eq!(end_of_turn_holders(&state), vec![flagged.id.clone()]);
 
-        // Its twin, played this turn but unflagged (not landed through step 7), answers nothing: the log is
-        // not the gate.
+        // Its twin, played this turn but unflagged (not through step 7), answers nothing: the log is no gate.
         let unflagged = new_instance(&mut state, RETURN_SPELL, P1, Zone::Graveyard { player: P1 });
         state.players.p1.graveyard.push(unflagged.clone());
         state.players.p1.turn_log.played_ids.push(unflagged.id.clone());
