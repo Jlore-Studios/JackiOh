@@ -9632,9 +9632,11 @@
         "by": "`muse` (medium)",
         "sha": "8dab9d01dd66093ac399bf61ee765f426c2f67a7"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T21:11:55Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-09T22:08:56Z",
         "family": "muse",
@@ -9644,6 +9646,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: title irreproducible-match issues without the retired version prefix\"} -->\n- This is a premature handoff: `cargo clippy` and `cargo jackioh spec check` were still running in the background when this message was written, so their output is not yet confirmed. Everything else is done and verified.\n- What changed and why: the server's irreproducible-match filer (`report_of` in `crates/server/src/bug_reports.rs`) titled issues `Patch v0.3.Y: match \u2026`, a retired prefix the title check rejects and the triage bot's `Convention` fails, forcing a pull-request retitle. It now emits `Patch: match {firs\u2026\n- Tests run and seen: `cargo test -p jackioh-server --lib bug_reports` (15 passed, including the new `report_titles_use_the_patch_prefix_for_every_found_in` covering all six `FoundIn` variants); `cargo test -p jackioh-server --test server reduce_panics_is_answered_once_changes_nothing_and_is_filed` (\u2026\n- Decisions the issue did not settle: the \"no version\" needle is built as `[\"v0.3.\", \"Y\"].concat()` rather than a `\"v0.3.Y\"` literal, because the literal itself would make the acceptance grep `grep -rn 'v0.3.Y' crates/server` print a line; the test still asserts the same absence. Same reason for the \u2026\n- Reviewer please look twice: the `concat()` construction in the new test (semantics identical to the planned literal, but grep-clean), and confirm `cargo clippy -p jackioh-server --all-targets -- -D warnings` and `cargo jackioh spec check` outputs, which had not yet completed at handoff.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: title irreproducible-match issues without the retired version prefix\"} -->\n- What changed and why: the server's irreproducible-match filer (`report_of` in `crates/server/src/bug_reports.rs`) titled issues `Patch v0.3.Y: match \u2026`, a retired prefix the title check rejects and the triage bot's `Convention` fails, forcing a pull-request retitle. It now emits `Patch: match {firs\u2026\n- How tested (all commands run, output seen): `cargo test -p jackioh-server --lib bug_reports` \u2014 15 passed, including the new `report_titles_use_the_patch_prefix_for_every_found_in` covering all six `FoundIn` variants; `cargo test -p jackioh-server --test server reduce_panics_is_answered_once_changes\u2026\n- Decisions the issue did not settle: the \"no version\" needle is built as `[\"v0.3.\", \"Y\"].concat()` rather than a `\"v0.3.Y\"` literal, because the literal itself would make the acceptance grep print a line; the test still asserts the same absence. Rejected alternative: leaving the literal in place and\u2026\n- Reviewer please look twice: the `concat()` construction in the new test (semantics identical to the planned literal, but grep-clean). `git status` shows exactly the four planned files, and no extra worktrees were created.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6261 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6261/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6261,
       "kind": "review",
       "live": "reviewing",
