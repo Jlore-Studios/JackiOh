@@ -5,9 +5,13 @@
 #
 # Each job calls one of the four as a reusable workflow (`workflow_call`) and carries that workflow's
 # own filter for a comment, so a comment that is no command is one run here whose four jobs are all
-# skipped, which takes no runner. A called workflow keeps the caller's event, payload and actor
-# (`github.event_name` is `issue_comment`, `github.actor` the commenter, the event file the comment's),
-# shown on a test branch before this file landed (#6031), so no filter, token or audit line inside the
+# skipped, which takes no runner. A called workflow keeps the caller's event, payload and actor: its
+# `github.event_name`, `github.actor` and event file are the caller's, a job whose `if:` is false takes
+# no runner, and inherited secrets and the caller's token grant arrive. That was shown on a test branch
+# before this file landed (#6031, run 48140090143), with a `push`: GitHub starts an `issue_comment`
+# workflow only from the default branch, so a comment itself could not be tried there, and the first
+# real comments after this merges are the proof for that event (`/promote`, `/delete-branches`,
+# `/harness status`, and a comment that is no command). So no filter, token or audit line inside the
 # four changed: each still holds its whole `if:`, and the job it runs is the same job.
 #
 # The filters here are copies: a filter that changes in one of the four changes here in the same pull
