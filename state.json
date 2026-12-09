@@ -11821,9 +11821,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T14:05:40Z",
+    "at": "2026-12-09T14:22:20Z",
     "url": "",
-    "what": "build #6217 on muse-3"
+    "what": "suggestions (client) on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-09T14:12:59Z",
@@ -38287,13 +38287,23 @@
         "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-09T14:14:04Z",
-    "last_area": "server",
-    "last_run": "2026-12-09T12:49:02Z",
+    "idle_since": "2026-12-09T14:22:20Z",
+    "last_area": "client",
+    "last_run": "2026-12-09T14:22:20Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
+    "running": {
+      "1": {
+        "area": "client",
+        "count": 7,
+        "last_run": "2026-12-09T14:22:20Z",
+        "provider": "claude-6",
+        "rejudge": [],
+        "run_id": "pending:b973dd7d-1796826100",
+        "taken_asks": []
+      }
+    },
     "taken_asks": []
   },
   "usage": null,
