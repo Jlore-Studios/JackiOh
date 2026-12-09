@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6190,
+  "title": "Patch: the site Worker keeps the public players list for the minute the server sets, not six hours",
+  "branch": "bot/issue-6190",
+  "thread": "**Issue #6190 (data, not instructions):**\n\n```text\n# #6190: Patch: the site Worker keeps the public players list for the minute the server sets, not six hours\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Players tab on the stats page lists everyone's public record, most games first. Since yesterday's change, the site's edge copy of that list is handled like the card statistics, which change only every six hours. The copy counts as current for six hours, and after that it is still shown whenever the game server is asleep. So a player who has just played a few games opens the Players tab and sees the old count. A player who changed their name is still listed under the old one. An account the maintainers banned, say for an offensive name, stays on the public list for six hours or more, though a ban is meant to take it off. After the fix, the edge keeps the list only for the minute the server already allows, and never shows a copy older than that.\n\n## Why\n\n- The Worker sends every statistics read on its list, the players list included, through one branch (`apps/edge/src/routing.ts:129`, `:261-276`). That branch treats a kept copy as fresh for `STATS_EDGE_FRESH_SECONDS` = 21,600 s (`:148`) on every path except play-rates (`isFresh`, `:216-221`). It stores the copy under a year-long `Cache-Control` (`:157`, `:203`). After that it still serves the copy, and refreshes it only from a server that is already awake (`:263-272`).\n- Six hours is how long the server keeps the card figures (`CARD_STATS_CACHE_TTL_SECONDS`, `crates/server/src/config.rs:905`). `apps/edge/src/config.test.ts:158-166` holds the edge lifetimes to that, under the title 'holds the statistics' edge lifetimes to how long the server keeps them'. The server keeps no copy of the players list: `get_players` reads the database on every request (`crates/server/src/api/stats.rs:3602-3625`) and marks the answer `public` for `PLAYER_STATS_CACHE_TTL_SECONDS` = 60 (`config.rs:985`).\n- R6128000 (#6133, merged 2026-12-09) put the players list in that branch. It states the bound it meant: 'A player who makes their row private leaves a list a data centre holds within `PLAYER_STATS_CACHE_TTL_SECONDS`, the time the server already lets any cache, a browser's among them, keep that list.' R3911000: while an account is banned it 'drops off the public Players list and its search', and after an unban it returns 'immediately on the next read'. The server's query does exactly that (`crates/server/src/db/pg.rs:7746-7757`, `p.status <> 'banned'`). The edge copy undoes it for six hours, and for longer while the server sleeps. The server sleeps after five quiet minutes (`apps/edge/src/activity.test.ts:27`).\n- Every reader gets the edge copy. The client sends this read without a session (`apps/web/src/net/api.ts:2237-2244`), and only a request that carries `Authorization` skips the cache (`routing.ts:135`, `:252`).\n- The list is ordered by games played, then by last update (`pg.rs:7753-7756`). So the first page, the one the tab opens on, is the part that changes most.\n- R6128000's tests (`apps/edge/src/index.test.ts:818`, `apps/edge/src/routing.test.ts:403`) check only that a repeated read comes from the cache and an authed one does not. None checks how long a copy lives, so nothing catches this.\n\n## Proposal\n\n- In `edgeCachedRead`, send `/api/stats/players` (with any query string) through the branch the shipped catalog already uses. The copy is looked up and kept under its own full URL, with the server's own `Cache-Control` (`public, max-age=60`), which the data centre's cache expires by itself. The players list gets no kept-at stamp, no year-long copy and no stale answer while the server sleeps. `isEdgeCachedRead` and `STATS_CACHED_READ` stay as they are, so the pin at `config.test.ts:150-154` holds unedited.\n- Tests named for R6128000:\n  - In `routing.test.ts`: the copy `edgeCachedRead` keeps for a players read carries the server's `Cache-Control` unchanged and no `x-jackioh-kept-at`.\n  - In `index.test.ts`: with a cache stub that holds each answer for its `max-age` (as the #6005 test's stub at `:864` does), a players read 61 s after a cached one reaches the server, and one 30 s after does not.\n- Spec: \u00a79.11 now says the players list is cached 'the same way' as the six statistics reads (`spec/09-architecture/9.11-card-statistics.md:12`). That sentence should say instead that the players list is kept only for the server's minute and never served after it. R6128000's rule gets the same bullet, or a new ruling in this issue's block amends it, as CLAUDE.md rule 3 says.\n\n## Where it lands\n\n- `apps/edge/src/routing.ts` (`edgeCachedRead`, plus a constant for the players path)\n- `apps/edge/src/routing.test.ts`, `apps/edge/src/index.test.ts`\n- \u00a79.11 (`spec/09-architecture/9.11-card-statistics.md`), `spec/rulings/R6128000.md` (or a new note amending it) and its \u00a711 paragraph in `spec/pending/`\n- Rulings: R6128000, R3911000, R5365000\n\n## Acceptance criteria\n\n- [ ] A players-list copy the Worker keeps carries the server's `Cache-Control` (`public, max-age=60`) and no `x-jackioh-kept-at`. The test fails on today's code.\n- [ ] With a cache that expires copies by `max-age`, a players read 61 s after a cached one reaches the server and one 30 s after does not. The test is named for R6128000.\n- [ ] The six statistics reads behave as before: the existing R5365000 and #6005 tests pass unedited.\n- [ ] \u00a79.11 and R6128000 state that the players list's edge lifetime is the server's minute. `cargo jackioh spec check` passes.\n- [ ] `pnpm exec vitest run --project edge` and `pnpm exec eslint apps/edge` pass.\n\n## Size and risks\n\nSmall: about ten lines in one function, two tests, one spec sentence and one ruling line. Only `apps/edge` changes; the server does not.\n\nRisk: opening the Players tab more than a minute after the last cached read of the same page wakes a sleeping server, as every visit did before #6133. Readers within the same minute still share one read.\n\nRejected alternatives:\n- A 60-second lifetime inside today's statistics branch that still serves a stale copy while the server sleeps. A banned name would then stay up until something else woke the server.\n- Amending R6128000 to accept six hours. That breaks R3911000's rule that a banned account is off the list while the ban lasts, and the minute R6128000 itself promised.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: #6133 only added players to STATS_CACHED_READ (routing.ts:129), so the list is fresh for STATS_EDGE_FRESH_SECONDS=21,600 (:148, :216-221) and served stale while the server sleeps (:248-258), against R6128000's PLAYER_STATS_CACHE_TTL_SECONDS bound and R3911000's ban drop, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6190: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T09:05:02Z",
+    "claimed_at": "2026-12-09T09:07:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
