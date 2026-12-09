@@ -399,8 +399,8 @@ pub fn meaning(event: &str) -> &'static str {
     match event {
         "loop.crashed" => {
             "A background loop (the matchmaker, the series sweeper, the match reaper, the retention purge, \
-             the challenge sweeper, the co-op sweeper, the daily-games sweeper, the store's heartbeat or \
-             the bot pool) panicked. The email's `loop` field names it. It restarts by itself, but the \
+             the challenge sweeper, the co-op sweeper, the daily-games sweeper, the store's heartbeat, \
+             the bot pool or the memory-peak log) panicked. The email's `loop` field names it. It restarts by itself, but the \
              panic is a bug."
         }
         "loop.returned" => "A background loop returned, which none should. It restarts by itself.",
@@ -959,6 +959,7 @@ mod tests {
             ("daily.sweeper", "daily-games sweeper"),
             ("db.heartbeat", "heartbeat"),
             ("bots.pool", "bot pool"),
+            ("memory.peak", "memory-peak log"),
         ];
         for name in &loops {
             let (_, word) = words
