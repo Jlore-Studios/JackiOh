@@ -139,6 +139,33 @@ export function isEdgeCachedRead(request: Request): boolean {
   return url.search === "" && EDGE_CACHED_READ.test(url.pathname);
 }
 
+/** R6165000: `/stats`' loading check. */
+export const STATS_LOADING_PATH = "/api/stats/loading";
+
+/** The server's `LOAD_STEPS` (config.test.ts). */
+export const STATS_LOAD_STEPS = 3;
+
+export function isLoadingCheck(request: Request): boolean {
+  return request.method === "GET" && new URL(request.url).pathname === STATS_LOADING_PATH;
+}
+
+/** #6165, R6165000: an awake server's answer, else what one just started would say; wakes nothing. */
+export async function loadingCheck(loadIfAwake: () => Promise<Response | undefined>): Promise<Response> {
+  const awake = await loadIfAwake();
+  if (awake !== undefined) return awake;
+  const answer = Response.json({
+    loading: false,
+    step: 0,
+    steps: STATS_LOAD_STEPS,
+    elapsedMs: 0,
+    expectedMs: null,
+    loadedAgoMs: null,
+  });
+  answer.headers.set("Cache-Control", "no-store");
+  withSecurityHeaders(answer.headers);
+  return answer;
+}
+
 /** The slice of the Workers Cache API (the data centre's default cache) `edgeCachedRead` uses. */
 export interface EdgeCache {
   match(request: Request): Promise<Response | undefined>;

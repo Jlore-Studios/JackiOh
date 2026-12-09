@@ -269,6 +269,11 @@ function snapshot(): SocialReads {
   return reads;
 }
 
+/** R6027000: whether the tab's social socket is live now, so the server is awake for this tab. */
+export function socialSocketLive(): boolean {
+  return reads.live;
+}
+
 /** What the tab last read, with no reading of its own. */
 export function useSocialReads(): SocialReads {
   return useSyncExternalStore(subscribe, snapshot, snapshot);

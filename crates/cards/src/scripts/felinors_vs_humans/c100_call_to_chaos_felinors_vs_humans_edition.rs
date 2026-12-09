@@ -315,6 +315,25 @@ mod tests {
             }
         }
 
+        /// R5262000, R656: the entry casts five, each choice made at random, so no prompt is left open; a
+        /// cast card's own text may cast more.
+        #[test]
+        fn r5262000_r656_entry_plagiarized_casts_5_plagiarized_cards_asking_nothing() {
+            crate::register_all();
+            for n in 0..GAMES {
+                let s = chaos_seeded(&format!("{SEED}-plagiarized-{n}"), "plagiarized");
+                let cast = played_after(&s)
+                    .iter()
+                    .filter(|def_id| card_def(def_id).tags.contains(&Tag::Plagiarized))
+                    .count();
+                assert!(
+                    cast >= PRINTED_COUNT as usize,
+                    "game {n}: {cast} Plagiarized casts"
+                );
+                assert!(s.state().pending.is_none(), "game {n}: every choice is random");
+            }
+        }
+
         /// The unit-row summons onto `player`'s side since setup: lane, definition and instance.
         fn summons_onto(s: &Scenario, player: PlayerId) -> Vec<(i32, String, String)> {
             s.events()

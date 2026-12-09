@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #125 Plagiarized: Fingerprinter (R2195003, R4577000, R4592000, R4592002, R4592004).
+//! SPEC §8.14 FvH #125 Plagiarized: Fingerprinter (R2195003, R4577000, R4592000, R4592001, R4592002, R81).
 //! A copy of IA #175 Fingerprinter as of the set's founding (FV4), not a re-export; no change.
 
 use jackioh_engine::effects::{ChooseFromHandArgs, add_to_hand, choose_from_hand};

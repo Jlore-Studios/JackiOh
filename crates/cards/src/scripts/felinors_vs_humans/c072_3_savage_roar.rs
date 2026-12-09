@@ -109,5 +109,15 @@ mod tests {
         fn r4587000_your_units_have_4_attack_and_deft_this_turn() {
             roared(true, 4);
         }
+
+        #[test]
+        fn r4587000_a_unit_played_after_it_gets_none() {
+            let mut s = board(true);
+            s.play(ID, json!({}));
+            s.play(LATE, json!({ "zone": 3 }));
+            let late = s.unit_at(P1, 3);
+            s.expect_stats(&late, json!({ "attack": 3, "health": 3 }));
+            assert!(!deft(&s, &late));
+        }
     }
 }

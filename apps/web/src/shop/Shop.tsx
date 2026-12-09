@@ -56,26 +56,28 @@ export default function Shop({
   );
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [reading, setReading] = useState(true);
+  // The read in flight is the one for this token, revision and attempt until it answers.
+  const readKey = JSON.stringify([token, revision, attempt]);
+  const [readDone, setReadDone] = useState<string | null>(null);
+  const reading = readDone !== readKey;
   // The pack whose product detail stands open; none when the grid stands alone.
   const [selected, setSelected] = useState<string | null>(null);
   const spendOut = useSpendOut();
 
   useEffect(() => {
     let canceled = false;
-    setReading(true);
     Promise.all([getPacks(token), getWallet(token)]).then(
       ([packs, balance]) => {
         if (!canceled) {
           setInfo(packs);
           setWallet(balance);
           setLoadError(null);
-          setReading(false);
+          setReadDone(readKey);
         }
       },
       (cause: unknown) => {
         if (!canceled) {
-          setReading(false);
+          setReadDone(readKey);
           // R2125000: a read that fails behind kept answers leaves them and says nothing; only a first visit says why.
           const keptInfo = cachedRead<PacksResponse>(token, keptPaths.packs);
           const keptWallet = cachedRead<WalletResponse>(token, keptPaths.wallet);
@@ -92,7 +94,7 @@ export default function Shop({
     return () => {
       canceled = true;
     };
-  }, [token, revision, attempt]);
+  }, [token, readKey]);
 
   // R3211000: the page's last buy, the hero's as much as this grid's, holds the wallet and the count it left;
   // they are shown with no read, and folding this panel's own answer again changes nothing. React's
@@ -108,10 +110,14 @@ export default function Shop({
   }
 
   // R3211000: an opening's answer holds the count it left; the grid shows it with no read.
-  useEffect(() => {
-    if (opened === undefined || opened === null) return;
-    setInfo((before) => (before === null ? before : withOpening(before, opened)));
-  }, [opened]);
+  // Folded in during render, once per answer (the first render's included), as the bought fold does.
+  const [foldedOpened, setFoldedOpened] = useState(opened);
+  if (opened !== foldedOpened) {
+    setFoldedOpened(opened);
+    if (opened !== undefined && opened !== null) {
+      setInfo((before) => (before === null ? before : withOpening(before, opened)));
+    }
+  }
 
   // R3211000: the detail's answer folds into the wallet and the held counts; nothing reads again.
   const handleBought = (bought: BoughtPackResponse): void => {

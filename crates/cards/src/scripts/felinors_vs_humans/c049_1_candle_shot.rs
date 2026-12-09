@@ -141,5 +141,17 @@ mod tests {
             s.activate(ID, json!({ "targets": pick::instance(&armored) }));
             s.expect_stats(&armored, json!({ "health": 7 - RADIANT_DAMAGE }));
         }
+
+        #[test]
+        fn r384_r81_its_activate_serves_once_a_turn_and_only_at_an_enemy() {
+            let mut s = lit(true);
+            let friend = s.card(FRIEND).clone();
+            s.expect_refused(|s| s.activate(ID, json!({ "targets": pick::instance(&friend) })));
+            s.expect_refused(|s| s.activate(ID, json!({ "targets": pick::hero(P1) })));
+            at_hero(&mut s);
+            s.expect_refused(at_hero);
+            s.expect_health(P2, HERO - RADIANT_DAMAGE);
+            s.expect_health(P1, HERO);
+        }
     }
 }

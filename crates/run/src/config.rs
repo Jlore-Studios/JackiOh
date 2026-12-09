@@ -16,6 +16,8 @@ pub const RUN_SEED_LENGTH: usize = 6;
 pub const RUN_ACTS: usize = 3;
 /// DR4, a strawman: rows per act before its boss's.
 pub const RUN_ACT_ROWS: usize = 7;
+/// R6027000: the map's rows.
+pub const RUN_MAP_ROWS: usize = RUN_ACTS * (RUN_ACT_ROWS + 1);
 /// DR4, a strawman: columns of the grid the rows lie on.
 pub const RUN_MAP_COLUMNS: usize = 7;
 /// DR4, a strawman: seeded walks up each act, each from its own first-row column.
