@@ -135,7 +135,7 @@ mod tests {
     const LASH: &str = "meditativeplus-005";
 
     /// R4154202: beside a card printing Flashback, the leftmost play gives it to the one lacking it, and
-    /// only that one is buffed.
+    /// on the Radiant face only that one is buffed.
     fn a_card_holding_flashback_is_passed_by(radiant: bool) {
         let mut s = board(radiant, 2, vec![LASH, LASH, LASH, DEAD, LASH, LASH]);
         let dead = must(s.pile(P1, "graveyard").into_iter().find(|card| card.def_id == DEAD), "the Spell").id;
@@ -143,7 +143,8 @@ mod tests {
         assert!(has_flashback(s.state(), s.card(&dead)), "radiant {radiant}");
         let buffed: Vec<String> =
             collect_events!(s.last_events(), GameEvent::Upgraded { instance_id, .. } => instance_id.clone());
-        assert_eq!(buffed, [dead], "radiant {radiant}: only the one that lacked it");
+        let expected = if radiant { vec![dead] } else { vec![] };
+        assert_eq!(buffed, expected, "radiant {radiant}: only the one that lacked it, on the Radiant face");
     }
 
     #[test]

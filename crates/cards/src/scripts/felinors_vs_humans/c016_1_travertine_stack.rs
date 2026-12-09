@@ -95,9 +95,10 @@ mod tests {
     fn discarded_by_temporary(seed: &str, radiant: bool, mana: i32, gained: i32) {
         let mut s = weapon_board(
             seed,
-            json!({ "hand": [{ "def": ID, "radiant": radiant, "temporary": 1 }, FILLER] }),
+            json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER] }),
             json!({ "hand": [FILLER] }),
         );
+        s.card_mut(ID).granted_keywords = vec![Keyword::TEMPORARY];
         let stack = s.card(ID).clone();
         s.end_turn();
         s.expect_in_zone(&stack, "graveyard");

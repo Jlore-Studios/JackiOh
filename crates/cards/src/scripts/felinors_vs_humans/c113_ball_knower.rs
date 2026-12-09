@@ -99,21 +99,26 @@ mod tests {
         s.hand(P1).into_iter().filter(|card| card.def_id != KEEPER).collect()
     }
 
+    /// R5239008: three Units, exactly one a past version, every option keyed by its place.
+    fn offers_three_units_one_from_the_past(radiant: bool) {
+        let s = played(radiant, &format!("ball-knower-offer-{radiant}"));
+        let cards = offer_cards(&s);
+        assert_eq!(cards.len(), DISCOVER_OPTIONS as usize);
+        assert_eq!(cards.iter().filter(|id| split_past_id(id).is_some()).count(), PAST_OPTIONS as usize);
+        for id in nonempty(cards, "the offered cards") {
+            assert_eq!(def_of(Some(s.state()), &id).type_, CardType::Unit, "{id}");
+        }
+        for mode in nonempty(s.prompt_modes(), "the options") {
+            assert!(mode.starts_with(OFFER_OPTION_PREFIX), "{mode} names its place, never its card");
+        }
+    }
+
     mod base {
         use super::*;
 
         #[test]
         fn r5239008_it_offers_three_units_exactly_one_from_the_past_keyed_by_place() {
-            let s = played(false, "ball-knower-offer");
-            let cards = offer_cards(&s);
-            assert_eq!(cards.len(), DISCOVER_OPTIONS as usize);
-            assert_eq!(cards.iter().filter(|id| split_past_id(id).is_some()).count(), PAST_OPTIONS as usize);
-            for id in nonempty(cards, "the offered cards") {
-                assert_eq!(def_of(Some(s.state()), &id).type_, CardType::Unit, "{id}");
-            }
-            for mode in nonempty(s.prompt_modes(), "the options") {
-                assert!(mode.starts_with(OFFER_OPTION_PREFIX), "{mode} names its place, never its card");
-            }
+            offers_three_units_one_from_the_past(false);
         }
 
         #[test]
@@ -149,6 +154,11 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r5239008_it_offers_three_units_exactly_one_from_the_past_keyed_by_place() {
+            offers_three_units_one_from_the_past(true);
+        }
 
         #[test]
         fn r5261004_picking_the_past_one_adds_it_radiant_and_this_gains_6_6() {

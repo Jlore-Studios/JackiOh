@@ -85,11 +85,21 @@ mod tests {
 
     /// The Strong's +3 Attack and the Sturdy's +2 Health, buffs over their printed lines, are what it reads.
     fn read_through_the_layers(radiant: bool) -> (Scenario, CardInstance) {
-        played_beside(
-            radiant,
-            json!({ "def": STRONG, "buffs": { "attack": 3, "health": 0 } }),
-            json!({ "def": STURDY, "buffs": { "attack": 0, "health": 2 } }),
-        )
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "field": [STRONG],
+                "library": filler(4),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "field": [STURDY], "library": filler(4) },
+        }));
+        let (strong, sturdy) = (s.unit_at(P1, 1).id, s.unit_at(P2, 1).id);
+        s.card_mut(strong.as_str()).buffs.attack = 3;
+        s.card_mut(sturdy.as_str()).buffs.health = 2;
+        s.play(ID, json!({ "zone": 3 }));
+        let looks = s.unit_at(P1, 3);
+        (s, looks)
     }
 
     mod base {

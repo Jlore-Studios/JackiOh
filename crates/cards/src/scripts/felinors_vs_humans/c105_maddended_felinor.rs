@@ -174,5 +174,34 @@ mod tests {
             }
             assert!(active_units_of(s.state(), P2).is_empty());
         }
+
+        #[test]
+        fn r5257000_the_order_is_random() {
+            let mut firsts: Vec<i32> = Vec::new();
+            for seed in 0..12 {
+                let mut s = board(true, &format!("maddended-radiant-order-{seed}"), &[], &[SMALL, SMALL, SMALL]);
+                let lanes: Vec<(String, i32)> = (1..=3).map(|lane| (s.unit_at(P2, lane).id, lane)).collect();
+                s.play(ID, json!({ "zone": 3 }));
+                let me = felinor(&s);
+                let first = must(attacked(&s, &me.id).into_iter().next(), "a first attack");
+                let lane = must(lanes.iter().find(|(id, _)| *id == first), "the first target's lane").1;
+                if !firsts.contains(&lane) {
+                    firsts.push(lane);
+                }
+            }
+            assert!(firsts.len() > 1, "the first target changes with the seed: {firsts:?}");
+        }
+
+        #[test]
+        fn r5257000_the_run_stops_once_it_dies() {
+            let mut s = board(true, "maddended-radiant-stop", &[], &[DEADLY, DEADLY, DEADLY]);
+            let theirs = ids_on(&s, P2);
+            s.play(ID, json!({ "zone": 3 }));
+            let me = felinor(&s);
+            assert_eq!(attacked(&s, &me.id).len(), 1, "a Poisonous strike back ends the run");
+            s.expect_in_zone(&me, "graveyard");
+            let standing = theirs.iter().filter(|id| s.card(id.as_str()).zone.z() == ZoneName::Field).count();
+            assert_eq!(standing, 2, "the two it never reached still stand");
+        }
     }
 }

@@ -2302,6 +2302,18 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:under-the-lasting-giga-an-activate-a-trap-and-a-cast-on-draw",
         c060_bear_honeypot::script_kept_5966,
     ),
+    // #6168 (R767000): S-Tier Speciesist spared a face-down Human card.
+    (
+        crate::scripts::felinors_vs_humans::c063_s_tier_speciesist::ID,
+        "fragment:s-tier-speciesist-and-plagiarized-eternal-return-fixes",
+        crate::scripts::felinors_vs_humans::c063_s_tier_speciesist::script_before_6168,
+    ),
+    // #6168 (R4589002): Plagiarized: Eternal Return left out every copy of itself.
+    (
+        crate::scripts::felinors_vs_humans::c188_eternal_return::ID,
+        "fragment:s-tier-speciesist-and-plagiarized-eternal-return-fixes",
+        crate::scripts::felinors_vs_humans::c188_eternal_return::script_before_6168,
+    ),
 ];
 
 pub(crate) fn anti_magic_monkey_before_5700() -> CardScripts {

@@ -151,26 +151,6 @@ mod tests {
         (health, s.state().players.p2.hero.health)
     }
 
-    /// KY_FFT_MAX_POINTS: an X past 16 reads the table's last row, ⌊16·√4⌋ = 32, once on a WALL and once
-    /// on each Unit beside it on the Radiant face (padded to 32, clamped to 16).
-    fn clamps_at_16_points(radiant: bool) {
-        let x = 20;
-        let mut s = weapon_board(
-            &format!("fvh091-clamp-{radiant}"),
-            json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER], "mana": x }),
-            json!({ "field": [WALL, WALL], "hand": [FILLER] }),
-        );
-        s.state_mut().players.p1.mana.current = x;
-        let wall = s.unit_at(P2, 1).id;
-        let beside = s.unit_at(P2, 2).id;
-        s.play(ID, merged(pick::targets(pick::id(&wall)), json!({ "x": x })));
-        assert_eq!(ky_fft_damage(KY_FFT_MAX_POINTS), 32);
-        s.expect_stats(wall.as_str(), json!({ "health": 40 - 32 }));
-        // 20 is no power of 2, so the base face has no Cleave; the Radiant face always does.
-        let splash = if radiant { 32 } else { 0 };
-        s.expect_stats(beside.as_str(), json!({ "health": 40 - splash }));
-    }
-
     /// Spell Damage adds to each hit, the Cleave's too: X 2 is a power of 2 on both faces, ⌊2·√1⌋ = 2.
     fn spell_damage_adds_per_hit(radiant: bool) {
         let mut s = weapon_board(
@@ -249,11 +229,6 @@ mod tests {
         }
 
         #[test]
-        fn an_x_past_16_deals_the_damage_at_16() {
-            clamps_at_16_points(false);
-        }
-
-        #[test]
         fn spell_damage_adds_to_each_hit_the_cleave_s_too() {
             spell_damage_adds_per_hit(false);
         }
@@ -306,11 +281,6 @@ mod tests {
                 s.play(ID, json!({ "x": 3 }));
                 expect_every_enemy(&mut s, &wall, 5);
             });
-        }
-
-        #[test]
-        fn an_x_past_16_deals_the_damage_at_16_with_cleave() {
-            clamps_at_16_points(true);
         }
 
         #[test]

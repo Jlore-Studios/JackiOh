@@ -118,7 +118,11 @@ mod tests {
 
         s.play(ID, pick::targets(pick::instance(&chosen)));
 
-        s.expect_stats(&chosen, json!({ "health": 9 - amount - 1 }));
+        if amount + 1 >= 9 {
+            s.expect_in_zone(&chosen, "graveyard");
+        } else {
+            s.expect_stats(&chosen, json!({ "health": 9 - amount - 1 }));
+        }
         s.expect_stats(&left, json!({ "health": 9 - splash - 1 }));
         s.expect_health(P2, HERO_HEALTH - splash - 1);
     }

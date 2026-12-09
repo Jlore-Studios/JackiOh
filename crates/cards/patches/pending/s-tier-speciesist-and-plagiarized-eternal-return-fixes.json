@@ -1,0 +1,21 @@
+{
+  "title": "S-Tier Speciesist and Plagiarized: Eternal Return fixes",
+  "sources": "Issue #6168",
+  "notes": "Issue #6168: FvH #63 S-Tier Speciesist's sweep spared a face-down Human card, since destroy_all's notTags reads a face-down card's printed tags, so its surviving told the opponent what it was; its Cry now also destroys each face-down card those tags call Human, on the sides it reaches. FvH #188 Plagiarized: Eternal Return was copied from IA #120's script before issue #5874 fixed it, so it left out every Plagiarized: Eternal Return; it now leaves out only the cast resolving, so an earlier one is shuffled back (R4589002). Each keeps the script before, keyed by this fragment (R767000).",
+  "player": {
+    "title": "S-Tier Speciesist and Eternal Return play as printed",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "S-Tier Speciesist now destroys face-down Human cards too, as it does every other face-down card, so a card that survives it no longer gives away that it is a Human.",
+      "Plagiarized: Eternal Return now shuffles back an earlier Plagiarized: Eternal Return you played, leaving out only the copy being cast."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "felinorsvshumans-063",
+    "felinorsvshumans-188"
+  ]
+}

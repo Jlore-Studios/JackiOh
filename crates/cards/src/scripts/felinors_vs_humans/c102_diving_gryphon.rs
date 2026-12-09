@@ -51,13 +51,18 @@ mod tests {
     use crate::testing::*;
 
     const RUSHER: &str = "stand-in (1) 3/3 Rush";
+    const OTHER_RUSHER: &str = "stand-in (1) 4/4 Rush";
     const PLAIN: &str = "stand-in (1) 2/2";
     const WALL: &str = "stand-in (1) 1/20";
     const BIG_WALL: &str = "stand-in (1) 2/20";
 
     fn board(radiant: bool, library: Value) -> Scenario {
+        seeded(radiant, "diving-gryphon", library)
+    }
+
+    fn seeded(radiant: bool, seed: &str, library: Value) -> Scenario {
         scenario(json!({
-            "seed": "diving-gryphon",
+            "seed": seed,
             "p1": {
                 "field": [{ "def": ID, "lane": 1, "radiant": radiant }],
                 "hand": [FILLER],
@@ -112,7 +117,8 @@ mod tests {
 
         #[test]
         fn r5261006_a_rush_card_is_one_of_the_deck_s_rush_cards_at_random() {
-            for seed in 0..6 {
+            let mut radiant_drawn: Vec<bool> = Vec::new();
+            for seed in 0..12 {
                 let mut s = scenario(json!({
                     "seed": format!("diving-gryphon-{seed}"),
                     "p1": {
@@ -127,8 +133,14 @@ mod tests {
                 assert_eq!(library.len(), 3, "one card is drawn");
                 let left: Vec<&CardInstance> = library.iter().filter(|card| card.def_id == RUSHER).collect();
                 assert_eq!(left.len(), 1, "one of the two Rush cards is drawn");
-                assert_eq!(drawn(&s, RUSHER).len(), 1);
+                let got = drawn(&s, RUSHER);
+                assert_eq!(got.len(), 1);
+                // The base face leaves the drawn card's face as it was: the Radiant one tells the two apart.
+                if !radiant_drawn.contains(&got[0].radiant) {
+                    radiant_drawn.push(got[0].radiant);
+                }
             }
+            assert_eq!(radiant_drawn.len(), 2, "either Rush card is drawn, by the seed: {radiant_drawn:?}");
         }
 
         #[test]
@@ -186,6 +198,41 @@ mod tests {
             assert_eq!(got.len(), 1, "the Rush card is drawn");
             assert!(got[0].radiant, "and made Radiant");
             assert!(s.hand(P1).iter().filter(|card| card.def_id != RUSHER).all(|card| !card.radiant));
+        }
+
+        #[test]
+        fn r5261006_the_card_drawn_is_one_of_the_deck_s_rush_cards_at_random() {
+            let mut seen: Vec<String> = Vec::new();
+            for seed in 0..12 {
+                let mut s = seeded(
+                    true,
+                    &format!("diving-gryphon-radiant-{seed}"),
+                    json!([RUSHER, PLAIN, OTHER_RUSHER, FILLER]),
+                );
+                dives(&mut s, true);
+                let got: Vec<CardInstance> =
+                    s.hand(P1).into_iter().filter(|card| [RUSHER, OTHER_RUSHER].contains(&card.def_id.as_str())).collect();
+                assert_eq!(got.len(), 1, "{seed}: one of the two Rush cards is drawn");
+                assert!(got[0].radiant, "{seed}: and made Radiant");
+                assert_eq!(s.pile(P1, "library").len(), 3, "{seed}: the rest stay");
+                if !seen.contains(&got[0].def_id) {
+                    seen.push(got[0].def_id.clone());
+                }
+            }
+            assert_eq!(seen.len(), 2, "either Rush card is drawn, by the seed: {seen:?}");
+        }
+
+        #[test]
+        fn r5261006_a_given_rush_counts() {
+            let mut s = board(true, json!([FILLER, PLAIN, FILLER]));
+            let plain = must(
+                s.pile(P1, "library").into_iter().find(|card| card.def_id == PLAIN),
+                "the plain card",
+            );
+            s.card_mut(&plain).granted_keywords.push(Keyword::Rush);
+            dives(&mut s, true);
+            s.expect_in_zone(&plain, "hand");
+            assert!(s.card(&plain).radiant, "made Radiant");
         }
     }
 }

@@ -69,8 +69,15 @@ mod tests {
 
     /// R5148000: played one crystal short of `MANA_CEILING`, the maximum stops there.
     fn stops_at_the_ceiling(radiant: bool) {
-        let mut s = board(radiant);
-        s.state_mut().players[P1].mana.max = MANA_CEILING - 1;
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, FILLER, FILLER],
+                "library": filler(4),
+                "mana": MANA_CEILING - 1,
+            },
+            "p2": { "hand": [FILLER, FILLER], "library": filler(4) },
+        }));
+        assert_eq!(mana(&s).0, MANA_CEILING - 1, "radiant {radiant}: one short of the ceiling");
         s.play(ID, json!({}));
         assert_eq!(mana(&s).0, MANA_CEILING, "radiant {radiant}");
     }

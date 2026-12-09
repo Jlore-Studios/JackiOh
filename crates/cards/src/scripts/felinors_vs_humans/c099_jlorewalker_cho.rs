@@ -135,7 +135,7 @@ mod tests {
         }
 
         #[test]
-        fn two_chos_make_two_copies() {
+        fn two_chos_each_shuffle_a_copy() {
             two_chos_make_two_copies(false);
         }
 
