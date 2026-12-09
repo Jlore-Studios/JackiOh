@@ -9740,6 +9740,13 @@
         "sha": "8dab9d01dd66093ac399bf61ee765f426c2f67a7",
         "tiers": {}
       }
+    },
+    "6270": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-09T21:31:47Z",
+      "issue": 6262,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
