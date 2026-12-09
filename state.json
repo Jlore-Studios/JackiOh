@@ -12556,6 +12556,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "6240": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -36550,13 +36553,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T19:07:48Z",
-        "number": 4931,
-        "title": "Patch: screen the reply's open-lethal switch again on today's reply",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-25T19:08:51Z",
         "number": 4921,
         "title": "Patch: the AI without its learned evaluation is generation 14, so the shadow ban is swept on it and the ladder bots' ratings re-settle",
@@ -38002,6 +37998,13 @@
         "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T18:07:56Z",
+        "number": 6240,
+        "title": "Patch: Stinkyscape+ scripts' headers, test names and tests agree with their \u00a78.12 rows",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
