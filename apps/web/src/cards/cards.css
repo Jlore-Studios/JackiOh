@@ -30,7 +30,7 @@
   --frame-field-spell: #3f7d5c;
   --frame-trap: #8e3a4c;
   --frame-field-trap: #6e3a8e;
-  --frame-artifact: #8a6d1f;
+  --frame-artifact: var(--pal-brass-600);
 
   --foil-gold: var(--pal-gold-300);
 }
