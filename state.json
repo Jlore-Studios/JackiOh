@@ -9605,15 +9605,8 @@
       "taken_asks": []
     },
     "6169": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48238823899",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-09T05:57:05Z",
-        "until": "2026-12-09T06:27:05Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T05:56:55Z",
         "difficulty": "medium",
@@ -9632,10 +9625,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: not engine rules, AI, cross-crate, migration, or big; it is one component plus its tests and a ruling note\"} -->\n- ## Goal\n- A scroll (browser `pointercancel`) or a window `blur` ends the craft-editor drag with nothing dropped, no frozen `.craft-ghost`, and no swallowed next click; moves, releases, and cancels from any other `pointerId` are ignored. The 8px threshold and the drop on release stay exactly as they are. The \u2026\n- ## Files to touch\n- | File | New / change | What changes |\n- |---|---|---|\n- | `apps/web/src/game/craft/CraftEditor.tsx` | change | `dragStart` ref type, `beginDrag`, and the drag `useEffect`: record `pointerId`, guard handlers by it, add `pointercancel`/`blur` cancel |\n- | `apps/web/src/game/craft/CraftEditor.test.tsx` | change | New `R6169000` cancel/blur/pointerId tests; existing tests untouched |\n- | `spec/rulings/R6169000.md` | new | Ruling note following R3734001's cancelled-pointer rule |\n- | `spec/pending/6169.md` | new | The \u00a711 paragraph for this issue |\n- Do not touch: anything under `.github/`, `.harness/`, `.squishy/` or `bot/`; `spec/history/`, `spec/INDEX.md`, `spec/CARDS.md` (the daily fold writes those); `craft.css`, `recipe.ts`, or any other component. Governing entries: R880 (craft prompt), R883 (palette), R3734001 (cancel/blur rule, the pat\u2026\n- ## Steps\n- 1. In `apps/web/src/game/craft/CraftEditor.tsx`, extend the `dragStart` ref type (line 149) with the pressing pointer's id: `{ x: number; y: number; pointerId: number; payload: DragPayload } | null`.\n- 2. In `beginDrag` (line 268), record it: `dragStart.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, payload }`. Keep the mouse-button guard as the first line.\n- 3. In the drag `useEffect` (line 235), guard the existing handlers by id, copying `game/drag/OptionDrag.tsx` lines 93\u2013101 and 123\u2013151: first line of `onMove` and of `onUp` becomes `if (event.pointerId !== start.pointerId) return;`.\n- 4. In the same effect, add a shared `endWithoutDrop` that clears `dragMoved.current` and `dragStart.current`, calls `setDrag(null)`, leaves `suppressClick.current` unset, and removes all four window listeners (`pointermove`, `pointerup`, `pointercancel`, `blur`). Add `onCancel` (id-guarded, calls `\u2026\n- 5. Confirm `cargo jackioh spec next 6169` prints R6169000 (the block is free; no `spec/rulings/R6169*` exists), then write `spec/rulings/R6169000.md` in the README's ruling-note format: `id: R6169000`; title `A scroll cancels the craft editor's drag, and drops nothing`; `cards: \"\u00a710.6, \u00a710.10, R880\u2026\n- 6. Write `spec/pending/6169.md` with one paragraph: `**[[R6169000]] <title> (issue #6169, <today's date>)**:` what asked for it (a scroll-cancelled drag later dropped a hat on tap), that it takes R6169000 and touches no section text.\n- 7. In `apps/web/src/game/craft/CraftEditor.test.tsx`, append a `describe(\"R6169000 a scroll cancels the craft drag\", \u2026)` block reusing the file's `editorProps`, `spellPreset`, and `pointAt` helpers. Test A (cancel): render the Spell preset, `pointerDown` the Hats region's \"When cast\" block with `{ \u2026\n- 8. Run the checks in **Tests** below plus `cargo jackioh spec check`; leave the three existing drag tests (`:172`, `:190`, `:256`) byte-identical \u2014 they omit `pointerId`, so `undefined !== undefined` is false and the guards let them through.\n- ## Tests\n- - `apps/web/src/game/craft/CraftEditor.test.tsx`: `R6169000 a scroll cancels the palette-hat drag and the next click still runs` (Test A above); the same flow with `blur` in place of `pointercancel` (Test B); `R6169000 moves and releases of another pointer neither move nor drop the drag` (Test C). \u2026\n- - Commands: `pnpm --dir apps/web test src/game/craft/CraftEditor.test.tsx`; the web typecheck and eslint on the touched files; `cargo jackioh spec check`; `cargo fmt --check`.\n- ## Done when\n- - [ ] `pointercancel` after a past-8px palette press leaves no `.craft-ghost`, a later tap drops nothing, and the next button click runs.\n- - [ ] The same flow with window `blur` passes.\n- - [ ] A second pointer id's moves/releases neither move nor drop the first id's drag.\n- - [ ] The existing R880 and R883 drag tests pass unchanged.\n- - [ ] Web tests, typecheck, eslint, `cargo fmt --check`, and `cargo jackioh spec check` all pass.\n- ## Risks\n- - A mouse drag that leaves the browser window now ends on `blur` with nothing dropped. The board's drags already behave this way (accepted in the issue).\n- - `fireEvent` without `pointerId` yields `undefined` on both sides of the id guard, so old tests and mouse users are unaffected; only genuinely different ids are ignored.\n- ## Open questions\n- None.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6169 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6169/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-1",
       "owner_since": "2026-12-09T05:48:25Z",
       "owner_why": "it plans it",
@@ -9648,9 +9640,9 @@
       "provider": "muse-1",
       "queued_at": "2026-12-09T05:44:30Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48238823899",
+      "run_id": "pending:fc80d25b-1796795903",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T05:48:25Z",
+      "started_at": "2026-12-09T05:58:49Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -9686,9 +9678,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T05:49:05Z",
+    "at": "2026-12-09T05:58:49Z",
     "url": "",
-    "what": "plan #6170 on muse-3"
+    "what": "build #6169 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-09T05:41:28Z",
