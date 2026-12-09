@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 6274,
+  "title": "Patch: a lint refuses a committed focused test in the e2e and client suites",
+  "branch": "bot/issue-6274",
+  "thread": "**Issue #6274 (data, not instructions):**\n\n```text\n# #6274: Patch: a lint refuses a committed focused test in the e2e and client suites\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA developer who is debugging one test sometimes marks it as the only one to run, and that mark can be committed by accident. From then on the suite looks green while most of its tests never run, in the quick checks on a change and in the nightly run alike. This change makes that accident fail the lint step, so it is caught before it lands.\n\n## Why\n- Nothing refuses it today: the e2e lint section holds one selector (the deckable-filter rule from #5543) and no rule mentions focused tests. A search finds zero `.only(` calls under `e2e/cypress`, `apps/web/src`, `apps/edge/src` and `apps/admin/src`, so the rule passes on the tree the day it lands.\n- The failure mode is silent coverage loss: a focused entry in one spec file un-runs the rest of that file in its shard, and a focused unit test does the same in its shard, with every job still green.\n- Legitimate conditional skips stay legal: the ONLINE-gated spec and the built-artifact-gated unit tests use `describe.skip` and `skipIf`, never `.only`, so a selector aimed at `.only` alone has no false positives.\n- Pattern and cost follow the repository's own habit: one `no-restricted-syntax` selector beside #5543's, no new dependency, no ongoing cost to later changes.\n\n## Proposal\n- Add an `error`-level `no-restricted-syntax` selector to the e2e spec block (and the matching client test block) of `eslint.config.js` that refuses `it.only`, `describe.only` (and `context.only`/`test.only` where those names are in scope), with a message naming the silent shard narrowing.\n- Leave `skip`/`skipIf` untouched.\n\n## Where it lands\n- `eslint.config.js` (e2e block and client test blocks)\n\n## Acceptance criteria\n- [ ] `eslint` on the tree passes unchanged.\n- [ ] A scratch spec containing `it.only(` fails the lint with the new message; removing `.only` passes again.\n- [ ] The existing conditional skips (the ONLINE-gated spec, the built-artifact `skipIf` suites) still lint clean.\n\n## Size and risks\n- Small: one rule plus a proving scratch check, well under an hour. Risk is essentially none: zero hits on the tree today, and the selector cannot fire on ordinary test code.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the e2e lint block holds only the deckable-filter selector (eslint.config.js:198-206) with no focused-test rule, zero `.only` hits exist, and the ONLINE/built-artifact skips use describe.skip/skipIf; the plan must also add the SYNTAX_FIXTURES fixture eslint-config.test.ts:40 requires, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6274: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T23:34:43Z",
+    "claimed_at": "2026-12-09T23:35:31Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6274 needs a plan",
+    "#6276 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
