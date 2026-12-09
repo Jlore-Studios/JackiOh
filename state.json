@@ -13101,11 +13101,24 @@
     "what": "plan #6254 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-09T19:11:23Z",
+    "at": "2026-12-09T19:19:22Z",
     "notes": [
-      "#6161: `claude-1` can start again, so its hold is lifted",
-      "started revise #6161 on claude-1 (run 48383136046)",
-      "nothing more to start: nothing is queued"
+      "#6249: `rust (test tools, wasm 5/8)` red in CI run 48374263017; its other early jobs have until 2026-12-09T19:22:22Z to report",
+      "delivered suggest on claude-8 (run 48380165619): suggested",
+      "delivered suggest on muse-3 (run 48380056610): suggested",
+      "delivered suggest on muse-1 (run 48379939187): suggested",
+      "delivered build #6234 on muse-2 (run 48360014147): built",
+      "started review #6255 on muse-2 (run 48385433388)",
+      "started revise #6249 on muse-1 (run 48385560004)",
+      "started plan #6256 on claude-4 (run 48385680278)",
+      "started plan #6250 on muse-3 (run 48385799776)",
+      "started plan #6252 on claude-4 (run 48385912613)",
+      "started plan #6254 on claude-6 (run 48386039242)",
+      "nothing more to start: nothing is queued",
+      "#6256: typed it Bug",
+      "#6254: typed it Task",
+      "#6252: typed it Task",
+      "#6250: typed it Bug"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -13811,7 +13824,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T19:11:23Z",
+  "loop_tick": "2026-12-09T19:19:22Z",
   "machine_disk": {
     "issue": null,
     "reading": {
