@@ -9135,6 +9135,8 @@
       "verdict_rounds": 0
     },
     "6153": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T02:54:19Z",
@@ -9148,8 +9150,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -40; grep -n \\\"quotes\\\\|SPEC_DIR\\\\|function fixtureSpecs\\\\|function readWorld\\\" e2e/scripts/shard-specs.mjs\"}\n- Bash: {\"command\": \"sed -n 1,10p e2e/scripts/shard-specs.mjs; sed -n 15,24p e2e/scripts/shard-specs.mjs; sed -n 112,150p e2e/scripts/shard-specs.mjs; sed -n 183,215p e2e/scripts/shard-specs.mjs; grep -n \\\"5\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/scripts/shard-specs.mjs'\\ns=open(p).read()\\ns=s.replace(\\\"specs that quote a fixture deck it adds or edits\\\\n// (#5924)\\\",\\\"specs that quote or path-name a fixt\u2026\n- Bash: {\"command\": \"sed -n 195,300p apps/web/src/net/e2e-smoke-selection.test.ts\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/net/e2e-smoke-selection.test.ts'\\ns=open(p).read()\\ns=s.replace(\\\" names: Record<string, string>;\\\\n}\\\",\\\" names: Record<string, string>;\\\\n support?: \u2026\n- Bash: {\"command\": \"cd e2e && node scripts/shard-specs.mjs --smoke 1 4 2>&1 | head -5; cd .. && pnpm exec eslint e2e/scripts apps/web/src/net 2>&1 | tail -10\"}\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6151/db4b1a0c-edd9-44e0-8c30-f4953a049246/tasks/bdx8o0vul.output | tail -20\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-6151/db4b1a0c-edd9-44e0-8c30-f4953a049246/tasks/bdx8o0vul.output tail -20. To wait for a conditi\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-6151/db4b1a0c-edd9-44e0-8c30-f4953a049246/tasks/bdx8o0vul.output | tail -20; ls apps/web/src/wasm/pkg 2>&1 | head -3\"}\n- said: The WASM build is still running in the background. I'll wait for it.\n- Monitor: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6151/db4b1a0c-edd9-44e0-8c30-f4953a049246/tasks/bdx8o0vul.output ]; do sleep 5; done; tail -25 /tmp/claude-1001/-home-runner\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"timeout 110 bash -c 'until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6151/db4b1a0c-edd9-44e0-8c30-f4953a049246/tasks/bdx8o0vul.output ]; do sleep 5; done'; tail -25 /tmp/cl\u2026\n- Bash: {\"command\": \"timeout 115 bash -c 'until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-6151/db4b1a0c-edd9-44e0-8c30-f4953a049246/tasks/bdx8o0vul.output ]; do sleep 5; done'; tail -25 /tmp/cl\u2026\n- said: Tests pass (26). Quick typecheck and lint.\n- Bash: {\"command\": \"pnpm exec eslint e2e/scripts apps/web/src/net 2>&1 | tail -10; pnpm --dir apps/web typecheck 2>&1 | tail -8; git status --short\", \"timeout\": 300000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the smoke selection finds an edited fixture deck by its path and its support helper, not only its quoted key\"} --> When a pull request edits an e2e fixture deck, the smoke selection now also finds specs that name the deck's `decks/<key>.json` path or im\u2026"
       },
       "issue": 6151,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T03:52:58Z",
         "from_run": "48216762918",
         "gates": [
           {
@@ -9241,7 +9246,11 @@
         "source": "build",
         "until": "2026-12-09T04:22:01Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-09T03:52:01Z",
+      "run_id": "pending:7bd81a85-1796788354",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16247640044,
@@ -9259,6 +9268,9 @@
         "provider": "claude-8",
         "run": "48216762918"
       },
+      "started_at": "2026-12-09T03:52:58Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -9272,9 +9284,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T03:43:47Z",
+    "at": "2026-12-09T03:52:58Z",
     "url": "",
-    "what": "build #6149 on claude-1"
+    "what": "review #6153 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-09T03:39:50Z",
