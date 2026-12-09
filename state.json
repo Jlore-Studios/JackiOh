@@ -4099,7 +4099,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "48227583209",
+      "run_id": "pending:39365fb8-1796799925",
       "runs_on": "ubuntu-latest",
       "self_check_findings": [],
       "session": {
@@ -4120,7 +4120,7 @@
         "run": "48227583209"
       },
       "source": "conflict",
-      "started_at": "2026-12-09T04:19:17Z",
+      "started_at": "2026-12-09T07:05:55Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 7,
@@ -9991,9 +9991,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T07:05:10Z",
+    "at": "2026-12-09T07:05:55Z",
     "url": "",
-    "what": "review #6178 on muse-1"
+    "what": "revise #5814 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-09T06:44:48Z",
