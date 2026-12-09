@@ -12103,6 +12103,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6225": {
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -36049,14 +36052,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:37Z",
-        "number": 4818,
-        "reason": "confirmed. The default `QuestsPanel` holds `reread` from `useQuests` and passes it as `onRetry` but not as `onArrived`, so when the next quest falls due the page asks the player to reopen it, while the landing bookmark (`landing.tsx:487`) refreshes by itself. The quests page is where Replace lives (R2210000), so the stale page blocks the one decision it exists for. The fix is one prop and a test.",
-        "title": "Patch: the quests panel reads again when the next quest falls due, as the landing bookmark already does",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-25T02:18:48Z",
         "number": 4819,
         "reason": "a convenience, not a fix. Each replay's row in the list already saves its JSON (R1141000), and since #4619 one Back closes the viewer onto that list. A second save control in the viewer, with game facts carried into it and its own saving and failure states, is a nice-to-have nobody asked for.",
@@ -37499,6 +37494,13 @@
         "at": "2026-12-09T14:52:02Z",
         "number": 6224,
         "title": "Patch: the co-op round clock warns of its last 30 seconds as the 1v1 turn clock does, with its beats and its buzz",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T14:52:15Z",
+        "number": 6225,
+        "title": "Patch: a level bought on a card's Equip or buy screen plays its reveal on the card, as the token offer and the Shop's Chase Shard buy already do",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
