@@ -9719,7 +9719,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6173": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cross_rounds": 1,
@@ -9739,10 +9739,12 @@
       },
       "interruptions": 0,
       "issue": 5984,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "revising",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T08:57:11Z",
         "from_run": "48247027804",
         "gates": [
           {
@@ -9841,7 +9843,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "48247027804",
+      "run_id": "pending:7fde3d1b-1796806608",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -9861,7 +9863,7 @@
         "run": "48247027804"
       },
       "source": "",
-      "started_at": "2026-12-09T06:51:01Z",
+      "started_at": "2026-12-09T08:57:11Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -10517,9 +10519,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T08:48:10Z",
+    "at": "2026-12-09T08:57:11Z",
     "url": "",
-    "what": "suggestions (server) on claude-7"
+    "what": "review #6173 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-09T08:43:17Z",
