@@ -104,14 +104,8 @@ pub fn script_v0_6_13h() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, next_turn_of, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const FILLER: &str = "core-005";
     const DEAR: &str = "core-025";
 
     fn reactor_board(seed: &str, radiant: bool) -> Scenario {

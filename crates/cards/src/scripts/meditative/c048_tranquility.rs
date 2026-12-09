@@ -58,18 +58,11 @@ pub fn script_v0_5_2() -> CardScripts {
 mod tests {
     use jackioh_engine::effects::{cast_new, damage, draw, lose_health, set_health};
     use jackioh_engine::prelude::Effect;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const TRANQUILITY: &str = "meditative-048";
-    const FILLER: &str = "core-005";
-    const MENACE: &str = "core-019"; // Midrange Menace
-    const JILLIAX: &str = "core-056"; // Jilliax
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
+    const JILLIAX: &str = "core-056";
+    const ECLIPSE: &str = "core-035";
 
     /// Runs `effects` as `player`'s, then settles: an effect from outside any card (as the engine's
     /// `hero_immune.rs`), for a hit or cast on a turn the scenario can't reach.

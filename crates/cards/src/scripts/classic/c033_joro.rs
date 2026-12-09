@@ -34,30 +34,23 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const JORO: &str = "classic-033";
-    const MENACE: &str = "core-019"; // Midrange Menace
     const SEVEN: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const TIMMY: &str = "core-011"; // Tempo Timmy
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
-    const STAB: &str = "core-070"; // Spiteful Stab
-    const HIT_JOB: &str = "core-016"; // Hit Job
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor
-    const MOTHS: &str = "core-009"; // Moths to the Flame
-    const TWINSPELL: &str = "core-079"; // Twinspell
-    const TOXINS: &str = "classic-042"; // Transmutable Toxins
+    const VANILLA: &str = "core-008";
+    const TIMMY: &str = "core-011";
+    const ECLIPSE: &str = "core-035";
+    const STAB: &str = "core-070";
+    const BIG_FELINOR: &str = "core-043";
+    const TWINSPELL: &str = "core-079";
+    const TOXINS: &str = "classic-042";
     const STOCKPILE: &str = "core-005"; // Stockpile: a spare card (§2.5)
     const SPECIESIST: &str = "core-002"; // Speciesist: a declared target
-    const BRINGER: &str = "classic-076"; // Plague Bringer
-    const BOOK: &str = "classic-070"; // Book of Plague
-    const PUNISH: &str = "classic-020"; // The Power to Punish
-    const TESLA: &str = "classic-005"; // Tesla
-
-    use crate::js;
+    const BRINGER: &str = "classic-076";
+    const BOOK: &str = "classic-070";
+    const PUNISH: &str = "classic-020";
+    const TESLA: &str = "classic-005";
 
     fn redirects(s: &Scenario) -> Vec<Value> {
         s.events().iter().map(js).filter(|event| event["type"] == "redirected").collect()

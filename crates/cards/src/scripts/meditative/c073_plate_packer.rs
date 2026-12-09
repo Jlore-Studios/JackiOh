@@ -21,12 +21,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const PACKER: &str = "meditative-073";
-    const FILLER: &str = "core-005";
 
     #[test]
     fn r1064_gains_one_per_point_of_armor() {

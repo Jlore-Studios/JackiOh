@@ -107,15 +107,15 @@
 //! # Changed cards (#3113)
 //!
 //! The pull request's gate, bare `cargo jackioh fuzz --seeds 200` (no `--from`, `--handicap`, `--cards`
-//! or `--json`), plays the plain wave and then, when the change touches cards, more. The
-//! cards come from `changed::changed_cards`: the card scripts and catalog entries the pull request moved
-//! against its base and the pending fragments' claims, a held set's new card (R1420) among them (a card
-//! no deck can hold is left out). `CHANGED_DEALS_PER_CARD` games deal each into both decks, seeds
-//! `1..=rotation_seeds(..)` at most `CHANGED_WAVE_MAX_SEEDS`, forced as `--cards` forces and failing as
-//! the gate does, its `reproduce:` line naming the slice; `fused_pairs::play_changed` plays every fused
-//! pair with one of them as body or text, up to `CHANGED_PAIRS_MAX`, and `carried::play_changed` every
-//! carried era of each, up to `CHANGED_ERAS_MAX`. A change with no card plays and prints what it always
-//! did, as does any run that names its own seeds, wave or cards.
+//! or `--json`), plays the plain wave and then, when the change touches cards, more. The cards come from
+//! `changed::changed_cards`: the scripts and catalog entries the pull request moved and the pending
+//! fragments' claims, a held set's new card (R1420) among them; one no deck can hold is named with its
+//! reason in a `changed cards passed over:` line (#6150). `CHANGED_DEALS_PER_CARD` games deal each into
+//! both decks, seeds `1..=rotation_seeds(..)` at most `CHANGED_WAVE_MAX_SEEDS`, forced as `--cards` forces
+//! and failing as the gate does, its `reproduce:` line naming the slice; `fused_pairs::play_changed` plays
+//! every fused pair with one as body or text, up to `CHANGED_PAIRS_MAX`, and `carried::play_changed` every
+//! carried era of each, up to `CHANGED_ERAS_MAX`. A change with no card, or a run naming its own seeds,
+//! wave or cards, plays as before.
 //!
 //! Then the Radiant rotation (`play_radiant_rotation`): `CHANGED_RADIANT_DEALS_PER_CARD` games for each
 //! changed card, at most `CHANGED_RADIANT_MAX_SEEDS` seeds, each a dungeon-fight start with the cards
@@ -183,7 +183,7 @@ use crate::carried;
 use crate::changed;
 use crate::fused_pairs;
 use crate::gate::MS_PER_SECOND;
-use crate::golden::{carrier_of, force_into, resolve_force};
+use crate::golden::{carrier_or_refusal, force_into, resolve_force};
 
 /// `cargo jackioh fuzz [--from N] [--seeds N] [--handicap | --duos | --regress] [--cards ids|set [--radiant]]`
 /// (SURFACE §12).
@@ -297,6 +297,9 @@ fn play_changed_cards(root: &Path) -> Vec<String> {
     let forcing = Forcing::from_changed(&changed.ids);
     if forcing.cards.is_empty() {
         println!("changed cards: none a deck can hold, so no wave or Radiant rotation");
+        if let Some(line) = forcing.passed_over_line() {
+            println!("{line}");
+        }
     } else {
         let seeds = rotation_seeds(forcing.cards.len(), forcing.per_seed, CHANGED_DEALS_PER_CARD)
             .min(CHANGED_WAVE_MAX_SEEDS);
@@ -306,6 +309,9 @@ fn play_changed_cards(root: &Path) -> Vec<String> {
             forcing.per_seed,
             shown_ids(&forcing.cards)
         );
+        if let Some(line) = forcing.passed_over_line() {
+            println!("{line}");
+        }
         let wave = play_wave(1, seeds, &forcing);
         print!("{}", wave.summary());
         if !wave.failures.is_empty() {
@@ -612,6 +618,18 @@ pub(crate) fn rotation_seeds(count: usize, per_seed: usize, deals: u32) -> u32 {
     u32::try_from(round.saturating_mul(rounds)).unwrap_or(u32::MAX)
 }
 
+/// What `PassedOver` says of an id the catalog lacks.
+const PASSED_OVER_UNKNOWN: &str = "unknown to the catalog";
+/// What it says of a card outside `FUZZ_POOL`.
+const PASSED_OVER_OUTSIDE_POOL: &str = "outside FUZZ_POOL";
+
+/// A changed id `Forcing::from_changed` left out, and why.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct PassedOver {
+    pub(crate) id: String,
+    pub(crate) reason: &'static str,
+}
+
 /// What `--cards` deals into both decks of every seed; the default forces nothing.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Forcing {
@@ -622,6 +640,8 @@ pub(crate) struct Forcing {
     per_seed: usize,
     /// Whether the games pin the forced cards Radiant: each seed is a dungeon fight.
     radiant: bool,
+    /// The changed ids `from_changed` left out, with why (#6150); empty for `--cards`.
+    passed_over: Vec<PassedOver>,
 }
 
 impl Forcing {
@@ -662,6 +682,7 @@ impl Forcing {
                 cards,
                 per_seed,
                 radiant: false,
+                passed_over: Vec::new(),
             });
         }
         let cards = resolve_force(named).context("--cards")?;
@@ -673,26 +694,62 @@ impl Forcing {
             cards: cards.clone(),
             per_seed: cards.len(),
             radiant: false,
+            passed_over: Vec::new(),
         })
     }
 
     /// What the changed cards `ids` force: each as `--cards` forces it (R1420), only what `FUZZ_POOL` can
-    /// deal; an unknown id, a token no card's `refs` name and a card a rule makes (R1857001) are passed over.
+    /// deal; the rest go to `passed_over` with a reason (R1857001, #6150).
     pub(crate) fn from_changed(ids: &[String]) -> Forcing {
+        Forcing::from_changed_in(ids, &FUZZ_POOL)
+    }
+
+    /// `from_changed` over a sorted test `pool`.
+    fn from_changed_in(ids: &[String], pool: &[String]) -> Forcing {
         let _preview = preview_every_set();
-        let mut cards: Vec<String> = ids
-            .iter()
-            .filter_map(|id| carrier_of(id, CATALOG.get(id.as_str())?).ok())
-            .filter(|card| FUZZ_POOL.binary_search(card).is_ok())
-            .collect();
+        let mut cards: Vec<String> = Vec::new();
+        let mut passed_over: Vec<PassedOver> = Vec::new();
+        for id in ids {
+            let reason = match CATALOG.get(id.as_str()) {
+                None => PASSED_OVER_UNKNOWN,
+                Some(def) => match carrier_or_refusal(id, def) {
+                    Ok(card) if pool.binary_search(&card).is_ok() => {
+                        cards.push(card);
+                        continue;
+                    }
+                    Ok(_) => PASSED_OVER_OUTSIDE_POOL,
+                    Err(refusal) => refusal.reason(),
+                },
+            };
+            passed_over.push(PassedOver {
+                id: id.clone(),
+                reason,
+            });
+        }
         cards.sort();
         cards.dedup();
+        passed_over.sort();
+        passed_over.dedup();
         Forcing {
             named: cards.clone(),
             per_seed: FORCED_SET_CARDS_PER_SEED.min(cards.len()),
             cards,
+            passed_over,
             radiant: false,
         }
+    }
+
+    /// The summary's passed-over line (#6150), if any.
+    pub(crate) fn passed_over_line(&self) -> Option<String> {
+        if self.passed_over.is_empty() {
+            return None;
+        }
+        let entries: Vec<String> = self
+            .passed_over
+            .iter()
+            .map(|passed| format!("{} ({})", passed.id, passed.reason))
+            .collect();
+        Some(format!("changed cards passed over: {}", shown_ids(&entries)))
     }
 
     pub(crate) fn for_seed(&self, seed: u32) -> Vec<String> {
@@ -8049,6 +8106,7 @@ pub(crate) mod tests {
                     cards: (0..count).map(|n| format!("card-{n}")).collect(),
                     per_seed: per_seed.min(count),
                     radiant: false,
+                    passed_over: Vec::new(),
                 };
                 let seeds = rotation_seeds(count, per_seed, CHANGED_DEALS_PER_CARD);
                 let mut dealt: IndexMap<String, u32> = IndexMap::new();
@@ -8091,6 +8149,83 @@ pub(crate) mod tests {
             assert!(Forcing::from_changed(&[]).cards.is_empty());
             assert!(Forcing::from_changed(&ids(&["no-such-card"])).cards.is_empty());
             assert!(Forcing::from_changed(&[]).for_seed(1).is_empty());
+        }
+
+        /// #6150: each id left out is kept once, sorted, with its reason.
+        #[test]
+        fn the_changed_wave_names_each_id_it_passes_over_with_its_reason() {
+            register_all();
+            let forcing = Forcing::from_changed(&ids(&[
+                "core-090",
+                "core-t-felinor",
+                "no-such-card",
+                "classic-t-glitch",
+                "stinkyscape-t-dormant-starship",
+                "core-090",
+            ]));
+            assert_eq!(forcing.cards, ["classic-032", "core-090"]);
+            let passed = |id: &str, reason: &'static str| PassedOver {
+                id: id.to_string(),
+                reason,
+            };
+            assert_eq!(
+                forcing.passed_over,
+                [
+                    passed("classic-t-glitch", "token no deckable card names, R279"),
+                    passed("no-such-card", PASSED_OVER_UNKNOWN),
+                    passed("stinkyscape-t-dormant-starship", "rule-made, R1857001"),
+                ]
+            );
+            assert!(Forcing::from_changed(&ids(&["core-090"])).passed_over.is_empty());
+        }
+
+        /// #6150: a rule-made card prints the line and plays no wave.
+        #[test]
+        fn the_passed_over_line_is_absent_for_ordinary_cards_and_a_rule_made_card_plays_no_wave() {
+            register_all();
+            assert_eq!(
+                Forcing::from_changed(&ids(&["core-090"])).passed_over_line(),
+                None
+            );
+            let starship = Forcing::from_changed(&ids(&["stinkyscape-t-dormant-starship"]));
+            assert!(starship.cards.is_empty());
+            assert_eq!(
+                starship.passed_over_line().as_deref(),
+                Some("changed cards passed over: stinkyscape-t-dormant-starship (rule-made, R1857001)")
+            );
+            assert_eq!(
+                rotation_seeds(starship.cards.len(), starship.per_seed, CHANGED_DEALS_PER_CARD),
+                0
+            );
+            assert_eq!(
+                Forcing::from_changed(&ids(&["core-090", "no-such-card"]))
+                    .passed_over_line()
+                    .as_deref(),
+                Some("changed cards passed over: no-such-card (unknown to the catalog)")
+            );
+            let many: Vec<String> = (0..CHANGED_IDS_SHOWN + 2)
+                .map(|n| format!("no-such-card-{n:03}"))
+                .collect();
+            let line = Forcing::from_changed(&many).passed_over_line().unwrap();
+            assert!(
+                line.ends_with("no-such-card-039 (unknown to the catalog), … (+2 more)"),
+                "{line}"
+            );
+        }
+
+        /// #6150: a card outside the pool is passed over as such.
+        #[test]
+        fn an_id_outside_the_pool_is_passed_over_as_outside_fuzz_pool() {
+            register_all();
+            let forcing = Forcing::from_changed_in(&ids(&["core-090", "core-041"]), &ids(&["core-090"]));
+            assert_eq!(forcing.cards, ["core-090"]);
+            assert_eq!(
+                forcing.passed_over,
+                [PassedOver {
+                    id: "core-041".to_string(),
+                    reason: PASSED_OVER_OUTSIDE_POOL
+                }]
+            );
         }
 
         /// The changed-Duos rotation deals each card `CHANGED_DUOS_DEALS_PER_CARD` times in at most

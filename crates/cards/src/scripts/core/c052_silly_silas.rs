@@ -99,12 +99,7 @@ pub fn script_v0_6_2c() -> CardScripts {
 // forward along it, "left" one back. At (6) Silas is past the 4 mana a turn gives, so boards give p1 `MANA`.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const MANA: i32 = 10;
 
@@ -572,14 +567,7 @@ mod tests {
             assert_eq!(s.card(&menace).controller, P1);
             assert_eq!(s.card(&menace).owner, P2);
             assert!(s.card(&menace).cost_override.is_none());
-            let changed: Vec<String> = s
-                .last_events()
-                .iter()
-                .filter_map(|event| match event {
-                    GameEvent::ControlChanged { instance_id, .. } => Some(instance_id.clone()),
-                    _ => None,
-                })
-                .collect();
+            let changed: Vec<String> = collect_events!(s.last_events(), GameEvent::ControlChanged { instance_id, .. } => instance_id.clone());
             assert_eq!(changed, vec![menace.clone()]);
         }
 

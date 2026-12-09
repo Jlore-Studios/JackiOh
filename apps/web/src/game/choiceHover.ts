@@ -4,7 +4,7 @@
 // decides a rule (CLAUDE.md rule 7). The server coalesces the sends (`AIM_RELAY_INTERVAL_MS`) and drops an
 // index past the count the opponent is shown (R2739000), so the client never asks whether a count shows.
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 /** What Game and Prompt need of a route that relays choice hovers: `emit` sends this seat's, `opponent` is theirs as last relayed. */
 export type ChoiceHover = { emit: (index: number | null) => void; opponent: number | null };
@@ -16,7 +16,9 @@ export type ChoiceHover = { emit: (index: number | null) => void; opponent: numb
 export function useChoiceHoverEmitter(emit: ((index: number | null) => void) | undefined): (index: number | null) => void {
   const sent = useRef<number | null>(null);
   const live = useRef(emit);
-  live.current = emit;
+  useLayoutEffect(() => {
+    live.current = emit;
+  }, [emit]);
 
   useEffect(
     () => () => {

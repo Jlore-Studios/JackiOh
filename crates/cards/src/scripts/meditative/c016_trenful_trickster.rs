@@ -32,17 +32,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use crate::js;
     use crate::query::TRAP_TYPES;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VANILLA: &str = "core-008";
     const FILLER: &str = "core-010";
-    const STOCKPILE: &str = "core-005";
-    const MANA_WELL: &str = "core-006";
     const COUNTERSPELL: &str = "classic-017";
 
     /// p1 owns the Trickster with `wells` Mana Wells in its first backrow zones and no mana; p2 holds a Unit.

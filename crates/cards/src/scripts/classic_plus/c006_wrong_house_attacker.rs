@@ -15,17 +15,11 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const WRONG: &str = "classicplus-006";
-    const MENACE: &str = "core-019";
     const VANILLA: &str = "core-008";
-    const HIT_JOB: &str = "core-016";
     const FILLER: &str = "core-010";
-    const STOCKPILE: &str = "core-005";
 
     fn setup(radiant_face: bool) -> Scenario {
         scenario(json!({

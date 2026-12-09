@@ -8,6 +8,7 @@
 //!  - R766, R429: a return Spell played at a price comes back at its printed cost (#23), and so does #31, plus its own climb.
 
 use jackioh_engine::PlayerId::{P1, P2};
+use jackioh_engine::collect_events;
 use jackioh_engine::effects::bounce;
 use jackioh_engine::testkit::*;
 
@@ -49,10 +50,7 @@ fn recasts_core(events: &[GameEvent]) -> bool {
 }
 
 fn with_fillers(head: &[&'static str], count: usize) -> Vec<&'static str> {
-    head.iter()
-        .copied()
-        .chain(std::iter::repeat_n(VANILLA, count))
-        .collect()
+    head.iter().copied().chain(std::iter::repeat_n(VANILLA, count)).collect()
 }
 
 mod r4_a_card_a_full_hand_burns_keeps_its_cost_without_the_price_of_a_return_it_never_made {
@@ -96,10 +94,7 @@ mod r4_a_card_a_full_hand_burns_keeps_its_cost_without_the_price_of_a_return_it_
 
         g.end_turn(); // p2's turn
         g.end_turn(); // p1's start of turn: the Discover opens before the draw (R62)
-        assert_eq!(
-            g.state().pending.as_ref().map(|pending| pending.player_id),
-            Some(P1)
-        );
+        assert_eq!(g.state().pending.as_ref().map(|pending| pending.player_id), Some(P1));
         g.answer(json!(seven.id));
 
         g.expect_in_zone(&seven.id, "graveyard");
@@ -194,22 +189,12 @@ mod r215_a_hand_card_that_reaches_a_graveyard_is_the_printed_card_again {
             let Some(pending) = g.state().pending.as_ref() else {
                 break;
             };
-            let key = pending
-                .options
-                .first()
-                .map(|option| option.key.clone())
-                .unwrap_or_default();
+            let key = pending.options.first().map(|option| option.key.clone()).unwrap_or_default();
             g.answer(json!(key));
             i += 1;
         }
-        let burned: Vec<String> = g
-            .events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Burned { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect();
+        let burned: Vec<String> =
+            collect_events!(g.events(), GameEvent::Burned { instance_id, .. } => instance_id.clone());
         assert_eq!(burned.len(), 1);
         let crafted = g.card(burned.first().map(String::as_str).unwrap_or("")).clone();
         assert_eq!(crafted.zone.z(), ZoneName::Graveyard);
@@ -230,10 +215,9 @@ mod r215_a_card_that_lands_from_the_resolving_zone_is_the_printed_card_again {
                 json!({ "seed": seed, "p1": { "hand": [CHAOS, REMINISCE, MENACE], "mana": 20 }, "p2": { "hand": [MENACE] } }),
             );
             let chaos = s.card(CHAOS).id.clone();
-            s.card_mut(&chaos).memory.insert(
-                subsystems::CHAOS_CHAIN_KEY.to_string(),
-                json!(CALL_TO_CHAOS_CHAIN_CAP - 1),
-            );
+            s.card_mut(&chaos)
+                .memory
+                .insert(subsystems::CHAOS_CHAIN_KEY.to_string(), json!(CALL_TO_CHAOS_CHAIN_CAP - 1));
             s.state_mut().rng_cursor = cursor;
             s.play(CHAOS, json!({}));
             s
@@ -247,9 +231,9 @@ mod r215_a_card_that_lands_from_the_resolving_zone_is_the_printed_card_again {
             .events()
             .iter()
             .filter_map(|event| match event {
-                GameEvent::CardPlayed {
-                    instance_id, def_id, ..
-                } if def_id == CHAOS => Some(instance_id.clone()),
+                GameEvent::CardPlayed { instance_id, def_id, .. } if def_id == CHAOS => {
+                    Some(instance_id.clone())
+                }
                 _ => None,
             })
             .collect();
@@ -259,12 +243,7 @@ mod r215_a_card_that_lands_from_the_resolving_zone_is_the_printed_card_again {
             None => panic!("the chain's 20th cast"),
         };
         s.expect_in_zone(&last_link, "graveyard");
-        assert!(
-            s.card(&last_link)
-                .memory
-                .get(subsystems::CHAOS_CHAIN_KEY)
-                .is_none()
-        );
+        assert!(s.card(&last_link).memory.get(subsystems::CHAOS_CHAIN_KEY).is_none());
 
         s.play(REMINISCE, json!({}));
         s.answer(json!(last_link));
@@ -315,11 +294,7 @@ mod r155_5_1_an_end_of_turn_return_belongs_to_the_turn_the_spell_was_played_on {
                 static_flags: Some(json_as(json!({ "castOnDraw": true }))),
                 cry: Some(hook(|_ctx| vec![])),
                 end_of_turn: Some(hook(|ctx| {
-                    if ctx
-                        .self_
-                        .as_ref()
-                        .is_some_and(|me| me.return_to_hand_at_end_of_turn == Some(true))
-                    {
+                    if ctx.self_.as_ref().is_some_and(|me| me.return_to_hand_at_end_of_turn == Some(true)) {
                         vec![bounce(json_as(json!({ "target": { "of": "self" } })))]
                     } else {
                         vec![]
@@ -329,12 +304,7 @@ mod r155_5_1_an_end_of_turn_return_belongs_to_the_turn_the_spell_was_played_on {
             },
             None,
         );
-        let cod = new_instance(
-            s.state_mut(),
-            "edge-r7-dream-cod",
-            P1,
-            Zone::Library { player: P1 },
-        );
+        let cod = new_instance(s.state_mut(), "edge-r7-dream-cod", P1, Zone::Library { player: P1 });
         s.state_mut().players.p1.library.insert(0, cod.clone());
 
         s.end_turn();
@@ -363,10 +333,7 @@ mod r155_5_1_an_end_of_turn_return_belongs_to_the_turn_the_spell_was_played_on {
             }
             _ => false,
         });
-        assert!(
-            !returned,
-            "the Spell came back at the end of a turn it was not played on"
-        );
+        assert!(!returned, "the Spell came back at the end of a turn it was not played on");
     }
 }
 
@@ -397,11 +364,7 @@ mod r215_10_3_a_price_given_as_a_card_reaches_a_hand_is_announced {
         let Some(bounced) = bounced else {
             panic!("no bounced event for {reno}");
         };
-        let announced = GameEvent::CostChanged {
-            instance_id: reno.clone(),
-            cost: 0,
-            hidden_from: None,
-        };
+        let announced = GameEvent::CostChanged { instance_id: reno.clone(), cost: 0, hidden_from: None };
         assert!(s.last_events()[bounced..].contains(&announced));
     }
 }
@@ -425,10 +388,7 @@ mod r766_r429_only_kys_math_equations_own_return_gives_back_a_price_its_climb {
         g.expect_mana(P1, 7);
         g.end_turn();
         g.expect_in_zone(&card.id, "hand");
-        (
-            g.card(&card.id).cost_mod,
-            effective_cost(g.state(), g.card(&card.id), Default::default()),
-        )
+        (g.card(&card.id).cost_mod, effective_cost(g.state(), g.card(&card.id), Default::default()))
     }
 
     #[test]
@@ -439,9 +399,6 @@ mod r766_r429_only_kys_math_equations_own_return_gives_back_a_price_its_climb {
     #[test]
     fn r429_r766_a_kys_math_equation_played_at_3_by_a_price_not_its_own_returns_at_2_31() {
         // The exception is #31's climb from its own returns: a price put on it any other way stays in the graveyard.
-        assert_eq!(
-            returned_at_a_price_of_2(KY_MATH, json!({ "targets": pick::hero("p2") })),
-            (1, 2)
-        );
+        assert_eq!(returned_at_a_price_of_2(KY_MATH, json!({ "targets": pick::hero("p2") })), (1, 2));
     }
 }

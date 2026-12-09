@@ -1,6 +1,7 @@
 // Package disk is bot/harness/disk.py.
 //
-// The bot machine's disk (bot/machine/README.md, Disk): what a model job there reads of it, the
+// The bot machine's disk (bot/archive/aws-machine/README.md, Disk; archived in #5848, its paths
+// below are where a restored machine has them): what a model job there reads of it, the
 // room it makes before it starts, and the one issue that tells people while it is filling up.
 //
 // Every subscription on the machine shares its one disk, and a full one fails whichever job writes

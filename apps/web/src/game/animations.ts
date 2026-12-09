@@ -1717,7 +1717,15 @@ export type AnimationQueue = {
   subscribe(listener: () => void): () => void;
   /** Lifecycle signals for the effects layer. Synchronous; returns its own unsubscribe. */
   subscribeSignals(listener: (signal: RunnerSignal) => void): () => void;
+  /**
+   * Replaces the options that read the caller's latest render (`LiveQueueOptions`); the ones not named
+   * keep their values. `Game` calls it from a layout effect, so no render builds a callback that reads a ref.
+   */
+  configure(live: LiveQueueOptions): void;
 };
+
+/** The options a queue reads when it uses them, which `configure` can replace after it is built. */
+export type LiveQueueOptions = Pick<AnimationQueueOptions, "onSettled" | "slamOf" | "entranceOf" | "setPieceOf">;
 
 /**
  * What the effects layer hears from the runner (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S4). It listens and
@@ -1878,7 +1886,12 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
     });
   const reducedMotion = options.reducedMotion ?? prefersReducedMotion();
   const readSettings = options.settings ?? getFxSettings;
-  const onSettled = options.onSettled;
+  let live: LiveQueueOptions = {
+    onSettled: options.onSettled,
+    slamOf: options.slamOf,
+    entranceOf: options.entranceOf,
+    setPieceOf: options.setPieceOf,
+  };
   const burstBudgetMs = options.burstBudgetMs ?? BURST_BUDGET_MS;
   const castBudgetMs = options.castBudgetMs ?? CAST_BUDGET_MS;
   const minEntryMs = options.minEntryMs ?? MIN_ENTRY_MS;
@@ -1909,7 +1922,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
   function settle(): boolean {
     if (!owed) return false;
     owed = false;
-    onSettled?.();
+    live.onSettled?.();
     return true;
   }
 
@@ -1985,13 +1998,13 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       const settings = readSettings();
       const reduced = reducedMotion || settings.motion === "reduce" || readPanelSettings().reduceMotion;
       const planned = planEntries(events, view, reduced, plays, options.wipeOf, options.signatureOf);
-      const slammed = options.slamOf === undefined ? planned : slamEntries(planned, options.slamOf, reduced);
+      const slammed = live.slamOf === undefined ? planned : slamEntries(planned, live.slamOf, reduced);
       const scaled = slammed.map((entry) => ({ ...entry, durationMs: scaleForSpeed(entry.durationMs, settings.speed) }));
       // #3347: with the effects off there are no leaves to wait for, so the riffle takes no time (its sound stays).
       const riffled = riffleEntries(scaled, { reduced: reduced || settings.intensity === "off", speed: settings.speed });
-      const entranced = options.entranceOf === undefined ? riffled : entranceEntries(riffled, options.entranceOf, { seen: entered });
+      const entranced = live.entranceOf === undefined ? riffled : entranceEntries(riffled, live.entranceOf, { seen: entered });
       // R2785000: the action's set piece, if any entry is one; none on a silent board, reduced or with the effects off.
-      const claimOf: SetPieceClaimer = (entry) => options.setPieceOf?.(entry) ?? takeoverClaim(entry);
+      const claimOf: SetPieceClaimer = (entry) => live.setPieceOf?.(entry) ?? takeoverClaim(entry);
       const entries =
         options.setPieces === false
           ? entranced
@@ -2058,6 +2071,9 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       return () => {
         signalListeners.delete(listener);
       };
+    },
+    configure(next) {
+      live = { ...live, ...next };
     },
   };
 }

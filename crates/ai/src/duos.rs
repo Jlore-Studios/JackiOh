@@ -26,8 +26,8 @@ use jackioh_engine::wire::{
 };
 use jackioh_engine::{
     Action, ActionBody, ActionType, CardInstance, CostOptions, GameState, OffFieldZone, PlayerId, Rng, Zone,
-    effective_cost, legal_actions, mana_per_turn_of, natural_mana_on, needs_zone, open_zones,
-    reduce_unpiloted, refresh_mana_with_bonus, room_in, row_for_card, spendable_mana,
+    can_pay, effective_cost, has_infinite_mana, legal_actions, mana_per_turn_of, natural_mana_on, needs_zone,
+    open_zones, reduce_unpiloted, refresh_mana_with_bonus, room_in, row_for_card,
 };
 use serde::{Deserialize, Serialize};
 
@@ -196,8 +196,8 @@ fn duel_fallback(legal: &[DuosActionBody]) -> Option<DuosActionBody> {
 // Passing
 
 /// The hand cards `seat` should pass as its turn ends, best first (B28): those its teammate can play this
-/// turn, ranked by its best follow-up (R1127000) and worth passing (R1723000, R2827000), then, at
-/// `pass_cost` 0, those the teammate can afford next turn and the seat cannot.
+/// turn (`can_pay`, R3548004), ranked by its best follow-up (R1127000) and worth passing (R1723000,
+/// R2827000), then, at `pass_cost` 0, those it can afford next turn and the seat cannot.
 pub fn duos_passes(state: &DuosState, seat: DuosSeat) -> Vec<String> {
     // `redact` and `determinize` run on the true duel, as in `decide`; a failure is no pass.
     catch_unwind(AssertUnwindSafe(|| passes_of(state, seat))).unwrap_or_default()
@@ -241,9 +241,12 @@ fn passes_of(state: &DuosState, seat: DuosSeat) -> Vec<String> {
         .collect();
     let mate_probe = mate_probe(mate_duel, mate.player());
     let mate_acts = open_round_seat(state, mate);
-    let mate_now = spendable_mana(mate_duel, mate.player());
     let mate_next = next_turn_mana(mate_duel, mate.player());
     let own_next = next_turn_mana(&probe, player);
+
+    // R6148000: infinite mana acting now pays next turn too; a Dormant giver's doesn't (R3548004).
+    let mate_free = has_infinite_mana(mate_duel, mate.player());
+    let own_free = has_infinite_mana(&probe, player);
 
     // (the teammate's price, hand index, id)
     let mut now: Vec<(i32, usize, String)> = Vec::new();
@@ -253,12 +256,16 @@ fn passes_of(state: &DuosState, seat: DuosSeat) -> Vec<String> {
         let (receiving, given) = received(&probe, card, &mate_probe, mate.player());
         let mate_cost = own_cost(&receiving, &given);
         if mate_acts
-            && mate_cost <= mate_now
+            && can_pay(mate_duel, mate.player(), mate_cost)
             && (has_zone_for(&probe, card, mate_duel, mate.player())
                 || mate_can_play(&receiving, &given, mate.player()))
         {
             now.push((mate_cost, index, card.id.clone()));
-        } else if rules.pass_cost == 0 && mate_cost <= mate_next && cost > own_next {
+        } else if rules.pass_cost == 0
+            && (mate_cost <= mate_next || mate_free)
+            && cost > own_next
+            && !own_free
+        {
             later.push((mate_cost, index, card.id.clone()));
         }
     }

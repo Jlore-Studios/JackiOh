@@ -32,14 +32,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::config::HAND_CAP;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{card_def, def_ids, filler, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-    const FILLER: &str = "core-005";
     const BODY: &str = "core-019"; // Midrange Menace
     const NETHER: &str = "core-088"; // Twisting Nether: destroy all permanents
 

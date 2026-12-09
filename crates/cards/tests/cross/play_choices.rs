@@ -53,9 +53,7 @@ mod r43_r151_a_heroic_power_created_on_the_field_rolls_its_power {
         // or Traps straight onto the field (not a Cube's meal, R428); the roll is searched for at run time (R380).
         let seed = "r151-chaos";
         let pool = catalog::query(&json_as(json!({ "type": ["Field Spell", "Trap", "Field Trap"] })));
-        let backrow = subsystems::CHAOS_EFFECTS
-            .iter()
-            .position(|effect| effect.name == "backrow");
+        let backrow = subsystems::CHAOS_EFFECTS.iter().position(|effect| effect.name == "backrow");
         let mut cursor: Option<u32> = None;
         let mut at: u32 = 0;
         while at < 200_000 && cursor.is_none() {
@@ -70,10 +68,7 @@ mod r43_r151_a_heroic_power_created_on_the_field_rolls_its_power {
             at += 1;
         }
         assert!(cursor.is_some());
-        let cursor = must(
-            cursor,
-            "a cursor that rolls the backrow effect and picks a Heroic Power first",
-        );
+        let cursor = must(cursor, "a cursor that rolls the backrow effect and picks a Heroic Power first");
 
         let mut g = scenario(json!({
             "seed": seed,
@@ -99,12 +94,7 @@ mod r43_r151_a_heroic_power_created_on_the_field_rolls_its_power {
             .collect();
         assert!(!powers.is_empty());
         for power in &powers {
-            assert!(
-                power
-                    .memory
-                    .get(subsystems::POWER_KEY)
-                    .is_some_and(Value::is_string)
-            );
+            assert!(power.memory.get(subsystems::POWER_KEY).is_some_and(Value::is_string));
         }
 
         // R752: each power is the card's Activate ability, listed as an `activate` (once per target for Ping).
@@ -126,10 +116,7 @@ mod r43_r151_a_heroic_power_created_on_the_field_rolls_its_power {
         }
 
         let first_power = must(affordable.first(), "an affordable power");
-        let first = must(
-            listed_for(g.state(), first_power).first().cloned(),
-            "a listed activation",
-        );
+        let first = must(listed_for(g.state(), first_power).first().cloned(), "a listed activation");
         let used = act(g.state(), first, P1);
         assert_eq!(used.error, None);
     }
@@ -151,21 +138,12 @@ mod r90_r102_a_fused_card_s_declarations_each_read_their_own_slice_of_the_play_s
         }));
         // Craft a Card's result made directly (R77): the test is about the fused card, not the Discover pools (R380).
         craft_fused(&mut g, P1, &[SPECIESIST, TWISTED_SORCERER]);
-        let crafted = must(
-            g.hand(P1)
-                .iter()
-                .find(|card| card.def_id.starts_with("t-"))
-                .cloned(),
-            "the crafted card",
-        );
+        let crafted =
+            must(g.hand(P1).iter().find(|card| card.def_id.starts_with("t-")).cloned(), "the crafted card");
         let panther = must(g.unit(P2, 1), "p2's Prem Panther (not a Human)");
 
-        let choice = vec![
-            Selection::Instance {
-                instance_id: panther.id.clone(),
-            },
-            Selection::Hero { player: P2 },
-        ];
+        let choice =
+            vec![Selection::Instance { instance_id: panther.id.clone() }, Selection::Hero { player: P2 }];
         assert!(plays_in(g.state(), crafted.controller, &crafted.id).iter().any(
             |play| matches!(play, ActionBody::Play { targets: Some(targets), .. } if *targets == choice)
         ));
@@ -195,13 +173,8 @@ mod r90_r102_a_fused_card_s_declarations_each_read_their_own_slice_of_the_play_s
             "p2": { "hand": [RENO], "field": [MR_VANILLA] },
         }));
         craft_fused(&mut g, P1, &[ARCHIVIST, SILLY_SILAS]);
-        let crafted = must(
-            g.hand(P1)
-                .iter()
-                .find(|card| card.def_id.starts_with("t-"))
-                .cloned(),
-            "the crafted card",
-        );
+        let crafted =
+            must(g.hand(P1).iter().find(|card| card.def_id.starts_with("t-")).cloned(), "the crafted card");
         let theirs = must(g.unit(P2, 1), "p2's Mr. Vanilla");
 
         let wanted = vec!["highest".to_string(), "right".to_string()];
@@ -294,31 +267,18 @@ mod r211_concede_is_on_offer_while_a_prompt_is_open {
             "p2": { "field": [{ "def": MR_VANILLA, "lane": 1 }], "library": [RENO] },
         }));
         g.play(KYS_TUTOR, json!({}));
-        assert_eq!(
-            g.state().pending.as_ref().map(|pending| pending.player_id),
-            Some(P1)
-        );
+        assert_eq!(g.state().pending.as_ref().map(|pending| pending.player_id), Some(P1));
 
         for player in [P1, P2] {
             assert_eq!(
-                reduce(
-                    g.state(),
-                    &Action::new(ActionBody::Concede, player, format!("c-{player}"))
-                )
-                .error,
+                reduce(g.state(), &Action::new(ActionBody::Concede, player, format!("c-{player}"))).error,
                 None
             );
-            let types: Vec<ActionType> = legal_actions(g.state(), player)
-                .iter()
-                .map(ActionBody::action_type)
-                .collect();
+            let types: Vec<ActionType> =
+                legal_actions(g.state(), player).iter().map(ActionBody::action_type).collect();
             assert!(types.contains(&ActionType::Concede));
         }
-        assert!(
-            legal_actions(g.state(), P1)
-                .iter()
-                .any(|action| action.action_type() == ActionType::Answer)
-        );
+        assert!(legal_actions(g.state(), P1).iter().any(|action| action.action_type() == ActionType::Answer));
         assert_eq!(legal_actions(g.state(), P2), vec![ActionBody::Concede]);
     }
 }
@@ -330,10 +290,7 @@ const KPOP_FANATIC: &str = "core-050"; // K-Pop Fanatic: Cry chooses an enemy pe
 const RUSH_TOKEN_FARM: &str = "core-058"; // Rush Token Farm: a public Field Spell
 
 fn units_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
-    [1, 2, 3, 4, 5]
-        .into_iter()
-        .filter_map(|lane| s.unit(player, lane))
-        .collect()
+    [1, 2, 3, 4, 5].into_iter().filter_map(|lane| s.unit(player, lane)).collect()
 }
 
 fn sorted_key(ids: &[String]) -> String {
@@ -354,13 +311,7 @@ mod r81_r90_r101_every_tribute_a_play_may_pay_is_one_legalactions_offers {
             "p2": { "field": [MR_VANILLA, MR_VANILLA, MR_VANILLA, MR_VANILLA, MR_VANILLA], "hand": [MR_VANILLA] },
         }));
         let golem = must(
-            s.state()
-                .players
-                .p1
-                .hand
-                .iter()
-                .find(|card| card.def_id == LAVA_GOLEM)
-                .cloned(),
+            s.state().players.p1.hand.iter().find(|card| card.def_id == LAVA_GOLEM).cloned(),
             "the Lava Golem in hand",
         );
         let enemies: Vec<String> = units_of(&s, P2).into_iter().map(|unit| unit.id).collect();
@@ -377,28 +328,18 @@ mod r81_r90_r101_every_tribute_a_play_may_pay_is_one_legalactions_offers {
                 "tributes": all_enemy,
             })),
         );
-        assert_eq!(
-            accepted.error, None,
-            "reduce accepts Lava Golem tributing three enemy units"
-        );
+        assert_eq!(accepted.error, None, "reduce accepts Lava Golem tributing three enemy units");
 
         let offered = plays_in(s.state(), P1, &golem.id);
         assert!(!offered.is_empty());
-        let enemy_only: Vec<&ActionBody> = offered
-            .iter()
-            .filter(|play| tributes_of(play).iter().all(|id| enemies.contains(id)))
-            .collect();
+        let enemy_only: Vec<&ActionBody> =
+            offered.iter().filter(|play| tributes_of(play).iter().all(|id| enemies.contains(id))).collect();
         assert!(
             !enemy_only.is_empty(),
             "offered Lava Golem plays whose Tribute is paid with enemy units only"
         );
-        let exact = offered
-            .iter()
-            .any(|play| sorted_key(&tributes_of(play)) == sorted_key(&all_enemy));
-        assert!(
-            exact,
-            "the accepted all-enemy Tribute set is among the offered plays"
-        );
+        let exact = offered.iter().any(|play| sorted_key(&tributes_of(play)) == sorted_key(&all_enemy));
+        assert!(exact, "the accepted all-enemy Tribute set is among the offered plays");
     }
 }
 
@@ -430,23 +371,11 @@ mod r81_r90_r102_every_pick_a_crafted_card_s_declaration_may_make_is_one_legalac
             },
         }));
         let sorcerer = must(
-            s.state()
-                .players
-                .p1
-                .hand
-                .iter()
-                .find(|card| card.def_id == TWISTED_SORCERER)
-                .cloned(),
+            s.state().players.p1.hand.iter().find(|card| card.def_id == TWISTED_SORCERER).cloned(),
             "the Sorcerer",
         );
         let kpop = must(
-            s.state()
-                .players
-                .p1
-                .hand
-                .iter()
-                .find(|card| card.def_id == KPOP_FANATIC)
-                .cloned(),
+            s.state().players.p1.hand.iter().find(|card| card.def_id == KPOP_FANATIC).cloned(),
             "the K-Pop Fanatic",
         );
         let crafted = {
@@ -454,20 +383,10 @@ mod r81_r90_r102_every_pick_a_crafted_card_s_declaration_may_make_is_one_legalac
             let mut events: Vec<GameEvent> = Vec::new();
             let mut rng = Rng::new(&state.seed, state.rng_cursor);
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
-            subsystems::fuse(
-                &mut sink,
-                json_as(json!({ "ingredients": [sorcerer, kpop], "toHand": "p1" })),
-            )
+            subsystems::fuse(&mut sink, json_as(json!({ "ingredients": [sorcerer, kpop], "toHand": "p1" })))
         };
         let crafted = must(crafted, "the crafted card");
-        let hand_ids: Vec<String> = s
-            .state()
-            .players
-            .p1
-            .hand
-            .iter()
-            .map(|card| card.id.clone())
-            .collect();
+        let hand_ids: Vec<String> = s.state().players.p1.hand.iter().map(|card| card.id.clone()).collect();
         assert!(hand_ids.contains(&crafted.id));
 
         let enemy_units: Vec<String> = units_of(&s, P2).into_iter().map(|unit| unit.id).collect();
@@ -480,10 +399,7 @@ mod r81_r90_r102_every_pick_a_crafted_card_s_declaration_may_make_is_one_legalac
             "targets": [{ "pick": "hero", "player": "p2" }, { "pick": "instance", "instanceId": enemy_units[0] }],
         }));
         let accepted = reduce(s.state(), &play);
-        assert_eq!(
-            accepted.error, None,
-            "reduce accepts the crafted card's play at the enemy hero"
-        );
+        assert_eq!(accepted.error, None, "reduce accepts the crafted card's play at the enemy hero");
         assert_eq!(
             accepted.state.players.p2.hero.health, 26,
             "the Sorcerer's part dealt its 4 to the enemy hero"
@@ -497,10 +413,7 @@ mod r81_r90_r102_every_pick_a_crafted_card_s_declaration_may_make_is_one_legalac
             "an offered play aims the Sorcerer's part at the enemy hero"
         );
         for id in &enemy_units {
-            assert!(
-                first_picks.contains(id),
-                "an offered play aims the Sorcerer's part at {id}"
-            );
+            assert!(first_picks.contains(id), "an offered play aims the Sorcerer's part at {id}");
         }
     }
 }
@@ -510,9 +423,7 @@ mod r3543000_every_catalog_unit_printing_flying_is_flexible_and_shows_flying_alo
     use jackioh_engine::layers::{is_flexible, unit_has};
 
     fn prints_flying(face: &CardFace) -> bool {
-        face.keywords
-            .iter()
-            .any(|keyword| keyword.kind() == KeywordKind::Flying)
+        face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Flying)
     }
 
     #[test]

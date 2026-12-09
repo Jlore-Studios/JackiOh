@@ -50,12 +50,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, scenario};
-
-    const FILLER: &str = "core-005";
     const FELINOR: &str = "core-t-felinor";
     const WALL: &str = "stand-in (1) 1/5";
 

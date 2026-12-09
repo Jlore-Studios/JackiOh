@@ -17,13 +17,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::filler;
+    use crate::testing::*;
 
     const ROUNDS: &str = "stinkyscape-100";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const ARMORED: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: Spell (§2.5).
 

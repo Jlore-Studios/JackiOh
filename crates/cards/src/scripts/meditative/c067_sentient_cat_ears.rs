@@ -31,20 +31,13 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const EARS: &str = "meditative-067";
     /// Unit with no hooks: the Equip host.
     const VANILLA: &str = "core-008";
     /// Spell, deals 3.
     const ECLIPSE: &str = "core-035";
-    const FILLER: &str = "core-005";
 
     fn fused(s: &Scenario) -> bool {
         s.events().iter().any(|event| matches!(event, GameEvent::Fused { .. }))

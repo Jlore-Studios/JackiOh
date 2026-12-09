@@ -38,10 +38,7 @@ fn through_json(state: &GameState) -> GameState {
 fn hero_after_p2_ends_turn(saved: &GameState) -> i32 {
     let mut state = through_json(saved);
     for player in [P1, P2] {
-        let result = reduce(
-            &state,
-            &Action::new(ActionBody::EndTurn, player, format!("fuse-{player}")),
-        );
+        let result = reduce(&state, &Action::new(ActionBody::EndTurn, player, format!("fuse-{player}")));
         assert_eq!(result.error, None);
         state = result.state;
     }

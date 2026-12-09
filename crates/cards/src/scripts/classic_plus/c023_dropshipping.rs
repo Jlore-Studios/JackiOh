@@ -81,14 +81,9 @@ pub fn script_v0_5_2() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const DROP: &str = "classicplus-023";
-    const FILLER: &str = "core-005";
     const DECK: [&str; 12] = [FILLER; 12];
 
     fn shop(seed: &str, radiant_face: bool, hand: &[&str]) -> Scenario {
@@ -150,8 +145,6 @@ mod tests {
             w[0] == b'-' && w[1..4].iter().all(u8::is_ascii_digit) && w[4] == b'-' && w[5].is_ascii_digit()
         })
     }
-
-    use crate::matches_object;
 
     mod c_n23_dropshipping {
         use super::*;

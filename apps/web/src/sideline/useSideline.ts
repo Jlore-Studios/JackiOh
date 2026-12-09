@@ -4,7 +4,7 @@
 // through `emit`. A relayed one shows and sounds unless the session is muted, by its Mute or the
 // device's `muteSpectatorEmotes`. Every show stands EMOTE_EMOJI_MS, an emoji sticker's whole show.
 
-import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import type { EmojiEmoteId, EmoteGate, EmoteId } from "@jackioh/shared";
 
@@ -47,9 +47,7 @@ export function useSideline(
   } = {},
 ): SidelineApi {
   const { hand = NO_HAND, emit, engine = null, globalMute = false } = opts;
-  const sessionRef = useRef<SidelineSession | null>(null);
-  if (sessionRef.current === null) sessionRef.current = createSidelineSession();
-  const session = sessionRef.current;
+  const [session] = useState<SidelineSession>(createSidelineSession);
   const timers = useRef(new Map<string, number>());
   const [, bump] = useReducer((tick: number) => tick + 1, 0);
 

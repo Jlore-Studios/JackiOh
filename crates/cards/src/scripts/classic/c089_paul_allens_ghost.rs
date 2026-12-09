@@ -25,26 +25,19 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{ID, script};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
+    use crate::testing::*;
 
     const GHOST: &str = "classic-089";
     const WILDFIRE: &str = "classic-055";
     const ECHO: &str = "classic-057";
     const RECYCLER: &str = "classic-064";
-    const NETHER: &str = "core-088";
     const VANILLA: &str = "core-008";
-    const MENACE: &str = "core-019";
-    const FILLER: &str = "core-005";
     const SPARE: &str = "core-010";
     const MUTATE: &str = "classic-078";
     const MID_RUNNER: &str = "classic-022";
-    const REWIND: &str = "classic-054"; // Rewind
-    const SORCERER: &str = "core-068"; // Twisted Sorcerer
-    const BOOK: &str = "classic-070"; // Book of Plague
+    const REWIND: &str = "classic-054";
+    const SORCERER: &str = "core-068";
+    const BOOK: &str = "classic-070";
 
     fn at(card: &CardInstance) -> Selection {
         Selection::Instance {
@@ -83,13 +76,7 @@ mod tests {
     }
 
     fn discarded_ids(events: &[GameEvent]) -> Vec<String> {
-        events
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Discarded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(events, GameEvent::Discarded { instance_id, .. } => instance_id.clone())
     }
 
     fn pending_selections(s: &Scenario) -> Vec<Selection> {

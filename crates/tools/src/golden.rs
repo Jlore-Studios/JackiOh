@@ -10,11 +10,12 @@
 //!
 //! `record` plays golden seeds A..=B (within 1–240; §13.1's decks, seeds and policy streams) into a file.
 //! Each `--force` id goes into both decks' first slots, each deck keeping its size; a token is forced
-//! through the card whose `refs` name it (§2.6 L3, R279); a token no deck card names, a card of an
-//! unshipped set (R1420) and an unknown id are refused; a Core card and its Legacy card are forced
-//! together (R2511001). The file replays with `check --file` on any build: `classify` records with it
-//! and has a parent build replay it. `golden bless` fails, pointing to `record`.
+//! through the card whose `refs` name it (§2.6 L3, R279); a token no deck card names, a card only a rule
+//! makes (R1857001), a card of an unshipped set (R1420) and an unknown id are refused; a Core card and its
+//! Legacy card are forced together (R2511001). The file replays with `check --file` on any build:
+//! `classify` records with it and has a parent build replay it. `golden bless` fails, pointing to `record`.
 
+use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -34,7 +35,7 @@ use jackioh_engine::testkit::golden::{
 };
 use jackioh_engine::{
     Action, CardDef, CreateGameArgs, DeckMark, GameEvent, GameOverReason, GameState, Handicap, PLAYER_IDS,
-    PerPlayerOpt, Winner, begin_game, create_game, deckable, hash_state, reduce,
+    PerPlayerOpt, SetName, Winner, begin_game, create_game, deckable, hash_state, made_by_a_rule, reduce,
 };
 
 use crate::fuzz::{
@@ -458,9 +459,45 @@ fn parse_seed_range(text: &str) -> Result<Vec<u32>> {
     Ok((first..=last).collect())
 }
 
-/// What forcing a card into a deck puts there: the card, or for a token its carrier (R279); an unshipped
-/// set's card is refused (R1420).
-pub(crate) fn carrier_of(id: &str, def: &CardDef) -> Result<String> {
+/// Why `carrier_or_refusal` puts no card in a deck.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Refusal {
+    /// A token no deckable card's `refs` name (R279).
+    NoCarrier,
+    /// A card only a rule makes (R674, R1857001): the Dormant Starship.
+    RuleMade,
+    /// A card of a set that has not shipped (R1420).
+    NotShipped(SetName),
+}
+
+impl Refusal {
+    /// The refusal's text on a summary line.
+    pub(crate) fn reason(self) -> &'static str {
+        match self {
+            Refusal::NoCarrier => "token no deckable card names, R279",
+            Refusal::RuleMade => "rule-made, R1857001",
+            Refusal::NotShipped(_) => "set not shipped, R1420",
+        }
+    }
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Refusal::NoCarrier => write!(
+                f,
+                "no deckable card's refs name this token (R279: it comes from a pool \
+                 or a rule); force the card that makes it"
+            ),
+            Refusal::RuleMade => write!(f, "a card only a rule makes, in no deck (R674, R1857001)"),
+            Refusal::NotShipped(set) => write!(f, "{set:?} has not shipped (R1420)"),
+        }
+    }
+}
+
+/// What forcing a card into a deck puts there: the card, or for a token its carrier (R279); a card only a
+/// rule makes (R674, R1857001) and an unshipped set's card (R1420) are refused.
+pub(crate) fn carrier_or_refusal(id: &str, def: &CardDef) -> Result<String, Refusal> {
     if def.is_token() {
         CATALOG
             .iter()
@@ -474,17 +511,19 @@ pub(crate) fn carrier_of(id: &str, def: &CardDef) -> Result<String> {
             .map(|(carrier_id, _)| carrier_id)
             .min()
             .cloned()
-            .ok_or_else(|| {
-                anyhow!(
-                    "{id}: no deckable card's refs name this token (R279: it comes from a pool \
-                     or a rule); force the card that makes it"
-                )
-            })
+            .ok_or(Refusal::NoCarrier)
+    } else if made_by_a_rule(def) {
+        Err(Refusal::RuleMade)
     } else if deckable(def) {
         Ok(id.to_string())
     } else {
-        bail!("{id}: {:?} has not shipped (R1420)", def.set);
+        Err(Refusal::NotShipped(def.set))
     }
+}
+
+/// `carrier_or_refusal` with the refusal as an error naming the id.
+pub(crate) fn carrier_of(id: &str, def: &CardDef) -> Result<String> {
+    carrier_or_refusal(id, def).map_err(|refusal| anyhow!("{id}: {refusal}"))
 }
 
 pub(crate) fn resolve_forced(id: &str) -> Result<String> {
@@ -728,6 +767,40 @@ mod tests {
         assert_eq!(
             resolve_force(&ids(&["core-t-coin"])).unwrap(),
             ids(&["classic-057"])
+        );
+    }
+
+    #[test]
+    fn a_rule_made_card_is_refused_for_the_rule_not_its_set() {
+        register_all();
+        let starship = "stinkyscape-t-dormant-starship";
+        let refused = resolve_force(&ids(&[starship])).unwrap_err().to_string();
+        assert!(refused.contains("R1857001"), "{refused}");
+        assert!(!refused.contains("R1420"), "{refused}");
+        assert!(
+            refused.starts_with("stinkyscape-t-dormant-starship: "),
+            "{refused}"
+        );
+        assert_eq!(
+            carrier_or_refusal(starship, &CATALOG[starship]),
+            Err(Refusal::RuleMade)
+        );
+        assert_eq!(
+            carrier_or_refusal("classic-t-glitch", &CATALOG["classic-t-glitch"]),
+            Err(Refusal::NoCarrier)
+        );
+        // R1420: no catalog set is unshipped today, so a card of the reserved Boss set is made from one.
+        let mut unshipped = CATALOG["core-090"].clone();
+        unshipped.set = SetName::Boss;
+        assert_eq!(
+            carrier_or_refusal("core-090", &unshipped),
+            Err(Refusal::NotShipped(SetName::Boss))
+        );
+        let refused = carrier_of("core-090", &unshipped).unwrap_err().to_string();
+        assert!(refused.contains("has not shipped (R1420)"), "{refused}");
+        assert_eq!(
+            carrier_or_refusal("core-090", &CATALOG["core-090"]),
+            Ok("core-090".to_string())
         );
     }
 }

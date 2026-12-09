@@ -104,22 +104,15 @@ pub fn script() -> CardScripts {
 // that moves one fails the guard that names it.
 #[cfg(test)]
 mod tests {
-    use crate::events_json;
-    use crate::js;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const AUDIT: &str = "classicplus-044";
-    const LOW: &str = "core-008"; // Mr. Vanilla
-    const HIGH: &str = "core-022"; // Carnivorous Cube
-    const LOW_TRAP: &str = "core-071"; // Intern Stimmy
-    const REBORN: &str = "core-003"; // Right-house defender
+    const LOW: &str = "core-008";
+    const HIGH: &str = "core-022";
+    const LOW_TRAP: &str = "core-071";
+    const REBORN: &str = "core-003";
     const RUSH: &str = "core-t-rush";
-    const FIENDER: &str = "core-092"; // Felinor Fiender
-    const INDESTRUCTIBLE: &str = "classic-041"; // State of the Game
-    const FILLER: &str = "core-005";
+    const INDESTRUCTIBLE: &str = "classic-041";
     const ALL: &str = "All permanents";
     const THEIRS: &str = "Only your opponent's";
 
@@ -141,10 +134,6 @@ mod tests {
         }
         panic!("no two Units sum to {} lines", loc());
     }
-
-    use crate::scenario;
-
-    use crate::merged;
 
     fn audit(radiant: bool, p1: Value, p2: Value) -> Scenario {
         scenario(json!({

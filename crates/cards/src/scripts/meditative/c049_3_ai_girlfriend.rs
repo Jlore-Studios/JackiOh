@@ -67,18 +67,12 @@ pub fn script_v0_5_7() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GIRLFRIEND: &str = "meditative-049-3";
     const TOUGH: &str = "core-012"; // Duplicating Felinors: surviving the strike-back
     const BIG: &str = "core-043"; // Big Felinor: surviving even the Radiant strike-back.
     const WEAK: &str = "core-007"; // Jewelosco Scarab: dying to it
-    const FILLER: &str = "core-005";
     const VIRUS: &str = "meditative-049-2"; // Yile's Virus: Can't attack
     const CLEAVER: &str = "classic-073"; // Nurse Cleaver: Rush, Cleave, Lifesteal
 
@@ -112,13 +106,7 @@ mod tests {
     }
 
     fn nerfed(s: &Scenario) -> Vec<String> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Degraded { instance_id, .. } => Some(instance_id.clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Degraded { instance_id, .. } => instance_id.clone())
     }
 
     mod m49_3_ai_girlfriend {

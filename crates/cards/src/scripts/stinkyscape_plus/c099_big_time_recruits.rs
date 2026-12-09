@@ -76,13 +76,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{def_ids, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005";
+    use crate::testing::*;
 
     fn casting(radiant: bool, seed: &str, library: Value) -> Scenario {
         weapon_board(

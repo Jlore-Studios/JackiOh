@@ -57,13 +57,10 @@ pub fn script_v0_6_2c() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::summon;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, script_v0_6_2c, script_v0_6_6h};
-    use crate::{filler, run_as, scenario};
 
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
     const REKNITE: &str = "stinkyscape-t-reknite";
     /// The two units its Tribute 2 takes (one through v0.6.6h).
     const BODY: &str = "stand-in (1) 1/1";

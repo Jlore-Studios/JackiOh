@@ -30,16 +30,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const FILLER: &str = "core-008";
     const LIBRARY: [&str; 3] = ["core-025", "core-008", "core-020"];
-    const FLOOD: &str = "core-017";
     /// C+ #44 Simplicity Audit (Exile every permanent whose card has fewer lines of code than this one,
     /// 27): an "every" effect, which reaches an Evasive card a Spell may not target (R4353002).
     const AUDIT: &str = "classicplus-044";
@@ -47,8 +41,6 @@ mod tests {
     const FANATIC: &str = "core-050";
     const WALL: &str = "core-066";
     const SAINTESS: &str = "core-081";
-    const DEFENDER: &str = "core-003";
-    const HIT_JOB: &str = "core-016";
     const SOUL_SHOT: &str = "classicplus-025";
 
     fn beauty_lane(s: &Scenario) -> i32 {
