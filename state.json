@@ -10557,15 +10557,8 @@
       "taken_asks": []
     },
     "6191": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48267557485",
-        "model": "claude-sonnet-5-5",
-        "provider": "claude-3",
-        "since": "2026-12-09T09:24:22Z",
-        "until": "2026-12-09T09:54:22Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T09:24:11Z",
         "difficulty": "medium",
@@ -10584,10 +10577,9 @@
         "reason": "planned on claude-sonnet-5-5",
         "trail": "fset\": 1, \"limit\": 260}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-6191/crates/tools/src/sweep.rs\", \"offset\": 320, \"limit\": 340}\n- Bash: {\"command\": \"ls training/history | tail -5; f=training/history/sweep-2026-12-08.md; sed -n '40,48p;795,799p;870,890p' $f | cut -c1-500\"}\n- Bash: {\"command\": \"sed -n 330,470p analysis/jackioh_records/__init__.py\"}\n- Bash: {\"command\": \"grep -n \\\"PASS2_COLUMNS\\\\|pass2\\\\|pass_2\\\\|Pass 2\\\\|sweep\\\" analysis/jackioh_records/__init__.py | head -60; ls analysis/notebooks analysis/fixtures\"}\n- Bash: {\"command\": \"sed -n 470,540p analysis/jackioh_records/__init__.py; sed -n 245,300p analysis/jackioh_records/__init__.py\"}\n- Bash: {\"command\": \"cd analysis; python3 - <<'EOF'\\nimport json\\nnb=json.load(open('notebooks/03-ai-sweep-and-generations.ipynb'))\\nfor i,c in enumerate(nb['cells']):\\n print('---',i,c['cell_type'])\\n print\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-6191 && sed -n 120,215p crates/ai/src/match_.rs && sed -n 300,534p crates/ai/src/match_.rs\"}\n- Bash: {\"command\": \"grep -rn \\\"sweep2\\\\|\\\\\\\"trace\\\\\\\"\\\\|Trace\\\" crates/tools/src/main.rs crates/tools/src/lib.rs 2>/dev/null | head -20; ls crates/tools/src | head -80; grep -rn \\\"suspect\\\" crates/tools/REA\u2026\n- Bash: {\"command\": \"sed -n 1,80p crates/tools/src/trace.rs | cut -c1-220; grep -n \\\"sweep\\\" crates/tools/src/trace.rs | head -20\"}\n- Bash: {\"command\": \"sed -n 340,370p crates/ai/tests/ai/shadow_ban.rs; sed -n 1095,1140p crates/ai/tests/ai/shadow_ban.rs; sed -n 1280,1345p crates/ai/tests/ai/shadow_ban.rs\"}\n- Bash: {\"command\": \"cat spec/rulings/R5679003.md spec/rulings/R5679004.md spec/rulings/R5679005.md | cut -c1-1800; ls spec/pending | tail -5; ls spec/rulings | grep -c .\"}\n- Bash: {\"command\": \"sed -n 1,60p crates/tools/src/trace.rs >/dev/null; grep -n \\\"fn game_config\\\" -A40 crates/ai/src/gate.rs | head -80; grep -n \\\"trace\\\" docs/*.md training/README.md crates/tools/README.md\u2026\n- Bash: {\"command\": \"grep -n \\\"fn panic_message\\\" -B3 -A15 crates/ai/src/simulate.rs; grep -rn \\\"SweepResult {\\\\|SweepPass2 {\\\\|SweepSuspect {\\\\|SweepGame {\\\" crates --include=*.rs | grep -v \\\"^crates/ai/src\u2026\n- Bash: {\"command\": \"grep -rn \\\"SweepSuspect\\\\|SweepPass2\\\\|sweepAtRisk\\\\|firstError\\\\|first_error\\\" --include=*.md --include=*.py --include=*.ts --include=*.rs --include=*.json --include=*.ipynb -l . 2>/dev\u2026\n- Bash: {\"command\": \"grep -n \\\"deck-legal\\\\|not a deck\\\\|cannot even\\\\|nonexistent\\\\|no-such\\\\|unknown card\\\\|catalog-nonexistent\\\" crates/ai/tests/ai/shadow_ban.rs | head; grep -n \\\"record_counts\\\\|MatchRec\u2026\n- Bash: {\"command\": \"grep -n \\\"Adding a ruling\\\" -A40 spec/README.md | head -90\"}\n- Bash: {\"command\": \"grep -n -i \\\"suspect\\\" spec/09-architecture/9.9-practice-ai.md spec/rulings/R0390.md spec/rulings/R977000.md docs/classic-sets.md | cut -c1-900; ls spec/pending | head; cat spec/pending/\u2026\n- Bash: {\"command\": \"grep -n \\\"crates/ai\\\" crates/tools/src/classify.rs crates/tools/src/claims.rs crates/tools/src/patches.rs scripts/ci-scope.sh | head -40\"}\n- Bash: {\"command\": \"sed -n 1330,1345p crates/tools/src/sweep.rs; sed -n 1470,1530p crates/tools/src/sweep.rs; sed -n 1540,1740p crates/tools/src/sweep.rs\"}\n- Bash: {\"command\": \"sed -n 60,100p analysis/README.md; sed -n 120,185p analysis/README.md; which uv python3; python3 -c \\\"import pandas, matplotlib; print(pandas.__version__)\\\"; ls analysis/.venv .venv 2>&1\u2026\n- Bash: {\"command\": \"grep -n \\\"analysis\\\" .github/workflows/ci.yml scripts/ci-scope.sh | head -20; sed -n 370,470p analysis/tests/test_card_stats.py\"}\n- Bash: {\"command\": \"sed -n 60,200p analysis/tests/test_notebooks.py\"}\n- Bash: {\"command\": \"grep -n \\\"pass.2\\\\|pass2\\\\|raw_timeouts\\\\|Pass 2\\\" analysis/tests/test_notebooks.py | sed -n 1,60p; grep -n \\\"^def test_load_sweep_pass2\\\\|^def test_.*pass\\\" analysis/tests/test_card_sta\u2026\n- Bash: {\"command\": \"grep -n '\\\"raw_timeouts\\\",' analysis/notebooks/03-ai-sweep-and-generations.ipynb; grep -n 'shown_pass2\\\\[' -B3 -A28 analysis/notebooks/03-ai-sweep-and-generations.ipynb | head -60\"}\n- Bash: {\"command\": \"sed -n 196,240p analysis/tests/test_notebooks.py; sed -n 573,612p analysis/tests/test_card_stats.py\"}\n- Bash: {\"command\": \"sed -n 1,40p crates/ai/tests/ai/shadow_ban.rs; grep -n \\\"pub use\\\\|pub mod\\\" crates/ai/src/lib.rs | head -60; grep -n \\\"shadow_ban\\\" crates/ai/tests/*.rs; grep -n \\\"fn js\\\\b\\\\|fn assert_\u2026\n- Bash: {\"command\": \"grep -n \\\"include\\\" crates/ai/src/deck.rs | head -30; grep -n \\\"panic!\\\\|expect(\\\\|unwrap()\\\" crates/ai/src/deck.rs | head\"}\n- Bash: {\"command\": \"sed -n 740,800p crates/ai/tests/ai/shadow_ban.rs; grep -n \\\"pub fn js\\\\|pub static AI\\\\|pub fn ai_pool\\\" -B2 -A10 crates/ai/tests/ai/support.rs | head -50\"}\n- Bash: {\"command\": \"sed -n 800,850p crates/ai/tests/ai/shadow_ban.rs; cd /home/runner/work/_temp/work/item-6191 && git status --short | head\"}\n- Bash: {\"command\": \"grep -n \\\"mutants\\\" .github/workflows/*.yml | head; sed -n 1,60p scripts/mutants.sh | cut -c1-200\"}\n- Bash: {\"command\": \"grep -n 'half_flags' analysis/notebooks/03-ai-sweep-and-generations.ipynb; grep -n 'Timeouts read as in pass 1' -B2 -A6 analysis/notebooks/03-ai-sweep-and-generations.ipynb; python3 - <<\u2026\n- Bash: {\"command\": \"sed -n 716,735p crates/ai/README.md | cut -c1-700; grep -n \\\"First failing\\\\|suspect\\\" crates/tools/README.md | head\"}\n- Bash: {\"command\": \"cat crates/ai/Cargo.toml | sed -n 1,60p; sed -n 1,40p crates/ai/tests/ai_slow.rs; grep -n \\\"ignore\\\" crates/ai/tests/ai/shadow_ban.rs | head -20; sed -n 1255,1282p crates/ai/tests/ai/sha\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6191/.bot-plan.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"medium\\\", \\\"why\\\": \\\"No line of the rule holds: crates/ai/src/sweep.rs is sweep tooling (\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No line of the rule holds: crates/ai/src/sweep.rs is sweep tooling (classify.rs lists it as Area::Internal), so no AI decision or search, engine rule or migration changes, and the change is about 12 files. The cross-layer contract is one optional, serde-de\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-09T09:07:44Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -10600,9 +10592,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-09T09:05:43Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48267557485",
+      "run_id": "pending:f683e92d-1796808398",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T09:07:44Z",
+      "started_at": "2026-12-09T09:27:06Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -10638,9 +10630,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T09:26:23Z",
+    "at": "2026-12-09T09:27:06Z",
     "url": "",
-    "what": "build #6190 on muse-3"
+    "what": "build #6191 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-09T09:14:24Z",
