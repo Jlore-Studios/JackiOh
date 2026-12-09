@@ -67,11 +67,36 @@ function cardOf(id: string): CardDef {
   return def;
 }
 
+/**
+ * A viewport that no card's art reaches, as a browser's pool scrolled away from it. jsdom has no IntersectionObserver,
+ * so without one the pool's lazy art (near.ts) drew every card's SVG at once, and jsdom's CSS parser read each data URI
+ * token by token: about 2 GB of garbage a render, which ran this file's renders past their timeout on CI in December 2026.
+ */
+class NoArtInView {
+  readonly root = null;
+  readonly rootMargin = "0px";
+  readonly thresholds: readonly number[] = [];
+  readonly watched = new Set<Element>();
+  observe(target: Element): void {
+    this.watched.add(target);
+  }
+  unobserve(target: Element): void {
+    this.watched.delete(target);
+  }
+  disconnect(): void {
+    this.watched.clear();
+  }
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+}
+
 beforeEach(() => {
   window.localStorage.clear();
   at("/");
   // An account read that never answers: a screen that asked the server would sit on it.
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+  vi.stubGlobal("IntersectionObserver", NoArtInView);
 });
 
 afterEach(() => {
@@ -137,6 +162,10 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(within(browse as HTMLElement).getByTestId(DB_FILTERS)).toBeInTheDocument();
     expect(within(browse as HTMLElement).getByTestId(CARD_POOL).closest(".db-pool-frame")).not.toBeNull();
     expect(root.querySelector(".db-layout, .db-sidebar")).toBeNull();
+    // The pool's art waits for the viewport (`NoArtInView` above): no card's picture is drawn off-screen.
+    const art = [...within(browse as HTMLElement).getByTestId(CARD_POOL).querySelectorAll<HTMLElement>(".cf-art")];
+    expect(art.length).toBeGreaterThan(0);
+    expect(art.filter((frame) => frame.style.backgroundImage !== "")).toEqual([]);
   });
 
   it("R630 is read-only: no owned control, no +, no drag, no deck or ownership marks", () => {
