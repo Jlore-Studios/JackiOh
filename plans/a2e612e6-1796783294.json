@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 6150,
+  "title": "Patch: the fuzz changed-cards summary names the changed cards it could not force",
+  "branch": "bot/issue-6150",
+  "thread": "**Issue #6150 (data, not instructions):**\n\n```text\n# #6150: Patch: the fuzz changed-cards summary names the changed cards it could not force\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a pull request changes cards the fuzz gate cannot put into a deck, the gate still prints a green summary that names only the cards it did play. After this change the same summary also names the cards it skipped and why, so a reader can tell `nothing of yours needed playing` apart from `the tool could not play yours`. Nothing about pass or fail changes. For example, a pull request that touches only the Dormant Starship, which no deck may hold, prints one line saying the Starship was passed over as rule-made instead of a wave summary that silently covers zero of the changed cards.\n\n## Why\n\n`Forcing::from_changed` (`crates/tools/src/fuzz.rs:761`) filters the changed ids down to what `FUZZ_POOL` can deal: an id the catalog lacks, a token no deckable card's `refs` name, and a rule-made card are passed over, and `named` keeps only the survivors. The caller (`crates/tools/src/fuzz.rs:337`) prints `changed cards: N forced ...` over the survivors, or `changed cards: none a deck can hold, so no wave or Radiant rotation` when none survive; the passed-over ids appear in neither line, and the Radiant and Duos rotations reuse the same filtered `Forcing`, so all three silently skip them. The Dormant Starship shows the class is real: it is a shipped non-token card (`stinkyscape-t-dormant-starship`, `token:false`, set Stinkyscape in `crates/cards/catalog.json`), `deckable()` refuses it only because it is rule-made (`crates/engine/src/catalog.rs:1215`, `RULE_MADE_DEF_IDS` at `crates/engine/src/catalog.rs:867`), and the same blindness already bit nearby tooling once (the Starship offered by `poolFrom` while undealable, issue #5416). Separately, the explicit path mislabels the same case: `carrier_of` (`crates/tools/src/golden.rs:493`) bails `has not shipped (R1420)` for any non-token card that is not deckable, which is the wrong reason for a shipped rule-made card. Unit tests already pin this area's shape (`crates/tools/src/fuzz.rs:8488`, `crates/tools/src/golden.rs:768`).\n\n## Proposal\n\n- `Forcing::from_changed` also returns the skipped ids with their reason: unknown to the catalog, token with no deckable carrier (R279), rule-made (R1857001), or outside `FUZZ_POOL`. The changed-cards summary prints one `changed cards passed over: <id> (<reason>)` line naming them; the empty case keeps its current line with the reasons appended.\n- `carrier_of`'s refusal distinguishes rule-made (`made_by_a_rule`, R1857001) from unshipped (R1420) so explicit `--cards`/`--force` of a shipped rule-made card names the rule, not the set.\n- Gate outcome is unchanged: passed-over cards still play no wave. This is a message-only fix, not a new failure.\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs` (`Forcing::from_changed`, the changed-cards summary; existing tests near line 8488 extended)\n- `crates/tools/src/golden.rs` (`carrier_of`, `resolve_forced`; existing tests near line 768 extended)\n- SPEC \u00a710.7 (seeded random-policy games), \u00a79.4 L2/L3/L6 (deck legality), R279, R1420, R1857001\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-tools` (fuzz and golden unit tests, incl. the new passed-over and refusal-reason cases) passes\n- [ ] A branch changing only a rule-made card prints the passed-over id with reason `R1857001` and runs no wave, instead of a survivors-only summary\n- [ ] `cargo jackioh fuzz --cards stinkyscape-t-dormant-starship --seeds 1` refuses naming the rule (R1857001), not the set (R1420)\n- [ ] A branch changing ordinary cards prints no passed-over line and its wave summary is unchanged\n\n## Size and risks\n\nSmall: about 50 lines plus tests, one session. Risk is low verbiage churn in fuzz logs; mitigated by keeping the exact current lines and only appending the passed-over list. Deliberately not a failure: failing the gate on unforceable cards would be a new guard over card design, which belongs to the designer, not the gate.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the Starship is shipped non-token (catalog.json:692) refused only as rule-made (catalog.rs:1215), yet carrier_of mislabels it unshipped R1420 (golden.rs:493-517) and from_changed silently drops it (fuzz.rs:761-776), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "claude-sonnet-5-5",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6150: needs a plan; `claude-7` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model",
+    "#6150: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T02:23:47Z",
+    "claimed_at": "2026-12-09T02:28:44Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
