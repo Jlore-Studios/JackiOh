@@ -12893,7 +12893,8 @@
     "6254": {
       "owner": "muse-1",
       "owner_since": "2026-12-09T19:21:51Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -36925,14 +36926,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T00:48:08Z",
-        "number": 4980,
-        "reason": "a large new tool (a Duos agent-protocol op, a paired deal runner and its tally, hours per screen) whose own inconclusive rule would still leave the cited #4932 screen inconclusive, since that one decided 0 deals. It buys no keep-or-revert decision the scene tests don't already settle. Worth building when a Duos AI change comes along that scene tests can't judge.",
-        "title": "Patch: a paired Duos screen measures a Duos AI change against a control build",
-        "verdict": "came to nothing",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
         "at": "2026-11-26T00:48:11Z",
         "number": 4977,
         "reason": "confirmed. `proficiencySync.ts` loads the account's proficiency once (`:67`, `enqueue(reload)`), the shared sync survives the move from a match to the Collection, and the match's paid result calls only `announceWallet()` (`match.tsx:257`). So a card level a ranked, unranked or Conquest game earned still reads as before, and its newly unlocked stamp can't be worn until a reload. It's the same small fix #4780 made for cosmetics, placed so only games that count plays reload.",
@@ -38375,6 +38368,13 @@
         "at": "2026-12-09T19:22:01Z",
         "number": 6252,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as effects only",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T19:22:11Z",
+        "number": 6254,
+        "title": "Patch: the full-lobby, unknown-username and server-takeover refusals read in Chinese for a Chinese reader",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
