@@ -33467,13 +33467,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:45:55Z",
-        "number": 4731,
-        "title": "Patch: the AI sweep notebook shows raw timeouts beside counted timeouts",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-24T13:46:35Z",
         "number": 4737,
         "title": "Patch: board scopes and Cleave treat a card lying on a unit zone as backrow, not a Unit",
@@ -34920,6 +34913,14 @@
         "title": "Patch: the Chase Shard's card list offers only cards that do not already wear the cosmetic",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T05:45:21Z",
+        "number": 6171,
+        "reason": "It undoes R1675000's deliberate rule that every card a sweep did not sweep keeps its row, letting a 2-card sweep clear the 373-row watch list on tiny filler samples, so it is the maintainers' call",
+        "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -35966,6 +35967,14 @@
         "salvage": "Alone, scripts/mutants.sh:400 can append untracked, non-ignored .rs files (git ls-files -o --exclude-standard) as /dev/null hunks, as its header's 'working tree included' (:10-12) promises, leaving mutants.sh on ci-scope's skip list for mutants.yml's own PR run.",
         "salvaged_by": 6166,
         "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T05:45:21Z",
+        "number": 6171,
+        "reason": "It undoes R1675000's deliberate rule that every card a sweep did not sweep keeps its row, letting a 2-card sweep clear the 373-row watch list on tiny filler samples, so it is the maintainers' call",
+        "salvage": "Fix the Pass 2 table at crates/tools/src/sweep.rs:568 to stop printing cleared for filler cards with no verdict, so unjudged filler no longer reads as judged clean.",
+        "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
         "why": "rejected by the judge"
       }
     ],
