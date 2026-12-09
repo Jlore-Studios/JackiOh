@@ -9441,6 +9441,9 @@
       "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-09T10:24:46Z",
+      "requeued": {
+        "859bc61f644c664aa10000d809d2f46c101f821b": "8f81604839b38d81ce10f00d8da3b96b8c99ae56"
+      },
       "round_tier": "strong",
       "run_id": "48281475238",
       "runs_on": "ubuntu-latest",
