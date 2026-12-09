@@ -9562,9 +9562,17 @@
       "suggestion": true
     },
     "6167": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
       "owner": "muse-2",
       "owner_since": "2026-12-09T05:31:17Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "pending_request": false,
+      "queued_at": "2026-12-09T05:31:31Z",
+      "requested_by": "jgoetzmann-bot",
+      "stop_requested": false,
       "suggestion": true
     },
     "6168": {
