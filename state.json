@@ -10890,9 +10890,11 @@
         "by": "`muse` (medium)",
         "sha": "cb5989ad5711b52ee10bba4d7065835535637c86"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T08:36:34Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-09T10:14:51Z",
         "family": "muse",
@@ -10902,6 +10904,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- R2 still running. Reviewed the remaining daily bodies \u2014 most are single- or few-seed tests; the heavy R2 work is the short waves, channel scans, corpus replay, stats chunks, and arena determinism. Waiting on R2's per-test times before editing.\n- Diff reviewed \u2014 all trims in place, no stray edits. Waiting on the full workspace suite to finish.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6182 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6182/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
+      "interruptions": 0,
       "issue": 6182,
       "kind": "review",
       "live": "reviewing",
