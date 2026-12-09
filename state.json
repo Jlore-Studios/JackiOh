@@ -10607,15 +10607,8 @@
       "taken_asks": []
     },
     "6192": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48269047885",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-09T09:35:07Z",
-        "until": "2026-12-09T10:05:07Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T09:34:57Z",
         "difficulty": "medium",
@@ -10634,10 +10627,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "ine 1955) see the card with its starting grants, so a step that strips a granted Immutable ke\u2026\n- 3. In the same file, add two helpers beside `kept_grants_only` (line 1832): `fn grant_is_own(grant: &Grant, own_def: &str) -> bool` (true iff `grant.grant.split_once('#')` yields a def id equal to `own_def`; a missing `#` is not own) and the multiset-difference rule used by `differing`: clone `afte\u2026\n- 4. In the same file, extend `TextRecord::differing` with an `own_def: &str` parameter and two entries returning the wire names `\"grantedKeywords\"` and `\"grants\"`, reusing the existing `held_names` helper. Update the call site (line 2073) to pass `&card.def_id` (the after-step card). Update the `imm\u2026\n- 5. In the same file, update the module-doc I23 line (lines 68-70: `I23 nothing changes an Immutable card's text ...`) to say it also fails a step granting it another card's ability or keyword, keeping the existing cites and adding R5653000. Reuse the judged, released, reset, unjudged, wiped, and re\u2026\n- 6. In `crates/engine/tests/rules/invariants.rs`, `mod i23`, extend the `edits` array in `i23_a_record_change_with_no_event_is_one_finding_naming_the_field` with `(\"grantedKeywords\", |card| card.granted_keywords.push(Keyword::Taunt))` and `(\"grants\", |card| card.grants.get_or_insert_with(Vec::new).p\u2026\n- 7. In the same test module, add `i23_a_card_granting_itself_an_ability_or_keyword_stays_silent`: settle `effects::grant_ability(json_as(json!({\"instanceId\": id, \"grant\": format!(\"{KEYWORD}#cry\") })))` with `settled_by(&mut real, Some(&me), ...)` (copy the `gift`/`settled_by` pattern of the own-for-\u2026\n- 8. In the same test module, add `i23_secret_grant_marks_but_grants_nothing_audible_on_immutable_cards`: settle `effects::secret_grant::grant_keyword_secretly` (struct form, as in `fvh_verbs.rs` line 265) naming an Immutable stand-in as target and another Immutable stand-in as decoy, sourceless. Ass\u2026\n- 9. Update the two spec notes. In `spec/06-keywords/6.1-unit-keywords.md`, Immutable row, extend `The fuzz monitor's I23 fails any step that changes an Immutable card's text ([[R4609000]]).` to also fail granting it another card's ability or keyword. In `spec/rulings/R4609000.md`, `What fails` parag\u2026\n- 10. Run: `cargo fmt --check`; `cargo clippy -p jackioh-engine --all-targets -- -D warnings`; `cargo test -p jackioh-engine --features testkit --test rules i23` and the full `--test rules` plus `rules_2 rules_3` binaries; `cargo jackioh spec check`; `cargo jackioh fuzz --seeds 200`; `cargo jackioh f\u2026\n- ## Tests\n- - `crates/engine/tests/rules/invariants.rs`, `mod i23`, extended `edits` array case: foreign `grantedKeywords` and foreign `grants` hand-edits fail on keyword-Immutable, Indestructible-Unit, and hand-held cards, each naming its field. Run `cargo test -p jackioh-engine --features testkit --test rule\u2026\n- - Same file, new `i23_a_card_granting_itself_an_ability_or_keyword_stays_silent`: own-defId ability grant and real self keyword grant produce empty findings.\n- - Same file, new secret-grant test: disguise marks land on target and decoy, findings stay empty.\n- - Existing `mod i23` tests (kept-for-good, refusals, R4609000, R4604011, R5166001, I14 branches, Duos I23) run unchanged and green: `cargo test -p jackioh-engine --features testkit --test rules`.\n- - Fuzz gate: `cargo jackioh fuzz --seeds 200` and `cargo jackioh fuzz --seeds 200 --handicap`, both green with no new failures.\n- - `cargo jackioh spec check` green after the two note edits.\n- ## Done when\n- - [ ] Hand-broken foreign granted ability on an Immutable-marked card fails I23 naming `grants`.\n- - [ ] Hand-broken foreign granted keyword on an Immutable-marked card fails I23 naming `grantedKeywords`.\n- - [ ] Own ability and keyword grants stay silent, as do all existing I23 text cases.\n- - [ ] Secret-grant target and decoy marks stay silent under I23.\n- - [ ] Fuzz gate (200 seeds) and handicap wave are green; `fmt`, `clippy`, engine rules tests, and `spec check` pass; no wire diff.\n- - [ ] No new per-card or per-verb list exists anywhere in the change.\n- ## Risks\n- - Aura leaks never touch `granted_keywords` (auras apply in layers), so this monitor cannot catch a leaky aura verb, only direct writes; that matches the acceptance criteria, which pin hand-broken state, not auras. Do not widen scope to layers: oracles must not read restriction helpers.\n- - Event-backed keyword exemption trusts `keywordGranted` events the way the existing `kept` tuning exemption does, so a hypothetical leak that both writes and reports would be missed; every real reporting path checks refusal first, and silent-push paths (the secret-grant shape) are caught. Rejected\u2026\n- - Own-ability exemption keys off the grant string's def id, not the granting instance, because the record stores only `<defId>#<key>`; a foreign grant between two cards sharing one def id would be missed. No step-data field closes that; accepted per the issue's keying rule.\n- - Any `granted_keywords` removal fails, including hypothetical lawful ones; the writer survey (`buff.rs`, `tune.rs` refusal guards, `zones.rs` reset paths, knockdown emitting events without vec change) found no lawful in-place removal, and the fuzz gate backstops this.\n- - Amending R4609000 instead of minting R6192000: game rules are unchanged, so no new ruling block is owed; the amended `What fails` stays proven by the same files' `r4609000`/`i23` tests.\n- ## Open questions\n- None. Every choice above follows the issue or the code it cites; the only standing judgment call (def-id keying for own abilities) is settled by the issue's keying rule and recorded under Risks.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6192 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6192/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-1",
       "owner_since": "2026-12-09T09:15:19Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -10650,9 +10642,9 @@
       "provider": "muse-1",
       "queued_at": "2026-12-09T09:15:35Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48269047885",
+      "run_id": "pending:26da4467-1796808981",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T09:16:26Z",
+      "started_at": "2026-12-09T09:36:48Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -10665,9 +10657,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T09:27:06Z",
+    "at": "2026-12-09T09:36:48Z",
     "url": "",
-    "what": "build #6191 on claude-3"
+    "what": "build #6192 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-09T09:23:12Z",
