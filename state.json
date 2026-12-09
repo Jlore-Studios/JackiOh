@@ -36849,12 +36849,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6250": {
-        "at": "2026-12-09T19:20:49Z",
-        "why": "Confirmed on main: fuzz-slice.sh:27-28 admits a different-reason failure counts as main's, judge() at :109 drops the base output, and fuzz.rs json() at :3660 omits Failure.signature (:2707, set at :3454) that the text report groups by at :2971."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
@@ -36888,7 +36883,8 @@
       "2026-12-09T16:49:16Z",
       "2026-12-09T16:49:16Z",
       "2026-12-09T18:07:52Z",
-      "2026-12-09T18:17:35Z"
+      "2026-12-09T18:17:35Z",
+      "2026-12-09T19:20:59Z"
     ],
     "decided": [
       {
