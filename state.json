@@ -9010,6 +9010,14 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "6148": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-09T02:22:19Z",
+      "requested_by": "jgoetzmann-bot",
+      "stop_requested": false,
       "suggestion": true
     }
   },
