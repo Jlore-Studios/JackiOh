@@ -19,8 +19,11 @@ use crate::config::{AI_EVAL, AI_GATE_BUDGET};
 use crate::deck::{AiDeckBoost, AiDeckOptions, build_ai_deck};
 use crate::evaluate::{NextSwing, evaluate};
 use crate::gate::subject_seat_of;
-use crate::match_::{MatchConfig, MatchHooks, MatchRecord, MatchSetup, SeatController, play_match, seated};
+use crate::match_::{
+    MatchConfig, MatchHooks, MatchRecord, MatchSetup, SeatController, ThrownError, play_match, seated,
+};
 use crate::shadow_ban::SHADOW_BAN_IDS;
+use crate::simulate::panic_message;
 use crate::types::SearchBudget;
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -145,6 +148,31 @@ pub fn record_counts(record: &MatchRecord, ai_seat: PlayerId) -> (i32, i32) {
     (errors, capped)
 }
 
+/// The first error `record_counts` charged to a game, for a person to replay it (triage only: no flag,
+/// threshold or ban reads it, and no run's is compared with another's, for a message can vary with the
+/// clock, R5679005): the first thrown error, else `ai_seat`'s first refused action, else the first
+/// search panic a decision caught. It reads only what `record_counts` counts, so the greedy seat's
+/// refusals stay out (R5679004). A fallback has no message and yields `None`.
+pub fn first_error_of(record: &MatchRecord, ai_seat: PlayerId) -> Option<ThrownError> {
+    if let Some(thrown) = record.thrown.first() {
+        return Some(thrown.clone());
+    }
+    if let Some(refused) = record.rejected.iter().find(|refused| refused.seat == ai_seat) {
+        return Some(ThrownError {
+            seat: refused.seat,
+            message: format!(
+                "refused \"{}\": {}",
+                refused.action.action_type().as_str(),
+                refused.error
+            ),
+        });
+    }
+    record.first_sim_panic.as_ref().map(|caught| ThrownError {
+        seat: caught.seat,
+        message: format!("search panic: {}", caught.message),
+    })
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SweepStats {
@@ -179,6 +207,18 @@ pub struct SweepStats {
     pub winning_plays: i32,
 }
 
+/// The first game of a sweep line that erred or timed out, to replay that one game: the line's first game
+/// that erred, else its first that timed out. `error` is that game's first error (`first_error_of`), absent
+/// when it has no message (a fallback, or a game that only timed out). Triage only: no flag, threshold or
+/// ban reads it and no run's is compared with another's, for a message can vary with the clock (R5679005).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SweepFirstFailure {
+    pub seed: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<ThrownError>,
+}
+
 /// One card at one tier. `unswept`: never once affordable in hand, so its games say nothing about whether
 /// the AI can play it (a report, not a ban flag). Derefs to its flattened stats.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -189,6 +229,9 @@ pub struct SweepResult {
     pub tier: Difficulty,
     pub flags: Vec<SweepFlag>,
     pub unswept: bool,
+    /// The first game that erred or timed out; absent when no game failed, and in an older slice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_failure: Option<SweepFirstFailure>,
 }
 
 impl Deref for SweepResult {
@@ -215,6 +258,10 @@ pub struct SweepSuspect {
     pub forced: String,
     pub errors: i32,
     pub timeouts: i32,
+    /// The suspect game's first error (its seed is `seed`); absent when the game has none, and in an
+    /// older slice. Triage only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_error: Option<ThrownError>,
 }
 
 /// R390: one at-risk card's pass 2 at one tier. `cards` holds every at-risk card dealt in these games, the
@@ -228,6 +275,9 @@ pub struct SweepPass2 {
     pub games: i32,
     pub cards: Vec<SweepStats>,
     pub suspects: Vec<SweepSuspect>,
+    /// The first game that erred or timed out; absent when no game failed, and in an older slice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_failure: Option<SweepFirstFailure>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -554,6 +604,8 @@ struct SweepGame {
     timeouts: i32,
     raw_timeouts: i32,
     capped_games: i32,
+    /// The game's first error (`first_error_of`), or the panic that ended it before it was played.
+    error: Option<ThrownError>,
 }
 
 /// R390: one play of a card by `seat`, counted in `plays`. A play from or into a finished game stays out of
@@ -649,7 +701,7 @@ fn play_sweep_game(
     })) {
         Ok(setup) => setup,
         // Not deck-legal, or the pool is too small: an error.
-        Err(_) => {
+        Err(payload) => {
             return SweepGame {
                 cards: vec![SweepStats {
                     games: 1,
@@ -659,6 +711,10 @@ fn play_sweep_game(
                 timeouts: 0,
                 raw_timeouts: 0,
                 capped_games: 0,
+                error: Some(ThrownError {
+                    seat: subject_seat_of(n),
+                    message: format!("dealing the game panicked: {}", panic_message(payload.as_ref())),
+                }),
             };
         }
     };
@@ -746,23 +802,81 @@ fn play_sweep_game(
     timeouts += slow_decisions;
     raw_timeouts += raw_slow_decisions;
 
-    match played {
+    let error = match played {
         Ok(record) => {
             let (record_errors, capped) = record_counts(&record, ai_seat);
             errors += record_errors;
             capped_games += capped;
             timeouts += capped;
             raw_timeouts += capped;
+            first_error_of(&record, ai_seat)
         }
-        Err(_) => errors += 1,
-    }
+        Err(payload) => {
+            errors += 1;
+            Some(ThrownError {
+                seat: ai_seat,
+                message: format!("the match panicked: {}", panic_message(payload.as_ref())),
+            })
+        }
+    };
     SweepGame {
         cards,
         errors,
         timeouts,
         raw_timeouts,
         capped_games,
+        error,
     }
+}
+
+/// The first game of a sweep line that erred and the first that timed out, in play order.
+#[derive(Default)]
+struct FirstFailure {
+    erred: Option<SweepFirstFailure>,
+    slow: Option<SweepFirstFailure>,
+}
+
+impl FirstFailure {
+    /// Takes one game, in play order: the first that erred and the first that timed out are kept.
+    fn note(&mut self, seed: &str, game: &SweepGame) {
+        let held = if game.errors > 0 {
+            &mut self.erred
+        } else if game.timeouts > 0 {
+            &mut self.slow
+        } else {
+            return;
+        };
+        if held.is_none() {
+            *held = Some(SweepFirstFailure {
+                seed: seed.to_string(),
+                error: game.error.clone(),
+            });
+        }
+    }
+
+    /// The line's first game that erred, else its first that timed out.
+    fn into_failure(self) -> Option<SweepFirstFailure> {
+        self.erred.or(self.slow)
+    }
+}
+
+/// R390: the suspects one game of `forced` adds: every other card dealt in it, when it erred or timed out.
+fn suspects_of(game: &SweepGame, forced: &str, seed: &str) -> Vec<SweepSuspect> {
+    if game.errors + game.timeouts == 0 {
+        return Vec::new();
+    }
+    game.cards
+        .iter()
+        .filter(|card| card.def_id != forced)
+        .map(|card| SweepSuspect {
+            def_id: card.def_id.clone(),
+            seed: seed.to_string(),
+            forced: forced.to_string(),
+            errors: game.errors,
+            timeouts: game.timeouts,
+            first_error: game.error.clone(),
+        })
+        .collect()
 }
 
 /// Pass 1: `seeds` games (default seedsPerCard) of an AI on `tier`'s handicap (default Easy) whose deck
@@ -783,17 +897,12 @@ pub fn sweep_card(def_id: &str, options: &SweepOptions) -> SweepResult {
     };
     let tracked = [def_id.to_string()];
 
+    let mut failure = FirstFailure::default();
     let first = options.first.unwrap_or(1);
     for n in first..first + seeds {
-        let game = play_sweep_game(
-            &sweep_seed("sweep", tier, def_id, face, n),
-            def_id,
-            n,
-            tier,
-            &filler,
-            &tracked,
-            options,
-        );
+        let seed = sweep_seed("sweep", tier, def_id, face, n);
+        let game = play_sweep_game(&seed, def_id, n, tier, &filler, &tracked, options);
+        failure.note(&seed, &game);
         let card = game.cards.into_iter().next().unwrap_or_else(|| SweepStats {
             games: 1,
             ..empty_face_stats(def_id, face)
@@ -817,6 +926,7 @@ pub fn sweep_card(def_id: &str, options: &SweepOptions) -> SweepResult {
         tier,
         flags,
         unswept,
+        first_failure: failure.into_failure(),
     }
 }
 
@@ -846,11 +956,13 @@ pub fn sweep_at_risk(
     let mut totals: IndexMap<String, SweepStats> = IndexMap::new();
     totals.insert(def_id.to_string(), empty_face_stats(def_id, face));
     let mut suspects: Vec<SweepSuspect> = Vec::new();
+    let mut failure = FirstFailure::default();
 
     let first = options.first.unwrap_or(1);
     for n in first..first + seeds {
         let seed = sweep_seed("sweep2", tier, def_id, face, n);
         let game = play_sweep_game(&seed, def_id, n, tier, &filler, &tracked, options);
+        failure.note(&seed, &game);
         for card in &game.cards {
             let forced = card.def_id == def_id;
             let total = totals
@@ -866,16 +978,8 @@ pub fn sweep_at_risk(
                     ..card.clone()
                 },
             );
-            if !forced && game.errors + game.timeouts > 0 {
-                suspects.push(SweepSuspect {
-                    def_id: card.def_id.clone(),
-                    seed: seed.clone(),
-                    forced: def_id.to_string(),
-                    errors: game.errors,
-                    timeouts: game.timeouts,
-                });
-            }
         }
+        suspects.extend(suspects_of(&game, def_id, &seed));
     }
 
     SweepPass2 {
@@ -884,6 +988,7 @@ pub fn sweep_at_risk(
         games: seeds,
         cards: totals.into_values().collect(),
         suspects,
+        first_failure: failure.into_failure(),
     }
 }
 
@@ -1224,5 +1329,79 @@ mod tests {
             sweep_seed("sweep2", Difficulty::Hard, id, SweepFace::Radiant, 3),
             "sweep2:hard:core-011:radiant:3"
         );
+    }
+
+    fn game(errors: i32, timeouts: i32, error: Option<ThrownError>) -> SweepGame {
+        SweepGame {
+            cards: ["core-011", "core-012", "core-013"]
+                .iter()
+                .map(|id| SweepStats {
+                    games: 1,
+                    ..empty_face_stats(id, SweepFace::Base)
+                })
+                .collect(),
+            errors,
+            timeouts,
+            raw_timeouts: timeouts,
+            capped_games: 0,
+            error,
+        }
+    }
+
+    fn boom() -> ThrownError {
+        ThrownError {
+            seat: PlayerId::P1,
+            message: "controller ai threw: boom".to_string(),
+        }
+    }
+
+    #[test]
+    fn a_games_suspects_name_its_seed_and_first_error() {
+        let erred = suspects_of(&game(1, 0, Some(boom())), "core-011", "sweep2:easy:core-011:3");
+        assert_eq!(
+            erred
+                .iter()
+                .map(|suspect| suspect.def_id.as_str())
+                .collect::<Vec<_>>(),
+            ["core-012", "core-013"]
+        );
+        for suspect in &erred {
+            assert_eq!(suspect.seed, "sweep2:easy:core-011:3");
+            assert_eq!(suspect.forced, "core-011");
+            assert_eq!((suspect.errors, suspect.timeouts), (1, 0));
+            assert_eq!(suspect.first_error, Some(boom()));
+        }
+        let slow = suspects_of(&game(0, 2, None), "core-011", "sweep2:easy:core-011:4");
+        assert_eq!(slow.len(), 2);
+        assert!(
+            slow.iter()
+                .all(|suspect| suspect.first_error.is_none() && suspect.timeouts == 2)
+        );
+        assert!(suspects_of(&game(0, 0, None), "core-011", "sweep2:easy:core-011:5").is_empty());
+    }
+
+    #[test]
+    fn a_lines_first_failure_is_its_first_game_that_erred_else_its_first_that_timed_out() {
+        let play = |games: &[SweepGame]| {
+            let mut failure = FirstFailure::default();
+            for (n, played) in games.iter().enumerate() {
+                failure.note(&format!("sweep:easy:core-011:{}", n + 1), played);
+            }
+            failure.into_failure()
+        };
+        let clean = || game(0, 0, None);
+        let found = play(&[
+            clean(),
+            game(0, 1, None),
+            game(1, 0, Some(boom())),
+            game(1, 0, None),
+        ])
+        .expect("a game erred");
+        assert_eq!(found.seed, "sweep:easy:core-011:3");
+        assert_eq!(found.error, Some(boom()));
+        let slow = play(&[clean(), game(0, 1, None), clean()]).expect("a game timed out");
+        assert_eq!(slow.seed, "sweep:easy:core-011:2");
+        assert_eq!(slow.error, None);
+        assert_eq!(play(&[clean(), clean()]), None);
     }
 }
