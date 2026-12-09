@@ -90,17 +90,8 @@ pub fn move_mana_crystals(
 }
 
 /// R4590002 (IA #135): `thief` steals `count` crystals off the capped max, the victim's own first (up to
-/// `held`), so those come back one a turn (§2.3); the thief holds them past the cap (R4331001).
-pub fn move_some_mana_crystals(
-    state: &mut GameState,
-    thief: PlayerId,
-    victim: PlayerId,
-    count: i32,
-) -> (i32, i32) {
-    move_some_mana_crystals_filled(state, thief, victim, count, true)
-}
-
-/// R5382002 (FvH #152): as `move_some_mana_crystals`, the gain arriving empty unless `filled` (§2.3).
+/// `held`), so those come back one a turn (§2.3); the thief holds them past the cap (R4331001). R5382002 (FvH
+/// #152): the gain arrives empty unless `filled`.
 pub fn move_some_mana_crystals_filled(
     state: &mut GameState,
     thief: PlayerId,

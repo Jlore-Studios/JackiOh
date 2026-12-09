@@ -24,8 +24,9 @@ export function signOut(): void {
   // second press would load the page at once and cut off the revocation. It joins the first instead.
   if (signingOut) return;
   const session = readSession();
-  // #3727: the server forgets this device's daily push subscription while the token still works.
-  if (session !== null) forgetPushOnSignOut(session.accessToken);
+  // #3727: the server forgets this device's daily push subscription just before the revoke, with its
+  // token, renewed first when expired (R194, PU9), so it still works.
+  const forgetPushWith = session === null ? undefined : forgetPushOnSignOut();
   clearSession();
   // Whatever sign-up or reset this browser was waiting on ends with it (R193): an address left
   // armed here would accept the next person's link, or one planted by someone else.
@@ -42,7 +43,7 @@ export function signOut(): void {
     leave();
     return;
   }
-  const revoking = revokeSignedOutSession(session);
+  const revoking = revokeSignedOutSession(session, forgetPushWith);
   if (!sessionNearExpiry(session, Date.now())) {
     leave();
     return;

@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from "react";
 
-import { sessionIdFromToken } from "../auth/redirect.ts";
+import { sessionKeyOf } from "../auth/redirect.ts";
 import type { CardOwnership, OwnedByCard } from "../cards/cosmetics.ts";
 import { FULL_ART_GATED } from "../cards/fullArt.ts";
 import { readOwnedFullArt } from "../cards/ownedFullArt.ts";
@@ -23,10 +23,6 @@ export type AlmanacReads = {
   readOwned?: (token: string) => Promise<OwnedByCard>;
 };
 
-function sessionOf(token: string): string {
-  return sessionIdFromToken(token) ?? token;
-}
-
 /**
  * The cards `token`'s account owns, as its own copies, and the cosmetics it owns on them; null for
  * no token, until both reads answer, and after either fails. A renewed token of the same session
@@ -36,7 +32,7 @@ export function useAlmanacOwnCopies(
   token: string | null,
   { gated = FULL_ART_GATED, readCollection = getCollection, readOwned = readOwnedFullArt }: AlmanacReads = {},
 ): OwnCopies | null {
-  const session = token === null ? null : sessionOf(token);
+  const session = token === null ? null : sessionKeyOf(token);
   const [read, setRead] = useState<{ session: string; own: OwnCopies } | null>(null);
   useEffect(() => {
     if (token === null) return undefined;
@@ -44,7 +40,7 @@ export function useAlmanacOwnCopies(
     const owned: Promise<CardOwnership> = gated ? readOwned(token) : Promise.resolve("every");
     Promise.all([readCollection(token), owned]).then(
       ([collection, cosmetics]) => {
-        if (current) setRead({ session: sessionOf(token), own: { cards: ownedCardIds(collection), owned: cosmetics } });
+        if (current) setRead({ session: sessionKeyOf(token), own: { cards: ownedCardIds(collection), owned: cosmetics } });
       },
       () => {
         // No card is the viewer's: every face draws as before, and the next visit reads again.
