@@ -9909,15 +9909,8 @@
       }
     },
     "6274": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48431928448",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-09T23:43:58Z",
-        "until": "2026-12-10T00:13:58Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T23:43:50Z",
         "difficulty": "medium",
@@ -9936,10 +9929,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- | File | New / change | What changes there |\n- |---|---|---|\n- | `eslint.config.js` | change | Append one `no-restricted-syntax` entry to the web/admin test block (~lines 83\u201399) and one to the e2e deckable-filter block (~lines 190\u2013207) |\n- | `apps/web/src/net/eslint-config.test.ts` | change | Append one row to `SYNTAX_FIXTURES` (~lines 40\u201347) keyed on the new message's start |\n- Must not touch: anything under `.github/`, `.harness/`, `.squishy/`, `bot/`; no spec notes, rulings, pending, history, `INDEX.md`, `CARDS.md`, or generated files. No spec section or ruling governs this change (it alters no game rule, so no ruling note and no `proven_in` test are needed).\n- ## Steps\n- 1. Read `eslint.config.js` lines 83\u201399 (web/admin test block, files `apps/web/**/*.test.{ts,tsx}` and `apps/admin/**/*.test.{ts,tsx}`) and lines 190\u2013207 (e2e block, files `e2e/cypress/**/*.{ts,tsx}`), plus `apps/web/src/net/eslint-config.test.ts` lines 38\u201358 (fixture lookup by message start).\n- 2. In the web/admin test block, append a second entry to its `no-restricted-syntax` array after the real-time-wait entry (keep that entry; same-block appends do not trigger the #6030 replacement hazard noted at the top of the file). Entry, copied exactly:\n- - selector: `CallExpression:matches([callee.object.name=\"it\"][callee.property.name=\"only\"], [callee.object.name=\"describe\"][callee.property.name=\"only\"], [callee.object.name=\"context\"][callee.property.name=\"only\"], [callee.object.name=\"test\"][callee.property.name=\"only\"])`\n- - message: `No focused tests in a committed spec: .only silently narrows the shard so the rest of the file never runs while the suite stays green; gate conditionally with .skip/skipIf instead (#6274).`\n- 3. In the e2e block, append an entry with the identical selector and identical message after the deckable-filter entry (identical message so one fixture row covers both blocks).\n- 4. In `SYNTAX_FIXTURES`, append one row: `[\"No focused tests\", { code: 'it.only(\"probe\", () => {});\\n' }]`. The lookup matches on message start, so the key must stay a prefix of the message in step 2.\n- 5. Run `pnpm exec eslint apps/web apps/edge apps/admin e2e` on the untouched tree and confirm it passes unchanged (zero `.only` hits expected).\n- 6. Scratch-prove it: create `e2e/cypress/e2e/zz-only-probe.cy.ts` containing only `it.only(\"probe\", () => {});`, run `pnpm exec eslint e2e/cypress/e2e/zz-only-probe.cy.ts`, confirm it fails with the new message; remove `.only`, re-run, confirm it passes; then delete the scratch file.\n- 7. Confirm the legitimate skips still lint clean: `pnpm exec eslint e2e/cypress/e2e/99-online-smoke.cy.ts apps/web/src/net/check-assets.test.ts apps/web/src/net/first-load.test.ts`.\n- 8. Run `pnpm --dir apps/web test src/net/eslint-config.test.ts` so the new entries are covered by the every-entry-under-every-path check.\n- ## Tests\n- - `apps/web/src/net/eslint-config.test.ts`, existing test `finds the bans it checks, Math.random's among them`: asserts the ban list loads; passes unchanged.\n- - Same file, existing test `probes every ban's block under at least one path it names`: asserts the touched blocks still match a probe path; passes unchanged.\n- - Same file, existing test `reports every entry under every probe path its block names, unless a listed file's later block drops it`: now also asserts the two new `.only` entries fire under the web, admin, and both e2e probe paths via the new fixture row; the command in step 8 runs all three.\n- - Manual scratch check (no committed test): step 6 above, fail-then-pass on `it.only(`.\n- - Manual skip check: step 7 above, the ONLINE-gated spec and the two built-artifact `skipIf` suites lint clean.\n- ## Done when\n- - [ ] `pnpm exec eslint apps/web apps/edge apps/admin e2e` passes on the tree with no suppressions added.\n- - [ ] Scratch spec with `it.only(` fails the lint with the new message; removing `.only` passes again; scratch file deleted.\n- - [ ] The ONLINE-gated spec and both built-artifact `skipIf` suites still lint clean.\n- - [ ] `pnpm --dir apps/web test src/net/eslint-config.test.ts` passes.\n- - [ ] Only the two files in the table changed; no ruling or spec note was needed.\n- ## Risks\n- - Flat-config replacement (#6030, file header): a new block naming the same files with the same rule would silently drop the #1490 wait ban or the #5543 deckable ban, which the fixture test would catch. Avoided by appending entries inside the existing blocks, never adding a block.\n- - Selector overreach: the property matcher is the exact name `only`, so `.skip` and `.skipIf` cannot match; the object list is exactly `it`, `describe`, `context`, `test`.\n- - `it.only.each` / `describe.only.each` chains do not match (callee shape differs); deliberately out of scope, none exist on the tree.\n- - `apps/edge` tests are not named by the existing client test block, so they stay uncovered as today; widening that block's globs would change the #1490 ban's scope, so it is left alone (possible follow-up issue, not this one).\n- - The scratch probe file must be deleted; if left behind it would fail the tree lint.\n- ## Open questions\n- None blocking. Possible non-blocking follow-up for a person to file later: extend the same `.only` ban to `apps/edge` test globs, which the current client test block does not name.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6274 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6274/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-2",
       "owner_since": "2026-12-09T23:34:25Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -9952,9 +9944,9 @@
       "provider": "muse-2",
       "queued_at": "2026-12-09T23:34:43Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48431928448",
+      "run_id": "pending:0cc2ef40-1796859933",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T23:35:31Z",
+      "started_at": "2026-12-09T23:45:50Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -10018,9 +10010,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T23:45:21Z",
+    "at": "2026-12-09T23:45:50Z",
     "url": "",
-    "what": "build #6272 on muse-1"
+    "what": "build #6274 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-09T23:33:18Z",
