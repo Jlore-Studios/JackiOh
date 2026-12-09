@@ -45,16 +45,17 @@ import { legacyArtUri } from "./svg.ts";
 import { compositionFor, mixHex, themeFor } from "./themes.ts";
 import { LEGACY_PREFIX, LEGACY_TOUCHES, legacySvg, snapshotArtOf, type LegacyTouch } from "./traininggrounds.ts";
 import { recipe, svgOf } from "../../test/artScene.tsx";
+import { SCENE_PASS, SCENE_PASS_DEEP_RARITIES, SCENE_PASS_DEEP_SIZE, SCENE_PASS_SIZE } from "../../test/scenePass.ts";
 
-/** The pass: every catalog entry of the two sets, tokens included. */
-const PASS: readonly CardDef[] = Object.values(CATALOG).filter((card) => card.set === "Meditative+" || card.set === "Training Grounds");
+/** The pass: every catalog entry of the two sets, tokens included, in id order (test/scenePass.ts, which set-scenes.cy.tsx reads too, #6208). */
+const PASS: readonly CardDef[] = SCENE_PASS;
 const MEDITATIVE_PLUS = PASS.filter((card) => card.set === "Meditative+");
 /** The Legacy cards, each a snapshot of a Core card (R2724000). */
 const LEGACY = PASS.filter((card) => snapshotArtOf(card.id) !== null);
 const OWN = PASS.filter((card) => snapshotArtOf(card.id) === null);
 const TRAINING_GROUNDS = OWN.filter((card) => card.set === "Training Grounds");
 /** The rarer than Rare: a scene with a foreground, a middle and a background. */
-const DEEP: readonly Rarity[] = ["Epic", "Legendary", "Mythic"];
+const DEEP: readonly Rarity[] = SCENE_PASS_DEEP_RARITIES;
 /** What a face may never print (art.test.ts's checks). */
 const UNCLEAN = /NaN|undefined|Infinity|<text|<title|href|<image/;
 /** The rows of the 100-unit picture a face's window shows, and a Unit's taller portrait (sceneRecipes.ts's header; cards.css `.cf-art-frame`). */
@@ -101,8 +102,13 @@ function coreOf(card: CardDef): { readonly coreId: string; readonly name: string
 }
 
 describe("R3393000 Meditative+ and Training Grounds drawn as scenes", () => {
+  it("R3393000 #6208 SCENE_PASS_DEEP_SIZE of the pass are Epic or rarer, and the pass is in id order, as set-scenes.cy.tsx draws it", () => {
+    expect(PASS.filter((card) => DEEP.includes(card.rarity))).toHaveLength(SCENE_PASS_DEEP_SIZE);
+    expect(PASS.map((card) => card.id)).toEqual(PASS.map((card) => card.id).sort());
+  });
+
   it("R3393000 the pass is the issue's 94 entries and #5720's Stasis Field, each with a recipe of its own, off ART_DETAIL_SHORT", () => {
-    expect(PASS).toHaveLength(95);
+    expect(PASS).toHaveLength(SCENE_PASS_SIZE);
     expect(MEDITATIVE_PLUS).toHaveLength(34);
     expect(TRAINING_GROUNDS).toHaveLength(41);
     expect(LEGACY).toHaveLength(20);
