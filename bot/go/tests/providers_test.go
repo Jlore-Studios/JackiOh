@@ -221,8 +221,8 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 		seats[p.ID] = list
 	}
 	both := func() []any {
-		// Pinned (#5841): Opus 5.5 and Sonnet 5.5, not the aliases, which move with each release.
-		return []any{[]any{"claude-opus-5-5", "strong"}, []any{"claude-sonnet-5-5", "medium"}}
+		// The aliases (#5846), so each follows its family's releases.
+		return []any{[]any{"opus", "strong"}, []any{"sonnet", "medium"}}
 	}
 	want := map[string][]any{
 		"claude-3": both(), "claude-1": both(), "claude-4": both(), "claude-5": both(),
@@ -248,10 +248,10 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 	}
 	// agy runs Gemini 3.8 Flash, a medium model in every role.
 	assertEqual(t, models("medium"), []string{"muse-spark-1.3-contributor", "gemini-3.8-flash-high",
-		"gpt-5.6-sol", "claude-sonnet-5-5"})
+		"gpt-5.6-sol", "sonnet"})
 	assertEqual(t, []any{pool.Get("agy").Effort, pool.Get("agy").Roles},
 		[]any{"high", []string{"plan", "build", "fix", "revise", "review", "suggest"}})
-	assertEqual(t, models("strong"), []string{"claude-opus-5-5"})
+	assertEqual(t, models("strong"), []string{"opus"})
 	kind := reflect.TypeOf(providers.Provider{})
 	for range pool.Ordered() {
 		_, difficult := kind.FieldByName("Difficult")

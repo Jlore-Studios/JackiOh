@@ -3964,6 +3964,56 @@
   "death",
   "play"
  ],
+ "stinkyscapeplus-t-terminus-starship-last-light": [
+  "attack",
+  "death",
+  "play"
+ ],
+ "stinkyscapeplus-t-terminus-starship-ashen-skiff": [
+  "attack",
+  "death",
+  "play"
+ ],
+ "stinkyscapeplus-t-terminus-starship-final-ferry": [
+  "attack",
+  "death",
+  "play"
+ ],
+ "stinkyscapeplus-t-terminus-starship-dusk-tender": [
+  "attack",
+  "death",
+  "play"
+ ],
+ "stinkyscapeplus-t-terminus-starship-cinder-barge": [
+  "attack",
+  "death",
+  "play"
+ ],
+ "stinkyscapeplus-t-terminus-starship-grave-horizon": [
+  "attack",
+  "death",
+  "play"
+ ],
+ "stinkyscapeplus-t-terminus-starship-long-goodbye": [
+  "attack",
+  "death",
+  "play"
+ ],
+ "stinkyscapeplus-t-terminus-starship-cold-sun": [
+  "attack",
+  "death",
+  "play"
+ ],
+ "stinkyscapeplus-t-terminus-starship-final-harvest": [
+  "attack",
+  "death",
+  "play"
+ ],
+ "stinkyscapeplus-t-terminus-starship-starless-hymn": [
+  "attack",
+  "death",
+  "play"
+ ],
  "stinkyscapeplus-t-ai-01": [
   "cast"
  ],

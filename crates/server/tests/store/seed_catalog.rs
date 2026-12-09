@@ -512,7 +512,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         }
         // R3038000: Stinkyscape's Dormant Starship and Stinkyscape+'s ten Terminus Starships.
         assert_eq!(rows_tagged("Starship"), tagged("Starship"));
-        assert_eq!(tagged("Starship"), stinkyscape(1) + stinkyscape_plus(10));
+        assert_eq!(tagged("Starship"), stinkyscape(1) + stinkyscape_plus(20));
         // R3535002: the Stinkyscape+ family tags (SPEC §8.12), and Paperclip on Stinkyscape #44 since S01.
         for (tag, stinky, count, stinky_plus_plus) in [
             ("Mindustrial", 0, 77, 1),

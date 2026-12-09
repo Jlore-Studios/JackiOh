@@ -501,6 +501,14 @@ function PracticeScreen({
   // Read when a game starts, so a prop change mid-game does not tear the game down.
   const factory = useRef(hostFactory ?? defaultHostFactory);
   const scripts = useRef(coachScript ?? scriptFor);
+  /**
+   * #6217: the setup boots one host while the player picks a deck and an opponent, so the
+   * worker's boot and the engine's instantiation overlap the picking. Only when the setup
+   * shows at mount: an autostarted or resumed game never shows it, and a return to the setup
+   * after a game boots none (the mount effect runs once).
+   */
+  const [prebootAtMount] = useState(() => game === null);
+  const prebooted = useRef<PracticeHost | null>(null);
 
   /** The last catalog a game brought, so the next setup screen previews decks without asking. */
   const [gameDefs, setGameDefs] = useState<CardDefs | null>(null);
@@ -512,9 +520,26 @@ function PracticeScreen({
     pace.current = pacing ?? pacingFor(params);
   }, [hostFactory, coachScript, pacing, params]);
 
+  // #6217: after the layout effect above, so the first host is made with the latest factory.
+  useEffect(() => {
+    if (!prebootAtMount) return undefined;
+    const host = factory.current();
+    prebooted.current = host;
+    return () => {
+      // Leaving the setup without starting gives the waiting host up; a claimed game nulled
+      // the ref when it took the host, so this is a no-op once the game owns it.
+      const pending = prebooted.current;
+      prebooted.current = null;
+      pending?.dispose();
+    };
+  }, [prebootAtMount]);
+
   useEffect(() => {
     if (game === null) return;
-    const next = createPracticeController({ host: factory.current(), pacing: pace.current });
+    // #6217: take the host the setup booted while it is still waiting; otherwise boot one now.
+    const owned = prebooted.current;
+    prebooted.current = null;
+    const next = createPracticeController({ host: owned ?? factory.current(), pacing: pace.current });
     // Subscribed before `start` is sent, so the coach reads every snapshot (tutorial/tracker.ts).
     const lessonId = game.lesson;
     const coach =

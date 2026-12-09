@@ -55,7 +55,7 @@ const BODIES: Record<string, unknown> = {
         opponent: { profileId: "p2", username: "Grape#12" },
       },
     ],
-    nextOffset: null,
+    nextBefore: null,
   },
   "/api/daily/settings": { emailOn: true, hasEmail: true, vapidPublicKey: null, pushDevices: 0 },
 };

@@ -146,5 +146,24 @@ mod tests {
             assert_eq!(s.count("trapFired"), 1);
             assert_eq!(enemy_count(&s), 0, "the pick and its neighbour die together");
         }
+
+        #[test]
+        fn a_unit_not_adjacent_to_the_pick_survives() {
+            // No two side by side: whichever is picked dies alone.
+            let field =
+                json!([{ "def": WALL, "lane": 1 }, { "def": WALL, "lane": 3 }, { "def": WALL, "lane": 5 }]);
+            let mut s = armed(true, field);
+            cast_stockpile(&mut s);
+            assert_eq!(s.count("trapFired"), 1);
+            assert_eq!(enemy_count(&s), 2, "one of three destroyed");
+        }
+
+        #[test]
+        fn with_no_enemy_unit_it_stays_set() {
+            let mut s = armed(true, json!([]));
+            cast_stockpile(&mut s);
+            assert_eq!(s.count("trapFired"), 0);
+            s.expect_in_zone(ID, "field");
+        }
     }
 }

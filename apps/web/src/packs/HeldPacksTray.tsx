@@ -19,7 +19,6 @@ import { EmptyState } from "../empty/EmptyState.tsx";
 import { DialogClose } from "../game/Dialog.tsx";
 import { t } from "../i18n/i18n.ts";
 import type { PacksResponse } from "../net/api.ts";
-import { shopPath } from "../shop/storefront.ts";
 import PackObject from "./PackObject.tsx";
 import { PACK_TRAY_DEPTH_MAX, packName, packTestid } from "./packs.ts";
 
@@ -104,11 +103,7 @@ export default function HeldPacksTray({
   if (info.unopened.length === 0) {
     return (
       <section className="packs-tray" data-testid={packTestid.tray} aria-label={t("Held packs")}>
-        <EmptyState
-          text={t("No unopened packs.")}
-          testId={packTestid.none}
-          action={{ to: shopPath("packs"), label: t("Card packs"), testId: packTestid.trayPacks }}
-        />
+        <EmptyState text={t("No unopened packs.")} testId={packTestid.none} />
       </section>
     );
   }

@@ -557,6 +557,7 @@ describe("scripts/ci-scope.sh", () => {
         "eslint-suppressions.json",
         "vitest.config.ts",
         "scripts/browse.sh",
+        "scripts/patches-ship.sh",
         "scripts/promote-production.sh",
         "scripts/promote-staging.sh",
         "scripts/server-image.sh",
