@@ -498,12 +498,13 @@ pub(crate) async fn claim_and_start(
     refusal: impl FnOnce(&Taken) -> ApiError,
 ) -> Result<RoomStarted, ApiError> {
     let profile_id = joiner_id.to_string();
-    // R5351000: the statistics first (R3049000): no seat is held, no room claimed and no flag set while
-    // they load, so the room stays open and nobody is told of a game that does not exist yet.
+    // R5351000: the statistics first (R3049000, R6004001's one row): no seat is held, no room claimed and
+    // no flag set while they are read, so the room stays open and nobody is told of a game that does not
+    // exist yet.
     let win_rates = if matches!(frozen, FrozenChoice::Bo3 { .. }) {
         None
     } else {
-        Some(crate::api::stats::win_rate_snapshot(app).await)
+        Some(crate::api::stats::match_win_rates(app).await)
     };
     let match_id = new_uuid();
     let series_id = new_uuid();

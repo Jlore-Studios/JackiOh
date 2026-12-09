@@ -165,7 +165,7 @@ async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, Ser
     if app.matches.has(&match_id) {
         return Ok(false);
     }
-    let win_rates = crate::api::stats::win_rate_snapshot(app).await;
+    let win_rates = crate::api::stats::match_win_rates(app).await;
 
     let seated = game_seats(series)?;
     let (seats, seed) = (seated.seats, seated.seed);

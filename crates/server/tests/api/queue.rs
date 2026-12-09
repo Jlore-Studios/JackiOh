@@ -38,7 +38,7 @@ use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
 use crate::support::common::{default_seat_loadout, own_portraits};
 use crate::support::deps::{TestAppOptions, add_user, call, test_app, test_app_with};
 use crate::support::store::{
-    LoadSample, fake_lock, from, q, sample_at_first_load, stop_sampling, to_json, uuid,
+    LoadSample, MATCH_WIN_RATES_READ, fake_lock, from, q, sample_at_first_load, stop_sampling, to_json, uuid,
 };
 
 /// R143's seeds sit in a process-wide map: a test that sends or counts a seed takes this lock, `api::bots`'
@@ -2769,7 +2769,7 @@ mod r5351000_a_pair_waits_for_the_statistics_before_it_claims {
         let reached = Arc::new(AtomicU32::new(0));
         let seen = Arc::clone(&reached);
         fake_lock(&app).await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
-            if method == "statsTotals.loadRecords" && seen.fetch_add(1, Ordering::SeqCst) == 0 {
+            if method == MATCH_WIN_RATES_READ && seen.fetch_add(1, Ordering::SeqCst) == 0 {
                 for ticket in tables.tickets.iter_mut().filter(|ticket| ticket.id == "t-b") {
                     ticket.status = jackioh_server::db::store::TicketStatus::Canceled;
                 }
@@ -2780,7 +2780,7 @@ mod r5351000_a_pair_waits_for_the_statistics_before_it_claims {
         let made = try_pair(&app).await.expect("a sweep").made;
         stop_sampling(&app).await;
 
-        assert_eq!(reached.load(Ordering::SeqCst), 1, "the statistics were loaded once");
+        assert_eq!(reached.load(Ordering::SeqCst), 1, "the statistics were read once");
         assert_eq!(made, 0);
         assert!(matches_table(&app).await.is_empty());
         assert_eq!(in_match_of(&app, "player-a").await, Value::Null);
