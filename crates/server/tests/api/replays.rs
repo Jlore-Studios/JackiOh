@@ -531,7 +531,7 @@ mod r768_the_list {
             .map(|entry| entry["matchId"].as_str().unwrap_or(""))
             .collect();
         assert_eq!(ids, vec!["m-bad-hash", "m-portraits", "m-bo1", "m-plain"]);
-        assert!(body["nextOffset"].is_null());
+        assert!(body["nextBefore"].is_null());
 
         let ended = played.last.result.as_ref().expect("a finished game");
         let result_for = |seat: &str| match (ended.winner, seat) {
@@ -621,7 +621,7 @@ mod r768_the_list {
     }
 
     #[tokio::test]
-    async fn r768_pages_the_list_by_replay_list_page() {
+    async fn r768_pages_the_list_by_cursor() {
         let (app, tokens) = app_with_players().await;
         let played = played_game("replay-route-8", 2);
         let now = now_ms();
@@ -643,9 +643,9 @@ mod r768_the_list {
         assert_eq!(first["replays"].as_array().map(Vec::len), Some(REPLAY_LIST_PAGE));
         assert_eq!(first["replays"][0]["matchId"], "m-page-00");
         assert_eq!(first["replays"][0]["unavailable"], "earlier_patch");
-        assert_eq!(first["nextOffset"], json!(REPLAY_LIST_PAGE));
+        let next_before = first["nextBefore"].as_str().expect("a cursor").to_string();
 
-        let (status, second) = get(&app, &format!("/api/replays?offset={REPLAY_LIST_PAGE}"), &tokens.a).await;
+        let (status, second) = get(&app, &format!("/api/replays?before={next_before}"), &tokens.a).await;
         assert_eq!(status, 200, "{second}");
         assert_eq!(
             second["replays"]
@@ -653,11 +653,71 @@ mod r768_the_list {
                 .map(|entries| entries.iter().map(|entry| entry["matchId"].clone()).collect::<Vec<_>>()),
             Some(vec![json!(format!("m-page-{REPLAY_LIST_PAGE:02}"))])
         );
-        assert!(second["nextOffset"].is_null());
-        let (status, past) = get(&app, &format!("/api/replays?offset={}", i64::MAX), &tokens.a).await;
-        assert_eq!(status, 200, "{past}");
-        assert_eq!(past, json!({ "replays": [], "nextOffset": null }));
-        assert_eq!(get(&app, "/api/replays?offset=x", &tokens.a).await.0, 400);
+        assert!(second["nextBefore"].is_null());
+        // The same cursor rereads the same rows while nothing changes.
+        let (status, again) = get(&app, &format!("/api/replays?before={next_before}"), &tokens.a).await;
+        assert_eq!(status, 200, "{again}");
+        assert_eq!(again, second);
+        // `offset` is gone, and a cursor that is not a page's `nextBefore` is refused.
+        assert_eq!(get(&app, "/api/replays?offset=3", &tokens.a).await.0, 400);
+        assert_eq!(get(&app, "/api/replays?before=junk", &tokens.a).await.0, 400);
+    }
+
+    /// A match finishing and another's log purged between two page reads skip and repeat no row: the
+    /// second page starts at the first page's cursor, not at an offset.
+    #[tokio::test]
+    async fn pages_by_cursor_survive_an_insert_and_a_purge_between_reads() {
+        let (app, tokens) = app_with_players().await;
+        let played = played_game("replay-route-12", 2);
+        let now = now_ms();
+        for n in 0..REPLAY_LIST_PAGE {
+            let id = format!("m-scroll-{n:02}");
+            seed_finished(&app, Finish::new(&id, &played, now - n as i64), &played).await;
+        }
+        let long_ago = now - (MATCH_ACTION_RETENTION_DAYS + 1) * DAY_MS;
+        seed_finished(&app, Finish::new("m-scroll-old", &played, long_ago), &played).await;
+
+        let (status, first) = get(&app, "/api/replays", &tokens.a).await;
+        assert_eq!(status, 200, "{first}");
+        let shown: Vec<String> = first["replays"]
+            .as_array()
+            .expect("replays")
+            .iter()
+            .map(|entry| entry["matchId"].as_str().unwrap_or("").to_string())
+            .collect();
+        assert_eq!(shown.len(), REPLAY_LIST_PAGE);
+        let next_before = first["nextBefore"].as_str().expect("a cursor").to_string();
+
+        // One match ends above the cursor, and the old game waiting below it loses its log, before the
+        // second read.
+        seed_finished(&app, Finish::new("m-scroll-new", &played, now + 1_000), &played).await;
+        let purged = purge_expired(&app).await.expect("the purge runs");
+        assert_eq!(purged.match_actions, played.log.len() as i64);
+
+        let (status, second) = get(&app, &format!("/api/replays?before={next_before}"), &tokens.a).await;
+        assert_eq!(status, 200, "{second}");
+        let rest: Vec<String> = second["replays"]
+            .as_array()
+            .expect("replays")
+            .iter()
+            .map(|entry| entry["matchId"].as_str().unwrap_or("").to_string())
+            .collect();
+        // The purged game is gone, and nothing below the cursor is skipped or repeated: the pages
+        // concatenate exactly onto the first page (an offset would repeat its last row here).
+        assert!(rest.is_empty(), "{rest:?}");
+        let mut concatenated = shown.clone();
+        concatenated.extend(rest);
+        let mut seen = std::collections::BTreeSet::new();
+        assert!(concatenated.iter().all(|id| seen.insert(id)), "{concatenated:?}");
+        assert_eq!(concatenated, shown);
+        // The same cursor rereads the same rows.
+        let (status, again) = get(&app, &format!("/api/replays?before={next_before}"), &tokens.a).await;
+        assert_eq!(status, 200, "{again}");
+        assert_eq!(again, second);
+        // The newer game is listed still, on a fresh first page.
+        let (status, fresh) = get(&app, "/api/replays", &tokens.a).await;
+        assert_eq!(status, 200, "{fresh}");
+        assert_eq!(fresh["replays"][0]["matchId"], "m-scroll-new");
     }
 
     /// The result a listing gives the caller is the one their record counts (`results_record_for`): a

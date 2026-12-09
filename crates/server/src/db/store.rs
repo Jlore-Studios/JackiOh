@@ -627,6 +627,14 @@ pub struct ReplayRow {
     pub actions: i64,
 }
 
+/// R768: a `GET /api/replays` page's edge, the last shown row's end time and match id; the next page
+/// holds the rows strictly below it in `(ended_at desc, id desc)` order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReplayCursor {
+    pub ended_at: i64,
+    pub id: String,
+}
+
 /// R768: a row of `GET /api/replays` and `GET /api/friends/recent`, in one query; a fold reads
 /// `replays_get`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -1964,14 +1972,15 @@ impl Tx<'_> {
     }
 
     /// The finished matches with a result and an unpurged log `profile_id` sat in, newest ended first (the
-    /// id breaks ties), `limit` from `offset`, with `matches_mode_of`'s answer, in one query.
+    /// id breaks ties), at most `limit` rows strictly below `before` (`None` starts at the top), with
+    /// `matches_mode_of`'s answer, in one query.
     pub async fn replays_list_with_modes(
         &mut self,
         profile_id: &str,
         limit: i64,
-        offset: i64,
+        before: Option<ReplayCursor>,
     ) -> StoreResult<Vec<ReplayListRow>> {
-        dispatch!(self, replays_list_with_modes(profile_id, limit, offset))
+        dispatch!(self, replays_list_with_modes(profile_id, limit, before))
     }
 
     // rooms

@@ -1601,7 +1601,8 @@ R3727008). Both stores read an emptied seat back as `""` (`remove_daily_rows` em
 Migration 0101 only adds five indexes (#4712), for three reads that read rows they threw away, and the reaper
 gets a read of its own. `replays_list_with_modes` (`GET /api/replays`, `GET /api/friends/recent`) finds its page
 first, one arm per seat, each walking `matches_p1_over_ended_idx` or `matches_p2_over_ended_idx` (a seat, then
-the list's `order by`, partial on `status = 'over'`) in order and stopping after `limit + offset` rows, and joins
+the list's `order by`, partial on `status = 'over'`) in order, keeping the rows strictly below the page's
+keyset cursor (`ended_at`, then `id`) and stopping after `limit` rows, and joins
 only the page; it answers `ReplayListRow`, the seats, catalog version, ranked flag, portraits, result, log length
 and mode the two routes read, never a deck, board, loadout or win-rate snapshot (a change to that `order by`
 needs a migration that rebuilds both indexes). `results_record_for` (`GET /api/auth/me`) sums one count per seat,
