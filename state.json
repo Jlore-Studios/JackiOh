@@ -10460,7 +10460,7 @@
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-09T08:34:56Z",
-      "run_id": "pending:ee5564d6-1796805330",
+      "run_id": "48262370138",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
