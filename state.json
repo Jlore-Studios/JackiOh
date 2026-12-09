@@ -36431,15 +36431,6 @@
         "run_id": "48427398473",
         "taken_asks": []
       },
-      "3": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-09T23:08:28Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "48427504299",
-        "taken_asks": []
-      },
       "4": {
         "area": "ai",
         "count": 4,
