@@ -2,7 +2,8 @@
 //!
 //! A `CostRule` comes from a player modifier (AI Alignment Tax's is R48's timing turned outward) or a field
 //! aura (`Script.cost_aura`, Classic #68, #77), which Degrade and Upgrade move (B3.4). The ladder (R455):
-//! flat changes (R65's first), thresholds (R363), "costs (N)" sets, floors, 0. A cast is never refused (R70).
+//! flat changes (R65's first), thresholds (R363), "costs (N)" sets, caps (R6063402), floors, 0. A cast is never
+//! refused (R70).
 //! `mana.rs` imports this, never the reverse.
 
 use indexmap::IndexSet;
@@ -59,6 +60,18 @@ pub fn rule_reaches(state: &GameState, rule: &CostRule, card: &CardInstance) -> 
     // R4592002: likewise for cards from the opponent's deck.
     if rule.from_opponents_deck == Some(true) && !crate::origin::started_in_opponents_deck(card) {
         return false;
+    }
+    // R6063402: a rule of named cards or tags reaches only those.
+    if let Some(def_ids) = &rule.def_ids
+        && !def_ids.contains(&card.def_id)
+    {
+        return false;
+    }
+    if let Some(tags) = &rule.tags {
+        let carried = crate::query::tags_of(state, card);
+        if !tags.iter().any(|tag| carried.contains(tag)) {
+            return false;
+        }
     }
     match &rule.types {
         None => true,
@@ -220,6 +233,18 @@ pub fn climb_price_rules(price: i32, rules: &PriceRules, curvature: impl Fn(i32)
     if let Some(set) = set {
         cost = set;
     }
+    // R6063402: "can't cost more than (N)", last: the lowest cap holds, and only where it lowers the price.
+    for (rule, id) in &all {
+        let Some(cap) = rule.cap else {
+            continue;
+        };
+        if cost > cap {
+            cost = cap;
+            if let Some(id) = id {
+                used.insert((*id).to_string());
+            }
+        }
+    }
     ClimbedPrice {
         price: cost,
         used: used.into_iter().collect(),
@@ -332,6 +357,10 @@ pub fn cost_rule_text(rule: &CostRule, next: bool) -> String {
     let verb = if plural { "cost" } else { "costs" };
     if let Some(set_to) = rule.set_to {
         return format!("{subject} {verb} ({set_to})");
+    }
+    // R6063402.
+    if let Some(cap) = rule.cap {
+        return format!("{subject} can't cost more than ({cap})");
     }
     let amount = rule.amount.unwrap_or(0);
     let floor = rule
