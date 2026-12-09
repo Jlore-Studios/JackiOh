@@ -12203,6 +12203,8 @@
       }
     },
     "6228": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T14:05:40Z",
@@ -12216,8 +12218,11 @@
         "trail": "- Base production build and tutorial suite are still running; both results arrive on their own. So far: 156/156 practice tests green, typecheck, eslint, `spec check`, and first-load static tests green, with the ruling, pending note, and \u00a79.9 link in place.\n- Remaining: serve the base bundle and capture five throttled start-to-board runs, then build and measure the branch bundle the same way, remove the `base-6217` worktree, and write the pull-request message with both medians.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the practice worker boots while the player chooses on the setup screen\"} -->\n- ## What changed\n- The practice setup now boots its worker while the player picks a deck and an opponent, instead of on Start.\n- - `apps/web/src/routes/practice.tsx`: `PracticeScreen` constructs one `PracticeHost` in a mount effect (only when the setup shows at mount, so autostarted and resumed games boot none) and hands it to `createPracticeController` when the game starts. Leaving the setup without starting disposes the wa\u2026\n- - Ruling `R6217000` (`spec/rulings/R6217000.md`, filed in `spec/pending/6217.md`, linked in `\u00a79.9`): the spec said the engine runs in a Web Worker but never when the worker starts.\n- - Tests: new `#6217` describe (mount boots one host that sends nothing; Start reuses it; leaving disposes it), the `#6060` test updated to the new contract, and a first-load guard that the entry chunk and its preloads hold no practice-worker text.\n- ## Measurement\n- Production builds served over `vite preview`, headless Chrome with a fresh profile per run, 10 Mbps down, 40 ms latency, 4\u00d7 CPU slowdown; load `/practice`, wait for the setup, dwell 5 s to simulate picking, click Start, time to the board. Base is a worktree at `fd4d1ec58c` (5 runs: 2715, 1549, 1587\u2026\n- ## Cost constraint\n- Checked three ways: `fetch`/`WebSocket` spies stay silent at setup mount; after Start there is no `/api/` fetch and no socket (only the board's pre-existing music-asset fetches); the new entry-graph test proves no worker-only string ships in the entry chunk or its preloads. No request paths were ad\u2026\n- ## Verification\n- `practice.test.tsx` 156/156, `practice-tutorial.test.tsx` pass, `first-load.test.ts` 30/30 on the branch dist, `typecheck`, `eslint` on all touched files, `cargo fmt --check`, `cargo jackioh spec check` ok. No Rust files touched, so `clippy`/cargo tests are unchanged by this diff (the harness runs \u2026\n- ## Decisions\n- - No re-pre-boot after a game; rejected a setup-visibility-keyed effect because it could dispose the claimed host during the start transition.\n- - Code comments cite `#6217`, R-ids only in test titles, so `spec check` never depends on edit order.\n- - The reuse test asserts no `/api/` fetch plus no socket after Start rather than total fetch silence; the board preloads 4 music files on every Start before and after this change.\n- - Reviewer note: the 256 ms median rests on a 5 s simulated pick; a player who starts instantly saves less, one who browses longer saves the full overlapped boot.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6217 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6217/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 6217,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-09T15:34:43Z",
         "from_run": "48319723771",
         "gates": [
           {
@@ -12309,7 +12314,14 @@
         "source": "build",
         "until": "2026-12-09T16:02:09Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-09T15:32:09Z",
+      "run_id": "pending:a4818b65-1796830443",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-09T15:34:43Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -12441,9 +12453,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T15:23:17Z",
+    "at": "2026-12-09T15:34:43Z",
     "url": "",
-    "what": "build #6224 on claude-3"
+    "what": "review #6228 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-09T15:16:27Z",
