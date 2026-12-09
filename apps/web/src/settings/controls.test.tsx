@@ -9,7 +9,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CARD_SETTINGS_DEFAULTS, CARD_SETTINGS_KEY, readCardSettings } from "../cards/settings.ts";
 import { FX_INTENSITY_SCALE, FX_SETTINGS_KEY, FX_SPEED_DEFAULT, FX_SPEED_MAX, FX_SPEED_MIN } from "../fx/constants.ts";
 import { getFxSettings, resetFxSettingsForTests } from "../fx/settings.ts";
-import { readHapticsSettings, resetHapticsSettingsForTests } from "../haptics/settings.ts";
+import {
+  HAPTICS_SETTINGS_KEY,
+  readHapticsSettings,
+  resetHapticsSettingsForTests,
+  writeHapticsSettings,
+} from "../haptics/settings.ts";
 import { LOCALES, getLocale, resetLocaleForTests } from "../i18n/i18n.ts";
 import {
   BoardNamesSelect,
@@ -278,15 +283,63 @@ describe("R3339000 the Names on the board select", () => {
 
 describe("R669 the Vibration switch", () => {
   it("R669 is named, described and on by default, and pressing it writes the haptics store", () => {
-    render(<VibrationSwitch />);
-    const switchEl = screen.getByRole("switch", { name: "Vibration" }) as HTMLInputElement;
-    expect(switchEl).toHaveAccessibleDescription(
-      "A short buzz when your card lands, a hit lands and your turn starts, on a phone that can. Off under Reduce motion.",
-    );
-    expect(switchEl.checked).toBe(true);
-    fireEvent.click(switchEl);
-    expect(readHapticsSettings().vibration).toBe(false);
-    expect(switchEl.checked).toBe(false);
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vi.fn(() => true) });
+    try {
+      render(<VibrationSwitch />);
+      const switchEl = screen.getByRole("switch", { name: "Vibration" }) as HTMLInputElement;
+      expect(switchEl).toHaveAccessibleDescription(
+        "A short buzz when your card lands, a hit lands and your turn starts, on a phone that can. Off under Reduce motion.",
+      );
+      expect(switchEl.checked).toBe(true);
+      fireEvent.click(switchEl);
+      expect(readHapticsSettings().vibration).toBe(false);
+      expect(switchEl.checked).toBe(false);
+    } finally {
+      Reflect.deleteProperty(navigator, "vibrate");
+    }
+  });
+
+  it("R669 without navigator.vibrate the switch is disabled, explains itself, and flips nothing", () => {
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, "vibrate");
+    if ("vibrate" in navigator) Reflect.deleteProperty(navigator, "vibrate");
+    if ("vibrate" in navigator) Object.defineProperty(navigator, "vibrate", { configurable: true, value: undefined });
+    try {
+      render(<VibrationSwitch />);
+      const switchEl = screen.getByRole("switch", { name: "Vibration" }) as HTMLInputElement;
+      expect(switchEl).toBeDisabled();
+      expect(switchEl).toHaveAccessibleDescription(
+        "This device cannot vibrate, so nothing buzzes here. Your choice is kept and applies on a phone that can.",
+      );
+      fireEvent.click(switchEl);
+      expect(readHapticsSettings().vibration).toBe(true);
+      expect(localStorage.getItem(HAPTICS_SETTINGS_KEY)).toBeNull();
+    } finally {
+      if ("vibrate" in navigator) Reflect.deleteProperty(navigator, "vibrate");
+      if (descriptor !== undefined) Object.defineProperty(navigator, "vibrate", descriptor);
+    }
+  });
+
+  it("R669 a stored choice survives where vibration is unavailable", () => {
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, "vibrate");
+    if ("vibrate" in navigator) Reflect.deleteProperty(navigator, "vibrate");
+    if ("vibrate" in navigator) Object.defineProperty(navigator, "vibrate", { configurable: true, value: undefined });
+    try {
+      writeHapticsSettings({ vibration: false });
+      render(<VibrationSwitch />);
+      const switchEl = screen.getByRole("switch", { name: "Vibration" }) as HTMLInputElement;
+      expect(switchEl).toBeDisabled();
+      expect(switchEl.checked).toBe(false);
+      cleanup();
+      resetHapticsSettingsForTests();
+      writeHapticsSettings({ vibration: true });
+      render(<VibrationSwitch />);
+      const switchOn = screen.getByRole("switch", { name: "Vibration" }) as HTMLInputElement;
+      expect(switchOn).toBeDisabled();
+      expect(switchOn.checked).toBe(true);
+    } finally {
+      if ("vibrate" in navigator) Reflect.deleteProperty(navigator, "vibrate");
+      if (descriptor !== undefined) Object.defineProperty(navigator, "vibrate", descriptor);
+    }
   });
 });
 
