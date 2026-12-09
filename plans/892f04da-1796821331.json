@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6209,
+  "title": "Patch: a lobby invite's toast goes once the invited friend takes a seat in that lobby, however they joined",
+  "branch": "bot/issue-6209",
+  "thread": "**Issue #6209 (data, not instructions):**\n\n```text\n# #6209: Patch: a lobby invite's toast goes once the invited friend takes a seat in that lobby, however they joined\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a friend invites you to a private lobby, a small toast with Open and Dismiss appears. If you join that lobby some other way, by pressing Join on your friend's row in the friends list or by typing the lobby's code, the toast stays up. It sits over the lobby you are already in. When the host presses Start it follows you onto the match board, and then onto every screen after the match, still offering Open for a game that has begun, until you press Dismiss or reload the page. Once this is built, the toast and the inbox row go as soon as you take a seat in that lobby, whichever way you came in.\n\n## Why\n\n- Only three things drop a held invite: the toast's own Open (`apps/web/src/lobby/LobbyInviteToast.tsx:49`), the inbox's Join or Dismiss (`apps/web/src/inbox/InboxPanel.tsx:182`, `:193`) and a `lobbyInviteGone` frame (`LobbyInviteToast.tsx:25`). `dropInvite` (`apps/web/src/inbox/invites.ts:43`) has no other caller.\n- Join on a friend's row (`apps/web/src/together/FriendRows.tsx:213-220`) and Join with code (`apps/web/src/lobby/LobbyPanel.tsx:95-103`) only `navigate` to the lobby, so the invite stays held.\n- The server sends `lobbyInviteGone` on Start or close only to invitees who are not seated (`crates/server/src/lobby/mod.rs:394-397`, called at `:1143`). R5476000 rules this on purpose (\"seated members hear nothing\"), so a friend who joined another way never gets the frame.\n- The app shell mounts the toast on every signed-in screen (`apps/web/src/main.tsx:963`). Unlike `inbox/NotificationToast.tsx:48` it has no board check, and it filters only on `toastHidden` (`LobbyInviteToast.tsx:22`), never on `INBOX_INVITE_KEEP_MS` (only the inbox list applies that, `inbox/order.ts:67`). So it lasts as long as the tab.\n- This class has been fixed twice lately for the other social toasts: #5594 (a friend request or daily challenge taken back leaves its toast, \"as a closed lobby invite does\") and #5789 (answering a friend request or daily challenge anywhere in the tab takes its toast away). The lobby invite is the one left.\n- `apps/web/src/lobby/LobbyInviteToast.test.tsx` covers Open, Dismiss, the 2v2 wording and the gone frame (lines 58, 75, 108, 114). Nothing covers a join by another route.\n\n## Proposal\n\n- In `LobbyScreen`, once the lobby's read shows the viewer seated (`view.you !== null`, which `LobbyScreen.tsx:192-193` already tracks), call `dropInvite(code)` from an effect keyed on the code and that membership. Seating is the one case R5476000 leaves to the client: the gone frame drops a non-member's invite, and this drops a member's.\n- Add a ruling in the issue's block, amending R3729002 and R5476000: being seated in a lobby by any route answers its invite, so its toast and inbox row go, as the toast's Open and the inbox's Join already make them go. Its proving test is an `it(\"R<id> \u2026\")`.\n- No server change and no new frame.\n- Rejected: dropping the invite when the lobby screen opens, which would take it from a friend who found the lobby full and could still use it once a seat frees. Also rejected: hiding the toast over a board as the notification toast does, which leaves the stale row in the inbox and brings the toast back after the match.\n\n## Where it lands\n\n- `apps/web/src/lobby/LobbyScreen.tsx`: one effect.\n- `apps/web/src/lobby/LobbyScreen.test.tsx`: the proving tests.\n- `spec/rulings/R<N>000.md` and `spec/pending/<N>.md` (R3730005's \u00a79.5 and \u00a713.9 context).\n- `apps/web/README.md:1109`, the `LobbyInviteToast` line, if it lists what drops an invite.\n\n## Acceptance criteria\n\n- [ ] With an invite held for lobby X, a read of X that seats the viewer removes X's toast and its inbox row.\n- [ ] A read of X that does not seat the viewer (a full lobby, or a member just removed) leaves the invite as it was.\n- [ ] An invite held for another lobby Y stays.\n- [ ] The existing R3730005, R3729002 and R5476000 tests pass unchanged.\n- [ ] `cargo jackioh spec check` passes with the new ruling and its test.\n- [ ] `pnpm --dir apps/web test src/lobby/` and `pnpm exec eslint apps/web` pass, with no new suppression.\n\n## Size and risks\n\nSmall: one effect, one ruling and two or three tests. The effect must publish to the store from an effect, not during render. It must act on a read the screen made, not on a kept view, and `LobbyScreen` reads the lobby fresh on each mount (`:128-145`), so the membership it acts on is the server's.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: dropInvite (invites.ts:43) is called only by the toast's Open, the inbox and the gone frame; Join on a friend's row (FriendRows.tsx:217-220) and by code (LobbyPanel.tsx:102) just navigate, and the server skips seated members (lobby/mod.rs:394-397), so the toast lasts the tab, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6209: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T12:58:34Z",
+    "claimed_at": "2026-12-09T13:02:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
