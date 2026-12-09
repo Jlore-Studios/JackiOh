@@ -13312,6 +13312,13 @@
     "6258": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T20:54:52Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "rule line 2 (The AI: its decisions or its search, crates/ai/src/): the change sits in crates/ai/src/config.rs and pins the AI's search lists, test-only though it is"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
