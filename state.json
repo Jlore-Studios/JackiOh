@@ -9017,13 +9017,13 @@
       "in_lane": true,
       "kind": "build",
       "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-09T19:25:13Z",
-      "owner_why": "it plans it",
+      "owner": "claude-8",
+      "owner_since": "2026-12-09T22:19:02Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-8",
       "round_tier": "",
-      "run_id": "48416666822",
+      "run_id": "pending:20ab511b-1796854619",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "plan",
@@ -9042,7 +9042,7 @@
         "provider": "claude-4",
         "run": "48385680278"
       },
-      "started_at": "2026-12-09T22:07:00Z",
+      "started_at": "2026-12-09T22:19:02Z",
       "stop_requested": false,
       "strike_log": [
         "the run failed: RuntimeError: the planner on opus wrote no plan: timed out after 9000s"
@@ -9744,9 +9744,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T22:16:45Z",
+    "at": "2026-12-09T22:19:02Z",
     "url": "",
-    "what": "review #6269 on muse-2"
+    "what": "plan #6256 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-09T22:04:31Z",
