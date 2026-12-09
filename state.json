@@ -10178,6 +10178,13 @@
       "started_at": "2026-12-09T07:36:19Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "6183": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-09T07:06:37Z",
+      "issue": 6176,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
