@@ -23,9 +23,9 @@ use jackioh_engine::duos::{
 };
 use jackioh_engine::testkit::{
     AI_DIFFICULTY, ActionBody, ActionType, COIN_DEF_ID, DECK_SIZE, Difficulty, Keyword, MAX_MANA,
-    PlaceOnFieldOptions, PlayerId, PlayerState, Position, Row, UNIT_ZONES, Value, Zone, ZoneRef, ZoneSlot,
-    create_rng, def_of, effective_life, find_instance_mut, hand_cap_of, is_play_of, lock_zone, new_instance,
-    place_on_field, plays_in, query_cost,
+    PlaceOnFieldOptions, PlayerId, PlayerState, Position, Row, Slumber, UNIT_ZONES, Value, Zone, ZoneRef,
+    ZoneSlot, can_pay, create_rng, def_of, effective_life, enters_giga, find_instance_mut, hand_cap_of,
+    has_infinite_mana, is_play_of, lock_zone, new_instance, place_on_field, plays_in, query_cost,
 };
 use jackioh_engine::wire::{
     DUOS_SEATS, DuosAction, DuosActionBody, DuosCreateOptions, DuosDecks, DuosHandicaps, DuosSeat,
@@ -75,6 +75,9 @@ const STACK_UNIT: &str = "classicplus-004";
 const EQUIP_UNIT: &str = "meditative-065";
 /// Classic #28 Second Wind, a Field Spell: "You have +1 mana per turn" (R4440052).
 const SECOND_WIND: &str = "classic-028";
+/// S+ #56 Impact Reactor, a (3) GIGA Field Spell, Dormant for 2 turns, then "Gain infinite mana"
+/// (R3548004): the one card whose flags hold `infinite_mana`.
+const REACTOR: &str = "stinkyscapeplus-056";
 
 fn cheap() -> Vec<String> {
     CHEAP.iter().map(|id| id.to_string()).collect()
@@ -1150,6 +1153,111 @@ fn stand_in_backrow(state: &mut DuosState, seat: DuosSeat, def_id: &str) {
     let slot = ZoneSlot { player, row, lane };
     let placed = place_on_field(game, &mut card, slot, PlaceOnFieldOptions::default());
     assert!(placed, "{seat}'s backrow zone {lane} takes {def_id}");
+}
+
+/// Stands a fresh Impact Reactor at its GIGA size anchored in `seat`'s backrow lane 1, as the testkit's
+/// `scenario` places one: awake when `awake`, else Dormant for 2 more turns.
+fn stand_reactor(state: &mut DuosState, seat: DuosSeat, awake: bool) {
+    let player = seat.player();
+    let game = &mut state.duels[seat.duel()];
+    let (row, lane) = (Row::Backrow, 1);
+    let mut card = new_instance(game, REACTOR, player, Zone::Field { player, row, lane });
+    card.giga = enters_giga(game, &card).then_some(true);
+    assert_eq!(card.giga, Some(true), "the Reactor stands GIGA");
+    let slot = ZoneSlot { player, row, lane };
+    let placed = place_on_field(game, &mut card, slot, PlaceOnFieldOptions::default());
+    assert!(placed, "{seat}'s backrow zone {lane} takes the Reactor");
+    let slumber = (!awake).then_some(Slumber { turns: Some(2) });
+    find_instance_mut(game, &card.id)
+        .expect("the placed Reactor")
+        .slumber = slumber;
+    assert_eq!(has_infinite_mana(game, player), awake, "{seat}'s infinite mana");
+}
+
+/// R6148000, R1168000, R3548004 (#6148): B28's poor teammate, its crystals one short of the dear card,
+/// is passed it once an awake Impact Reactor's infinite mana acts on its field, as the engine's
+/// `can_pay` would let it play the card at once.
+#[test]
+fn r6148000_a_teammate_with_an_awake_reactor_is_passed_a_card_its_crystals_cannot_pay_for() {
+    // `cost` reads the catalog before `passing` registers it.
+    register_cards();
+    let seed = "duos-ai-teammate-reactor";
+    let (mut state, ids) = passing(seed, None, &[BIG], DUOS_PASS_COST, cost(BIG) - 1);
+    assert!(
+        duos_passes(&state, A1).is_empty(),
+        "PREMISE: A2's crystals are short"
+    );
+    stand_reactor(&mut state, A2, true);
+    assert!(can_pay(&state.duels[1], PlayerId::P1, cost(BIG)));
+    assert_eq!(duos_passes(&state, A1), ids);
+    let got = duos_decide(&state, A1, &mut opts(seed));
+    assert_eq!(json_of(&got), json_of(&Some(pass(&ids[0]))));
+}
+
+/// R6148000, R3548004 (#6148): the same teammate with its Reactor still Dormant pays nothing with it,
+/// so nothing is passed and the seat ends its turn.
+#[test]
+fn r6148000_a_teammate_with_a_dormant_reactor_is_passed_nothing() {
+    // `cost` reads the catalog before `passing` registers it.
+    register_cards();
+    let seed = "duos-ai-teammate-dormant-reactor";
+    let (mut state, _) = passing(seed, None, &[BIG], DUOS_PASS_COST, cost(BIG) - 1);
+    stand_reactor(&mut state, A2, false);
+    assert!(duos_passes(&state, A1).is_empty());
+    let got = duos_decide(&state, A1, &mut opts(seed));
+    assert_eq!(json_of(&got), json_of(&Some(end_turn())));
+}
+
+/// R6148000 (#6148): with Medium's free passes, a seat whose own field holds an awake Reactor affords
+/// any price next turn, so it keeps a card dearer than its next refresh that it would otherwise give
+/// its teammate for next turn.
+#[test]
+fn r6148000_a_free_passing_seat_with_an_awake_reactor_keeps_a_card_dearer_than_its_next_refresh() {
+    let mut state = round_two("duos-ai-own-reactor", duos_ai_team(Difficulty::Medium));
+    let ids = set_hand(&mut state, B1, &[BIG]);
+    set_mana(&mut state, B1, 0);
+    assert!(side(&mut state, B1).mana.max + 1 < cost(BIG));
+    set_mana(&mut state, B2, 0);
+    full_refresh_next_turn(&mut state, B2);
+    assert_eq!(
+        duos_passes(&state, B1),
+        ids,
+        "PREMISE: without the Reactor B1 passes it"
+    );
+    stand_reactor(&mut state, B1, true);
+    assert!(duos_passes(&state, B1).is_empty());
+}
+
+/// R6148000 (#6148): the seat's own Dormant Reactor counts for nothing next turn, so the dear card
+/// still goes to the teammate.
+#[test]
+fn r6148000_a_free_passing_seat_with_a_dormant_reactor_still_passes_a_card_dearer_than_its_next_refresh() {
+    let mut state = round_two("duos-ai-own-dormant-reactor", duos_ai_team(Difficulty::Medium));
+    let ids = set_hand(&mut state, B1, &[BIG]);
+    set_mana(&mut state, B1, 0);
+    set_mana(&mut state, B2, 0);
+    full_refresh_next_turn(&mut state, B2);
+    stand_reactor(&mut state, B1, false);
+    assert_eq!(duos_passes(&state, B1), ids);
+}
+
+/// R6148000 (#6148): a teammate that has ended its turn cannot play a card this round, but an awake
+/// Reactor on its field pays any price next turn, so with free passes it is passed a card dearer than
+/// its plain next refresh.
+#[test]
+fn r6148000_an_ended_teammate_with_an_awake_reactor_is_passed_a_card_for_next_turn() {
+    let state = round_two("duos-ai-ended-reactor", duos_ai_team(Difficulty::Medium));
+    let mut state = apply(&state, B2, end_turn());
+    assert!(state.ended[1], "B2 has ended");
+    let ids = set_hand(&mut state, B1, &[BIG]);
+    set_mana(&mut state, B1, 0);
+    set_mana(&mut state, B2, 0);
+    assert!(
+        duos_passes(&state, B1).is_empty(),
+        "PREMISE: B2's plain next refresh is short"
+    );
+    stand_reactor(&mut state, B2, true);
+    assert_eq!(duos_passes(&state, B1), ids);
 }
 
 /// R1127000, R4440052 (#4795): the teammate's next refresh is read as its turn's start gives it,
