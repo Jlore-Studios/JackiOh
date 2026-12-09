@@ -2,7 +2,7 @@
 import type { ReplayRefusal } from "./ReplayRefusal";
 
 /**
- * R768: what the host learned of a kept game when it opened it: `None` when it folds, else part 1's
+ * R768: what the host learned of a kept game when it opened it: `None` when it folds, else the
  * refusal. The list reads it, since listing folds no game.
  */
 export type ReplayVerdict = { game: number, refusal: ReplayRefusal | null, };

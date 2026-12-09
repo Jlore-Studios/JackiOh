@@ -2,7 +2,4 @@
 import type { GameOutcome } from "./GameOutcome";
 import type { GameOverReason } from "./GameOverReason";
 
-/**
- * One of `SeriesView.games`.
- */
 export type SeriesViewGame = { gameNo: number, matchId: string, yourSlot: number, opponentSlot: number, youWentFirst: boolean, result: GameOutcome | null, reason: GameOverReason | null, };

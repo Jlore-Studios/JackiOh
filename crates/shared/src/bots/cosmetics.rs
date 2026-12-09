@@ -3,15 +3,13 @@
 //! (R1454: it owns nothing and earns nothing).
 //!
 //! A bot's **wardrobe** is what it may wear past the starters, in the ledger's shape
-//! ([`OwnedCosmetics`]) but kept on its `bots` row (`bots.cosmetics`, migration 0061), never in the
-//! ledger. It holds a non-starter only when people own it widely and long enough ([`eligible`]),
-//! each eligible one held at the share of people of its account age that own it ([`fit_for`]).
-//! Its seat freezes through [`SeatPicks::freeze`](crate::loadout::SeatPicks::freeze) as what it owns
-//! (R1834002).
+//! ([`OwnedCosmetics`]) but kept on its `bots` row (`bots.cosmetics`, migration 0061). It holds a
+//! non-starter only when people own it widely and long enough ([`eligible`]), each eligible one held at the
+//! share of people of its account age that own it ([`fit_for`]). Its seat freezes through
+//! [`SeatPicks::freeze`](crate::loadout::SeatPicks::freeze) as what it owns (R1834002).
 //!
-//! Pure over plain records, like the rest of this crate: the host reads who owns what
-//! ([`CosmeticOwners`]) and the bots ([`BotRecord`]) from its store, asks [`eligible`] and [`redraw`], and
-//! writes the [`BotDraw`] that comes out. Every draw is a stream of the pool's seed
+//! Pure over plain records: the host reads who owns what ([`CosmeticOwners`]) and the bots ([`BotRecord`])
+//! from its store and writes the [`BotDraw`] that comes out. Every draw is a stream of the pool's seed
 //! (`Rng::new("{seed}:cosmetics:…", 0)`), apart from the match's, so none reaches a state, the log or a
 //! replay hash, and the time is an argument.
 
@@ -33,10 +31,8 @@ use crate::cosmetics::{
 use crate::deck::{DeckSlots, FrozenDeck, FrozenTrio};
 use crate::loadout::{AccountPicks, CARD_SLOT_KINDS, CardPicks, DECK_SLOT_KINDS, setting_key};
 
-/// R1834005: how many people own a cosmetic, on one card for a per-card one (`card_id`) or on the
-/// account (`None`), and when one was first granted it (epoch ms; `None` when no grant row shows
-/// it, as for a portrait migration 0057 handed out). A ladder bot's profile is never counted. The
-/// host's count of its store (the server's `economy_cosmetic_owners`).
+/// R1834005: how many people own a cosmetic, on one card for a per-card one (`card_id`) or on the account
+/// (`None`), and when one was first granted it (epoch ms; `None` when no grant row shows it).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -53,9 +49,6 @@ pub struct CosmeticOwners {
     pub first_granted_at: Option<i64>,
 }
 
-/// R1834005: what a bot may wear and what it wears (`bots.cosmetics`, migration 0061): its
-/// wardrobe, account picks, cards' picks, last draw timestamp, and wardrobe seed ([`draw_wardrobe`]).
-/// Decks' slots ride on the decks.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -74,10 +67,8 @@ pub struct BotCosmetics {
     pub seed: String,
 }
 
-/// One place a non-starter can be owned: a cosmetic, on a card for a per-card one.
 pub type Holding = (String, Option<String>);
 
-/// R1834005: the bound of the age bucket an account of `age_days` falls in, `None` past the last.
 pub fn age_bucket(age_days: i64) -> Option<i64> {
     BOT_COSMETIC_AGE_BUCKETS_DAYS
         .iter()
@@ -85,8 +76,8 @@ pub fn age_bucket(age_days: i64) -> Option<i64> {
         .find(|bound| age_days <= *bound)
 }
 
-/// R1834005: the fit a bot of `age_days` draws from: its bucket's row of `fits` with
-/// `BOT_COSMETIC_FIT_MIN_SAMPLES` seats behind it, else the prior.
+/// R1834005: the fit a bot of `age_days` draws from: its bucket's row with `BOT_COSMETIC_FIT_MIN_SAMPLES`
+/// seats behind it, else the prior.
 pub fn fit_for(fits: &'static [CosmeticFit], age_days: i64) -> &'static CosmeticFit {
     let bucket = age_bucket(age_days);
     fits.iter()
@@ -94,12 +85,10 @@ pub fn fit_for(fits: &'static [CosmeticFit], age_days: i64) -> &'static Cosmetic
         .unwrap_or(&BOT_COSMETIC_PRIOR)
 }
 
-/// R1834005: the non-starters a bot may own as of `now`, sorted: each held, where it is held, by at
-/// least `BOT_COSMETIC_MIN_OWNERS` people (`owners`, `economy_cosmetic_owners`), and first granted
-/// to one at least `BOT_COSMETIC_MIN_AGE_DAYS` before `now`. A cosmetic of no kind a loadout wears
-/// (a portrait) and one no grant dates are never eligible, nor is a Jlorious one, which a bot,
-/// never Jlorious (R640000), could not have earned (R2755000), nor a Fleet track's, which a bot plays no recorded
-/// game to earn (R3335002).
+/// R1834005: the non-starters a bot may own as of `now`, sorted: each held, where it is held, by at least
+/// `BOT_COSMETIC_MIN_OWNERS` people, and first granted to one at least `BOT_COSMETIC_MIN_AGE_DAYS` before
+/// `now`. Never a cosmetic of no kind a loadout wears (a portrait), one no grant dates, a Jlorious one,
+/// which a bot, never Jlorious (R640000), could not have earned (R2755000), or a Fleet track's (R3335002).
 pub fn eligible(registry: &[Cosmetic], owners: &[CosmeticOwners], now: i64) -> Vec<Holding> {
     let shipped_by = now - BOT_COSMETIC_MIN_AGE_DAYS * MS_PER_DAY;
     let worn = |cosmetic: &Cosmetic| {
@@ -149,7 +138,6 @@ fn owned_of(held: &BTreeSet<Holding>) -> OwnedCosmetics {
     owned
 }
 
-/// The fit's share of `fit`'s people that own `holding`, the prior's when it lists none.
 fn ownership_share(fit: &CosmeticFit, (cosmetic_id, card): &Holding) -> f64 {
     fit.ownership
         .iter()
@@ -157,15 +145,14 @@ fn ownership_share(fit: &CosmeticFit, (cosmetic_id, card): &Holding) -> f64 {
         .map_or(BOT_COSMETIC_PRIOR_OWNERSHIP, |row| row.share)
 }
 
-/// `holding`'s roll for the bot of `seed`, in [0, 1): one stream per holding, so it is the same
-/// roll at every draw from that seed, whatever else is eligible.
+/// `holding`'s roll for the bot of `seed`, in [0, 1): one stream per holding, the same at every draw.
 fn holding_roll(seed: &str, (cosmetic_id, card): &Holding) -> f64 {
     let card = card.as_deref().unwrap_or("");
     Rng::new(&format!("{seed}:cosmetics:wardrobe:{cosmetic_id}:{card}"), 0).next()
 }
 
-/// R1834005: a bot's wardrobe, from `seed` (`BotCosmetics::seed`): what it `held` that is still
-/// eligible, and each other eligible holding whose roll falls under the fit's ownership share.
+/// R1834005: a bot's wardrobe, from `seed`: what it `held` that is still eligible, and each other eligible
+/// holding whose roll falls under the fit's ownership share.
 pub fn draw_wardrobe(
     seed: &str,
     fit: &CosmeticFit,
@@ -183,9 +170,8 @@ pub fn draw_wardrobe(
     owned_of(&kept)
 }
 
-/// The weight `fit` gives `cosmetic` in its kind's slot among `candidates`: its share when the fit
-/// lists the kind, else the prior's split (the default `BOT_COSMETIC_PRIOR_DEFAULT_SHARE`, the rest
-/// even among the others).
+/// The weight `fit` gives `cosmetic` in its kind's slot among `candidates`: its share if the fit lists the
+/// kind, else the prior's split.
 fn slot_weight(
     fit: &CosmeticFit,
     registry: &[Cosmetic],
@@ -209,7 +195,6 @@ fn slot_weight(
     }
 }
 
-/// One cosmetic of `candidates`, weighted by `slot_weight`; `None` when none weighs anything.
 fn pick_weighted<'r>(
     rng: &mut Rng,
     fit: &CosmeticFit,
@@ -223,7 +208,6 @@ fn pick_weighted<'r>(
     pick_by(rng, candidates, &weights)
 }
 
-/// One of `candidates`, each at its weight of `weights`; `None` when none weighs anything.
 fn pick_by<'r>(rng: &mut Rng, candidates: &[&'r Cosmetic], weights: &[f64]) -> Option<&'r Cosmetic> {
     let total: f64 = weights.iter().sum();
     let roll = rng.next() * total;
@@ -245,7 +229,6 @@ fn pick_by<'r>(rng: &mut Rng, candidates: &[&'r Cosmetic], weights: &[f64]) -> O
         .map(|(cosmetic, _)| *cosmetic)
 }
 
-/// The cosmetics of `kind` a wardrobe owns on `card` (every card, `None`).
 fn owned_of_kind<'r>(
     registry: &'r [Cosmetic],
     wardrobe: &OwnedCosmetics,
@@ -258,9 +241,7 @@ fn owned_of_kind<'r>(
         .collect()
 }
 
-/// One of `candidates` (what a bot owns, of `kinds`, on `card`), drawn so that each cosmetic is
-/// taken at its share of `shares`. Non-starters are offered first at their share over undrawn seats
-/// and ownership share (`ownership_share`), then starters and defaults by their shares.
+/// One of `candidates`, drawn so that each cosmetic is taken at its share of `shares`.
 fn draw_by_shares<'r>(
     rng: &mut Rng,
     registry: &'r [Cosmetic],
@@ -304,10 +285,7 @@ fn draw_by_shares<'r>(
     pick_by(rng, &common, &weights)
 }
 
-/// One slot of `kind`, drawn among what `wardrobe` owns so that, across the bots, each cosmetic is
-/// worn at `fit`'s share of seats (`draw_by_shares`), the kind's default when nothing weighs
-/// anything. A kind the fit lists nothing of takes the prior's split among what the wardrobe owns
-/// (`slot_weight`).
+/// One slot of `kind`, drawn among what `wardrobe` owns; the kind's default when nothing weighs anything.
 fn draw_slot(
     rng: &mut Rng,
     registry: &[Cosmetic],
@@ -331,8 +309,6 @@ fn draw_slot(
         .unwrap_or_else(|| crate::cosmetics::default_of(registry, kind).to_string())
 }
 
-/// R1834005: a bot's account picks from `seed`, as a person's `cosmetics` settings group holds
-/// them: the six kinds, each drawn by `draw_slot`, and the Full-art cards switch on, its default.
 pub fn draw_account(
     seed: &str,
     registry: &[Cosmetic],
@@ -348,7 +324,6 @@ pub fn draw_account(
     account
 }
 
-/// R1834005: one deck's three slots from `seed` (one per deck), each drawn by `draw_slot`.
 pub fn draw_slots(
     seed: &str,
     registry: &[Cosmetic],
@@ -364,15 +339,12 @@ pub fn draw_slots(
     }
 }
 
-/// Whether `fit` holds people's picks on cards (`card_picks`, `earned_wear`): the prior holds none.
 fn fits_card_picks(fit: &CosmeticFit) -> bool {
     !fit.card_picks.is_empty() || !fit.earned_wear.is_empty()
 }
 
-/// One pick of `card`'s own: under `fit`, a default or starter foil, finish or border drawn at its
-/// share of people's picks (`card_picks`), or under the prior, the prior's split. Never the
-/// account's own pick (no card wears the account's, R1953001), listing only what differs from its
-/// seat (R1834002).
+/// One pick of `card`'s own: under `fit`, a default or starter foil, finish or border at its share of
+/// people's picks, or under the prior, the prior's split. Never the account's own pick (R1953001).
 fn draw_card_pick<'r>(
     rng: &mut Rng,
     registry: &'r [Cosmetic],
@@ -408,9 +380,8 @@ fn draw_card_pick<'r>(
     )
 }
 
-/// Under a fit holding people's picks on cards, `card`'s earned foils, finishes and borders: each
-/// owned on the card is worn at its `earned_wear`, a kind taking the first that rolls. Answers
-/// whether the card took a pick.
+/// Under a fit holding people's picks on cards, `card`'s earned foils, finishes and borders, each worn at its
+/// `earned_wear`; answers whether it took one.
 fn wear_earned(
     rng: &mut Rng,
     registry: &[Cosmetic],
@@ -439,7 +410,6 @@ fn wear_earned(
     took
 }
 
-/// The share of seats that own `full_art` and play its card that print it.
 fn full_art_wear(fit: &CosmeticFit, full_art: &str) -> f64 {
     fit.full_art_wear
         .iter()
@@ -447,9 +417,8 @@ fn full_art_wear(fit: &CosmeticFit, full_art: &str) -> f64 {
         .map_or(BOT_COSMETIC_PRIOR_FULL_ART_WEAR, |(_, share)| *share)
 }
 
-/// R1834005: a bot's cards' own picks from `seed` over its `decks`: each card first wears what it
-/// earned (`wear_earned`), then at `per_card_share` up to `cards_per_deck_mean` cards receive picks
-/// other than the account's (`draw_card_pick`), and full arts are worn at `full_art_wear`.
+/// R1834005: a bot's cards' own picks from `seed` over its `decks`: earned ones first, then up to
+/// `cards_per_deck_mean` cards at `per_card_share` take picks other than the account's.
 pub fn draw_card_picks(
     seed: &str,
     registry: &[Cosmetic],
@@ -527,8 +496,6 @@ fn entry(cards: &mut Vec<CardPicks>, card: &str) -> usize {
     }
 }
 
-/// Each card of `among` whose full art `wardrobe` owns and `before` did not prints it at the fit's
-/// wear, from `seed`: the account's switch is on, so one that does not is switched off on its card.
 fn wear_full_arts<'c>(
     seed: &str,
     registry: &[Cosmetic],
@@ -553,8 +520,6 @@ fn wear_full_arts<'c>(
     }
 }
 
-/// R1834005: what [`redraw`] changes of a bot: its cosmetics, and its decks and trio when a deck of
-/// theirs was given its slots (`None` for what it left alone).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -572,7 +537,6 @@ pub struct BotDraw {
     pub trio: Option<FrozenTrio>,
 }
 
-/// Every deck a bot plays, its Best-of-1 decks then its trio's, by their cards.
 fn decks_of<'b>(decks: &'b [BotDeck], trio: Option<&'b FrozenTrio>) -> Vec<&'b [String]> {
     let trio = trio.into_iter().flat_map(|trio| {
         let (a, b, c) = &trio.decks;
@@ -585,8 +549,7 @@ fn decks_of<'b>(decks: &'b [BotDeck], trio: Option<&'b FrozenTrio>) -> Vec<&'b [
         .collect()
 }
 
-/// `slots` aged: each slot changes at `BOT_COSMETIC_SLOT_CHANGE_SHARE`, and one the wardrobe no
-/// longer owns is drawn again.
+/// `slots` aged: each changes at `BOT_COSMETIC_SLOT_CHANGE_SHARE`; one no longer owned is drawn again.
 fn aged_slot(
     rng: &mut Rng,
     registry: &[Cosmetic],
@@ -607,9 +570,8 @@ fn aged_slot(
     }
 }
 
-/// R1834005: what a bot draws at a refresh at `now`, or `None` when nothing is due: draws everything
-/// if undrawn; redraws slots and card picks if a deck has no slots; or ages after
-/// `BOT_COSMETIC_REDRAW_DAYS` (updates wardrobe, changes slots at `BOT_COSMETIC_SLOT_CHANGE_SHARE`).
+/// R1834005: what a bot draws at a refresh at `now`, or `None` when nothing is due: everything if undrawn;
+/// slots and card picks if a deck has no slots; or an aging after `BOT_COSMETIC_REDRAW_DAYS`.
 pub fn redraw<B: BotRecord>(
     seed: &str,
     bot: &B,
@@ -633,7 +595,6 @@ pub fn redraw<B: BotRecord>(
         return None;
     }
 
-    // The wardrobe rolls the seed of the bot's first draw, at every draw after it too.
     let wardrobe_seed = held
         .map(|held| held.seed.as_str())
         .filter(|kept| !kept.is_empty())
@@ -641,7 +602,6 @@ pub fn redraw<B: BotRecord>(
     let nothing = OwnedCosmetics::default();
     let wardrobe = match held {
         Some(held) if !ages => {
-            // Not aging: keep what is still eligible, gain nothing.
             let still: BTreeSet<Holding> = eligible.iter().cloned().collect();
             owned_of(&holdings(&held.wardrobe).intersection(&still).cloned().collect())
         }
@@ -663,7 +623,6 @@ pub fn redraw<B: BotRecord>(
         Some(held) => held.account.clone(),
     };
 
-    // Each deck's slots: drawn for a deck with none, aged for one that has them when the bot ages.
     let mut dressed = 0usize;
     let mut dress = |slots: &Option<DeckSlots>, rng: &mut Rng| -> Option<DeckSlots> {
         let index = dressed;

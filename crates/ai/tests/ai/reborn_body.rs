@@ -2,33 +2,25 @@
 //! `kill_worth`, the Taunt walk and `afflicted_before_swing`), is the engine's own (`reborn_body_of`): a
 //! unit token summoned X/X keeps its X/X (R175), and a stolen unit comes back on the side it died on, its
 //! keeper's card (R2618000), under that side's auras. Each board is destroyed through the sandbox's
-//! destroy, the engine's own Reborn return, and the body it stands up is the read. `GREEDY_EVAL` reads
-//! every body as before.
-//!
-//! The cards: a Bread Token (Core T-bread), printed 0/0; Group leader (TG #3), "Aura: Your other Units
-//! have +1 Attack"; and the testkit's `stand-in` bodies, so a balance patch cannot move them.
+//! destroy and the body the engine's Reborn stands up is the read. `GREEDY_EVAL` reads every body as
+//! before. The cards: a Bread Token (Core T-bread), printed 0/0; Group leader (TG #3), "Aura: Your other
+//! Units have +1 Attack"; the testkit's `stand-in` bodies.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{AI, HUMAN, close, register_cards, unit};
 
-/// The body as it read before #4798.
 const OFF: EvalWeights = EvalWeights {
     reborn_body_read: false,
     ..AI_EVAL
 };
 
-/// The Bread Token, a unit token printed 0/0 whose X/X is its summoned face.
 const BREAD: &str = "core-t-bread";
-/// Group leader: "Aura: Your other Units have +1 Attack."
 const GROUP_LEADER: &str = "traininggrounds-003";
-/// A Unit printing Reborn.
 const REBORN: &str = "stand-in (4) 5/5 Reborn";
-/// What the AI's side holds, so it has a board.
 const VANILLA: &str = "stand-in (1) 4/4";
 
-/// The AI's turn with `human` the human's field.
 fn board(seed: &str, human: Value) -> GameState {
     register_cards();
     scenario(json!({
@@ -41,8 +33,7 @@ fn board(seed: &str, human: Value) -> GameState {
     .clone()
 }
 
-/// `state` after the sandbox destroys `id` (R923000) and its Reborn brings it back, and the body the
-/// engine stood up in its place.
+/// `state` after the sandbox destroys `id` (R923000) and its Reborn brings it back, and the body stood up.
 fn destroyed(state: &GameState, id: &str) -> (GameState, CardInstance) {
     let mut sandbox = state.clone();
     sandbox.sandbox = Some(true);
@@ -70,12 +61,10 @@ fn destroyed(state: &GameState, id: &str) -> (GameState, CardInstance) {
     (after, body)
 }
 
-/// What the AI reads a kill of `unit` to remove, by `w`: `kill_worth`.
 fn kill(state: &GameState, unit: &CardInstance, w: &EvalWeights) -> f64 {
     kill_worth(state, unit, w, Prices::NONE)
 }
 
-/// What the engine's own body is worth on `state`, the board the AI priced the kill on.
 fn body_worth(state: &GameState, body: &CardInstance) -> f64 {
     unit_worth(state, body, &AI_EVAL, Prices::NONE)
 }
@@ -99,7 +88,6 @@ fn r4798000_an_xx_tokens_body_keeps_its_summoned_xx() {
         (6, 1),
         "the engine's body is the token's 6/6 at 1 health (R175)"
     );
-    // The AI's body is the engine's: the kill removes the 6/6 less a 6/1.
     close(
         kill(&state, &token, &AI_EVAL),
         unit_worth(&state, &token, &AI_EVAL, Prices::NONE) - body_worth(&state, &body),
@@ -114,7 +102,6 @@ fn r4798000_an_xx_tokens_body_keeps_its_summoned_xx() {
 fn r4798000_a_stolen_units_body_comes_back_to_the_thief_under_its_aura() {
     let mut state = board("ai-r4798000-stolen", json!([REBORN, GROUP_LEADER]));
     let id = unit(&state, HUMAN, REBORN).id.clone();
-    // The human stole the AI's unit: the AI owns it, the human controls it.
     find_instance_mut(&mut state, &id).expect("the unit").owner = AI;
     let stolen = unit(&state, HUMAN, REBORN).clone();
     assert_eq!(

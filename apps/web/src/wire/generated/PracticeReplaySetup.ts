@@ -7,12 +7,11 @@ import type { PlayerId } from "./PlayerId";
 import type { SetName } from "./SetName";
 
 /**
- * R767000: the setup a kept game was dealt, as `create_game` had it, so a game played on an older
- * catalog version folds under that version without dealing it again from this build's catalog.
+ * R767000: the setup a kept game was dealt, as `create_game` had it, so a game on an older catalog
+ * version folds under it without a fresh deal.
  */
 export type PracticeReplaySetup = { decks: [Array<string>, Array<string>], handicaps: PerPlayerOpt<Handicap>, lastBoards?: [Array<LastBoardEntry>, Array<LastBoardEntry>], dealt?: Array<PlayerId>, 
 /**
- * R5125000: an Assault fight's enemy marks (R2702000) and sets (R4595000), as `create_game` had
- * them; absent on every other game, whose kept file is as before.
+ * R5125000: an Assault fight's enemy marks (R2702000) and sets (R4595000); absent otherwise.
  */
 deckMarks?: PerPlayerOpt<Array<DeckMark>>, deckSets?: PerPlayerOpt<Array<SetName>>, };

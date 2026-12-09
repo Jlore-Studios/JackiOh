@@ -34,8 +34,8 @@ fn one_of_each_cost() -> GameState {
 
 /// Vanilla 4 + Timmy 3 is exactly 7, so the two swings are lethal. Doom Shroom, the one unseen Trap at (4),
 /// exiles both attackers on the first swing, so no world at (4) has a lethal. Stinkyscape #22 Gatinsir and
-/// #174 Aerelret (the other Traps at (4), each letting the attack go on) lie in p2's graveyard: seen, neither
-/// is any world's face-down card (a deck holds no card twice).
+/// #174 Aerelret (the other Traps at (4)) lie in p2's graveyard: seen, so neither is a world's face-down
+/// card.
 fn shroomed(trap: bool) -> GameState {
     register_cards();
     let backrow = if trap {

@@ -2,6 +2,6 @@
 import type { DuosSeat } from "./DuosSeat";
 
 /**
- * One row of the log, as the machine remembers it: whose nonce it was and where it landed.
+ * One row of the log as the machine remembers it: its nonce's seat and where it landed.
  */
 export type DuosAck = { nonce: string, seat: DuosSeat, seq: number, };

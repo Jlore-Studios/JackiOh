@@ -1,5 +1,5 @@
 //! What `play_match` does when a controller misbehaves (https://github.com/Jlore-Studios/JackiOh/blob/636d34b9a749d069264b438f761b82c9238e2bd7/docs/polish/3-ai.md §Surface): refused action
-//! is recorded in `rejected` and replaced by endTurn; throws end the match; null replaced by random policy.
+//! is recorded in `rejected` and replaced by endTurn; throws end the match; null by random policy.
 
 use std::cell::OnceCell;
 
@@ -36,13 +36,12 @@ fn expect_folds(cfg: &MatchConfig, record: &MatchRecord) {
     assert_eq!(hash_state(&replayed.state), record.hash);
 }
 
-/// TS's `due`: the scripted controller has not misbehaved yet and owns a main phase with no prompt.
 fn due(fired_on: &OnceCell<GameState>, state: &GameState, seat: PlayerId) -> bool {
     fired_on.get().is_none() && state.phase == Phase::Main && state.pending.is_none() && state.active == seat
 }
 
 /// TS's mocked baselines: `random_action` refuses or throws once (`Refuse`, `Throw`), `greedy_action`
-/// answers null once (`Null`), each at the first state `due` holds for; every other call is the real one.
+/// answers null once (`Null`), each at the first state `due` holds for.
 fn scripted<'a>(
     mode: Misbehavior,
     cfg: &'a MatchConfig,
@@ -131,7 +130,7 @@ mod surface_play_match_when_a_controller_misbehaves {
         );
         assert!(record.result.is_none());
         assert!(record.rejected.is_empty());
-        // The log stops at the throw, and what it holds still replays to the record's hash.
+        // The log stops at the throw and still replays to the record's hash.
         expect_folds(&cfg, &record);
     }
 

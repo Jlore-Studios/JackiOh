@@ -10195,9 +10195,13 @@ mod economy {
         q!(harness, economy_idempotency_put(&theirs));
         assert_eq!(q!(harness, economy_idempotency_get(&other.id, &key)), Some(theirs.clone()));
 
+        let edge = IdempotencyRow { key: id(), ..row(&owner.id, now - 5) };
+        q!(harness, economy_idempotency_put(&edge));
+
         assert_eq!(q!(harness, economy_idempotency_sweep(now - 5)), 1);
         assert_eq!(q!(harness, economy_idempotency_get(&owner.id, &key)), None);
         assert!(q!(harness, economy_idempotency_get(&other.id, &key)).is_some());
+        assert_eq!(q!(harness, economy_idempotency_get(&owner.id, &edge.key)), Some(edge.clone()));
         assert_eq!(q!(harness, economy_idempotency_sweep(now - 5)), 0);
 
         assert!(q!(harness, profiles_remove(&other.id)));

@@ -1,38 +1,28 @@
-//! Short rules text (issues #814, #1017): what a face prints when its whole text would not fit its rules
-//! box. The art never gives way: the face prints a short form, or its text cut at the box's last line with
-//! "…", and the whole text stands on the left of its hover preview, in the touch sheet and in the detail
-//! view. #1017 cut every catalog face under the limit but these, whose text is a list no box holds or a line
-//! over after the cut. The forms (`data/short-forms.json`): a number, its first n lines with "…" in place of
-//! the last full stop (#98 Heroic Power's thirteen powers; faces whose last line is a reminder or flavour);
-//! "colon", up to its first colon (the Call to Chaos editions, whose list must stay whole in the catalog,
-//! R436); "clamp", the whole text, cut by the box at its last line (#1563, #1704, #1828).
+//! Short rules text (issues #814, #1017): what a face prints when its whole text would not fit its rules box.
+//! The art never gives way: the face prints a short form, or its text cut at the box's last line with "…",
+//! and the whole text stands on the left of its hover preview, in the touch sheet and in the detail view. The
+//! forms (`data/short-forms.json`): a number, its first n lines with "…" in place of the last full stop (#98
+//! Heroic Power's thirteen powers; faces whose last line is a reminder or flavour); "colon", up to its first
+//! colon (the Call to Chaos editions, whose list must stay whole in the catalog, R436); "clamp", the whole
+//! text, cut by the box at its last line (#1563, #1704, #1828).
 //!
-//! The faces that clamp, by the issue that put them over the limit: Stinkyscape's (R1857000,
-//! docs/stinkyscape-set.md ST13) every face its rows put over, unless the card's part wrote its own; #4.5's and
-//! #26's base faces take lines or a colon (#2067); the held Training Grounds set (R2194000,
-//! docs/training-grounds-set.md TG5), Call to Chaos #39 "colon" and the Radiant face of #16 clamping (#38's did
-//! until issue #3139 made its text one short line); #2521: Classic+ #34, Meditative+ #1 and ZolarKeth's Radiant
-//! face; issue #3139: Core #65 and #89, whose new last lines put both their faces over the limit (#89's fit
-//! whole again once issue #5038 wrote its hand trigger a line shorter, R5038000), and Core #52's Radiant face;
-//! issue #3140: Meditative #40, #54 and #81 and Meditative+ #22, whose new Activate, Cry and draw lines put them
-//! over; issue #3138: Classic+ #37 Wardrum and Meditative #20 Aestheticize the Game, whose
-//! new keyword line (Divine Shield, Tradable) makes a seventh line; and Meditative #9's Radiant face, whose Cry
-//! and Aura ran to seven lines (R3134001) until issue #4440 put an Activate in the Cry's place; issue #4440:
-//! Classic #28 Second Wind's faces, whose Aura gained a mana line.
+//! The faces that clamp are the ones whose text a list or a line puts over the limit: Stinkyscape's
+//! (R1857000, docs/stinkyscape-set.md ST13) unless the card's part wrote its own; the held Training Grounds
+//! set (R2194000, docs/training-grounds-set.md TG5); and the cards of issues #2067, #2521, #3138, #3139,
+//! #3140 and #4440 (R3134001, R5038000 record two that fit again).
 //!
-//! Issue #3941 (R3941001) wrote the words of every face that clamped but five, the in-game text a face prints on
-//! the board and in a hand, an object `{ "en": … }` in the same file: its `{key}`s are filled as its whole text's
-//! are (the view's numbers, R386, and a Radiant face's marks against its base face's written words, R277), and
-//! the whole text stays where it stood. The five still clamp: the Quest faces, which print one stage
-//! (R2450000), and S #116 Megabase, whose keyword line alone fills four of the box's six lines. A face printed
-//! in Chinese clamps where its written form has no Chinese words of its own (`zh`). Issue #4601 wrote the
-//! words of the held Infinite Assault set's #235 The Prime Generator, whose keyword, start-of-turn and Death
-//! lines run to seven on both faces.
+//! Issue #3941 (R3941001) wrote the words of every face that clamped but five, the in-game text a face prints
+//! on the board and in a hand, an object `{ "en": … }` in the same file: its `{key}`s are filled as its whole
+//! text's are (the view's numbers, R386, and a Radiant face's marks against its base face's written words,
+//! R277), and the whole text stays where it stood. The five still clamp: the Quest faces, which print one
+//! stage (R2450000), and S #116 Megabase, whose keyword line alone fills four of the box's six lines. A face
+//! printed in Chinese clamps where its written form has no Chinese words (`zh`). Issue #4601 wrote the words
+//! of the held Infinite Assault set's #235 The Prime Generator.
 //!
 //! Only a face printing its catalog text takes a short form (in play #98 prints its rolled power and a Call
 //! to Chaos "???", `power.rs`). In play the Summit prints only its header and the next Ascent line (#814,
-//! R280); a face in play past the preview's limit clamps rather than shrinking its art, which the client's
-//! layout decides. Offsets count characters.
+//! R280); a face in play past the preview's limit clamps rather than shrinking its art. Offsets count
+//! characters.
 
 use jackioh_engine::wire::PreviewValue;
 
@@ -44,10 +34,9 @@ pub const SUMMIT_DEF_ID: &str = "meditative-008";
 
 pub const ASCENT_LABEL: &str = "Ascent level";
 
-/// What ends a short form: the text goes on in the extended description.
 const MORE: char = '…';
 
-/// A colon, English or Chinese (R1302), for the "colon" form.
+/// A colon, English or Chinese (R1302).
 fn is_colon(c: char) -> bool {
     matches!(c, ':' | '：')
 }
@@ -56,7 +45,6 @@ fn is_last_stop(c: char) -> bool {
     matches!(c, '.' | ':' | '。' | '：')
 }
 
-/// `cut` ending in "…", which replaces its last full stop or colon.
 fn trail_off(cut: &[char]) -> Vec<char> {
     let mut end = cut.len();
     while end > 0 && is_space(cut[end - 1]) {
@@ -70,14 +58,13 @@ fn trail_off(cut: &[char]) -> Vec<char> {
     out
 }
 
-/// The short form of a card's face, or `None` when the face prints its whole text.
 pub fn short_form_of(def_id: &str, radiant: bool) -> Option<ShortForm> {
     let (base, on_radiant) = find(SHORT_FORMS, def_id)?;
     if radiant { *on_radiant } else { *base }
 }
 
 /// R3941001: the form a face takes in the reader's language. A written form with no Chinese words of its own
-/// clamps on a Chinese face, as that face did before its English words were written.
+/// clamps on a Chinese face.
 pub fn in_language(form: ShortForm, chinese: bool) -> ShortForm {
     match form {
         ShortForm::Written { zh: None, .. } if chinese => ShortForm::Clamp,
@@ -85,8 +72,7 @@ pub fn in_language(form: ShortForm, chinese: bool) -> ShortForm {
     }
 }
 
-/// R3941001: the words written for a face in the reader's language, `{key}`s unfilled; `None` for a face with
-/// none.
+/// R3941001: the words written for a face in the reader's language, `{key}`s unfilled; `None` if none.
 pub fn written_words(def_id: &str, radiant: bool, chinese: bool) -> Option<&'static str> {
     match short_form_of(def_id, radiant)? {
         ShortForm::Written { en, zh } => {
@@ -101,7 +87,7 @@ pub fn written_words(def_id: &str, radiant: bool, chinese: bool) -> Option<&'sta
 }
 
 /// The words a number or "colon" short form prints, ending in "…". `None` when there is nothing to cut, for
-/// "clamp", which prints the whole text, and for a written form, which `model.rs` fills as a face's text.
+/// "clamp", and for a written form, which `model.rs` fills as a face's text.
 pub fn cut_text(full: &[char], form: ShortForm) -> Option<Vec<char>> {
     match form {
         ShortForm::Clamp | ShortForm::Written { .. } => None,
@@ -130,8 +116,8 @@ pub fn cut_text(full: &[char], form: ShortForm) -> Option<Vec<char>> {
     }
 }
 
-/// The Summit's Ascent level as the view gives it (`CardView.preview`, R280). `None` for every other card and
-/// wherever the view carries no preview (the collection).
+/// The Summit's Ascent level as the view gives it (`CardView.preview`, R280); `None` for every other card and
+/// where the view carries no preview.
 pub fn ascent_level_of(values: &[PreviewValue]) -> Option<i32> {
     values
         .iter()
@@ -145,7 +131,6 @@ fn trimmed(line: &[char]) -> &[char] {
     &line[from..to]
 }
 
-/// `^Ascent (\d+):` on a trimmed line: the level it names.
 fn ascent_line(line: &[char]) -> Option<i32> {
     let line = trimmed(line);
     let rest = line.strip_prefix(&['A', 's', 'c', 'e', 'n', 't', ' '][..])?;
@@ -157,8 +142,7 @@ fn ascent_line(line: &[char]) -> Option<i32> {
 }
 
 /// What a Summit face in play prints for `level`: the header (every line before the first "Ascent N:" line)
-/// and only the level's own line. `None` when there is nothing to shorten to (a translated face parses no
-/// Ascent lines).
+/// and only the level's own line. `None` when there is nothing to shorten to (a translated face).
 pub fn summit_short_text(def_id: &str, full: &[char], level: Option<i32>) -> Option<Vec<char>> {
     if def_id != SUMMIT_DEF_ID {
         return None;
@@ -245,8 +229,8 @@ mod tests {
         assert_eq!(short_form_of("core-001", false), None);
     }
 
-    /// R3941001: a written form prints its English words on an English face, and on a Chinese one its Chinese
-    /// words, or clamps where none are written.
+    /// R3941001: a written form prints its English words on an English face, its Chinese words on a Chinese
+    /// one, or clamps where none are written.
     #[test]
     fn r3941001_a_written_form_reads_in_the_readers_language() {
         let english_only = ShortForm::Written {
@@ -266,8 +250,8 @@ mod tests {
         assert_eq!(written_words("core-001", false, false), None);
     }
 
-    /// #814: the ellipsis takes a last stop's place only: a cut ending in a word keeps it, one ending in spaces loses
-    /// them first, and one of nothing but spaces is the ellipsis alone.
+    /// #814: the ellipsis takes a last stop's place only: a cut ending in a word keeps it, one ending in
+    /// spaces loses them first.
     #[test]
     fn the_ellipsis_replaces_only_a_last_stop_after_the_spaces_go() {
         assert_eq!(
@@ -284,8 +268,8 @@ mod tests {
         );
     }
 
-    /// R280: an Ascent line is "Ascent N:", its colon the line's last character or not; a line that names a level
-    /// with no colon after it is the header's.
+    /// R280: an Ascent line is "Ascent N:", its colon the line's last character or not; a line naming a level
+    /// with no colon is the header's.
     #[test]
     fn r280_an_ascent_line_is_its_number_and_its_colon() {
         let bare = chars("Header.\nAscent 1:\nAscent 2: Two.");

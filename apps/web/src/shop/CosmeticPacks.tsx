@@ -56,11 +56,11 @@ import { followInApp } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import {
   REGISTRY,
+  buyableThere,
   chaseCandidates,
   cosmeticSlotOutcome,
   fittingCards,
   isPerCardKind,
-  nextThere,
   quantitiesOf,
   shardFull,
   shopTestid,
@@ -514,8 +514,8 @@ function ShardBar({
           <div className="chase-grid" data-testid={cosmeticPacksTestid.chaseGrid}>
             {candidates.map((cosmetic) => {
               const fits = fittingCards(cosmetic, quantities);
-              // R3015004: a level only on the cards where it is the next one.
-              const open = fits === null ? [] : fits.filter((cardId) => CATALOG[cardId] !== undefined && nextThere(cosmetic.id, cardId, owned));
+              // R3015004: a level only on the cards where it is the next one and not already owned there.
+              const open = fits === null ? [] : fits.filter((cardId) => CATALOG[cardId] !== undefined && buyableThere(cosmetic.id, cardId, owned));
               const chosen =
                 cardFor[cosmetic.id] !== undefined && open.includes(cardFor[cosmetic.id]!)
                   ? cardFor[cosmetic.id]!

@@ -1,18 +1,16 @@
-//! R3695000 (issue #3695): a passed line's Float is credited, at `AI_EVAL.float_discount` a crystal, for
-//! each crystal it took toward a "Float reduces cost" card in the seat's own hand that still cost more
-//! than the seat's crystals (`float_credit`, read through the engine's `float_cuts_in_hand`). Before it,
-//! each crystal so Floated scored `hand_cost_delta − unspent_mana`, −0.3, and the AI never saved mana to
-//! bring Drone Core IX or X (S #35, #36) within its four crystals (§2.3, §6.2, R1563000). R3695001: once X
-//! is within them, each Drone Battleship layer beneath the pile's top counts `AI_EVAL.dormant_share` of
-//! its worth, so Hard casts it over a vanilla body (§3.2, R1842000).
+//! R3695000: a passed line's Float is credited, at `AI_EVAL.float_discount` a crystal, for each
+//! crystal it took toward a "Float reduces cost" card in the seat's hand that still cost more than the seat's
+//! crystals (`float_credit`, read through the engine's `float_cuts_in_hand`), so the AI saves mana to bring
+//! Drone Core IX or X (S #35, #36) within its four crystals (§2.3, §6.2, R1563000). R3695001: once X is
+//! within them, each Drone Battleship layer beneath the pile's top counts `AI_EVAL.dormant_share` of its
+//! worth, so Hard casts it over a vanilla body (§3.2, R1842000).
 //!
-//! Every board is a `scenario()` with the AI as p1 and libraries of uncastable 9-cost stand-ins. p2
-//! holds a 1-cost Unit (or a Unit on the field), so its turn has a play and the line's turn log lasts
-//! until the AI's next turn.
+//! Every board is a `scenario()` with the AI as p1 and libraries of uncastable 9-cost stand-ins; p2 holds a
+//! 1-cost Unit (or a Unit on the field), so its turn has a play.
 //!
-//! R4797000 (issue #4797): against an opponent with nothing to do, whose turn the engine ends in the same
-//! step (R82), the AI's sampled worlds hold that turn open (`search_world`), so a line still pays for the
-//! crystals it leaves unspent.
+//! R4797000: against an opponent with nothing to do, whose turn the engine ends in the same step (R82), the
+//! AI's sampled worlds hold that turn open (`search_world`), so a line still pays for the crystals it leaves
+//! unspent.
 
 use jackioh_ai::*;
 use jackioh_engine::config::AI_DIFFICULTY;
@@ -20,20 +18,15 @@ use jackioh_engine::testkit::*;
 
 use super::support::{AI, HUMAN, act, close, det};
 
-/// A card nobody can cast: the libraries' draws change nothing.
 const INERT: &str = "stand-in (9) 1/1";
-/// A 1-cost 1/1, the issue's one-drop.
 const ONE: &str = "stand-in (1) 1/1";
-/// A 7-cost card with no text, Drone Core IX's price and no Float discount.
+/// A 7-cost card with no text: Drone Core IX's price, no Float discount.
 const SEVEN: &str = "stand-in (7) Spell";
-/// S #35 Drone Core IX, 7 mana ((6) until issue #4154), "Float reduces cost" in hand.
+/// S #35 Drone Core IX, 7 mana, "Float reduces cost" in hand.
 const DC_IX: &str = "stinkyscape-035";
-/// S #36 Drone Core X, 8 mana, "Float reduces cost" in hand.
 const DC_X: &str = "stinkyscape-036";
-/// The actions a test lets one AI turn take.
 const TURN_ACTIONS: usize = 12;
 
-/// p1 to act on `turn` (7, 9 and 11 give it MAX_MANA crystals) with `hand` and `mana` of them left.
 fn on_turn(turn: i32, hand: &[&str], mana: i32) -> GameState {
     jackioh_cards::register_all();
     scenario(json!({
@@ -47,7 +40,6 @@ fn on_turn(turn: i32, hand: &[&str], mana: i32) -> GameState {
     .clone()
 }
 
-/// The line that ends the turn from `state`, scored as the search scores a passed line.
 fn passed(state: &GameState) -> f64 {
     static_score(
         &close_line(
@@ -63,13 +55,10 @@ fn passed(state: &GameState) -> f64 {
     )
 }
 
-/// `state` with the AI's turn ended through the reducer.
 fn ended(state: &GameState) -> GameState {
     act(state, AI, &ActionBody::EndTurn)
 }
 
-/// The AI's turn from `state`: `decide` and the reducer until the turn is no longer its own. The
-/// support's `act` mints fresh nonces, so two turns of one game never replay one.
 fn ai_turn(state: &GameState, options: &mut AiOptions) -> (GameState, Vec<ActionBody>) {
     let mut current = state.clone();
     let mut actions = Vec::new();
@@ -89,10 +78,8 @@ fn plays(actions: &[ActionBody], instance: &str) -> bool {
 
 #[test]
 fn r3695000_a_floating_line_with_a_float_card_out_of_reach_scores_no_lower_than_without_one() {
-    // What Floating `float` adds to the passed line over spending every crystal.
     let gain = |hand: &[&str], float: i32| passed(&on_turn(9, hand, float)) - passed(&on_turn(9, hand, 0));
     let crystals = on_turn(9, &[SEVEN], 0).players[AI].mana.max;
-    // Drone Core IX's 7 against the four crystals.
     let distance = 7 - crystals;
     assert_eq!(distance, 3);
     for float in 1..=4 {
@@ -102,7 +89,6 @@ fn r3695000_a_floating_line_with_a_float_card_out_of_reach_scores_no_lower_than_
             with >= without,
             "Floating {float} scores {with} with Drone Core IX in hand, {without} without"
         );
-        // The card's cheaper price (B3.4) and the credit for the crystals that brought it nearer.
         close(
             with - without,
             AI_EVAL.hand_cost_delta * f64::from(float)
@@ -136,23 +122,21 @@ fn r3695000_float_credit_counts_the_distance_still_owed_and_nothing_else() {
     let fd = AI_EVAL.float_discount;
     let credit = |state: &GameState, float: i32| float_credit(&ended(state), AI, float, &AI_EVAL);
 
-    // Drone Core IX at 7 against 4 crystals: a Float of 4 brings it 3 nearer, the fourth crystal is past it.
+    // Drone Core IX at 7 against 4 crystals: a Float of 4 brings it 3 nearer; the fourth is past it.
     let ix = on_turn(9, &[DC_IX], 4);
     close(credit(&ix, 4), fd * 3.0);
     assert_eq!(credit(&ix, 0), 0.0, "no Float, no credit");
     assert_eq!(float_credit(&ended(&ix), AI, 4, &GREEDY_EVAL), 0.0);
 
-    // An earlier discount leaves less to bring nearer, and a card already in reach none.
     for (cost_mod, owed) in [(-1, 2.0), (-2, 1.0), (-3, 0.0), (-5, 0.0)] {
         let mut s = ix.clone();
         s.players[AI].hand[0].cost_mod = cost_mod;
         close(credit(&s, 4), fd * owed);
     }
 
-    // Each card counts its own distance: IX's 2 of its 3 and X's 2 of its 4, the Float's 2 each.
     close(credit(&on_turn(9, &[DC_IX, DC_X], 2), 2), fd * 4.0);
 
-    // The crystals are the state's `mana.max`, never the handicap's (R180).
+    // The crystals are `mana.max`, never the handicap's (R180).
     let mut seven = on_turn(11, &[DC_X], 3);
     seven.players[AI].mana.max = 7;
     let end = ended(&seven);
@@ -227,9 +211,8 @@ fn r3695000_an_easy_seat_with_drone_core_ix_and_a_one_drop_ends_with_crystals_le
     assert!(plays(&actions, &ix), "the AI casts Drone Core IX: {actions:?}");
 }
 
-/// The Float the credit buys: without it (each crystal Floated −0.3) the AI spends its four crystals on
-/// a 4-mana 1/1 and Drone Core X stays at 8, out of reach for good; with it, it Floats all four, X costs
-/// 4, and the next turn casts it.
+/// The Float the credit buys: without it the AI spends its four crystals on a 4-mana 1/1 and Drone Core X
+/// stays at 8; with it, it Floats all four, X costs 4, and the next turn casts it.
 #[test]
 fn r3695000_an_easy_seat_floats_over_a_weak_four_drop_and_casts_drone_core_x_next_turn() {
     let s = on_turn(7, &[DC_X, "stand-in (4) 1/1"], 4);
@@ -257,7 +240,6 @@ fn r3695000_an_easy_seat_floats_over_a_weak_four_drop_and_casts_drone_core_x_nex
 
 #[test]
 fn r3695000_decide_casts_drone_core_x_in_reach_with_a_free_zone_at_easy_and_hard() {
-    // (hard, turn, crystals, costMod): Easy's MAX_MANA and Hard's 7, X brought down to exactly them.
     for (hard, turn, crystals, cost_mod) in [(false, 7, 4, -4), (true, 11, 7, -1)] {
         let mut s = on_turn(turn, &[DC_X], crystals);
         if hard {
@@ -282,9 +264,8 @@ fn r3695000_decide_casts_drone_core_x_in_reach_with_a_free_zone_at_easy_and_hard
     }
 }
 
-// R3695001: the sweep's second cause. The Drone Battleship enters as one Stack pile (R1842000), so
-// before it only its top, a Shield Layer that cannot attack, counted; the two layers beneath it count
-// `dormant_share` of their worth.
+// R3695001: the Drone Battleship enters as one Stack pile (R1842000) topped by a Shield Layer that cannot
+// attack; the two layers beneath count `dormant_share`.
 
 /// S #36's three layers, bottom first, as `summon_pile` stacks them (§8.10).
 const BATTLESHIP: [&str; 3] = [
@@ -292,11 +273,8 @@ const BATTLESHIP: [&str; 3] = [
     "stinkyscape-t-propagation-layer",
     "stinkyscape-t-shield-layer",
 ];
-/// Classic #86 Genn, a (4) 14/14 with no text.
 const GENN: &str = "classic-086";
-/// Meditative #100 Greaser, a (2) 7/7 with no text.
 const GREASER: &str = "meditative-100";
-/// Core #8 Mr. Vanilla, a (1) 4/4 with no text.
 const VANILLA: &str = "core-008";
 
 #[test]
@@ -328,7 +306,6 @@ fn r3695001_each_battleship_layer_beneath_its_top_counts_dormant_share_of_its_wo
         evaluate(&pile, AI, NextSwing::Enemy, &AI_EVAL) - evaluate(&top, AI, NextSwing::Enemy, &AI_EVAL),
         AI_EVAL.dormant_share * beneath,
     );
-    // The layers beneath count.
     const { assert!(AI_EVAL.dormant_share > 0.0) };
     assert_eq!(
         GREEDY_EVAL.dormant_share, 0.0,
@@ -336,7 +313,6 @@ fn r3695001_each_battleship_layer_beneath_its_top_counts_dormant_share_of_its_wo
     );
 }
 
-/// Hard (7 crystals) with Drone Core X brought down to them, beside `others`, against `enemy`.
 fn hard_on_seven(others: &[&str], enemy: Value) -> GameState {
     jackioh_cards::register_all();
     let mut hand = vec![DC_X];
@@ -356,9 +332,7 @@ fn hard_on_seven(others: &[&str], enemy: Value) -> GameState {
     s
 }
 
-/// The sweep's 3 affordable turns at Hard and no cast: on 7 crystals the AI took a vanilla body over
-/// Drone Core X while the layers beneath the Shield Layer counted nothing. X costs all 7, so it is cast
-/// first or not that turn.
+/// The sweep's 3 affordable turns at Hard and no cast: X costs all 7, so it is cast first or not that turn.
 #[test]
 fn r3695001_hard_on_seven_crystals_casts_drone_core_x_over_greaser_or_over_genn_facing_a_unit() {
     for (others, enemy) in [(&[GENN][..], json!([VANILLA])), (&[GREASER][..], json!([]))] {
@@ -380,8 +354,7 @@ fn r3695001_hard_on_seven_crystals_casts_drone_core_x_over_greaser_or_over_genn_
     }
 }
 
-/// R3695001, R4159000: on an empty board Hard plays Genn before Drone Core X on every stream, as the hand
-/// eval alone scores it; the layers beneath still count (above), and facing a unit X comes first.
+/// R3695001, R4159000: on every stream; facing a unit, Drone Core X comes first.
 #[test]
 fn r3695001_r4159000_on_an_empty_board_hard_plays_genn_before_drone_core_x() {
     let s = hard_on_seven(&[GENN], json!([]));
@@ -398,12 +371,10 @@ fn r3695001_r4159000_on_an_empty_board_hard_plays_genn_before_drone_core_x() {
     }
 }
 
-/// R4797000: a 0/1 for one crystal, which the evaluation ranks below the card it was in hand but above
-/// floating the crystal (`AI_EVAL.unspent_mana`).
+/// R4797000: a 0/1 for one crystal, ranked below its card in hand but above floating the crystal.
 const ZERO_ONE: &str = "stand-in (1) 0/1";
 
-/// R4797000: turn 1's one crystal and a (1) 0/1 in hand; the opponent has no unit, no hand and no library,
-/// so its turn has nothing to do but end (R82).
+/// R4797000: turn 1's one crystal and a (1) 0/1 in hand; the opponent has no unit, hand or library (R82).
 fn idle_opponent() -> GameState {
     jackioh_cards::register_all();
     scenario(json!({
@@ -424,7 +395,7 @@ fn r4797000_a_searched_worlds_end_turn_stops_where_the_idle_opponents_turn_begin
     let world = det(&redact(&state, AI), AI, &mut create_rng("r4797000", 0));
     let closed = |world: &GameState| close_line(world, AI, 1, &create_node_counter(10, None), Prices::NONE);
 
-    // As sampled, the End turn runs on through the opponent's turn into the AI's next, which rebuilds its log.
+    // As sampled, the End turn runs on through the opponent's turn into the AI's next, rebuilding its log.
     let through = closed(&world);
     assert_eq!((through.turn, through.active), (3, AI));
     assert_eq!(through.players[AI].turn_log.unspent_at_end, None);
@@ -438,8 +409,7 @@ fn r4797000_a_searched_worlds_end_turn_stops_where_the_idle_opponents_turn_begin
         evaluate_priced(&held, AI, NextSwing::Enemy, &AI_EVAL, Prices::NONE) - AI_EVAL.unspent_mana,
     );
 
-    // Up to the reply, the two agree: the reply ends the opponent's turn where the sampled world's End turn
-    // had, and the line pays for its crystal there.
+    // Up to the reply the two agree: the line pays for its crystal there.
     let hidden = hidden_card_ids(&held, AI);
     let after =
         simulate_reply(&held, AI, &create_node_counter(10, None), &hidden, Prices::NONE).expect("a reply");
@@ -484,8 +454,8 @@ fn r4797000_against_an_idle_opponent_the_ai_plays_its_one_drop_rather_than_float
 #[test]
 fn r4797000_a_reply_whose_opponent_turn_ended_by_itself_after_its_attack_plays_that_end_turn_for_one_node() {
     jackioh_cards::register_all();
-    // p2's 1/1 attacks, and then its turn holds nothing more: the engine ended it inside the attack. The
-    // AI's 1/3 gives its own next turn something to do, so that turn does not end by itself in turn.
+    // p2's 1/1 attacks and the engine ends its turn inside the attack; the AI's 1/3 gives its next turn a
+    // play.
     let state = scenario(json!({
         "seed": "ai-ended-after-attack",
         "active": "p1",
