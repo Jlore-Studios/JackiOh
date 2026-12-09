@@ -9063,7 +9063,16 @@
       "failures": 0,
       "feedback_since": "2026-12-09T00:37:34Z",
       "issue": 6142,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "45c296ddf9e4155ae33dfa38af570c7812c86d8f",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "d49b626927df8506",
