@@ -8960,11 +8960,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-09T02:50:41Z",
+        "at": "2026-12-09T03:40:58Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Rule 2 (The AI): the fix changes the AI seat's pass decision in crates/ai/src/duos.rs."
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Rule 2, the AI: it changes the Duos AI's pass decisions in crates/ai/src/duos.rs"
       },
       "failures": 0,
       "forced": false,
