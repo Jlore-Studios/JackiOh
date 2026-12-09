@@ -145,7 +145,8 @@
 #    engineConfig.ts, #3093) engine and server, and tools, wasm; docs/radiant-audit.md
 #    (radiant_standard.rs), spec/07-tokens.md (the catalog test's table of tokens, R1177001) and
 #    spec/08-catalog/ (radiant_stats.rs, a row's two Radiant stats cells, #3804) cards, the folder tools, wasm too
-#    (acceptance.rs holds radiant_stats.rs's list of its notes to it); e2e/support/config.ts (the server's tests/api/e2e.rs) server;
+#    (acceptance.rs holds radiant_stats.rs's list of its notes to it); docs/'s set briefs (acceptance.rs reads
+#    each one's banner, #6054) tools, wasm; e2e/support/config.ts (the server's tests/api/e2e.rs) server;
 #    crates/server/.env.example and apps/web/.env.production (the catalog version's sites, which the
 #    tools' patches tests read; the ship case above takes precedence) tools, wasm, the first as well as server; crates/server/tests/'s
 #    actor/, api/, bots/, loops/ and support/ run server only because the server binary checks their
@@ -469,6 +470,8 @@ for file in $files; do
     # export_routes.rs holds the Worker's list of the server's routes to the router (R6003000).
     apps/edge/src/serverRoutes.ts) on rust_server ;;
     docs/radiant-audit.md | spec/07-tokens.md) on rust_cards ;;
+    # The tools' acceptance test reads each set brief's banner (#6054).
+    docs/*-set.md | docs/*-sets.md) on rust_tools_wasm ;;
     # §8 is one note a subsection: radiant_stats.rs reads each, and the tools' acceptance test holds its
     # list to the folder.
     spec/08-catalog/*) on rust_cards rust_tools_wasm ;;

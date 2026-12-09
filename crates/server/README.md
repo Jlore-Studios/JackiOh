@@ -29,7 +29,7 @@ a sign-in by username, which it makes with the account's address and answers wit
 
 | Layer | Modules | Rule |
 | --- | --- | --- |
-| Boot and routes | `main.rs`, `app.rs`, `loops.rs`, `memory.rs` | the route table (`ROUTES`, in the order the router tries them), the background loops (each started through `loops::spawn_supervised`, which logs a panic as `loop.crashed` or a return as `loop.returned`, both alerts, and restarts the loop; the sweeps feed each step's result to a `loops::FailingStreak`, #3770), among them `memory.peak`, which logs the process's peak resident memory (`VmHWM`) as `server.memory.peak` `MEMORY_PEAK_FIRST_LOG_SECONDS` after boot and at each new peak, looking every `MEMORY_PEAK_POLL_SECONDS`, and the drain logs it once more as the server stops (#6004, read by #6006), `serve`; on SIGTERM or Ctrl-C, `serve_until`'s drain (loops aborted, requests finished, each live match checkpointed and its actor stopped with 1001, and each co-op actor checkpointed, then stopped, #4169; both registries marked draining first, so a match `start` or a rebuild makes once the drain has begun, a rebuild in flight across it or begun after it among them, is stopped the same way, never kept live, every practice claim still settling waited for, R2422000, every rematch create and lobby Start on its own task too, R5296000, every room join too, R5352000, every queue enqueue's sweep too, R5418000, store closed) inside `SHUTDOWN_DRAIN_SECONDS` |
+| Boot and routes | `main.rs`, `app.rs`, `loops.rs` | the route table (`ROUTES`, in the order the router tries them), the background loops (each started through `loops::spawn_supervised`, which logs a panic as `loop.crashed` or a return as `loop.returned`, both alerts, and restarts the loop; the sweeps feed each step's result to a `loops::FailingStreak`, #3770), `serve`; on SIGTERM or Ctrl-C, `serve_until`'s drain (loops aborted, requests finished, each live match checkpointed and its actor stopped with 1001, and each co-op actor checkpointed, then stopped, #4169; both registries marked draining first, so a match `start` or a rebuild makes once the drain has begun, a rebuild in flight across it or begun after it among them, is stopped the same way, never kept live, every practice claim still settling waited for, R2422000, every rematch create and lobby Start on its own task too, R5296000, every room join too, R5352000, every queue enqueue's sweep too, R5418000, store closed) inside `SHUTDOWN_DRAIN_SECONDS` |
 | Handlers | `api/*.rs` | `pub async fn <name>(app: &Arc<App>, req: Req) -> ApiResult`; no SQL of their own |
 | Match | `actor/match_actor.rs`, `clock.rs`, `registry.rs`, `rooms.rs`, `ws_server.rs`, `seats.rs` | state in memory; time from `tokio::time`. The 1v1 actor decides no clock, reconnect or rematch rule (#3101): `jackioh_shared::host`'s pure machine does (`step(host, event, now) -> (host, outputs)`: which clock runs and what an expiry becomes, the disconnect grace, the order every view is sent in, the aim relay, a bot's turn, what a rematch offer meets), and the actor feeds it events and carries out its outputs: a tokio timer (`clock.rs` is only that), a socket send, a store write. The Duos actor is the same driver over `host::duos`'s machine (the mulligan, round and prompt clocks, the grace after which the AI plays a person's seat, the AI's pause and fallback, the ceiling's retry), and `duos/again.rs` keeps the request, the store reads and the wake-up of an offer waiting on a create around `host::again`'s book. `seats.rs` is the seat ledger, the one game each profile holds (a match, a series not over or a co-op match), which every door into a game reserves all its seats through in one step before it writes; the in-match flag stays its record and second guard, boot fills it from the database after bumping `app.seat_epoch`, the reaper's tick reconciles it (`seats.drift`), and a claim on an older epoch writes nothing (R1523000) |
 | Wire | `actor/protocol.rs`, `actor/contracts.rs` | every WebSocket frame |
@@ -699,7 +699,12 @@ again. With no row it waits for a load, as before. A write or read that fails is
 `win-rates`, which no route answers: the bot pool's refresh (R3049002) reads that row alone
 (`api::stats::kept_win_rates`) and never loads the snapshot, so a boot reads no card total for it. With no row
 for the catalog it deals leaning on nothing, looks again every `BOT_POOL_WIN_RATES_RETRY_SECONDS` and deals
-those bots again once a load has kept one (R6004000).
+those bots again once a load has kept one (R6004000). A match start reads the same row
+(`api::stats::match_win_rates`): the queue's sweep, a room join, a series game and `registry::prepare_match`
+take the game's snapshot (R3049000) from it and never from the snapshot of the statistics, so no match start
+loads a card total or waits on a load; with no row for the catalog the game starts on the empty table
+(R6004001). So nothing but a statistics read (`/stats`, a deploy's `check-stats`) and Fetch live loads the
+snapshot.
 
 `stats-cards` takes `--source=live|dev|all` (live unless told otherwise), `--mode=bo1|bo3|random`,
 `--patch=<version>`, `--pilot=human|ai|unified`, `--card=<id>` and `--json`. With no `--pilot` it
@@ -1557,7 +1562,7 @@ levels and ledger rows over one account, the Legacy card and the re-apply.
 
 Migration 0085 adds `win_rates` to `matches` (R3049000) and rewrites no row: the win-rate snapshot a match
 started with, as the game kept it (`{ patch, source, cards: [{ id, wins, games }] }`), which `registry::start`
-takes off the cached card stats (`api::stats::win_rate_snapshot`) and every fold of the match is handed (a
+takes off the row the card statistics' last load kept (`api::stats::match_win_rates`, R6004001) and every fold of the match is handed (a
 rebuild, the reaper, a replay, telemetry, a game record's summary). NULL on a match handed none and on every
 match from before it, which folds against its version's frozen table (R1266000). `matches_win_rates_check`
 holds it to a jsonb object. `tests/sql/50_match_win_rates.sql` checks the column, the shapes refused and the

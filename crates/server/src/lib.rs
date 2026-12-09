@@ -6,7 +6,6 @@
 //!
 //! - `env`: every environment variable. `config`: every server constant. `auth`: the `Auth` enum.
 //! - `app`: `App`, the route table, boot and the background loops. `loops`: their supervisor.
-//! - `memory`: the peak resident memory, logged for sizing the container (#6004).
 //! - `api`: the routes. `actor`: the match lifecycle. `cli`: the tools `main.rs` dispatches to.
 //! - `bots`: the ladder bots' personas, seat, fallback, pool (§9.12, R1451, R1452, R1453, R1454).
 //! - `ranked`: the ladder's pure rules, `jackioh-shared`'s. `db`: the store and migrations.
@@ -44,7 +43,6 @@ pub mod env;
 pub mod loadout;
 pub mod lobby;
 pub mod loops;
-pub mod memory;
 pub mod notifications;
 pub use jackioh_shared::ranked;
 pub mod seats;

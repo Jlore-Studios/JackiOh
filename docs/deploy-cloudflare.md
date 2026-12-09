@@ -436,6 +436,14 @@ site's server awake through its presence beat and its social socket until it has
 `HIDDEN_QUIET_MS` (two minutes, `apps/web/src/together/config.ts`, R3576000), so a tab left in the
 background lets the server sleep about seven minutes later.
 
+`instance_type` never goes above `standard-1`, and goes below it only once a week's peak memory is under
+half the smaller type's (#6006). `apps/edge/src/config.test.ts` holds both: it fails on a larger or a custom
+type, and on a smaller one until the peak written in its `MEASURED_PEAK_MIB` allows it. The peak is the
+highest `max.memory` of the site's container in Cloudflare's dashboard (Containers, the container, Metrics)
+over a week that holds deploys, a `/stats` visit, a ranked game against a ladder bot and the hourly
+statistics roll-up. Lower staging first and watch a day of deploys for exit 137 (out of memory), which
+`check-stats` reports, before production follows in a pull request of its own.
+
 Cloudflare has no spend cap, so two things watch the usage bill (the plan's $5 aside). The account's
 budget alerts (Notifications -> Budget Alert: one at $1 and the auto-created one at $10) email the
 owner when the period's projected usage spend crosses them. `cf-spend.yml` watches what the bill is

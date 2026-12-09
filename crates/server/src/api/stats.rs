@@ -1508,12 +1508,12 @@ async fn write_answers(db: &Db, rows: &[StatsAnswerRow]) -> Result<(), ApiError>
 }
 
 /// SPEC §11 R6004000: the key of the win-rate table each load keeps beside its answers (`answers_of`), the
-/// one figure the bot pool reads (`kept_win_rates`); no route answers it.
+/// one figure the bot pool and a match start read (`kept_win_rates`, R6004001); no route answers it.
 const WIN_RATES_ANSWER_KEY: &str = "win-rates";
 
 /// R6004000: the win-rate table the last load kept for this catalog version, which the bot pool's deals
-/// lean on (R3049002) in place of loading the snapshot; none before a load has kept one, and none, logged,
-/// when the store fails or the row does not parse.
+/// lean on (R3049002) and a match starts with (`match_win_rates`) in place of loading the snapshot; none
+/// before a load has kept one, and none, logged, when the store fails or the row does not parse.
 pub async fn kept_win_rates(app: &App) -> Option<WinRateTable> {
     let read = async {
         let mut tx = app.db.begin(None).await?;
@@ -1562,7 +1562,7 @@ fn answers_of(
         rows.push(row(StatsAnswer::Cards.key(), cards));
         let games = games_body(&GamesQuery::stored(version), window)?;
         rows.push(row(StatsAnswer::Games.key(), games));
-        // R6004000: the table `win_rate_snapshot` cuts off this same window, for the bot pool.
+        // R6004000, R6004001: the win-rate table off this same window, for the bot pool and a match start.
         let table = serde_json::to_value(win_rates_from_report(&window.report))
             .map_err(|error| ApiError::internal(format!("the win-rate table: {error}")))?;
         rows.push(row(WIN_RATES_ANSWER_KEY, table));
@@ -2449,27 +2449,14 @@ async fn kept_window(
     Ok(Arc::new(window))
 }
 
-/// R3049000: the win-rate snapshot a match starts with: each card's in-deck wins and games over its own
-/// window at this build's version, as `/api/stats/cards` shows by default (every seat, every mode, R654's
-/// gate), off the same kept report. A store that cannot answer leaves the empty table and logs it.
-pub async fn win_rate_snapshot(app: &App) -> WinRateTable {
-    let history = patch_history();
-    match kept_window(
-        app,
-        &history,
-        &app.catalog.version,
-        SourceParam::Default,
-        PublicStatsPilot::Merged,
-        PublicStatsMode::All,
-    )
-    .await
-    {
-        Ok(kept) => win_rates_from_report(&kept.report),
-        Err(error) => {
-            tracing::warn!(event = "stats.win_rates.unavailable", message = %error.message);
-            WinRateTable::default()
-        }
-    }
+/// SPEC §11 R6004001 (amends R3049000, R5351000): the win-rate snapshot a match starts with: each card's
+/// in-deck wins and games over its own window at this build's version, as `/api/stats/cards` shows by
+/// default (every seat, every mode, R654's gate), read off the one row the card statistics' last load kept
+/// (`kept_win_rates`). It never loads the snapshot and waits on no load. With no row kept for this catalog
+/// version, or a store that cannot answer, it is the empty table, on which the cards that read it fall
+/// back (R3869005).
+pub async fn match_win_rates(app: &App) -> WinRateTable {
+    kept_win_rates(app).await.unwrap_or_default()
 }
 
 /// R978000, R654: the patch report for the requested filters and optional drill-downs. Tutorial games are
@@ -3865,9 +3852,9 @@ mod tests {
         );
     }
 
-    /// R5274000: the snapshot is kept six hours from when its load finished, so the reads a match start makes
-    /// every few minutes (`win_rate_snapshot`, R3049000) load nothing; the first read at six hours starts the
-    /// next load. At five minutes, each of those reads past the fifth reloaded `card_totals`.
+    /// R5274000: the snapshot is kept six hours from when its load finished, so a read every few minutes
+    /// loads nothing; the first read at six hours starts the next load. At five minutes, each read past the
+    /// fifth reloaded `card_totals`.
     #[test]
     fn r5274000_a_snapshot_is_kept_six_hours_and_the_reads_within_it_load_nothing() {
         const HOUR_MS: i64 = 3600 * MS_PER_SECOND;
