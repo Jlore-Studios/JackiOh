@@ -8518,13 +8518,24 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-4",
+            "run": "48219664290",
+            "tier": "strong"
+          }
+        ],
         "sha": "dfff453599a62ceee5acc39b351afeb7747050ee",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "6137": {
