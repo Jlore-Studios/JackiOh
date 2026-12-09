@@ -11238,6 +11238,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6204": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-09T10:49:37Z",
+      "issue": 6198,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
