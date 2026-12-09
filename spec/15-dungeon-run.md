@@ -70,6 +70,16 @@ Every value is a constant of `crates/run/src/config.rs`. One the plan marks a st
 | `RUN_SCORE_FINAL_BOSS_PERCENT` | Beating the final boss multiplies the score by this percent | [[§15.10]] |
 | `RUN_SCORE_CURSE_POINT_PERCENT` | Each curse point adds this percent to the score; a strawman | [[§15.9]], [[§15.10]] |
 | `RUN_SCORE_PER_EMBER` | The score one Ember is worth; a strawman | [[§15.10]] |
+| `RUN_ENCOUNTER_WEIGHTS` | An encounter's weight in a Sovereigns map's deal, by its rarity | [[§15.15]] |
+| `RUN_ENCOUNTER_STEP_MAX` | The highest difficulty step an encounter is dealt at | [[§15.15]] |
+| `RUN_ARTIFACT_RARITY_TIERS` | An artifact card's run tier by its rarity, for its points, prices and the campfire | [[§15.15]] |
+| `RUN_CAMPFIRE_TIERS` | Each act's campfire tier in a Sovereigns run, from the first act | [[§15.15]] |
+| `RUN_MEDITATE_REMOVE` | Meditate's most cards removed, by campfire tier | [[§15.15]] |
+| `RUN_REST_COSTS` | The printed costs of a card Rest makes Radiant, by campfire tier; none for any | [[§15.15]] |
+| `RUN_SMITH_TIERS` | The tiers of a held artifact card Smith makes Radiant, by campfire tier; none for any | [[§15.15]] |
+| `RUN_FORAGE_TIERS` | The tiers of the artifacts Forage offers, by campfire tier; none for any | [[§15.15]] |
+| `RUN_FORAGE_OFFERS` | The artifacts Forage offers to take one of | [[§15.15]] |
+| `RUN_PREPARE` | Prepare's extra opening cards and turn-one mana in the next fight, by campfire tier | [[§15.15]] |
 
 ### 15.1 Sandbox and Campaign
 
@@ -183,7 +193,7 @@ Between fights the top bar shows HP, Coins, Tickets, the deck's size, the relics
 
 The game seed is the run's seed, row and column. A fight left unfinished waits where it stood: when the run, still on its fight, starts it again, the kept fight is resumed on its turn ([[R3476000]]). Leaving still asks first ([[R2706000]], [[R2972000]]). The fight's controls carry Menu, which leaves to the Play menu after asking ([[R3932000]], [[R2972000]]). Its result panel's Continue is followed by Main menu, which does what Menu does once the fight is over ([[R4742000]]). The fight's rail lists every live modifier in full, under You and the enemy's name, as every other table's does ([[R3912000]], [[R169]]).
 
-Enemy decks are random for now: the enemy's own cards, then the open pool up to `RUN_ENEMY_DECK_SIZE`.
+Enemy decks are random for now: the enemy's own cards, then the open pool up to `RUN_ENEMY_DECK_SIZE`. A Sovereigns run's encounters play their own whole decks and auras instead ([[§15.15]]).
 
 Boss cards are the single-player sets' cards ([[R1846001]]). Only a boss's deck and its pack deal them.
 
@@ -236,6 +246,8 @@ Discounts cut Coin prices only, and a price the run cannot pay is refused.
 - buff a card;
 - or remove `RUN_CAMPFIRE_REMOVE` different cards, leaving at least one.
 
+A Sovereigns run's campfire offers five choices by its act instead ([[§15.15]]).
+
 **Event** (placeholder stories): an option may change max HP ([[R3584001]]), Coins and Tickets, add a random open-pool card the deck lacks (none to a full deck, [[R2701000]]), or give an artifact. It is refused if max HP would fall below 1 or it costs more than the run holds. HP follows the max.
 
 **Chest,** on entry: `RUN_CHEST_COINS`, `RUN_CHEST_TICKETS`, and an artifact at `RUN_CHEST_ARTIFACT_PERCENT`.
@@ -250,7 +262,7 @@ Curses are tiers chosen at the start, like Ascension. Each is worth its points, 
 
 Each point adds `RUN_SCORE_CURSE_POINT_PERCENT` to the score.
 
-Each also makes every fight's enemy stronger ([[§15.6]], [[R2922001]]).
+Each also makes every fight's enemy stronger ([[§15.6]], [[R2922001]]). The Sovereigns' Vainglory raises every encounter's difficulty step instead ([[§15.15]]).
 
 ### 15.10 Score, Embers and leaderboards
 
@@ -295,7 +307,7 @@ Today, beating the final boss ends the run, won.
 
 **The second stage:** the Campaign, ghosts from real players, the extended campaign.
 
-The designer's content replaces the placeholders.
+The designer's content replaces the placeholders: the Vainglorious Sovereigns' written encounters, behind the run's switch ([[§15.15]]).
 
 **Measuring it:** `cargo jackioh run-sim` plays seeded whole runs with the AI in the player's seat at [[R747000]]'s skill, from level 1 with no artifact or curse unless `--level`, `--artifacts` and `--curses` set them (each refused when the content lacks it), and prints each kind of fight's, each act's and each tier's win rate, HP cost and turns, the elites apart ([[R3586001]]), the max HP at each boss, the rows reached, the fights on each run's route, the score by term (rows, wins, damage, healing, cards drawn, and what the boss percents and the curse percent add), the Embers (#3065, #3481) and the economy (the Coins and Tickets earned, the shops entered, what is held entering one, the cheapest shop card and the Remove, Radiant and buff prices charged): a guide to tuning the strawmen, not a target. A per-pull-request test holds the strawmen to wide win-rate bands at the tiny budget: tier 1's first fights stay clearly winnable, the final boss clearly hard and an elite harder than the normal fight at its tier ([[R3586000]], [[R3586001]]); a deliberate retune of the tiers moves the bands in the same patch. A second test holds the economy to wide bands in the same way: Coins and Tickets earned by a won run, the cheapest shop card affordable by a run's first shop, Remove, Radiant and buff payable over a run, and the score and Embers a run pays stay within a factor of two of the measured figures; a deliberate retune of the prices, the drops or the score row moves the bands in the same patch.
 
@@ -328,3 +340,17 @@ A signed-in player's friends can follow the player's dungeon runs on Play togeth
 - A fight's replay. The server keeps and serves a fight's replay input beside its run (`PUT /api/runs/:runId/fights/:fight`), but the client sends none: a run's fight is never kept as a replay ([[R2706000]]), and the replay viewer opens a practice game kept on the device or an online match, not a replay input a friend sent. Until both are built, a friend sees each fight's result, not the fight.
 - The daily run side by side with a friend's run on the same seed.
 - The Campaign's runs, which are not built ([[§15.12]]); when they are, they are shared the same way.
+
+### 15.15 The Vainglorious Sovereigns
+
+The designer's encounters (`docs/vainglorious-sovereigns-set.md`, the held set of [[§8.16]]) play in a run whose setup asks for them (`RunSetup.sovereigns`, `?sovereigns=1` on the run's page); every other run is dealt, played and folded as before ([[R6063507]]). Their data is `crates/run/src/sovereigns.json`: the six Boss Auras, the Regenerating Deck, the Vainglory curse and the encounters, each with its number, kind, rarity, tiers, health and step on each tier, aura, deck by catalog id, opening rules and steps. An encounter with no deck is not written yet, and a loot room is no fight: neither is dealt ([[R6063502]]).
+
+**The content.** The catalog's run content, plus the held set's cards in the pool as boss cards, its Obtainable Artifacts as relics that are cards, of the tier their rarity maps to (`RUN_ARTIFACT_RARITY_TIERS`), and the encounters ([[R6063502]]).
+
+**The deal.** Each fight node draws an encounter of its kind standing on its tier, by `RUN_ENCOUNTER_WEIGHTS`, none twice while another is left, else a placeholder enemy ([[R6063503]]). It plays its tier's difficulty step, one higher for each Vainglory, up to its last and `RUN_ENCOUNTER_STEP_MAX` ([[R6063504]]). Fading One's starting Prison and Verity's three set Traps are not built, so their step 3 plays as their step 2.
+
+**The fight.** Its aura is the enemy's handicap (mana curve, opening hand, draws, hand size, Coin), with the encounter's health and whole deck, its written deck's Tokens and held cards ([[R6063500]]), its artifacts in its zone, its step's Radiant cards and its opening rules as a deck order ([[R6063501]]). The human's relics that are cards are laid in its zone, Radiant once Smithed, and a Prepare is spent ([[R6063505]]).
+
+**The campfire.** Comfy, Cozy or Cozy-comfy by act (`RUN_CAMPFIRE_TIERS`), with one free choice of Meditate, Rest, Smith, Forage and Prepare, each by `RUN_MEDITATE_REMOVE`, `RUN_REST_COSTS`, `RUN_SMITH_TIERS`, `RUN_FORAGE_TIERS` and `RUN_FORAGE_OFFERS`, and `RUN_PREPARE` ([[R6063506]]).
+
+**Playing one headless.** `run_encounter_enemy` deals an encounter at a tier and step; a run state standing on a node that holds it gives `run_fight_setup`, and `run_fight_options` the game.

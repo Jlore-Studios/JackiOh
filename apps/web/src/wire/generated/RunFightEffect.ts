@@ -3,4 +3,4 @@
 /**
  * R2922001: what a curse or a Combat artifact does to a fight, as a change to one seat's handicap.
  */
-export type RunFightEffect = { "type": "enemyHealth", n: number, } | { "type": "enemyOpeningCards", n: number, } | { "type": "enemyMana", n: number, } | { "type": "ownOpeningCards", n: number, } | { "type": "ownArmor", n: number, };
+export type RunFightEffect = { "type": "enemyHealth", n: number, } | { "type": "enemyOpeningCards", n: number, } | { "type": "enemyMana", n: number, } | { "type": "ownOpeningCards", n: number, } | { "type": "ownArmor", n: number, } | { "type": "enemyStep", n: number, };

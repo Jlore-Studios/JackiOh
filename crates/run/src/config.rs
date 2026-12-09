@@ -357,7 +357,7 @@ pub const RUN_ENCOUNTER_WEIGHTS: [(PrintedRarity, i32); 5] = [
 ];
 /// VS8, R6063504: the highest difficulty step an encounter is dealt at.
 pub const RUN_ENCOUNTER_STEP_MAX: u8 = 3;
-/// VS4, R6063505: an artifact card's run tier by its rarity, for its points and prices.
+/// VS4, R6063502: an artifact card's run tier by its rarity, for its points and prices.
 pub const RUN_ARTIFACT_RARITY_TIERS: [(PrintedRarity, RunTier); 5] = [
     (PrintedRarity::Common, RunTier::Bronze),
     (PrintedRarity::Rare, RunTier::Silver),

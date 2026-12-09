@@ -2,6 +2,7 @@
 import type { AnswerChain } from "./AnswerChain";
 import type { Autopilot } from "./Autopilot";
 import type { CardInstance } from "./CardInstance";
+import type { DeckOrder } from "./DeckOrder";
 import type { DrawCount } from "./DrawCount";
 import type { DrawOfferState } from "./DrawOfferState";
 import type { DuosLife } from "./DuosLife";
@@ -219,4 +220,8 @@ onceAGame?: Array<string>,
 /**
  * R6063201: this seat's artifact zone (§3), in the order setup laid them; absent with none.
  */
-artifacts?: Array<CardInstance>, };
+artifacts?: Array<CardInstance>, 
+/**
+ * R6063501: the order its setup gave its deck.
+ */
+deckOrder?: DeckOrder, };
