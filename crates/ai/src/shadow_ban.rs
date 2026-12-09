@@ -124,9 +124,9 @@ pub const FIXTURE_BANNED_IDS: &[&str] = &[
     "meditative-099",
 ];
 
-/// R5678004: the sets the frozen fixture pool deals from, those shipped before Stinkyscape++'s gate lifted.
-/// It holds a seeded fixture's deal still against the gate and later sets, as `FIXTURE_BANNED_IDS` does
-/// against the shadow ban.
+/// R5678004: the sets the frozen fixture pool deals from, those the AI's decks were dealt from before
+/// #5678 lifted Stinkyscape++'s gate (every set shipped by then but Stinkyscape++). It holds a seeded
+/// fixture's deal still against the gate and later sets, as `FIXTURE_BANNED_IDS` does against the shadow ban.
 pub const FIXTURE_SETS: &[SetName] = &[
     SetName::Core,
     SetName::Classic,
