@@ -12862,16 +12862,12 @@
     "what": "plan #6240 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-09T18:36:41Z",
+    "at": "2026-12-09T18:47:20Z",
     "notes": [
       "#6161 is held for `claude-1` until 13:10 (5-hour usage is 37%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
-      "delivered plan #6244 on muse-4 (run 48372560081): planned",
-      "delivered review #6245 on claude-7 (run 48372425985): approved",
-      "delivered plan #6240 on claude-3 (run 48370729512): planned",
-      "started build #6244 on muse-4 (run 48376600574)",
-      "started plan #6240 on claude-7 (run 48376728330)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` 5-hour usage is 37%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-09T20:10:00Z; it takes reviews only; it can start a build or a plan again in 28m; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #6161 held for `claude-1` until 13:10 (5-hour usage is 37%, too close to its 40% cap outside its hours to start a long run (it starts under 35%))",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for a slot"
+      "delivered review #6249 on muse-1 (run 48374589094): approved",
+      "delivered review #6248 on muse-3 (run 48374470563): approved",
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -13577,7 +13573,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T18:36:41Z",
+  "loop_tick": "2026-12-09T18:47:20Z",
   "machine_disk": {
     "issue": null,
     "reading": {
