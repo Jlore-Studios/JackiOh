@@ -86,6 +86,7 @@ mod tests {
     const MID: &str = "stand-in (3) 5/5";
     const CHEAP: &str = "stand-in (2) 3/3";
     const ENEMY: &str = "stand-in (1) 2/2";
+    const CHEAPEST: &str = "stand-in (1) 1/1";
 
     fn field_ids(s: &Scenario) -> Vec<String> {
         s.state().players[P1]
@@ -129,8 +130,36 @@ mod tests {
         s
     }
 
+    /// Four of p1's Units died; the cheapest of them is left out.
+    fn four_died(radiant: bool) -> Scenario {
+        let mut s = scenario(json!({
+            "seed": "rollback-four",
+            "active": "p2",
+            "p1": {
+                "field": [CHEAP, DEAR, CHEAPEST, MID],
+                "hand": [{ "def": ID, "radiant": radiant }, STOCKPILE],
+                "library": [STOCKPILE, STOCKPILE, STOCKPILE],
+            },
+            "p2": { "hand": [WASTES, STOCKPILE], "library": crate::filler(4) },
+        }));
+        s.play(WASTES, json!({}));
+        s.end_turn();
+        s.play(ID, json!({}));
+        s
+    }
+
+    fn the_three_most_expensive() -> Vec<String> {
+        vec![DEAR.to_string(), MID.to_string(), CHEAP.to_string()]
+    }
+
     mod base {
         use super::*;
+
+        /// R4594005: three copies, not two nor four, the cheapest of the four dead left out.
+        #[test]
+        fn r4594005_only_the_three_most_expensive_of_four_come_back() {
+            assert_eq!(field_ids(&four_died(false)), the_three_most_expensive());
+        }
 
         #[test]
         fn r4594005_the_two_most_expensive_come_back_most_expensive_first() {
@@ -165,6 +194,12 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        /// R4594005: the Radiant face takes the same three; it adds only Rush.
+        #[test]
+        fn r4594005_only_the_three_most_expensive_of_four_come_back() {
+            assert_eq!(field_ids(&four_died(true)), the_three_most_expensive());
+        }
 
         #[test]
         fn r4594005_the_copies_have_rush() {

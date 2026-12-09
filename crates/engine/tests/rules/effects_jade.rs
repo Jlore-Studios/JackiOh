@@ -6,11 +6,12 @@ use jackioh_engine::effects::add_jade;
 use jackioh_engine::effects::destroy::{DestroyArgs, destroy};
 use jackioh_engine::effects::targets::TargetSpec;
 use jackioh_engine::state_check::state_check;
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::view_for;
 
 use crate::rules::fixtures::catalog::vanilla_catalog;
-use crate::rules::fixtures::harness::{new_game, put, run_with_targets as run, slot};
+use crate::rules::fixtures::harness::{new_game, put_at, run_with_targets as run, slot};
 use crate::rules::fixtures::jade::{JADE_SCRIPTS, jade_catalog};
 use crate::rules::fixtures::scripts::{FIXTURE_SCRIPTS, fixture_catalog};
 
@@ -20,8 +21,8 @@ fn game(seed: &str) -> GameState {
     let mut scripts = FIXTURE_SCRIPTS.clone();
     scripts.extend(JADE_SCRIPTS.clone());
     register_scripts(scripts);
-    state.players[PlayerId::P1].hand = vec![];
-    state.players[PlayerId::P2].hand = vec![];
+    state.players[P1].hand = vec![];
+    state.players[P2].hand = vec![];
     state
 }
 
@@ -59,23 +60,23 @@ fn jade_changed(events: &[GameEvent]) -> Vec<(PlayerId, i32)> {
 #[test]
 fn r961_add_jade_raises_the_counter_reports_jade_changed_and_both_views_show_it() {
     let mut state = game("jade-raise");
-    let events = add(&mut state, 3, PlayerId::P1);
-    assert_eq!(state.players[PlayerId::P1].jade, Some(3));
-    assert_eq!(state.players[PlayerId::P2].jade, None);
-    assert_eq!(jade_changed(&events), vec![(PlayerId::P1, 3)]);
+    let events = add(&mut state, 3, P1);
+    assert_eq!(state.players[P1].jade, Some(3));
+    assert_eq!(state.players[P2].jade, None);
+    assert_eq!(jade_changed(&events), vec![(P1, 3)]);
     // Public to both seats.
-    assert_eq!(view_for(&state, PlayerId::P1).you.jade, Some(3));
-    assert_eq!(view_for(&state, PlayerId::P1).opponent.jade, None);
-    assert_eq!(view_for(&state, PlayerId::P2).you.jade, None);
-    assert_eq!(view_for(&state, PlayerId::P2).opponent.jade, Some(3));
+    assert_eq!(view_for(&state, P1).you.jade, Some(3));
+    assert_eq!(view_for(&state, P1).opponent.jade, None);
+    assert_eq!(view_for(&state, P2).you.jade, None);
+    assert_eq!(view_for(&state, P2).opponent.jade, Some(3));
 }
 
 #[test]
 fn r961_an_add_of_0_or_less_changes_and_reports_nothing() {
     let mut state = game("jade-zero");
     for amount in [0, -2] {
-        let events = add(&mut state, amount, PlayerId::P1);
-        assert_eq!(state.players[PlayerId::P1].jade, None);
+        let events = add(&mut state, amount, P1);
+        assert_eq!(state.players[P1].jade, None);
         assert!(jade_changed(&events).is_empty());
     }
 }
@@ -87,7 +88,7 @@ fn r961_a_game_without_jade_serializes_no_jade_in_state_or_view() {
     let raw = serde_json::to_value(&state).expect("state serializes");
     assert_eq!(raw["players"]["p1"].get("jade"), None);
     assert_eq!(raw["players"]["p2"].get("jade"), None);
-    for viewer in [PlayerId::P1, PlayerId::P2] {
+    for viewer in [P1, P2] {
         let view = serde_json::to_value(view_for(&state, viewer)).expect("view serializes");
         assert_eq!(view["you"].get("jade"), None);
         assert_eq!(view["opponent"].get("jade"), None);
@@ -97,8 +98,8 @@ fn r961_a_game_without_jade_serializes_no_jade_in_state_or_view() {
 #[test]
 fn r962_crossing_5_summons_a_jade_beauty_with_no_cry() {
     let mut state = game("jade-summon");
-    let events = add(&mut state, 5, PlayerId::P1);
-    let summoned = beauties(&state, PlayerId::P1);
+    let events = add(&mut state, 5, P1);
+    let summoned = beauties(&state, P1);
     assert_eq!(summoned.len(), 1);
     assert!(!summoned[0].radiant);
     // Summoned, not played or cast: no Cry.
@@ -122,41 +123,26 @@ fn r962_crossing_5_summons_a_jade_beauty_with_no_cry() {
 fn r962_a_full_row_summons_none_and_the_threshold_is_spent() {
     let mut state = game("jade-full");
     for lane in 1..=5 {
-        put(
-            &mut state,
-            "fx-1",
-            slot(PlayerId::P1, Row::Units, lane),
-            json!({}),
-        );
+        put_at(&mut state, "fx-1", slot(P1, Row::Units, lane));
     }
-    let events = add(&mut state, 5, PlayerId::P1);
-    assert_eq!(state.players[PlayerId::P1].jade, Some(5));
-    assert_eq!(jade_changed(&events), vec![(PlayerId::P1, 5)]);
-    assert!(beauties(&state, PlayerId::P1).is_empty());
+    let events = add(&mut state, 5, P1);
+    assert_eq!(state.players[P1].jade, Some(5));
+    assert_eq!(jade_changed(&events), vec![(P1, 5)]);
+    assert!(beauties(&state, P1).is_empty());
     // The counter only rises: a spent threshold never acts again.
-    add(&mut state, 1, PlayerId::P1);
-    assert_eq!(state.players[PlayerId::P1].jade, Some(6));
-    assert!(beauties(&state, PlayerId::P1).is_empty());
+    add(&mut state, 1, P1);
+    assert_eq!(state.players[P1].jade, Some(6));
+    assert!(beauties(&state, P1).is_empty());
 }
 
 #[test]
 fn r962_crossing_10_makes_every_jade_beauty_radiant() {
     let mut state = game("jade-ascend");
-    let first = put(
-        &mut state,
-        JADE_BEAUTY_DEF_ID,
-        slot(PlayerId::P1, Row::Units, 1),
-        json!({}),
-    );
-    let second = put(
-        &mut state,
-        JADE_BEAUTY_DEF_ID,
-        slot(PlayerId::P1, Row::Units, 2),
-        json!({}),
-    );
+    let first = put_at(&mut state, JADE_BEAUTY_DEF_ID, slot(P1, Row::Units, 1));
+    let second = put_at(&mut state, JADE_BEAUTY_DEF_ID, slot(P1, Row::Units, 2));
     // 5 first (a third summoned), then 10: every Beauty they control turns Radiant.
-    let events = add(&mut state, 10, PlayerId::P1);
-    let ascended = beauties(&state, PlayerId::P1);
+    let events = add(&mut state, 10, P1);
+    let ascended = beauties(&state, P1);
     assert_eq!(ascended.len(), 3);
     assert!(ascended.iter().all(|card| card.radiant));
     let radiant_set: Vec<String> = collect_events!(
@@ -170,11 +156,11 @@ fn r962_crossing_10_makes_every_jade_beauty_radiant() {
 #[test]
 fn r962_crossing_10_with_none_summons_a_radiant_one() {
     let mut state = game("jade-ascend-empty");
-    add(&mut state, 5, PlayerId::P1);
-    assert_eq!(beauties(&state, PlayerId::P1).len(), 1);
+    add(&mut state, 5, P1);
+    assert_eq!(beauties(&state, P1).len(), 1);
     // Destroyed (§4.5's state check collects the mark, the token vanishes, R11): none left to ascend.
-    let beauty = beauties(&state, PlayerId::P1)[0].clone();
-    let spell = resolving(&mut state, "fx-mana-well", PlayerId::P1);
+    let beauty = beauties(&state, P1)[0].clone();
+    let spell = resolving(&mut state, "fx-mana-well", P1);
     {
         let (mut events, mut rng) = events_and_rng(&state);
         {
@@ -183,7 +169,7 @@ fn r962_crossing_10_with_none_summons_a_radiant_one() {
                 &mut sink,
                 Some(&spell),
                 HookOptions {
-                    controller: Some(PlayerId::P1),
+                    controller: Some(P1),
                     targets: Some(vec![]),
                     ..Default::default()
                 },
@@ -199,10 +185,10 @@ fn r962_crossing_10_with_none_summons_a_radiant_one() {
         }
         state.rng_cursor = rng.cursor();
     }
-    assert!(beauties(&state, PlayerId::P1).is_empty());
-    add(&mut state, 5, PlayerId::P1);
-    assert_eq!(state.players[PlayerId::P1].jade, Some(10));
-    let summoned = beauties(&state, PlayerId::P1);
+    assert!(beauties(&state, P1).is_empty());
+    add(&mut state, 5, P1);
+    assert_eq!(state.players[P1].jade, Some(10));
+    let summoned = beauties(&state, P1);
     assert_eq!(summoned.len(), 1);
     assert!(summoned[0].radiant);
 }
@@ -210,9 +196,9 @@ fn r962_crossing_10_with_none_summons_a_radiant_one() {
 #[test]
 fn r962_0_to_10_in_one_add_summons_then_makes_it_radiant() {
     let mut state = game("jade-both");
-    let events = add(&mut state, 10, PlayerId::P1);
+    let events = add(&mut state, 10, P1);
     // One Beauty: 5 summons it, then 10 makes it Radiant.
-    let summoned = beauties(&state, PlayerId::P1);
+    let summoned = beauties(&state, P1);
     assert_eq!(summoned.len(), 1);
     assert!(summoned[0].radiant);
     let order: Vec<&str> = collect_events!(
@@ -226,17 +212,17 @@ fn r962_0_to_10_in_one_add_summons_then_makes_it_radiant() {
 #[test]
 fn r962_each_threshold_acts_once_a_game() {
     let mut state = game("jade-once");
-    add(&mut state, 3, PlayerId::P1);
-    assert!(beauties(&state, PlayerId::P1).is_empty());
-    add(&mut state, 2, PlayerId::P1);
-    assert_eq!(beauties(&state, PlayerId::P1).len(), 1);
+    add(&mut state, 3, P1);
+    assert!(beauties(&state, P1).is_empty());
+    add(&mut state, 2, P1);
+    assert_eq!(beauties(&state, P1).len(), 1);
     // Past 5 no add summons again; past 10 none ascends again.
-    add(&mut state, 1, PlayerId::P1);
-    assert_eq!(beauties(&state, PlayerId::P1).len(), 1);
-    add(&mut state, 4, PlayerId::P1);
-    let ascended = beauties(&state, PlayerId::P1);
+    add(&mut state, 1, P1);
+    assert_eq!(beauties(&state, P1).len(), 1);
+    add(&mut state, 4, P1);
+    let ascended = beauties(&state, P1);
     assert_eq!(ascended.len(), 1);
     assert!(ascended[0].radiant);
-    add(&mut state, 7, PlayerId::P1);
-    assert_eq!(beauties(&state, PlayerId::P1).len(), 1);
+    add(&mut state, 7, P1);
+    assert_eq!(beauties(&state, P1).len(), 1);
 }

@@ -11,7 +11,8 @@ use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use crate::rules::fixtures::catalog::token_def;
 use crate::rules::fixtures::harness::{
-    act, act_ok, in_hand, input, live, live_mut, new_game, put, run_as_p1 as run, run_effect, sink_for, slot,
+    act, act_ok, in_hand, input, live, live_mut, new_game, put, put_at, run_as_p1 as run, run_effect,
+    sink_for, slot,
 };
 use crate::rules::fixtures::meditative_riders::{
     GRANT_KEY, LOG_LANE, RIDER_SCRIPTS, bearer, book, closed_mic, ear, fuser, granter, log_card, mind, notes,
@@ -47,12 +48,7 @@ fn playing(seed: &str) -> GameState {
             input(json!({ "type": "mulligan", "keep": keep, "playerId": player })),
         );
     }
-    put(
-        &mut state,
-        &log_card.id,
-        slot(P2, Row::Backrow, LOG_LANE),
-        json!({}),
-    );
+    put_at(&mut state, &log_card.id, slot(P2, Row::Backrow, LOG_LANE));
     state.players.p1.auto_end_turn = Some(false);
     state.players.p2.auto_end_turn = Some(false);
     state
@@ -178,7 +174,7 @@ fn r1102_deradiant_swaps_face_keeps_damage_and_buffs() {
         _ => panic!("not deradianted"),
     }
     // A non-Radiant card is untouched: no flag, no event.
-    let plain = put(&mut state, &closed_mic.id, slot(P1, Row::Units, 2), json!({}));
+    let plain = put_at(&mut state, &closed_mic.id, slot(P1, Row::Units, 2));
     let events = run(
         &mut state,
         clear_radiant(json_as(json!({ "instanceId": plain.id }))),
@@ -208,7 +204,7 @@ fn r1102_deradianted_hidden_in_a_hand() {
 #[test]
 fn r1105_opponent_activates_paying_own_mana() {
     let mut state = playing("either");
-    let mic = put(&mut state, &open_mic.id, slot(P1, Row::Units, 1), json!({}));
+    let mic = put_at(&mut state, &open_mic.id, slot(P1, Row::Units, 1));
     let p1_mana = state.players.p1.mana.current;
     state = act(&state, input(json!({ "type": "endTurn", "playerId": "p1" })));
     assert_eq!(state.active, P2);
@@ -236,7 +232,7 @@ fn r1105_opponent_activates_paying_own_mana() {
 #[test]
 fn r1105_controller_only_ability_still_not_yours() {
     let mut state = playing("closed");
-    let mic = put(&mut state, &closed_mic.id, slot(P1, Row::Units, 1), json!({}));
+    let mic = put_at(&mut state, &closed_mic.id, slot(P1, Row::Units, 1));
     state = act(&state, input(json!({ "type": "endTurn", "playerId": "p1" })));
     let listed: Vec<ActionBody> = legal_actions(&state, P2)
         .into_iter()
@@ -253,8 +249,8 @@ fn r1105_controller_only_ability_still_not_yours() {
 #[test]
 fn r1105_both_views_list_it() {
     let mut state = playing("views");
-    let mic = put(&mut state, &open_mic.id, slot(P1, Row::Units, 1), json!({}));
-    let shy = put(&mut state, &closed_mic.id, slot(P1, Row::Units, 2), json!({}));
+    let mic = put_at(&mut state, &open_mic.id, slot(P1, Row::Units, 1));
+    let shy = put_at(&mut state, &closed_mic.id, slot(P1, Row::Units, 2));
     let own: Vec<String> = activation_views_for(&state, P1, &live(&state, &mic.id))
         .unwrap_or_default()
         .into_iter()
@@ -274,7 +270,7 @@ fn r1105_both_views_list_it() {
 #[test]
 fn r1107_granted_death_runs_after_own_for_controller_at_death() {
     let mut state = playing("grant");
-    let target = put(&mut state, &bearer.id, slot(P1, Row::Units, 1), json!({}));
+    let target = put_at(&mut state, &bearer.id, slot(P1, Row::Units, 1));
     run(
         &mut state,
         grant_ability(json_as(json!({
@@ -301,7 +297,7 @@ fn r1107_granted_death_runs_after_own_for_controller_at_death() {
 #[test]
 fn r1107_grants_survive_json_vanilla_copy_and_reset_off_field() {
     let mut state = playing("grant-keep");
-    let target = put(&mut state, &bearer.id, slot(P1, Row::Units, 1), json!({}));
+    let target = put_at(&mut state, &bearer.id, slot(P1, Row::Units, 1));
     run(
         &mut state,
         grant_ability(json_as(json!({
@@ -378,9 +374,9 @@ fn r1108_one_pick_per_pool() {
 #[test]
 fn r1109_reports_play_and_activate_prices_when_heard() {
     let mut state = playing("heard");
-    put(&mut state, &ear.id, slot(P1, Row::Units, 2), json!({}));
+    put_at(&mut state, &ear.id, slot(P1, Row::Units, 2));
     assert!(mana_spent_heard(&state));
-    let mic = put(&mut state, &open_mic.id, slot(P1, Row::Units, 1), json!({}));
+    let mic = put_at(&mut state, &open_mic.id, slot(P1, Row::Units, 1));
     state.players.p1.mana.current = 10;
     let ReduceResult {
         state: after, events, ..
@@ -416,7 +412,7 @@ fn r1109_reports_play_and_activate_prices_when_heard() {
 fn r1109_silent_without_listener() {
     let mut state = playing("unheard");
     assert!(!mana_spent_heard(&state));
-    let mic = put(&mut state, &open_mic.id, slot(P1, Row::Units, 1), json!({}));
+    let mic = put_at(&mut state, &open_mic.id, slot(P1, Row::Units, 1));
     state.players.p1.mana.current = 10;
     let events = act_ok(&state, activate(P1, &mic.id)).events;
     assert!(

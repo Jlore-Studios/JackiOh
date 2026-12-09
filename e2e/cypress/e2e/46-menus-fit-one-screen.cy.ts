@@ -34,7 +34,10 @@ import {
   PLAY_SIGN_IN,
   REPLAYS_ROOT,
   SERIES_SCORE,
+  SHOP_CATEGORY_FEATURED,
+  SHOP_CATEGORY_PACKS,
   SHOP_PANEL,
+  SHOP_STOREFRONT,
   deckRowId,
   ts,
 } from "../../support/testids.ts";
@@ -579,7 +582,17 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
 
         it("R1581000 R3218000 /shop", () => {
           cy.visitAs(SPARE(), routes.shop());
+          cy.get(ts(SHOP_STOREFRONT), { timeout: timeouts.view }).should("be.visible");
+          cy.get(ts(SHOP_CATEGORY_FEATURED)).should("be.visible");
+          expectBackLinkBarOrder();
+          expectShellNav(true);
+          expectOnScreen(viewport, ONE_SCREEN);
+        });
+
+        it("R1581000 R3218000 /shop, Card Packs", () => {
+          cy.visitAs(SPARE(), routes.shopCategory("packs"));
           cy.get(ts(SHOP_PANEL), { timeout: timeouts.view }).should("be.visible");
+          cy.get(ts(SHOP_CATEGORY_PACKS)).should("be.visible");
           expectBackLinkBarOrder();
           expectShellNav(true);
           expectOnScreen(viewport, ONE_SCREEN);

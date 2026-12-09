@@ -1,6 +1,6 @@
 //! Buying and opening card packs (`src/economy/packs.rs`, SPEC §14.1, §14.3).
 //! Rulings: R1301002 (cosmetics drop), R1313000 (full art), R1827000 (portraits), R2378000 (spend
-//! serialization), R3212000 (Open all).
+//! serialization), R3212000 (Open all), R5817000 (buying several packs in one spend).
 
 use std::sync::{Arc, Mutex};
 
@@ -16,8 +16,8 @@ use jackioh_server::config::{
     CARD_TIER_WEIGHTS, CARD_TOKEN_BAR_SIZE, COSMETIC_TIER_WEIGHTS, COSMETIC_TOKEN_BAR_SIZE_EPIC,
     COSMETIC_TOKEN_BAR_SIZE_LEGENDARY, COSMETIC_TOKEN_BAR_SIZE_RARE, CosmeticTokenStep,
     ECONOMY_SPENDS_RUNNING_MAX, GLOBAL_COSMETIC_FLOOR_RARITY, GLOBAL_COSMETIC_ROLL_WEIGHT, GLOBAL_PACK_NAME,
-    LEVEL_SKIP_WEIGHT, PACK_FLOOR_RARITY, PACK_PRICE_JLORE, PACK_SLOTS, PACKS_OPEN_ALL_MAX, PITY_EPIC_PACKS,
-    PITY_LEGENDARY_PACKS, PITY_MYTHIC_PACKS, TIER_WEIGHT_TOTAL,
+    LEVEL_SKIP_WEIGHT, PACK_FLOOR_RARITY, PACK_PRICE_JLORE, PACK_SLOTS, PACKS_BUY_MAX, PACKS_OPEN_ALL_MAX,
+    PITY_EPIC_PACKS, PITY_LEGENDARY_PACKS, PITY_MYTHIC_PACKS, TIER_WEIGHT_TOTAL,
 };
 use jackioh_server::cosmetics::{
     Cosmetic, CosmeticKind, CosmeticRarity, global_cosmetics, pack_cosmetics, portrait_of, shipped,
@@ -270,6 +270,93 @@ async fn buying_with_a_short_wallet_is_refused_and_changes_nothing() {
     assert_eq!((status, body["error"]["code"].clone()), (409, json!("conflict")), "{body}");
     assert_eq!(everything(&app).await, before);
     assert_eq!(before["state"]["jlore"], json!(price() - 1));
+}
+
+/// R5817000: a buy of N packs debits N times the price and writes N pack rows: one Jlore row of the
+/// total plus one `+1` inventory row per pack, exactly as N single buys would.
+#[tokio::test]
+async fn r5817000_a_buy_of_n_packs_debits_n_times_the_price_and_writes_n_pack_rows() {
+    let (app, token) = setup().await;
+    fund(&app, 3 * price()).await;
+    let (status, _, body) =
+        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": 3 })).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body, json!({ "pack": "Core", "jlore": 0, "unopened": 3 }));
+
+    let state = everything(&app).await["state"].clone();
+    assert_eq!(state["jlore"], json!(0));
+    assert_eq!(state["inventory"], json!([{ "item": "set_pack", "key": "Core", "count": 3 }]));
+    let spends: Vec<(i64, Value, Value)> = state["ledger"]["jlore"]
+        .as_array()
+        .expect("the Jlore rows")
+        .iter()
+        .filter(|row| row["reason"] == json!("pack_purchase"))
+        .map(|row| (row["delta"].as_i64().unwrap_or(0), row["reference"].clone(), row["dev"].clone()))
+        .collect();
+    assert_eq!(spends, vec![(-3 * price(), json!("Core"), json!(false))]);
+    let packs: Vec<(Value, Value, Value)> = state["ledger"]["inventory"]
+        .as_array()
+        .expect("the inventory rows")
+        .iter()
+        .filter(|row| row["reason"] == json!("pack_purchase"))
+        .map(|row| (row["key"].clone(), row["delta"].clone(), row["reason"].clone()))
+        .collect();
+    assert_eq!(
+        packs,
+        vec![
+            (json!("Core"), json!(1), json!("pack_purchase")),
+            (json!("Core"), json!(1), json!("pack_purchase")),
+            (json!("Core"), json!(1), json!("pack_purchase")),
+        ]
+    );
+
+    // `count: 1` answers exactly what no `count` answers.
+    let (app, token) = setup().await;
+    fund(&app, price()).await;
+    let (status, _, omitted) =
+        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core" })).await;
+    assert_eq!(status, 200, "{omitted}");
+    let (app, token) = setup().await;
+    fund(&app, price()).await;
+    let (status, _, one) =
+        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": 1 })).await;
+    assert_eq!(status, 200, "{one}");
+    assert_eq!(one, omitted);
+}
+
+/// R5817000: a count of zero, past `PACKS_BUY_MAX`, or no whole number is a 400 and writes nothing.
+#[tokio::test]
+async fn r5817000_a_buy_of_zero_or_past_the_max_is_a_bad_request_and_writes_nothing() {
+    let (app, token) = setup().await;
+    fund(&app, 3 * price()).await;
+    let before = everything(&app).await;
+    for count in [json!(0), json!(PACKS_BUY_MAX + 1), json!(1.5), json!(-1), json!("3")] {
+        let (status, _, body) =
+            call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": count }))
+                .await;
+        assert_eq!((status, body["error"]["code"].clone()), (400, json!("bad_request")), "{body}");
+    }
+    assert_eq!(everything(&app).await, before);
+}
+
+/// R5817000: a wallet short of the whole spend is refused with 409 and changes nothing, even short by
+/// one pack's price.
+#[tokio::test]
+async fn r5817000_a_buy_short_by_one_packs_price_is_refused_and_writes_nothing() {
+    let (app, token) = setup().await;
+    fund(&app, 2 * price()).await;
+    let before = everything(&app).await;
+    let (status, _, body) =
+        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": 3 })).await;
+    assert_eq!((status, body["error"]["code"].clone()), (409, json!("conflict")), "{body}");
+    assert_eq!(everything(&app).await, before);
+
+    fund(&app, price() - 1).await;
+    let before = everything(&app).await;
+    let (status, _, body) =
+        call(&app, "POST", "/api/packs/buy", Some(&token), json!({ "pack": "Core", "count": 3 })).await;
+    assert_eq!((status, body["error"]["code"].clone()), (409, json!("conflict")), "{body}");
+    assert_eq!(everything(&app).await, before);
 }
 
 // Opening (§14.3, §14.4)

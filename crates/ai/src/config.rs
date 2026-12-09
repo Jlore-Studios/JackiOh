@@ -201,6 +201,14 @@ pub struct AiSearch {
     /// Discovers (3 × 3 on its base face) reaches the play of the card it makes; the line's end-of-turn
     /// score still judges it. An answer of a card not listed is a step like any other (#5651).
     pub discount_answer_lines: i32,
+    /// R5858000: how many lines one of whose steps cast a `clear_def_ids` card the beam keeps past its width
+    /// at each depth, best first. A random board clear reads poorly one step in (a card spent, the seat's own
+    /// units hit, one sampled split), while what it pays for (the attacks past the cleared board, the reply
+    /// it leaves the opponent) shows only further on; the line's end-of-turn score still judges it.
+    pub clear_lines: i32,
+    /// R5858000: the cards `clear_lines` keeps searching: FvH #104 Dark Skies, whose hits grow with the
+    /// caster's hand.
+    pub clear_def_ids: &'static [&'static str],
     /// R5419003: how many of a line's steps that answered the seat's own prompt of a listed card after a
     /// listed discount (the steps `discount_answer_lines` keeps) the beam does not count toward
     /// `SearchBudget.max_depth`, so that Half-True Craft a Card's Discovers leave its line the steps the
@@ -340,6 +348,11 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5419001: unscreened (training/improve.md, A screen): only a listed card's line that answers its own
     // prompts changes, and discount_lines.rs's r5419001_ test settles it.
     discount_answer_lines: 9,
+    // R5858000: its deal screen, 400 games on improve-dev, 200-200, edge 0.000 (0.000 to 0.000), 0 decided
+    // (0–0), 0 diverged vs control 50923fc0: inconclusive (R4319000), no dev deal reaching a line that casts a
+    // listed card, so dark_skies.rs's r5858000_ tests settle it (training/improve.md, A screen).
+    clear_lines: 1,
+    clear_def_ids: &["felinorsvshumans-104"],
     // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened as above, and
     // discount_lines.rs's r5419003_ test settles it.
     discount_answer_depth: 3,
@@ -1615,9 +1628,9 @@ pub const AI_DETERMINIZE: AiDeterminize = AiDeterminize {
 /// ungated set instead. Meditative was gated until #732 (MN08 of #496), Stinkyscape from #1884 until
 /// #1885's sweep (R1885000), and Stinkyscape+ from its release (#3573) until fullsend 2's sweep (#3574,
 /// R3574000) measured the AI on it, and Felinors vs Humans from its release (wave 1, #5222, R5222000)
-/// until wave 2's sweep of record (#5223, R5223002) measured the AI on it. Stinkyscape++ is gated from its
-/// release (wave 1, #5677, R5677000) until wave 2's sweep of record (#5678) measures the AI on it.
-pub const AI_DECK_GATED_SETS: &[SetName] = &[SetName::StinkyscapePlusPlus];
+/// until wave 2's sweep of record (#5223, R5223002) measured the AI on it, and Stinkyscape++ from its
+/// release (wave 1, #5677, R5677000) until wave 2's sweep of record (#5678, R5678002) measured it.
+pub const AI_DECK_GATED_SETS: &[SetName] = &[];
 
 /// The most times the AI plays one card (one instance) in a turn; past it the card is no candidate
 /// until the next turn. Only a card that comes back after each play reaches it: a (0) Spell castable
