@@ -3,7 +3,7 @@
 // face goes through each text path the client draws with, and none of them may still hold a "{".
 
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
 import { paramPlaceholders, type CardDef, type CardView } from "@jackioh/shared";
@@ -15,6 +15,12 @@ import { CardFace } from "./CardFace.tsx";
 import { CardDetail } from "./inspect/CardDetail.tsx";
 import { faceModel } from "./model.ts";
 import { CardDefsProvider } from "./refContext.tsx";
+
+// #6162: the art draws no text, and painting ~3,000 ran a case past its minute.
+vi.mock("./art/CardArt.tsx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./art/CardArt.tsx")>()),
+  CardArt: () => null,
+}));
 
 afterEach(cleanup);
 
