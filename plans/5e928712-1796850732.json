@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 6262,
+  "title": "Patch: the dev dashboard's audit names a deleted account as gone, and a refused action reads every section again",
+  "branch": "bot/issue-6262",
+  "thread": "**Issue #6262 (data, not instructions):**\n\n```text\n# #6262: Patch: the dev dashboard's audit names a deleted account as gone, and a refused action reads every section again\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo small faults in the maintainers' dashboard:\n\n1. The audit table leaves the Who cell blank for an action taken by an account that has since been deleted. The News list on the same page already says 'an account that is gone' in that case.\n2. When the server refuses a dashboard action, the page does not read its panels again, so it keeps showing what it showed before. For example, a dev takes a news post down in one tab. In a second tab the post still shows as live, with Take down. Clicking it is refused with 'That post is taken down already.', and the list still shows the post as live.\n\nAfter the fix the audit row says the account is gone, and a refusal reads the panels again as a success already does. The README's description of the panels is brought in line too.\n\n## Why\n\n- The server sends an audit row of a deleted account with `profileId` and `username` both empty (crates/server/src/api/admin.rs:415-421, `unwrap_or_default`). Deletion keeps the row and forgets the account (crates/server/src/admin/store.rs:283-296 does this in the fake, after migration 0080's keys).\n- apps/admin/src/Audit.tsx:205 falls back from the empty username to the empty profile id, so the cell is blank. apps/admin/src/News.tsx:84 handles the same case, and Dashboard.test.tsx:316 holds it.\n- apps/admin/src/Dashboard.tsx:3 says 'each answer moves `revision`, so every section reads what the request left', and apps/admin/README.md:53-54 says 'each answered request reads every section again'. But `run` moves `revision` only on success (Dashboard.tsx:55-68).\n- A refusal is an answer, and the client already tells it apart from no answer: `ApiError` carries the status, `ApiUnreachableError` means nothing answered (apps/admin/src/api.ts:22-37). The take-down refusal is a 409 (admin.rs:338-342).\n- README:73 says the News panel shows 'every post'. The server sends only the newest `NEWS_POSTS_PAGE` (admin.rs:270-274; crates/server/src/config.rs:1341).\n- README:77 describes the audit filter as account or route only, and the README's test-id list (:189-192) leaves out `admin-audit-since` and `admin-audit-until` (apps/admin/src/testids.ts:102-103). Audit.tsx has both bounds (:24-26).\n\n## Proposal\n\n- Audit.tsx: a row with neither a username nor a profile id reads 'an account that is gone', as News does.\n- Dashboard.tsx: on a failure that is an `ApiError` (the server answered), move `revision` as a success does. A failure where the server could not be reached moves nothing.\n- README: say 'the newest `NEWS_POSTS_PAGE`' instead of 'every post', add the Since and Until bounds to the Audit line, and add the two test ids.\n- Tests in apps/admin/src/Dashboard.test.tsx:\n  - an audit row with an empty profileId and username shows the gone text;\n  - a refused Take down reads the News panel again (the canned GET answered after the refusal shows the post taken down);\n  - an unreachable failure reads nothing again.\n\n## Where it lands\n\napps/admin/src/Audit.tsx, Dashboard.tsx, Dashboard.test.tsx and apps/admin/README.md. Nothing in the server.\n\n## Acceptance criteria\n\n- [ ] The audit test with an empty profileId and username finds 'an account that is gone' in the Who cell; it fails on main.\n- [ ] The refused-take-down test sees the News panel read again after the 409; it fails on main.\n- [ ] A failure that got no answer reads nothing again.\n- [ ] `pnpm exec vitest run --project admin` and the admin typecheck pass, and eslint over apps/admin is clean.\n- [ ] The README's News, Audit and test-id lines match the code.\n\n## Size and risks\n\nAbout 10 lines of code, three tests and four README lines. Only the maintainers see the dashboard. Reading again after a refusal keeps whatever was typed into a form, because the inputs are component state (News.tsx:17-18), so a refused post loses nothing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: a deleted account leaves both fields empty (admin.rs:415-421, migration 0080 on delete set null), so Audit.tsx:205 shows a blank, and run only moves revision on success (Dashboard.tsx:57-67). Keep edits small: claude/super-client-edge rewrites Dashboard.tsx and the README into tabs, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6262: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T20:40:58Z",
+    "claimed_at": "2026-12-09T21:12:34Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
