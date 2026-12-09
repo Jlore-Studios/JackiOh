@@ -12598,6 +12598,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "6245": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-09T17:20:08Z",
+      "issue": 6236,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
