@@ -36608,17 +36608,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "2": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2026-12-09T23:07:51Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "48427398473",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "taken_asks": []
   },
   "usage": null,
