@@ -170,6 +170,7 @@
 #  - web runs for everything but what no web test, build or typecheck reads: the server's and the
 #    tools' crates (except each manifest, which every cargo command loads, and the files
 #    the web's tests read there: env.rs, app.rs (whose probe routes apps/edge's config test holds),
+#    config.rs, api/stats.rs (whose load steps it holds, R6165000),
 #    the Dockerfile, tests/deploy/, the practice claim fixture,
 #    tests/fixtures/practice-claim.json, which the worker's claim test plays), every crate's README, the
 #    engine's, the cards', the AI's, the shared crate's tests (its source and data run it: the shared crate's
@@ -431,8 +432,9 @@ for file in $files; do
   case "$file" in
     crates/server/Cargo.toml | crates/tools/Cargo.toml) on web ;;
     crates/server/src/env.rs | crates/server/src/app.rs | crates/server/Dockerfile | crates/server/tests/deploy/* | crates/engine/tests/fixtures/*) on web ;;
-    # apps/edge's alerts.test.ts holds the Worker's alert constants to the server's (#5318).
-    crates/server/src/config.rs) on web ;;
+    # apps/edge's alerts.test.ts holds the Worker's alert constants to the server's (#5318), and its
+    # config.test.ts the loading check's step count to api/stats.rs's (R6165000).
+    crates/server/src/config.rs | crates/server/src/api/stats.rs) on web ;;
     # i18n.test.ts reads the engine's Call to Chaos labels and modifier labels (R711000).
     crates/engine/src/view_for.rs | crates/engine/src/subsystems/*) on web ;;
     crates/server/tests/fixtures/practice-claim.json) on web ;;

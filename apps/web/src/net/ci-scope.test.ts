@@ -431,6 +431,8 @@ describe("scripts/ci-scope.sh", () => {
         "crates/server/src/env.rs",
         // apps/edge's config test holds the probe routes the Worker calls.
         "crates/server/src/app.rs",
+        // R6165000: and the loading check's step count to the server's.
+        "crates/server/src/api/stats.rs",
         "crates/server/Dockerfile",
         "crates/server/tests/deploy/rehearse.sh",
         "crates/engine/tests/fixtures/code-input-cases.json",
