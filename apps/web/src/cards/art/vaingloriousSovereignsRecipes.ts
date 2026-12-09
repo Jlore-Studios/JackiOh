@@ -42,7 +42,7 @@ export const VAINGLORIOUS_SOVEREIGNS_SCENE_CARDS: readonly (readonly [string, Vs
   ["vainglorioussovereigns-067", "court", "plain", { prop: "bread", paint: "orange-400", size: 1.4 }], // Pizza
   ["vainglorioussovereigns-068", "field", "plain", { prop: "crowd", paint: "violet-300" }], // Lightstick Ocean
   ["vainglorioussovereigns-069", "court", "plain", { prop: "star-map", paint: "sky-300", size: 1.2 }], // Star Aligner
-  ["vainglorioussovereigns-070", "wilds", "plain", { prop: "goat", paint: "white" }], // Scapegoat
+  ["vainglorioussovereigns-070", "wilds", "plain", { prop: "sheep", paint: "white" }], // Scapegoat
   ["vainglorioussovereigns-071", "field", "plain", { prop: "barn", paint: "red-600" }], // Take 'Em Upstate
 ];
 
