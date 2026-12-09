@@ -1647,16 +1647,20 @@ type Shot = { events: GameEvent[] | null; thrown?: unknown };
  */
 function Midway({ queue, view, shot }: { queue: AnimationQueue; view: PlayerView; shot: Shot }): null {
   useFxSettings();
-  const events = shot.events;
-  if (events !== null) {
-    shot.events = null;
-    try {
-      queue.enqueue(events, view);
-    } catch (error) {
-      shot.thrown = error;
-    }
-  }
+  fire(shot, queue, view);
   return null;
+}
+
+/** Midway's one enqueue, outside the component, since it spends the shot. */
+function fire(shot: Shot, queue: AnimationQueue, view: PlayerView): void {
+  const events = shot.events;
+  if (events === null) return;
+  shot.events = null;
+  try {
+    queue.enqueue(events, view);
+  } catch (error) {
+    shot.thrown = error;
+  }
 }
 
 describe("B36 — the runner's signals, signal by signal", () => {

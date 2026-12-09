@@ -64,20 +64,13 @@ pub fn script_v0_4_4b() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::script;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
-
-    const HINDER: &str = "core-021";
     /// Tempo Timmy: inert in hand; on the board it keeps the turn alive.
     const CONTROL: &str = "core-011";
     const P1_FILLER: &str = "core-016"; // Hit Job: no hand trigger
     const P1_SECOND: &str = "core-044"; // True Strike: a second card for the pick
-    const P2_FILLER: &str = "core-005"; // Stockpile
+    const P2_FILLER: &str = "core-005";
 
     fn hinder_on_top(seed: &str, is_radiant: bool, turn: Option<i32>, hand: &[&str]) -> Scenario {
         let mut options = json!({
@@ -327,8 +320,6 @@ mod tests {
         log.push(action);
         result.state
     }
-
-    use crate::matches_object;
 
     mod n21_hinder_in_a_real_game_r635_r682_s9_3 {
         use super::*;

@@ -53,14 +53,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::P1;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::{ID, REFLECTION};
-    use crate::scenario;
 
-    const STOCKPILE: &str = "core-005"; // Stockpile
-    const TRAP: &str = "core-060"; // Bear Honeypot
+    const TRAP: &str = "core-060";
 
     fn standing(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({

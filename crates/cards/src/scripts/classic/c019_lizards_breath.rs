@@ -123,17 +123,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::def_ids;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const BREATH: &str = "classic-019";
     // Classic+ #26, a Radiant Taunt set to 18/18 (`statsOverride`): a big body with no Immutable to keep a
     // Spell off (R4353001).
     const BIG: &str = "classicplus-026";
-    const FILLER: &str = "core-005";
     const ANCHOR: &str = "core-010";
     const X: &str = "core-008";
 
@@ -148,13 +143,7 @@ mod tests {
     }
 
     fn hits(s: &Scenario) -> Vec<i32> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Damage { source_id: Some(_), amount, .. } => Some(*amount),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Damage { source_id: Some(_), amount, .. } => *amount)
     }
 
     fn drawn(s: &Scenario) -> usize {

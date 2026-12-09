@@ -82,12 +82,7 @@ pub fn script_v0_4_9() -> CardScripts {
 mod tests {
     use super::ID;
     use jackioh_engine::layers::keywords_of;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const HIT_JOB: &str = "core-016"; // Hit Job: Destroy a Unit.
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+    use crate::testing::*;
 
     fn game(field: Value, hits: usize) -> Scenario {
         crate::scenario(json!({

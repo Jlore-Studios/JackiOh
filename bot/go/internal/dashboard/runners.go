@@ -98,7 +98,7 @@ var HostedRoles = [][3]string{
 var BoxesNote = "The night box and the Muse box (a runner name ending `-b2`) are the bot's two AWS " +
 	"machines, 2 vCPUs and 8 GB each; each starts when one of its jobs queues and stops " +
 	"after 30 idle minutes. A lane past a subscription's first is `-2`, `-3` …. " +
-	"bot/machine/README.md has the rest."
+	"bot/archive/aws-machine/README.md has the rest."
 
 func Explanation(ctx *hctx.Context) string {
 	pool := ctx.Cfg.Pool
@@ -609,7 +609,7 @@ type BoxSlot struct {
 }
 
 // BoxSlots is each AWS box as its slots, as register-runners.sh lays the runners out (its header,
-// bot/machine/README.md, The Muse box; #2069): the place `_where` names it, the subscription whose
+// bot/archive/aws-machine/README.md, The Muse box; #2069): the place `_where` names it, the subscription whose
 // lane each slot is, and those whose runners there take no slot of their own (none now), drawn
 // after the slots while they hold a job. A fill-in (`FillIn`) takes the slot of a subscription it
 // fills while that one has no job in it. A variable the tests replace.

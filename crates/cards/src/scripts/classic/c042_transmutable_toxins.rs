@@ -73,22 +73,15 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{script, ID};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const TOXINS: &str = "classic-042";
-    const SLIME: &str = "classic-027"; // Pestilent Slime
-    const FAUCI: &str = "core-091"; // Fed Fauci
-    const ECLIPSE: &str = "core-035"; // Lunar Eclipse
-    const COLLATERAL: &str = "core-034"; // Collateral Damage
-    const STATE_OF_GAME: &str = "classic-041"; // State of the Game
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace
+    const SLIME: &str = "classic-027";
+    const FAUCI: &str = "core-091";
+    const ECLIPSE: &str = "core-035";
+    const STATE_OF_GAME: &str = "classic-041";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
     const STOCKPILE: &str = "core-005"; // Stockpile: a spare card (§2.5)
-
-    use crate::js;
 
     fn tokens_on(s: &Scenario, player: PlayerId, lane: i32) -> i32 {
         s.unit(player, lane).and_then(|unit| unit.counters.plague).unwrap_or(0)

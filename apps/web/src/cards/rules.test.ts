@@ -125,8 +125,12 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "Hand aura",
     "When they meet",
     "Cast from the deck",
+    // R5865010: Vainglorious's, a held set with no card yet; its first card that prints the term brings it.
+    "Cast on Discard",
   ],
   "§6.3": [
+    // R5865020: Vainglorious's, a held set with no card yet; its first card that prints the term brings it.
+    "Heroic",
     "Summon",
     "Destroy",
     "Sacrifice",
@@ -401,6 +405,8 @@ const MARKS: Readonly<Record<KeywordKind, string>> = {
   Durability: "DU",
   Fragile: "FR",
   Unlucky: "UL",
+  // The Vainglorious set's Crit (R5865000).
+  Crit: "CT",
 };
 
 type Term = { text: string; term: GlossaryTermId };

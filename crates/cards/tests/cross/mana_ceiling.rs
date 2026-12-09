@@ -11,13 +11,13 @@ use jackioh_engine::tuning::x_of;
 use PlayerId::{P1, P2};
 
 const FILLER: &str = "core-005";
-const MENACE: &str = "core-019"; // Midrange Menace
-const DIVIDEND: &str = "core-024"; // Efficiency Dividend
-const VOID: &str = "core-100"; // Ceaseless Void
-const ME_NO_LIKEY: &str = "meditative-006"; // Me no Likey
-const LIL_KENNY: &str = "meditativeplus-020-1"; // Lil' Kenny
-const JLARNA: &str = "meditative-089"; // Jlarna
-const REACTOR: &str = "stinkyscapeplus-056"; // Impact Reactor
+const MENACE: &str = "core-019";
+const DIVIDEND: &str = "core-024";
+const VOID: &str = "core-100";
+const ME_NO_LIKEY: &str = "meditative-006";
+const LIL_KENNY: &str = "meditativeplus-020-1";
+const JLARNA: &str = "meditative-089";
+const REACTOR: &str = "stinkyscapeplus-056";
 
 fn setup(opts: Value) -> Scenario {
     jackioh_cards::register_all();
@@ -105,19 +105,9 @@ fn r5148000_r1223_an_x_stops_at_15_though_a_credit_line_lends_past_it() {
         "p1": { "hand": [DIVIDEND, FILLER], "backrow": [JLARNA], "mana": 15 },
         "p2": { "hand": [FILLER] },
     }));
-    assert_eq!(
-        jackioh_engine::credit::spendable_mana(s.state(), P1),
-        MANA_CEILING + 4
-    );
-    let dividend = s
-        .hand(P1)
-        .into_iter()
-        .find(|card| card.def_id == DIVIDEND)
-        .expect("the Dividend");
-    assert_eq!(
-        legal_x_values(s.state(), P1, &dividend),
-        (1..=MANA_CEILING).collect::<Vec<_>>()
-    );
+    assert_eq!(jackioh_engine::credit::spendable_mana(s.state(), P1), MANA_CEILING + 4);
+    let dividend = s.hand(P1).into_iter().find(|card| card.def_id == DIVIDEND).expect("the Dividend");
+    assert_eq!(legal_x_values(s.state(), P1, &dividend), (1..=MANA_CEILING).collect::<Vec<_>>());
     // The mana mode names no target (R5691009).
     s.expect_refused_with(
         |s| s.play(DIVIDEND, json!({ "x": MANA_CEILING + 1, "modes": ["mana"] })),
@@ -134,22 +124,14 @@ fn r5148000_an_x_cost_cards_x_counts_at_most_15_a_set_x_included_and_an_x_that_i
         "p1": { "hand": [DIVIDEND, LIL_KENNY] },
         "p2": { "hand": [FILLER] },
     }));
-    let mut card = s
-        .hand(P1)
-        .into_iter()
-        .find(|card| card.def_id == DIVIDEND)
-        .expect("the Dividend");
+    let mut card = s.hand(P1).into_iter().find(|card| card.def_id == DIVIDEND).expect("the Dividend");
     card.x = Some(40);
     assert_eq!(mana::counted_x(s.state(), &card), MANA_CEILING);
     card.x = None;
     card.fixed_x = Some(22);
     assert_eq!(mana::counted_x(s.state(), &card), MANA_CEILING);
     // Lil' Kenny's X/X is the count of KY's Competition's right answers, not mana.
-    let mut kenny = s
-        .hand(P1)
-        .into_iter()
-        .find(|card| card.def_id == LIL_KENNY)
-        .expect("Lil' Kenny");
+    let mut kenny = s.hand(P1).into_iter().find(|card| card.def_id == LIL_KENNY).expect("Lil' Kenny");
     kenny.x = Some(30);
     assert_eq!(mana::counted_x(s.state(), &kenny), 30);
     assert_eq!(x_of(&kenny), 30);
@@ -163,15 +145,8 @@ fn r5148000_r3548004_infinite_mana_still_plays_a_ceaseless_void_costing_16_or_mo
         "p2": { "hand": [FILLER] },
     }));
     assert_eq!(s.view(P1).you.infinite_mana, Some(true), "the Reactor is awake");
-    let void = s
-        .hand(P1)
-        .into_iter()
-        .find(|card| card.def_id == VOID)
-        .expect("the Void");
-    assert!(
-        mana::play_cost(s.state(), &void) > MANA_CEILING,
-        "the Void costs 16 or more"
-    );
+    let void = s.hand(P1).into_iter().find(|card| card.def_id == VOID).expect("the Void");
+    assert!(mana::play_cost(s.state(), &void) > MANA_CEILING, "the Void costs 16 or more");
     assert!(s.can_play(VOID));
     s.play(VOID, json!({ "zone": 4 }));
     s.expect_in_zone(VOID, "field");
@@ -196,13 +171,6 @@ fn r5148000_r3548004_under_infinite_mana_an_x_is_still_chosen_out_of_at_most_15(
         "p2": { "hand": [FILLER] },
     }));
     assert_eq!(s.view(P1).you.infinite_mana, Some(true));
-    let dividend = s
-        .hand(P1)
-        .into_iter()
-        .find(|card| card.def_id == DIVIDEND)
-        .expect("the Dividend");
-    assert_eq!(
-        legal_x_values(s.state(), P1, &dividend),
-        (1..=MANA_CEILING).collect::<Vec<_>>()
-    );
+    let dividend = s.hand(P1).into_iter().find(|card| card.def_id == DIVIDEND).expect("the Dividend");
+    assert_eq!(legal_x_values(s.state(), P1, &dividend), (1..=MANA_CEILING).collect::<Vec<_>>());
 }

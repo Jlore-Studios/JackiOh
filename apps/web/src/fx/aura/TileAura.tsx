@@ -71,8 +71,11 @@ export function TileAura({
   const [ripple, setRipple] = useState(0);
   const lastTouchRef = useRef(-TILE_TOUCH_GAP_MS);
 
+  // The listeners follow the aura's key and hue, not each render's fresh spec object.
+  const specKey = spec?.key;
+  const hue = spec?.hue;
   useEffect(() => {
-    if (spec === null) return undefined;
+    if (specKey === undefined) return undefined;
     const element = rootRef.current;
     if (element === null) return undefined;
     const zone = element.closest(".zone");
@@ -93,7 +96,7 @@ export function TileAura({
       }
 
       try {
-        getAudioEngine().playSfx("auraTouch", { hue: spec.hue });
+        getAudioEngine().playSfx("auraTouch", { hue });
       } catch {
         // Audio errors must not break interaction.
       }
@@ -113,7 +116,7 @@ export function TileAura({
       zone.removeEventListener("pointerenter", onPointerEnter);
       zone.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [spec?.key, spec?.hue, still]);
+  }, [specKey, hue, still]);
 
   const tiles = useMemo(() => (spec === null ? 0 : planTileAuras(view).length), [spec, view]);
 

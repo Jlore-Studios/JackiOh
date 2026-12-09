@@ -32,15 +32,9 @@ pub fn script() -> CardScripts {
 // S #91 The Propagation's Wasp — SPEC §8.10 row 91, BUILD M12 row S 91.
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-
-    const FILLER: &str = "core-005"; // Stockpile: a card in hand, so no turn ends by itself
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
-    const MENACE: &str = "core-019"; // Midrange Menace: Taunt: kills a Wasp that attacks it.
-    const MOTHS: &str = "core-009"; // Moths to the Flame: at its controller's start of turn every enemy Unit attacks it.
 
     fn board(radiant: bool, p1_field: Value, p2_field: Value) -> Scenario {
         let mut field = vec![json!({ "def": ID, "radiant": radiant })];
@@ -56,13 +50,7 @@ mod tests {
     }
 
     fn copies(s: &Scenario) -> Vec<CardInstance> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::Summoned { instance_id, def_id, .. } if def_id == ID => Some(s.card(instance_id).clone()),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::Summoned { instance_id, def_id, .. } if def_id == ID => s.card(instance_id).clone())
     }
 
     mod base {

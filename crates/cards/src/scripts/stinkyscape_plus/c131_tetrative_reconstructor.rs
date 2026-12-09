@@ -76,12 +76,8 @@ pub fn script_v0_6_11c() -> CardScripts {
 mod tests {
     use super::*;
     use jackioh_engine::play_choices::{legal_tribute_sets, tribute_cost_of};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
-    use crate::{filler, weapon_board};
-
-    const P1: PlayerId = PlayerId::P1;
-    const FILLER: &str = "core-005";
     const VANILLA: &str = "stand-in (0) 1/1";
     const OVERLOAD: i32 = 2;
     const POOL: [&str; 5] = ["stinkyscapeplus-114", "stinkyscapeplus-119", "stinkyscapeplus-123", "stinkyscapeplus-125", "stinkyscapeplus-127"];

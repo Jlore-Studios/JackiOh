@@ -5,7 +5,7 @@ eight Claude accounts (Opus at extra-high effort), ChatGPT (Codex CLI), Google (
 `agy`) and Meta (Muse Code), each with its own hours and limits ([Subscriptions](#subscriptions)).
 Up to eight runs go at once on GitHub's runners (a pool Squishy shares) and up to six on the bot's
 own AWS boxes; neither waits on the other. (The AI's training lanes run outside the harness:
-[`machine/`](machine/README.md#the-training-box).)
+[`archive/aws-machine/`](archive/aws-machine/README.md#the-training-box).)
 
 Every model has a tier (medium or strong) and every item a difficulty (medium or hard), which
 decides who may plan, build and review it ([Difficulty and tiers](#difficulty-and-tiers)). A medium
@@ -29,7 +29,7 @@ spot-check](#the-after-merge-spot-check)). With nothing to do, it proposes impro
 at most ten open.
 
 Model sessions run on the AWS machine, each subscription a Linux user with its own runner
-([`machine/`](machine/README.md)); everything holding a GitHub write token runs on GitHub's
+([`archive/aws-machine/`](archive/aws-machine/README.md)); everything holding a GitHub write token runs on GitHub's
 runners. It is modelled on [bright-bots-harness](https://github.com/jgoetzmann/bright-bots-harness).
 
 ```mermaid
@@ -474,7 +474,7 @@ The bot spends whichever of your subscriptions is free. They are listed in
 | `claude-8` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_8` | any time | 85% of 5 hours, no weekly cap |
 | `gpt` | Codex (`codex exec`), `gpt-5.6-sol` at `xhigh`, medium | on the machine, as `agent-gpt` | any time | all of 5 hours, all of the week (Codex reports both); off (`enabled: false`, #5734): it needs a machine again, or a secret login (`CODEX_AUTH_JSON` on `ubuntu-latest`), before `enabled` goes back to true |
 | `agy` | Antigravity (`agy`), `gemini-3.8-flash-high` at `high`, medium in every role; a newer model is set only once `agy models` lists it and a headless `agy -p` call answers on it | on the machine, as `agent-agy` | any time | all of 5 hours, all of the week (`agy -p /usage`, the Gemini pool's row); off (`enabled: false`, #5777): it needs a machine again before `enabled` goes back to true |
-| `muse-1` to `muse-4` | Muse Code (`muse exec`), `muse-spark-1.3-contributor` at `xhigh`, one lane each: four subscriptions of one Meta account, each with its own login so two runs never refresh one login at once ([`machine/README.md`](machine/README.md#the-muse-box)) | the secrets `MUSE_1` to `MUSE_4`, on GitHub's runners | any time | all of 5 hours, all of the week (its TUI's `/usage` panel), the four together (one account) |
+| `muse-1` to `muse-4` | Muse Code (`muse exec`), `muse-spark-1.3-contributor` at `xhigh`, one lane each: four subscriptions of one Meta account, each with its own login so two runs never refresh one login at once ([`archive/aws-machine/README.md`](archive/aws-machine/README.md#the-muse-box)) | the secrets `MUSE_1` to `MUSE_4`, on GitHub's runners | any time | all of 5 hours, all of the week (its TUI's `/usage` panel), the four together (one account) |
 
 The Claude accounts' model jobs run on GitHub's runners (`ubuntu-latest`), which install their CLI
 each time; every other subscription's runs on its own runner on the machine, `night-vm-<id>`. A
@@ -600,9 +600,9 @@ a person to renew the login or switch it off, and closes it once a model call th
 failure not the subscription's own (an install red on untouched `main`, a refused push, a full disk)
 waits 50 minutes without lengthening the streak. On the machine a job does no work under 3 GB free;
 while the disk is 80% full or under 3 GB free, the bot keeps an issue open labelled `night bot` and
-`human`, closed at 70% ([`go/internal/disk/`](go/internal/disk/), [`machine/`](machine/README.md),
+`human`, closed at 70% ([`go/internal/disk/`](go/internal/disk/), [`archive/aws-machine/`](archive/aws-machine/README.md),
 Disk). The status issue says whether the last 24 hours ran the machine short of memory
-([`go/internal/memory/`](go/internal/memory/), [`machine/`](machine/README.md), Memory).
+([`go/internal/memory/`](go/internal/memory/), [`archive/aws-machine/`](archive/aws-machine/README.md), Memory).
 
 ### Difficulty and tiers
 
@@ -1205,7 +1205,7 @@ None of these is an API key: each is the login of one account.
   - `sudo -iu agent-agy agy`, then sign in with the Google account and quit;
 
   Each CLI refreshes its own login there; don't copy those files.
-  [`machine/README.md`](machine/README.md) has the rest.
+  [`archive/aws-machine/README.md`](archive/aws-machine/README.md) has the rest.
 
 - **Meta** (`muse-1` to `muse-4`), secrets `MUSE_1` to `MUSE_4`: each the
   `~/.config/muse/auth.json` of its own `muse login` **on Linux** (macOS keeps it in the Keychain;
@@ -1436,7 +1436,7 @@ uploaded, for 14 days.
 
 ## Setting it up
 
-1. **The machine** ([`machine/README.md`](machine/README.md)): build it, log each machine
+1. **The machine** ([`archive/aws-machine/README.md`](archive/aws-machine/README.md)): build it, log each machine
    subscription in, register the runners, deploy the starter.
 2. **Secrets** (Settings → Secrets and variables → Actions):
    - The Claude accounts' tokens, one secret each ([setting up each
@@ -1471,7 +1471,7 @@ uploaded, for 14 days.
 | stop spending one subscription for a while | `/harness suspend <subscription> [reason]`, with its id as `/harness status` lists it; `/harness resume <subscription>` lifts it. For good, set `"enabled": false` in `.harness/providers.json` |
 | run now, outside a subscription's hours | `/harness run`, `/harness build --force`, or Actions → bot-night → Run workflow |
 | see each subscription | `/harness status`, or `harness providers` in `bot/` |
-| add a subscription, or change its hours, limits or model | set its secret or machine login and edit `.harness/providers.json`; a new machine one also needs `setup.sh` and `register-runners.sh` ([`machine/`](machine/README.md)) |
+| add a subscription, or change its hours, limits or model | set its secret or machine login and edit `.harness/providers.json`; a new machine one also needs `setup.sh` and `register-runners.sh` ([`archive/aws-machine/`](archive/aws-machine/README.md)) |
 | look at the machine | `aws ssm start-session --target <instance>`; it powers off after 30 idle minutes and the starter wakes it for a job |
 | set how hard an item is | label it `difficulty:medium` or `difficulty:hard` (Opus only), or leave it to the planner's rating ([how hard it is](#how-hard-it-is)) |
 | hand an issue to people or to the bot | label it `human` or `bot:build` ([Triage](#triage)) |
@@ -1776,8 +1776,8 @@ harness --help                                   # every command
 ```
 
 `bot selftest` (`ci.yml`) runs those in `bot/go`, starts the binary under both configs, runs the
-Python suites (`tests/test_machine.py`, `tests/test_hygiene.py`) on Python 3.12 and 3.13, and
-actionlint; it runs when a pull request touches what it reads, on every push to `main`, and when
+Python suites in `tests/` (the AWS machine's Lambdas and their tests are archived, untested, in
+`archive/aws-machine/`, #5848) on Python 3.12 and 3.13, and actionlint; it runs when a pull request touches what it reads, on every push to `main`, and when
 the deciding job fails (#1455). The prompts in `bot/prompts/`: `system` (pointing at CLAUDE.md),
 `plan`, `build`, `fix`, `revise`, `review`, `spotcheck`, `suggest` and its `judge` (both take
 `rubric.md` as `$rubric`), `oneshot`, `split` and `reconcile`. The bots cannot edit `bot/`,
@@ -1799,7 +1799,7 @@ the deciding job fails (#1455). The prompts in `bot/prompts/`: `system` (pointin
 | `go/internal/runner/` | a backend per CLI (`claude`, `codex`, `agy`, `muse`) and the test fake |
 | `go/internal/logins/`, `go/internal/vault/` | a secret written as its CLI's login; a refreshed login kept encrypted |
 | `go/internal/sessions/` | a Claude run's session: sealed into its `work` artifact, restored for the next run, dropped when the item closes or changes hands |
-| `machine/` | the machine's setup, runners and starter (not Go) |
+| `archive/aws-machine/` | archived (#5848): the AWS machine's setup, runners and starter, kept to build one again (not Go) |
 | `go/internal/git/`, `go/internal/gates/` | worktrees, commits, bundles, pushes; the repository's checks |
 | `go/internal/triage/` | labels, types and assigns by fixed rules (`triage.yml`); the `pr title` rule (`PullTitleOK`) |
 | `go/internal/stepup/` | strikes, the step up and the rebuild (#317) |

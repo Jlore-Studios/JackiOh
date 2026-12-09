@@ -435,6 +435,7 @@ mod r5045000_a_pools_soak_is_reported {
                     combat: true,
                     absorbed: 0,
                     via: None,
+                    crit: None,
                 },
             ]
         );

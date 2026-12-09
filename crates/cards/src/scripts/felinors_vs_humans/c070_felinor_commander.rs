@@ -55,14 +55,10 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const FELINOR: &str = "core-t-felinor"; // Felinor Token: no text
     const HUMAN: &str = "core-008"; // Mr. Vanilla: no Felinor
-    const FILLER: &str = "core-005"; // Stockpile
 
     fn played(radiant: bool, field: Value) -> Scenario {
         let mut s = scenario(json!({

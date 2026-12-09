@@ -53,8 +53,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
 
@@ -95,13 +94,7 @@ mod tests {
 
     /// The faces the Minerals resolved as since setup.
     fn mineral_faces(s: &Scenario) -> Vec<Option<bool>> {
-        s.events()
-            .iter()
-            .filter_map(|event| match event {
-                GameEvent::CardResolved { def_id, radiant, .. } if is_mineral(def_id) => Some(*radiant),
-                _ => None,
-            })
-            .collect()
+        collect_events!(s.events(), GameEvent::CardResolved { def_id, radiant, .. } if is_mineral(def_id) => *radiant)
     }
 
     /// Activates at the friendly Unit; checks one free Mineral was cast by p1 and changed that Unit.

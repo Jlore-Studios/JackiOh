@@ -57,19 +57,13 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::{ID, script};
     use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const FAVOR: &str = "classic-046";
-    const MACHINE: &str = "classic-049"; // Anti-Greed Machine
-    const FILLER: &str = "core-010"; // Rapid Replenish
-    const STOCKPILE: &str = "core-005";
-    const MENACE: &str = "core-019";
-    const SUPER_VIRUS: &str = "core-090-1"; // Super-Virus
+    const MACHINE: &str = "classic-049";
+    const FILLER: &str = "core-010";
+    const SUPER_VIRUS: &str = "core-090-1";
     const HINDER: &str = "core-021"; // Hinder: Discard 1 at random (R682: no prompt)
-
-    use crate::js;
 
     fn drawn(events: &[GameEvent], player: PlayerId) -> Vec<Value> {
         events.iter().map(js).filter(|event| event["type"] == "drawn" && event["player"] == js(&player)).collect()

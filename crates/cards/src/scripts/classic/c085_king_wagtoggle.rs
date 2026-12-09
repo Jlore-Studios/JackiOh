@@ -29,26 +29,11 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-    use crate::def_ids;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const KING: &str = "classic-085";
-    const VANILLA: &str = "stand-in (1) 4/4 R12/12";
     const TIMMY: &str = "core-011";
-    const MENACE: &str = "core-019";
-    const STOCKPILE: &str = "core-005";
     const CURSE: &str = "classic-001"; // Curse of the Forgotten Classic: no hit against an empty enemy exile (R63)
-    const MANA_WELL: &str = "core-006"; // Mana Well
-    const SHEEPISH: &str = "core-041"; // Sheepish
-
-    use crate::scenario;
-
-    use crate::js;
-
-    use crate::matches_object;
 
     fn p2_hand() -> Value {
         json!({ "hand": [STOCKPILE] })

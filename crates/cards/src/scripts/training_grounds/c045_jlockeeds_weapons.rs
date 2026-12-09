@@ -55,9 +55,7 @@ pub fn script_v0_5_11o() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::{script_v0_5_11o, script_v0_6_5b};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     const ENEMY: &str = "stand-in (2) 4/1 R8/2";
 

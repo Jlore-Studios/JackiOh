@@ -59,13 +59,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    use crate::{filler, scenario};
-
-    const P1: PlayerId = PlayerId::P1;
-
-    const FILLER: &str = "core-005"; // Stockpile: a Spell
+    use crate::testing::*;
 
     fn table(cards: Vec<(&str, i32, i32)>) -> WinRateTable {
         WinRateTable {

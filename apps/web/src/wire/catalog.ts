@@ -209,7 +209,9 @@ export type Keyword =
   /** R5236010: any hit that lowers the Unit's Health destroys it. */
   | { kind: "Fragile" }
   /** R5236020: N less Lucky on each luck roll; below 0 the worst roll is kept. */
-  | { kind: "Unlucky"; n: number };
+  | { kind: "Unlucky"; n: number }
+  /** R5865000: an N% chance a hit crits, twice the damage with Pierce; Bad Luck Protection raises it (R5865001). */
+  | { kind: "Crit"; n: number };
 
 export type KeywordKind = Keyword["kind"];
 
@@ -259,6 +261,7 @@ export const KEYWORD_KINDS = [
   "Durability",
   "Fragile",
   "Unlucky",
+  "Crit",
 ] as const;
 
 /**

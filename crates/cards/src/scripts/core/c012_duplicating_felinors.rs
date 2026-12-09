@@ -28,9 +28,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
+    use crate::testing::*;
 
     /// Lanes 1 to 5 as def ids, `None` for an empty zone.
     fn row(s: &Scenario, player: PlayerId) -> Vec<Option<String>> {

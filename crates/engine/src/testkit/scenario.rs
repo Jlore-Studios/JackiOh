@@ -1544,7 +1544,15 @@ impl Scenario {
         self.last = result.events.clone();
         self.log.extend(result.events);
         self.last_action = Some(action);
+        self.check_prompt_places();
         None
+    }
+
+    /// I24 (R5718000), so each card's own tests catch it.
+    fn check_prompt_places(&self) {
+        if let Some(found) = crate::testkit::invariants::prompt_place_findings(&self.current).first() {
+            panic!("{found}");
+        }
     }
 
     /// R4672000: the last action sent to `reduce`, as logged (`SummaryReader::step` reads answers off it);
@@ -1577,6 +1585,7 @@ impl Scenario {
         self.last = events.clone();
         self.log.extend(events);
         self.last_action = None;
+        self.check_prompt_places();
     }
 
     // Steps

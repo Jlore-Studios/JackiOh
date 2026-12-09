@@ -41,13 +41,10 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     use super::ID;
-    use crate::{filler, next_turn_of, scenario};
 
-    const FILLER: &str = "core-005";
     const HIT_JOB: &str = "core-016";
     const FLOOD: &str = "core-017";
     const COLLATERAL: &str = "core-034";

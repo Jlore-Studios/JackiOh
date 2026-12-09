@@ -60,11 +60,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::testkit::PlayerId::{P1, P2};
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-    use crate::{degrade_number, upgrade_number};
+    use crate::testing::*;
 
     const GOLIATH: &str = super::ID;
     // p1's hand, (1) to (5).
@@ -74,10 +70,9 @@ mod tests {
     const FOUR: &str = "core-043";
     
     // p2's plays.
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
+    const VANILLA: &str = "core-008";
     const TWO_UNIT: &str = "stand-in (2) 4/1 R8/2";
-    const BIG_FELINOR: &str = "core-043"; // Big Felinor
-    const TRUE_STRIKE: &str = "core-044"; // True Strike: a Spell
+    const BIG_FELINOR: &str = "core-043";
     const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token: Cry: summon a Rush Token
     const HIT_JOB: &str = "core-016"; // Hit Job: rides along so the turn does not auto-end (R82)
 

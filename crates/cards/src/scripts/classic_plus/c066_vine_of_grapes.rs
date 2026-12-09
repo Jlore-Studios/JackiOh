@@ -32,13 +32,9 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_engine::testkit::*;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const VINE: &str = "classicplus-066";
-    const FILLER: &str = "core-005";
 
     fn grape_ids() -> Vec<&'static str> {
         GRAPE_ODDS.iter().map(|grape| grape.def_id).collect()
@@ -50,8 +46,6 @@ mod tests {
             .position(|grape| *grape == id)
             .map_or(-1, |at| at as i64)
     }
-
-    use crate::js;
 
     /// One `addedToHand` event of p1's.
     struct Added {

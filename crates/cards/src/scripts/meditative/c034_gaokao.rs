@@ -42,19 +42,12 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::filler;
-    use jackioh_engine::testkit::*;
-
-    use crate::scenario;
-
-    const P1: PlayerId = PlayerId::P1;
-    const P2: PlayerId = PlayerId::P2;
+    use crate::testing::*;
 
     const GAOKAO: &str = "meditative-034";
     const RCTA: &str = "meditative-035";
-    const FILLER: &str = "core-005";
-    const VANILLA: &str = "core-008"; // Mr. Vanilla
-    const BROTHER: &str = "classicplus-076"; // Brother Lar
+    const VANILLA: &str = "core-008";
+    const BROTHER: &str = "classicplus-076";
     const WALL: &str = "classic-041"; // State of the Game: Indestructible, survives, unbuffed
     const HONEYPOT: &str = "core-060"; // Bear Honeypot: Untagged Trap, set face-down
 

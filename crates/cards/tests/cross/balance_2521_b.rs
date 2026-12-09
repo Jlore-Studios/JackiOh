@@ -35,12 +35,8 @@ const STARFLEET_COMMANDER: &str = "stinkyscape-137";
 const PREEMPTIVE_STRIKE: &str = "stinkyscape-176";
 /// S #100 AP Rounds: a Piece whose death gives a Dormant Starship.
 const AP_ROUNDS: &str = "stinkyscape-100";
-const WAR_DOCTRINES: [&str; 4] = [
-    "stinkyscape-137-1",
-    "stinkyscape-137-2",
-    "stinkyscape-137-3",
-    "stinkyscape-137-4",
-];
+const WAR_DOCTRINES: [&str; 4] =
+    ["stinkyscape-137-1", "stinkyscape-137-2", "stinkyscape-137-3", "stinkyscape-137-4"];
 const BOBS_PLAN: &str = "meditativeplus-001";
 const STAR_CHART: &str = "meditativeplus-001-5";
 const ALTERAN_REACH: &str = "stinkyscape-148";
@@ -53,13 +49,8 @@ const NA_TECH: &str = "meditativeplus-002";
 const INFINITE_RESERVES: &str = "core-075";
 const BIG_D_FENDER: &str = "core-001";
 const FRUIT_LAUNCHER: &str = "stinkyscape-141";
-const GRAPES: [&str; 5] = [
-    "classicplus-065-1",
-    "classicplus-065-2",
-    "classicplus-065-3",
-    "classicplus-065-4",
-    "classicplus-065-5",
-];
+const GRAPES: [&str; 5] =
+    ["classicplus-065-1", "classicplus-065-2", "classicplus-065-3", "classicplus-065-4", "classicplus-065-5"];
 
 /// 12 on both faces since issue #5691 (R5691005), 15 from #2521.
 const METEOR_DAMAGE: i32 = 12;
@@ -109,34 +100,22 @@ fn slot(player: PlayerId, row: Row, lane: i32) -> ZoneSlot {
 fn answer_first(s: &mut Scenario, player: PlayerId) {
     let pending = s.state().pending.clone().expect("a prompt is open");
     assert_eq!(pending.player_id, player, "the prompt is {player:?}'s");
-    let key = pending
-        .options
-        .first()
-        .expect("the prompt offers an option")
-        .key
-        .clone();
+    let key = pending.options.first().expect("the prompt offers an option").key.clone();
     s.answer(json!(key));
 }
 
 // B21 Meteor deals the same on both faces, its Radiant face trampling on to the hero (§6.3, R1848001)
 
 fn meteor_board(seed: &str, radiant: bool, p2_field: Value) -> Scenario {
-    board(
-        seed,
-        json!({ "hand": [on(METEOR, radiant), VANILLA] }),
-        json!({ "field": p2_field }),
-    )
+    board(seed, json!({ "hand": [on(METEOR, radiant), VANILLA] }), json!({ "field": p2_field }))
 }
 
 #[test]
 fn b21_r5691005_meteor_deals_12_to_its_target_on_both_faces() {
     for radiant in [false, true] {
         // A lone Radiant Genn (42 Health) takes the whole hit and survives it: nothing is left over.
-        let mut s = meteor_board(
-            "b21-fifteen",
-            radiant,
-            json!([{ "def": GENN, "radiant": true, "lane": 3 }]),
-        );
+        let mut s =
+            meteor_board("b21-fifteen", radiant, json!([{ "def": GENN, "radiant": true, "lane": 3 }]));
         let genn = s.unit_at(P2, 3);
         let before = s.stats(&genn).health;
         s.play(METEOR, json!({ "targets": pick::instance(&genn) }));
@@ -145,11 +124,7 @@ fn b21_r5691005_meteor_deals_12_to_its_target_on_both_faces() {
             before - METEOR_DAMAGE,
             "Meteor (radiant {radiant}) deals {METEOR_DAMAGE}"
         );
-        assert_eq!(
-            s.state().players.p2.hero.health,
-            HERO_HEALTH,
-            "no excess, nothing to the hero"
-        );
+        assert_eq!(s.state().players.p2.hero.health, HERO_HEALTH, "no excess, nothing to the hero");
     }
 }
 
@@ -203,30 +178,19 @@ fn b21_radiant_meteor_stops_at_a_neighbour_that_takes_the_whole_excess() {
         METEOR_DAMAGE - health,
         "the excess goes onto a neighbor, which takes it whole"
     );
-    assert_eq!(
-        s.state().players.p2.hero.health,
-        HERO_HEALTH,
-        "so none reaches the hero"
-    );
+    assert_eq!(s.state().players.p2.hero.health, HERO_HEALTH, "so none reaches the hero");
 }
 
 /// p1 holds Tmack Trav; p2 has a Mr. Vanilla in lanes 1 and 2.
 fn tmack_board(seed: &str, radiant: bool) -> Scenario {
-    board(
-        seed,
-        json!({ "hand": [on(TMACK_TRAV, radiant), VANILLA] }),
-        json!({ "field": [VANILLA, VANILLA] }),
-    )
+    board(seed, json!({ "hand": [on(TMACK_TRAV, radiant), VANILLA] }), json!({ "field": [VANILLA, VANILLA] }))
 }
 
 fn attack_targets(s: &Scenario, attacker: &CardInstance) -> Vec<String> {
     legal_actions(s.state(), P1)
         .into_iter()
         .filter_map(|action| match action {
-            ActionBody::Attack {
-                attacker_id,
-                target_id,
-            } if attacker_id == attacker.id => Some(target_id),
+            ActionBody::Attack { attacker_id, target_id } if attacker_id == attacker.id => Some(target_id),
             _ => None,
         })
         .collect()
@@ -319,11 +283,7 @@ fn under_v0_5_9f<T>(run: impl FnOnce() -> T) -> T {
 }
 
 fn zolarketh_played(seed: &str, radiant: bool) -> (Scenario, CardInstance) {
-    let mut s = board(
-        seed,
-        json!({ "hand": [on(ZOLARKETH, radiant), VANILLA] }),
-        json!({}),
-    );
+    let mut s = board(seed, json!({ "hand": [on(ZOLARKETH, radiant), VANILLA] }), json!({}));
     s.play(ZOLARKETH, json!({}));
     let university = s.card(UNIVERSITY).clone();
     s.expect_in_zone(&university, "field");
@@ -349,19 +309,11 @@ fn b23_the_summoned_university_is_refused_its_own_activate_now_and_on_a_later_tu
     under_v0_5_9f(|| {
         for radiant in [false, true] {
             let (mut s, university) = zolarketh_played("b23-refused", radiant);
-            assert_eq!(
-                activations_listed(&s, &university),
-                0,
-                "none of its abilities is listed"
-            );
+            assert_eq!(activations_listed(&s, &university), 0, "none of its abilities is listed");
             s.expect_refused(|s| s.activate(&university, json!({})));
             s.end_turn().end_turn();
             assert_eq!(s.state().active, P1);
-            assert_eq!(
-                activations_listed(&s, &university),
-                0,
-                "still none on a later turn"
-            );
+            assert_eq!(activations_listed(&s, &university), 0, "still none on a later turn");
             s.expect_refused(|s| s.activate(&university, json!({})));
         }
     });
@@ -384,16 +336,8 @@ fn campus(seed: &str, zolars: &[bool]) -> Campus {
     let zolars: Vec<CardInstance> = (1..=lanes).map(|lane| s.unit_at(P1, lane)).collect();
     let first = s.unit_at(P1, lanes + 1);
     let second = s.unit_at(P1, lanes + 2);
-    assert_eq!(
-        (first.def_id.as_str(), second.def_id.as_str()),
-        (UNIVERSITY, UNIVERSITY)
-    );
-    Campus {
-        s,
-        zolars,
-        first,
-        second,
-    }
+    assert_eq!((first.def_id.as_str(), second.def_id.as_str()), (UNIVERSITY, UNIVERSITY));
+    Campus { s, zolars, first, second }
 }
 
 /// ZolarKeth's listed Activate that runs the Universities: on the base face the mode that is not
@@ -402,21 +346,14 @@ fn universities_action(s: &Scenario, zolar: &CardInstance) -> ActionBody {
     legal_actions(s.state(), P1)
         .into_iter()
         .find(|action| match action {
-            ActionBody::Activate {
-                instance_id, modes, ..
-            } => {
+            ActionBody::Activate { instance_id, modes, .. } => {
                 *instance_id == zolar.id
                     && (zolar.radiant || modes.as_ref().is_some_and(|modes| !modes.is_empty()))
                     && !modes.iter().flatten().any(|mode| mode == "piece")
             }
             _ => false,
         })
-        .unwrap_or_else(|| {
-            panic!(
-                "legal_actions lists no `Activate your Universities` on {}",
-                zolar.id
-            )
-        })
+        .unwrap_or_else(|| panic!("legal_actions lists no `Activate your Universities` on {}", zolar.id))
 }
 
 fn buffs_on(events: &[GameEvent], card: &CardInstance) -> usize {
@@ -435,12 +372,7 @@ fn ran(events: &[GameEvent], first: &CardInstance, second: &CardInstance) -> (bo
 fn b24_zolarketh_activates_each_university_with_a_use_left() {
     under_v0_5_9f(|| {
         for radiant in [false, true] {
-            let Campus {
-                mut s,
-                zolars,
-                first,
-                second,
-            } = campus("b24-both", &[radiant]);
+            let Campus { mut s, zolars, first, second } = campus("b24-both", &[radiant]);
             let action = universities_action(&s, &zolars[0]);
             s.act(action, P1, "ZolarKeth activates the Universities");
             assert_eq!(
@@ -473,20 +405,11 @@ fn b24_a_university_zolarketh_ran_has_spent_its_use_and_is_refused_its_own_activ
             })
         });
         for radiant in [false, true] {
-            let Campus {
-                mut s,
-                zolars,
-                first,
-                second,
-            } = campus(&seed, &[radiant]);
+            let Campus { mut s, zolars, first, second } = campus(&seed, &[radiant]);
             let action = universities_action(&s, &zolars[0]);
             s.act(action, P1, "ZolarKeth activates the Universities");
             for university in [&first, &second] {
-                assert_eq!(
-                    activations_listed(&s, university),
-                    0,
-                    "radiant {radiant}: its use is spent"
-                );
+                assert_eq!(activations_listed(&s, university), 0, "radiant {radiant}: its use is spent");
                 s.expect_refused(|s| s.activate(university, json!({})));
             }
         }
@@ -496,18 +419,9 @@ fn b24_a_university_zolarketh_ran_has_spent_its_use_and_is_refused_its_own_activ
 #[test]
 fn b24_a_university_that_activated_itself_this_turn_is_skipped() {
     under_v0_5_9f(|| {
-        let Campus {
-            mut s,
-            zolars,
-            first,
-            second,
-        } = campus("b24-skipped", &[false]);
+        let Campus { mut s, zolars, first, second } = campus("b24-skipped", &[false]);
         s.activate(&first, json!({}));
-        assert_eq!(
-            ran(s.last_events(), &first, &second),
-            (true, false),
-            "the first activated itself"
-        );
+        assert_eq!(ran(s.last_events(), &first, &second), (true, false), "the first activated itself");
         let action = universities_action(&s, &zolars[0]);
         s.act(action, P1, "ZolarKeth activates the Universities");
         assert_eq!(
@@ -522,12 +436,7 @@ fn b24_a_university_that_activated_itself_this_turn_is_skipped() {
 #[test]
 fn b24_a_second_zolarketh_skips_the_universities_the_first_one_ran() {
     under_v0_5_9f(|| {
-        let Campus {
-            mut s,
-            zolars,
-            first,
-            second,
-        } = campus("b24-second", &[false, false]);
+        let Campus { mut s, zolars, first, second } = campus("b24-second", &[false, false]);
         let later = universities_action(&s, &zolars[1]);
         let action = universities_action(&s, &zolars[0]);
         s.act(action, P1, "the first ZolarKeth activates the Universities");
@@ -544,23 +453,14 @@ fn b24_a_second_zolarketh_skips_the_universities_the_first_one_ran() {
 #[test]
 fn b24_a_new_turn_gives_each_university_its_use_back() {
     under_v0_5_9f(|| {
-        let Campus {
-            mut s,
-            zolars,
-            first,
-            second,
-        } = campus("b24-new-turn", &[false]);
+        let Campus { mut s, zolars, first, second } = campus("b24-new-turn", &[false]);
         let action = universities_action(&s, &zolars[0]);
         s.act(action, P1, "ZolarKeth activates the Universities");
         s.expect_refused(|s| s.activate(&first, json!({})));
         s.end_turn().end_turn();
         assert_eq!(s.state().active, P1);
         s.activate(&first, json!({}));
-        assert_eq!(
-            ran(s.last_events(), &first, &second),
-            (true, false),
-            "its use came back with the turn"
-        );
+        assert_eq!(ran(s.last_events(), &first, &second), (true, false), "its use came back with the turn");
     });
 }
 
@@ -585,10 +485,7 @@ fn opening_deal(seed: &str, card: &str) -> GameState {
 }
 
 fn not_dealt_by_setup(card: &str) {
-    assert!(
-        !card_def(card).tags.contains(&Tag::Quickdraw),
-        "{card} carries no Quickdraw tag"
-    );
+    assert!(!card_def(card).tags.contains(&Tag::Quickdraw), "{card} carries no Quickdraw tag");
     // A Quickdraw card is dealt into every opening hand; this one stays in the library on some seed.
     let seed = seed_where(&format!("b25-{card}"), |seed| {
         let state = opening_deal(seed, card);
@@ -620,11 +517,7 @@ const COSTS: [(&str, bool, i32); 5] = [
 ];
 
 fn priced(card: &str, radiant: bool, mana: i32) -> Scenario {
-    board(
-        &format!("b26-{card}"),
-        json!({ "hand": [on(card, radiant), VANILLA], "mana": mana }),
-        json!({}),
-    )
+    board(&format!("b26-{card}"), json!({ "hand": [on(card, radiant), VANILLA], "mana": mana }), json!({}))
 }
 
 #[test]
@@ -638,15 +531,8 @@ fn b26_the_catalog_prints_the_new_costs() {
 fn b26_one_mana_short_of_the_new_cost_is_refused() {
     for (card, radiant, cost) in COSTS.into_iter().filter(|(_, _, cost)| *cost > 0) {
         let mut s = priced(card, radiant, cost - 1);
-        assert!(
-            s.plays_of(card).is_empty(),
-            "{card} is not offered at {} mana",
-            cost - 1
-        );
-        s.expect_refused_with(
-            |s| s.play(card, json!({})),
-            &format!("costs {cost}, more than your mana"),
-        );
+        assert!(s.plays_of(card).is_empty(), "{card} is not offered at {} mana", cost - 1);
+        s.expect_refused_with(|s| s.play(card, json!({})), &format!("costs {cost}, more than your mana"));
         assert_eq!(hand_of(&s, card).len(), 1, "{card} stays in hand");
     }
 }
@@ -655,11 +541,8 @@ fn b26_one_mana_short_of_the_new_cost_is_refused() {
 fn b26_exactly_the_new_cost_plays_it() {
     for (card, radiant, cost) in COSTS {
         let mut s = priced(card, radiant, cost);
-        let play = s
-            .plays_of(card)
-            .into_iter()
-            .next()
-            .unwrap_or_else(|| panic!("{card} is offered at {cost} mana"));
+        let play =
+            s.plays_of(card).into_iter().next().unwrap_or_else(|| panic!("{card} is offered at {cost} mana"));
         s.act(play, P1, "play it for exactly its cost");
         assert!(hand_of(&s, card).is_empty(), "{card} was played");
         assert_eq!(s.state().players.p1.mana.current, 0, "{card} cost all {cost}");
@@ -675,11 +558,7 @@ fn slime_board(seed: &str, radiant: bool, plague: i32, field: Value, backrow: Va
     }
     let mut units = vec![slime];
     units.extend(field.as_array().cloned().unwrap_or_default());
-    board(
-        seed,
-        json!({ "field": units, "backrow": backrow }),
-        json!({ "field": [VANILLA] }),
-    )
+    board(seed, json!({ "field": units, "backrow": backrow }), json!({ "field": [VANILLA] }))
 }
 
 fn slime_dies(s: &mut Scenario) {
@@ -709,11 +588,11 @@ fn placements(events: &[GameEvent]) -> Vec<i32> {
     events
         .iter()
         .filter_map(|event| match event {
-            GameEvent::CounterChanged {
-                counter,
-                placed: Some(placed),
-                ..
-            } if *counter == CounterKind::Plague => Some(*placed),
+            GameEvent::CounterChanged { counter, placed: Some(placed), .. }
+                if *counter == CounterKind::Plague =>
+            {
+                Some(*placed)
+            }
             _ => None,
         })
         .collect()
@@ -730,16 +609,8 @@ fn b27_each_counter_is_placed_once_on_a_permanent_of_its_controller() {
             json!([{ "def": SHEEPISH_TRAP, "faceUp": false }]),
         );
         slime_dies(&mut s);
-        assert_eq!(
-            plague_on_field(&s, P1),
-            3,
-            "radiant {radiant}: all three counters are on p1's side"
-        );
-        assert_eq!(
-            placements(s.last_events()),
-            vec![1, 1, 1],
-            "one placement for each counter"
-        );
+        assert_eq!(plague_on_field(&s, P1), 3, "radiant {radiant}: all three counters are on p1's side");
+        assert_eq!(placements(s.last_events()), vec![1, 1, 1], "one placement for each counter");
     }
 }
 
@@ -753,13 +624,8 @@ fn b27_the_opponents_permanents_never_receive_a_counter() {
 
 #[test]
 fn b27_a_face_down_backrow_card_takes_them_when_it_is_the_only_permanent() {
-    let mut s = slime_board(
-        "b27-face-down",
-        false,
-        3,
-        json!([]),
-        json!([{ "def": SHEEPISH_TRAP, "faceUp": false }]),
-    );
+    let mut s =
+        slime_board("b27-face-down", false, 3, json!([]), json!([{ "def": SHEEPISH_TRAP, "faceUp": false }]));
     let trap = s.backrow(P1, 1).expect("the Trap lies in lane 1");
     slime_dies(&mut s);
     assert_eq!(plague_of(s.card(&trap)), 3);
@@ -767,13 +633,8 @@ fn b27_a_face_down_backrow_card_takes_them_when_it_is_the_only_permanent() {
 
 #[test]
 fn b27_a_face_up_field_spell_takes_them_when_it_is_the_only_permanent() {
-    let mut s = slime_board(
-        "b27-face-up",
-        true,
-        2,
-        json!([]),
-        json!([{ "def": GOING_LONG, "faceUp": true }]),
-    );
+    let mut s =
+        slime_board("b27-face-up", true, 2, json!([]), json!([{ "def": GOING_LONG, "faceUp": true }]));
     let field_spell = s.backrow(P1, 1).expect("Going Long stands in lane 1");
     slime_dies(&mut s);
     assert_eq!(plague_of(s.card(&field_spell)), 2);
@@ -782,13 +643,8 @@ fn b27_a_face_up_field_spell_takes_them_when_it_is_the_only_permanent() {
 #[test]
 fn b27_each_placement_lands_on_a_random_permanent() {
     let spread = |seed: &str| {
-        let mut s = slime_board(
-            seed,
-            false,
-            3,
-            json!([VANILLA]),
-            json!([{ "def": SHEEPISH_TRAP, "faceUp": false }]),
-        );
+        let mut s =
+            slime_board(seed, false, 3, json!([VANILLA]), json!([{ "def": SHEEPISH_TRAP, "faceUp": false }]));
         let vanilla = s.unit_at(P1, 2);
         let trap = s.backrow(P1, 1).expect("the Trap lies in lane 1");
         slime_dies(&mut s);
@@ -808,11 +664,7 @@ fn b27_with_no_permanent_left_the_counters_are_lost() {
     let mut s = slime_board("b27-lost", false, 3, json!([]), json!([]));
     slime_dies(&mut s);
     assert!(permanents(&s, P1).is_empty(), "p1 has nothing on the field");
-    assert_eq!(
-        placements(s.last_events()),
-        Vec::<i32>::new(),
-        "nothing is placed"
-    );
+    assert_eq!(placements(s.last_events()), Vec::<i32>::new(), "nothing is placed");
     assert_eq!(plague_on_field(&s, P2), 0, "and nothing goes to the opponent");
 }
 
@@ -834,21 +686,11 @@ fn b27_with_no_counters_nothing_is_placed() {
 
 /// Memory Leak into backrow lane 2 by the listed play, any prompt answered with its first option.
 fn memory_leak_into_lane_2(radiant: bool) -> Scenario {
-    let mut s = board(
-        &format!("b28-{radiant}"),
-        json!({ "hand": [on(MEMORY_LEAK, radiant), VANILLA] }),
-        json!({}),
-    );
+    let mut s =
+        board(&format!("b28-{radiant}"), json!({ "hand": [on(MEMORY_LEAK, radiant), VANILLA] }), json!({}));
     let leak = s.card(MEMORY_LEAK).clone();
-    let zone = ZoneChoice {
-        row: Row::Backrow,
-        lane: 2,
-        player: None,
-    };
-    assert!(
-        !is_locked(s.state(), slot(P1, Row::Backrow, 2)),
-        "not Locked before"
-    );
+    let zone = ZoneChoice { row: Row::Backrow, lane: 2, player: None };
+    assert!(!is_locked(s.state(), slot(P1, Row::Backrow, 2)), "not Locked before");
     let play = s
         .plays_of(&leak)
         .into_iter()
@@ -872,19 +714,13 @@ fn memory_leak_into_lane_2(radiant: bool) -> Scenario {
 fn b28_issue_4285_memory_leak_no_longer_locks_its_backrow_zone_as_it_enters() {
     for face in [card_def(MEMORY_LEAK).base, card_def(MEMORY_LEAK).radiant] {
         assert!(
-            !face
-                .keywords
-                .iter()
-                .any(|keyword| keyword.kind() == KeywordKind::Crater),
+            !face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Crater),
             "Memory Leak prints no Crater"
         );
     }
     for radiant in [false, true] {
         let s = memory_leak_into_lane_2(radiant);
-        assert!(
-            !is_locked(s.state(), slot(P1, Row::Backrow, 2)),
-            "radiant {radiant}: its zone stays open"
-        );
+        assert!(!is_locked(s.state(), slot(P1, Row::Backrow, 2)), "radiant {radiant}: its zone stays open");
     }
 }
 
@@ -893,37 +729,21 @@ fn b28_memory_leak_locks_no_other_zone() {
     for radiant in [false, true] {
         let s = memory_leak_into_lane_2(radiant);
         for lane in (1..=BACKROW_ZONES).filter(|lane| *lane != 2) {
-            assert!(
-                !is_locked(s.state(), slot(P1, Row::Backrow, lane)),
-                "p1's backrow lane {lane}"
-            );
+            assert!(!is_locked(s.state(), slot(P1, Row::Backrow, lane)), "p1's backrow lane {lane}");
         }
         for lane in 1..=UNIT_ZONES {
-            assert!(
-                !is_locked(s.state(), slot(P1, Row::Units, lane)),
-                "p1's unit lane {lane}"
-            );
-            assert!(
-                !is_locked(s.state(), slot(P2, Row::Units, lane)),
-                "p2's unit lane {lane}"
-            );
+            assert!(!is_locked(s.state(), slot(P1, Row::Units, lane)), "p1's unit lane {lane}");
+            assert!(!is_locked(s.state(), slot(P2, Row::Units, lane)), "p2's unit lane {lane}");
         }
         for lane in 1..=BACKROW_ZONES {
-            assert!(
-                !is_locked(s.state(), slot(P2, Row::Backrow, lane)),
-                "p2's backrow lane {lane}"
-            );
+            assert!(!is_locked(s.state(), slot(P2, Row::Backrow, lane)), "p2's backrow lane {lane}");
         }
     }
 }
 
 /// p1's AP Rounds attacks p2's Genn and dies, so p1 has a Dormant Starship; p1 holds `hand`.
 fn with_dormant_starship(seed: &str, hand: Value) -> (Scenario, String) {
-    let mut s = board(
-        seed,
-        json!({ "hand": hand, "field": [AP_ROUNDS] }),
-        json!({ "field": [GENN] }),
-    );
+    let mut s = board(seed, json!({ "hand": hand, "field": [AP_ROUNDS] }), json!({ "field": [GENN] }));
     let piece = s.unit_at(P1, 1);
     let wall = s.unit_at(P2, 1);
     s.attack(&piece, &wall);
@@ -938,11 +758,9 @@ fn launches_of(s: &Scenario, player: PlayerId) -> Vec<String> {
     s.events()
         .iter()
         .filter_map(|event| match event {
-            GameEvent::StarshipLaunched {
-                player: who,
-                instance_id,
-                ..
-            } if *who == player => Some(instance_id.clone()),
+            GameEvent::StarshipLaunched { player: who, instance_id, .. } if *who == player => {
+                Some(instance_id.clone())
+            }
             _ => None,
         })
         .collect()
@@ -952,12 +770,11 @@ fn doctrines_cast(s: &Scenario) -> Vec<(String, bool)> {
     s.events()
         .iter()
         .filter_map(|event| match event {
-            GameEvent::CardResolved {
-                player: PlayerId::P1,
-                def_id,
-                radiant,
-                ..
-            } if WAR_DOCTRINES.contains(&def_id.as_str()) => Some((def_id.clone(), radiant.unwrap_or(false))),
+            GameEvent::CardResolved { player: PlayerId::P1, def_id, radiant, .. }
+                if WAR_DOCTRINES.contains(&def_id.as_str()) =>
+            {
+                Some((def_id.clone(), radiant.unwrap_or(false)))
+            }
             _ => None,
         })
         .collect()
@@ -969,11 +786,7 @@ fn launches_then_casts_a_war_doctrine(card: &str, seed: &str) {
     for radiant in [false, true] {
         let (mut s, ship) = with_dormant_starship(seed, json!([on(card, radiant), VANILLA]));
         s.play(card, json!({}));
-        assert_eq!(
-            launches_of(&s, P1),
-            vec![ship.clone()],
-            "radiant {radiant}: the Starship launched"
-        );
+        assert_eq!(launches_of(&s, P1), vec![ship.clone()], "radiant {radiant}: the Starship launched");
         let launched_at = s
             .events()
             .iter()
@@ -982,25 +795,14 @@ fn launches_then_casts_a_war_doctrine(card: &str, seed: &str) {
         let asked_at = s
             .events()
             .iter()
-            .position(|event| {
-                matches!(
-                    event,
-                    GameEvent::PromptOpened {
-                        player: PlayerId::P1,
-                        ..
-                    }
-                )
-            })
+            .position(|event| matches!(event, GameEvent::PromptOpened { player: PlayerId::P1, .. }))
             .expect("the Discover asks p1");
         assert!(launched_at < asked_at, "the launch comes before the Discover");
         answer_first(&mut s, P1);
         let cast = doctrines_cast(&s);
         assert_eq!(cast.len(), 1, "one War Doctrine is cast: {cast:?}");
         assert_eq!(cast[0].1, radiant, "on the face of the card that cast it");
-        assert!(
-            dormant_starship_of(s.state(), P1).is_none(),
-            "no Dormant Starship is left"
-        );
+        assert!(dormant_starship_of(s.state(), P1).is_none(), "no Dormant Starship is left");
     }
 }
 
@@ -1039,15 +841,8 @@ fn b30_preemptive_strike_is_a_legendary_spell_costing_2() {
     assert_eq!(def.type_, CardType::Spell);
     assert_eq!(def.rarity, Rarity::Legendary);
     assert_eq!(def.cost, CardCost::Fixed(2));
-    let mut s = board(
-        "b30-price",
-        json!({ "hand": [PREEMPTIVE_STRIKE, VANILLA], "mana": 1 }),
-        json!({}),
-    );
-    s.expect_refused_with(
-        |s| s.play(PREEMPTIVE_STRIKE, json!({})),
-        "costs 2, more than your mana",
-    );
+    let mut s = board("b30-price", json!({ "hand": [PREEMPTIVE_STRIKE, VANILLA], "mana": 1 }), json!({}));
+    s.expect_refused_with(|s| s.play(PREEMPTIVE_STRIKE, json!({})), "costs 2, more than your mana");
 }
 
 #[test]
@@ -1076,10 +871,7 @@ fn b30_preemptive_strike_never_launches_the_opponents_dormant_starship() {
         .clone();
     s.play(PREEMPTIVE_STRIKE, json!({}));
     assert!(s.state().pending.is_none(), "no Discover");
-    assert!(
-        launches_of(&s, P1).is_empty() && launches_of(&s, P2).is_empty(),
-        "nothing launched"
-    );
+    assert!(launches_of(&s, P1).is_empty() && launches_of(&s, P2).is_empty(), "nothing launched");
     assert_eq!(
         dormant_starship_of(s.state(), P2).map(|ship| ship.id.clone()),
         Some(theirs),
@@ -1088,11 +880,7 @@ fn b30_preemptive_strike_never_launches_the_opponents_dormant_starship() {
 }
 
 fn bobs_plan(seed: &str, radiant: bool) -> Scenario {
-    let mut s = board(
-        seed,
-        json!({ "hand": [on(BOBS_PLAN, radiant), VANILLA] }),
-        json!({}),
-    );
+    let mut s = board(seed, json!({ "hand": [on(BOBS_PLAN, radiant), VANILLA] }), json!({}));
     s.play(BOBS_PLAN, json!({}));
     s
 }
@@ -1106,19 +894,15 @@ fn b31_bobs_plan_adds_a_star_chart_with_alteran_reach() {
         let s = bobs_plan(&seed, radiant);
         let charts = hand_of(&s, STAR_CHART);
         assert_eq!(charts.len(), 1, "radiant {radiant}: one Star Chart");
-        assert_eq!(
-            charts[0].radiant, radiant,
-            "a Radiant Star Chart from the Radiant Bob's Plan"
-        );
+        assert_eq!(charts[0].radiant, radiant, "a Radiant Star Chart from the Radiant Bob's Plan");
         assert!(hand_of(&s, BASE_CAMP).is_empty(), "no Base Camp");
     }
 }
 
 #[test]
 fn b31_reach_the_summit_keeps_its_base_camp_and_gets_no_star_chart() {
-    let seed = seed_where("b31-summit", |seed| {
-        !hand_of(&bobs_plan(seed, false), REACH_THE_SUMMIT).is_empty()
-    });
+    let seed =
+        seed_where("b31-summit", |seed| !hand_of(&bobs_plan(seed, false), REACH_THE_SUMMIT).is_empty());
     let s = bobs_plan(&seed, false);
     assert_eq!(hand_of(&s, BASE_CAMP).len(), 1);
     assert!(hand_of(&s, STAR_CHART).is_empty());
@@ -1141,11 +925,7 @@ fn b31_aestheticize_the_game_keeps_its_discover_and_gets_no_star_chart() {
 
 /// p1 holds a Star Chart and has `mana`; p2's hero at 100, so no node's damage ends the game.
 fn chart_board(seed: &str, radiant: bool, mana: i32) -> Scenario {
-    board(
-        seed,
-        json!({ "hand": [on(STAR_CHART, radiant), VANILLA], "mana": mana }),
-        json!({ "health": 100 }),
-    )
+    board(seed, json!({ "hand": [on(STAR_CHART, radiant), VANILLA], "mana": mana }), json!({ "health": 100 }))
 }
 
 fn heal_path() -> Vec<StarscapeReward> {
@@ -1155,11 +935,7 @@ fn heal_path() -> Vec<StarscapeReward> {
 }
 
 fn set_map(s: &mut Scenario, at: i32) {
-    s.state_mut().players.p1.starscape = Some(StarscapeMap {
-        nodes: heal_path(),
-        at,
-        travelled_on: 0,
-    });
+    s.state_mut().players.p1.starscape = Some(StarscapeMap { nodes: heal_path(), at, travelled_on: 0 });
 }
 
 fn at(s: &Scenario) -> i32 {
@@ -1170,11 +946,7 @@ fn traveled(events: &[GameEvent]) -> Vec<(i32, StarscapeReward)> {
     events
         .iter()
         .filter_map(|event| match event {
-            GameEvent::StarscapeTravelled {
-                player: PlayerId::P1,
-                node,
-                reward,
-            } => Some((*node, *reward)),
+            GameEvent::StarscapeTravelled { player: PlayerId::P1, node, reward } => Some((*node, *reward)),
             _ => None,
         })
         .collect()
@@ -1198,9 +970,7 @@ fn b32_star_chart_travels_its_nodes_along_the_map() {
         assert_eq!(at(&s), nodes, "radiant {radiant}");
         assert_eq!(
             traveled(s.last_events()),
-            (1..=nodes)
-                .map(|node| (node, StarscapeReward::Heal))
-                .collect::<Vec<_>>(),
+            (1..=nodes).map(|node| (node, StarscapeReward::Heal)).collect::<Vec<_>>(),
             "one travel a node, each giving its reward"
         );
     }
@@ -1211,13 +981,7 @@ fn b32_star_chart_charts_the_map_when_its_caster_has_none() {
     let mut s = chart_board("b32-chart", false, MAX_MANA);
     assert_eq!(s.state().players.p1.starscape, None);
     s.play(STAR_CHART, json!({}));
-    let map = s
-        .state()
-        .players
-        .p1
-        .starscape
-        .clone()
-        .expect("the first travel charts a map");
+    let map = s.state().players.p1.starscape.clone().expect("the first travel charts a map");
     assert_eq!(map.nodes.len() as i32, STARSCAPE_EDGE_TRAVELS);
     assert_eq!(map.at, STAR_CHART_NODES);
     assert_eq!(traveled(s.last_events()).len() as i32, STAR_CHART_NODES);
@@ -1230,15 +994,8 @@ fn b32_star_chart_stops_at_the_edge_which_adds_edge_of_the_universe() {
     set_map(&mut s, STARSCAPE_EDGE_TRAVELS - 1);
     s.play(STAR_CHART, json!({}));
     assert_eq!(at(&s), STARSCAPE_EDGE_TRAVELS);
-    assert_eq!(
-        traveled(s.last_events()),
-        vec![(STARSCAPE_EDGE_TRAVELS, StarscapeReward::Edge)]
-    );
-    assert_eq!(
-        hand_of(&s, EDGE_OF_THE_UNIVERSE).len(),
-        1,
-        "the edge adds Edge of the Universe"
-    );
+    assert_eq!(traveled(s.last_events()), vec![(STARSCAPE_EDGE_TRAVELS, StarscapeReward::Edge)]);
+    assert_eq!(hand_of(&s, EDGE_OF_THE_UNIVERSE).len(), 1, "the edge adds Edge of the Universe");
 
     // Two short: the Radiant face travels two of its four nodes.
     let mut s = chart_board("b32-edge-radiant", true, MAX_MANA);
@@ -1264,11 +1021,7 @@ fn win_rates(rows: &[(&str, i32, i32)]) -> WinRateTable {
     WinRateTable {
         cards: rows
             .iter()
-            .map(|(id, wins, games)| WinRateRow {
-                id: (*id).to_string(),
-                wins: *wins,
-                games: *games,
-            })
+            .map(|(id, wins, games)| WinRateRow { id: (*id).to_string(), wins: *wins, games: *games })
             .collect(),
         ..WinRateTable::default()
     }
@@ -1286,12 +1039,9 @@ fn cn_tech_adds(seed: &str, radiant: bool, rows: &[(&str, i32, i32)]) -> Vec<(St
     s.last_events()
         .iter()
         .filter_map(|event| match event {
-            GameEvent::AddedToHand {
-                player: PlayerId::P1,
-                instance_id,
-                def_id,
-                ..
-            } => Some((def_id.clone(), s.card(instance_id.as_str()).radiant)),
+            GameEvent::AddedToHand { player: PlayerId::P1, instance_id, def_id, .. } => {
+                Some((def_id.clone(), s.card(instance_id.as_str()).radiant))
+            }
             _ => None,
         })
         .collect()
@@ -1370,10 +1120,7 @@ fn b34_r3869005_na_tech_with_an_empty_table_fuses_two_different_random_cards() {
             let ends = na_tech_ends(seed, radiant, &[]);
             assert_ne!(ends[0], ends[1], "{seed}: two different cards");
             for end in &ends {
-                assert!(
-                    a_random_stand_in(end, NA_TECH),
-                    "{seed}, radiant {radiant}: {end}"
-                );
+                assert!(a_random_stand_in(end, NA_TECH), "{seed}, radiant {radiant}: {end}");
             }
         }
     }
@@ -1385,10 +1132,7 @@ fn b34_r3869005_na_tech_takes_a_random_card_for_the_end_the_table_cannot_name() 
     let one = [(VANILLA, CN_TECH_MIN_GAMES - 1, CN_TECH_MIN_GAMES)];
     for seed in ["b34-one-a", "b34-one-b"] {
         let ends = na_tech_ends(seed, false, &one);
-        assert!(
-            ends.contains(&VANILLA.to_string()),
-            "{seed}: the leader: {ends:?}"
-        );
+        assert!(ends.contains(&VANILLA.to_string()), "{seed}: the leader: {ends:?}");
         let other = ends.iter().find(|end| *end != VANILLA).expect("another end");
         assert!(a_random_stand_in(other, NA_TECH), "{seed}: {other}");
     }
@@ -1405,38 +1149,23 @@ fn b34_na_tech_whose_fallback_is_the_named_end_takes_a_random_distinct_card() {
             1,
             "{seed}: the two ends stay distinct: {ends:?}"
         );
-        let other = ends
-            .iter()
-            .find(|end| *end != INFINITE_RESERVES)
-            .expect("another end");
+        let other = ends.iter().find(|end| *end != INFINITE_RESERVES).expect("another end");
         assert!(!card_def(other).token, "{seed}: {other} is no token");
     }
 }
 
 #[test]
 fn b34_na_tech_with_both_ends_named_fuses_them() {
-    let both = [
-        (VANILLA, CN_TECH_MIN_GAMES - 1, CN_TECH_MIN_GAMES),
-        (BIG_D_FENDER, 1, CN_TECH_MIN_GAMES),
-    ];
-    assert_eq!(
-        na_tech_ends("b34-both", false, &both),
-        vec![BIG_D_FENDER.to_string(), VANILLA.to_string()]
-    );
+    let both = [(VANILLA, CN_TECH_MIN_GAMES - 1, CN_TECH_MIN_GAMES), (BIG_D_FENDER, 1, CN_TECH_MIN_GAMES)];
+    assert_eq!(na_tech_ends("b34-both", false, &both), vec![BIG_D_FENDER.to_string(), VANILLA.to_string()]);
 }
 
 /// p1's Fruit Launcher (lane 1) activated at p1's Vanilla (lane 2) by the listed activation; the casts, in order.
 fn fruit_cast(seed: &str, radiant: bool) -> Vec<String> {
-    let mut s = board(
-        seed,
-        json!({ "field": [on(FRUIT_LAUNCHER, radiant), VANILLA] }),
-        json!({}),
-    );
+    let mut s = board(seed, json!({ "field": [on(FRUIT_LAUNCHER, radiant), VANILLA] }), json!({}));
     let launcher = s.unit_at(P1, 1);
     let target = s.unit_at(P1, 2);
-    let at_target = Selection::Instance {
-        instance_id: target.id.clone(),
-    };
+    let at_target = Selection::Instance { instance_id: target.id.clone() };
     let action = legal_actions(s.state(), P1)
         .into_iter()
         .find(|action| {
@@ -1445,28 +1174,17 @@ fn fruit_cast(seed: &str, radiant: bool) -> Vec<String> {
         })
         .expect("Fruit Launcher's Activate at the Mr. Vanilla is listed");
     s.act(action, P1, "Fruit Launcher casts a random Fruit");
-    s.last_events()
-        .iter()
-        .filter_map(|event| match event {
-            GameEvent::CardPlayed { def_id, .. } => Some(def_id.clone()),
-            _ => None,
-        })
-        .collect()
+    collect_events!(s.last_events(), GameEvent::CardPlayed { def_id, .. } => def_id.clone())
 }
 
 #[test]
 fn b35_fruit_launcher_can_cast_a_grape_token() {
     for radiant in [false, true] {
         let seed = seed_where(&format!("b35-grape-{radiant}"), |seed| {
-            fruit_cast(seed, radiant)
-                .first()
-                .is_some_and(|fruit| GRAPES.contains(&fruit.as_str()))
+            fruit_cast(seed, radiant).first().is_some_and(|fruit| GRAPES.contains(&fruit.as_str()))
         });
         let cast = fruit_cast(&seed, radiant);
-        assert!(
-            card_def(&cast[0]).token,
-            "a Grape is a token, and the pool takes it"
-        );
+        assert!(card_def(&cast[0]).token, "a Grape is a token, and the pool takes it");
     }
 }
 
@@ -1479,10 +1197,7 @@ fn b35_fruit_launcher_casts_nothing_but_a_fruit_of_a_set_that_ships() {
             let fruit = cast.first().unwrap_or_else(|| panic!("{seed}: a Fruit is cast"));
             let def = card_def(fruit);
             assert!(def.tags.contains(&Tag::Fruit), "{seed}: {fruit} is a Fruit");
-            assert!(
-                SHIPPED_SETS.contains(&def.set),
-                "{seed}: {fruit} is of a set that ships"
-            );
+            assert!(SHIPPED_SETS.contains(&def.set), "{seed}: {fruit} is of a set that ships");
         }
     }
 }
@@ -1502,13 +1217,8 @@ const RESOURCES: [&str; 10] = [
     "stinkyscapeplusplus-t-water",
     "stinkyscapeplusplus-t-heavy-water",
 ];
-const FACTIONS: [&str; 5] = [
-    "stinkyscape-159",
-    "stinkyscape-161",
-    "stinkyscape-095",
-    "stinkyscape-160",
-    "stinkyscape-162",
-];
+const FACTIONS: [&str; 5] =
+    ["stinkyscape-159", "stinkyscape-161", "stinkyscape-095", "stinkyscape-160", "stinkyscape-162"];
 
 /// The shipped entries carrying `tag` (R1420).
 fn carrying(tag: Tag) -> Vec<String> {
@@ -1540,17 +1250,10 @@ fn b36_resource_and_faction_are_tags_spelled_as_the_catalog_writes_them() {
 #[test]
 fn b36_the_two_tags_sit_after_swarm_and_before_token_in_that_order() {
     let at = |tag: Tag| {
-        Tag::ALL
-            .iter()
-            .position(|each| *each == tag)
-            .unwrap_or_else(|| panic!("{tag} is in Tag::ALL"))
+        Tag::ALL.iter().position(|each| *each == tag).unwrap_or_else(|| panic!("{tag} is in Tag::ALL"))
     };
     assert!(at(Tag::Swarm) < at(Tag::Resource), "Resource after Swarm");
-    assert_eq!(
-        at(Tag::Faction),
-        at(Tag::Resource) + 1,
-        "Faction right after Resource"
-    );
+    assert_eq!(at(Tag::Faction), at(Tag::Resource) + 1, "Faction right after Resource");
     assert!(at(Tag::Faction) < at(Tag::Token), "both before Token");
 }
 
@@ -1562,21 +1265,10 @@ fn b36_the_census_counts_ten_resources_and_five_factions() {
 
 #[test]
 fn b36_no_other_card_carries_either_tag() {
-    assert_eq!(
-        carrying(Tag::Resource),
-        sorted(&RESOURCES),
-        "only the Resources and Spice"
-    );
-    assert_eq!(
-        carrying(Tag::Faction),
-        sorted(&FACTIONS),
-        "only the five Faction cards"
-    );
+    assert_eq!(carrying(Tag::Resource), sorted(&RESOURCES), "only the Resources and Spice");
+    assert_eq!(carrying(Tag::Faction), sorted(&FACTIONS), "only the five Faction cards");
     for id in RESOURCES {
-        assert!(
-            !card_def(id).tags.contains(&Tag::Faction),
-            "{id} is no Faction card"
-        );
+        assert!(!card_def(id).tags.contains(&Tag::Faction), "{id} is no Faction card");
     }
     for id in FACTIONS {
         assert!(!card_def(id).tags.contains(&Tag::Resource), "{id} is no Resource");

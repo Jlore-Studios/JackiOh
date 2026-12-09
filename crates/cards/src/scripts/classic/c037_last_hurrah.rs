@@ -131,27 +131,19 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::{script_kept_5226, script_v0_5_11o, script_v0_6_6h, script_v0_6_9n};
-    use crate::def_ids;
-    use crate::merged;
-    use crate::scenario;
-    use jackioh_engine::testkit::*;
+    use crate::testing::*;
 
     const HURRAH: &str = "classic-037";
     const PALANTIR: &str = "classic-004";
-    const RECYCLER: &str = "classic-064"; // Malzahar's Recycler
-    const FILLER: &str = "core-005"; // Stockpile
+    const RECYCLER: &str = "classic-064";
     const VANILLA: &str = "core-008";
     const TIMMY: &str = "core-011";
-    const MENACE: &str = "core-019";
     const POINTMASTER: &str = "core-020";
-    const FELINORS: &str = "core-012";
     const ROCK: &str = "core-066"; // The Rock: an Indestructible Unit, so Immutable in hand (R4353000)
 
     const DECK: [&str; 5] = [VANILLA, TIMMY, MENACE, POINTMASTER, FELINORS];
     /// The base face's declared `flashback`.
     const FLASHBACK: usize = 4;
-
-    use crate::js;
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({
