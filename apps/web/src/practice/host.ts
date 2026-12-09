@@ -100,11 +100,7 @@ function createWorkerHost(): PracticeHost {
   };
 }
 
-/**
- * #6128: the page's compiled module, first, so the worker instantiates it and neither downloads nor compiles the
- * module again (`loadWasmFrom`). Every screen that starts a worker waits on the engine, so the page holds it; if it
- * does not, or a browser cannot clone it, the worker is told so and loads its own, as it always did.
- */
+/** #6128: the page's compiled module, first; null when the page has none or the browser cannot clone it. */
 function handEngine(worker: Worker): void {
   const module = compiledWasm();
   try {

@@ -26,16 +26,13 @@ const core = createPracticeDriver({
   saves,
 });
 
-/** #6128: the page's first message, its compiled module or null (`host.ts`'s `handEngine`). */
+/** #6128: the page's first message: its compiled module, or null. */
 let handed: (module: WebAssembly.Module | null) => void = () => undefined;
 const handoff = new Promise<WebAssembly.Module | null>((resolve) => {
   handed = resolve;
 });
 
-/**
- * A load that fails is answered on every request as a failure: there is no game without the engine. #6128: the page's
- * compiled module, instantiated, or with none this worker's own download (`loadWasmFrom`).
- */
+/** A load that fails is answered on every request as a failure: there is no game without the engine. */
 const engine: Promise<string | null> = handoff.then(loadWasmFrom).then(
   () => null,
   (cause: unknown) => `the practice engine could not be loaded: ${messageOf(cause)}`,

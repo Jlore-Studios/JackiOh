@@ -1012,7 +1012,6 @@ if (import.meta.env.MODE !== "test") {
   // the scene tables (`loadSceneData`).
   startWasmLoad();
   void loadSceneData().catch(() => undefined);
-  // #6128: the flavour sidecar waits for the module, which every card face waits on (`loadFlavourAfter`).
   loadFlavourAfter(whenWasmLoaded);
   void localeReady.then(() => {
     createRoot(host).render(

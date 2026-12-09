@@ -103,14 +103,9 @@ async function moduleResponse(url: URL, priority: RequestPriority): Promise<Resp
 let loaded = false;
 let loading: Promise<void> | null = null;
 const onLoad: (() => void)[] = [];
-/** #6128: the module `loadWasm` compiled, kept for the practice worker (`compiledWasm`). */
 let compiled: WebAssembly.Module | null = null;
 
-/**
- * #6128: the module compiled from its download as it arrives (`compileStreaming`, which the module's own `init` used
- * to call as `instantiateStreaming`), so the page holds the compiled module the practice worker is handed. A browser
- * without streaming compilation compiles the whole download, as the module's `init` did.
- */
+/** #6128: the download compiled as it arrives, as the module's own `init` did, so the page keeps the compiled module. */
 function compileFrom(response: Promise<Response>): Promise<WebAssembly.Module> {
   if (typeof WebAssembly.compileStreaming === "function") return WebAssembly.compileStreaming(response);
   return response.then((answer) => answer.arrayBuffer()).then((bytes) => WebAssembly.compile(bytes));
@@ -175,9 +170,8 @@ export function startWasmLoad(): void {
 }
 
 /**
- * #6128: the practice worker's load (`practice.worker.ts`): the page's compiled module (`compiledWasm`, structured-cloned
- * across), instantiated here, so the worker neither downloads nor compiles the module a second time. With none (the
- * page's is not in), or one that fails to instantiate, it is `loadWasm()`'s download, as before.
+ * #6128: the practice worker's load: the page's compiled module, instantiated, so the worker neither downloads nor
+ * compiles it again. With none, or one that fails to instantiate, it is `loadWasm()`'s download.
  */
 export function loadWasmFrom(module: WebAssembly.Module | null): Promise<void> {
   if (loaded) return Promise.resolve();
@@ -194,7 +188,7 @@ export function loadWasmFrom(module: WebAssembly.Module | null): Promise<void> {
   return loading;
 }
 
-/** #6128: the module `loadWasm` or `loadWasmFrom` instantiated, for the practice worker; null before (or from bytes). */
+/** #6128: the compiled module, for the practice worker; null before the load, or after one from bytes. */
 export function compiledWasm(): WebAssembly.Module | null {
   return compiled;
 }

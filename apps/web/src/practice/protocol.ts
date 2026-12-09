@@ -173,14 +173,10 @@ export type PracticeResponse =
 
 export type PracticeRequestBody = DistributiveOmit<PracticeRequest, "id">;
 
-/**
- * #6128: the page's first message to the worker, before any request: the engine's module the page compiled
- * (`compiledWasm`), which the worker instantiates rather than download and compile it again, or null, when the
- * worker loads its own as before. A `WebAssembly.Module` is structured-cloneable to a worker.
- */
+/** #6128: the page's first message to the worker: its compiled engine module, or null when the worker loads its own. */
 export type PracticeEngineHandoff = { type: "engine"; module: WebAssembly.Module | null };
 
-/** #6128: whether a message the worker got is the page's handoff, not a request (which carries an id). */
+/** #6128: whether a message is the page's handoff, not a request (which carries an id). */
 export function isEngineHandoff(message: PracticeRequest | PracticeEngineHandoff): message is PracticeEngineHandoff {
   return message.type === "engine" && !("id" in message);
 }

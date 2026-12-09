@@ -74,11 +74,7 @@ export function loadFlavour(): Promise<FlavourTable> {
   return pendingLoad;
 }
 
-/**
- * #6128: the boot's start of the sidecar (`main.tsx`), once `engineIn` runs it: the engine's module is in
- * (`whenWasmLoaded`). Every card face, and so every line, waits on the module, so the sidecar's bytes no longer
- * share the line with the module's on a slow connection; a view that mounts first still starts it (`useFlavour`).
- */
+/** #6128: the boot's start of the sidecar, once the engine's module is in, so their downloads never share a slow line. */
 export function loadFlavourAfter(engineIn: (run: () => void) => void): void {
   engineIn(() => {
     void loadFlavour().catch(() => undefined);
