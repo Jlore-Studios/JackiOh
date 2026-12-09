@@ -37321,14 +37321,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T01:03:29Z",
-        "number": 4969,
-        "reason": "confirmed. `scripts/ci-scope.sh:422` leaves e2e off for `crates/tools/fuzz-corpus/*`, for the reason its header gives at :173, but `crates/tools/perf-corpus/*`, added later by #4924 and the same kind of record, falls through to the default arm and starts all four e2e smoke shards. Nothing in `e2e/` or `apps/` reads it. It's a one-line fix that follows the file's own written rule, plus its test.",
-        "title": "Patch: leave e2e off in ci-scope for crates/tools/perf-corpus",
-        "verdict": "approved",
-        "why": "approved by @jgoetzmann"
-      },
-      {
         "at": "2026-11-26T02:46:22Z",
         "number": 4992,
         "title": "Patch: Mass Driver's and Doomsday Clock's countdown badges state their countdown once, and Radiant Doomsday Clock's badge says the damage it deals",
@@ -38770,6 +38762,14 @@
         "title": "Patch: the Hard AI prices a Starship launch, so it plays Splicing Matrix",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T20:40:30Z",
+        "number": 6263,
+        "reason": "Already in flight: branch claude/busy-newton-i02mbc, commit 4884193f82 (#6076, 'the Server object ends every answer it asks its container for'), moves sweepDaily onto a new ask() that ends every body, plus fetchIfAwake, the image check and /readyz",
+        "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -39912,6 +39912,13 @@
         "reason": "Scoped fix breaks the switch it omits: jk-rotate-def/atk animate the root transform onto the same turn (animations.css:1300-1325), so a moved resting turn double-turns and 'positionSwitched' tests can't stay green without reworking those keyframes, out of scope",
         "salvage": "Move the DEF resting turn to the inner wrapper and retarget the jk-rotate-def/atk (+giga) keyframes and stop assertions to it (Card.tsx:554; animations.css:1300-1363), so damage shakes compose and switches still land.",
         "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T20:40:30Z",
+        "number": 6263,
+        "reason": "Already in flight: branch claude/busy-newton-i02mbc, commit 4884193f82 (#6076, 'the Server object ends every answer it asks its container for'), moves sweepDaily onto a new ask() that ends every body, plus fetchIfAwake, the image check and /readyz",
+        "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
         "why": "rejected by the judge"
       }
     ],
