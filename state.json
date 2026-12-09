@@ -9770,15 +9770,13 @@
     "what": "build #6168 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-09T06:24:07Z",
+    "at": "2026-12-09T06:35:03Z",
     "notes": [
-      "delivered build #5984 on claude-6 (run 48216848606): built",
-      "started review #6173 on claude-8 (run 48243776160)",
-      "started suggest on claude-4 (run 48243868932)",
-      "started suggest on claude-1 (run 48243956935)",
+      "delivered plan #6168 on claude-4 (run 48240199957): planned",
+      "started build #6168 on claude-4 (run 48245226187)",
       "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 4 waiting run(s); 4 wait for a slot"
+      "pruned 5 plan file(s) older than 7 days",
+      "runner gate: started 0 of 3 waiting run(s); 3 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10484,7 +10482,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T06:24:07Z",
+  "loop_tick": "2026-12-09T06:35:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
