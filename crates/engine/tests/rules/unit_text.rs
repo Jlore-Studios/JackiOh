@@ -2,14 +2,14 @@
 //! target's current text on its own stats, until it leaves the field. Via `fixtures/card_on_card.rs` (#2273);
 //! the real card's tests repeat the cases.
 
+use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
-use jackioh_engine::wire::PlayerId::P1;
 
 use super::fixtures::card_on_card::{
     LEGEND_PING, LEGEND_RADIANT_PING, apply, at, cheap, copier, destroy, has, immutable_copier, instance,
     legend, on_field, pass, play, playing, radiant_copier, top,
 };
-use super::fixtures::harness::{act_ok, events_of_type, put, slot};
+use super::fixtures::harness::{act_ok, events_of_type, put_at, slot};
 
 mod r1850000_copy_a_units_text {
     use super::*;
@@ -17,8 +17,8 @@ mod r1850000_copy_a_units_text {
     #[test]
     fn r1850000_has_the_units_keywords_aura_and_triggers_on_its_own_stats() {
         let mut state = playing("copy");
-        let legend = put(&mut state, &legend().id, slot(P1, Row::Units, 1), json!({}));
-        let plain = put(&mut state, &cheap().id, slot(P1, Row::Units, 3), json!({}));
+        let legend = put_at(&mut state, &legend().id, slot(P1, Row::Units, 1));
+        let plain = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 3));
         let played = play(&state, P1, &copier().id, false, at("units", 2, &legend.id));
         let state = played.state;
         let me = top(&state, P1, 2).expect("the copier in lane 2");
@@ -64,8 +64,8 @@ mod r1850000_copy_a_units_text {
     #[test]
     fn r1850000_a_copied_death_runs() {
         let mut state = playing("death");
-        let legend = put(&mut state, &legend().id, slot(P1, Row::Units, 1), json!({}));
-        let me = put(&mut state, &copier().id, slot(P1, Row::Units, 2), json!({}));
+        let legend = put_at(&mut state, &legend().id, slot(P1, Row::Units, 1));
+        let me = put_at(&mut state, &copier().id, slot(P1, Row::Units, 2));
         apply(
             &mut state,
             Some(&me.id),
@@ -81,7 +81,7 @@ mod r1850000_copy_a_units_text {
     #[test]
     fn r1850000_the_radiant_option_copies_the_radiant_face() {
         let mut state = playing("radiant");
-        let legend = put(&mut state, &legend().id, slot(P1, Row::Units, 1), json!({}));
+        let legend = put_at(&mut state, &legend().id, slot(P1, Row::Units, 1));
         let played = play(
             &state,
             P1,
@@ -105,13 +105,8 @@ mod r1850000_copy_a_units_text {
     #[test]
     fn r1850000_an_immutable_copier_copies_nothing() {
         let mut state = playing("immutable");
-        let legend = put(&mut state, &legend().id, slot(P1, Row::Units, 1), json!({}));
-        let me = put(
-            &mut state,
-            &immutable_copier().id,
-            slot(P1, Row::Units, 2),
-            json!({}),
-        );
+        let legend = put_at(&mut state, &legend().id, slot(P1, Row::Units, 1));
+        let me = put_at(&mut state, &immutable_copier().id, slot(P1, Row::Units, 2));
         let events = apply(
             &mut state,
             Some(&me.id),
@@ -122,7 +117,7 @@ mod r1850000_copy_a_units_text {
         assert!(!has(&state, &me.id, KeywordKind::Taunt));
 
         // Nor does a copier copy a Vanilla Unit (no text) or itself.
-        let other = put(&mut state, &copier().id, slot(P1, Row::Units, 3), json!({}));
+        let other = put_at(&mut state, &copier().id, slot(P1, Row::Units, 3));
         apply(
             &mut state,
             None,
@@ -144,9 +139,9 @@ mod r1850000_copy_a_units_text {
     #[test]
     fn r1850000_leaving_the_field_ends_it() {
         let mut state = playing("leaves");
-        let legend = put(&mut state, &legend().id, slot(P1, Row::Units, 1), json!({}));
-        let plain = put(&mut state, &cheap().id, slot(P1, Row::Units, 3), json!({}));
-        let me = put(&mut state, &copier().id, slot(P1, Row::Units, 2), json!({}));
+        let legend = put_at(&mut state, &legend().id, slot(P1, Row::Units, 1));
+        let plain = put_at(&mut state, &cheap().id, slot(P1, Row::Units, 3));
+        let me = put_at(&mut state, &copier().id, slot(P1, Row::Units, 2));
         apply(
             &mut state,
             Some(&me.id),
@@ -234,8 +229,8 @@ mod r4839000_a_copied_aura_draws_its_keywords_as_it_lands {
     /// Ids of `KEYED` in p1's lane 1 and `copier` in lane 2.
     fn board(seed: &str, copier: &CardDef) -> (GameState, String, String) {
         let mut state = keyed_game(seed);
-        let source = put(&mut state, KEYED, slot(P1, Row::Units, 1), json!({})).id;
-        let me = put(&mut state, &copier.id, slot(P1, Row::Units, 2), json!({})).id;
+        let source = put_at(&mut state, KEYED, slot(P1, Row::Units, 1)).id;
+        let me = put_at(&mut state, &copier.id, slot(P1, Row::Units, 2)).id;
         (state, source, me)
     }
 
@@ -321,7 +316,7 @@ mod r4839000_a_copied_aura_draws_its_keywords_as_it_lands {
     #[test]
     fn r4839000_a_text_with_no_such_aura_shows_none_of_the_list_and_the_aura_back_draws_nothing_new() {
         let (mut state, source, me) = board("keyed-back", &copier());
-        let other = put(&mut state, &legend().id, slot(P1, Row::Units, 3), json!({})).id;
+        let other = put_at(&mut state, &legend().id, slot(P1, Row::Units, 3)).id;
         copy(&mut state, &me, &source, false);
         let list = drawn(&state, &me);
         assert_eq!(list.len(), KEYED_BASE);

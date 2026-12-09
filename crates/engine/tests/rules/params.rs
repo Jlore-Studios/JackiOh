@@ -10,7 +10,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::effects::tune::TuneDirection;
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 
-use crate::rules::fixtures::harness::{act, in_hand, live, live_mut, put, sink_for, slot};
+use crate::rules::fixtures::harness::{act, in_hand, live, live_mut, put_at, sink_for, slot};
 use crate::rules::fixtures::instance_data::{
     base_number, body, instance_game, nerfer, numbered, radiant_number,
 };
@@ -272,7 +272,7 @@ mod r386_b3_4_rule_5_declared_numbers {
     fn r102_on_a_fused_card_each_ingredient_s_text_reads_its_own_declaration_and_the_card_declares_the_union()
     {
         let mut state = game();
-        let kept = put(&mut state, &body.id, slot(P1, Row::Units, 1), json!({}));
+        let kept = put_at(&mut state, &body.id, slot(P1, Row::Units, 1));
         let a = one(in_hand(&mut state, &numbered.id, P1, 1));
         let b = one(in_hand(&mut state, &nerfer.id, P1, 1));
         let fused = {
@@ -322,7 +322,7 @@ mod r386_b3_4_rule_5_declared_numbers {
     #[test]
     fn r102_a_part_path_that_names_no_ingredient_is_an_error_not_the_numbers_of_the_card_it_stopped_at() {
         let mut state = game();
-        let kept = put(&mut state, &body.id, slot(P1, Row::Units, 1), json!({}));
+        let kept = put_at(&mut state, &body.id, slot(P1, Row::Units, 1));
         let a = one(in_hand(&mut state, &numbered.id, P1, 1));
         let b = one(in_hand(&mut state, &nerfer.id, P1, 1));
         let fused = {
@@ -354,7 +354,7 @@ mod r386_b3_4_rule_5_declared_numbers {
     #[test]
     fn r386_a_card_that_declares_no_number_carries_no_params_in_its_view() {
         let mut state = game();
-        put(&mut state, &body.id, slot(P1, Row::Units, 1), json!({}));
+        put_at(&mut state, &body.id, slot(P1, Row::Units, 1));
         let card = one(in_hand(&mut state, &numbered.id, P1, 1));
         let view = view_for(&state, P1);
         assert_eq!(
@@ -446,7 +446,7 @@ mod r4334000_an_ingredient_fused_on_its_radiant_face_reads_its_numbers_there {
     /// The numbered spell (`damage` 2, Radiant 4) fused into a body on the field; `marked` makes it Radiant,
     /// `host_radiant` the fused card.
     fn numbered_in_body(state: &mut GameState, marked: bool, host_radiant: bool) -> CardInstance {
-        let kept = put(state, &body.id, slot(P1, Row::Units, 1), json!({}));
+        let kept = put_at(state, &body.id, slot(P1, Row::Units, 1));
         let spell = one(in_hand(state, &numbered.id, P1, 1));
         let fused = fused_into(state, spell, kept, marked);
         live_mut(state, &fused).radiant = host_radiant;

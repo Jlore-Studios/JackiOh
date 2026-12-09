@@ -85,8 +85,7 @@ func TestIsManifest(t *testing.T) {
 }
 
 func TestFormatAndErrors(t *testing.T) {
-	got := pyFormat(SelfCheckContext, map[string]any{"n": 2, "cap": 3})
-	if want := "Self check 2 of at most 3."; got[len(got)-len(want):] != want {
+	if got := pyFormat("Round {n} of at most {cap}.", map[string]any{"n": 2, "cap": 3}); got != "Round 2 of at most 3." {
 		t.Errorf("pyFormat: %q", got)
 	}
 	if got := pyFormat("{{x}} {a}", map[string]any{"a": nil}); got != "{x} None" {

@@ -5,9 +5,10 @@
 use jackioh_engine::effects::{DrawWhileArgs, damage, draw_while};
 use std::sync::Arc;
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{events_of_type, in_hand, new_game, put, set_library, slot};
+use crate::rules::fixtures::harness::{events_of_type, in_hand, new_game, put_at, set_library, slot};
 
 fn spell(id: &str, cost: i32) -> CardDef {
     json_as(json!({
@@ -85,18 +86,18 @@ fn setup(seed: &str) -> GameState {
         );
     }
     register_scripts(registry);
-    state.players[PlayerId::P1].hand = vec![];
-    state.players[PlayerId::P2].hand = vec![];
+    state.players[P1].hand = vec![];
+    state.players[P2].hand = vec![];
     // p1's main phase (a setup draw is no turn's, counting toward no limit, B5 E3).
     state.turn = 3;
-    state.active = PlayerId::P1;
+    state.active = P1;
     state.phase = Phase::Main;
     state
 }
 
 /// Draw while p1 holds fewer than `mark` cards.
 fn below(mark: usize) -> impl Fn(&EffectContext<'_>) -> bool + Send + Sync + 'static {
-    move |c: &EffectContext<'_>| c.state.players[PlayerId::P1].hand.len() < mark
+    move |c: &EffectContext<'_>| c.state.players[P1].hand.len() < mark
 }
 
 /// `drawWhile` for p1 while `more` holds; the sink's events (rng from the state's cursor, not written back).
@@ -111,7 +112,7 @@ fn draw_to(
             &mut sink,
             None,
             HookOptions {
-                controller: Some(PlayerId::P1),
+                controller: Some(P1),
                 ..Default::default()
             },
         );
@@ -134,60 +135,55 @@ mod draw_while_classic_46_divine_favor_s_draw_until {
     #[test]
     fn draws_one_card_at_a_time_asking_again_before_each_draw_until_the_condition_fails() {
         let mut state = setup("dw-basic");
-        set_library(&mut state, PlayerId::P1, &plains(5));
-        in_hand(&mut state, PLAIN, PlayerId::P1, 1);
+        set_library(&mut state, P1, &plains(5));
+        in_hand(&mut state, PLAIN, P1, 1);
         let events = draw_to(&mut state, below(4));
         assert_eq!(events_of_type(&events, GameEventType::Drawn).len(), 3);
-        assert_eq!(state.players[PlayerId::P1].hand.len(), 4);
-        assert_eq!(state.players[PlayerId::P1].library.len(), 2);
+        assert_eq!(state.players[P1].hand.len(), 4);
+        assert_eq!(state.players[P1].library.len(), 2);
     }
 
     #[test]
     fn draws_nothing_when_the_condition_already_fails() {
         let mut state = setup("dw-none");
-        set_library(&mut state, PlayerId::P1, &plains(1));
-        in_hand(&mut state, PLAIN, PlayerId::P1, 3);
+        set_library(&mut state, P1, &plains(1));
+        in_hand(&mut state, PLAIN, P1, 3);
         assert_eq!(
             events_of_type(&draw_to(&mut state, below(3)), GameEventType::Drawn).len(),
             0
         );
-        assert_eq!(state.players[PlayerId::P1].library.len(), 1);
+        assert_eq!(state.players[P1].library.len(), 1);
     }
 
     #[test]
     fn a_fatigue_hit_adds_no_card_and_ends_it_one_hit_not_one_per_missing_card() {
         let mut state = setup("dw-fatigue");
-        set_library(&mut state, PlayerId::P1, &plains(1));
+        set_library(&mut state, P1, &plains(1));
         let events = draw_to(&mut state, below(5));
         assert_eq!(events_of_type(&events, GameEventType::Drawn).len(), 1);
         assert_eq!(events_of_type(&events, GameEventType::Fatigue).len(), 1);
-        assert_eq!(state.players[PlayerId::P1].fatigue_count, 1);
+        assert_eq!(state.players[P1].fatigue_count, 1);
     }
 
     #[test]
     fn a_burn_at_the_hand_cap_adds_no_card_and_ends_it() {
         let mut state = setup("dw-burn");
-        set_library(&mut state, PlayerId::P1, &plains(3));
-        in_hand(&mut state, PLAIN, PlayerId::P1, HAND_CAP);
+        set_library(&mut state, P1, &plains(3));
+        in_hand(&mut state, PLAIN, P1, HAND_CAP);
         let events = draw_to(&mut state, |_c: &EffectContext<'_>| true);
         assert_eq!(events_of_type(&events, GameEventType::Burned).len(), 1);
-        assert_eq!(state.players[PlayerId::P1].library.len(), 2);
+        assert_eq!(state.players[P1].library.len(), 2);
     }
 
     #[test]
     fn b5_e3_a_draw_a_draw_limit_stops_adds_no_card_and_ends_it() {
         let mut state = setup("dw-limit");
-        put(
-            &mut state,
-            &limiter().id,
-            slot(PlayerId::P2, Row::Backrow, 1),
-            json!({}),
-        );
-        set_library(&mut state, PlayerId::P1, &plains(3));
+        put_at(&mut state, &limiter().id, slot(P2, Row::Backrow, 1));
+        set_library(&mut state, P1, &plains(3));
         let events = draw_to(&mut state, below(3));
         assert_eq!(events_of_type(&events, GameEventType::Drawn).len(), 1);
         assert_eq!(events_of_type(&events, GameEventType::DrawLimited).len(), 1);
-        assert_eq!(state.players[PlayerId::P1].library.len(), 2);
+        assert_eq!(state.players[P1].library.len(), 2);
     }
 
     #[test]
@@ -195,7 +191,7 @@ mod draw_while_classic_46_divine_favor_s_draw_until {
         let mut state = setup("dw-cast");
         set_library(
             &mut state,
-            PlayerId::P1,
+            P1,
             &[cast().id, PLAIN.to_string(), PLAIN.to_string(), PLAIN.to_string()],
         );
         let events = draw_to(&mut state, below(3));
@@ -205,7 +201,7 @@ mod draw_while_classic_46_divine_favor_s_draw_until {
             .count();
         assert_eq!(hero_hits, 1);
         // The chain's repeat drew one card (§2.4); drawing stops.
-        assert_eq!(state.players[PlayerId::P1].hand.len(), 1);
-        assert_eq!(state.players[PlayerId::P1].library.len(), 2);
+        assert_eq!(state.players[P1].hand.len(), 1);
+        assert_eq!(state.players[P1].library.len(), 2);
     }
 }

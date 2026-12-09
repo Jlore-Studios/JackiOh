@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 
+use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use jackioh_engine::catalog::registered_catalog;
@@ -17,7 +18,7 @@ use jackioh_engine::zones::{PlaceOnFieldOptions, place_on_field};
 
 use super::fixtures::catalog::unit_def;
 use super::fixtures::combat::{plain, stacker};
-use super::fixtures::harness::{events_json, ids, in_hand, live, new_game, put, set_library, slot};
+use super::fixtures::harness::{events_json, ids, in_hand, live, new_game, put, put_at, set_library, slot};
 
 /// A Cry that shows any re-fire on Make Radiant (R22).
 fn crier() -> CardDef {
@@ -136,7 +137,7 @@ fn run(
 
 fn as_p1() -> HookOptions {
     HookOptions {
-        controller: Some(PlayerId::P1),
+        controller: Some(P1),
         ..Default::default()
     }
 }
@@ -159,12 +160,7 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
     fn r22_swaps_the_base_stat_layer_at_once_keeps_damage_and_buffs_and_re_fires_no_cry() {
         let mut state = game("radiant-test");
         // A 2/2 with a 4/4 radiant face.
-        let unit = put(
-            &mut state,
-            &crier().id,
-            slot(PlayerId::P1, Row::Units, 2),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &crier().id, slot(P1, Row::Units, 2));
         {
             let card = find_instance_mut(&mut state, &unit.id).expect("the unit");
             card.damage = 1;
@@ -205,12 +201,7 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
     #[test]
     fn r22_applies_a_keyword_the_radiant_face_adds_at_once() {
         let mut state = game("radiant-test");
-        let unit = put(
-            &mut state,
-            &glow_up().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &glow_up().id, slot(P1, Row::Units, 1));
         assert!(!unit_has(&state, &live(&state, &unit.id), KeywordKind::Taunt));
 
         run(&mut state, named(&unit.id), None, as_p1());
@@ -222,12 +213,7 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
     #[test]
     fn r22_c81_targets_the_card_whose_script_is_running_so_radiant_saintess_includes_itself() {
         let mut state = game("radiant-test");
-        let saintess = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 4),
-            json!({}),
-        );
+        let saintess = put_at(&mut state, &plain.id, slot(P1, Row::Units, 4));
 
         let events = run(
             &mut state,
@@ -247,7 +233,7 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
         let unit = put(
             &mut state,
             &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
+            slot(P1, Row::Units, 1),
             json!({ "radiant": true }),
         );
 
@@ -261,12 +247,7 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
     #[test]
     fn r74_sets_the_flag_on_a_card_whose_radiant_form_is_the_same_as_its_base() {
         let mut state = game("radiant-test");
-        let unit = put(
-            &mut state,
-            &no_form().id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let unit = put_at(&mut state, &no_form().id, slot(P1, Row::Units, 1));
 
         let events = run(&mut state, named(&unit.id), None, as_p1());
 
@@ -279,7 +260,7 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
     #[test]
     fn s5_2_swaps_a_hand_cards_stats_and_text_where_it_sits() {
         let mut state = game("radiant-test");
-        let held = in_hand(&mut state, &plain.id, PlayerId::P1, 1)
+        let held = in_hand(&mut state, &plain.id, P1, 1)
             .into_iter()
             .next()
             .expect("a hand card");
@@ -288,7 +269,7 @@ mod r22_r74_make_radiant_on_a_named_card_s6_3_s5_2_m3_t1 {
 
         let now = live(&state, &held.id);
         assert!(now.radiant);
-        assert_eq!(now.zone, Zone::Hand { player: PlayerId::P1 });
+        assert_eq!(now.zone, Zone::Hand { player: P1 });
         assert_eq!(unit_view(&state, &now).attack, 6);
         assert_eq!(
             events_json(&events, "radiantSet")[0]["zone"],
@@ -316,7 +297,7 @@ mod r60_make_radiant_at_random_m3_t1 {
     #[test]
     fn r60_chooses_only_among_non_radiant_cards() {
         let mut state = game("radiant-test");
-        let hand = in_hand(&mut state, &plain.id, PlayerId::P1, 3);
+        let hand = in_hand(&mut state, &plain.id, P1, 3);
         find_instance_mut(&mut state, &hand[0].id)
             .expect("hand card")
             .radiant = true;
@@ -347,7 +328,7 @@ mod r60_make_radiant_at_random_m3_t1 {
     fn r60_r177_r129_changes_no_card_and_draws_nothing_when_no_non_radiant_card_is_left_though_the_hidden_hand_is_cued()
      {
         let mut state = game("radiant-test");
-        let hand = in_hand(&mut state, &plain.id, PlayerId::P1, 2);
+        let hand = in_hand(&mut state, &plain.id, P1, 2);
         for card in &hand {
             find_instance_mut(&mut state, &card.id)
                 .expect("hand card")
@@ -371,18 +352,9 @@ mod r60_make_radiant_at_random_m3_t1 {
     #[test]
     fn r60_c28_picks_n_different_cards_from_the_union_of_hand_library_and_field() {
         let mut state = game("radiant-test");
-        let hand = in_hand(&mut state, &plain.id, PlayerId::P1, 2);
-        let library = set_library(
-            &mut state,
-            PlayerId::P1,
-            &[plain.id.as_str(), crier().id.as_str()],
-        );
-        let on_field = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 1),
-            json!({}),
-        );
+        let hand = in_hand(&mut state, &plain.id, P1, 2);
+        let library = set_library(&mut state, P1, &[plain.id.as_str(), crier().id.as_str()]);
+        let on_field = put_at(&mut state, &plain.id, slot(P1, Row::Units, 1));
         let pool: Vec<CardInstance> = hand
             .iter()
             .chain(library.iter())
@@ -408,8 +380,8 @@ mod r60_make_radiant_at_random_m3_t1 {
 
         // More than the pool takes it all (R60).
         let mut all = game("radiant-test");
-        let all_hand = in_hand(&mut all, &plain.id, PlayerId::P1, 2);
-        let all_field = put(&mut all, &plain.id, slot(PlayerId::P1, Row::Units, 1), json!({}));
+        let all_hand = in_hand(&mut all, &plain.id, P1, 2);
+        let all_field = put_at(&mut all, &plain.id, slot(P1, Row::Units, 1));
         let everything = run(
             &mut all,
             at_random(json!({ "zones": ["hand", "field"], "count": 9 })),
@@ -430,22 +402,12 @@ mod r60_make_radiant_at_random_m3_t1 {
     #[test]
     fn r13_offers_only_the_top_of_a_stack_pile_never_the_dormant_card_beneath() {
         let mut state = game("radiant-test");
-        let beneath = put(
-            &mut state,
-            &plain.id,
-            slot(PlayerId::P1, Row::Units, 3),
-            json!({}),
-        );
-        let mut top = new_instance(
-            &mut state,
-            &stacker.id,
-            PlayerId::P1,
-            Zone::Hand { player: PlayerId::P1 },
-        );
+        let beneath = put_at(&mut state, &plain.id, slot(P1, Row::Units, 3));
+        let mut top = new_instance(&mut state, &stacker.id, P1, Zone::Hand { player: P1 });
         assert!(place_on_field(
             &mut state,
             &mut top,
-            slot(PlayerId::P1, Row::Units, 3),
+            slot(P1, Row::Units, 3),
             PlaceOnFieldOptions { stack: Some(true) }
         ));
 
@@ -463,11 +425,11 @@ mod r60_make_radiant_at_random_m3_t1 {
     #[test]
     fn reads_the_enemys_zone_when_the_effect_names_it() {
         let mut state = game("radiant-test");
-        let mine = in_hand(&mut state, &plain.id, PlayerId::P1, 1)
+        let mine = in_hand(&mut state, &plain.id, P1, 1)
             .into_iter()
             .next()
             .expect("p1's card");
-        let theirs = in_hand(&mut state, &plain.id, PlayerId::P2, 1)
+        let theirs = in_hand(&mut state, &plain.id, P2, 1)
             .into_iter()
             .next()
             .expect("p2's card");
@@ -487,7 +449,7 @@ mod r60_make_radiant_at_random_m3_t1 {
     fn draws_from_the_match_rng_so_the_same_seed_picks_the_same_cards_and_another_seed_does_not() {
         let picks = |seed: &str| -> Vec<String> {
             let mut state = game(seed);
-            in_hand(&mut state, &plain.id, PlayerId::P1, 6);
+            in_hand(&mut state, &plain.id, P1, 6);
             radiant_ids(&run(
                 &mut state,
                 at_random(json!({ "zones": "hand", "count": 2 })),
@@ -500,7 +462,7 @@ mod r60_make_radiant_at_random_m3_t1 {
         assert_ne!(picks("radiant-seed-a"), picks("radiant-seed-b"));
         // The pick moves the cursor: no numbers drawn twice.
         let mut state = game("radiant-test");
-        in_hand(&mut state, &plain.id, PlayerId::P1, 6);
+        in_hand(&mut state, &plain.id, P1, 6);
         assert_eq!(state.rng_cursor, 0);
         run(
             &mut state,
@@ -519,7 +481,7 @@ mod r4817001_a_radiant_face_newly_printing_a_spent_keyword_puts_it_up {
 
     /// `def` on p1's unit lane 2, Divine Shield spent, Reborn used.
     fn spent(state: &mut GameState, def: &CardDef) -> String {
-        let unit = put(state, &def.id, slot(PlayerId::P1, Row::Units, 2), json!({}));
+        let unit = put_at(state, &def.id, slot(P1, Row::Units, 2));
         let card = find_instance_mut(state, &unit.id).expect("the unit");
         card.divine_shield_spent = Some(true);
         card.reborn_spent = Some(true);
