@@ -36520,12 +36520,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6240": {
-        "at": "2026-12-09T18:07:49Z",
-        "why": "Three test gaps and one stale row confirmed on main: PIP's tests only target p1's own Unit (c094_pip.rs:64-101), B-Patch only counts changes (c020_b_patch.rs:81,107), Bogos Binted never checks lane 1 and gives p2 nothing (c084:64-77), and Tears' row omits R3888000's exile exception (8.12:175)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
@@ -36557,7 +36552,8 @@
       "2026-12-09T16:34:48Z",
       "2026-12-09T16:49:16Z",
       "2026-12-09T16:49:16Z",
-      "2026-12-09T16:49:16Z"
+      "2026-12-09T16:49:16Z",
+      "2026-12-09T18:07:52Z"
     ],
     "decided": [
       {
