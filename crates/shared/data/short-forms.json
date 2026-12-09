@@ -169,14 +169,6 @@
         "en": "Tradable\nChoose an empty lane. Lock the rest until your next turn. This turn, cast Book of Buff on each card put there."
       }
     },
-    "meditativeplus-001": {
-      "base": {
-        "en": "Add a random Wincon card to your hand, and a card that helps it win: its plan."
-      },
-      "radiant": {
-        "en": "Add a random Radiant Wincon card to your hand, and its Radiant plan: a card that helps it win."
-      }
-    },
     "meditativeplus-004": {
       "base": {
         "en": "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to each enemy; or add {cards} Radiant Jlockeed cards at ({suppliesCost}).\nEmbiggened (+2): Bigger, later."
@@ -652,7 +644,6 @@
     "meditative-049-1 radiant",
     "meditative-095 base",
     "meditative-095 radiant",
-    "meditativeplus-001 radiant",
     "core-093 base",
     "core-093 radiant",
     "core-095 base",

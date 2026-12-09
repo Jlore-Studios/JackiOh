@@ -96,10 +96,18 @@ export type Haptics = {
   buzz(moment: HapticMoment): void;
 };
 
-function browserVibrate(): ((pattern: number[]) => boolean) | null {
+export function vibrationSupported(): boolean {
   try {
     const nav = typeof navigator === "undefined" ? undefined : navigator;
-    return typeof nav?.vibrate === "function" ? (pattern) => nav.vibrate(pattern) : null;
+    return typeof nav?.vibrate === "function";
+  } catch {
+    return false;
+  }
+}
+
+function browserVibrate(): ((pattern: number[]) => boolean) | null {
+  try {
+    return vibrationSupported() ? (pattern) => navigator.vibrate(pattern) : null;
   } catch {
     return null;
   }

@@ -154,7 +154,8 @@ every pool a step or the hint builds reads its own game's hold without the state
 - `giga.rs` is GIGA (§3, §6.1, R3546000–R3546004): the four-zone geometry (`spanned_slots`,
   `covering`, `fits`, `first_anchor`, `entry_anchor`), where a card a Fuse kept on the field anchors as
   the fusion makes it GIGA (`grown_anchor`, R5359000), and the both-lanes reads (`lanes_of`,
-  `occupant_at`, `adjacent_slots`, `lanes_meet`).
+  `occupant_at`, `adjacent_slots`, `lanes_meet`), and the room reads a script asks (`summon_lands_for`,
+  `card_summon_lands`, `pool_summon_lands`, R5966000).
 - `woozy.rs` is Woozy X (§6.1, R3548000–R3548001): the counter (`stamp_for`, `add_on_play`,
   `decay_at_turn_start`), the chance (`blur_chance`) and the owner's-view-only blur (`blur_for`,
   drawn from a seed stream, never the game's `Rng`). It was Tipsy until #5181 (R5181000): the state

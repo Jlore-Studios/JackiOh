@@ -15,6 +15,7 @@ import {
   sharedHaptics,
   resetTapHapticsForTests,
   tapHaptic,
+  vibrationSupported,
 } from "./haptics.ts";
 import {
   DEFAULT_HAPTICS_SETTINGS,
@@ -405,5 +406,37 @@ describe("R3346000 a heavy play's buzz", () => {
     expect(() => {
       createHaptics({ vibrate: null }).onEvent(playedFor("p2", 9), view);
     }).not.toThrow();
+  });
+});
+
+describe("vibrationSupported", () => {
+  it("returns false where navigator.vibrate is missing", () => {
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, "vibrate");
+    if ("vibrate" in navigator) Reflect.deleteProperty(navigator, "vibrate");
+    if ("vibrate" in navigator) Object.defineProperty(navigator, "vibrate", { configurable: true, value: undefined });
+    try {
+      expect(vibrationSupported()).toBe(false);
+    } finally {
+      if ("vibrate" in navigator) Reflect.deleteProperty(navigator, "vibrate");
+      if (descriptor !== undefined) Object.defineProperty(navigator, "vibrate", descriptor);
+    }
+  });
+
+  it("returns true where navigator.vibrate is a function", () => {
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vi.fn(() => true) });
+    try {
+      expect(vibrationSupported()).toBe(true);
+    } finally {
+      Reflect.deleteProperty(navigator, "vibrate");
+    }
+  });
+
+  it("returns false where navigator is undefined", () => {
+    try {
+      vi.stubGlobal("navigator", undefined);
+      expect(vibrationSupported()).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

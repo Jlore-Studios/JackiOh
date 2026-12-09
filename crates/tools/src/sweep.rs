@@ -78,6 +78,12 @@ const BLOCK_HEADING: &str = "For crates/ai/src/shadow_ban.rs";
 /// R1675000: the label of the ids a report cleared; a report printed before the list has none.
 const CLEARED_LABEL: &str = "Cleared ids:";
 
+/// R1675000: the flags cell of a Pass 2 row for a card this report never judged: it has no verdict, for it was dealt only as filler.
+const NOT_JUDGED: &str = "not judged";
+
+/// R1675000: the line under the `## Pass 2` heading that says what `NOT_JUDGED` means.
+const PASS_2_NOTE: &str = "A card marked `not judged` was dealt only as filler: this report did not sweep it, so it keeps the row an earlier report gave it (R1675000).";
+
 /// The line that opens `shadow_ban.rs`'s header block, the part of it `--write` owns.
 const HEADER_BEGIN: &str =
     "// BEGIN `cargo jackioh sweep --write`: the reports of record (R186), oldest first. Never edit by hand.";
@@ -542,6 +548,8 @@ fn report(first: &[SweepResult], second: &[SweepPass2], elapsed: Option<i64>, da
     if second.is_empty() {
         out.push("Pass 2 did not run.".to_string());
     } else {
+        out.push(PASS_2_NOTE.to_string());
+        out.push(String::new());
         out.extend(TABLE_HEAD.iter().map(|line| (*line).to_string()));
         let dealt = sorted_unique(
             second
@@ -555,7 +563,8 @@ fn report(first: &[SweepResult], second: &[SweepPass2], elapsed: Option<i64>, da
                     let total = pass2_stats(second, id, tier, face);
                     if total.games > 0 {
                         // #4466: a banned card's row shows the flags of its own face, so a face that
-                        // raised none reads as cleared.
+                        // raised none reads as cleared. A card with no verdict was dealt only as
+                        // filler: `not judged`.
                         let flags = match verdict {
                             Some(verdict) if verdict.reason.is_some() => {
                                 let raised = face_flags(id, &own_of(id), second, tier, face);
@@ -565,7 +574,8 @@ fn report(first: &[SweepResult], second: &[SweepPass2], elapsed: Option<i64>, da
                                     flag_names(&raised)
                                 }
                             }
-                            _ => "cleared".to_string(),
+                            Some(_) => "cleared".to_string(),
+                            None => NOT_JUDGED.to_string(),
                         };
                         out.push(row(&total, tier.as_str(), &flags));
                     }
@@ -1528,6 +1538,57 @@ mod tests {
         assert_eq!(table.len(), 2, "{printed}");
         assert!(table[0].contains(" | easy | base | timeout | "), "{printed}");
         assert!(table[1].contains(" | hard | base | cleared | "), "{printed}");
+    }
+
+    #[test]
+    fn r1675000_a_pass_2_row_of_a_card_dealt_only_as_filler_reads_not_judged() {
+        jackioh_cards::register_all();
+        let lines: Vec<Value> = [
+            r#"{"defId":"core-011","games":8,"drawnGames":6,"affordableTurns":5,"playableTurns":5,"plays":3,"errors":0,"timeouts":0,"evalDeltaSum":6,"evalDeltaCount":3,"tier":"easy","flags":[],"unswept":false}"#,
+            r#"{"defId":"core-011","games":8,"drawnGames":6,"affordableTurns":5,"playableTurns":5,"plays":3,"errors":0,"timeouts":0,"evalDeltaSum":6,"evalDeltaCount":3,"tier":"hard","flags":[],"unswept":false}"#,
+        ]
+        .iter()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+        let cards = r#"[{"defId":"core-011","games":24,"drawnGames":18,"affordableTurns":20,"playableTurns":20,"plays":9,"errors":0,"timeouts":0,"evalDeltaSum":18,"evalDeltaCount":9},{"defId":"core-012","games":12,"drawnGames":9,"affordableTurns":30,"playableTurns":25,"plays":0,"errors":0,"timeouts":0,"evalDeltaSum":0,"evalDeltaCount":0}]"#;
+        let second: Vec<SweepPass2> = ["easy", "hard"]
+            .iter()
+            .map(|tier| {
+                serde_json::from_str(&format!(
+                    r#"{{"forced":"core-011","tier":"{tier}","games":24,"cards":{cards},"suspects":[]}}"#
+                ))
+                .unwrap()
+            })
+            .collect();
+        let printed = report(&pass1_lines(&lines).unwrap(), &second, None, FIXTURE_DATE);
+        let section: Vec<&str> = printed
+            .lines()
+            .skip_while(|line| !line.starts_with("## Pass 2"))
+            .take_while(|line| !line.starts_with("## Suspects"))
+            .collect();
+        let filler: Vec<&&str> = section
+            .iter()
+            .filter(|line| line.starts_with("| core-012 "))
+            .collect();
+        assert_eq!(filler.len(), 2, "{printed}");
+        for line in &filler {
+            assert!(line.contains(" | not judged | "), "{printed}");
+            assert!(!line.contains("cleared"), "{printed}");
+        }
+        let forced: Vec<&&str> = section
+            .iter()
+            .filter(|line| line.starts_with("| core-011 "))
+            .collect();
+        assert_eq!(forced.len(), 2, "{printed}");
+        assert!(forced[0].contains(" | easy | base | cleared | "), "{printed}");
+        assert!(forced[1].contains(" | hard | base | cleared | "), "{printed}");
+        assert!(section.contains(&PASS_2_NOTE), "{printed}");
+        assert_eq!(section[1], "", "{printed}");
+        assert_eq!(section[2], PASS_2_NOTE, "{printed}");
+        let block = parse_block(&printed).unwrap();
+        assert_eq!(block.cleared, ["core-011"]);
+        assert!(!block.cleared.iter().any(|id| id == "core-012"));
+        assert!(block.ban.is_empty() && block.watch.is_empty(), "{printed}");
     }
 
     #[test]
