@@ -9703,15 +9703,13 @@
     "what": "build #6170 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-09T05:55:57Z",
+    "at": "2026-12-09T06:06:47Z",
     "notes": [
-      "delivered plan #6169 on muse-1 (run 48238823899): planned",
-      "delivered plan #6168 on claude-4 (run 48236992865): planned",
-      "started build #6169 on muse-1 (run 48240121536)",
-      "started plan #6168 on claude-4 (run 48240199957)",
+      "delivered plan #6170 on muse-3 (run 48238909128): planned",
+      "started build #6170 on muse-3 (run 48241453683)",
       "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 7 waiting run(s); 7 wait for a slot"
+      "pruned 2 plan file(s) older than 7 days",
+      "runner gate: started 0 of 6 waiting run(s); 6 wait for a slot"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -10417,7 +10415,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T05:55:57Z",
+  "loop_tick": "2026-12-09T06:06:47Z",
   "machine_disk": {
     "issue": null,
     "reading": {
