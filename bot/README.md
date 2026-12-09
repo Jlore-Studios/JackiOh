@@ -1311,15 +1311,9 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    with a runner free and nothing queued they can start), it runs suggestion surveys until
    `suggestions.max_open` (20) are open, each on one area of `suggestions.areas` (`rules`, `ai`,
    `server`, `client`, `tests`) no running survey holds; its `suggest.running` record holds lane
-   −slot until delivery or housekeeping ends it. While `suggestions.survey_on` names a subscription
-   that is switched on, a survey runs on those alone (Muse, `muse-1` to `muse-4`, medium seat, no
-   excess rule; #5841, #6051, `plan.SurveyLane`), which owns what it opens (`plan.Own`). There is no
-   fallback: with every Muse lane busy, near a cap or outside its hours, the survey waits, and a
-   Claude account's idle lane runs none (until #6051 it fell to a spare strong seat, and on
-   2026-12-07 35 of 41 surveys ran on a Claude account). Whatever `survey_on` says, no survey starts
-   on a subscription while the queue holds an item it could take (`plan.QueuedFor`; an item held for
-   its owner counts for that owner alone). With `survey_on` empty, or every one it names switched
-   off, a survey runs on excess compute alone
+   −slot until delivery or housekeeping ends it. A survey goes first to a subscription
+   `suggestions.survey_on` names (Muse, `muse-1` to `muse-4`, medium seat, no excess rule), which
+   owns what it opens (`plan.Own`). Anywhere else it runs on excess compute alone
    (`plan.SurveyProvider`, `plan.SurveyExcess`, `providers.Excess`): on a strong seat, by the load
    balancer's order, in a 5-hour window that holds the survey (47%) plus `suggestions.work_reserve`
    (half) of the dearest run queued work could still need there (a hard plan's 22%), with its week
@@ -1665,7 +1659,7 @@ hourly; a row stands until the next (at most 75 minutes, `TickCovers`):
 | `session` | added: `resumed`, `fresh`, `none` |
 | `handed_off` | added: why it changed subscription (the claim's `owner_why`): `cap`, `time budget`, `person` (`/harness handoff`), `other`, or empty |
 | `model_calls` | added |
-| `approved` | added (#6051): of a `suggest` run, how many of its suggestions its judge would approve (`usage.JudgeApproved`); empty on every other run |
+| `opened`, `approved` | added (#6051): of a `suggest` run, how many suggestions it opened and how many its judge would approve (`usage.JudgeApproved`); empty on every other run |
 
 ## The usage issue
 
@@ -1695,7 +1689,7 @@ Sections fold (`dashboard.Fold`); charts are mermaid `xychart-beta` bars and lin
 | 7. Idle with room | per account per day: minutes idle with no run held, by why (`IdleReasons`) |
 | 8. Lanes and runners | hourly, 7 days: lanes held and allowed; GitHub slots, AWS slots, planning lanes |
 | 9. The queue | hourly, 7 days: queued by kind and difficulty, held for owner; holds; median wait |
-| 10. Cost | per account per day: model minutes, tokens, USD; a line a day of surveys (how many, where, their minutes and USD, the suggestions their judge approved, #6051); per approved item, median minutes and USD |
+| 10. Cost | per account per day: model minutes, tokens, USD; a line a day of surveys (how many, where, their minutes and USD, the suggestions they opened and how many their judge approved, #6051); per approved item, median minutes and USD |
 | 11. Overshoot | runs stopped at a cap, highest and 90th-percentile points past it (`OvershootShare`), to tune `LastHourSlack`, `HardCapMargin`, `start_headroom` |
 | 12. The shared account | per day, rises outside the bot's runs (`SharedAccounts`: claude-1) |
 | 13. Weekly walls | per medium subscription, last 4 weeks and this: peak, weekly-cap time, days refused |
