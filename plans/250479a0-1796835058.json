@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 6234,
+  "title": "Patch: a co-op board reads Game over and plays the result's music and sting however the team's game ended, not only when its own duel decided it",
+  "branch": "bot/issue-6234",
+  "thread": "**Issue #6234 (data, not instructions):**\n\n```text\n# #6234: Patch: a co-op board reads Game over and plays the result's music and sting however the team's game ended, not only when its own duel decided it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA co-op game often ends somewhere other than your own duel. Both teammates concede, or a hit in your teammate's duel empties the team's shared pool while your own hero still stands. Today your board then carries on as if the game were still live. The turn plate still says Your turn or Opponent's turn, and End turn still reads End turn or Enemy turn. The match music keeps playing, with no victory or defeat track and no win or lose sting, and the crowd keeps murmuring under the result panel. Once this is built, every co-op ending reads Game over on the board and sounds like the end of a game, as every 1v1 ending already does.\n\n## Why\n\n- **The engine sets only the team's result for these endings.**\n  - A confirmed concede calls `end` (`crates/engine/src/duos/reduce.rs:128`).\n  - `result_now` returns `poolEmptied` before it looks at any duel (`reduce.rs:427-436`).\n  - `end` writes `state.result` and nothing else (`reduce.rs:478-483`).\n  - `duos_view_for` gives each seat its duel's own 1v1 view, whose `result` is that duel's (`crates/engine/src/duos/view.rs:13-14`), beside the team's (`:20`).\n  - So `view.own.result` stays null after a concede, a pool emptied by the other duel, and the `turnCap`, `ceiling` and `voided` rows of \u00a713.4's table (`spec/13-duos.md:64-72`).\n- **The co-op board passes that view on unchanged.** `apps/web/src/duos/DuosBoard.tsx:542-545` hands `view.own` to `Game` as it is, and the board stays mounted under the team's result panel (`:411`; #1755's View the board).\n- **Everything that marks a game's end reads that duel result.**\n  - The turn plate: `apps/web/src/game/Board.tsx:841-847`.\n  - End turn's `over` state: `Board.tsx:667-670`, R4734000.\n  - The result music: `apps/web/src/audio/musicDirector.ts:158-160`.\n  - The win or lose sting, played on the duel's `gameOver` event: `apps/web/src/audio/cues.ts:658-666`.\n  - The crowd's end: `apps/web/src/audio/useGameAudio.ts:169`.\n  - Nothing in `apps/web/src/duos/` plays a result sound or stops the music. Its only sounds are pings (`duos/sounds.ts`).\n- **This happens in ordinary games.** An emptied pool is \u00a713.4's first ending. The killing hit lands in one duel, so the seat in the other duel, whose hero is alive, sees a live board in most games that end on the pool.\n\n## Proposal\n\n- When the co-op view holds a team result and the shown duel has none, `DuosBoard` hands `Game` that duel's view with a result folded in from the team's:\n  - the seat itself wins when its team won;\n  - its duel opponent wins when it lost;\n  - a draw stays a draw.\n- The teammate's board gets the same fold.\n- The reason the board's result chip shows reads in the team panel's words (`resultWords`, `DuosBoard.tsx:196`), so the chip opens the team's result, as the rail's Result does (#1755). It never opens a 1v1 result panel.\n- The seat's win, lose or draw sting plays once when the team result arrives. These endings send no duel `gameOver` event, so folding the result into the view alone would not sound it.\n- A duel that decided the game keeps its own result unchanged.\n- The client still decides nothing (rule 7): it only reads `view.result`.\n- A ruling note, using Hearthstone semantics (a game that is over shows as over on the board and in the music, however it ended), with its proving tests.\n- Rejected: filling the duel views' results in the engine's `duos_view_for`. That changes the wire for every seat and replay, when the client already holds the team's result.\n\n## Where it lands\n\n- `apps/web/src/duos/DuosBoard.tsx`: the views handed to the two `Game`s, and the sting.\n- `apps/web/src/duos/DuosBoard.test.tsx`: a `CONCEDED` fixture already sits at `:208`.\n- `apps/web/src/duos/DuosReplay.tsx`, if its last step draws the same board.\n- A new `spec/rulings/R<N>000.md` and `spec/pending/<N>.md`.\n- SPEC \u00a713.6 (the client's view), \u00a710.10.\n\n## Acceptance criteria\n\n- [ ] With a team result of `concede` and no duel result, the seat's board reads Game over on its turn plate and End turn shows `data-turn-state=over`. This holds for both the losing and the winning team.\n- [ ] The same holds for a `poolEmptied` result whose own duel has not ended, and on the teammate's board.\n- [ ] For those endings the music director is given victory, defeat or draw, the crowd ends, and the seat's sting plays once.\n- [ ] A `duelResult` ending still shows the deciding duel's own result as before.\n- [ ] The board's result chip opens the team's result panel.\n- [ ] The ruling's proving test is named after it, and `cargo jackioh spec check` passes.\n- [ ] `pnpm --dir apps/web test src/duos/DuosBoard.test.tsx` passes, and so do the typecheck and eslint.\n\n## Size and risks\n\n- About 4 files plus a ruling. Medium difficulty.\n- The sting must not replay when the board re-renders or remounts (R4606000 keeps one music key per match across portal flips).\n- The result chip now shows in endings where it did not before, so its target must be the team's panel.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: concede and poolEmptied only set state.result (duos/reduce.rs:128, :478-483), and sync_pools (:389-407) copies the pool with no death check, so the other duel's view.own.result stays null. DuosBoard.tsx:542-545 passes it unchanged, so Board.tsx:841-847 and musicDirector.ts:158-160 read the game as live, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6234: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T16:49:25Z",
+    "claimed_at": "2026-12-09T16:51:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6234 needs a plan",
+    "#6235 needs a plan",
+    "#6236 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
