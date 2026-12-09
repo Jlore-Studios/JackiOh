@@ -18,8 +18,8 @@ import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
 import { runCheckSetup, runConstants, runDailySeed, runLevelCost, runSlotFill } from "../../wasm/index.ts";
 import { DUNGEON_FIRST_LEVEL, DUNGEON_LEVEL_STEP } from "../config.ts";
-import { isTypedSeed, linkedSeed, randomSeed, seedLength, todayDate } from "../seed.ts";
-import { cursePointsOf, dailyRunNumber, runFinished, type Dungeon } from "../store.ts";
+import { isTypedSeed, linkedSeed, linkedSovereigns, randomSeed, seedLength, todayDate } from "../seed.ts";
+import { contentOf, cursePointsOf, dailyRunNumber, runFinished, type Dungeon } from "../store.ts";
 import { dungeonTestid } from "../testids.ts";
 import "../../game/deckbuilder/deckbuilder.css";
 import "../dungeon.css";
@@ -133,7 +133,10 @@ function SavedRun({ dungeon, onEnter }: StartScreenProps): ReactElement {
 }
 
 function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
-  const { content, progress } = dungeon;
+  const { progress } = dungeon;
+  // R6063507: `?sovereigns=1` deals the run the Vainglorious Sovereigns, from their content.
+  const [sovereigns] = useState(() => linkedSovereigns(window.location.search));
+  const content = useMemo(() => (sovereigns ? contentOf(true) : dungeon.content), [sovereigns, dungeon.content]);
   const { unlocks } = progress;
   const constants = useMemo(() => runConstants(), []);
   const length = useMemo(() => seedLength(), []);
@@ -186,7 +189,10 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
   const relicPoints = taken.reduce((sum, id) => sum + pointsOf(relics.find((relic) => relic.id === id)?.tier ?? null), 0);
   const cursePoints = cursePointsOf(curses, content);
 
-  const setup = useMemo<RunSetup>(() => ({ seed, starter: cards, artifacts: taken, curses }), [seed, cards, taken, curses]);
+  const setup = useMemo<RunSetup>(
+    () => ({ seed, starter: cards, artifacts: taken, curses, ...(sovereigns ? { sovereigns } : {}) }),
+    [seed, cards, taken, curses, sovereigns],
+  );
   const filled = useMemo(() => runSlotFill(cards, unlocks.level, content), [cards, unlocks.level, content]);
   const refusal = useMemo(() => (seedUsable ? runCheckSetup(setup, unlocks, content) : null), [seedUsable, setup, unlocks, content]);
   const picked = cards.length > 0 || taken.length > 0 || curses.length > 0;
@@ -208,6 +214,11 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
             <span>
               <span className="dungeon-choice__name">{t("Sandbox")}</span>
               <span className="dungeon-choice__note">{t("Offline, on this device.")}</span>
+              {sovereigns ? (
+                <span className="dungeon-choice__note" data-testid={dungeonTestid.sovereigns}>
+                  {t("This run meets the Vainglorious Sovereigns.")}
+                </span>
+              ) : null}
             </span>
           </label>
           <label className="dungeon-choice" data-selected="false" data-disabled="true">

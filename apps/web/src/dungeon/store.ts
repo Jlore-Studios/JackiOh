@@ -33,6 +33,7 @@ import {
   runCheckSetup,
   runContent,
   runContentAt,
+  runSovereignsContentAt,
   runCreate,
   runDailySeed,
   runEmbers,
@@ -184,9 +185,10 @@ function parseUnlocks(raw: unknown): RunUnlocks | null {
 
 function parseSetup(raw: unknown): RunSetup | null {
   if (!isRecord(raw)) return null;
-  const { seed, starter, artifacts, curses } = raw;
+  const { seed, starter, artifacts, curses, sovereigns } = raw;
   if (typeof seed !== "string" || !isStringArray(starter) || !isStringArray(artifacts) || !isStringArray(curses)) return null;
-  return { seed, starter, artifacts, curses };
+  // R6063507: only a run that asked for the Sovereigns keeps the key, so every other file reads as before.
+  return sovereigns === true ? { seed, starter, artifacts, curses, sovereigns } : { seed, starter, artifacts, curses };
 }
 
 /** The shape of a file, not its rules: a log `runFold` refuses is dealt with when it is folded. */
@@ -305,9 +307,17 @@ function writeJson(key: string, value: unknown): void {
 // The content a run is dealt from: the compiled-in catalog's, built once
 
 let compiled: RunContent | null = null;
+let compiledSovereigns: RunContent | null = null;
 
-/** The compiled-in content, built once; the stats page names a past run's curses from it. */
-export function contentOf(): RunContent {
+/**
+ * The compiled-in content, built once; the stats page names a past run's curses from it. R6063507: with
+ * `sovereigns`, the Vainglorious Sovereigns' content, which a run asking for them is dealt from.
+ */
+export function contentOf(sovereigns = false): RunContent {
+  if (sovereigns) {
+    compiledSovereigns ??= runSovereignsContentAt(catalogVersion());
+    if (compiledSovereigns !== null) return compiledSovereigns;
+  }
   compiled ??= runContent();
   return compiled;
 }
@@ -317,9 +327,9 @@ export function contentOf(): RunContent {
  * version's, or null when this build no longer carries it. A binding that throws lets the throw
  * out: `foldKept` drops it silently, since a transient failure must never mint a history record.
  */
-export function contentForVersion(version: string | null): RunContent | null {
-  if (version === null || version === catalogVersion()) return contentOf();
-  return runContentAt(version);
+export function contentForVersion(version: string | null, sovereigns = false): RunContent | null {
+  if (version === null || version === catalogVersion()) return contentOf(sovereigns);
+  return sovereigns ? runSovereignsContentAt(version) : runContentAt(version);
 }
 
 /**
@@ -329,7 +339,7 @@ export function contentForVersion(version: string | null): RunContent | null {
  */
 function foldKept(kept: KeptRun): Live | "gone" | null {
   try {
-    const content = contentForVersion(kept.catalog);
+    const content = contentForVersion(kept.catalog, kept.file.setup.sovereigns === true);
     if (content === null) return "gone";
     const folded = runFold(kept.file, content);
     return "error" in folded ? "gone" : { ...kept, run: folded.state, content, timeMs: null, resumedAt: sessionStart() };
@@ -585,6 +595,7 @@ function subscribe(listener: () => void): () => void {
 export function __resetDungeonForTests(): void {
   core = null;
   compiled = null;
+  compiledSovereigns = null;
   listeners.clear();
   if (pageListening) stopListeningToPage();
   pageListening = false;
@@ -686,7 +697,7 @@ function startRun(setup: RunSetup): string | null {
   const from = current();
   if (from.live !== null && !runFinished(from.live.run)) return t("Finish or abandon the run in progress first.");
   try {
-    const content = contentOf();
+    const content = contentOf(setup.sovereigns === true);
     const { unlocks } = from.progress;
     const refusal = runCheckSetup(setup, unlocks, content);
     if (refusal !== null) return refusal;

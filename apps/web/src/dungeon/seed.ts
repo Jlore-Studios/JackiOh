@@ -37,6 +37,14 @@ export function linkedSeed(search: string): string | null {
   return seed !== null && isTypedSeed(seed) ? seed : null;
 }
 
+/** R6063507: the query that starts a run against the Vainglorious Sovereigns, `/dungeon?sovereigns=1`. */
+export const SOVEREIGNS_PARAM = "sovereigns";
+
+/** R6063507: whether the page's query asks for the Sovereigns. */
+export function linkedSovereigns(search: string): boolean {
+  return new URLSearchParams(search).get(SOVEREIGNS_PARAM) === "1";
+}
+
 /** DR2: a seed drawn from a random number, for a run that is not the daily one. */
 export function randomSeed(): string {
   return runSeed(String(Math.random()));

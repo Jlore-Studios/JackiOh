@@ -213,6 +213,19 @@ pub fn run_content_at(version_json: &str) -> Result<String, String> {
     }
 }
 
+/// R6063502, R6063507: `run_sovereigns_content` over a catalog version's catalog, as `run_content_at` answers
+/// the plain content: a run whose setup asks for the Sovereigns is dealt and folded on it.
+pub fn run_sovereigns_content_at(version_json: &str) -> Result<String, String> {
+    let version: String = parse("runSovereignsContentAt: the version", version_json)?;
+    if version == jackioh_cards::catalog_version() {
+        return to_json(&jackioh_run::run_sovereigns_content(engine::registered_catalog()));
+    }
+    match jackioh_cards::shipped_catalog(&version) {
+        Some(shipped) => to_json(&jackioh_run::run_sovereigns_content(shipped.defs())),
+        None => Ok("null".to_owned()),
+    }
+}
+
 /// `null` when the setup may start a run, else the reason.
 pub fn run_check_setup(setup_json: &str, unlocks_json: &str, content_json: &str) -> Result<String, String> {
     let setup: RunSetup = parse("runCheckSetup: the setup", setup_json)?;
