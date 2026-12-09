@@ -9693,11 +9693,6 @@
       "owner": "claude-4",
       "owner_since": "2026-12-09T05:33:58Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
-      "paused": {
-        "at": "2026-12-09T09:35:52Z",
-        "interrupt": "usage",
-        "provider": "claude-4"
-      },
       "pending_request": false,
       "planned_at": "2026-12-09T06:36:11Z",
       "planned_by": "`claude-4` (claude, `claude-opus-5-5`, strong)",
