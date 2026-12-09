@@ -13,6 +13,7 @@ import {
   STATS_CACHED_READ,
   STATS_EDGE_FRESH_SECONDS,
   STATS_EDGE_KEEP_SECONDS,
+  STATS_LOAD_STEPS,
   DAILY_SWEEP_CRON,
   forServer,
   HEALTH_PATH,
@@ -235,6 +236,12 @@ describe("#4011 nothing in front caches /api/*", () => {
     // The browser's own lifetime stays the shorter, and the cache holds a copy past both.
     expect(seconds("CARD_STATS_MAX_AGE_SECONDS")).toBeLessThan(STATS_EDGE_FRESH_SECONDS);
     expect(STATS_EDGE_KEEP_SECONDS).toBeGreaterThan(STATS_EDGE_FRESH_SECONDS);
+  });
+
+  it("R6165000 answers a sleeping server's loading check with the server's own step count", () => {
+    const stats = readFileSync(join(ROOT, "crates/server/src/api/stats.rs"), "utf8");
+    expect(stats).toContain("const LOAD_STEPS: u32 = LoadStep::Snapshot as u32;");
+    expect(STATS_LOAD_STEPS).toBe(Number(/\bSnapshot = (\d+),/u.exec(stats)?.[1]));
   });
 
   it("gives /api/* no rule in public/_headers", () => {

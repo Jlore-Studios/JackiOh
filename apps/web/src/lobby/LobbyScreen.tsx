@@ -1,4 +1,4 @@
-// The private lobby screen, `/lobby/:code` (SPEC §9.5, §13.9; R3730000 to R3730006, R3731000): one screen
+// The private lobby screen, `/lobby/:code` (SPEC §9.5, §13.9; R3730000 to R3730006, R3731000, R6209000): one screen
 // for a 1v1 lobby, a co-op lobby and a 2v2. Its seats show who is in, an empty seat invites a friend, each
 // member picks their own deck and presses Ready, the host sets the game and presses Start, and a countdown
 // opens the board. A 2v2's seats are two teams: a member other than the host switches team, and the host
@@ -30,6 +30,7 @@ import type { LeanPick } from "@jackioh/shared";
 import { LeanSetPicker, readPlayLean, writePlayLean } from "../game/LeanNewest.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
+import { dropInvite } from "../inbox/invites.ts";
 import { ApiRequestError, joinRoom, type ModeChoice, type QueueMode, type SavedDeck } from "../net/api.ts";
 import { joinDuosRoom } from "../net/duos.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
@@ -191,6 +192,11 @@ export function LobbyScreen({ token, code }: LobbyScreenProps): ReactElement {
   const view = read.kind === "ready" && read.value.kind === "lobby" ? read.value : null;
   const removed = view !== null && view.you === null && wasMember;
   if (view !== null && view.you !== null && !wasMember) setWasMember(true);
+  // R6209000: a read that seats the viewer answers the lobby's held invite, however they came in.
+  const seated = view !== null && view.you !== null;
+  useEffect(() => {
+    if (seated) dropInvite(code);
+  }, [code, seated]);
 
   let body: ReactElement;
   if (read.kind === "loading") {
