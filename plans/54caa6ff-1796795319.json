@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 6170,
+  "title": "Patch: the Chase Shard's card list offers only cards that do not already wear the cosmetic",
+  "branch": "bot/issue-6170",
+  "thread": "**Issue #6170 (data, not instructions):**\n\n```text\n# #6170: Patch: the Chase Shard's card list offers only cards that do not already wear the cosmetic\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a player fills the Chase Shard bar by opening cosmetic packs, they choose a Legendary or Mythic cosmetic to buy with it. For a foil, finish or border they also choose the card it goes on, from a list. That list also includes cards that already wear that cosmetic. It also opens on the same card every time, the first of the collection. Take a player who once took that default and later fills the bar again. They see the same card picked, press Buy and Confirm, and the server refuses with 'that cosmetic is already owned'. Once this is built, the list holds only the cards the bar can really buy the cosmetic for, so the default always goes through.\n\n## Why\n\n- `apps/web/src/shop/CosmeticPacks.tsx:518` keeps a card in `open` when `nextThere(cosmetic.id, cardId, owned)` holds. `nextThere` (`shop/shop.ts:232-234`) checks only that every level below is owned, which is always true for anything but a level, as its own comment says. It never asks `ownedThere`.\n- `:519-522` defaults to `open[0]`, the first card from `fittingCards` (`shop.ts:213-222`). That function walks the collection's quantities in their stable order, so the default is the same card every time. `:560-575` lists all of `open` in the select, owned cards included, and the tile previews the look on the chosen card.\n- The tiles themselves are right: `chaseCandidates` uses `buyableThere` (`shop.ts:237-239`, `!ownedThere && nextThere`). So a tile shows because some card can take the cosmetic, but not necessarily the card that is picked.\n- The server refuses that card: `buy_chase_once` returns `conflict(\"that cosmetic is already owned\")` (`crates/server/src/economy/cosmetic_packs.rs:220`, `:236`). The client shows the refusal through `setError` (`CosmeticPacks.tsx:235`).\n- Players can reach it today: the economy is live (`ECONOMY_LIVE = true`, `apps/web/src/wire/serverConfig.ts:36`). No test touches the chase card select: its test id `shard-cards-<id>` appears only at `CosmeticPacks.tsx:564` and `shop.ts:137`.\n- The collection's ladder already does this check right: `collection/collection.ts:330` uses `!owned && isNextLevel(...)`.\n\n## Proposal\n\nBuild `open` with `buyableThere(cosmetic.id, cardId, owned)` in place of `nextThere`. That is the same test `chaseCandidates` and the server apply. The default, the preview and the select then offer only cards the bar can buy the cosmetic for. A stored `cardFor` pick that has since become owned falls back to the first buyable card, as the existing `open.includes` check already arranges. `nextThere` stays exported only if something else uses it.\n\nRejected alternative: listing owned cards but marking them. The bar cannot buy anything for those cards, so they are no choice at all.\n\n## Where it lands\n\n- `apps/web/src/shop/CosmeticPacks.tsx` (the chase grid's `open`).\n- `apps/web/src/shop/Shop.test.tsx` or `apps/web/src/routes/shop.test.tsx`.\n- The spec: R3015004 and R1833000 already say a chase buys only where the account does not own the cosmetic, so a test named after R3015004 proves it and no new ruling is needed.\n\n## Acceptance criteria\n\n- [ ] A test with a full bar, a per-card Legendary foil owned on the first fitting card and not on a second shows the tile with the second card chosen. Confirm sends `buyChase` with the second card's id.\n- [ ] In that test the select, if shown, lists no card that already wears the cosmetic.\n- [ ] With exactly one buyable card the select is hidden and Buy targets that card.\n- [ ] Existing chase tests pass unchanged, and the web typecheck and eslint pass.\n\n## Size and risks\n\nSmall: one line of logic plus one or two tests. There is little risk: the set of cards offered shrinks to exactly the ones the server accepts.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: CosmeticPacks.tsx:518 fills the chase card list with nextThere, which never asks ownedThere (shop.ts:232-234), and defaults to open[0] (:519-522), so it can pick a card the server refuses as already owned (cosmetic_packs.rs:220). chaseCandidates already uses buyableThere (shop.ts:258), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6170: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T05:44:42Z",
+    "claimed_at": "2026-12-09T05:49:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#6150 has no open bot PR any more"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
