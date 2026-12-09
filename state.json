@@ -9502,9 +9502,9 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "at": "2026-12-09T20:38:57Z",
+        "at": "2026-12-09T20:39:38Z",
         "built_by": "claude-1",
-        "by": "`claude` (strong)",
+        "by": "`claude` (strong) twice",
         "sha": "0fe85d6ae87fb4c36fdf463a7aa87579e192d2d1"
       },
       "cross_rounds": 0,
