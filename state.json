@@ -12591,6 +12591,13 @@
     "6240": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T18:39:02Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 5 (big): the audit covers 205 scripts, and the four named cases plus the stale rows, headers and test gaps found by surveying every script come to about 60 files. The earlier passes changed 59 files (#5922) and 22 files (#6180). The change is test, comment and spec only, and no engine, AI or mi"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
