@@ -10701,9 +10701,11 @@
         "by": "`muse` (medium)",
         "sha": "770b0da5d0956d3eb65979b358adfa5e624d9b56"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-09T09:26:23Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-09T10:21:06Z",
         "family": "muse",
@@ -10713,6 +10715,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the site Worker keeps the public players list for the minute the server sets, not six hours\"} -->\n- What changed and why: `edgeCachedRead` in [routing.ts](/home/runner/work/_temp/work/item-6190/apps/edge/src/routing.ts) sent `GET /api/stats/players` through the statistics branch, so the list stayed fresh at the edge for six hours and was still served while the server slept. A new `PLAYERS_PATH` e\u2026\n- How I tested it (commands I ran, output I saw):\n- - `pnpm exec vitest run --project edge`: 228 passed, including the two new `R6190000 amends R6128000` tests (kept copy's headers/commit-independence; 30 s served from cache vs 61 s reaching the server).\n- - Proved both new tests fail on today's code by temporarily restoring `HEAD`'s `routing.ts`: routing test failed on the commit-keyed URL, index test read stale `'first'` instead of `'second'`; then restored the fix and re-ran green.\n- - `pnpm exec eslint apps/edge`: clean. `cargo jackioh spec check`: ok (3189 rulings, 7468 proofs). `cargo fmt --check`: clean. `spec next 6190` prints `R6190001` with the note in place, confirming `R6190000` was the first free number.\n- Decisions the issue left open: new amending ruling rather than editing R6128000 in place (CLAUDE.md rule 3); explicit early players branch for readability; non-exported `PLAYERS_PATH` since tests address URLs; README updated although unlisted in \"Where it lands\" because its sentence stated the old \u2026\n- Reviewer attention: the players branch keys `put`/`match` on the bare request (full URL, no commit key), so deploys share a at-most-60 s-old copy \u2014 harmless at this lifetime and covered by the routing test's `other-commit` read.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6190 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6190/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 6190,
       "kind": "review",
       "live": "reviewing",
