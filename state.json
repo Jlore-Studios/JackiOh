@@ -13069,11 +13069,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-09T20:54:52Z",
+        "at": "2026-12-09T21:30:04Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "rule line 2 (The AI: its decisions or its search, crates/ai/src/): the change sits in crates/ai/src/config.rs and pins the AI's search lists, test-only though it is"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "rule line 2 (the AI): the change is in crates/ai/src/config.rs, and the bot already rated it hard"
       },
       "failures": 0,
       "forced": false,
