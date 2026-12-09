@@ -12614,6 +12614,13 @@
     "6244": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-09T18:37:28Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: single-crate server change, no engine rules, AI, cross-crate design, migration, or ~40 files, so medium for the rest."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
