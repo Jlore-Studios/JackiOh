@@ -9578,7 +9578,8 @@
     "6168": {
       "owner": "muse-2",
       "owner_since": "2026-12-09T05:31:21Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "d49b626927df8506",
@@ -33331,13 +33332,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:44:37Z",
-        "number": 4722,
-        "title": "Patch: rematch status refuses daily games and stale catalogs like rematch offers do",
-        "verdict": "approved",
-        "why": "approved by @MaxGoetzmann"
-      },
-      {
         "at": "2026-11-24T13:45:03Z",
         "number": 4723,
         "title": "Patch: co-op Play again status reports when Play again cannot work",
@@ -34782,6 +34776,13 @@
         "at": "2026-12-09T05:31:28Z",
         "number": 6167,
         "title": "Patch: Meditative+ scripts' headers, test names and tests agree with their \u00a78.9 rows",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T05:31:36Z",
+        "number": 6168,
+        "title": "Patch: Felinors vs Humans scripts' headers, test names and tests agree with their \u00a78.14 rows",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
