@@ -48,6 +48,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078, docs/repository-secrets.md).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
           CLOUDFLARE_BILLING_TOKEN: ${{ secrets.CLOUDFLARE_BILLING_TOKEN }}
         run: |
           set -euo pipefail
@@ -129,4 +131,9 @@ jobs:
             "---" \
             "_Posted by \`.github/workflows/cf-spend.yml\`._")
           url=$(gh issue create --repo "$REPO" --title "$TITLE" --label human --body "$body")
+          # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+          for who in ${ASSIGNEES//,/ }; do
+            gh issue edit "${url##*/}" --repo "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
+          done
+          [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"
           echo "opened $url"

@@ -66,8 +66,12 @@
 # super run on its head commit passed, it merges it with a merge commit; when that run failed, it says
 # so on the issue, once a run attempt. The pull request stays open after a failure, so re-running the
 # run's failed jobs merges it once they pass, and the next daily promotion of a newer commit
-# supersedes it. The daily promotion's own pull request is opened with GH_TOKEN, which starts no
-# workflow, so super does not run on it a second time. Because production only ever receives merges
+# supersedes it. The daily promotion's own pull request is opened with GH_TOKEN, so super tests
+# nothing on it a second time: GitHub holds the `pull_request` runs of a pull request the Actions
+# token opens for a person's approval, and this merges it seconds later, so each of them (super's,
+# CI's, `pr title`'s, `triage`'s) ends `failure` with no job, as runs 46524254352, 46524253986 and
+# 46524253990 did on #5577 (#6011). Nothing reads those runs: the merge needs no check, and
+# super.yml's report never runs for one. Because production only ever receives merges
 # of staging's commits (each a commit of main), its files always equal the candidate's; a production
 # that carries anything else (someone committed to it) stops the run before anything is opened, and so does a merge that leaves production
 # different from the candidate. Nothing is ever force-pushed. If production does not exist, only
@@ -105,10 +109,10 @@
 # App to create or update workflow ... without `workflows` permission"), and no `permissions:` entry
 # can grant it. The workflow passes BOT_GITHUB_TOKEN, which has the `workflow` scope (bot/README.md).
 # It is also why super.yml runs on the pull request at all: a pull request the Actions token opens
-# starts no workflow. Everything else (the issue, its comments, reactions and the label, and reading
-# pull requests and runs) stays on GH_TOKEN, the Actions token, whose writes start no workflow, so the
-# night bot never sees the issue; so does the daily promotion's pull request, which super already
-# passed on, so that it starts no second super run. The bot's pull request starts no loop: CI and super run on it as on
+# runs no workflow's jobs. Everything else (the issue, its comments, reactions and the label, and
+# reading pull requests and runs) stays on GH_TOKEN, the Actions token, whose writes run no workflow,
+# so the night bot never sees the issue; so does the daily promotion's pull request, which super
+# already passed on, so that no second super run tests it (the runs it leaves have no job, above). The bot's pull request starts no loop: CI and super run on it as on
 # any pull request into production, and neither starts this script except through workflow_run, which
 # only reconciles; the push of a promote branch or of production starts nothing (every workflow's
 # `push` names branches); and the bot's harness ignores its own events.
@@ -275,7 +279,7 @@ pending() {
 # Opens the promotion pull request for commit CAND of staging. Sets RESULT to opened, testing (one is
 # open for it already), uptodate, waiting or noproduction, and PR_NUMBER, BRANCH, COUNT and CATALOG.
 # With TESTED set (the link of a super run on staging that passed on CAND), it is the daily promotion's:
-# opened with GH_TOKEN, whose pull request starts no workflow, since super already passed on CAND.
+# opened with GH_TOKEN, whose pull request runs no workflow's jobs, since super already passed on CAND.
 open_candidate() {
   local cand=$CAND current p num head sha body url opener=promoter migrations
   PR_NUMBER='' BRANCH='' COUNT=0 CATALOG=$(catalog "$cand")

@@ -9,6 +9,10 @@
 # (bot/go/tests/bot_token_test.go holds them to it). A job that checks out with the bot's token
 # first checks out this directory alone into `.bot-token/` with its own token, kept nowhere; the
 # checkout after it empties the workspace before it clones. The job needs `issues: write`.
+#
+# Each caller passes the repository variable HUMAN_ALERT_ASSIGNEES as `assignees`, the logins an
+# issue for a person is assigned to as it opens (#6078, docs/repository-secrets.md): no login is
+# written here or in a workflow, and bot/go/tests/human_alert_test.go holds every caller to it.
 name: BOT_GITHUB_TOKEN is accepted
 description: Check that BOT_GITHUB_TOKEN can still read and push, and tell people once when it cannot
 inputs:
@@ -20,9 +24,9 @@ inputs:
     required: false
     default: "false"
   assignees:
-    description: who the issue is assigned to, .harness/config.json's decision_assignees (never the bot)
+    description: who the issue is assigned to as it opens, the repository variable HUMAN_ALERT_ASSIGNEES (#6078), never the bot
     required: false
-    default: jgoetzmann MaxGoetzmann
+    default: ""
 outputs:
   refused:
     description: "\"true\" when the token was refused"

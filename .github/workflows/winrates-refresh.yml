@@ -101,6 +101,7 @@ jobs:
         uses: ./.bot-token/.github/actions/bot-token
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
       - if: ${{ steps.db.outputs.set == 'true' }}
         uses: actions/checkout@v4
         with:

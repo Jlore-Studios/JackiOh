@@ -230,6 +230,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078, docs/repository-secrets.md).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
           SERVER: ${{ github.server_url }}
         run: |
           set -euo pipefail

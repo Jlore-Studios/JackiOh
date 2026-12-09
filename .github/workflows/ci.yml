@@ -306,9 +306,14 @@ jobs:
                 # Its counts are pinned by bot/tests/test_ci_matrix.py, so a count it changes is
                 # held there on the pull request, not first on main (#3585, #3764).
                 scripts/ci-shards.toml) bot=true ;;
-                # A failed test job's failures.json (#6010), held by bot/tests/test_failures.py.
-                scripts/failures.py) bot=true ;;
-                training/file-day.sh | training/*.md | docs/issues-and-patches.md) bot=true ;;
+                # A failed test job's failures.json (#6010), held by bot/tests/test_failures.py; the
+                # report-only findings' table (#6077, test_findings.py); what waits on a person
+                # (#6078, test_waiting.py).
+                scripts/failures.py | scripts/findings.py | scripts/waiting.py) bot=true ;;
+                # training/*.sh: bot/go/tests/human_alert_test.go holds each script that opens an
+                # issue for a person to assigning it (#6078); docs/repository-secrets.md is held to
+                # the workflows by bot/tests/test_repository_secrets.py.
+                training/*.sh | training/*.md | docs/issues-and-patches.md | docs/repository-secrets.md) bot=true ;;
                 rust-toolchain.toml | .cargo/*) bot=true ;;
                 # bot/go/tests/pipeline_owner_test.go holds the PIPELINE_OWNER variable there (#6036).
                 infra/github.tf | infra/README.md) bot=true ;;
@@ -489,7 +494,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           python3 .github/ci/rust_tests.py build "$RUNNER_TEMP/rust-tests.tar.zst" 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/cargo-build.log"
-      - if: ${{ failure() }}
+      - if: ${{ failure() || cancelled() }}
         uses: ./.github/actions/failures
         with:
           job: rust (build tests ${{ matrix.build }})
@@ -548,7 +553,7 @@ jobs:
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/failures"
           python3 .github/ci/rust_tests.py run 2>&1 | tee -a "$RUNNER_TEMP/failures/cargo-test.log"
-      - if: ${{ failure() }}
+      - if: ${{ failure() || cancelled() }}
         uses: ./.github/actions/failures
         with:
           job: rust (test ${{ matrix.group }})
@@ -676,7 +681,7 @@ jobs:
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/failures"
           target/release/jackioh fuzz --seeds 200 | tee -a "$RUNNER_TEMP/failures/fuzz-plain.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: rust (checks, fuzz 200)
@@ -891,7 +896,7 @@ jobs:
           echo "Duos seeds $from..$(( from + per - 1 ))"
           mkdir -p "$RUNNER_TEMP/failures"
           target/release/jackioh fuzz --duos --from "$from" --seeds "$per" | tee -a "$RUNNER_TEMP/failures/fuzz-duos.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: rust (fuzz, daily size ${{ matrix.shard }}/${{ strategy.job-total }})
@@ -929,7 +934,7 @@ jobs:
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/failures"
           python3 .github/ci/daily_tests.py "$BASE" "$HEAD" 2>&1 | tee -a "$RUNNER_TEMP/failures/cargo-test.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: rust (daily tests, changed)
@@ -1428,7 +1433,7 @@ jobs:
             --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' \
             --exclude '**/src/net/promote-production.test.ts' --exclude '**/src/net/promote-staging.test.ts' 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/vitest-unit.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: web (unit ${{ matrix.shard }}/${{ strategy.job-total }})
@@ -1464,7 +1469,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           pnpm exec vitest run --project web src/net/promote-production.test.ts src/net/promote-staging.test.ts 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/vitest-promote.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: web (promote-production)
@@ -1507,7 +1512,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           # shellcheck disable=SC2086 # PATHS is several arguments on purpose.
           pnpm exec vitest run --project web $PATHS 2>&1 | tee -a "$RUNNER_TEMP/failures/vitest-left-out.log"
-      - if: ${{ failure() }}
+      - if: ${{ failure() || cancelled() }}
         uses: ./.github/actions/failures
         with:
           job: web (${{ matrix.part }})
@@ -1725,7 +1730,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           pnpm --dir e2e exec cypress run --component --browser chrome --spec "$specs" 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/cypress-component.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: e2e component (chrome, ${{ matrix.shard }}/${{ strategy.job-total }})
@@ -1778,7 +1783,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           pnpm --dir e2e exec cypress run --component --browser chrome --spec "$SPECS" 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/cypress-component.log"
-      - if: ${{ failure() && steps.specs.outputs.specs != '' }}
+      - if: ${{ (failure() || cancelled()) && steps.specs.outputs.specs != '' }}
         uses: ./.github/actions/failures
         with:
           job: e2e component (changed)
@@ -1852,7 +1857,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           pnpm --dir e2e exec cypress run --component --browser chrome --spec "$SPECS" 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/cypress-component.log"
-      - if: ${{ failure() && steps.component.outcome == 'failure' }}
+      - if: ${{ (failure() || cancelled()) && contains('failure cancelled', steps.component.outcome) && steps.component.outcome != '' }}
         uses: ./.github/actions/failures
         with:
           job: e2e smoke (new specs, run ${{ matrix.run }}/${{ strategy.job-total }})

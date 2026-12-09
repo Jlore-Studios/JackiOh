@@ -210,7 +210,8 @@
 #    runs for: the job lints, typechecks and tests the Worker, and cloudflare-config.test.ts reads
 #    the file.
 #  - web_promote runs for what promote-production.test.ts and promote-staging.test.ts run and read:
-#    scripts/promote-production.sh and scripts/promote-staging.sh, the workflows they read (under
+#    scripts/promote-production.sh, scripts/promote-staging.sh and scripts/staging-fix.sh (which the
+#    second sources and super.yml's report runs, #6011), the workflows they read (under
 #    .github/, so every job runs), and the tests themselves,
 #    and for what any web test runs on (the root and the web's package.json, the lockfile, the pnpm
 #    workspace, .nvmrc, both vitest configs and apps/web/src/test/). It turns `web` on too, so the
@@ -257,7 +258,7 @@
 #    Worker), the dev dashboard (apps/admin/: the smoke run boots jackioh-server itself and never serves
 #    it; only the daily dashboard spec builds and previews it, spec 49, whose one dashboard read is
 #    apps/admin/src/testids.ts, #4371), the lint and unit-test configs, and the scripts no build runs (scripts/browse.sh,
-#    scripts/promote-production.sh, scripts/promote-staging.sh, scripts/server-image.sh,
+#    scripts/promote-production.sh, scripts/promote-staging.sh, scripts/staging-fix.sh, scripts/server-image.sh,
 #    scripts/deploy-rollback.sh, scripts/worktree.sh).
 #
 # apps/web/src/net/ci-scope.test.ts holds every line both ways, and holds `web` and `e2e` to every
@@ -510,7 +511,7 @@ for file in $files; do
 
   case "$file" in
     scripts/promote-production.sh | apps/web/src/net/promote-production.test.ts) on web web_promote ;;
-    scripts/promote-staging.sh | apps/web/src/net/promote-staging.test.ts) on web web_promote ;;
+    scripts/promote-staging.sh | scripts/staging-fix.sh | apps/web/src/net/promote-staging.test.ts) on web web_promote ;;
     package.json | apps/web/package.json | pnpm-lock.yaml | pnpm-workspace.yaml | .nvmrc) on web web_promote web_audio web_fx ;;
     vitest.config.ts | apps/web/vitest.config.ts | apps/web/src/test/*) on web web_promote web_audio web_fx ;;
   esac
@@ -531,7 +532,7 @@ for file in $files; do
     docs/* | spec/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
     crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | apps/admin/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;
-    scripts/browse.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/server-image.sh | scripts/deploy-rollback.sh | scripts/worktree.sh) ;;
+    scripts/browse.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/staging-fix.sh | scripts/server-image.sh | scripts/deploy-rollback.sh | scripts/worktree.sh) ;;
     scripts/fuzz-slice.sh | scripts/comments-go.go) ;;
     crates/tools/src/main.rs | crates/tools/src/replay.rs | crates/tools/src/catalog.rs | crates/tools/src/patches.rs) on e2e ;;
     crates/tools/src/* | crates/tools/fuzz-corpus/* | crates/tools/perf-corpus/*) ;;

@@ -216,6 +216,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078, docs/repository-secrets.md).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
           RUN_ID: ${{ github.run_id }}
           SERVER: ${{ github.server_url }}
         run: |
@@ -267,6 +269,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078, docs/repository-secrets.md).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
           RUN_ID: ${{ github.run_id }}
           SERVER: ${{ github.server_url }}
         run: |

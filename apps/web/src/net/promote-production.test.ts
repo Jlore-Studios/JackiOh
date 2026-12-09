@@ -4,7 +4,7 @@
 // in a throwaway clone, with a `gh` stand-in that keeps state in JSON and merges for real with git.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1368,10 +1368,11 @@ describe("the super run as production's gate", () => {
   });
 
   it("hands staging's red run to the night bot as high priority, since production waits for a run on staging that passes", () => {
-    expect(SUPER).toContain('--add-assignee "$BOT_LOGIN" --add-label "bot:build" \\\n              --add-label "priority:high" --add-label "difficulty:hard" \\\n              && echo "handed #$1 to @$BOT_LOGIN, high priority"');
+    expect(SUPER).toContain('            if gh issue edit "$1" --repo "$REPO" --add-assignee "$BOT_LOGIN" --add-label "bot:build" \\\n              --add-label "priority:high" --add-label "difficulty:hard"; then\n              echo "handed #$1 to @$BOT_LOGIN, high priority"');
     expect(SUPER).toContain("STAGING_BRANCH: _staging");
-    expect(SUPER).toContain('if [ "$candidate" = false ] && { [ "$REF" = "$STAGING_BRANCH" ] || [ "$REF" = "$DEFAULT_BRANCH" ]; }; then\n            gate=true');
-    expect(SUPER).toContain('            if [ "$gate" = false ]; then\n              echo "a run on $REF: #$1 is not handed to @$BOT_LOGIN"');
+    // #6011: the daily issue is staging's alone, never the default branch's or a side branch's.
+    expect(SUPER).toContain('if [ "$candidate" = false ] && [ "$REF" = "$STAGING_BRANCH" ]; then\n            gate=true\n            TITLE=$DAILY_TITLE');
+    expect(SUPER).toContain('            if [ "$candidate" = false ] && [ "$gate" = false ]; then\n              echo "a run on $REF: #$1 is not handed to @$BOT_LOGIN"');
   });
 
   it("runs the daily runs on staging: its schedule starts them there, and every other job skips on the schedule (#3275)", () => {
@@ -1564,8 +1565,8 @@ const cp = require("child_process");
 const file = path.join(process.env.FAKE_GH_DIR, "state.json");
 const st = JSON.parse(fs.readFileSync(file, "utf8"));
 const argv = process.argv.slice(2);
-const VALUE = new Set(["--repo", "--state", "--search", "--json", "--jq", "--title", "--body", "--add-assignee", "--reason", "--comment",
-  "--workflow", "--branch", "--status", "--limit"]);
+const VALUE = new Set(["--repo", "--state", "--search", "--json", "--jq", "--title", "--body", "--body-file", "--add-assignee", "--reason", "--comment",
+  "--workflow", "--branch", "--status", "--limit", "--event", "--commit", "--created", "--head"]);
 const pos = [];
 const flag = {};
 const labels = [];
@@ -1582,12 +1583,25 @@ function out(data) {
   process.stdout.write(r.stdout);
 }
 const issue = (n) => st.issues.find((i) => i.number === Number(n));
+// A body given as text or as a file (--body-file), as gh takes either.
+const given = () => (flag["--body-file"] === undefined ? flag["--body"] : fs.readFileSync(flag["--body-file"], "utf8"));
 if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
   // Oldest first, as GitHub's compare lists them.
   if (!st.compare || pos[1] !== "repos/acme/game/compare/" + st.compare.base + "...44439387f0000000000000000000000000000000") { process.stderr.write("HTTP 404\n"); process.exit(1); }
   out({ commits: st.compare.commits });
 } else if (pos[0] === "api") {
   out({ jobs: st.jobs });
+} else if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "ci.yml") {
+  // scripts/staging-fix.sh: main's green push CI run on a commit, created since a time (#6011).
+  if (process.env.GH_REPO !== "acme/game" || flag["--branch"] !== "main" || flag["--event"] !== "push" || flag["--status"] !== "success" || !/^>=/.test(flag["--created"])) { process.stderr.write("unexpected ci run list\n"); process.exit(2); }
+  if (st.ciFails) { process.stderr.write("HTTP 502\n"); process.exit(1); }
+  const at = (st.pushed || {})[flag["--commit"]];
+  out(at !== undefined && at >= flag["--created"].slice(2) ? [{ headSha: flag["--commit"] }] : []);
+} else if (pos[0] === "pr" && pos[1] === "list") {
+  out((st.prs || []).filter((p) => p.headRefName === flag["--head"] && flag["--state"] === "open"));
+} else if (pos[0] === "pr" && pos[1] === "comment") {
+  st.prs.find((p) => p.number === Number(pos[2])).comments.push(flag["--body"]);
+  save();
 } else if (pos[0] === "run" && pos[1] === "list") {
   if (flag["--workflow"] !== "super.yml" || flag["--branch"] !== "_staging" || flag["--status"] !== "success") { process.stderr.write("unexpected run list\n"); process.exit(2); }
   out(st.runs || []);
@@ -1595,12 +1609,13 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
   // GitHub's search matches words, so a longer title holding them is listed too; the step keeps
   // the exact one.
   const words = /in:title "([^"]+)"/.exec(flag["--search"])[1];
-  out(st.issues.filter((i) => i.state === flag["--state"] && i.title.includes(words)));
+  out(st.issues.filter((i) => (flag["--state"] === "all" || i.state === flag["--state"]) && i.title.includes(words)));
 } else if (pos[0] === "issue" && pos[1] === "view") {
   out(issue(pos[2]));
 } else if (pos[0] === "issue" && pos[1] === "create") {
   const number = st.issues.reduce((n, i) => Math.max(n, i.number), 0) + 1;
-  st.issues.push({ number, title: flag["--title"], state: "open", assignees: [], labels: [], comments: [flag["--body"]] });
+  // The first comment stands for the body as it was opened; body is the body now, which an edit rewrites.
+  st.issues.push({ number, title: flag["--title"], state: "open", assignees: [], labels: [], comments: [given()], body: given() });
   save();
   process.stdout.write("https://github.com/acme/game/issues/" + number + "\n");
 } else if (pos[0] === "issue" && pos[1] === "edit") {
@@ -1609,7 +1624,11 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
     if (st.refuseRetitle) { process.stderr.write("refused\n"); process.exit(1); }
     i.title = flag["--title"];
   }
-  if (flag["--add-assignee"] !== undefined) i.assignees.push({ login: flag["--add-assignee"] });
+  if (flag["--add-assignee"] !== undefined) {
+    if (st.refuseHandOver) { process.stderr.write("refused\n"); process.exit(1); }
+    i.assignees.push({ login: flag["--add-assignee"] });
+  }
+  if (given() !== undefined) i.body = given();
   i.labels.push(...labels);
   save();
 } else if (pos[0] === "issue" && pos[1] === "comment") {
@@ -1626,20 +1645,28 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
 }
 `;
 
-  type ReportIssue = { number: number; title: string; state: string; assignees: { login: string }[]; labels: string[]; comments: string[] };
+  type ReportIssue = { number: number; title: string; state: string; closedAt?: string; assignees: { login: string }[]; labels: string[]; comments: string[]; body?: string };
   type ReportState = {
     issues: ReportIssue[];
     jobs: unknown[];
     refuseRetitle?: boolean;
+    refuseHandOver?: boolean;
     /** The passing super runs on staging, newest first, and main's commits from `base` to the run's. */
     runs?: { headSha: string; displayTitle: string }[];
     compare?: { base: string; commits: { sha: string; commit: { message: string } }[] };
+    /** When main's green push CI run on each commit was created (#6011), and whether that lookup fails. */
+    pushed?: Record<string, string>;
+    ciFails?: boolean;
+    /** The open pull requests, by head branch. */
+    prs?: { number: number; headRefName: string; comments: string[] }[];
   };
 
   // The step's script and its fixed settings, as super.yml has them.
   const reportBlock = SUPER.slice(SUPER.indexOf("\n  report:\n"));
-  const step = reportBlock.slice(reportBlock.indexOf("        run: |\n") + "        run: |\n".length);
-  const STEP = step.split("\n").map((line) => line.slice(10)).join("\n");
+  const step = reportBlock.slice(reportBlock.indexOf("        run: |\n") + "        run: |\n".length).split("\n");
+  // The script ends where the indent does: the step after it uploads the run's line (#6077).
+  const stepEnd = step.findIndex((line) => line !== "" && !line.startsWith("          "));
+  const STEP = step.slice(0, stepEnd < 0 ? step.length : stepEnd).map((line) => line.slice(10)).join("\n");
   const setting = (name: string): string => new RegExp(`^ {10}${name}: "?([^"\\n]+)"?$`, "mu").exec(reportBlock)?.[1] ?? "";
   const DAILY = setting("DAILY_TITLE");
   const CANDIDATE = setting("CANDIDATE_TITLE");
@@ -1648,6 +1675,7 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
   const REPORT_ONLY = setting("REPORT_ONLY_JOBS");
   const SUSPECTS = setting("SUSPECTS_LISTED");
   const REPORT_ONLY_RUN = setting("REPORT_ONLY_RUN");
+  const NEW_LISTED = setting("NEW_LISTED");
 
   const dirs: string[] = [];
   afterEach(() => {
@@ -1657,8 +1685,8 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
   const open = (number: number, title: string, assignees: string[] = []): ReportIssue =>
     ({ number, title, state: "open", assignees: assignees.map((login) => ({ login })), labels: [], comments: [] });
 
-  /** Runs the step on staging (`staging`) or on promotion pull request #9 (`promotion`). */
-  function report(on: "staging" | "promotion", red: boolean, state: ReportState, halves = "both"): { status: number | null; output: string; state: ReportState } {
+  /** Runs the step on staging (`staging`), on promotion pull request #9 (`promotion`) or on a dispatch of any other branch. */
+  function report(on: string, red: boolean, state: ReportState, halves = "both", results = red ? "success failure success" : "success success", today = "2026-12-01", keys: Record<string, string[]> = {}): { status: number | null; output: string; state: ReportState; summary: string; line: string } {
     const dir = mkdtempSync(join(tmpdir(), "super-report-"));
     dirs.push(dir);
     mkdirSync(join(dir, "bin"));
@@ -1666,23 +1694,38 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
     chmodSync(join(dir, "bin/gh"), 0o755);
     writeFileSync(join(dir, "state.json"), JSON.stringify(state));
     writeFileSync(join(dir, "step.sh"), STEP);
+    writeFileSync(join(dir, "summary.md"), "");
+    // Each job's findings.json, as its `failures-*` artifact downloads (#6077).
+    Object.entries(keys).forEach(([job, found], k) => {
+      mkdirSync(join(dir, "failures", `failures-${k}`), { recursive: true });
+      writeFileSync(join(dir, "failures", `failures-${k}`, "findings.json"), JSON.stringify({ job, keys: found, more: 0 }));
+    });
     const promotion = on === "promotion";
     const r = spawnSync("bash", [join(dir, "step.sh")], {
       encoding: "utf8",
+      // The job's checkout: the step sources scripts/staging-fix.sh from it.
+      cwd: ROOT,
       env: {
         PATH: `${join(dir, "bin")}:${process.env.PATH ?? ""}`,
         FAKE_GH_DIR: dir,
+        GITHUB_STEP_SUMMARY: join(dir, "summary.md"),
+        FAILURES: join(dir, "failures"),
+        FINDINGS_RESULT: join(dir, "findings-result.json"),
+        RUN_LINE: join(dir, "run-line.json"),
+        NEW_LISTED,
+        TODAY: today,
+        GH_REPO: "acme/game",
         REPO: "acme/game",
         RUN_ID: "88",
         RUN_ATTEMPT: "1",
         RUN_URL: "https://github.com/acme/game/actions/runs/88",
-        REF: promotion ? "promote/20261123-4443938" : "_staging",
+        REF: promotion ? "promote/20261123-4443938" : on === "staging" ? "_staging" : on,
         DEFAULT_BRANCH: "main",
         SHA: "44439387f0000000000000000000000000000000",
         EVENT: promotion ? "pull_request" : "workflow_dispatch",
         BASE: promotion ? "_production" : "",
         PR: promotion ? "9" : "",
-        RESULTS: red ? "success failure success" : "success success",
+        RESULTS: results,
         HALVES: halves,
         SUSPECTS_LISTED: SUSPECTS,
         REPORT_ONLY_RUN,
@@ -1695,7 +1738,8 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
       },
     });
     const after = JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) as ReportState;
-    return { status: r.status, output: r.stdout + r.stderr, state: after };
+    const line = existsSync(join(dir, "run-line.json")) ? readFileSync(join(dir, "run-line.json"), "utf8") : "";
+    return { status: r.status, output: r.stdout + r.stderr, state: after, summary: readFileSync(join(dir, "summary.md"), "utf8"), line };
   }
 
   const FUZZ = [{ name: "fuzz (1/4)", status: "completed", conclusion: "failure", html_url: "https://github.com/acme/game/actions/runs/88/job/1" }];
@@ -1747,7 +1791,7 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
     expect(r.status, r.output).toBe(0);
     expect(r.state.issues).toHaveLength(1);
     expect(r.state.issues[0]?.comments).toHaveLength(1);
-    expect(r.state.issues[0]?.comments[0]).toContain("on #9, the promotion of `44439387f000` into production, found failures");
+    expect(r.state.issues[0]?.comments[0]).toContain("on #9, the promotion of `44439387f000` into production, found 1 finding(s) in its report-only jobs that nobody was handed yet");
     expect(r.state.issues[0]?.labels).toEqual([]);
   });
 
@@ -1771,7 +1815,7 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
     const green = report("staging", false, { issues: [open(7, FINDINGS, [BOT])], jobs: [] });
     expect(green.status, green.output).toBe(0);
     expect(green.state.issues.map((i) => [i.number, i.state])).toEqual([[7, "closed"]]);
-    expect(green.state.issues[0]?.comments.at(-1)).toContain("passed every report-only job.");
+    expect(green.state.issues[0]?.comments.at(-1)).toContain("passed every report-only job, and no finding stands");
   });
 
   it("calls a red result the API lists no job for red, with the run's link standing in", () => {
@@ -1895,5 +1939,195 @@ if (pos[0] === "api" && /\/compare\//.test(pos[1])) {
     const r = report("promotion", false, { issues: [open(4, DAILY, [BOT]), open(5, CANDIDATE, [BOT])], jobs: [] });
     expect(r.status, r.output).toBe(0);
     expect(r.state.issues.map((i) => [i.number, i.state])).toEqual([[4, "open"], [5, "closed"]]);
+  });
+
+  // #6010: a job at its time limit ends cancelled, and so does the step it was in.
+  it("#6010 names the step a job ran out of time in", () => {
+    const jobs = [{
+      ...E2E[0],
+      conclusion: "cancelled",
+      steps: [{ name: "Set up job", conclusion: "success" }, { name: "the e2e specs of this shard", conclusion: "cancelled" }, { name: "keep the evidence", conclusion: "skipped" }],
+    }];
+    const r = report("staging", true, { issues: [], jobs });
+    expect(r.status, r.output).toBe(0);
+    expect(r.state.issues[0]?.comments[0]).toContain('| [e2e (3/8)](https://github.com/acme/game/actions/runs/88/job/2) | cancelled: out of time in the step "the e2e specs of this shard" |');
+  });
+
+  // #6077: six "report-only jobs failed" issues in a row carried one standing fuzz seed, each a new
+  // planning run. The step keeps scripts/findings.py's table in the issue and hands over what is new.
+  describe("#6077 a report-only finding has an identity and an age", () => {
+    const SEED = "fuzz plain seed 1207 (I7)";
+    const OTHER = "fuzz plain seed 3311 (I7)";
+    const day = (n: number): string => `2026-12-0${n}`;
+    const findings = (s: ReportState): ReportIssue[] => s.issues.filter((i) => i.title === FINDINGS);
+    const run = (state: ReportState, n: number, keys: string[] | null, halves = "report-only"): ReturnType<typeof report> =>
+      report("staging", false, { ...state, jobs: keys === null ? [{ ...FUZZ[0], conclusion: "success" }] : FUZZ }, halves, "success success", day(n), keys === null ? {} : { "fuzz (1/4)": keys });
+
+    it("opens the issue with the table, names what is new in a comment and hands it to the bot", () => {
+      const r = run({ issues: [], jobs: [] }, 1, [SEED]);
+      expect(r.status, r.output).toBe(0);
+      const issue = findings(r.state)[0] as ReportIssue;
+      expect(issue.body).toContain(`| \`${SEED}\` | fuzz (1/4) | 2026-12-01, [run 88](https://github.com/acme/game/actions/runs/88) | 2026-12-01, [run 88](https://github.com/acme/game/actions/runs/88) | 1 | new |`);
+      expect(issue.body).toContain("**1 standing finding(s)**, the oldest first seen 2026-12-01");
+      expect(issue.comments).toHaveLength(2);
+      expect(issue.comments[1]).toContain("found 1 finding(s) in its report-only jobs that nobody was handed yet (1 stand in all");
+      expect(issue.comments[1]).toContain(`- \`${SEED}\``);
+      expect(handed(issue)).toBe(true);
+      expect(JSON.parse(r.line)).toEqual({ date: "2026-12-01", run: 88, commit: "44439387f0000000000000000000000000000000", halves: "report-only", gating: "not run", findings: 1, oldest_days: 0 });
+    });
+
+    it("updates the table in place when the same seed fails again, with no new comment and no second hand-over", () => {
+      const first = run({ issues: [], jobs: [] }, 1, [SEED]);
+      const second = run(first.state, 2, [SEED]);
+      expect(second.status, second.output).toBe(0);
+      const issue = findings(second.state)[0] as ReportIssue;
+      expect(findings(second.state)).toHaveLength(1);
+      expect(issue.comments).toHaveLength(2);
+      expect(issue.body).toMatch(/\| 2026-12-01, \[run 88\]\([^)]+\) \| 2026-12-02, \[run 88\]\([^)]+\) \| 2 \| {2}\|/u);
+      expect(issue.labels).toEqual(["bot:build", "priority:high", "difficulty:hard"]);
+      expect(second.output).toContain("was handed over before: no comment, and nothing is handed over again");
+      expect(JSON.parse(second.line)).toMatchObject({ findings: 1, oldest_days: 1 });
+    });
+
+    it("a successor of a closed issue keeps the first-seen date and is no new planning run, unless a finding is new", () => {
+      const first = run({ issues: [], jobs: [] }, 1, [SEED]);
+      // A pull request closed the issue, and the seed still fails.
+      (first.state.issues[0] as ReportIssue).state = "closed";
+      const second = run(first.state, 2, [SEED]);
+      expect(second.status, second.output).toBe(0);
+      expect(findings(second.state).map((i) => i.state)).toEqual(["closed", "open"]);
+      const successor = findings(second.state)[1] as ReportIssue;
+      expect(successor.body).toMatch(/\| 2026-12-01, \[run 88\]\([^)]+\) \| 2026-12-02, /u);
+      expect(successor.comments).toHaveLength(1);
+      expect(successor.assignees).toEqual([]);
+      expect(successor.labels).toEqual([]);
+      // A new seed beside it is handed over, and it alone is named.
+      const third = run(second.state, 3, [SEED, OTHER]);
+      const now = findings(third.state)[1] as ReportIssue;
+      expect(now.comments).toHaveLength(2);
+      expect(now.comments[1]).toContain(`- \`${OTHER}\``);
+      expect(now.comments[1]).not.toContain(`- \`${SEED}\``);
+      expect(handed(now)).toBe(true);
+    });
+
+    it("stays open until three runs running did not see the finding, then closes", () => {
+      let r = run({ issues: [], jobs: [] }, 1, [SEED]);
+      for (const n of [2, 3]) {
+        r = run(r.state, n, null);
+        expect(r.status, r.output).toBe(0);
+        expect(findings(r.state)[0]?.state).toBe("open");
+        expect(findings(r.state)[0]?.body).toContain(`| not seen in ${n - 1} run(s) |`);
+      }
+      // A gating run never ran the job, so it counts for nothing.
+      r = run(r.state, 4, null, "gating");
+      expect(findings(r.state)[0]?.state).toBe("open");
+      r = run(r.state, 5, null);
+      expect(findings(r.state)[0]?.state).toBe("closed");
+      expect(findings(r.state)[0]?.comments.at(-1)).toContain("no finding stands: none was seen in 3 runs running.");
+    });
+
+    it("leaves a finding unhanded when the hand-over fails, so the next run tries again", () => {
+      const first = run({ issues: [], jobs: [], refuseHandOver: true }, 1, [SEED]);
+      expect(first.status, first.output).toBe(0);
+      expect(first.output).toContain("could not hand");
+      const second = run({ ...first.state, refuseHandOver: false }, 2, [SEED]);
+      const issue = findings(second.state)[0] as ReportIssue;
+      expect(issue.comments).toHaveLength(3);
+      expect(handed(issue)).toBe(true);
+    });
+  });
+
+  // #6011: five of thirty "daily super run failed" issues reported something already known. The six
+  // cases of the report's decision: the four the issue changes or keeps, a first red run, and the fold.
+  describe("#6011 the super run reports a failure once", () => {
+    const SHA = "44439387f0000000000000000000000000000000";
+    const closed = (number: number, closedAt: string): ReportIssue => ({ ...open(number, DAILY, [BOT]), state: "closed", closedAt });
+
+    it("case 1, a first red run on staging: opens the one issue and hands it to the bot", () => {
+      const r = report("staging", true, { issues: [], jobs: E2E });
+      expect(r.status, r.output).toBe(0);
+      expect(r.state.issues.map((i) => [i.title, i.state])).toEqual([[DAILY, "open"]]);
+      expect(handed(r.state.issues[0] as ReportIssue)).toBe(true);
+    });
+
+    it("case 2, one open issue at a time: a later red run on staging comments on it and opens nothing", () => {
+      // The open issue is the run's, however old the last fix: no lookup is made.
+      const r = report("staging", true, { issues: [closed(3, "2026-11-20T10:00:00Z"), open(4, DAILY, [BOT])], jobs: E2E, ciFails: true });
+      expect(r.status, r.output).toBe(0);
+      expect(r.state.issues.map((i) => [i.number, i.state, i.comments.length])).toEqual([[3, "closed", 0], [4, "open", 1]]);
+    });
+
+    it("case 3, a commit that lacks the last fix: comments on the closed issue, opens nothing and hands nothing over", () => {
+      // #4284: the run tested a commit pushed an hour before #3's fix closed it.
+      const state: ReportState = { issues: [closed(2, "2026-11-19T08:00:00Z"), closed(3, "2026-11-20T10:00:00Z"), open(7, CANDIDATE, [BOT])], jobs: E2E, pushed: { [SHA]: "2026-11-20T09:00:00Z" } };
+      const r = report("staging", true, state);
+      expect(r.status, r.output).toBe(0);
+      expect(r.state.issues.map((i) => [i.number, i.title, i.state])).toEqual([[2, DAILY, "closed"], [3, DAILY, "closed"], [7, CANDIDATE, "open"]]);
+      const said = r.state.issues[1]?.comments ?? [];
+      expect(said).toHaveLength(1);
+      expect(said[0]).toContain("failed, but it tested `44439387f000`, pushed before this closed (2026-11-20T10:00:00Z), so it never tested this issue's fix.");
+      expect(said[0]).toContain("`_staging` moves to a commit that has the fix");
+      expect(said[0]).toContain("[e2e (3/8)](https://github.com/acme/game/actions/runs/88/job/2)");
+      expect(r.state.issues[1]?.labels).toEqual([]);
+      expect(r.state.issues[2]?.comments).toEqual([]);
+      expect(r.output).toContain("commented on #3, closed at 2026-11-20T10:00:00Z");
+    });
+
+    it("case 3, a commit pushed after the last fix closed is a new failure, and so is one whose push cannot be read", () => {
+      const after = report("staging", true, { issues: [closed(3, "2026-11-20T10:00:00Z")], jobs: E2E, pushed: { [SHA]: "2026-11-20T10:00:00Z" } });
+      expect(after.status, after.output).toBe(0);
+      expect(after.state.issues.map((i) => [i.number, i.state])).toEqual([[3, "closed"], [4, "open"]]);
+      expect(after.state.issues[0]?.comments).toEqual([]);
+      expect(handed(after.state.issues[1] as ReportIssue)).toBe(true);
+      const unread = report("staging", true, { issues: [closed(3, "2026-11-20T10:00:00Z")], jobs: E2E, ciFails: true });
+      expect(unread.status, unread.output).toBe(0);
+      expect(unread.state.issues.map((i) => [i.number, i.state])).toEqual([[3, "closed"], [4, "open"]]);
+    });
+
+    it("case 4, a side branch: never the daily title, on its pull request or in the run's summary", () => {
+      // #5927: a branch's run opened the daily issue, and staging's next red run adopted it.
+      const none = report("claude/audit-daily-tests", true, { issues: [], jobs: [...E2E, ...FUZZ] });
+      expect(none.status, none.output).toBe(0);
+      expect(none.state.issues).toEqual([]);
+      expect(none.summary).toContain("on `claude/audit-daily-tests` (`4443938`, workflow_dispatch) failed:");
+      expect(none.summary).toContain("[e2e (3/8)]");
+      expect(none.summary).toContain("[fuzz (1/4)]");
+      expect(none.summary).toContain("It opens no issue and is not handed to the night bot.");
+      expect(none.output).toContain("has no open pull request to comment on");
+
+      const prs = [{ number: 12, headRefName: "claude/audit-daily-tests", comments: [] }, { number: 13, headRefName: "other", comments: [] }];
+      const withPr = report("claude/audit-daily-tests", true, { issues: [open(4, DAILY, [BOT]), open(5, FINDINGS, [BOT])], jobs: E2E, prs });
+      expect(withPr.status, withPr.output).toBe(0);
+      expect(withPr.state.prs?.map((pr) => pr.comments.length)).toEqual([1, 0]);
+      expect(withPr.state.prs?.[0]?.comments[0]).toContain("so the branch's author fixes it");
+      // Staging's issues are neither commented on nor closed by a branch's run, red or green.
+      expect(withPr.state.issues.map((i) => [i.state, i.comments.length])).toEqual([["open", 0], ["open", 0]]);
+      const green = report("claude/audit-daily-tests", false, withPr.state);
+      expect(green.state.issues.map((i) => [i.state, i.comments.length])).toEqual([["open", 0], ["open", 0]]);
+      // The default branch is a branch like any other: its commits are staging's to test.
+      const main = report("main", true, { issues: [open(4, DAILY, [BOT])], jobs: E2E });
+      expect(main.state.issues.map((i) => [i.state, i.comments.length])).toEqual([["open", 0]]);
+      expect(report("main", false, main.state).state.issues[0]?.state).toBe("open");
+    });
+
+    it("case 5, a run none of whose jobs ran: opens nothing and closes nothing", () => {
+      const state: ReportState = { issues: [open(4, DAILY, [BOT]), open(5, FINDINGS, [BOT])], jobs: [] };
+      for (const on of ["staging", "promotion", "a-branch"]) {
+        const r = report(on, false, state, "both", "skipped skipped skipped");
+        expect(r.status, r.output).toBe(0);
+        expect(r.state.issues.map((i) => [i.state, i.comments.length]), on).toEqual([["open", 0], ["open", 0]]);
+        expect(r.summary).toContain("no job of this run ran, so nothing is reported");
+      }
+      // One job that ran is a run: the same results with a success close staging's issue.
+      const ran = report("staging", false, state, "gating", "success skipped skipped");
+      expect(ran.state.issues.map((i) => i.state)).toEqual(["closed", "open"]);
+    });
+
+    it("case 6, a promotion's red run on the commit staging's issue reports: one issue, not two (#4599, #4604)", () => {
+      const r = report("promotion", true, { issues: [open(4, DAILY, [BOT])], jobs: E2E });
+      expect(r.status, r.output).toBe(0);
+      expect(r.state.issues.map((i) => [i.number, i.title])).toEqual([[4, DAILY]]);
+      expect(r.state.issues[0]?.comments[0]).toContain("one red `_staging`, one issue, one fix");
+    });
   });
 });

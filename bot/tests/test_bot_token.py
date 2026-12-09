@@ -114,7 +114,8 @@ class BotTokenCheckTest(unittest.TestCase):
     def store(self):
         return json.loads((self.dir / "gh.json").read_text())["issues"]
 
-    def run_check(self, answers, workflow="promote-staging.yml", daily=False, token=TOKEN):
+    def run_check(self, answers, workflow="promote-staging.yml", daily=False, token=TOKEN,
+                  assignees="jgoetzmann,MaxGoetzmann"):
         (self.dir / "curl.json").write_text(json.dumps(answers))
         (self.dir / "calls.log").write_text("")
         output = self.dir / "output"
@@ -122,7 +123,7 @@ class BotTokenCheckTest(unittest.TestCase):
         env = {
             "PATH": self.path, "HOME": str(self.dir), "FAKE_DIR": str(self.dir), "FAKE_TOKEN": TOKEN,
             "TOKEN": token, "GH_TOKEN": "run-token", "DAILY": "true" if daily else "false",
-            "ASSIGNEES": "jgoetzmann MaxGoetzmann",
+            "ASSIGNEES": assignees,
             "GITHUB_REPOSITORY": "acme/game", "GITHUB_JOB": "promote", "GITHUB_RUN_ID": "77",
             "GITHUB_WORKFLOW_REF": f"acme/game/.github/workflows/{workflow}@refs/heads/main",
             "GITHUB_SERVER_URL": "https://github.com", "GITHUB_API_URL": "https://api.github.com",
@@ -164,6 +165,19 @@ class BotTokenCheckTest(unittest.TestCase):
         self.assertIn("`promote-staging.yml`'s job `promote` ([the run](https://github.com/acme/game/actions/runs/77))", issue["body"])
         self.assertIn("docs/repository-secrets.md#when-bot_github_token-is-refused", issue["body"])
         self.assertIn("::error::BOT_GITHUB_TOKEN was refused", r.stdout)
+        self.assertNotIn("HUMAN_ALERT_ASSIGNEES is not set", r.stdout)
+
+    def test_the_people_come_from_the_variable_and_with_none_the_issue_opens_and_the_run_warns(self):
+        # #6078: spaces work as commas do, so the variable reads either way.
+        self.run_check({"user": {"code": 401}}, assignees="ann bo")
+        self.assertEqual(self.store()[0]["assignees"], ["ann", "bo"])
+        self.issues([])
+        r, refused = self.run_check({"user": {"code": 401}}, assignees="")
+        self.assertEqual(refused, "true")
+        [issue] = self.store()
+        self.assertEqual(issue["assignees"], [])
+        self.assertEqual(issue["labels"], ["human", "priority:high"])
+        self.assertIn("::warning::HUMAN_ALERT_ASSIGNEES is not set", r.stdout)
 
     def test_a_second_workflow_comments_once_and_opens_nothing(self):
         self.run_check({"user": {"code": 401}})

@@ -10,7 +10,9 @@
 # next failure opens a new one. A body that holds a database's `relation … does not exist` refusal
 # gets a line saying why: each database is filed by its site's own build (#6017), so its schema is
 # behind its branch, whose deploy (staging) or promotion (production) moved the branch without
-# migrating it (#5664). Needs REPO and GH_TOKEN.
+# migrating it (#5664). A new issue is assigned as it opens to the logins ASSIGNEES lists, commas
+# between them (the repository variable HUMAN_ALERT_ASSIGNEES, #6078); with none it opens all the same
+# and says so. Needs REPO and GH_TOKEN.
 set -eu
 
 [ "$#" -eq 2 ] || {
@@ -36,4 +38,11 @@ if [ -n "$open" ]; then
 else
   url=$(gh issue create --repo "$REPO" --title "$title" --label human --body-file "$body")
   echo "opened $url"
+  # One login at a time: a refused one leaves the issue and the others' assignment.
+  for who in $(printf '%s' "${ASSIGNEES:-}" | tr ',' ' '); do
+    gh issue edit "${url##*/}" --repo "$REPO" --add-assignee "$who" > /dev/null ||
+      echo "::warning::could not assign $who to $url" >&2
+  done
+  [ -n "${ASSIGNEES:-}" ] ||
+    echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)" >&2
 fi

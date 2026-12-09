@@ -105,6 +105,7 @@ jobs:
         uses: ./.github/actions/bot-token
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
 
       - name: Handle the event, or sweep for anything left unanswered
         working-directory: bot

@@ -234,3 +234,13 @@ resource "github_actions_variable" "release_line_owner" {
   variable_name = "RELEASE_LINE_OWNER"
   value         = "true"
 }
+
+# Who an issue a workflow opens for a person is assigned to as it opens (#6078): the logins, commas
+# between them, so none is written into a workflow (bot/go/tests/human_alert_test.go holds the
+# workflows to it). Unset, such an issue opens assigned to nobody and its run warns. The same people
+# as .harness/config.json's decision_assignees, whom the bots ask.
+resource "github_actions_variable" "human_alert_assignees" {
+  repository    = "JackiOh"
+  variable_name = "HUMAN_ALERT_ASSIGNEES"
+  value         = "jgoetzmann,MaxGoetzmann"
+}

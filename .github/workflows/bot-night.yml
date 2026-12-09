@@ -247,6 +247,7 @@ jobs:
         uses: ./.github/actions/bot-token
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
 
       - name: Plan
         id: plan
@@ -571,6 +572,7 @@ jobs:
         uses: ./.github/actions/bot-token
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
 
       - name: Fetch the plan
         uses: actions/download-artifact@v4

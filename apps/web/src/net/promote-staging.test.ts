@@ -431,6 +431,34 @@ describe("the freeze: staging holds still while the super run on it is red (the 
     expect(gh(w).started).toEqual([GATING]);
   });
 
+  it("#6011 moves to test the last fix when the red run's commit predates it and no issue is open, and opens none", () => {
+    const w = world();
+    // #7 closed (45 minutes ago) while a run on c1 (pushed 60 ago) still went. It ended red 10
+    // minutes ago, and super.yml's report, which makes the same test, opened no issue for it.
+    frozen(w, [{ number: 7, title: GATE, state: "CLOSED", closedAt: ago(45) }]);
+    edit(w, (s) => {
+      s.super = [finished(w.sha.c1 as string, "failure", 10)];
+    });
+    pushedAgo(w, 5);
+    const r = ok(run(w, "workflow_run", { REPORT_GRACE_MINUTES: "5" }));
+    expect(r.text).toContain(`but that run tested \`${w.sha.c1?.slice(0, 12)}\`, pushed before #7 closed at ${ago(45)}, so it never tested #7's fix and no issue was opened for it: _staging moves now to test it.`);
+    expect(r.output).toBe(`moved=true\nsha=${w.sha.c3}\n`);
+    expect(staging(w)).toBe(w.sha.c3);
+    expect(gh(w).issues).toHaveLength(1);
+    expect(gh(w).started).toEqual([GATING]);
+  });
+
+  it("#6011 makes that test from the one place super.yml's report makes it", () => {
+    const script = readFileSync(SCRIPT, "utf8");
+    expect(script).toContain('. "$(dirname "${BASH_SOURCE[0]}")/staging-fix.sh"');
+    expect(SUPER).toContain("          . scripts/staging-fix.sh\n");
+    expect(script.match(/pushed_since "\$tested" "\$fixed_at"/gu)).toHaveLength(2);
+    expect(SUPER).toContain('seen=$(MAIN_BRANCH=$DEFAULT_BRANCH pushed_since "$SHA" "$fixed_at") || seen=unknown');
+    // Neither restates it.
+    expect(script).not.toMatch(/green --commit "\$tested"/u);
+    expect(SUPER.match(/--created/gu)).toBeNull();
+  });
+
   it("starts the super run on a staging that moved since the red run (by hand) with nothing testing it, and holds", () => {
     const w = world();
     frozen(w);

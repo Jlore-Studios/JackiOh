@@ -3,8 +3,9 @@
 # (`gh workflow run super.yml --ref <branch>`). CI (ci.yml) keeps the essential checks per pull
 # request; this keeps the rest from rotting.
 #
-#   fuzz            `jackioh fuzz` seeds 1-12,500, plain and with the rotating handicap, and the Duos
-#                   co-op wave's seeds 1-2,000 (`fuzz --duos`), in quarters (V7, V9, #936 B25)
+#   fuzz            `jackioh fuzz` seeds 1-20,000 (FUZZ_SEEDS), plain and with the rotating handicap,
+#                   and the Duos co-op wave's seeds 1-2,000 (DUOS_FUZZ_SEEDS, `fuzz --duos`), in
+#                   quarters (V7, V9, #936 B25)
 #   ai gates        `jackioh gate --full` in shards, held together by `gate merge` (V10)
 #   (no golden job: `jackioh golden check` folds the hotseat fixture, which every pull request's
 #   `engine golden` test group (in `rust (test cards, ai)`, #6040) already folds with the 240 golden games, and production's promotion
@@ -22,11 +23,13 @@
 #   notebooks       analysis/'s tests on its committed fixtures: the loader's card figures against the
 #                   Rust report's, and every notebook run end to end (#442 L19, #445)
 #
-# On failure the `report` job opens one issue titled `CI: daily super run failed`, or comments on it
-# when it is already open, naming each failed job with a link to its log; a run that passes closes it
-# (V25). Under the table, each failed job that runs tests gives its failing tests, their errors and the
+# On failure on `_staging` the `report` job opens one issue titled `CI: daily super run failed`, or
+# comments on it when it is already open, naming each failed job with a link to its log; a run there
+# that passes closes it (V25). Under the table, each failed job that runs tests gives its failing tests, their errors and the
 # command that replays each, from the `failures-*` artifact .github/actions/failures uploads (#6010):
-# the night bot cannot open a job's log. The run is long on purpose and ci-duration.yml does not watch it.
+# the night bot cannot open a job's log. A job that ran out of time ends `cancelled`: its row names
+# the step it was in, and its artifact that step's last lines. The run is long on purpose and
+# ci-duration.yml does not watch it.
 #
 # Two halves, one command (#6016). The gating jobs and the report-only jobs below run apart, chosen by
 # the `halves` input: `both` (the default, so `gh workflow run super.yml --ref <branch>` runs
@@ -52,6 +55,15 @@
 # a gating job's failure is reported as before. REPORT_ONLY_JOBS in `report` names the report-only
 # jobs, and apps/web/src/net/promote-production.test.ts holds it to the jobs that carry the key.
 #
+# A finding has a name and an age (#6077). Each report-only failure has a key that lasts from run to
+# run (a fuzz finding's wave, seed and invariant; a daily test's full name; the pool probe's test and
+# rotation; a gate's name and the wins it needs; else the job's name: scripts/failures.py), and the
+# report-only issue's body holds one table of the standing ones with each one's first-seen date, which
+# scripts/findings.py updates in place run by run. A finding leaves once three runs running did not
+# see it, the issue closes when none stands, and the night bot is handed only what is new. After how
+# many days a standing finding holds a promotion is the owners' call, asked in #6077 and not yet
+# answered: today the answer is never, and nothing reads a finding's age to hold anything.
+#
 # It is also production's gate (#2750). The run tests `_staging`, not main (#3275, the owners'
 # call of 2026-11-05): promote-staging.yml moves `_staging` to a green commit of main every two hours,
 # so the run tests one commit that holds still instead of a main that moves many times an hour. Each
@@ -70,15 +82,29 @@
 # is reported on the daily issue while that one is open, and a red run on `_staging` that finds
 # CANDIDATE_TITLE open takes that issue over, retitled DAILY_TITLE.
 #
-# A failed run on `_staging` (or on the default branch, whose commits reach `_staging` within two
-# hours) hands the issue to the night bot (.harness/config.json's bot_login), as ci-duration.yml hands
-# over its report: a new issue is assigned to it and queued with bot:build and `priority:high`
-# (production waits for the next run on `_staging` that passes), and an open one nobody is assigned to
-# is handed over the same way, so the red run is worked on without anyone asking. The bot takes this
-# issue, found by its title, before every other queued item, `priority:high` ones included
-# (bot/go/internal/queue `GateTitles`, #3275). Only a run on `_staging`, on the default branch or on a
-# promotion pull request closes it. A dispatched run on any other branch tests that branch's change,
-# so it is reported but never handed over, and its report says the branch's author owns it.
+# A failed run on `_staging` hands the issue to the night bot (.harness/config.json's bot_login), as
+# ci-duration.yml hands over its report: a new issue is assigned to it and queued with bot:build and
+# `priority:high` (production waits for the next run on `_staging` that passes), and an open one
+# nobody is assigned to is handed over the same way, so the red run is worked on without anyone
+# asking. The bot takes this issue, found by its title, before every other queued item,
+# `priority:high` ones included (bot/go/internal/queue `GateTitles`, #3275).
+#
+# One failure, one report (#6011). The daily title is `_staging`'s alone, since the freeze finds
+# staging's issue by it and a red run there adopts whatever open issue carries it:
+#   - a dispatched run on any other branch, the default branch included, tests that branch's change:
+#     it opens, comments on and closes no issue, and a red one is reported in the run's summary and on
+#     the branch's open pull request when it has one (#5927 was a side branch's run under the daily
+#     title, which staging's next red run took for its own);
+#   - a red run on a commit pushed before the newest closed daily issue closed never tested that
+#     issue's fix: it comments on that closed issue and opens nothing, and staging moves on to a
+#     commit that has the fix (scripts/staging-fix.sh, the one test the freeze makes too);
+#   - a run none of whose jobs ran reports nothing and closes nothing.
+# A pull request the Actions token opens into `_production` (the daily promotion's, merged ten
+# seconds later) also leaves a run of this workflow with no job at all, ended `failure`: GitHub holds
+# the `pull_request` runs of such a pull request for a person's approval and fails them when it
+# closes first, as it does CI's, `pr title`'s and `triage`'s (runs 46524254352, 46524253986 and
+# 46524253990 on #5577). No job of it is ever evaluated, so nothing here can skip it, and `report`
+# never runs for it; scripts/promote-production.sh says the same where it opens that pull request.
 #
 # The runner gate (bot/go/internal/cigate, bot/README.md "The runner gate"): every first job of a
 # run (one that needs no other) waits in the environment the repository variable CI_GATE_ENVIRONMENT
@@ -301,7 +327,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           target/release/jackioh fuzz --duos --from "$from" --seeds "$per" | tee -a "$RUNNER_TEMP/failures/fuzz-duos.log"
       # Each failing seed with its wave and finding, for the run's report (#6010).
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: fuzz (${{ matrix.shard }}/${{ strategy.job-total }})
@@ -362,7 +388,15 @@ jobs:
           path: gate-shards
           merge-multiple: true
       - name: each matchup's wins against gateNeeded, over every shard
-        run: target/release/jackioh gate merge gate-shards
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          target/release/jackioh gate merge gate-shards 2>&1 | tee -a "$RUNNER_TEMP/failures/gate-merge.log"
+      # Each gate that missed, by its name and the wins it needs, for the report's table (#6077).
+      - if: failure() || cancelled()
+        uses: ./.github/actions/failures
+        with:
+          job: ai gates (full)
 
   # The Rust tests too slow or too statistical for every pull request: each `#[ignore = "daily: …"]`
   # in the workspace, its reason naming what holds the same rule per pull request (acceptance.rs
@@ -437,7 +471,7 @@ jobs:
           # shellcheck disable=SC2086 # TARGETS and ARGS are several arguments on purpose.
           cargo test $TARGETS --features jackioh-engine/testkit,jackioh-engine/ts -- --ignored $ARGS 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/cargo-test.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: daily tests (${{ matrix.leg }})
@@ -533,7 +567,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           pnpm --dir e2e exec cypress run --component --browser chrome --spec "$specs" 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/cypress-component.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: e2e component (${{ matrix.shard }}/${{ strategy.job-total }})
@@ -577,7 +611,7 @@ jobs:
           pnpm exec vitest run --project web src/audio/ src/fx/ src/cards/art/convention.test.ts \
             src/net/promote-production.test.ts src/net/promote-staging.test.ts src/tutorial/scripts/ 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/vitest-web.log"
-      - if: failure()
+      - if: failure() || cancelled()
         uses: ./.github/actions/failures
         with:
           job: web (audio, fx, asset and daily tests)
@@ -652,9 +686,10 @@ jobs:
   # ------------------------------------------------------------------------------------------------
 
   # One issue, found by its exact title: opened (or commented on) when anything above did not pass,
-  # closed when everything did on `_staging`, the default branch or a promotion, and handed to the
-  # night bot when the red run is on one of those. It never checks out or runs code; the job names it quotes reach the shell through the
-  # API's JSON and env, never through `${{ }}` in the script.
+  # closed when everything did, on `_staging` or a promotion, and handed to the night bot when the
+  # red run is on one of those. It checks out scripts/ alone, for scripts/staging-fix.sh, and runs
+  # nothing else of the tree; the job names it quotes reach the shell through the API's JSON and env,
+  # never through `${{ }}` in the script.
   report:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
     if: ${{ vars.PIPELINE_OWNER != 'false' && (!cancelled() && github.event_name != 'schedule') }}
@@ -664,8 +699,16 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: read
+      contents: read # scripts/, below
       issues: write
+      pull-requests: write # a branch's red run is reported on its pull request (#6011)
     steps:
+      # scripts/staging-fix.sh, the test the freeze makes too (#6011). Nothing else of the tree is
+      # read or run, and the checkout keeps no token.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
       # Each failed test job's failures.json (.github/actions/failures, #6010), one folder an artifact.
       # None at all is a green run's or one whose failures are not tests: the issue keeps its table.
       - uses: actions/download-artifact@v4
@@ -677,6 +720,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          # scripts/staging-fix.sh's `gh run list` reads the repository from here.
+          GH_REPO: ${{ github.repository }}
           FAILURES: ${{ runner.temp }}/failures
           # The most the failing tests may take of an issue's body or comment, whose limit is 65,536
           # characters: about ten jobs' blocks at failures.json's 4 KB (scripts/failures.py FILE_BYTES).
@@ -696,6 +741,11 @@ jobs:
           # How many of a red staging run's suspects its issue lists (#6016), and the run-name of a
           # run that tested no gating job, which is no "last green" to list them from.
           SUSPECTS_LISTED: "50"
+          # How many of the findings nobody was handed yet a comment names (#6077); the table has all.
+          NEW_LISTED: "30"
+          # scripts/findings.py's answer for this run, and the run's line for the data branch.
+          FINDINGS_RESULT: ${{ runner.temp }}/findings-result.json
+          RUN_LINE: ${{ runner.temp }}/super-run-line.json
           REPORT_ONLY_RUN: "super (report-only)"
           DAILY_TITLE: "CI: daily super run failed"
           # A promotion pull request's own issue; scripts/promote-production.sh names it (SUPER_TITLE).
@@ -712,54 +762,86 @@ jobs:
         run: |
           set -euo pipefail
           echo "results: $RESULTS"
+          # pushed_since: did a commit of staging ever test the last fix (#6011)?
+          # shellcheck source=scripts/staging-fix.sh
+          . scripts/staging-fix.sh
+          # The run's day, for the findings' first-seen dates (#6077).
+          : "${TODAY:=$(date -u +%F)}"
+          rm -f "$FINDINGS_RESULT" "$RUN_LINE"
+
+          # A run none of whose jobs ran tested nothing (#6011): it opens nothing and closes nothing,
+          # since "no job failed" would otherwise read as green and close staging's issue.
+          ran=false
+          for result in $RESULTS; do
+            [ "$result" = skipped ] || ran=true
+          done
+          if [ "$ran" = false ]; then
+            echo "no job of this run ran: no issue is opened, commented on or closed"
+            echo "### no job of this run ran, so nothing is reported" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
 
           # A promotion pull request into production has its own issue, so its run never closes, or
           # comments on, the daily one.
           candidate=false
-          TITLE=$DAILY_TITLE
+          TITLE=''
           if [ "$EVENT" = pull_request ] && [ "$BASE" = _production ]; then
             candidate=true
             TITLE=$CANDIDATE_TITLE
           fi
-          export TITLE
-          # The runs the daily issue belongs to: on `_staging` (the daily run, production's gate) and on
-          # the default branch, whose commits reach `_staging` within two hours. Any other branch's run
-          # tests that branch's change.
+          # The daily issue belongs to the runs on `_staging` alone (#6011): the freeze finds staging's
+          # issue by that title, a red run on staging adopts whatever open issue carries it, and a green
+          # one closes it. #5927 was a side branch's red run under that title, and staging's next red
+          # run took it for its own. Any other branch's run, the default branch's included, tests that
+          # branch's change: it reads and writes no issue, and reports on the branch's pull request or
+          # in the run's summary.
           gate=false
-          if [ "$candidate" = false ] && { [ "$REF" = "$STAGING_BRANCH" ] || [ "$REF" = "$DEFAULT_BRANCH" ]; }; then
+          if [ "$candidate" = false ] && [ "$REF" = "$STAGING_BRANCH" ]; then
             gate=true
+            TITLE=$DAILY_TITLE
           fi
+          export TITLE
+
+          # The run's line for the data branch the alerts use (#6077, #6009): its date, commit, whether
+          # the gating half passed, how many findings stand and the oldest one's age. Written when this
+          # step ends, whatever it reported, for a run on `_staging` whose jobs ran.
+          gating_result=''
+          run_line() {
+            if [ "$gate" = true ] && [ -n "$gating_result" ]; then
+              python3 scripts/findings.py line --date "$TODAY" --run-id "$RUN_ID" --commit "$SHA" --halves "$HALVES" \
+                --gating "$gating_result" --result "$FINDINGS_RESULT" > "$RUN_LINE" || return 0
+              { printf '### this run as one line\n\n~~~json\n'; cat "$RUN_LINE"; printf '~~~\n'; } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          }
+          trap run_line EXIT
 
           # The open issue titled $1, or nothing.
           open_issue() {
             T=$1 gh issue list --repo "$REPO" --state open --search "in:title \"$1\"" \
               --json number,title --jq "map(select(.title == env.T)) | .[0].number // empty"
           }
-          open=$(open_issue "$TITLE")
+          open=''
+          [ -z "$TITLE" ] || open=$(open_issue "$TITLE")
           where="[super run $RUN_ID]($RUN_URL) on \`$REF\` (\`${SHA:0:7}\`, $EVENT)"
           [ "$candidate" = false ] || where="[super run $RUN_ID]($RUN_URL) on #$PR, the promotion of \`${SHA:0:12}\` into production,"
 
           # Hands the issue to the night bot: assigned to it and queued, as a person assigning it
-          # would, for a red run on `_staging`, the default branch or a promotion pull request only, all
+          # would, for a red run on `_staging` or a promotion pull request only, all
           # as high priority and hard since production waits on them (docs/issues-and-patches.md; the
           # daily one too since 2026-11-10, after a medium plan fixed part of a red run). A failure here
-          # leaves the report standing for a person.
+          # (its status says so) leaves the report standing for a person.
           hand_over() {
-            if [ "$candidate" = true ]; then
-              gh issue edit "$1" --repo "$REPO" --add-assignee "$BOT_LOGIN" --add-label "bot:build" \
-                --add-label "priority:high" --add-label "difficulty:hard" \
-                && echo "handed #$1 to @$BOT_LOGIN, high priority" \
-                || echo "::warning::could not hand #$1 to @$BOT_LOGIN"
-              return 0
-            fi
-            if [ "$gate" = false ]; then
+            if [ "$candidate" = false ] && [ "$gate" = false ]; then
               echo "a run on $REF: #$1 is not handed to @$BOT_LOGIN"
               return 0
             fi
-            gh issue edit "$1" --repo "$REPO" --add-assignee "$BOT_LOGIN" --add-label "bot:build" \
-              --add-label "priority:high" --add-label "difficulty:hard" \
-              && echo "handed #$1 to @$BOT_LOGIN, high priority" \
-              || echo "::warning::could not hand #$1 to @$BOT_LOGIN"
+            if gh issue edit "$1" --repo "$REPO" --add-assignee "$BOT_LOGIN" --add-label "bot:build" \
+              --add-label "priority:high" --add-label "difficulty:hard"; then
+              echo "handed #$1 to @$BOT_LOGIN, high priority"
+            else
+              echo "::warning::could not hand #$1 to @$BOT_LOGIN"
+              return 1
+            fi
           }
 
           # Comments $2 on issue $1, handing it over when nobody has it, or opens an issue titled $3 with
@@ -769,19 +851,20 @@ jobs:
               gh issue comment "$1" --repo "$REPO" --body "$2"
               echo "commented on #$1"
               if [ "$(gh issue view "$1" --repo "$REPO" --json assignees --jq '.assignees | length')" = 0 ]; then
-                hand_over "$1"
+                hand_over "$1" || true
               fi
             else
               url=$(gh issue create --repo "$REPO" --title "$3" --body "$2")
               echo "opened $url"
-              hand_over "${url##*/}"
+              hand_over "${url##*/}" || true
             fi
           }
 
           # This attempt's jobs that ended badly, as rows of the issue's table: the report-only ones
           # (REPORT_ONLY_JOBS) for `report-only`, the gating ones for `gating`. A job skipped because one
-          # it needs failed is left out: the one that failed is listed. The filter's `\(...)` is jq's,
-          # not the shell's.
+          # it needs failed is left out: the one that failed is listed. A job that ran out of time ends
+          # `cancelled` with the step it was in `cancelled` too, which its row names (#6010); a run a
+          # person cancels never gets here. The filter's `\(...)` is jq's, not the shell's.
           ended_badly() {
             # shellcheck disable=SC2016 # $only, $name and $job are jq's variables, not the shell's.
             KIND=$1 gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" --jq '
@@ -790,7 +873,9 @@ jobs:
               | select(.status == "completed")
               | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral")
               | select((.name as $name | any($only[]; . as $job | $name == $job or ($name | startswith($job + " (")))) == (env.KIND == "report-only"))
-              | "| [\(.name | gsub("\\|"; "\\|"))](\(.html_url)) | \(.conclusion) |"'
+              | ([.steps[]? | select(.conclusion == "cancelled") | .name][0] // "") as $step
+              | (if .conclusion == "cancelled" then "cancelled: out of time" + (if $step == "" then "" else " in the step \"\($step | gsub("\\|"; "\\|"))\"" end) else .conclusion end) as $how
+              | "| [\(.name | gsub("\\|"; "\\|"))](\(.html_url)) | \($how) |"'
           }
           # The failing tests of the jobs in the table rows $1, each job's failures.json block fenced
           # under its name (#6010): the night bot reads them here, since it cannot open a job's log.
@@ -815,6 +900,95 @@ jobs:
                     (if $cut.left > 0 then "… and \($cut.left) more job(s), in this run'"'"'s `failures-*` artifacts.\n" else empty end)
                 end' $files || echo "::warning::could not read the jobs' failures.json"
           }
+          # The report-only jobs' failures (#6077), on their own issue, which holds nothing (the header).
+          # Each finding has a key that lasts from run to run (scripts/failures.py writes them,
+          # scripts/findings.py keeps them), and the issue's body one table of the standing ones with
+          # each one's first-seen date, which this updates in place. A finding leaves once three runs
+          # running did not see it, and the issue closes when none stands. The night bot is handed what
+          # is new: a comment names the findings nobody was handed yet, and only then is an issue
+          # handed over, so a successor of an issue a pull request closed, carrying the same standing
+          # seed, is no new `priority:high` planning run (#5297, #5344, #5575, #5761, #5851 and #5984
+          # were six in a row). The newest issue of the title, open or closed, holds the table.
+          standing_findings() {
+            local work prev number state standing section unhanded target how said body
+            work=$(mktemp -d)
+            prev=$(T=$FINDINGS_TITLE gh issue list --repo "$REPO" --state all --search "in:title \"$FINDINGS_TITLE\" sort:created-desc" --limit 10 \
+              --json number,title,state --jq 'map(select(.title == env.T)) | sort_by(.number) | last // empty | "\(.number) \(.state | ascii_downcase)"')
+            number='' state=''
+            [ -z "$prev" ] || read -r number state <<<"$prev"
+            : > "$work/was.md"
+            [ -z "$number" ] || gh issue view "$number" --repo "$REPO" --json body --jq '.body // ""' > "$work/was.md"
+            gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" \
+              --jq '.jobs[] | "\(.conclusion // "none")\t\(.name)"' > "$work/jobs.tsv"
+            printf '%s\n' "$findings" | sed -n 's/^| \[\(.*\)\](http.*$/\1/p' > "$work/failed.txt"
+            python3 scripts/findings.py update --body "$work/was.md" --failures "$FAILURES" --jobs "$work/jobs.tsv" \
+              --failed "$work/failed.txt" --run-id "$RUN_ID" --date "$TODAY" --runs-url "${RUN_URL%/*}" --out "$FINDINGS_RESULT"
+            standing=$(jq -r .standing "$FINDINGS_RESULT")
+            section=$(jq -r .section "$FINDINGS_RESULT")
+            unhanded=$(jq -r '.unhanded | length' "$FINDINGS_RESULT")
+            if [ "$standing" = 0 ]; then
+              if [ "$state" = open ]; then
+                gh issue close "$number" --repo "$REPO" --reason completed --comment "$where passed every report-only job, and no finding stands: none was seen in $(jq -r .clear_after "$FINDINGS_RESULT") runs running."
+                echo "closed #$number"
+              fi
+              return 0
+            fi
+            how="$where found failures in its report-only jobs:"
+            [ -n "$findings" ] || how="$where found no failure in its report-only jobs. A finding below stands until $(jq -r .clear_after "$FINDINGS_RESULT") runs running have not seen it."
+            printf '%s\n' \
+              "$how" \
+              "" \
+              "| Job | Result |" \
+              "|---|---|" \
+              "${findings:-| none | |}" \
+              "" \
+              "$section" \
+              "" \
+              "Each link opens that job's log. These jobs hold neither \`$STAGING_BRANCH\` nor production (\`super.yml\`'s header): a run whose gating jobs pass promotes as ever. This issue stays open while a finding stands, each run that ran these jobs updates the table above in place, and a comment names the findings that are new." \
+              "" \
+              "---" \
+              "_Posted by \`.github/workflows/super.yml\`._" > "$work/body.md"
+            if [ "$state" = open ]; then
+              target=$number
+              gh issue edit "$target" --repo "$REPO" --body-file "$work/body.md"
+              echo "updated #$target: $standing finding(s) stand"
+            elif [ -z "$findings" ]; then
+              # Closed, and this run saw none: the closed issue keeps counting, and no successor opens
+              # for a finding this run did not see.
+              [ -z "$number" ] || gh issue edit "$number" --repo "$REPO" --body-file "$work/body.md"
+              echo "no failure in this run; $standing finding(s) of #${number:-none} still count their clean runs"
+              return 0
+            else
+              said=$(gh issue create --repo "$REPO" --title "$FINDINGS_TITLE" --body-file "$work/body.md")
+              target=${said##*/}
+              echo "opened $said"
+            fi
+            if [ "$unhanded" = 0 ]; then
+              echo "every finding in #$target was handed over before: no comment, and nothing is handed over again"
+              return 0
+            fi
+            # shellcheck disable=SC2016 # jq's string interpolation, not the shell's.
+            body=$(printf '%s\n' \
+              "$where found $unhanded finding(s) in its report-only jobs that nobody was handed yet ($standing stand in all; this issue's table has each one's first-seen date):" \
+              "" \
+              "$(jq -r '(.unhanded[:(env.NEW_LISTED | tonumber)][] | "- `\(.)`"), (if (.unhanded | length) > (env.NEW_LISTED | tonumber) then "- … and \((.unhanded | length) - (env.NEW_LISTED | tonumber)) more, in the table" else empty end)' "$FINDINGS_RESULT")" \
+              "" \
+              "$(tested "$findings")" \
+              "" \
+              "Night bot: these are real failures and yours (\`priority:high\`), though production does not wait on them. Root-cause each failed job from its log and fix it in a pull request on \`$DEFAULT_BRANCH\`: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is \`cargo jackioh fuzz --from <seed> --seeds 1\`, with \`--handicap\` for the handicapped wave and \`--duos\` for the Duos wave; a daily test is \`cargo test -p <crate> <name> -- --ignored\`), and say in the pull request which job here the fix makes pass and how you checked it." \
+              "" \
+              "---" \
+              "_Posted by \`.github/workflows/super.yml\`._")
+            gh issue comment "$target" --repo "$REPO" --body "$body"
+            echo "commented on #$target: $unhanded finding(s) nobody was handed yet"
+            # Someone already on it, the bot or a person, keeps it; with nobody, the night bot gets it.
+            if [ "$(gh issue view "$target" --repo "$REPO" --json assignees --jq '.assignees | length')" = 0 ]; then
+              hand_over "$target" || return 0
+            fi
+            python3 scripts/findings.py handed --body "$work/body.md" > "$work/handed.md"
+            gh issue edit "$target" --repo "$REPO" --body-file "$work/handed.md"
+          }
+
           failed=$(ended_badly gating)
           findings=$(ended_badly report-only)
           # Red is a gating job that failed. `needs` reads a report-only job's failure as `success`
@@ -842,6 +1016,9 @@ jobs:
           fi
           echo "gating: ${failed:-none}"
           echo "report-only: ${findings:-none}"
+          gating_result=passed
+          [ "$red" = false ] || gating_result=failed
+          [ "$HALVES" != report-only ] || gating_result="not run"
 
           if [ "$candidate" = false ] && [ "$gate" = false ]; then
             # A branch's run tests its change, so every job that failed there is its author's, gating or not.
@@ -849,33 +1026,10 @@ jobs:
               red=true
               failed=$(printf '%s\n%s\n' "$failed" "$findings" | sed '/^$/d')
             fi
-          elif [ -n "$findings" ]; then
-            # The report-only jobs' failures: the night bot's, high priority, on their own issue, which
-            # holds nothing (the header).
-            findings_body=$(printf '%s\n' \
-              "$where found failures in its report-only jobs:" \
-              "" \
-              "| Job | Result |" \
-              "|---|---|" \
-              "$findings" \
-              "" \
-              "$(tested "$findings")" \
-              "" \
-              "Each link opens that job's log. These jobs hold neither \`$STAGING_BRANCH\` nor production (\`super.yml\`'s header): a run whose gating jobs pass promotes as ever. This issue stays open while they fail, and the next run whose report-only jobs all pass closes it." \
-              "" \
-              "Night bot: these are real failures and yours (\`priority:high\`), though production does not wait on them. Root-cause each failed job from its log and fix it in a pull request on \`$DEFAULT_BRANCH\`: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is \`cargo jackioh fuzz --from <seed> --seeds 1\`, with \`--handicap\` for the handicapped wave and \`--duos\` for the Duos wave; a daily test is \`cargo test -p <crate> <name> -- --ignored\`), and say in the pull request which job here the fix makes pass and how you checked it." \
-              "" \
-              "---" \
-              "_Posted by \`.github/workflows/super.yml\`._")
-            post "$(open_issue "$FINDINGS_TITLE")" "$findings_body" "$FINDINGS_TITLE"
-          elif [ "$red" = false ] && [ "$HALVES" != gating ]; then
-            # Every report-only job ran and passed: a red run's skipped jobs tested nothing, so only a
-            # green one closes their issue, and a gating run never ran them.
-            findings_open=$(open_issue "$FINDINGS_TITLE")
-            if [ -n "$findings_open" ]; then
-              gh issue close "$findings_open" --repo "$REPO" --reason completed --comment "$where passed every report-only job."
-              echo "closed #$findings_open"
-            fi
+          elif [ "$HALVES" != gating ] && { [ -n "$findings" ] || [ "$red" = false ]; }; then
+            # This run ran the report-only jobs: a red run with none of their failures listed skipped
+            # them (the build they need failed), and a gating run never ran them.
+            standing_findings
           fi
 
           if [ "$red" = false ]; then
@@ -898,6 +1052,61 @@ jobs:
 
           if [ -z "$failed" ]; then
             failed="| [the run]($RUN_URL) | a job did not pass; see the run |"
+          fi
+
+          # A branch's red run (#6011): in the run's summary, and on the branch's pull request when it
+          # has one open. No issue, so nothing here can be taken for staging's.
+          if [ "$candidate" = false ] && [ "$gate" = false ]; then
+            body=$(printf '%s\n' \
+              "$where failed:" \
+              "" \
+              "| Job | Result |" \
+              "|---|---|" \
+              "$failed" \
+              "" \
+              "$(tested "$failed")" \
+              "" \
+              "Each link opens that job's log. This run is on \`$REF\`, not \`$STAGING_BRANCH\`: it tests that branch's change, so the branch's author fixes it. It opens no issue and is not handed to the night bot. \`gh workflow run super.yml --ref $REF\` runs it again." \
+              "" \
+              "---" \
+              "_Posted by \`.github/workflows/super.yml\`._")
+            printf '%s\n' "$body" >> "$GITHUB_STEP_SUMMARY"
+            pr=$(gh pr list --repo "$REPO" --head "$REF" --state open --json number --jq '.[0].number // empty' || true)
+            if [ -n "$pr" ] && gh pr comment "$pr" --repo "$REPO" --body "$body"; then
+              echo "reported on #$pr, the pull request of $REF, and in the run's summary"
+            else
+              echo "reported in the run's summary: $REF has no open pull request to comment on"
+            fi
+            exit 0
+          fi
+
+          # A red run on a commit older than the last fix opens nothing (#6011). #4265 and #4284 each
+          # reported a commit that lacked the pull request which had just fixed every red job, and each
+          # cost a planning run that found nothing left to fix. The test is the freeze's
+          # (scripts/staging-fix.sh): the commit was pushed before the newest closed daily issue
+          # closed, so it never tested that issue's fix, and staging moves on to a commit that has it
+          # (scripts/promote-staging.sh), whose run reports whatever is still red. A lookup that fails
+          # proves nothing, so the issue opens as before.
+          if [ "$gate" = true ] && [ -z "$open" ]; then
+            fix=$(gh issue list --repo "$REPO" --state closed --search "in:title \"$DAILY_TITLE\" sort:created-desc" --limit 10 \
+              --json number,title,closedAt --jq 'map(select(.title == env.TITLE)) | sort_by(.number) | last // empty | "\(.number) \(.closedAt)"' || true)
+            if [ -n "$fix" ]; then
+              read -r fixed fixed_at <<<"$fix"
+              seen=$(MAIN_BRANCH=$DEFAULT_BRANCH pushed_since "$SHA" "$fixed_at") || seen=unknown
+              if [ -z "$seen" ]; then
+                gh issue comment "$fixed" --repo "$REPO" --body "$(printf '%s\n' \
+                  "$where failed, but it tested \`${SHA:0:12}\`, pushed before this closed ($fixed_at), so it never tested this issue's fix. No issue is opened for it and nothing is handed over: \`$STAGING_BRANCH\` moves to a commit that has the fix (scripts/promote-staging.sh, the freeze), and the run there reports whatever is still red." \
+                  "" \
+                  "| Job | Result |" \
+                  "|---|---|" \
+                  "$failed" \
+                  "" \
+                  "---" \
+                  "_Posted by \`.github/workflows/super.yml\`._")"
+                echo "commented on #$fixed, closed at $fixed_at: this run tested ${SHA:0:12}, pushed before that, so no issue is opened"
+                exit 0
+              fi
+            fi
           fi
 
           # One red staging, one issue, one fix. On 2026-11-23 the daily run and a promotion's run went
@@ -923,19 +1132,16 @@ jobs:
             fi
           fi
 
-          # Staging's red run, main's and a promotion's are the night bot's to fix, first; a branch's is
-          # its author's.
+          # Staging's red run and a promotion's are the night bot's to fix, first.
           if [ "$fold" = daily ]; then
             owner="Night bot: #$PR promotes \`${SHA:0:12}\`, a commit of \`$STAGING_BRANCH\`, and its run is red while this issue, \`$STAGING_BRANCH\`'s red run, is open, so it is reported here and not in an issue of its own: one red \`$STAGING_BRANCH\`, one issue, one fix. Fix these jobs too, in the pull request on \`$DEFAULT_BRANCH\` that closes this, building on it if one is open. When it closes this, \`$STAGING_BRANCH\` takes main's first green commit after the close and the super run starts on it at once; a run there that passes every job promotes it to production by itself. Root-cause each failed job from its log: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. You cannot change \`.github/\`: make the part of the fix that lives elsewhere, and give a person the exact lines for the rest."
           elif [ "$candidate" = true ]; then
             owner="Night bot: production waits on this run, so it is yours and it comes first (\`priority:high\`, and you take it before every other queued item). #$PR promotes \`${SHA:0:12}\`, a commit of \`$STAGING_BRANCH\` (and so of \`$DEFAULT_BRANCH\`), so the fix lands on \`$DEFAULT_BRANCH\` like any other. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is \`cargo jackioh fuzz --from <seed> --seeds 1\`, with \`--handicap\` for the handicapped wave and \`--duos\` for the Duos wave; a daily test is \`cargo test -p <crate> <name> -- --ignored\`). Say in the pull request which job here the fix makes pass and how you checked it. You cannot change \`.github/\`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them. Once the fix is on \`$DEFAULT_BRANCH\`, promote-staging.yml brings it to \`$STAGING_BRANCH\` within two hours, which starts the gating run there that promotes it once it passes, or a \`/promote\` on the production issue tests staging's newer commit sooner."
-          elif [ "$gate" = true ]; then
+          else
             owner="Night bot: this run is on \`$REF\`, so it is yours, and it comes first (\`priority:high\`, and you take it before every other queued item): production promotes itself only from a run on \`$STAGING_BRANCH\` that passes every gating job, so it waits on this fix, and \`$STAGING_BRANCH\` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on \`$DEFAULT_BRANCH\` that closes this: when it closes, \`$STAGING_BRANCH\` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is \`cargo jackioh fuzz --from <seed> --seeds 1\`, with \`--handicap\` for the handicapped wave and \`--duos\` for the Duos wave; a daily test is \`cargo test -p <crate> <name> -- --ignored\`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked \`#[ignore = \"daily: …\"]\` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change \`.github/\`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them."
             if [ "$fold" = candidate ]; then
               owner="This issue was a promotion's red run (\"$CANDIDATE_TITLE\") and now stands for \`$REF\`'s too, retitled so the freeze waits on its fix: one red \`$STAGING_BRANCH\`, one issue, one fix. If a pull request for it is open, build on that one. $owner"
             fi
-          else
-            owner="This run is on \`$REF\`, not \`$STAGING_BRANCH\` or \`$DEFAULT_BRANCH\`: it tests that branch's change, so the branch's author fixes it, and it is not handed to the night bot."
           fi
 
           # A red run on staging's suspects (#6016): main's commits since the last commit of staging a
@@ -975,3 +1181,13 @@ jobs:
             "_Posted by \`.github/workflows/super.yml\`._")
 
           post "$open" "$body" "$TITLE"
+      # The line above, kept where the Actions API can read it until the data branch of #6009 exists;
+      # appending it there is that issue's step.
+      - name: keep the run's line
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: super-run-line
+          path: ${{ runner.temp }}/super-run-line.json
+          if-no-files-found: ignore
+          retention-days: 90

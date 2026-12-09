@@ -557,6 +557,7 @@ jobs:
         uses: ./.github/actions/bot-token
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
       - name: deliver (push sweep/shadow-ban, open its pull request, auto-merge)
         if: ${{ steps.record.outputs.changed == 'true' }}
         env:
@@ -607,6 +608,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078, docs/repository-secrets.md).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
           WHY: ${{ needs.due.outputs.why }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -621,8 +624,14 @@ jobs:
             echo
             echo "A ban of a set outside the sets that may hold bans needs a ruling that adds it (R732000, R1186000); more than half of a set banned means the AI is improved until it bans no more (R732000). The report is the run's \`sweep-${{ github.run_number }}\` artifact (\`report-of-record.md\`)."
           } > "$out/issue.md"
-          gh issue create -R "$REPO" --title "Patch: the shadow ban's sweep after $WHY is refused by sweep --write" \
-            --label human --body-file "$out/issue.md"
+          url=$(gh issue create -R "$REPO" --title "Patch: the shadow ban's sweep after $WHY is refused by sweep --write" \
+            --label human --body-file "$out/issue.md")
+          echo "opened $url"
+          # #6078: an issue for a person names one as it opens; a refused login leaves the others'.
+          for who in ${ASSIGNEES//,/ }; do
+            gh issue edit "${url##*/}" -R "$REPO" --add-assignee "$who" || echo "::warning::could not assign $who to $url"
+          done
+          [ -n "$ASSIGNEES" ] || echo "::warning::HUMAN_ALERT_ASSIGNEES is not set, so $url waits on a person and names none (#6078)"
           echo "::error::sweep --write refused the record: an issue is open for it"
           exit 1
       - uses: actions/upload-artifact@v4

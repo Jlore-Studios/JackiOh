@@ -80,6 +80,7 @@ jobs:
         uses: ./.bot-token/.github/actions/bot-token
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
+          assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
       - uses: actions/checkout@v4
         with:
           ref: main
