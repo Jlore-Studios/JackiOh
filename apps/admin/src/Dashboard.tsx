@@ -1,10 +1,10 @@
 // The dashboard, one page: Account, Server (#6022), Holdings and Dev tools, Rating, Leaderboard, News posts, Audit. One
 // request at a time (every action button waits while one is out); the status line shows its answer, and
-// each answer moves `revision`, so every section reads what the request left.
+// each answer from the server, success or refusal, moves `revision`, so every section reads what the request left; no answer moves nothing.
 
 import { useCallback, useId, useRef, useState, type ReactElement } from "react";
 
-import { messageOf, type AdminApi } from "./api.ts";
+import { ApiError, messageOf, type AdminApi } from "./api.ts";
 import { Audit } from "./Audit.tsx";
 import { Awake } from "./Awake.tsx";
 import { Holdings } from "./Holdings.tsx";
@@ -63,6 +63,7 @@ export function Dashboard({ api, me, onSignOut }: { api: AdminApi; me: AdminMe; 
       (cause: unknown) => {
         busy.current = false;
         setStatus({ kind: "failed", text: messageOf(cause) });
+        if (cause instanceof ApiError) setRevision((count) => count + 1);
       },
     );
   }, []);

@@ -50,8 +50,7 @@ Titles, summaries, usernames and audit entries are React text, never markup: no 
 
 ## What it does
 
-One page, in sections (`src/Dashboard.tsx`), one request at a time; each answered request reads every
-section again.
+One page, in sections (`src/Dashboard.tsx`), one request at a time; each request the server answers, success or refusal, reads every section again (an unreachable one reads nothing).
 
 - **Account**: the username and profile id, whether the server is strict, whether two-step sign-in is
   on, and Sign out (which forgets the tab's session and revokes it, `scope=local`).
@@ -70,12 +69,12 @@ section again.
   reset.
 - **Leaderboard** (`src/Leaderboard.tsx`): every row of either ladder, people and bots marked, a bot's
   strength and persona beside its row (read-only), hand-set ratings marked.
-- **News posts** (`src/News.tsx`): post (`POST /api/admin/news`), every post newest first, Take down
+- **News posts** (`src/News.tsx`): post (`POST /api/admin/news`), the newest `NEWS_POSTS_PAGE` posts newest first, Take down
   (`DELETE /api/admin/news/{id}`). A post pays no reward; a reward goes in `crates/server/news.json` by
   pull request.
 - **Audit** (`src/Audit.tsx`): every admin action, newest first, its request and the state before and
-  after as `JSON.stringify` text. A filter row narrows the list to one acting account or one route
-  (`?profile_id=`, `?route=`), and Older appends the next page past the shown list's `nextBeforeId`
+  after as `JSON.stringify` text. A filter row narrows the list to one acting account or one route,
+  optionally within a Since/Until window (`?profile_id=`, `?route=`, `?since=`, `?until=`), and Older appends the next page past the shown list's `nextBeforeId`
   (`?before_id=`), read with the filter that produced the shown rows; an Older answer overtaken by a
   newer first page is dropped.
 
@@ -189,7 +188,7 @@ drives: `admin-sign-in-*` (`email`, `password`, `submit`, `method-password`, `me
 `admin-rating-{value,deviation,volatility,hand-set,earned,input,set,reset}-<ladder>`, `admin-ladder-<ladder>`,
 `admin-leaderboard-row` (with `data-profile-id`, `data-kind`, `data-hand-set`, `data-you`), `admin-news-*`
 (`admin-news-row` with `data-post-id`, `data-taken-down`), `admin-audit-row` (with `data-action-id`),
-`admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-apply`, `admin-audit-clear`
+`admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`
 and `admin-audit-older`.
 
 ## Left to a person

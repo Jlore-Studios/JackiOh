@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { adminApi } from "./api.ts";
+import { UNREACHABLE_MESSAGE, adminApi } from "./api.ts";
 import { Dashboard } from "./Dashboard.tsx";
 import { NO_REWARD_NOTE } from "./News.tsx";
 import { json, when } from "./section.ts";
@@ -199,6 +199,22 @@ describe("Holdings and Dev tools", () => {
       expect(reads()).toBe(before + Object.keys(dashboardRoutes()).length - 2);
     });
   });
+
+  it("a failure with no answer reads nothing again", async () => {
+    const { fake, user } = open({
+      "POST /api/dev/fill": () => {
+        throw new Error("boom");
+      },
+    });
+    await loaded();
+    const reads = (): number => fake.calls.filter((call) => call.method === "GET").length;
+    const before = reads();
+    await user.click(screen.getByTestId(testids.fill));
+    await waitFor(() => {
+      expect(status()).toHaveTextContent(UNREACHABLE_MESSAGE);
+    });
+    expect(reads()).toBe(before);
+  });
 });
 
 describe("Rating", () => {
@@ -363,6 +379,39 @@ describe("News posts", () => {
       expect(status()).toHaveTextContent("Taken down.");
     });
   });
+
+  it("a refused Take down reads the News panel again", async () => {
+    let newsReads = 0;
+    const { fake, user } = open({
+      "DELETE /api/admin/news/n-2": { status: 409, body: { error: { code: "conflict", message: "That post is taken down already." } } },
+      "GET /api/admin/news": () => {
+        newsReads += 1;
+        return newsReads === 1
+          ? { body: NEWS }
+          : {
+              body: {
+                posts: NEWS.posts.map((post) =>
+                  post.id === "n-2" ? { ...post, takenDownAt: AT } : post,
+                ),
+              },
+            };
+      },
+    });
+    await loaded();
+    await user.click(screen.getByTestId(testids.newsTakeDown));
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("That post is taken down already.");
+    });
+    await waitFor(() => {
+      expect(fake.sent("GET", "/api/admin/news")).toHaveLength(2);
+    });
+    await waitFor(() => {
+      const rows = screen.getAllByTestId(testids.newsRow);
+      expect(rows.map((row) => row.dataset["postId"])).toEqual(["n-2", "n-1"]);
+      for (const row of rows) expect(row).toHaveAttribute("data-taken-down", "true");
+    });
+    expect(screen.queryByTestId(testids.newsTakeDown)).toBeNull();
+  });
 });
 
 describe("Audit", () => {
@@ -382,6 +431,16 @@ describe("Audit", () => {
     // An account that is gone is named by its profile id.
     expect(older).toHaveTextContent("p-gone");
     expect(older).toHaveTextContent("null");
+  });
+
+  it("names a deleted account as gone when both profileId and username are empty", async () => {
+    open({
+      "GET /api/admin/audit": {
+        body: { actions: [{ ...AUDIT.actions[0], id: 8, profileId: "", username: "" }], nextBeforeId: null },
+      },
+    });
+    await loaded();
+    expect(screen.getByTestId(testids.auditRow)).toHaveTextContent("an account that is gone");
   });
 
   it("Refresh reads it again", async () => {
