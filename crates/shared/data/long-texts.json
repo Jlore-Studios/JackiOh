@@ -189,6 +189,2025 @@
       "radiant": {
         "en": "Armor X, the same X as its X/X stats: it is summoned as an X/X, its X set by the card that summons it."
       }
+    },
+    "classic-003": {
+      "base": {
+        "en": "Heal any Unit or hero, on either side, by {heal}. A Unit can't go above its maximum health."
+      }
+    },
+    "classic-016": {
+      "base": {
+        "en": "Trample.\nDeal {damage} damage to any Unit or hero. If it hits a Unit, the damage beyond its health goes to that Unit's hero."
+      }
+    },
+    "classic-019": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero. Then your largest pile, counting your own deck, graveyard and exile as this resolves, adds its effect: Deck, draw {draw}; Graveyard, gain {mana} mana this turn; Exile, the hit deals {extraDamage} more damage. Ties go to the pile listed first."
+      },
+      "radiant": {
+        "en": "Deal {damage} damage to any Unit or hero. Then your two largest piles, counting your own deck, graveyard and exile as this resolves, add their effects: Deck, draw {draw}; Graveyard, gain {mana} mana this turn; Exile, the hit deals {extraDamage} more damage. Ties go to the pile listed first."
+      }
+    },
+    "classic-020": {
+      "base": {
+        "en": "Activate, once per turn: Choose one: deal {damage} damage to any Unit or hero, ignoring its Armor; your opponent discards {discards|random card|random cards}; or choose a Unit on either side, which is destroyed at the start of your next turn if it has stayed on the field until then."
+      },
+      "radiant": {
+        "en": "Activate, once per turn: Choose one: deal {damage} damage to any Unit or hero, ignoring its Armor; your opponent discards {discards|random card|random cards}; or every enemy Unit on the field at the start of your next turn is destroyed then."
+      }
+    },
+    "classic-021": {
+      "base": {
+        "en": "Activate, once per turn: Tribute another Unit of yours. Then this deals damage equal to {multiplier}× that Unit's Attack to any Unit or hero. With 0 Attack, nothing is hit."
+      }
+    },
+    "classic-024": {
+      "base": {
+        "en": "Draw between {least} and {most} cards: the number is rolled at random as this resolves."
+      }
+    },
+    "classic-036": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero. Then, if you have {threshold} or more mana left after paying for this, draw {draw}."
+      },
+      "radiant": {
+        "en": "Deal {damage} damage to any Unit or hero. Then, if your maximum mana is {threshold} or more, draw {draw}."
+      }
+    },
+    "classic-055": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero.\nAt the end of each of your turns while this is in your hand, it becomes a random other Book, which keeps changing the same way at the end of each of your turns."
+      },
+      "radiant": {
+        "en": "Deal {damage} damage to any Unit or hero.\nAt the end of each of your turns while this is in your hand, it becomes a random other Radiant Book, which keeps changing the same way at the end of each of your turns."
+      }
+    },
+    "classic-058": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, draw {cards|card|cards} from the bottom of your opponent's deck. They become yours. With your opponent's deck empty, nothing happens."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, and again at the end of each of your turns, draw {cards|card|cards} from the bottom of your opponent's deck. They become yours. With your opponent's deck empty, nothing happens."
+      }
+    },
+    "classic-059": {
+      "base": {
+        "en": "Cry: Place {tokens|Plague Counter|Plague Counters} on this. Then deal damage to any Unit or hero equal to the number of Plague Counters on the field, on both sides, counted after placing them."
+      }
+    },
+    "classic-061": {
+      "base": {
+        "en": "Tribute 1, Rush, Trample.\nCry: Place {tokens|Plague Counter|Plague Counters} on one permanent you choose, on either side, face-down cards included. Then draw {draw}."
+      }
+    },
+    "classic-063": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, this Trap reveals: place {tokens|Plague Counter|Plague Counters} on each permanent on both sides, face-down cards included, then draw {draw}."
+      }
+    },
+    "classic-065": {
+      "base": {
+        "en": "At the end of each of your turns, flip a coin. On heads, this Trap reveals: Recruit {recruits|card|cards}. On tails, nothing happens and it stays set."
+      },
+      "radiant": {
+        "en": "Revealed.\nAt the end of each of your turns, flip a coin. On tails, Recruit a card, and this stays set to flip again at the end of your next turn. On heads, this Trap reveals: Recruit {recruits|card|cards}."
+      }
+    },
+    "classic-070": {
+      "base": {
+        "en": "Choose one: place {tokens|Plague Counter|Plague Counters} on one permanent you choose, on either side, face-down cards included; or add {cards|random Plague card|random Plague cards} to your hand."
+      },
+      "radiant": {
+        "en": "Choose one: place {tokens|Plague Counter|Plague Counters} on one permanent you choose, on either side, face-down cards included; or add {cards|random Radiant Plague card|random Radiant Plague cards} to your hand."
+      }
+    },
+    "classic-076": {
+      "base": {
+        "en": "Rush.\nCry: Place {tokens|Plague Counter|Plague Counters} on one permanent you choose, on either side, face-down cards included. Then draw {draw}."
+      }
+    },
+    "classic-087": {
+      "base": {
+        "en": "X is the mana you pay for this, at least 1. This enters with X Plague Counters on it.\nAura: Counter every card either player plays whose cost paid equals the number of Plague Counters on this."
+      },
+      "radiant": {
+        "en": "X is the mana you pay for this, at least 1. This enters with X Plague Counters on it.\nAura: Counter every card your opponent plays whose cost paid equals the number of Plague Counters on this."
+      }
+    },
+    "classic-088": {
+      "base": {
+        "en": "At the start of each of your turns, this reveals. Its Aura works only once it is revealed or face-up.\nAura: Enemy Units have −X Attack, not below 0, where X is {multiplier}× the number of Units your opponent controls.\nWhen your opponent controls no Units, Tribute this."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, this reveals. Its Aura works only once it is revealed or face-up.\nAura: Enemy Units have 0 Attack.\nWhen your opponent controls no Units, Tribute this."
+      }
+    },
+    "classicplus-003": {
+      "base": {
+        "en": "Pierce.\nAt the end of each of your turns, place {tokens|Plague Counter|Plague Counters} on this.\nDeath: for each Plague Counter on this, deal {damage} damage to a random enemy, the enemy hero or an enemy Unit still standing, drawn anew for each hit."
+      }
+    },
+    "classicplus-012": {
+      "base": {
+        "en": "Taunt.\nAt the end of each of your turns, add {tokens|random Pancake token|random Pancake tokens} to your hand, from the eight Pancake tokens, each on its base face. With a full hand, what doesn't fit burns."
+      }
+    },
+    "classicplus-014": {
+      "base": {
+        "en": "The next Spell you play, a cast one included, gains: \"After this resolves, return it to your hand. This can't cost less than ({floor}).\" It keeps that in every zone, so each time it resolves it comes back from your graveyard or exile to your hand; with a full hand, it burns. The floor applies after every discount. A discarded or countered copy does not come back."
+      }
+    },
+    "classicplus-018": {
+      "base": {
+        "en": "Tradable.\nAt the start of each of your turns, before you draw, if you control no Field Spell, Trap or Field Trap, face-down ones included, Tribute this."
+      },
+      "radiant": {
+        "en": "Tradable.\nAt the start of each of your turns, before you draw, if neither player controls a Field Spell, Trap or Field Trap, face-down ones included, Tribute this."
+      }
+    },
+    "classicplus-019-2": {
+      "base": {
+        "en": "Can't attack.\nAt the end of each of your turns, this attacks a random enemy Unit it may attack; with none, nothing happens. If it destroys the enemy Unit in the lane of a Bot Loser on top of your Unit zone there, that Bot Loser goes Berserk."
+      },
+      "radiant": {
+        "en": "Can't attack.\nAt the end of each of your turns, this attacks a random enemy Unit it may attack; with none, nothing happens. If it destroys the enemy Unit in the lane of a Bot Loser on top of your Unit zone there, the kill counts as that Bot Loser's instead of this one's."
+      }
+    },
+    "classicplus-019-3": {
+      "base": {
+        "en": "Cry: flip a coin. Heads (Fed): this gains +{heads}/+{heads}. Tails (Int): this gains −{tails}/−{tails}, and your opponent gets {oppMana} extra mana on their next turn."
+      },
+      "radiant": {
+        "en": "Lucky 1: the coin is flipped twice and heads counts if either flip lands heads.\nCry: flip a coin. Heads (Fed): this gains +{heads}/+{heads}. Tails (Int): this gains −{tails}/−{tails}, and your opponent gets {oppMana} extra mana on their next turn."
+      }
+    },
+    "classicplus-019-4": {
+      "base": {
+        "en": "Divine Shield.\nAt the end of each of your turns, heal your hero by {heal} and each of your Units by {heal}, this one included, each heal on its own."
+      },
+      "radiant": {
+        "en": "Divine Shield, Reborn.\nAt the end of each of your turns, heal your hero by {heal} and each of your Units by {heal}, this one included, each heal on its own."
+      }
+    },
+    "classicplus-019-5": {
+      "base": {
+        "en": "Rush, First Strike.\nWhile this is Berserk, at the start of each of your turns, before you draw, and at the end of each of your turns, it attacks your own hero."
+      },
+      "radiant": {
+        "en": "Charge, First Strike.\nThis can never go Berserk, so it never attacks your own hero."
+      }
+    },
+    "classicplus-021": {
+      "base": {
+        "en": "Pierce.\nDeal {damage} damage to every Unit on both sides, ignoring Armor."
+      },
+      "radiant": {
+        "en": "Pierce.\nDeal {damage} damage to every Unit on both sides, ignoring Armor.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
+      }
+    },
+    "classicplus-026": {
+      "base": {
+        "en": "Taunt.\nWhen you draw this, it is played for free into your leftmost open Unit zone; with no open zone, it stays in your hand. Drawn in your own turn, your turn then ends once the effect that drew it has finished. Drawn in your opponent's turn, it is only summoned.\nCry: lose all the mana you have left, and this gains +{per}/+{per} for each mana lost."
+      },
+      "radiant": {
+        "en": "Taunt.\nWhen you draw this, it is played for free into your leftmost open Unit zone; with no open zone, it stays in your hand. Drawn in your own turn, you may then take {actions|more action|more actions} (a play, an attack, a position switch or an activation; ending the turn yourself uses one), and your turn ends once that resolves. Drawn in your opponent's turn, it is only summoned.\nCry: lose all the mana you have left, and this gains +{per}/+{per} for each mana lost."
+      }
+    },
+    "classicplus-027": {
+      "base": {
+        "en": "Every other card in your hand goes to your graveyard and is replaced by the perfect hand: as many different cards, the ones that score best for the board as it stands, picked from every non-token card of every set, Zephrys Zealotism itself excepted. They arrive at their printed cost. With no other card in hand, nothing arrives.\nThen replenish your mana up to your maximum."
+      },
+      "radiant": {
+        "en": "Every other card in your hand goes to your graveyard and is replaced by the perfect Radiant hand: as many different cards, each Radiant, the ones that score best for the board as it stands, picked from every non-token card of every set, Zephrys Zealotism itself excepted. They arrive at their printed cost. With no other card in hand, nothing arrives.\nThen replenish your mana up to your maximum."
+      }
+    },
+    "classicplus-034": {
+      "base": {
+        "en": "Choose one as you play this; it keeps that effect:\nAt the end of each of your turns, Lock a random zone on your opponent's side that is not Locked yet.\nOr: after your opponent plays a Unit or Field Spell, a cast one included, Lock the zone it entered. A Trap never sets it off."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, Lock a random zone on your opponent's side that is not Locked yet.\nAfter your opponent plays a Unit or Field Spell, a cast one included, Lock the zone it entered. A Trap never sets it off."
+      }
+    },
+    "classicplus-037": {
+      "base": {
+        "en": "While this is in your hand or deck: once you have played {threshold} non-Units (Spells, Field Spells or Traps, cast ones included) in a single turn, this is summoned into your leftmost open Unit zone, without its Cry. Only the play that reaches {threshold} does it; with no empty zone, it stays where it is.\nAt the end of each of your turns, cast a copy of a random non-Unit you played this turn."
+      },
+      "radiant": {
+        "en": "While this is in your hand or deck: once you have played {threshold} non-Units (Spells, Field Spells or Traps, cast ones included) in a single turn, this is summoned into your leftmost open Unit zone, without its Cry. Only the play that reaches {threshold} does it; with no empty zone, it stays where it is.\nAt the end of each of your turns, cast a copy of each non-Unit you played this turn, in the order you played them."
+      }
+    },
+    "classicplus-039": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, place a Plague Counter on this.\nDeath: add a random Book to your hand for each Plague Counter on this."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, place a Plague Counter on this.\nDeath: add a random Radiant Book to your hand for each Plague Counter on this."
+      }
+    },
+    "classicplus-040": {
+      "base": {
+        "en": "Choose one, where X is the mana you pay for this, at least 1. Each number is rounded down and is never below 1.\nMilitary: your Units on the field and in your hand get +(X−1) Attack and Rush.\nEducation: shuffle ⌊5X/3⌋−2 random Radiant Books into your deck. Each has Cast on draw and aims at enemies when it harms and at your side when it helps.\nCulture: each card on your side of the field, in your hand and in your deck has an 8X% chance to become Radiant.\nHealthcare: your Units on the field and in your hand get +(2X−2) Health and Armor X."
+      },
+      "radiant": {
+        "en": "Choose one, where X is the mana you pay for this, at least 1. Each number is rounded down and is never below 1.\nMilitary: your Units on the field and in your hand get +(3X−3) Attack and Rush.\nEducation: shuffle ⌊17X/5⌋−2 random Radiant Books into your deck. Each has Cast on draw and aims at enemies when it harms and at your side when it helps.\nCulture: each card on your side of the field, in your hand and in your deck has a 20X% chance to become Radiant.\nHealthcare: your Units on the field and in your hand get +(5X−1) Health and Armor 2X."
+      }
+    },
+    "classicplus-042": {
+      "base": {
+        "en": "Three problems are offered, an easy, a medium and a hard one, each labeled with a reward rolled at random for its difficulty. Choose one, then answer its multiple-choice question by picking one of four options. If you answer right, you get that reward, added to your hand. If you answer wrong, you get nothing."
+      },
+      "radiant": {
+        "en": "Three problems are offered, an easy, a medium and a hard one, each labeled with a Radiant reward rolled at random for its difficulty. Choose one, then answer its multiple-choice question by picking one of four options. If you answer right, you get that reward, added to your hand. If you answer wrong, you get nothing."
+      }
+    },
+    "classicplus-049": {
+      "base": {
+        "en": "Taunt.\nAt the end of each of your turns, a random card in your hand that can get cheaper costs ({discount}) less, down to (0). X-cost cards are never picked.\nThis Evolves once your hand holds at least {zeroes|(0) Cost card|(0) Cost cards}. Evolve: this gains Poisonous."
+      }
+    },
+    "classicplus-052": {
+      "base": {
+        "en": "For the rest of the game, at the start of each of your turns, before you draw, add {cards|random Jlockeed card|random Jlockeed cards} to your hand. Each copy of this you play adds its own."
+      },
+      "radiant": {
+        "en": "For the rest of the game, at the start of each of your turns, before you draw, add {cards|random Radiant Jlockeed card|random Radiant Jlockeed cards} to your hand. Each costs ({discount}) less. Each copy of this you play adds its own."
+      }
+    },
+    "classicplus-059": {
+      "base": {
+        "en": "Summon a Rush Token, heal your hero by {heal}, then deal {damage} damage to any Unit or hero, in that order. With a full board, no token is summoned and the rest still happens."
+      },
+      "radiant": {
+        "en": "Summon a Radiant Rush Token, heal your hero by {heal}, then deal {damage} damage to any Unit or hero, in that order. With a full board, no token is summoned and the rest still happens."
+      }
+    },
+    "classicplus-063": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, add a random Fruit to your hand. It costs ({setCost})."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, add a random Radiant Fruit to your hand. It costs ({setCost})."
+      }
+    },
+    "classicplus-065": {
+      "base": {
+        "en": "Add {grapes|Grape|Grapes} to your hand. Each is rolled on its own from the five Grapes, Rotten Grape, Normal Grape, Large Grape, Golden Grape and Mythic Grape, at odds the card does not print. With a full hand, what doesn't fit burns."
+      },
+      "radiant": {
+        "en": "Lucky 1: each Grape is rolled twice and the better one is kept, in the order Rotten Grape, Normal Grape, Large Grape, Golden Grape, Mythic Grape.\nAdd {grapes|Radiant Grape|Radiant Grapes} to your hand. Each is rolled on its own from those five Grapes, at odds the card does not print. With a full hand, what doesn't fit burns."
+      }
+    },
+    "classicplus-065-5": {
+      "base": {
+        "en": "Every other card in your hand goes to your graveyard and is replaced, one for one, by a random Mythic card. They cost ({setCost}). With no other card in hand, nothing arrives."
+      },
+      "radiant": {
+        "en": "Every other card in your hand goes to your graveyard and is replaced, one for one, by a random Radiant Mythic card. They cost ({setCost}). With no other card in hand, nothing arrives."
+      }
+    },
+    "classicplus-066": {
+      "base": {
+        "en": "Add {grapes|Grape|Grapes} to your hand. Each is rolled on its own from the five Grapes, Rotten Grape, Normal Grape, Large Grape, Golden Grape and Mythic Grape, at odds the card does not print. With a full hand, what doesn't fit burns."
+      },
+      "radiant": {
+        "en": "Lucky 1: each Grape is rolled twice and the better one is kept, in the order Rotten Grape, Normal Grape, Large Grape, Golden Grape, Mythic Grape.\nAdd {grapes|Radiant Grape|Radiant Grapes} to your hand. Each is rolled on its own from those five Grapes, at odds the card does not print. With a full hand, what doesn't fit burns."
+      }
+    },
+    "classicplus-069": {
+      "base": {
+        "en": "X is the mana you pay for this, at least 1. This is a 2X/2X.\nCry: Buff this X times.\nPut on the field without being played, it has no X, so it arrives as a 0/0 and dies."
+      },
+      "radiant": {
+        "en": "X is the mana you pay for this, at least 1. This is a 4X/4X.\nCry: Buff this 2X times.\nPut on the field without being played, it has no X, so it arrives as a 0/0 and dies."
+      }
+    },
+    "classicplus-070": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, and at the end of each of your turns: Buff {cards|random other card|random other cards} in your hand or on your side of the field, then Nerf {cards|random card|random cards} in your opponent's hand or on their side of the field, face-down cards included."
+      }
+    },
+    "classicplus-076-1": {
+      "base": {
+        "en": "Pierce.\nActivate, once in each of your turns: deal {damage} damage to any Unit or hero, ignoring its Armor."
+      },
+      "radiant": {
+        "en": "Pierce.\nActivate, twice in each of your turns: deal {damage} damage to any Unit or hero, ignoring its Armor."
+      }
+    },
+    "classicplus-t-ai-10": {
+      "base": {
+        "en": "At the end of each of your turns, Buff a random card in your hand."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, Buff 2 different random cards in your hand."
+      }
+    },
+    "meditative-007": {
+      "base": {
+        "en": "Tribute 1.\nAt the start of each of your turns, before you draw, in this order: heal your hero and each of your Units by {heal}; draw {draw}; every card then in your hand, the one just drawn included, costs ({discount}) less from then on; then deal {damage} damage to the enemy hero and to every enemy Unit, each hit on its own."
+      }
+    },
+    "meditative-008": {
+      "base": {
+        "en": "This keeps an Ascent level, which starts at 0 and counts how many times this card has been played, a Cast included. It costs as much as its level. When you play it, you gain only its current level's effect, then the level goes up by 1.\nAt the end of the turn you play this, it returns from your graveyard to your hand; with a full hand, it burns.\nAscent 0: heal your hero by {heal}.\nAscent 1: deal {damage} damage to any Unit or hero.\nAscent 2: draw {draw}.\nAscent 3: your opponent discards {discards|random card|random cards}.\nAscent 4: exile {exiles|random enemy permanent|random enemy permanents}.\nAscent 5: add {adds|random Radiant card|random Radiant cards} to your hand. They cost (0).\nAscent 6 to 9: the climb; nothing happens.\nAscent 10 or higher: you win the game."
+      },
+      "radiant": {
+        "en": "This keeps an Ascent level, which starts at 0 and counts how many times this card has been played, a Cast included. It costs its level minus 1, never less than (0). When you play it, you gain only its current level's effect, then the level goes up by 1.\nAt the end of the turn you play this, it returns from your graveyard to your hand; with a full hand, it burns.\nAscent 0: heal your hero by {heal}.\nAscent 1: deal {damage} damage to any Unit or hero.\nAscent 2: draw {draw}.\nAscent 3: your opponent discards {discards|random card|random cards}.\nAscent 4: exile {exiles|random enemy permanent|random enemy permanents}.\nAscent 5: add {adds|random Radiant card|random Radiant cards} to your hand. They cost (0).\nAscent 6 to 9: the climb; nothing happens.\nAscent 10 or higher: you win the game."
+      }
+    },
+    "meditative-013": {
+      "base": {
+        "en": "Armor 2.\nAt the end of each of your turns, deal {damage} damage to the enemy hero. Then this card's damage goes up by {growth} for good, even when Armor took the hit; it keeps the increase in every zone."
+      },
+      "radiant": {
+        "en": "Armor 4.\nAt the end of each of your turns, deal {damage} damage to the enemy hero. Then this card's damage goes up by {growth} for good, even when Armor took the hit; it keeps the increase in every zone."
+      }
+    },
+    "meditative-014": {
+      "base": {
+        "en": "Draw {draws|card|cards} from your deck whose index, the card's number in its set shown when you inspect it, is a prime number (2, 3, 5, 7, 11 and so on), the topmost matches first. The index is never a position in your deck, and tokens never count."
+      },
+      "radiant": {
+        "en": "Draw every card in your deck whose index, the card's number in its set shown when you inspect it, is a prime number (2, 3, 5, 7, 11 and so on). With a full hand, the extra cards burn. The index is never a position in your deck, and tokens never count."
+      }
+    },
+    "meditative-016": {
+      "base": {
+        "en": "At the end of each of your turns, summon {traps|random Trap|random Traps}, picked from the Traps and Field Traps of every set, face-down into your backrow. With no open backrow zone, nothing is summoned."
+      }
+    },
+    "meditative-019": {
+      "base": {
+        "en": "Overload ({loss}), then ({lossAfter}): at the start of your next turn you get {loss} less mana, and at the start of your turn after that, {lossAfter} less, never below 0. An extra turn you take next counts as your next turn.\nYour hero gains {armor} Armor. Add a Temporal Rift to your hand."
+      },
+      "radiant": {
+        "en": "Overload ({loss}), then ({lossAfter}): at the start of your next turn you get {loss} less mana, and at the start of your turn after that, {lossAfter} less, never below 0. An extra turn you take next counts as your next turn.\nYour hero gains {armor} Armor. Add a Radiant Temporal Rift to your hand."
+      }
+    },
+    "meditative-021": {
+      "base": {
+        "en": "{chance}% chance: steal your opponent's hand. Every card in it moves to your hand and becomes yours; with a full hand, the extra cards burn.\nEmbiggened (+1): Lucky 2.\nAt the end of the turn you cast this, add a new API Key Fishing to your hand; this one stays in your graveyard."
+      },
+      "radiant": {
+        "en": "{chance}% chance: steal your opponent's hand. Every card in it moves to your hand and becomes yours; with a full hand, the extra cards burn.\nEmbiggened (+1): Lucky 2.\nAt the end of the turn you cast this, add a new Radiant API Key Fishing to your hand; this one stays in your graveyard."
+      }
+    },
+    "meditative-026": {
+      "base": {
+        "en": "Aura: at the start of a turn, a player's mana is not refilled: it is set to 0, plus any mana an effect gave them for that turn, though their maximum mana still grows. Mana from other effects still works.\nAt the end of each of your turns, summon a Mana Well into every empty, unlocked backrow zone on both sides, each owned by the player whose zone it is."
+      },
+      "radiant": {
+        "en": "Aura: at the start of a turn, a player's mana is not refilled: it is set to 0, plus any mana an effect gave them for that turn, though their maximum mana still grows. Mana from other effects still works.\nAt the end of each of your turns, summon a Mana Well into every empty, unlocked backrow zone on both sides, each owned by the player whose zone it is. Yours are Radiant."
+      }
+    },
+    "meditative-027": {
+      "base": {
+        "en": "At the end of each of your turns, unlock a random Locked zone on either side. If you do, add {coins|Coin|Coins} to your hand."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, unlock a random Locked zone on either side. If you do, add {coins|Coin|Coins} to your hand. If no zone on either side is Locked, Lock a random enemy zone instead."
+      }
+    },
+    "meditative-029": {
+      "base": {
+        "en": "Cry: Place {counters|Plague Counter|Plague Counters} on this.\nAt the end of each of your turns, remove a Plague Counter from this to shuffle {curses|Ancient Curse|Ancient Curses} into your opponent's deck. With no counter on this, nothing happens."
+      }
+    },
+    "meditative-030": {
+      "base": {
+        "en": "At the end of each of your turns, if your opponent's most expensive permanent costs more than yours, this one counting for you, your opponent gains control of this. Otherwise, shuffle a Love Bomb into your deck. If they have no open Unit zone for it, it stays with you and nothing else happens."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, if your opponent's most expensive permanent costs more than yours, this one counting for you, and their deck holds more cards than yours, your opponent gains control of this. Otherwise, shuffle a Radiant Love Bomb into your deck. If they have no open Unit zone for it, it stays with you and nothing else happens."
+      }
+    },
+    "meditative-038": {
+      "base": {
+        "en": "At the start of each of your turns, add a random Radiant card with the KY or CN tag to your hand."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, add a random Radiant card with the KY or CN tag to your hand. It costs ({setCost})."
+      }
+    },
+    "meditative-039-3": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero."
+      }
+    },
+    "meditative-039-5": {
+      "base": {
+        "en": "Evasive, Can't attack.\nAt the end of each of your turns, Allure every enemy Unit. At the start of your next turn, you steal each Allured Unit still under your opponent's control; any you have no room for die of heartbreak (they are destroyed).\nYou summon this when your Jade Counter reaches 5."
+      },
+      "radiant": {
+        "en": "Evasive.\nAt the end of each of your turns, Allure every enemy Unit. At the start of your next turn, you steal each Allured Unit still under your opponent's control; any you have no room for die of heartbreak (they are destroyed).\nWhen your Jade Counter reaches 10, every Jade Beauty you control becomes Radiant, or a Radiant one is summoned for you if you control none."
+      }
+    },
+    "meditative-040": {
+      "base": {
+        "en": "Aura: while this is on the field, every card has an element (水, 木, 火, 金 or 土), shown on it. Each face-up card either player plays is judged against the last card that player played. If the last card's element generates the new one (木→火→土→金→水→木), the new card becomes Radiant. If it overcomes the new one (木→土→水→火→金→木), the new card gets Brittle and, once it resolves, that player's hero takes damage. Otherwise, and on a player's first play, nothing happens. Traps and cards set face-down are not judged.\nCry: Add an Auspicious Rock to your hand.\nActivate: Add an Auspicious Rock to your hand.\nThis shows your last element and your opponent's last element."
+      },
+      "radiant": {
+        "en": "Aura: while this is on the field, every card has an element (水, 木, 火, 金 or 土), shown on it. Each face-up card either player plays is judged against the last card that player played. If the last card's element generates the new one (木→火→土→金→水→木) and the player is you, the new card becomes Radiant. If it overcomes the new one (木→土→水→火→金→木) and the player is your opponent, the new card gets Brittle and, once it resolves, their hero takes heavy damage. Otherwise, and on a player's first play, nothing happens. Traps and cards set face-down are not judged.\nCry: Add a Radiant Auspicious Rock to your hand.\nActivate: Add a Radiant Auspicious Rock to your hand.\nThis shows your last element and your opponent's last element."
+      }
+    },
+    "meditative-041": {
+      "base": {
+        "en": "At the start of each of your turns, add an Auspicious Rock and a random CN card to your hand."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, add a Radiant Auspicious Rock and a random Radiant CN card to your hand."
+      }
+    },
+    "meditative-042": {
+      "base": {
+        "en": "Open a night market: a stall of three different random CN cards, two Auspicious Rocks and one random AI generated card, each priced in yuan by its cost and rarity. You have {yuan} yuan. Buy the cards you can afford into your hand, one at a time, until you leave or can buy nothing more; with a full hand you can buy nothing. Unspent yuan is lost."
+      },
+      "radiant": {
+        "en": "Open a night market: a stall of three different random CN cards, two Auspicious Rocks and one random AI generated card, each priced in yuan by its cost and rarity. You have {yuan} yuan. Buy the cards you can afford into your hand, one at a time, until you leave or can buy nothing more; with a full hand you can buy nothing. You may also barter any number of cards from your hand: each is exiled and its price is added to your yuan, double for a Radiant card. Unspent yuan is lost."
+      }
+    },
+    "meditative-043": {
+      "base": {
+        "en": "X is the mana you pay for this, chosen as you play it, from 1 up to your current mana. Add X Auspicious Rocks to your hand; with a full hand, the extras burn."
+      },
+      "radiant": {
+        "en": "X is the mana you pay for this, chosen as you play it, from 1 up to your current mana. Add X Radiant Auspicious Rocks to your hand; with a full hand, the extras burn."
+      }
+    },
+    "meditative-047": {
+      "base": {
+        "en": "Activate: Fuse a random enemy Unit on the field that isn't Immutable into this. This keeps its zone and damage and gains that Unit's stats, keywords, tags and text; the eaten Unit is gone, with no Death. Then Freeze this, and Freeze it again at the start of your next turn. After you use this, you can't use it again during your next turn."
+      },
+      "radiant": {
+        "en": "Activate: Fuse a random enemy Unit on the field that isn't Immutable into this. This keeps its zone and damage and gains that Unit's stats, keywords, tags and text; the eaten Unit is gone, with no Death."
+      }
+    },
+    "meditative-049-2": {
+      "base": {
+        "en": "Can't attack. This is always in Attack Position.\nAt the start of each of your turns, deal {damage} damage to each Unit beside this on your side that isn't a Yile's Virus, then to your hero. \"You\" is the player who controls this, usually the opponent of the card that summoned it.\nActivate: Destroy this.\nDeath: Discard {discards|random card|random cards} from your hand."
+      }
+    },
+    "meditative-049-3": {
+      "base": {
+        "en": "Can't attack.\nAt the start of each of your turns, every enemy Unit attacks this, one after another in the order of their lanes, even those that can't attack. The attacks stop once this leaves the field.\nAfter this is attacked: Nerf the attacker, if it is still on the field."
+      },
+      "radiant": {
+        "en": "Can't attack.\nAt the start of each of your turns, every enemy Unit attacks this, one after another in the order of their lanes, even those that can't attack. The attacks stop once this leaves the field.\nAfter this is attacked: Nerf the attacker {times|time|times}, if it is still on the field."
+      }
+    },
+    "meditative-050": {
+      "base": {
+        "en": "Add to your hand a new copy of the card with the highest win rate in the card statistics the game started with. CN Tech itself, tokens and cards with too few games don't count. If no card qualifies, add a random card instead."
+      },
+      "radiant": {
+        "en": "Add to your hand a new copy of the card with the highest win rate in the card statistics the game started with. CN Tech itself, tokens and cards with too few games don't count. If no card qualifies, add a random card instead. It is Radiant."
+      }
+    },
+    "meditative-054": {
+      "base": {
+        "en": "Cry: Choose The Coin or Warhero Tokens: this prints that card. If this reaches the field without its Cry, it prints The Coin.\nAt the end of each of your turns, shuffle a new copy of the printed card into your opponent's deck. Then flip a coin for your own copy: on heads, put it in your hand; on tails, shuffle it into your deck."
+      },
+      "radiant": {
+        "en": "Lucky 1.\nCry: Choose Radiant The Coin or Radiant Warhero Tokens: this prints that card. If this reaches the field without its Cry, it prints Radiant The Coin.\nAt the end of each of your turns, shuffle a new copy of the printed card into your opponent's deck. Then flip a coin for your own copy: on heads, put it in your hand; on tails, shuffle it into your deck."
+      }
+    },
+    "meditative-057": {
+      "base": {
+        "en": "Combo: Return to your hand the card you played just before this one this turn. From your graveyard or exile it moves to your hand; if it is a permanent you control, it is Bounced; anywhere else, nothing happens. With a full hand, it burns."
+      },
+      "radiant": {
+        "en": "Combo: Return to your hand the card you played just before this one this turn, and make it Radiant. From your graveyard or exile it moves to your hand; if it is a permanent you control, it is Bounced; anywhere else, nothing happens. With a full hand, it burns."
+      }
+    },
+    "meditative-060": {
+      "base": {
+        "en": "At the end of each of your turns, cast {casts|random Human, Book, CN or AI generated card|random Human, Book, CN or AI generated cards}, its choices made at random. It counts as your play.\nOnce {deaths} of your Units have died since this entered the field, Tribute this."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, cast {casts|random Radiant Human, Book, CN or AI generated card|random Radiant Human, Book, CN or AI generated cards}, its choices made at random. It counts as your play.\nOnce {deaths} of your Units have died since this entered the field, Tribute this."
+      }
+    },
+    "meditative-061": {
+      "base": {
+        "en": "At the end of each of your turns, Buff the Unit in the next lane to the right of this, on your side, {times|time|times}. With no Unit there, nothing happens."
+      }
+    },
+    "meditative-063": {
+      "base": {
+        "en": "At the end of each of your turns, summon {units|random Unit|random Units} from your hand onto your field, without its Cry."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon {units|random Unit|random Units} from your hand onto your field, without its Cry, and make it Radiant."
+      }
+    },
+    "meditative-067": {
+      "base": {
+        "en": "Equip.\nAt the end of each of your turns, shuffle {bombs|Love Bomb|Love Bombs} into your deck. Once this is fused into a Unit by Equip, that Unit does this."
+      }
+    },
+    "meditative-074": {
+      "base": {
+        "en": "Costs ({discount}) less for each card in your hand, this one included.\nAt the end of each of your turns, if your hand is full, make this Radiant."
+      },
+      "radiant": {
+        "en": "Costs ({discount}) less for each card in your hand, this one included.\nAt the end of each of your turns, if your hand is full, this gains +{buff}/+{buff}."
+      }
+    },
+    "meditative-080": {
+      "base": {
+        "en": "Indestructible, Immutable, Untributable.\nAt the end of each of your turns, draw 3 cards, one at a time. Each card those draws put in your hand costs ({discount}) less."
+      },
+      "radiant": {
+        "en": "Indestructible, Immutable.\nActivate: Exile this.\nAt the end of each of your turns, draw 3 cards, one at a time. Each card those draws put in your hand costs ({discount}) less."
+      }
+    },
+    "meditative-085": {
+      "base": {
+        "en": "At the start of each of your turns, add {books|Book of Buff|Books of Buff} or {books|Book of Nerf|Books of Nerf} to your hand, which one picked at random."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, add {books|Radiant Book of Buff|Radiant Books of Buff} or {books|Radiant Book of Nerf|Radiant Books of Nerf} to your hand, which one picked at random."
+      }
+    },
+    "meditative-087": {
+      "base": {
+        "en": "While this is in your deck: after you play a card with a tribal tag (Human, Felinor, KY, CN or Jlockeed), summon this from your deck.\nAt the end of each of your turns, Buff {cards|random card|random cards} in your hand."
+      },
+      "radiant": {
+        "en": "While this is in your deck: after you play a card with a tribal tag (Human, Felinor, KY, CN or Jlockeed), summon this from your deck.\nAt the end of each of your turns, Buff {cards|random card|random cards} in your hand, then Buff each Unit adjacent to this."
+      }
+    },
+    "meditative-089": {
+      "base": {
+        "en": "Aura: Credit line {credit}: you can spend mana you don't have, owing up to {credit} at once. You repay it as Overload over your next {instalments|turn|turns}, split as evenly as possible and taken off each of those turns' mana refills. The debt stays even if this leaves the field.\nAt the end of each of your turns, the turn you play this included, Tribute this if you borrowed no mana that turn."
+      },
+      "radiant": {
+        "en": "Aura: Credit line {credit}: you can spend mana you don't have, owing up to {credit} at once. You repay it as Overload over your next {instalments|turn|turns}, split as evenly as possible and taken off each of those turns' mana refills. The debt stays even if this leaves the field."
+      }
+    },
+    "meditative-091": {
+      "base": {
+        "en": "Tribute 1, Rush, Windfury.\nEach time this would attack, a random Unit from your hand is summoned into your leftmost open Unit zone, without its Cry, and makes that attack on the same target instead; this neither strikes nor is struck. If the summoned Unit survives the combat, it is Bounced back to your hand. With no Unit in your hand or no open zone, this makes the attack as usual.\nDeath: Shuffle a Windfurious Prime into your deck."
+      },
+      "radiant": {
+        "en": "Tribute 1, Rush, Windfury.\nEach time this would attack, a random Unit from your hand is summoned into your leftmost open Unit zone, without its Cry, and makes that attack on the same target instead; this neither strikes nor is struck. The summoned Unit stays on the field. With no Unit in your hand or no open zone, this makes the attack as usual.\nDeath: Shuffle a Radiant Windfurious Prime into your deck."
+      }
+    },
+    "meditative-097": {
+      "base": {
+        "en": "Discover a building: choose one of three different random cards from Empty Plot, Wishing Well, School, Mega Church, Bunker, University, The Great Wall, Prison and Jlockeed's Headquarters, and add it to your hand."
+      },
+      "radiant": {
+        "en": "Discover a Radiant building: choose one of three different random cards from Empty Plot, Wishing Well, School, Mega Church, Bunker, University, The Great Wall, Prison and Jlockeed's Headquarters, and add it to your hand, Radiant."
+      }
+    },
+    "meditative-102": {
+      "base": {
+        "en": "Lucky 1.\nCry: Draw 1 or 2 cards, the number rolled at random. Then add a random amount from 1 to 2 to your Jade Counter. Lucky favors the higher result in both rolls."
+      },
+      "radiant": {
+        "en": "Lucky 2.\nCry: Draw 1 or 2 cards, the number rolled at random. Then add a random amount from 1 to 4 to your Jade Counter. Lucky favors the higher result in both rolls."
+      }
+    },
+    "meditativeplus-004": {
+      "base": {
+        "en": "Choose one. It happens at the start of your turn {turns|turn|turns} from now, counting only your own turns, before you draw:\nDeal {damage} damage to every enemy Unit and then to the enemy hero, each hit with Pierce and Lifesteal.\nOr add {cards|random Radiant Jlockeed card|random Radiant Jlockeed cards} to your hand, and each costs ({suppliesCost}).\nEmbiggened (+2): It happens {embiggenedTurns|turn|turns} from now instead, and deals {embiggenedDamage} damage or adds {embiggenedCards} such cards."
+      },
+      "radiant": {
+        "en": "Choose one. It happens at the start of your turn {turns|turn|turns} from now, counting only your own turns, before you draw:\nDeal {damage} damage to every enemy Unit and then to the enemy hero, each hit with Pierce and Lifesteal.\nOr add {cards|random Radiant Jlockeed card|random Radiant Jlockeed cards} to your hand, and each costs ({suppliesCost}).\nEmbiggened (+2): It happens {embiggenedTurns|turn|turns} from now instead, and deals {embiggenedDamage} damage or fills your hand with such cards, each costing ({suppliesCost})."
+      }
+    },
+    "meditativeplus-016": {
+      "base": {
+        "en": "Cry: Craft a custom Potion, a Spell with no stats whose effects you build from the ones you are offered, and add it to your hand. It costs (1).\nDeath: Shuffle a Jazakus Prime into your deck."
+      },
+      "radiant": {
+        "en": "Cry: Craft a custom Radiant Potion, a Spell with no stats whose effects you build from the ones you are offered, with every number doubled, and add it to your hand. It costs (1).\nDeath: Shuffle a Radiant Jazakus Prime into your deck."
+      }
+    },
+    "meditativeplus-016-1": {
+      "base": {
+        "en": "Cry: Craft a HUGE custom Potion, a Spell with five times a normal Potion's budget whose effects you build from the ones you are offered, and add it to your hand. It costs (3)."
+      },
+      "radiant": {
+        "en": "Cry: Craft a HUGE custom Radiant Potion, a Spell with five times a normal Potion's budget whose effects you build from the ones you are offered, and add it to your hand. It costs (3)."
+      }
+    },
+    "meditativeplus-019": {
+      "base": {
+        "en": "Steal the top {cards|card|cards} of your opponent's deck: they go into your hand and become yours; with a full hand, the rest burn.\nEmbiggened (+1): Instead, steal {cards|random card|random cards} from your opponent's hand into yours."
+      },
+      "radiant": {
+        "en": "Steal the top {cards|card|cards} of your opponent's deck: they go into your hand, become yours and cost ({setCost}); with a full hand, the rest burn.\nEmbiggened (+1): Instead, steal {cards|random card|random cards} from your opponent's hand into yours, and they cost ({setCost})."
+      }
+    },
+    "meditativeplus-020-1": {
+      "base": {
+        "en": "X is the number this was summoned with; a copy of it has none. Its keywords read X, not its stats, and add up: with X at least 4, it has Rush; at least 8, also Divine Shield; at least 12, First Strike; at least 16, Cleave; at least 20, Lifesteal; at least 30, Indestructible."
+      }
+    },
+    "stinkyscape-011-1": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero and Freeze it. A hero is never Frozen."
+      },
+      "radiant": {
+        "en": "Deal {damage} damage to any Unit or hero and to each Unit beside it on its side, then Freeze the target alone. A hero is never Frozen."
+      }
+    },
+    "stinkyscape-016": {
+      "base": {
+        "en": "Animated.\nThe first Unit you play onto this is Equipped into it.\nAt the end of each of your turns, this gains {keywords|random combat keyword|random combat keywords}.\nOnce it has 12 different keywords, it becomes Radiant."
+      },
+      "radiant": {
+        "en": "Indestructible, Animated.\nThe first Unit you play onto this is Equipped into it.\nAt the end of each of your turns, this gains {keywords|random combat keyword|random combat keywords}."
+      }
+    },
+    "stinkyscape-018-1": {
+      "base": {
+        "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if your opponent has more Units than you. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Give each of your Units {keywords|random combat keyword|random combat keywords}."
+      }
+    },
+    "stinkyscape-018-2": {
+      "base": {
+        "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if your hero has less than half its starting health. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Add a copy of the last card you played to your hand. It costs ({surcharge}) more. If you have played no card yet, nothing happens."
+      },
+      "radiant": {
+        "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if your hero has less than half its starting health. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Add a Radiant copy of the last card you played to your hand. It costs ({surcharge}) more. If you have played no card yet, nothing happens."
+      }
+    },
+    "stinkyscape-018-3": {
+      "base": {
+        "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if you Floated on your last turn. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Allure a random enemy Unit."
+      },
+      "radiant": {
+        "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if you Floated on your last turn. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Allure a random enemy Unit and a random Unit card in your opponent's hand."
+      }
+    },
+    "stinkyscape-026": {
+      "base": {
+        "en": "Tribute 2.\nCry: Choose one: summon a University; or this gains \"At the end of each of your turns, summon 2 random Starship Pieces\" for as long as it stays on the field."
+      },
+      "radiant": {
+        "en": "Tribute 2.\nCry: Choose one: summon a Radiant University; or this gains \"At the end of each of your turns, summon 2 random Radiant Starship Pieces\" for as long as it stays on the field."
+      }
+    },
+    "stinkyscape-039": {
+      "base": {
+        "en": "Brittle 4.\nAt the end of each of your turns, add a Narcor to your hand.\nActivate: Discard a Narcor from your hand to lower this card's Brittle by 1. It is offered only while you hold a Narcor.\nDeath: If Brittle destroyed this, then for the rest of the game, at the end of each of your turns, starting with the turn it died on, add two Narcors to your hand."
+      },
+      "radiant": {
+        "en": "Brittle 4.\nAt the end of each of your turns, add a Red Narcor to your hand.\nActivate: Discard a Narcor or a Red Narcor from your hand to lower this card's Brittle by 1. It is offered only while you hold one.\nDeath: If Brittle destroyed this, then for the rest of the game, at the end of each of your turns, starting with the turn it died on, add two Red Narcors to your hand."
+      }
+    },
+    "stinkyscape-040": {
+      "base": {
+        "en": "Starship Piece.\nCry: Place {counters|Plague Counter|Plague Counters} on one permanent you choose, on either side, this one included. Only counters on this count for it.\nAt the end of each of your turns, deal {damage} damage for each Plague Counter on this to the enemy hero and to every enemy Unit, each as one hit."
+      }
+    },
+    "stinkyscape-043": {
+      "base": {
+        "en": "Starship Piece.\nAt the end of each of your turns, heal your hero and each of your Units, this one included, by {heal}."
+      }
+    },
+    "stinkyscape-046": {
+      "base": {
+        "en": "Aura: The AI plays the first 3 actions, plays and attacks, of each of your turns; then the turn is yours.\nAt the end of each of your turns, summon 1 or 2 Drone Interceptors: 2 one time in three, otherwise 1."
+      },
+      "radiant": {
+        "en": "Aura: The AI plays the first 3 actions, plays and attacks, of each of your turns; then the turn is yours.\nAt the end of each of your turns, summon 1 or 2 Radiant Drone Interceptors: 2 one time in three, otherwise 1."
+      }
+    },
+    "stinkyscape-047": {
+      "base": {
+        "en": "Brittle 3.\nAura: The AI plays each of your turns for you, from its start.\nAt the end of each of your turns, summon a Drone Corvette."
+      },
+      "radiant": {
+        "en": "Brittle 3.\nAura: The AI plays each of your turns for you, from its start.\nAt the end of each of your turns, summon a Radiant Drone Corvette."
+      }
+    },
+    "stinkyscape-050": {
+      "base": {
+        "en": "Starship Piece.\nActivate: Deal {damage} damage to an enemy Unit and to each Unit beside it (Cleave), ignoring their Armor (Pierce). After you use it, it can't be used on your next turn."
+      }
+    },
+    "stinkyscape-054": {
+      "base": {
+        "en": "Starship Piece.\nActivate: Deal {damage} damage to an enemy Unit and to each Unit beside it (Cleave), ignoring their Armor (Pierce). After you use it, it can't be used on your next turn."
+      }
+    },
+    "stinkyscape-058": {
+      "base": {
+        "en": "Starship Piece.\nActivate: Deal {damage} damage to an enemy Unit and to each Unit beside it (Cleave), ignoring their Armor (Pierce). After you use it, it can't be used on your next turn."
+      }
+    },
+    "stinkyscape-062": {
+      "base": {
+        "en": "Starship Piece.\nActivate: Add a random Stinkyscape Resource to your hand. After you use it, it can't be used on your next turn."
+      },
+      "radiant": {
+        "en": "Starship Piece.\nActivate: Add a random Radiant Stinkyscape Resource to your hand. After you use it, it can't be used on your next turn."
+      }
+    },
+    "stinkyscape-067": {
+      "base": {
+        "en": "Starship Piece.\nAt the start of each of your turns, before you draw, add a random Stinkyscape Resource to your hand."
+      },
+      "radiant": {
+        "en": "Starship Piece.\nAt the start of each of your turns, before you draw, add a random Radiant Stinkyscape Resource to your hand."
+      }
+    },
+    "stinkyscape-099": {
+      "base": {
+        "en": "Destroy a Unit on either side whose Attack is less than {per}X, where X is the mana you pay for this."
+      },
+      "radiant": {
+        "en": "Destroy a Unit on either side whose Attack is less than {per}X, where X is the mana you pay for this. The Units adjacent to it in its row die with it, whatever their Attack."
+      }
+    },
+    "stinkyscape-107": {
+      "base": {
+        "en": "Starship Piece, Ranged.\nAt the start of each of your turns, before you draw, this gains +{attackGain} Attack, for good."
+      }
+    },
+    "stinkyscape-109": {
+      "base": {
+        "en": "Tribute 3.\nEach time you Float while this is in your hand, its Tribute requirement goes down by 1, never below 0.\nCry: Cast a random BUSTED card for free, picked from every set, single-player sets and past versions included, never this card. Its targets and choices are random."
+      },
+      "radiant": {
+        "en": "Tribute 3.\nEach time you Float while this is in your hand, its Tribute requirement goes down by 1, never below 0.\nCry: Discover a Radiant BUSTED card, picked from every set, single-player sets and past versions included, never this card, and cast it for free, making its choices yourself."
+      }
+    },
+    "stinkyscape-110": {
+      "base": {
+        "en": "Cry: Duo with a permanent you control, face-up or face-down: at the start of your next turn it becomes Radiant, unless it has left the field by then."
+      },
+      "radiant": {
+        "en": "Cry: Squad with every permanent you control that is not Dormant: at the start of your next turn, each of them still on the field becomes Radiant."
+      }
+    },
+    "stinkyscape-112": {
+      "base": {
+        "en": "When this dies, it is summoned again from your graveyard at Stage 1, and its resume is exiled.\nStage 1, Upload Resume: Activate this to send a card from your hand in as your resume; it is set aside beneath this card. You hear back after 1 to 2 of your turns, and Stage 2 opens.\nStage 2, The Interview: one of three goals, drawn at random: play a card that costs the same as your resume; play 2 cards of different costs in one turn; or take or deal 8 or more damage in one hit. Reward: your resume returns to your hand, Buffed {buffs|time|times}, and costs (0); with a full hand, it burns.\nStage 3, The Offer: Activate this and choose one: accept the offer, and from your next turn on, while this stays on the field, add a Paycheck to your hand at the start of each of your turns; or send in another application, going back to Stage 1 with every reward tripled, up to nine times the first."
+      },
+      "radiant": {
+        "en": "Lucky 1: the wait is rolled twice and the shorter one is kept.\nWhen this dies, it is summoned again from your graveyard at Stage 1, and its resume is exiled.\nStage 1, Upload Resume: Activate this to send a card from your hand in as your resume; it is set aside beneath this card. You hear back after 1 to 2 of your turns, and Stage 2 opens.\nStage 2, The Interview: one of three goals, drawn at random: play a card that costs the same as your resume; play 2 cards of different costs in one turn; or take or deal 8 or more damage in one hit. Reward: your resume returns to your hand, Buffed {buffs|time|times}, and costs (0); with a full hand, it burns.\nStage 3, The Offer: Activate this and choose one: accept the offer, and from your next turn on, while this stays on the field, add a Paycheck to your hand at the start of each of your turns; or send in another application, going back to Stage 1 with every reward tripled, up to nine times the first."
+      }
+    },
+    "stinkyscape-120": {
+      "base": {
+        "en": "Units on both sides attack each other in random pairs, allies included, each attack its own combat, until one Unit or none is left, no Unit can attack another, or 20 attacks have been made. Heroes are never attacked.\nAt the start of your next turn, gain {mana} extra mana."
+      }
+    },
+    "stinkyscape-126": {
+      "base": {
+        "en": "For the rest of the game, whatever becomes of this card, at the start of each of your turns, before you draw, add {cards|random Starship Piece|random Starship Pieces} to your hand. With a full hand, they burn."
+      },
+      "radiant": {
+        "en": "For the rest of the game, whatever becomes of this card, at the start of each of your turns, before you draw, add {cards|random Radiant Starship Piece|random Radiant Starship Pieces} to your hand. Each costs ({discount}) less. With a full hand, they burn."
+      }
+    },
+    "stinkyscape-127": {
+      "base": {
+        "en": "At the end of each of your turns, this attacks a random enemy it is able to attack, the enemy hero or an enemy Unit, ignoring its position, summoning sickness and Taunt. The target strikes back.\nEmbiggened (+1): Starship Piece."
+      }
+    },
+    "stinkyscape-129": {
+      "base": {
+        "en": "At the end of each of your turns, deal damage equal to this Unit's Attack, split one point at a time among random enemies, the enemy hero and enemy Units.\nEmbiggened (+1): Starship Piece."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, deal damage equal to twice this Unit's Attack, split one point at a time among random enemies, the enemy hero and enemy Units.\nEmbiggened (+1): Starship Piece."
+      }
+    },
+    "stinkyscape-144": {
+      "base": {
+        "en": "Tradable, Flashback.\nReveals when one of your Starship Pieces dies and fuses into your Dormant Starship: your next Starship launch costs (0)."
+      },
+      "radiant": {
+        "en": "Tradable, Flashback.\nReveals when one of your Starship Pieces dies and fuses into your Dormant Starship: summon that Starship Piece from your graveyard, then your next Starship launch costs (0)."
+      }
+    },
+    "stinkyscape-147-2": {
+      "base": {
+        "en": "Aura: During each of your turns, an AI marks the cards in your hand it judges optimal to play.\nAt the start of each of your turns, before you draw, the AI picks the best card for you from every non-token card of every released set, other than Wardrum Blob, and casts it for free, with you making its choices."
+      },
+      "radiant": {
+        "en": "Aura: During each of your turns, an AI marks the cards in your hand it judges optimal to play.\nAt the start of each of your turns, before you draw, the AI picks the best Radiant card for you from every non-token card of every released set, other than Wardrum Blob, and casts it Radiant for free, with you making its choices."
+      }
+    },
+    "stinkyscape-154": {
+      "base": {
+        "en": "Roll a 100-sided die. If it lands on 67, add one of every Terminus card to your hand. They cost (0).\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns.\nEmbiggened (+1): This also gains Lucky +1 for good, counted in that roll."
+      },
+      "radiant": {
+        "en": "Roll an 80-sided die twice. If either lands on 67, add one of every Terminus card to your hand. They cost (0).\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns.\nEmbiggened (+1): This also gains Lucky +1 for good, counted in that roll."
+      }
+    },
+    "stinkyscape-169": {
+      "base": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Stinkyscape Resource|random Stinkyscape Resources}, added to your hand.\nActivate: Your hero takes {selfDamage} damage, then you Tribute this, so it dies and you gain its Resources."
+      },
+      "radiant": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Radiant Stinkyscape Resource|random Radiant Stinkyscape Resources}, added to your hand.\nActivate: Tribute this, so it dies and you gain its Resources. Your hero takes no damage."
+      }
+    },
+    "stinkyscape-170": {
+      "base": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Stinkyscape Resource|random Stinkyscape Resources}, added to your hand.\nActivate: Your hero takes {selfDamage} damage, then you Tribute this, so it dies and you gain its Resources."
+      },
+      "radiant": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Radiant Stinkyscape Resource|random Radiant Stinkyscape Resources}, added to your hand.\nActivate: Tribute this, so it dies and you gain its Resources. Your hero takes no damage."
+      }
+    },
+    "stinkyscape-171": {
+      "base": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Stinkyscape Resource|random Stinkyscape Resources}, added to your hand.\nActivate: Your hero takes {selfDamage} damage, then you Tribute this, so it dies and you gain its Resources."
+      },
+      "radiant": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Radiant Stinkyscape Resource|random Radiant Stinkyscape Resources}, added to your hand.\nActivate: Tribute this, so it dies and you gain its Resources. Your hero takes no damage."
+      }
+    },
+    "stinkyscape-172": {
+      "base": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Stinkyscape Resource|random Stinkyscape Resources}, added to your hand.\nActivate: Your hero takes {selfDamage} damage, then you Tribute this, so it dies and you gain its Resources."
+      },
+      "radiant": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, you gain {resources|random Radiant Stinkyscape Resource|random Radiant Stinkyscape Resources}, added to your hand.\nActivate: Tribute this, so it dies and you gain its Resources. Your hero takes no damage."
+      }
+    },
+    "stinkyscape-173": {
+      "base": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, add {spices|Spice|Spices} to your hand; with a full hand, the rest burn.\nActivate: Your hero takes {selfDamage} damage, then you Tribute this, so it dies and its Spices are added to your hand."
+      },
+      "radiant": {
+        "en": "Can't attack, Can't Defend.\nWhen this dies, add {spices|Radiant Spice|Radiant Spices} to your hand; with a full hand, the rest burn.\nActivate: Your hero takes {selfDamage} damage, then you Tribute this, so it dies and its Spices are added to your hand."
+      }
+    },
+    "stinkyscape-t-meltdown-layer": {
+      "base": {
+        "en": "Brittle 3, Charge, Windfury, Flying, Ranged, First Strike.\nAt the end of each of your turns, this takes {selfDamage} damage."
+      },
+      "radiant": {
+        "en": "Brittle 6, Charge, Windfury, Flying, Ranged, First Strike.\nAt the end of each of your turns, this takes {selfDamage} damage."
+      }
+    },
+    "stinkyscape-t-ai-05": {
+      "base": {
+        "en": "Your next Starship launch costs (1); with no Starship yet, the price waits for one. Draw a card."
+      },
+      "radiant": {
+        "en": "Your next Starship launch costs (0); with no Starship yet, the price waits for one. Draw 2 cards."
+      }
+    },
+    "stinkyscape-t-ai-08": {
+      "base": {
+        "en": "At the end of each of your turns, summon a Drone Interceptor. It gains Starship Piece."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon a Radiant Drone Interceptor. It gains Starship Piece."
+      }
+    },
+    "traininggrounds-019": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, draw {draw|card|cards}."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, draw {draw|card|cards}. Each costs ({discount}) less; a card burned by a full hand or cast on draw gets no discount."
+      }
+    },
+    "traininggrounds-020": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, add a random Training Grounds card other than Recruitment Posters to your hand."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, add a random Radiant Training Grounds card other than Recruitment Posters to your hand."
+      }
+    },
+    "traininggrounds-047": {
+      "base": {
+        "en": "Taunt.\nAt the end of each of your turns, this heals all its damage, back to full health."
+      },
+      "radiant": {
+        "en": "Immutable, Taunt.\nAt the end of each of your turns, this heals all its damage, back to full health."
+      }
+    },
+    "traininggrounds-048": {
+      "base": {
+        "en": "At the end of each of your turns, deal {damage} damage to the enemy hero and to every enemy Unit, each hit on its own."
+      }
+    },
+    "traininggrounds-049": {
+      "base": {
+        "en": "{chance}% chance that a random card in your hand that is not Radiant yet becomes Radiant.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
+      },
+      "radiant": {
+        "en": "Lucky 1: the chance is rolled twice and either success counts.\n{chance}% chance that a random card in your hand that is not Radiant yet becomes Radiant.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
+      }
+    },
+    "traininggrounds-057": {
+      "base": {
+        "en": "Exile this as you play it. At the end of this turn, add to your hand a copy of every other card you played this turn, those played after this included, each once."
+      },
+      "radiant": {
+        "en": "Exile this as you play it. At the end of this turn, add to your hand a Radiant copy of every other card you played this turn, those played after this included, each once; the copies cost ({discount}) less."
+      }
+    },
+    "traininggrounds-058": {
+      "base": {
+        "en": "Pierce.\nDeal {damage} damage to any Unit or hero, ignoring its Armor. Then exile this, instead of putting it in your graveyard."
+      }
+    },
+    "traininggrounds-060": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, summon a Rush Token into your leftmost open Unit zone, or an empty Locked one if none is open. With no empty zone, nothing is summoned."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, summon a Rush Token into your leftmost open Unit zone, or an empty Locked one if none is open. With no empty zone, nothing is summoned.\nAura: every Rush Token you control has +{buff}/+{buff}."
+      }
+    },
+    "stinkyscapeplus-005": {
+      "base": {
+        "en": "Cry: Random Fruits are drawn one by one, at least two, until their printed costs add up to (4) or more, and fused together into one card. Add it to your hand. It costs (2). With a full hand, it burns."
+      },
+      "radiant": {
+        "en": "Cry: Random Radiant Fruits are drawn one by one, at least two, until their printed costs add up to (4) or more, and fused together into one card. Add it to your hand. It costs (2). With a full hand, it burns."
+      }
+    },
+    "stinkyscapeplus-006": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, add a Fine Fermented Grape, Stinky Cheese or The Coin to your hand, one of the three picked at random."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, add a Radiant Fine Fermented Grape, Radiant Stinky Cheese or Radiant The Coin to your hand, one of the three picked at random."
+      }
+    },
+    "stinkyscapeplus-006-1": {
+      "base": {
+        "en": "Woozy 2.\nAt the end of each of your turns, while this is in your hand, a random card with Grape in its name is fused into it, never this card or one already in it."
+      },
+      "radiant": {
+        "en": "Woozy 2.\nAt the end of each of your turns, while this is in your hand, a random Radiant card with Grape in its name is fused into it, never this card or one already in it."
+      }
+    },
+    "stinkyscapeplus-008": {
+      "base": {
+        "en": "Starship Piece.\nActivate: Choose an enemy Unit, never the enemy hero; while the enemy has a Taunt Unit the drone could attack, you must choose one of those. Summon a Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone.\nAfter a turn in which you use this, it can't be used during your next turn."
+      },
+      "radiant": {
+        "en": "Starship Piece.\nActivate: Choose an enemy Unit, never the enemy hero; while the enemy has a Taunt Unit the drone could attack, you must choose one of those. Summon a Radiant Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone.\nAfter a turn in which you use this, it can't be used during your next turn."
+      }
+    },
+    "stinkyscapeplus-009": {
+      "base": {
+        "en": "Starship Piece.\nActivate: Choose an enemy Unit, never the enemy hero; while the enemy has a Taunt Unit the drone could attack, you must choose one of those. Summon a Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone."
+      },
+      "radiant": {
+        "en": "Starship Piece.\nActivate: Choose an enemy Unit, never the enemy hero; while the enemy has a Taunt Unit the drone could attack, you must choose one of those. Summon a Radiant Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone."
+      }
+    },
+    "stinkyscapeplus-010": {
+      "base": {
+        "en": "Starship Piece.\nActivate 2: Choose an enemy Unit, never the enemy hero; while the enemy has a Taunt Unit the drone could attack, you must choose one of those. Summon a Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone.\nAfter a turn in which you use this, it can't be used during your next turn."
+      },
+      "radiant": {
+        "en": "Starship Piece.\nActivate 2: Choose an enemy Unit, never the enemy hero; while the enemy has a Taunt Unit the drone could attack, you must choose one of those. Summon a Radiant Drone Interceptor into your leftmost open unit zone, or your leftmost open backrow zone if no unit zone is open, and it attacks that Unit at once. You can't use this with no enemy Unit or no open zone.\nAfter a turn in which you use this, it can't be used during your next turn."
+      }
+    },
+    "stinkyscapeplus-013": {
+      "base": {
+        "en": "Starship Piece.\nAt the end of each of your turns, this gains Divine Shield, which brings back a shield it has lost."
+      },
+      "radiant": {
+        "en": "Starship Piece, Divine Shield.\nAt the end of each of your turns, this gains Divine Shield, which brings back a shield it has lost."
+      }
+    },
+    "stinkyscapeplus-014": {
+      "base": {
+        "en": "Starship Piece.\nAt the end of each of your turns, heal this by {health}, never past its full health."
+      }
+    },
+    "stinkyscapeplus-015": {
+      "base": {
+        "en": "Starship Piece.\nAt the end of each of your turns, heal this to full health."
+      },
+      "radiant": {
+        "en": "Starship Piece.\nAt the end of each of your turns, heal this to full health, then give it +{health} Health, which raises its current and its maximum health together."
+      }
+    },
+    "stinkyscapeplus-017": {
+      "base": {
+        "en": "When this is added to your hand, two random Fruit Spells, never a smoothie, are picked for it: they are the X and Y inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds."
+      },
+      "radiant": {
+        "en": "When this is added to your hand, two random Radiant Fruit Spells, never a smoothie, are picked for it: they are the X and Y inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds."
+      }
+    },
+    "stinkyscapeplus-018": {
+      "base": {
+        "en": "When this is added to your hand, three random Fruit Spells, never a smoothie, are picked for it: they are the X, Y and Z inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds."
+      },
+      "radiant": {
+        "en": "When this is added to your hand, three random Radiant Fruit Spells, never a smoothie, are picked for it: they are the X, Y and Z inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds."
+      }
+    },
+    "stinkyscapeplus-021": {
+      "base": {
+        "en": "Tribute 4.\nWhile this is in your hand, each of your Floats lowers its Tribute requirement by 1, never below 0.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and then to the enemy hero, and then do it all a second time."
+      },
+      "radiant": {
+        "en": "Tribute 4, Pierce.\nWhile this is in your hand, each of your Floats lowers its Tribute requirement by 1, never below 0.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and then to the enemy hero, and then do it all a second time."
+      }
+    },
+    "stinkyscapeplus-026": {
+      "base": {
+        "en": "For the rest of the game, at the start of each of your turns, before you draw, summon a Conscript into your leftmost open unit zone. With no open unit zone, nothing is summoned."
+      },
+      "radiant": {
+        "en": "For the rest of the game, at the start of each of your turns, before you draw, summon a Radiant Conscript into your leftmost open unit zone. With no open unit zone, nothing is summoned."
+      }
+    },
+    "stinkyscapeplus-028": {
+      "base": {
+        "en": "Nerf each other card in your hand once. Then summon a Gargantuar into your leftmost open unit zone. It is Dormant until the start of your next turn, when it awakens."
+      },
+      "radiant": {
+        "en": "Nerf each other card in your hand once. Then summon a Radiant Gargantuar into your leftmost open unit zone. It is not Dormant."
+      }
+    },
+    "stinkyscapeplus-040": {
+      "base": {
+        "en": "At the end of each of your turns, heal your Units in this card's lane and in the lanes beside it, in any row, to full."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, heal your Units in this card's lane and in the lanes beside it, in any row, to full, and give each of them Divine Shield."
+      }
+    },
+    "stinkyscapeplus-041": {
+      "base": {
+        "en": "At the end of each of your turns, heal all your Units to full, then give each of them +{health} Health."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, heal all your Units to full, then give each of them +{health} Health and Divine Shield."
+      }
+    },
+    "stinkyscapeplus-042": {
+      "base": {
+        "en": "Aura: The first {pool} damage your hero and your Units would take, counted after Armor, is nullified. The amount refills at the start of each of your turns."
+      }
+    },
+    "stinkyscapeplus-052": {
+      "base": {
+        "en": "Tribute 1, GIGA.\nAt the end of each of your turns, fill your hand: for each open place in it, add either a random Stinkyscape+ Mineral, which costs (0), or a Resource, picked at random each time. With a full hand, nothing is added."
+      },
+      "radiant": {
+        "en": "Tribute 1, GIGA.\nAt the end of each of your turns, fill your hand: for each open place in it, add either a random Radiant Stinkyscape+ Mineral, which costs (0), or a Radiant Resource, picked at random each time. With a full hand, nothing is added."
+      }
+    },
+    "stinkyscapeplus-053": {
+      "base": {
+        "en": "GIGA.\nActivate, once each turn: add three cards to your hand, each one either a random Stinkyscape+ Mineral, which costs (0), or a Resource, picked at random. With a full hand, what does not fit burns."
+      },
+      "radiant": {
+        "en": "GIGA.\nActivate, once each turn: add three cards to your hand, each one either a random Radiant Stinkyscape+ Mineral, which costs (0), or a Radiant Resource, picked at random. With a full hand, what does not fit burns."
+      }
+    },
+    "stinkyscapeplus-054": {
+      "base": {
+        "en": "At the end of each of your turns, add either a random Stinkyscape+ Mineral or a Resource to your hand, picked at random. With a full hand, it burns."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, add either a random Radiant Stinkyscape+ Mineral or a Radiant Resource to your hand, picked at random. With a full hand, it burns."
+      }
+    },
+    "stinkyscapeplus-055": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, gain {mana} mana for that turn and draw {card|card|cards}.\nAt the end of each of your turns, there is a {chance}% chance this blows up: it deals {damage} damage to your hero and destroys itself.\nActivate: Discard a Thorium from your hand to skip this turn's blow-up chance. You can't use it without a Thorium in hand."
+      },
+      "radiant": {
+        "en": "Lucky 1: the blow-up chance is rolled twice, and it blows up only if both rolls hit.\nAt the start of each of your turns, before you draw, gain {mana} mana for that turn and draw {card|card|cards}.\nAt the end of each of your turns, there is a {chance}% chance this blows up: it deals {damage} damage to your hero and destroys itself.\nActivate: Discard a Thorium from your hand to skip this turn's blow-up chance. You can't use it without a Thorium in hand."
+      }
+    },
+    "stinkyscapeplus-056": {
+      "base": {
+        "en": "GIGA.\nCry: Overload ({mana}): your next refresh gives you {mana} less mana.\nThis is Dormant for {dormant|turn|turns}, counted in your own turns.\nWhen it awakens, you draw {draw|card|cards}. From then on, for as long as it stays on the field, paying a cost spends none of your mana. An X is still chosen out of the mana you hold."
+      }
+    },
+    "stinkyscapeplus-057": {
+      "base": {
+        "en": "At the end of each of your turns, add a Radiant Phase Fabric to your hand."
+      },
+      "radiant": {
+        "en": "Activate: Add a Radiant Phase Fabric to your hand. It costs (0). This face has no end-of-turn effect."
+      }
+    },
+    "stinkyscapeplus-058": {
+      "base": {
+        "en": "Flexible.\nAt the start of each of your turns, before you draw, add a random Stinkyscape+ Mineral and then a Resource to your hand."
+      },
+      "radiant": {
+        "en": "Flexible.\nAt the start of each of your turns, before you draw, add a random Radiant Stinkyscape+ Mineral and then a Radiant Resource to your hand."
+      }
+    },
+    "stinkyscapeplus-059": {
+      "base": {
+        "en": "Activate: Start a countdown of {count|turn|turns}, counted in your own turns. At the start of the last of them, before you draw, add two random Stinkyscape+ Minerals that cost (0) and a Resource to your hand, even if this has left the field. What does not fit in your hand burns."
+      },
+      "radiant": {
+        "en": "Activate: Start a countdown of {count|turn|turns}, counted in your own turns. At the start of the last of them, before you draw, add two random Radiant Stinkyscape+ Minerals that cost (0) and a Radiant Resource to your hand, even if this has left the field. What does not fit in your hand burns."
+      }
+    },
+    "stinkyscapeplus-061-1": {
+      "base": {
+        "en": "Brittle 4.\nAt the end of each of your turns, every Unit on both sides that is not Dormant eats a Shawarma. Its first Shawarma gives it +{health} Health, its second gives it Can't attack, and its third gives it Can't Defend and Brittle {brittle2}. A Unit that has eaten three eats no more."
+      },
+      "radiant": {
+        "en": "Brittle 4.\nAt the end of each of your turns, every Unit on both sides that is not Dormant eats a Shawarma. Its first Shawarma gives it +{health} Health, its second gives it Can't attack, and its third gives it Can't Defend and Brittle {brittle2}. A Unit that has eaten three eats no more. Your Units stop after their first.\nActivate: Tribute this."
+      }
+    },
+    "stinkyscapeplus-064": {
+      "base": {
+        "en": "Can't attack, Taunt.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and to the enemy hero.\nEmbiggened (+3): It deals {embiggenedDamage} damage instead, and this is GIGA and 0/20."
+      },
+      "radiant": {
+        "en": "Can't attack, Taunt.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and to the enemy hero.\nEmbiggened (+3): It deals {embiggenedDamage} damage instead, and this is GIGA and 0/40."
+      }
+    },
+    "stinkyscapeplus-066": {
+      "base": {
+        "en": "Can't attack, Taunt.\nAt the end of each of your turns, this gains Divine Shield, which brings back a shield it has lost.\nEmbiggened (+3): This is GIGA and 0/16, and whenever it survives an attack, its own or an enemy's, it gains Divine Shield."
+      },
+      "radiant": {
+        "en": "Can't attack, Taunt, Armor 2.\nAt the end of each of your turns, this gains Divine Shield, which brings back a shield it has lost.\nEmbiggened (+3): This is GIGA and 0/32, and whenever it survives an attack, its own or an enemy's, it gains Divine Shield."
+      }
+    },
+    "stinkyscapeplus-077": {
+      "base": {
+        "en": "Open a Black Hole in the middle lane, on both sides of the board. Whatever stands there is exiled, nothing can be played there, and any permanent that later enters it is swallowed and exiled. At the end of each player's turn, it pulls that player's permanents one lane toward it, nearest first; those that reach it are swallowed. It closes after swallowing {permanents|permanent|permanents}. A new Black Hole replaces an open one."
+      },
+      "radiant": {
+        "en": "Open a Black Hole in the middle lane, on both sides of the board. Whatever stands there is exiled, nothing can be played there, and any permanent that later enters it is swallowed and exiled. At the start of each of your opponent's turns, it pulls their permanents one lane toward it, nearest first; those that reach it are swallowed. Your permanents are never pulled. It closes after swallowing {permanents|permanent|permanents}. A new Black Hole replaces an open one."
+      }
+    },
+    "stinkyscapeplus-078": {
+      "base": {
+        "en": "Choose lane 2, 3 or 4. That lane is exiled with every permanent in it, Dormant cards included, and stays gone for the rest of the game, slashing the board into two halves. From then on a Unit or Field Spell affects only its own half and can't attack across the slash, and a Spell is cast on one half, chosen as it resolves. The heroes and hands stay shared, and a second slash does nothing."
+      },
+      "radiant": {
+        "en": "Choose lane 2, 3 or 4. That lane is exiled with every permanent in it, Dormant cards included, and stays gone for the rest of the game, slashing the board into two halves. From then on a Unit or Field Spell affects only its own half and can't attack across the slash, and a Spell is cast on one half, chosen as it resolves. The heroes and hands stay shared, and a second slash does nothing.\nFor the rest of the game, each of your Spells that would be cast on one half is cast on both, the left half first, with the same choices. A Spell with a target still takes only its target's half."
+      }
+    },
+    "stinkyscapeplus-079": {
+      "base": {
+        "en": "Exile your deck, then every permanent on both sides, face-down and Dormant cards included. For the rest of the game, you take no fatigue damage. Start a countdown of {count|turn|turns}, counted in your own turns. At the start of the last of them, before you draw, you win the game."
+      },
+      "radiant": {
+        "en": "Exile your deck, then every permanent on both sides, face-down and Dormant cards included. Your hero gains {armor} Armor. For the rest of the game, you take no fatigue damage. Start a countdown of {count|turn|turns}, counted in your own turns. At the start of the last of them, before you draw, you win the game."
+      }
+    },
+    "stinkyscapeplus-081": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, exile your entire board, this card and Dormant cards included. Then add a random Terminus card to your hand."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, exile your entire board, this card and Dormant cards included. Then add a random Radiant Terminus card to your hand."
+      }
+    },
+    "stinkyscapeplus-086": {
+      "base": {
+        "en": "Evolves when your opponent plays a Unit.\nEvolve: Every other Unit on both sides, the one just played included, gets a Plague Counter and loses a stat point, taken from its Attack while it has any and then from its Health, never its last Health point. This gains every point taken, stat for stat."
+      },
+      "radiant": {
+        "en": "Evolves when your opponent plays a Unit.\nEvolve: Every other Unit on both sides, the one just played included, gets a Plague Counter and loses {unit|stat point|stat points}, taken from its Attack while it has any and then from its Health, never its last Health point. This gains every point taken, stat for stat."
+      }
+    },
+    "stinkyscapeplus-087": {
+      "base": {
+        "en": "Animated.\nEvolves when any Starship is launched, yours or your opponent's.\nEvolve: Place {counters|Plague Counter|Plague Counters} on this.\nWhile it has Plague Counters, this has 3 Attack and 3 Health for each one. With its first counter it steps into an open unit zone as a Unit; with none open, it stays a Field Spell. Once it is a Unit it stays one, and if it loses every counter it dies as a 0/0."
+      }
+    },
+    "stinkyscapeplus-093": {
+      "base": {
+        "en": "Evolves the first time another friendly Unit dies, a token included.\nEvolve: This gains “Death: Summon a new copy of that Unit into your leftmost open unit zone.” That Unit is the one whose death made this evolve. The copy is summoned without its Cry, and is Radiant if that Unit died Radiant."
+      },
+      "radiant": {
+        "en": "Evolves the first time another friendly Unit dies, a token included.\nEvolve: This gains “Death: Summon a new copy of that Unit into your leftmost open unit zone.” That Unit is the one whose death made this evolve. The copy is summoned without its Cry, and is always Radiant."
+      }
+    },
+    "stinkyscapeplus-094": {
+      "base": {
+        "en": "Choose any Unit on either side of the field. It must destroy a Unit by the end of its controller's next {count|turn|turns}, or it is destroyed then. A kill at any time before that ends the plan, and the Unit is safe."
+      },
+      "radiant": {
+        "en": "Choose any Unit on either side of the field. It must destroy a Unit by the end of its controller's next {count2|turn|turns}, or it is destroyed then. A kill at any time before that ends the plan, and the Unit is safe. If it fails, add {the|The Coin|The Coins} to your hand; with a full hand, the ones that do not fit burn."
+      }
+    },
+    "stinkyscapeplus-095": {
+      "base": {
+        "en": "Add random S tier cards to your hand until it is full, or A tier cards if no S tier card exists. Then summon {jlarna} Jlarna, and your maximum mana goes down by {mana} for the rest of the game; the loss comes off your current mana too."
+      },
+      "radiant": {
+        "en": "Add random S tier cards to your hand until it is full, or A tier cards if no S tier card exists. Then summon {radiant} Radiant Jlarna. Your mana does not go down."
+      }
+    },
+    "stinkyscapeplus-098": {
+      "base": {
+        "en": "Add one random pair of these three to your hand: iKwzki and Shockwave447, Shadiris and xxFreshJack, or Tylannt and Siva 1. The first card goes to the left end of your hand and the second to the right end. Once the two sit side by side in your hand, after every card between them has left, both become Radiant. A card that a full hand burns never meets its partner."
+      },
+      "radiant": {
+        "en": "Add one random pair of these three to your hand: iKwzki and Shockwave447, Shadiris and xxFreshJack, or Tylannt and Siva 1. The first card goes to the left end of your hand and the second to the right end. Once the two sit side by side in your hand, after every card between them has left, both become Radiant and cost (0). A card that a full hand burns never meets its partner."
+      }
+    },
+    "stinkyscapeplus-104": {
+      "base": {
+        "en": "Temporary.\nTransform a permanent on either side of the field, a Unit or a backrow card, into a random card of its type that costs (1) more, or the closest higher cost when none costs exactly that. If no card of its type costs more, it stays as it is. An Immutable card, or a Unit that is Immune to Spells, is not transformed.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns. Temporary then discards it from your hand in that turn's cleanup."
+      },
+      "radiant": {
+        "en": "Temporary.\nTransform a permanent on either side of the field, a Unit or a backrow card, into a random card of its type that costs (2) more, or the closest higher cost when none costs exactly that. If no card of its type costs more, it stays as it is. An Immutable card, or a Unit that is Immune to Spells, is not transformed.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns. It comes back with Temporary 2, so it stays in your hand one turn longer before Temporary discards it."
+      }
+    },
+    "stinkyscapeplus-107": {
+      "base": {
+        "en": "Can't Defend, Ranged, Pierce, Armor 3.\nWhen this attacks, it deals damage equal to {sweepLane} times its Attack to each enemy Unit in its lane, and {sweepAdjacent} times its Attack to each enemy Unit in the lanes beside it, each hit on its own. A target outside those lanes takes a normal hit. When this is attacked, it strikes back with its plain Attack."
+      },
+      "radiant": {
+        "en": "Can't Defend, Ranged, Pierce, Armor 6.\nWhen this attacks, it deals damage equal to {sweepLane} times its Attack to each enemy Unit in its lane, and {sweepAdjacent} times its Attack to each enemy Unit in the lanes beside it, each hit on its own. A target outside those lanes takes a normal hit. When this is attacked, it strikes back with its plain Attack."
+      }
+    },
+    "stinkyscapeplus-121": {
+      "base": {
+        "en": "Immutable, Crater, Rush.\nFloat reduces cost.\nCry: Summon {legs|Toxopid Leg|Toxopid Legs} into random different zones on either side of the field, Unit or backrow zones that hold nothing or only Units, never this one's own zone. Every Unit in a chosen zone is destroyed first. A zone holding a Dormant card is never chosen. With fewer such zones, fewer Legs are summoned. Each Leg belongs to the side it lands on.\nThis is Indestructible while any Toxopid Leg is on the field.\nAt the end of each of your turns, give Toxic {toxic} to the enemy hero and to every enemy Unit."
+      },
+      "radiant": {
+        "en": "Immutable, Crater, Rush.\nFloat reduces cost.\nCry: Summon {legs|Radiant Toxopid Leg|Radiant Toxopid Legs} into random different zones on your opponent's side of the field, Unit or backrow zones that hold nothing or only Units, never this one's own zone. Every Unit in a chosen zone is destroyed first. A zone holding a Dormant card is never chosen. With fewer such zones, fewer Legs are summoned. Each Leg belongs to the side it lands on.\nThis is Indestructible while any Toxopid Leg is on the field.\nAt the end of each of your turns, give Toxic {toxic} to the enemy hero and to every enemy Unit."
+      }
+    },
+    "stinkyscapeplus-122": {
+      "base": {
+        "en": "Tribute 1, Can't attack, Can't Defend, Flying.\nAt the end of each of your turns, heal your hero and each of your Units by {heal}, then deal {damage} damage to the enemy hero and to every enemy Unit, each hit on its own."
+      }
+    },
+    "stinkyscapeplus-123": {
+      "base": {
+        "en": "Tribute 2, Can't attack, Can't Defend, Flying.\nAt the end of each of your turns, heal your hero and each of your Units by {heal}.\nAura: The first {pool} damage that your hero and your Units, this one included, would take is nullified, counted after Armor. It refills at the start of each of your turns. It is never spent on an Indestructible Unit."
+      }
+    },
+    "stinkyscapeplus-124": {
+      "base": {
+        "en": "Tribute 1, Ranged, Armor 2.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce), and the same hit to each Unit beside it (Cleave)."
+      },
+      "radiant": {
+        "en": "Tribute 1, Ranged, Armor 4.\nActivate 2: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce), and the same hit to each Unit beside it (Cleave)."
+      }
+    },
+    "stinkyscapeplus-125": {
+      "base": {
+        "en": "Tribute 2, Ranged, Armor 5.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce); damage beyond what kills it hits the enemy hero (Trample). It can't be used while there is no enemy Unit. After a use, it sits out your next two turns before you can use it again (a 3-turn cooldown)."
+      },
+      "radiant": {
+        "en": "Tribute 2, Ranged, Armor 10.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce); damage beyond what kills it hits the enemy hero (Trample). It can't be used while there is no enemy Unit. After a use, it sits out your next two turns before you can use it again (a 3-turn cooldown)."
+      }
+    },
+    "stinkyscapeplus-128": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, add a random (0) or (1) Cost Automa card to your hand. With a full hand, it burns."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, add a random Radiant (0) or (1) Cost Automa card to your hand. With a full hand, it burns."
+      }
+    },
+    "stinkyscapeplus-129": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, add a random (2) Cost Automa card to your hand. It has no Overload. With a full hand, it burns."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, add a random Radiant (2) Cost Automa card to your hand. It has no Overload. With a full hand, it burns."
+      }
+    },
+    "stinkyscapeplus-130": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, add a random Automa-δ card to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, add a random Radiant Automa-δ card to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+      }
+    },
+    "stinkyscapeplus-131": {
+      "base": {
+        "en": "Cry: Overload ({mana}).\nAt the start of each of your turns, before you draw, add a random Automa-Ω card to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+      },
+      "radiant": {
+        "en": "Cry: Overload ({mana}).\nAt the start of each of your turns, before you draw, add a random Radiant Automa-Ω card to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+      }
+    },
+    "stinkyscapeplus-132": {
+      "base": {
+        "en": "At random, α or β:\nα: add a Dagger to your hand. For the rest of the game, the first time you play each Automa-α card that costs (0) to (3), add the Automa-α card that costs (1) more to your hand.\nβ: add a Flare to your hand. For the rest of the game, the first time you play each Automa-β card that costs (0) to (3), add the Automa-β card that costs (1) more to your hand.\nWith a full hand, the added card burns."
+      },
+      "radiant": {
+        "en": "Choose one: α or β.\nα: add a Radiant Dagger to your hand. For the rest of the game, the first time you play each Automa-α card that costs (0) to (3), add the Radiant Automa-α card that costs (1) more to your hand.\nβ: add a Radiant Flare to your hand. For the rest of the game, the first time you play each Automa-β card that costs (0) to (3), add the Radiant Automa-β card that costs (1) more to your hand.\nYour plays count whether or not the card you play is Radiant. With a full hand, the added card burns."
+      }
+    },
+    "stinkyscapeplus-133": {
+      "base": {
+        "en": "Add a Daglare to your hand. For the rest of the game, the first time you play each Automa-ζ card that costs (0) to (3), add the Automa-ζ card that costs (1) more to your hand. With a full hand, the added card burns."
+      },
+      "radiant": {
+        "en": "Add a Radiant Daglare to your hand. For the rest of the game, the first time you play each Automa-ζ card that costs (0) to (3), add the Radiant Automa-ζ card that costs (1) more to your hand. Your plays count whether or not the card you play is Radiant. With a full hand, the added card burns."
+      }
+    },
+    "stinkyscapeplus-157": {
+      "base": {
+        "en": "At the start of each of your turns, fuse a random Starship Piece into this.\nIt is Dormant until it launches.\nActivate 3, only while it holds at least one piece: exile the shipyard and launch, at no cost, a Starship holding every piece it fused in."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, fuse a random Radiant Starship Piece into this.\nIt is Dormant until it launches.\nActivate 3, only while it holds at least one piece: exile the shipyard and launch, at no cost, a Starship holding every piece it fused in."
+      }
+    },
+    "stinkyscapeplus-161": {
+      "base": {
+        "en": "At the start of each of your turns, this Evolves.\nEvolve: Summon a copy of this into your leftmost empty Unit zone. The copy has not evolved, so it Evolves at the start of your next turn. A card Evolves only once. With no empty Unit zone, no copy is summoned."
+      },
+      "radiant": {
+        "en": "Starship Piece.\nAt the start of each of your turns, this Evolves.\nEvolve: Summon a Radiant copy of this into your leftmost empty Unit zone. The copy has not evolved, so it Evolves at the start of your next turn. A card Evolves only once. With no empty Unit zone, no copy is summoned."
+      }
+    },
+    "stinkyscapeplus-162": {
+      "base": {
+        "en": "Combo: Gain +2X/+2X, where X is the number of cards you played before this one this turn (a cast counts too). With none, it gains nothing."
+      },
+      "radiant": {
+        "en": "Combo: Gain +4X/+4X, where X is the number of cards you played before this one this turn (a cast counts too). With none, it gains nothing."
+      }
+    },
+    "stinkyscapeplus-164": {
+      "base": {
+        "en": "Destroy every permanent on either side of the field, Unit or backrow card, whose winrate is lower than this card's. A card's winrate is its recorded rate of games won; a card with no record counts as 50%, this one included."
+      },
+      "radiant": {
+        "en": "Destroy every enemy permanent, Unit or backrow card, whose winrate is lower than this card's. A card's winrate is its recorded rate of games won; a card with no record counts as 50%, this one included."
+      }
+    },
+    "stinkyscapeplus-t-tears-of-the-kwzki-tree": {
+      "base": {
+        "en": "For the rest of the game, every card of both players, in every zone, is Radiant, cards made later included. At the end of every turn, yours and your opponent's, Buff every card of both players: on the field, in hands, decks, graveyards and exile. A Unit on the field that is Immune to Spells is not Buffed."
+      },
+      "radiant": {
+        "en": "For the rest of the game, every card of both players, in every zone, is Radiant, cards made later included. At the end of every turn, yours and your opponent's, Buff every card of both players: on the field, in hands, decks, graveyards and exile. A Unit on the field that is Immune to Spells is not Buffed.\nAlso gain {mana} mana once, as you cast this. It lasts only this turn."
+      }
+    },
+    "stinkyscapeplus-t-the-enigmata": {
+      "base": {
+        "en": "For the rest of the game, at the start of each of their turns, each player casts a Jogg's box with every choice made at random, until the game ends."
+      },
+      "radiant": {
+        "en": "Your hero gains Armor {count}. Then, for the rest of the game, at the start of each of their turns, each player casts a Jogg's box with every choice made at random, until the game ends."
+      }
+    },
+    "stinkyscapeplus-t-warhero-token": {
+      "base": {
+        "en": "Gain Credits equal to the Warhero Tokens' worth. Every Warhero Token shares one worth for the whole game: it starts at 0 when the first Warhero Token is made and grows by a random 0 to 10 at the end of every turn after that."
+      },
+      "radiant": {
+        "en": "Gain Credits equal to twice the Warhero Tokens' worth. Every Warhero Token shares one worth for the whole game: it starts at 0 when the first Warhero Token is made and grows by a random 0 to 10 at the end of every turn after that."
+      }
+    },
+    "felinorsvshumans-001": {
+      "base": {
+        "en": "At the end of each of your turns, Nerf this."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, Nerf this."
+      }
+    },
+    "felinorsvshumans-007": {
+      "base": {
+        "en": "Give a Unit on either side Immune to Spells and Indestructible. They last until you have started {turns|more turn|more turns}, so they also cover your opponent's turn in between."
+      }
+    },
+    "felinorsvshumans-008": {
+      "base": {
+        "en": "Give a Unit on either side Cleave, Lifesteal and Pierce. They last until you have started {turns|more turn|more turns}, so they also cover your opponent's turn in between."
+      }
+    },
+    "felinorsvshumans-016-1": {
+      "base": {
+        "en": "When you play this, and when it is discarded in any way, Temporary's discard included: gain {mana} extra mana at the start of your next turn, gain {credits} Credits and summon a Living Travertine. With no open unit zone, no Living Travertine is summoned."
+      },
+      "radiant": {
+        "en": "When you play this, and when it is discarded in any way, Temporary's discard included: gain {mana} extra mana at the start of your next turn, gain {credits} Credits and summon a Radiant Living Travertine. With no open unit zone, no Living Travertine is summoned."
+      }
+    },
+    "felinorsvshumans-016-2": {
+      "base": {
+        "en": "Taunt.\nThis has Attack and Armor equal to your Float on your last turn, the mana you left unspent at the end of it, at most {cap}. Before you have ended a turn, that is 0."
+      },
+      "radiant": {
+        "en": "Taunt.\nThis has Attack and Armor equal to three times your Float on your last turn, the mana you left unspent at the end of it, at most {cap}; the cap applies after the tripling. Before you have ended a turn, that is 0."
+      }
+    },
+    "felinorsvshumans-017": {
+      "base": {
+        "en": "Float reduces cost.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and then to the enemy hero, four times over. Each pass picks its targets afresh."
+      },
+      "radiant": {
+        "en": "Pierce.\nFloat reduces cost.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and then to the enemy hero, ignoring their Armor, four times over. Each pass picks its targets afresh."
+      }
+    },
+    "felinorsvshumans-036": {
+      "base": {
+        "en": "At the end of each of your turns, if you have no mana left unspent (a turn with no mana to spend counts), summon a random Asteroid into your leftmost open unit zone. The pool grows by one with each trigger, in size order: the first summons a Tiny Asteroid, the second a Tiny Asteroid or a Medium Asteroid, the third adds the Large Asteroid and the fourth and later add the Huge Asteroid. A trigger with no open zone still counts, and leaving the field resets the count."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, if you have no mana left unspent (a turn with no mana to spend counts), summon a random Radiant Asteroid into your leftmost open unit zone. The pool grows by one with each trigger, in size order: the first summons a Tiny Asteroid, the second a Tiny Asteroid or a Medium Asteroid, the third adds the Large Asteroid and the fourth and later add the Huge Asteroid. A trigger with no open zone still counts, and leaving the field resets the count."
+      }
+    },
+    "felinorsvshumans-043": {
+      "base": {
+        "en": "At the end of each of your turns, deal {damage} damage to a random enemy: the enemy hero or an enemy Unit."
+      },
+      "radiant": {
+        "en": "Pierce.\nAt the end of each of your turns, deal {damage} damage to a random enemy, the enemy hero or an enemy Unit, ignoring its Armor, and then do it again. Each hit picks its own target, so one enemy can take both, but a destroyed Unit is not picked again."
+      }
+    },
+    "felinorsvshumans-053": {
+      "base": {
+        "en": "Once each turn, pay (1) mana to deal {damage} damage to any Unit or hero, ignoring its Armor. You can do this on the turn this is summoned."
+      }
+    },
+    "felinorsvshumans-054": {
+      "base": {
+        "en": "The first time you play a Spell while this is on the field, this gains +{attack} Attack and Divine Shield. Casting a Spell counts. It can happen again only after this leaves the field and returns."
+      },
+      "radiant": {
+        "en": "After you play a Spell, this gains +{attack} Attack and Divine Shield, every time. Casting a Spell counts."
+      }
+    },
+    "felinorsvshumans-057-1": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero, or {felinorDamage} damage instead if you control a Felinor Unit on the field as this resolves."
+      }
+    },
+    "felinorsvshumans-059": {
+      "base": {
+        "en": "At the end of each of your turns, draw cards until you have {cards|card|cards} in your hand. A draw that adds no card stops it, so an empty deck costs you one fatigue draw at most."
+      },
+      "radiant": {
+        "en": "Divine Shield.\nAt the end of each of your turns, draw cards until you have {cards|card|cards} in your hand. A draw that adds no card stops it, so an empty deck costs you one fatigue draw at most."
+      }
+    },
+    "felinorsvshumans-071": {
+      "base": {
+        "en": "At the end of each of your turns, summon a random Felinor Unit from your graveyard into your leftmost open unit zone, without its Cry. With no open unit zone, it stays in your graveyard."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon a random Felinor Unit from your graveyard into your leftmost open unit zone, without its Cry, and make it Radiant. With no open unit zone, it stays in your graveyard. If your graveyard holds no Felinor Unit, summon a random Radiant Felinor Unit instead."
+      }
+    },
+    "felinorsvshumans-079": {
+      "base": {
+        "en": "Can't attack.\nCry: Give another Human Unit, on either side, the Felinor tag and this ability: \"At the end of each of its controller's turns, Allure a random Unit of that player's opponent.\" On an enemy Human, it works against you. The Unit loses the ability when it leaves the field."
+      },
+      "radiant": {
+        "en": "Can't attack.\nCry: Give another Human Unit, on either side, the Felinor tag and this ability: \"At the end of each of its controller's turns, steal a random Unit of that player's opponent.\" A stolen Unit with no room on its new side is destroyed. On an enemy Human, it works against you. The Unit loses the ability when it leaves the field."
+      }
+    },
+    "felinorsvshumans-091": {
+      "base": {
+        "en": "X is the mana you pay for this. Deal X√(log₂X) damage, rounded down, to an enemy Unit or the enemy hero. If X is a power of 2, the damage has Cleave."
+      },
+      "radiant": {
+        "en": "X is the mana you pay for this, rounded up to a power of 2, at least 2. Deal X√(log₂X) damage, rounded down, to an enemy Unit or the enemy hero, with Cleave."
+      }
+    },
+    "felinorsvshumans-101": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, transform this into a random Unit that costs (4). The new Unit cannot attack that turn."
+      },
+      "radiant": {
+        "en": "Divine Shield.\nAt the start of each of your turns, before you draw, transform this into a random Radiant Unit that costs (4). The new Unit cannot attack that turn."
+      }
+    },
+    "felinorsvshumans-108": {
+      "base": {
+        "en": "At the end of each of your turns, summon {tokens|Rush Token|Rush Tokens}. Then each of them attacks a random enemy it can attack, the enemy hero included, drawn as its attack begins, so both may pick the same one. A token with no empty zone is not summoned."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon {tokens|Radiant Rush Token|Radiant Rush Tokens}. Then each of them attacks a random enemy it can attack, the enemy hero included, drawn as its attack begins, so both may pick the same one. A token with no empty zone is not summoned."
+      }
+    },
+    "felinorsvshumans-112": {
+      "base": {
+        "en": "X is the mana you pay for this, and it can be 0.\nCry: Discover a Module that costs (X) or less: you choose among the four most expensive such Modules, a tie at the cut drawn at random. Then Discover a second Module the same way, never the first one again. Equip both into this, fusing them into it. If no second Module is left, the one you picked is equipped alone.\nThe Modules: Recursion Module, Durability Module, Haywire Module, Starpiece Module, Pylon Module, Power Module, Heavy Module, Utility Module, Twin Module, Viral Module, Perfect Module, Debuff Module and Indestructible Module."
+      },
+      "radiant": {
+        "en": "X is the mana you pay for this, and it can be 0.\nCry: Discover a Radiant Module that costs (X) or less: you choose among the four most expensive such Modules, a tie at the cut drawn at random. Then Discover a second Radiant Module the same way, never the first one again. Equip both into this, fusing them into it. If no second Module is left, the one you picked is equipped alone.\nThe Modules: Recursion Module, Durability Module, Haywire Module, Starpiece Module, Pylon Module, Power Module, Heavy Module, Utility Module, Twin Module, Viral Module, Perfect Module, Debuff Module and Indestructible Module."
+      }
+    },
+    "felinorsvshumans-112-3": {
+      "base": {
+        "en": "At the end of each of your turns, deal {damage} damage to your own hero."
+      }
+    },
+    "felinorsvshumans-112-6": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, this doubles its Attack."
+      }
+    },
+    "felinorsvshumans-112-12": {
+      "base": {
+        "en": "Each time this deals damage, the target, if it survives the hit, also gets Burn equal to the damage dealt. A hit that deals no damage adds none."
+      },
+      "radiant": {
+        "en": "Each time this deals damage, the target, if it survives the hit, also gets Toxic equal to the damage dealt. A hit that deals no damage adds none."
+      }
+    },
+    "felinorsvshumans-121": {
+      "base": {
+        "en": "At the end of each of your turns, the most expensive card in your hand costs ({discount}) less for the rest of the game. A tie is broken at random. With an empty hand, or if that card already costs (0), nothing happens."
+      }
+    },
+    "felinorsvshumans-122": {
+      "base": {
+        "en": "Discover a card from your opponent's deck: look at three cards from it and add a copy of the one you choose to your hand. The card itself stays in their deck."
+      },
+      "radiant": {
+        "en": "Twice, one after the other, Discover a card from your opponent's deck: look at three cards from it and add a copy of the one you choose to your hand. The cards themselves stay in their deck."
+      }
+    },
+    "felinorsvshumans-135": {
+      "base": {
+        "en": "At the end of each of your turns, this gains +{buff}/+{buff}."
+      }
+    },
+    "felinorsvshumans-137": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, your Units gain +{buff}/+{buff}."
+      }
+    },
+    "felinorsvshumans-138": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, deal {damage} damage to your own hero, then gain {mana} mana that lasts only that turn."
+      }
+    },
+    "felinorsvshumans-144": {
+      "base": {
+        "en": "Can't attack.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in the turns you start. When it runs out, at the start of your turn, before you draw, deal {damage} damage to the enemy hero. If this leaves the field first, the countdown stops."
+      }
+    },
+    "felinorsvshumans-149": {
+      "base": {
+        "en": "At the end of each of your turns, your Units gain +{buff}/+{buff} for each of your turns this has been on the field, this one included. If this leaves the field, its count starts again."
+      }
+    },
+    "felinorsvshumans-151": {
+      "base": {
+        "en": "Can't attack.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in the turns you start. When it runs out, at the start of your turn, before you draw, destroy every enemy Unit. If this leaves the field first, the countdown stops."
+      }
+    },
+    "felinorsvshumans-153": {
+      "base": {
+        "en": "Aura: Your Spells cost ({discount}) less.\nAt the end of each of your turns, deal {damage} damage to your own hero."
+      },
+      "radiant": {
+        "en": "Aura: Your Spells cost ({discount}) less and your Units, this one included, have +{attack} Attack.\nAt the end of each of your turns, deal {damage} damage to your own hero."
+      }
+    },
+    "felinorsvshumans-158": {
+      "base": {
+        "en": "Ranged.\nAt the start of each of your turns, before you draw, deal {damage} damage to a random enemy, the enemy hero or an enemy Unit, once for each Created card in your hand, each hit drawn on its own."
+      }
+    },
+    "felinorsvshumans-161": {
+      "base": {
+        "en": "At the end of each of your turns, summon a copy of your cheapest Unit on the field and give the copy Brittle 1. A tie is broken at random. With no Unit, nothing happens."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon a copy of your cheapest Unit on the field. A tie is broken at random. With no Unit, nothing happens."
+      }
+    },
+    "felinorsvshumans-164": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, add to your hand a copy of a random card your opponent played during their last turn. If they played none, nothing happens."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, add to your hand two copies of one random card your opponent played during their last turn. If they played none, nothing happens."
+      }
+    },
+    "felinorsvshumans-167": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, gain {mana} mana for each full {health} Health your hero is below its starting Health. The mana lasts only that turn."
+      }
+    },
+    "felinorsvshumans-170": {
+      "base": {
+        "en": "At the end of each of your turns, remember your hero's Health as it is then; each snapshot replaces the one before.\nDeath: Set your hero's Health to the last snapshot, even if that lowers it. With no snapshot, nothing happens."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, remember your hero's Health as it is then; each snapshot replaces the one before.\nDeath: Set your hero's Health to the last snapshot, even if that lowers it, and your hero gains {armor} Armor. With no snapshot, your hero still gains the Armor."
+      }
+    },
+    "felinorsvshumans-171": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, Discover a card from your opponent's deck: look at three cards from it and add a copy of the one you choose to your hand. The card itself stays in their deck."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, three times, one after the other, Discover a card from your opponent's deck: look at three cards from it and add a copy of the one you choose to your hand. The cards themselves stay in their deck."
+      }
+    },
+    "felinorsvshumans-172": {
+      "base": {
+        "en": "Divine Shield.\nAt the start of each of your turns, before you draw, this doubles its Attack."
+      },
+      "radiant": {
+        "en": "Divine Shield.\nAt the start of each of your turns, before you draw, this doubles its Attack and Health."
+      }
+    },
+    "felinorsvshumans-186": {
+      "base": {
+        "en": "At the end of each of your turns, summon for yourself a copy of a random enemy Unit on the field and give the copy Brittle 2. With no enemy Unit, nothing happens."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon for yourself a copy of a random enemy Unit on the field. With no enemy Unit, nothing happens."
+      }
+    },
+    "felinorsvshumans-189": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, this gains +{buff}/+{buff} for each card you played during your previous turn, this card included if you played it then. It counts only a turn that ended with this on the field, so one that arrived during your opponent's turn gains nothing at its first start."
+      }
+    },
+    "felinorsvshumans-194": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, Nerf every enemy Unit on the field and every card in your opponent's hand."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, Nerf every enemy Unit on the field and every card in your opponent's hand, twice each."
+      }
+    },
+    "felinorsvshumans-196": {
+      "base": {
+        "en": "Immutable, Can't attack, Taunt.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in the turns you start. When it runs out, at the start of your turn, before you draw, if this is still on the field, you win the game. If this leaves the field first, the countdown stops."
+      }
+    },
+    "infiniteassault-004": {
+      "base": {
+        "en": "At the end of each of your turns, if you played a Created card that turn (this one counts, if it was Created), summon a Drone."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, if you played a Created card that turn (this one counts, if it was Created), summon two Drones."
+      }
+    },
+    "infiniteassault-011": {
+      "base": {
+        "en": "Ranged.\nAt the start of each of your turns, before you draw, deal {damage} damage to a random enemy, the enemy hero or an enemy Unit, once for each Created card in your hand. The target is picked again for every hit."
+      }
+    },
+    "infiniteassault-015": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, summon a Drone. Then, if you have {drones} or more Drones on your board, give each of your Drones +{buff}/+{buff}."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, summon two Drones. Then, if you have {drones} or more Drones on your board, give each of your Drones +{buff}/+{buff}."
+      }
+    },
+    "infiniteassault-021": {
+      "base": {
+        "en": "At the end of each of your turns, summon a random Infinite Assault Unit that costs (2) or less."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon two random Infinite Assault Units that cost (2) or less, each picked on its own."
+      }
+    },
+    "infiniteassault-023": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, add a random Infinite Assault card (not The Generator and not a token) to your hand. It costs ({setCost}). With a full hand, it burns."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, add two random Infinite Assault cards (not The Generator and not tokens) to your hand. They cost ({setCost}). With a full hand, what does not fit burns."
+      }
+    },
+    "infiniteassault-042": {
+      "base": {
+        "en": "Aura: Your opponent's cards can't destroy or reveal your face-down cards.\nAt the end of each of your turns, set a Figment face-down in your leftmost open backrow zone. With no open backrow zone, nothing happens."
+      },
+      "radiant": {
+        "en": "Aura: Your opponent's cards can't destroy or reveal your face-down cards.\nAt the end of each of your turns, set two Radiant Figments face-down in your leftmost open backrow zones. With no open backrow zone, nothing happens."
+      }
+    },
+    "infiniteassault-050": {
+      "base": {
+        "en": "Gain {mana} mana this turn. It can take you past your maximum.\nAt the start of your next turn, you get ({loss}) less mana, never below 0."
+      }
+    },
+    "infiniteassault-051": {
+      "base": {
+        "en": "Charge.\nAt the end of each of your turns, deal {damage} damage to your hero."
+      },
+      "radiant": {
+        "en": "Charge, First Strike.\nAt the end of each of your turns, deal {damage} damage to your hero."
+      }
+    },
+    "infiniteassault-058": {
+      "base": {
+        "en": "Aura: Your Spells cost ({discount}) less.\nAt the end of each of your turns, deal {damage} damage to your hero."
+      },
+      "radiant": {
+        "en": "Aura: Your Spells cost ({discount}) less, and your Units, this one included, have +{attack} Attack.\nAt the end of each of your turns, deal {damage} damage to your hero."
+      }
+    },
+    "infiniteassault-065": {
+      "base": {
+        "en": "Gain {mana} mana this turn. It can take you past your maximum.\nAt the end of the turn you cast this, deal {damage} damage to your hero for each mana you have left unspent, counting all your mana, not only the mana this gave you."
+      }
+    },
+    "infiniteassault-067": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, deal {damage} damage to your hero, then gain {mana} mana. That mana lasts only that turn and can take you past your maximum."
+      }
+    },
+    "infiniteassault-071": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, gain {mana} mana for each full {health} Health your hero is missing from its starting Health. That mana lasts only that turn and can take you past your maximum."
+      }
+    },
+    "infiniteassault-072": {
+      "base": {
+        "en": "Your cards cost (0) for the rest of this turn.\nAt the end of the turn you cast this, deal {damage} damage to your hero."
+      }
+    },
+    "infiniteassault-086": {
+      "base": {
+        "en": "At the end of each of your turns, summon a copy of your Unit with the lowest current Cost (a tie is broken at random) and give the copy Brittle 1. With no Unit, nothing happens."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon a copy of your Unit with the lowest current Cost (a tie is broken at random). With no Unit, nothing happens."
+      }
+    },
+    "infiniteassault-089": {
+      "base": {
+        "en": "Aura: Your other Units have +{buff}/+{buff}.\nAt the end of each of your turns, summon a Drone."
+      },
+      "radiant": {
+        "en": "Aura: Your other Units have +{buff}/+{buff}.\nAt the end of each of your turns, summon a Radiant Drone."
+      }
+    },
+    "infiniteassault-094": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, summon a copy of your Unit with the highest Attack, this one included (a tie is broken at random), and give the copy Brittle 1."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, summon a copy of your Unit with the highest Attack, this one included (a tie is broken at random)."
+      }
+    },
+    "infiniteassault-106": {
+      "base": {
+        "en": "At the end of each of your turns, take a snapshot of your hero's Health, replacing the one before.\nDeath: Set your hero's Health to the latest snapshot, even if that lowers it. With no snapshot yet, nothing happens."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, take a snapshot of your hero's Health, replacing the one before.\nDeath: Set your hero's Health to the latest snapshot, even if that lowers it, and your hero gains {armor} Armor. With no snapshot yet, your hero still gains the Armor."
+      }
+    },
+    "infiniteassault-110": {
+      "base": {
+        "en": "At the end of each of your turns, pick a random friendly Unit that died that turn and summon a copy of it, Radiant if it died Radiant. If none died, nothing happens."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, pick a random friendly Unit that died that turn and summon two copies of it, Radiant if it died Radiant. If none died, nothing happens."
+      }
+    },
+    "infiniteassault-119": {
+      "base": {
+        "en": "Cry: Take a snapshot of your other permanents: the cards in your unit and backrow zones.\nAt the start of each of your turns, before you draw, if you have fewer of those permanents than the snapshot holds (not counting this), reset your side of the field to it: cards the snapshot does not hold return to your hand, and the snapshot's cards return to their zones as they were, without their Cry. This stays and the snapshot is kept, so it can reset again."
+      },
+      "radiant": {
+        "en": "Cry: Take a snapshot of your other permanents: the cards in your unit and backrow zones.\nAt the start of each of your turns, before you draw, if you have fewer of those permanents than the snapshot holds (not counting this), reset your side of the field to it: cards the snapshot does not hold return to your hand, and the snapshot's cards return to their zones as they were, without their Cry. Then draw a card. This stays and the snapshot is kept, so it can reset again."
+      }
+    },
+    "infiniteassault-120": {
+      "base": {
+        "en": "Shuffle a fresh copy of every card you've played this game, other than this, into your deck, on the face you played it, up to your deck's size limit. They cost ({discount}) less. Then draw three cards."
+      },
+      "radiant": {
+        "en": "Shuffle a fresh copy of every card you've played this game, other than this, into your deck, on the face you played it, up to your deck's size limit. They cost ({discount}) less. Then draw four cards."
+      }
+    },
+    "infiniteassault-132": {
+      "base": {
+        "en": "Reveals when your opponent plays a Unit: Freeze that Unit. Their next turn starts with ({mana}) less mana."
+      }
+    },
+    "infiniteassault-141": {
+      "base": {
+        "en": "Can't attack.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in your own turns. At the start of the last of them, before you draw, destroy every Unit of whoever doesn't control this then: your opponent's, or yours if this was stolen. If this leaves the field first, nothing happens."
+      }
+    },
+    "infiniteassault-155": {
+      "base": {
+        "en": "Divine Shield.\nAt the start of each of your turns, before you draw, if this has no Divine Shield, it gains Divine Shield."
+      },
+      "radiant": {
+        "en": "Taunt, Divine Shield.\nAt the start of each of your turns, before you draw, if this has no Divine Shield, it gains Divine Shield."
+      }
+    },
+    "infiniteassault-163": {
+      "base": {
+        "en": "Can't attack, Taunt.\nAt the start of each of your turns, before you draw, your hero gains {armor} Armor."
+      }
+    },
+    "infiniteassault-170": {
+      "base": {
+        "en": "Discover a card from your opponent's deck: a copy of the card you pick goes to your hand, and the card itself stays in their deck."
+      },
+      "radiant": {
+        "en": "Discover a card from your opponent's deck twice, one after the other: each time a copy of the card you pick goes to your hand, and the card itself stays in their deck."
+      }
+    },
+    "infiniteassault-178": {
+      "base": {
+        "en": "Cry: Take a random card from your opponent's deck and put it in your hand."
+      },
+      "radiant": {
+        "en": "Cry: Take two random cards from your opponent's deck and put them in your hand."
+      }
+    },
+    "infiniteassault-183": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, add a copy of a random face-up card your opponent played on their last turn to your hand."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, add two copies of one random face-up card your opponent played on their last turn to your hand."
+      }
+    },
+    "infiniteassault-185": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, Discover a card from your opponent's deck: a copy of the card you pick goes to your hand, and the card itself stays in their deck."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, Discover a card from your opponent's deck twice, one after the other: each time a copy of the card you pick goes to your hand, and the card itself stays in their deck."
+      }
+    },
+    "infiniteassault-189": {
+      "base": {
+        "en": "At the end of each of your turns, summon for yourself a copy of a random enemy Unit on the field, and give the copy Brittle 2."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, summon for yourself a copy of a random enemy Unit on the field."
+      }
+    },
+    "infiniteassault-193": {
+      "base": {
+        "en": "At the end of each of your turns, this gains +{buff}/+{buff}."
+      }
+    },
+    "infiniteassault-194": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, the most expensive card in your hand costs ({discount}) less from then on. If several tie, one of them at random. With an empty hand, or when that card already costs (0), nothing happens."
+      }
+    },
+    "infiniteassault-199": {
+      "base": {
+        "en": "Dormant for 1 turn: this wakes at the start of your next turn."
+      },
+      "radiant": {
+        "en": "Dormant for 1 turn: this wakes at the start of your next turn.\nWhen this awakens, deal {damage} damage to a random enemy: the enemy hero or an enemy Unit."
+      }
+    },
+    "infiniteassault-202": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, this doubles its Attack, for good."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, this doubles its Attack and Health, for good."
+      }
+    },
+    "infiniteassault-203": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, your Units gain +{buff}/+{buff}."
+      }
+    },
+    "infiniteassault-205": {
+      "base": {
+        "en": "Can't attack.\nWhen this arrives on the field, played or summoned, a countdown of {turns|turn|turns} starts, counted in your own turns, and stays yours even if this is stolen. At the start of the last of them, before you draw, deal {damage} damage to the enemy hero. If this leaves the field first, nothing happens."
+      }
+    },
+    "infiniteassault-211": {
+      "base": {
+        "en": "At the end of each of your turns, transform a random one of your Units in the lanes next to this into a copy of this as it stands."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, transform up to two of your Units in the lanes next to this into copies of this as it stands."
+      }
+    },
+    "infiniteassault-212": {
+      "base": {
+        "en": "At the end of each of your turns, give your Units +{buff}/+{buff} for each of your turns this has ended on the field, this one included."
+      }
+    },
+    "infiniteassault-214": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, this gains +{buff}/+{buff} for each card you played on your previous turn."
+      }
+    },
+    "infiniteassault-215": {
+      "base": {
+        "en": "At the end of each of your turns, transform a random card in your hand into a random Infinite Assault card whose Cost is ({step}) higher than that card's printed Cost. A Radiant card stays Radiant, and with no such card it stays as it is."
+      },
+      "radiant": {
+        "en": "At the end of each of your turns, transform two random cards in your hand into random Infinite Assault cards whose Cost is ({step}) higher than each card's printed Cost. A Radiant card stays Radiant, and with no such card it stays as it is."
+      }
+    },
+    "infiniteassault-216-1": {
+      "base": {
+        "en": "Can't attack, Taunt.\nWhen this arrives on the field, a countdown of {turns|turn|turns} starts, counted in your own turns. At the start of the last of them, before you draw, if this is still on the field, you win the game."
+      }
+    },
+    "infiniteassault-217": {
+      "base": {
+        "en": "Cloaked.\nAt the start of each of your turns, before you draw, set a Figment face-down in your leftmost open backrow zone.\nWhenever one of your Figments reveals because an enemy Unit attacks, deal {damage} damage to that attacker, if it is still on the field."
+      },
+      "radiant": {
+        "en": "Cloaked.\nAt the start of each of your turns, before you draw, set two Radiant Figments face-down in your leftmost open backrow zones.\nWhenever one of your Figments reveals because an enemy Unit attacks, deal {damage} damage to that attacker, if it is still on the field."
+      }
+    },
+    "infiniteassault-219": {
+      "base": {
+        "en": "Charge.\nAt the start of each of your turns, before you draw, gain {mana} mana that lasts only that turn, then deal {damage} damage to your hero."
+      },
+      "radiant": {
+        "en": "Charge, Windfury.\nAt the start of each of your turns, before you draw, gain {mana} mana that lasts only that turn, then deal {damage} damage to your hero."
+      }
+    },
+    "infiniteassault-221": {
+      "base": {
+        "en": "Aura: Your Drones have +{buff}/+{buff}.\nAt the start of each of your turns, before you draw, summon a Drone into every empty unit zone on your side."
+      },
+      "radiant": {
+        "en": "Aura: Your Drones have +{buff}/+{buff}.\nAt the start of each of your turns, before you draw, summon a Radiant Drone into every empty unit zone on your side."
+      }
+    },
+    "infiniteassault-225": {
+      "base": {
+        "en": "Cry: Steal a random enemy Unit. If you have no room for it, it is destroyed instead.\nAt the start of each of your turns, before you draw, make your opponent's cards cost (1) more during their next turn."
+      },
+      "radiant": {
+        "en": "Cry: Steal the enemy Unit with the highest Attack, a random one of them if several tie. If you have no room for it, it is destroyed instead.\nAt the start of each of your turns, before you draw, make your opponent's cards cost (1) more during their next turn."
+      }
+    },
+    "infiniteassault-229": {
+      "base": {
+        "en": "Cry: Take three random cards from your opponent's deck and put them in your hand.\nAt the start of each of your turns, before you draw, summon a copy of a random Unit your opponent has played this game."
+      },
+      "radiant": {
+        "en": "Cry: Take three random cards from your opponent's deck and put them in your hand.\nAt the start of each of your turns, before you draw, summon two copies of one random Unit your opponent has played this game."
+      }
+    },
+    "infiniteassault-231": {
+      "base": {
+        "en": "Can't attack, Taunt.\nAt the start of each of your turns, before you draw, exile a random enemy permanent: a card in an enemy unit or backrow zone, face-down cards included and Dormant Units left out. Then this gains +5 Health, even if nothing was exiled."
+      },
+      "radiant": {
+        "en": "Can't attack, Taunt.\nAt the start of each of your turns, before you draw, exile two random enemy permanents: cards in enemy unit or backrow zones, face-down cards included and Dormant Units left out. Then this gains +5 Health, even if nothing was exiled."
+      }
+    },
+    "infiniteassault-233": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, Nerf every enemy Unit and every card in your opponent's hand."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, Nerf every enemy Unit and every card in your opponent's hand twice."
+      }
+    },
+    "infiniteassault-235": {
+      "base": {
+        "en": "Immune to Spells.\nAt the start of each of your turns, before you draw, add a random Radiant Infinite Assault card to your hand. It costs ({setCost}). With a full hand, it burns.\nDeath: Summon The Prime Generator, Iteration Two."
+      },
+      "radiant": {
+        "en": "Immune to Spells.\nAt the start of each of your turns, before you draw, add two random Radiant Infinite Assault cards to your hand. They cost ({setCost}). With a full hand, they burn.\nDeath: Summon The Prime Generator, Iteration Two, on its Radiant face."
+      }
+    },
+    "infiniteassault-235-1": {
+      "base": {
+        "en": "Immune to Spells, Rush.\nAt the start of each of your turns, before you draw, summon a random Radiant Infinite Assault Unit."
+      },
+      "radiant": {
+        "en": "Immune to Spells, Rush.\nAt the start of each of your turns, before you draw, summon two random Radiant Infinite Assault Units."
+      }
+    },
+    "infiniteassault-237": {
+      "base": {
+        "en": "Charge.\nAura: Your cards cost ({discount}) less.\nAt the end of each of your turns, deal {damage} damage to your hero, then to the enemy hero. If both heroes die, the game is a draw."
+      },
+      "radiant": {
+        "en": "Charge.\nAura: Your cards cost ({discount}) less.\nAt the end of each of your turns, deal {damage} damage to the enemy hero."
+      }
+    },
+    "infiniteassault-238": {
+      "base": {
+        "en": "At the start of each of your turns, before you draw, deal damage to your hero and to the enemy hero: {damage} at the first of your turns this is on the field, and {growth} more at each later one."
+      },
+      "radiant": {
+        "en": "At the start of each of your turns, before you draw, deal damage to the enemy hero: {damage} at the first of your turns this is on the field, and {growth} more at each later one."
+      }
     }
   }
 }

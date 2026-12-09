@@ -194,6 +194,11 @@ pub struct AiSearch {
     /// face) reaches the play of the card it makes; the end-of-turn score still judges it. An unlisted
     /// card's answer is a step like any other (#5651).
     pub discount_answer_lines: i32,
+    /// R5858000: how many lines that cast a `clear_def_ids` card the beam keeps past its width per depth,
+    /// best first: a random board clear reads poorly one step in, and what it buys shows only later.
+    pub clear_lines: i32,
+    /// R5858000: the cards `clear_lines` keeps searching: FvH #104 Dark Skies, whose hits grow with the hand.
+    pub clear_def_ids: &'static [&'static str],
     /// R5419003: how many of the steps `discount_answer_lines` keeps the beam leaves out of
     /// `SearchBudget.max_depth`, so Half-True Craft a Card's Discovers leave its line the steps the rest
     /// of the turn takes.
@@ -322,6 +327,10 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     launch_death_def_ids: &["stinkyscapeplusplus-037", "stinkyscapeplusplus-038"],
     // R5419001: unscreened: only a listed card's line that answers its own prompts changes.
     discount_answer_lines: 9,
+    // R5858000: deal screen inconclusive (R4319000: no dev deal casts a listed card); dark_skies.rs's
+    // r5858000_ tests settle it.
+    clear_lines: 1,
+    clear_def_ids: &["felinorsvshumans-104"],
     // R5419003: Half-True Craft a Card's three Discovers on its Radiant face; unscreened.
     discount_answer_depth: 3,
     // R5679003: 100 until #5679.
@@ -585,22 +594,19 @@ pub struct EvalWeights {
     /// on the side it died on (R2618000), a unit token's summoned X/X kept (R175). Off, it is the unit
     /// reset to its owner with its printed stats.
     pub reborn_body_read: bool,
-    /// R5228000, #5228: whether the Taunt walk of `damage_past_taunts_with` (so `face_threat`, the threat
-    /// and pressure terms, `wall_switches_priced` and `ready_gap`) wears the defending hero's own Armor 1 per
-    /// hit it meets (§4.4 step 2, R5183000), Trample excesses first, then the free hits, through one count
-    /// per walk (`subsystems::projected_hero_damage_worn`); a Pierce hit, an aura's or a modifier's Armor
-    /// and a hero immune to damage wear nothing. With it, the reply's and the move order's price of a hit
-    /// on a hero (`face_value`) adds the hero's own Armor the hit wears, at `hero_armor` a point
-    /// (`armor_wear_value`, R5310000, #5310). Off, each hit meets the whole Armor and prices no wear.
+    /// R5228000, #5228: whether the Taunt walk of `damage_past_taunts_with` (and all that reads it) wears
+    /// the defending hero's own Armor 1 per hit it meets (§4.4 step 2, R5183000), Trample excesses first,
+    /// then the free hits, through one count per walk (`subsystems::projected_hero_damage_worn`); a Pierce
+    /// hit, an aura's or a modifier's Armor and a hero immune to damage wear nothing. With it, `face_value`
+    /// adds the hero's own Armor the hit wears, at `hero_armor` a point (`armor_wear_value`, R5310000,
+    /// #5310). Off, each hit meets the whole Armor and prices no wear.
     pub armor_wear_read: bool,
     /// R5229000, #5229: whether the static reads of a hit, with `pool_and_conversion_read`, follow §4.4
     /// step 7's riders (R3540002, R4783001, `riders_of`): a hit that leaves its target standing adds the
-    /// Burn and the Toxic its source's riders state for what it dealt. `blow` reports them (`Side.riders`,
-    /// `Blow.rider_burn`, `Blow.rider_toxic`); `trade_value` prices them on the struck unit, its strike
-    /// back's and its splashes' (`riders_price`); `face_value` adds the life their ticks take of a hero the
-    /// hit does not kill (`hero_ticks_added_by`); and the Taunt walk of `damage_past_taunts_with` (so
-    /// `face_threat`, `ready_gap` and the walls) counts a hero hit's Burn as one more hit at the turn's end
-    /// (R4154000). The lethal solver's walk, which never ends the turn, reads it off
+    /// Burn and the Toxic its source's riders state. `blow` reports them, `trade_value` prices them
+    /// (`riders_price`), `face_value` adds their ticks on a hero the hit does not kill
+    /// (`hero_ticks_added_by`), and the Taunt walk counts a hero hit's Burn as one more hit at the turn's
+    /// end (R4154000). The lethal solver's walk, which never ends the turn, reads it off
     /// (`lethal::LETHAL_WALK`). Off, no hit adds a counter.
     pub damage_rider_read: bool,
     /// Per point of unitView.health (current).

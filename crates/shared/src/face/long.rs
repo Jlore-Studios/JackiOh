@@ -175,3 +175,35 @@ impl<'de> Visitor<'de> for Walk<'_> {
         Ok(())
     }
 }
+
+/// The ids in `json`'s `texts`, in order; `None` when it is not the long descriptions' shape.
+pub fn written_ids(json: &str) -> Option<Vec<String>> {
+    #[derive(serde::Deserialize)]
+    struct File {
+        texts: indexmap::IndexMap<String, serde::de::IgnoredAny>,
+    }
+    let file: File = serde_json::from_str(json).ok()?;
+    Some(file.texts.into_keys().collect())
+}
+
+/// One line per place `ids` breaks the catalog's order, each id checked against the set it is filed under.
+/// An unknown id is `long_text_problems`'s to name.
+pub fn long_text_order_problems(ids: &[String], catalog: &CardDefs) -> Vec<String> {
+    let mut problems = Vec::new();
+    let mut last: Option<(usize, &str)> = None;
+    for id in ids {
+        let Some((at, _, def)) = catalog.get_full(id.as_str()) else {
+            continue;
+        };
+        if let Some((before, previous)) = last
+            && at < before
+        {
+            problems.push(format!(
+                "{id}: a card of {:?} filed after {previous}, which the catalog lists later",
+                def.set
+            ));
+        }
+        last = Some((at, id.as_str()));
+    }
+    problems
+}

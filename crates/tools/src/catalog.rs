@@ -301,6 +301,20 @@ fn validate_face(
             "Flexible is a Unit's keyword; a non-Unit face prints none (R3828000)",
         );
     }
+    // R5936000: a GIGA takes both rows of its lanes as it enters (R3546000), so Flexible would do nothing.
+    if kinds_written
+        .iter()
+        .any(|kind| kind.and_then(Json::as_str) == Some("GIGA"))
+        && kinds_written
+            .iter()
+            .any(|kind| kind.and_then(Json::as_str) == Some("Flexible"))
+    {
+        fail(
+            failures,
+            &at,
+            "a face that prints GIGA prints no Flexible, which would change nothing (R5936000)",
+        );
+    }
     let stat_line = animated;
 
     // Stats: on both faces of every Unit, on an Animated backrow card's as a whole line or none (B3.1,
@@ -2374,6 +2388,25 @@ mod tests {
             flexible_with_stats
         );
         assert_eq!(check_catalog(&faced("[]", Some(0), Some(6))).failures, stats);
+    }
+
+    #[test]
+    fn r5936000_no_face_prints_both_giga_and_flexible() {
+        assert_eq!(check_catalog(&shipped_catalog()).failures, Vec::<String>::new());
+        assert_eq!(
+            failures_with_keywords("core-002", r#"[{"kind":"GIGA"},{"kind":"Flexible"}]"#),
+            [
+                "catalog[\"core-002\"].base: a face that prints GIGA prints no Flexible, which would change nothing (R5936000)"
+            ]
+        );
+        assert_eq!(
+            failures_with_keywords("core-002", r#"[{"kind":"GIGA"}]"#),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            failures_with_keywords("core-002", r#"[{"kind":"Flexible"}]"#),
+            Vec::<String>::new()
+        );
     }
 
     #[test]

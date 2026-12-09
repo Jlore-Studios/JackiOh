@@ -45,6 +45,8 @@ struct OpenLine {
     /// R5419003: steps answering a listed card's own prompt after a discount, at most
     /// `AI_SEARCH.discount_answer_depth`; `max_depth` does not count them.
     free_steps: usize,
+    /// R5858000: a step of its line played an `AI_SEARCH.clear_def_ids` card.
+    cleared: bool,
 }
 
 /// R5419001: whether `action`, taken at `before`, answered the seat's own prompt of an
@@ -94,6 +96,15 @@ fn discount_played(
             .is_some_and(|old| play_cost(next, card) < play_cost(before, old))
     });
     held_cheaper || added_below_printed(before, next, seat).is_some()
+}
+
+/// R5858000: whether `action` played an `AI_SEARCH.clear_def_ids` card from `before`.
+fn clear_played(before: &GameState, action: Option<&ActionBody>) -> bool {
+    let Some(ActionBody::Play { instance_id, .. }) = action else {
+        return false;
+    };
+    find_instance(before, instance_id)
+        .is_some_and(|card| AI_SEARCH.clear_def_ids.contains(&card.def_id.as_str()))
 }
 
 /// `b.score - a.score` as a comparator: best first; NaN ties.
@@ -176,6 +187,7 @@ pub fn beam_search(
         discounted: false,
         answers_discount: false,
         free_steps: 0,
+        cleared: false,
     }];
     let mut left_open: Vec<OpenLine> = Vec::new();
     let mut lane_variants: Vec<(GameState, Vec<ActionBody>)> = Vec::new();
@@ -272,6 +284,7 @@ pub fn beam_search(
                 let discounted =
                     line.discounted || discount_played(&line.state, actions.last(), reached, seat);
                 let answers_discount = discounted && answers_listed_prompt(&line.state, actions.last(), seat);
+                let cleared = line.cleared || clear_played(&line.state, actions.last());
                 let mut child = OpenLine {
                     state: next,
                     actions,
@@ -279,6 +292,7 @@ pub fn beam_search(
                     discounted,
                     answers_discount,
                     free_steps: line.free_steps,
+                    cleared,
                 };
                 if child.answers_discount && child.free_steps < free_depth {
                     child.free_steps += 1;
@@ -300,6 +314,7 @@ pub fn beam_search(
                         discounted: line.discounted,
                         answers_discount: false,
                         free_steps: line.free_steps,
+                        cleared: line.cleared,
                     });
                 } else {
                     let score = static_score(&next, seat, root_turn, prices);
@@ -346,6 +361,13 @@ pub fn beam_search(
                 rest.push(line);
             }
         }
+        // R5858000: a listed board clear's line is kept past the width, so the attacks it opens are searched.
+        let kept_clears = next_frontier.iter().filter(|line| line.cleared).count();
+        let clear_room = (AI_SEARCH.clear_lines.max(0) as usize).saturating_sub(kept_clears);
+        let (cleared, rest): (Vec<OpenLine>, Vec<OpenLine>) = rest
+            .into_iter()
+            .partition(|line| line.cleared && !line.discounted);
+        next_frontier.extend(cleared.into_iter().take(clear_room));
         next_frontier.extend(rest.into_iter().filter(|line| line.discounted).take(room));
         let kept: IndexSet<String> = next_frontier
             .iter()
