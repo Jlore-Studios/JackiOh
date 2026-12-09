@@ -35320,7 +35320,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6212": {
+        "at": "2026-12-09T13:14:50Z",
+        "why": "OFFSET paging confirmed at api/replays.rs:481 with query at pg.rs:3494-3511, and chat (R1384000) plus notifications already page by cursor, so the mid-scroll skip/duplicate is real and the fix follows the codebase pattern."
+      }
+    },
     "auto_approved": [
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
