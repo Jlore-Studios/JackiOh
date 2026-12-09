@@ -12735,10 +12735,13 @@
     "what": "suggestions (ai) on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-09T17:27:46Z",
+    "at": "2026-12-09T17:36:25Z",
     "notes": [
-      "delivered review #6231 on claude-8 (run 48348715340): approved",
-      "#6214: closed, so `bot:merging` is off"
+      "started suggest on claude-4 (run 48364032536)",
+      "started suggest on claude-4 (run 48364210824)",
+      "started suggest on claude-8 (run 48364371720)",
+      "nothing more to start: nothing is queued",
+      "#6233: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -13444,7 +13447,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-09T17:27:46Z",
+  "loop_tick": "2026-12-09T17:36:25Z",
   "machine_disk": {
     "issue": null,
     "reading": {
