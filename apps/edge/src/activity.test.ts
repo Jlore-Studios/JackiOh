@@ -1,0 +1,333 @@
+// #6002: the object's own count of what it has open with the container, the log line naming each renewal's
+// cause, and, with a fake library that keeps 0.3.7's idle timer and count, that the container stops five
+// minutes after the last client request.
+
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+
+import {
+  ACTIVITY_JUST_CLOSED_MS,
+  ACTIVITY_LOG_EVERY_MS,
+  Activity,
+  activityCause,
+  track,
+  type ActivityLog,
+} from "./activity.ts";
+import { FAKE_SOCKETS, FakeContainer, FakeSocket, fakePair, socketAnswer } from "./container.fake.ts";
+import { Server } from "./index.ts";
+import { DAILY_NEXT_PATH, DAILY_SWEEP_PATH, HEALTH_PATH, READY_PATH, settingsFingerprint } from "./routing.ts";
+
+vi.mock("@cloudflare/containers", async () => ({ Container: (await import("./container.fake.ts")).FakeContainer }));
+// Cloudflare's runtime module, for an entrypoint index.ts may export beside `Server` (#6022); unused here.
+vi.mock("cloudflare:workers", () => ({
+  WorkerEntrypoint: class {},
+}));
+
+const MINUTE = 60_000;
+/** `SLEEP_AFTER` in index.ts. */
+const SLEEP_AFTER_MS = 5 * MINUTE;
+/** The library's alarm comes at least every three minutes while the container runs. */
+const ALARM_EVERY_MS = 3 * MINUTE;
+
+interface Line {
+  event: string;
+  fields: Record<string, unknown>;
+}
+
+function recorder(): { lines: Line[]; log: ActivityLog } {
+  const lines: Line[] = [];
+  return {
+    lines,
+    log: (event, fields) => {
+      lines.push({ event, fields });
+    },
+  };
+}
+
+/** Lets piped bodies and their `then`s settle. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 10; i++) await new Promise((resolve) => setImmediate(resolve));
+}
+
+describe("activityCause", () => {
+  it("names each route's class", () => {
+    expect(activityCause("/api/catalog")).toBe("api");
+    expect(activityCause("/ws/social")).toBe("ws/social");
+    expect(activityCause("/ws/match/abc")).toBe("ws/match");
+    expect(activityCause("/ws/watch/abc")).toBe("ws/watch");
+    expect(activityCause("/ws/duos")).toBe("ws/duos");
+    expect(activityCause(DAILY_SWEEP_PATH)).toBe("cron");
+    expect(activityCause(READY_PATH)).toBe("cron");
+    expect(activityCause(HEALTH_PATH)).toBe("image-check");
+    expect(activityCause(DAILY_NEXT_PATH)).toBe("next-due");
+    expect(activityCause("/elsewhere")).toBe("other");
+  });
+});
+
+describe("Activity", () => {
+  let now = 0;
+  const clock = (): number => now;
+
+  beforeEach(() => {
+    now = 1_000_000;
+  });
+
+  it("names the open one touched last, then the one just closed, then none", () => {
+    const activity = new Activity(clock, recorder().log);
+    const api = activity.begin("api");
+    now += 1;
+    const socket = activity.begin("ws/match");
+    expect(activity.cause()).toBe("ws/match");
+    now += 1;
+    activity.touch(api);
+    expect(activity.cause()).toBe("api");
+    activity.end(api);
+    expect(activity.cause()).toBe("ws/match");
+    activity.end(socket);
+    expect(activity.cause()).toBe("ws/match");
+    now += ACTIVITY_JUST_CLOSED_MS + 1;
+    expect(activity.cause()).toBe("none");
+  });
+
+  it("counts what is open by cause, and a second end does nothing", () => {
+    const activity = new Activity(clock, recorder().log);
+    const one = activity.begin("api");
+    activity.begin("api");
+    activity.begin("ws/social");
+    activity.end(one);
+    activity.end(one);
+    expect(activity.size).toBe(2);
+    expect(activity.causes()).toEqual({ api: 1, "ws/social": 1 });
+  });
+
+  it("logs a renewal at most once a minute per cause", () => {
+    const { lines, log } = recorder();
+    const activity = new Activity(clock, log);
+    const api = activity.begin("api");
+    activity.renewed();
+    now += ACTIVITY_LOG_EVERY_MS - 1;
+    activity.renewed();
+    const socket = activity.begin("ws/match");
+    activity.renewed();
+    now += 1;
+    activity.touch(api);
+    activity.renewed();
+    activity.end(socket);
+    expect(lines).toEqual([
+      { event: "server.activity.renewed", fields: { cause: "api", open: 1, causes: { api: 1 } } },
+      { event: "server.activity.renewed", fields: { cause: "ws/match", open: 2, causes: { api: 1, "ws/match": 1 } } },
+      { event: "server.activity.renewed", fields: { cause: "api", open: 2, causes: { api: 1, "ws/match": 1 } } },
+    ]);
+  });
+
+  it("says at expiry what closed last, how long ago, and what is still open", () => {
+    const { lines, log } = recorder();
+    const activity = new Activity(clock, log);
+    activity.expired();
+    activity.end(activity.begin("ws/watch"));
+    now += SLEEP_AFTER_MS;
+    activity.begin("image-check");
+    activity.expired();
+    expect(lines).toEqual([
+      { event: "server.activity.expired", fields: { last: "none", quietSeconds: null, open: 0, causes: {} } },
+      {
+        event: "server.activity.expired",
+        fields: { last: "ws/watch", quietSeconds: SLEEP_AFTER_MS / 1000, open: 1, causes: { "image-check": 1 } },
+      },
+    ]);
+  });
+});
+
+describe("track", () => {
+  it("holds a body open until it is read to the end", async () => {
+    const activity = new Activity(Date.now, recorder().log);
+    const answer = track(activity, activity.begin("api"), null, new Response("body"), FAKE_SOCKETS);
+    await settle();
+    expect(activity.size).toBe(1);
+    expect(await answer.text()).toBe("body");
+    await settle();
+    expect(activity.size).toBe(0);
+  });
+
+  it("gives a cancelled body back", async () => {
+    const activity = new Activity(Date.now, recorder().log);
+    const answer = track(activity, activity.begin("api"), null, new Response("body"), FAKE_SOCKETS);
+    await answer.body?.cancel();
+    await settle();
+    expect(activity.size).toBe(0);
+  });
+
+  it("gives an aborted request's count back, before or after the answer", async () => {
+    const activity = new Activity(Date.now, recorder().log);
+    const before = new AbortController();
+    before.abort();
+    track(activity, activity.begin("api"), before.signal, new Response("unread"), FAKE_SOCKETS);
+    expect(activity.size).toBe(0);
+    const after = new AbortController();
+    track(activity, activity.begin("api"), after.signal, new Response("unread"), FAKE_SOCKETS);
+    expect(activity.size).toBe(1);
+    after.abort();
+    expect(activity.size).toBe(0);
+  });
+
+  it("ends an answer with no body at once, and hands it on as it is", () => {
+    const activity = new Activity(Date.now, recorder().log);
+    const empty = new Response(null, { status: 204 });
+    expect(track(activity, activity.begin("api"), null, empty, FAKE_SOCKETS)).toBe(empty);
+    expect(activity.size).toBe(0);
+  });
+
+  it("relays a socket both ways, touching it on each frame, until either side closes", () => {
+    const { lines, log } = recorder();
+    let now = 0;
+    const activity = new Activity(() => now, log);
+    const [inner, library] = fakePair();
+    const socket = activity.begin("ws/match");
+    activity.begin("api");
+    now += 1;
+    const answer = track(activity, socket, null, socketAnswer(inner), FAKE_SOCKETS);
+    const player = (answer as unknown as { webSocket: FakeSocket }).webSocket;
+    expect(answer.status).toBe(101);
+    player.send("move");
+    expect(library.received).toEqual(["move"]);
+    activity.renewed();
+    library.send("view");
+    expect(player.received).toEqual(["view"]);
+    expect(activity.size).toBe(2);
+    player.close(1006, "gone");
+    expect(activity.size).toBe(1);
+    expect(library.closed).toBe(true);
+    expect(lines[0]?.fields["cause"]).toBe("ws/match");
+  });
+
+  it("gives a socket back when the server's side closes first", () => {
+    const activity = new Activity(Date.now, recorder().log);
+    const [inner, library] = fakePair();
+    const answer = track(activity, activity.begin("ws/social"), null, socketAnswer(inner), FAKE_SOCKETS);
+    library.close(1000, "bye");
+    expect(activity.size).toBe(0);
+    expect((answer as unknown as { webSocket: FakeSocket }).webSocket.closed).toBe(true);
+  });
+});
+
+/** A `Server` over the fake library, asleep, with storage in memory. */
+async function sleepingServer(): Promise<{ server: Server; library: FakeContainer; ctx: { container: { running: boolean } } }> {
+  const settings = { DEPLOYED_COMMIT: "abc123" };
+  const entries = new Map<string, unknown>([["jackioh:server.settings:fingerprint", await settingsFingerprint(settings)]]);
+  const storage = {
+    get: (key: string) => Promise.resolve(entries.get(key)),
+    put: (key: string, value: unknown) => {
+      entries.set(key, value);
+      return Promise.resolve();
+    },
+    delete: (key: string) => Promise.resolve(entries.delete(key)),
+  };
+  const ctx = { container: { running: false }, storage, waitUntil: vi.fn() };
+  const server = new Server(
+    ctx as unknown as ConstructorParameters<typeof Server>[0],
+    settings as unknown as ConstructorParameters<typeof Server>[1],
+  );
+  (server as unknown as { sockets: typeof FAKE_SOCKETS }).sockets = FAKE_SOCKETS;
+  const library = server as unknown as FakeContainer;
+  library.answer = (request) =>
+    Promise.resolve(
+      new URL(request.url).pathname === DAILY_NEXT_PATH ? Response.json({ nextDueAt: null }) : new Response("ok"),
+    );
+  return { server, library, ctx };
+}
+
+/** Runs the library's alarms over `ms`, as it schedules them while the container runs. */
+async function waitFor(library: FakeContainer, ms: number): Promise<void> {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    vi.setSystemTime(Math.min(until, Date.now() + ALARM_EVERY_MS, Math.max(library.sleepAfterMs, Date.now() + 1)));
+    await library.alarm();
+    await settle();
+  }
+}
+
+describe("the container sleeps five minutes after the last client request", () => {
+  let log: MockInstance<typeof console.log>;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-08T12:00:00Z"));
+    log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  function events(name: string): Record<string, unknown>[] {
+    return log.mock.calls.filter((call) => call[0] === name).map((call) => call[1] as Record<string, unknown>);
+  }
+
+  it("after an api request whose answer was read", async () => {
+    const { server, library, ctx } = await sleepingServer();
+    const answer = await server.fetch(new Request("https://jackioh.com/api/catalog"));
+    expect(await answer.text()).toBe("ok");
+    await settle();
+    const lastRequest = Date.now();
+
+    await waitFor(library, SLEEP_AFTER_MS - 1);
+    expect(ctx.container.running).toBe(true);
+    await waitFor(library, 1);
+    expect(ctx.container.running).toBe(false);
+    expect(library.stops).toEqual([lastRequest + SLEEP_AFTER_MS]);
+    expect(events("server.activity.renewed").map((fields) => fields["cause"])).toEqual(
+      expect.arrayContaining(["api", "next-due"]),
+    );
+    expect(events("server.activity.expired")).toEqual([{ last: "api", quietSeconds: 300, open: 0, causes: {} }]);
+  });
+
+  it("after a socket closes, and not while it is open", async () => {
+    const { server, library, ctx } = await sleepingServer();
+    const [containerEnd, serverSide] = fakePair();
+    library.answer = (request) =>
+      Promise.resolve(new URL(request.url).pathname === DAILY_NEXT_PATH ? Response.json({ nextDueAt: null }) : socketAnswer(containerEnd));
+    const answer = await server.fetch(new Request("https://jackioh.com/ws/match/abc"));
+    const player = (answer as unknown as { webSocket: FakeSocket }).webSocket;
+    player.send("hello");
+    expect(serverSide.received).toEqual(["hello"]);
+
+    await waitFor(library, 4 * SLEEP_AFTER_MS);
+    expect(ctx.container.running).toBe(true);
+    expect(events("server.activity.renewed").at(-1)).toEqual({ cause: "ws/match", open: 1, causes: { "ws/match": 1 } });
+
+    player.close(1000, "done");
+    const closedAt = Date.now();
+    await waitFor(library, SLEEP_AFTER_MS);
+    expect(ctx.container.running).toBe(false);
+    expect(library.stops).toEqual([closedAt + SLEEP_AFTER_MS]);
+    expect(serverSide.closed).toBe(true);
+  });
+
+  it("after a request whose client hung up mid-boot", async () => {
+    const { server, library, ctx } = await sleepingServer();
+    let boot!: () => void;
+    library.booting = new Promise((resolve) => {
+      boot = resolve;
+    });
+    library.answer = (request) =>
+      request.signal.aborted ? Promise.reject(new Error("The operation was aborted")) : Promise.resolve(new Response("ok"));
+    const client = new AbortController();
+    const pending = server.fetch(new Request("https://jackioh.com/api/catalog", { signal: client.signal }));
+    await settle();
+    client.abort();
+    boot();
+    library.booting = undefined;
+    const answer = await pending;
+    expect(answer.status).toBe(500);
+    await settle();
+    expect(library.inflightRequests).toBe(0);
+    expect((server as unknown as { activity: Activity }).activity.size).toBe(0);
+    const hungUp = Date.now();
+
+    library.answer = () => Promise.resolve(Response.json({ nextDueAt: null }));
+    await waitFor(library, SLEEP_AFTER_MS);
+    expect(ctx.container.running).toBe(false);
+    expect(library.stops).toEqual([hungUp + SLEEP_AFTER_MS]);
+  });
+});
