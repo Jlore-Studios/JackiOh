@@ -13115,15 +13115,8 @@
       "taken_asks": []
     },
     "6259": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48404101277",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-09T21:55:29Z",
-        "until": "2026-12-09T22:25:29Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T21:55:20Z",
         "difficulty": "hard",
@@ -13142,10 +13135,9 @@
         "reason": "planned on opus",
         "trail": "clude_bytes!\\\" crates/engine/src crates/cards/src crates/ai/src crates/cards/build.rs | grep -o 'include_[a-z]*!([^)]*)' | sort -u | head -20; grep -n \\\"\\\\.\\\u2026\n- Bash: {\"command\": \"mkdir -p /tmp/ws6259/crates && cp -r crates/engine crates/cards crates/ai /tmp/ws6259/crates/ && cp Cargo.lock rust-toolchain.toml /tmp/ws6259/ && sed 's#members = \\\\[\\\"crates/\\\\*\\\", \\\"c\u2026\n- Bash: {\"command\": \"cd /tmp/ws6259 && sed -i 's/AI_EVAL.slumber_waiting_share \\\\* AI_EVAL.awaken \\\\* (with - without)/1.0 * (with - without)/' crates/ai/src/evaluate.rs && grep -n \\\"1.0 \\\\* (with - without)\u2026\n- Bash: {\"command\": \"cd /tmp/scratch6259b && CARGO_TARGET_DIR=/tmp/scratch-target-b timeout 1500 cargo test --offline --test probe --test games --no-run 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -E \\\"^error|\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6259/.bot-plan.md\", \"old_string\": \"## TODO\", \"new_string\": \"- Pass 1 hard radiant: 2 plays / 11 playable.\\n- Replicated the swee\u2026\n- Bash: {\"command\": \"grep -n \\\"hand_per_cost\\\\|hand_cost_cap\\\\|dead_tradable_discount\\\\| hand_card:\\\" crates/ai/src/config.rs | sed -n 1,12p; sed -n 915,925p crates/ai/src/config.rs\", \"description\": \"Read ha\u2026\n- Bash: {\"command\": \"grep -n \\\"fn compare\\\\|paired\\\\|decided\\\\|inconclusive\\\" crates/tools/src/stats.rs | head -30\", \"description\": \"Check what stats compare prints\"}\n- Bash: {\"command\": \"grep -n \\\"SeatController\\\\|budget\\\\|AI_GATE_BUDGET\\\\|AI_BUDGET\\\" crates/tools/src/stats.rs | head -10; grep -rn \\\"fn force_deal\\\\|fn forced_config\\\\|R1284000\\\" crates/ai/src/*.rs crates/\u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/ai/src/dev_run.rs | grep -v \\\"^use\\\"; sed -n 995,1015p crates/tools/src/stats.rs\", \"description\": \"Read dev run config for stats\"}\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"Finished\\\\|^error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-6259/acd52c62-e227-45b5-9dcc-27b3fd984bcd/tasks/btjqpsuwn.output 2>/dev/null; \u2026\n- Bash: {\"command\": \"cd /tmp/scratch6259b && (CARGO_TARGET_DIR=/tmp/scratch-target-b timeout 900 cargo test --offline --test probe -- --nocapture --test-threads=1 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -v\u2026\n- Bash: {\"command\": \"grep -rln \\\"fn .*tiers\\\" crates/*/tests crates/*/src 2>/dev/null | xargs grep -ln \\\"run_sim\\\\|elite\\\" 2>/dev/null | head; grep -rn \\\"ignore = \\\\\\\"daily\\\" crates/tools/tests/run_sim*.rs 2\u2026\n- Bash: {\"command\": \"grep -n \\\"fn [a-z0-9_]*tier[a-z_]*\\\" crates/tools/src/run_sim.rs | head; grep -n \\\"#\\\\[ignore\\\\|#\\\\[test\\\\]\\\" crates/tools/src/run_sim.rs | head\", \"description\": \"List run_sim tier tests\u2026\n- Bash: {\"command\": \"sed -n 1850,1875p crates/tools/src/run_sim.rs\", \"description\": \"Read the run_sim bands test\"}\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"test result\\\" /tmp/sweep6259/cand_games24.txt 2>/dev/null; do sleep 10; done'; cat /tmp/sweep6259/cand_probe.txt; grep -c \\\"PLAY Splicing\\\" /tmp/swee\u2026\n- Bash: {\"command\": \"diff <(grep -v \\\"matrix price\\\\|test hard_base\\\\|finished in\\\\|Running\\\\|Finished\\\" /tmp/sweep6259/hard_games24.txt) <(grep -v \\\"matrix price\\\\|test hard_base\\\\|finished in\\\\|Running\\\\|F\u2026\n- Bash: {\"command\": \"grep -c \\\"TRADE Splicing\\\" /tmp/sweep6259/hard_games24.txt; grep -c \\\"PLAY Splicing\\\" /tmp/sweep6259/hard_games24.txt\", \"description\": \"Count control trades and plays\"}\n- Bash: {\"command\": \"cd /tmp/ws6259 && sed -i 's/ 1.0 \\\\* (with - without)/ 3.0 * (with - without)/' crates/ai/src/evaluate.rs && grep -n \\\"3.0 \\\\* (with - without)\\\" crates/ai/src/evaluate.rs && cd /tmp/scr\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-6259/.bot-plan.md\", \"old_string\": \"## TODO\", \"new_string\": \"- CANDIDATE (copy of crates in /tmp/ws6259, launch term `1.0 * (with\u2026\n- Bash: {\"command\": \"git log --oneline -8 --format=\\\"%h %s\\\" -- spec/rulings/R5678001.md spec/rulings/R2566000.md | head; git show --stat 16825ddc82 | head -30\", \"description\": \"Check how ruling notes get ed\u2026\n- Bash: {\"command\": \"wc -c spec/rulings/R5678001.md; grep -c \\\"R5678001\\\" crates/tools/ruling-notes-unrewritten.txt; grep -n \\\"UNREWRITTEN_NEWEST\\\\|UNREWRITTEN_MAX\\\\|RULING_BODY_CAP\\\\|4096\\\\|4 KB\\\" crates/to\u2026\n- Bash: {\"command\": \"grep -n \\\"BODY_MAX\\\\|body_cap\\\\|BODY_CAP\\\\|const .*BYTES\\\" crates/tools/src/spec.rs | head -5; timeout 5 cat /tmp/claude-1001/-home-runner-work--temp-work-item-6259/acd52c62-e227-45b5-9d\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"test result\\\" /tmp/sweep6259/cand3_games24.txt 2>/dev/null; do sleep 10; done'; cat /tmp/claude-1001/-home-runner-work--temp-work-item-6259/acd52c62-\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub fn dormant_starship_of\\\" crates/engine/src crates/ai/src | head -3; grep -n \\\"pub mod testkit\\\\|pub use crate::starship\\\\|pub use.*starship\\\" crates/engine/src/lib.rs crat\u2026\n- Bash: {\"command\": \"sed -n 318,345p crates/ai/tests/ai/deaths.rs\", \"description\": \"Read a Hit Job scene in deaths.rs\"}\n- Bash: {\"command\": \"sed -n 9,20p spec/rulings/R5678001.md | grep -n \\\"Within\\\\|Rejected: launching\\\" | head\", \"description\": \"Locate the Covers bullet to insert after\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-6259/.bot-plan.md\", \"content\": \"<!-- bot: {\\\"difficulty\\\": \\\"hard\\\", \\\"why\\\": \\\"rule 2, the AI: the item is about how crates/ai/src/evaluate.rs prices\u2026\n- Bash: {\"command\": \"cat > /tmp/scratch6259/tests/planned.rs <<'EOF'\\nuse jackioh_ai::*;\\nuse jackioh_engine::testkit::*;\\n\\nconst AI: PlayerId = PlayerId::P1;\\nconst VANILLA: &str = \\\"core-008\\\";\\nconst HIT\u2026\n- Bash: {\"command\": \"du -sh /tmp/scratch-target /tmp/scratch-target-b /tmp/ws6259 2>/dev/null; rm -rf /tmp/scratch-target /tmp/scratch-target-b /tmp/ws6259; df -h /tmp | tail -1; git status --porcelain\", \"de\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"rule 2, the AI: the item is about how crates/ai/src/evaluate.rs prices a card, even though the measured deliverable is tests and a ruling note\"} --> **The task as written cannot be done.** The issue says S++ #37's launch goes unpriced, but on today's tree (`\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-09T21:00:15Z",
       "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
@@ -13158,9 +13150,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-09T20:28:54Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48404101277",
+      "run_id": "pending:f5287a9f-1796853445",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T21:00:15Z",
+      "started_at": "2026-12-09T21:57:45Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -13869,9 +13861,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T21:57:12Z",
+    "at": "2026-12-09T21:57:45Z",
     "url": "",
-    "what": "review #6268 on claude-3"
+    "what": "build #6259 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-09T21:45:41Z",
