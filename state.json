@@ -36047,6 +36047,7 @@
         "number": 6171,
         "reason": "It undoes R1675000's deliberate rule that every card a sweep did not sweep keeps its row, letting a 2-card sweep clear the 373-row watch list on tiny filler samples, so it is the maintainers' call",
         "salvage": "Fix the Pass 2 table at crates/tools/src/sweep.rs:568 to stop printing cleared for filler cards with no verdict, so unjudged filler no longer reads as judged clean.",
+        "salvaged_by": 6176,
         "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
         "why": "rejected by the judge"
       }
