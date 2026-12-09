@@ -7194,8 +7194,7 @@ mod i23 {
     #[test]
     fn r6158000_past_a_restore_of_its_side_a_card_is_judged_by_its_printed_keywords_and_i23_allows_a_buff_again()
      {
-        // Fuzz seed 18807: a Buff made a Field Spell Immutable, Rollback put its side back to before it, and
-        // the replayed Buff made it Immutable again in the same step.
+        // Seed 18807: Rollback undid a Buff's Immutable, and the Buff came again.
         let (mut state, ids) = holders("r6158000");
         let printed = &ids[0];
         let bought = put_at(&mut state, FIELD_SPELL, slot(P2, Row::Backrow, 3)).id;
@@ -7217,20 +7216,20 @@ mod i23 {
                 Vec::<String>::new(),
                 "{restore:?}"
             );
-            // Before the restore, it was still Immutable.
+            // Before it, still Immutable.
             only(
                 &i23(&state, &[buff.clone(), restore.clone()], &state),
                 &bought,
                 &["I23 Immutable text changed", "upgraded"],
             );
-            // Printed Immutable comes back with any snapshot (R23).
+            // Printed Immutable survives any (R23).
             only(
                 &i23(&state, &[restore, degraded(printed, KEYWORD)], &state),
                 printed,
                 &["I23 Immutable text changed", "degraded"],
             );
         }
-        // A restore of the other side leaves it judged.
+        // Not the other side's.
         only(
             &i23(&state, &[rolled_back("p1"), buff], &state),
             &bought,
