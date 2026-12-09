@@ -36907,14 +36907,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T00:47:51Z",
-        "number": 4971,
-        "reason": "same as #4688, rejected two days ago. Nothing breaks today (`SMOKE` names neither 56 spec, and a shared weight only nudges the nightly shards), and the new uniqueness check is one more rule every future spec has to satisfy. No new evidence since.",
-        "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
-        "verdict": "came to nothing",
-        "why": "rejected by @jgoetzmann"
-      },
-      {
         "at": "2026-11-26T00:48:02Z",
         "number": 4981,
         "reason": "the co-op case is a real server bug, not just tidiness. `DuosRegistry::actor_for` looks the actor up by the `matchId` exactly as the client sent it, and `rebuild` then registers the rebuilt actor under that same string (`keep`, `crates/server/src/duos/registry.rs:262-268`). So a seated player whose hello carries their match's id in uppercase gets a second live actor for a game that is already running, alongside the one holding the other seats. The client is untrusted (CLAUDE.md rule 7), and the ",
@@ -38360,6 +38352,14 @@
         "title": "Patch: the fuzz slice fails a seed its change breaks differently than its base does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T19:21:48Z",
+        "number": 6253,
+        "reason": "Scoped fix breaks the switch it omits: jk-rotate-def/atk animate the root transform onto the same turn (animations.css:1300-1325), so a moved resting turn double-turns and 'positionSwitched' tests can't stay green without reworking those keyframes, out of scope",
+        "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -39493,6 +39493,14 @@
         "number": 6251,
         "reason": "It undoes #5562's tested decision: e2e-smoke-selection.test.ts:359-377 pins an overweight edited spec staying SMOKE-only with exit 0, so the no-runner claim is wrong and the one-file scope breaks that test",
         "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T19:21:48Z",
+        "number": 6253,
+        "reason": "Scoped fix breaks the switch it omits: jk-rotate-def/atk animate the root transform onto the same turn (animations.css:1300-1325), so a moved resting turn double-turns and 'positionSwitched' tests can't stay green without reworking those keyframes, out of scope",
+        "salvage": "Move the DEF resting turn to the inner wrapper and retarget the jk-rotate-def/atk (+giga) keyframes and stop assertions to it (Card.tsx:554; animations.css:1300-1363), so damage shakes compose and switches still land.",
+        "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
         "why": "rejected by the judge"
       }
     ],
