@@ -12385,6 +12385,13 @@
         "sha": "c7a8ba541de7415fdf60a7933f4db0c8eeccd2e0",
         "tiers": {}
       }
+    },
+    "6230": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-09T14:03:58Z",
+      "issue": 6208,
+      "kind": "revise"
     }
   },
   "labels_synced": "d49b626927df8506",
