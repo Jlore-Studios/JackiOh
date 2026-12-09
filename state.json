@@ -35058,7 +35058,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6203": {
+        "at": "2026-12-09T11:39:30Z",
+        "why": "Confirmed: shop.css:30,39,43 still target .tavern.app-shell.shop-screen, but #5950 changed the Shop root to app-shell app-shell--wide shop-storefront one-screen (routes/shop.tsx:75). The fixed z-index 38 bars (economy.css:120-134) now cover the top bar, and the #1999 spec measures only the panels body."
+      }
+    },
     "auto_approved": [
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
