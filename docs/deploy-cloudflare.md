@@ -488,6 +488,16 @@ Each site has a Supabase project of its own, both in the jlore-studios organizat
 `apps/web/src/net/env-production.test.ts` fails when the two builds name one project, or when a
 build's project is not its own server's `SUPABASE_URL`.
 
+A job that reads a site's database runs that site's own build (#6017), since `main`'s asks for
+whatever `main`'s newest migration made and a database has it only once its site is deployed:
+`winrates-refresh.yml` builds `jackioh-server stats-cards` from `_production` (the refresh itself
+reads only that step's JSON, so it stays `main`'s), and `gather-production.yml` files each database
+with the server and the `training/file-*.sh` scripts of `_staging` or `_production`. A scheduled day
+on which the win rates were not refreshed counts however its run ended, failed or stopped early
+(no `STATS_DATABASE_URL`, a refresh pull request still open): two in a row open "Win rates: the
+refresh has stalled" for a person (`human`, assigned to `HUMAN_ALERT_ASSIGNEES`), once.
+`bot/go/tests/sitebuild_test.go` holds both.
+
 **Setting up JackiOh-Production** (done on 2026-11-03): Authentication as
 `docs/architecture.md` §10 steps 1 and 2 say (email confirmations, SMTP, the email templates, MFA,
 and each OAuth provider wanted, whose callback is now this project's); the Site URL and Redirect URLs
