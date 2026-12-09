@@ -130,6 +130,55 @@ mod tests {
         });
     }
 
+    const FIELD_SPELL: &str = "stand-in (1) Field Spell";
+
+    #[test]
+    fn r3555000_the_enemy_hand_is_never_offered_and_its_pick_is_refused() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                "s23-enemy-hand",
+                json!({ "hand": [{ "def": ID, "radiant": radiant }, UNIT], "mana": 10 }),
+                json!({ "hand": [UNIT, FIELD_SPELL] }),
+            );
+            let own = held_id(&s, UNIT);
+            let enemy: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+            assert_eq!(enemy.len(), 2);
+            let offered = pick::instance_ids(&s.play_targets(ID));
+            assert!(offered.contains(&own), "radiant {radiant}: the own Unit is offered");
+            for id in &enemy {
+                assert!(!offered.contains(id), "radiant {radiant}: p2's {id} is never offered");
+            }
+            for id in &enemy {
+                s.expect_refused(|s| s.play(ID, json!({ "targets": pick::id(id) })));
+            }
+            for id in &enemy {
+                assert!(keyword_kinds(&s, id).is_empty(), "radiant {radiant}: {id} took no grant");
+                assert_eq!(buffs(&s, id), (0, 0), "radiant {radiant}");
+            }
+        }
+    }
+
+    #[test]
+    fn r3555000_a_field_spell_pick_is_giga_and_indestructible_with_no_stats() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = holding(radiant, "s23-field-spell", json!([FIELD_SPELL, SPELL]));
+            let field_spell = held_id(&s, FIELD_SPELL);
+            assert!(pick::instance_ids(&s.play_targets(ID)).contains(&field_spell));
+            play_with(&mut s, vec![field_spell.clone()]);
+            assert!(s.state().pending.is_none());
+            for keyword in ["GIGA", "Indestructible"] {
+                assert!(
+                    keyword_kinds(&s, &field_spell).contains(&keyword.to_string()),
+                    "radiant {radiant}: the Field Spell has {keyword}"
+                );
+            }
+            assert_eq!(buffs(&s, &field_spell), (0, 0), "radiant {radiant}: a Field Spell gains no stats");
+            s.expect_in_zone(ID, "graveyard");
+        }
+    }
+
     mod base {
         use super::*;
 

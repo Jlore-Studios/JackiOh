@@ -124,6 +124,19 @@ mod tests {
         assert!(pieces.iter().all(|piece| piece.radiant == Some(true)), "{pieces:?}");
     }
 
+    /// R5382013: the base face's Starship is plain, hull and every Starship Piece of its loadout.
+    #[test]
+    fn r5382013_the_base_face_s_starship_and_its_pieces_are_not_radiant() {
+        crate::register_all();
+        let mut s = vagabonding(false);
+        s.play(VAGABOND, json!({}));
+        let ship = dormant_starship_of(s.state(), P1).cloned().expect("a Terminus Starship");
+        assert!(!ship.radiant, "the hull");
+        let pieces = ship.starship.as_ref().map(|memory| memory.pieces.clone()).unwrap_or_default();
+        let pieces = nonempty(pieces, "the loadout's pieces");
+        assert!(pieces.iter().all(|piece| piece.radiant != Some(true)), "{pieces:?}");
+    }
+
     /// The hulls of the Starships `casts` casts summon, each from a fresh game seeded by its index.
     fn hulls_summoned(casts: usize) -> Vec<String> {
         let mut hulls: Vec<String> = (0..casts)

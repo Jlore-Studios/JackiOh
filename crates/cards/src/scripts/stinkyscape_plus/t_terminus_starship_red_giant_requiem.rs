@@ -1,4 +1,5 @@
-//! S+ Red Giant Requiem, a Terminus Starship (SPEC §8.12; §6.1 Dormant, Starship; R3539001).
+//! S+ Red Giant Requiem, a Terminus Starship (SPEC §8.12 row T-terminus-starship-red-giant-requiem;
+//! §6.1 Dormant, Starship; R3539001).
 //! The Last Voyage and The Far Vagabond summon it holding its loadout; its script is the shared Terminus hull
 //! (`c080_the_last_voyage::terminus_hull`).
 

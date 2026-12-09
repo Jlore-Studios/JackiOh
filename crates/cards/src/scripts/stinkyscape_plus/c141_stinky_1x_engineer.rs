@@ -191,6 +191,44 @@ mod tests {
         use super::*;
 
         #[test]
+        fn r3553003_radiant_destroys_exactly_the_other_permanents_of_both_sides() {
+            crate::register_all();
+            let mut s = narrow(true, "s141-radiant-scope");
+            let me = s.card(ID).id.clone();
+            let others = others(&s);
+            assert_eq!(others.len(), 3);
+            let in_hand: Vec<String> = s
+                .hand(P1)
+                .into_iter()
+                .chain(s.hand(P2))
+                .map(|card| card.id)
+                .filter(|id| *id != me)
+                .collect();
+            let in_library: Vec<String> =
+                s.pile(P1, "library").into_iter().chain(s.pile(P2, "library")).map(|card| card.id).collect();
+
+            s.play(ID, json!({ "zone": 2 }));
+
+            // p1's unit, p2's unit and p2's backrow card, no more: the hand and the library are never in
+            // scope.
+            let mut destroyed = destroyed_ids(&s);
+            destroyed.sort();
+            let mut want = others.clone();
+            want.sort();
+            assert_eq!(destroyed, want);
+            assert!(!destroyed.contains(&me), "never itself");
+            for id in &in_hand {
+                assert!(!destroyed.contains(id), "{id} is no permanent");
+                s.expect_in_zone(id, "hand");
+            }
+            for id in &in_library {
+                assert!(!destroyed.contains(id), "{id} is no permanent");
+                s.expect_in_zone(id, "library");
+            }
+            s.expect_in_zone(ID, "field");
+        }
+
+        #[test]
         fn radiant_destroys_3_and_self_survives() {
             for n in 0..10 {
                 let seed = format!("s141-radiant-{n}");

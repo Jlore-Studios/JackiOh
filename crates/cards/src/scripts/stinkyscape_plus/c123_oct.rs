@@ -194,6 +194,63 @@ mod tests {
         }
     }
 
+    #[test]
+    fn end_of_turn_heals_no_enemy() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = weapon_board(
+                "s123-no-enemy-heal",
+                json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+                json!({ "health": 20, "field": [{ "def": VANILLA, "damage": 3 }] }),
+            );
+            let enemy = s.unit_at(P2, 1).id;
+            s.end_turn();
+            assert_eq!(s.card(&enemy).damage, 3, "radiant {radiant}: not healed");
+            s.expect_health(P2, 20);
+        }
+    }
+
+    /// R3550004: the pool acts for its side, so a Ranger's 3 on an ally is soaked from it.
+    #[test]
+    fn r3550004_its_pool_soaks_an_allys_hit() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let pool = if radiant { RADIANT_POOL } else { POOL };
+            let mut s = weapon_board(
+                "s123-ally-soak",
+                json!({ "field": [{ "def": ID, "radiant": radiant }, { "def": VANILLA, "lane": 2 }] }),
+                json!({ "field": [RANGER] }),
+            );
+            let ally = s.unit_at(P1, 2).id;
+            crate::next_turn_of(&mut s, P2);
+            let ranger = s.unit_at(P2, 1).id;
+            s.attack(ranger.as_str(), ally.as_str());
+            assert_eq!(s.card(&ally).damage, 0, "radiant {radiant}: nullified");
+            let left = damage_pool_left(s.state(), s.card(ID));
+            assert_eq!(left, Some(pool - 3), "radiant {radiant}");
+        }
+    }
+
+    /// R3550004: the pool guards its own side only; an ally's blow on an enemy lands whole and spends none.
+    #[test]
+    fn r3550004_its_pool_does_not_soak_an_enemys_hit() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let pool = if radiant { RADIANT_POOL } else { POOL };
+            let mut s = weapon_board(
+                "s123-enemy-soak",
+                json!({ "field": [{ "def": ID, "radiant": radiant }, { "def": VANILLA, "lane": 2 }] }),
+                json!({ "field": ["stand-in (1) 0/30"] }),
+            );
+            let ally = s.unit_at(P1, 2).id;
+            let enemy = s.unit_at(P2, 1).id;
+            s.attack(ally.as_str(), enemy.as_str());
+            assert_eq!(s.card(&enemy).damage, 4, "radiant {radiant}: all 4");
+            let left = damage_pool_left(s.state(), s.card(ID));
+            assert_eq!(left, Some(pool), "radiant {radiant}: none spent");
+        }
+    }
+
     fn left_read(s: &Scenario) -> Vec<PreviewValue> {
         let oct = s.card(ID).clone();
         preview_of(s.state(), &oct, P1, ConditionZone::Field).expect("a previewed field card")

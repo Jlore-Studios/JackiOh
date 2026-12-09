@@ -109,6 +109,24 @@ mod tests {
         assert_eq!(held(&s, &id).len(), 2);
     }
 
+    /// R3539004: only its controller's turn start fuses; p2's fuses nothing into p1's shipyard.
+    #[test]
+    fn r3539004_nothing_fuses_at_p2_s_turn_start() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = yarded(radiant);
+            let id = yard_id(&s);
+            s.end_turn();
+            assert_eq!(s.state().active, P2, "radiant {radiant}");
+            assert!(held(&s, &id).is_empty(), "radiant {radiant}: p2's first turn start");
+            s.end_turn();
+            assert_eq!(held(&s, &id).len(), 1, "radiant {radiant}: p1's turn start fuses one");
+            s.end_turn();
+            assert_eq!(s.state().active, P2, "radiant {radiant}");
+            assert_eq!(held(&s, &id).len(), 1, "radiant {radiant}: p2's second turn start");
+        }
+    }
+
     #[test]
     fn radiant_fuses_radiant_pieces() {
         let mut s = yarded(true);

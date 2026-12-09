@@ -235,6 +235,21 @@ mod tests {
             s.end_turn();
             assert!(!full(&s, P1, 1), "the opponent's end of turn heals nothing");
         }
+
+        #[test]
+        fn base_shields_no_one() {
+            crate::register_all();
+            let mut s = projected(false, "s41-no-shield");
+            wound_all(&mut s);
+            s.end_turn();
+            for player in [P1, P2] {
+                for lane in 1..=2 {
+                    let id = s.unit(player, lane).expect("a Unit there").id;
+                    assert!(!shielded(&s, id.as_str()), "{player}'s lane {lane} has no Divine Shield");
+                }
+            }
+            assert_side_at(&s, P1, 1);
+        }
     }
 
     mod radiant {
