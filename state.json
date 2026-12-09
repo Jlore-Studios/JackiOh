@@ -33908,6 +33908,14 @@
         "title": "Patch: the public catalog stops broadcasting the issue-filing token's health",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-09T00:03:07Z",
+        "number": 6139,
+        "reason": "Win gain unmeasured: Jay's case is one play per face, D-fender never played, no misplay position; simulated lines are scored on boards including aura gifts (search.rs:482, evaluate.rs:1935), so the bare-body cause is untested",
+        "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
@@ -34922,6 +34930,14 @@
         "number": 6126,
         "reason": "It adds a replay-local speed control nobody asked for around a 700ms Play gap it never measures, while entries stay on the global Effects speed by design (ReplayPlayer.tsx:228-238)",
         "title": "Patch: the replay toolbar gets its own playback speed",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-09T00:03:07Z",
+        "number": 6139,
+        "reason": "Win gain unmeasured: Jay's case is one play per face, D-fender never played, no misplay position; simulated lines are scored on boards including aura gifts (search.rs:482, evaluate.rs:1935), so the bare-body cause is untested",
+        "salvage": "Run the forced-pair comparison for core-001 and felinorsvshumans-052 via forced_dev_game_config (crates/ai/src/dev_run.rs:122) and record the paired edge, so the next proposal cites measured gain.",
+        "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
         "why": "rejected by the judge"
       }
     ],
