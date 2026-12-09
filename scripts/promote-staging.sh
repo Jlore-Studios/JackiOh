@@ -65,6 +65,9 @@
 #     closed (#4284: it started before that issue's fix merged, and its report opened a new issue):
 #     it never tested the fix, so staging moves to main's newest green commit pushed after that close
 #     and the super run starts on it, as at the close; the open issue stays open until a run passes.
+#   - the same red run with no issue open (#6011: super.yml's report makes the same test,
+#     scripts/staging-fix.sh, and opens none for a run that never tested the last fix): staging
+#     moves the same way, and no issue is opened here either.
 # A manual run moves staging as ever, frozen or not.
 #
 # The hold (#6018). A deploy of staging whose live check showed the build broke the site rolls itself
@@ -125,6 +128,11 @@ green() {
   gh run list --workflow ci.yml --branch "$MAIN_BRANCH" --event push --status success --limit 1 "$@" \
     --json headSha --jq '.[0].headSha // ""'
 }
+
+# pushed_since <sha> <time>: whether a commit was pushed since a fix closed (#4284, #6011), the one
+# test super.yml's report makes too.
+# shellcheck source=scripts/staging-fix.sh
+. "$(dirname "${BASH_SOURCE[0]}")/staging-fix.sh"
 
 # Seconds since the epoch of an ISO 8601 time.
 epoch() { jq -rn --arg t "$1" '$t | sub("\\.[0-9]+"; "") | fromdateiso8601'; }
@@ -201,7 +209,7 @@ if [ "$EVENT" != workflow_dispatch ]; then
       # #4284: a red run on a commit pushed before the newest closed issue closed never tested that
       # issue's fix, so staging moves to test it as at the close; the open issue stays open.
       seen=-
-      [ "$fixed" = - ] || seen=$(green --commit "$tested" --created ">=$fixed_at")
+      [ "$fixed" = - ] || seen=$(pushed_since "$tested" "$fixed_at")
       if [ -n "$seen" ]; then
         echo "$held: #$number. It moves once #$number closes."
         exit 0
@@ -214,6 +222,17 @@ if [ "$EVENT" != workflow_dispatch ]; then
       fi
       attempt=true
       echo "$stale, so it never tested #$fixed's fix: $STAGING_BRANCH moves now to test it."
+    elif [ "$fixed" != - ] && [ "$(epoch "$closed")" -lt "$(epoch "$ended")" ] && [ -z "$(pushed_since "$tested" "$fixed_at")" ]; then
+      # #6011: the same run with no issue open. super.yml's report opened none for it (it commented
+      # on #$fixed), so no issue is owed here either: staging moves on to test the fix.
+      stale="$held, but that run tested \`${tested:0:12}\`, pushed before #$fixed closed at $fixed_at"
+      cand=$(green --created ">=$fixed_at")
+      if [ -z "$cand" ]; then
+        echo "$stale; it moves to main's first commit after that whose CI passes."
+        exit 0
+      fi
+      attempt=true
+      echo "$stale, so it never tested #$fixed's fix and no issue was opened for it: $STAGING_BRANCH moves now to test it."
     elif [ "$closed" = - ] || [ "$(epoch "$closed")" -lt "$(epoch "$ended")" ]; then
       if [ $(((NOW - $(epoch "$ended")) / 60)) -lt "$REPORT_GRACE_MINUTES" ]; then
         echo "$held, and its issue is not open yet."

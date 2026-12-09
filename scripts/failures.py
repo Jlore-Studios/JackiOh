@@ -12,6 +12,7 @@ log's kind is its file name's first word:
   cargo-*.log    `cargo test`: each failed test's full name and its panic, or the first compile error
   cypress-*.log  Cypress: each failing test's spec, title and error block
   vitest-*.log   vitest: each failing test's file, title and error block
+  gate-*.log     `jackioh gate merge`: each matchup whose wins fell short of the wins it needs
 
 Each failure carries the command that replays it alone. The file is text only and at most
 FILE_BYTES; what does not fit is counted, not shown. With no failure found it writes nothing, and
@@ -25,6 +26,13 @@ step's name from the API). The failures found before the time ran out follow it.
 The file is {"job": <name>, "count": <failures found>, "text": <the block>}: `text` is what the
 issue and the prompt show, fenced, so super.yml's `report` and the harness
 (bot/go/internal/cifail) print it as it is and never parse a log themselves.
+
+Beside it goes `findings.json`, {"job": <name>, "keys": [<key>, …], "more": <keys left out>}: one
+key a finding, the name that lasts from one run to the next (#6077), which scripts/findings.py
+keeps the report-only issue's table by. A fuzz finding's key is its wave, seed and invariant; a
+test's its full name and binary; the pool probe's the suite's package and the test that leans on a
+roll, at the probe's one rotation; a gate's its matchup and the wins it needs. At most KEYS_BYTES,
+in its own file so the block above keeps its 4 KB.
 """
 
 from __future__ import annotations
@@ -49,6 +57,11 @@ DETAIL_LINES = 12
 FUZZ_SEEDS_SHOWN = 12
 #: `job.status` of a job that ran out of time, or that a person stopped.
 CANCELLED = "cancelled"
+#: The most findings.json may hold (#6077), and the longest one key.
+KEYS_BYTES = 8192
+KEY_CHARS = 140
+#: The file beside failures.json that holds the keys.
+KEYS_FILE = "findings.json"
 #: The features every replayed `cargo test` takes, as CLAUDE.md's Commands run the workspace.
 CARGO_FEATURES = "--features jackioh-engine/testkit,jackioh-engine/ts"
 
@@ -69,8 +82,16 @@ def detail(lines: list[str]) -> str:
     return text
 
 
-def failure(test: str, lines: list[str], replay: str) -> dict:
-    return {"test": test.strip(), "detail": detail(lines), "replay": replay}
+def key(text: str) -> str:
+    """A finding's key: one line a Markdown table cell and a code span can hold."""
+    flat = " ".join(text.replace("`", "'").replace("|", "/").split())
+    return flat if len(flat) <= KEY_CHARS else flat[: KEY_CHARS - 1].rstrip() + "…"
+
+
+def failure(test: str, lines: list[str], replay: str, keys: list[str] | None = None) -> dict:
+    """One failure of the block; `keys` are its findings' keys (#6077), none for one with no name
+    of its own (a build that does not compile, a job out of time), which the job's name stands for."""
+    return {"test": test.strip(), "detail": detail(lines), "replay": replay, "keys": [key(k) for k in keys or []]}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -80,6 +101,10 @@ def failure(test: str, lines: list[str], replay: str) -> dict:
 FUZZ_HEADER = re.compile(r"^(M4 fuzz gate|fuzz-handicap): \d+ of \d+ seeds failed")
 FUZZ_SIGNATURE = re.compile(r"^--- signature \d+/\d+ ")
 DUOS_SEED = re.compile(r"^seed (\d+): (.*)$")
+#: A signature that names an invariant (`invariant: I7 a unit's health is above its max`): its id.
+FUZZ_INVARIANT = re.compile(r"^invariant: (\S+)")
+#: How much of any other signature a key holds.
+FUZZ_SIGNATURE_CHARS = 60
 
 
 def fuzz(lines: list[str], duos: bool) -> list[dict]:
@@ -90,7 +115,8 @@ def fuzz(lines: list[str], duos: bool) -> list[dict]:
             if m:
                 seed = m.group(1)
                 found.append(failure(f"duos wave, seed {seed}", [m.group(2)],
-                                     f"cargo jackioh fuzz --duos --from {seed} --seeds 1"))
+                                     f"cargo jackioh fuzz --duos --from {seed} --seeds 1",
+                                     [f"fuzz duos seed {seed}"]))
         return found
     wave, flag = "plain", ""
     i = 0
@@ -112,10 +138,13 @@ def fuzz(lines: list[str], duos: bool) -> list[dict]:
             shown = [s for s in seeds if s.isdigit()]
             more = f", … ({len(seeds)} listed)" if len(shown) > FUZZ_SEEDS_SHOWN else ""
             if shown:
+                invariant = FUZZ_INVARIANT.match(signature)
+                what = invariant.group(1) if invariant else signature[:FUZZ_SIGNATURE_CHARS]
                 found.append(failure(
                     f"{wave} wave, seed(s) {', '.join(shown[:FUZZ_SEEDS_SHOWN])}{more}",
                     [signature, message.split("\n")[0]],
-                    f"cargo jackioh fuzz --from {shown[0]} --seeds 1{flag}"))
+                    f"cargo jackioh fuzz --from {shown[0]} --seeds 1{flag}",
+                    [f"fuzz {wave} seed {seed} ({what})" for seed in shown[:FUZZ_SEEDS_SHOWN]]))
             i = j
             continue
         i += 1
@@ -155,6 +184,23 @@ def built_target(kind: str, name: str) -> str:
     if kind == "bin":
         return f"--workspace --bin {name}"
     return f"-p {name.replace('_', '-')} --lib"
+
+
+#: The pool probe's report (crates/tools/tests/pool_probe.rs `report`): the tests that lean on where
+#: a roll lands, one a line, between its first sentence and `Convert each`, and the package they are in.
+PROBE_START = "the pool probe (every random pool rotated one place"
+PROBE_END = "Convert each"
+PROBE_PACKAGE = re.compile(r"cargo test -p (\S+) --features jackioh-engine/pool-probe")
+
+
+def pool_probe(block: list[str]) -> list[str]:
+    """The keys of a pool-probe test's panic: each inner test, with its package and the rotation."""
+    start = next((k for k, line in enumerate(block) if PROBE_START in line), None)
+    if start is None:
+        return []
+    end = next((k for k in range(start + 1, len(block)) if block[k].startswith(PROBE_END)), len(block))
+    package = next((m.group(1) for line in block[end:] if (m := PROBE_PACKAGE.search(line))), "?")
+    return [f"pool probe, one place: {package} {line.strip()}" for line in block[start + 1:end] if line.startswith("  ")]
 
 
 def cargo(lines: list[str], ignored: bool) -> list[dict]:
@@ -202,7 +248,8 @@ def cargo(lines: list[str], ignored: bool) -> list[dict]:
         shown = shown[:cut]
         tail = " --ignored" if ignored else ""
         found.append(failure(name, shown or ["(no output: the job's log has the rest)"],
-                             f"cargo test {where} {CARGO_FEATURES} -- --exact {shlex.quote(name)}{tail}"))
+                             f"cargo test {where} {CARGO_FEATURES} -- --exact {shlex.quote(name)}{tail}",
+                             pool_probe(block) or [f"test {name} ({where})"]))
     if not found:
         for k, line in enumerate(lines):
             if COMPILE_ERROR.match(line):
@@ -255,7 +302,8 @@ def cypress(lines: list[str], component: bool) -> list[dict]:
                 name = " > ".join(t.rstrip(":") for t in title)
                 found.append(failure(f"{spec}: {name}", error,
                                      f"pnpm --dir e2e exec cypress run {mode}--browser chrome "
-                                     f"--spec {shlex.quote('cypress/**/' + Path(spec).name)}"))
+                                     f"--spec {shlex.quote('cypress/**/' + Path(spec).name)}",
+                                     [f"spec {spec}: {name}"]))
             continue
         i += 1
     return found
@@ -291,15 +339,35 @@ def vitest(lines: list[str]) -> list[dict]:
             if not VI_FOREIGN.match(lines[i]):
                 error.append(lines[i])
             i += 1
-        key = f"{file} > {title}"
-        if key in seen:
+        name = f"{file} > {title}"
+        if name in seen:
             continue
-        seen.add(key)
+        seen.add(name)
         proj = f"--project {project.strip()} " if project else ""
         last = title.split(" > ")[-1]
         pick = f" -t {shlex.quote(last)}" if last else ""
-        found.append(failure(key if title else file, error,
-                             f"pnpm exec vitest run {proj}{shlex.quote(file)}{pick}"))
+        found.append(failure(name if title else file, error,
+                             f"pnpm exec vitest run {proj}{shlex.quote(file)}{pick}",
+                             [f"vitest {name if title else file}"]))
+    return found
+
+
+# ---------------------------------------------------------------------------------------------
+# the AI's gates
+# ---------------------------------------------------------------------------------------------
+
+#: `jackioh gate merge`'s line for a matchup (crates/tools/src/gate.rs).
+GATE_WINS = re.compile(r"^\[gate ([^\]]+)\] (\d+) wins and \d+ turn-cap draws of (\d+); (\d+) wins needed")
+
+
+def gate(lines: list[str]) -> list[dict]:
+    found: list[dict] = []
+    for line in lines:
+        m = GATE_WINS.match(line)
+        if m and int(m.group(2)) < int(m.group(4)):
+            name, wins, total, needed = m.group(1), m.group(2), m.group(3), m.group(4)
+            found.append(failure(f"gate {name}: {wins} wins of {total}, {needed} needed", [line],
+                                 "cargo jackioh gate --full", [f"gate {name} (needs {needed} wins)"]))
     return found
 
 
@@ -346,6 +414,8 @@ def collect(folder: Path, ignored: bool, component: bool) -> list[dict]:
             found += cypress(lines, component)
         elif kind == "vitest":
             found += vitest(lines)
+        elif kind == "gate":
+            found += gate(lines)
     return found
 
 
@@ -367,6 +437,19 @@ def document(job: str, found: list[dict], count: int | None = None) -> str:
                      ensure_ascii=False)
     assert len(doc.encode()) <= FILE_BYTES, len(doc.encode())
     return doc
+
+
+def keys_document(job: str, found: list[dict]) -> str:
+    """findings.json: every finding's key, in the order found, as many as KEYS_BYTES hold."""
+    keys: list[str] = []
+    for f in found:
+        keys += [k for k in f["keys"] if k not in keys]
+    kept = list(keys)
+    while True:
+        doc = json.dumps({"job": job, "keys": kept, "more": len(keys) - len(kept)}, ensure_ascii=False)
+        if len(doc.encode()) <= KEYS_BYTES:
+            return doc
+        kept.pop()
 
 
 def slug(job: str) -> str:
@@ -394,6 +477,7 @@ def main(argv: list[str]) -> int:
         print(f"no failing test found in {args.folder}: the job's log is the record")
         return 0
     Path(args.out).write_text(document(args.job, found, count), encoding="utf-8")
+    Path(args.out).with_name(KEYS_FILE).write_text(keys_document(args.job, found), encoding="utf-8")
     print(f"{count} failure(s) in {args.out}")
     return 0
 
