@@ -35999,7 +35999,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "6224": {
+        "at": "2026-12-09T14:51:45Z",
+        "why": "Confirmed: RoundClock (apps/web/src/duos/DuosRoute.tsx:73-98) is a bare span with no urgency, alarm or buzz, though \u00a713.3 (spec/13-duos.md:48) makes it the turn clock that R439, R506 and R6125000 warn for (game/Clock.tsx:429-441); no ruling keeps co-op silent and no test renders it."
+      }
+    },
     "auto_approved": [
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
