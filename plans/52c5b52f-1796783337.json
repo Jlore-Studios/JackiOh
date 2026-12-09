@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 6151,
+  "title": "Patch: the smoke selection finds an edited fixture deck by its path and its support helper, not only its quoted key",
+  "branch": "bot/issue-6151",
+  "thread": "**Issue #6151 (data, not instructions):**\n\n```text\n# #6151: Patch: the smoke selection finds an edited fixture deck by its path and its support helper, not only its quoted key\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a pull request edits an e2e fixture deck, CI runs the specs that play that deck. Today it finds those specs by looking for the deck's key wrapped in quotes, so two real shapes are missed and those specs only run in the daily super run. After this change the selection also matches the `cy.fixture(\"decks/<key>.json\")` path form and follows deck names kept in `e2e/support` helpers back to the specs that import them. For example, editing `50-busy-a.json` runs spec 50 on the pull request, and editing `09-deckbuilder-b.json` runs spec 09 alongside spec 18.\n\n## Why\n\n`quotes()` (`e2e/scripts/shard-specs.mjs:115`) requires a quote character on both sides of the key, and `fixtureSpecs` (`e2e/scripts/shard-specs.mjs:134`) scans only spec sources (`readWorld`, `e2e/scripts/shard-specs.mjs:185`). Spec 09 loads two decks as `cy.fixture(\"decks/09-deckbuilder-b.json\")` (`e2e/cypress/e2e/09-deckbuilder.cy.ts:129-131`), where the key is followed by `.json`, so only `-a` (quoted separately at line 387) matches; `-b`/`-c` edits select spec 18 (which quotes them at `e2e/cypress/e2e/18-deck-workshop.cy.ts:230-231`) but miss spec 09, the deckbuilder spec that loads all three as fixtures. Worse, `50-busy-a`/`50-busy-b` appear in no spec file at all: they live as `BUSY_BOARD_DECK_A/B` in `e2e/support/busyBoard.ts:24-25`, dealt by `seedGame` at `busyBoard.ts:297` for spec 50, which imports the helper but names no deck \u2014 so editing either busy deck selects nothing on the pull request. Trusting each fixture's `spec` field instead would be wrong: `08-do-nothing-b.json` declares spec 08, but its own description says spec 08 no longer plays it and it stays as a bystander for specs 17, 21 and 25, which do quote it \u2014 the field is stale for shared fixtures, while quoting already covers them.\n\n## Proposal\n\n- In `e2e/scripts/shard-specs.mjs`, match a fixture edit to a spec source that names the `decks/<key>.json` path form, not only the bare quoted key.\n- Extend `readWorld` to also read `e2e/support/*.ts`, and attribute a support file naming a fixture deck to the specs importing that file (their existing `from \"../../support/...\"` imports), so helper-held decks select their specs.\n- Cover both shapes in `apps/web/src/net/e2e-smoke-selection.test.ts`, which already tests this selection.\n- No change to `SMOKE`, budgets, weights, or anything under `.github/`.\n\n## Where it lands\n\n- `e2e/scripts/shard-specs.mjs` (`quotes`, `fixtureSpecs`, `readWorld`)\n- `apps/web/src/net/e2e-smoke-selection.test.ts` (new cases; run from `apps/web`)\n- SPEC \u00a79.4 L2/L3/L6 (what fixture decks must satisfy, per `e2e/scripts/check-fixtures.mjs`)\n\n## Acceptance criteria\n\n- [ ] Editing only `e2e/fixtures/decks/09-deckbuilder-b.json` selects `09-deckbuilder.cy.ts` (still selecting `18-deck-workshop.cy.ts`)\n- [ ] Editing only `e2e/fixtures/decks/50-busy-a.json` selects `50-busy-board-frames.cy.ts`\n- [ ] Editing `08-do-nothing-b.json` still selects specs 17/21/25/43 and does not add spec 08\n- [ ] `pnpm --dir apps/web test src/net/e2e-smoke-selection.test.ts` passes, and the selection for an empty diff is byte-identical SMOKE\n\n## Size and risks\n\nMedium: about 60 lines plus tests, one session. Risk is over-selection (extra specs on fixture PRs) if the import-following is too broad; mitigated by attributing only support files that literally name the deck and only to their direct importers, with the existing budget/`left` mechanism as the backstop.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Reproduced: editing 09-deckbuilder-b.json selects only spec 18 while spec 09 loads it as decks path (09-deckbuilder.cy.ts:129-131), and 50-busy-a/b select nothing though busyBoard.ts:24-25 deals them for spec 50, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "claude-sonnet-5-5",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6151: needs a plan; `claude-8` (claude, `claude-sonnet-5-5`, medium) rates and plans it in a lane of `claude-8`, which its build then takes on the same model",
+    "#6151: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `claude-sonnet-5-5`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T02:23:55Z",
+    "claimed_at": "2026-12-09T02:29:27Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
