@@ -9719,15 +9719,8 @@
       }
     },
     "6272": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "48430530539",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2026-12-09T23:44:40Z",
-        "until": "2026-12-10T00:14:40Z"
-      },
       "difficulty_by": {
         "at": "2026-12-09T23:44:31Z",
         "difficulty": "medium",
@@ -9746,10 +9739,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "Delete `SECONDS_PER_MINUTE` and `CLOCK_DIGITS` (and their two doc comments); keep `FIGHT_TIMER_TICK_MS`, `FIGHT_DIFFICULTY` |\n- | `apps/web/src/dungeon/stats/DungeonStats.tsx` | change | Delete local `SECONDS_PER_MINUTE`, `MINUTES_PER_HOUR`, `CLOCK_DIGITS`, `formatElapsed`; rewire its two call sites; drop the now-unused `MS_PER_SECOND` import |\n- | `apps/web/src/dungeon/fight/RunTimer.test.tsx` | change | Past-the-hour expectation corrected; test title touched; one cross-pin line added |\n- Do not touch: `apps/web/src/dungeon/map/RunOverScreen.tsx` (keeps importing `formatRunTime`; needs no edit), `apps/web/src/shell/QueueBanner.tsx` and `apps/web/src/shell/MenuShell.test.tsx` (the matchmaking queue clock is a different screen, out of scope), `spec/` (no ruling), any Rust crate.\n- ## Steps\n- 1. Create `apps/web/src/dungeon/elapsed.ts`. Import `MS_PER_SECOND` from `../game/clockConstants.ts` (same spelling with the `.ts` extension as the existing imports). Define exactly:\n- - `const SECONDS_PER_MINUTE = 60;`\n- - `const MINUTES_PER_HOUR = 60;`\n- - `const CLOCK_DIGITS = 2;`\n- - `export function formatElapsedTime(elapsedMs: number): string` \u2014 `Math.max(0, Math.floor(elapsedMs / MS_PER_SECOND))` total seconds (the clamp preserves `RunTimer`'s negatives-to-`\"0:00\"` behavior, which the stats formatter never had but never needs to differ on); `seconds = totalSeconds % SECOND\u2026\n- 2. In `apps/web/src/dungeon/fight/RunTimer.tsx`, replace the body of `formatRunTime` (lines 15-20) with `return formatElapsedTime(elapsedMs);`, keeping its exported signature `(elapsedMs: number): string` because `RunOverScreen.tsx:16` imports it. Update its doc comment's examples from `\"0:00\", \"1:\u2026\n- 3. In `apps/web/src/dungeon/fight/config.ts`, delete lines 10-14 (`SECONDS_PER_MINUTE`, `CLOCK_DIGITS` and their `/** \u2026 */` comments). Verified: the only importer of those two names is `RunTimer.tsx` (rewired in step 2); `FightScreen.tsx` imports only `FIGHT_DIFFICULTY`, the test only `FIGHT_TIMER_\u2026\n- 4. In `apps/web/src/dungeon/stats/DungeonStats.tsx`: delete lines 27-31 (the three local constants and their two doc comments) and lines 85-94 (`formatElapsed` and its doc comment). Add `import { formatElapsedTime } from \"../elapsed.ts\";`. In `formatMetric` (line 98) call `formatElapsedTime(record.\u2026\n- 5. In `apps/web/src/dungeon/fight/RunTimer.test.tsx`, change line 22 to `expect(formatRunTime(3_725_000)).toBe(\"1:02:05\");` and add `expect(formatRunTime(3_723_000)).toBe(\"1:02:03\");` beside it, pinning agreement with the stats screen's fixture. Retitle the test on line 18 from \"writes minutes and \u2026\n- 6. Run `grep -rn \"CLOCK_DIGITS\\|SECONDS_PER_MINUTE\" apps/web/src/dungeon --include=\"*.ts\" --include=\"*.tsx\"` and confirm exactly one definition of each remains (both in `elapsed.ts`; `QueueBanner.tsx` under `apps/web/src/shell/` keeps its own and is out of scope). Then run the Tests below.\n- ## Tests\n- - `apps/web/src/dungeon/fight/RunTimer.test.tsx` \u2014 updated past-hour line asserts `formatRunTime(3_725_000)` is `\"1:02:05\"`; added line asserts `formatRunTime(3_723_000)` is `\"1:02:03\"` (the stats fixture value); existing `\"0:00\"`, `\"1:05\"`, flooring, negative lines unchanged.\n- - `apps/web/src/dungeon/stats/DungeonStats.test.tsx` \u2014 no edits; lines 261/283 (`\"1:02:03\"`) must pass unchanged against the shared formatter.\n- - `apps/web/src/dungeon/map/RunScreen.test.tsx` \u2014 no edits; line 1117 (`\"Time: 1:05\"`) must pass unchanged.\n- - Commands: `pnpm --dir apps/web test src/dungeon/fight/RunTimer.test.tsx`, then `pnpm --dir apps/web test src/dungeon/stats/DungeonStats.test.tsx`, then `pnpm --dir apps/web test src/dungeon/map/RunScreen.test.tsx`, then the acceptance gate `pnpm exec vitest run --project web src/dungeon`, then `p\u2026\n- ## Done when\n- - [ ] `formatElapsedTime(3_725_000)` and `formatRunTime(3_725_000)` return `\"1:02:05\"`; note this corrects the issue text, which claims `\"1:02:03\"` \u2014 that value belongs to `3_723_000` (3723 s = 1 h 2 m 3 s; 3725 s = 1 h 2 m 5 s), and the plan's expectation is the arithmetically correct one.\n- - [ ] `formatRunTime(3_723_000)` returns `\"1:02:03\"`, matching the stats screen's pinned fixture.\n- - [ ] Sub-hour outputs (`\"0:00\"`, `\"1:05\"`), flooring (`65_999` \u2192 `\"1:05\"`), and negatives (`-5` \u2192 `\"0:00\"`) unchanged.\n- - [ ] Exactly one `CLOCK_DIGITS` and one `SECONDS_PER_MINUTE` definition under `apps/web/src/dungeon/`.\n- - [ ] `vitest run --project web src/dungeon` green; `typecheck` and eslint on touched files clean; no Rust, spec, or ruling files touched so the remaining harness checks are unaffected.\n- ## Risks\n- - The run-over screen (`RunOverScreen.tsx:78`) also calls `formatRunTime`, so a past-hour run-over line changes from `\"62:05\"`-style to `\"1:02:05\"` with no edit \u2014 that is the goal (same clock everywhere), and its only pinned test is sub-hour (`\"Time: 1:05\"`), which is unaffected.\n- - The shared formatter adds the `Math.max(0, \u2026)` clamp the stats formatter lacked; stats inputs are non-negative `timeMs` from `playedMs`, so no visible change there.\n- - `apps/web/src/shell/QueueBanner.tsx` keeps its own unbounded-minutes `queueClock` (`\"62:05\"`, pinned in `MenuShell.test.tsx:491`). Deliberately untouched: it is the matchmaking queue clock, not a dungeon screen, and the task's acceptance criterion covers only the two dungeon screens.\n- ## Open questions\n- None. Every value, file, and expectation is spelled out above; the one judgment call (H:MM:SS past the hour, matching the stats screen) is settled by the task, and the rejected alternative (keeping unbounded minutes on the fight screen) preserves the disagreement the task removes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-6272 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-6272/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-1",
       "owner_since": "2026-12-09T23:24:38Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -9762,9 +9754,9 @@
       "provider": "muse-1",
       "queued_at": "2026-12-09T23:24:48Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "48430530539",
+      "run_id": "pending:58ca73b2-1796859904",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-09T23:26:46Z",
+      "started_at": "2026-12-09T23:45:21Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -10026,9 +10018,9 @@
   },
   "labels_synced": "d49b626927df8506",
   "last_run": {
-    "at": "2026-12-09T23:36:00Z",
+    "at": "2026-12-09T23:45:21Z",
     "url": "",
-    "what": "plan #6276 on muse-3"
+    "what": "build #6272 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-09T23:33:18Z",
