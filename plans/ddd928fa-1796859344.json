@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 6276,
+  "title": "Patch: the wasm export parity test also holds the bindings' logical signatures",
+  "branch": "bot/issue-6276",
+  "thread": "**Issue #6276 (data, not instructions):**\n\n```text\n# #6276: Patch: the wasm export parity test also holds the bindings' logical signatures\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe browser game module and the plain-C module (used by ports) wrap the same core functions, and a test already makes sure neither module adds a function the other lacks. But it only compares names: if one side reordered two same-shaped inputs or added one, both sides would still compile and only players on one platform would feel it. This change teaches the same test to compare the inputs too, so that kind of drift fails a check instead of shipping.\n\n## Why\n- The parity test reads both sources as text and compares name sets only; parameter lists are never compared.\n- The divergence class is real: two past fixes added a binding to one module that the other lacked. Signatures are the same class one step over, and the C side's own tests cannot catch a browser-side drift (they exercise the C exports), while the browser module's only test is the name check.\n- A full comparison of all 74 browser bindings against their C twins matches today in name, order and logical shape (each text input matching its pointer-plus-length pair, other inputs one to one), so the tightened test passes on the tree immediately. The one deliberate divergence found while checking, the deadline the C side documents as accepted-but-ignored, stays allowed by construction.\n- Cost is nil at runtime: a text scan in an existing test, no build, no new job.\n\n## Proposal\n- Extend the parity test so that, besides the name sets, each shared binding's logical inputs match: same count, same order, each browser text input corresponding to one pointer-plus-length pair on the C side and every other input one to one, with the memory-interface trio still exempt.\n- Keep the existing failure-message style (which file and binding, and which side to fix).\n\n## Where it lands\n- `crates/wasm/tests/export_parity.rs` (only)\n- SPEC \u00a7: none\n\n## Acceptance criteria\n- [ ] The test passes on the tree unchanged.\n- [ ] A scratch extra parameter (or a swapped pair of text inputs) in either module's copy of one binding fails the test naming that binding; reverting passes again.\n- [ ] The documented accepted-but-ignored deadline inputs still pass.\n\n## Size and risks\n- Small: one test helper plus assertions, well under an hour. No behavior changes anywhere; the only risk is a future binding that intentionally differs, which would then need an explicit exemption with a reason, exactly as the memory interface has today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the parity test compares name sets only (export_parity.rs:33-92), all 74 browser bindings match C twins minus the 4 C_ONLY memory exports, each text input pairs with a pointer-plus-length in the same order, and the accepted-but-ignored deadline stays exempt by construction, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#6276: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#6276: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-09T23:34:50Z",
+    "claimed_at": "2026-12-09T23:36:00Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
