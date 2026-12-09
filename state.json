@@ -36021,16 +36021,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "6224": {
-        "at": "2026-12-09T14:51:45Z",
-        "why": "Confirmed: RoundClock (apps/web/src/duos/DuosRoute.tsx:73-98) is a bare span with no urgency, alarm or buzz, though \u00a713.3 (spec/13-duos.md:48) makes it the turn clock that R439, R506 and R6125000 warn for (game/Clock.tsx:429-441); no ruling keeps co-op silent and no test renders it."
-      },
-      "6225": {
-        "at": "2026-12-09T14:51:49Z",
-        "why": "Confirmed: LooksScreen's confirm() (apps/web/src/collection/LooksScreen.tsx:380-405) buys a level by token or Chase Shard and only rereads ownership, with no GrantReveal or markNewLevels, against R3349000's rule that every such grant reveals; #3460 never touched this file."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-08T20:15:20Z",
       "2026-12-08T20:15:20Z",
@@ -36056,7 +36047,9 @@
       "2026-12-09T12:58:25Z",
       "2026-12-09T12:58:25Z",
       "2026-12-09T12:59:27Z",
-      "2026-12-09T13:14:53Z"
+      "2026-12-09T13:14:53Z",
+      "2026-12-09T14:51:58Z",
+      "2026-12-09T14:51:58Z"
     ],
     "decided": [
       {
