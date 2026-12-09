@@ -251,7 +251,9 @@ things in it are not obvious:
   except the reads `isEdgeCachedRead` names: a shipped patch's `GET /api/catalog/<version>` (R4691002)
   and the six public statistics reads (R5365000). The Worker answers those from Cloudflare's cache
   when it holds them, and a request carrying `Authorization` never gets one from it. `/api/catalog`
-  itself is never cached; `apps/edge/README.md` has the rest. So `VITE_SERVER_HTTP_URL` is the site's
+  itself is never cached. A path no route of the server's answers (a scanner's `/api/.env`) the Worker
+  answers 404 itself, by the route list the server writes to `apps/edge/src/serverRoutes.ts`, so it
+  starts no container (R6003000); `apps/edge/README.md` has the rest. So `VITE_SERVER_HTTP_URL` is the site's
   own origin and the CSP's `connect-src` names only the site, its socket, Supabase and Google's own
   sign-in button (`https://accounts.google.com/gsi/`, R2983000).
 - **One container, which sleeps.** The server holds every live match in memory (§4.1), so every

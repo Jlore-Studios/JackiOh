@@ -3,9 +3,14 @@
 /** An exact path or a prefix; `null` method is any. */
 export type Forwarded = { method: string | null; path: string } | { method: null; prefix: string };
 
+/** #6022: the server never sees it, so access.ts checks the caller (apps/edge's `AWAKE_PATH`). */
+export const AWAKE_PATH = "/api/admin/awake";
+
 /** What src/api.ts calls. */
 export const FORWARDED: readonly Forwarded[] = [
   { method: "GET", path: "/api/auth/me" },
+  // #6022: GET alone, ahead of its prefix.
+  { method: "GET", path: AWAKE_PATH },
   { method: null, prefix: "/api/admin/" },
   { method: null, prefix: "/api/dev/" },
   { method: "GET", path: "/api/quests" },
