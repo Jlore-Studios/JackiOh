@@ -1,6 +1,5 @@
-//! Every number of the dungeon run (CLAUDE.md rule 9), each named by the section of
-//! `docs/dungeon-run.md` that sets it. The mode has no spec section yet: a number is the plan's, and one
-//! the plan marks a strawman is to be tuned.
+//! Every number of the dungeon run and the Assault (CLAUDE.md rule 9), each named by the plan section that
+//! sets it and listed in spec §15's or §16's constants table. A strawman is to be tuned (§15.13).
 
 use jackioh_engine::config::{
     AI_DIFFICULTY, DECK_SIZE, DRAW_EVERY_TURN, HERO_HEALTH, HUMAN_HANDICAP, Handicap, LIBRARY_CAP,

@@ -9,8 +9,8 @@ and the next `terraform plan` shows it. Terraform 1.6 or later; OpenTofu reads t
 
 | Host | Owned here | File | Left to |
 | --- | --- | --- | --- |
-| Cloudflare | The jackioh.com zone's DNS records and its Always Use HTTPS and minimum TLS version (1.2) settings; the Workers' custom domains (`jackioh.com` for `jackioh`, `staging.jackioh.com` for `jackioh-staging`, the dev dashboard's `admin.jackioh.com` for `jackioh-admin` and `admin-staging.jackioh.com` for `jackioh-admin-staging`, and `www.jackioh.com` once it serves); the Access applications and policies that keep staging to the team and the dev dashboard to the devs (R3074000) | `cloudflare.tf` | `wrangler.jsonc` (both Workers, their assets, containers, settings and workers.dev routes) and `apps/admin/wrangler.jsonc` (the dashboard's two Workers), deployed by `promote-production.yml` and `deploy-staging.yml`; the server's secrets (`wrangler secret put`, `apps/edge/README.md`); the Access service token, whose secret would sit in the state |
-| Supabase (production's `fuzpvmjdejvbjcarypyi`, staging's `exmjdaswedxhnzmpzqrq`) | Each project's Authentication Site URL, Redirect URLs, leaked-password protection, provider linking, minimum password length, secure email change and refresh-token rotation | `supabase.tf` | the migrations, which `jackioh-server release` applies; the keys, which are secrets |
+| Cloudflare | The jackioh.com zone's DNS records and its Always Use HTTPS (#3485) and minimum TLS version (1.2) settings; the Workers' custom domains (`jackioh.com` for `jackioh`, `staging.jackioh.com` for `jackioh-staging`, the dev dashboard's `admin.jackioh.com` for `jackioh-admin` and `admin-staging.jackioh.com` for `jackioh-admin-staging`, and `www.jackioh.com` once it serves); the Access applications and policies that keep staging to the team and the dev dashboard to the devs (R3074000) | `cloudflare.tf` | `wrangler.jsonc` (both Workers, their assets, containers, settings and workers.dev routes) and `apps/admin/wrangler.jsonc` (the dashboard's two Workers), deployed by `promote-production.yml` and `deploy-staging.yml`; the server's secrets (`wrangler secret put`, `apps/edge/README.md`); the Access service token, whose secret would sit in the state |
+| Supabase (production's `fuzpvmjdejvbjcarypyi`, staging's `exmjdaswedxhnzmpzqrq`) | Each project's Authentication Site URL, Redirect URLs, leaked-password protection, manual identity linking (R3025000), minimum password length, secure email change and refresh-token rotation | `supabase.tf` | the migrations, which `jackioh-server release` applies; the keys, which are secrets |
 | GitHub (`Jlore-Studios/JackiOh`) | `main`'s branch protection with its five required checks, `main`'s merge queue (the `main-merge-queue` ruleset), the `production` and `staging` rulesets, the runner gate (the `ci-runners` environment and the `CI_GATE_ENVIRONMENT` variable), and the repository's Actions settings (every action allowed; the workflow token reads by default and may approve pull requests, which the daily promotion needs) | `github.tf` | `bot/go/internal/config` `Labels` (the labels, which the sweep restores); the organization's own Actions settings; the Actions event policy that allows `pull_request_target` (pull_request_target, below) |
 
 Not here at all: secret values (Actions secrets, the Workers' secrets, the Access service token),
@@ -36,7 +36,7 @@ Each provider reads its token from the environment, and no file here and no outp
 
 | Variable | What it is | Scope |
 | --- | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | A Cloudflare API token of its own (My Profile -> API Tokens -> Create Custom Token), not the deploy job's | Account: Workers Scripts, Edit; Access: Apps and Policies, Edit. Zone `jackioh.com`: Zone, Read; DNS, Edit; Workers Routes, Edit |
+| `CLOUDFLARE_API_TOKEN` | A Cloudflare API token of its own (My Profile -> API Tokens -> Create Custom Token), not the deploy job's | Account: Workers Scripts, Edit; Access: Apps and Policies, Edit. Zone `jackioh.com`: Zone, Read; DNS, Edit; Workers Routes, Edit; Zone Settings, Edit |
 | `SUPABASE_ACCESS_TOKEN` | A Supabase personal access token (Account -> Access Tokens) of a member of the project | the whole account: Supabase's tokens have no narrower scope |
 | `GITHUB_TOKEN` | A GitHub token of a repository admin | classic: `repo`; fine-grained, on this repository only: Administration, read and write |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | The S3 pair of an R2 API token (R2 -> Manage API tokens), for the state | Object Read & Write, on the state bucket only |
@@ -105,7 +105,7 @@ from.
 4. **Plan.** `init`, then `plan`. It reads `Plan: 4 to import, 1 to add, 2 to change, 0 to
    destroy`. The one add is the `production` ruleset, and the two changes are the two
    `supabase_settings`: an import reads every Supabase setting into the state, and the first apply
-   drops all but the Site URL, the Redirect URLs and leaked-password protection from it, and turns
+   drops all but the Site URL, the Redirect URLs, leaked-password protection and manual identity linking (R3025000) from it, and turns
    that protection on in both. Production's sends the URLs its project was set up with; staging's moves its project's Site URL from `https://jackioh.com` to
    `https://staging.jackioh.com` and takes `https://jackioh.com/login` off its list, so apply it only
    once production runs on its own project, as it has since 2026-11-03. Any other change

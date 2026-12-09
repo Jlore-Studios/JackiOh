@@ -783,6 +783,37 @@ fn r3134002_start_of_game_is_no_term_so_no_card_prints_it_as_one() {
 }
 
 #[test]
+fn r5721000_cant_be_attacked_is_no_term_in_either_locale() {
+    use jackioh_shared::face::glossary::{entry, row_of, terms_in};
+    // Evasive replaced it (R3543002): neither locale's glossary names it.
+    assert!(entry("Can't be attacked").is_none());
+    assert!(row_of("Can't be attacked").is_none());
+    let text: Vec<char> = "Can't be attacked".chars().collect();
+    assert!(terms_in(&text).is_empty());
+    // No catalog face in either locale bolds the words as a term.
+    ready();
+    for (id, _) in registered_catalog() {
+        // Glitch's words are corrupted (`face/glitch.rs`).
+        if id == jackioh_engine::config::GLITCH_DEF_ID {
+            continue;
+        }
+        for radiant in [false, true] {
+            for locale in [Locale::En, Locale::ZhCn] {
+                let face = printed(id, radiant, locale);
+                let terms: Vec<&str> = flatten(&face.text.spans)
+                    .into_iter()
+                    .filter_map(|span| match span {
+                        Span::Keyword { entry, .. } => Some(entry.id.as_str()),
+                        _ => None,
+                    })
+                    .collect();
+                assert!(!terms.contains(&"Can't be attacked"), "{id} {radiant} {locale:?}");
+            }
+        }
+    }
+}
+
+#[test]
 fn r3134001_the_faces_the_balance_pass_put_over_the_limit_clamp() {
     use jackioh_shared::face::{data::ShortForm, short::short_form_of};
     // R3134001's Radiant Cry and Aura.

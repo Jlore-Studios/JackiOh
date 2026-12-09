@@ -1,7 +1,7 @@
-//! `jackioh_run`: the dungeon run (`docs/dungeon-run.md`), a seeded map of fights and tiles strung around
-//! plain games, as the engine's `duos` wraps two; no card or game rule knows about a run. `README.md` is
-//! this crate's contract. Every rule is the plan's (its DR sections), every number a constant in
-//! `config.rs`; the mode has no spec section yet. The content is data the caller passes in
+//! `jackioh_run`: the dungeon run, a seeded map of fights and tiles strung around plain games, as the
+//! engine's `duos` wraps two; no card or game rule knows about a run. `README.md` is this crate's
+//! contract. The rules are spec §15 and, for the Infinite Assault (`assault`), §16, each tagged with its
+//! plan section (`DR…`, `IA…`); every number is in `config.rs`. The caller passes the content in
 //! (`RunContent`).
 //!
 //! Like the engine's `reduce`, `run_reduce` takes no rng: it rebuilds it from `(seed, rng_cursor)` and
